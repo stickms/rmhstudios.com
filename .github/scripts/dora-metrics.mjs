@@ -20,9 +20,14 @@ function quantile(sorted, q) {
   return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
 }
 
-/** @param runs deploy workflow runs, any order: {conclusion, head_commit:{timestamp}, updated_at} */
+/**
+ * @param runs deploy workflow runs, any order: {conclusion, head_commit:{timestamp}, updated_at, shipped?}
+ *   `shipped: false` marks a run that succeeded without deploying (docs/tests-only push: the build job was skipped).
+ *   It is neither a deploy nor a restore, so it is left out entirely.
+ */
 export function computeDora(runs, days) {
   const finished = runs
+    .filter((run) => run.shipped !== false)
     .filter((run) => run.conclusion === 'success' || run.conclusion === 'failure')
     .sort((a, b) => Date.parse(a.updated_at) - Date.parse(b.updated_at));
   const successes = finished.filter((run) => run.conclusion === 'success');
@@ -87,7 +92,33 @@ async function fetchRuns(days, env = process.env) {
     runs.push(...batch);
     if (batch.length < 100) break;
   }
+  await markUnshipped(runs, env);
   return runs;
+}
+
+/** A successful run whose `build` job was skipped never deployed anything; flag it `shipped: false`. */
+async function markUnshipped(runs, env) {
+  const succeeded = runs.filter((run) => run.conclusion === 'success');
+  for (let i = 0; i < succeeded.length; i += 10) {
+    await Promise.all(
+      succeeded.slice(i, i + 10).map(async (run) => {
+        const response = await fetch(
+          `https://api.github.com/repos/${env.GITHUB_REPOSITORY}/actions/runs/${run.id}/jobs?per_page=100`,
+          {
+            headers: {
+              Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+              Accept: 'application/vnd.github+json',
+            },
+            signal: globalThis.AbortSignal.timeout(30_000),
+          },
+        );
+        // If the jobs cannot be read, count the run as a deploy: the pre-existing behaviour.
+        if (!response.ok) return;
+        const build = ((await response.json()).jobs ?? []).find((job) => job.name === 'build');
+        if (build?.conclusion === 'skipped') run.shipped = false;
+      }),
+    );
+  }
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
