@@ -17,7 +17,9 @@ import { createInputState } from '../../../lib/tf2-game/client/input';
 import { loadSettings } from '../../../lib/tf2-game/client/settings';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
-const level = new URLSearchParams(location.search).get('level') ?? undefined;
+const query = new URLSearchParams(location.search);
+const level = query.get('level') ?? undefined;
+const bake = (query.get('bake') as 'off' | 'fast' | 'full' | null) ?? undefined;
 const store = createHudStore({ game: 'hl2' });
 const input = createInputState();
 const client = createHarmonicClient({
@@ -36,6 +38,7 @@ const client = createHarmonicClient({
     },
   },
   level,
+  bake,
 });
 (window as unknown as { __rmhGame: unknown }).__rmhGame = client;
 (window as unknown as { __rmhInput: unknown }).__rmhInput = input;

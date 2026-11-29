@@ -5,11 +5,13 @@
 import type { BspFile } from '../../tf2-game/formats/bsp';
 import type { MapManifest, MapMaterial } from '../../tf2-game/assets/map-manifest';
 import { buildBsp } from './bsp-build';
+import type { BakeMode, BakeSettings } from './light';
 import { defaultMaterialLookup, type MaterialInfo, type MaterialLookup } from './materials';
 import type { LevelSource } from './types';
 
 export * from './types';
 export * from './shapes';
+export * from './light';
 export { LAYER_BRUSH_NAMES, PHASE_CONTROLLER_CLASS, PHASE_CONTROLLER_NAME } from './layers';
 export { defaultMaterialLookup, normalizeHarmonicMaterial } from './materials';
 export type { MaterialInfo, MaterialLookup } from './materials';
@@ -24,11 +26,21 @@ export interface CompiledLevel {
     faces: number;
     leaves: number;
     /** Wall-clock compile time; not part of the determinism contract. */ ms: number;
+    /** Lightmap bake (H5.1), when it ran: wall-clock ms (not deterministic) and what it produced. */
+    bake?: { ms: number; faces: number; luxels: number; rays: number; leafSamples: number };
   };
 }
 
 export interface CompileOptions {
   materials?: MaterialLookup;
+  /**
+   * Lightmap bake (H5.1): `off` (default) keeps every face fullbright; `fast` / `full` bake the
+   * level's `light`, `light_spot` and `light_environment` entities. A level without lights is
+   * never baked.
+   */
+  bake?: BakeMode;
+  /** Overrides single tunables of the chosen bake mode. */
+  bakeSettings?: Partial<BakeSettings>;
 }
 
 const now = (): number => (typeof performance !== 'undefined' ? performance.now() : 0);
@@ -91,6 +103,23 @@ export function bspDigest(bsp: BspFile): string {
       `${m.headNode}:${m.firstFace}:${m.numFaces}:${m.mins.x},${m.mins.y},${m.mins.z}:${m.maxs.x},${m.maxs.y},${m.maxs.z}`,
     );
   text(bsp.entityText);
+  if (bsp.lighting.length > 0) {
+    arr(bsp.lighting);
+    const lm = new Int32Array(bsp.faces.length * 4);
+    bsp.faces.forEach((f, i) => {
+      lm[i * 4] = f.lightmapTextureMinsInLuxels[0];
+      lm[i * 4 + 1] = f.lightmapTextureMinsInLuxels[1];
+      lm[i * 4 + 2] = f.lightmapTextureSizeInLuxels[0];
+      lm[i * 4 + 3] = f.lightmapTextureSizeInLuxels[1];
+    });
+    arr(lm);
+    for (const t of bsp.texInfo) arr(t.lightmapVecs);
+  }
+  if (bsp.leafAmbientLdr) {
+    arr(bsp.leafAmbientLdr.index);
+    arr(bsp.leafAmbientLdr.cubes);
+    arr(bsp.leafAmbientLdr.positions);
+  }
   return Array.from(lanes, (l) => l.toString(16).padStart(8, '0')).join('');
 }
 
@@ -154,12 +183,17 @@ function manifestOf(
 /** Compiles a level. Throws with the brush's label on degenerate geometry. */
 export function compileLevel(src: LevelSource, opts: CompileOptions = {}): CompiledLevel {
   const t0 = now();
-  const built = buildBsp(src, opts.materials ?? defaultMaterialLookup);
+  const built = buildBsp(
+    src,
+    opts.materials ?? defaultMaterialLookup,
+    opts.bake ?? 'off',
+    opts.bakeSettings,
+  );
   const manifest = manifestOf(src, built.bsp, built.materials);
   return {
     bsp: built.bsp,
     manifest,
     materials: built.materials,
-    stats: { ...built.stats, ms: now() - t0 },
+    stats: { ...built.stats, ms: now() - t0, ...(built.bake ? { bake: built.bake } : {}) },
   };
 }

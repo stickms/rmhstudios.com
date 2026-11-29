@@ -14,7 +14,16 @@
  * Source units (inches), Z up. Pure data: no DOM.
  */
 import type { Vec3 } from '../../tf2-game/core/vec';
-import { box, room, v3, type BrushSource, type EntitySource, type LevelSource } from '../compiler';
+import {
+  box,
+  lightEnvironment,
+  pointLight,
+  room,
+  v3,
+  type BrushSource,
+  type EntitySource,
+  type LevelSource,
+} from '../compiler';
 
 const SNOW = 'harmonic/snow';
 const ICE = 'harmonic/ice';
@@ -83,6 +92,23 @@ function entities(): EntitySource[] {
       hintkey: 'harmonic:hint_dev_cold_hut',
     }),
     volume('cold_wind', 'wind', wind.min, wind.max),
+    lightEnvironment({
+      intensity: 0.3,
+      yaw: 210,
+      elevation: 40,
+      skyIntensity: 1.6,
+      color: [214, 226, 240],
+      sky: [200, 216, 238],
+    }),
+    pointLight({
+      origin: v3(DEV_COLD.heater.x - 20, DEV_COLD.heater.y, 44),
+      color: [255, 168, 92],
+      intensity: 1.4,
+      radius: 380,
+      falloff: 90,
+      bounce: 0.35,
+      size: 8,
+    }),
     {
       classname: 'harmonic_heater',
       origin: heater,

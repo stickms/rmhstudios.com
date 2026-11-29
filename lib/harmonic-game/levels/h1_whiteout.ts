@@ -20,6 +20,8 @@
 import type { Vec3 } from '../../tf2-game/core/vec';
 import {
   box,
+  lightEnvironment,
+  pointLight,
   prism,
   ramp,
   room,
@@ -87,7 +89,12 @@ export const H1 = {
 
 const WRECK_TILT = 28;
 /** Fog: a blizzard close in, thin enough to read the ship at the fence's far side. */
-const FOG = { color: [214, 224, 236] as [number, number, number], start: 100, end: 3200, max: 0.94 };
+const FOG = {
+  color: [214, 224, 236] as [number, number, number],
+  start: 100,
+  end: 3200,
+  max: 0.94,
+};
 
 // ─── helpers ─────────────────────────────────────────────────────────────────────────────────
 
@@ -346,7 +353,11 @@ function hut(): { brushes: BrushSource[]; entities: EntitySource[] } {
   });
   const bench = box(v3(3260, 96, 0), v3(3420, 126, 22), WOOD);
   const locker = solidProp('locker', 3500, -100, 0, 180, [14, 14], 73);
-  const heaterBody = box(v3(H1.heater.x - 12, H1.heater.y - 16, 0), v3(H1.heater.x + 12, H1.heater.y + 16, 43), NODRAW);
+  const heaterBody = box(
+    v3(H1.heater.x - 12, H1.heater.y - 16, 0),
+    v3(H1.heater.x + 12, H1.heater.y + 16, 43),
+    NODRAW,
+  );
   return {
     brushes: [...brushes, bench, locker.collide, heaterBody],
     entities: [
@@ -355,11 +366,18 @@ function hut(): { brushes: BrushSource[]; entities: EntitySource[] } {
         hint: 'Warm. Rest until the cold meter is full.',
         hintkey: 'harmonic:hint_ch1_hut',
       }),
-      { classname: 'harmonic_heater', origin: H1.heater, angles: v3(0, 180, 0), keys: { targetname: 'hut_heater', radius: '200' } },
+      {
+        classname: 'harmonic_heater',
+        origin: H1.heater,
+        angles: v3(0, 180, 0),
+        keys: { targetname: 'hut_heater', radius: '200' },
+      },
       locker.entity,
       model('crate', 3300, -96, 0, 15),
       dialogue('hut_dialogue', 'ch1.hut'),
-      volume('hut_zone', v3(3240, -100, 0), v3(3330, 100, 110), ['OnStartTouch hut_dialogue,Start,,0.3,1']),
+      volume('hut_zone', v3(3240, -100, 0), v3(3330, 100, 110), [
+        'OnStartTouch hut_dialogue,Start,,0.3,1',
+      ]),
     ],
   };
 }
@@ -403,10 +421,16 @@ function cache(): { brushes: BrushSource[]; entities: EntitySource[] } {
         hint: 'Meridian stores. Warm enough to rest.',
         hintkey: 'harmonic:hint_ch1_cache',
       }),
-      { classname: 'harmonic_ammo_pulse', origin: H1.ammo, keys: { targetname: 'cache_ammo', amount: '12' } },
+      {
+        classname: 'harmonic_ammo_pulse',
+        origin: H1.ammo,
+        keys: { targetname: 'cache_ammo', amount: '12' },
+      },
       { classname: 'harmonic_ammo_pulse', origin: v3(6200, 70, 0), keys: { amount: '12' } },
       dialogue('cache_dialogue', 'ch1.cache'),
-      volume('cache_zone', v3(6030, -100, 0), v3(6100, 100, 110), ['OnStartTouch cache_dialogue,Start,,0.3,1']),
+      volume('cache_zone', v3(6030, -100, 0), v3(6100, 100, 110), [
+        'OnStartTouch cache_dialogue,Start,,0.3,1',
+      ]),
     ],
   };
 }
@@ -414,7 +438,15 @@ function cache(): { brushes: BrushSource[]; entities: EntitySource[] } {
 // ─── the ship ────────────────────────────────────────────────────────────────────────────────
 
 /** A convex block with a pointed end: plan view is a rectangle capped by a triangle (x width, +y bow). */
-function bow(cx: number, y0: number, halfWidth: number, length: number, z0: number, z1: number, material: string): BrushSource {
+function bow(
+  cx: number,
+  y0: number,
+  halfWidth: number,
+  length: number,
+  z0: number,
+  z1: number,
+  material: string,
+): BrushSource {
   const tipY = y0 + length;
   const n = Math.hypot(length, halfWidth);
   const planes: PlaneSource[] = [
@@ -422,8 +454,14 @@ function bow(cx: number, y0: number, halfWidth: number, length: number, z0: numb
     { normal: v3(0, 0, -1), dist: -z0 },
     { normal: v3(0, -1, 0), dist: -y0 },
     // Right flank: from (cx+hw, y0) to the tip.
-    { normal: v3(length / n, halfWidth / n, 0), dist: (length * (cx + halfWidth) + halfWidth * y0) / n },
-    { normal: v3(-length / n, halfWidth / n, 0), dist: (-length * (cx - halfWidth) + halfWidth * y0) / n },
+    {
+      normal: v3(length / n, halfWidth / n, 0),
+      dist: (length * (cx + halfWidth) + halfWidth * y0) / n,
+    },
+    {
+      normal: v3(-length / n, halfWidth / n, 0),
+      dist: (-length * (cx - halfWidth) + halfWidth * y0) / n,
+    },
   ];
   void tipY;
   return { planes, material };
@@ -519,11 +557,87 @@ function fence(): { brushes: BrushSource[]; entities: EntitySource[] } {
       ...lamps,
       ...masts,
       dialogue('fence_dialogue', 'ch1.fence', ['OnFinished chapter_end,End,,3,1']),
-      volume('fence_zone', v3(fx - 120, -140, 0), v3(fx - 40, 140, 150), ['OnStartTouch fence_dialogue,Start,,0.3,1']),
+      volume('fence_zone', v3(fx - 120, -140, 0), v3(fx - 40, 140, 150), [
+        'OnStartTouch fence_dialogue,Start,,0.3,1',
+      ]),
       // The chapter transition (H3.2 registers the class; until then the output has no taker).
-      { classname: 'harmonic_chapter_end', origin: v3(fx - 80, 0, 40), keys: { targetname: 'chapter_end' } },
+      {
+        classname: 'harmonic_chapter_end',
+        origin: v3(fx - 80, 0, 40),
+        keys: { targetname: 'chapter_end' },
+      },
     ],
   };
+}
+
+// ─── lights (H5.1) ───────────────────────────────────────────────────────────────────────────
+
+/** A cold overcast: almost no sun, a bright pale dome. The roof slab is not a sky brush, so say where the sky starts. */
+const OVERCAST = {
+  color: [214, 226, 240] as [number, number, number],
+  intensity: 0.3,
+  yaw: 200,
+  elevation: 38,
+  sky: [200, 216, 238] as [number, number, number],
+  skyIntensity: 1.7,
+  skyAbove: WORLD.max.z - 40,
+};
+/** The hut's heater glow, the wreck's cold shaft through the hatch, the cache's one lamp. */
+const WARM: [number, number, number] = [255, 168, 92];
+const COLD_SHAFT: [number, number, number] = [150, 180, 220];
+const LAMP: [number, number, number] = [255, 214, 150];
+
+function lights(): EntitySource[] {
+  const { hut: h, heater, wreck: w, cache: c } = H1;
+  return [
+    lightEnvironment(OVERCAST),
+    // The hut: the heater's orange glow, and a dim cool fill from the doorways.
+    pointLight({
+      origin: v3(heater.x - 20, heater.y - 10, 46),
+      color: WARM,
+      intensity: 1.5,
+      radius: 420,
+      falloff: 90,
+      bounce: 0.35,
+      size: 8,
+    }),
+    pointLight({
+      origin: v3((h.min.x + h.max.x) / 2, 0, 100),
+      color: [255, 196, 140],
+      intensity: 0.28,
+      radius: 360,
+      falloff: 160,
+      bounce: 0.3,
+    }),
+    // The wreck: daylight spilling in through the hatch, and a weak ray from a torn window.
+    pointLight({
+      origin: v3(w.max.x - 40, 0, 70),
+      color: COLD_SHAFT,
+      intensity: 1.0,
+      radius: 380,
+      falloff: 110,
+      bounce: 0.3,
+      size: 14,
+    }),
+    pointLight({
+      origin: v3(250, -30, 80),
+      color: [120, 150, 190],
+      intensity: 0.28,
+      radius: 300,
+      falloff: 120,
+      bounce: 0.3,
+    }),
+    // The cache: one hanging lamp.
+    pointLight({
+      origin: v3((c.min.x + c.max.x) / 2, 0, 104),
+      color: LAMP,
+      intensity: 1.3,
+      radius: 420,
+      falloff: 100,
+      bounce: 0.35,
+      size: 8,
+    }),
+  ];
 }
 
 // ─── assembly ────────────────────────────────────────────────────────────────────────────────
@@ -555,6 +669,7 @@ export function h1WhiteoutSource(): LevelSource {
     title: 'Whiteout',
     exposure: 'outdoor',
     exposureArea: 'ice_open',
+    ambientLight: { color: [150, 170, 200], intensity: 0.05 },
     fog: { color: FOG.color, start: FOG.start, end: FOG.end, maxDensity: FOG.max },
     world: [...terrain(), ...wr.brushes, ...hu.brushes, ...ca.brushes, ...fe.brushes],
     entities: [
@@ -570,7 +685,9 @@ export function h1WhiteoutSource(): LevelSource {
       ]),
       ...hu.entities,
       hint('hint_ridge', 'ch1.hint.ridge', 'Climb the ridge where the ice has buckled.', 6),
-      volume('ridge_zone', v3(4220, -140, 0), v3(4300, 140, 120), ['OnStartTouch hint_ridge,ShowHint,,0,1']),
+      volume('ridge_zone', v3(4220, -140, 0), v3(4300, 140, 120), [
+        'OnStartTouch hint_ridge,ShowHint,,0,1',
+      ]),
       ...ca.entities,
       ...shipEntities(),
       dialogue('ridge_dialogue', 'ch1.ridge', [
@@ -585,6 +702,7 @@ export function h1WhiteoutSource(): LevelSource {
       ),
       ...fe.entities,
       ...ambience(),
+      ...lights(),
     ],
   };
 }
