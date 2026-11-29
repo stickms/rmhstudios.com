@@ -345,7 +345,7 @@ signal)` returns `{ bsp, manifest, hulls }`, `createAssets(level)` the `SpAssets
   world. Harmonic's `attachHarmonicSim` (`lib/harmonic-game/sim/`) uses it for the combat service
   (`HarmonicCombat`: hitscan/melee traces over the map and solid box entities, damage routing, a typed event stream).
   `lib/harmonic-game/sim/combat.test.ts` covers it, including the inert no-hooks case.
-  H2.5: `harmonic_tunable` is one extra entry in `SOLID_BRUSH_CLASSES` (`world/map-collision.ts`) so Harmonic's
+  H2.5: the phase ghost material (`WorldRenderer.setModelVisibility`) is now normal-blended cold blue (additive clipped to white over pale walls). `harmonic_tunable` is one extra entry in `SOLID_BRUSH_CLASSES` (`world/map-collision.ts`) so Harmonic's
   Tuner-shiftable brush entity is solid by default like `func_brush`; no HL2/Portal/TF2 map uses the name.
   Two more additive seams (H1.4): `SpContent.hud?(snap, now)` is called with each 20 Hz HUD tick and its result is
   published as `HudState.ext` (`unknown`; unset for HL2/Portal/TF2/CS:GO), and `GameCanvas hudComponent` swaps
