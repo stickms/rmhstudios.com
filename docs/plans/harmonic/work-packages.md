@@ -147,6 +147,22 @@ harmonic-client.ts`; `components/harmonic-game/HarmonicPlayPage.tsx` (New game �
 - Brain state machine, LOS, `info_node` A\*, rifle trooper + shield-bearer. **Done when:**
   headless test: a trooper spots the player, takes cover, fires, dies to damage.
 - **Deps:** H1.1, H1.3.
+- **As built (H2.2).** `sim/ai/` (re-exported from `sim/index.ts`; every number in `constants.ts`):
+  `HarmonicNpc` (`npc.ts`, abstract: `profile: EnemyProfile`; override `combatThink()`, `modifyDamage(info)`,
+  `onDeath()`; helpers `shootAt(target, damage, spreadDeg?)`, `clearShot()`, `currentSpread(dist)`, `aimError()`,
+  `muzzlePosition(out)`; keys `health squad model startasleep`; outputs `OnAlert OnHurt OnDeath`; inputs
+  `Wake Sleep SetEnemy Kill`; solid CONTENTS_MONSTER box removed on death, `die` clip, `acceptsDamage` is free for H2.3);
+  `Brain` (`brain.ts`: `idle→alert→engage→cover→search→return`, view cone + LOS from the eyes, hearing, reaction delay,
+  `canShoot()`); `NavGraph`/`stepMove`/`PathFollower`/`buildWorldNav` (`nav.ts`: info_node links validated by real hull
+  walks, A* with index tie-breaks, `findPath(from,to): Vec3[]|null`); `pickCover` (`cover.ts`); `Squad` (`squad.ts`: shared last-known
+  position, max `SQUAD_MAX_SHOOTERS` shooter tokens, cover claims); `enemyAi(world)` (`service.ts`: squads, lazy nav,
+  `makeNoise(pos, radius)`, `on(fn)` events `state|shot|telegraph|sniper|death`). The player is NOT a collision box, so
+  enemy rays are tested against the player's hull by `rayBoxDistance` and gated by `combat.hitscan` for walls.
+  Classes `npc_meridian_trooper|shield|sniper` (`meridian.ts`; the sniper uses the trooper model) and
+  `harmonic_beam` (one 128-unit segment of the sniper laser, model `laser_segment`, added to the H2.4 catalog).
+  Level `dev_enemies`; browser check `scripts/harmonic/enemies-smoke.ts`. Also fixed: `attachHarmonicSim` declared
+  `afterTick` twice (the weapons checkpoint sync never ran). Gaps: no jump/ladder/door traversal, no strafing clips,
+  tracers/impacts of enemy fire are not drawn, squads do not flank.
 
 ### H2.3 The Unstrung
 

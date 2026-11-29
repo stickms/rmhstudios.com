@@ -10,6 +10,7 @@ import { ColdService } from './cold';
 import { TunerService } from './tuner';
 import './entities';
 import './pickups';
+import './ai';
 
 export * from './combat';
 export * from './constants';
@@ -18,6 +19,7 @@ export { HarmonicTarget } from './entities';
 export * from './weapon-table';
 export * from './weapons';
 export * from './tuner';
+export * from './ai';
 
 export interface HarmonicSim {
   readonly world: SpWorld;
