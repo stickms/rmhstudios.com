@@ -18,7 +18,7 @@
 #   2. The executable design/consistency gates (`lib/__tests__/*`), which are
 #      the AUTHORITY for rules 1-9 of docs/design-language.md §13. The fast
 #      scan is a preview of these, not a replacement.
-#   3. The repo-wide quality bar: oxlint on changed files, `tsc -b` (pnpm typecheck), and
+#   3. The repo-wide quality bar: oxlint on changed files, the lint ratchets, `tsc -b` (pnpm typecheck), and
 #      the generated-docs freshness checks that `web-ci.yml` runs.
 #
 # Anything it cannot verify mechanically is printed as a REVIEW item — the
@@ -270,10 +270,9 @@ step "2. Design language — added lines (design.md; docs/plans/2026-11-11-steel
 BEFORE=$FAILED
 
 # Raw palette colours (§13 rule 5), hardcoded radii (rule 6), `transition-all` (rule 8) and dead
-# tailwindcss-animate classes (rule 9) are written as eslint rules (local/no-raw-palette-color,
+# tailwindcss-animate classes (rule 9) are oxlint rules (local/no-raw-palette-color,
 # local/no-hardcoded-radius, local/no-transition-all, local/no-dead-animate-classes in
-# eslint-local-rules/). ESLint is switched off for now (TypeScript 7 has no JS API for
-# typescript-eslint), so NOTHING gates them at the moment: review them by hand.
+# eslint-local-rules/); the oxlint step below gates them on the changed files.
 
 # The one exemption mirrors TABLIST_ALLOW in design-consistency.test.ts: the TF2 HUD Editor is
 # deliberately outside the site design and ships its own flat TfTabs.
@@ -516,10 +515,24 @@ else
     run_step "oxlint ($(wc -l < "$LINTABLE" | tr -d ' ') changed files)" oxlint_changed
     case $? in
       0) pass_timed "oxlint (changed files)" ;;
-      1) fail "oxlint — the bar is no errors, and no NEW warnings versus the base branch" ;;
+      1) fail "oxlint — the bar is no errors (new warnings are caught by the ratchets below)" ;;
     esac
   else
     skip "oxlint" "no lintable files changed"
+  fi
+
+  # The lint ratchets count the warnings oxlint does not fail on (import cycles, layer boundaries, jsx-a11y):
+  # a count may only go down. Each lints its whole target in a few seconds, so they run in --fast too.
+  if has '\.(ts|tsx|js|jsx|mjs)$|^(\.oxlintrc[^/]*\.json|lint-baseline/|scripts/(jsx-a11y-baseline\.json|gen-oxlintrc\.mjs))'; then
+    for ratchet in "lint:ratchet" "a11y:ratchet"; do
+      run_step "pnpm $ratchet" pnpm run "$ratchet"
+      case $? in
+        0) pass_timed "pnpm $ratchet" ;;
+        1) fail "pnpm $ratchet — a count went UP. Fix the new findings; only lower the baseline when a count fell" ;;
+      esac
+    done
+  else
+    skip "lint ratchets" "no lintable files changed"
   fi
 
   if [ "$FAST" = 1 ]; then

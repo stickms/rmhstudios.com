@@ -34,7 +34,7 @@ a path outside it answered _"No test files found."_ See [Discovery](#discovery) 
 site's conventions — the design/tab gate, the game-viewport contract, the filter-cost budget, the theme-token and
 colour-vision contracts, the API-handler adoption backlog, the i18n catalog and namespace integrity, the rAF-loop
 allowlist, the server-bundle copy check, the FOUC contract and the test-discovery gate — plus oxlint on the changed
-files, `tsc`, and the generated-docs freshness checks. The class-string conventions (raw palette colours, hardcoded
+files, the `lint:ratchet` and `a11y:ratchet` lint ratchets, `tsc`, and the generated-docs freshness checks. The class-string conventions (raw palette colours, hardcoded
 radii, `transition-all`, dead `tailwindcss-animate` classes) are not tests: they are oxlint
 `local/no-raw-palette-color`, `local/no-hardcoded-radius`, `local/no-transition-all` and
 `local/no-dead-animate-classes`, scoped by `eslint-local-rules/design-scope.js` through `scripts/gen-oxlintrc.mjs`. That subset is deliberately the fast
@@ -461,8 +461,7 @@ a cache keyed on the lockfile + Prisma schema and only installs on a miss):
 
 | Workflow                                   | Runs                                                                                                     | Gate?                                                                                                  |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `web-ci.yml` (`typecheck`)                 | `tsc -b` (`pnpm typecheck`) → `eslint` → docs freshness                                                  | **all block**                                                                                          |
-| `web-ci.yml` (`ratchets`)                  | `pnpm lint:ratchet` (import cycles, layer boundaries) → `pnpm a11y:ratchet`, beside `typecheck`          | **both block**                                                                                         |
+| `ci-checks.yml` (`typecheck`, via `web-ci`/`deploy`) | `tsc -b` → `oxlint` → `lint:ratchet` → `lint:types` → `a11y:ratchet` → docs freshness  | **all block**                                                                                          |
 | `web-ci.yml` (`test (1/3)` … `test (3/3)`) | `pnpm test --shard=N/3` — the unit suite split across three parallel jobs                                | **blocks**, tests included (as of 2026-08-08)                                                          |
 | `web-ci.yml` (`integration` job)           | `build:frontend:sourcemap` → bundle budget → entry composition, then the integration suite on that build | build + both size gates block                                                                          |
 | `web-ci.yml` (`audit` job)                 | `pnpm audit --prod --audit-level=high`                                                                   | blocks on high-severity prod advisories                                                                |
