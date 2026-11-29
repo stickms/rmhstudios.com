@@ -3308,7 +3308,6 @@ lib/prepaint/generated.ts
 /scripts/generate-library-metadata.ts
 /scripts/generate-sdk.ts
 /scripts/generate-site-reference.ts
-/scripts/migrate-avatars-to-r2.ts
 /scripts/migrate-media-to-r2.ts
 /scripts/news-pipeline/discord.ts
 /scripts/news-pipeline/generator.ts

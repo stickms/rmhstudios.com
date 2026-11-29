@@ -24,11 +24,11 @@
  * SELF-CONTAINED ON PURPOSE: the production runner image ships prod deps + the
  * `scripts/` dir but NOT `lib/`, so this depends only on packages
  * (`@prisma/client`, `@prisma/adapter-pg`, `@aws-sdk/client-s3`) and
- * `process.env` — never on `@/lib`. Same rule as
- * `scripts/migrate-avatars-to-r2.ts`, and the same reason.
+ * `process.env` — never on `@/lib`, so it can run in the production image.
  *
- * Run locally:  pnpm media:migrate
- * Run on host:  see deploy.sh "Backfill local media to R2".
+ * Run it by hand: `pnpm media:migrate`. deploy.sh no longer runs it (it did in the
+ * background on every deploy until the local media was moved); it stays as a manual
+ * tool until the host's db/music and db/builds are confirmed empty of anything not in R2.
  */
 
 import 'dotenv/config';
