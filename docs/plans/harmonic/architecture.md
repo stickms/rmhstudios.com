@@ -235,7 +235,11 @@ defaultValue, durationMs?, channel? }], then?: string[] (output names), once? }`
   slot first). Narrative/flag WPs write flags with `writeHarmonicSave`.
 - Browser check: `scripts/harmonic/hud-smoke.ts` (HUD health follows the pit, pause → Options →
   FOV → resume, Continue round-trip; screenshots, including the light app appearance).
-- Not yet: touch controls for Harmonic (the shared overlay is not mounted by `HarmonicGameUi`).
+- Touch (H5.3): `HarmonicGameUi` mounts the shared `TouchOverlay` (touch-first devices, or Options →
+  Touch controls: Auto / On / Off) with Harmonic's own button set from `client/touch-layout.ts`
+  (pure: `touchButtons(activeSlot, ownedSlots)`, `touchSlots`, `weaponControls`). `HarmonicHudState.loadout`
+  (`{ slots, active }`, from `weapons.weaponContext()`) tells it which weapon is in hand. The meters move
+  to the top under `[data-touch]` in `harmonic.css`; subtitles and the hint ride above the thumb cluster.
 
 ## 8. Tests
 

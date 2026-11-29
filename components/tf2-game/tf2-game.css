@@ -1948,6 +1948,10 @@
   .tf2g-touch-side [data-slot-button='true'] {
     display: none;
   }
+  /* A game that asks for its picker in landscape too (Harmonic's four slots). */
+  .tf2g-touch[data-slot-picker='always'] .tf2g-touch-side [data-slot-button='true'] {
+    display: flex;
+  }
 }
 
 /* A custom HUD's panels (components/tf2-game/custom-hud): one canvas under the game's own panels. */

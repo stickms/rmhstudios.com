@@ -5,6 +5,7 @@ import { devCombatSource } from './dev_combat';
 import { devPhaseSource } from './dev_phase';
 import { devModelsSource } from './dev_models';
 import { devDialogueSource } from './dev_dialogue';
+import { devTouchSource } from './dev_touch';
 import { devWeaponsSource } from './dev_weapons';
 import { devColdSource } from './dev_cold';
 import { devTunerSource } from './dev_tuner';
@@ -49,6 +50,12 @@ export const HARMONIC_LEVELS: HarmonicLevel[] = [
     titleKey: 'level_dev_weapons',
     titleDefault: 'Dev weapons range',
     source: devWeaponsSource,
+  },
+  {
+    id: 'dev_touch',
+    titleKey: 'level_dev_touch',
+    titleDefault: 'Dev touch',
+    source: devTouchSource,
   },
   {
     id: 'dev_cold',

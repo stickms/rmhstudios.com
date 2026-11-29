@@ -377,6 +377,10 @@ signal)` returns `{ bsp, manifest, hulls }`, `createAssets(level)` the `SpAssets
   lobby and the TF2 Hub controls are 44px targets with 16px fields on `pointer: coarse`. The game plays in
   landscape; portrait shows a "turn your device" screen that can be dismissed. Checked on a device matrix by
   `scripts/tf2-game/phone-check.ts` (real touch input, emulated safe areas; its header has the setup).
+  `TouchOverlay` takes three optional props for a game with its own controls (all defaults leave TF2, HL2 and
+  Portal unchanged): `buttons` replaces the built-in thumb-cluster set (Harmonic's weapon-dependent set),
+  `slots` replaces `local.slots` for the weapon picker, and `slotPicker="always"` keeps the picker in
+  landscape too. Harmonic mounts it from `HarmonicGameUi`; checked by `scripts/harmonic/phone-check.ts`.
 
 Smoke test in a real browser (not part of a suite): `scripts/tf2-game/play-smoke.ts` (its header has the setup —
 a Vite dev server with the map packages under `LOCAL_STORAGE_DIR`, no Postgres needed). Pure client logic is
