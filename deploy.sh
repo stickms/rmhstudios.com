@@ -1465,16 +1465,29 @@ if [ "$ENVIRONMENT" = "production" ]; then
             _wiki_id=$("$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
                 --profile wiki ps -q mediawiki 2>/dev/null | head -n1)
             _wiki_health=missing
+            _wiki_waited=0
+            _wiki_restarts0=$("$DOCKER_BIN" inspect -f '{{.RestartCount}}' "$_wiki_id" 2>/dev/null || echo 0)
             for _ in $(seq 1 $(( ${DEPLOY_WIKI_WAIT_SECONDS:-180} / 5 ))); do
                 [ -n "$_wiki_id" ] || break
                 _wiki_health=$("$DOCKER_BIN" inspect -f '{{.State.Health.Status}}' "$_wiki_id" 2>/dev/null || echo missing)
                 [ "$_wiki_health" = "healthy" ] && break
+                # Waiting cannot fix a container that keeps dying: bootstrap.sh exits non-zero when update.php
+                # fails and `restart: unless-stopped` brings it straight back, so it never turns healthy. That
+                # used to cost the full wait on every deploy (webhook.log 2026-11-29: 182 s, three deploys running)
+                # and held back the "deployed" status behind it. A first install is `starting` with no restarts,
+                # so it still gets the whole wait.
+                read -r _wiki_state _wiki_restarts < <("$DOCKER_BIN" inspect -f '{{.State.Status}} {{.RestartCount}}' "$_wiki_id" 2>/dev/null || echo 'missing 0')
+                if [ "$_wiki_state" != "running" ] || [ $(( ${_wiki_restarts:-0} - ${_wiki_restarts0:-0} )) -ge 2 ]; then
+                    _wiki_health="crash-looping (${_wiki_state}, $(( ${_wiki_restarts:-0} - ${_wiki_restarts0:-0} )) restarts)"
+                    break
+                fi
                 sleep 5
+                _wiki_waited=$(( _wiki_waited + 5 ))
             done
             if [ "$_wiki_health" = "healthy" ]; then
                 log "Wiki is up (mediawiki, loopback port ${PORT_WIKI:-7010})."
             else
-                log "WARNING: the wiki container is '${_wiki_health}' after ${DEPLOY_WIKI_WAIT_SECONDS:-180}s; the site deploy is unaffected. Its log:"
+                log "WARNING: the wiki container is '${_wiki_health}' after ${_wiki_waited}s (waits at most ${DEPLOY_WIKI_WAIT_SECONDS:-180}s); the site deploy is unaffected. Its log:"
                 "$DOCKER_BIN" logs --tail=30 "$_wiki_id" 2>&1 | sed 's/^/    /' || true
             fi
         else
