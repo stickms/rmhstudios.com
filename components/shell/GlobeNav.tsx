@@ -188,7 +188,6 @@ export function GlobeNav() {
       // The floating stack (cookie notice, mini-player) lifts clear of the docked globe (comfort-suite.css).
       data-floating="hub"
     >
-      <div className="globe-nav__fade" aria-hidden />
       <div ref={veilRef} className="globe-nav__veil" onClick={() => setOpenAnd(false)} aria-hidden />
 
       <div className="globe-nav__dock">

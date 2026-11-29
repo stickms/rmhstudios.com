@@ -102,9 +102,9 @@ describe('iOS edge contract: invariants', () => {
     expect(cssFindings(globe, hiddenOnIos(globe))).toEqual([]);
   });
 
-  it('the page fade under the globe is hidden on iOS: a flat layer at the bottom edge is what Safari tints its strip from', () => {
-    expect(globe).toMatch(/html\.ios-webkit \.globe-nav__fade \{\s*display:\s*none;/);
-    expect(hiddenOnIos(globe).has('globe-nav__fade')).toBe(true);
+  it('there is no page fade under the globe: a layer at the bottom edge shows as a band, and is what Safari tints its strip from', () => {
+    expect(globe).not.toContain('globe-nav__fade');
+    expect(read('components/shell/GlobeNav.tsx')).not.toContain('globe-nav__fade');
   });
 
   it('the veil paints past every edge (negative inset), takes nothing while closed, and is the ground colour', () => {

@@ -73,28 +73,11 @@
   [dir='rtl'] .globe-nav .globe-nav__dock {
     translate: none;
   }
-  .globe-nav .globe-nav__fade {
-    display: none;
-  }
   .globe-nav .globe-nav__pins {
     position: absolute;
     inset-inline-start: calc(24px + var(--globe-d) / 2);
     inset-block-end: calc(var(--globe-bottom) - 16px + var(--globe-d) / 2);
   }
-}
-
-/* G1: the page fades into the ground over the last 130px so content never meets the globe. */
-.globe-nav__fade {
-  position: fixed;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: calc(130px + env(safe-area-inset-bottom, 0px));
-  z-index: var(--z-rail);
-  pointer-events: none;
-  background: linear-gradient(to bottom, transparent, var(--site-bg));
-}
-html.ios-webkit .globe-nav__fade {
-  display: none;
 }
 
 /* The veil: --site-bg at 80%, flat, no blur (G2; owner, 2026-11-12: the page behind an open globe was dimmed too far). */
