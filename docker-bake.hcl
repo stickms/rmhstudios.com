@@ -55,8 +55,11 @@ variable "NITRO_PRESET" {
   default = "node-cluster"
 }
 
+# Layer compression for the published images AND the reusable stage caches. zstd needs a pulling daemon that
+# understands application/vnd.oci.image.layer.v1.tar+zstd (Docker Engine >= 23.0): run deploy/check-zstd-support.sh
+# on the VPS. To go back, set the repo variable DEPLOY_IMAGE_COMPRESSION=gzip; nothing else changes.
 variable "IMAGE_COMPRESSION" {
-  default = "gzip"
+  default = "zstd"
 }
 
 variable "CHROMIUM_REFRESH" {
@@ -113,7 +116,7 @@ target "web" {
   # CHROMIUM_REFRESH: the slim image carries Chromium for the jobs worker (runtime-chromium stage).
   args = merge(frontend_args(), { CHROMIUM_REFRESH = CHROMIUM_REFRESH })
   output = [
-    "type=image,compression=${IMAGE_COMPRESSION},force-compression=${IMAGE_COMPRESSION != "gzip"}",
+    "type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true",
   ]
   cache-from = reusable_caches()
   cache-to = []
@@ -130,7 +133,7 @@ target "full" {
     "${IMAGE_FULL}:latest",
   ]
   output = [
-    "type=image,compression=${IMAGE_COMPRESSION},force-compression=${IMAGE_COMPRESSION != "gzip"}",
+    "type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true",
   ]
   cache-from = ["type=registry,ref=${IMAGE_FULL}:latest", "type=registry,ref=${IMAGE_FULL}:cache-go"]
   cache-to   = ["type=inline"]
@@ -157,31 +160,31 @@ target "_cache" {
 target "cache-deps" {
   inherits = ["_cache"]
   target = "deps"
-  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-deps,mode=max,image-manifest=true,oci-mediatypes=true"]
+  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-deps,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
 }
 target "cache-prisma" {
   inherits = ["_cache"]
   target = "prisma-generate"
-  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-prisma,mode=max,image-manifest=true,oci-mediatypes=true"]
+  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-prisma,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
 }
 target "cache-prod" {
   inherits = ["_cache"]
   target = "prod-deps"
-  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-prod,mode=max,image-manifest=true,oci-mediatypes=true"]
+  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-prod,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
 }
 target "cache-media" {
   inherits = ["_cache"]
   target = "image-variants"
-  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-media,mode=max,image-manifest=true,oci-mediatypes=true"]
+  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-media,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
 }
 target "cache-vibe" {
   inherits = ["_cache"]
   target = "vibe-builder"
-  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-vibe,mode=max,image-manifest=true,oci-mediatypes=true"]
+  cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-vibe,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
 }
 target "cache-go" {
   inherits = ["_cache"]
   target = "go-builder"
   cache-from = ["type=registry,ref=${IMAGE_FULL}:cache-go", "type=registry,ref=${IMAGE_FULL}:latest"]
-  cache-to = ["type=registry,ref=${IMAGE_FULL}:cache-go,mode=max,image-manifest=true,oci-mediatypes=true"]
+  cache-to = ["type=registry,ref=${IMAGE_FULL}:cache-go,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
 }
