@@ -110,22 +110,15 @@ a single `[rum:slo-breach]` event.
 
 ### Cloudflare cache rules
 
-Apply the committed cache rules once with a scoped token:
+The edge cache rules are managed by hand in the Cloudflare dashboard. Neither the deploy nor CI calls the Cloudflare API
+any more (the deploy step and the scheduled drift check were removed). `deploy/apply-cloudflare-cache-rules.sh` is kept as
+the written reference for what the rules should say, and `lib/__tests__/anon-html-cache.test.ts` still checks its rule text
+against the origin's cacheable-path allowlist, so a rule that would never match, or would capture an HTML route, is caught
+in CI. Re-apply it only by hand, with a token scoped to Zone → Cache Rules → Edit:
 
 ```bash
-CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ZONE_ID=... \
-  bash deploy/apply-cloudflare-cache-rules.sh
+CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ZONE_ID=... bash deploy/apply-cloudflare-cache-rules.sh   # VERIFY_ONLY=1 to compare without writing
 ```
-
-Verify exact semantic drift without writing:
-
-```bash
-CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ZONE_ID=... VERIFY_ONLY=1 \
-  bash deploy/apply-cloudflare-cache-rules.sh
-```
-
-The scheduled synthetic workflow runs this verification when both repository secrets are configured. If they are absent,
-the job emits an explicit notice instead of pretending drift was checked.
 
 ### VPS tuning
 
@@ -179,10 +172,8 @@ safely automate the command above.
 - [x] Report candidate bundle size inside the shared image graph.
 - [x] Add advisory scheduled synthetic probes outside PR traffic.
 - [x] Emit complete structured RUM samples and percentile reports.
-- [x] Add exact Cloudflare drift detection.
+- [x] Add exact Cloudflare drift detection. *(since removed: the rules are managed by hand)*
 - [x] Add read-only VPS tuning verification.
-- [ ] Configure `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID` in production.
-- [ ] Apply the Cloudflare rules and save the successful verification output.
 - [ ] Review, apply, and verify VPS tuning on the production host.
 - [ ] Forward `[rum:metric]` logs to a durable metrics backend.
 - [ ] Capture before/after p75 and p95 windows by route class.

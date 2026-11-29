@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
+# NOTE: nothing runs this any more. deploy.sh and CI used to call it with a Cloudflare API token; the rules are now managed
+# by hand in the Cloudflare dashboard. It stays as the written reference for what they should say, and
+# lib/__tests__/anon-html-cache.test.ts checks its rule text against the origin allowlist. You can still run it by hand.
+#
 # Apply the Cloudflare cache rule for the image endpoints (perf audit §1.2).
 #
 # /api/image-proxy and /api/feed/image responses are NOT user-specific — the same

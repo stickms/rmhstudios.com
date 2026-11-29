@@ -24,7 +24,8 @@ Terraform DNS config.
 | `backup/`                        | DB backup scripts (driven by the systemd timer)                    |
 | `systemd/`                       | units: `rmh-db-backup.{service,timer}`, `rmh-disk-cleanup.{service,timer}`, `rmh-disk-cleanup-urgent.{path,service}`, `rmh-host-check.{service,timer}`, `rmhstudios-perf-tuning.service` |
 | `terraform/`                     | Cloudflare **DNS** as code — see [`terraform/README.md`](./terraform/README.md) |
-| `apply-cloudflare-cache-rules.sh`, `apply-perf-tuning.sh` | idempotent host/CDN tuning helpers with `VERIFY_ONLY=1` drift checks |
+| `apply-perf-tuning.sh` | idempotent host tuning helper with a `VERIFY_ONLY=1` drift check |
+| `apply-cloudflare-cache-rules.sh` | the written reference for the Cloudflare cache rules; not run by the deploy or CI (the rules are managed by hand) |
 | `disk-report.sh`, `move-docker-storage.sh` | disk diagnostics + moving Docker's data-root onto a separate volume |
 | `disk-cleanup.sh`                | host-side cleanup between deploys, run by `rmh-disk-cleanup.timer` every 6h (see *Disk space*) |
 

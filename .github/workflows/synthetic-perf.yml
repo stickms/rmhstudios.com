@@ -51,23 +51,3 @@ jobs:
           path: .lighthouseci
           if-no-files-found: warn
           retention-days: 14
-
-  cloudflare-cache-rule-drift:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26.13.1
-      - name: Verify Cloudflare cache-rule drift
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
-          VERIFY_ONLY: '1'
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ZONE_ID" ]; then
-            echo "::notice::Cloudflare drift check skipped: configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID."
-            exit 0
-          fi
-          bash deploy/apply-cloudflare-cache-rules.sh
