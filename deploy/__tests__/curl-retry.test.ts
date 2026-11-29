@@ -40,7 +40,7 @@ ${options.net ? 'exit 7' : `code=$(sed -n "\${n}p" "${dir}/codes"); code=\${code
 set -uo pipefail
 ENVIRONMENT=production
 log() { printf '%s\\n' "$1"; }
-sleep() { :; }
+sleep() { echo "$1" >> "${dir}/sleeps"; }
 ${curlRetry}
 ${options.retryMax ? `CURL_RETRY_MAX=${options.retryMax} ` : ''}curl_retry -X POST https://example.test/endpoint
 echo "rc=$?"
@@ -50,7 +50,20 @@ echo "rc=$?"
     encoding: 'utf8',
     timeout: 5000,
   });
-  return { output: result.stdout + result.stderr, calls: Number(readFileSync(join(dir, 'count'), 'utf8')) };
+  const sleeps = (() => {
+    try {
+      return readFileSync(join(dir, 'sleeps'), 'utf8').trim().split('\n').filter(Boolean).map(Number);
+    } catch {
+      return [] as number[];
+    }
+  })();
+  return {
+    output: result.stdout + result.stderr,
+    stdout: result.stdout,
+    stderr: result.stderr,
+    sleeps,
+    calls: Number(readFileSync(join(dir, 'count'), 'utf8')),
+  };
 }
 
 describe('curl_retry', () => {
@@ -84,6 +97,21 @@ describe('curl_retry', () => {
     const { output, calls } = run([], { net: true });
     expect(calls).toBe(4);
     expect(output).toContain('rc=1');
+  });
+
+  // set_github_status runs `curl_retry … > /dev/null`: with its log lines on stdout, every retry and every HTTP
+  // status vanished, which is why webhook.log showed 31 s stalls and nothing about them.
+  it('logs to stderr so stdout is only the response body', () => {
+    const { stdout, stderr } = run(['503', '200']);
+    expect(stderr).toContain('HTTP 503 from webhook, retrying');
+    expect(stdout).not.toContain('retrying');
+    expect(stdout).toContain('{"retry_after":1}');
+  });
+
+  it('does not sleep after the final attempt', () => {
+    const { sleeps, stderr } = run(['500', '500', '500', '500']);
+    expect(sleeps).toEqual([2, 4, 8]);
+    expect(stderr).toContain('giving up after 4 attempts');
   });
 
   it('honours CURL_RETRY_MAX', () => {

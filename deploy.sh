@@ -110,13 +110,16 @@ DEPLOY_MSG_ID="${DEPLOY_DISCORD_MSG_ID:-}"
 # Wraps curl with retry logic + exponential backoff. Handles Discord 429
 # rate-limit responses by respecting the Retry-After header.
 # Usage: [CURL_RETRY_MAX=n] curl_retry [curl args...]   (n attempts; default 4)
+# stdout is the response body and nothing else; its own log lines go to stderr, so a caller that captures the body with
+# $(...) does not parse them, and one that discards the body with > /dev/null (set_github_status) still shows them in
+# webhook.log. (They used to share stdout, which hid every retry and every HTTP status the GitHub call got.)
 curl_retry() {
     local max_retries=${CURL_RETRY_MAX:-4} attempt=0 delay=2 response http_code body retry_after
     while [ $attempt -lt $max_retries ]; do
         # -w outputs HTTP status code after body, separated by newline
         response=$(curl -s -w '\n%{http_code}' "$@" 2>/dev/null) || {
             attempt=$((attempt + 1))
-            [ $attempt -lt $max_retries ] && { log "  Curl failed, retrying in ${delay}s... ($attempt/$max_retries)"; sleep "$delay"; delay=$((delay * 2)); continue; }
+            [ $attempt -lt $max_retries ] && { log "  Curl failed, retrying in ${delay}s... ($attempt/$max_retries)" >&2; sleep "$delay"; delay=$((delay * 2)); continue; }
             return 1
         }
         http_code=$(printf '%s' "$response" | tail -1)
@@ -131,21 +134,28 @@ curl_retry() {
                 # ceil the float to int seconds + 1 for safety
                 retry_after=$(printf '%.0f' "$retry_after" 2>/dev/null || echo "$delay")
                 retry_after=$((retry_after + 1))
-                log "  Discord rate limited (429), waiting ${retry_after}s... ($((attempt+1))/$max_retries)"
-                sleep "$retry_after"
+                if [ $((attempt + 1)) -lt "$max_retries" ]; then
+                    log "  Discord rate limited (429), waiting ${retry_after}s... ($((attempt+1))/$max_retries)" >&2
+                    sleep "$retry_after"
+                fi
                 ;;
             # A client error says the request itself is wrong (an expired or unauthorised token, a wrong repository, an
             # invalid embed), so retrying cannot change the answer. It used to back off 2+4+8 s regardless: with a dead
             # GitHub token every deploy lost 31 s before the build and another 31 s at the end (webhook.log 2026-11-29).
             # 408 (timeout), 429 (handled above) and every 5xx are still transient and still retried.
             400|401|402|403|404|405|409|410|422)
-                log "  HTTP $http_code from webhook; a client error, not retrying."
+                log "  HTTP $http_code from webhook; a client error, not retrying." >&2
                 return 1
                 ;;
             *)
-                log "  HTTP $http_code from webhook, retrying in ${delay}s... ($((attempt+1))/$max_retries)"
-                sleep "$delay"
-                delay=$((delay * 2))
+                # Nothing to wait for after the last attempt (it used to sleep 16 s before giving up).
+                if [ $((attempt + 1)) -lt "$max_retries" ]; then
+                    log "  HTTP $http_code from webhook, retrying in ${delay}s... ($((attempt+1))/$max_retries)" >&2
+                    sleep "$delay"
+                    delay=$((delay * 2))
+                else
+                    log "  HTTP $http_code from webhook, giving up after $max_retries attempts." >&2
+                fi
                 ;;
         esac
         attempt=$((attempt + 1))
