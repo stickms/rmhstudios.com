@@ -627,23 +627,14 @@
   box-shadow: var(--lib-overlay-shadow);
   animation: lib-details-in 220ms var(--ease-smooth) both;
 }
+/* The sheet slides in from its own edge, so it mirrors in right-to-left scripts. */
+[dir='rtl'] .lib-reader__details {
+  --lib-slide: -16px;
+}
 @keyframes lib-details-in {
   from {
     opacity: 0;
-    transform: translateX(16px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-[dir='rtl'] .lib-reader__details {
-  animation-name: lib-details-in-rtl;
-}
-@keyframes lib-details-in-rtl {
-  from {
-    opacity: 0;
-    transform: translateX(-16px);
+    transform: translateX(var(--lib-slide, 16px));
   }
   to {
     opacity: 1;
@@ -811,6 +802,7 @@
   block-size: 28px;
   border: 1px solid var(--site-border);
   border-radius: 50%;
+  corner-shape: round;
   cursor: pointer;
 }
 .lib-epub__theme.is-active {
