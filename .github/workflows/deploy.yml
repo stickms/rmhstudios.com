@@ -189,9 +189,14 @@ jobs:
         run: |
           set -euo pipefail
           export STATIC_ASSET_VERSIONS=$(node scripts/static-asset-versions.mjs)
-          docker buildx bake -f docker-bake.hcl --metadata-file "$RUNNER_TEMP/images.json" --push web full
+          # --progress=plain + tee: the log feeds the per-step timing summary below (pipefail keeps bake's exit code).
+          docker buildx bake -f docker-bake.hcl --progress=plain --metadata-file "$RUNNER_TEMP/images.json" --push web full 2>&1 | tee "$RUNNER_TEMP/bake.log"
           jq '{web: .web["containerimage.digest"], full: .full["containerimage.digest"]}' "$RUNNER_TEMP/images.json" > "$RUNNER_TEMP/release-images.json"
           jq -er '"web=" + .web, "full=" + .full' "$RUNNER_TEMP/release-images.json" >> "$GITHUB_OUTPUT"
+
+      - name: Summarize image build timing
+        if: always()
+        run: node .github/scripts/bake-timing.mjs "$RUNNER_TEMP/bake.log" || true
 
       - name: Stop checklist observer (release gate renders the final state)
         if: always()
