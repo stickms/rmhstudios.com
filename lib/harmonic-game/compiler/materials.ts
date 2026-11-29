@@ -23,6 +23,22 @@ export interface MaterialInfo {
   texture?: { id: string; w: number; h: number; alpha: boolean };
   /** World units one texture repeat spans (default 128). Sets texInfo textureVecs scale. */
   unitsPerRepeat?: number;
+  /**
+   * Tangent-space normal map (Phase 7, D10): OpenGL convention (+Y up), same tiling as `texture`.
+   * Its presence makes the compiler bake Source's bumped lightmaps for the material's faces
+   * (H7.2). `id` names `tex/<id>.webp` like `texture.id`.
+   */
+  normal?: { id: string; w: number; h: number };
+  /**
+   * Optional extra maps from a photographic set (H7.1 fills them, H7.2/H7.5 read them):
+   * `rough` (roughness, R channel), `detail` (Source `$detail` tile + its scale), and an env
+   * reflection mask strength 0..1 for env cubemaps.
+   */
+  rough?: { id: string; w: number; h: number };
+  detail?: { id: string; w: number; h: number; scale: number };
+  envmask?: number;
+  /** Where the maps came from (`procedural`, or a CC0 source id) — for credits and debugging. */
+  source?: string;
   /** Never drawn, still collides (tool textures). */
   nodraw?: boolean;
   /** Draw the sky here (SURF_SKY). */
