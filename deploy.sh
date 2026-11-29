@@ -81,8 +81,8 @@ DISCORD_WEBHOOK="${DISCORD_WEBHOOK_URL:-}"
 # ── GHCR pull config ─────────────────────────────────────────────────────────
 # The web (slim) + full (status/assets) images built by GitHub Actions.
 # GHCR_TOKEN (a token with `read:packages`) is only needed if the packages are private; the packages are public, so the
-# pull works unauthenticated and nothing needs to be set. (The deploy no longer sets a GitHub commit status, so there is
-# no GITHUB_TOKEN on the host any more: CI is what the commit shows, and the deploy outcome goes to Discord.)
+# pull works unauthenticated and nothing needs to be set. (There is no GITHUB_TOKEN on the host any more: the release-completion
+# job in deploy.yml sets the `deploy/production` commit status from Actions.)
 GHCR_REGISTRY="${GHCR_REGISTRY:-ghcr.io}"
 GHCR_IMAGE="${GHCR_IMAGE:-ghcr.io/stickms/rmhstudios-app}"
 GHCR_IMAGE_FULL="${GHCR_IMAGE_FULL:-ghcr.io/stickms/rmhstudios-app-full}"

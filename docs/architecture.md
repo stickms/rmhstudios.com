@@ -241,7 +241,7 @@ live origin policy lacks permission; JavaScript remains the fallback. See
    - `git fetch` + `reset --hard <sha>` (self-restarts if deploy.sh itself changed)
    - **pull** the two GHCR images for `<sha>` and retag them to the local names compose expects (both also tagged with
      the git SHA for rollback)
-   - background: sync static assets + avatars to R2
+   - (the static assets were already published to R2 by the `assets` job in `deploy.yml`, before this script is triggered)
    - `prisma migrate deploy` in a throwaway container (skips when current)
    - `docker compose up -d --scale web=0` — everything **except** web
    - **blue/green web hotswap** (`deploy/hotswap-web.sh`): start the new web container on the spare port (7005 ⇄ 7015),
@@ -367,7 +367,7 @@ changed-file subset of all three. Test suites and what gates them: [`testing.md`
   from pg-boss. The hubs are deliberately NOT probed at `<origin>/socket/health` etc: those paths exist only as rewrites
   in the hand-installed Apache vhost, so probing them reported a permanent 404 outage for hubs that were serving traffic
   normally.
-- **Deploy telemetry:** Discord webhooks + GitHub commit statuses from `deploy.sh`.
+- **Deploy telemetry:** Discord webhooks from `deploy.sh`; the `deploy/production` GitHub commit status from the `release-completion` job in `deploy.yml`.
 
 ## Feature flags
 
