@@ -402,6 +402,26 @@ A chapter's finish trigger fires `harmonic_chapter_end End`; add the chapter to 
   granted by pickups in the mast room (chapters start empty). Gaps: no Sana model (the tinted `ines` placeholder,
   as in ch2), the ghost is a pale ice-tone copy (no translucency), dialogue is not paused during the run.
 
+- **As built (H4.5):** `levels/h5_long_corridor.ts` (`h5LongCorridorSource()`, exported `H5` waypoints, `H5_NAMES`,
+  `PASSES` (year + era + tint per pass), `LOOP_SHIFT`), scripts `narrative/scripts/ch5.ts` (`CH5_SCRIPTS`, `OWN_VOICE_KEY` /
+  `OWN_VOICE_DEFAULT`), keys by hand in `locales/en/harmonic.json` (the chapter title default is now "The Long Corridor"
+  in `chapters.ts`, `levels/index.ts` and the two components). Patterns later chapters can reuse: (1) **a loop with no
+  toggled solids**: each pass is its own physical row of the level (384 apart in y); a row ends in a COPY of the start of the
+  next row (hatch + corridor + the next row's first opaque "slot", static) and a `trigger_teleport` with `landmark` keeps the
+  player's offset, angles AND velocity (`SpTriggerTeleport`: landmark mode passes `null` velocity), so the jump is one frame;
+  because every row opens with an opaque slot (a tunable door, an auto hatch, a collapse, a bulkhead) at the same x, nothing
+  differs in the sight line; reload-safe since nothing is toggled; (2) **the year as state**: a `math_counter` `year`
+  (`SetValue <year>`) set by `pass_N` relays (fired by the teleports' `OnStartTouch`, pass 1 by `logic_auto`), which also show
+  the year hint and start the pass's radio scene; (3) a **year plaque**: seven-segment digit brushes on the wall (dark enamel
+  in 1971 era, unlit cold glass in 2030 era), part of the seam so it shows on both sides of the loop; (4) **the player's own
+  voice**: the same key `ch5.voice.2` in two scripts, `radio('ines')` then `say('ines')`; (5) puzzles for a player who starts in
+  the PRESENT layer: an object that blocks is `harmonic_tunable` `layer present` (shift it away), a catwalk that is needed is
+  `layer past` (shift it here), `layeredWall({ tunable })` makes `<name>_present` / `_past`; a pit with a `trigger_teleport` floor
+  returns the player to the lip instead of killing; (6) the Chorus's `OnDeath` opens its gate (`Kill` input fires it). Four
+  rows ~330 brushes each at most (budget in the test: 2,400 brushes). Gaps: 2030 lamp flicker timers are per piece so the
+  two sides of a 2030 seam flicker differently; no sounds beyond the dialogue radio cues; the final exit hatch leads to a closed
+  end plate (chapter 6 is its own level).
+
 ## Phase 5 — Polish (→ M3)
 
 - **H5.1 Lightmap bake** — compiler computes simple direct + ambient-occlusion lightmaps

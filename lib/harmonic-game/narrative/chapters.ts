@@ -44,7 +44,7 @@ export const HARMONIC_CHAPTERS: readonly HarmonicChapter[] = [
     id: 'h5_long_corridor',
     number: 5,
     titleKey: 'chapter_h5_long_corridor',
-    titleDefault: 'Long Corridor',
+    titleDefault: 'The Long Corridor',
   },
   { id: 'h6_drive_room', number: 6, titleKey: 'chapter_h6_drive_room', titleDefault: 'Drive Room' },
   { id: 'h7_harmonic', number: 7, titleKey: 'chapter_h7_harmonic', titleDefault: 'Harmonic' },

@@ -72,7 +72,7 @@ function chapterTitle(t: TFunction, c: { titleKey: string; titleDefault: string 
     case 'chapter_h4_below_decks':
       return t('harmonic:chapter_h4_below_decks', { defaultValue: 'Below Decks' });
     case 'chapter_h5_long_corridor':
-      return t('harmonic:chapter_h5_long_corridor', { defaultValue: 'Long Corridor' });
+      return t('harmonic:chapter_h5_long_corridor', { defaultValue: 'The Long Corridor' });
     case 'chapter_h6_drive_room':
       return t('harmonic:chapter_h6_drive_room', { defaultValue: 'Drive Room' });
     case 'chapter_h7_harmonic':
