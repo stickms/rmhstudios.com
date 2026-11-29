@@ -9,7 +9,7 @@
 import OpenAI from 'openai';
 import { prisma } from '@/lib/prisma.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
-import { getLibraryBook, type LibraryBook } from './library';
+import type { LibraryBook } from './library';
 import { mapDocToBook, type LibraryDocRow } from './merge';
 import { slugifyTitle, libraryCoverKey, libraryCoverUrl } from './keys';
 import { putObject } from '@/lib/storage/s3.server';
@@ -75,7 +75,7 @@ export function isCollectionCoverConfigured(): boolean {
   return Boolean(process.env.XAI_API_KEY) && process.env.XAI_IMAGE_ENABLED !== 'false';
 }
 
-/** Resolve a set of book slugs into LibraryBooks (uploads/migrated first, then static). */
+/** Resolve a set of book slugs into LibraryBooks. */
 async function resolveBooksBySlugs(slugs: string[]): Promise<Map<string, LibraryBook>> {
   const out = new Map<string, LibraryBook>();
   if (slugs.length === 0) return out;
@@ -84,11 +84,6 @@ async function resolveBooksBySlugs(slugs: string[]): Promise<Map<string, Library
     select: DOC_SELECT,
   });
   for (const d of docs as LibraryDocRow[]) out.set(d.slug, mapDocToBook(d));
-  for (const slug of slugs) {
-    if (out.has(slug)) continue;
-    const stat = getLibraryBook(slug);
-    if (stat) out.set(slug, stat);
-  }
   return out;
 }
 
@@ -262,7 +257,6 @@ export async function deleteCollection(
 async function viewerOwnsBook(viewer: Viewer, bookSlug: string): Promise<boolean> {
   if (!viewer) return false;
   if (viewer.isAdmin) {
-    if (getLibraryBook(bookSlug)) return true;
     const doc = await prisma.libraryDocument.findUnique({
       where: { slug: bookSlug },
       select: { id: true },

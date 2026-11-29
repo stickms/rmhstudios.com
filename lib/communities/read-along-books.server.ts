@@ -1,7 +1,7 @@
 /**
  * Library books for read-alongs (s11-09, server-only): the picker's search, the suggested parts and the lookups the
- * start and edit calls need. Kept apart from `read-along.server.ts` because the library's static catalog reads
- * `data/library-metadata.json`, which the jobs worker (it only posts parts) does not carry.
+ * start and edit calls need. Kept apart from `read-along.server.ts` so the jobs worker (it only posts parts) does not pull the
+ * library data layer in.
  */
 import { getBook, listAllBooks } from '@/lib/library/library.server';
 import {

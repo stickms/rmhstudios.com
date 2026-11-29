@@ -3304,10 +3304,8 @@ lib/prepaint/generated.ts
 /scripts/gen-self-hosted-fonts.ts
 /scripts/generate-api-docs.ts
 /scripts/generate-emoji-shortcodes.mjs
-/scripts/generate-library-metadata.ts
 /scripts/generate-sdk.ts
 /scripts/generate-site-reference.ts
-/scripts/migrate-media-to-r2.ts
 /scripts/news-pipeline/discord.ts
 /scripts/news-pipeline/generator.ts
 /scripts/perf/canvas2d-probe.mjs

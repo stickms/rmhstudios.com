@@ -371,20 +371,19 @@ RUN test -d /app/.output && \
     test -f /app/.output/public/robots.txt
 
 # ── Slim runtime image: drop assets that Apache serves off the host disk ──────
-# In production, Apache serves /library, /music, /models and /sprites directly
-# from the host's public/ checkout (see deploy/apache/rmhstudios.com.conf), so
-# these requests never reach the Node app — the container's own copy is dead
-# weight (~500 MB, mostly public/library). Prune them from the Nitro output
-# AFTER the validation above (which needs models/) and AFTER library cover
-# generation (which already ran in `library:metadata`). Everything still served
+# In production, Apache serves /music, /models and /sprites directly from the
+# host's public/ checkout (see deploy/apache/rmhstudios.com.conf), so these
+# requests never reach the Node app — the container's own copy is dead weight.
+# Prune them from the Nitro output AFTER the validation above (which needs
+# models/). (There is no public/library any more: the library lives in object
+# storage.) Everything still served
 # by Node — public/images (default avatar, read server-side), favicon, brand,
 # etc. — is intentionally kept. (`public/vibe-packages` is not in this stage's
 # .output at all any more: the runner copies it straight from vibe-builder, so
 # there is nothing here to prune or preserve.) (music/ and sprites/ are already
 # excluded from the build context via .dockerignore; the rm is a harmless no-op
 # for them.)
-RUN rm -rf /app/.output/public/library \
-           /app/.output/public/models \
+RUN rm -rf /app/.output/public/models \
            /app/.output/public/music \
            /app/.output/public/sprites
 

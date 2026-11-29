@@ -59,9 +59,6 @@ vi.mock('@/lib/library/library.server', () => ({
         ? { slug, title: 'The Odyssey', pages: 400 }
         : undefined,
 }));
-vi.mock('@/lib/library/library', () => ({
-  getLibraryBook: (slug: string) => (slug === 'static-book' ? { slug, title: 'Static Book' } : undefined),
-}));
 vi.mock('@/lib/reading/glossary.server', () => ({
   listGlossary: async () => [],
 }));
@@ -415,7 +412,6 @@ describe('listing and since sync', () => {
       hl('live', { docKind: 'blog', docKey: 'live-post' }),
       hl('gone', { docKind: 'blog', docKey: 'deleted-post', note: 'still mine' }),
       hl('hidden', { docKey: 'hidden-book' }),
-      hl('static', { docKey: 'static-book' }),
     ];
     h.libDocs.push({ slug: 'hidden-book', title: 'Hidden', hidden: true });
     const body = await (await call(routes.list.GET, '/api/v1/me/highlights?limit=10')).json();
@@ -425,7 +421,6 @@ describe('listing and since sync', () => {
     expect(by.hidden.document).toBeNull();
     expect(by.live.document).toEqual({ title: 'Live post', url: expect.stringMatching(/\/blog\/live-post$/) });
     expect(by.lib.document.title).toBe('Meditations');
-    expect(by.static.document.title).toBe('Static Book');
     expect(Object.keys(by.lib).sort()).toEqual([
       'createdAt',
       'document',
