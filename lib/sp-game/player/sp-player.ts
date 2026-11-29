@@ -94,6 +94,12 @@ export class SpPlayer extends SpEntity {
   deathTime = 0;
   /** `buddha` (console cheat): damage lands but never kills (health stays at 1). */
   buddha = false;
+  /**
+   * Content hook (Harmonic's Unstrung grab): scales the walking speed by `speedScale` until
+   * `speedScaleUntil` (world time). 1 / 0 by default, so HL2 and Portal run exactly as before.
+   */
+  speedScale = 1;
+  speedScaleUntil = 0;
   /** Seconds of the current command (lastCmd buttons). */
   buttons = 0;
   oldButtons = 0;
@@ -344,6 +350,7 @@ export class SpPlayer extends SpEntity {
       this.sprinting = false;
       speed = cmd.buttons & IN_WALK ? PORTAL_WALK_SPEED : PORTAL_NORM_SPEED;
     }
+    if (this.speedScale !== 1 && w.curtime < this.speedScaleUntil) speed *= this.speedScale;
     this.move.maxSpeed = speed;
   }
 

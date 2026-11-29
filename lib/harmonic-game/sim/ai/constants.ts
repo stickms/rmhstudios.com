@@ -269,3 +269,166 @@ export const SNIPER_ABORT_BLOCKED = 0.3;
 export const SNIPER_BEAM_SEGMENT = 128;
 export const SNIPER_BEAM_MAX_SEGMENTS = 40;
 export const SNIPER_BEAM_MODEL = 'models/harmonic/laser_segment.mdl';
+
+// ─── The Unstrung (H2.3) ────────────────────────────────────────────────────────────────────
+// The rest of the 1971 crew, smeared across the string: people out of phase, hostile because
+// every touch of the present hurts them. All Unstrung numbers live here.
+
+export const UNSTRUNG_MODEL = 'models/harmonic/unstrung_drifter.mdl';
+/** Seed of the flicker schedule and the voice timing (mixed with the entity id and a counter). */
+export const UNSTRUNG_SEED = 0x75a5ed;
+
+/** The layer an Unstrung starts in when its `layer` key is absent. */
+export const UNSTRUNG_HOME_LAYER = 'past' as const;
+
+/**
+ * Flicker schedule: seconds spent in the player's layer (hittable, hostile) and out of it (a
+ * ghost, immune), each drawn from [min, max] by `flickerDwell`.
+ */
+export const FLICKER_IN_DWELL: readonly [number, number] = [4, 7];
+export const FLICKER_OUT_DWELL: readonly [number, number] = [2, 3.5];
+/** Seconds before every layer change during which the body strobes and fades. */
+export const FLICKER_TELEGRAPH = 0.9;
+/** Strobe rate (Hz) of the telegraph. */
+export const FLICKER_STROBE_HZ = 7;
+/** A layer change into the player's layer waits while the player is this close (horizontal). */
+export const FLICKER_ENTER_CLEARANCE = 56;
+/** Seconds a blocked change waits before trying again. */
+export const FLICKER_RETRY = 0.25;
+/** A Tuner pull keeps the Unstrung in the player's layer this long (the schedule is frozen). */
+export const UNSTRUNG_PULL_HOLD = 7;
+
+/** Draw alpha (0-255) in the player's layer: faded, never fully solid. */
+export const UNSTRUNG_ALPHA = 215;
+/** The lowest alpha of a telegraph fade. */
+export const UNSTRUNG_ALPHA_LOW = 40;
+/** Alpha of an out-of-layer Unstrung while the player listens (the cold ghost); 0 otherwise. */
+export const UNSTRUNG_GHOST_ALPHA = 130;
+/** Alpha of a chorus echo while the player listens (the real one stays at `UNSTRUNG_ALPHA`). */
+export const CHORUS_ECHO_LISTEN_ALPHA = 55;
+
+/** Seconds a dying Unstrung takes to resolve: a fade-out, no gore. */
+export const RESOLVE_TIME = 2.2;
+/** Seconds between murmurs while hunting [min, max]; the alert voice plays at `VOICE_RATE`. */
+export const VOICE_INTERVAL: readonly [number, number] = [5, 9];
+export const VOICE_RATE = 0.8;
+export const VOICE_VOLUME = 0.7;
+/** A hit on a chorus echo answers softly at most this often (seconds). */
+export const ECHO_HIT_COOLDOWN = 0.9;
+/** Seconds between re-asserting where the player is to a relentless hunter. */
+export const RELENTLESS_REFRESH = 1;
+
+/** A grab: the melee that hurts and slows. */
+export interface GrabDef {
+  /** Horizontal reach from the origin (and `GRAB_REACH_Z` vertically). */
+  range: number;
+  damage: number;
+  /** Seconds from the start of the reach to the touch (the player's chance to step back). */
+  windup: number;
+  cooldown: number;
+  /** Player speed multiplier for `slowTime` seconds (1 = no slow). */
+  slowScale: number;
+  slowTime: number;
+}
+export const GRAB_REACH_Z = 60;
+/** A grab still lands if the player stepped back by no more than this factor of the range. */
+export const GRAB_FORGIVENESS = 1.25;
+
+const UNSTRUNG_WEAPON: EnemyWeaponDef = {
+  damage: 0,
+  burst: 1,
+  burstInterval: 0,
+  burstCooldown: 1,
+  clip: 1,
+  reloadTime: 1,
+  range: 0,
+  baseSpread: 0,
+  spreadPer1000: 0,
+  moveSpread: 1,
+  rampStart: 1,
+  rampTime: 1,
+  sound: 'pulse.fire',
+  soundRate: 1,
+};
+
+/** The Drifter: slow, persistent, grabs. */
+export const DRIFTER_GRAB: GrabDef = {
+  range: 52,
+  damage: 9,
+  windup: 0.55,
+  cooldown: 1.6,
+  slowScale: 0.5,
+  slowTime: 2.5,
+};
+export const DRIFTER: EnemyProfile = {
+  model: UNSTRUNG_MODEL,
+  health: 70,
+  weapon: UNSTRUNG_WEAPON,
+  usesCover: false,
+  advances: true,
+  stationary: false,
+  holdRange: 28,
+  walkSpeed: 46,
+  runSpeed: 46,
+  sightRange: 2400,
+};
+
+/** The Stutter: blinks forward in skips, then pauses. */
+export const STUTTER_GRAB: GrabDef = {
+  range: 56,
+  damage: 12,
+  windup: 0.4,
+  cooldown: 1.2,
+  slowScale: 1,
+  slowTime: 0,
+};
+export const STUTTER: EnemyProfile = {
+  model: UNSTRUNG_MODEL,
+  health: 45,
+  weapon: UNSTRUNG_WEAPON,
+  usesCover: false,
+  advances: false,
+  stationary: true,
+  holdRange: 0,
+  walkSpeed: 0,
+  runSpeed: 0,
+  sightRange: 2400,
+};
+/** How far one skip carries it along the nav path. */
+export const STUTTER_SKIP_DISTANCE = 168;
+/** It never skips to within this of the player (the next move is a grab). */
+export const STUTTER_STOP_RANGE = 70;
+/** Seconds of stillness after a skip, plus up to the jitter: the window to hit it. */
+export const STUTTER_PAUSE = 0.9;
+export const STUTTER_PAUSE_JITTER = 0.3;
+/** Seconds of smearing before a skip; the body cannot be hurt while it blurs. */
+export const STUTTER_WINDUP = 0.3;
+
+/** The Chorus: several echoes of one person, one is real. */
+export const CHORUS_GRAB: GrabDef = {
+  range: 52,
+  damage: 8,
+  windup: 0.6,
+  cooldown: 1.8,
+  slowScale: 0.65,
+  slowTime: 1.8,
+};
+export const CHORUS: EnemyProfile = {
+  model: UNSTRUNG_MODEL,
+  health: 80,
+  weapon: UNSTRUNG_WEAPON,
+  usesCover: false,
+  advances: true,
+  stationary: false,
+  holdRange: 28,
+  walkSpeed: 50,
+  runSpeed: 50,
+  sightRange: 2400,
+};
+/** People in a chorus, the real one included (key `count`). */
+export const CHORUS_COUNT = 3;
+/** Distance of the echoes from the real one at spawn. */
+export const CHORUS_SPREAD = 60;
+/** Echoes deal this fraction of the damage and slow for this fraction of the time. */
+export const ECHO_DAMAGE_SCALE = 0.5;
+export const ECHO_SLOW_SCALE = 0.5;

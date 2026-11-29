@@ -13,6 +13,7 @@ import { h1WhiteoutSource } from './h1_whiteout';
 import { h2ListeningSource } from './h2_listening';
 import { devFlowASource, devFlowBSource } from './dev_flow';
 import { devEnemiesSource } from './dev_enemies';
+import { devUnstrungSource } from './dev_unstrung';
 
 export interface HarmonicLevel {
   id: string;
@@ -100,6 +101,12 @@ export const HARMONIC_LEVELS: HarmonicLevel[] = [
     titleKey: 'level_dev_enemies',
     titleDefault: 'Dev enemies',
     source: devEnemiesSource,
+  },
+  {
+    id: 'dev_unstrung',
+    titleKey: 'level_dev_unstrung',
+    titleDefault: 'Dev unstrung',
+    source: devUnstrungSource,
   },
 ];
 
