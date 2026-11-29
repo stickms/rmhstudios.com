@@ -8,6 +8,8 @@ import { devDialogueSource } from './dev_dialogue';
 import { devWeaponsSource } from './dev_weapons';
 import { devColdSource } from './dev_cold';
 import { devTunerSource } from './dev_tuner';
+import { h1WhiteoutSource } from './h1_whiteout';
+import { devFlowASource, devFlowBSource } from './dev_flow';
 
 export interface HarmonicLevel {
   id: string;
@@ -59,6 +61,24 @@ export const HARMONIC_LEVELS: HarmonicLevel[] = [
     titleKey: 'level_dev_tuner',
     titleDefault: 'Dev tuner',
     source: devTunerSource,
+  },
+  {
+    id: 'h1_whiteout',
+    titleKey: 'chapter_h1_whiteout',
+    titleDefault: 'Whiteout',
+    source: h1WhiteoutSource,
+  },
+  {
+    id: 'dev_flow_a',
+    titleKey: 'level_dev_flow_a',
+    titleDefault: 'Dev flow A',
+    source: devFlowASource,
+  },
+  {
+    id: 'dev_flow_b',
+    titleKey: 'level_dev_flow_b',
+    titleDefault: 'Dev flow B',
+    source: devFlowBSource,
   },
 ];
 
