@@ -26,6 +26,21 @@ describe('delivery metrics', () => {
     expect(metrics.timeToRestoreMedianMin).toBe(65);
     expect(metrics.leadTimeMedianMin).toBe(10);
   });
+  it('ignores a successful run that deployed nothing (docs/tests-only push)', () => {
+    const metrics = computeDora(
+      [
+        run('failure', '2026-10-02T00:00:00Z', '2026-10-02T00:05:00Z'),
+        { ...run('success', '2026-10-02T00:30:00Z', '2026-10-02T00:33:00Z'), shipped: false },
+        run('success', '2026-10-02T01:00:00Z', '2026-10-02T01:10:00Z'),
+      ],
+      10,
+    );
+    // The skipped run is not a deploy, not a restore, and not a lead-time sample.
+    expect(metrics.deploys).toBe(1);
+    expect(metrics.changeFailureRate).toBe(0.5);
+    expect(metrics.timeToRestoreMedianMin).toBe(65);
+    expect(metrics.leadTimeMedianMin).toBe(10);
+  });
   it('reports n/a instead of inventing numbers for an empty window', () => {
     const metrics = computeDora([], 30);
     expect(metrics.changeFailureRate).toBeNull();

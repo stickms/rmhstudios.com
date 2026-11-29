@@ -19,18 +19,49 @@ env:
   IMAGE_FULL: ghcr.io/stickms/rmhstudios-app-full
 
 jobs:
+  # Docs-only and test-only pushes cannot change either image. classify-change.mjs is the same proof web-ci and
+  # candidate-image use: a push that is provably docs/tests skips the checks that cannot apply, the image build
+  # and the VPS release (nothing is deployed, and the deploy-gate says so). Anything it cannot prove (a manual
+  # run, a force-push, a diff it cannot read) takes the full path.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      checks: ${{ steps.classify.outputs.checks }}
+      frontend: ${{ steps.classify.outputs.frontend }}
+      candidate: ${{ steps.classify.outputs.candidate }}
+    steps:
+      # Trees only: the classifier runs `git diff --name-only`, so no blobs are needed (see web-ci's `changes`).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: .github/scripts
+      - name: Classify the whole push
+        id: classify
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: |
+          git config diff.renames false
+          # A new branch or a force-push has no usable `before`; a failed fetch then leaves the diff
+          # unreadable, which the classifier turns into the full path, never into a skip.
+          if [ -n "$BASE_SHA" ]; then git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA" || true; fi
+          node .github/scripts/classify-change.mjs
+
   # The check definitions live once, in ci-checks.yml (also used by web-ci).
   # Fast gate: typecheck + lint + docs freshness, unit shards, prod audit.
   ci:
+    needs: changes
     uses: ./.github/workflows/ci-checks.yml
     with:
-      checks: true
+      checks: ${{ needs.changes.outputs.checks == 'true' }}
       frontend: false
     permissions:
       contents: read
 
   build:
-    if: github.ref == 'refs/heads/main'
+    needs: changes
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.candidate == 'true'
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
     timeout-minutes: 90
     permissions:
@@ -195,10 +226,11 @@ jobs:
   # wall time (run 44949054770: integration 21:03:05, images + smoke 21:03:56), so
   # waiting on it costs nothing and the VPS is never told to ship an unchecked commit.
   integration:
+    needs: changes
     uses: ./.github/workflows/ci-checks.yml
     with:
       checks: false
-      frontend: true
+      frontend: ${{ needs.changes.outputs.frontend == 'true' }}
     permissions:
       contents: read
 
@@ -246,20 +278,46 @@ jobs:
         run: bazelisk test --build_tests_only //go-services/...
 
   deploy-gate:
-    needs: [ci, integration, build, go-test]
+    needs: [changes, ci, integration, build, go-test]
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
       actions: read # render the Discord CI checklist on a rejected release
+    outputs:
+      shipped: ${{ steps.decide.outputs.state == 'ship' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .github/scripts
 
+      # One decision for every step below. `build` is skipped on purpose when the push provably cannot change an
+      # image (state=skip: nothing to ship, nothing failed); a skipped build on any other push is a failure.
+      - name: Decide whether this push ships
+        id: decide
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CANDIDATE: ${{ needs.changes.outputs.candidate }}
+          CI_RESULT: ${{ needs.ci.result }}
+          INTEGRATION: ${{ needs.integration.result }}
+          GO: ${{ needs.go-test.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          if [ "$CHANGES" != success ] || [ "$CI_RESULT" != success ] || [ "$INTEGRATION" != success ] || [ "$GO" != success ]; then
+            state=fail
+          elif [ "$CANDIDATE" != true ]; then
+            state=skip
+          elif [ "$BUILD" != success ]; then
+            state=fail
+          else
+            state=ship
+          fi
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "Gate state: $state (changes=$CHANGES candidate=$CANDIDATE ci=$CI_RESULT integration=$INTEGRATION go=$GO build=$BUILD)"
+
       - name: Gate failed — CI/build or a stall blocked the deploy
-        if: needs.ci.result != 'success' || needs.integration.result != 'success' || needs.build.result != 'success' || needs.go-test.result != 'success'
+        if: steps.decide.outputs.state == 'fail'
         env:
           GH_TOKEN: ${{ github.token }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
@@ -273,18 +331,30 @@ jobs:
           if [ "${{ github.ref }}" = "refs/heads/main" ]; then
             DISCORD_FIELDS=$(bash .github/scripts/ci-checklist.sh fields | jq -c '.fields' 2>/dev/null || echo '[]') \
             bash .github/scripts/discord-notify.sh edit-or-post 15158332 \
-              "🔴 [PRODUCTION] Commit ${COMMIT_SHORT:-${GIT_SHA:0:7}} — deploy BLOCKED (CI=${{ needs.ci.result }}, integration=${{ needs.integration.result }}, go=${{ needs.go-test.result }}, build=${{ needs.build.result }}); nothing shipped" \
+              "🔴 [PRODUCTION] Commit ${COMMIT_SHORT:-${GIT_SHA:0:7}} — deploy BLOCKED (changes=${{ needs.changes.result }}, CI=${{ needs.ci.result }}, integration=${{ needs.integration.result }}, go=${{ needs.go-test.result }}, build=${{ needs.build.result }}); nothing shipped" \
               "${COMMIT_MSG:-}" "${COMMIT_AUTHOR:-}" || true
           fi
-          echo "::error::Deploy gate failed — CI=${{ needs.ci.result }}, integration=${{ needs.integration.result }}, go=${{ needs.go-test.result }}, build=${{ needs.build.result }}. Images (if any) are inert; nothing shipped."
+          echo "::error::Deploy gate failed — changes=${{ needs.changes.result }}, CI=${{ needs.ci.result }}, integration=${{ needs.integration.result }}, go=${{ needs.go-test.result }}, build=${{ needs.build.result }}. Images (if any) are inert; nothing shipped."
           exit 1
 
       # The build job's observer stops when the images are pushed, before the smoke step
       # and often before the last CI job ends, so its last edit is not the final state.
       # Render the finished checklist here, once every needed job has concluded, so the
       # embed shows every row green before the VPS takes it over.
+      # Nothing to deploy: tell Discord once, in one line, so a quiet pipeline is not mistaken for a stuck one.
+      - name: Discord — no image change, nothing deployed
+        if: steps.decide.outputs.state == 'skip'
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          HEAD_MSG: ${{ github.event.head_commit.message }}
+          HEAD_AUTHOR: ${{ github.event.head_commit.author.name }}
+        run: |
+          bash .github/scripts/discord-notify.sh post 9807270 \
+            "⏭️ [PRODUCTION] Commit ${GITHUB_SHA:0:7} — docs/tests only, no image change; nothing deployed" \
+            "$(printf '%s' "${HEAD_MSG:-}" | head -n1)" "${HEAD_AUTHOR:-}" || true
+
       - name: Discord — every check passed, handing off to the VPS
-        if: needs.ci.result == 'success' && needs.integration.result == 'success' && needs.build.result == 'success' && needs.go-test.result == 'success'
+        if: steps.decide.outputs.state == 'ship'
         env:
           GH_TOKEN: ${{ github.token }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
@@ -299,7 +369,7 @@ jobs:
             "${COMMIT_MSG:-}" "${COMMIT_AUTHOR:-}" || true
 
       - name: Trigger VPS deploy (webhook listener)
-        if: needs.ci.result == 'success' && needs.integration.result == 'success' && needs.build.result == 'success' && needs.go-test.result == 'success'
+        if: steps.decide.outputs.state == 'ship'
         env:
           DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
           WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
@@ -311,7 +381,7 @@ jobs:
         run: node .github/scripts/release-webhook.mjs trigger
 
       - name: Discord — trigger failed (post-build handoff)
-        if: failure() && needs.ci.result == 'success' && needs.integration.result == 'success' && needs.build.result == 'success' && needs.go-test.result == 'success' && github.ref == 'refs/heads/main'
+        if: failure() && steps.decide.outputs.state == 'ship' && github.ref == 'refs/heads/main'
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_MSG_ID: ${{ needs.build.outputs.discord_msg_id }}
@@ -333,7 +403,7 @@ jobs:
 
   release-completion:
     needs: deploy-gate
-    if: vars.DEPLOY_WAIT_FOR_RELEASE == 'true' && github.ref == 'refs/heads/main'
+    if: vars.DEPLOY_WAIT_FOR_RELEASE == 'true' && github.ref == 'refs/heads/main' && needs.deploy-gate.outputs.shipped == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 17
     permissions:
