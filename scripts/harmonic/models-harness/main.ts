@@ -30,6 +30,8 @@ const compile = {
   cull: (params.get('cull') as 'off' | 'covered' | 'trim' | 'split' | null) ?? undefined,
   vis: params.get('vis') === 'all' ? ('all' as const) : undefined,
 };
+// `bump=off` / `post=off`: the realistic-graphics switches (H7.2), for before/after shots.
+const graphics = { bump: params.get('bump') !== 'off', post: params.get('post') !== 'off' };
 const store = createHudStore({ game: 'hl2' });
 const input = createInputState();
 const client = createHarmonicClient({
@@ -50,6 +52,7 @@ const client = createHarmonicClient({
   level,
   bake,
   compile,
+  graphics,
 });
 (window as unknown as { __rmhGame: unknown }).__rmhGame = client;
 (window as unknown as { __rmhInput: unknown }).__rmhInput = input;

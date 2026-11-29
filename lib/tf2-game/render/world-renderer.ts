@@ -47,7 +47,12 @@ import {
   type SunLight,
   type Vec3Like,
 } from './lighting';
-import { buildLightmapAtlas, HDR_TO_LDR_SCALE, measureHdrScale, type LightmapAtlas } from './lightmap';
+import {
+  buildLightmapAtlas,
+  HDR_TO_LDR_SCALE,
+  measureHdrScale,
+  type LightmapAtlas,
+} from './lightmap';
 import {
   createSharedWorldUniforms,
   createWorldMaterial,
@@ -92,6 +97,12 @@ export interface WorldRendererOptions {
   maxChunkTris?: number;
   /** Debug views: lightmap only, or displacement blend alpha. */
   debugView?: 'lightmap' | 'blend' | null;
+  /**
+   * Radiosity normal mapping (H7.2, Harmonic only; default off — HL2/Portal/TF2 keep their flat
+   * lightmaps exactly): builds the three bump basis pages from faces flagged SURF_BUMPLIGHT and
+   * lights materials that carry a manifest `bump` normal map with Source's weighted basis sum.
+   */
+  bumpLighting?: boolean;
 }
 
 export interface WorldRenderStats {
@@ -149,7 +160,12 @@ const HIDDEN_BRUSH_CLASSES = new Set([
 ]);
 
 /** Brush entity classes whose "angles" key is a move direction, not a rotation. */
-const MOVEDIR_CLASSES = new Set(['func_door', 'func_movelinear', 'func_button', 'func_water_analog']);
+const MOVEDIR_CLASSES = new Set([
+  'func_door',
+  'func_movelinear',
+  'func_button',
+  'func_water_analog',
+]);
 
 const LEAF_FLAGS_SKY = 0x1;
 const CONTENTS_WATER = 0x20;
@@ -176,14 +192,23 @@ export class WorldRenderer {
   private readonly skyRoot = new Group();
   private readonly brushModels = new Map<number, Group>();
   /** Per brush model: entity visibility, PVS clusters at its current placement, PVS result. */
-  private readonly brushState = new Map<number, { shown: boolean; clusters: number[]; pvs: boolean; mode: BrushDrawMode }>();
+  private readonly brushState = new Map<
+    number,
+    { shown: boolean; clusters: number[]; pvs: boolean; mode: BrushDrawMode }
+  >();
   /** Shared cold, translucent material for models drawn in `'ghost'` mode (created on first use). */
   private ghostMaterial: MeshBasicMaterial | null = null;
   private readonly chunkMeshes: ChunkMesh[] = [];
-  private readonly materials = new Map<string, { material: ShaderMaterial; transparent: boolean }>();
+  private readonly materials = new Map<
+    string,
+    { material: ShaderMaterial; transparent: boolean }
+  >();
   private readonly resolved = new Map<string, MapMaterial>();
   private readonly geometries: BufferGeometry[] = [];
   private readonly lightmap: DataTexture;
+  private readonly bumpPages: DataTexture[] = [];
+  /** Manifest texture ids that are normal maps (uploaded linear). */
+  private readonly bumpIds = new Set<string>();
   private readonly textures: TextureCache | null;
   private readonly acquired: string[] = [];
   private readonly skyCamera = new PerspectiveCamera();
@@ -197,6 +222,7 @@ export class WorldRenderer {
   private cameraLeaf = -1;
   private propsPromise: Promise<void> | null = null;
   private readonly debugView: 'lightmap' | 'blend' | null;
+  private readonly bumpOn: boolean;
 
   constructor(opts: WorldRendererOptions) {
     const t0 = performance.now();
@@ -211,22 +237,43 @@ export class WorldRenderer {
     const lighting =
       opts.lighting ?? manifest?.lighting ?? (bsp.lighting.length > 0 ? 'ldr' : 'hdr');
     this.hdr = lighting === 'hdr' && bsp.lightingHdr.length > 0;
-    this.lightScale = this.hdr ? (opts.hdrScale ?? measureHdrScale(bsp) ?? HDR_TO_LDR_SCALE[game]) : 1;
+    this.lightScale = this.hdr
+      ? (opts.hdrScale ?? measureHdrScale(bsp) ?? HDR_TO_LDR_SCALE[game])
+      : 1;
     this.shared = createSharedWorldUniforms();
     this.sunUniforms = createModelLightingUniforms();
     this.sun = findSun(bsp, { hdr: this.hdr, scale: this.lightScale });
     setModelLighting(this.sunUniforms, newAmbientCube(), this.sun, 1);
 
     const t1 = performance.now();
-    const atlas = buildLightmapAtlas(bsp, { hdr: this.hdr, scale: this.lightScale });
+    this.bumpOn = opts.bumpLighting === true;
+    const atlas = buildLightmapAtlas(bsp, {
+      hdr: this.hdr,
+      scale: this.lightScale,
+      bump: this.bumpOn,
+    });
     this.lightmap = makeLightmapTexture(atlas);
     this.shared.uLightmap.value = this.lightmap;
+    if (atlas.bump) {
+      atlas.bump.forEach((page, i) => {
+        const t = makeLightmapTexture({ ...atlas, data: page });
+        t.name = `lightmap-bump-${i}`;
+        this.bumpPages.push(t);
+      });
+      this.shared.uLightmapB0.value = this.bumpPages[0];
+      this.shared.uLightmapB1.value = this.bumpPages[1];
+      this.shared.uLightmapB2.value = this.bumpPages[2];
+    }
+    if (manifest)
+      for (const m of Object.values(manifest.materials)) if (m.bump) this.bumpIds.add(m.bump);
     const t2 = performance.now();
 
     // 3D skybox and fog parameters from the entity lump (manifest sky wins).
     const skyCamEnt = bsp.entities.find((e) => e.classname === 'sky_camera');
-    const camOrigin = manifest?.sky?.camera?.origin ?? (skyCamEnt ? vecOf(skyCamEnt.get('origin')) : null);
-    const camScale = manifest?.sky?.camera?.scale ?? (skyCamEnt ? Number(skyCamEnt.get('scale') ?? 16) : 16);
+    const camOrigin =
+      manifest?.sky?.camera?.origin ?? (skyCamEnt ? vecOf(skyCamEnt.get('origin')) : null);
+    const camScale =
+      manifest?.sky?.camera?.scale ?? (skyCamEnt ? Number(skyCamEnt.get('scale') ?? 16) : 16);
     let skyArea = -1;
     if (camOrigin) {
       const leaf = findLeaf(bsp, { x: camOrigin[0], y: camOrigin[1], z: camOrigin[2] });
@@ -237,7 +284,9 @@ export class WorldRenderer {
         ? {
             origin: srcToThree(camOrigin[0], camOrigin[1], camOrigin[2], new Vector3()),
             scale: camScale > 0 ? camScale : 16,
-            fog: skyCamEnt ? parseFog(skyCamEnt.get.bind(skyCamEnt), camScale > 0 ? camScale : 16) : null,
+            fog: skyCamEnt
+              ? parseFog(skyCamEnt.get.bind(skyCamEnt), camScale > 0 ? camScale : 16)
+              : null,
           }
         : null;
     const fogEnt = bsp.entities.find((e) => e.classname === 'env_fog_controller');
@@ -263,7 +312,8 @@ export class WorldRenderer {
       chunks.push(
         ...buildOverlayChunks(bsp, {
           atlas,
-          lightFaces: this.hdr && bsp.facesHdr.length === bsp.faces.length ? bsp.facesHdr : bsp.faces,
+          lightFaces:
+            this.hdr && bsp.facesHdr.length === bsp.faces.length ? bsp.facesHdr : bsp.faces,
           drawMaterial: (name) => {
             const m = this.resolveMaterial(name);
             return !(m.nodraw || m.sky);
@@ -282,7 +332,9 @@ export class WorldRenderer {
     if (this.sky3d) {
       const s = this.sky3d.scale;
       const o = this.sky3d.origin;
-      this.skyRoot.matrix.makeScale(s, s, s).multiply(new Matrix4().makeTranslation(-o.x, -o.y, -o.z));
+      this.skyRoot.matrix
+        .makeScale(s, s, s)
+        .multiply(new Matrix4().makeTranslation(-o.x, -o.y, -o.z));
       this.skyRoot.matrixWorldNeedsUpdate = true;
     }
     let vertices = 0;
@@ -315,7 +367,10 @@ export class WorldRenderer {
       } else {
         this.worldGroup.add(mesh);
       }
-      this.chunkMeshes.push({ mesh, data: { clusters: c.clusters, model: c.model, sky3d: c.sky3d } });
+      this.chunkMeshes.push({
+        mesh,
+        data: { clusters: c.clusters, model: c.model, sky3d: c.sky3d },
+      });
     }
     this.placeBrushEntities();
 
@@ -372,7 +427,10 @@ export class WorldRenderer {
     m = mats ? (mats[name] ?? mats[unpatchMaterialName(name) ?? '']) : undefined;
     if (!m) {
       const td = this.bsp.texData.find((t) => normalizeMaterialName(t.name) === name);
-      m = fallbackMaterial(unpatchMaterialName(name) ?? name, td?.reflectivity ?? { x: 0.5, y: 0.5, z: 0.5 });
+      m = fallbackMaterial(
+        unpatchMaterialName(name) ?? name,
+        td?.reflectivity ?? { x: 0.5, y: 0.5, z: 0.5 },
+      );
     }
     this.resolved.set(name, m);
     return m;
@@ -382,10 +440,17 @@ export class WorldRenderer {
     const key = overlay ? `${name}|overlay` : name;
     let m = this.materials.get(key);
     if (!m) {
-      m = createWorldMaterial(name, this.resolveMaterial(name), this.shared, (id) => this.loadTexture(id), {
-        overlay,
-        debug: this.debugView,
-      });
+      m = createWorldMaterial(
+        name,
+        this.resolveMaterial(name),
+        this.shared,
+        (id) => this.loadTexture(id),
+        {
+          overlay,
+          debug: this.debugView,
+          bump: this.bumpOn,
+        },
+      );
       this.materials.set(key, m);
     }
     return m;
@@ -395,6 +460,7 @@ export class WorldRenderer {
     const t = this.manifest?.textures[texId];
     if (!t || !this.textures) return Promise.resolve(null);
     this.acquired.push(t.file);
+    if (this.bumpIds.has(texId)) this.textures.markLinear(t.file);
     return this.textures.acquire(t.file);
   }
 
@@ -468,7 +534,12 @@ export class WorldRenderer {
       );
       const renderMode = Number(e.get('rendermode') ?? 0);
       const disabled = e.get('StartDisabled') === '1' && cls === 'func_brush';
-      if (HIDDEN_BRUSH_CLASSES.has(cls) || cls.startsWith('trigger_') || renderMode === 10 || disabled) {
+      if (
+        HIDDEN_BRUSH_CLASSES.has(cls) ||
+        cls.startsWith('trigger_') ||
+        renderMode === 10 ||
+        disabled
+      ) {
         this.setVisible(index, false);
       }
     }
@@ -516,7 +587,10 @@ export class WorldRenderer {
       const ghost = mode === 'ghost' ? this.ghostMat() : null;
       for (const c of this.chunkMeshes) {
         if (c.data.model !== modelIndex) continue;
-        const keep = c.mesh.userData as { solidMaterial?: Material | Material[]; solidOrder?: number };
+        const keep = c.mesh.userData as {
+          solidMaterial?: Material | Material[];
+          solidOrder?: number;
+        };
         if (ghost) {
           keep.solidMaterial = c.mesh.material;
           keep.solidOrder = c.mesh.renderOrder;
@@ -567,7 +641,8 @@ export class WorldRenderer {
     if (cluster !== this.lastCluster) {
       this.lastCluster = cluster;
       const vis = this.bsp.visibility;
-      this.pvsRow = vis && cluster >= 0 ? decompressVis(vis, cluster, 0, this.pvsRow ?? undefined) : null;
+      this.pvsRow =
+        vis && cluster >= 0 ? decompressVis(vis, cluster, 0, this.pvsRow ?? undefined) : null;
       let n = 0;
       for (const c of this.chunkMeshes) {
         if (c.data.model !== 0 || c.data.sky3d) continue;
@@ -619,7 +694,9 @@ export class WorldRenderer {
 
     this.stats.skyDrawCalls = info.render.calls;
     const contents = this.cameraLeaf >= 0 ? this.bsp.leafs.contents[this.cameraLeaf] : 0;
-    this.applyFog(contents & (CONTENTS_WATER | CONTENTS_SLIME) && this.waterFog ? this.waterFog : this.worldFog);
+    this.applyFog(
+      contents & (CONTENTS_WATER | CONTENTS_SLIME) && this.waterFog ? this.waterFog : this.worldFog,
+    );
     renderer.render(this.scene, camera);
 
     renderer.autoClear = autoClear;
@@ -646,6 +723,7 @@ export class WorldRenderer {
     for (const m of this.materials.values()) m.material.dispose();
     this.ghostMaterial?.dispose();
     this.lightmap.dispose();
+    for (const t of this.bumpPages) t.dispose();
     this.sky2d.dispose();
     this.props?.dispose();
     if (this.textures) for (const f of this.acquired) this.textures.release(f);
@@ -681,7 +759,11 @@ function parseFog(get: (k: string) => string | undefined, scale: number): FogPar
   const end = Number(get('fogend') ?? 0);
   if (!(end > start)) return null;
   const maxDensity = Number(get('fogmaxdensity') ?? 1);
-  const c = new Color(gammaToLinear(col[0] / 255), gammaToLinear(col[1] / 255), gammaToLinear(col[2] / 255));
+  const c = new Color(
+    gammaToLinear(col[0] / 255),
+    gammaToLinear(col[1] / 255),
+    gammaToLinear(col[2] / 255),
+  );
   return {
     color: new Vector3(c.r, c.g, c.b),
     start: start * scale * SOURCE_UNIT,

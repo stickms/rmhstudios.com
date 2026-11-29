@@ -27,6 +27,11 @@ export interface BakeSettings {
   bounceProbes: number;
   /** Blur the indirect term (sky, fill, bounce) with a 3x3 kernel to hide the ray pattern. */
   blur: boolean;
+  /**
+   * Bake Source's bumped lightmaps (H7.2) for faces whose material has a normal map: three more
+   * luxel blocks per face, from the same traces. Default true; set false to bake flat only.
+   */
+  bump?: boolean;
   /** Directions per leaf ambient sample. */
   leafRays: number;
   /** Most ambient samples along one axis of a leaf. */

@@ -43,6 +43,7 @@ const SURF_SKY = 0x4;
 const SURF_TRIGGER = 0x40;
 const SURF_NODRAW = 0x80;
 const SURF_NOLIGHT = 0x400;
+const SURF_BUMPLIGHT = 0x800;
 const CONTENTS_FLUID = 0x20 | 0x10; // water, slime: the renderer reads the camera leaf's contents for fog
 const CONTENTS_PLAYERCLIP = 0x10000;
 const CONTENTS_LADDER = 0x20000000;
@@ -201,7 +202,11 @@ class MaterialTable {
   readonly texInfo: BspTexInfo[] = [];
   private readonly texInfoIndex = new Map<string, number>();
 
-  constructor(private readonly lookup: MaterialLookup) {}
+  constructor(
+    private readonly lookup: MaterialLookup,
+    /** Faces of materials with a normal map take SURF_BUMPLIGHT (only when a bake will fill them). */
+    private readonly bump = false,
+  ) {}
 
   info(raw: string): MaterialInfo {
     let m = this.byRaw.get(raw);
@@ -259,6 +264,7 @@ class MaterialTable {
     if (m.sky) flags |= SURF_SKY | SURF_NOLIGHT;
     if (m.unlit) flags |= SURF_NOLIGHT;
     if (m.translucent) flags |= SURF_TRANS;
+    if (this.bump && m.normal && !m.nodraw && !m.sky && !m.unlit) flags |= SURF_BUMPLIGHT;
     const td = this.texDataFor(m);
     const data = this.texData[td];
 
@@ -364,7 +370,7 @@ export function buildBsp(
   });
 
   const planes = new PlaneTable();
-  const mats = new MaterialTable(lookup);
+  const mats = new MaterialTable(lookup, bakeMode !== 'off' && bakeOverrides.bump !== false);
 
   // 2. Brushes and sides.
   const bFirstSide: number[] = [];

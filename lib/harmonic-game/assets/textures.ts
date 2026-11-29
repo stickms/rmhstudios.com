@@ -27,6 +27,14 @@ export interface MaterialRecipe {
   seed: number;
   /** Whether the texture uses alpha. */
   alpha?: boolean;
+  /**
+   * H7.2: when set, this recipe is the tangent-space NORMAL MAP of the recipe it extends (same
+   * kind and seed): height from the generated pixels' luminance, Sobel (wrapping, so it tiles),
+   * this many height units of slope per pixel. OpenGL convention (+Y up the image).
+   */
+  normal?: number;
+  /** With `normal`: treat bright as low (ice cracks, pits). */
+  invertHeight?: boolean;
 }
 
 export interface BuiltTexture {
@@ -251,8 +259,74 @@ const GENERATORS: Record<Exclude<RecipeKind, 'nodraw' | 'sky'>, (c: Ctx) => Px> 
   hazard_stripe: hazard,
 };
 
+/** Height of a texel from its colour (Rec.709 luma, 0..1). */
+function heightOf(d: Uint8ClampedArray, o: number): number {
+  return (0.2126 * d[o] + 0.7152 * d[o + 1] + 0.0722 * d[o + 2]) / 255;
+}
+
+/**
+ * A tileable tangent-space normal map from a built texture: luminance as height, a 3x3-smoothed
+ * Sobel, `strength` height units per pixel of slope. OpenGL convention (+Y toward the top of the
+ * image), alpha 255. Pure and deterministic.
+ */
+export function normalMapFromPixels(
+  src: BuiltTexture,
+  strength: number,
+  invert = false,
+): BuiltTexture {
+  const { w, h } = src;
+  const height = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    const v = heightOf(src.data, i * 4);
+    height[i] = invert ? 1 - v : v;
+  }
+  // One pass of a [1 2 1] blur in each axis: removes the single-texel noise Sobel would amplify.
+  const tmp = new Float32Array(w * h);
+  const sm = new Float32Array(w * h);
+  const at = (a: Float32Array, x: number, y: number): number =>
+    a[((y + h) % h) * w + ((x + w) % w)];
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      tmp[y * w + x] = (at(height, x - 1, y) + 2 * at(height, x, y) + at(height, x + 1, y)) / 4;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      sm[y * w + x] = (at(tmp, x, y - 1) + 2 * at(tmp, x, y) + at(tmp, x, y + 1)) / 4;
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const sx =
+        at(sm, x + 1, y - 1) +
+        2 * at(sm, x + 1, y) +
+        at(sm, x + 1, y + 1) -
+        (at(sm, x - 1, y - 1) + 2 * at(sm, x - 1, y) + at(sm, x - 1, y + 1));
+      // Slope toward the top of the image (decreasing y).
+      const sy =
+        at(sm, x - 1, y - 1) +
+        2 * at(sm, x, y - 1) +
+        at(sm, x + 1, y - 1) -
+        (at(sm, x - 1, y + 1) + 2 * at(sm, x, y + 1) + at(sm, x + 1, y + 1));
+      let nx = (-sx / 8) * strength * w * 0.01;
+      let ny = (-sy / 8) * strength * w * 0.01;
+      const inv = 1 / Math.hypot(nx, ny, 1);
+      nx *= inv;
+      ny *= inv;
+      const nz = inv;
+      const o = (y * w + x) * 4;
+      out[o] = Math.round((nx * 0.5 + 0.5) * 255);
+      out[o + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      out[o + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+      out[o + 3] = 255;
+    }
+  }
+  return { data: out, w, h };
+}
+
 /** Generates a size x size RGBA texture (tool recipes give 1x1 transparent black). */
 export function buildTexture(recipe: MaterialRecipe, size: number): BuiltTexture {
+  if (recipe.normal !== undefined) {
+    const { normal, invertHeight, ...base } = recipe;
+    return normalMapFromPixels(buildTexture(base, size), normal, invertHeight === true);
+  }
   if (recipe.kind === 'nodraw' || recipe.kind === 'sky') {
     return { data: new Uint8ClampedArray(4), w: 1, h: 1 };
   }

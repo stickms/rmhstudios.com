@@ -18,6 +18,12 @@ import type { BspFile, BspTexInfo } from '../../../tf2-game/formats/bsp';
 import { MapCollision } from '../../../tf2-game/world/map-collision';
 import { emptyTrace, type TraceResult } from '../../../tf2-game/core/types';
 import { CONTENTS_SOLID, MASK_OPAQUE } from '../../../tf2-game/core/constants';
+import {
+  BUMP_LIGHT_CAP,
+  BUMP_LIGHT_GAIN,
+  bumpBasisWorld,
+  bumpTangentFrame,
+} from '../../../tf2-game/render/bump';
 import type { EnvironmentLight, LevelLights, PointLight, BakeSettings } from './types';
 
 // SURF_* (lib/tf2-game/core/constants.ts).
@@ -26,6 +32,7 @@ const SURF_SKY = 0x4;
 const SURF_TRIGGER = 0x40;
 const SURF_NODRAW = 0x80;
 const SURF_NOLIGHT = 0x400;
+const SURF_BUMPLIGHT = 0x800;
 const NO_BAKE = SURF_SKY | SURF_SKY2D | SURF_TRIGGER | SURF_NODRAW | SURF_NOLIGHT;
 
 /** Lift of a luxel sample off its surface, so its rays start in open air. */
@@ -233,7 +240,16 @@ interface FacePlan {
   w: number;
   h: number;
   ofs: number;
+  /**
+   * Bumped face (SURF_BUMPLIGHT): four luxel blocks per style (flat, then the three basis
+   * lightmaps — SDK layout); `bn` holds the three basis directions in world space.
+   */
+  bump: boolean;
+  bn: Float64Array;
 }
+
+/** Floor on the cosine in the sky estimator's ratio (see the sky dome). */
+const BUMP_SKY_MIN_COS = 0.1;
 
 function polygonOf(bsp: BspFile, first: number, count: number): Float64Array {
   const out = new Float64Array(count * 3);
@@ -302,7 +318,22 @@ function layoutFace(bsp: BspFile, fi: number, S: BakeSettings): FacePlan | null 
     w: 0,
     h: 0,
     ofs: 0,
+    bump: S.bump !== false && (ti.flags & SURF_BUMPLIGHT) !== 0,
+    bn: new Float64Array(9),
   };
+  if (p.bump) {
+    const tv = ti.textureVecs;
+    const frame = bumpTangentFrame(
+      [tv[0], tv[1], tv[2]],
+      [tv[4], tv[5], tv[6]],
+      [p.nx, p.ny, p.nz],
+    );
+    const o: [number, number, number] = [0, 0, 0];
+    for (let i = 0; i < 3; i++) {
+      bumpBasisWorld(frame, i, o);
+      p.bn.set(o, i * 3);
+    }
+  }
   let ms = 1;
   let mt = 1;
   extents(p, 1 / S.luxelSize, 1 / S.luxelSize);
@@ -387,7 +418,7 @@ export function bakeLighting(bsp: BspFile, lights: LevelLights, S: BakeSettings)
     const p = layoutFace(bsp, fi, S);
     if (!p) continue;
     p.ofs = bytes;
-    bytes += p.w * p.h * 4;
+    bytes += p.w * p.h * 4 * (p.bump ? 4 : 1);
     plans.push(p);
   }
   const lighting = new Uint8Array(bytes);
@@ -407,8 +438,13 @@ export function bakeLighting(bsp: BspFile, lights: LevelLights, S: BakeSettings)
     const face = bsp.faces[p.fi];
     const { w, h } = p;
     const n = w * h;
-    const direct = new Float32Array(n * 3);
-    const indirect = new Float32Array(n * 3);
+    // Block 0 is the flat lightmap; bumped faces add the three basis blocks after it.
+    const nb = p.bump ? 4 : 1;
+    const direct = new Float32Array(n * 3 * nb);
+    const indirect = new Float32Array(n * 3 * nb);
+    const bs = p.bn;
+    const dB = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const sB = [0, 0, 0];
 
     // Face bounds, to cull lights.
     let bmnx = Infinity;
@@ -533,6 +569,7 @@ export function bakeLighting(bsp: BspFile, lights: LevelLights, S: BakeSettings)
         let ir = 0;
         let ig = 0;
         let ib = 0;
+        let skyF = 0;
         if (hasFill) {
           ir += lights.fill[0] * ao;
           ig += lights.fill[1] * ao;
@@ -542,21 +579,39 @@ export function bakeLighting(bsp: BspFile, lights: LevelLights, S: BakeSettings)
         // Sky dome.
         if (env && S.skyRays > 0) {
           let sum = 0;
+          if (p.bump) sB[0] = sB[1] = sB[2] = 0;
           for (let r = 0; r < S.skyRays; r++) {
             ray(skyDirs, r, dir);
             tracer.sky(ox, oy, oz, dir[0], dir[1], dir[2], env.skyAbove, SKY_RAY_MAX, hit);
-            if (hit.sky) sum += dome(dir[2]);
+            if (hit.sky) {
+              const dm = dome(dir[2]);
+              sum += dm;
+              if (p.bump) {
+                // The rays are cosine-weighted about the normal; re-weight by the basis cosine.
+                const inv =
+                  dm / Math.max(dir[0] * p.nx + dir[1] * p.ny + dir[2] * p.nz, BUMP_SKY_MIN_COS);
+                for (let b = 0; b < 3; b++) {
+                  sB[b] +=
+                    inv *
+                    Math.max(
+                      0,
+                      dir[0] * bs[b * 3] + dir[1] * bs[b * 3 + 1] + dir[2] * bs[b * 3 + 2],
+                    );
+                }
+              }
+            }
           }
-          const f = sum / S.skyRays;
-          ir += env.sky[0] * f;
-          ig += env.sky[1] * f;
-          ib += env.sky[2] * f;
+          skyF = sum / S.skyRays;
+          ir += env.sky[0] * skyF;
+          ig += env.sky[1] * skyF;
+          ib += env.sky[2] * skyF;
         }
 
         // Sun.
         let dr = 0;
         let dg = 0;
         let db = 0;
+        if (p.bump) dB.fill(0);
         if (env && sunCos > 0.001) {
           tracer.sky(
             ox,
@@ -573,6 +628,14 @@ export function bakeLighting(bsp: BspFile, lights: LevelLights, S: BakeSettings)
             dr += env.sun[0] * sunCos;
             dg += env.sun[1] * sunCos;
             db += env.sun[2] * sunCos;
+            if (p.bump) {
+              for (let b = 0; b < 3; b++) {
+                const c = bumpCos(env.sunDir.x, env.sunDir.y, env.sunDir.z, bs, b);
+                dB[b * 3] += env.sun[0] * c;
+                dB[b * 3 + 1] += env.sun[1] * c;
+                dB[b * 3 + 2] += env.sun[2] * c;
+              }
+            }
           }
         }
 
@@ -605,6 +668,15 @@ export function bakeLighting(bsp: BspFile, lights: LevelLights, S: BakeSettings)
               dr += l.color[0] * e;
               dg += l.color[1] * e;
               db += l.color[2] * e;
+              if (p.bump) {
+                const ke = l.intensity * att * vis;
+                for (let b = 0; b < 3; b++) {
+                  const c = bumpCos(-vx, -vy, -vz, bs, b) * ke;
+                  dB[b * 3] += l.color[0] * c;
+                  dB[b * 3 + 1] += l.color[1] * c;
+                  dB[b * 3 + 2] += l.color[2] * c;
+                }
+              }
             }
           }
           if (l.bounce > 0) {
@@ -633,20 +705,50 @@ export function bakeLighting(bsp: BspFile, lights: LevelLights, S: BakeSettings)
         indirect[idx] = ir;
         indirect[idx + 1] = ig;
         indirect[idx + 2] = ib;
+        if (p.bump && env) {
+          // Same fill, bounce and traces; only the sky term and the direct cosines differ.
+          for (let b = 0; b < 3; b++) {
+            const o = (b + 1) * n * 3 + idx;
+            const k = sB[b] / S.skyRays;
+            direct[o] = dB[b * 3];
+            direct[o + 1] = dB[b * 3 + 1];
+            direct[o + 2] = dB[b * 3 + 2];
+            indirect[o] = ir - env.sky[0] * skyF + env.sky[0] * k;
+            indirect[o + 1] = ig - env.sky[1] * skyF + env.sky[1] * k;
+            indirect[o + 2] = ib - env.sky[2] * skyF + env.sky[2] * k;
+          }
+        } else if (p.bump) {
+          for (let b = 0; b < 3; b++) {
+            const o = (b + 1) * n * 3 + idx;
+            direct[o] = dB[b * 3];
+            direct[o + 1] = dB[b * 3 + 1];
+            direct[o + 2] = dB[b * 3 + 2];
+            indirect[o] = ir;
+            indirect[o + 1] = ig;
+            indirect[o + 2] = ib;
+          }
+        }
       }
     }
 
-    const ind = S.blur && n > 1 ? blur(indirect, w, h) : indirect;
-    for (let q = 0; q < n; q++) {
-      encodeLuxel(
-        direct[q * 3] + ind[q * 3],
-        direct[q * 3 + 1] + ind[q * 3 + 1],
-        direct[q * 3 + 2] + ind[q * 3 + 2],
-        lighting,
-        p.ofs + q * 4,
-      );
+    // Blocks: flat first, then (bumped) the three basis lightmaps.
+    for (let blk = 0; blk < nb; blk++) {
+      const base = blk * n * 3;
+      const ind =
+        S.blur && n > 1
+          ? blur(indirect.subarray(base, base + n * 3), w, h)
+          : indirect.subarray(base, base + n * 3);
+      for (let q = 0; q < n; q++) {
+        encodeLuxel(
+          direct[base + q * 3] + ind[q * 3],
+          direct[base + q * 3 + 1] + ind[q * 3 + 1],
+          direct[base + q * 3 + 2] + ind[q * 3 + 2],
+          lighting,
+          p.ofs + (blk * n + q) * 4,
+        );
+      }
     }
-    luxels += n;
+    luxels += n * nb;
 
     // The face: lightmap layout, and a texinfo whose lightmapVecs match the luxel scale.
     const tkey = `${face.texInfo}|${p.ks}|${p.kt}`;
@@ -681,6 +783,12 @@ export function bakeLighting(bsp: BspFile, lights: LevelLights, S: BakeSettings)
 
   const leafSamples = bakeLeafAmbient(bsp, lights, S, col, tracer);
   return { faces: plans.length, luxels, bytes, rays: tracer.rays, leafSamples };
+}
+
+/** Cosine of the angle to basis `b` (world vectors in `bs`), scaled and capped so a flat normal keeps the flat level. */
+function bumpCos(lx: number, ly: number, lz: number, bs: ArrayLike<number>, b: number): number {
+  const c = Math.max(0, lx * bs[b * 3] + ly * bs[b * 3 + 1] + lz * bs[b * 3 + 2]);
+  return Math.min(BUMP_LIGHT_CAP, c * BUMP_LIGHT_GAIN);
 }
 
 /** 3x3 [1 2 1] blur, edges renormalised. */

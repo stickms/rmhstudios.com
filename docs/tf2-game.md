@@ -361,6 +361,18 @@ signal)` returns `{ bsp, manifest, hulls }`, `createAssets(level)` the `SpAssets
   (a `clientcommand` sim event, ignored before) with `host.loadMap(map)` (load one of `content.maps` from its
   start) and `host.end()` (the `ended` phase); and `GameCanvas endScreen` replaces the HL2-worded "End of the
   demo" screen. Both optional; HL2/Portal behaviour is unchanged. Harmonic's chapter flow rides on them.
+  Two more (Harmonic H7.2, both default off): `SpContent.bumpLighting?: boolean` becomes
+  `WorldRendererOptions.bumpLighting` — the atlas also builds three basis pages from faces flagged
+  `SURF_BUMPLIGHT` (SDK layout: flat + 3 blocks per style; `lightmap.ts` `LightmapAtlas.bump`) and a material with a
+  manifest `bump` (normal map texture id, uploaded linear via `TextureCache.markLinear`) is lit by Source's radiosity
+  normal mapping (`render/bump.ts`: weights saturate(n·basis)² normalised, basis = `g_localBumpBasis` in the face's
+  texture space — no tangent attribute is needed because the basis is baked in that space); faces without a
+  normal map keep the flat lightmap and HL2's own bumped faces are untouched while the option is off.
+  `SpContent.post?(map): PostOptions | null` (`render/post.ts`) draws the frame into a half-float target
+  (lightmaps already carry up to ~4.6 through the overbright encoding), adds a mip-chain bloom and applies exposure,
+  the filmic curve and the sRGB encode before output; the client wraps its world and view-model draws in
+  `begin()`/`end()` inside the one frame, bloom is dropped on the mobile tier, and a context without half-float
+  render targets silently skips it.
 - **Quality** (`client/quality.ts`): desktop / laptop / mobile from WebGL2, the texture limit, memory, cores,
   the GPU name and touch; each sets resolution scale, DPR cap, texture cap, anisotropy, particle budget, prop
   draw distance and portal recursion (2 desktop, 1 phone). A frame-time governor lowers the resolution scale
