@@ -14,6 +14,11 @@ export type ProceduralTextureCacheOptions = Omit<TextureCacheOptions, 'url'> & {
   /** Recipes by texture id; defaults to every material in the table. */
   recipes?: Map<string, MaterialRecipe>;
   size?: number;
+  /**
+   * `tex/<id>.webp` → URL of files served elsewhere (the photographic channel, H7.1). They load
+   * straight through the base `TextureCache`; only ids not listed are generated.
+   */
+  remote?: Record<string, string>;
 };
 
 const FILE_RE = /^tex\/([a-f0-9]{40})\.webp$/;
@@ -103,5 +108,5 @@ class ProceduralTextureCache extends TextureCache {
 export function createProceduralTextureCache(
   opts: ProceduralTextureCacheOptions = {},
 ): TextureCache {
-  return new ProceduralTextureCache(opts, new Map());
+  return new ProceduralTextureCache(opts, new Map(Object.entries(opts.remote ?? {})));
 }

@@ -746,6 +746,9 @@ The scheme is `<game>-game/<kind>/`: `GET /api/hl2-game/assets/…`,
 `GET /api/portal-game/assets/…` and `GET /api/csgo-game/assets/…` serve the other games with the
 same code (a `game` argument). Files named by a content hash (64 hex, or the model channel's 40) are the
 immutable ones, including multi-part extensions such as `<sha>.hulls.bin`.
+Harmonic's CC0 photographic materials ride the same code as an `AssetGame` (not a `GameId`, no maps):
+`GET /api/harmonic-game/assets/{photo/index.json,tex/<sha1>.webp}`, built by `scripts/harmonic/build-assets.ts`
+(docs/plans/harmonic/architecture.md §9.1).
 
 - **Sounds.** `snd/index.json` is `{ v, entries: { <script name>: { waves: [sha…],
 volume: [min,max], pitch: [min,max], soundlevel, channel, flags? } }, files:

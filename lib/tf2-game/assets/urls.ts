@@ -5,14 +5,14 @@
  * workers and the renderer all use these directly.
  */
 import { isSafeGameAssetPath } from './paths';
-import type { GameId } from './versions';
+import type { AssetGame, GameId } from './versions';
 
 export const GAME_ASSET_API = '/api/tf2-game/assets/';
 
-/** The API root of a game's assets: `/api/tf2-game/assets/`, `/api/hl2-game/assets/`, `/api/portal-game/assets/`, `/api/csgo-game/assets/`. */
-export const gameAssetApi = (game: GameId = 'tf2'): string => `/api/${game}-game/assets/`;
+/** The API root of a game's assets: `/api/tf2-game/assets/`, `/api/hl2-game/assets/`, `/api/portal-game/assets/`, `/api/csgo-game/assets/`, `/api/harmonic-game/assets/`. */
+export const gameAssetApi = (game: AssetGame = 'tf2'): string => `/api/${game}-game/assets/`;
 
-export function gameAssetUrl(path: string, game: GameId = 'tf2'): string {
+export function gameAssetUrl(path: string, game: AssetGame = 'tf2'): string {
   if (!isSafeGameAssetPath(path)) throw new Error(`Invalid game asset path: ${path}`);
   return gameAssetApi(game) + path;
 }
@@ -87,7 +87,7 @@ const cache = new Map<string, Promise<unknown>>();
  * channel has not been published yet); a failed request is not cached, so the next
  * call retries.
  */
-export function fetchGameJson<T>(path: string, game: GameId = 'tf2'): Promise<T | null> {
+export function fetchGameJson<T>(path: string, game: AssetGame = 'tf2'): Promise<T | null> {
   const url = gameAssetUrl(path, game);
   let pending = cache.get(url) as Promise<T | null> | undefined;
   if (!pending) {

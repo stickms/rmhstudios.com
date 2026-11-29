@@ -1,0 +1,76 @@
+# INSTALL: copy this file to .github/workflows/harmonic-assets-sync.yml.
+# It lives here because the agent session that built H7.1 could not push workflow files
+# (GitHub requires the OAuth 'workflow' scope to create or change .github/workflows/*).
+# A maintainer with that permission moves it into place; nothing else needs to change.
+#
+name: harmonic-assets-sync
+
+# Builds and publishes Harmonic's photographic material channel (harmonic-game/ in object storage):
+# CC0 photoscans from Poly Haven and ambientCG, fetched by pinned URL + SHA-256 (a mismatch fails
+# the build), recipes applied, WebP written content-addressed, photo/index.json last.
+# docs/plans/harmonic/architecture.md §9.1. No Steam, no game install: a few dozen MB of downloads,
+# a minute or two of sharp. Only files whose content changed are uploaded (publish.ts push).
+#
+# Needs the same repository secrets as the other sync workflows (skipped with a notice while any is
+# missing): S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_BUCKET, S3_REGION
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - lib/harmonic-game/assets/photo/sources.json
+      - lib/harmonic-game/assets/photo/schema.ts
+      - lib/harmonic-game/assets/photo/convert.server.ts
+      - scripts/harmonic/build-assets.ts
+      - .github/workflows/harmonic-assets-sync.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harmonic-assets-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+      S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+      S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+      S3_BUCKET: ${{ secrets.S3_BUCKET }}
+      S3_REGION: ${{ secrets.S3_REGION }}
+      S3_FORCE_PATH_STYLE: 'false' # R2 uses virtual-hosted-style addressing (see .env.example)
+    steps:
+      - name: Check configuration
+        id: cfg
+        run: |
+          missing=""
+          for v in S3_ENDPOINT S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_BUCKET; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice title=Harmonic asset sync skipped::Missing repository secrets:$missing"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.cfg.outputs.ready == 'true'
+      - uses: ./.github/actions/setup-deps
+        if: steps.cfg.outputs.ready == 'true'
+
+      - name: Check the bucket is writable (before any download)
+        if: steps.cfg.outputs.ready == 'true'
+        run: pnpm exec tsx scripts/tf2-assets/publish.ts check
+
+      - name: Converter tests
+        if: steps.cfg.outputs.ready == 'true'
+        run: pnpm exec vitest run --config vitest.tf2.config.ts lib/harmonic-game/assets/photo
+
+      - name: Build and publish the photographic materials
+        if: steps.cfg.outputs.ready == 'true'
+        run: pnpm exec tsx scripts/harmonic/build-assets.ts --out "$RUNNER_TEMP/harmonic-assets" --publish

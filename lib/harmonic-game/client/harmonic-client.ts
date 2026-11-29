@@ -14,9 +14,10 @@ import {
 } from '../../tf2-game/client/sp-client';
 import type { PostOptions } from '../../tf2-game/render/post';
 import { compileLevel, type BakeMode, type CullMode } from '../compiler';
-import { HARMONIC_MATERIAL_LOOKUP, createHarmonicAssets } from '../assets';
+import { createHarmonicAssets } from '../assets';
 import { createHarmonicModelLibrary } from '../assets/models/library';
 import { createProceduralTextureCache } from '../assets/texture-cache';
+import { loadPhotoIndex, photoMaterials, type PhotoMaterials } from './photo';
 import { HARMONIC_LEVELS, findHarmonicLevel } from '../levels';
 import { attachHarmonicSim, harmonicSim } from '../sim';
 import type { SpWorld } from '../../sp-game/world/sp-world';
@@ -98,6 +99,8 @@ export function harmonicContent(
   const post = graphics.post !== false;
   const grades = new Map<string, { exposure?: number; bloom?: number } | undefined>(); // per loaded level
   let world: SpWorld | null = null; // the current level's sim, for the narrative HUD slice
+  // The photographic materials of the level being loaded (H7.1); none → today's procedural look.
+  let photo: PhotoMaterials = photoMaterials(null);
   const flow = new ChapterFlow(); // chapter transitions and endings (H3.2)
   return {
     bumpLighting: bump,
@@ -107,10 +110,11 @@ export function harmonicContent(
       const level = findHarmonicLevel(map);
       if (!level) throw new Error(`unknown Harmonic level "${map}"`);
       progress.begin('map', 1);
+      photo = photoMaterials(await loadPhotoIndex());
       const source = level.source();
       grades.set(level.id, source.grade);
       const compiled = compileLevel(debug.vis ? { ...source, vis: debug.vis } : source, {
-        materials: HARMONIC_MATERIAL_LOOKUP,
+        materials: photo.lookup,
         bake,
         cull: debug.cull,
         bakeSettings: { bump },
@@ -138,6 +142,7 @@ export function harmonicContent(
         renderer: core.renderer,
         maxSize: core.plan.maxTextureSize,
         anisotropy: core.plan.anisotropy,
+        remote: photo.textureUrls,
       }),
     // Procedural models: an in-memory index and a stub loader (assets/models/library.ts).
     createModels: () => createHarmonicModelLibrary(),

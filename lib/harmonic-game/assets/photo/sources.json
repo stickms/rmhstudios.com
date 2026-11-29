@@ -1,0 +1,561 @@
+{
+  "v": 1,
+  "sets": {
+    "polyhaven:concrete_floor_worn_001": {
+      "provider": "polyhaven",
+      "id": "concrete_floor_worn_001",
+      "page": "https://polyhaven.com/a/concrete_floor_worn_001",
+      "author": "Dimitrios Savva, Rico Cilliers",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "tileMetres": 3,
+      "diffuse": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_diff_1k.jpg",
+        "sha256": "6e40c0fc908f4d66431836f5abe203f3a4eb064e88824378a91a46a26e2f464c"
+      },
+      "normal": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_nor_gl_1k.jpg",
+        "sha256": "523bd94a1be5dd2f11c2ae2b7d7c77445cf5bd9e41604db515a7c8364dcba067",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_rough_1k.jpg",
+        "sha256": "069efe4ca018e0ef61fd8cc9964395ba8272284ae239da68d7f87988e2e9f488"
+      },
+      "ao": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_ao_1k.jpg",
+        "sha256": "6e8d38ec3df66c496d08ec62fa721e70c1274528cddc3bfecdcf6f1266a2bde5"
+      }
+    },
+    "polyhaven:metal_plate_02": {
+      "provider": "polyhaven",
+      "id": "metal_plate_02",
+      "page": "https://polyhaven.com/a/metal_plate_02",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "tileMetres": 2,
+      "diffuse": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_diff_1k.jpg",
+        "sha256": "6e80877d0e9d5973d96298c6091df7ace906b0a6760afc4f3592e4855f3f1d4c"
+      },
+      "normal": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_nor_gl_1k.jpg",
+        "sha256": "58736fbb8aa4fc6690cf8152b174db65caf22a766375b625fb0087e1bc955bc7",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_rough_1k.jpg",
+        "sha256": "73a6bd6393f6de7be42058584c2d382f2a3e9148ceabc2d02e748e2c860e74d1"
+      },
+      "ao": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_ao_1k.jpg",
+        "sha256": "031142984b8deb259203d1998e737de37ee571833ae80e5c05e0add3c5b2b86e"
+      }
+    },
+    "polyhaven:rusty_metal_05": {
+      "provider": "polyhaven",
+      "id": "rusty_metal_05",
+      "page": "https://polyhaven.com/a/rusty_metal_05",
+      "author": "Amal Kumar",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "tileMetres": 1.25,
+      "diffuse": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_05/rusty_metal_05_diff_1k.jpg",
+        "sha256": "c48e9064ef1a1a1f745c605669adfac9391980c31a68f4f06808a2ab25aeaca8"
+      },
+      "normal": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_05/rusty_metal_05_nor_gl_1k.jpg",
+        "sha256": "065502cb4ab8f403ac59b42c081a0833277842f71032d692d387f8b3ee21ae97",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_05/rusty_metal_05_rough_1k.jpg",
+        "sha256": "8b68979e2e2a75fedb366564db09873346895853bc70b0e441757900457c68bf"
+      },
+      "ao": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_05/rusty_metal_05_ao_1k.jpg",
+        "sha256": "28f6b725d2e327d2d18bc409d08563152285b2de07b7f2e281078541157ed20f"
+      }
+    },
+    "polyhaven:snow_02": {
+      "provider": "polyhaven",
+      "id": "snow_02",
+      "page": "https://polyhaven.com/a/snow_02",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "tileMetres": 2,
+      "diffuse": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_diff_1k.jpg",
+        "sha256": "523a4e69c90b96d787dd69b897f29a2b3761a017024405c60aa630d1e8e9009a"
+      },
+      "normal": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_nor_gl_1k.jpg",
+        "sha256": "9495ec680616b8340e2cbecbd151bff84c690cfad4209e90cc98d2d0ba81f810",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_rough_1k.jpg",
+        "sha256": "b6dea8039ac2a5beaed6fd41834fb55540cc76b492edd1d48ba2da2f30f1cb75"
+      },
+      "ao": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_ao_1k.jpg",
+        "sha256": "1be6441229c6db11ca39068e46eb4275e33d9c99f8e15d7a5b53d95c47e10ff6"
+      }
+    },
+    "polyhaven:wood_floor_deck": {
+      "provider": "polyhaven",
+      "id": "wood_floor_deck",
+      "page": "https://polyhaven.com/a/wood_floor_deck",
+      "author": "Dimitrios Savva",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "tileMetres": 1.8,
+      "diffuse": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_diff_1k.jpg",
+        "sha256": "1f2c623e87b0ee905f6f4ec8664dd19b4b135207c96e86198ff2919770b47166"
+      },
+      "normal": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_nor_gl_1k.jpg",
+        "sha256": "2fa427b9196099c0ff72d1a1ab472e2a79ca2a76906a5c46d134f8a86e086d23",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_rough_1k.jpg",
+        "sha256": "5754d2c2a91a288bb257e0fa8c697d97b48472c9fb77c4c7f0ffcc302f3f60a2"
+      },
+      "ao": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_ao_1k.jpg",
+        "sha256": "7b94640a2bca0f482ae10693ff1082de5f245dbdf3df1ea8f0f2dc8effcc92c1"
+      }
+    },
+    "ambientcg:PaintedMetal010": {
+      "provider": "ambientcg",
+      "id": "PaintedMetal010",
+      "page": "https://ambientcg.com/view?id=PaintedMetal010",
+      "author": "ambientCG",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://docs.ambientcg.com/license/",
+      "resolution": "1k",
+      "diffuse": {
+        "url": "https://ambientcg.com/get?file=PaintedMetal010_1K-JPG.zip",
+        "sha256": "1d57d7d4fcbab46ec9637b6d6b5d3ff9e405f8a1e52cb8a550f58e7f1365e1aa",
+        "entry": "_Color.jpg"
+      },
+      "normal": {
+        "url": "https://ambientcg.com/get?file=PaintedMetal010_1K-JPG.zip",
+        "sha256": "1d57d7d4fcbab46ec9637b6d6b5d3ff9e405f8a1e52cb8a550f58e7f1365e1aa",
+        "entry": "_NormalGL.jpg",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://ambientcg.com/get?file=PaintedMetal010_1K-JPG.zip",
+        "sha256": "1d57d7d4fcbab46ec9637b6d6b5d3ff9e405f8a1e52cb8a550f58e7f1365e1aa",
+        "entry": "_Roughness.jpg"
+      },
+      "ao": {
+        "url": "https://ambientcg.com/get?file=PaintedMetal010_1K-JPG.zip",
+        "sha256": "1d57d7d4fcbab46ec9637b6d6b5d3ff9e405f8a1e52cb8a550f58e7f1365e1aa",
+        "entry": "_AmbientOcclusion.jpg"
+      }
+    },
+    "ambientcg:PaintedMetal016": {
+      "provider": "ambientcg",
+      "id": "PaintedMetal016",
+      "page": "https://ambientcg.com/view?id=PaintedMetal016",
+      "author": "ambientCG",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://docs.ambientcg.com/license/",
+      "resolution": "1k",
+      "diffuse": {
+        "url": "https://ambientcg.com/get?file=PaintedMetal016_1K-JPG.zip",
+        "sha256": "3ec5a85ceb270acebb77074b464fd2d1ee0374b1d00d95870fb1fd5db447fdcd",
+        "entry": "_Color.jpg"
+      },
+      "normal": {
+        "url": "https://ambientcg.com/get?file=PaintedMetal016_1K-JPG.zip",
+        "sha256": "3ec5a85ceb270acebb77074b464fd2d1ee0374b1d00d95870fb1fd5db447fdcd",
+        "entry": "_NormalGL.jpg",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://ambientcg.com/get?file=PaintedMetal016_1K-JPG.zip",
+        "sha256": "3ec5a85ceb270acebb77074b464fd2d1ee0374b1d00d95870fb1fd5db447fdcd",
+        "entry": "_Roughness.jpg"
+      },
+      "ao": {
+        "url": "https://ambientcg.com/get?file=PaintedMetal016_1K-JPG.zip",
+        "sha256": "3ec5a85ceb270acebb77074b464fd2d1ee0374b1d00d95870fb1fd5db447fdcd",
+        "entry": "_AmbientOcclusion.jpg"
+      }
+    },
+    "ambientcg:Ice004": {
+      "provider": "ambientcg",
+      "id": "Ice004",
+      "page": "https://ambientcg.com/view?id=Ice004",
+      "author": "ambientCG",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://docs.ambientcg.com/license/",
+      "resolution": "1k",
+      "diffuse": {
+        "url": "https://ambientcg.com/get?file=Ice004_1K-JPG.zip",
+        "sha256": "1a6772c5de0cb7bc634757f008b1b0dba8cad80fbd668fb42f253475cd4a650a",
+        "entry": "_Color.jpg"
+      },
+      "normal": {
+        "url": "https://ambientcg.com/get?file=Ice004_1K-JPG.zip",
+        "sha256": "1a6772c5de0cb7bc634757f008b1b0dba8cad80fbd668fb42f253475cd4a650a",
+        "entry": "_NormalGL.jpg",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://ambientcg.com/get?file=Ice004_1K-JPG.zip",
+        "sha256": "1a6772c5de0cb7bc634757f008b1b0dba8cad80fbd668fb42f253475cd4a650a",
+        "entry": "_Roughness.jpg"
+      }
+    },
+    "ambientcg:MetalWalkway014": {
+      "provider": "ambientcg",
+      "id": "MetalWalkway014",
+      "page": "https://ambientcg.com/view?id=MetalWalkway014",
+      "author": "ambientCG",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://docs.ambientcg.com/license/",
+      "resolution": "1k",
+      "diffuse": {
+        "url": "https://ambientcg.com/get?file=MetalWalkway014_1K-JPG.zip",
+        "sha256": "541003d1848d32928158f7b920ffda04c8205f5782a508f0563200bd3fda7db3",
+        "entry": "_Color.jpg"
+      },
+      "normal": {
+        "url": "https://ambientcg.com/get?file=MetalWalkway014_1K-JPG.zip",
+        "sha256": "541003d1848d32928158f7b920ffda04c8205f5782a508f0563200bd3fda7db3",
+        "entry": "_NormalGL.jpg",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://ambientcg.com/get?file=MetalWalkway014_1K-JPG.zip",
+        "sha256": "541003d1848d32928158f7b920ffda04c8205f5782a508f0563200bd3fda7db3",
+        "entry": "_Roughness.jpg"
+      },
+      "ao": {
+        "url": "https://ambientcg.com/get?file=MetalWalkway014_1K-JPG.zip",
+        "sha256": "541003d1848d32928158f7b920ffda04c8205f5782a508f0563200bd3fda7db3",
+        "entry": "_AmbientOcclusion.jpg"
+      }
+    },
+    "polyhaven:concrete_wall_004": {
+      "provider": "polyhaven",
+      "id": "concrete_wall_004",
+      "page": "https://polyhaven.com/a/concrete_wall_004",
+      "author": "Dario Barresi, Charlotte Baglioni",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "tileMetres": 2,
+      "diffuse": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_004/concrete_wall_004_diff_1k.jpg",
+        "sha256": "446261c8d9ae49e5ca9858fe590a71a53cbd3c3b5fcf54f6adcc5c14a649c14f"
+      },
+      "normal": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_004/concrete_wall_004_nor_gl_1k.jpg",
+        "sha256": "91fb0da4686d6735e6091974c235c0eefd26fd27840547cbfe03b1e6fcde3544",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_004/concrete_wall_004_rough_1k.jpg",
+        "sha256": "ca10ef32dd1cc81c87fbb6a711ede7fde317a4caa0b4f574cc8203b642c05d03"
+      },
+      "ao": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_004/concrete_wall_004_ao_1k.jpg",
+        "sha256": "02a8595ac86a34fe8abc98f86d43752732af18573a7cb1880c094528a482969d"
+      }
+    },
+    "polyhaven:green_metal_rust": {
+      "provider": "polyhaven",
+      "id": "green_metal_rust",
+      "page": "https://polyhaven.com/a/green_metal_rust",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "tileMetres": 1,
+      "diffuse": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/green_metal_rust/green_metal_rust_diff_1k.jpg",
+        "sha256": "4509ab0cb1cf6bf9b9f970450a41f83ebd9bff178006deae568ff34b404856fc"
+      },
+      "normal": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/green_metal_rust/green_metal_rust_nor_gl_1k.jpg",
+        "sha256": "8ecb28b0ea4026b740ce492e3f606f61a76bdce1f78cb2e29287bf9a56c54a80",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/green_metal_rust/green_metal_rust_rough_1k.jpg",
+        "sha256": "f214f22608dd75aa3e7b4da8bffac97c344cbacbc50f49ba0beb0236701a622c"
+      },
+      "ao": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/green_metal_rust/green_metal_rust_ao_1k.jpg",
+        "sha256": "3a6becabbe4b66c169e1a7216234b30bb561c011d24f2ed93529bb712fbfbdcc"
+      }
+    },
+    "polyhaven:linoleum_brown": {
+      "provider": "polyhaven",
+      "id": "linoleum_brown",
+      "page": "https://polyhaven.com/a/linoleum_brown",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "tileMetres": 2,
+      "diffuse": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/linoleum_brown/linoleum_brown_diff_1k.jpg",
+        "sha256": "8947b927043fafc668d6b90454aee18edd37e6f49dc8f87253ca3693ef94f3a4"
+      },
+      "normal": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/linoleum_brown/linoleum_brown_nor_gl_1k.jpg",
+        "sha256": "e880ac8cad3f79fe7babd61871e95c859f258deeba45aab5b53c3f18f139df2d",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/linoleum_brown/linoleum_brown_rough_1k.jpg",
+        "sha256": "4f673be3b5887d0454af5583f8536b1ae35ba06e329688c27a25d92e0d553115"
+      },
+      "ao": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/linoleum_brown/linoleum_brown_ao_1k.jpg",
+        "sha256": "78664c56c28ebe0636132d7da41cc15986d36b929282c6174c697a179e62f7e3"
+      }
+    }
+  },
+  "materials": {
+    "harmonic/concrete": {
+      "set": "polyhaven:concrete_floor_worn_001",
+      "recipe": {
+        "sizeMetres": 3,
+        "tint": [
+          0.94,
+          0.98,
+          1.04
+        ],
+        "aoStrength": 0.5,
+        "brightness": 1.3
+      }
+    },
+    "harmonic/steel_plate": {
+      "set": "polyhaven:metal_plate_02",
+      "recipe": {
+        "sizeMetres": 2,
+        "tint": [
+          0.9,
+          0.97,
+          1.06
+        ],
+        "brightness": 2.8,
+        "aoStrength": 0.6,
+        "envmask": 0.5,
+        "contrast": 0.85
+      }
+    },
+    "harmonic/steel_rust": {
+      "set": "polyhaven:rusty_metal_05",
+      "recipe": {
+        "sizeMetres": 2,
+        "saturation": 0.6,
+        "aoStrength": 0.7,
+        "brightness": 1.1
+      }
+    },
+    "harmonic/paint_white_1971": {
+      "set": "polyhaven:concrete_wall_004",
+      "recipe": {
+        "sizeMetres": 2,
+        "tint": [
+          1,
+          0.99,
+          0.96
+        ],
+        "brightness": 1.25,
+        "saturation": 0.4,
+        "aoStrength": 0.5,
+        "envmask": 0.3
+      }
+    },
+    "harmonic/paint_white_2030": {
+      "set": "polyhaven:concrete_wall_004",
+      "recipe": {
+        "sizeMetres": 2,
+        "tint": [
+          0.94,
+          0.97,
+          1
+        ],
+        "brightness": 1.1,
+        "composite": {
+          "under": "polyhaven:rusty_metal_05",
+          "underTint": [
+            1,
+            0.95,
+            0.95
+          ],
+          "mask": {
+            "set": "ambientcg:PaintedMetal010",
+            "from": "rust",
+            "low": 0.08,
+            "high": 0.3
+          }
+        },
+        "saturation": 0.3,
+        "contrast": 1,
+        "aoStrength": 0.5
+      }
+    },
+    "harmonic/ice": {
+      "set": "ambientcg:Ice004",
+      "recipe": {
+        "sizeMetres": 2.5,
+        "tint": [
+          0.85,
+          0.95,
+          1.05
+        ],
+        "brightness": 1.25,
+        "envmask": 0.8,
+        "contrast": 0.6,
+        "saturation": 0.6
+      }
+    },
+    "harmonic/snow": {
+      "set": "polyhaven:snow_02",
+      "recipe": {
+        "sizeMetres": 2,
+        "tint": [
+          0.93,
+          0.97,
+          1.05
+        ],
+        "aoStrength": 0.15,
+        "normalStrength": 1,
+        "brightness": 1.3,
+        "contrast": 0.55
+      }
+    },
+    "harmonic/grating": {
+      "set": "ambientcg:MetalWalkway014",
+      "recipe": {
+        "sizeMetres": 0.5,
+        "saturation": 0.35,
+        "brightness": 1.1,
+        "tint": [
+          0.92,
+          0.98,
+          1.06
+        ]
+      }
+    },
+    "harmonic/wood_deck": {
+      "set": "polyhaven:wood_floor_deck",
+      "recipe": {
+        "sizeMetres": 1.8,
+        "saturation": 0.6,
+        "brightness": 1.2,
+        "tint": [
+          0.92,
+          0.97,
+          1.05
+        ]
+      }
+    },
+    "harmonic/hazard_stripe": {
+      "set": "ambientcg:PaintedMetal016",
+      "recipe": {
+        "sizeMetres": 1.2,
+        "brightness": 1.15,
+        "saturation": 0.45,
+        "contrast": 1.1,
+        "aoStrength": 0.8
+      }
+    },
+    "harmonic/enamel_green_1971": {
+      "set": "polyhaven:green_metal_rust",
+      "recipe": {
+        "sizeMetres": 1.5,
+        "saturation": 0.8,
+        "brightness": 1.3,
+        "aoStrength": 0.5,
+        "envmask": 0.35
+      }
+    },
+    "harmonic/enamel_green_2030": {
+      "set": "polyhaven:green_metal_rust",
+      "recipe": {
+        "sizeMetres": 1.5,
+        "saturation": 0.6,
+        "brightness": 1.15,
+        "aoStrength": 0.5,
+        "composite": {
+          "under": "polyhaven:rusty_metal_05",
+          "underTint": [
+            1,
+            0.95,
+            0.95
+          ],
+          "mask": {
+            "set": "ambientcg:PaintedMetal010",
+            "from": "rust",
+            "low": 0.08,
+            "high": 0.3
+          }
+        }
+      }
+    },
+    "harmonic/linoleum_1971": {
+      "set": "polyhaven:linoleum_brown",
+      "recipe": {
+        "sizeMetres": 2,
+        "saturation": 0.7,
+        "brightness": 1.2,
+        "tint": [
+          0.95,
+          1,
+          0.98
+        ],
+        "aoStrength": 0.4,
+        "envmask": 0.2
+      }
+    },
+    "harmonic/linoleum_2030": {
+      "set": "polyhaven:linoleum_brown",
+      "recipe": {
+        "sizeMetres": 2,
+        "saturation": 0.45,
+        "brightness": 0.95,
+        "tint": [
+          0.92,
+          0.97,
+          1.03
+        ],
+        "aoStrength": 0.5,
+        "composite": {
+          "under": "polyhaven:concrete_floor_worn_001",
+          "underTint": [
+            0.95,
+            0.98,
+            1.04
+          ],
+          "mask": {
+            "set": "ambientcg:PaintedMetal010",
+            "from": "rust",
+            "low": 0.12,
+            "high": 0.35
+          }
+        }
+      }
+    }
+  }
+}

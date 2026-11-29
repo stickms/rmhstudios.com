@@ -458,11 +458,29 @@ Every WP here must show before/after screenshots that were looked at.
   1024 px, served through a `harmonic-game/` asset channel, with the procedural set as fallback.
 - **Files:** `lib/harmonic-game/assets/photo/{sources.json,CREDITS.md,index.ts,schema.ts}`,
   `scripts/harmonic/build-assets.ts` (+ test on synthetic inputs), `app/routes/api/harmonic-game/assets/$.ts`,
-  `.github/workflows/harmonic-assets-sync.yml`, client loader in `lib/harmonic-game/client/`, harness support.
+  `scripts/harmonic/ci/harmonic-assets-sync.yml` (to be installed at `.github/workflows/` by a maintainer: agent sessions cannot push workflow files without the OAuth `workflow` scope), client loader in `lib/harmonic-game/client/`, harness support.
 - **Done when:** the converter builds every current material (incl. the 1971/2030 paint pair as composites
   of painted metal + rust masks) from pinned CC0 sources with verified hashes; the client uses them when the
   index exists and the procedural set when it doesn't (test); chapter 1 + dev_box screenshots before/after.
 - **Deps:** none.
+
+**As built (H7.1).** See `architecture.md` §9.1 "As built". APIs for later WPs:
+
+- `MaterialInfo` now arrives filled from `photo/index.json`: `texture` (base), `normal` (OpenGL, 1024 px),
+  `rough` (R channel, 512 px), `envmask` (steel/paint/ice recipes set 0.3-0.8), `color`, `unitsPerRepeat`,
+  `source`. The compiler still only forwards `texture` to the manifest; H7.2 must carry `normal` through.
+- Client: `client/photo.ts` — `loadPhotoIndex(fetch?) → PhotoIndex | null`, `photoMaterials(index | null,
+base?) → { lookup: MaterialLookup; textureUrls: Record<'tex/<id>.webp', url> }`; `assets/photo/index.ts` —
+  `harmonicAssetUrl(path)`, `photoMaterialLookup(base, index)`, `photoTextureUrls(index)`;
+  `createProceduralTextureCache({ remote })` (file → URL for non-procedural ids). Normal/rough textures are
+  fetched through the same cache (`acquire('tex/<normal.id>.webp')`; it sets `SRGBColorSpace`, so a normal
+  map consumer must reset `colorSpace` to linear on that texture).
+- Adding a material: add a set (provider URLs) + `materials` entry to `sources.json`, run
+  `build-assets.ts --pin` once, then build. Engine seam: `AssetGame`/`gameRoot`/`gameAssetUrl`/`readGameAsset`
+  accept `'harmonic'`; `'photo'` joined `GAME_ASSET_KINDS`.
+- Built here: 14 materials (incl. the H4.0 enamel and linoleum pairs; lamps stay procedural), 42 textures, ~15 MB (base 49-259 KB, normal 285-1790 KB, rough 1-71 KB). Hazard paint is deliberately restrained (desaturated, worn to bare metal). `MaterialDef.bump` is not used for photo materials: `MaterialInfo.normal` comes from the photo set.
+  `harmonic/glass` stays procedural. Known gaps: no wind-packed-snow/frost/linoleum variants (no level
+  uses them yet); H7.3 HDRI skies and props are separate; the ice set reads a little like water at 2.5 m.
 
 ### H7.2 Bumped lighting and tone mapping
 

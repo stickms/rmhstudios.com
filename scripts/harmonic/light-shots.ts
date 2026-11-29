@@ -36,6 +36,26 @@ const VIEWS: Record<string, View[]> = {
     ['cache-inside', 6080, 0, 1, 0, 6],
     ['lamp-post', 3650, 0, 1, 0, 2],
   ],
+  h2_listening: [
+    ['start', 60, 0, 1, 0, 4],
+    ['array', 1250, -100, 1, 0, 4],
+    ['yard', 3700, -200, 1, 10, 5],
+    ['ops-hut', 4700, -600, 1, 0, 5],
+    ['cell', 5600, 0, 1, 0, 5],
+  ],
+  // H7.1: the ship kit's enamel and linoleum pairs, and the hazard-painted fence of chapter 3.
+  dev_ship_1971: [
+    ['corridor', 96, 0, 1, 0, 4],
+    ['east', 640, 200, 1, 90, 6],
+  ],
+  dev_ship_2030: [
+    ['corridor', 96, 0, 1, 0, 4],
+    ['east', 640, 200, 1, 90, 6],
+  ],
+  h3_still_point: [
+    ['fence', 4700, 0, 1, 0, 3],
+    ['start', 60, 0, 1, 0, 4],
+  ],
   dev_cold: [
     ['field', 100, 512, 1, 0, 3],
     ['hut', 1100, 400, 1, 40, 6],
@@ -97,6 +117,10 @@ async function main(): Promise<void> {
       { timeout: 120_000 },
     );
     await page.waitForTimeout(Number(process.env.SHOT_SETTLE ?? 4500)); // past the chapter title card
+    // A chapter's title card (client/flow.ts) covers the view for a few HUD seconds; wait it out.
+    await page
+      .waitForFunction(() => !/CHAPTER/i.test(document.body.innerText), undefined, { timeout: 60_000 })
+      .catch(() => undefined);
     await command(page, 'sv_cheats', 1);
     await command(page, 'god');
     for (const [name, x, y, z, yaw, pitch] of VIEWS[level] ?? []) {

@@ -9,7 +9,7 @@
 import { brotliDecompressSync } from 'node:zlib';
 import { readStored } from '@/lib/tf2-loadout/stored-cache.server';
 import { gameAssetCacheControl, gameAssetContentType, isSafeGameAssetPath } from './paths';
-import { gameRoot, type GameId } from './versions';
+import { gameRoot, type AssetGame } from './versions';
 
 export interface GameAssetFile {
   body: Buffer;
@@ -31,7 +31,7 @@ const ACCEPTS_BR = /(?:^|,)\s*br(?:\s*;\s*q=(?!0(?:\.0*)?(?:\s|,|$))[\d.]+)?\s*(
 export async function readGameAsset(
   path: string,
   acceptEncoding = '',
-  game: GameId = 'tf2',
+  game: AssetGame = 'tf2',
 ): Promise<GameAssetFile | null> {
   if (!isSafeGameAssetPath(path)) return null;
   const contentType = gameAssetContentType(path);

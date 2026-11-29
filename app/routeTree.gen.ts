@@ -1014,6 +1014,7 @@ import { Route as ApiGroupChatsIdMessagesRouteImport } from './routes/api/group-
 import { Route as ApiGroupChatsIdReactRouteImport } from './routes/api/group-chats/$id/react'
 import { Route as ApiGroupChatsIdStreamRouteImport } from './routes/api/group-chats/$id/stream'
 import { Route as ApiGuidesIdPublishRouteImport } from './routes/api/guides/$id.publish'
+import { Route as ApiHarmonicGameAssetsSplatRouteImport } from './routes/api/harmonic-game/assets/$'
 import { Route as ApiHl2GameAssetsSplatRouteImport } from './routes/api/hl2-game/assets/$'
 import { Route as ApiHomesListingsIdRouteImport } from './routes/api/homes/listings.$id'
 import { Route as ApiHuntAnswerIndexRouteImport } from './routes/api/hunt/answer/index'
@@ -6504,6 +6505,12 @@ const ApiGuidesIdPublishRoute = ApiGuidesIdPublishRouteImport.update({
   path: '/publish',
   getParentRoute: () => ApiGuidesIdRoute,
 } as any)
+const ApiHarmonicGameAssetsSplatRoute =
+  ApiHarmonicGameAssetsSplatRouteImport.update({
+    id: '/api/harmonic-game/assets/$',
+    path: '/api/harmonic-game/assets/$',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiHl2GameAssetsSplatRoute = ApiHl2GameAssetsSplatRouteImport.update({
   id: '/api/hl2-game/assets/$',
   path: '/api/hl2-game/assets/$',
@@ -9404,6 +9411,7 @@ export interface FileRoutesByFullPath {
   '/api/group-chats/$id/react': typeof ApiGroupChatsIdReactRoute
   '/api/group-chats/$id/stream': typeof ApiGroupChatsIdStreamRoute
   '/api/guides/$id/publish': typeof ApiGuidesIdPublishRoute
+  '/api/harmonic-game/assets/$': typeof ApiHarmonicGameAssetsSplatRoute
   '/api/hl2-game/assets/$': typeof ApiHl2GameAssetsSplatRoute
   '/api/homes/listings/$id': typeof ApiHomesListingsIdRouteWithChildren
   '/api/internal/ops/deploy-event': typeof ApiInternalOpsDeployEventRoute
@@ -10739,6 +10747,7 @@ export interface FileRoutesByTo {
   '/api/group-chats/$id/react': typeof ApiGroupChatsIdReactRoute
   '/api/group-chats/$id/stream': typeof ApiGroupChatsIdStreamRoute
   '/api/guides/$id/publish': typeof ApiGuidesIdPublishRoute
+  '/api/harmonic-game/assets/$': typeof ApiHarmonicGameAssetsSplatRoute
   '/api/hl2-game/assets/$': typeof ApiHl2GameAssetsSplatRoute
   '/api/homes/listings/$id': typeof ApiHomesListingsIdRouteWithChildren
   '/api/internal/ops/deploy-event': typeof ApiInternalOpsDeployEventRoute
@@ -12105,6 +12114,7 @@ export interface FileRoutesById {
   '/api/group-chats/$id/react': typeof ApiGroupChatsIdReactRoute
   '/api/group-chats/$id/stream': typeof ApiGroupChatsIdStreamRoute
   '/api/guides/$id/publish': typeof ApiGuidesIdPublishRoute
+  '/api/harmonic-game/assets/$': typeof ApiHarmonicGameAssetsSplatRoute
   '/api/hl2-game/assets/$': typeof ApiHl2GameAssetsSplatRoute
   '/api/homes/listings/$id': typeof ApiHomesListingsIdRouteWithChildren
   '/api/internal/ops/deploy-event': typeof ApiInternalOpsDeployEventRoute
@@ -13470,6 +13480,7 @@ export interface FileRouteTypes {
     | '/api/group-chats/$id/react'
     | '/api/group-chats/$id/stream'
     | '/api/guides/$id/publish'
+    | '/api/harmonic-game/assets/$'
     | '/api/hl2-game/assets/$'
     | '/api/homes/listings/$id'
     | '/api/internal/ops/deploy-event'
@@ -14805,6 +14816,7 @@ export interface FileRouteTypes {
     | '/api/group-chats/$id/react'
     | '/api/group-chats/$id/stream'
     | '/api/guides/$id/publish'
+    | '/api/harmonic-game/assets/$'
     | '/api/hl2-game/assets/$'
     | '/api/homes/listings/$id'
     | '/api/internal/ops/deploy-event'
@@ -16170,6 +16182,7 @@ export interface FileRouteTypes {
     | '/api/group-chats/$id/react'
     | '/api/group-chats/$id/stream'
     | '/api/guides/$id/publish'
+    | '/api/harmonic-game/assets/$'
     | '/api/hl2-game/assets/$'
     | '/api/homes/listings/$id'
     | '/api/internal/ops/deploy-event'
@@ -17213,6 +17226,7 @@ export interface RootRouteChildren {
   ApiGroupChatsIdMessagesRoute: typeof ApiGroupChatsIdMessagesRouteWithChildren
   ApiGroupChatsIdReactRoute: typeof ApiGroupChatsIdReactRoute
   ApiGroupChatsIdStreamRoute: typeof ApiGroupChatsIdStreamRoute
+  ApiHarmonicGameAssetsSplatRoute: typeof ApiHarmonicGameAssetsSplatRoute
   ApiHl2GameAssetsSplatRoute: typeof ApiHl2GameAssetsSplatRoute
   ApiInternalOpsDeployEventRoute: typeof ApiInternalOpsDeployEventRoute
   ApiInternalOpsPostDeployHealthRoute: typeof ApiInternalOpsPostDeployHealthRoute
@@ -24448,6 +24462,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGuidesIdPublishRouteImport
       parentRoute: typeof ApiGuidesIdRoute
     }
+    '/api/harmonic-game/assets/$': {
+      id: '/api/harmonic-game/assets/$'
+      path: '/api/harmonic-game/assets/$'
+      fullPath: '/api/harmonic-game/assets/$'
+      preLoaderRoute: typeof ApiHarmonicGameAssetsSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/hl2-game/assets/$': {
       id: '/api/hl2-game/assets/$'
       path: '/api/hl2-game/assets/$'
@@ -29896,6 +29917,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGroupChatsIdMessagesRoute: ApiGroupChatsIdMessagesRouteWithChildren,
   ApiGroupChatsIdReactRoute: ApiGroupChatsIdReactRoute,
   ApiGroupChatsIdStreamRoute: ApiGroupChatsIdStreamRoute,
+  ApiHarmonicGameAssetsSplatRoute: ApiHarmonicGameAssetsSplatRoute,
   ApiHl2GameAssetsSplatRoute: ApiHl2GameAssetsSplatRoute,
   ApiInternalOpsDeployEventRoute: ApiInternalOpsDeployEventRoute,
   ApiInternalOpsPostDeployHealthRoute: ApiInternalOpsPostDeployHealthRoute,

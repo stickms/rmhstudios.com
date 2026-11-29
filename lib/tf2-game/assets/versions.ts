@@ -24,10 +24,27 @@ export type GameId = (typeof GAME_IDS)[number];
  * `menu` a game's main menu (scripts/tf2-game/menu_ui.py: the GameUI files, backgrounds and fonts of
  * Half-Life 2 and Portal, CS:GO's Panorama movie, fonts and icons).
  */
-export const GAME_ASSET_KINDS = ['maps', 'mdl', 'tex', 'snd', 'particles', 'ui', 'menu'] as const;
+export const GAME_ASSET_KINDS = [
+  'maps',
+  'mdl',
+  'tex',
+  'snd',
+  'particles',
+  'ui',
+  'menu',
+  // Harmonic's photographic material index (`photo/index.json`, scripts/harmonic/build-assets.ts).
+  'photo',
+] as const;
 export type GameAssetKind = (typeof GAME_ASSET_KINDS)[number];
 
-export const gameRoot = (game: GameId): string => `${game}-game/`;
+/**
+ * A game with an asset prefix in storage. `harmonic` is the original story shooter's CC0
+ * photographic-material channel (`harmonic-game/`, docs/plans/harmonic/architecture.md §9.1); it
+ * has no maps or GameMapEntry, so it is not a `GameId`.
+ */
+export type AssetGame = GameId | 'harmonic';
+
+export const gameRoot = (game: AssetGame): string => `${game}-game/`;
 
 export interface GameAssetChannel {
   game: GameId;
