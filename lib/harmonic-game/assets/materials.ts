@@ -15,6 +15,8 @@ export interface MaterialDef {
   /** World units (inches) one repeat spans. */
   unitsPerRepeat: number;
   translucent?: boolean;
+  /** Self-lit (lamps): fullbright, never baked. */
+  unlit?: boolean;
 }
 
 const def = (
@@ -28,6 +30,7 @@ const def = (
   surfaceProp,
   unitsPerRepeat,
   ...(extra.translucent ? { translucent: true } : {}),
+  ...(extra.unlit ? { unlit: true } : {}),
 });
 
 export const MATERIALS: Record<string, MaterialDef> = {
@@ -36,6 +39,12 @@ export const MATERIALS: Record<string, MaterialDef> = {
   'harmonic/steel_rust': def('steel_rust', 103, 'metal', 128),
   'harmonic/paint_white_1971': def('paint_white_1971', 104, 'metal', 128),
   'harmonic/paint_white_2030': def('paint_white_2030', 105, 'metal', 128),
+  'harmonic/enamel_green_1971': def('enamel_green_1971', 112, 'metal', 128),
+  'harmonic/enamel_green_2030': def('enamel_green_2030', 113, 'metal', 128),
+  'harmonic/linoleum_1971': def('linoleum_1971', 114, 'wood', 128),
+  'harmonic/linoleum_2030': def('linoleum_2030', 115, 'wood', 128),
+  'harmonic/lamp_warm': def('lamp_warm', 116, 'glass', 64, { unlit: true }),
+  'harmonic/lamp_cold': def('lamp_cold', 117, 'glass', 64, { unlit: true }),
   'harmonic/ice': def('ice', 106, 'ice', 192),
   'harmonic/snow': def('snow', 107, 'snow', 192),
   'harmonic/grating': def('grating', 108, 'metal', 64),
@@ -83,6 +92,7 @@ function build(name: string, d: MaterialDef): MaterialInfo {
     texture: { id: textureId(recipe, TEXTURE_SIZE), w: tex.w, h: tex.h, alpha: !!recipe.alpha },
     unitsPerRepeat: d.unitsPerRepeat,
     ...(d.translucent ? { translucent: true } : {}),
+    ...(d.unlit ? { unlit: true } : {}),
     surfaceProp: d.surfaceProp,
   };
 }

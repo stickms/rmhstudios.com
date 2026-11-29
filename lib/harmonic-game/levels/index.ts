@@ -12,6 +12,7 @@ import { devTunerSource } from './dev_tuner';
 import { h1WhiteoutSource } from './h1_whiteout';
 import { h2ListeningSource } from './h2_listening';
 import { devFlowASource, devFlowBSource } from './dev_flow';
+import { devShipSource } from './dev_ship';
 import { devEnemiesSource } from './dev_enemies';
 import { devUnstrungSource } from './dev_unstrung';
 
@@ -107,6 +108,24 @@ export const HARMONIC_LEVELS: HarmonicLevel[] = [
     titleKey: 'level_dev_unstrung',
     titleDefault: 'Dev unstrung',
     source: devUnstrungSource,
+  },
+  {
+    id: 'dev_ship',
+    titleKey: 'level_dev_ship',
+    titleDefault: 'Dev ship',
+    source: () => devShipSource(),
+  },
+  {
+    id: 'dev_ship_1971',
+    titleKey: 'level_dev_ship_1971',
+    titleDefault: 'Dev ship 1971',
+    source: () => devShipSource('1971'),
+  },
+  {
+    id: 'dev_ship_2030',
+    titleKey: 'level_dev_ship_2030',
+    titleDefault: 'Dev ship 2030',
+    source: () => devShipSource('2030'),
   },
 ];
 

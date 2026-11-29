@@ -12,6 +12,12 @@ export type RecipeKind =
   | 'steel_rust'
   | 'paint_white_1971'
   | 'paint_white_2030'
+  | 'enamel_green_1971'
+  | 'enamel_green_2030'
+  | 'linoleum_1971'
+  | 'linoleum_2030'
+  | 'lamp_warm'
+  | 'lamp_cold'
   | 'ice'
   | 'snow'
   | 'grating'
@@ -160,6 +166,66 @@ function paint2030(ctx: Ctx): Px {
   return rgba(c);
 }
 
+/** The ship's lower-wall band: calm green enamel (1971). */
+function enamelGreen1971(ctx: Ctx): Px {
+  return rgba(enamelBase(ctx, PALETTE.enamelGreen));
+}
+
+/** The same band in 2030: dulled, grimed, peeling to rust (the 2030 white recipe with a green topcoat). */
+function enamelGreen2030(ctx: Ctx): Px {
+  const { u, v, seed } = ctx;
+  let c = enamelBase(ctx, PALETTE.enamelGreenAged);
+  const run = fbm(seed + 11, u, v, 40, 3, 3);
+  c = mixRgb(c, PALETTE.enamelGrime, clamp01((run - 0.45) * 1.4));
+  const mask = fbm(seed + 13, u, v, 5, 5, 5);
+  const t = 0.58;
+  if (mask > t) {
+    const rust = mixRgb(PALETTE.rustDark, PALETTE.rustMid, fbm(seed + 17, u, v, 20, 20, 3));
+    const lip = clamp01(1 - (mask - t) * 22);
+    return rgba(mixRgb(rust, PALETTE.enamelGreen, lip * 0.5));
+  }
+  return rgba(c);
+}
+
+function linoleumBase({ u, v, x, y, size, seed }: Ctx): [number, number, number] {
+  const mottle = fbm(seed, u, v, 16, 16, 3);
+  let c = mixRgb(PALETTE.linoleumDark, PALETTE.linoleum, 0.35 + mottle * 0.6);
+  // sheet seams: one per repeat edge, plus a welded strip across the middle
+  const seam = Math.max(1, size / 128);
+  const px = ((x % (size / 2)) + size / 2) % (size / 2);
+  const py = ((y % (size / 2)) + size / 2) % (size / 2);
+  if (Math.min(px, py) < seam) c = shade(c, 0.78);
+  return c;
+}
+
+function linoleum1971(ctx: Ctx): Px {
+  return rgba(linoleumBase(ctx));
+}
+
+function linoleum2030(ctx: Ctx): Px {
+  const { u, v, seed } = ctx;
+  let c = shade(linoleumBase(ctx), 0.72);
+  c = mixRgb(c, PALETTE.enamelGrime, clamp01((fbm(seed + 5, u, v, 6, 6, 4) - 0.45) * 1.6) * 0.7);
+  const wear = fbm(seed + 9, u, v, 10, 10, 4);
+  if (wear > 0.64) {
+    const metal = mixRgb(PALETTE.steelDark, PALETTE.rustDark, fbm(seed + 21, u, v, 14, 14, 3));
+    return rgba(metal);
+  }
+  const crack = cellular(seed + 3, u, v, 5);
+  if (crack.f2 - crack.f1 < 0.02) c = shade(c, 0.55);
+  return rgba(c);
+}
+
+function lampWarm({ u, v }: Ctx): Px {
+  const d = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) * 2;
+  return rgba(shade(PALETTE.lampWarm, 1 - d * 0.12));
+}
+
+function lampCold({ u, v }: Ctx): Px {
+  const d = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) * 2;
+  return rgba(shade(PALETTE.lampCold, 1 - d * 0.12));
+}
+
 function ice({ u, v, seed }: Ctx): Px {
   const cl = cellular(seed, u, v, 6);
   const crack = clamp01(1 - (cl.f2 - cl.f1) * 9);
@@ -243,6 +309,12 @@ const GENERATORS: Record<Exclude<RecipeKind, 'nodraw' | 'sky'>, (c: Ctx) => Px> 
   steel_rust: steelRust,
   paint_white_1971: paint1971,
   paint_white_2030: paint2030,
+  enamel_green_1971: enamelGreen1971,
+  enamel_green_2030: enamelGreen2030,
+  linoleum_1971: linoleum1971,
+  linoleum_2030: linoleum2030,
+  lamp_warm: lampWarm,
+  lamp_cold: lampCold,
   ice,
   snow,
   grating,
