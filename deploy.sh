@@ -134,6 +134,14 @@ curl_retry() {
                 log "  Discord rate limited (429), waiting ${retry_after}s... ($((attempt+1))/$max_retries)"
                 sleep "$retry_after"
                 ;;
+            # A client error says the request itself is wrong (an expired or unauthorised token, a wrong repository, an
+            # invalid embed), so retrying cannot change the answer. It used to back off 2+4+8 s regardless: with a dead
+            # GitHub token every deploy lost 31 s before the build and another 31 s at the end (webhook.log 2026-11-29).
+            # 408 (timeout), 429 (handled above) and every 5xx are still transient and still retried.
+            400|401|402|403|404|405|409|410|422)
+                log "  HTTP $http_code from webhook; a client error, not retrying."
+                return 1
+                ;;
             *)
                 log "  HTTP $http_code from webhook, retrying in ${delay}s... ($((attempt+1))/$max_retries)"
                 sleep "$delay"
