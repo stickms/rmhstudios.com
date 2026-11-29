@@ -68,7 +68,7 @@ def dur:
 ([.jobs[].name | select(startswith("ci / test (") and (contains("${{") | not))] | unique) as $shards
 | [ row("Typecheck"; "ci / typecheck"; "Typecheck"; "step"),
   row("Lint"; "ci / typecheck"; "Lint"; "step"),
-  row("Lint ratchets"; "ci / ratchets"; "Accessibility ratchet (jsx-a11y findings only go down)"; "job"),
+  row("Lint ratchets"; "ci / typecheck"; "Accessibility ratchet (jsx-a11y findings only go down)"; "step"),
   (if ($shards | length) > 0
    then $shards[] as $n | row("Unit tests " + ($n | ltrimstr("ci / test (") | rtrimstr(")")); $n; "Test"; "job")
    else row("Unit tests"; "ci / test (1/3)"; "Test"; "job") end),
