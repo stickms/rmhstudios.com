@@ -25,6 +25,12 @@ export const PALETTE = {
   enamelWhite: [226, 222, 208],
   enamelAged: [196, 184, 148],
   enamelGrime: [92, 82, 62],
+  enamelGreen: [112, 140, 118],
+  enamelGreenAged: [86, 104, 88],
+  linoleum: [124, 114, 100],
+  linoleumDark: [88, 82, 72],
+  lampWarm: [255, 238, 196],
+  lampCold: [176, 204, 255],
   // ice
   iceBlue: [150, 196, 224],
   iceDeep: [38, 98, 150],

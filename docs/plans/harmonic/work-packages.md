@@ -170,7 +170,7 @@ harmonic-client.ts`; `components/harmonic-game/HarmonicPlayPage.tsx` (New game �
   Stutter's skip distance, Chorus's one-real-body rule.
 - **Deps:** H2.1, H2.2.
 - **As built (H2.3).** `sim/ai/unstrung.ts` (all numbers in `constants.ts` "The Unstrung"): abstract `UnstrungNpc extends
-  HarmonicNpc` (`grab: GrabDef`, `present`, `nextFlipAt`, `flipIndex`, `smeared`, `inPlayerLayer()`,
+HarmonicNpc` (`grab: GrabDef`, `present`, `nextFlipAt`, `flipIndex`, `smeared`, `inPlayerLayer()`,
   `acceptsDamage(d)` = in the player's layer, not smeared, not dead). Classes `npc_unstrung_drifter`, `npc_unstrung_stutter`
   (`skips`, `pausing`, `smeared`, `lastSkip`), `npc_unstrung_chorus` (`echoes`, `revealed`; key `count` = people incl. the
   real one) and `npc_unstrung_echo` (spawned by the chorus; takes no damage, mirrors the real one's health, half grab
@@ -291,6 +291,41 @@ readHud(hudNow), reset() }`. Entities (`import '.../narrative'` registers them):
 - **Done when:** the showcase level shows every piece in both eras (browser screenshots looked at);
   pieces snap on a 16-unit grid with no gaps or overlaps (test); budget stats per piece documented.
 - **Deps:** H2.1, H5.1.
+- **As built (H4.0).** `levels/kit/ship.ts` (re-exported by `kit/index.ts`; import from `'./kit'`). Pure builders return a
+  `Fragment = { brushes, entities, zones?, portals? }` in a LOCAL frame; `place(f, origin, yaw: 0|90|180|270, { prefix? })`
+  rotates + moves it (box faces, plane brushes, entity origin/angles/`movedir`, zones, portals; `prefix` renames every
+  targetname and the I/O that names it); `join(...fragments)`; `visOf(fragment, { hops?, portals? }): VisSource` builds
+  H5.2 vis from every piece's zone plus a portal wherever two zones touch (name pieces uniquely with `name`).
+  Every builder takes `era?: '1971' | '2030' | 'both'` (default 1971): the material pair from `ROLE`, and the light preset
+  from `LIGHT` (1971: steady warm ceiling lamps every 96; 2030: every other lamp lit, cold, glow = `func_brush` toggled by a
+  random `logic_timer`, the baked light does not flicker; no dust: the engine has no particle seam). `both` emits each
+  era-dependent brush twice tagged `layer: past|present` (layered brushes receive light, cast no shadow). Frames (z = 0 is
+  the deck): corridor/bulkhead/hatchway/layeredWall run along +x from x = 0, centred on y = 0, a hatch is x 0..16 so
+  `corridor(L)` + hatch at x = L + `corridor` at L + 16 butt exactly; rooms are entered through their open x = 0 face (cut a
+  `doors` gap in the corridor wall and place the room on its outer face, yaw 270 for the right-hand side); the porthole
+  chamber sits at x -48..0 behind its panel (keep it clear).
+  Signatures: `corridor({ length, width = 64, height = 104, era, ribEvery = 64, lampEvery = 96, doors?: {at, side:
+'left'|'right', width = 48, height = 96}[], fittings = true, name })` (`left` = +y when facing +x) ·
+  `junction({ open?: ('west'|'east'|'north'|'south')[], width, height, era, name })` (world-axis corner/tee/cross, yaw 0, square
+  x 0..W, y +-W/2) · `hatchway({ door?: 'open'|'closed'|'func_door', name = 'hatch', width, height, era })` (opening 48 x 96
+  over an 8 high coaming; `func_door` slides toward local +y, wait -1, name = `name`) · `bulkhead({ w, h, door?, era, name })`
+  (no `door` = solid plate) · `companionway({ rise = 120, run = 240, width, height, era, name })` (stairs rise 8, the first tread
+  double deep and the ceiling 16 above the corridor's: the engine's 18-unit step probe needs the headroom; lower deck
+  at x = 0, upper at x = run, z = rise) · `rail({ length, height = 36, era })` · `porthole({ w = 64, h, view?: 'sea'|'ice'|'void',
+at = 56, era, name })` · `cabin({ w >= 112, d >= 96, bunks?: 0|1|2, locker?, porthole?: view|false, era, name })` ·
+  `messHall({ w, d, era, name, porthole? })` · `workshop({ w, d, era, name, porthole? })` (Lind's bench, pegboard, lathe) ·
+  `engineRoomBay({ w >= 128, d >= 128, h = 144, era, name })` (grating walkway round a 64-deep pit, rails, machinery) ·
+  `layeredWall({ w, h, past, present: 'solid'|'open'|'grate'|'glass', tunable?, name, era })` (fixed deck/ceiling/side blocks
+  - per-era wall; `tunable` makes `<name>_past` / `<name>_present` `harmonic_tunable` entities) ·
+    `eraBlend({ past?: (era) => Fragment, present?: (era) => Fragment })` (different geometry per era, tagged by layer).
+    Also exported: `SHIP` (dimensions), `ROLE` / `eraMaterial(role, era)`, `LIGHT`, `SHIP_BUDGET` (documented brush/face
+    ceilings per piece, enforced by the test). New materials: `harmonic/enamel_green_1971|2030` (lower band),
+    `linoleum_1971|2030` (deck), `harmonic/lamp_warm|cold` (unlit; `MaterialDef.unlit`). Levels `dev_ship` (the loop: south
+    and lower sides 1971, north 2030, both-era hatches at the seams, layered wall + button + `harmonic_phase`), and its
+    single-era twins `dev_ship_1971` / `dev_ship_2030` (`devShipSource(only?)`); `scripts/harmonic/ship-shots.ts` takes the
+    18 views. Gaps: corridors need `height >= 96` for fittings; 2030 dust and baked-light flicker are not possible yet; walls
+    of layered brushes are dim because layers cast and receive no shadow-aware fill; the sloped stair/pipe parts are plane
+    brushes (non-integer coordinates).
 
 Each: author `levels/<id>.ts`, its scripts and strings, a headless smoke test (spawn,
 walk the critical path with `Driver`, every I/O target exists, finish trigger reachable),
