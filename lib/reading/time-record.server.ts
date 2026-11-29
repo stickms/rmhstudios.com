@@ -1,8 +1,8 @@
 /**
  * Reading time (sprint 07 18) — recording and the summary, server only. Kept out
  * of `time.server.ts` because it reaches the library catalogue
- * (`data/library-metadata.json`) through `docExists` and `getBook`, which the
- * account-deletion path (and so the jobs bundle) must not pull in.
+ * through `docExists` and `getBook`, which the account-deletion path (and so the
+ * jobs bundle) must not pull in.
  */
 
 import { prisma } from '@/lib/prisma.server';

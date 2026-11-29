@@ -12,7 +12,6 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
-import { getLibraryBook } from '@/lib/library/library';
 import { SITE_URL } from '@/lib/seo';
 import { rateLimit, RATE_LIMIT_POLICIES } from '@/lib/rate-limit';
 import { deleteHighlight, updateHighlight } from '@/lib/reading/highlights.server';
@@ -107,15 +106,8 @@ async function liveDocumentTitles(rows: readonly DocRef[]): Promise<Map<string, 
   const titles = new Map<string, string>();
   for (const r of blogRows) titles.set(`blog:${r.slug}`, r.title);
   for (const r of newsRows) titles.set(`news:${r.slug}`, r.title);
-  const owned = new Set<string>();
   for (const r of libRows) {
-    owned.add(r.slug);
     if (!r.hidden) titles.set(`library:${r.slug}`, r.title);
-  }
-  for (const slug of lib) {
-    if (owned.has(slug)) continue;
-    const book = getLibraryBook(slug);
-    if (book) titles.set(`library:${slug}`, book.title);
   }
   return titles;
 }

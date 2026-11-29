@@ -118,8 +118,8 @@ run log lives on the VPS (`/home/rmhstudios/webhook.log`).
 ### Library covers
 
 No special handling — the static bundled-PDF library was retired. The catalogue
-JSON (`data/library-metadata.json`) is empty, the bundled PDFs were removed from
-the repo, and `lib/library.server.ts` now reads `LibraryDocument` rows (DB) with
+JSON and the bundled PDFs have been removed from the repo, and
+`lib/library/library.server.ts` reads `LibraryDocument` rows (DB) with
 covers served from R2 (`coverKey` → `asset()`). Nothing about the library depends
 on where the image is built, so moving the build to CI changes nothing here. (The
 old host-side cover-render step in `deploy.sh` was a no-op and has been removed.)

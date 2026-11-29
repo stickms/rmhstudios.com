@@ -87,7 +87,7 @@ export function ReaderDetails({
             )}
           </div>
           <p className="lib-reader__details-kicker">
-            {book.curated || book.source === 'static'
+            {book.curated
               ? t('rmh-archive', {
                   defaultValue: 'RMH Studios archive',
                 })

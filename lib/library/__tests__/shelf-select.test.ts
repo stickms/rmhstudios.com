@@ -48,14 +48,12 @@ beforeEach(() => {
 
 describe('library shelf select', () => {
   it('listAllBooks excludes toc from the uploads query and returns an empty outline', async () => {
-    findMany.mockImplementation(async (args: { select: Record<string, unknown> }) =>
-      'originFilename' in args.select ? [] : [row],
-    );
+    findMany.mockResolvedValue([row]);
     const books = await listAllBooks();
     const uploadsQuery = findMany.mock.calls.map((c) => c[0]).find((a) => a.where?.hidden === false);
     expect(uploadsQuery.select.toc).toBe(false);
-    // Still two queries, as before (uploads + migrated filenames) — no extra round trip.
-    expect(findMany).toHaveBeenCalledTimes(2);
+    // One query: every book is a database row, so there is no static catalog to dedupe against.
+    expect(findMany).toHaveBeenCalledTimes(1);
     const book = books.find((b) => b.slug === 'doc-one');
     expect(book?.toc).toEqual([]);
     expect(book?.title).toBe('Doc One');
