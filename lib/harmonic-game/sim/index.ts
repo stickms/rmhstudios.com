@@ -56,8 +56,6 @@ export function attachHarmonicSim(world: SpWorld): HarmonicSim {
     },
     afterTick() {
       sim.weapons.afterTick();
-    },
-    afterTick() {
       sim.cold.tick();
     },
   };
