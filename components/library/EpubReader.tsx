@@ -28,7 +28,7 @@ import {
   Search,
 } from 'lucide-react';
 import type { LibraryBook } from '@/lib/library/library';
-import { EpubRasterStore, type EpubTheme, type EpubToc } from '@/lib/library/epub-raster';
+import { EpubRasterStore, THEME_COLORS, type EpubTheme, type EpubToc } from '@/lib/library/epub-raster';
 import { useSyncedBookState } from '@/lib/library/reader-store';
 import { useSession } from '@/components/Providers';
 import { ContinuedNotice } from './ContinuedNotice';
@@ -43,7 +43,6 @@ import { ReaderReadingTools, type ReaderTextSource } from '@/components/reading/
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import '@/components/library/library.css';
-import '@/components/rmhvibe/vibe.css';
 
 const THEME_KEY = 'rmh-epub-theme';
 const THEMES: EpubTheme[] = ['light', 'sepia', 'dark'];
@@ -268,7 +267,7 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
     <main
       ref={readerRef}
       tabIndex={-1}
-      className="vibe-screen lib-reader"
+      className="lib-reader"
       onKeyDown={(e) => {
         // Mod+F finds in the book only while focus is inside the reader; elsewhere the browser keeps it.
         if (status !== 'ready' || !isFindShortcut(e.nativeEvent) || !shouldOpenFind(e.target)) return;
@@ -282,7 +281,7 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
           aria-label={t('back-to-library', {
             defaultValue: 'Back to library',
           })}
-          className="vibe-toolbar__icon transition-transform duration-site-fast active:scale-90"
+          className="lib-reader__btn"
         >
           <ArrowLeft size={17} />
         </Link>
@@ -294,11 +293,6 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
             defaultValue: 'Show book details',
           })}
         >
-          <span className="lib-reader__eyebrow">
-            {t('now-reading', {
-              defaultValue: 'Now reading',
-            })}
-          </span>
           <span className="lib-reader__title" title={book.title}>
             {book.title}
           </span>
@@ -311,7 +305,7 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
           {status === 'ready' && (
             <button
               type="button"
-              className={`vibe-toolbar__icon transition-transform duration-site-fast active:scale-90${bookmarked ? ' is-on' : ''}`}
+              className={`lib-reader__btn${bookmarked ? ' is-on' : ''}`}
               onClick={toggleBookmark}
               aria-pressed={bookmarked}
               title={
@@ -340,7 +334,7 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
             <button
               ref={findButtonRef}
               type="button"
-              className={`vibe-toolbar__icon transition-transform duration-site-fast active:scale-90${findOpen ? ' is-on' : ''}`}
+              className={`lib-reader__btn${findOpen ? ' is-on' : ''}`}
               onClick={() => (findOpen ? closeFind(false) : openFind())}
               aria-keyshortcuts="Control+F Meta+F"
               aria-pressed={findOpen}
@@ -378,7 +372,7 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
           {status === 'ready' && <ThemeMenu theme={theme} onChange={changeTheme} />}
           <button
             type="button"
-            className="vibe-toolbar__icon lib-reader__desktop-action"
+            className="lib-reader__btn lib-reader__desktop-action"
             onClick={(event) => openDetails(event.currentTarget)}
             aria-label={t('book-details', {
               defaultValue: 'Book details',
@@ -391,7 +385,7 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
           </button>
           <button
             type="button"
-            className="vibe-toolbar__icon lib-reader__desktop-action"
+            className="lib-reader__btn lib-reader__desktop-action"
             onClick={toggleFullscreen}
             aria-label={
               fullscreen
@@ -417,7 +411,7 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
           <a
             href={book.url}
             download
-            className="vibe-toolbar__icon transition-transform duration-site-fast active:scale-90"
+            className="lib-reader__btn"
             aria-label={t('download-book', {
               defaultValue: 'Download book',
             })}
@@ -530,7 +524,8 @@ function ThemeMenu({ theme, onChange }: { theme: EpubTheme; onChange: (t: EpubTh
                   type="button"
                   role="menuitemradio"
                   aria-checked={theme === th}
-                  className={`lib-epub__theme lib-epub__theme--${th}${theme === th ? ' is-active' : ''}`}
+                  className={`lib-epub__theme${theme === th ? ' is-active' : ''}`}
+                  style={{ background: THEME_COLORS[th].bg }}
                   onClick={() => {
                     onChange(th);
                     close();

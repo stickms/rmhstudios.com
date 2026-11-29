@@ -483,12 +483,12 @@ const CSS_DEBT: Record<
   }
 > = {
   'components/library/library/catalog-reader.css': {
-    hex: 6,
-    radius: 10,
+    hex: 3,
+    radius: 7,
   },
   'components/library/library/sections-refresh.css': {
-    hex: 18,
-    radius: 2,
+    hex: 17,
+    radius: 1,
   },
   'components/rmhtech/rmhtech.css': {
     hex: 16,

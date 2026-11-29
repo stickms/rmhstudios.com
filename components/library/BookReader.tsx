@@ -54,13 +54,13 @@ import { usePopPresence } from '@/hooks/usePopPresence';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { BookCanvas } from './BookCanvas';
 import { ReaderDetails } from './ReaderDetails';
+import { Slider } from '@/components/ui/slider';
 import { FindPanel } from './FindPanel';
 import { ReaderReadingTools, type ReaderTextSource } from '@/components/reading/ReaderReadingTools';
 import { pdfItemsToText, type PdfTextItem } from '@/lib/reading/pdf-text';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import '@/components/library/library.css';
-import '@/components/rmhvibe/vibe.css';
 
 // Minimal shape of the pdfjs document we use — avoids a hard type dep on pdfjs.
 type OutlineNode = { title: string; dest: string | unknown[] | null; items: OutlineNode[] };
@@ -460,7 +460,7 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
       {status === 'ready' && (
     <button
       type="button"
-      className={`vibe-toolbar__icon transition-transform duration-site-fast active:scale-90${bookmarked ? ' is-on' : ''}`}
+      className={`lib-reader__btn${bookmarked ? ' is-on' : ''}`}
       onClick={toggleBookmark}
       aria-keyshortcuts="B"
       aria-pressed={bookmarked}
@@ -478,7 +478,7 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
     <button
       ref={findButtonRef}
       type="button"
-      className={`vibe-toolbar__icon transition-transform duration-site-fast active:scale-90${findOpen ? ' is-on' : ''}`}
+      className={`lib-reader__btn${findOpen ? ' is-on' : ''}`}
       onClick={() => (findOpen ? closeFind(false) : openFind())}
       aria-keyshortcuts="Control+F Meta+F"
       aria-pressed={findOpen}
@@ -523,7 +523,7 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
     <main
       ref={readerRef}
       tabIndex={-1}
-      className="vibe-screen lib-reader"
+      className="lib-reader"
       onKeyDown={(e) => {
         // Mod+F finds in the book only while focus is inside the reader; elsewhere the browser keeps it.
         if (status !== 'ready' || !isFindShortcut(e.nativeEvent) || !shouldOpenFind(e.target)) return;
@@ -532,11 +532,10 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
       }}
     >
       <header className="lib-reader__bar">
-        <Link to="/library" aria-label={t("back-to-library", { defaultValue: "Back to library" })} className="vibe-toolbar__icon transition-transform duration-site-fast active:scale-90">
+        <Link to="/library" aria-label={t("back-to-library", { defaultValue: "Back to library" })} className="lib-reader__btn">
           <ArrowLeft size={17} />
         </Link>
         <button type="button" className="lib-reader__identity" onClick={(event) => openDetails(event.currentTarget)} aria-label={t('show-book-details', { defaultValue: 'Show book details' })}>
-          <span className="lib-reader__eyebrow">{t('now-reading', { defaultValue: 'Now reading' })}</span>
           <span className="lib-reader__title" title={book.title}>{book.title}</span>
         </button>
         <div className="lib-reader__actions">
@@ -600,13 +599,13 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
               {marksMenu}
               {readingTools}
               {qualityMenu}
-              <button type="button" className="vibe-toolbar__icon lib-reader__desktop-action" onClick={(event) => openDetails(event.currentTarget)} aria-label={t('book-details', { defaultValue: 'Book details' })} title={t('book-details', { defaultValue: 'Book details' })}>
+              <button type="button" className="lib-reader__btn lib-reader__desktop-action" onClick={(event) => openDetails(event.currentTarget)} aria-label={t('book-details', { defaultValue: 'Book details' })} title={t('book-details', { defaultValue: 'Book details' })}>
                 <Info size={16} />
               </button>
-              <button type="button" className="vibe-toolbar__icon lib-reader__desktop-action" onClick={toggleFullscreen} aria-keyshortcuts="F" aria-label={fullscreen ? t('exit-fullscreen', { defaultValue: 'Exit fullscreen' }) : t('enter-fullscreen', { defaultValue: 'Enter fullscreen' })} title={fullscreen ? t('exit-fullscreen', { defaultValue: 'Exit fullscreen' }) : t('enter-fullscreen', { defaultValue: 'Enter fullscreen' })}>
+              <button type="button" className="lib-reader__btn lib-reader__desktop-action" onClick={toggleFullscreen} aria-keyshortcuts="F" aria-label={fullscreen ? t('exit-fullscreen', { defaultValue: 'Exit fullscreen' }) : t('enter-fullscreen', { defaultValue: 'Enter fullscreen' })} title={fullscreen ? t('exit-fullscreen', { defaultValue: 'Exit fullscreen' }) : t('enter-fullscreen', { defaultValue: 'Enter fullscreen' })}>
                 {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
               </button>
-              <a href={book.url} download className="vibe-toolbar__icon transition-transform duration-site-fast active:scale-90" aria-label={t("download-pdf", { defaultValue: "Download PDF" })}>
+              <a href={book.url} download className="lib-reader__btn" aria-label={t("download-pdf", { defaultValue: "Download PDF" })}>
                 <Download size={16} />
               </a>
             </>
@@ -725,13 +724,13 @@ export function ScrubBar({
             aria-hidden="true"
           />
         ))}
-        <input
-          type="range"
+        <Slider
           min={1}
           max={numPages}
-          value={Math.min(curPage, numPages)}
-          onChange={(e) => onScrub(Number(e.target.value))}
-          className="lib-reader__scrub-input"
+          step={1}
+          value={[Math.min(curPage, numPages)]}
+          onValueChange={([page]) => onScrub(page ?? 1)}
+          className="lib-reader__scrub-slider"
           aria-label={t('scrub-pages', { defaultValue: 'Scrub through pages' })}
         />
       </div>
@@ -868,7 +867,7 @@ function MoreMenu({ label, children }: { label: string; children: (close: () => 
     <div className="lib-reader__chapters" ref={ref}>
       <button
         type="button"
-        className={`vibe-toolbar__icon transition-transform duration-site-fast active:scale-90${open ? ' is-on' : ''}`}
+        className={`lib-reader__btn${open ? ' is-on' : ''}`}
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -919,7 +918,7 @@ function PopoverDropdown({ icon, label, on, children, wide, panelRole = 'menu' }
     <div className="lib-reader__chapters" ref={ref}>
       <button
         type="button"
-        className={`vibe-toolbar__icon transition-transform duration-site-fast active:scale-90${on ? ' is-on' : ''}`}
+        className={`lib-reader__btn${on ? ' is-on' : ''}`}
         onClick={() => setOpen((o) => !o)}
         aria-haspopup={panelRole}
         aria-expanded={open}

@@ -1,10 +1,15 @@
 /**
  * BookCanvas — the 3D, drag-follow page-turn stage (react-three-fiber + three).
  *
- * Renders the open book as real geometry: static left/right page planes plus a
- * "turning leaf" that rotates around the spine while a vertex bend curls the paper,
- * Apple-Books style. The turn follows the pointer/finger as you drag (release past
- * the halfway point completes the turn, otherwise it snaps back), and arrow
+ * Renders the open book as real geometry under a long-lens perspective camera: static
+ * left/right page planes plus a "turning leaf" modelled as a sheet of paper that cannot
+ * stretch. Its tangent angle runs linearly from the binding to the free edge, so the
+ * leaf is a true constant-curvature arc (a vertex shader integrates it), not a rigid
+ * plane with a bump. The free edge leads while a finger pulls it and trails when the
+ * page is flung, the corner you hold peels first, and the leaf is lit and casts a
+ * soft shadow on the pages beneath. The turn follows the pointer/finger as you drag
+ * (release carries your flick's momentum into a critically damped spring; past the
+ * halfway point it completes, otherwise it falls back), and arrow
  * keys / on-screen arrows / a hold-to-flip repeat trigger an animated turn. Two-page
  * spread on desktop, single page on mobile.
  *
@@ -28,7 +33,8 @@ import { surfaceDprFor } from '@/lib/display-scale';
 import { useDisplayScale } from '@/hooks/useDisplayScale';
 import '@/components/library/library.css';
 
-const PI = Math.PI;
+/** A long lens: the lifted leaf grows a little toward the viewer without distorting the page. */
+const FOV = 10;
 
 type Dir = 'next' | 'prev';
 type Spread = {
@@ -93,9 +99,13 @@ export function BookCanvas({
   // Animation/drag share one mutable progress value (0→1) read every frame, so
   // dragging and the settle animation never trigger React re-renders.
   const progress = useRef(0);
+  // Where the finger says the leaf should be; the leaf eases toward it so the paper has a little weight.
+  const dragTarget = useRef(0);
   const anim = useRef<{
     active: boolean;
     target: number;
+    /** Release velocity in progress/s, carried into the settle spring. */
+    v?: number;
   }>({
     active: false,
     target: 0,
@@ -320,6 +330,7 @@ export function BookCanvas({
       }
       turnRef.current = t;
       progress.current = 0;
+      dragTarget.current = 0;
       anim.current = viaDrag
         ? {
             active: false,
@@ -429,7 +440,7 @@ export function BookCanvas({
     const ddy = e.clientY - dragStartY.current;
     // Forward turns advance as you drag left; backward turns as you drag right.
     const signed = t.dir === 'next' ? -ddx : ddx;
-    progress.current = Math.min(1, Math.max(0, signed / dragSpan()));
+    dragTarget.current = Math.min(1, Math.max(0, signed / dragSpan()));
     const dt = e.timeStamp - lastT.current;
     if (dt > 0) {
       const v = ((e.clientX - lastX.current) / dt) * (t.dir === 'next' ? -1 : 1);
@@ -463,9 +474,12 @@ export function BookCanvas({
     // Past halfway, or flicked quickly the way the page is turning, completes the turn.
     const flick = velocity.current > 0.5 && progress.current > 0.04;
     const target = e.type === 'pointercancel' ? 0 : progress.current > 0.5 || flick ? 1 : 0;
+    // Hand the flick's speed to the settle spring so a fast throw keeps its momentum.
+    const v = Math.max(-5, Math.min(5, (velocity.current * 1000) / dragSpan()));
     anim.current = {
       active: true,
       target,
+      v: e.type === 'pointercancel' ? 0 : v,
     };
   };
 
@@ -539,9 +553,8 @@ export function BookCanvas({
   const contentW = single ? aspect : 2 * aspect;
   // Fit box height = the page height exactly (1). The leaf can never exceed the page
   // rectangle vertically — it rotates around the vertical spine (no height change),
-  // its ≤0.2rad vertical tilt is an x-rotation that only *foreshortens* the page, and
-  // the z-curl is invisible under the orthographic camera. So no vertical headroom is
-  // needed: we size to the page itself so the book stands as tall as the stage allows.
+  // and the corner lean is a bend along the page, not a lift of its edges. So no
+  // vertical headroom is needed: we size to the page itself so the book stands as tall as the stage allows.
   const contentH = 1.0;
 
   return (
@@ -566,7 +579,6 @@ export function BookCanvas({
     >
       <Canvas
         flat
-        orthographic
         dpr={dpr}
         gl={{
           alpha: true,
@@ -574,10 +586,10 @@ export function BookCanvas({
           powerPreference: 'high-performance',
         }}
         camera={{
+          fov: FOV,
           position: [0, 0, 6],
-          zoom: 120,
-          near: 0.1,
-          far: 100,
+          near: 1,
+          far: 40,
         }}
       >
         <RasterSizer aspect={aspect} contentW={contentW} contentH={contentH} onRasterWidth={onRasterWidth} />
@@ -590,6 +602,7 @@ export function BookCanvas({
           turn={turn}
           getTex={getTex}
           progress={progress}
+          dragTarget={dragTarget}
           tilt={tilt}
           anim={anim}
           onSettle={onSettle}
@@ -689,15 +702,30 @@ type SceneProps = {
   turn: Turn | null;
   getTex: (n: number) => THREE.Texture | undefined;
   progress: React.RefObject<number>;
+  dragTarget: React.RefObject<number>;
   tilt: React.RefObject<number>;
   anim: React.RefObject<{
     active: boolean;
     target: number;
+    v?: number;
   }>;
   onSettle: (reached: number) => void;
 };
 
-function Scene({ aspect, single, contentW, contentH, base, turn, getTex, progress, tilt, anim, onSettle }: SceneProps) {
+function Scene({
+  aspect,
+  single,
+  contentW,
+  contentH,
+  base,
+  turn,
+  getTex,
+  progress,
+  dragTarget,
+  tilt,
+  anim,
+  onSettle,
+}: SceneProps) {
   // Centre the content: a single page hinges at its left edge, so shift it so the
   // page (not the spine) is centred; a two-page spread is already centred at x=0.
   const groupX = single ? -aspect / 2 : 0;
@@ -707,8 +735,8 @@ function Scene({ aspect, single, contentW, contentH, base, turn, getTex, progres
       <Fit width={contentW} height={contentH} />
       <group position={[groupX, 0, 0]}>
         {/* Static pages painted under the turning leaf. */}
-        {base.left > 0 && <PageMesh tex={getTex(base.left)} cx={-aspect / 2} w={aspect} />}
-        {base.right > 0 && <PageMesh tex={getTex(base.right)} cx={aspect / 2} w={aspect} />}
+        {base.left > 0 && <PageMesh tex={getTex(base.left)} cx={-aspect / 2} w={aspect} side={-1} />}
+        {base.right > 0 && <PageMesh tex={getTex(base.right)} cx={aspect / 2} w={aspect} side={1} />}
 
         {turn && (
           <Leaf
@@ -719,9 +747,12 @@ function Scene({ aspect, single, contentW, contentH, base, turn, getTex, progres
             frontTex={getTex(turn.front)}
             backTex={turn.back ? getTex(turn.back) : undefined}
             progress={progress}
+            dragTarget={dragTarget}
             tilt={tilt}
             anim={anim}
             onSettle={onSettle}
+            hasLeft={base.left > 0}
+            hasRight={base.right > 0}
           />
         )}
       </group>
@@ -729,38 +760,113 @@ function Scene({ aspect, single, contentW, contentH, base, turn, getTex, progres
   );
 }
 
-/** Fit the orthographic camera so the book fills the canvas with a little padding. */
+/** Fit the perspective camera so the page plane (z = 0) fills the canvas with a little padding. */
 function Fit({ width, height }: { width: number; height: number }) {
   const size = useThree((s) => s.size);
-  const camera = useThree((s) => s.camera);
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   useEffect(() => {
-    // Fit to whichever axis binds (min), filling nearly all of it. The 0.5% trim
+    // Fit to whichever axis binds, filling nearly all of it. The 0.5% trim
     // leaves a sliver for antialiased edges; the stage's padding provides the margin.
-    const zoom = Math.min(size.width / width, size.height / height) * 0.995;
-    camera.zoom = zoom;
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const need = Math.max(height, width / Math.max(0.01, size.width / size.height));
+    camera.position.z = need / (2 * tanHalf) / 0.995;
     camera.updateProjectionMatrix();
   }, [size.width, size.height, width, height, camera]);
   return null;
 }
 
-/** A flat, unlit page plane. */
-function PageMesh({ tex, cx, w }: { tex?: THREE.Texture; cx: number; w: number }) {
-  const matRef = useRef<THREE.MeshBasicMaterial>(null);
+/**
+ * Paper shading shared by the static pages and the leaf. `vSpine` runs 0 at the binding
+ * to 1 at the fore-edge, so every page darkens a little into the gutter and a turning
+ * leaf keeps that shading as it lifts away; `vLit` is the cosine to a soft key light
+ * (high, a touch left), so a leaf catches light as it rises and falls into shade as it
+ * stands on edge.
+ */
+const PAGE_VARYINGS = 'varying float vSpine;\nvarying float vLit;\n';
+const PAGE_FRAGMENT = `#include <dithering_fragment>
+         float _gutter = mix(0.88, 1.0, smoothstep(0.0, 0.07, vSpine));
+         float _lit = mix(0.72, 1.0, clamp(abs(vLit) / 0.92, 0.0, 1.0));
+         gl_FragColor.rgb *= _gutter * _lit;`;
+
+/** A flat page plane with gutter shading. `side` is +1 for the right page, -1 for the left. */
+function PageMesh({ tex, cx, w, side }: { tex?: THREE.Texture; cx: number; w: number; side: 1 | -1 }) {
+  const mat = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({ color: '#f1f1ee', toneMapped: false });
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader =
+        PAGE_VARYINGS +
+        sh.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+           vSpine = ${side > 0 ? `(position.x + ${(w / 2).toFixed(5)})` : `(${(w / 2).toFixed(5)} - position.x)`} / ${w.toFixed(5)};
+           vLit = 0.92;`,
+        );
+      sh.fragmentShader = PAGE_VARYINGS + sh.fragmentShader.replace('#include <dithering_fragment>', PAGE_FRAGMENT);
+    };
+    return m;
+  }, [w, side]);
+  useEffect(() => () => mat.dispose(), [mat]);
   // A material first compiled without a `map` won't enable the USE_MAP shader path
   // just because a map is later assigned — force a recompile when the texture arrives
   // so the page stops showing the blank fallback colour.
   useEffect(() => {
-    if (matRef.current) matRef.current.needsUpdate = true;
-  }, [tex]);
+    mat.map = tex ?? null;
+    mat.color.set(tex ? '#ffffff' : '#f1f1ee');
+    mat.needsUpdate = true;
+  }, [tex, mat]);
   return (
-    <mesh position={[cx, 0, 0]}>
+    <mesh position={[cx, 0, 0]} material={mat}>
       <planeGeometry args={[w, 1]} />
-      <meshBasicMaterial ref={matRef} map={tex ?? undefined} color={tex ? '#ffffff' : '#f1f1ee'} toneMapped={false} />
     </mesh>
   );
 }
 
-/** The turning leaf: rotates around the spine while a vertex bend curls the paper. */
+type LeafUniforms = {
+  uProgress: { value: number };
+  uBend: { value: number };
+  uTilt: { value: number };
+};
+
+/**
+ * Shared GLSL for the leaf's shape. The sheet is inextensible: its tangent angle θ
+ * (measured from the page plane, toward the viewer) runs linearly from the binding
+ * (θh) to the free edge (θe). Integrating the tangent along the arc gives the surface
+ * in closed form, so the leaf is a true circular arc whose length never changes. θ
+ * averages π·progress, so at 0 and 1 the leaf lies flat on one side or the other;
+ * `uBend` is how far the free edge runs ahead of (>0) or behind (<0) the binding, and
+ * `uTilt` makes the corner you are holding lead the opposite one.
+ */
+const LEAF_SHAPE = `
+  vec3 leafPoint(float s, float y, out float theta) {
+    float mean = uProgress * 3.14159265;
+    float k = clamp(1.0 + uTilt * y * 2.2, 0.0, 2.2);
+    float halfBend = uBend * k * sin(mean);
+    float ah = mean - halfBend;
+    float b = 2.0 * halfBend;
+    float u = s / uWidth;
+    theta = ah + b * u;
+    float X;
+    float Z;
+    if (abs(b) < 0.001) {
+      X = s * cos(ah);
+      Z = s * sin(ah);
+    } else {
+      X = (uWidth / b) * (sin(theta) - sin(ah));
+      Z = (uWidth / b) * (cos(ah) - cos(theta));
+    }
+    return vec3(uSide * X, y, Z);
+  }
+`;
+
+const LEAF_UNIFORMS = `
+  uniform float uProgress;
+  uniform float uBend;
+  uniform float uTilt;
+  uniform float uWidth;
+  uniform float uSide;
+`;
+
+/** The turning leaf: a sheet of paper bending around the binding, lit and shadowed. */
 function Leaf({
   turn,
   w,
@@ -768,9 +874,12 @@ function Leaf({
   frontTex,
   backTex,
   progress,
+  dragTarget,
   tilt,
   anim,
   onSettle,
+  hasLeft,
+  hasRight,
 }: {
   turn: Turn;
   w: number;
@@ -778,37 +887,35 @@ function Leaf({
   frontTex?: THREE.Texture;
   backTex?: THREE.Texture;
   progress: React.RefObject<number>;
+  dragTarget: React.RefObject<number>;
   tilt: React.RefObject<number>;
   anim: React.RefObject<{
     active: boolean;
     target: number;
+    v?: number;
   }>;
   onSettle: (reached: number) => void;
+  /** Whether a static page lies under each side: the shadow only falls on paper. */
+  hasLeft: boolean;
+  hasRight: boolean;
 }) {
-  const groupRef = useRef<THREE.Group>(null);
-
-  // Shared bend uniforms, driven each frame.
-  const uProgress = useMemo(
-    () => ({
-      value: 0,
-    }),
+  // Shared shape uniforms, driven each frame.
+  const uniforms = useMemo<LeafUniforms>(
+    () => ({ uProgress: { value: 0 }, uBend: { value: 0.5 }, uTilt: { value: 0 } }),
     [],
   );
-  const uTilt = useMemo(
-    () => ({
-      value: 0,
-    }),
-    [],
-  );
-  const planeOffset = turn.side === 'right' ? w / 2 : -w / 2;
+  const side = turn.side === 'right' ? 1 : -1;
+  const planeOffset = side * (w / 2);
+  const lastP = useRef(0);
+  const speed = useRef(0); // progress/s, smoothed
 
   // Front face draws the store's texture directly. The back face needs the page
   // mirrored (it's seen from behind), so we clone the shared texture — a clone shares
   // the same GPU image but carries its own UV transform — and flip it horizontally.
   // The clone is ours to dispose; the store-owned front texture is never disposed here.
   const frontMat = useMemo(
-    () => makeLeafMaterial(frontTex ?? null, THREE.FrontSide, w, uProgress, uTilt, '#fbfbf9'),
-    [frontTex, w, uProgress, uTilt],
+    () => makeLeafMaterial(frontTex ?? null, THREE.FrontSide, w, side, planeOffset, uniforms, '#fbfbf9'),
+    [frontTex, w, side, planeOffset, uniforms],
   );
   const backMat = useMemo(() => {
     let map: THREE.Texture | null = null;
@@ -819,8 +926,8 @@ function Leaf({
       map.offset.x = 1;
       map.needsUpdate = true;
     }
-    return makeLeafMaterial(map, THREE.BackSide, w, uProgress, uTilt, '#f1efe9');
-  }, [backTex, w, uProgress, uTilt]);
+    return makeLeafMaterial(map, THREE.BackSide, w, side, planeOffset, uniforms, '#f1efe9');
+  }, [backTex, w, side, planeOffset, uniforms]);
   // Only the single-page leaf's back face fades out (see useFrame); enabling
   // transparency lets its opacity take effect without changing how the opaque
   // two-page leaf — or the real page content on the front face — renders/sorts.
@@ -834,32 +941,51 @@ function Leaf({
     [frontMat, backMat],
   );
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
+    const delta = Math.min(rawDelta, 1 / 30);
     const a = anim.current!;
     if (a.active) {
-      // λ≈11 makes the turn settle a touch slower than before, so a tapped/keyed
-      // flip reads as a smooth sweep rather than a snap.
-      const next = THREE.MathUtils.damp(progress.current!, a.target, 11, delta);
-      progress.current = next;
+      // A critically damped spring, started with the speed you let go at. A tap starts
+      // from rest, so the page lifts gently and then sweeps; a flick keeps its momentum.
+      const K = 120;
+      const C = 2 * Math.sqrt(K);
+      let v = a.v ?? 0;
+      let p = progress.current!;
+      const steps = Math.max(1, Math.ceil(delta / (1 / 240)));
+      const h = delta / steps;
+      for (let i = 0; i < steps; i++) {
+        v += (K * (a.target - p) - C * v) * h;
+        p += v * h;
+        if (p < 0 || p > 1) {
+          p = Math.min(1, Math.max(0, p));
+          v = 0;
+        }
+      }
+      a.v = v;
+      progress.current = p;
       // Ease the vertical lean back to neutral as the turn settles.
       tilt.current = THREE.MathUtils.damp(tilt.current!, 0, 9, delta);
-      if (Math.abs(next - a.target) < 0.004) {
+      if (Math.abs(p - a.target) < 0.002 && Math.abs(v) < 0.05) {
         progress.current = a.target;
         const reached = a.target;
         a.active = false;
+        a.v = 0;
         onSettle(reached);
       }
+    } else {
+      // Mid-drag: the leaf chases the finger, so the paper has a little weight.
+      progress.current = THREE.MathUtils.damp(progress.current!, dragTarget.current!, 30, delta);
     }
     const p = progress.current!;
-    const ty = tilt.current!;
-    uProgress.value = p;
-    uTilt.value = ty;
-    if (groupRef.current) {
-      groupRef.current.rotation.y = turn.rotSign * p * PI;
-      // Lean the whole leaf toward the cursor vertically; fade the lean out at the
-      // closed/open extremes so it never looks broken. An x-rotation only foreshortens.
-      groupRef.current.rotation.x = ty * 0.2 * Math.sin(p * PI);
-    }
+    if (delta > 0) speed.current = THREE.MathUtils.lerp(speed.current, (p - lastP.current) / delta, 0.35);
+    lastP.current = p;
+    // The free edge leads while a finger pulls it, relaxes to a gentle droop as the page
+    // settles, and trails when the page is flung (air resists the edge).
+    const dragging = !a.active;
+    const bendTarget = THREE.MathUtils.clamp((dragging ? 0.5 : 0.2) - 0.1 * speed.current, -0.45, 0.8);
+    uniforms.uBend.value = THREE.MathUtils.damp(uniforms.uBend.value, bendTarget, 12, delta);
+    uniforms.uProgress.value = p;
+    uniforms.uTilt.value = tilt.current!;
     // In single-page mode the leaf's back is blank paper (there's no facing page), so
     // it would pop out of existence when the turn commits. The back only becomes
     // visible past halfway, so fade it from there to gone — it dissolves, never snaps.
@@ -867,71 +993,133 @@ function Leaf({
   });
 
   return (
-    <group ref={groupRef} position={[0, 0, 0.002]}>
+    <group position={[0, 0, 0.002]}>
       <mesh position={[planeOffset, 0, 0]} material={frontMat}>
-        <planeGeometry args={[w, 1, 48, 1]} />
+        <planeGeometry args={[w, 1, 64, 4]} />
       </mesh>
       <mesh position={[planeOffset, 0, 0]} material={backMat}>
-        <planeGeometry args={[w, 1, 48, 1]} />
+        <planeGeometry args={[w, 1, 64, 4]} />
       </mesh>
+      <LeafShadow w={w} single={single} side={side} uniforms={uniforms} hasLeft={hasLeft} hasRight={hasRight} />
     </group>
   );
 }
 
 /**
- * An unlit page material whose vertices bend (curl) with `uProgress`, with a faint
- * shade in the curl so the fold reads in 3D. Built on MeshBasicMaterial so three's
- * colour management still applies to the page texture.
+ * The leaf's shadow on the pages beneath it. One quad over the page(s); each fragment
+ * asks how close the leaf's arc passes above it, so the shadow is dark and tight where
+ * the paper is near the page and softens as it lifts. It fades in with the lift, so a
+ * leaf lying flat leaves no band behind.
+ */
+function LeafShadow({
+  w,
+  single,
+  side,
+  uniforms,
+  hasLeft,
+  hasRight,
+}: {
+  w: number;
+  single: boolean;
+  side: number;
+  uniforms: LeafUniforms;
+  hasLeft: boolean;
+  hasRight: boolean;
+}) {
+  const width = single ? w : 2 * w;
+  const centre = single ? (side * w) / 2 : 0;
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: {
+          ...uniforms,
+          uWidth: { value: w },
+          uSide: { value: side },
+          uCentre: { value: centre },
+          uHasL: { value: hasLeft ? 1 : 0 },
+          uHasR: { value: hasRight ? 1 : 0 },
+        },
+        vertexShader: `
+          varying vec2 vP;
+          uniform float uCentre;
+          void main() {
+            vP = vec2(position.x + uCentre, position.y);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }`,
+        fragmentShader: `
+          ${LEAF_UNIFORMS}
+          uniform float uHasL;
+          uniform float uHasR;
+          varying vec2 vP;
+          ${LEAF_SHAPE}
+          void main() {
+            float lift = smoothstep(0.0, 0.12, sin(uProgress * 3.14159265));
+            float shade = 0.0;
+            for (int i = 0; i < 24; i++) {
+              float s = (float(i) + 0.5) / 24.0 * uWidth;
+              float th;
+              vec3 q = leafPoint(s, vP.y, th);
+              float near = 1.0 - smoothstep(0.0, 0.07 + 0.3 * q.z, abs(q.x - vP.x));
+              shade = max(shade, near * exp(-q.z * 3.4));
+            }
+            float onPaper = vP.x < 0.0 ? uHasL : uHasR;
+            gl_FragColor = vec4(0.0, 0.0, 0.0, shade * lift * onPaper * 0.3);
+          }`,
+      }),
+    [uniforms, w, side, centre, hasLeft, hasRight],
+  );
+  useEffect(() => () => mat.dispose(), [mat]);
+  return (
+    <mesh position={[centre, 0, -0.0008]} material={mat} renderOrder={1}>
+      <planeGeometry args={[width, 1]} />
+    </mesh>
+  );
+}
+
+/**
+ * An unlit page material whose vertices follow the leaf's arc (see LEAF_SHAPE), shaded
+ * by the surface's angle to the light. Built on MeshBasicMaterial so three's colour
+ * management still applies to the page texture.
  */
 function makeLeafMaterial(
   map: THREE.Texture | null,
-  side: THREE.Side,
+  faceSide: THREE.Side,
   width: number,
-  uProgress: {
-    value: number;
-  },
-  uTilt: {
-    value: number;
-  },
+  side: number,
+  planeOffset: number,
+  u: LeafUniforms,
   blank: string,
 ): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({
     map: map ?? null,
     color: map ? '#ffffff' : blank,
-    side,
+    side: faceSide,
     toneMapped: false,
   });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uProgress = uProgress;
-    sh.uniforms.uTilt = uTilt;
-    sh.uniforms.uWidth = {
-      value: width,
-    };
-    sh.uniforms.uCurl = {
-      value: 0.17,
-    };
+    sh.uniforms.uProgress = u.uProgress;
+    sh.uniforms.uBend = u.uBend;
+    sh.uniforms.uTilt = u.uTilt;
+    sh.uniforms.uWidth = { value: width };
+    sh.uniforms.uSide = { value: side };
     sh.vertexShader =
-      'uniform float uProgress;\nuniform float uTilt;\nuniform float uWidth;\nuniform float uCurl;\nvarying float vShade;\n' +
+      LEAF_UNIFORMS +
+      PAGE_VARYINGS +
+      LEAF_SHAPE +
       sh.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-         float _t = uProgress;
-         float _curl = sin(_t * 3.14159265);
-         float _xN = (position.x / uWidth) + 0.5;
-         float _bend = sin(_xN * 3.14159265);
-         // Diagonal corner curl: bias the bend toward the dragged corner (uTilt)
-         // so the fold follows the cursor in 2D rather than a flat horizontal hinge.
-         float _corner = 1.0 + uTilt * position.y * 2.2;
-         transformed.z += uCurl * _curl * _bend * _corner;
-         vShade = 1.0 - 0.32 * _curl * _bend;`,
+         float _s = ${side > 0 ? `position.x + ${(width / 2).toFixed(5)}` : `${(width / 2).toFixed(5)} - position.x`};
+         float _theta;
+         vec3 _p = leafPoint(_s, position.y, _theta);
+         transformed = vec3(_p.x - ${planeOffset.toFixed(5)}, _p.y, _p.z);
+         vSpine = _s / uWidth;
+         // Surface normal in the x-z plane, against a key light high and a little to the left.
+         vLit = dot(vec2(-uSide * sin(_theta), cos(_theta)), normalize(vec2(-0.4, 0.92)));`,
       );
-    sh.fragmentShader =
-      'varying float vShade;\n' +
-      sh.fragmentShader.replace(
-        '#include <dithering_fragment>',
-        `#include <dithering_fragment>
-         gl_FragColor.rgb *= vShade;`,
-      );
+    sh.fragmentShader = PAGE_VARYINGS + sh.fragmentShader.replace('#include <dithering_fragment>', PAGE_FRAGMENT);
   };
   return m;
 }

@@ -84,14 +84,14 @@ const FLAT_BASELINE: Record<string, FlatCount> = {
     gr: 5,
   },
   'components/library/library/catalog-reader.css': {
-    bf: 17,
+    bf: 5,
     fl: 0,
     gr: 6,
   },
   'components/library/library/sections-refresh.css': {
-    bf: 10,
+    bf: 4,
     fl: 0,
-    gr: 2,
+    gr: 0,
   }, // book cover art and the reader's chips over pictures
   // Phase 7 (long tail): shared global sheets that carry rules for games and standalone pages, and routes with no
   // recipe yet. Each is removed against section 10's X2 when its page is reviewed.
