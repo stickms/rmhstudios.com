@@ -406,19 +406,53 @@ jobs:
       contents: read
       packages: write
 
+  # Reports the deploy on the commit as the `deploy/production` status, from Actions with the built-in token, so the VPS
+  # holds no GitHub token (deploy.sh used to set it with a personal access token; when that expired every deploy lost 31 s
+  # twice to the failing call). The job also waits for the host's validated outcome, so a release that fails or rolls
+  # back fails this run. Set the repository variable DEPLOY_WAIT_FOR_RELEASE to 'false' to turn it off.
   release-completion:
     needs: deploy-gate
-    if: vars.DEPLOY_WAIT_FOR_RELEASE == 'true' && github.ref == 'refs/heads/main' && needs.deploy-gate.outputs.shipped == 'true'
+    if: vars.DEPLOY_WAIT_FOR_RELEASE != 'false' && github.ref == 'refs/heads/main' && needs.deploy-gate.outputs.shipped == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 17
     permissions:
       contents: read
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      STATUS_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .github/scripts
+      - name: Mark the commit as deploying
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
+            -f state=pending -f context=deploy/production -f description='Deploying to the VPS' -f target_url="$STATUS_URL" \
+            > /dev/null || echo "::warning::Could not set the pending deploy status"
       - name: Wait for validated host release
+        id: wait
         env:
           DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
           WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
         run: node .github/scripts/release-webhook.mjs wait
+      # Runs whatever happened above, including when a newer push cancels this run (the workflow's concurrency group
+      # cancels in progress): without it the commit would read "deploying" forever.
+      - name: Set the final deploy status
+        if: always()
+        env:
+          OUTCOME: ${{ steps.wait.outcome }}
+          PHASE: ${{ steps.wait.outputs.phase }}
+        run: |
+          case "$OUTCOME:$PHASE" in
+            success:superseded) state=success; description='Skipped: a newer release was already live' ;;
+            success:*)          state=success; description='Deployed' ;;
+            failure:rolledback) state=failure; description='Rolled back to the previous release' ;;
+            failure:fail)       state=failure; description='Deploy failed on the host' ;;
+            cancelled:*|skipped:*) state=error; description='Superseded by a newer push; not deployed' ;;
+            *)                  state=error; description='Deploy did not complete' ;;
+          esac
+          echo "deploy/production -> $state ($description)"
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
+            -f state="$state" -f context=deploy/production -f description="$description" -f target_url="$STATUS_URL" \
+            > /dev/null || echo "::warning::Could not set the final deploy status"

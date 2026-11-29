@@ -78,20 +78,16 @@ QUEUE_FILE="${DEPLOY_QUEUE_FILE:-/tmp/autodeploy-${ENVIRONMENT}.queue}"
 DEPLOY_LOG="/tmp/autodeploy-${ENVIRONMENT}-$$.log"
 DISCORD_WEBHOOK="${DISCORD_WEBHOOK_URL:-}"
 
-# GitHub commit status API
-GITHUB_TOKEN="${GITHUB_TOKEN:-}"
-GITHUB_REPO="stickms/rmhstudios.com"
-
 # ── GHCR pull config ─────────────────────────────────────────────────────────
 # The web (slim) + full (status/assets) images built by GitHub Actions.
-# GHCR_TOKEN needs `read:packages`; it defaults to GITHUB_TOKEN so a single PAT
-# with `repo` (commit status) + `read:packages` (image pull) covers both. If the
-# packages are public, no token is needed (the pull works unauthenticated).
+# GHCR_TOKEN (a token with `read:packages`) is only needed if the packages are private; the packages are public, so the
+# pull works unauthenticated and nothing needs to be set. (The deploy no longer sets a GitHub commit status, so there is
+# no GITHUB_TOKEN on the host any more: CI is what the commit shows, and the deploy outcome goes to Discord.)
 GHCR_REGISTRY="${GHCR_REGISTRY:-ghcr.io}"
 GHCR_IMAGE="${GHCR_IMAGE:-ghcr.io/stickms/rmhstudios-app}"
 GHCR_IMAGE_FULL="${GHCR_IMAGE_FULL:-ghcr.io/stickms/rmhstudios-app-full}"
 GHCR_USER="${GHCR_USER:-stickms}"
-GHCR_TOKEN="${GHCR_TOKEN:-$GITHUB_TOKEN}"
+GHCR_TOKEN="${GHCR_TOKEN:-}"
 
 DOCKER_BIN=$(which docker 2>/dev/null || echo "/usr/bin/docker")
 GIT_BIN=$(which git 2>/dev/null || echo "/usr/bin/git")
@@ -109,12 +105,12 @@ DEPLOY_MSG_ID="${DEPLOY_DISCORD_MSG_ID:-}"
 # ── Discord/GitHub curl with retries ─────────────────────────────────────────
 # Wraps curl with retry logic + exponential backoff. Handles Discord 429
 # rate-limit responses by respecting the Retry-After header.
-# Usage: [CURL_RETRY_MAX=n] curl_retry [curl args...]   (n attempts; default 4)
+# Usage: curl_retry [curl args...]   (four attempts)
 # stdout is the response body and nothing else; its own log lines go to stderr, so a caller that captures the body with
-# $(...) does not parse them, and one that discards the body with > /dev/null (set_github_status) still shows them in
-# webhook.log. (They used to share stdout, which hid every retry and every HTTP status the GitHub call got.)
+# $(...) does not parse them, and one that discards the body with > /dev/null still shows them in webhook.log. (They used
+# to share stdout, which hid every retry and every HTTP status a call got.)
 curl_retry() {
-    local max_retries=${CURL_RETRY_MAX:-4} attempt=0 delay=2 response http_code body retry_after
+    local max_retries=4 attempt=0 delay=2 response http_code body retry_after
     while [ $attempt -lt $max_retries ]; do
         # -w outputs HTTP status code after body, separated by newline
         response=$(curl -s -w '\n%{http_code}' "$@" 2>/dev/null) || {
@@ -182,47 +178,8 @@ get_commit_info() {
         tr -d '\000-\011\013-\014\016-\037')
 }
 
-# ── GitHub commit status ────────────────────────────────────────────────────
-# Sets the commit status on GitHub so PRs / branch views show deploy state.
-# Usage: set_github_status <state> [description]
-#   state: pending | success | failure | error
-set_github_status() {
-    [ -z "$GITHUB_TOKEN" ] && return 0
-    local state="$1"
-    local description="${2:-Deploy $ENVIRONMENT}"
-    # A status started in the background (set_github_status_async) must land before a later one, or "pending" could
-    # overwrite "success". It is bounded (see below), so this wait is too.
-    if [ -n "${GH_STATUS_PID:-}" ]; then wait "$GH_STATUS_PID" 2>/dev/null || true; GH_STATUS_PID=''; fi
-    local full_sha
-    full_sha=$("$GIT_BIN" rev-parse HEAD 2>/dev/null) || return 0
-
-    local payload
-    payload=$(printf '{"state":"%s","description":"%s","context":"deploy/%s"}' \
-        "$state" "$description" "$ENVIRONMENT")
-
-    # Cosmetic, so bounded: two tries of at most 10 s each. A GitHub call that cannot succeed (a dead network path, a
-    # blocked address) used to cost 31 s of backoff before the build was deployed and again at the end (webhook.log
-    # 2026-11-29), because curl had no timeout and curl_retry made four attempts.
-    CURL_RETRY_MAX=2 curl_retry --connect-timeout 5 --max-time 10 -X POST \
-        -H "Authorization: token $GITHUB_TOKEN" \
-        -H "Accept: application/vnd.github+json" \
-        -H "Content-Type: application/json" \
-        -d "$payload" \
-        "https://api.github.com/repos/${GITHUB_REPO}/statuses/${full_sha}" \
-        > /dev/null || \
-        log "WARNING: Failed to set GitHub commit status ($state) after retries."
-}
-
-# The same status, off the critical path: the deploy does not wait for GitHub. Closes the deployment lock's descriptor
-# like the other background jobs (a hung job must not keep every later deploy queued); the next status waits for it.
-set_github_status_async() {
-    [ -z "$GITHUB_TOKEN" ] && return 0
-    ( exec 200>&-; set_github_status "$@" ) &
-    GH_STATUS_PID=$!
-}
-
 send_deploy_started() {
-    [ -z "$DISCORD_WEBHOOK" ] && { set_github_status_async "pending" "Deploy started"; return 0; }
+    [ -z "$DISCORD_WEBHOOK" ] && return 0
     get_commit_info
     local env_label
     env_label=$(echo "$ENVIRONMENT" | tr '[:lower:]' '[:upper:]')
@@ -245,7 +202,6 @@ send_deploy_started() {
         [ -z "$DEPLOY_MSG_ID" ] && log "WARNING: Failed to send or parse Discord webhook notification after retries."
     fi
 
-    set_github_status_async "pending" "Deploy started ($DEPLOY_SHORT_HASH)"
     DEPLOY_ANNOUNCED=1
 }
 
@@ -333,16 +289,7 @@ update_deploy_status() {
     oncall_deploy "$status" "$reason"
     record_deploy_event "$status" "$reason"
 
-    if [ -z "$DISCORD_WEBHOOK" ]; then
-        if [ "$status" = "success" ]; then
-            set_github_status "success" "Deploy succeeded"
-        elif [ "$status" = "rolledback" ]; then
-            set_github_status "failure" "Auto-rolled back: $reason"
-        else
-            set_github_status "failure" "Deploy failed: $reason"
-        fi
-        return 0
-    fi
+    [ -z "$DISCORD_WEBHOOK" ] && return 0
 
     local color title env_label
 
@@ -356,15 +303,12 @@ update_deploy_status() {
         secs=$(( elapsed % 60 ))
         color=65280    # green
         title=$(printf '[%s] Commit %s - deploy succeeded in %02d:%02d' "$env_label" "$DEPLOY_SHORT_HASH" "$mins" "$secs")
-        set_github_status "success" "Deploy succeeded in ${mins}m${secs}s"
     elif [ "$status" = "rolledback" ]; then
         color=15105570 # orange — shipped, failed the bake, previous release restored
         title="[$env_label] Commit $DEPLOY_SHORT_HASH - ↩️ auto-rolled back to previous release"
-        set_github_status "failure" "Auto-rolled back: $reason"
     else
         color=16711680 # red
         title="[$env_label] Commit $DEPLOY_SHORT_HASH - deploy failed: $reason"
-        set_github_status "failure" "Deploy failed: $reason"
     fi
 
     local payload
@@ -525,9 +469,6 @@ cleanup() {
     fi
     if [ "$DEPLOY_IN_PROGRESS" = 1 ] && [ "$DEPLOY_REPORTED" = 0 ]; then
         discord_close 16711680 "deploy died (exit $rc) without a result — check webhook.log" || true
-        # send_deploy_started posted a `deploy/<env>` "pending" status on this commit;
-        # without a final one it would read as in progress on GitHub forever.
-        set_github_status "error" "Deploy died (exit $rc) without a result" || true
     fi
     rm -f "$DEPLOY_LOG"
 }
@@ -771,8 +712,6 @@ if [ -n "$DEPLOY_TARGET_SHA" ] && [ "${ALLOW_OLDER_DEPLOY:-0}" != "1" ]; then
         && "$GIT_BIN" merge-base --is-ancestor "$TARGET_FULL_SHA" "$LIVE_SHA" 2>/dev/null; then
         log "Requested ${TARGET_FULL_SHA:0:12} is OLDER than the live ${LIVE_SHA:0:12} (an ancestor of it) — skipping so a late webhook cannot roll production back."
         log "  For an intentional rollback re-run with ALLOW_OLDER_DEPLOY=1."
-        # No GitHub status: set_github_status posts to HEAD, which is the LIVE
-        # commit, and would overwrite its real deploy result.
         discord_close 9807270 "⏭️ skipped — already contained in the live release"
         exit 0
     fi
@@ -904,7 +843,7 @@ if [ -n "$GHCR_TOKEN" ]; then
         log "WARNING: docker login to ${GHCR_REGISTRY} failed — attempting an unauthenticated pull (works only if the package is public)."
     fi
 else
-    log "No GHCR_TOKEN/GITHUB_TOKEN set — attempting an unauthenticated pull (works only if the package is public)."
+    log "No GHCR_TOKEN set — attempting an unauthenticated pull (works only if the package is public)."
 fi
 
 # Pull both images CONCURRENTLY. They are separate repos but share most base

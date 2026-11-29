@@ -1,5 +1,8 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { awaitRelease } from '../../.github/scripts/release-webhook.mjs';
+import { awaitRelease, publishPhase } from '../../.github/scripts/release-webhook.mjs';
 
 describe('awaitRelease (post-deploy verification waits for the host)', () => {
   it('polls through in-flight phases and returns the terminal state', async () => {
@@ -46,5 +49,23 @@ describe('awaitRelease (post-deploy verification waits for the host)', () => {
         }),
       }),
     ).rejects.toThrow('Listener must be upgraded');
+  });
+});
+
+describe('publishPhase (the workflow reads the host\'s final phase)', () => {
+  it('writes the phase as a step output, so a superseded release is not reported as a deploy', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'phase-'));
+    try {
+      const output = join(dir, 'output');
+      publishPhase({ phase: 'superseded' }, output);
+      publishPhase({ phase: 'rolledback' }, output);
+      expect(readFileSync(output, 'utf8')).toBe('phase=superseded\nphase=rolledback\n');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('does nothing outside Actions', () => {
+    expect(() => publishPhase({ phase: 'success' }, undefined)).not.toThrow();
   });
 });
