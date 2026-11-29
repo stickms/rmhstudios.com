@@ -9,6 +9,7 @@ import { HarmonicWeapons } from './weapons';
 import { ColdService } from './cold';
 import './entities';
 import './pickups';
+import './ai';
 
 export * from './combat';
 export * from './constants';
@@ -16,6 +17,7 @@ export * from './cold';
 export { HarmonicTarget } from './entities';
 export * from './weapon-table';
 export * from './weapons';
+export * from './ai';
 
 export interface HarmonicSim {
   readonly world: SpWorld;
@@ -56,8 +58,6 @@ export function attachHarmonicSim(world: SpWorld): HarmonicSim {
     },
     afterTick() {
       sim.weapons.afterTick();
-    },
-    afterTick() {
       sim.cold.tick();
     },
   };

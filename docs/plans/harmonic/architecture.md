@@ -142,7 +142,7 @@ Corrections found while building it (all implemented in `compiler/`):
   activities `ACT_IDLE ACT_WALK ACT_RUN ACT_IDLE_ANGRY ACT_RANGE_ATTACK1 ACT_RELOAD ACT_DIESIMPLE
 ACT_FLINCH_CHEST`; attachments `muzzle` (armed), `eyes`); world guns `w_prybar w_pulse_pistol
 w_coil_rifle w_tuner`; view models `v_<same>` (clips `draw idle fire reload`, activities `ACT_VM_*`);
-  props `crate locker heater antenna_mast lamp_post oil_drum`. Compiled levels carry a flat per-leaf ambient
+  props `crate locker heater antenna_mast lamp_post oil_drum laser_segment`. Compiled levels carry a flat per-leaf ambient
   cube (`bsp-build.ts`) so models are lit before the lightmap bake (H5.1); without it they draw black.
   Check with `scripts/harmonic/model-gallery.ts` (contact sheets) and `models-smoke.ts` (in-game, via
   the bare `models-harness/`).
