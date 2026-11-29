@@ -5,9 +5,15 @@
 import type { DialogueScript } from '../types';
 import { CH1_SCRIPTS } from './ch1';
 import { CH2_SCRIPTS } from './ch2';
+import { CH3_SCRIPTS } from './ch3';
 import { DEV_SCRIPTS } from './dev';
 
-export const ALL_SCRIPTS: DialogueScript[] = [...DEV_SCRIPTS, ...CH1_SCRIPTS, ...CH2_SCRIPTS];
+export const ALL_SCRIPTS: DialogueScript[] = [
+  ...DEV_SCRIPTS,
+  ...CH1_SCRIPTS,
+  ...CH2_SCRIPTS,
+  ...CH3_SCRIPTS,
+];
 
 const byId = new Map<string, DialogueScript>(ALL_SCRIPTS.map((s) => [s.id, s]));
 

@@ -11,6 +11,7 @@ import { devColdSource } from './dev_cold';
 import { devTunerSource } from './dev_tuner';
 import { h1WhiteoutSource } from './h1_whiteout';
 import { h2ListeningSource } from './h2_listening';
+import { h3StillPointSource } from './h3_still_point';
 import { devFlowASource, devFlowBSource } from './dev_flow';
 import { devShipSource } from './dev_ship';
 import { devEnemiesSource } from './dev_enemies';
@@ -84,6 +85,12 @@ export const HARMONIC_LEVELS: HarmonicLevel[] = [
     titleKey: 'chapter_h2_listening',
     titleDefault: 'Listening Post',
     source: h2ListeningSource,
+  },
+  {
+    id: 'h3_still_point',
+    titleKey: 'chapter_h3_still_point',
+    titleDefault: 'Still Point',
+    source: h3StillPointSource,
   },
   {
     id: 'dev_flow_a',
