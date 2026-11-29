@@ -20,6 +20,10 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const query = new URLSearchParams(location.search);
 const level = query.get('level') ?? undefined;
 const bake = (query.get('bake') as 'off' | 'fast' | 'full' | null) ?? undefined;
+const compile = {
+  cull: (query.get('cull') as 'off' | 'covered' | 'trim' | 'split' | null) ?? undefined,
+  vis: query.get('vis') === 'all' ? ('all' as const) : undefined,
+};
 const store = createHudStore({ game: 'hl2' });
 const input = createInputState();
 const client = createHarmonicClient({
@@ -39,6 +43,7 @@ const client = createHarmonicClient({
   },
   level,
   bake,
+  compile,
 });
 (window as unknown as { __rmhGame: unknown }).__rmhGame = client;
 (window as unknown as { __rmhInput: unknown }).__rmhInput = input;

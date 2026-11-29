@@ -89,6 +89,33 @@ export interface FogSource {
   maxDensity?: number;
 }
 
+/** An axis-aligned room or open area for PVS-lite (H5.2). Declare small rooms before big outdoor zones. */
+export interface VisZone {
+  name: string;
+  min: Vec3;
+  max: Vec3;
+}
+
+/** The opening between two zones (a door, a window, an open boundary): must touch both zones' boxes. */
+export interface VisPortal {
+  a: string;
+  b: string;
+  min: Vec3;
+  max: Vec3;
+}
+
+/**
+ * Cheap visibility (H5.2): zones plus the portals between them. A cluster sees its own zones and every
+ * zone within `hops` portals (default 2). Space no zone contains belongs to an implicit zone named
+ * `outside` (rename with `outside`) that portals may name too.
+ */
+export interface VisSource {
+  zones: VisZone[];
+  portals: VisPortal[];
+  hops?: number;
+  outside?: string;
+}
+
 export interface LevelSource {
   id: string;
   title: string;
@@ -107,6 +134,11 @@ export interface LevelSource {
    * darkened by ambient occlusion. Absent = a very dim cold default.
    */
   ambientLight?: { color: [number, number, number]; intensity: number };
+  /**
+   * PVS-lite (H5.2). Absent or `'all'` = no visibility lump: everything is potentially visible
+   * (`'all'` is the debug switch for a level that declares zones).
+   */
+  vis?: VisSource | 'all';
   world: BrushSource[];
   entities: EntitySource[];
 }

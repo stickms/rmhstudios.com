@@ -192,7 +192,7 @@ harmonic-client.ts`; `components/harmonic-game/HarmonicPlayPage.tsx` (New game �
   `listen()`, `pull(ent, { free? })` (H2.3: moves an out-of-layer NPC into the player's layer),
   `findTarget(range?)`, `charge`, `setCharge(n)`, `reset()`, `hud()`, `hudLayer()`, `tick()`.
   `TunerResult = { ok: true, ... } | { ok: false, reason }` (`no_charge | cooldown | no_target | obstructed |
-  listening_cooldown | already_listening | not_shiftable | same_layer`). Tunable = any entity with key
+listening_cooldown | already_listening | not_shiftable | same_layer`). Tunable = any entity with key
   `tunable 1`, or the `harmonic_tunable` brush entity (a `func_brush`; one added word in the engine's
   `SOLID_BRUSH_CLASSES`). A shift that would embed the player is refused (`obstructed`, free) and undone.
   The Tuner is weapon `tuner` (slot 4, `harmonic_weapon_tuner`): primary shifts, secondary listens;
@@ -313,6 +313,14 @@ A chapter's finish trigger fires `harmonic_chapter_end End`; add the chapter to 
     `full`, else `fast`); the harness takes `?bake=off|fast|full`. Bake runs on the main thread (h1_whiteout `fast`
     well under 1.5 s on the dev box); no worker was needed.
 - **H5.2 Face culling + PVS-lite** — drop covered faces; per-room areas.
+  - **As built.** architecture.md §3.3. `compileLevel(src, { cull?: 'off' | 'covered' | 'trim' | 'split' })`
+    (default `trim`); `stats.facesBefore`, `stats.clusters`. `LevelSource.vis?: VisSource | 'all'`
+    (`VisSource = { zones: VisZone[]; portals: VisPortal[]; hops?; outside? }`, exported types), `zoneReach(vis)`.
+    Per-room areas were NOT done (area = sky-camera semantics in the renderer); clusters per zone set instead.
+    `h1_whiteout`: wreck / hut / cache rooms + six 1800-unit lane segments, `hops: 2` (>= fog end).
+    Client debug seam: `HarmonicClientOptions.compile = { cull?, vis?: 'all' }` (harness `?cull=off&vis=all`);
+    `scripts/harmonic/cull-shots.ts` makes A/B screenshots. New levels: declare `vis` after their geometry is
+    stable; rooms before outdoor zones; put a portal at every door/window.
 - **H5.3 Phones/touch** — `TouchOverlay` mapping for Tuner + weapons; phone-check run.
 - **H5.4 Performance pass** — frame budgets on the quality tiers.
 

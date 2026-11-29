@@ -80,8 +80,8 @@ gaps), `stairs`, `ramp`, `cylinderish` (n-sided prism), `wedge`. Levels compose 
   `texInfo`, `lightOfs = -1`), `texInfo` (`textureVecs` from the face's u/v axes and
   scale), `texData` (`name`, `reflectivity`, `width`, `height`), `models[n].firstFace/
 numFaces`, `leafFaces` + `leafs.firstLeafFace/numLeafFaces`, `leafs.cluster = 0`,
-  `leafs.area = 0`. Hidden faces (sides fully covered by another brush) may be culled
-  later (H5.2); phase 0 draws them.
+  `leafs.area = 0`. Hidden faces are removed (H5.2, §3.3); without a `vis` block the compiler keeps
+  `visibility: null`, `cluster 0`.
 - **Empty**: `lighting`, `lightingHdr` (empty `Uint8Array`: fullbright via the white-luxel
   path, `lightmap.ts:205,233-281`), `visibility: null` (all visible), `overlays`,
   `staticProps: null`, `cubemaps`, `gameLumps`, `pakfile`.
@@ -93,6 +93,30 @@ numFaces`, `leafFaces` + `leafs.firstLeafFace/numLeafFaces`, `leafs.cluster = 0`
 materials: Map<string, MaterialInfo>; stats: { brushes, faces, leaves, ms } }` (H0.2 as built; there is no
 `ProceduralTextureSet` — textures come from the H0.3 lookup via `MaterialInfo.texture`).
 Determinism: same source → byte-identical arrays (tests compare hashes; `stats.ms` excluded).
+
+### 3.3 Face culling and PVS-lite (H5.2, `compiler/cull.ts`, `compiler/vis.ts`)
+
+**Hidden-face removal.** A world brush side buried against or inside another _opaque_ brush (solid contents,
+no translucent/sky side) is never drawn: floor tops under walls, wall ends inside walls, a pillar's bottom on the
+floor. Polygon minus brush, per candidate side; `CompileOptions.cull`: `off` (keep all), `covered` (drop fully
+hidden sides), `trim` (**default**: also replace a partly hidden side by its single visible piece), `split`
+(up to 4 pieces; more faces, less area). Window, water, playerclip, ladder, trigger and all brush-entity /
+phase-layer brushes keep their faces and never hide anything; coplanar same-facing duplicates both stay.
+Only render faces change: planes, nodes, leaves' brush lists and brushes are byte-identical (tested).
+`stats.facesBefore` / `stats.faces` report the effect (h1_whiteout 886 -> 681). The lightmap bake runs on the
+surviving faces only.
+
+**PVS-lite.** `LevelSource.vis?: VisSource | 'all'`:
+`{ zones: {name,min,max}[]; portals: {a,b,min,max}[]; hops?: number; outside?: string }`.
+Zones are axis-aligned boxes (rooms, an outdoor lane segment); a portal is the opening between two zones and must
+touch both boxes. The compiler cuts kd leaves at every zone plane (collision unchanged, more leaves), gives each
+leaf the cluster of its zone set (first declared containing zone wins, so list rooms before big outdoor zones;
+space in no zone is the implicit zone `outside`), and writes the visibility lump (PVS = PAS rows, Source RLE):
+a cluster sees its own zones plus every zone within `hops` portals (default 2). That is conservative except for
+long sightlines through more than `hops` portals; raise `hops` or add a portal. Absent or `'all'` keeps
+`visibility: null`, every `cluster` 0 (the debug fallback). `leafs.area` stays 0: the renderer treats the
+`sky_camera` leaf's area as skybox geometry, so per-room areas would be wrong. Brush-entity model leaves keep
+cluster 0 (the renderer only reads the world model's clusters). `stats.clusters` reports the count.
 
 Corrections found while building it (all implemented in `compiler/`):
 
