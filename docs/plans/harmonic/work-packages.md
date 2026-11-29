@@ -347,6 +347,26 @@ A chapter's finish trigger fires `harmonic_chapter_end End`; add the chapter to 
   `rendercolor 140 170 205` (placeholder: no Sana model yet). Gaps: no sweeping floodlight beams or patrol
   routes (no engine/AI support yet), the countdown is a hint plus a screen slab, the Tuner is not offered.
 
+- **As built (H4.3):** `levels/h3_still_point.ts` (`h3StillPointSource()`, exported `H3` waypoints, `H3_ENEMIES`,
+  `gangwaySegments()`, `RUN_SECONDS` 90, `ATTUNE_SECONDS` 240, `attuneHint(mark)` / `runHint(mark)`), scripts
+  `narrative/scripts/ch3.ts` (`CH3_SCRIPTS`), keys by hand in `locales/en/harmonic.json` (dialogue, 18 countdown hints,
+  3 flow hints, 2 shelter hints). Patterns later chapters can reuse: (1) **a countdown through hints**: one `logic_timer`
+  per mark (`RefireTime` = total - mark, `StartDisabled`) that shows its `harmonic_hint` and disables itself, armed and
+  disarmed by a start / stop `logic_relay` (`countdown()` in the level) — the real clock is a separate `logic_timer`;
+  (2) **a branch on a flag**: `harmonic_flag Test` -> `OnTrue` / `OnFalse` start different dialogues (`mast_helped` /
+  `mast_alone`, `farewell_*`); (3) **two conditions for one event**: a `math_counter` (`max 2`, `OnHitMax`) fed by the
+  timer and the player's arrival; (4) **a collapsing gangway**: each segment is a `func_door` (`movedir 90 0 0` = down,
+  negative `lip` = travel far, `wait -1`) opened by a trigger two-three places ahead; (5) **a closing gate**: a
+  `func_door` with `spawnflags 1` (starts open = sunk) and `Close`; (6) **a failed run kills with
+  `!player,SetHealth,-1000`** (a `trigger_hurt` enabled while the player already stands in it does not fire) and the
+  autosave at the foot reloads; (7) **a checkpoint restore does NOT re-sync a func_brush's collision** (only its
+  fields), so the solid ship is split into a never-solid visible copy (`ship_solid`, toggled) and an invisible
+  collision copy (`ship_collide`, enabled once at the cohere) — never toggle a brush's solidity both ways in a level
+  that can be reloaded; (8) the east ground is a `func_door` "floe" slab with no world floor under it, so it can fall
+  away at the end. Thirteen enemies, all `startasleep`, woken by `trigger_once` zones through relays. Weapons are
+  granted by pickups in the mast room (chapters start empty). Gaps: no Sana model (the tinted `ines` placeholder,
+  as in ch2), the ghost is a pale ice-tone copy (no translucency), dialogue is not paused during the run.
+
 ## Phase 5 — Polish (→ M3)
 
 - **H5.1 Lightmap bake** — compiler computes simple direct + ambient-occlusion lightmaps
