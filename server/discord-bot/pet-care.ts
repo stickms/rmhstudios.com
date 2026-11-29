@@ -10,9 +10,9 @@ import { MSG_LEVEL_CARE, MSG_LEVEL_OFF } from './pet-repo';
 
 export const careTickInterval = (): number => getDuration('ALEX_TICK_INTERVAL', 10 * 60_000);
 export const careAlertInterval = (): number => getDuration('ALEX_CARE_ALERT_INTERVAL', 45 * 60_000);
-export const ambientMinInterval = (): number => getDuration('ALEX_AMBIENT_INTERVAL', 3 * 3_600_000);
+export const ambientMinInterval = (): number => getDuration('ALEX_AMBIENT_INTERVAL', 24 * 3_600_000);
 /** Added randomly on top of the minimum ambient interval. */
-export const AMBIENT_JITTER_MS = 3 * 3_600_000;
+export const AMBIENT_JITTER_MS = 24 * 3_600_000;
 
 /** Does a server at this /alexmessages level take this kind of message? */
 export function wantsMessage(level: string, kind: ProactiveKind): boolean {
@@ -115,7 +115,7 @@ const AMBIENT_GENERAL = [
   "just vibin, hope y'all are havin a bussin day fr 🧋",
   "lowkey thinkin about boba again... it's a lifestyle at this point 🧋",
   'manifesting a return offer and infinite tapioca pearls 🙏✨',
-  "reminder: you're crushin it today, no cap 💪 (now `/feed` me lol)",
+  "reminder: you're crushin it today, no cap 💪",
   'hope everybody drank some water today, hydration is self care fr 💧',
   "random check-in: what's the best thing that happened to you today? 👀",
   'my brain at 100 tabs open and 3% battery rn, anybody else? 🔋',

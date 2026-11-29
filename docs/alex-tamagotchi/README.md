@@ -2,10 +2,13 @@
 
 Alex is a communal virtual pet that lives in the Discord bot. There is **one single global Alex** shared across every
 server the bot is in — everyone, everywhere, raises the same pet together: feeding him, playing with him, keeping him
-clean and rested, studying, and talking to him. Alex is born an infant and grows up to an adult over real time — and if
-he's collectively neglected, he gets sick and can pass out (recoverable with `/revive`). His care and ambient messages
-**broadcast to every server's last-used channel**, so wherever you are you'll see when Alex is hungry or out getting
-boba.
+clean and rested, studying, and talking to him. Alex is born an infant and grows up to an adult over real time.
+
+**Alex is passive.** He looks after himself: every needs stat settles toward a resting level (60) on its own, health
+regenerates, and he can never get sick or pass out. Care commands are optional boosts that fade over several hours.
+He sends no care alerts and no community prompts; the only unprompted post is a rare slice-of-life line (about once
+a day or two, `/alexmessages` still controls it) and the growth announcements. (A legacy passed-out row wakes up on
+the next tick; the `/revive` command is gone.)
 
 He uses the existing **DeepSeek** persona for conversation and **xAI (Grok)** image generation to show what he looks
 like right now.
@@ -26,7 +29,6 @@ like right now.
 | `/career [path]`                 | Set Alex's dream career — a preset (SWE / data / founder / quant / PM / design) **or any custom career you type** (DeepSeek reacts in-character and adopts it as his goal); blank views the current one                |
 | `/show`                          | Generate an xAI picture of Alex in his current life stage + mood (career-styled once grown)                                                                                                                            |
 | `/chat <message>`                | Talk to Alex (DeepSeek persona, flavoured by his live state + career)                                                                                                                                                  |
-| `/revive`                        | Bring Alex back as a newborn if he's passed out (New Game+)                                                                                                                                                            |
 | `/newlife`                       | Voluntary New Game+ once Alex is a grown adult — he "graduates" and a new generation begins                                                                                                                            |
 | `/rename <name>`                 | Give Alex a new name                                                                                                                                                                                                   |
 | `/caretakers`                    | Leaderboard of who's taken the best care of Alex — a rendered image with everyone's avatar, rank, points bar, and action tally (text fallback if the image can't be produced)                                          |
@@ -39,15 +41,15 @@ Alex is a **global pet** — commands work in any server (but not DMs, so the bo
 - **Stats** (0–100): hunger, happiness, energy, hygiene, health, intelligence. The first five decay over real time
   (lazily recomputed from `statsUpdatedAt` on every read, so state is always correct-as-of-now). **Intelligence does not
   decay** — it's cumulative knowledge built by `/study`.
-- **Health** drains while any stat is critically low (< 15) and slowly regenerates while Alex is thriving. If health
-  hits 0, Alex passes out (`alive = false`).
+- **Settling**: stats above the resting level fade toward it (at half the old decay rates); stats below it recover at
+  4/hour. Health regenerates. Nothing can drain Alex to zero, so there is no death.
 - **Life stages** by age: infant → toddler (12h) → kid (2d) → teen (5d) → adult (10d), all at the default
   `ALEX_GROWTH_SCALE=1.0`. Set the scale higher to speed it up (e.g. `2.0` reaches adult in ~5 days). Only a living Alex
   grows.
 - **Career**: an aspiration set via `/career` — a preset **or any custom career you type** (Alex reacts in-character via
   DeepSeek and adopts it as his goal / what he's studying toward). It flavours his chat replies, ambient posts, and —
   once he's a teen/adult — his `/show` picture. `/study` builds the intelligence that makes the dream believable.
-- **New Game+**: `/revive` (on death) and `/newlife` (voluntary, once adult) both reincarnate Alex as a fresh gen-N+1
+- **New Game+**: `/newlife` (voluntary, once adult) reincarnates Alex as a fresh gen-N+1
   infant, carrying over his name, the (global) caretaker leaderboard, and a **legacy intelligence head-start** (up to
   30, scaled from the previous life's intelligence). Career resets so each life can choose a new path.
 - **Global caretaker leaderboard**: each care action credits the user who did it, counted once across all servers (feed

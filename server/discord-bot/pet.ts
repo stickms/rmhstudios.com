@@ -45,6 +45,12 @@ export const rates = {
   hygieneDecayPerHour: 5.0,
   healthRegenPerHour: 4.0,
   healthDrainPerHour: 6.0,
+  /** Where a needs stat settles on its own: a boosted stat fades down to it, a low one recovers up to it. */
+  restLevel: 60,
+  /** How fast a stat below `restLevel` recovers by itself (points/hour). */
+  selfCarePerHour: 4.0,
+  /** Care boosts fade at this fraction of the old decay rates, so one visit lasts a long while. */
+  fadeScale: 0.5,
 };
 
 /** Apply ALEX_* pacing overrides; unset, invalid or non-positive values keep the defaults. */
@@ -182,9 +188,9 @@ export const NO_DECAY: DecayResult = {
 const HOUR_MS = 3_600_000;
 
 /**
- * Advance the stats to `now` by lazy integration over the hours since statsUpdatedAt: needs
- * drain, health drains per critical need (or regenerates while thriving), death at zero health,
- * then the stage is recomputed for a living pet. Mutates in place.
+ * Advance the stats to `now` by lazy integration over the hours since statsUpdatedAt: every
+ * needs stat settles toward `rates.restLevel` by itself (care just lifts it for a while), health
+ * regenerates, and Alex never dies. Then the stage is recomputed. Mutates in place.
  */
 export function applyDecay(p: PetState, now: number): DecayResult {
   const res: DecayResult = {
@@ -196,24 +202,23 @@ export function applyDecay(p: PetState, now: number): DecayResult {
   if (!p.statsUpdatedAt) p.statsUpdatedAt = now;
   const hours = (now - p.statsUpdatedAt) / HOUR_MS;
 
-  if (p.alive && hours > 0) {
-    p.hunger = clampStat(p.hunger - rates.hungerDecayPerHour * hours);
-    p.happiness = clampStat(p.happiness - rates.happyDecayPerHour * hours);
-    p.energy = clampStat(p.energy - rates.energyDecayPerHour * hours);
-    p.hygiene = clampStat(p.hygiene - rates.hygieneDecayPerHour * hours);
-
-    const critical = [p.hunger, p.happiness, p.energy, p.hygiene].filter((s) => s < CRITICAL_THRESHOLD).length;
-    if (critical > 0) {
-      p.health = clampStat(p.health - rates.healthDrainPerHour * critical * hours);
-    } else if (p.hunger > 60 && p.happiness > 60 && p.energy > 40 && p.hygiene > 60) {
-      p.health = clampStat(p.health + rates.healthRegenPerHour * hours);
-    }
-    if (p.health <= 0) {
-      p.health = 0;
-      p.alive = false;
-      p.diedAt = now;
-      res.died = true;
-    }
+  // Alex looks after himself: he can't die, so a legacy "passed out" row simply wakes up.
+  if (!p.alive) {
+    p.alive = true;
+    p.diedAt = null;
+    p.health = 100;
+    p.hunger = p.happiness = p.energy = p.hygiene = rates.restLevel;
+  }
+  if (hours > 0) {
+    const settle = (v: number, fadePerHour: number): number =>
+      v > rates.restLevel
+        ? Math.max(rates.restLevel, v - fadePerHour * rates.fadeScale * hours)
+        : Math.min(rates.restLevel, v + rates.selfCarePerHour * hours);
+    p.hunger = settle(p.hunger, rates.hungerDecayPerHour);
+    p.happiness = settle(p.happiness, rates.happyDecayPerHour);
+    p.energy = settle(p.energy, rates.energyDecayPerHour);
+    p.hygiene = settle(p.hygiene, rates.hygieneDecayPerHour);
+    p.health = clampStat(p.health + rates.healthRegenPerHour * hours);
   }
   if (hours > 0) p.statsUpdatedAt = now;
 
