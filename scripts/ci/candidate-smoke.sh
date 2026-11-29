@@ -8,7 +8,14 @@ full_ref="${IMAGE_FULL}:${GIT_SHA}"
 [ -z "${WEB_DIGEST:-}" ] || web_ref="${IMAGE_WEB}@${WEB_DIGEST}"
 [ -z "${FULL_DIGEST:-}" ] || full_ref="${IMAGE_FULL}@${FULL_DIGEST}"
 pg="${name}-pg"
-cleanup() { docker rm -f "$name" "$pg" >/dev/null 2>&1 || true; }
+work=$(mktemp -d)
+collected=false
+cleanup() {
+  docker rm -f "$name" "$pg" >/dev/null 2>&1 || true
+  # An early exit still shows what the background checks printed.
+  [ "$collected" = true ] || cat "$work"/*.log 2>/dev/null || true
+  rm -rf "$work"
+}
 start_postgres() {
   docker run -d --name "$pg" -p 127.0.0.1:5432:5432 \
     -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=rmh pgvector/pgvector:pg16 >/dev/null
@@ -16,6 +23,12 @@ start_postgres() {
 if [ "${1:-}" = prepare ]; then start_postgres; exit 0; fi
 trap cleanup EXIT
 docker inspect "$pg" >/dev/null 2>&1 || start_postgres
+# Start both image pulls now, alongside Postgres coming up. The published images are not in the local daemon
+# (bake --push does not load them), and the full image used to be pulled only at the very end. A PR's
+# --load build already has them locally, so nothing is pulled there.
+pull_if_missing() { docker image inspect "$1" >/dev/null 2>&1 || docker pull -q "$1" >/dev/null; }
+pull_if_missing "$web_ref" & pull_web=$!
+pull_if_missing "$full_ref" & pull_full=$!
 for _ in $(seq 1 60); do
   docker exec "$pg" pg_isready -U postgres >/dev/null 2>&1 && break
   sleep 1
@@ -23,26 +36,26 @@ done
 envs=(-e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/rmh
   -e BETTER_AUTH_SECRET=ci-candidate-not-a-runtime-secret-0000000000
   -e BETTER_AUTH_URL=http://localhost:7005 -e NITRO_CLUSTER_WORKERS=2 -e PORT=7005)
+wait "$pull_web" || { echo "[smoke] could not pull $web_ref" >&2; exit 1; }
 docker run --rm --network host "${envs[@]}" --entrypoint node \
   "$web_ref" node_modules/prisma/build/index.js migrate deploy
 docker run -d --name "$name" --network host "${envs[@]}" "$web_ref" >/dev/null
-ready=false
-for _ in $(seq 1 60); do
-  if curl -fsS --max-time 3 http://127.0.0.1:7005/api/ready >/dev/null \
-    && docker exec "$name" node scripts/check-web-workers.mjs; then ready=true; break; fi
-  sleep 1
-done
-if [ "$ready" != true ]; then docker logs "$name"; exit 1; fi
-BASE_URL=http://127.0.0.1:7005 ORIGIN_HOST= bash deploy/smoke-test.sh
-# The full image carries the two Go services. The supervisor and the Go discord-bot were deleted
-# (the bot runs in the Node jobs worker, D3); a binary of either here means a stale build.
-docker run --rm --entrypoint sh "$full_ref" -ec \
-  'test -x /app/bin/status && test -x /app/bin/assets && test ! -e /app/bin/supervisor && test ! -e /app/bin/discord-bot'
+
+# The full-image check and the Chromium render need neither the web container nor each other, so they run
+# while the cluster boots (the readiness loop below is mostly waiting) and are collected at the end.
+wait "$pull_full" || { echo "[smoke] could not pull $full_ref" >&2; exit 1; }
+full_check() {
+  # The full image carries the two Go services. The supervisor and the Go discord-bot were deleted
+  # (the bot runs in the Node jobs worker, D3); a binary of either here means a stale build.
+  docker run --rm --entrypoint sh "$full_ref" -ec \
+    'test -x /app/bin/status && test -x /app/bin/assets && test ! -e /app/bin/supervisor && test ! -e /app/bin/discord-bot'
+}
 # Chromium lives in the slim image now: the Node `jobs` worker renders vibe thumbnails with
 # Playwright against the OS Chromium (D3). Launch it the way lib/rmhvibe/vibe-screenshot.server.ts
 # does, under the jobs service's runtime (read-only root, /tmp tmpfs, HOME=/tmp), and take a real
 # screenshot, so a Playwright/Alpine-Chromium mismatch fails here instead of in production.
-docker run --rm --read-only --tmpfs /tmp -e HOME=/tmp --entrypoint node "$web_ref" -e '
+chromium_check() {
+  docker run --rm --read-only --tmpfs /tmp -e HOME=/tmp --entrypoint node "$web_ref" -e '
   const { chromium } = require("playwright");
   (async () => {
     const b = await chromium.launch({
@@ -57,3 +70,20 @@ docker run --rm --read-only --tmpfs /tmp -e HOME=/tmp --entrypoint node "$web_re
     if (png.length < 1000) throw new Error("screenshot too small: " + png.length);
     console.log("[smoke] ok   chromium thumbnail render (" + png.length + " bytes)");
   })().catch((e) => { console.error(e); process.exit(1); });'
+}
+full_check > "$work/full.log" 2>&1 & full_pid=$!
+chromium_check > "$work/chromium.log" 2>&1 & chromium_pid=$!
+ready=false
+for _ in $(seq 1 60); do
+  if curl -fsS --max-time 3 http://127.0.0.1:7005/api/ready >/dev/null \
+    && docker exec "$name" node scripts/check-web-workers.mjs; then ready=true; break; fi
+  sleep 1
+done
+if [ "$ready" != true ]; then docker logs "$name"; exit 1; fi
+BASE_URL=http://127.0.0.1:7005 ORIGIN_HOST= bash deploy/smoke-test.sh
+status=0
+wait "$full_pid" || status=1
+wait "$chromium_pid" || status=1
+cat "$work/full.log" "$work/chromium.log"
+collected=true
+exit "$status"
