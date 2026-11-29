@@ -502,6 +502,19 @@ base?) → { lookup: MaterialLookup; textureUrls: Record<'tex/<id>.webp', url> }
   `harmonic/glass` stays procedural. Known gaps: no wind-packed-snow/frost/linoleum variants (no level
   uses them yet); H7.3 HDRI skies and props are separate; the ice set reads a little like water at 2.5 m.
 
+### H7.1b Material identity pass (follow-up from the H7.1 review)
+
+- **Goal:** every photographic material reads as what it is. Review of H7.1's screenshots found: the
+  ship's cream walls (`paint_white_1971/2030`) use painted _concrete_ with form-tie holes, so corridors
+  read as a building, not a steel ship; `steel_plate` reads as whitish stone panels; hazard paint is still
+  saturated on chapter 2's container doorways; ice reads a little like water; snow has dark streaks; the
+  near-lossless normal maps make the set ~15 MB.
+- **Done when:** ship walls are painted steel (smooth enamel over plate, weld/panel seams), steel plate
+  is grey riveted steel, hazard paint is worn and desaturated everywhere, ice and snow read correctly;
+  normals lossy (≈q90) with the whole set ≤ 6 MB; before/after screenshots of every chapter merged so far
+  and the ship kit in both eras, looked at.
+- **Deps:** H7.1.
+
 ### H7.2 Bumped lighting and tone mapping
 
 - **Goal:** Source's look — normal-mapped world surfaces lit by bumped lightmaps, filmic tone mapping, bloom.
