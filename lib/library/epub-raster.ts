@@ -30,7 +30,8 @@ export type EpubInit = {
 };
 export type EpubTheme = 'light' | 'sepia' | 'dark';
 
-const THEME_COLORS: Record<EpubTheme, { bg: string; fg: string }> = {
+/** The page colours of each reading theme; the settings swatches show the same values. */
+export const THEME_COLORS: Record<EpubTheme, { bg: string; fg: string }> = {
   light: { bg: '#ffffff', fg: '#1a1a1a' },
   sepia: { bg: '#f4ecd8', fg: '#3a2f23' },
   dark: { bg: '#15151a', fg: '#d7d7db' },

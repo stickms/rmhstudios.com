@@ -13,7 +13,6 @@ import { getBook } from '@/lib/library/library.server';
 import { parsePassageSearch, parseStartPage } from '@/lib/library/passage-search';
 import { buildCanonical } from '@/lib/seo';
 import { bookSchema, jsonLdScript } from '@/lib/schema';
-import { VibeStyles } from '@/components/rmhvibe/VibeStyles';
 import { LibraryStyles } from '@/components/library/LibraryStyles';
 import { Spinner } from '@/components/ui/spinner';
 import { ArrivalSuspense } from '@/components/ui/arrive';
@@ -84,7 +83,7 @@ export const Route = createFileRoute('/library/$slug')({
 
 function ReaderFallback() {
   return (
-    <div className="flex h-screen w-full items-center justify-center bg-site-bg">
+    <div className="flex h-dvh w-full items-center justify-center bg-site-bg">
       <Spinner size={32} />
     </div>
   );
@@ -95,7 +94,6 @@ function Reader() {
   const { page } = Route.useSearch();
   return (
     <>
-      <VibeStyles />
       <LibraryStyles />
       <ArrivalSuspense fallback={<ReaderFallback />}>
         {book.format === 'epub' ? (
