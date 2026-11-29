@@ -54,7 +54,7 @@ import {
   TF_CLASS_SPY,
 } from '@/lib/tf2-game/core/constants';
 
-interface ButtonSpec {
+export interface ButtonSpec {
   id: string;
   label: string;
   icon?: ReactNode;
@@ -187,6 +187,9 @@ export default function TouchOverlay({
   menuOpen = false,
   onToggleScores,
   actions = [],
+  buttons: customButtons,
+  slots: customSlots,
+  slotPicker = 'portrait',
 }: {
   game: HudGame;
   input: InputState;
@@ -198,6 +201,12 @@ export default function TouchOverlay({
   onToggleScores: () => void;
   /** Page controls after the menu button (a phone has no spare corner for them: the HUD owns them all). */
   actions?: readonly TouchAction[];
+  /** A game's own button set in place of the built-in one for `game` (Harmonic). Default: the built-in set. */
+  buttons?: readonly ButtonSpec[];
+  /** A game's own weapon picker entries (0-based `slot`) in place of `local.slots`. Default: `local.slots`. */
+  slots?: readonly { slot: number; name: string }[];
+  /** Whether the weapon picker also shows in landscape ('always'). Default 'portrait': landscape relies on next / previous. */
+  slotPicker?: 'portrait' | 'always';
 }) {
   const { t } = useTranslation('c-tf2-game');
   const root = useRef<HTMLDivElement>(null);
@@ -248,9 +257,11 @@ export default function TouchOverlay({
 
   const sendPda = (slot: number) => () => pushImpulse(input, `slot${slot}` as ImpulseAction);
 
-  const buttons: ButtonSpec[] = [];
+  const buttons: ButtonSpec[] = customButtons ? [...customButtons] : [];
   const fireLook = { look: true };
-  if (game === 'portal') {
+  if (customButtons) {
+    // The game brought its own set.
+  } else if (game === 'portal') {
     buttons.push(
       { id: 'blue', label: t('touch_blue', { defaultValue: 'Fire blue portal' }), icon: <Crosshair aria-hidden="true" />, hold: 'attack', right: 24, bottom: 120, size: 76, tone: 'blue', ...fireLook },
       { id: 'orange', label: t('touch_orange', { defaultValue: 'Fire orange portal' }), icon: <Crosshair aria-hidden="true" />, hold: 'attack2', right: 112, bottom: 160, size: 64, tone: 'orange', ...fireLook },
@@ -264,14 +275,14 @@ export default function TouchOverlay({
       { id: 'prev', label: t('touch_prev', { defaultValue: 'Previous weapon' }), icon: <ChevronLeft aria-hidden="true" />, impulse: 'invprev', right: 240, bottom: 130, size: 46 },
     );
   }
-  buttons.push(
+  if (!customButtons) buttons.push(
     { id: 'jump', label: t('touch_jump', { defaultValue: 'Jump' }), icon: <ArrowBigUp aria-hidden="true" />, hold: 'jump', right: 24, bottom: 28, size: 66 },
     { id: 'duck', label: t('touch_duck', { defaultValue: 'Crouch' }), icon: <ArrowBigDown aria-hidden="true" />, hold: 'duck', right: 104, bottom: 28, size: 58 },
   );
-  if (game !== 'tf2') {
+  if (!customButtons && game !== 'tf2') {
     buttons.push({ id: 'use', label: t('touch_use', { defaultValue: 'Use' }), icon: <Hand aria-hidden="true" />, hold: 'use', right: 184, bottom: 98, size: 50 });
   }
-  if (game === 'hl2') {
+  if (!customButtons && game === 'hl2') {
     buttons.push(
       { id: 'sprint', label: t('touch_sprint', { defaultValue: 'Sprint' }), icon: <Zap aria-hidden="true" />, hold: 'speed', left: 28, bottom: 200, size: 50 },
       { id: 'flashlight', label: t('touch_flashlight', { defaultValue: 'Flashlight' }), icon: <Flashlight aria-hidden="true" />, impulse: 'flashlight', left: 90, bottom: 203, size: 44 },
@@ -290,7 +301,7 @@ export default function TouchOverlay({
     }
   }
 
-  const slots = game === 'portal' ? [] : (local?.slots ?? []).filter((s) => s.slot <= 2);
+  const slots = customSlots ?? (game === 'portal' ? [] : (local?.slots ?? []).filter((s) => s.slot <= 2));
 
   return (
     <div
@@ -299,6 +310,7 @@ export default function TouchOverlay({
       style={{ '--touch-scale': scale } as CSSProperties}
       data-jelly-zone="playfield"
       data-menu-open={menuOpen}
+      data-slot-picker={slotPicker}
       aria-label={t('touch_aria', { defaultValue: 'Touch controls' })}
       role="group"
     >

@@ -192,7 +192,7 @@ harmonic-client.ts`; `components/harmonic-game/HarmonicPlayPage.tsx` (New game �
   `listen()`, `pull(ent, { free? })` (H2.3: moves an out-of-layer NPC into the player's layer),
   `findTarget(range?)`, `charge`, `setCharge(n)`, `reset()`, `hud()`, `hudLayer()`, `tick()`.
   `TunerResult = { ok: true, ... } | { ok: false, reason }` (`no_charge | cooldown | no_target | obstructed |
-  listening_cooldown | already_listening | not_shiftable | same_layer`). Tunable = any entity with key
+listening_cooldown | already_listening | not_shiftable | same_layer`). Tunable = any entity with key
   `tunable 1`, or the `harmonic_tunable` brush entity (a `func_brush`; one added word in the engine's
   `SOLID_BRUSH_CLASSES`). A shift that would embed the player is refused (`obstructed`, free) and undone.
   The Tuner is weapon `tuner` (slot 4, `harmonic_weapon_tuner`): primary shifts, secondary listens;
@@ -314,6 +314,13 @@ A chapter's finish trigger fires `harmonic_chapter_end End`; add the chapter to 
     well under 1.5 s on the dev box); no worker was needed.
 - **H5.2 Face culling + PVS-lite** — drop covered faces; per-room areas.
 - **H5.3 Phones/touch** — `TouchOverlay` mapping for Tuner + weapons; phone-check run.
+  - **As built (H5.3):** `client/touch-layout.ts` (`touchButtons`, `touchSlots`, `weaponControls`,
+    `TOUCH_CLUSTER_HEIGHT/WIDTH`); `HarmonicHudState.loadout`; additive `TouchOverlay` props `buttons`,
+    `slots`, `slotPicker` (documented in docs/tf2-game.md); Options → Touch controls (Auto/On/Off);
+    `levels/dev_touch.ts` (all four weapons); the bare harness mounts the whole UI with `touch=1`;
+    `scripts/harmonic/phone-check.ts` drives it with real touch input on an iPhone-sized landscape
+    viewport with notch safe areas and an Android tablet. Later HUD panels must stay clear of the cluster
+    (add a `[data-touch]` rule in `harmonic.css`). A new weapon needs a case in `weaponControls`.
 - **H5.4 Performance pass** — frame budgets on the quality tiers.
 
 ## Phase 6 — Release

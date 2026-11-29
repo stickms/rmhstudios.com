@@ -25,6 +25,8 @@ export interface HarmonicHudState {
   cold?: { value: number; max: number; sheltered: boolean; frost?: number };
   weapon?: { id: string; ammo: number; reserve: number; reloading: boolean };
   tuner?: { charge: number; max: number; listening: boolean };
+  /** Owned weapon slots (1-based, ascending) and the active slot (0 = nothing drawn): the touch layout's input. */
+  loadout?: { slots: number[]; active: number };
   layer?: 'past' | 'present';
   hint?: { key: string; defaultValue: string } | null;
   /** Chapter title card, up for a few seconds after a chapter starts (client/flow.ts). */
@@ -60,7 +62,11 @@ export const emptyHarmonicHud = (): HarmonicHudState => ({
 
 /** What the sim adds to the HUD (a structural slice of `HarmonicSim`). */
 export interface HudSim {
-  weapons?: { hud(): HarmonicHudState['weapon']; state?: { owned: { tuner?: boolean } } };
+  weapons?: {
+    hud(): HarmonicHudState['weapon'];
+    state?: { owned: { tuner?: boolean } };
+    weaponContext?(): { slots: number[]; active: number };
+  };
   cold?: {
     enabled: boolean;
     hint: { key: string; defaultValue: string } | null;
@@ -82,6 +88,8 @@ export function readHudState(world: HudSource, sim?: HudSim | null): HarmonicHud
   state.dead = world.player.dead || hp <= 0;
   const weapon = sim?.weapons?.hud();
   if (weapon) state.weapon = weapon;
+  const ctx = sim?.weapons?.weaponContext?.();
+  if (ctx) state.loadout = { slots: [...ctx.slots], active: ctx.active };
   if (sim?.tuner) {
     state.layer = sim.tuner.hudLayer();
     if (sim.weapons?.state?.owned.tuner) state.tuner = sim.tuner.hud();
