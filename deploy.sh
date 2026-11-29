@@ -78,20 +78,16 @@ QUEUE_FILE="${DEPLOY_QUEUE_FILE:-/tmp/autodeploy-${ENVIRONMENT}.queue}"
 DEPLOY_LOG="/tmp/autodeploy-${ENVIRONMENT}-$$.log"
 DISCORD_WEBHOOK="${DISCORD_WEBHOOK_URL:-}"
 
-# GitHub commit status API
-GITHUB_TOKEN="${GITHUB_TOKEN:-}"
-GITHUB_REPO="stickms/rmhstudios.com"
-
 # ── GHCR pull config ─────────────────────────────────────────────────────────
 # The web (slim) + full (status/assets) images built by GitHub Actions.
-# GHCR_TOKEN needs `read:packages`; it defaults to GITHUB_TOKEN so a single PAT
-# with `repo` (commit status) + `read:packages` (image pull) covers both. If the
-# packages are public, no token is needed (the pull works unauthenticated).
+# GHCR_TOKEN (a token with `read:packages`) is only needed if the packages are private; the packages are public, so the
+# pull works unauthenticated and nothing needs to be set. (There is no GITHUB_TOKEN on the host any more: the release-completion
+# job in deploy.yml sets the `deploy/production` commit status from Actions.)
 GHCR_REGISTRY="${GHCR_REGISTRY:-ghcr.io}"
 GHCR_IMAGE="${GHCR_IMAGE:-ghcr.io/stickms/rmhstudios-app}"
 GHCR_IMAGE_FULL="${GHCR_IMAGE_FULL:-ghcr.io/stickms/rmhstudios-app-full}"
 GHCR_USER="${GHCR_USER:-stickms}"
-GHCR_TOKEN="${GHCR_TOKEN:-$GITHUB_TOKEN}"
+GHCR_TOKEN="${GHCR_TOKEN:-}"
 
 DOCKER_BIN=$(which docker 2>/dev/null || echo "/usr/bin/docker")
 GIT_BIN=$(which git 2>/dev/null || echo "/usr/bin/git")
@@ -109,14 +105,17 @@ DEPLOY_MSG_ID="${DEPLOY_DISCORD_MSG_ID:-}"
 # ── Discord/GitHub curl with retries ─────────────────────────────────────────
 # Wraps curl with retry logic + exponential backoff. Handles Discord 429
 # rate-limit responses by respecting the Retry-After header.
-# Usage: curl_retry [curl args...]
+# Usage: curl_retry [curl args...]   (four attempts)
+# stdout is the response body and nothing else; its own log lines go to stderr, so a caller that captures the body with
+# $(...) does not parse them, and one that discards the body with > /dev/null still shows them in webhook.log. (They used
+# to share stdout, which hid every retry and every HTTP status a call got.)
 curl_retry() {
     local max_retries=4 attempt=0 delay=2 response http_code body retry_after
     while [ $attempt -lt $max_retries ]; do
         # -w outputs HTTP status code after body, separated by newline
         response=$(curl -s -w '\n%{http_code}' "$@" 2>/dev/null) || {
             attempt=$((attempt + 1))
-            [ $attempt -lt $max_retries ] && { log "  Curl failed, retrying in ${delay}s... ($attempt/$max_retries)"; sleep "$delay"; delay=$((delay * 2)); continue; }
+            [ $attempt -lt $max_retries ] && { log "  Curl failed, retrying in ${delay}s... ($attempt/$max_retries)" >&2; sleep "$delay"; delay=$((delay * 2)); continue; }
             return 1
         }
         http_code=$(printf '%s' "$response" | tail -1)
@@ -131,13 +130,28 @@ curl_retry() {
                 # ceil the float to int seconds + 1 for safety
                 retry_after=$(printf '%.0f' "$retry_after" 2>/dev/null || echo "$delay")
                 retry_after=$((retry_after + 1))
-                log "  Discord rate limited (429), waiting ${retry_after}s... ($((attempt+1))/$max_retries)"
-                sleep "$retry_after"
+                if [ $((attempt + 1)) -lt "$max_retries" ]; then
+                    log "  Discord rate limited (429), waiting ${retry_after}s... ($((attempt+1))/$max_retries)" >&2
+                    sleep "$retry_after"
+                fi
+                ;;
+            # A client error says the request itself is wrong (an expired or unauthorised token, a wrong repository, an
+            # invalid embed), so retrying cannot change the answer. It used to back off 2+4+8 s regardless: with a dead
+            # GitHub token every deploy lost 31 s before the build and another 31 s at the end (webhook.log 2026-11-29).
+            # 408 (timeout), 429 (handled above) and every 5xx are still transient and still retried.
+            400|401|402|403|404|405|409|410|422)
+                log "  HTTP $http_code from webhook; a client error, not retrying." >&2
+                return 1
                 ;;
             *)
-                log "  HTTP $http_code from webhook, retrying in ${delay}s... ($((attempt+1))/$max_retries)"
-                sleep "$delay"
-                delay=$((delay * 2))
+                # Nothing to wait for after the last attempt (it used to sleep 16 s before giving up).
+                if [ $((attempt + 1)) -lt "$max_retries" ]; then
+                    log "  HTTP $http_code from webhook, retrying in ${delay}s... ($((attempt+1))/$max_retries)" >&2
+                    sleep "$delay"
+                    delay=$((delay * 2))
+                else
+                    log "  HTTP $http_code from webhook, giving up after $max_retries attempts." >&2
+                fi
                 ;;
         esac
         attempt=$((attempt + 1))
@@ -164,33 +178,8 @@ get_commit_info() {
         tr -d '\000-\011\013-\014\016-\037')
 }
 
-# ── GitHub commit status ────────────────────────────────────────────────────
-# Sets the commit status on GitHub so PRs / branch views show deploy state.
-# Usage: set_github_status <state> [description]
-#   state: pending | success | failure | error
-set_github_status() {
-    [ -z "$GITHUB_TOKEN" ] && return 0
-    local state="$1"
-    local description="${2:-Deploy $ENVIRONMENT}"
-    local full_sha
-    full_sha=$("$GIT_BIN" rev-parse HEAD 2>/dev/null) || return 0
-
-    local payload
-    payload=$(printf '{"state":"%s","description":"%s","context":"deploy/%s"}' \
-        "$state" "$description" "$ENVIRONMENT")
-
-    curl_retry -X POST \
-        -H "Authorization: token $GITHUB_TOKEN" \
-        -H "Accept: application/vnd.github+json" \
-        -H "Content-Type: application/json" \
-        -d "$payload" \
-        "https://api.github.com/repos/${GITHUB_REPO}/statuses/${full_sha}" \
-        > /dev/null || \
-        log "WARNING: Failed to set GitHub commit status ($state) after retries."
-}
-
 send_deploy_started() {
-    [ -z "$DISCORD_WEBHOOK" ] && { set_github_status "pending" "Deploy started"; return 0; }
+    [ -z "$DISCORD_WEBHOOK" ] && return 0
     get_commit_info
     local env_label
     env_label=$(echo "$ENVIRONMENT" | tr '[:lower:]' '[:upper:]')
@@ -213,7 +202,6 @@ send_deploy_started() {
         [ -z "$DEPLOY_MSG_ID" ] && log "WARNING: Failed to send or parse Discord webhook notification after retries."
     fi
 
-    set_github_status "pending" "Deploy started ($DEPLOY_SHORT_HASH)"
     DEPLOY_ANNOUNCED=1
 }
 
@@ -301,16 +289,7 @@ update_deploy_status() {
     oncall_deploy "$status" "$reason"
     record_deploy_event "$status" "$reason"
 
-    if [ -z "$DISCORD_WEBHOOK" ]; then
-        if [ "$status" = "success" ]; then
-            set_github_status "success" "Deploy succeeded"
-        elif [ "$status" = "rolledback" ]; then
-            set_github_status "failure" "Auto-rolled back: $reason"
-        else
-            set_github_status "failure" "Deploy failed: $reason"
-        fi
-        return 0
-    fi
+    [ -z "$DISCORD_WEBHOOK" ] && return 0
 
     local color title env_label
 
@@ -324,15 +303,12 @@ update_deploy_status() {
         secs=$(( elapsed % 60 ))
         color=65280    # green
         title=$(printf '[%s] Commit %s - deploy succeeded in %02d:%02d' "$env_label" "$DEPLOY_SHORT_HASH" "$mins" "$secs")
-        set_github_status "success" "Deploy succeeded in ${mins}m${secs}s"
     elif [ "$status" = "rolledback" ]; then
         color=15105570 # orange — shipped, failed the bake, previous release restored
         title="[$env_label] Commit $DEPLOY_SHORT_HASH - ↩️ auto-rolled back to previous release"
-        set_github_status "failure" "Auto-rolled back: $reason"
     else
         color=16711680 # red
         title="[$env_label] Commit $DEPLOY_SHORT_HASH - deploy failed: $reason"
-        set_github_status "failure" "Deploy failed: $reason"
     fi
 
     local payload
@@ -493,9 +469,6 @@ cleanup() {
     fi
     if [ "$DEPLOY_IN_PROGRESS" = 1 ] && [ "$DEPLOY_REPORTED" = 0 ]; then
         discord_close 16711680 "deploy died (exit $rc) without a result — check webhook.log" || true
-        # send_deploy_started posted a `deploy/<env>` "pending" status on this commit;
-        # without a final one it would read as in progress on GitHub forever.
-        set_github_status "error" "Deploy died (exit $rc) without a result" || true
     fi
     rm -f "$DEPLOY_LOG"
 }
@@ -739,8 +712,6 @@ if [ -n "$DEPLOY_TARGET_SHA" ] && [ "${ALLOW_OLDER_DEPLOY:-0}" != "1" ]; then
         && "$GIT_BIN" merge-base --is-ancestor "$TARGET_FULL_SHA" "$LIVE_SHA" 2>/dev/null; then
         log "Requested ${TARGET_FULL_SHA:0:12} is OLDER than the live ${LIVE_SHA:0:12} (an ancestor of it) — skipping so a late webhook cannot roll production back."
         log "  For an intentional rollback re-run with ALLOW_OLDER_DEPLOY=1."
-        # No GitHub status: set_github_status posts to HEAD, which is the LIVE
-        # commit, and would overwrite its real deploy result.
         discord_close 9807270 "⏭️ skipped — already contained in the live release"
         exit 0
     fi
@@ -785,8 +756,8 @@ fi
 # ── Step 1c: (removed) Apache CDN asset permissions ──────────────────────────
 # Heavy static assets (/library, /music, /models, /sprites) used to be served
 # off disk by Apache, which needed world-read perms re-asserted every deploy.
-# They now live in Cloudflare R2 and are synced below (see "Sync static assets
-# to R2"), so Apache no longer touches them and no chmod dance is needed.
+# They now live in Cloudflare R2 and are published by CI (the `assets` job in
+# deploy.yml), so Apache no longer touches them and no chmod dance is needed.
 
 IMAGE_NAME="${PROJECT_NAME}-app"
 # Full image (Go status/assets: + Go bins). Built from the
@@ -845,8 +816,8 @@ step_done
 # in R2 (coverKey → asset()). So there is nothing to render on the host and the
 # step was a no-op; it's removed.
 
-# (R2 static asset sync runs post-pull as Step 2a, using the freshly pulled
-#  image — see below.)
+# (The R2 static asset publish runs in CI, before this script is triggered; see
+#  the Step 2a note below.)
 
 # ── Step 2: Pull pre-built images from GHCR ──────────────────────────────────
 # The two images (slim web → runner, full status/assets → runner-full) are
@@ -872,7 +843,7 @@ if [ -n "$GHCR_TOKEN" ]; then
         log "WARNING: docker login to ${GHCR_REGISTRY} failed — attempting an unauthenticated pull (works only if the package is public)."
     fi
 else
-    log "No GHCR_TOKEN/GITHUB_TOKEN set — attempting an unauthenticated pull (works only if the package is public)."
+    log "No GHCR_TOKEN set — attempting an unauthenticated pull (works only if the package is public)."
 fi
 
 # Pull both images CONCURRENTLY. They are separate repos but share most base
@@ -956,31 +927,12 @@ done
 "$DOCKER_BIN" tag "${GHCR_IMAGE_FULL}:${GIT_SHA_FULL}" "${FULL_IMAGE_NAME}:${GIT_SHA}"
 step_done
 
-# ── Step 2a: Publish immutable candidate assets while migrations run ────────
-# Required uploads finish before service replacement or traffic flip. Older
-# namespaces are retained for existing tabs and rollback images.
-BG_R2_PID=""
-if grep -qE '^VITE_CDN_BASE_URL=.+' "$ENV_FILE" 2>/dev/null; then
-    STATIC_ASSET_VERSIONS=$("$DOCKER_BIN" image inspect -f '{{index .Config.Labels "io.rmh.static-asset-versions"}}' "${IMAGE_NAME}:latest")
-    [ "$STATIC_ASSET_VERSIONS" != '<no value>' ] || STATIC_ASSET_VERSIONS=''
-    log "Publishing candidate static assets to R2 (overlaps migrations)..."
-    (
-        exec 200>&-
-        timeout "${ASSET_PUBLISH_TIMEOUT_SECONDS:-600}" "$DOCKER_BIN" run --rm \
-            -e "STATIC_ASSET_VERSIONS=$STATIC_ASSET_VERSIONS" \
-            --env-file "$ENV_FILE" \
-            -e PUBLIC_DIR=/app/public \
-            -v "${REPO_DIR}/public:/app/public:ro" \
-            --entrypoint node \
-            "${IMAGE_NAME}:latest" \
-            scripts/sync-static-assets-to-r2.mjs \
-            && log "R2 static asset sync complete." \
-            || { log "ERROR: candidate assets could not be published."; exit 1; }
-    ) &
-    BG_R2_PID=$!
-else
-    log "VITE_CDN_BASE_URL not set — skipping R2 static asset sync (assets served from origin/public)."
-fi
+# ── Step 2a: (moved to CI) Publish immutable candidate assets ───────────────
+# public/{music,models,sprites} are published to R2 under static/<content-hash>/ by the `assets` job in
+# .github/workflows/deploy.yml, and the deploy gate waits for it, so they are in R2 before this script is even asked to
+# run. The host used to do it here: it read ~650 local files to compare checksums while the disk was still busy
+# extracting the pull (webhook.log: I/O stall 35-48% and a 43 s migration check, with the sync ending in the same second).
+# Older namespaces stay in R2 for existing tabs and rollback images.
 
 # ── Step 3: Run database migrations ───────────────────────────────────────────
 stage migrate
@@ -1112,11 +1064,8 @@ step_done
 #   here in parallel as before — a brief blip on a websocket/worker reconnect is
 #   invisible, the user-facing 520 only ever came from the web port.
 stage services
-if [ -n "$BG_R2_PID" ]; then
-    if ! wait "$BG_R2_PID"; then update_deploy_status fail "candidate static assets unavailable"; exit 1; fi
-    BG_R2_PID=''
-    release_event assets-published
-fi
+# The candidate assets were published by CI before this release was requested; the journal keeps the phase.
+release_event assets-published
 # Retire the Go supervisor BEFORE `up` (D3). It ran the Discord bot, and the bot now runs in the
 # `jobs` worker whenever a token is set, so a supervisor container left running from an earlier
 # release would hold a second gateway session on the same token: two bots answering every /chat.
@@ -1469,46 +1418,8 @@ if [ "$(free_disk_gb)" -lt "$DEPLOY_HEADROOM_GB" ]; then
     log "After reclaim: $(free_disk_gb)G disk free."
 fi
 
-# ── Join background best-effort jobs ─────────────────────────────────────────
-# The R2 asset sync (Step 2a) runs in the background, overlapping migrations +
-# bring-up + hotswap + health. Join it here so its log lines land before the
-# completion banner. It's best-effort — any failure was already logged inside
-# the job and must not fail the deploy.
-if [ -n "${BG_R2_PID:-}" ]; then
-    log "Waiting for background R2 asset sync to finish (if still running)..."
-    wait "$BG_R2_PID" 2>/dev/null || true
-fi
-
-# ── Cloudflare cache rules (best-effort, perf audit §1.2 / §5.4) ──────────────
-# Apply/refresh the edge cache ruleset (deploy/apply-cloudflare-cache-rules.sh):
-# the image endpoints AND the anonymous default-locale homepage HTML — the latter
-# activates server/nitro/anon-html-cache.ts so signed-out landing traffic is
-# served from the edge instead of a full origin SSR render. The PUT replaces the
-# whole ruleset, so this is IDEMPOTENT and safe to run every deploy. Fully guarded
-# on credentials and best-effort: with no token it just logs and skips, and an API
-# error only warns — it never fails the deploy. Creds may be exported in the
-# environment or live in $ENV_FILE (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID).
-{
-    _cf_token="${CLOUDFLARE_API_TOKEN:-}"
-    _cf_zone="${CLOUDFLARE_ZONE_ID:-}"
-    if [ -z "$_cf_token" ] && [ -f "$ENV_FILE" ]; then
-        _cf_token=$(grep -E '^CLOUDFLARE_API_TOKEN=' "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
-    fi
-    if [ -z "$_cf_zone" ] && [ -f "$ENV_FILE" ]; then
-        _cf_zone=$(grep -E '^CLOUDFLARE_ZONE_ID=' "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
-    fi
-    if [ -n "$_cf_token" ] && [ -n "$_cf_zone" ]; then
-        log "Applying Cloudflare cache rules (image endpoints + anon homepage HTML)..."
-        if CLOUDFLARE_API_TOKEN="$_cf_token" CLOUDFLARE_ZONE_ID="$_cf_zone" \
-            bash "${REPO_DIR}/deploy/apply-cloudflare-cache-rules.sh" >/dev/null 2>&1; then
-            log "Cloudflare cache rules applied."
-        else
-            log "WARNING: Cloudflare cache-rule apply failed — anon HTML edge cache may be inactive until re-run (bash deploy/apply-cloudflare-cache-rules.sh)."
-        fi
-    else
-        log "Cloudflare creds not set (CLOUDFLARE_API_TOKEN/CLOUDFLARE_ZONE_ID) — skipping edge cache-rule apply (anon HTML served from origin until applied)."
-    fi
-} 2>/dev/null || true
+# (Cloudflare cache rules are not applied from here: they are managed by hand in the Cloudflare dashboard. The
+#  reference for what they should say is deploy/apply-cloudflare-cache-rules.sh, which nothing runs any more.)
 
 # The webhook cannot edit the host vhost. Keep the Wasm policy prerequisite
 # visible after deploy; JS remains functional until an operator applies it.

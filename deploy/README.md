@@ -24,21 +24,23 @@ Terraform DNS config.
 | `backup/`                        | DB backup scripts (driven by the systemd timer)                    |
 | `systemd/`                       | units: `rmh-db-backup.{service,timer}`, `rmh-disk-cleanup.{service,timer}`, `rmh-disk-cleanup-urgent.{path,service}`, `rmh-host-check.{service,timer}`, `rmhstudios-perf-tuning.service` |
 | `terraform/`                     | Cloudflare **DNS** as code — see [`terraform/README.md`](./terraform/README.md) |
-| `apply-cloudflare-cache-rules.sh`, `apply-perf-tuning.sh` | idempotent host/CDN tuning helpers with `VERIFY_ONLY=1` drift checks |
+| `apply-perf-tuning.sh` | idempotent host tuning helper with a `VERIFY_ONLY=1` drift check |
+| `apply-cloudflare-cache-rules.sh` | the written reference for the Cloudflare cache rules; not run by the deploy or CI (the rules are managed by hand) |
 | `disk-report.sh`, `move-docker-storage.sh` | disk diagnostics + moving Docker's data-root onto a separate volume |
 | `disk-cleanup.sh`                | host-side cleanup between deploys, run by `rmh-disk-cleanup.timer` every 6h (see *Disk space*) |
 
 ## The deploy pipeline (push → production)
 
-1. **Push to `main`** → `.github/workflows/deploy.yml` builds the **two images**
+1. **Push to `main`** → `.github/workflows/deploy.yml` publishes `public/{music,models,sprites}`
+   to R2 (the `assets` job, content-addressed under `static/<hash>/`, then checks the CDN serves
+   them) and builds the **two images**
    (`rmhstudios-app` slim + `rmhstudios-app-full`) on a native ARM64 runner from
    one `Dockerfile`, pushes them to **GHCR** tagged with the commit SHA, then
    POSTs an **HMAC-signed** request to the VPS webhook listener.
 2. The listener (`webhook-server.cjs`, `127.0.0.1:7002`) runs
    `./deploy.sh production <sha>`.
-3. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord +
-   GitHub commit status): `git reset --hard <sha>` → **pull** the two GHCR
-   images → sync static assets/avatars to R2 (background) →
+3. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord): `git reset --hard <sha>` → **pull** the two GHCR
+   images →
    `prisma migrate deploy` in a throwaway container → `docker compose up -d
    --scale web=0` (everything except web) → **blue/green web hotswap**
    (`hotswap-web.sh`) → health checks → prune stale/rollback images.
@@ -54,7 +56,7 @@ them to GHCR tagged with the commit SHA, then POSTs an HMAC-signed request to th
 VPS webhook listener (`webhook-server.cjs`). The listener runs
 `./deploy.sh production <sha>`, which **pulls** those images (no on-host build),
 migrates, and blue/green-swaps. The listener self-serializes via `deploy.sh`'s
-flock, and `deploy.sh` owns the `deploy/production` commit status.
+flock, and `deploy.sh` reports the outcome to Discord (it holds no GitHub token: the `release-completion` job in `deploy.yml` waits for the host's validated outcome and sets the `deploy/production` commit status with the built-in token, `pending` while deploying and `success`, `failure` or, if a newer push cancelled the run, `error`. It is on by default; set the repository variable `DEPLOY_WAIT_FOR_RELEASE` to `false` to turn it off).
 
 Why the listener is triggered by CI (not by GitHub's raw push webhook): the image
 must exist in GHCR *before* the deploy runs, so the deploy is sequenced after the
@@ -87,11 +89,11 @@ One-time setup:
    or export a token with `read:packages` for the deploy user (the listener's
    systemd unit / `.env`):
    ```bash
-   GHCR_TOKEN=<PAT with read:packages>   # defaults to $GITHUB_TOKEN if that's set
+   GHCR_TOKEN=<classic PAT with read:packages>
    GHCR_USER=stickms
    ```
-   `deploy.sh` also uses `GITHUB_TOKEN` (with `repo`/`repo:status`) for the commit
-   status — a single classic PAT with `repo` + `read:packages` covers both.
+   The host needs no `GITHUB_TOKEN`: the commit status is set from Actions (see above). If the
+   packages are public, which they are today, no token is needed at all.
 
 ### Image layer compression (zstd)
 

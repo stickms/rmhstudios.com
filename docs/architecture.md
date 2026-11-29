@@ -237,11 +237,11 @@ live origin policy lacks permission; JavaScript remains the fallback. See
    interfere. The _deploy_ phase is never cancelled mid-flight: `deploy.sh`'s flock+queue lets a running deploy finish
    and runs the newest queued one next. The listener is driven by CI — not a raw push webhook — so the deploy runs after
    the image exists.)
-2. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord + GitHub commit status):
+2. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord; the `deploy/production` commit status is set by the `release-completion` job in `deploy.yml`):
    - `git fetch` + `reset --hard <sha>` (self-restarts if deploy.sh itself changed)
    - **pull** the two GHCR images for `<sha>` and retag them to the local names compose expects (both also tagged with
      the git SHA for rollback)
-   - background: sync static assets + avatars to R2
+   - (the static assets were already published to R2 by the `assets` job in `deploy.yml`, before this script is triggered)
    - `prisma migrate deploy` in a throwaway container (skips when current)
    - `docker compose up -d --scale web=0` — everything **except** web
    - **blue/green web hotswap** (`deploy/hotswap-web.sh`): start the new web container on the spare port (7005 ⇄ 7015),
@@ -255,7 +255,7 @@ live origin policy lacks permission; JavaScript remains the fallback. See
      deploy loudly instead). The deploy flock is held through the bake, so a newer push queues behind it.
    - parallel health checks (a failed wave is re-checked for 90 s before the non-web services are rolled back); prune stale + rollback images
 3. **Rollback:** _web_ rolls back automatically during the bake (above) and the deploy reports "auto-rolled back" to
-   Discord + the commit status. The rollback is web-only and runs after migrations, so a release must keep the old web
+   Discord, and the commit status shows `failure` (set by Actions from the host's outcome). The rollback is web-only and runs after migrations, so a release must keep the old web
    compatible with its schema (expand/contract). Beyond the bake, previous SHA-tagged images are kept (one per env);
    replaced Node workers can be revived by restoring their compose command blocks (see
    `docs/runbooks/2026-06-22-go-runtime-cutover.md`).
@@ -367,7 +367,7 @@ changed-file subset of all three. Test suites and what gates them: [`testing.md`
   from pg-boss. The hubs are deliberately NOT probed at `<origin>/socket/health` etc: those paths exist only as rewrites
   in the hand-installed Apache vhost, so probing them reported a permanent 404 outage for hubs that were serving traffic
   normally.
-- **Deploy telemetry:** Discord webhooks + GitHub commit statuses from `deploy.sh`.
+- **Deploy telemetry:** Discord webhooks from `deploy.sh`; the `deploy/production` GitHub commit status from the `release-completion` job in `deploy.yml`.
 
 ## Feature flags
 
