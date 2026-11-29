@@ -45,27 +45,38 @@ describe('pet state', () => {
     });
   });
 
-  it('decays by elapsed hours', () => {
+  it('fades a care boost back to the resting level, never below', () => {
     const p = newPet('global', T0);
+    p.hunger = 100;
     applyDecay(p, T0 + 2 * H);
-    expect(p.hunger).toBeCloseTo(64);
-    expect(p.happiness).toBeCloseTo(70);
-    expect(p.energy).toBeCloseTo(78);
-    expect(p.hygiene).toBeCloseTo(80);
+    expect(p.hunger).toBeCloseTo(92); // 100 - 8/h * 0.5 * 2h
     expect(p.statsUpdatedAt).toBe(T0 + 2 * H);
+    applyDecay(p, T0 + 200 * H);
+    expect(p.hunger).toBe(60);
+    expect(p.happiness).toBe(60);
   });
 
-  it('dies of neglect, and a dead pet stops decaying', () => {
+  it('looks after himself: low stats recover, health regenerates, he never dies', () => {
     const p = newPet('global', T0);
+    p.hunger = p.happiness = p.energy = p.hygiene = 0;
+    p.health = 10;
     const res = applyDecay(p, T0 + 72 * H);
-    expect(res.died).toBe(true);
-    expect(p.alive).toBe(false);
-    expect(p.health).toBe(0);
-    expect(p.diedAt).toBe(T0 + 72 * H);
-    const hunger = p.hunger;
-    const again = applyDecay(p, T0 + 100 * H);
-    expect(again.died).toBe(false);
-    expect(p.hunger).toBe(hunger);
+    expect(res.died).toBe(false);
+    expect(p.alive).toBe(true);
+    expect(p.hunger).toBe(60);
+    expect(p.health).toBe(100);
+    expect(needs(p)).toEqual([]);
+  });
+
+  it('wakes a legacy passed-out Alex on the next tick', () => {
+    const p = newPet('global', T0);
+    p.alive = false;
+    p.health = 0;
+    p.diedAt = T0;
+    applyDecay(p, T0 + H);
+    expect(p.alive).toBe(true);
+    expect(p.diedAt).toBeNull();
+    expect(p.health).toBe(100);
   });
 
   it('grows up by age and reports the stage-up once', () => {

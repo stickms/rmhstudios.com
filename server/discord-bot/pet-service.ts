@@ -56,14 +56,13 @@ import {
 } from './pet';
 import {
   PROMPT_STYLE_EVENT,
-  PROMPT_STYLE_QUESTION,
   PetAI,
   eventPromptLine,
   questionPromptLine,
   type Plan,
   type ProactiveKind,
 } from './pet-ai';
-import { ambientDue, ambientLine, careAlertInterval, careAlertLine, dueSince, wantsMessage } from './pet-care';
+import { ambientDue, ambientLine, careAlertLine, wantsMessage } from './pet-care';
 import { AlexImager, contentTypeForExt, detectImageExt, type AlexImage } from './pet-image';
 import {
   MSG_LEVEL_ALL,
@@ -272,8 +271,8 @@ export function introEmbed(): Embed {
     description:
       "sheeesh new server who dis 😤 I'm y'all's new lil buddy and this whole server is raisin me together fr.\n\n" +
       "I start out as a **baby** 👶 and grow all the way up to a **grown adult** 🧑‍💻 — but only if y'all take care of me! " +
-      "I get hungry, tired, lonely, and funky, and if you neglect me too long I'll get sick and pass out 💀 (don't worry, `/revive` brings me back).\n\n" +
-      "Every now and then I'll pop in here to ask for care or just tell y'all what I'm up to (probably gettin boba 🧋).",
+      "I look after myself, so there's nothing y'all *have* to do — but a `/feed` or `/play` makes me glow for a while ✨\n\n" +
+      "Once in a blue moon I'll pop in here to tell y'all what I'm up to (probably gettin boba 🧋).",
     fields: [
       {
         name: '🎮 Take care of me',
@@ -1184,31 +1183,18 @@ export class PetService {
       if (!pet) pet = newPet(GLOBAL_PET_KEY, now);
       const res = applyDecay(pet, now);
       let kind: ProactiveKind = 'none';
-      let need = '';
-      let promptStyle = '';
+      const need = '';
+      const promptStyle = '';
       if (res.died) kind = 'died';
       else if (res.grewUp) kind = 'grewUp';
-      else {
-        const ns = needs(pet);
-        if (ns.length > 0) {
-          if (dueSince(pet.lastCareAlertAt, careAlertInterval(), now)) {
-            kind = 'careAlert';
-            need = ns[0]!;
-            pet.lastCareAlertAt = now;
-          }
-        } else if (
-          pet.alive &&
-          // The ambient slot (an ambient post or a prompt, both written by DeepSeek) is never
-          // urgent: during DeepSeek's peak hours it stays due and rolls on the first off-peak tick.
-          !isDeepseekPeak(now) &&
-          ambientDue(pet.lastAmbientAt, now)
-        ) {
-          pet.lastAmbientAt = now;
-          if (Math.floor(Math.random() * 100) < 50) {
-            kind = 'prompt';
-            promptStyle = Math.floor(Math.random() * 100) < 55 ? PROMPT_STYLE_EVENT : PROMPT_STYLE_QUESTION;
-          } else kind = 'ambient';
-        }
+      else if (
+        // Alex never nags: the only unprompted post is a rare slice-of-life line. It is never urgent,
+        // so during DeepSeek's peak hours it stays due and rolls on the first off-peak tick.
+        !isDeepseekPeak(now) &&
+        ambientDue(pet.lastAmbientAt, now)
+      ) {
+        pet.lastAmbientAt = now;
+        kind = 'ambient';
       }
       // Persisted regardless of the send outcome, so a failed broadcast cannot re-spam next tick.
       await this.repo.save(pet).catch((e: Error) =>

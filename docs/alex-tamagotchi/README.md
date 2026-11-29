@@ -2,10 +2,13 @@
 
 Alex is a communal virtual pet that lives in the Discord bot. There is **one single global Alex** shared across every
 server the bot is in — everyone, everywhere, raises the same pet together: feeding him, playing with him, keeping him
-clean and rested, studying, and talking to him. Alex is born an infant and grows up to an adult over real time — and if
-he's collectively neglected, he gets sick and can pass out (recoverable with `/revive`). His care and ambient messages
-**broadcast to every server's last-used channel**, so wherever you are you'll see when Alex is hungry or out getting
-boba.
+clean and rested, studying, and talking to him. Alex is born an infant and grows up to an adult over real time.
+
+**Alex is passive.** He looks after himself: every needs stat settles toward a resting level (60) on its own, health
+regenerates, and he can never get sick or pass out. Care commands are optional boosts that fade over several hours.
+He sends no care alerts and no community prompts; the only unprompted post is a rare slice-of-life line (about once
+a day or two, `/alexmessages` still controls it) and the growth announcements. (A legacy passed-out row wakes up on
+the next tick; `/revive` is kept only for that edge.)
 
 He uses the existing **DeepSeek** persona for conversation and **xAI (Grok)** image generation to show what he looks
 like right now.
@@ -39,8 +42,8 @@ Alex is a **global pet** — commands work in any server (but not DMs, so the bo
 - **Stats** (0–100): hunger, happiness, energy, hygiene, health, intelligence. The first five decay over real time
   (lazily recomputed from `statsUpdatedAt` on every read, so state is always correct-as-of-now). **Intelligence does not
   decay** — it's cumulative knowledge built by `/study`.
-- **Health** drains while any stat is critically low (< 15) and slowly regenerates while Alex is thriving. If health
-  hits 0, Alex passes out (`alive = false`).
+- **Settling**: stats above the resting level fade toward it (at half the old decay rates); stats below it recover at
+  4/hour. Health regenerates. Nothing can drain Alex to zero, so there is no death.
 - **Life stages** by age: infant → toddler (12h) → kid (2d) → teen (5d) → adult (10d), all at the default
   `ALEX_GROWTH_SCALE=1.0`. Set the scale higher to speed it up (e.g. `2.0` reaches adult in ~5 days). Only a living Alex
   grows.
