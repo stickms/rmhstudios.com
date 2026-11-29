@@ -185,7 +185,7 @@ jobs:
           VITE_RMHTUBE_SOCKET_URL: ${{ vars.PROD_VITE_RMHTUBE_SOCKET_URL }}
           VITE_DISCORD_ACTIVITY_CLIENT_ID: ${{ vars.PROD_VITE_DISCORD_ACTIVITY_CLIENT_ID }}
           VITE_CDN_BASE_URL: ${{ vars.PROD_VITE_CDN_BASE_URL }}
-          IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'gzip' }}
+          IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}
         run: |
           set -euo pipefail
           export STATIC_ASSET_VERSIONS=$(node scripts/static-asset-versions.mjs)
