@@ -591,51 +591,6 @@ export class PetService {
     }
   }
 
-  /** /revive — a dead Alex comes back as a gen-N+1 newborn. */
-  async handleRevive(i: Interaction): Promise<void> {
-    const guildId = await this.requireGuild(i);
-    if (!guildId) return;
-    await deferReply(this.port, i);
-    const now = Date.now();
-    const { username } = interactionUser(i);
-    let snap: PetState;
-    let wasAlive: boolean;
-    const release = await this.globalLock().lock();
-    try {
-      let pet: PetState;
-      try {
-        [pet] = await this.loadDecay(guildId, i.channel_id ?? '', now);
-      } catch {
-        return await this.editEmbed(i, errEmbed('revive failed, try again'));
-      }
-      wasAlive = pet.alive;
-      if (!wasAlive) {
-        startNewLife(pet, now);
-        await this.save(pet, 'revive', guildId);
-      }
-      snap = {
-        ...pet,
-      };
-    } finally {
-      release();
-    }
-    const m = mood(snap);
-    const embed = statusEmbed(snap, m, now, NO_DECAY);
-    if (wasAlive) {
-      let hint = 'Alex is alive and well — no need to revive 😎';
-      if (canGraduate(snap)) hint += "\nHe's a grown adult now though — use `/newlife` to start a New Game+ 🎓";
-      embed.description = hint + '\n\n' + embed.description;
-      embed.footer = attributeFooter(username, '👀', 'checked on Alex');
-      return this.editEmbed(i, embed);
-    }
-    this.refreshPresence(snap);
-    embed.description =
-      `✨ **Alex is reborn!** Welcome back to the world, lil guy (generation ${snap.generation}) 🍼\n${legacyNote(snap.intelligence)}\nTake better care this time fr 🙏\n\n` +
-      embed.description;
-    embed.footer = attributeFooter(username, '✨', 'revived Alex');
-    return this.editEmbed(i, embed);
-  }
-
   /** /newlife — voluntary New Game+ once Alex is a living adult. */
   async handleNewLife(i: Interaction): Promise<void> {
     const guildId = await this.requireGuild(i);

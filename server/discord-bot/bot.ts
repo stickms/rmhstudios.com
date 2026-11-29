@@ -409,8 +409,6 @@ export class DiscordBot {
           return await this.pet.handleCareer(i, opts.str('path'));
         case 'show':
           return await this.pet.handleShow(i);
-        case 'revive':
-          return await this.pet.handleRevive(i);
         case 'newlife':
           return await this.pet.handleNewLife(i);
         case 'rename':

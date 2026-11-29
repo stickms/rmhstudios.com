@@ -133,10 +133,6 @@ export function slashCommands(): CommandDefinition[] {
       description: 'See a pic of what Alex looks like right now 📸',
     },
     {
-      name: 'revive',
-      description: "Bring Alex back if he's passed out ✨",
-    },
-    {
       name: 'newlife',
       description: 'Start a New Game+ once Alex is a grown adult 🎓',
     },

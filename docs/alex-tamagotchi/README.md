@@ -8,7 +8,7 @@ clean and rested, studying, and talking to him. Alex is born an infant and grows
 regenerates, and he can never get sick or pass out. Care commands are optional boosts that fade over several hours.
 He sends no care alerts and no community prompts; the only unprompted post is a rare slice-of-life line (about once
 a day or two, `/alexmessages` still controls it) and the growth announcements. (A legacy passed-out row wakes up on
-the next tick; `/revive` is kept only for that edge.)
+the next tick; the `/revive` command is gone.)
 
 He uses the existing **DeepSeek** persona for conversation and **xAI (Grok)** image generation to show what he looks
 like right now.
@@ -29,7 +29,6 @@ like right now.
 | `/career [path]`                 | Set Alex's dream career — a preset (SWE / data / founder / quant / PM / design) **or any custom career you type** (DeepSeek reacts in-character and adopts it as his goal); blank views the current one                |
 | `/show`                          | Generate an xAI picture of Alex in his current life stage + mood (career-styled once grown)                                                                                                                            |
 | `/chat <message>`                | Talk to Alex (DeepSeek persona, flavoured by his live state + career)                                                                                                                                                  |
-| `/revive`                        | Bring Alex back as a newborn if he's passed out (New Game+)                                                                                                                                                            |
 | `/newlife`                       | Voluntary New Game+ once Alex is a grown adult — he "graduates" and a new generation begins                                                                                                                            |
 | `/rename <name>`                 | Give Alex a new name                                                                                                                                                                                                   |
 | `/caretakers`                    | Leaderboard of who's taken the best care of Alex — a rendered image with everyone's avatar, rank, points bar, and action tally (text fallback if the image can't be produced)                                          |
@@ -50,7 +49,7 @@ Alex is a **global pet** — commands work in any server (but not DMs, so the bo
 - **Career**: an aspiration set via `/career` — a preset **or any custom career you type** (Alex reacts in-character via
   DeepSeek and adopts it as his goal / what he's studying toward). It flavours his chat replies, ambient posts, and —
   once he's a teen/adult — his `/show` picture. `/study` builds the intelligence that makes the dream believable.
-- **New Game+**: `/revive` (on death) and `/newlife` (voluntary, once adult) both reincarnate Alex as a fresh gen-N+1
+- **New Game+**: `/newlife` (voluntary, once adult) reincarnates Alex as a fresh gen-N+1
   infant, carrying over his name, the (global) caretaker leaderboard, and a **legacy intelligence head-start** (up to
   30, scaled from the previous life's intelligence). Career resets so each life can choose a new path.
 - **Global caretaker leaderboard**: each care action credits the user who did it, counted once across all servers (feed
