@@ -264,19 +264,41 @@ readHud(hudNow), reset() }`. Entities (`import '.../narrative'` registers them):
 
 ## Phase 4 — Chapters (story.md)
 
+### H4.0 Ship kit (shared by chapters 4–7)
+
+- **Goal:** one consistent MV _Saint Ilse_ interior that four chapter authors build from.
+- **Files:** `lib/harmonic-game/levels/kit/ship.ts` (+ test), a `levels/dev_ship.ts` showcase level.
+- **Interfaces:** pure builders returning `{ brushes, entities }` fragments placed by origin + yaw:
+  `corridor`, `cabin`, `hatchway` (with optional `func_door`), `companionway` (stairs), `rail`,
+  `porthole` (glass + light), `bulkhead`, `engineRoomBay`; `era: '1971' | '2030' | 'both'` picks the
+  material pair and light preset; `layeredWall(past, present)` for phase puzzles. Uses the existing
+  compiler shapes, materials, H5.1 lights and H2.1 layers.
+- **Done when:** the showcase level shows every piece in both eras (browser screenshots looked at);
+  pieces snap on a 16-unit grid with no gaps or overlaps (test); budget stats per piece documented.
+- **Deps:** H2.1, H5.1.
+
 Each: author `levels/<id>.ts`, its scripts and strings, a headless smoke test (spawn,
 walk the critical path with `Driver`, every I/O target exists, finish trigger reachable),
 and a browser screenshot in the PR.
 
-| WP   | Level              | Deps                   |
-| ---- | ------------------ | ---------------------- |
-| H4.1 | `h1_whiteout`      | H1.2, H1.3, H3.1, H2.4 |
-| H4.2 | `h2_listening`     | H4.1, H2.2             |
-| H4.3 | `h3_still_point`   | H4.2                   |
-| H4.4 | `h4_below_decks`   | H4.3, H2.3, H2.5       |
-| H4.5 | `h5_long_corridor` | H4.4                   |
-| H4.6 | `h6_drive_room`    | H4.5                   |
-| H4.7 | `h7_harmonic`      | H4.6, H3.2             |
+| WP   | Level              | System deps         | Continuity (story only)       |
+| ---- | ------------------ | ------------------- | ----------------------------- |
+| H4.1 | `h1_whiteout`      | H1.2 H1.3 H3.1 H2.4 | —                             |
+| H4.2 | `h2_listening`     | H2.2                | starts where H4.1 ends        |
+| H4.3 | `h3_still_point`   | H2.2 H3.2           | starts where H4.2 ends        |
+| H4.4 | `h4_below_decks`   | H2.3 H2.5 H4.0      | first ship interior           |
+| H4.5 | `h5_long_corridor` | H2.3 H2.5 H4.0      | follows H4.4                  |
+| H4.6 | `h6_drive_room`    | H2.2 H2.3 H4.0      | follows H4.5                  |
+| H4.7 | `h7_harmonic`      | H3.2 H4.0           | follows H4.6; three epilogues |
+
+**Chapters build in parallel** once their _system_ deps are done (decided 2026-11-29): each chapter is
+its own level file, and `story.md` fixes where each one starts and ends, so a chapter does not need the
+previous chapter's code. The continuity column is a writing constraint (match the previous chapter's
+end state as story.md describes it), not a build order. Chapters 4–7 take place aboard the _Saint Ilse_
+and share one look through **H4.0, the ship kit** (`levels/kit/ship.ts`): corridor, cabin, hatch,
+stair, rail, porthole and bulkhead builders, the 1971/2030 material pairs (fresh enamel vs the same
+paint aged over rust), lighting presets for each era, and a layered-wall helper — so four authors
+build one ship, not four.
 
 Level transitions: **decided in H3.2 — the `harmonic_chapter_end` entity**, not the engine's
 `trigger_changelevel` (levels are compiled from TypeScript: no landmarks, nothing to carry over).
