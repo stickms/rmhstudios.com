@@ -7,11 +7,14 @@ import type { MapManifest, MapMaterial } from '../../tf2-game/assets/map-manifes
 import { buildBsp } from './bsp-build';
 import type { BakeMode, BakeSettings } from './light';
 import { defaultMaterialLookup, type MaterialInfo, type MaterialLookup } from './materials';
+import type { CullMode } from './cull';
 import type { LevelSource } from './types';
 
 export * from './types';
 export * from './shapes';
 export * from './light';
+export type { CullMode } from './cull';
+export { zoneReach } from './vis';
 export { LAYER_BRUSH_NAMES, PHASE_CONTROLLER_CLASS, PHASE_CONTROLLER_NAME } from './layers';
 export { defaultMaterialLookup, normalizeHarmonicMaterial } from './materials';
 export type { MaterialInfo, MaterialLookup } from './materials';
@@ -25,6 +28,9 @@ export interface CompiledLevel {
     brushes: number;
     faces: number;
     leaves: number;
+    /** Render faces before hidden-face removal, and PVS clusters (0 without `vis`). */
+    facesBefore: number;
+    clusters: number;
     /** Wall-clock compile time; not part of the determinism contract. */ ms: number;
     /** Lightmap bake (H5.1), when it ran: wall-clock ms (not deterministic) and what it produced. */
     bake?: { ms: number; faces: number; luxels: number; rays: number; leafSamples: number };
@@ -41,6 +47,12 @@ export interface CompileOptions {
   bake?: BakeMode;
   /** Overrides single tunables of the chosen bake mode. */
   bakeSettings?: Partial<BakeSettings>;
+  /**
+   * Hidden-face removal (H5.2): `off` keeps every side, `covered` drops fully hidden sides, `trim`
+   * (default) also trims a partly hidden side to its one visible piece, `split` allows several pieces. Render faces only; collision is
+   * unchanged.
+   */
+  cull?: CullMode;
 }
 
 const now = (): number => (typeof performance !== 'undefined' ? performance.now() : 0);
@@ -188,6 +200,7 @@ export function compileLevel(src: LevelSource, opts: CompileOptions = {}): Compi
     opts.materials ?? defaultMaterialLookup,
     opts.bake ?? 'off',
     opts.bakeSettings,
+    opts.cull ?? 'trim',
   );
   const manifest = manifestOf(src, built.bsp, built.materials);
   return {

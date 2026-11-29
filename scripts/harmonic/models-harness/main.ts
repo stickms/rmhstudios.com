@@ -26,6 +26,10 @@ const touch = params.get('touch') === '1';
 let settings = loadSettings('hl2');
 if (touch) settings = { ...settings, touch: { ...settings.touch, mode: 'on' } };
 const bake = (params.get('bake') as 'off' | 'fast' | 'full' | null) ?? undefined;
+const compile = {
+  cull: (params.get('cull') as 'off' | 'covered' | 'trim' | 'split' | null) ?? undefined,
+  vis: params.get('vis') === 'all' ? ('all' as const) : undefined,
+};
 const store = createHudStore({ game: 'hl2' });
 const input = createInputState();
 const client = createHarmonicClient({
@@ -45,6 +49,7 @@ const client = createHarmonicClient({
   },
   level,
   bake,
+  compile,
 });
 (window as unknown as { __rmhGame: unknown }).__rmhGame = client;
 (window as unknown as { __rmhInput: unknown }).__rmhInput = input;

@@ -31,6 +31,9 @@ import {
   type EntitySource,
   type LevelSource,
   type PlaneSource,
+  type VisPortal,
+  type VisSource,
+  type VisZone,
 } from '../compiler';
 import { modelPath } from '../assets/models/info';
 
@@ -640,6 +643,59 @@ function lights(): EntitySource[] {
   ];
 }
 
+// ─── visibility (PVS-lite, H5.2) ─────────────────────────────────────────────────────────────
+
+/** The open lane is cut into segments this far apart; fog hides what is further than FOG.end. */
+const LANE_EDGES = [-400, 1400, 3200, 5000, 6800, 8600, 11400];
+/** Lane zones reach well past the world box so no leaf falls into the implicit outside zone. */
+const LANE_Y = 4000;
+const LANE_Z = { min: -400, max: 5000 };
+/** Two portal hops from a lane segment cover at least FOG.end (the segments are 1800 long). */
+const VIS_HOPS = 2;
+const WALL = 16;
+
+function visSource(): VisSource {
+  const pad = (b: { min: Vec3; max: Vec3 }, ztop: number): { min: Vec3; max: Vec3 } => ({
+    min: v3(b.min.x - WALL, b.min.y - WALL, -WALL),
+    max: v3(b.max.x + WALL, b.max.y + WALL, ztop),
+  });
+  const rooms: VisZone[] = [
+    { name: 'wreck', ...pad(H1.wreck, 136) },
+    { name: 'hut', ...pad(H1.hut, 136) },
+    { name: 'cache', ...pad(H1.cache, 136) },
+  ];
+  const lanes: VisZone[] = LANE_EDGES.slice(0, -1).map((x0, i) => ({
+    name: `lane${i}`,
+    min: v3(x0, -LANE_Y, LANE_Z.min),
+    max: v3(LANE_EDGES[i + 1], LANE_Y, LANE_Z.max),
+  }));
+  const portals: VisPortal[] = [];
+  // Open boundaries between lane segments.
+  for (let i = 1; i < lanes.length; i++) {
+    portals.push({
+      a: `lane${i - 1}`,
+      b: `lane${i}`,
+      min: v3(LANE_EDGES[i] - 1, -LANE_Y, LANE_Z.min),
+      max: v3(LANE_EDGES[i] + 1, LANE_Y, LANE_Z.max),
+    });
+  }
+  // Door openings: the wreck hatch, and the west and east doors of the hut and the cache.
+  const door = (room: string, lane: string, x: number): VisPortal => ({
+    a: room,
+    b: lane,
+    min: v3(x - 1, -64, 0),
+    max: v3(x + 1, 64, 110),
+  });
+  portals.push(
+    door('wreck', 'lane0', H1.wreck.max.x + WALL / 2),
+    door('hut', 'lane1', H1.hut.min.x - WALL / 2),
+    door('hut', 'lane2', H1.hut.max.x + WALL / 2),
+    door('cache', 'lane3', H1.cache.min.x - WALL / 2),
+    door('cache', 'lane3', H1.cache.max.x + WALL / 2),
+  );
+  return { zones: [...rooms, ...lanes], portals, hops: VIS_HOPS };
+}
+
 // ─── assembly ────────────────────────────────────────────────────────────────────────────────
 
 function ambience(): EntitySource[] {
@@ -670,6 +726,7 @@ export function h1WhiteoutSource(): LevelSource {
     exposure: 'outdoor',
     exposureArea: 'ice_open',
     ambientLight: { color: [150, 170, 200], intensity: 0.05 },
+    vis: visSource(),
     fog: { color: FOG.color, start: FOG.start, end: FOG.end, maxDensity: FOG.max },
     world: [...terrain(), ...wr.brushes, ...hu.brushes, ...ca.brushes, ...fe.brushes],
     entities: [

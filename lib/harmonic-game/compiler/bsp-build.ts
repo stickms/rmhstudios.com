@@ -19,6 +19,8 @@ import {
   brushContainsPoint,
   type CompiledBrush,
 } from './brush';
+import { cullFaces, type CullMode } from './cull';
+import { buildVisibility, splitTreeAtPlanes, zonePlanes } from './vis';
 import { expandLayers } from './layers';
 import { buildKd, type KdBounds, type KdNode } from './kd';
 import type { MaterialInfo, MaterialLookup } from './materials';
@@ -55,7 +57,15 @@ const DEFAULT_TEX_SIZE = 64;
 export interface BuiltBsp {
   bsp: BspFile;
   materials: Map<string, MaterialInfo>;
-  stats: { brushes: number; faces: number; leaves: number };
+  stats: {
+    brushes: number;
+    faces: number;
+    leaves: number;
+    /** Render faces before hidden-face removal (H5.2). */
+    facesBefore: number;
+    /** PVS clusters (0 when the level has no `vis`). */
+    clusters: number;
+  };
   /** Present when lightmaps were baked. */
   bake?: BakeStats & { ms: number };
 }
@@ -326,6 +336,7 @@ export function buildBsp(
   lookup: MaterialLookup,
   bakeMode: BakeMode = 'off',
   bakeOverrides: Partial<BakeSettings> = {},
+  cullMode: CullMode = 'trim',
 ): BuiltBsp {
   const src = expandLayers(source);
   const lights = bakeMode === 'off' ? null : parseLights(src);
@@ -435,7 +446,27 @@ export function buildBsp(
     return i;
   };
 
-  for (const m of models) {
+  // Hidden-face removal (H5.2): world brushes only; brush entities (doors, layers, breakables) move
+  // or toggle, so they keep every face and never hide anything.
+  const noDraw = (b: CompiledBrush): boolean =>
+    (b.contents & (CONTENTS_PLAYERCLIP | CONTENTS_LADDER)) !== 0;
+  const cull = cullFaces(
+    world.map((b, i) => {
+      const ti = sideTexInfo[i];
+      const seesThrough = ti.some((t) => mats.texInfo[t].flags & (SURF_TRANS | SURF_SKY));
+      return {
+        brush: b,
+        candidate: !noDraw(b),
+        opaque: b.contents === 1 && !seesThrough,
+      };
+    }),
+    cullMode,
+  );
+  /** Faces the model would have without hidden-face removal. */
+  let facesBefore = 0;
+
+  for (let mi = 0; mi < models.length; mi++) {
+    const m = models[mi];
     modelFirstFace.push(faces.length);
     m.brushes.forEach((b, bi) => {
       const list: number[] = [];
@@ -450,60 +481,63 @@ export function buildBsp(
         const pn = pis[side++];
         const info = mats.texInfo[ti];
         if (info.flags & (SURF_NODRAW | SURF_SKY)) continue;
-        const poly = s.poly!;
-        const first = surfEdges.length;
-        let mnx = Infinity;
-        let mny = Infinity;
-        let mnz = Infinity;
-        let mxx = -Infinity;
-        let mxy = -Infinity;
-        let mxz = -Infinity;
-        const vi = poly.map(vertex);
-        for (const p of poly) {
-          mnx = Math.min(mnx, p.x);
-          mny = Math.min(mny, p.y);
-          mnz = Math.min(mnz, p.z);
-          mxx = Math.max(mxx, p.x);
-          mxy = Math.max(mxy, p.y);
-          mxz = Math.max(mxz, p.z);
-        }
-        for (let i = 0; i < vi.length; i++) {
-          const a = vi[i];
-          const c = vi[(i + 1) % vi.length];
-          const rev = edgeIndex.get(c * 65536 + a);
-          if (rev !== undefined) {
-            surfEdges.push(-rev);
-          } else {
-            const idx = edges.length / 2;
-            edges.push(a, c);
-            edgeIndex.set(a * 65536 + c, idx);
-            surfEdges.push(idx);
+        facesBefore++;
+        const sidePieces = mi === 0 ? cull.pieces[bi][side - 1] : [s.poly!];
+        for (const poly of sidePieces) {
+          const first = surfEdges.length;
+          let mnx = Infinity;
+          let mny = Infinity;
+          let mnz = Infinity;
+          let mxx = -Infinity;
+          let mxy = -Infinity;
+          let mxz = -Infinity;
+          const vi = poly.map(vertex);
+          for (const p of poly) {
+            mnx = Math.min(mnx, p.x);
+            mny = Math.min(mny, p.y);
+            mnz = Math.min(mnz, p.z);
+            mxx = Math.max(mxx, p.x);
+            mxy = Math.max(mxy, p.y);
+            mxz = Math.max(mxz, p.z);
           }
+          for (let i = 0; i < vi.length; i++) {
+            const a = vi[i];
+            const c = vi[(i + 1) % vi.length];
+            const rev = edgeIndex.get(c * 65536 + a);
+            if (rev !== undefined) {
+              surfEdges.push(-rev);
+            } else {
+              const idx = edges.length / 2;
+              edges.push(a, c);
+              edgeIndex.set(a * 65536 + c, idx);
+              surfEdges.push(idx);
+            }
+          }
+          const fi = faces.length;
+          faces.push({
+            planeNum: pn,
+            side: 0,
+            onNode: 0,
+            firstEdge: first,
+            numEdges: vi.length,
+            texInfo: ti,
+            dispInfo: -1,
+            surfaceFogVolumeId: 0,
+            styles: FACE_STYLES,
+            lightOfs: -1,
+            area: polygonArea(poly),
+            lightmapTextureMinsInLuxels: NO_LUXELS,
+            lightmapTextureSizeInLuxels: NO_LUXELS,
+            origFace: fi,
+            numPrims: 0,
+            firstPrimId: 0,
+            smoothingGroups: 0,
+            dynamicShadowsEnabled: true,
+          });
+          faceMins.push(mnx, mny, mnz);
+          faceMaxs.push(mxx, mxy, mxz);
+          list.push(fi);
         }
-        const fi = faces.length;
-        faces.push({
-          planeNum: pn,
-          side: 0,
-          onNode: 0,
-          firstEdge: first,
-          numEdges: vi.length,
-          texInfo: ti,
-          dispInfo: -1,
-          surfaceFogVolumeId: 0,
-          styles: FACE_STYLES,
-          lightOfs: -1,
-          area: polygonArea(poly),
-          lightmapTextureMinsInLuxels: NO_LUXELS,
-          lightmapTextureSizeInLuxels: NO_LUXELS,
-          origFace: fi,
-          numPrims: 0,
-          firstPrimId: 0,
-          smoothingGroups: 0,
-          dynamicShadowsEnabled: true,
-        });
-        faceMins.push(mnx, mny, mnz);
-        faceMaxs.push(mxx, mxy, mxz);
-        list.push(fi);
       }
     });
     modelNumFaces.push(faces.length - modelFirstFace[modelFirstFace.length - 1]);
@@ -524,6 +558,9 @@ export function buildBsp(
   const lNumBrushes: number[] = [];
   const leafBrushes: number[] = [];
   const leafFaces: number[] = [];
+  /** Unclamped cell bounds per leaf (min xyz, max xyz), for the PVS zone test. */
+  const leafBoxes: number[] = [];
+  let worldLeafCount = 0;
   const modelHead: number[] = [];
   const modelMins: Vec3[] = [];
   const modelMaxs: Vec3[] = [];
@@ -585,6 +622,10 @@ export function buildBsp(
       };
     }
 
+    // PVS-lite: no leaf may straddle a zone boundary, so a cluster names its zones exactly.
+    if (mi === 0 && src.vis && src.vis !== 'all')
+      tree = splitTreeAtPlanes(tree, zonePlanes(src.vis), bmin, bmax);
+
     const emit = (node: KdNode): number => {
       if (node.leaf) {
         const leaf = lContents.length;
@@ -604,6 +645,7 @@ export function buildBsp(
           if (inside) contents |= b.contents;
         }
         lContents.push(contents);
+        leafBoxes.push(...node.mins, ...node.maxs);
         lMins.push(clampMin(node.mins[0]), clampMin(node.mins[1]), clampMin(node.mins[2]));
         lMaxs.push(clampMax(node.maxs[0]), clampMax(node.maxs[1]), clampMax(node.maxs[2]));
         lFirstBrush.push(u16(leafBrushes.length, 'leaf brush list'));
@@ -645,10 +687,15 @@ export function buildBsp(
       return idx;
     };
     modelHead.push(emit(tree));
+    if (mi === 0) worldLeafCount = lContents.length;
   }
   u16(leafBrushes.length, 'leaf brush list');
   u16(leafFaces.length, 'leaf face list');
   u16(planes.nx.length, 'planes');
+
+  // PVS-lite: clusters per zone set, written only for levels that declare `vis`.
+  const visResult =
+    src.vis && src.vis !== 'all' ? buildVisibility(src.vis, leafBoxes, worldLeafCount) : null;
 
   // 5. Entities.
   const blocks: string[] = [];
@@ -740,7 +787,7 @@ export function buildBsp(
     texData: mats.texData,
     texDataStrings: mats.texDataStrings,
     vertexes: Float32Array.from(verts),
-    visibility: null,
+    visibility: visResult?.visibility ?? null,
     nodes: {
       count: nodeCount,
       planeNum: Int32Array.from(nPlane),
@@ -761,7 +808,9 @@ export function buildBsp(
       count: leafCount,
       version: 1,
       contents: Int32Array.from(lContents),
-      cluster: new Int16Array(leafCount),
+      cluster: visResult
+        ? Int16Array.from({ length: leafCount }, (_, i) => visResult.cluster[i] ?? -1)
+        : new Int16Array(leafCount),
       area: new Int16Array(leafCount),
       flags: new Uint8Array(leafCount),
       mins: Int16Array.from(lMins),
@@ -814,7 +863,13 @@ export function buildBsp(
   const result: BuiltBsp = {
     bsp,
     materials: mats.byName,
-    stats: { brushes: bContents.length, faces: faces.length, leaves: leafCount },
+    stats: {
+      brushes: bContents.length,
+      faces: faces.length,
+      leaves: leafCount,
+      facesBefore,
+      clusters: visResult?.numClusters ?? 0,
+    },
   };
   // A level with no lights keeps the fullbright faces and the flat ambient cube.
   if (lights && (lights.points.length > 0 || lights.env || src.ambientLight)) {

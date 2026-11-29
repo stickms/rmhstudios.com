@@ -335,6 +335,14 @@ A chapter's finish trigger fires `harmonic_chapter_end End`; add the chapter to 
     `full`, else `fast`); the harness takes `?bake=off|fast|full`. Bake runs on the main thread (h1_whiteout `fast`
     well under 1.5 s on the dev box); no worker was needed.
 - **H5.2 Face culling + PVS-lite** — drop covered faces; per-room areas.
+  - **As built.** architecture.md §3.3. `compileLevel(src, { cull?: 'off' | 'covered' | 'trim' | 'split' })`
+    (default `trim`); `stats.facesBefore`, `stats.clusters`. `LevelSource.vis?: VisSource | 'all'`
+    (`VisSource = { zones: VisZone[]; portals: VisPortal[]; hops?; outside? }`, exported types), `zoneReach(vis)`.
+    Per-room areas were NOT done (area = sky-camera semantics in the renderer); clusters per zone set instead.
+    `h1_whiteout`: wreck / hut / cache rooms + six 1800-unit lane segments, `hops: 2` (>= fog end).
+    Client debug seam: `HarmonicClientOptions.compile = { cull?, vis?: 'all' }` (harness `?cull=off&vis=all`);
+    `scripts/harmonic/cull-shots.ts` makes A/B screenshots. New levels: declare `vis` after their geometry is
+    stable; rooms before outdoor zones; put a portal at every door/window.
 - **H5.3 Phones/touch** — `TouchOverlay` mapping for Tuner + weapons; phone-check run.
   - **As built (H5.3):** `client/touch-layout.ts` (`touchButtons`, `touchSlots`, `weaponControls`,
     `TOUCH_CLUSTER_HEIGHT/WIDTH`); `HarmonicHudState.loadout`; additive `TouchOverlay` props `buttons`,
