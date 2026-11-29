@@ -1,0 +1,76 @@
+import { gzipSync } from 'node:zlib';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const store = vi.hoisted(() => ({ objects: new Map<string, Buffer>(), getObject: vi.fn(), getObjectRange: vi.fn() }));
+
+vi.mock('@/lib/prisma.server', () => ({
+  prisma: { libraryDocument: { findUnique: async () => ({ format: 'pdf', pdfKey: 'library/x.pdf' }) } },
+}));
+vi.mock('@/lib/storage/s3.server', () => ({
+  getObject: store.getObject,
+  getObjectRange: store.getObjectRange,
+}));
+
+import { Route } from '../../app/routes/api/library/file/$id';
+
+type Handler = (ctx: { params: { id: string }; request: Request }) => Promise<Response>;
+const GET = (Route.options as unknown as { server: { handlers: { GET: Handler } } }).server.handlers.GET;
+const ask = (id: string, range?: string) =>
+  GET({ params: { id }, request: new Request('http://x/api/library/file/' + id, { headers: range ? { range } : {} }) });
+
+const plain = Buffer.from('%PDF-' + 'a'.repeat(995));
+
+beforeEach(() => {
+  store.objects.clear();
+  store.getObject.mockReset();
+  store.getObjectRange.mockReset();
+  store.getObject.mockImplementation(async (key: string) => {
+    const body = store.objects.get(key);
+    return body ? { body, contentType: 'application/pdf' } : null;
+  });
+  store.getObjectRange.mockImplementation(async (key: string, start: number, end: number) => {
+    const body = store.objects.get(key);
+    if (!body || start >= body.length) return null;
+    const last = Math.min(end, body.length - 1);
+    return { body: body.subarray(start, last + 1), contentType: 'application/pdf', start, end: last, total: body.length };
+  });
+});
+
+describe('/api/library/file/$id ranges', () => {
+  it('asks the store for only the requested bytes of a plain book', async () => {
+    store.objects.set('library/x.pdf', plain);
+    const res = await ask('plain1', 'bytes=10-19');
+    expect(res.status).toBe(206);
+    expect(res.headers.get('content-range')).toBe('bytes 10-19/1000');
+    expect(Buffer.from(await res.arrayBuffer()).equals(plain.subarray(10, 20))).toBe(true);
+    expect(store.getObject).not.toHaveBeenCalled();
+  });
+
+  it('answers a suffix range from the end of the book', async () => {
+    store.objects.set('library/x.pdf', plain);
+    const res = await ask('plain2', 'bytes=-8');
+    expect(res.status).toBe(206);
+    expect(res.headers.get('content-range')).toBe('bytes 992-999/1000');
+  });
+
+  it('refuses a range past the end', async () => {
+    store.objects.set('library/x.pdf', plain);
+    const res = await ask('plain3', 'bytes=5000-5100');
+    expect(res.status).toBe(416);
+  });
+
+  it('inflates a gzipped book once and slices later ranges from memory', async () => {
+    store.objects.set('library/x.pdf', gzipSync(plain));
+    const first = await ask('gz1', 'bytes=0-9');
+    expect(first.status).toBe(206);
+    expect(first.headers.get('content-range')).toBe('bytes 0-9/1000');
+    const second = await ask('gz1', 'bytes=500-509');
+    expect(Buffer.from(await second.arrayBuffer()).equals(plain.subarray(500, 510))).toBe(true);
+    expect(store.getObject).toHaveBeenCalledTimes(1);
+  });
+
+  it('is a 404 when the book is missing', async () => {
+    expect((await ask('gone', 'bytes=0-9')).status).toBe(404);
+    expect((await ask('gone2')).status).toBe(404);
+  });
+});

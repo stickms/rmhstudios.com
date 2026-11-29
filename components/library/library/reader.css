@@ -439,7 +439,9 @@
   position: relative;
   flex: 1;
   min-block-size: 0;
-  overflow: hidden;
+  /* Visible, so a lifted page can rise past the stage's edge; the bar and the scrubber (solid, above it) are what it
+     slides under, and the reader itself clips at the screen. */
+  overflow: visible;
   overscroll-behavior: contain;
 }
 .lib-reader__viewport {
@@ -452,6 +454,16 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-color: var(--site-text-muted) transparent;
+}
+/* Zoomed out to fit, nothing needs to scroll, so the book's canvas may extend past the viewport's padding. */
+.lib-reader__viewport.is-fit {
+  overflow: visible;
+}
+/* The canvas is larger than the stage by the book's headroom (BLEED in BookCanvas.tsx) and never takes a pointer
+   itself: the stage under it does. */
+.lib-canvas-bleed {
+  position: absolute;
+  pointer-events: none;
 }
 /* The 3D book fills the viewport; pointer drags drive the page turn, so native horizontal pan is off over it. */
 .lib-canvas-wrap {
@@ -483,6 +495,33 @@
   text-underline-offset: 3px;
 }
 
+/* While the book opens: its cover at page proportions where the book will stand, and one line of status. */
+.lib-reader__cover {
+  position: relative;
+  flex: 0 0 auto;
+  margin: auto;
+  block-size: 100%;
+  max-inline-size: 100%;
+  aspect-ratio: 0.72;
+  overflow: hidden;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-bg-subtle);
+}
+.lib-reader__cover img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.lib-reader__loading {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(var(--lib-scrub-h) + env(safe-area-inset-bottom) + 10px);
+  z-index: 6;
+  margin: 0;
+  text-align: center;
+}
 /* Page arrows: bordered controls at the stage edges. On a touch screen the page itself is the control (swipe, or tap
    an edge), so they step out of the way until a keyboard or screen reader reaches them. */
 .lib-reader__nav {

@@ -30,7 +30,6 @@ import {
   Download,
   Info,
   List,
-  Loader2,
   Maximize2,
   Minimize2,
   MoreHorizontal,
@@ -54,6 +53,7 @@ import { usePopPresence } from '@/hooks/usePopPresence';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { BookCanvas } from './BookCanvas';
 import { ReaderDetails } from './ReaderDetails';
+import { ReaderStagePlaceholder } from './ReaderShell';
 import { Slider } from '@/components/ui/slider';
 import { FindPanel } from './FindPanel';
 import { ReaderReadingTools, type ReaderTextSource } from '@/components/reading/ReaderReadingTools';
@@ -618,12 +618,7 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
           (no DOM cover in the WebGL reader, so the stage container is the closest
           stable hero; naming only, no restyle). */}
       <div className="lib-reader__stage" style={{ viewTransitionName: liquidVTName('book', book.slug) }}>
-        {status === 'loading' && (
-          <div className="lib-reader__status" role="status" aria-live="polite">
-            <Loader2 className="lib-spin" size={22} />
-            <span>{t("opening-book", { defaultValue: "Opening book…" })}</span>
-          </div>
-        )}
+        {status === 'loading' && <ReaderStagePlaceholder book={book} />}
         {status === 'error' && (
           <div className={cn('lib-reader__status', arrival)} role="alert">
             <span>{t("couldnt-open-pdf", { defaultValue: "Couldn't open this PDF." })}</span>
@@ -634,7 +629,7 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
         )}
         {status === 'ready' && (
           <>
-            <div className={cn('lib-reader__viewport', arrival)}>
+            <div className={cn('lib-reader__viewport', zoom <= 1 && 'is-fit', arrival)}>
               <BookCanvas
                 aspect={aspect}
                 single={single}
