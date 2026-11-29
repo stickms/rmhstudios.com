@@ -170,7 +170,7 @@ harmonic-client.ts`; `components/harmonic-game/HarmonicPlayPage.tsx` (New game �
   Stutter's skip distance, Chorus's one-real-body rule.
 - **Deps:** H2.1, H2.2.
 - **As built (H2.3).** `sim/ai/unstrung.ts` (all numbers in `constants.ts` "The Unstrung"): abstract `UnstrungNpc extends
-  HarmonicNpc` (`grab: GrabDef`, `present`, `nextFlipAt`, `flipIndex`, `smeared`, `inPlayerLayer()`,
+HarmonicNpc` (`grab: GrabDef`, `present`, `nextFlipAt`, `flipIndex`, `smeared`, `inPlayerLayer()`,
   `acceptsDamage(d)` = in the player's layer, not smeared, not dead). Classes `npc_unstrung_drifter`, `npc_unstrung_stutter`
   (`skips`, `pausing`, `smeared`, `lastSkip`), `npc_unstrung_chorus` (`echoes`, `revealed`; key `count` = people incl. the
   real one) and `npc_unstrung_echo` (spawned by the chorus; takes no damage, mirrors the real one's health, half grab
@@ -389,6 +389,66 @@ A chapter's finish trigger fires `harmonic_chapter_end End`; add the chapter to 
 
 - **H6.1 Catalog + SEO** — `lib/games.ts` entry, `gameRouteHead`, OG card, remove `noindex`.
 - **H6.2 Docs** — `docs/harmonic.md` (as-built), link from `docs/tf2-game.md`; credits screen.
+
+## Phase 7 — Realistic graphics (→ M4, decision D10)
+
+Harmonic should look like a real Source-engine game, using the site's engine. CC0 photographic
+content only (Poly Haven, ambientCG), never Valve/franchise art. Every engine change is opt-in and
+default-off (HL2/Portal/TF2/CS:GO unchanged, proven by their tests). Architecture: `architecture.md` §9.
+Every WP here must show before/after screenshots that were looked at.
+
+### H7.1 Photographic material pipeline
+
+- **Goal:** every Harmonic material backed by a photoscanned CC0 set (base, normal, roughness/AO) at
+  1024 px, served through a `harmonic-game/` asset channel, with the procedural set as fallback.
+- **Files:** `lib/harmonic-game/assets/photo/{sources.json,CREDITS.md,index.ts,schema.ts}`,
+  `scripts/harmonic/build-assets.ts` (+ test on synthetic inputs), `app/routes/api/harmonic-game/assets/$.ts`,
+  `.github/workflows/harmonic-assets-sync.yml`, client loader in `lib/harmonic-game/client/`, harness support.
+- **Done when:** the converter builds every current material (incl. the 1971/2030 paint pair as composites
+  of painted metal + rust masks) from pinned CC0 sources with verified hashes; the client uses them when the
+  index exists and the procedural set when it doesn't (test); chapter 1 + dev_box screenshots before/after.
+- **Deps:** none.
+
+### H7.2 Bumped lighting and tone mapping
+
+- **Goal:** Source's look — normal-mapped world surfaces lit by bumped lightmaps, filmic tone mapping, bloom.
+- **Files:** `lib/harmonic-game/compiler/light/` (bake the 3 bump basis lightmaps + flat, `SURF_BUMPLIGHT`),
+  `lib/tf2-game/render/{lightmap,world-geometry,materials,world-renderer}.ts` (opt-in bump path, normal map
+  sampling, tangent basis from texinfo), tone mapping + bloom behind an `SpContent` option.
+- **Done when:** a test room shows normal-map relief that responds to light direction; bake determinism
+  and budgets hold (bump bake ≤ 2× flat); HL2/Portal render and tests unchanged; before/after screenshots.
+- **Deps:** none (procedural normal maps derived from the procedural height until H7.1 lands).
+
+### H7.3 Skies and atmosphere
+
+- **Goal:** CC0 HDRI skies (overcast arctic day, polar night, aurora-lit night) as cube skyboxes; fog
+  matched to the sky; falling snow and blizzard volumes; breath vapour in the cold; wind-blown spindrift.
+- **Deps:** H7.1 (pipeline). **Done when:** chapters 1–3 screenshots before/after; particles hold 60 fps on
+  the desktop tier and are budgeted on phones.
+
+### H7.4 Realistic props
+
+- **Goal:** CC0 photoscanned props (barrels, crates, lockers, industrial machinery, lamps, cable reels,
+  sledges, fuel drums) decimated to web budgets and served as GLBs through `ModelLibrary` over HTTP; the
+  procedural props stay as fallback; collision hulls kept from the catalog.
+- **Deps:** H7.1. **Done when:** every prop path used by the levels resolves to a realistic model or a
+  documented fallback; per-model triangle/texture budgets met; screenshots.
+
+### H7.5 Reflections, detail, decals, contact shadows
+
+- **Goal:** env cubemaps (rendered at load), detail textures, per-surface bullet/impact decals, blob/contact
+  shadows under characters and props, muzzle flashes and impact particles.
+- **Deps:** H7.2. **Done when:** screenshots of metal/ice/glass with reflections, decals on each surface,
+  grounded characters; HL2/Portal unchanged.
+
+### H7.6 Realistic characters and view models
+
+- **Goal:** human characters (Meridian troopers, Sana, Lind, Pavel, Ines in cutscenes) and the four
+  tools at Source fidelity. Start with a sourcing spike: CC0/CC-BY rigged humans and motion data that may
+  be redistributed in an open-source game (Mixamo and similar do **not** qualify); otherwise a high-fidelity
+  procedural pipeline with photoscanned fabric/leather/metal materials and normal maps.
+- **Deps:** H7.1. **Done when:** a written sourcing decision (licences checked) in this file, one trooper
+  and one tool at the new fidelity in-game (screenshots), animation clips unchanged in name.
 
 ## Phase 9 — Optional
 

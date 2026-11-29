@@ -285,3 +285,43 @@ defaultValue, durationMs?, channel? }], then?: string[] (output names), once? }`
   env (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `.env.example.minimum`): a throwaway local
   Postgres is enough. `pnpm db:push` refuses to run for an agent (its `--accept-data-loss`), so load the
   schema with `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script | psql`.
+
+## 9. Realism (Phase 7, decision D10)
+
+Harmonic must look like a real Source-engine game. Two halves: **content** that looks real
+(photographic materials, real skies, real props) and **renderer features** that make Source look like
+Source. Engine facts checked 2026-11-29: the world shader is base texture × lightmap (+ self-illum);
+bumped faces fall back to their flat lightmap (`render/lightmap.ts` `faceStyle0Offset`); no normal maps,
+env reflections, detail textures, tone mapping or bloom in the world path; models already shade like
+VertexLitGeneric (ambient cube + sun + 2 local lights, half-Lambert, Phong, rim — `entities/model-material.ts`);
+fog, 2D/3D skybox (`render/sky.ts`), particles (`lib/tf2-loadout/particles/simulation.ts`) and an effects
+module exist; texture caps 1024 desktop / 512 phone (`client/quality.ts`).
+
+### 9.1 Content pipeline (H7.1)
+
+```
+lib/harmonic-game/assets/photo/sources.json   (committed: asset id, source URL, SHA-256, licence, recipe)
+        │  scripts/harmonic/build-assets.ts       (Node: download → verify hash → sharp → WebP / normal maps /
+        │                                          sky cube faces / decimated GLB)
+        ▼
+<storage>/harmonic-game/tex/<sha>.webp, sky/<sha>.webp, mdl/<sha>.glb, photo/index.json
+        │  app/routes/api/harmonic-game/assets/$.ts   (thin route, like HL2's)
+        ▼
+client: fetch photo/index.json → material table overrides (base, normal, rough/spec, detail) → TextureCache
+        over HTTP (same class HL2 uses); missing index → the procedural set (today's look), never an error
+```
+
+Sources are CC0 only (Poly Haven, ambientCG), pinned by URL + SHA-256 so a build is reproducible, and
+credited in `lib/harmonic-game/assets/photo/CREDITS.md`. Nothing binary is committed. CI publishes with
+the existing `scripts/tf2-assets/publish.ts`; locally the converter writes to `LOCAL_STORAGE_DIR` and the
+DB-free harness serves it.
+
+### 9.2 Renderer features (H7.2, H7.5) — all opt-in, default off
+
+| Feature                         | How                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Normal maps + bumped lightmaps  | The compiler bakes Source's bump layout (flat + 3 basis lightmaps per luxel, `SURF_BUMPLIGHT`) for faces whose material has a normal map; the world shader samples the normal map and blends the three basis lightmaps (radiosity normal mapping). Opt-in per `WorldRenderer` option, so HL2's bumped faces keep today's flat path. |
+| Tone mapping + bloom            | Filmic tone curve + a cheap bloom pass behind one `SpContent` option; exposure per level.                                                                                                                                                                                                                                           |
+| Env cubemaps                    | `env_cubemap` points rendered once at level load (three.js `CubeCamera`) and applied to materials with an env mask (metal, ice, glass, wet floors).                                                                                                                                                                                 |
+| Detail textures                 | Source `$detail`: a high-frequency tile blended at close range to hide repetition.                                                                                                                                                                                                                                                  |
+| Particles, decals, blob shadows | Snow/blizzard volumes, breath, muzzle flash, impact dust/sparks, bullet decals per surface, and contact shadows under characters and props.                                                                                                                                                                                         |
