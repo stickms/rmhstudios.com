@@ -7,6 +7,7 @@ import { devModelsSource } from './dev_models';
 import { devDialogueSource } from './dev_dialogue';
 import { devWeaponsSource } from './dev_weapons';
 import { devColdSource } from './dev_cold';
+import { devTunerSource } from './dev_tuner';
 
 export interface HarmonicLevel {
   id: string;
@@ -52,6 +53,12 @@ export const HARMONIC_LEVELS: HarmonicLevel[] = [
     titleKey: 'level_dev_cold',
     titleDefault: 'Dev cold',
     source: devColdSource,
+  },
+  {
+    id: 'dev_tuner',
+    titleKey: 'level_dev_tuner',
+    titleDefault: 'Dev tuner',
+    source: devTunerSource,
   },
 ];
 

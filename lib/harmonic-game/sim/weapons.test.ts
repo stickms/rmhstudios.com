@@ -67,7 +67,7 @@ describe('Harmonic weapons (H1.3)', () => {
     d.walkTo({ x: 320, y: 192, z: 0 }, { radius: 8 });
     d.walkTo({ x: 300, y: 100, z: 0 }, { radius: 8 });
     const s = sim.weapons.state;
-    expect(s.owned).toEqual({ prybar: true, pulse: true, coil: true });
+    expect(s.owned).toEqual({ prybar: true, pulse: true, coil: true, tuner: false });
     expect(s.clip.pulse).toBe(12);
     expect(s.clip.coil).toBe(30);
     expect(s.active).toBe('prybar'); // the first thing picked up is equipped

@@ -170,6 +170,19 @@ harmonic-client.ts`; `components/harmonic-game/HarmonicPlayPage.tsx` (New game �
   check at `/harmonic?level=dev_phase` faced a wall with no layered brush in view). Spawn facing the
   past-only wall, listen, screenshot both states, and fix the ghost material if it does not read.
 - **Deps:** H2.1, H1.3.
+- **As built (H2.5).** `sim/tuner.ts`: `TUNER` constants (charge 100, shift 40, listen 20 for 5 s then a
+  1.5 s cooldown, pull 35, regen 16/s after 1.5 s idle and not while listening, range 512);
+  `TunerService` as `harmonicSim(w).tuner`: `shift(): TunerResult` (aim trace), `shiftEntity(ent)`,
+  `listen()`, `pull(ent, { free? })` (H2.3: moves an out-of-layer NPC into the player's layer),
+  `findTarget(range?)`, `charge`, `setCharge(n)`, `reset()`, `hud()`, `hudLayer()`, `tick()`.
+  `TunerResult = { ok: true, ... } | { ok: false, reason }` (`no_charge | cooldown | no_target | obstructed |
+  listening_cooldown | already_listening | not_shiftable | same_layer`). Tunable = any entity with key
+  `tunable 1`, or the `harmonic_tunable` brush entity (a `func_brush`; one added word in the engine's
+  `SOLID_BRUSH_CLASSES`). A shift that would embed the player is refused (`obstructed`, free) and undone.
+  The Tuner is weapon `tuner` (slot 4, `harmonic_weapon_tuner`): primary shifts, secondary listens;
+  HUD `tuner` fills once owned and `layer` on any level with layered content. Level `dev_tuner`
+  (door, bridge crate, hatch, `dummy` for the pull API). Not wired: Tuner charge is not checkpointed
+  (refills on death); the weapon `tuner.charge_ready` cue fires when charge reaches one shift.
 
 ## Phase 3 — Narrative and audio (→ M1)
 

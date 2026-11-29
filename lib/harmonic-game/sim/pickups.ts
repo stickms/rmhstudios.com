@@ -1,5 +1,5 @@
 /**
- * Weapon and ammo pickups (plan H1.3): `harmonic_weapon_{prybar,pulse,coil}` and
+ * Weapon and ammo pickups (plan H1.3): `harmonic_weapon_{prybar,pulse,coil,tuner}` and
  * `harmonic_ammo_{pulse,coil}`. A pickup scans for the player every `PICKUP_SCAN_INTERVAL`; when
  * the player is within `PICKUP_RADIUS` and the inventory accepts it the entity is removed (a
  * checkpoint restore brings it back, with the inventory it was taken from — see weapons.ts).
@@ -80,5 +80,6 @@ registerSp(
   'harmonic_weapon_prybar',
   'harmonic_weapon_pulse',
   'harmonic_weapon_coil',
+  'harmonic_weapon_tuner',
 );
 registerSp(HarmonicAmmoPickup, 'harmonic_ammo_pulse', 'harmonic_ammo_coil');
