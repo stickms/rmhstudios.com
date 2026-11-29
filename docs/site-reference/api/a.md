@@ -122,7 +122,6 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/admin/jobs/:queue/actions` | `POST` | `lib/admin/api/admin.jobs.$queue.actions.server.ts` |
 | `/api/admin/library` | `GET` | `lib/library/api/admin.library.server.ts` |
 | `/api/admin/library/:id` | `DELETE` `PATCH` | `lib/library/api/admin.library.$id.server.ts` |
-| `/api/admin/library/migrate` | `POST` | `lib/library/api/admin.library.migrate.server.ts` |
 | `/api/admin/library/quota-requests` | `GET` `POST` | `lib/library/api/admin.library.quota-requests.server.ts` |
 | `/api/admin/library/reorder` | `POST` | `lib/library/api/admin.library.reorder.server.ts` |
 | `/api/admin/library/storage-health` | `GET` | `lib/library/api/admin.library.storage-health.server.ts` |

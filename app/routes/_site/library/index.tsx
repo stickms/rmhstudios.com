@@ -7,8 +7,7 @@
  * shows its DeepSeek-generated title + description and links to the custom
  * book-flip reader at /library/$slug.
  *
- * Admins can flip on an edit mode to reorder, edit, curate, hide or delete books
- * and to migrate the bundled catalog into object storage.
+ * Admins can flip on an edit mode to reorder, edit, curate, hide or delete books.
  */
 
 import { Cells } from '@/components/ui/rules';
@@ -19,7 +18,6 @@ import { runLiquidOpen, liquidVTName } from '@/lib/view-transition';
 import { createServerFn } from '@tanstack/react-start';
 import {
   BookOpen,
-  CloudUpload,
   Disc3,
   FileText,
   LayoutGrid,
@@ -29,7 +27,6 @@ import {
   Upload,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { toast } from '@/lib/toast';
 import { type TabItem } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/feed/PageTabs';
 import { SearchField } from '@/components/ui/search-field';
@@ -68,7 +65,6 @@ import { api } from '@/lib/contract/client';
 import { listLibraryCollectionsApi } from '@/lib/library/collections.contract';
 import {
   adminLibraryListApi,
-  adminLibraryMigrateApi,
   adminLibraryReorderApi,
 } from '@/lib/library/admin-library.contract';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
@@ -318,7 +314,6 @@ function Library() {
   const [query, setQuery] = useState('');
   const [uploadOpen, setUploadOpen] = useState(false);
   const [editing, setEditing] = useState<LibraryBook | null>(null);
-  const [migrating, setMigrating] = useState(false);
 
   // Admins load the full list (including hidden books) so they can manage
   // everything via the per-item right-click menu; everyone else mirrors the
@@ -423,27 +418,6 @@ function Library() {
     commitOrder(section, next);
   }
 
-  async function runMigration() {
-    setMigrating(true);
-    const summary = await api(adminLibraryMigrateApi).catch(() => null);
-    setMigrating(false);
-    if (summary) {
-      const base = t('migrate-done', {
-        migrated: summary.migrated,
-        skipped: summary.skipped,
-        failed: summary.failed,
-        defaultValue: 'Migrated {{migrated}}, skipped {{skipped}}, failed {{failed}}.',
-      });
-      const reasons =
-        Array.isArray(summary.errors) && summary.errors.length ? summary.errors.join('; ') : null;
-      if (reasons) toast.error(base, { description: reasons });
-      else toast.success(base);
-      void refresh();
-    }
-  }
-
-  const hasUnmigrated = useMemo(() => books.some((b) => !b.id), [books]);
-
   return (
     <>
       <VibeStyles />
@@ -545,28 +519,6 @@ function Library() {
           <div className="lib-playground" data-library-layout="shelves" ref={playgroundRef}>
             <LibraryRevealProvider instant={hasFiltered}>
               {shows('reads') && <LibraryBlogRow posts={blogPosts} query={query} />}
-
-              {shows('books') && isAdmin && hasUnmigrated && (
-                <div className="lib-edit__migrate rule-row">
-                  <span>
-                    {t('migrate-prompt', {
-                      defaultValue:
-                        'Some books are still bundled on disk. Move them to object storage to manage them.',
-                    })}
-                  </span>
-                  <button
-                    type="button"
-                    className="lib-upload__btn lib-upload__btn--primary"
-                    onClick={runMigration}
-                    disabled={migrating}
-                  >
-                    <CloudUpload size={14} aria-hidden="true" />
-                    {migrating
-                      ? t('migrate-running', { defaultValue: 'Migrating…' })
-                      : t('migrate-button', { defaultValue: 'Migrate to S3' })}
-                  </button>
-                </div>
-              )}
 
               {shows('albums') && <LibraryAlbums albums={albums} query={query} isAdmin={isAdmin} />}
 

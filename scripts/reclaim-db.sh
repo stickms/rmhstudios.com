@@ -17,8 +17,8 @@
 #     (slice-it songs/covers + curated-build images are still served from disk) and
 #     status-history.json (tiny, live).
 #
-# PREREQUISITE: run the avatar backfill first so existing avatars are in R2:
-#     pnpm exec tsx scripts/migrate-avatars-to-r2.ts
+# PREREQUISITE: existing avatars must already be in R2. They were migrated by a one-off script
+# that has since been removed (see git history for scripts/migrate-avatars-to-r2.ts).
 # Vibe thumbnails re-render to R2 automatically (jobs thumbnail worker) or via:
 #     pnpm exec tsx scripts/backfill-vibe-thumbs.ts
 #

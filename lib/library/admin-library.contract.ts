@@ -5,7 +5,6 @@
 import type { z } from 'zod';
 import { endpoint } from '@/lib/contract/endpoint';
 import type { LibraryBook } from '@/lib/library/library';
-import type { MigrationSummary } from '@/lib/library/migrate.server';
 import type { QuotaRequestView } from '@/lib/library/quota.server';
 import type { StorageHealth } from '@/lib/library/storage-health.server';
 import type {
@@ -33,16 +32,6 @@ export const adminLibraryReorderApi = endpoint<{
 }>()({
   method: 'POST',
   path: '/api/admin/library/reorder',
-});
-
-/** Move bundled static PDFs into object storage (idempotent). */
-export const adminLibraryMigrateApi = endpoint<{
-  res: {
-    ok: true;
-  } & MigrationSummary;
-}>()({
-  method: 'POST',
-  path: '/api/admin/library/migrate',
 });
 
 /** Edit metadata, curate, hide or clear a report. */

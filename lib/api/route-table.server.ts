@@ -103,7 +103,6 @@ import { route as r_lib_admin_api_admin_jobs_queue_id } from '@/lib/admin/api/ad
 import { route as r_lib_admin_api_admin_jobs_queue_actions } from '@/lib/admin/api/admin.jobs.$queue.actions.server';
 import { route as r_lib_library_api_admin_library } from '@/lib/library/api/admin.library.server';
 import { route as r_lib_library_api_admin_library_id } from '@/lib/library/api/admin.library.$id.server';
-import { route as r_lib_library_api_admin_library_migrate } from '@/lib/library/api/admin.library.migrate.server';
 import { route as r_lib_library_api_admin_library_quota_requests } from '@/lib/library/api/admin.library.quota-requests.server';
 import { route as r_lib_library_api_admin_library_reorder } from '@/lib/library/api/admin.library.reorder.server';
 import { route as r_lib_library_api_admin_library_storage_health } from '@/lib/library/api/admin.library.storage-health.server';
@@ -1370,7 +1369,6 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_admin_api_admin_jobs_queue_actions, // /api/admin/jobs/$queue/actions
   r_lib_library_api_admin_library, // /api/admin/library
   r_lib_library_api_admin_library_id, // /api/admin/library/$id
-  r_lib_library_api_admin_library_migrate, // /api/admin/library/migrate
   r_lib_library_api_admin_library_quota_requests, // /api/admin/library/quota-requests
   r_lib_library_api_admin_library_reorder, // /api/admin/library/reorder
   r_lib_library_api_admin_library_storage_health, // /api/admin/library/storage-health
