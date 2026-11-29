@@ -1,7 +1,8 @@
 /**
  * Incrementally sync the heavy static asset dirs to the public Cloudflare R2
  * bucket that fronts cdn.rmhstudios.com — using the AWS SDK (already a project
- * dependency), so it runs inside the app image with no rclone / host tooling.
+ * dependency), so it needs no rclone / host tooling. It runs in CI: the `assets` job in
+ * .github/workflows/deploy.yml, before the deploy webhook is sent.
  *
  * These assets (game music, 3D models, sprite sheets) used to be served straight
  * off disk by Apache. They now live in R2; the app references them via
@@ -13,8 +14,8 @@
  * that were removed from public/. A run with no local changes transfers
  * nothing, so it's cheap to call on every deploy.
  *
- * Reads the same S3_* credentials the app uses (R2 is S3-compatible). Run it
- * via the app image with the host public/ mounted (see deploy.sh), or locally:
+ * Reads the same S3_* credentials the app uses (R2 is S3-compatible). CI passes them
+ * from the repository secrets; to run it by hand:
  *   set -a; . .env; set +a; PUBLIC_DIR=./public node scripts/sync-static-assets-to-r2.mjs
  */
 import {
@@ -64,8 +65,8 @@ if (!S3_ENDPOINT || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY || !S3_BUCKET) {
   process.exit(0);
 }
 
-// Resolve relative to the mounted public/ dir. The app image deliberately omits
-// these heavy dirs, so deploy.sh bind-mounts the host checkout at /app/public.
+// Resolve relative to the repo's public/ dir (the checkout CI runs in). The app image
+// deliberately omits these heavy dirs; they are served from R2.
 const PUBLIC_DIR = path.resolve(process.env.PUBLIC_DIR || 'public');
 const versions = process.env.STATIC_ASSET_VERSIONS
   ? parseAssetVersions(process.env.STATIC_ASSET_VERSIONS)

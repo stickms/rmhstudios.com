@@ -756,8 +756,8 @@ fi
 # ── Step 1c: (removed) Apache CDN asset permissions ──────────────────────────
 # Heavy static assets (/library, /music, /models, /sprites) used to be served
 # off disk by Apache, which needed world-read perms re-asserted every deploy.
-# They now live in Cloudflare R2 and are synced below (see "Sync static assets
-# to R2"), so Apache no longer touches them and no chmod dance is needed.
+# They now live in Cloudflare R2 and are published by CI (the `assets` job in
+# deploy.yml), so Apache no longer touches them and no chmod dance is needed.
 
 IMAGE_NAME="${PROJECT_NAME}-app"
 # Full image (Go status/assets: + Go bins). Built from the
@@ -816,8 +816,8 @@ step_done
 # in R2 (coverKey → asset()). So there is nothing to render on the host and the
 # step was a no-op; it's removed.
 
-# (R2 static asset sync runs post-pull as Step 2a, using the freshly pulled
-#  image — see below.)
+# (The R2 static asset publish runs in CI, before this script is triggered; see
+#  the Step 2a note below.)
 
 # ── Step 2: Pull pre-built images from GHCR ──────────────────────────────────
 # The two images (slim web → runner, full status/assets → runner-full) are
@@ -927,31 +927,12 @@ done
 "$DOCKER_BIN" tag "${GHCR_IMAGE_FULL}:${GIT_SHA_FULL}" "${FULL_IMAGE_NAME}:${GIT_SHA}"
 step_done
 
-# ── Step 2a: Publish immutable candidate assets while migrations run ────────
-# Required uploads finish before service replacement or traffic flip. Older
-# namespaces are retained for existing tabs and rollback images.
-BG_R2_PID=""
-if grep -qE '^VITE_CDN_BASE_URL=.+' "$ENV_FILE" 2>/dev/null; then
-    STATIC_ASSET_VERSIONS=$("$DOCKER_BIN" image inspect -f '{{index .Config.Labels "io.rmh.static-asset-versions"}}' "${IMAGE_NAME}:latest")
-    [ "$STATIC_ASSET_VERSIONS" != '<no value>' ] || STATIC_ASSET_VERSIONS=''
-    log "Publishing candidate static assets to R2 (overlaps migrations)..."
-    (
-        exec 200>&-
-        timeout "${ASSET_PUBLISH_TIMEOUT_SECONDS:-600}" "$DOCKER_BIN" run --rm \
-            -e "STATIC_ASSET_VERSIONS=$STATIC_ASSET_VERSIONS" \
-            --env-file "$ENV_FILE" \
-            -e PUBLIC_DIR=/app/public \
-            -v "${REPO_DIR}/public:/app/public:ro" \
-            --entrypoint node \
-            "${IMAGE_NAME}:latest" \
-            scripts/sync-static-assets-to-r2.mjs \
-            && log "R2 static asset sync complete." \
-            || { log "ERROR: candidate assets could not be published."; exit 1; }
-    ) &
-    BG_R2_PID=$!
-else
-    log "VITE_CDN_BASE_URL not set — skipping R2 static asset sync (assets served from origin/public)."
-fi
+# ── Step 2a: (moved to CI) Publish immutable candidate assets ───────────────
+# public/{music,models,sprites} are published to R2 under static/<content-hash>/ by the `assets` job in
+# .github/workflows/deploy.yml, and the deploy gate waits for it, so they are in R2 before this script is even asked to
+# run. The host used to do it here: it read ~650 local files to compare checksums while the disk was still busy
+# extracting the pull (webhook.log: I/O stall 35-48% and a 43 s migration check, with the sync ending in the same second).
+# Older namespaces stay in R2 for existing tabs and rollback images.
 
 # ── Step 3: Run database migrations ───────────────────────────────────────────
 stage migrate
@@ -1083,11 +1064,8 @@ step_done
 #   here in parallel as before — a brief blip on a websocket/worker reconnect is
 #   invisible, the user-facing 520 only ever came from the web port.
 stage services
-if [ -n "$BG_R2_PID" ]; then
-    if ! wait "$BG_R2_PID"; then update_deploy_status fail "candidate static assets unavailable"; exit 1; fi
-    BG_R2_PID=''
-    release_event assets-published
-fi
+# The candidate assets were published by CI before this release was requested; the journal keeps the phase.
+release_event assets-published
 # Retire the Go supervisor BEFORE `up` (D3). It ran the Discord bot, and the bot now runs in the
 # `jobs` worker whenever a token is set, so a supervisor container left running from an earlier
 # release would hold a second gateway session on the same token: two bots answering every /chat.
@@ -1438,16 +1416,6 @@ if [ "$(free_disk_gb)" -lt "$DEPLOY_HEADROOM_GB" ]; then
     log "Only $(free_disk_gb)G free (< ${DEPLOY_HEADROOM_GB}G headroom) — reclaiming everything not running."
     reclaim_disk hard "$DEPLOY_HEADROOM_GB"
     log "After reclaim: $(free_disk_gb)G disk free."
-fi
-
-# ── Join background best-effort jobs ─────────────────────────────────────────
-# The R2 asset sync (Step 2a) runs in the background, overlapping migrations +
-# bring-up + hotswap + health. Join it here so its log lines land before the
-# completion banner. It's best-effort — any failure was already logged inside
-# the job and must not fail the deploy.
-if [ -n "${BG_R2_PID:-}" ]; then
-    log "Waiting for background R2 asset sync to finish (if still running)..."
-    wait "$BG_R2_PID" 2>/dev/null || true
 fi
 
 # ── Cloudflare cache rules (best-effort, perf audit §1.2 / §5.4) ──────────────

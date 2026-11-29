@@ -239,6 +239,67 @@ jobs:
     permissions:
       contents: read
 
+  # Publishes public/{music,models,sprites} to R2 under static/<content-hash>/ before anything can serve the new client
+  # bundle (the bundle's asset URLs carry the same hashes). The VPS used to do this inside deploy.sh: it read ~650 local
+  # files to compare checksums while the disk was still busy extracting the image pull (webhook.log: I/O stall 35-48%, a
+  # 43 s migration check that ended in the same second as the sync). Here it runs beside the image build on a runner
+  # whose disk is idle, and the deploy gate waits for it, so a failed publish still stops the release before the host
+  # is told to do anything. Keys are content-addressed and never deleted, so the run is idempotent.
+  assets:
+    needs: changes
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.candidate == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      # The same R2 credentials the TF2 and CS:GO asset workflows use, under the names the sync script reads.
+      S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+      S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+      S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+      S3_BUCKET: ${{ secrets.S3_BUCKET }}
+      S3_REGION: ${{ secrets.S3_REGION }}
+      S3_FORCE_PATH_STYLE: 'false' # R2 uses virtual-hosted-style addressing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-deps
+      - name: Publish candidate static assets to R2
+        run: |
+          set -euo pipefail
+          # The same value the image build bakes into the client (see the build job), so the keys match the bundle.
+          export STATIC_ASSET_VERSIONS=$(node scripts/static-asset-versions.mjs)
+          node scripts/sync-static-assets-to-r2.mjs
+      # Writing to a bucket proves nothing about which bucket the CDN serves. Ask the CDN for one small file from each
+      # published namespace. A 404 (after a few tries, to outlast an edge-cached miss) means the S3_* secrets point at a
+      # different bucket than cdn.rmhstudios.com, and shipping would break every asset URL in the new bundle. Any other
+      # answer (a 403 or a Cloudflare challenge for a runner address, a 5xx) is inconclusive and only warns.
+      - name: Verify the CDN serves what was published
+        env:
+          CDN_BASE: ${{ vars.PROD_VITE_CDN_BASE_URL }}
+        run: |
+          set -uo pipefail
+          versions=$(node scripts/static-asset-versions.mjs)
+          bad=0
+          for dir in music models sprites; do
+            hash=$(printf '%s' "$versions" | node -e 'const v=JSON.parse(require("fs").readFileSync(0,"utf8"));process.stdout.write(v[process.argv[1]]||"")' "$dir")
+            [ -n "$hash" ] || continue
+            file=$(git ls-files "public/$dir" | grep -E '^[A-Za-z0-9_./-]+$' | head -n1 || true)
+            [ -n "$file" ] || continue
+            url="${CDN_BASE%/}/static/${hash}/${file#public/}"
+            code=000
+            for attempt in 1 2 3; do
+              code=$(curl -s -o /dev/null -I -w '%{http_code}' --max-time 20 "$url" || echo 000)
+              [ "$code" = 200 ] && break
+              [ "$code" = 404 ] && sleep 10 || break
+            done
+            echo "$dir: HTTP $code  ${url}"
+            if [ "$code" = 404 ]; then bad=1; elif [ "$code" != 200 ]; then echo "::warning::$dir check was inconclusive (HTTP $code)"; fi
+          done
+          if [ "$bad" = 1 ]; then
+            echo "::error::The CDN returns 404 for assets just published to the S3_BUCKET secret's bucket: it is not the bucket cdn serves. Nothing shipped."
+            exit 1
+          fi
+
   go-test:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -283,7 +344,7 @@ jobs:
         run: bazelisk test --build_tests_only //go-services/...
 
   deploy-gate:
-    needs: [changes, ci, integration, build, go-test]
+    needs: [changes, ci, integration, build, assets, go-test]
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -308,18 +369,19 @@ jobs:
           INTEGRATION: ${{ needs.integration.result }}
           GO: ${{ needs.go-test.result }}
           BUILD: ${{ needs.build.result }}
+          ASSETS: ${{ needs.assets.result }}
         run: |
           if [ "$CHANGES" != success ] || [ "$CI_RESULT" != success ] || [ "$INTEGRATION" != success ] || [ "$GO" != success ]; then
             state=fail
           elif [ "$CANDIDATE" != true ]; then
             state=skip
-          elif [ "$BUILD" != success ]; then
+          elif [ "$BUILD" != success ] || [ "$ASSETS" != success ]; then
             state=fail
           else
             state=ship
           fi
           echo "state=$state" >> "$GITHUB_OUTPUT"
-          echo "Gate state: $state (changes=$CHANGES candidate=$CANDIDATE ci=$CI_RESULT integration=$INTEGRATION go=$GO build=$BUILD)"
+          echo "Gate state: $state (changes=$CHANGES candidate=$CANDIDATE ci=$CI_RESULT integration=$INTEGRATION go=$GO build=$BUILD assets=$ASSETS)"
 
       - name: Gate failed — CI/build or a stall blocked the deploy
         if: steps.decide.outputs.state == 'fail'

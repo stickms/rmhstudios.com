@@ -30,14 +30,16 @@ Terraform DNS config.
 
 ## The deploy pipeline (push → production)
 
-1. **Push to `main`** → `.github/workflows/deploy.yml` builds the **two images**
+1. **Push to `main`** → `.github/workflows/deploy.yml` publishes `public/{music,models,sprites}`
+   to R2 (the `assets` job, content-addressed under `static/<hash>/`, then checks the CDN serves
+   them) and builds the **two images**
    (`rmhstudios-app` slim + `rmhstudios-app-full`) on a native ARM64 runner from
    one `Dockerfile`, pushes them to **GHCR** tagged with the commit SHA, then
    POSTs an **HMAC-signed** request to the VPS webhook listener.
 2. The listener (`webhook-server.cjs`, `127.0.0.1:7002`) runs
    `./deploy.sh production <sha>`.
 3. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord): `git reset --hard <sha>` → **pull** the two GHCR
-   images → sync static assets/avatars to R2 (background) →
+   images →
    `prisma migrate deploy` in a throwaway container → `docker compose up -d
    --scale web=0` (everything except web) → **blue/green web hotswap**
    (`hotswap-web.sh`) → health checks → prune stale/rollback images.
