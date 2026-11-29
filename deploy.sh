@@ -109,9 +109,9 @@ DEPLOY_MSG_ID="${DEPLOY_DISCORD_MSG_ID:-}"
 # ── Discord/GitHub curl with retries ─────────────────────────────────────────
 # Wraps curl with retry logic + exponential backoff. Handles Discord 429
 # rate-limit responses by respecting the Retry-After header.
-# Usage: curl_retry [curl args...]
+# Usage: [CURL_RETRY_MAX=n] curl_retry [curl args...]   (n attempts; default 4)
 curl_retry() {
-    local max_retries=4 attempt=0 delay=2 response http_code body retry_after
+    local max_retries=${CURL_RETRY_MAX:-4} attempt=0 delay=2 response http_code body retry_after
     while [ $attempt -lt $max_retries ]; do
         # -w outputs HTTP status code after body, separated by newline
         response=$(curl -s -w '\n%{http_code}' "$@" 2>/dev/null) || {
@@ -180,6 +180,9 @@ set_github_status() {
     [ -z "$GITHUB_TOKEN" ] && return 0
     local state="$1"
     local description="${2:-Deploy $ENVIRONMENT}"
+    # A status started in the background (set_github_status_async) must land before a later one, or "pending" could
+    # overwrite "success". It is bounded (see below), so this wait is too.
+    if [ -n "${GH_STATUS_PID:-}" ]; then wait "$GH_STATUS_PID" 2>/dev/null || true; GH_STATUS_PID=''; fi
     local full_sha
     full_sha=$("$GIT_BIN" rev-parse HEAD 2>/dev/null) || return 0
 
@@ -187,7 +190,10 @@ set_github_status() {
     payload=$(printf '{"state":"%s","description":"%s","context":"deploy/%s"}' \
         "$state" "$description" "$ENVIRONMENT")
 
-    curl_retry -X POST \
+    # Cosmetic, so bounded: two tries of at most 10 s each. A GitHub call that cannot succeed (a dead network path, a
+    # blocked address) used to cost 31 s of backoff before the build was deployed and again at the end (webhook.log
+    # 2026-11-29), because curl had no timeout and curl_retry made four attempts.
+    CURL_RETRY_MAX=2 curl_retry --connect-timeout 5 --max-time 10 -X POST \
         -H "Authorization: token $GITHUB_TOKEN" \
         -H "Accept: application/vnd.github+json" \
         -H "Content-Type: application/json" \
@@ -197,8 +203,16 @@ set_github_status() {
         log "WARNING: Failed to set GitHub commit status ($state) after retries."
 }
 
+# The same status, off the critical path: the deploy does not wait for GitHub. Closes the deployment lock's descriptor
+# like the other background jobs (a hung job must not keep every later deploy queued); the next status waits for it.
+set_github_status_async() {
+    [ -z "$GITHUB_TOKEN" ] && return 0
+    ( exec 200>&-; set_github_status "$@" ) &
+    GH_STATUS_PID=$!
+}
+
 send_deploy_started() {
-    [ -z "$DISCORD_WEBHOOK" ] && { set_github_status "pending" "Deploy started"; return 0; }
+    [ -z "$DISCORD_WEBHOOK" ] && { set_github_status_async "pending" "Deploy started"; return 0; }
     get_commit_info
     local env_label
     env_label=$(echo "$ENVIRONMENT" | tr '[:lower:]' '[:upper:]')
@@ -221,7 +235,7 @@ send_deploy_started() {
         [ -z "$DEPLOY_MSG_ID" ] && log "WARNING: Failed to send or parse Discord webhook notification after retries."
     fi
 
-    set_github_status "pending" "Deploy started ($DEPLOY_SHORT_HASH)"
+    set_github_status_async "pending" "Deploy started ($DEPLOY_SHORT_HASH)"
     DEPLOY_ANNOUNCED=1
 }
 
