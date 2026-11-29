@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { prisma } from '@/lib/prisma.server';
+import { lruL1 } from '@/lib/cached.server';
 import { getObject, getObjectRange } from '@/lib/storage/s3.server';
 import {
   libraryFileKey,
@@ -22,31 +23,21 @@ import { decompressStored, isGzipped } from '@/lib/library/compress.server';
  */
 type Layout = { key: string; gzipped: boolean; total: number };
 const LAYOUT_TTL_MS = 60 * 60 * 1000;
-const layouts = new Map<string, Layout & { at: number }>();
-const INFLATED_BUDGET = 256 * 1024 * 1024;
-const inflated = new Map<string, Buffer>();
-let inflatedBytes = 0;
-
-function rememberInflated(id: string, body: Buffer) {
-  if (body.length > INFLATED_BUDGET) return;
-  inflated.set(id, body);
-  inflatedBytes += body.length;
-  for (const [oldId, old] of inflated) {
-    if (inflatedBytes <= INFLATED_BUDGET || oldId === id) break;
-    inflated.delete(oldId);
-    inflatedBytes -= old.length;
-  }
-}
+const INFLATED_TTL_MS = 60 * 60 * 1000;
+// Per-process on purpose: the plain bytes of one book are tens of MB, not something to push through Redis, and a miss
+// just reads the object again. Both are bounded (entries and bytes) and expire.
+const layouts = lruL1('library-file-layout', { maxEntries: 2000 });
+const inflated = lruL1('library-file-inflated', { maxEntries: 8, maxBytes: 256 * 1024 * 1024 });
 
 /** Find the object and whether it is gzipped, without transferring it: a two-byte ranged read. */
 async function probeLayout(id: string, candidates: string[]): Promise<Layout | null> {
-  const hit = layouts.get(id);
-  if (hit && Date.now() - hit.at < LAYOUT_TTL_MS) return hit;
+  const hit = layouts.get<Layout>(id);
+  if (hit) return hit;
   for (const key of candidates) {
     const head = await getObjectRange(key, 0, 1);
     if (!head) continue;
     const layout = { key, gzipped: isGzipped(head.body), total: head.total };
-    layouts.set(id, { ...layout, at: Date.now() });
+    layouts.set(id, layout, LAYOUT_TTL_MS);
     return layout;
   }
   return null;
@@ -146,7 +137,7 @@ export const Route = createFileRoute('/api/library/file/$id')({
 
         // Whole-file reads, gzipped books and anything the ranged path could not answer: read it, inflate it once,
         // and keep the plain bytes for the ranges that follow.
-        let body: Buffer | null = inflated.get(id) ?? null;
+        let body: Buffer | null = inflated.get<Buffer>(id) ?? null;
         if (!body) {
           let stored: Buffer | null = null;
           try {
@@ -163,7 +154,7 @@ export const Route = createFileRoute('/api/library/file/$id')({
           }
           if (!stored) return new Response('Not Found', { status: 404 });
           body = decompressStored(stored);
-          if (isGzipped(stored)) rememberInflated(id, body);
+          if (isGzipped(stored)) inflated.set(id, body, INFLATED_TTL_MS, body.length);
         }
         const total = body.length;
         const headers: Record<string, string> = baseHeaders;
