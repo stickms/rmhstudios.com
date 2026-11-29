@@ -50,7 +50,8 @@ ledger merges cleanly.
 - Commits: `harmonic(<WP>): <what and why>`. Every commit passes `pnpm check:consistency`
   (repo `CLAUDE.md`). Game tests: `pnpm test:tf2 lib/harmonic-game`.
 - **Typecheck:** if the full `tsc --noEmit` is killed for memory (it needs ~14 GB), run
-  `pnpm exec tsc -p tsconfig.harmonic.json` (Harmonic plus everything it imports, ~2 min) and,
+  `pnpm exec tsc -p tsconfig.harmonic.json` (Harmonic's own code plus everything it imports from the
+  engine, ~35 s, ~5 GB — the route tree is deliberately left out, see the comment in the file) and,
   only then, commit with `RMH_SKIP_COMMIT_GATE=1`, saying so in the message. CI runs the full check.
 - Before opening the PR: set the row to `review`, fill "Notes" with anything the next
   session must know (a deviation, a new interface, a follow-up WP you added).
