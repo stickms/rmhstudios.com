@@ -306,7 +306,6 @@ html {
      body-level sibling (dialogs, sheets and the toaster all portal out to `<body>` at z-50+),
      which is what keeps a modal above the chrome no matter what these say. */
   --z-content: 1;
-  --z-rail: 2;
   --z-topbar: 60;
   --z-floating: 80;
   --z-hub-overlay: 90;
