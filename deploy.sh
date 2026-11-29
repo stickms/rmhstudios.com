@@ -512,6 +512,18 @@ step_done() {
     log "  └─ done in ${elapsed}s"
 }
 
+# One line of host pressure for the log: load, free memory, swap in use, and the kernel's I/O stall share when
+# it exposes one (/proc/pressure/io). Diagnostic only: the migration check takes 2-4 s on an idle host and 33-36 s
+# inside a deploy (webhook.log), and this shows what the host was doing while it ran.
+host_load_summary() {
+    local load avail swap_used io
+    load=$(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null || echo '?')
+    avail=$(awk '/^MemAvailable:/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null)
+    swap_used=$(awk '/^SwapTotal:/ {t=$2} /^SwapFree:/ {f=$2} END {printf "%d", (t-f)/1024}' /proc/meminfo 2>/dev/null)
+    io=$(awk '/^some/ {print $2}' /proc/pressure/io 2>/dev/null)
+    echo "load ${load}, ${avail:-?} MB available, ${swap_used:-?} MB swap used${io:+, io stall ${io}}"
+}
+
 # ── Discord pipeline checklist ──────────────────────────────────────────────
 # The deploy's Discord embed carries a live checklist of these stages, edited in
 # place as each one starts (`stage <key>`), so the channel shows WHERE a deploy
@@ -987,7 +999,9 @@ DB_PORT="${DB_PORT:-5432}"
 # can talk to the DB (even to report a failed migration), connectivity is fine.
 MIGRATION_RETRIES=10
 MIGRATION_DELAY=5
+log "  host before the migration check: $(host_load_summary)"
 for i in $(seq 1 $MIGRATION_RETRIES); do
+    _migrate_t0=$(date +%s)
     # Disable set -e: prisma migrate status exits non-zero for both connection
     # failures AND pending/failed migrations. We need to inspect the output to
     # tell them apart, so we must capture the exit code manually.
@@ -995,6 +1009,7 @@ for i in $(seq 1 $MIGRATION_RETRIES); do
     MIGRATE_OUTPUT=$(dc run --rm --no-deps web sh -c 'node node_modules/prisma/build/index.js migrate status 2>&1')
     MIGRATE_EXIT=$?
     set -e
+    log "  migrate status attempt ${i} took $(( $(date +%s) - _migrate_t0 ))s ($(host_load_summary))"
 
     # Success, or non-zero but Prisma DID reach the DB (it reports migration state)
     if [ $MIGRATE_EXIT -eq 0 ] || echo "$MIGRATE_OUTPUT" | grep -qE 'migration|Database schema'; then
