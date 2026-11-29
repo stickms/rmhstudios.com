@@ -59,10 +59,11 @@ describe('mediawiki compose service', () => {
     expect(wiki).toContain('pull_policy: build');
   });
 
-  it('builds on a pinned MediaWiki LTS line, never a floating tag, with the Postgres driver', () => {
+  it('builds on a pinned MediaWiki release, never a floating tag, with the Postgres driver', () => {
     const from = /^FROM (\S+)/m.exec(dockerfile)?.[1];
-    expect(from).toMatch(/^mediawiki:1\.\d+$/);
-    // The compose tag names the same line the Dockerfile pins.
+    // A point release: the floating 1.43 tag moved to a 1.43.12 image whose update.php refuses to run.
+    expect(from).toMatch(/^mediawiki:1\.\d+\.\d+$/);
+    // The compose tag names the same release the Dockerfile pins.
     expect(wiki).toContain(`image: rmhstudios-${from!}`);
     expect(dockerfile).toContain('docker-php-ext-install -j "$(nproc)" pgsql');
   });

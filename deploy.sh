@@ -1452,8 +1452,9 @@ if [ "$ENVIRONMENT" = "production" ]; then
     {
         step_start "Building and starting the wiki (best-effort)..."
         _wiki_log=$(mktemp /tmp/deploy-wiki.XXXXXX)
-        # --pull checks Docker Hub for a newer mediawiki:1.43 point release (they
-        # are mostly security fixes); without it the cached base would never move.
+        # --pull re-checks the pinned base tag (deploy/mediawiki/Dockerfile pins one
+        # point release, since the floating 1.43 tag once moved to an image whose
+        # update.php refuses to run); moving the pin is a deliberate edit there.
         # A failed build leaves the running wiki as it was.
         if timeout 900 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
             --profile wiki build --pull mediawiki > "$_wiki_log" 2>&1 \

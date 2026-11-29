@@ -19,7 +19,7 @@ reader ── Cloudflare ── Apache (wiki.rmhstudios.com.conf) ── mediawi
 
 | Piece                                                                                 | Path                                                                                     |
 | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Image (official `mediawiki:1.43` + the Postgres driver + short URLs + a small Apache) | `deploy/mediawiki/Dockerfile`                                                            |
+| Image (official `mediawiki:1.43.11`, pinned to one release, + the Postgres driver + short URLs + a small Apache) | `deploy/mediawiki/Dockerfile`                                                            |
 | The settings it reads from the environment (database, keys)                           | `deploy/mediawiki/env.php`                                                               |
 | Configuration (skin, permissions, sign-in)                                            | `deploy/mediawiki/LocalSettings.php`                                                     |
 | Startup: install on the first start, `update.php` after an upgrade                    | `deploy/mediawiki/bootstrap.sh` (`wiki-bootstrap` in the image)                          |
