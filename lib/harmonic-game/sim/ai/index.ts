@@ -4,6 +4,7 @@
  * nav, hearing, the `AiEvent` stream). H2.3's Unstrung extend `HarmonicNpc`.
  */
 import './meridian';
+import './unstrung';
 
 export * from './constants';
 export { Brain, type BrainHost, type BrainState, type MoveStatus, type Senses } from './brain';
@@ -20,3 +21,11 @@ export {
 } from './meridian';
 export { enemyAi, existingEnemyAi, EnemyAi, type AiEvent, type AiListener } from './service';
 export { Squad, type SquadMember } from './squad';
+export {
+  UnstrungNpc,
+  UnstrungDrifter,
+  UnstrungStutter,
+  UnstrungChorus,
+  UnstrungEcho,
+  flickerDwell,
+} from './unstrung';

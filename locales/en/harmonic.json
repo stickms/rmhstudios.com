@@ -65,6 +65,7 @@
   "level_dev_cold": "Dev cold",
   "level_dev_tuner": "Dev tuner",
   "level_dev_enemies": "Dev enemies",
+  "level_dev_unstrung": "Dev unstrung",
   "hint_find_shelter": "You are freezing. Find shelter or a heater.",
   "hint_dev_cold_hut": "Warm. Stay a while.",
   "new_game": "New game",

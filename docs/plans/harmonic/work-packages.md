@@ -169,6 +169,21 @@ harmonic-client.ts`; `components/harmonic-game/HarmonicPlayPage.tsx` (New game â
 - Drifter, Stutter, Chorus; immune out of layer. **Done when:** tests for layer immunity,
   Stutter's skip distance, Chorus's one-real-body rule.
 - **Deps:** H2.1, H2.2.
+- **As built (H2.3).** `sim/ai/unstrung.ts` (all numbers in `constants.ts` "The Unstrung"): abstract `UnstrungNpc extends
+  HarmonicNpc` (`grab: GrabDef`, `present`, `nextFlipAt`, `flipIndex`, `smeared`, `inPlayerLayer()`,
+  `acceptsDamage(d)` = in the player's layer, not smeared, not dead). Classes `npc_unstrung_drifter`, `npc_unstrung_stutter`
+  (`skips`, `pausing`, `smeared`, `lastSkip`), `npc_unstrung_chorus` (`echoes`, `revealed`; key `count` = people incl. the
+  real one) and `npc_unstrung_echo` (spawned by the chorus; takes no damage, mirrors the real one's health, half grab
+  damage, dissolves without its own `OnDeath` when the real one dies). Keys: `layer` (start layer, default past),
+  `steady 1` (never flickers), plus `HarmonicNpc`'s. `flickerDwell(id, index, inLayer)` is the pure seeded schedule (4-7 s
+  in the player's layer, 2-3.5 s out, telegraph `FLICKER_TELEGRAPH`). Out of the player's layer the body leaves the
+  collision world (shots pass through) and draws at `renderAlpha` 0, or `UNSTRUNG_GHOST_ALPHA` while the Tuner listens (an
+  echo draws at `CHORUS_ECHO_LISTEN_ALPHA` while listening, the real one does not). A `tuner.pull` (an `entityShifted` the
+  Unstrung did not cause) holds it in the player's layer `UNSTRUNG_PULL_HOLD` s. The grab slows the player through the
+  new engine seam `SpPlayer.speedScale` / `speedScaleUntil` (self-expiring; docs/tf2-game.md). Death "resolves": fade over
+  `RESOLVE_TIME`, `misc.soft`, entity removed. Level `dev_unstrung`; browser check `scripts/harmonic/unstrung-smoke.ts`.
+  Gaps: the ghost is a grey alpha stipple, not cold blue (entities have no tint channel); out-of-layer bodies still walk
+  by the player's-layer collision; no gib/hurt variants per person.
 
 ### H2.4 Procedural models
 
