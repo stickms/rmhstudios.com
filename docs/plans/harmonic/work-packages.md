@@ -292,6 +292,23 @@ A chapter's finish trigger fires `harmonic_chapter_end End`; add the chapter to 
   ends by `fence_dialogue OnFinished -> chapter_end,End` (`harmonic_chapter_end`, class owned by H3.2).
   Tests must `import '../narrative'` or dialogue entities are never registered. ~850 brushes, no enemies;
   cold budget walks the path ending >15/100 with both shelters used.
+- **As built (H4.2):** `levels/h2_listening.ts` (`h2ListeningSource()`, exported `H2` waypoints, `H2_ENEMIES`
+  roster), scripts `narrative/scripts/ch2.ts` (`CH2_SCRIPTS`, ids `ch2.<scene>`), keys by hand in
+  `locales/en/harmonic.json`. Ten enemies in six squads, no patrols (the AI has none): sentries face fixed
+  bearings, so the lane through the array stays out of every cone (the test walks it with everyone awake and
+  asserts no brain leaves `idle`); a yard wall with a gate gap on the lane blocks the 2,400-unit sightline
+  from the yard squads. The sniper tower watches the yard approach. Patterns later chapters can reuse:
+  (1) **a choice**: two `func_button`s (`spawnflags 1024` use only; do NOT set flag 1, which is "starts open"
+  and makes a button inert) each `OnPressed -> choice_x,Trigger`; two once-only `logic_relay`s that
+  `Disable` each other, the winning one runs `harmonic_flag Set sanaHelped 1`, a dialogue, a `func_brush`
+  `Disable` (the door) and a shared `keys_given` relay; (2) **a locked room**: a `func_brush` door `Disable`d
+  by `keys_given`; (3) `+use` skips dialogue lines (H3.1), so tests wait for the scene (the `hint_choice`
+  `ShowHint`) before pressing a panel; (4) `room()` door `at` is an ABSOLUTE coordinate along the wall, not an
+  offset; (5) an `OnAlert` output on every NPC plays Voss's alert line once. Night is a dark fog colour with
+  an `ice` floor (the `sky` slab and a world wall inside the fog end show as grey walls: the world is 10,000 x
+  5,600 so the walls fog out); no light entities, so nothing is truly dark. Sana is the `ines` model with
+  `rendercolor 140 170 205` (placeholder: no Sana model yet). Gaps: no sweeping floodlight beams or patrol
+  routes (no engine/AI support yet), the countdown is a hint plus a screen slab, the Tuner is not offered.
 
 ## Phase 5 — Polish (→ M3)
 

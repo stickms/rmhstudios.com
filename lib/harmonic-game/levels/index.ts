@@ -9,6 +9,7 @@ import { devWeaponsSource } from './dev_weapons';
 import { devColdSource } from './dev_cold';
 import { devTunerSource } from './dev_tuner';
 import { h1WhiteoutSource } from './h1_whiteout';
+import { h2ListeningSource } from './h2_listening';
 import { devFlowASource, devFlowBSource } from './dev_flow';
 import { devEnemiesSource } from './dev_enemies';
 
@@ -68,6 +69,12 @@ export const HARMONIC_LEVELS: HarmonicLevel[] = [
     titleKey: 'chapter_h1_whiteout',
     titleDefault: 'Whiteout',
     source: h1WhiteoutSource,
+  },
+  {
+    id: 'h2_listening',
+    titleKey: 'chapter_h2_listening',
+    titleDefault: 'Listening Post',
+    source: h2ListeningSource,
   },
   {
     id: 'dev_flow_a',
