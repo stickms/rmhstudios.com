@@ -8,13 +8,14 @@
 
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
-import { lazy } from 'react';
+import { lazy, useEffect } from 'react';
 import { getBook } from '@/lib/library/library.server';
 import { parsePassageSearch, parseStartPage } from '@/lib/library/passage-search';
 import { buildCanonical } from '@/lib/seo';
 import { bookSchema, jsonLdScript } from '@/lib/schema';
 import { LibraryStyles } from '@/components/library/LibraryStyles';
-import { Spinner } from '@/components/ui/spinner';
+import { ReaderShell } from '@/components/library/ReaderShell';
+import { warmReader } from '@/components/library/reader-warmup';
 import { ArrivalSuspense } from '@/components/ui/arrive';
 
 // The reader components pull in three.js / @react-three/fiber (the 3D book-flip
@@ -81,21 +82,14 @@ export const Route = createFileRoute('/library/$slug')({
   component: Reader,
 });
 
-function ReaderFallback() {
-  return (
-    <div className="flex h-dvh w-full items-center justify-center bg-site-bg">
-      <Spinner size={32} />
-    </div>
-  );
-}
-
 function Reader() {
   const { book } = Route.useLoaderData();
   const { page } = Route.useSearch();
+  useEffect(() => warmReader(book), [book]);
   return (
     <>
       <LibraryStyles />
-      <ArrivalSuspense fallback={<ReaderFallback />}>
+      <ArrivalSuspense fallback={<ReaderShell book={book} />}>
         {book.format === 'epub' ? (
           <EpubReader book={book} startPage={page} />
         ) : (

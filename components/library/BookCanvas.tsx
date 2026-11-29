@@ -35,6 +35,14 @@ import '@/components/library/library.css';
 
 /** A long lens: the lifted leaf grows a little toward the viewer without distorting the page. */
 const FOV = 10;
+/**
+ * Headroom around the page, as a fraction of the stage on every side. A lifted leaf is nearer the camera than the
+ * page plane, so it appears larger than the book and would be cut off by the edge of its own canvas. The canvas is
+ * therefore drawn this much bigger than the stage (it spills over the stage's padding), and the camera fits the
+ * page to the middle of it, so the book rests at the same size as before and a turning leaf has room to rise.
+ */
+const BLEED = 0.16;
+const BLEED_SCALE = 1 + 2 * BLEED;
 
 type Dir = 'next' | 'prev';
 type Spread = {
@@ -164,7 +172,7 @@ export function BookCanvas({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const dpr = surfaceDprFor(displayScale, stage.width, stage.height);
+  const dpr = surfaceDprFor(displayScale, stage.width * BLEED_SCALE, stage.height * BLEED_SCALE);
 
   const maxK = single ? Math.max(0, numPages - 1) : Math.max(0, Math.floor(numPages / 2));
   const view = useCallback(
@@ -577,37 +585,39 @@ export function BookCanvas({
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
     >
-      <Canvas
-        flat
-        dpr={dpr}
-        gl={{
-          alpha: true,
-          antialias: true,
-          powerPreference: 'high-performance',
-        }}
-        camera={{
-          fov: FOV,
-          position: [0, 0, 6],
-          near: 1,
-          far: 40,
-        }}
-      >
-        <RasterSizer aspect={aspect} contentW={contentW} contentH={contentH} onRasterWidth={onRasterWidth} />
-        <Scene
-          aspect={aspect}
-          single={single}
-          contentW={contentW}
-          contentH={contentH}
-          base={base}
-          turn={turn}
-          getTex={getTex}
-          progress={progress}
-          dragTarget={dragTarget}
-          tilt={tilt}
-          anim={anim}
-          onSettle={onSettle}
-        />
-      </Canvas>
+      <div className="lib-canvas-bleed" style={{ inset: `${-BLEED * 100}%` }}>
+        <Canvas
+          flat
+          dpr={dpr}
+          gl={{
+            alpha: true,
+            antialias: true,
+            powerPreference: 'high-performance',
+          }}
+          camera={{
+            fov: FOV,
+            position: [0, 0, 6],
+            near: 1,
+            far: 40,
+          }}
+        >
+          <RasterSizer aspect={aspect} contentW={contentW} contentH={contentH} onRasterWidth={onRasterWidth} />
+          <Scene
+            aspect={aspect}
+            single={single}
+            contentW={contentW}
+            contentH={contentH}
+            base={base}
+            turn={turn}
+            getTex={getTex}
+            progress={progress}
+            dragTarget={dragTarget}
+            tilt={tilt}
+            anim={anim}
+            onSettle={onSettle}
+          />
+        </Canvas>
+      </div>
 
       <button
         type="button"
@@ -679,7 +689,7 @@ function RasterSizer({
     // on-screen CSS width is then aspect × that zoom; scale by the surface's pixel ratio
     // to get the width the page actually occupies in device pixels — the resolution a
     // raster needs to be pixel-crisp rather than upscaled.
-    const camZoom = Math.min(size.width / contentW, size.height / contentH) * 0.995;
+    const camZoom = (Math.min(size.width / contentW, size.height / contentH) * 0.995) / BLEED_SCALE;
     const deviceWidth = aspect * camZoom * dpr;
     if (!Number.isFinite(deviceWidth) || deviceWidth <= 0) return;
     const quantised = Math.ceil(deviceWidth / 128) * 128;
@@ -768,7 +778,8 @@ function Fit({ width, height }: { width: number; height: number }) {
     // Fit to whichever axis binds, filling nearly all of it. The 0.5% trim
     // leaves a sliver for antialiased edges; the stage's padding provides the margin.
     const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const need = Math.max(height, width / Math.max(0.01, size.width / size.height));
+    // The canvas is BLEED_SCALE times the stage, so the page is fitted to the middle of it.
+    const need = BLEED_SCALE * Math.max(height, width / Math.max(0.01, size.width / size.height));
     camera.position.z = need / (2 * tanHalf) / 0.995;
     camera.updateProjectionMatrix();
   }, [size.width, size.height, width, height, camera]);

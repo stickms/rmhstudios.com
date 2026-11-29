@@ -21,7 +21,6 @@ import {
   BookmarkCheck,
   Download,
   Info,
-  Loader2,
   Maximize2,
   Minimize2,
   Palette,
@@ -41,6 +40,7 @@ import { ReaderDetails } from './ReaderDetails';
 import { FindPanel } from './FindPanel';
 import { ReaderReadingTools, type ReaderTextSource } from '@/components/reading/ReaderReadingTools';
 import { useArrival } from '@/components/ui/arrive';
+import { ReaderStagePlaceholder } from './ReaderShell';
 import { cn } from '@/lib/utils';
 import '@/components/library/library.css';
 
@@ -423,16 +423,7 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
       <ContinuedNotice page={marks.continuedFrom} />
 
       <div className="lib-reader__stage">
-        {status === 'loading' && (
-          <div className="lib-reader__status" role="status" aria-live="polite">
-            <Loader2 className="lib-spin" size={22} />
-            <span>
-              {t('opening-book', {
-                defaultValue: 'Opening book…',
-              })}
-            </span>
-          </div>
-        )}
+        {status === 'loading' && <ReaderStagePlaceholder book={book} />}
         {status === 'error' && (
           <div className={cn('lib-reader__status', arrival)} role="alert">
             <span>
@@ -449,7 +440,7 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
         )}
         {status === 'ready' && (
           <>
-            <div className={cn('lib-reader__viewport', arrival)}>
+            <div className={cn('lib-reader__viewport', zoom <= 1 && 'is-fit', arrival)}>
               <BookCanvas
                 aspect={aspect}
                 single={single}
