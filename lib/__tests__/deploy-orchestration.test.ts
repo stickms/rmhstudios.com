@@ -102,6 +102,8 @@ case "$*" in
     else echo 'true 0'; fi ;;
   *' up -d '*) [ ! -f "$MOCK_ROOT/late-failure" ] || touch "$MOCK_ROOT/restored" ;;
   *' ps -q '*) echo fixture-worker ;;
+  *'{{.State.Status}} {{.RestartCount}}'*) echo "\${MOCK_WIKI_STATE:-running 0}" ;;
+  *'{{.RestartCount}}'*) echo 0 ;;
   *'{{.State.Health.Status}}'*) echo "\${MOCK_WIKI_HEALTH:-healthy}" ;;
   *'--profile wiki build'*)
     if [ "\${MOCK_WIKI_FAIL:-0}" = 1 ]; then echo 'failed to solve: mediawiki:1.43: not found' >&2; exit 1; fi ;;
@@ -277,6 +279,17 @@ describe('production deploy orchestration', () => {
     });
     expect(result.status, result.stdout + result.stderr).toBe(0);
     expect(result.stdout).toContain("WARNING: the wiki container is 'unhealthy' after 5s");
+    expect(readState(stateDir, 'last-successful')?.sha).toBe(shaB);
+  }, 25_000);
+  it('does not wait out a wiki container that keeps restarting', () => {
+    // 120 s of waiting would blow the test's 25 s budget: the step has to give up as soon as it sees the restarts.
+    const { result, stateDir } = fixture({
+      MOCK_WIKI_HEALTH: 'starting',
+      MOCK_WIKI_STATE: 'restarting 3',
+      DEPLOY_WIKI_WAIT_SECONDS: '120',
+    });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout).toContain("WARNING: the wiki container is 'crash-looping (restarting, 3 restarts)' after 0s");
     expect(readState(stateDir, 'last-successful')?.sha).toBe(shaB);
   }, 25_000);
   // Every journal write goes through node. Without it the release used to die

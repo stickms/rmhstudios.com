@@ -16,9 +16,13 @@
 # VPS by `docker compose --profile wiki up -d --build mediawiki`; it is not part
 # of the CI image build, because the wiki is opt-in.
 #
-# Pinned to the 1.43 long-term-support line. Moving to the next LTS is a
-# deliberate change here; the startup script runs update.php on the new version.
-FROM mediawiki:1.43
+# Pinned to the 1.43 long-term-support line AND to one point release. The floating `mediawiki:1.43` tag moved to
+# 1.43.12 on 2026-11-26, and that image ships wikimedia/parsoid 0.20.11 while its core requires 0.20.12: update.php
+# stops with "your composer.lock file is not up to date", the container exits and restarts forever, and the wiki is
+# down (deploy.sh's `build --pull` picked it up on the next deploy). 1.43.11 is the release that was running.
+# To move to a newer 1.43.x (or the next LTS), change this line deliberately and check that the wiki turns healthy
+# after the deploy: the startup script runs update.php on the new version.
+FROM mediawiki:1.43.11
 
 RUN set -eux; \
     savedAptMark="$(apt-mark showmanual)"; \

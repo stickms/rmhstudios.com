@@ -617,8 +617,8 @@ services:
   mediawiki:
     build:
       context: ./deploy/mediawiki
-    # Built on the host, never pulled. The tag names the LTS line the Dockerfile pins.
-    image: rmhstudios-mediawiki:1.43
+    # Built on the host, never pulled. The tag names the exact MediaWiki release the Dockerfile pins.
+    image: rmhstudios-mediawiki:1.43.11
     pull_policy: build
     container_name: ${COMPOSE_PROJECT_NAME:-rmhstudios}-mediawiki
     restart: unless-stopped
