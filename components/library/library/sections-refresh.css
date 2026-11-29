@@ -133,23 +133,6 @@
 }
 
 /* ─── Admin edit controls ───────────────────────────────────────────────────── */
-.lib-edit__migrate {
-  max-width: 1320px;
-  margin: 12px auto 0;
-  padding: 12px clamp(16px, 4vw, 44px);
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  font-size: 13px;
-  color: var(--site-text);
-}
-.lib-edit__migrate .lib-upload__btn--primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .lib-edit__check {
   display: flex;
   align-items: center;
@@ -1167,12 +1150,6 @@
 
 .lib--glass-playground .lib-playlists > .space-y-4 {
   padding: 0;
-}
-
-.lib--glass-playground .lib-edit__migrate {
-  max-width: var(--lib-content);
-  margin: 1.5rem auto 0;
-  padding-inline: 0;
 }
 
 @media (max-width: 560px) {

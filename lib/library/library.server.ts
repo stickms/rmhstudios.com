@@ -6,8 +6,8 @@
  * bookshelf and the reader call these instead of the static-only helpers so
  * uploads show up everywhere without changing the reader.
  *
- * As static books are migrated into object storage (see migrate.server.ts) they
- * become LibraryDocument rows tagged with `originFilename`. We dedupe the static
+ * Static books that were migrated into object storage became LibraryDocument rows
+ * tagged with `originFilename`. We dedupe the static
  * catalog against those so a migrated book is served from S3 (not the bundled
  * file) and never appears twice — letting the on-disk public/library files be
  * dropped later without changing the catalog the user sees.

@@ -2558,7 +2558,6 @@ lib/prepaint/generated.ts
 /lib/library/compress.server.ts
 /lib/library/epub-raster.ts
 /lib/library/library.server.ts
-/lib/library/migrate.server.ts
 /lib/library/quota.server.ts
 /lib/library/storage-health.server.ts
 /lib/lights-out/recap.server.ts
