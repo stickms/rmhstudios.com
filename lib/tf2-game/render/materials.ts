@@ -29,6 +29,10 @@ import type { MapMaterial } from '@/lib/tf2-game/assets/map-manifest';
 /** Uniform objects shared by every world material (updated once per frame). */
 export interface SharedWorldUniforms {
   uLightmap: { value: Texture | null };
+  /** The three bump basis lightmap pages (bump.ts); null unless `WorldRendererOptions.bumpLighting`. */
+  uLightmapB0: { value: Texture | null };
+  uLightmapB1: { value: Texture | null };
+  uLightmapB2: { value: Texture | null };
   uTime: { value: number };
   /** rgb = fog colour (linear), a = max density. */
   uFogColor: { value: Vector4 };
@@ -39,6 +43,9 @@ export interface SharedWorldUniforms {
 export function createSharedWorldUniforms(): SharedWorldUniforms {
   return {
     uLightmap: { value: null },
+    uLightmapB0: { value: null },
+    uLightmapB1: { value: null },
+    uLightmapB2: { value: null },
     uTime: { value: 0 },
     uFogColor: { value: new Vector4(0, 0, 0, 0) },
     uFogRange: { value: new Vector2(1, 0) },
@@ -69,7 +76,18 @@ uniform sampler2D uLightmap;
 uniform sampler2D uBase;
 uniform sampler2D uBase2;
 uniform sampler2D uBlendMod;
-uniform vec4 uHas; // base, base2, blendmod, -
+uniform vec4 uHas; // base, base2, blendmod, bump
+#ifdef BUMP
+uniform sampler2D uBump;
+uniform sampler2D uLightmapB0;
+uniform sampler2D uLightmapB1;
+uniform sampler2D uLightmapB2;
+// Source's g_localBumpBasis (tangent space) — keep in step with BUMP_BASIS in bump.ts.
+const vec3 BUMP0 = vec3(0.8164966, 0.0, 0.5773503);
+const vec3 BUMP1 = vec3(-0.4082483, 0.7071068, 0.5773503);
+const vec3 BUMP2 = vec3(-0.4082483, -0.7071068, 0.5773503);
+vec3 lmLinear(vec3 t) { return pow(t * 2.0, vec3(2.2)); }
+#endif
 uniform vec3 uColor;
 uniform vec3 uColor2;
 uniform float uAlpha;
@@ -99,7 +117,25 @@ void main() {
 #ifdef UNLIT
   vec3 c = albedo.rgb;
 #else
-  vec3 L = pow(texture2D(uLightmap, vLm).rgb * 2.0, vec3(2.2));
+  vec3 L;
+#ifdef BUMP
+  if (uHas.w > 0.5) {
+    // Radiosity normal mapping: weights saturate(n.basis)^2, normalised (bumpWeights in bump.ts).
+    // The map is OpenGL (+Y up the image); texture space has Y down.
+    vec3 n = texture2D(uBump, vUv).xyz * 2.0 - 1.0;
+    n = normalize(vec3(n.x, -n.y, n.z));
+    vec3 d = clamp(vec3(dot(n, BUMP0), dot(n, BUMP1), dot(n, BUMP2)), 0.0, 1.0);
+    d *= d;
+    d /= max(d.x + d.y + d.z, 1e-4);
+    L = d.x * lmLinear(texture2D(uLightmapB0, vLm).rgb)
+      + d.y * lmLinear(texture2D(uLightmapB1, vLm).rgb)
+      + d.z * lmLinear(texture2D(uLightmapB2, vLm).rgb);
+  } else {
+    L = pow(texture2D(uLightmap, vLm).rgb * 2.0, vec3(2.2));
+  }
+#else
+  L = pow(texture2D(uLightmap, vLm).rgb * 2.0, vec3(2.2));
+#endif
   vec3 c = albedo.rgb * L;
 #ifdef SELFILLUM
   c = mix(c, albedo.rgb, albedo.a);
@@ -156,7 +192,7 @@ export function createWorldMaterial(
   def: MapMaterial,
   shared: SharedWorldUniforms,
   loadTexture: TextureLoader,
-  opts: { overlay?: boolean; debug?: 'lightmap' | 'blend' | null } = {},
+  opts: { overlay?: boolean; debug?: 'lightmap' | 'blend' | null; bump?: boolean } = {},
 ): WorldMaterialInfo {
   const shader = def.shader;
   const isWater = !!def.water || shader === 'water';
@@ -173,6 +209,9 @@ export function createWorldMaterial(
   if (def.alphatest !== undefined && !def.translucent && !def.additive) defines.ALPHATEST = '';
   if (isWater) defines.WATER = '';
   if (def.additive) defines.ADDITIVE = '';
+  // Normal-mapped relief (H7.2): only when the renderer built the basis pages and the material has a map.
+  const bump = opts.bump === true && !!def.bump && !unlit && !wvt && !isWater && !decal;
+  if (bump) defines.BUMP = '';
   const twoTex = shader === 'unlittwotexture' && !!def.base2;
   if (twoTex) defines.TWOTEX = '';
   if (opts.debug === 'lightmap') defines.DEBUG_LIGHTMAP = '';
@@ -193,6 +232,10 @@ export function createWorldMaterial(
     uBase: { value: null as Texture | null },
     uBase2: { value: null as Texture | null },
     uBlendMod: { value: null as Texture | null },
+    uBump: { value: null as Texture | null },
+    uLightmapB0: shared.uLightmapB0,
+    uLightmapB1: shared.uLightmapB1,
+    uLightmapB2: shared.uLightmapB2,
     uHas: { value: new Vector4(0, 0, 0, 0) },
     uColor: { value: color },
     uColor2: { value: color.clone() },
@@ -200,7 +243,13 @@ export function createWorldMaterial(
     uCutoff: { value: def.alphatest ?? 0.5 },
     uScroll: { value: new Vector2(def.scroll?.[0] ?? 0, def.scroll?.[1] ?? 0) },
   };
-  const transparent = !!(def.translucent || def.additive || isWater || alpha < 1 || (decal && !def.alphatest));
+  const transparent = !!(
+    def.translucent ||
+    def.additive ||
+    isWater ||
+    alpha < 1 ||
+    (decal && !def.alphatest)
+  );
   const material = new ShaderMaterial({
     name,
     vertexShader: WORLD_VERT,
@@ -217,7 +266,11 @@ export function createWorldMaterial(
     material.polygonOffsetFactor = -1;
     material.polygonOffsetUnits = -4;
   }
-  const attach = (id: string | undefined, key: 'uBase' | 'uBase2' | 'uBlendMod', slot: 'x' | 'y' | 'z') => {
+  const attach = (
+    id: string | undefined,
+    key: 'uBase' | 'uBase2' | 'uBlendMod' | 'uBump',
+    slot: 'x' | 'y' | 'z' | 'w',
+  ) => {
     if (!id || isWater) return;
     void loadTexture(id).then((tex) => {
       if (!tex) return;
@@ -228,11 +281,15 @@ export function createWorldMaterial(
   attach(def.base, 'uBase', 'x');
   if (wvt || twoTex) attach(def.base2, 'uBase2', 'y');
   if (wvt) attach(def.blendModulate, 'uBlendMod', 'z');
+  if (bump) attach(def.bump, 'uBump', 'w');
   return { material, transparent };
 }
 
 /** The material drawn for a texdata name the manifest does not know (colour only). */
-export function fallbackMaterial(name: string, reflectivity: { x: number; y: number; z: number }): MapMaterial {
+export function fallbackMaterial(
+  name: string,
+  reflectivity: { x: number; y: number; z: number },
+): MapMaterial {
   const g = (c: number) => Math.pow(Math.max(0, Math.min(1, c)), 1 / 2.2);
   const m: MapMaterial = {
     shader: 'missing',

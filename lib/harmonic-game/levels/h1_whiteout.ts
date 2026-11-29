@@ -726,6 +726,8 @@ export function h1WhiteoutSource(): LevelSource {
     exposure: 'outdoor',
     exposureArea: 'ice_open',
     ambientLight: { color: [150, 170, 200], intensity: 0.05 },
+    // Daylight on snow: a stop brighter keeps the whiteout white under the filmic curve (H7.2).
+    grade: { exposure: 1.2 },
     vis: visSource(),
     fog: { color: FOG.color, start: FOG.start, end: FOG.end, maxDensity: FOG.max },
     world: [...terrain(), ...wr.brushes, ...hu.brushes, ...ca.brushes, ...fe.brushes],

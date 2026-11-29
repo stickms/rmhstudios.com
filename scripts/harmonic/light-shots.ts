@@ -17,11 +17,19 @@ const VIEWS: Record<string, View[]> = {
     ['hall-east', 700, 256, 1, 180, 8],
     ['alcove', 100, 130, 1, 270, 6],
     ['pit', 380, 150, 1, 0, 25],
+    // H7.2: relief under a nearby lamp (steel plates, grating, concrete, rust).
+    ['alcove-wall', 60, 100, 1, 0, 0],
+    ['alcove-wall-oblique', 120, 40, 1, 35, 4],
+    ['grating', 400, 420, 97, 0, 55],
+    ['concrete-floor', 160, 256, 1, 0, 70],
+    ['rust-pit', 480, 144, 1, 90, 55],
   ],
   h1_whiteout: [
     ['wreck-start', 60, 0, 4, 0, 6],
     ['wreck-hatch', 380, 0, 22, 0, 4],
     ['outside', 760, 0, 1, 0, 3],
+    ['ice-down', 760, 0, 1, 0, 70],
+    ['wreck-wall', 150, 30, 20, 35, 4],
     ['outside-poles', 1500, 0, 1, 0, 3],
     ['hut-door', 3120, 0, 1, 0, 4],
     ['hut-inside', 3300, 0, 1, 20, 6],
@@ -34,6 +42,9 @@ const VIEWS: Record<string, View[]> = {
   ],
 };
 
+// SHOT_QUERY: extra harness query (`&bump=off&post=off`), SHOT_TAG: file name suffix (H7.2 before/after).
+const query = process.env.SHOT_QUERY ?? '';
+const tag = process.env.SHOT_TAG ?? '';
 const [out, base, bake, ...levelArgs] = process.argv.slice(2);
 if (!out || !base || !bake) {
   console.error('usage: light-shots.ts <out-dir> <base-url> <off|fast|full> [level...]');
@@ -70,7 +81,7 @@ async function main(): Promise<void> {
       if (m.type() === 'error' && !m.text().startsWith('Failed to load resource'))
         problems.push(`${level} console: ${m.text()}`);
     });
-    await page.goto(`${base}/?level=${level}&bake=${bake}`, {
+    await page.goto(`${base}/?level=${level}&bake=${bake}${query}`, {
       waitUntil: 'load',
       timeout: 180_000,
     });
@@ -85,14 +96,14 @@ async function main(): Promise<void> {
       undefined,
       { timeout: 120_000 },
     );
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(Number(process.env.SHOT_SETTLE ?? 4500)); // past the chapter title card
     await command(page, 'sv_cheats', 1);
     await command(page, 'god');
     for (const [name, x, y, z, yaw, pitch] of VIEWS[level] ?? []) {
       await command(page, 'setpos', x, y, z);
       await command(page, 'setang', pitch, yaw, 0);
       await page.waitForTimeout(1300);
-      await page.screenshot({ path: path.join(out, `${level}-${name}-${bake}.png`) });
+      await page.screenshot({ path: path.join(out, `${level}-${name}-${bake}${tag}.png`) });
     }
     await page.close();
   }

@@ -170,6 +170,15 @@ function manifestOf(
         alpha: m.texture.alpha,
       };
     }
+    if (m.normal) {
+      e.bump = m.normal.id;
+      textures[m.normal.id] = {
+        file: `tex/${m.normal.id}.webp`,
+        w: m.normal.w,
+        h: m.normal.h,
+        alpha: false,
+      };
+    }
     if (m.translucent) e.translucent = true;
     if (m.unlit) e.unlit = true;
     if (m.nodraw) e.nodraw = true;

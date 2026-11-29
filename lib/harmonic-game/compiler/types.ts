@@ -127,6 +127,12 @@ export interface LevelSource {
   exposure?: 'outdoor' | 'shelter';
   /** Audio bed (`AreaId`) used outside any exposure volume that names its own. */
   exposureArea?: string;
+  /**
+   * Image grading (H7.2): the filmic tone map's camera exposure (1 = neutral; below 1 for snow-lit
+   * daylight, above for dim interiors) and the bloom strength (0 or absent = the client default).
+   * Not to be confused with `exposure`, which is the cold/shelter ruleset.
+   */
+  grade?: { exposure?: number; bloom?: number };
   /** The layer the player starts in (the controller's `startlayer`); default `'present'`. */
   startLayer?: PhaseLayer;
   /**

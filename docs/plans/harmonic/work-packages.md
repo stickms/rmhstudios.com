@@ -473,6 +473,22 @@ Every WP here must show before/after screenshots that were looked at.
 - **Done when:** a test room shows normal-map relief that responds to light direction; bake determinism
   and budgets hold (bump bake ≤ 2× flat); HL2/Portal render and tests unchanged; before/after screenshots.
 - **Deps:** none (procedural normal maps derived from the procedural height until H7.1 lands).
+- **As built (H7.2):**
+  - Compiler: `BakeSettings.bump?` (default true) — with a bake, faces of materials whose `MaterialInfo.normal` is
+    set get `SURF_BUMPLIGHT` and four luxel blocks (flat, then the three `BUMP_BASIS` lightmaps; SDK layout).
+    The flat block is bit-identical to the flat bake; `bake: 'off'` sets no flag. `MapMaterial.bump` (zod,
+    optional) carries the normal map's texture id into the manifest.
+  - Pure maths in `lib/tf2-game/render/bump.ts`: `BUMP_BASIS`, `bumpWeights`, `bumpTangentFrame`,
+    `bumpBasisWorld`, `openglNormalToTangent`, `BUMP_LIGHT_GAIN/CAP`. Deviation from the spec: the shader needs no
+    per-vertex tangent frame (the basis is baked in texture space), so no new vertex attribute exists.
+  - Procedural normals: `MaterialRecipe.normal` (strength) / `invertHeight`, `normalMapFromPixels`, `normalRecipe`;
+    `MaterialDef.bump` per material (concrete, steel plate/rust, ice, snow, grating, wood deck). Served by the
+    existing procedural texture cache (the normal recipe has its own content id). H7.1 should fill
+    `MaterialInfo.normal` from its photo set instead and leave `bump` unset.
+  - Engine: `TextureCache.markLinear(file)`, `WorldRendererOptions.bumpLighting`, `SpContent.bumpLighting`,
+    `SpContent.post(map)` → `PostOptions { toneMapping, exposure, bloom }` (`render/post.ts`, `PostFx`).
+    `LevelSource.grade?: { exposure?, bloom? }` tunes a level (`postOptionsFor`, `HARMONIC_POST` defaults).
+    `createHarmonicClient({ graphics: { bump, post } })` and the harness query `?bump=off&post=off` give A/B shots.
 
 ### H7.3 Skies and atmosphere
 

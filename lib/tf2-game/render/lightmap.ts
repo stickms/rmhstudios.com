@@ -162,7 +162,8 @@ export function packRects(sizes: ArrayLike<number>, maxSize = 4096, pad = 1): Pa
     const better =
       !best ||
       width * height < best.width * best.height ||
-      (width * height === best.width * best.height && Math.max(width, height) < Math.max(best.width, best.height));
+      (width * height === best.width * best.height &&
+        Math.max(width, height) < Math.max(best.width, best.height));
     if (better) best = { width, height, xy };
   }
   return best;
@@ -188,6 +189,13 @@ export interface LightmapAtlas {
   white: [number, number];
   /** Luxels written (for stats). */
   luxels: number;
+  /**
+   * Only with `LightmapAtlasOptions.bump`: three more pages the size of `data`, one per radiosity
+   * normal-mapping basis direction (bump.ts), same packing and UVs. Bumped faces carry their SDK
+   * basis blocks; every other face (and the white block) repeats its flat light in all three, so a
+   * weighted sum of the pages (weights sum to 1) is the flat light there.
+   */
+  bump?: [Uint8Array, Uint8Array, Uint8Array];
 }
 
 export interface LightmapAtlasOptions {
@@ -198,6 +206,8 @@ export interface LightmapAtlasOptions {
   maxSize?: number;
   /** Faces to include (default: every face with lightmap data). */
   include?: (faceIndex: number) => boolean;
+  /** Also build the three bump basis pages (`LightmapAtlas.bump`). Default false. */
+  bump?: boolean;
 }
 
 /** The style-0 luxel block's byte offset of a face, or -1 (SDK: radial.cpp bump layout). */
@@ -217,6 +227,7 @@ export function buildLightmapAtlas(bsp: BspFile, opts: LightmapAtlasOptions): Li
   const nFaces = bsp.faces.length;
   const sizes = new Int32Array((nFaces + 1) * 2);
   const offsets = new Int32Array(nFaces).fill(-1);
+  const bumped = new Uint8Array(nFaces);
   for (let i = 0; i < nFaces; i++) {
     const f = faces[i];
     const ti = bsp.texInfo[f.texInfo];
@@ -227,6 +238,9 @@ export function buildLightmapAtlas(bsp: BspFile, opts: LightmapAtlasOptions): Li
     const h = f.lightmapTextureSizeInLuxels[1] + 1;
     if (ofs < 0 || ofs + w * h * 4 > lighting.length) continue;
     offsets[i] = ofs;
+    // Bumped faces store flat + 3 basis blocks per style; the basis pages need all four present.
+    if (opts.bump && ti.flags & SURF_BUMPLIGHT && ofs + w * h * 4 * 4 <= lighting.length)
+      bumped[i] = 1;
     sizes[i * 2] = w;
     sizes[i * 2 + 1] = h;
   }
@@ -237,6 +251,13 @@ export function buildLightmapAtlas(bsp: BspFile, opts: LightmapAtlasOptions): Li
   const width = pack?.width ?? 4;
   const height = pack?.height ?? 4;
   const data = new Uint8Array(width * height * 4);
+  const pages: [Uint8Array, Uint8Array, Uint8Array] | undefined = opts.bump
+    ? [
+        new Uint8Array(width * height * 4),
+        new Uint8Array(width * height * 4),
+        new Uint8Array(width * height * 4),
+      ]
+    : undefined;
   const faceXY = new Int32Array(nFaces * 2).fill(-1);
   const rgb = new Float32Array(3);
   let luxels = 0;
@@ -272,17 +293,67 @@ export function buildLightmapAtlas(bsp: BspFile, opts: LightmapAtlasOptions): Li
       }
       luxels += w * h;
       padBlock(data, width, x0, y0, w, h);
+      if (pages) {
+        for (let b = 0; b < 3; b++) {
+          const page = pages[b];
+          const o = bumped[i] ? ofs + (b + 1) * w * h * 4 : -1;
+          for (let t = 0; t < h; t++) {
+            for (let s = 0; s < w; s++) {
+              const d = ((y0 + t) * width + x0 + s) * 4;
+              if (o >= 0) {
+                decodeRgbe(lighting, o + (t * w + s) * 4, rgb);
+                page[d] = linearToLightmap(rgb[0] * scale);
+                page[d + 1] = linearToLightmap(rgb[1] * scale);
+                page[d + 2] = linearToLightmap(rgb[2] * scale);
+                page[d + 3] = 255;
+              } else {
+                page[d] = data[d];
+                page[d + 1] = data[d + 1];
+                page[d + 2] = data[d + 2];
+                page[d + 3] = 255;
+              }
+            }
+          }
+          padBlock(page, width, x0, y0, w, h);
+        }
+      }
     }
   }
   const wx = pack ? pack.xy[nFaces * 2] : 1;
   const wy = pack ? pack.xy[nFaces * 2 + 1] : 1;
   const one = linearToLightmap(1);
   for (let t = -1; t <= 2; t++) for (let s = -1; s <= 2; s++) put(wx + s, wy + t, one, one, one);
-  return { width, height, data, faceXY, white: [wx + 1, wy + 1], luxels };
+  if (pages) {
+    for (const page of pages) {
+      for (let t = -1; t <= 2; t++) {
+        for (let s = -1; s <= 2; s++) {
+          const d = ((wy + t) * width + wx + s) * 4;
+          page[d] = page[d + 1] = page[d + 2] = one;
+          page[d + 3] = 255;
+        }
+      }
+    }
+  }
+  return {
+    width,
+    height,
+    data,
+    faceXY,
+    white: [wx + 1, wy + 1],
+    luxels,
+    ...(pages ? { bump: pages } : {}),
+  };
 }
 
 /** Copies a block's edge texels into its 1-texel border (bilinear / MSAA bleed guard). */
-function padBlock(data: Uint8Array, width: number, x0: number, y0: number, w: number, h: number): void {
+function padBlock(
+  data: Uint8Array,
+  width: number,
+  x0: number,
+  y0: number,
+  w: number,
+  h: number,
+): void {
   const copy = (sx: number, sy: number, dx: number, dy: number) => {
     const s = (sy * width + sx) * 4;
     const d = (dy * width + dx) * 4;

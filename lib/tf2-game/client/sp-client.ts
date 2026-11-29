@@ -33,6 +33,7 @@ import { gameAssetUrl } from '../assets/urls';
 import { GAME_MAPS } from '../assets/game-maps';
 import { SOURCE_UNIT } from '../render/coords';
 import { WorldRenderer } from '../render/world-renderer';
+import { PostFx, postPlanFor, type PostOptions } from '../render/post';
 import {
   EntityRenderer,
   ModelLibrary,
@@ -150,6 +151,17 @@ export interface SpContent {
    * chapter transitions and endings ride on it (`lib/harmonic-game/client/flow.ts`).
    */
   onClientCommand?(command: string, host: SpContentHost): void;
+  /**
+   * Radiosity normal mapping in the world renderer (`WorldRendererOptions.bumpLighting`). Optional,
+   * default off — HL2/Portal never set it. Harmonic turns it on (H7.2).
+   */
+  bumpLighting?: boolean;
+  /**
+   * HDR frame post (half-float target, bloom, filmic tone mapping — `render/post.ts`) for a map, or
+   * null for none. Optional, default off. Bloom is dropped on the phone tier and when the context
+   * cannot render half-float targets.
+   */
+  post?: (map: string) => PostOptions | null;
 }
 
 /** What `SpContent.viewModel` returns for one frame. */
@@ -232,6 +244,8 @@ export class SpClient implements GameClient {
   private sim: SpWorld | null = null;
   private world: WorldRenderer | null = null;
   private contentDispose: (() => void) | null = null;
+  /** HDR post pass of the current level (`SpContent.post`). */
+  private post: PostFx | null = null;
   private ents: EntityRenderer | null = null;
   private portals: PortalView | null = null;
   private gun: SpViewModelRenderer | null = null;
@@ -480,6 +494,7 @@ export class SpClient implements GameClient {
       game: this.game,
       textures,
       models,
+      bumpLighting: content?.bumpLighting === true,
       sunVisible: (p) => {
         const s = this.world?.sun;
         if (!s || !this.sim) return false;
@@ -495,6 +510,11 @@ export class SpClient implements GameClient {
     });
     this.world = world;
     this.contentDispose = content?.onLevelReady?.({ sim, world }) ?? null;
+    this.post?.dispose();
+    const postOpts = content?.post?.(map) ?? null;
+    this.post = postOpts
+      ? PostFx.create(core.renderer, postOpts, postPlanFor(core.plan.tier, core.plan.antialias))
+      : null;
     this.ents = new EntityRenderer({
       lighting: world,
       scene: world.scene,
@@ -548,6 +568,8 @@ export class SpClient implements GameClient {
     this.contentGuns.clear();
     this.ents?.dispose();
     this.ents = null;
+    this.post?.dispose();
+    this.post = null;
     this.world?.dispose();
     this.world = null;
     this.sim?.dispose();
@@ -826,9 +848,11 @@ export class SpClient implements GameClient {
     if (this.portals) this.portals.renderViews(core.renderer, world, cam, this.clientNow);
     else world.update(cam, this.clientNow);
     this.culler.cull(world.props?.group, cam.camera, core.plan.propDrawDistance, SOURCE_UNIT);
+    this.post?.begin(core.renderer);
     world.render(core.renderer, cam);
     this.gun?.render(core.renderer, cam);
     for (const g of this.contentGuns.values()) g.render(core.renderer, cam);
+    this.post?.end(core.renderer);
 
     this.fps.phase('render', performance.now() - t2);
     // Audio.

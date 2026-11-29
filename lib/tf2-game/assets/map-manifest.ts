@@ -35,6 +35,8 @@ export const mapMaterialSchema = z.object({
   base2: texId.optional(),
   /** `$blendmodulatetexture` (WorldVertexTransition). */
   blendModulate: texId.optional(),
+  /** Tangent-space normal map (texture id; OpenGL convention, linear data) — Harmonic's bumped lighting (H7.2). */
+  bump: texId.optional(),
   /** Reflectivity (gamma-encoded 0..1): the colour to draw when there is no texture. */
   color: vec3,
   /** `$alphatest`: the cutoff (`$alphatestreference`, default 0.5). */

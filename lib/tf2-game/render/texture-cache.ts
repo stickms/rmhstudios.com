@@ -11,6 +11,7 @@ import {
   LinearFilter,
   LinearMipmapLinearFilter,
   RepeatWrapping,
+  NoColorSpace,
   SRGBColorSpace,
   Texture,
   type WebGLRenderer,
@@ -51,6 +52,14 @@ export class TextureCache {
     this.opts = opts;
     const max = opts.renderer?.capabilities.getMaxAnisotropy() ?? 1;
     this.anisotropy = Math.max(1, Math.min(opts.anisotropy ?? 8, max || 1));
+  }
+
+  /** Files whose pixels are data, not colour (normal maps): uploaded without sRGB decoding. */
+  private readonly linearFiles = new Set<string>();
+
+  /** Marks a file as linear data (call before `acquire`). Additive; unmarked files stay sRGB. */
+  markLinear(file: string): void {
+    this.linearFiles.add(file);
   }
 
   /** Number of textures still downloading or decoding. */
@@ -159,7 +168,7 @@ export class TextureCache {
     }
     const tex = new Texture(bitmap);
     tex.flipY = false;
-    tex.colorSpace = SRGBColorSpace;
+    tex.colorSpace = this.linearFiles.has(file) ? NoColorSpace : SRGBColorSpace;
     tex.wrapS = RepeatWrapping;
     tex.wrapT = RepeatWrapping;
     tex.magFilter = LinearFilter;
