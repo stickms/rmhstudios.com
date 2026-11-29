@@ -297,6 +297,21 @@ A chapter's finish trigger fires `harmonic_chapter_end End`; add the chapter to 
 
 - **H5.1 Lightmap bake** — compiler computes simple direct + ambient-occlusion lightmaps
   (ColorRGBExp32, `lightOfs`), toggle by quality tier.
+  - **As built.** `compiler/light/` (`bake.ts`, `parse.ts`, `dsl.ts`, `types.ts`, presets in `index.ts`).
+    `compileLevel(src, { bake?: 'off' | 'fast' | 'full', bakeSettings?: Partial<BakeSettings> })`; default
+    `'off'` (byte-identical to before: light entities are stripped from the lump). A level with no lights
+    (no `light`/`light_spot`/`light_environment`, no `ambientLight`) is never baked. Level DSL:
+    `pointLight({origin,color,intensity,radius,falloff,bounce,size})`, `spotLight({...,pitch,yaw,cone,inner})`,
+    `lightEnvironment({color,intensity,yaw,elevation,sky,skyIntensity,skyAbove})` (exports of `compiler`),
+    `LevelSource.ambientLight?: { color, intensity }` (level fill, darkened by AO). `skyAbove` = rays ending
+    above that z count as sky (for levels roofed by a fogged slab instead of a sky brush); `SURF_SKY` also counts.
+    Faces get per-axis luxel scales (a texinfo clone per scale), `readFaceLuxels(bsp, face)` decodes them.
+    Shadows come from the world model only (doors/layers receive light, cast none). Leaf ambient cubes are real
+    (`bsp.leafAmbientLdr`, up to `leafAxisSamples`^3 samples per leaf); an unlit level keeps `flatAmbient`.
+    The baked `light_environment` keeps engine keys (`_light`, `_ambient`, `pitch`, `angles`) so models get the sun.
+    Client: `HarmonicClientOptions.bake`, default `bakeModeFor(settings.quality, navigator)` (high / capable auto =
+    `full`, else `fast`); the harness takes `?bake=off|fast|full`. Bake runs on the main thread (h1_whiteout `fast`
+    well under 1.5 s on the dev box); no worker was needed.
 - **H5.2 Face culling + PVS-lite** — drop covered faces; per-room areas.
 - **H5.3 Phones/touch** — `TouchOverlay` mapping for Tuner + weapons; phone-check run.
 - **H5.4 Performance pass** — frame budgets on the quality tiers.

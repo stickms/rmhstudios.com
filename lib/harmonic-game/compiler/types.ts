@@ -102,6 +102,11 @@ export interface LevelSource {
   exposureArea?: string;
   /** The layer the player starts in (the controller's `startlayer`); default `'present'`. */
   startLayer?: PhaseLayer;
+  /**
+   * Level-wide fill light for the lightmap bake (H5.1): sRGB 0..255 colour times a linear intensity,
+   * darkened by ambient occlusion. Absent = a very dim cold default.
+   */
+  ambientLight?: { color: [number, number, number]; intensity: number };
   world: BrushSource[];
   entities: EntitySource[];
 }

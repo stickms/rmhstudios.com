@@ -16,6 +16,7 @@
  */
 import {
   box,
+  pointLight,
   ramp,
   room,
   stairs,
@@ -151,6 +152,42 @@ function alcove(): BrushSource[] {
   ];
 }
 
+/** Ceiling lamps down the hall, a lamp in the alcove, a dim one over the pit (H5.1). */
+function lights(): EntitySource[] {
+  const hall = (x: number, y: number): EntitySource =>
+    pointLight({
+      origin: v3(x, y, HALL_TOP - 24),
+      color: [255, 244, 224],
+      intensity: 1.1,
+      radius: 560,
+      falloff: 150,
+      bounce: 0.3,
+      size: 10,
+    });
+  return [
+    hall(160, 256),
+    hall(420, 140),
+    hall(420, 400),
+    hall(650, 256),
+    pointLight({
+      origin: v3(100, 90, 100),
+      color: [255, 200, 140],
+      intensity: 0.9,
+      radius: 300,
+      falloff: 100,
+      bounce: 0.35,
+    }),
+    pointLight({
+      origin: v3(480, 144, 40),
+      color: [255, 90, 60],
+      intensity: 0.5,
+      radius: 260,
+      falloff: 90,
+      bounce: 0.2,
+    }),
+  ];
+}
+
 function entities(): EntitySource[] {
   return [
     { classname: 'info_player_start', origin: v3(320, 256, 1), angles: v3(0, 20, 0) },
@@ -192,6 +229,7 @@ export function devBoxSource(): LevelSource {
     id: 'dev_box',
     title: 'Dev box',
     world: [...hall(), ...mezzanine(), ...mezzanineRail(), ...access(), ...pool(), ...alcove()],
-    entities: entities(),
+    ambientLight: { color: [190, 205, 230], intensity: 0.06 },
+    entities: [...entities(), ...lights()],
   };
 }

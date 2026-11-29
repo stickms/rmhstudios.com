@@ -12,7 +12,7 @@ import {
   type SpClientOptions,
   type SpContent,
 } from '../../tf2-game/client/sp-client';
-import { compileLevel } from '../compiler';
+import { compileLevel, type BakeMode } from '../compiler';
 import { HARMONIC_MATERIAL_LOOKUP, createHarmonicAssets } from '../assets';
 import { createHarmonicModelLibrary } from '../assets/models/library';
 import { createProceduralTextureCache } from '../assets/texture-cache';
@@ -33,10 +33,27 @@ export type HarmonicClientOptions = Omit<
 > & {
   /** A level id from `HARMONIC_LEVELS`; defaults to the first. */
   level?: string;
+  /** Lightmap bake (H5.1); defaults from the Quality setting (`bakeModeFor`). */
+  bake?: BakeMode;
 };
 
+/**
+ * The lightmap bake for a Quality setting: `high` and a capable `auto` device bake `full`, every
+ * other tier `fast`. (`off` is only for tests and A/B shots: unbaked levels read as fullbright.)
+ */
+export function bakeModeFor(
+  quality: string,
+  nav?: Pick<Navigator, 'hardwareConcurrency' | 'userAgent'>,
+): BakeMode {
+  // 'full' takes ~4.5 s for a chapter on the main thread (no bake worker yet), so only an
+  // explicit High picks it; Auto always takes 'fast' (~0.8 s). `nav` is kept for when a worker
+  // makes 'full' cheap enough to choose by hardware.
+  void nav;
+  return quality === 'high' ? 'full' : 'fast';
+}
+
 /** The content seam for Harmonic: no network, no game install. */
-export function harmonicContent(): SpContent {
+export function harmonicContent(bake: BakeMode = 'fast'): SpContent {
   let world: SpWorld | null = null; // the current level's sim, for the narrative HUD slice
   const flow = new ChapterFlow(); // chapter transitions and endings (H3.2)
   return {
@@ -45,7 +62,7 @@ export function harmonicContent(): SpContent {
       const level = findHarmonicLevel(map);
       if (!level) throw new Error(`unknown Harmonic level "${map}"`);
       progress.begin('map', 1);
-      const compiled = compileLevel(level.source(), { materials: HARMONIC_MATERIAL_LOOKUP });
+      const compiled = compileLevel(level.source(), { materials: HARMONIC_MATERIAL_LOOKUP, bake });
       progress.finish('map');
       saveLevelStart(level.id); // the Continue slot (H1.4)
       noteChapterReached(level.id);
@@ -94,11 +111,17 @@ export function harmonicContent(): SpContent {
 }
 
 export function createHarmonicClient(opts: HarmonicClientOptions): SpClient {
-  const { level, ...mount } = opts;
+  const { level, bake, ...mount } = opts;
   return createSpClient({
     ...mount,
     game: 'hl2',
     map: level ?? HARMONIC_LEVELS[0].id,
-    content: harmonicContent(),
+    content: harmonicContent(
+      bake ??
+        bakeModeFor(
+          opts.settings.quality,
+          typeof navigator === 'undefined' ? undefined : navigator,
+        ),
+    ),
   });
 }

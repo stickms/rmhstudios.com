@@ -143,7 +143,8 @@ Corrections found while building it (all implemented in `compiler/`):
 ACT_FLINCH_CHEST`; attachments `muzzle` (armed), `eyes`); world guns `w_prybar w_pulse_pistol
 w_coil_rifle w_tuner`; view models `v_<same>` (clips `draw idle fire reload`, activities `ACT_VM_*`);
   props `crate locker heater antenna_mast lamp_post oil_drum laser_segment`. Compiled levels carry a flat per-leaf ambient
-  cube (`bsp-build.ts`) so models are lit before the lightmap bake (H5.1); without it they draw black.
+  cube (`bsp-build.ts`) so models are lit when a level is not baked (H5.1 replaces it with real leaf ambient cubes
+  from `compiler/light/` when the level has lights); without it they draw black.
   Check with `scripts/harmonic/model-gallery.ts` (contact sheets) and `models-smoke.ts` (in-game, via
   the bare `models-harness/`).
 - **SpAssets:** `harmonic-assets.ts` implements `SpAssets` (`lib/sp-game/assets.ts:67`):

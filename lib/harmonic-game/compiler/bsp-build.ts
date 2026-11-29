@@ -24,6 +24,16 @@ import { buildKd, type KdBounds, type KdNode } from './kd';
 import type { MaterialInfo, MaterialLookup } from './materials';
 import { normalizeHarmonicMaterial } from './materials';
 import type { EntitySource, Face, LevelSource, Vec3 } from './types';
+import {
+  LIGHT_CLASSES,
+  bakeLighting,
+  engineEnvironmentKeys,
+  parseLights,
+  type BakeMode,
+  type BakeSettings,
+  type BakeStats,
+} from './light';
+import { BAKE_PRESETS } from './light';
 
 // SURF_* (lib/tf2-game/core/constants.ts).
 const SURF_TRANS = 0x10;
@@ -46,6 +56,8 @@ export interface BuiltBsp {
   bsp: BspFile;
   materials: Map<string, MaterialInfo>;
   stats: { brushes: number; faces: number; leaves: number };
+  /** Present when lightmaps were baked. */
+  bake?: BakeStats & { ms: number };
 }
 
 function u16(v: number, what: string): number {
@@ -309,8 +321,14 @@ interface ModelWork {
   hidden: boolean;
 }
 
-export function buildBsp(source: LevelSource, lookup: MaterialLookup): BuiltBsp {
+export function buildBsp(
+  source: LevelSource,
+  lookup: MaterialLookup,
+  bakeMode: BakeMode = 'off',
+  bakeOverrides: Partial<BakeSettings> = {},
+): BuiltBsp {
   const src = expandLayers(source);
+  const lights = bakeMode === 'off' ? null : parseLights(src);
   // 1. Compile brushes.
   const world: CompiledBrush[] = src.world.map((b, i) =>
     buildBrush(b, `${src.id}: world brush ${i}`),
@@ -657,10 +675,18 @@ export function buildBsp(source: LevelSource, lookup: MaterialLookup): BuiltBsp 
     );
   }
   src.entities.forEach((e: EntitySource, ei) => {
+    // Lights are compile-time input. Only the environment survives a bake, with the keys the
+    // runtime reads (the sun on models); with the bake off the lump is exactly as before lights existed.
+    if (LIGHT_CLASSES.has(e.classname) && !(lights?.env && e.classname === 'light_environment'))
+      return;
     const props: Array<[string, string]> = [['classname', e.classname]];
     if (e.origin) props.push(['origin', vec(e.origin)]);
     if (e.angles) props.push(['angles', vec(e.angles)]);
-    for (const [k, v] of Object.entries(e.keys ?? {})) props.push([k, v]);
+    if (e.classname === 'light_environment' && lights?.env) {
+      props.push(...engineEnvironmentKeys(lights.env));
+    } else {
+      for (const [k, v] of Object.entries(e.keys ?? {})) props.push([k, v]);
+    }
     const mi = entityModel.get(ei);
     if (mi !== undefined) props.push(['model', `*${mi}`]);
     for (const o of e.outputs ?? []) {
@@ -785,9 +811,17 @@ export function buildBsp(source: LevelSource, lookup: MaterialLookup): BuiltBsp 
     faceMacroTextureInfo: new Uint16Array(0),
     mapFlags: 0,
   };
-  return {
+  const result: BuiltBsp = {
     bsp,
     materials: mats.byName,
     stats: { brushes: bContents.length, faces: faces.length, leaves: leafCount },
   };
+  // A level with no lights keeps the fullbright faces and the flat ambient cube.
+  if (lights && (lights.points.length > 0 || lights.env || src.ambientLight)) {
+    const t0 = performance.now();
+    const settings = { ...BAKE_PRESETS[bakeMode as 'fast' | 'full'], ...bakeOverrides };
+    const stats = bakeLighting(bsp, lights, settings);
+    result.bake = { ...stats, ms: performance.now() - t0 };
+  }
+  return result;
 }
