@@ -65,6 +65,7 @@ const SOLID_BRUSH_CLASSES = new Set([
   'func_door',
   'func_door_rotating',
   'func_brush',
+  'harmonic_tunable', // Harmonic's Tuner-shiftable brush entity (extends func_brush); no other game uses it
   'func_wall',
   'func_wall_toggle',
   'func_breakable',

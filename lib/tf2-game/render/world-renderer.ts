@@ -11,7 +11,6 @@
  * the world (opaque, then transparent).
  */
 import {
-  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -504,7 +503,7 @@ export class WorldRenderer {
 
   /**
    * How a brush model is drawn, on top of `setVisible` (both must allow it): `'normal'` (default,
-   * its own materials), `'hidden'`, or `'ghost'` — every face in one translucent, additive cold
+   * its own materials), `'hidden'`, or `'ghost'` — every face in one translucent cold-blue
    * material, no lightmap, no depth write, so the player sees the shape through walls. Additive:
    * models never use it unless a game asks (Harmonic's phase layers, plan H2.1).
    */
@@ -535,10 +534,10 @@ export class WorldRenderer {
 
   private ghostMat(): MeshBasicMaterial {
     return (this.ghostMaterial ??= new MeshBasicMaterial({
-      color: new Color(0.32, 0.62, 0.95),
+      // Normal blending: an additive ghost clips to white over the pale 1971 walls (H2.5 browser check).
+      color: new Color(0.2, 0.5, 0.95),
       transparent: true,
-      opacity: 0.3,
-      blending: AdditiveBlending,
+      opacity: 0.55,
       depthWrite: false,
       fog: false,
     }));

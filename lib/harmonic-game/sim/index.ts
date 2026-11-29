@@ -7,6 +7,7 @@ import type { SpWorld } from '../../sp-game/world/sp-world';
 import { HarmonicCombat } from './combat';
 import { HarmonicWeapons } from './weapons';
 import { ColdService } from './cold';
+import { TunerService } from './tuner';
 import './entities';
 import './pickups';
 
@@ -16,6 +17,7 @@ export * from './cold';
 export { HarmonicTarget } from './entities';
 export * from './weapon-table';
 export * from './weapons';
+export * from './tuner';
 
 export interface HarmonicSim {
   readonly world: SpWorld;
@@ -24,6 +26,8 @@ export interface HarmonicSim {
   readonly weapons: HarmonicWeapons;
   /** Exposure meter, shelters and heaters (H1.2). */
   readonly cold: ColdService;
+  /** The Tuner: shift, listen, pull (H2.5). */
+  readonly tuner: TunerService;
 }
 
 const sims = new WeakMap<SpWorld, HarmonicSim>();
@@ -47,7 +51,9 @@ export function attachHarmonicSim(world: SpWorld): HarmonicSim {
     combat,
     weapons: new HarmonicWeapons(world, combat),
     cold: new ColdService(world, combat),
+    tuner: new TunerService(world),
   };
+  sim.weapons.tuner = sim.tuner;
   sims.set(world, sim);
   active = sim;
   world.hooks = {
@@ -57,6 +63,7 @@ export function attachHarmonicSim(world: SpWorld): HarmonicSim {
     afterTick() {
       sim.weapons.afterTick();
       sim.cold.tick();
+      sim.tuner.tick();
     },
   };
   return sim;

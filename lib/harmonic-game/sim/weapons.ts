@@ -65,6 +65,14 @@ export interface HudWeapon {
   reloading: boolean;
 }
 
+/** What the weapon system needs of the Tuner (sim/tuner.ts). */
+export interface TunerLike {
+  shift(): unknown;
+  listen(): unknown;
+  /** Back to level-start state (a checkpoint reload). */
+  reset(): void;
+}
+
 export interface WeaponContextLike {
   slots: number[];
   active: number;
@@ -81,8 +89,8 @@ export function spreadOffset(shot: number, halfAngleDeg: number): { x: number; y
 
 export function emptyWeaponsState(): WeaponsState {
   return {
-    owned: { prybar: false, pulse: false, coil: false },
-    clip: { prybar: 0, pulse: 0, coil: 0 },
+    owned: { prybar: false, pulse: false, coil: false, tuner: false },
+    clip: { prybar: 0, pulse: 0, coil: 0, tuner: 0 },
     reserve: { pulse: 0, coil: 0 },
     active: null,
     last: null,
@@ -124,6 +132,8 @@ export class HarmonicWeapons {
   private cpRef: unknown = null;
   private cpState: WeaponsState = emptyWeaponsState();
   private pendingPlay: string | null = null;
+  /** The Tuner service (H2.5); set by `attachHarmonicSim`. The tuner weapon delegates to it. */
+  tuner: TunerLike | null = null;
 
   constructor(
     private readonly world: SpWorld,
@@ -270,9 +280,26 @@ export class HarmonicWeapons {
     const d = this.activeDef;
     if (!d) return;
 
+    if (d.kind === 'tuner') {
+      this.updateTuner(d, edge);
+      return;
+    }
     if (edge & IN_RELOAD) this.startReload();
     this.setAds(!!(btn & IN_ATTACK2) && d.adsFov > 0 && !this.reloading);
     if (btn & IN_ATTACK && (d.auto || edge & IN_ATTACK)) this.tryFire(d);
+  }
+
+  /** Primary shifts, secondary listens; both need a fresh press and a finished draw. */
+  private updateTuner(d: WeaponDef, edge: number): void {
+    const t = this.tuner;
+    if (!t || this.world.curtime + EPS < this.nextAttackAt) return;
+    if (edge & IN_ATTACK) {
+      this.pendingPlay = 'ACT_VM_PRIMARYATTACK';
+      this.nextAttackAt = this.world.curtime + d.fireInterval;
+      t.shift();
+    } else if (edge & IN_ATTACK2) {
+      t.listen();
+    }
   }
 
   /** End of tick: capture the inventory when the world took a new checkpoint. */
@@ -292,6 +319,7 @@ export class HarmonicWeapons {
     this.reloadEndsAt = 0;
     this.nextAttackAt = 0;
     this.pendingPlay = null;
+    this.tuner?.reset();
     if (this.state.active) this.equip(this.state.active);
   }
 

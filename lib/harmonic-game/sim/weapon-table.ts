@@ -7,10 +7,10 @@
  */
 import { MELEE_DAMAGE, MELEE_RANGE } from './constants';
 
-export type WeaponId = 'prybar' | 'pulse' | 'coil';
+export type WeaponId = 'prybar' | 'pulse' | 'coil' | 'tuner';
 export type AmmoType = 'pulse' | 'coil';
 
-export const WEAPON_IDS: readonly WeaponId[] = ['prybar', 'pulse', 'coil'];
+export const WEAPON_IDS: readonly WeaponId[] = ['prybar', 'pulse', 'coil', 'tuner'];
 export const AMMO_TYPES: readonly AmmoType[] = ['pulse', 'coil'];
 
 export interface WeaponDef {
@@ -19,7 +19,8 @@ export interface WeaponDef {
   classname: string;
   /** 1-based number-key slot. */
   slot: number;
-  kind: 'melee' | 'hitscan';
+  /** `tuner` weapons do not fire: sim/tuner.ts handles primary (shift) and secondary (listen). */
+  kind: 'melee' | 'hitscan' | 'tuner';
   damage: number;
   range: number;
   /** Seconds between shots (swings). */
@@ -47,7 +48,7 @@ export interface WeaponDef {
   viewModel: string;
   /** Sound-bus names (`audio/events.ts`). */
   sounds: {
-    fire: 'pulse.fire' | 'coil.fire' | 'melee.swing';
+    fire: 'pulse.fire' | 'coil.fire' | 'melee.swing' | 'tuner.shift';
     reload: 'pulse.reload' | 'coil.reload' | null;
     empty: 'pulse.empty' | 'coil.empty' | null;
   };
@@ -139,6 +140,28 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     worldModel: `${MODELS}w_coil_rifle.mdl`,
     viewModel: `${MODELS}v_coil_rifle.mdl`,
     sounds: { fire: 'coil.fire', reload: 'coil.reload', empty: 'coil.empty' },
+  },
+  tuner: {
+    id: 'tuner',
+    classname: 'harmonic_weapon_tuner',
+    slot: 4,
+    kind: 'tuner',
+    damage: 0,
+    range: 0,
+    fireInterval: 0,
+    auto: false,
+    spread: 0,
+    adsSpreadScale: 1,
+    clip: 0,
+    ammo: null,
+    reloadTime: 0,
+    drawTime: 0.6,
+    adsFov: 0,
+    adsRate: 0,
+    pickupReserve: 0,
+    worldModel: `${MODELS}w_tuner.mdl`,
+    viewModel: `${MODELS}v_tuner.mdl`,
+    sounds: { fire: 'tuner.shift', reload: null, empty: null },
   },
 };
 

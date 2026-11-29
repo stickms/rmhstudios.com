@@ -60,11 +60,17 @@ export const emptyHarmonicHud = (): HarmonicHudState => ({
 
 /** What the sim adds to the HUD (a structural slice of `HarmonicSim`). */
 export interface HudSim {
-  weapons?: { hud(): HarmonicHudState['weapon'] };
+  weapons?: { hud(): HarmonicHudState['weapon']; state?: { owned: { tuner?: boolean } } };
   cold?: {
     enabled: boolean;
     hint: { key: string; defaultValue: string } | null;
     hudState(): { value: number; max: number; sheltered: boolean; frost: number };
+  };
+  /** The Tuner (H2.5): shown once the player owns it. */
+  tuner?: {
+    hud(): { charge: number; max: number; listening: boolean };
+    /** The player's layer, or undefined on a level with no layered content. */
+    hudLayer(): 'past' | 'present' | undefined;
   };
 }
 
@@ -76,6 +82,10 @@ export function readHudState(world: HudSource, sim?: HudSim | null): HarmonicHud
   state.dead = world.player.dead || hp <= 0;
   const weapon = sim?.weapons?.hud();
   if (weapon) state.weapon = weapon;
+  if (sim?.tuner) {
+    state.layer = sim.tuner.hudLayer();
+    if (sim.weapons?.state?.owned.tuner) state.tuner = sim.tuner.hud();
+  }
   if (sim?.cold?.enabled) {
     state.cold = sim.cold.hudState();
     state.hint = sim.cold.hint;
