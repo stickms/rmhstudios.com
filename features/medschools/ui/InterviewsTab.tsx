@@ -17,6 +17,7 @@ import type { SchoolSearch, SetSchoolSearch } from './school-search';
 import { PracticePanel } from './practice/PracticePanel';
 import { SourceLinks } from './SourceLinks';
 import { InterviewTimeline } from './InterviewTimeline';
+import { FlowsSection } from './FlowsSection';
 
 type Row = { key: string; label: string; value: string };
 
@@ -234,6 +235,7 @@ function Overview({ slug, detail, search }: { slug: string; detail: MedSchoolDet
         </section>
       ) : null}
       {hasInvites ? <InterviewTimeline slug={slug} detail={detail} search={search} /> : null}
+      <FlowsSection slug={slug} />
       {statSources.map((src: MedSourceId) =>
         stats
           .filter((s) => s.source === src)

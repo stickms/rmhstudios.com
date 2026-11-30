@@ -1,0 +1,54 @@
+import { renderToString } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (_key: string, o: { defaultValue: string; [k: string]: unknown }) => {
+      const tpl =
+        o.count === 1 && typeof o.defaultValue_one === 'string' ? (o.defaultValue_one as string) : o.defaultValue;
+      return tpl.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => String(o[k] ?? ''));
+    },
+    i18n: { language: 'en-US' },
+  }),
+}));
+
+import type { MedSchoolFlowsRes } from '../medschools.contract';
+import { FlowsView } from './FlowsSection';
+
+const data: MedSchoolFlowsRes = {
+  cycleYear: 2027,
+  base: 25,
+  edges: [
+    { slug: 'yale', name: 'Yale School of Medicine', people: 15, pct: 62, medianGapDays: 9 },
+    { slug: 'duke', name: 'Duke', people: 5, pct: 21, medianGapDays: -3 },
+  ],
+  weeks: [{ weekStart: '2027-10-04', people: 12 }],
+};
+
+describe('FlowsView', () => {
+  const html = renderToString(<FlowsView data={data} />);
+
+  it('says who reported, never "applicants", and the cycle and member count', () => {
+    expect(html).toContain('Reported by Admit.org members, not all applicants.');
+    expect(html).toContain('25 members reported an interview here in the 2027 cycle');
+    expect(html).not.toMatch(/>[^<]*\bapplicants who\b/);
+  });
+
+  it('draws the Sankey and a text table with share, members and median gap', () => {
+    expect(html).toContain('role="img"');
+    expect(html).toContain('Yale School of Medicine');
+    expect(html).toContain('62%');
+    expect(html).toContain('<table');
+    expect(html).toContain('-3');
+  });
+
+  it('shows the weekly timing rows', () => {
+    expect(html).toContain('Week of Oct 4');
+  });
+
+  it('says there are not enough reports yet when the school is under the floor', () => {
+    const empty = renderToString(<FlowsView data={{ cycleYear: 2027, base: null, edges: [], weeks: [] }} />);
+    expect(empty).toContain('Not enough reports yet');
+    expect(empty).not.toContain('<svg');
+  });
+});

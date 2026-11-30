@@ -329,3 +329,33 @@
 .medapp-list > li > .medapp-meta + .medapp-meta {
   margin-block-start: var(--app-med-space-1);
 }
+
+/* Interview flows (FlowsSection): the Sankey scales to its column; the weekly rows are label, bar, count. */
+.medapp-flow {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 28rem;
+}
+
+.medapp-flow-weeks {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.medapp-flow-weeks > li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 9rem) 1fr 3rem;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
+  color: var(--app-text);
+}
+
+.medapp-flow-weeks > li > :last-child {
+  text-align: end;
+  color: var(--app-text-muted);
+}
