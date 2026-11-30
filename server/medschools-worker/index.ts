@@ -145,7 +145,10 @@ installProcessGuards(
 
 // ─── Prisma Client (standalone for worker process) ──────────────
 
-function createPrisma() {
+// Typecheck cost: the annotation plus the cast stop the checker comparing `PrismaClient<{ adapter }>` with the
+// `PrismaClient` that `ForecastDeps.db` asks for, member by member over every model (14.7 s and ~3 GB for this one
+// file, most of the site project's checking time). Same reason as lib/prisma.server.ts's `Extendable`.
+function createPrisma(): PrismaClient {
   const connectionString =
     process
       .env
@@ -167,7 +170,7 @@ function createPrisma() {
     {
       adapter,
     },
-  );
+  ) as unknown as PrismaClient;
 }
 
 const prisma =
