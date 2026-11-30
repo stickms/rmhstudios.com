@@ -23,7 +23,11 @@ export type AiEvent =
   | { type: 'shot'; npc: number; time: number; hitPlayer: boolean; spread: number }
   | { type: 'telegraph'; npc: number; time: number; from: Vec3; to: Vec3 }
   | { type: 'sniper'; npc: number; time: number; hitPlayer: boolean }
-  | { type: 'death'; npc: number; time: number };
+  | { type: 'death'; npc: number; time: number }
+  /** A tuned trooper's lamp dragged these entity ids into the player's layer (H4.6). */
+  | { type: 'lamp'; npc: number; time: number; pulled: number[] }
+  /** Voss laid down his weapon (H4.6). */
+  | { type: 'surrender'; npc: number; time: number };
 
 export type AiListener = (ev: AiEvent) => void;
 

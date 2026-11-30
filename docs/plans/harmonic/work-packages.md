@@ -402,6 +402,30 @@ A chapter's finish trigger fires `harmonic_chapter_end End`; add the chapter to 
   granted by pickups in the mast room (chapters start empty). Gaps: no Sana model (the tinted `ines` placeholder,
   as in ch2), the ghost is a pale ice-tone copy (no translucency), dialogue is not paused during the run.
 
+- **As built (H4.6):** `levels/h6_drive_room.ts` (`h6DriveRoomSource()`, exported `H6` waypoints/boxes, `H6_ENEMIES` roster,
+  `SANA_AFTER_PULLS` 3, `SANA_FALLBACK_SECONDS` 40), scripts `narrative/scripts/ch6.ts` (`CH6_SCRIPTS`, ids `ch6.<scene>`), keys by
+  hand in `locales/en/harmonic.json`; browser check `scripts/harmonic/h6-shots.ts`. **New enemy classes** (`sim/ai/meridian.ts`,
+  numbers in `constants.ts` "Tuned troopers and Voss"): `npc_meridian_tuned` (`MeridianTuned`: a trooper whose phase lamp, once the
+  brain is alerted and the lamp `lit`, picks every `LAMP_PERIOD` s up to `LAMP_MAX_PULLS` out-of-layer `UnstrungNpc`s within
+  `LAMP_RANGE` and in line of sight, paints a `harmonic_beam` run on the first for `LAMP_TELEGRAPH` s, then `tuner.pull(ent, { free:
+true })`s them; inputs `LampOff` / `LampOn`; output `OnPull`; fields `lit`, `pulled`, `telegraphing`) and `npc_meridian_voss`
+  (`MeridianVoss`: 160 health, a pistol, 20% armour; **cannot be killed standing**: the hit that would take him to
+  `VOSS_SURRENDER_FRACTION` of his health stops there and he surrenders (`surrendered`, output `OnSurrender`, brain asleep, no
+  fire); afterwards damage from anything but another NPC kills him (`OnDeath`) however light; a `Kill` input before the surrender
+  makes him surrender instead, `Surrender` forces it). `AiEvent` gained `lamp` and `surrender`. The beam is `harmonic_lamp_beam` (`HarmonicLampBeam`, new cold `lamp_beam` model, 128-unit segments like the sniper's `laser_segment`). Both use the trooper model (tinted
+  with `rendercolor`; no dedicated Voss model yet). The level: corridor A (kit, 2030) -> a machinery bay (4 Meridian + 2 drifters woken
+  at its door) -> corridor B -> the Drive room (1280 x 1280 x 512: the Drive = plinth, glowing spine, five field discs, eight
+  columns that are the cover, a C-shaped gantry at z 208 with stairs, Lind's dais) -> the vestibule behind the `breach_door`
+  (Voss, 2 troopers, 2 tuned, a shield, 4 drifters). Flow patterns later chapters can reuse: (1) **a story gate from two events**:
+  a `math_counter` (`surrender_gate`, max 2) fed by Sana's scene finishing and Voss's surrender, so either order works; (2)
+  **a scripted act on a class input**: Sana's third line (`OnLine3`) fires `lamps_off` -> `LampOff` on every tuned trooper; (3)
+  **a choice with no UI**: `OnSurrender` -> dialogue -> `finale_zone` enabled + a hint; shooting him fires `killed_relay` (sets
+  `vossSpared 0`, disables `spare_relay`); walking into the zone fires `spare_relay` (sets `vossSpared 1`) and `fate_killed`
+  (a `StartDisabled` relay enabled by the kill); both end in `end_relay` -> Lind turns (`lind_front` hidden, `lind_back` shown)
+  -> `chapter_end`; (4) a `trigger_once` volume records no `<name>.trigger` input in the Driver: assert on what it fires. Gaps:
+  no Voss / Sana models (tinted placeholders), Sana is a non-solid prop shown by `Enable`, NPCs do not use stairs (the gantry is the
+  player's high ground), the lamp has no mesh (the beam is the tell), 2030 era only (the 1971 overlay is not used here).
+
 ## Phase 5 — Polish (→ M3)
 
 - **H5.1 Lightmap bake** — compiler computes simple direct + ambient-occlusion lightmaps

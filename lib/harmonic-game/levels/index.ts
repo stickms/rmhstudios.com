@@ -12,6 +12,7 @@ import { devTunerSource } from './dev_tuner';
 import { h1WhiteoutSource } from './h1_whiteout';
 import { h2ListeningSource } from './h2_listening';
 import { h3StillPointSource } from './h3_still_point';
+import { h6DriveRoomSource } from './h6_drive_room';
 import { devFlowASource, devFlowBSource } from './dev_flow';
 import { devShipSource } from './dev_ship';
 import { devEnemiesSource } from './dev_enemies';
@@ -91,6 +92,12 @@ export const HARMONIC_LEVELS: HarmonicLevel[] = [
     titleKey: 'chapter_h3_still_point',
     titleDefault: 'Still Point',
     source: h3StillPointSource,
+  },
+  {
+    id: 'h6_drive_room',
+    titleKey: 'chapter_h6_drive_room',
+    titleDefault: 'Drive Room',
+    source: h6DriveRoomSource,
   },
   {
     id: 'dev_flow_a',

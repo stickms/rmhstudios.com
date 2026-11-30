@@ -19,6 +19,7 @@ const MATS: Record<string, MatDef> = {
   void: { rgb: PALETTE.grateVoid },
   amber: { rgb: PALETTE.amber, glow: true },
   beam: { rgb: [255, 70, 60], glow: true },
+  lampbeam: { rgb: [130, 195, 255], glow: true },
   frost: { rgb: PALETTE.frostWhite },
   paint: { rgb: shade(PALETTE.steelLight, 0.78) },
 };
@@ -198,8 +199,13 @@ function laser(): Part[] {
   return [box([0, 0, 64], [1.2, 1.2, 128], 'beam')];
 }
 
+function lampBeam(): Part[] {
+  return [box([0, 0, 64], [2.6, 2.6, 128], 'lampbeam')];
+}
+
 const BUILD: Record<string, () => Part[]> = {
   laser_segment: laser,
+  lamp_beam: lampBeam,
   crate,
   locker,
   heater,

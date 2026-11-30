@@ -432,3 +432,68 @@ export const CHORUS_SPREAD = 60;
 /** Echoes deal this fraction of the damage and slow for this fraction of the time. */
 export const ECHO_DAMAGE_SCALE = 0.5;
 export const ECHO_SLOW_SCALE = 0.5;
+
+// ─── Tuned troopers and Voss (plan H4.6) ────────────────────────────────────────────────────
+
+/** A tuned trooper: a rifle trooper with a phase lamp on the shoulder. */
+export const TUNED: EnemyProfile = {
+  model: 'models/harmonic/meridian_trooper.mdl',
+  health: 55,
+  weapon: TROOPER_WEAPON,
+  usesCover: true,
+  advances: false,
+  stationary: false,
+  holdRange: 640,
+  walkSpeed: NPC_WALK_SPEED,
+  runSpeed: NPC_RUN_SPEED,
+  sightRange: SIGHT_RANGE,
+};
+/** Seconds after waking before the first pull, and between pulls. */
+export const LAMP_FIRST_DELAY = 2.5;
+export const LAMP_PERIOD = 7;
+/** How far the lamp reaches, in units. */
+export const LAMP_RANGE = 1100;
+/** Seconds the beam is painted on a drifter before it is dragged over (the player's warning). */
+export const LAMP_TELEGRAPH = 0.9;
+/** Seconds the beam stays after the pull lands. */
+export const LAMP_BEAM_AFTER = 0.35;
+/** Most people one pull drags over. */
+export const LAMP_MAX_PULLS = 2;
+/** Height of the lamp above the feet (the shoulder) and of the beam's far end on its target. */
+export const LAMP_BEAM_MODEL = 'models/harmonic/lamp_beam.mdl';
+export const LAMP_HEIGHT = 58;
+export const LAMP_TARGET_HEIGHT = 40;
+
+/** Commander Teo Voss: a pistol, plenty of health, and he gives up at a quarter of it. */
+export const VOSS_WEAPON: EnemyWeaponDef = {
+  damage: 7,
+  burst: 2,
+  burstInterval: 0.2,
+  burstCooldown: 0.9,
+  clip: 12,
+  reloadTime: 1.6,
+  range: 1800,
+  baseSpread: 0.9,
+  spreadPer1000: 2,
+  moveSpread: 1.6,
+  rampStart: 2.2,
+  rampTime: 1.5,
+  sound: 'pulse.fire',
+  soundRate: 1.15,
+};
+export const VOSS: EnemyProfile = {
+  model: 'models/harmonic/meridian_trooper.mdl',
+  health: 160,
+  weapon: VOSS_WEAPON,
+  usesCover: true,
+  advances: false,
+  stationary: false,
+  holdRange: 520,
+  walkSpeed: NPC_WALK_SPEED,
+  runSpeed: NPC_RUN_SPEED,
+  sightRange: SIGHT_RANGE,
+};
+/** He surrenders when his health falls to this fraction of the maximum, and never dies before. */
+export const VOSS_SURRENDER_FRACTION = 0.25;
+/** His armour plate takes this fraction off any hit he takes standing. */
+export const VOSS_ARMOUR = 0.2;
