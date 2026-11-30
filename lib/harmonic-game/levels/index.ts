@@ -13,6 +13,10 @@ import { h1WhiteoutSource } from './h1_whiteout';
 import { h2ListeningSource } from './h2_listening';
 import { h3StillPointSource } from './h3_still_point';
 import { h5LongCorridorSource } from './h5_long_corridor';
+import { h7HarmonicSource } from './h7_harmonic';
+import { h7EpilogueAnchorSource } from './h7_epilogue_anchor';
+import { h7EpilogueReleaseSource } from './h7_epilogue_release';
+import { h7EpilogueSilenceSource } from './h7_epilogue_silence';
 import { devFlowASource, devFlowBSource } from './dev_flow';
 import { devShipSource } from './dev_ship';
 import { devEnemiesSource } from './dev_enemies';
@@ -98,6 +102,30 @@ export const HARMONIC_LEVELS: HarmonicLevel[] = [
     titleKey: 'chapter_h5_long_corridor',
     titleDefault: 'The Long Corridor',
     source: h5LongCorridorSource,
+  },
+  {
+    id: 'h7_harmonic',
+    titleKey: 'chapter_h7_harmonic',
+    titleDefault: 'Harmonic',
+    source: h7HarmonicSource,
+  },
+  {
+    id: 'h7_epilogue_anchor',
+    titleKey: 'chapter_h7_epilogue_anchor',
+    titleDefault: 'Anchor',
+    source: h7EpilogueAnchorSource,
+  },
+  {
+    id: 'h7_epilogue_release',
+    titleKey: 'chapter_h7_epilogue_release',
+    titleDefault: 'Release',
+    source: h7EpilogueReleaseSource,
+  },
+  {
+    id: 'h7_epilogue_silence',
+    titleKey: 'chapter_h7_epilogue_silence',
+    titleDefault: 'Silence',
+    source: h7EpilogueSilenceSource,
   },
   {
     id: 'dev_flow_a',

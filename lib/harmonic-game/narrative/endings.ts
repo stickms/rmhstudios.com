@@ -34,60 +34,96 @@ interface Variants {
 
 const line = (key: string, defaultValue: string): EndingLine => ({ key, defaultValue });
 
-/** The data table: placeholders for the H4.7 author, one line per slot. */
+/**
+ * The data table (H4.7): the closing lines, in Ines's own voice (an epilogue is her looking back, so
+ * the subtitles are hers). Keys are `ch7.end.*`; the H3.2 placeholders `ch7.ending.*` are retired.
+ */
 const TABLE: Record<Ending, Variants> = {
   anchor: {
-    base: line('ch7.ending.anchor.base', 'The ship settles on the ice. It is only a ship now.'),
+    base: line(
+      'ch7.end.anchor.base',
+      'The ship sits on the ice. Fresh paint over a broken hull, and nobody aboard.',
+    ),
     sana: {
-      yes: line(
-        'ch7.ending.anchor.sana_yes',
-        'Sana reads the gauges aloud, and for once they agree.',
-      ),
+      yes: line('ch7.end.anchor.sana_yes', 'Sana reads the gauges aloud. For once they agree.'),
       no: line(
-        'ch7.ending.anchor.sana_no',
-        'Nobody is left to read the gauges. You read them yourself.',
+        'ch7.end.anchor.sana_no',
+        'There is no one to check the gauges with. I read them twice.',
       ),
     },
     voss: {
-      yes: line('ch7.ending.anchor.voss_yes', 'Voss lowers his rifle and watches the crew fade.'),
-      no: line('ch7.ending.anchor.voss_no', 'There is no one on the ramp to argue with the ship.'),
+      yes: line(
+        'ch7.end.anchor.voss_yes',
+        'Voss put his rifle down when the crew went. He has not picked it up.',
+      ),
+      no: line(
+        'ch7.end.anchor.voss_no',
+        'The lamps along the fence are dark. Only the Trust is coming.',
+      ),
     },
   },
   release: {
-    base: line('ch7.ending.release.base', 'The string finishes its jump. Harbour lights, 1971.'),
+    base: line(
+      'ch7.end.release.base',
+      'The ship comes in to Port Calder. The harbour is grey, and the year is 1971.',
+    ),
     sana: {
       yes: line(
-        'ch7.ending.release.sana_yes',
-        "A note in Sana's hand is waiting in the harbour office.",
+        'ch7.end.release.sana_yes',
+        'Sana stands beside me and counts the cranes, to be sure they are real.',
       ),
-      no: line('ch7.ending.release.sana_no', 'The harbour office has no note. You write one.'),
+      no: line(
+        'ch7.end.release.sana_no',
+        'No one beside me knows what year this is. I read it off a newspaper on a bollard.',
+      ),
     },
     voss: {
       yes: line(
-        'ch7.ending.release.voss_yes',
-        'Somewhere ahead of you, Voss is a young man with a clipboard.',
+        'ch7.end.release.voss_yes',
+        'Voss sits on a bollard and watches the water. He has no one to report to.',
       ),
       no: line(
-        'ch7.ending.release.voss_no',
-        'The year holds no one who will come looking for you.',
+        'ch7.end.release.voss_no',
+        'Nobody from Meridian is on this quay. In 1971 there is no Meridian.',
       ),
     },
   },
   silence: {
-    base: line('ch7.ending.silence.base', 'The hum stops. The ice is only ice.'),
+    base: line('ch7.end.silence.base', 'The hum is gone. The ice is only ice.'),
     sana: {
       yes: line(
-        'ch7.ending.silence.sana_yes',
-        'You walk the other way, and you hum what Sana taught you.',
+        'ch7.end.silence.sana_yes',
+        'I do not know where Sana is. I know she is not in a cell. I made sure of that.',
       ),
-      no: line('ch7.ending.silence.sana_no', 'You walk the other way, and the quiet follows you.'),
+      no: line('ch7.end.silence.sana_no', 'I left a door shut once. I think about it, walking.'),
     },
     voss: {
-      yes: line('ch7.ending.silence.voss_yes', 'You hope the commander got home.'),
-      no: line('ch7.ending.silence.voss_no', 'You do not look back at the array.'),
+      yes: line('ch7.end.silence.voss_yes', 'I hope Voss got home. I let him.'),
+      no: line('ch7.end.silence.voss_no', 'I do not look back. There is nothing to look back at.'),
     },
   },
 };
+
+export type EndingSlot = 'base' | 'sana_yes' | 'sana_no' | 'voss_yes' | 'voss_no';
+export const ENDING_SLOTS: readonly EndingSlot[] = [
+  'base',
+  'sana_yes',
+  'sana_no',
+  'voss_yes',
+  'voss_no',
+];
+
+/** One ending's lines by slot (the chapter 7 scripts and levels are built from this). */
+export function endingSlots(e: Ending): Record<EndingSlot, EndingLine> {
+  const t = TABLE[e];
+  return {
+    base: t.base,
+    sana_yes: t.sana.yes,
+    sana_no: t.sana.no,
+    voss_yes: t.voss.yes,
+    voss_no: t.voss.no,
+  };
+}
 
 /** The epilogue's variant lines, in play order: base, then Sana's, then Voss's. */
 export function endingLines(
