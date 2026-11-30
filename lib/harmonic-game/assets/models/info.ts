@@ -163,6 +163,8 @@ export const MODEL_SPECS: readonly ModelSpec[] = [
   prop('oil_drum', [-12, -11, 0], [12, 11, 36], 'metal', 30),
   // The sniper's laser: one 128-unit glowing segment along +X (enemy AI lays them end to end).
   prop('laser_segment', [0, -0.6, -0.6], [128, 0.6, 0.6], 'default', 0),
+  // The tuned troopers' lamp beam (H4.6): the same segment, thicker and cold.
+  prop('lamp_beam', [0, -1.3, -1.3], [128, 1.3, 1.3], 'default', 0),
 ];
 
 const hullOf = (mins: ModelSpec['mins'], maxs: ModelSpec['maxs']): Float32Array =>

@@ -16,7 +16,10 @@ export {
   MeridianTrooper,
   MeridianShield,
   MeridianSniper,
+  MeridianTuned,
+  MeridianVoss,
   HarmonicBeam,
+  HarmonicLampBeam,
   hitIsFrontal,
 } from './meridian';
 export { enemyAi, existingEnemyAi, EnemyAi, type AiEvent, type AiListener } from './service';

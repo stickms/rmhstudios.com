@@ -17,6 +17,7 @@ import { h7HarmonicSource } from './h7_harmonic';
 import { h7EpilogueAnchorSource } from './h7_epilogue_anchor';
 import { h7EpilogueReleaseSource } from './h7_epilogue_release';
 import { h7EpilogueSilenceSource } from './h7_epilogue_silence';
+import { h6DriveRoomSource } from './h6_drive_room';
 import { devFlowASource, devFlowBSource } from './dev_flow';
 import { devShipSource } from './dev_ship';
 import { devEnemiesSource } from './dev_enemies';
@@ -126,6 +127,12 @@ export const HARMONIC_LEVELS: HarmonicLevel[] = [
     titleKey: 'chapter_h7_epilogue_silence',
     titleDefault: 'Silence',
     source: h7EpilogueSilenceSource,
+  },
+  {
+    id: 'h6_drive_room',
+    titleKey: 'chapter_h6_drive_room',
+    titleDefault: 'Drive Room',
+    source: h6DriveRoomSource,
   },
   {
     id: 'dev_flow_a',

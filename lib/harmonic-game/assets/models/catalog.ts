@@ -9,7 +9,7 @@
  *                clips idle walk run aim fire reload die hurt; attachments muzzle (armed), eyes
  *   world guns   w_prybar w_pulse_pistol w_coil_rifle w_tuner (rigid; attachment muzzle / tines)
  *   view models  v_prybar v_pulse_pistol v_coil_rifle v_tuner; clips draw idle fire reload
- *   props        crate locker heater antenna_mast lamp_post oil_drum laser_segment
+ *   props        crate locker heater antenna_mast lamp_post oil_drum laser_segment lamp_beam
  */
 import { Matrix4, Vector3 } from 'three';
 import type { SpModelInfo } from '../../../sp-game/assets';

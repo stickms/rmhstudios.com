@@ -8,6 +8,7 @@ import { CH2_SCRIPTS } from './ch2';
 import { CH3_SCRIPTS } from './ch3';
 import { CH5_SCRIPTS } from './ch5';
 import { CH7_SCRIPTS } from './ch7';
+import { CH6_SCRIPTS } from './ch6';
 import { DEV_SCRIPTS } from './dev';
 
 export const ALL_SCRIPTS: DialogueScript[] = [
@@ -17,6 +18,7 @@ export const ALL_SCRIPTS: DialogueScript[] = [
   ...CH3_SCRIPTS,
   ...CH5_SCRIPTS,
   ...CH7_SCRIPTS,
+  ...CH6_SCRIPTS,
 ];
 
 const byId = new Map<string, DialogueScript>(ALL_SCRIPTS.map((s) => [s.id, s]));
