@@ -11,6 +11,7 @@ import { fuseMatcher, packIdentities } from '../handler';
 import type { IdentityCrisisState } from '../types';
 import type { Identity } from '../../../../../lib/rmhbox/identity-crisis/rules';
 import { drawIdentities } from '../../../../../lib/rmhbox/identity-crisis/rules';
+import { mulberry32 } from '../../../../../lib/core/rng';
 import { IC_GUESS_MATCH_THRESHOLD } from '../../../../../lib/rmhbox/identity-crisis/settings';
 
 vi.mock('../../../restrictions', () => ({
@@ -117,12 +118,19 @@ describe('Identity Crisis with a pack code', () => {
 
   it('draws every pack identity at some point (the whole pack is the pool, not a difficulty slice)', async () => {
     h.packs = [pack({ prompts: lines(20) })];
+    // The game draws with `Math.random`, so an unseeded run could miss an identity by chance (about 1 run in 400 did,
+    // and failed CI). A seeded generator makes the same 40 deals every run.
+    const random = vi.spyOn(Math, 'random').mockImplementation(mulberry32(0x1dc0de));
     const seen = new Set<string>();
-    for (let i = 0; i < 40; i++) {
-      const { game } = setup({ packCode: 'ABC234' });
-      await flush();
-      for (const id of names(game)) seen.add(id.name);
-      game.cleanup();
+    try {
+      for (let i = 0; i < 40; i++) {
+        const { game } = setup({ packCode: 'ABC234' });
+        await flush();
+        for (const id of names(game)) seen.add(id.name);
+        game.cleanup();
+      }
+    } finally {
+      random.mockRestore();
     }
     expect(seen.size).toBe(20);
     expect([...seen].some((n) => n === 'Ada Lovelace')).toBe(true);

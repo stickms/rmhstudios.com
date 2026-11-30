@@ -13,6 +13,7 @@ const m = vi.hoisted(() => {
   return {
     medSchool: d(),
     medCycleCount: d(),
+    medAdmitCycleTotal: d(),
     medCycleEvent: d(),
     medSchoolStats: d(),
     medInterviewQuestion: d(),

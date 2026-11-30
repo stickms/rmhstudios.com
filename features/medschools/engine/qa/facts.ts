@@ -88,6 +88,9 @@ function field(parts: string[], label: string, n: number | null, suffix = ''): v
   if (n !== null && n !== undefined) parts.push(`${label} ${num(n)}${suffix}`);
 }
 
+/** Admit's rates are fractions (0.26 is 26%): the sentence a model reads says the percent. */
+const pctOf = (fraction: number | null): number | null => (fraction === null ? null : Math.round(fraction * 1000) / 10);
+
 function rangeOf(low: number | null, high: number | null): string {
   return low !== null && high !== null ? ` (range ${num(low)} to ${num(high)})` : '';
 }
@@ -105,8 +108,8 @@ function statsFact(
   field(parts, 'applications', s.applicationCount);
   field(parts, 'interviews', s.interviewCount);
   field(parts, 'admitted', s.admittedCount);
-  field(parts, 'application-to-interview rate', s.applicationToInterviewPct, '%');
-  field(parts, 'interview-to-acceptance rate', s.interviewToAcceptancePct, '%');
+  field(parts, 'application-to-interview rate', pctOf(s.applicationToInterviewPct), '%');
+  field(parts, 'interview-to-acceptance rate', pctOf(s.interviewToAcceptancePct), '%');
   field(parts, 'research hours', s.researchHours);
   field(parts, 'clinical hours', s.clinicalHours);
   field(parts, 'non-clinical hours', s.nonClinicalHours);
