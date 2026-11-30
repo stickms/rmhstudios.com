@@ -739,9 +739,10 @@ function LoginPage() {
 
   return (
     // A split page from the lg breakpoint (a tablet is too narrow for a half-width picture): the painting takes the first half (the start side, so it swaps in `ar`) and
-    // the form the second. Below lg there is no split: the painting becomes a band across the top of the page, in the
-    // flow rather than fixed (nothing is pinned to a screen edge, ios-edge-contract) and flat, because the site tier has
-    // no blur (Steel B2). The form scrolls with the page, so a long sign-up never clips a control.
+    // the form the second. Below lg there is no split: the painting fills the whole page behind the form, which is a bottom
+    // sheet over it. The painting is absolute inside <main>, not fixed (nothing is pinned to a screen edge, ios-edge-contract),
+    // and sharp once loaded, because the site tier has no blur (Steel B2). The sheet is in the flow, so the page scrolls and a
+    // long sign-up never clips a control.
     // <main> because /login renders outside the _site shell, which is where the
     // site's landmark and skip link live; a deep-linked visit had neither.
     // The top padding below lg keeps room for the back pill and the logo above the sheet, so a sheet taller than the screen
@@ -789,7 +790,7 @@ function LoginPage() {
         <div className="mb-5 flex flex-col text-start lg:mb-6 lg:items-center lg:text-center">
           <img src="/favicon.svg" alt="" width={48} height={48} className="mb-3 hidden size-12 lg:block" />
           <p className="site-kicker">RMH Studios</p>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-site-text lg:mt-2">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-site-text mt-1 lg:mt-2">
             {isSignUp
               ? t('create-account-heading', { defaultValue: 'Create your account' })
               : t('welcome-back', { defaultValue: 'Welcome back' })}
@@ -802,19 +803,19 @@ function LoginPage() {
         </div>
 
         {linkNotice ? (
-          <p role="status" className="mb-4 text-center text-sm text-site-text">
+          <p role="status" className="mb-4 text-start lg:text-center text-sm text-site-text">
             {linkNotice}
           </p>
         ) : null}
 
         {offer2fa === 'offer' || offer2fa === 'setup' ? (
           <div className="space-y-3">
-            <h2 className="t-heading text-center">
+            <h2 className="t-heading text-start lg:text-center">
               {t('two-factor-offer-title', { defaultValue: 'Add two-step verification?' })}
             </h2>
             {offer2fa === 'offer' ? (
               <>
-                <p className="text-center text-sm text-site-text-muted">
+                <p className="text-start lg:text-center text-sm text-site-text-muted">
                   {t('two-factor-offer-body', {
                     defaultValue:
                       'When you sign in with your password, we also ask for a code from an authenticator app on your phone. It is optional, and you can turn it on later in Settings, Security.',
@@ -844,7 +845,7 @@ function LoginPage() {
               void verifyTwoFactor(twoFactorCode);
             }}
             noValidate
-            className="space-y-3 text-center"
+            className="space-y-3 text-start lg:text-center"
           >
             <h2 className="t-heading">
               {twoFactor.backup
@@ -937,7 +938,7 @@ function LoginPage() {
           </form>
         ) : forgot ? (
           forgot === 'sent' ? (
-            <div className="space-y-3 text-center">
+            <div className="space-y-3 text-start lg:text-center">
               <h2 className="t-heading">{t('check-inbox-title', { defaultValue: 'Check your inbox' })}</h2>
               <p className="text-sm text-site-text-muted">
                 {t('forgot-sent', {
@@ -959,10 +960,10 @@ function LoginPage() {
             </div>
           ) : (
             <form onSubmit={handleForgotSubmit} noValidate className="space-y-3">
-              <h2 className="t-heading text-center">
+              <h2 className="t-heading text-start lg:text-center">
                 {t('forgot-title', { defaultValue: 'Reset your password' })}
               </h2>
-              <p className="text-center text-sm text-site-text-muted">
+              <p className="text-start lg:text-center text-sm text-site-text-muted">
                 {t('forgot-desc', {
                   defaultValue: 'Enter the email you sign in with and we will send you a link to choose a new password.',
                 })}
@@ -1019,7 +1020,7 @@ function LoginPage() {
               void verifyCode(code);
             }}
             noValidate
-            className="space-y-3 text-center"
+            className="space-y-3 text-start lg:text-center"
           >
             <h2 className="t-heading">{t('check-inbox-title', { defaultValue: 'Check your inbox' })}</h2>
             <p className="text-sm text-site-text-muted">
