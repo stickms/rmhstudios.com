@@ -81,9 +81,11 @@ jobs:
       # what the viewer does with them, so a rendering bug can be seen rather than guessed at.
       - uses: ./.github/actions/setup-deps
 
+      - name: Use the runner's Chrome
+        uses: ./.github/actions/use-system-chrome
+
       - name: Render the converted models in the real player
         run: |
-          pnpm exec playwright install --with-deps chromium
           pnpm exec esbuild scripts/tf2-assets/render-probe/entry.tsx --bundle --format=iife --jsx=automatic \
             --define:process.env.NODE_ENV=\"production\" --log-level=warning --outfile=/mnt/work/render/entry.js
           cp scripts/tf2-assets/render-probe/index.html /mnt/work/render/index.html

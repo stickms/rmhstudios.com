@@ -1,0 +1,26 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Point the browser-driven jobs at the Google Chrome the runner image already ships,
+# instead of `playwright install --with-deps chromium` (a browser download plus an apt
+# install of shared libraries on every run). Run it before the step that launches a browser.
+#
+# The launchers read the path from different variables, so all of them are set:
+#   CHROME_PATH       scripts/epic/browser.ts, testing/balatro-e2e/lib/chromium.ts
+#   CHROMIUM_PATH     testing/e2e/*.mjs (steel-rest), scripts/tf2-assets/render-probe/render.mjs
+#   ARCHIVE_CHROMIUM  scripts/site-archive/record.mjs
+# Fails with a clear message if a future runner image drops Chrome, rather than at launch.
+# ─────────────────────────────────────────────────────────────────────────────
+name: Use the runner's Chrome
+description: Export the preinstalled google-chrome path for the launchers that accept one
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        chrome="$(command -v google-chrome)" || { echo "::error::google-chrome is not on this runner image"; exit 1; }
+        "$chrome" --version
+        {
+          echo "CHROME_PATH=$chrome"
+          echo "CHROMIUM_PATH=$chrome"
+          echo "ARCHIVE_CHROMIUM=$chrome"
+        } >> "$GITHUB_ENV"

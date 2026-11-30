@@ -120,7 +120,13 @@ export async function openEngine(
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 500)}`);
+    // Chrome words a failed subresource load without its URL ("Failed to load resource: ... 404"), so the
+    // callers' /favicon/ filters on the text cannot see it; the URL is on the message's location. A full
+    // Chrome asks for /favicon.ico on its own where Playwright's headless shell never does (public/ has no
+    // .ico), and that 404 is the browser, not the page.
+    if (m.type() === 'error' && !/\/favicon\.ico(?:$|\?)/i.test(m.location().url)) {
+      errors.push(`console: ${m.text().slice(0, 500)}`);
+    }
     if (opts.verbose) process.stdout.write(`[page] ${m.text()}\n`);
   });
   await page.goto(`${baseUrl}/${opts.query ? `?${opts.query}` : ''}`);
