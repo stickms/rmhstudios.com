@@ -17,7 +17,7 @@ Thresholds live in `scripts/ci/perf-budgets.json`. All bands are advisory.
 
 ### Live-production synthetic preflight
 
-`.github/workflows/synthetic-perf.yml` probes production every six hours and on manual dispatch. It is independent of PR
+`.github/workflows/synthetic-perf.yml` probes production once a day and on manual dispatch. It is independent of PR
 and deployment workflows so noisy third-party-network failures or a slow live site cannot block a fix.
 
 Each configured route gets three Lighthouse runs. The report requires every route and every metric to have all three

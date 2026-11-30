@@ -28,7 +28,6 @@ lib/prepaint/generated.ts
 /.github/scripts/dora-metrics.mjs
 /.github/scripts/release-webhook.mjs
 /.github/workflows/build-cache.yml
-/.github/workflows/build-vibe-packages.yml
 /.github/workflows/candidate-image.yml
 /.github/workflows/compose-validate.yml
 /.github/workflows/deploy.yml
@@ -2271,7 +2270,6 @@ lib/prepaint/generated.ts
 /lib/economy/savings-goal.server.ts
 /lib/economy/statement.server.ts
 /lib/economy/supply.server.ts
-/lib/elections/__tests__/ncsbe-real.test.ts
 /lib/elections/ai.server.ts
 /lib/elections/api/elections.ask.server.ts
 /lib/elections/api/elections.calendar.server.ts
@@ -3696,7 +3694,6 @@ lib/prepaint/generated.ts
 /.github/release-checks-ruleset.json
 /.github/workflows/balatro-mp-tests.yml
 /.github/workflows/build-cache.yml
-/.github/workflows/build-vibe-packages.yml
 /.github/workflows/candidate-image.yml
 /.github/workflows/ci-checks.yml
 /.github/workflows/compose-validate.yml
@@ -3712,7 +3709,6 @@ lib/prepaint/generated.ts
 /.github/workflows/senior-review.yml
 /.github/workflows/synthetic-perf.yml
 /.github/workflows/tf2-assets-sync.yml
-/.github/workflows/tf2-effect-diagnostics.yml
 /.github/workflows/tf2-game-tests.yml
 /.github/workflows/web-ci.yml
 /pnpm-workspace.yaml

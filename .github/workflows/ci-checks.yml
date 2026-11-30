@@ -19,6 +19,11 @@ on:
       frontend:
         type: boolean
         required: true
+      # Production dependency audit. Dependency risk only changes with the install inputs, so web-ci passes
+      # false on a PR that touches none (classify-change.mjs `deps`); it always runs on main and nightly.
+      audit:
+        type: boolean
+        default: true
       bundle-checks:
         type: boolean
         default: false
@@ -73,6 +78,19 @@ jobs:
         with:
           path: .cache/tsc
           key: tsc-${{ runner.os }}-${{ github.sha }}
+
+  # Everything that is not the full tsc build runs beside it, on its own runner. tsc needs the whole
+  # 16 GB box (see the typecheck job), so the strict-island check and the type-aware lint ratchet (~7 GB)
+  # must never share its machine; they used to follow it in the same job and set the job's wall time.
+  lint:
+    if: inputs.checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-deps
       - name: Typecheck (strict islands)
         run: pnpm run typecheck:strict
       # oxlint lints the whole tree in about 8 s, so lint and both ratchets ride in this job (the ESLint versions
@@ -81,7 +99,7 @@ jobs:
         run: pnpm run lint
       - name: Architecture ratchet (import cycles + layer boundaries)
         run: pnpm run lint:ratchet
-      # Type-aware rules (floating promises) over the server tier: ~50 s and ~7 GB, run after tsc has exited.
+      # Type-aware rules (floating promises) over the server tier: ~50 s and ~7 GB, which is why this job is not tsc's.
       - name: Type-aware lint ratchet (server tier)
         run: pnpm run lint:types
       - name: Accessibility ratchet (jsx-a11y findings only go down)
@@ -116,7 +134,7 @@ jobs:
         run: pnpm test --shard=${{ matrix.shard }}/3
 
   audit:
-    if: inputs.checks
+    if: inputs.checks && inputs.audit
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -165,7 +183,7 @@ jobs:
             redis:7.4-alpine redis-server --appendonly yes --maxmemory-policy noeviction' > "$RUNNER_TEMP/redis-start.log" 2>&1 &
       - uses: ./.github/actions/setup-deps
       - name: Restore image variants
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: public/images/_variants
           key: image-variants-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/gen-image-variants.ts', 'scripts/media/pnpm-lock.yaml') }}-${{ hashFiles('public/images/**') }}
@@ -236,7 +254,7 @@ jobs:
         run: kill "$(cat "$RUNNER_TEMP/server.pid")" 2>/dev/null || true
 
   verdict:
-    needs: [typecheck, test, audit, integration]
+    needs: [typecheck, lint, test, audit, integration]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -245,11 +263,12 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
           CHECKS: ${{ inputs.checks }}
+          AUDIT: ${{ inputs.checks && inputs.audit }}
           FRONTEND: ${{ inputs.frontend }}
         run: |
           node --input-type=module <<'NODE'
           const needs = JSON.parse(process.env.RESULTS);
-          const want = { typecheck: 'CHECKS', test: 'CHECKS', audit: 'CHECKS', integration: 'FRONTEND' };
+          const want = { typecheck: 'CHECKS', lint: 'CHECKS', test: 'CHECKS', audit: 'AUDIT', integration: 'FRONTEND' };
           for (const [name, flag] of Object.entries(want)) {
             const expected = process.env[flag] === 'true' ? 'success' : 'skipped';
             if (needs[name].result !== expected) throw new Error(name + ': ' + needs[name].result + ' (expected ' + expected + ')');

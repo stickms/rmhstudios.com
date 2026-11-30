@@ -23,6 +23,7 @@ jobs:
     outputs:
       checks: ${{ steps.classify.outputs.checks }}
       frontend: ${{ steps.classify.outputs.frontend }}
+      deps: ${{ steps.classify.outputs.deps }}
     steps:
       # Every other job waits on this one, and a full checkout of the ~19k-file tree took 22 s of
       # its 31 s. The classifier runs `git diff --name-only base HEAD`, which reads trees only, so
@@ -47,7 +48,7 @@ jobs:
           git config diff.renames false
           node .github/scripts/classify-change.mjs
 
-  # typecheck / lint / docs freshness / unit shards / audit / integration are
+  # typecheck / lint+docs freshness / unit shards / audit / integration are
   # defined once in ci-checks.yml (deploy.yml calls the same file). The frontend is
   # built once, in the integration job, and that build also feeds the bundle budget and
   # entry-composition gates (a separate `build` job used to repeat the same Vite build).
@@ -57,6 +58,8 @@ jobs:
     with:
       checks: ${{ needs.changes.outputs.checks == 'true' }}
       frontend: ${{ needs.changes.outputs.frontend == 'true' }}
+      # A PR that touches no manifest, lockfile or patch cannot change the audit's answer; the nightly run still audits.
+      audit: ${{ needs.changes.outputs.deps == 'true' || (github.event_name != 'pull_request' && github.event_name != 'merge_group') }}
       bundle-checks: true
       retain-build: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
     permissions:

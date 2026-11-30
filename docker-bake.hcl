@@ -56,8 +56,7 @@ variable "NITRO_PRESET" {
 }
 
 # Layer compression for the published images AND the reusable stage caches. zstd needs a pulling daemon that
-# understands application/vnd.oci.image.layer.v1.tar+zstd (Docker Engine >= 23.0): run deploy/check-zstd-support.sh
-# on the VPS. To go back, set the repo variable DEPLOY_IMAGE_COMPRESSION=gzip; nothing else changes.
+# understands application/vnd.oci.image.layer.v1.tar+zstd (Docker Engine >= 23.0), which the VPS has. To go back, set the repo variable DEPLOY_IMAGE_COMPRESSION=gzip; nothing else changes.
 variable "IMAGE_COMPRESSION" {
   default = "zstd"
 }

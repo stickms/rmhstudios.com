@@ -99,11 +99,7 @@ One-time setup:
 
 Images and the reusable stage caches are compressed with **zstd** by default (`IMAGE_COMPRESSION` in
 `docker-bake.hcl`, overridable with the repo variable `DEPLOY_IMAGE_COMPRESSION`). It shrinks the push and the VPS
-pull/unpack, but the VPS must run Docker Engine ≥ 23.0 to pull it. To prove that:
-
-1. Actions → **zstd-probe** → Run workflow. It publishes a tiny zstd-layer image and fails if the layer is not zstd.
-2. On the VPS: `bash deploy/check-zstd-support.sh` (uses the same `GHCR_TOKEN`/`GHCR_USER` as `deploy.sh`). It prints
-   the engine version and pulls the probe: exit 0 means the real images will pull too.
+pull/unpack, but the VPS must run Docker Engine ≥ 23.0 to pull it.
 
 If a pull ever fails on zstd, `deploy.sh` stops at the pull step, before containers on the host change, and logs a
 hint. Set `DEPLOY_IMAGE_COMPRESSION=gzip` (Settings → Variables) and re-run the deploy. The first zstd build also
