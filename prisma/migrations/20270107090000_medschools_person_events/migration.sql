@@ -19,7 +19,7 @@ CREATE TABLE "med_admit_person_event" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "med_admit_person_event_personHash_schoolId_cycleYear_eventType_key" ON "med_admit_person_event"("personHash", "schoolId", "cycleYear", "eventType");
+CREATE UNIQUE INDEX "med_admit_person_event_personHash_schoolId_cycleYear_eventT_key" ON "med_admit_person_event"("personHash", "schoolId", "cycleYear", "eventType");
 
 -- CreateIndex
 CREATE INDEX "med_admit_person_event_schoolId_cycleYear_eventType_idx" ON "med_admit_person_event"("schoolId", "cycleYear", "eventType");
