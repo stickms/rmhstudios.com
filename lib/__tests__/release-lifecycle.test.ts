@@ -181,21 +181,43 @@ describe('release change classification', () => {
       checks: true,
       frontend: false,
       candidate: false,
+      deps: false,
     });
     expect(classifyFiles(['deploy.sh'])).toEqual({
       checks: true,
       frontend: false,
       candidate: true,
+      deps: false,
     });
     expect(classifyFiles(['go-services/cmd/status/main.go'])).toEqual({
       checks: true,
       frontend: false,
       candidate: true,
+      deps: false,
     });
     expect(classifyFiles(['docs/architecture.md'])).toEqual({
       checks: false,
       frontend: false,
       candidate: false,
+      deps: false,
     });
+  });
+  it('runs the dependency audit only when an install input changed, and when the diff is unknown', () => {
+    for (const files of [
+      ['pnpm-lock.yaml'],
+      ['package.json'],
+      ['rmhcode/package.json'],
+      ['docs/book/build/package.json'],
+      ['pnpm-workspace.yaml'],
+      ['.npmrc'],
+      ['patches/some-dep.patch'],
+      ['lib/a.ts', 'pnpm-lock.yaml'],
+      [],
+    ]) {
+      expect(classifyFiles(files).deps).toBe(true);
+    }
+    for (const files of [['lib/a.ts'], ['docs/architecture.md'], ['.github/workflows/ci-checks.yml']]) {
+      expect(classifyFiles(files).deps).toBe(false);
+    }
   });
 });

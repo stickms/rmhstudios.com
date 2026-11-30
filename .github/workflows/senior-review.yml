@@ -8,7 +8,9 @@ name: senior-review
 # warning annotation and in the comment, not as a red check.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    # Not `synchronize`: a model review of every push cost tokens for a verdict nobody blocks on. It reviews when the
+    # PR opens, reopens or leaves draft; re-run it from the Actions tab (re-run all jobs) after a large rework.
+    types: [opened, reopened, ready_for_review]
 
 # A new push to the same PR cancels an in-flight review of the stale commit so
 # the gate reflects the latest code and we don't waste model tokens.

@@ -19,6 +19,11 @@ on:
       frontend:
         type: boolean
         required: true
+      # Production dependency audit. Dependency risk only changes with the install inputs, so web-ci passes
+      # false on a PR that touches none (classify-change.mjs `deps`); it always runs on main and nightly.
+      audit:
+        type: boolean
+        default: true
       bundle-checks:
         type: boolean
         default: false
@@ -129,7 +134,7 @@ jobs:
         run: pnpm test --shard=${{ matrix.shard }}/3
 
   audit:
-    if: inputs.checks
+    if: inputs.checks && inputs.audit
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -178,7 +183,7 @@ jobs:
             redis:7.4-alpine redis-server --appendonly yes --maxmemory-policy noeviction' > "$RUNNER_TEMP/redis-start.log" 2>&1 &
       - uses: ./.github/actions/setup-deps
       - name: Restore image variants
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: public/images/_variants
           key: image-variants-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/gen-image-variants.ts', 'scripts/media/pnpm-lock.yaml') }}-${{ hashFiles('public/images/**') }}
@@ -258,11 +263,12 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
           CHECKS: ${{ inputs.checks }}
+          AUDIT: ${{ inputs.checks && inputs.audit }}
           FRONTEND: ${{ inputs.frontend }}
         run: |
           node --input-type=module <<'NODE'
           const needs = JSON.parse(process.env.RESULTS);
-          const want = { typecheck: 'CHECKS', lint: 'CHECKS', test: 'CHECKS', audit: 'CHECKS', integration: 'FRONTEND' };
+          const want = { typecheck: 'CHECKS', lint: 'CHECKS', test: 'CHECKS', audit: 'AUDIT', integration: 'FRONTEND' };
           for (const [name, flag] of Object.entries(want)) {
             const expected = process.env[flag] === 'true' ? 'success' : 'skipped';
             if (needs[name].result !== expected) throw new Error(name + ': ' + needs[name].result + ' (expected ' + expected + ')');

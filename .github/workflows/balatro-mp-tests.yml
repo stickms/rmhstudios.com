@@ -237,7 +237,7 @@ jobs:
       # skips the optimizer run. Vite checks its own lockfile/config hash and re-optimizes
       # when it differs, so a partial key match is safe.
       - name: Restore the Vite dep pre-bundle
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.vite/deps
           key: vite-deps-v1-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'vite.config.ts') }}

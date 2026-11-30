@@ -2,7 +2,7 @@ name: synthetic-perf
 
 on:
   schedule:
-    - cron: '0 */6 * * *'
+    - cron: '17 7 * * *'
   workflow_dispatch: {}
 
 concurrency:
@@ -21,7 +21,7 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26.13.1
+          node-version-file: .nvmrc
 
       - name: Run synthetic Lighthouse probes
         continue-on-error: true
