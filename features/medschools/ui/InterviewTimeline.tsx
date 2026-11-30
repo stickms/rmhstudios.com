@@ -11,7 +11,7 @@ import { CycleOverlay } from './charts/CycleOverlay';
 import { useChartLabels } from './chartLabels';
 import { useMedLabels } from './labels';
 import type { SchoolSearch } from './school-search';
-import { ChartSkeleton } from './skeletons';
+import { ChartSkeleton, SkeletonSwap } from './skeletons';
 import { useSourcePref } from './useSourcePref';
 
 /**
@@ -38,7 +38,14 @@ export function InterviewTimeline({
   const query = useQuery(historyQuery(slug, { program: search.program, type: 'INTERVIEW' }));
 
   if (query.isError) return null;
-  if (!query.data) return <ChartSkeleton />;
+  // The same `SkeletonSwap` at the root before and after the data lands, so the chart fades in when it replaces the
+  // skeleton (M9).
+  if (!query.data)
+    return (
+      <SkeletonSwap ready={false} skeleton={<ChartSkeleton />}>
+        {null}
+      </SkeletonSwap>
+    );
 
   const cycles = [...query.data.cycles].sort((a, b) => b.cycleYear - a.cycleYear);
   const source: MedSourceId | null = overlaySource(
@@ -75,19 +82,21 @@ export function InterviewTimeline({
       }),
   };
   return (
-    <div className="medapp-section">
-      <CycleOverlay cycles={past} sourceName={sourceName(source)} labels={labels} share />
-      {half?.date && most?.date ? (
-        <p className="medapp-meta">
-          {t('interviews-timeline-typical', {
-            defaultValue:
-              'In earlier cycles ({{cycles}}), half of the invites were out by {{half}} and 90% by {{most}}.',
-            cycles: past.map((c) => cycleLabelIsolated(c.cycleYear)).join(', '),
-            half: half.date,
-            most: most.date,
-          })}
-        </p>
-      ) : null}
-    </div>
+    <SkeletonSwap ready skeleton={<ChartSkeleton />}>
+      <div className="medapp-section">
+        <CycleOverlay cycles={past} sourceName={sourceName(source)} labels={labels} share />
+        {half?.date && most?.date ? (
+          <p className="medapp-meta">
+            {t('interviews-timeline-typical', {
+              defaultValue:
+                'In earlier cycles ({{cycles}}), half of the invites were out by {{half}} and 90% by {{most}}.',
+              cycles: past.map((c) => cycleLabelIsolated(c.cycleYear)).join(', '),
+              half: half.date,
+              most: most.date,
+            })}
+          </p>
+        ) : null}
+      </div>
+    </SkeletonSwap>
   );
 }
