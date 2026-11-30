@@ -32,3 +32,12 @@ export function admitForumPostKey(secret: string, postId: string, type: MedEvent
 export function admitForumCursorHash(secret: string, postId: string): string {
   return dedupeHash(secret, 'ADMIT', `forumcursor:${postId}`);
 }
+
+/**
+ * The stable per-member pseudonym for the interview flows (`med_admit_person_event`): `hash(ADMIT:person:<user id>)`
+ * under its OWN secret, a different input from every event key and from the member-progress hash, so no stored
+ * value joins to another. Like the event key, the id is an argument and is gone when this returns.
+ */
+export function admitPersonKey(personSecret: string, userId: string): string {
+  return dedupeHash(personSecret, 'ADMIT', `person:${userId}`);
+}

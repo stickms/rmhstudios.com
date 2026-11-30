@@ -1020,6 +1020,31 @@ describe('profile history', () => {
     expect(p.history).toHaveLength(5);
   });
 
+  it('history events carry one person key across schools when a person secret is set, and null without it', async () => {
+    const routes = {
+      [flagKey('u-1')]: profileBody([
+        ent({ interview_received: '2026-10-02T16:00:00.000Z' }),
+        ent({ school: { slug: 'yale' }, interview_received: '2026-10-09T16:00:00.000Z' }),
+      ]),
+    };
+    const { session, token } = await tokenFor(routes);
+    const withSecret = createAdmitClient(session, {
+      secret: SECRET,
+      personSecret: 'person-secret-0123456789',
+      now: () => NOW,
+    });
+    const keyed = await withSecret.profileOf(token);
+    if (keyed === 'FAILED') throw new Error('failed');
+    const keys = keyed.history.map((h) => h.personKey);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).not.toBeNull();
+    expect(keys[0]).toBe(keys[1]);
+    expect(JSON.stringify(keyed)).not.toContain('u-1');
+    const plain = await createAdmitClient(session, { secret: SECRET, now: () => NOW }).profileOf(token);
+    if (plain === 'FAILED') throw new Error('failed');
+    expect(plain.history.every((h) => h.personKey === null)).toBe(true);
+  });
+
   it('programOf and profileOf share one request per user', async () => {
     const { client, token, requestedPosts } = await tokenFor({ [flagKey('u-1')]: profileBody([]) });
     await client.programOf(token);

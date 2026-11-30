@@ -40,6 +40,8 @@ export interface HistoryEvent {
   occurredAt: Date;
   /** Same member key as `FeedItem.keyFor`, so the feed and the history never count one report twice. */
   keyFor(schoolId: string): string;
+  /** The member's stable pseudonym for the flows table; `null` when no person secret is configured. Never the id. */
+  personKey: string | null;
 }
 
 /** What one profile lookup yields: the program flag and the member's history events. */
