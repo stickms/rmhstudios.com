@@ -744,24 +744,50 @@ function LoginPage() {
     // no blur (Steel B2). The form scrolls with the page, so a long sign-up never clips a control.
     // <main> because /login renders outside the _site shell, which is where the
     // site's landmark and skip link live; a deep-linked visit had neither.
-    <main className={cn('flex min-h-dvh flex-col lg:grid lg:grid-cols-2', arrival)}>
-      {/* Decoration, so it is hidden from assistive tech and nothing depends on it loading (the flat placeholder is the fallback). A picture takes a 1px
-          border (Steel R3); on the split it is the rule between the two halves. */}
+    <main className={cn('relative flex min-h-dvh flex-col justify-end lg:grid lg:grid-cols-2', arrival)}>
+      {/* Decoration, so it is hidden from assistive tech and nothing depends on it loading (the flat placeholder is the fallback).
+          Below lg the painting fills the whole page behind the sign-in sheet: absolute inside <main>, never fixed, so the page
+          still scrolls as a document (ios-edge-contract). From lg up it is the first half of the split; a picture takes a 1px
+          border (Steel R3), which there is the rule between the two halves. */}
       <div
         aria-hidden="true"
-        className="relative h-[30dvh] max-h-72 min-h-40 sm:max-h-96 shrink-0 overflow-hidden border-b border-site-border bg-site-bg-subtle lg:h-auto lg:max-h-none lg:min-h-0 lg:border-b-0 lg:border-e"
+        className="absolute inset-0 overflow-hidden bg-site-bg-subtle lg:relative lg:inset-auto lg:border-e lg:border-site-border"
       >
         {Painting ? <Painting /> : null}
+        {/* One flat veil in the page colour (light in Day, dark in Night) keeps the brand above the sheet readable over every painting. */}
+        <div className="absolute inset-0 bg-site-bg/30 lg:hidden" />
       </div>
 
-      <div className="flex flex-1 items-center justify-center sm:px-4 sm:py-8">
-      {/* The sign-in form: a plain block, a full-width column on a phone and a narrow column from the sm breakpoint. */}
-      <div className="relative flex w-full max-w-none flex-col justify-center rounded-none px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 sm:max-w-sm sm:px-0 sm:py-8">
+      {/* Below lg the logo sits on the painting above the sheet (its own light disc keeps it readable over any painting). A second
+          copy of the one in the sheet header, so it is hidden from assistive tech; from lg up only the sheet's copy shows. The
+          "RMH Studios" name stays in the sheet: a flat veil could not keep it readable over every painting in Night. */}
+      <img
+        src="/favicon.svg"
+        alt=""
+        width={48}
+        height={48}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem))] mx-auto size-12 lg:hidden"
+      />
+
+      {/* Below lg, "Back to home" is a pill over the painting (the start corner, below the status bar); from lg up it stays at the foot of the form. */}
+      <Link
+        to="/"
+        className="surface-overlay absolute start-4 top-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] z-10 inline-flex min-h-11 items-center gap-1.5 rounded-site px-3 text-sm text-site-text transition-colors hover:bg-site-bg-subtle lg:hidden"
+      >
+        <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+        {t('back-to-home', { defaultValue: 'Back to home' })}
+      </Link>
+
+      <div className="relative z-10 flex justify-center lg:items-center lg:px-4 lg:py-8">
+      {/* The sign-in form: a bottom sheet over the painting below lg (full width on a phone, capped on a tablet), and a plain narrow column from lg up. */}
+      <div className="surface-overlay relative flex w-full max-w-md flex-col justify-center rounded-b-none rounded-t-site border-b-0 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 lg:max-w-sm lg:rounded-none lg:border-0 lg:bg-transparent lg:px-0 lg:py-8 lg:shadow-none">
+        <div aria-hidden="true" className="mx-auto mb-4 h-1 w-9 rounded-site-sm bg-site-border lg:hidden" />
         {/* Brand + heading */}
-        <div className="mb-6 flex flex-col items-center text-center">
-          <img src="/favicon.svg" alt="" width={48} height={48} className="mb-3 size-12" />
+        <div className="mb-5 flex flex-col text-start lg:mb-6 lg:items-center lg:text-center">
+          <img src="/favicon.svg" alt="" width={48} height={48} className="mb-3 hidden size-12 lg:block" />
           <p className="site-kicker">RMH Studios</p>
-          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-site-text">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-site-text lg:mt-2">
             {isSignUp
               ? t('create-account-heading', { defaultValue: 'Create your account' })
               : t('welcome-back', { defaultValue: 'Welcome back' })}
@@ -1159,11 +1185,10 @@ function LoginPage() {
           </div>
         </div>
         )}
-        {/* Back to the site — kept inside the mobile full-screen surface so it
-            participates in the same spacing and never creates a second viewport. */}
+        {/* Back to the site from lg up; below lg the pill over the painting does this job. */}
         <Link
           to="/"
-          className="mt-5 inline-flex min-h-11 items-center justify-center gap-1.5 text-sm text-site-text-muted transition-colors hover:text-site-text"
+          className="mt-5 hidden min-h-11 items-center justify-center gap-1.5 text-sm text-site-text-muted transition-colors hover:text-site-text lg:inline-flex"
         >
           <ArrowLeft className="size-4" aria-hidden />
           {t('back-to-home', { defaultValue: 'Back to home' })}
