@@ -35,6 +35,8 @@ export interface AdmitSchoolResultsDeps {
   prisma: MedPrisma;
   host: PoliteHost;
   secret: string;
+  /** Separate secret for the flows pseudonym (`MEDSCHOOLS_PERSON_SECRET`); unset writes no person rows. */
+  personSecret?: string;
   shouldStop(): boolean;
   log: Logger;
   now?: () => Date;
@@ -157,7 +159,12 @@ export async function runAdmitSchoolResults(
     spacingMs: SOURCES.ADMIT.backfillSpacingMs,
     jitterMs: SOURCES.ADMIT.backfillJitterMs ?? 0,
   });
-  const client = createAdmitClient(session, { secret: deps.secret, now });
+  const withPerson = Boolean(deps.personSecret && deps.personSecret.length >= 16);
+  const client = createAdmitClient(session, {
+    secret: deps.secret,
+    personSecret: withPerson ? deps.personSecret : undefined,
+    now,
+  });
   let error: string | null = null;
   let incomplete = false;
 
@@ -207,6 +214,7 @@ export async function runAdmitSchoolResults(
           eventType: h.eventType,
           occurredAt: h.occurredAt,
           dedupeHash: h.keyFor(schoolId),
+          personKey: h.personKey,
         })),
       );
       if (candidates.length > 0) {
