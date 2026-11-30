@@ -81,13 +81,20 @@ describe('the header source toggle (owner 2026-11-24)', () => {
     }
   });
 
-  it('sits in the header, in the pressed style of the segmented control, 44px, and only from 600px', () => {
+  it('sits in the header, in the pressed style of the segmented control, a 44px pill of pill options, and only from 600px', () => {
     const actions = readFileSync('features/medschools/ui/shell/HeaderActions.tsx', 'utf8');
     expect(actions).toContain('<SourceToggle />');
     expect(readFileSync('features/medschools/ui/shell/NavDrawer.tsx', 'utf8')).toContain('role="radiogroup"');
     const css = readFileSync('features/medschools/ui/medschools/frame-controls.css', 'utf8');
     const block = css.slice(css.indexOf('.medapp-chips.medapp-srctoggle {'));
-    expect(block).toMatch(/\.medapp-chip\.medapp-srctoggle__opt \{[^}]*inline-size: 44px;[^}]*min-block-size: 44px;/);
+    // One 44px pill well with 4px on every side, holding pill options (36px tall): both true pills, never a squircle
+    // well around round options.
+    expect(block).toMatch(
+      /\.medapp-chips\.medapp-srctoggle \{[^}]*min-block-size: 44px;[^}]*padding: 4px;[^}]*border-radius: 999px;[^}]*corner-shape: round;/,
+    );
+    expect(block).toMatch(
+      /\.medapp-chip\.medapp-srctoggle__opt \{[^}]*min-block-size: 36px;[^}]*border-radius: 999px;[^}]*corner-shape: round;/,
+    );
     expect(block).toMatch(
       /@media \(min-width: 600px\) \{\s*\.medapp-chips\.medapp-srctoggle \{\s*display: inline-flex;/,
     );

@@ -95,6 +95,7 @@ const detail = (o: Partial<MedSchoolDetailDto> = {}, degree: 'MD' | 'DO' = 'MD')
   },
   cycleYear: 2026,
   programsWithData: ['REG'],
+  accounted: null,
   links: [{ source: 'ADMIT', name: 'Admit', href: 'https://example.org/admit/duke', scope: 'school', cycleYear: null }],
   stats: [],
   profiles: [],
@@ -471,6 +472,131 @@ describe('SchoolPage', () => {
     expect(html).toContain('7 reported interview invites this cycle');
     expect(html).not.toContain('interviews a year');
     expect(html).not.toContain('role="progressbar"');
+  });
+
+  it('Overview prints Admit’s rates (fractions) as percents', () => {
+    h.search = { tab: 'interviews' };
+    const html = render((qc) =>
+      qc.setQueryData(
+        schoolQuery('duke').queryKey,
+        detail({
+          stats: [
+            { ...stat, applicationToInterviewPct: 0.0959, interviewToAcceptancePct: 0.4365, interviewCount: 646 },
+          ],
+        }),
+      ),
+    );
+    expect(html).toContain('>9.6%<');
+    expect(html).toContain('>43.7%<');
+    expect(html).not.toContain('0.437%');
+  });
+
+  const admitPrimary = (t: MedChartedTypeId): ActivityTypeDto => ({
+    eventType: t,
+    primary: t === 'INTERVIEW' ? 'ADMIT' : null,
+    sources: t === 'INTERVIEW' ? [series('ADMIT')] : [],
+  });
+
+  it('Overview says Admit’s own interview total when the figures are Admit’s, not only the invites we hold', () => {
+    h.search = { tab: 'interviews' };
+    const html = render((qc) => {
+      qc.setQueryData(
+        schoolQuery('duke').queryKey,
+        detail({ stats: [{ ...stat, interviewCount: 700 }], accounted: { counted: 7, of: 220 } }),
+      );
+      qc.setQueryData(activityQuery('duke', { program: 'ALL', cycle: undefined }).queryKey, activity({}, admitPrimary));
+    });
+    expect(html).toContain('220 reported interview invites this cycle');
+    expect(html).not.toContain('7 reported interview invites');
+  });
+
+  it('Overview keeps CycleTrack’s own count: Admit’s total is never put on another source’s figures', () => {
+    h.search = { tab: 'interviews' };
+    const html = render((qc) => {
+      qc.setQueryData(schoolQuery('duke').queryKey, detail({ accounted: { counted: 7, of: 220 } }));
+      qc.setQueryData(activityQuery('duke', { program: 'ALL', cycle: undefined }).queryKey, activity());
+    });
+    expect(html).toContain('7 reported interview invites this cycle');
+    expect(html).not.toContain('220');
+  });
+
+  it('Overview draws when earlier cycles wrapped up, as shares out of 100%', () => {
+    h.search = { tab: 'interviews' };
+    const cycle = (cycleYear: number, dayZeroOn: string) => ({
+      cycleYear,
+      dayZeroOn,
+      dayZeroEstimated: false,
+      sources: [
+        {
+          source: 'ADMIT' as const,
+          total: 100,
+          points: [
+            { day: 100, cumulative: 50 },
+            { day: 200, cumulative: 95 },
+            { day: 230, cumulative: 100 },
+          ],
+        },
+      ],
+    });
+    const html = render((qc) => {
+      qc.setQueryData(schoolQuery('duke').queryKey, detail());
+      qc.setQueryData(activityQuery('duke', { program: 'ALL', cycle: undefined }).queryKey, activity());
+      qc.setQueryData(historyQuery('duke', { program: 'ALL', type: 'INTERVIEW' }).queryKey, {
+        program: 'ALL',
+        eventType: 'INTERVIEW',
+        cycles: [cycle(2026, '2025-06-01'), cycle(2025, '2024-06-01')],
+      });
+    });
+    expect(html).toContain('When interview invites go out');
+    expect(html).toContain('100%');
+    // Only the earlier cycle is a line; the one in progress has no end to measure against.
+    expect(html).toContain('half of the invites were out by');
+    expect(html).toContain('2024');
+  });
+
+  it('Overview draws no timeline when no earlier cycle has enough reports', () => {
+    h.search = { tab: 'interviews' };
+    const html = render((qc) => {
+      qc.setQueryData(schoolQuery('duke').queryKey, detail());
+      qc.setQueryData(activityQuery('duke', { program: 'ALL', cycle: undefined }).queryKey, activity());
+      qc.setQueryData(historyQuery('duke', { program: 'ALL', type: 'INTERVIEW' }).queryKey, {
+        program: 'ALL',
+        eventType: 'INTERVIEW',
+        cycles: [
+          {
+            cycleYear: 2025,
+            dayZeroOn: '2024-06-01',
+            dayZeroEstimated: false,
+            sources: [{ source: 'CYCLETRACK', total: 4, points: [{ day: 10, cumulative: 4 }] }],
+          },
+        ],
+      });
+    });
+    expect(html).not.toContain('When interview invites go out');
+  });
+
+  it('the school’s pages are buttons with only the title, opening the page', () => {
+    h.search = { tab: 'activity' };
+    const base = detail();
+    const html = render((qc) =>
+      qc.setQueryData(
+        schoolQuery('duke').queryKey,
+        detail({
+          school: {
+            ...base.school,
+            admissionsUrl: 'https://medschool.duke.edu/admissions',
+            mdphdUrl: 'https://mstp.duke.edu/',
+          },
+        }),
+      ),
+    );
+    expect(html).toMatch(/<a class="medapp-tilelink" href="https:\/\/medschool\.duke\.edu\/"[^>]*>Website<\/a>/);
+    expect(html).toMatch(/href="https:\/\/medschool\.duke\.edu\/admissions"[^>]*>MD admissions<\/a>/);
+    expect(html).toMatch(/href="https:\/\/mstp\.duke\.edu\/"[^>]*>MD-PhD program<\/a>/);
+    // The address is no longer printed.
+    expect(html).not.toContain('>medschool.duke.edu');
+    // Interview format stays an info tile.
+    expect(html).toContain('<dt>Interview format</dt>');
   });
 
   it('each sub-tab says plainly when there is nothing', () => {

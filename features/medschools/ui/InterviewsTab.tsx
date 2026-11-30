@@ -16,6 +16,7 @@ import { OptionGroup } from './OptionGroup';
 import type { SchoolSearch, SetSchoolSearch } from './school-search';
 import { PracticePanel } from './practice/PracticePanel';
 import { SourceLinks } from './SourceLinks';
+import { InterviewTimeline } from './InterviewTimeline';
 
 type Row = { key: string; label: string; value: string };
 
@@ -105,6 +106,9 @@ function Overview({ slug, detail, search }: { slug: string; detail: MedSchoolDet
   const { locale } = useLocaleFormat();
   const nf = new Intl.NumberFormat(locale);
   const n = (v: number | null) => (v === null ? null : nf.format(v));
+  // Admit publishes its rates as fractions (0.26): Intl prints them as a locale's percent, "26%".
+  const pf = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
+  const rate = (v: number | null) => (v === null ? null : pf.format(v));
   // The same request as the Activity tab's (the header's source choice included), so the two share one answer.
   const pref = useSourcePref();
   const activity = useQuery(
@@ -114,7 +118,12 @@ function Overview({ slug, detail, search }: { slug: string; detail: MedSchoolDet
   const stats = detail.stats.filter((s) => programOk(s.program));
 
   const interview = activity.data?.types.find((x) => x.eventType === 'INTERVIEW');
-  const reported = interview?.sources.find((s) => s.source === interview.primary)?.total ?? 0;
+  const recorded = interview?.sources.find((s) => s.source === interview.primary)?.total ?? 0;
+  // Admit prints its own interview total for the school and cycle; with Admit's figures (and every program, Admit's
+  // total is not split by program) the card says that number, not just the invites we hold. It never reads below
+  // what we hold, and another source's count is never replaced by Admit's.
+  const admitTotal = interview?.primary === 'ADMIT' && search.program === 'ALL' ? (detail.accounted?.of ?? null) : null;
+  const reported = Math.max(recorded, admitTotal ?? 0);
   const perYear = admitInterviewsPerYear(detail.stats);
   const hasInvites = reported > 0;
 
@@ -140,12 +149,12 @@ function Overview({ slug, detail, search }: { slug: string; detail: MedSchoolDet
       [
         'a2i',
         t('school-stat-app-to-int', { defaultValue: 'Application to interview' }),
-        s.applicationToInterviewPct === null ? null : `${nf.format(s.applicationToInterviewPct)}%`,
+        rate(s.applicationToInterviewPct),
       ],
       [
         'i2a',
         t('school-stat-int-to-acc', { defaultValue: 'Interview to acceptance' }),
-        s.interviewToAcceptancePct === null ? null : `${nf.format(s.interviewToAcceptancePct)}%`,
+        rate(s.interviewToAcceptancePct),
       ],
       ['res', t('school-stat-research', { defaultValue: 'Research hours' }), n(s.researchHours)],
       ['clin', t('school-stat-clinical', { defaultValue: 'Clinical hours' }), n(s.clinicalHours)],
@@ -224,6 +233,7 @@ function Overview({ slug, detail, search }: { slug: string; detail: MedSchoolDet
           ) : null}
         </section>
       ) : null}
+      {hasInvites ? <InterviewTimeline slug={slug} detail={detail} search={search} /> : null}
       {statSources.map((src: MedSourceId) =>
         stats
           .filter((s) => s.source === src)

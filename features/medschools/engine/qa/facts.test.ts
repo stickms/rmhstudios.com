@@ -67,6 +67,7 @@ const detail = (o: Partial<MedSchoolDetailDto> = {}): MedSchoolDetailDto => ({
   },
   cycleYear: 2027,
   programsWithData: ['REG'],
+  accounted: null,
   links: [{ source: 'ADMIT', name: 'Admit.org', href: 'https://admit.example/duke', scope: 'school', cycleYear: null }],
   stats: [],
   profiles: [],
@@ -78,7 +79,7 @@ describe('schoolFacts', () => {
   it('copies the numbers, names the program and cycle, and omits nulls', () => {
     const facts = schoolFacts(
       detail({
-        stats: [stat({ mcatMedian: 511, gpaMedian: 3.76, mcatLow: 505, mcatHigh: 518, interviewToAcceptancePct: 40 })],
+        stats: [stat({ mcatMedian: 511, gpaMedian: 3.76, mcatLow: 505, mcatHigh: 518, interviewToAcceptancePct: 0.4 })],
       }),
       stamps,
       { questions: 8 },

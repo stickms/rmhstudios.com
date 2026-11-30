@@ -536,25 +536,35 @@
 }
 
 /* ── The header's source choice (owner 2026-11-24) ───────────────────────── */
-/* CycleTrack or Admit.org (`SourceToggle`): the segmented well as a 44px pill of two 44px round options showing each
+/* CycleTrack or Admit.org (`SourceToggle`): one 44px pill (the tonal well) holding two pill options that show each
    source's favicon in the text colour; the checked one takes `.medapp-chip[aria-checked]`'s paper fill and border.
+   The well and the options are both true pills (`corner-shape: round`: the app tier's squircle default would draw the
+   well as a rounded square around round options), with the same 4px of well on every side and 2px between options.
+   The 4px of well around an option is part of its target (`::after`), so a touch still has 44px.
    From 600px only: under that the choice is a radio group in the phone drawer (`NavDrawer`). */
 .medapp-chips.medapp-srctoggle {
   display: none;
   flex: none;
   align-self: center;
   min-block-size: 44px;
-  padding: 0;
-  gap: 0;
+  padding: 4px;
+  gap: 2px;
   overflow: visible;
-  border-radius: 22px;
+  border-radius: 999px;
+  corner-shape: round;
 }
 .medapp-srctoggle .medapp-chip.medapp-srctoggle__opt {
-  inline-size: 44px;
-  min-block-size: 44px;
+  position: relative;
+  inline-size: 48px;
+  min-block-size: 36px;
   padding: 0;
-  border-radius: 50%;
+  border-radius: 999px;
   corner-shape: round;
+}
+.medapp-srctoggle .medapp-srctoggle__opt::after {
+  content: '';
+  position: absolute;
+  inset: -4px -1px;
 }
 @media (min-width: 600px) {
   .medapp-chips.medapp-srctoggle {

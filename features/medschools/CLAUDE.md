@@ -546,6 +546,19 @@ applications, 155 with an interview date), so we still hold fewer than Admit's p
   interviews accounted for, Admit.org" only when the reader's figures are Admit's (`reported.source === 'ADMIT'`); with
   CycleTrack's figures the line is the plain count, because the denominator is Admit's. Never added to another source's.
 
+- **The school page's Interviews card (owner 2026-11-30).** `GET /schools/$slug` carries `accounted` (the same pair the
+  index blurb uses, `accountedFor` in `api/read.server.ts`: Admit's printed interview total as `of`, raised to what we
+  hold). When the interview primary is Admit and the program is `ALL`, the card's "N reported interview invites this
+  cycle" is `of`, not just the events we hold; with another source's figures it stays that source's own count (Admit's
+  total is never put on them). Under the card, `ui/InterviewTimeline.tsx` draws when earlier cycles wrapped up: the
+  History overlay (`CycleOverlay` with `share`) with each finished cycle as the share (0 to 100%) of ITS OWN total
+  reached by each date (`engine/wrap-up.ts`: cycles under `WRAP_UP_MIN_TOTAL` reports and the cycle in progress are
+  left out; one source, never summed), and a line naming the typical date half and 90% were out. Nothing is drawn with
+  no qualifying earlier cycle.
+- **Admit's `*_pct` are fractions.** `SchoolStatsDto.applicationToInterviewPct` / `interviewToAcceptancePct` are stored
+  and sent as published (0.26 is 26%); the page formats them with `Intl` `style: 'percent'`, the Q&A facts say the
+  percent (`pctOf` in `engine/qa/facts.ts`).
+
 ## Statistics, the Forecast tab and the personal chance (phase 5)
 
 Model and privacy first, then the UI. The plan's decision numbers (D1-D12) and rulings (R1-R12) are in
