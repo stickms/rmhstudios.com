@@ -20,8 +20,12 @@ const ComposeModal = lazy(() =>
  *
  * "Write a post" stays a link to `/share` (complete with scripting off); a plain click from a signed-in viewer opens the
  * composer over the page they are on.
+ *
+ * "Back to top" is not there until the page is scrolled (`past`, from `MarginColumn`, which owns the sentinel). Then it
+ * grows out of the compose icon, as it does on the phone: its slot widens from nothing in M3's 280 ms while its icon
+ * fades in (M5), `.site-margin__top` in site-shell.css. Hidden, it is `inert`, so it takes no tab stop and no press.
  */
-export function MarginActions() {
+export function MarginActions({ past }: { past: boolean }) {
   const { t } = useTranslation('feed');
   const { t: tUi } = useTranslation('c-ui');
   const { data: session } = useSession();
@@ -44,16 +48,18 @@ export function MarginActions() {
           e.preventDefault();
           setComposeOpen(true);
         }}
-        className="flex size-11 items-center justify-center rounded-full text-site-text hover:bg-site-bg-subtle"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full text-site-text hover:bg-site-bg-subtle"
       >
         <PenLine className="h-5 w-5 shrink-0" aria-hidden />
       </Link>
       <button
         type="button"
         onClick={scrollPageToTop}
+        data-shown={past || undefined}
+        inert={!past}
         aria-label={topLabel}
         title={topLabel}
-        className="flex size-11 items-center justify-center rounded-full text-site-text hover:bg-site-bg-subtle"
+        className="site-margin__top flex h-11 items-center justify-center rounded-full text-site-text hover:bg-site-bg-subtle"
       >
         <ArrowUp className="h-5 w-5 shrink-0" aria-hidden />
       </button>

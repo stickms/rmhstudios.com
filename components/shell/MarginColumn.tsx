@@ -2,12 +2,16 @@ import { lazy, useId, type FormEvent } from 'react';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrivalSuspense } from '@/components/ui/arrive';
+import { useScrolledPast } from '@/components/ui/back-to-top';
 import { Input } from '@/components/ui/input';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { MarginActions } from './MarginActions';
 import { MarginFooter } from './MarginFooter';
 import { takeoverFor } from './margin-takeover';
 import { useMarginSlotRef } from './margin-slot';
+
+/** How far down the page "Back to top" appears; the phone's pill (`FabLane`) uses the same distance. */
+const MARGIN_SCROLL_THRESHOLD = 600;
 
 /** The lists are their own chunk, fetched only where the margin is displayed. */
 const MarginLists = lazy(() => import('./MarginLists'));
@@ -27,6 +31,21 @@ export function MarginColumn() {
   // The margin is displayed from 1280px (site-shell.css); below it the lists would be fetched for nobody.
   const displayed = useMediaQuery('(min-width: 1280px)');
   const takeover = takeoverFor(useRouterState({ select: (s) => s.location.pathname }));
+  // "Back to top" grows out of the compose icon once the page is scrolled this far (the phone's pill does the same).
+  const { past, sentinelRef } = useScrolledPast(MARGIN_SCROLL_THRESHOLD);
+
+  // Outside the aside and outside both branches below, so it is never remounted, and not inside the sticky dock (which
+  // would become its containing block): it is parked `threshold` px down the page, like `FabLane`'s.
+  const sentinel = (
+    <div
+      ref={sentinelRef}
+      className="back-to-top-sentinel"
+      style={{
+        top: `${MARGIN_SCROLL_THRESHOLD}px`,
+      }}
+      aria-hidden
+    />
+  );
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     const q = String(new FormData(event.currentTarget).get('q') ?? '').trim();
@@ -44,58 +63,64 @@ export function MarginColumn() {
     // A section's own rail replaces the search and the lists; it is not rendered (or fetched) below 1280px.
     const { Rail } = takeover;
     return (
-      <aside className="site-margin" aria-label={t('shell-margin-label-medschools', { defaultValue: 'Live activity' })}>
-        {displayed && (
-          <ArrivalSuspense>
-            <Rail />
-          </ArrivalSuspense>
-        )}
-        <div ref={setSlot} className="site-margin__page" />
-        <MarginDock />
-      </aside>
+      <>
+        {sentinel}
+        <aside className="site-margin" aria-label={t('shell-margin-label-medschools', { defaultValue: 'Live activity' })}>
+          {displayed && (
+            <ArrivalSuspense>
+              <Rail />
+            </ArrivalSuspense>
+          )}
+          <div ref={setSlot} className="site-margin__page" />
+          <MarginDock past={past} />
+        </aside>
+      </>
     );
   }
 
   return (
-    <aside
-      className="site-margin"
-      aria-label={t('shell-margin-label', {
-        defaultValue: 'Search and what is new',
-      })}
-    >
-      <form role="search" action="/explore" method="get" className="site-margin__search" onSubmit={submit}>
-        <label htmlFor={fieldId} className="sr-only">
-          {t('search', {
-            defaultValue: 'Search',
-          })}
-        </label>
-        <Input
-          id={fieldId}
-          type="search"
-          name="q"
-          autoComplete="off"
-          aria-keyshortcuts="/"
-          placeholder={t('search-site', {
-            defaultValue: 'Search RMH Studios',
-          })}
-        />
-      </form>
-      {displayed && (
-        <ArrivalSuspense>
-          <MarginLists />
-        </ArrivalSuspense>
-      )}
-      <div ref={setSlot} className="site-margin__page" />
-      <MarginDock />
-    </aside>
+    <>
+      {sentinel}
+      <aside
+        className="site-margin"
+        aria-label={t('shell-margin-label', {
+          defaultValue: 'Search and what is new',
+        })}
+      >
+        <form role="search" action="/explore" method="get" className="site-margin__search" onSubmit={submit}>
+          <label htmlFor={fieldId} className="sr-only">
+            {t('search', {
+              defaultValue: 'Search',
+            })}
+          </label>
+          <Input
+            id={fieldId}
+            type="search"
+            name="q"
+            autoComplete="off"
+            aria-keyshortcuts="/"
+            placeholder={t('search-site', {
+              defaultValue: 'Search RMH Studios',
+            })}
+          />
+        </form>
+        {displayed && (
+          <ArrivalSuspense>
+            <MarginLists />
+          </ArrivalSuspense>
+        )}
+        <div ref={setSlot} className="site-margin__page" />
+        <MarginDock past={past} />
+      </aside>
+    </>
   );
 }
 
 /** The foot of the column: the two actions above the footer links, kept together at the bottom of the cell. */
-function MarginDock() {
+function MarginDock({ past }: { past: boolean }) {
   return (
     <div className="site-margin__dock">
-      <MarginActions />
+      <MarginActions past={past} />
       <MarginFooter />
     </div>
   );
