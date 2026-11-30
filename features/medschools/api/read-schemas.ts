@@ -64,6 +64,9 @@ export const forecastQuery = historyQuery.extend({ source: sourcePref.optional()
 
 export const arrivalsQuery = historyQuery;
 
+/** The flows read: one cycle (the site's current one when absent). */
+export const flowsQuery = z.object({ cycle: z.coerce.number().int().min(2000).max(2100).optional() });
+
 export const liveQuery = z.object({
   type: anyType.optional(),
   school: z.string().regex(SCHOOL_SLUG_RE).optional(),
@@ -103,6 +106,7 @@ export type ActivityQuery = z.infer<typeof activityQuery>;
 export type HistoryQuery = z.infer<typeof historyQuery>;
 export type ForecastQuery = z.infer<typeof forecastQuery>;
 export type ArrivalsQuery = z.infer<typeof arrivalsQuery>;
+export type FlowsQuery = z.infer<typeof flowsQuery>;
 export type LiveQuery = z.infer<typeof liveQuery>;
 export type LiveSummaryQuery = z.infer<typeof liveSummaryQuery>;
 export type TodayQuery = z.infer<typeof todayQuery>;

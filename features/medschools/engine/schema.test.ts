@@ -159,12 +159,28 @@ model MedTrackerApplication {
 
   it('MedAdmitMember holds only a hashed member id and progress, and passes the person-like check', () => {
     const m = parseModels(schema()).find((x) => x.model === 'MedAdmitMember');
-    expect(m?.fields).toEqual(['memberHash', 'state', 'attempts', 'createdAt', 'updatedAt']);
+    expect(m?.fields).toEqual(['memberHash', 'state', 'attempts', 'personAt', 'createdAt', 'updatedAt']);
     // a hash column is fine; a raw id or a person column is not
     expect(forbiddenColumns(schema()).filter((c) => c.startsWith('MedAdmitMember.'))).toEqual([]);
     expect(forbiddenColumns('model MedAdmitMember {\n  memberUserId String @id\n  authorHash String\n}')).toEqual([
       'MedAdmitMember.authorHash',
     ]);
+  });
+
+  it('MedAdmitPersonEvent is the server-only pseudonymous interview table: pinned columns, no id, no other key', () => {
+    const m = parseModels(schema()).find((x) => x.model === 'MedAdmitPersonEvent');
+    expect(m?.fields).toEqual([
+      'id',
+      'personHash',
+      'schoolId',
+      'cycleYear',
+      'program',
+      'eventType',
+      'occurredAt',
+      'createdAt',
+    ]);
+    expect(forbiddenColumns(schema()).filter((c) => c.startsWith('MedAdmitPersonEvent.'))).toEqual([]);
+    expect(m?.body).toMatch(/@@unique\(\[personHash, schoolId, cycleYear, eventType\]\)/);
   });
 
   it('MedAdmitForumThread holds counts and a hashed cursor only: no post text, id or person column', () => {
