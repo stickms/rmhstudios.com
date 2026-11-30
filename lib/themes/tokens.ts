@@ -230,16 +230,17 @@ function themeWash(t: ThemeTokens): string {
  * ramp from. At rest the strips behind the status bar and the floating tab bar are OUTSIDE the document (the probes in
  * scripts/ios-sim/probes: the document's first row sits at the strip's edge, a fixed layer cannot reach into the strip),
  * and Safari fills them with a single flat colour taken from <body>'s background-color; only scrolled content passes
- * under the bars. So the gradient cannot reach the strips at rest. This colour is the average of the wash along the top
- * edge (glow1 and glow2 corners) and the bottom edge (glow3 centre), so it sits inside the gradient's range, and
- * `--site-theme-ramp-top` / `-bottom` start the document's first and last rows at exactly this colour and ramp into the
- * wash, so there is no line where the page meets the strip. Alphas are the wash's own (`themeWash`) averaged over the
- * edge: each glow falls linearly to zero at 70% of its radius.
+ * under the bars. So the gradient cannot reach the strips at rest.
+ *
+ * This colour is the page ground, `canvasBase`. It used to be the average of the wash along the top and bottom edges,
+ * but the wash is stretched over the whole document and each glow fades to nothing, so away from the document's two ends
+ * the page IS the ground. A strip tinted with the glow average was a different colour from the page under it, and showed
+ * as a line above the tab bar whenever you scrolled (measured on a device and in the simulator: the strip was about 5
+ * levels darker than the page). The ramps still start the first and last rows at exactly the strip colour and ramp into
+ * the wash, so the page meets each strip with no line at rest either.
  */
 function themeEdge(t: ThemeTokens): string {
-  const top = over(t.glow2, 0.18 * 0.5 * 0.7 * 0.55, over(t.glow1, 0.22 * 0.5 * 0.7 * 0.6, t.canvasBase));
-  const bottom = over(t.glow3, 0.12 * 0.7 * 0.7, t.canvasBase);
-  return mix(top, bottom, 0.5);
+  return t.canvasBase;
 }
 
 /** The ink-primary sheen: accent into accent-plus-a-third-of-glow2, or `none` if that would fail AA. */
@@ -271,7 +272,7 @@ export interface AppliedUserTheme {
 }
 
 /** Bump when `themeCssVars` changes what it emits, so every cached applied theme is re-derived once. */
-export const THEME_DERIVATION_VERSION = 7;
+export const THEME_DERIVATION_VERSION = 8;
 
 /** True when a cached applied theme was derived by an older (or unstamped) derivation. */
 export function isStaleAppliedTheme(theme: AppliedUserTheme): boolean {
