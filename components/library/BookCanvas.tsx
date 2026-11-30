@@ -13,6 +13,13 @@
  * keys / on-screen arrows / a hold-to-flip repeat trigger an animated turn. Two-page
  * spread on desktop, single page on mobile.
  *
+ * Turns chain: every leaf in the air has its own spring, so fast flipping shows a rippling
+ * run of pages (speeding up as more are airborne) instead of dropping or snapping the one in
+ * flight, and turning the other way mid-flurry swings the newest leaf back in hand. Pages at
+ * rest are flat and unshaded; the lighting, gutter shade and cast shadow belong to a leaf in
+ * the air and taper with its height to exactly nothing at landing, so a leaf hands over to
+ * the page beneath without a visible seam.
+ *
  * The stage renders at the display's real resolution, browser zoom included: page zoom
  * and pinch zoom both feed one pixel ratio into the WebGL surface, which RasterSizer
  * then passes on so the page rasters sharpen to match rather than being magnified.
@@ -53,14 +60,51 @@ type Spread = {
 type Turn = {
   id: number;
   dir: Dir;
+  from: number; // spread index the leaf lifts off
   target: number; // spread index to commit to
   side: 'left' | 'right';
-  rotSign: 1 | -1; // direction of the leaf's rotateY
-  staticLeft: number; // page numbers (0 = blank) painted under the leaf
-  staticRight: number;
   front: number; // leaf front-face page
   back: number; // leaf back-face page (0 = blank paper)
 };
+
+/**
+ * One leaf's live motion, mutated every frame by its <Leaf> and by the pointer handlers —
+ * never React state, so dragging and settling don't re-render. Every leaf in flight owns one,
+ * which is what lets several pages be in the air at once.
+ */
+type LeafMotion = {
+  /** 0 = lying on its origin side, 1 = lying on the far side. */
+  progress: number;
+  /** Where the settle spring is heading (0 cancels the turn, 1 completes it). */
+  target: number;
+  /** Settle spring running (false while a finger holds the leaf). */
+  active: boolean;
+  /** Spring velocity in progress/s — the release speed of a flick, then the spring's own. */
+  v: number;
+  /** Where the finger says the leaf should be; the leaf eases toward it. */
+  dragTarget: number;
+  /** Vertical lean (-1..1) so the page follows the cursor up/down. */
+  tilt: number;
+  dragging: boolean;
+  /** Arrived at its target; waits (pinned) for older leaves to land first, then unmounts. */
+  done: boolean;
+};
+
+/**
+ * A leaf is live while it is on its way to completing its turn; one springing back (an undone
+ * turn) does not count towards where the book is heading. A leaf held by a finger has not
+ * decided yet, so it counts.
+ */
+const isLive = (m: LeafMotion | undefined) => !!m && (m.target >= 0.5 || m.dragging);
+
+/** Most leaves in the air at once — more than this and the oldest is landed on the spot. */
+const MAX_LEAVES = 6;
+/** Each extra leaf in flight speeds every leaf up by this much, so a flurry of turns never backs up. */
+const FLURRY_SPEEDUP = 0.5;
+const MAX_FLURRY_SPEED = 3.2;
+/** A leaf's height above the page plane, and the depth separation between stacked leaves (so a pile never z-fights). */
+const LEAF_BASE_Z = 0.002;
+const LEAF_Z = 0.0012;
 
 export type BookCanvasProps = {
   aspect: number; // page width / height
@@ -93,43 +137,31 @@ export function BookCanvas({
   const { t } = useTranslation('c-library');
   const wrapRef = useRef<HTMLDivElement>(null);
   const [k, setK] = useState(0);
-  const [turn, setTurn] = useState<Turn | null>(null);
+  // Every leaf in the air, oldest first. Turns chain: a new one starts while earlier ones are
+  // still settling, so fast flipping shows a rippling stack of pages instead of dropping or
+  // snapping the turn in flight.
+  const [turns, setTurns] = useState<Turn[]>([]);
   const turnId = useRef(0);
-  // Live mirrors of the committed spread and the active turn, read synchronously by
+  // Live mirrors of the committed spread and the leaves in flight, read synchronously by
   // beginTurn so rapid clicks/keypresses chain correctly without waiting on a React
-  // re-render to update the `k`/`turn` state they close over.
+  // re-render to update the `k`/`turns` state they close over.
   const kRef = useRef(0);
-  const turnRef = useRef<Turn | null>(null);
+  const turnsRef = useRef<Turn[]>([]);
+  const motions = useRef(new Map<number, LeafMotion>());
   useLayoutEffect(() => {
     kRef.current = k;
   }, [k]);
-
-  // Animation/drag share one mutable progress value (0→1) read every frame, so
-  // dragging and the settle animation never trigger React re-renders.
-  const progress = useRef(0);
-  // Where the finger says the leaf should be; the leaf eases toward it so the paper has a little weight.
-  const dragTarget = useRef(0);
-  const anim = useRef<{
-    active: boolean;
-    target: number;
-    /** Release velocity in progress/s, carried into the settle spring. */
-    v?: number;
-  }>({
-    active: false,
-    target: 0,
-  });
-  const dragging = useRef(false);
+  // The leaf the finger currently holds, if any.
+  const dragLeaf = useRef<LeafMotion | null>(null);
   const dragStartX = useRef(0);
   const dragStartY = useRef(0);
   const moved = useRef(false);
-  // Vertical lean (-1..1) so the page follows the cursor up/down, not just across.
-  const tilt = useRef(0);
-  const holdTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdDelay = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdFired = useRef(false);
   const stopHold = useCallback(() => {
     if (holdTimer.current) {
-      clearInterval(holdTimer.current);
+      clearTimeout(holdTimer.current);
       holdTimer.current = null;
     }
     if (holdDelay.current) {
@@ -197,23 +229,22 @@ export function BookCanvas({
     const logicalPage = previousSingle.current ? kRef.current + 1 : kRef.current === 0 ? 1 : kRef.current * 2;
     const nextK = single ? logicalPage - 1 : Math.floor(logicalPage / 2);
     const clamped = Math.max(0, Math.min(maxK, nextK));
+    turnsRef.current = [];
+    motions.current.clear();
+    dragLeaf.current = null;
+    setTurns([]);
     kRef.current = clamped;
     setK(clamped);
-    setTurn(null);
-    turnRef.current = null;
-    progress.current = 0;
-    anim.current = {
-      active: false,
-      target: 0,
-    };
-    dragging.current = false;
     moved.current = false;
-    tilt.current = 0;
     stopHold();
     previousSingle.current = single;
   }, [maxK, single, stopHold]);
 
-  // Prefetch a window of spreads around the current one so spam-clicking through the
+  // Where the book will be once every leaf in the air has landed: the last leaf's target.
+  const liveTurn = [...turns].reverse().find((t) => isLive(motions.current.get(t.id)));
+  const effK = liveTurn ? liveTurn.target : k;
+
+  // Prefetch a window of spreads around the destination so spam-clicking through the
   // book stays ahead of the rasteriser and never flashes a blank page. Forward-biased
   // — reading advances forward — and ordered nearest-first so the pages you're about to
   // see render before the ones further out. ensurePage skips anything already
@@ -221,18 +252,18 @@ export function BookCanvas({
   useEffect(() => {
     const AHEAD = 5;
     const BEHIND = 2;
-    const order = [k];
+    const order = [effK];
     for (let d = 1; d <= Math.max(AHEAD, BEHIND); d++) {
-      if (d <= AHEAD) order.push(k + d);
-      if (d <= BEHIND) order.push(k - d);
+      if (d <= AHEAD) order.push(effK + d);
+      if (d <= BEHIND) order.push(effK - d);
     }
     for (const idx of order) {
       if (idx < 0 || idx > maxK) continue;
-      const s = view(idx);
-      if (s.left) ensurePage(s.left);
-      if (s.right) ensurePage(s.right);
+      const sp = view(idx);
+      if (sp.left) ensurePage(sp.left);
+      if (sp.right) ensurePage(sp.right);
     }
-  }, [k, maxK, view, ensurePage]);
+  }, [effK, maxK, view, ensurePage]);
 
   // Report the page label + leading page number upward for the toolbar.
   useEffect(() => {
@@ -256,13 +287,10 @@ export function BookCanvas({
     seek.current = (page: number) => {
       const p = Math.max(1, Math.min(numPages, Math.round(page)));
       const target = single ? p - 1 : Math.floor(p / 2);
-      setTurn(null);
-      turnRef.current = null;
-      progress.current = 0;
-      anim.current = {
-        active: false,
-        target: 0,
-      };
+      turnsRef.current = [];
+      motions.current.clear();
+      dragLeaf.current = null;
+      setTurns([]);
       const tgt = Math.max(0, Math.min(maxK, target));
       kRef.current = tgt;
       setK(tgt);
@@ -272,21 +300,76 @@ export function BookCanvas({
     };
   }, [seek, single, numPages, maxK]);
 
+  // Called by a leaf when it reaches its target (or snaps back to its origin). Leaves hand
+  // over strictly in the order they were sent: a leaf that arrives early waits, pinned where
+  // it landed, until every older one has landed, so the spread underneath never jumps ahead
+  // of a leaf still in the air. Each hand-over commits the spread and drops the leaf as
+  // sibling top-level setters so React batches them into ONE commit — a render in which the
+  // leaf is gone but `k` still points at the OLD spread would paint the previous pages for a
+  // frame (the end-of-turn flicker). The leaf keeps its pinned progress until it unmounts, so
+  // it never rotates flat back onto its original side in the meantime.
+  const flushLanded = useCallback(() => {
+    const list = turnsRef.current;
+    let n = 0;
+    while (n < list.length && motions.current.get(list[n].id)?.done) {
+      const t = list[n];
+      if ((motions.current.get(t.id)?.target ?? 0) >= 0.5) kRef.current = t.target;
+      motions.current.delete(t.id);
+      n++;
+    }
+    if (!n) return;
+    turnsRef.current = list.slice(n);
+    setK(kRef.current);
+    setTurns(turnsRef.current);
+  }, []);
+  const onLeafDone = useCallback(
+    (id: number) => {
+      const m = motions.current.get(id);
+      if (m) m.done = true;
+      flushLanded();
+    },
+    [flushLanded],
+  );
+
   // Build a turn descriptor and queue its bitmaps.
   const beginTurn = useCallback(
     (dir: Dir, viaDrag: boolean): boolean => {
-      // Interruptible turns are what let you rip through pages: if an animated turn is
-      // still settling, commit it instantly and start the next one from where it landed
-      // instead of dropping the input. The spread we turn FROM:
-      //  - mid-drag (turn set, anim not yet running): never interrupt — return false;
-      //  - settling toward completion (anim.target ≥ 0.5): treat it as done → its target;
-      //  - settling back to a cancel, or idle: the still-committed spread (kRef).
-      const inFlight = turnRef.current;
-      if (inFlight && !anim.current.active) return false;
-      const committing = !!inFlight && anim.current.target >= 0.5;
-      const fromK = committing ? inFlight!.target : kRef.current;
+      // Turns chain. A new leaf lifts while earlier ones are still settling — the page it
+      // turns is the one the last leaf in the air is about to reveal — so fast input shows a
+      // rippling run of pages. Only a leaf held by a finger blocks the next turn.
+      if (dragLeaf.current) return false;
+      // A leaf springing back to where it started (a turn undone) never completes, so the
+      // chain continues from the last leaf that will: that is the spread the book is heading to.
+      const live = [...turnsRef.current].reverse().find((t) => isLive(motions.current.get(t.id)));
+      // Turning the other way while leaves are in the air undoes the newest one: the page
+      // you flipped forward turns back in your hand, curl and shadow and all, rather than
+      // vanishing. (A single page just chains — its leaves are blank-backed.)
+      if (live && !single && live.dir !== dir) {
+        const m = motions.current.get(live.id);
+        if (!m) return false;
+        m.target = 0;
+        m.done = false;
+        m.active = true;
+        m.dragging = false;
+        // New array identity: the arrows and the prefetch window follow where the book is heading.
+        setTurns([...turnsRef.current]);
+        return true;
+      }
+      // Too many in the air: land the oldest where it is. At a held key's repeat rate it is
+      // already nearly there, and a flurry's speed-up keeps it so.
+      while (turnsRef.current.length >= MAX_LEAVES) {
+        const oldest = motions.current.get(turnsRef.current[0].id);
+        if (!oldest) break;
+        oldest.progress = oldest.target;
+        oldest.done = true;
+        flushLanded();
+      }
+
+      const fromK = live ? live.target : kRef.current;
       const target = dir === 'next' ? fromK + 1 : fromK - 1;
-      if (target < 0 || target > maxK) return false;
+      if (target < 0 || target > maxK) {
+        return false;
+      }
       const cur = view(fromK);
       const dest = view(target);
       [cur.left, cur.right, dest.left, dest.right].forEach((n) => n && ensurePage(n));
@@ -296,11 +379,9 @@ export function BookCanvas({
         t = {
           id: ++turnId.current,
           dir,
+          from: fromK,
           target,
           side: 'right',
-          rotSign: dir === 'next' ? -1 : 1,
-          staticLeft: 0,
-          staticRight: dest.right,
           front: cur.right,
           back: 0,
         };
@@ -308,11 +389,9 @@ export function BookCanvas({
         t = {
           id: ++turnId.current,
           dir,
+          from: fromK,
           target,
           side: 'right',
-          rotSign: -1,
-          staticLeft: cur.left,
-          staticRight: dest.right,
           front: cur.right,
           back: dest.left,
         };
@@ -320,67 +399,32 @@ export function BookCanvas({
         t = {
           id: ++turnId.current,
           dir,
+          from: fromK,
           target,
           side: 'left',
-          rotSign: 1,
-          staticLeft: dest.left,
-          staticRight: cur.right,
           front: cur.left,
           back: dest.right,
         };
       }
 
-      // Finalise the interrupted turn so the committed spread underneath is correct
-      // before the fresh leaf flips off it.
-      if (committing && fromK !== kRef.current) {
-        kRef.current = fromK;
-        setK(fromK);
-      }
-      turnRef.current = t;
-      progress.current = 0;
-      dragTarget.current = 0;
-      anim.current = viaDrag
-        ? {
-            active: false,
-            target: 0,
-          }
-        : {
-            active: true,
-            target: 1,
-          };
-      setTurn(t);
+      const m: LeafMotion = {
+        progress: 0,
+        target: viaDrag ? 0 : 1,
+        active: !viaDrag,
+        v: 0,
+        dragTarget: 0,
+        tilt: 0,
+        dragging: viaDrag,
+        done: false,
+      };
+      motions.current.set(t.id, m);
+      if (viaDrag) dragLeaf.current = m;
+      turnsRef.current = [...turnsRef.current, t];
+      setTurns(turnsRef.current);
       return true;
     },
-    [maxK, view, single, ensurePage],
+    [maxK, view, single, ensurePage, flushLanded],
   );
-
-  // Called by the scene when progress settles at 0 (cancelled) or 1 (completed).
-  const onSettle = useCallback((reached: number) => {
-    const t = turnRef.current;
-    turnRef.current = null;
-    // Commit the new spread and drop the leaf as sibling top-level setters so React
-    // batches them into ONE commit. Calling setK from *inside* a setTurn updater (it
-    // runs in the render phase) made it a separate render-phase update: React applied
-    // `turn → null` first — a frame where the leaf is gone but `k` still points at the
-    // OLD spread, so `base` painted the previous pages — then re-rendered with the new
-    // `k`. r3f drew that stale in-between frame, which was the end-of-turn flicker.
-    if (t && reached >= 0.999) {
-      kRef.current = t.target;
-      setK(t.target);
-    }
-    setTurn(null);
-    // Pin progress at the value it settled on rather than snapping to 0. Clearing
-    // `turn` only takes effect on React's next commit, so the leaf stays mounted for
-    // a frame or two longer — and if we reset progress to 0 here, that lingering leaf
-    // rotates flat back onto its *original* side, flashing the page you just turned
-    // away from. Holding it at `reached` keeps it showing the completed (or snapped-
-    // back) spread until it unmounts. The next turn's beginTurn resets progress to 0.
-    progress.current = reached;
-    anim.current = {
-      active: false,
-      target: 0,
-    };
-  }, []);
 
   // ─── Pointer drag ────────────────────────────────────────────────────────────
   const dragSpan = () => {
@@ -403,21 +447,19 @@ export function BookCanvas({
     // this, the wrapper would start a drag-turn on pointerdown and cancel it on
     // pointerup, swallowing the button click.
     if ((e.target as HTMLElement).closest('button, a, input')) return;
-    if (turnRef.current && !anim.current.active) return;
+    if (dragLeaf.current) return;
     pending.current = true;
-    dragging.current = false;
     moved.current = false;
     dragStartX.current = e.clientX;
     dragStartY.current = e.clientY;
     lastX.current = e.clientX;
     lastT.current = e.timeStamp;
     velocity.current = 0;
-    tilt.current = 0;
     wrapRef.current?.setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (!pending.current && !dragging.current) return;
+    if (!pending.current && !dragLeaf.current) return;
     const dx = e.clientX - dragStartX.current;
     const dy = e.clientY - dragStartY.current;
     if (pending.current) {
@@ -434,7 +476,6 @@ export function BookCanvas({
         return;
       }
       pending.current = false;
-      dragging.current = true;
       // Measure from where the turn began so the leaf starts flat under the finger.
       dragStartX.current = e.clientX;
       dragStartY.current = e.clientY;
@@ -442,13 +483,14 @@ export function BookCanvas({
       lastT.current = e.timeStamp;
       return;
     }
-    const t = turnRef.current;
-    if (!t) return;
+    const m = dragLeaf.current;
+    const t = turnsRef.current[turnsRef.current.length - 1];
+    if (!m || !t) return;
     const ddx = e.clientX - dragStartX.current;
     const ddy = e.clientY - dragStartY.current;
     // Forward turns advance as you drag left; backward turns as you drag right.
     const signed = t.dir === 'next' ? -ddx : ddx;
-    dragTarget.current = Math.min(1, Math.max(0, signed / dragSpan()));
+    m.dragTarget = Math.min(1, Math.max(0, signed / dragSpan()));
     const dt = e.timeStamp - lastT.current;
     if (dt > 0) {
       const v = ((e.clientX - lastX.current) / dt) * (t.dir === 'next' ? -1 : 1);
@@ -458,7 +500,7 @@ export function BookCanvas({
     lastT.current = e.timeStamp;
     // Vertical follow: drag up/down leans the page the same way (clamped).
     const h = wrapRef.current?.clientHeight ?? 600;
-    tilt.current = Math.max(-1, Math.min(1, ddy / (h * 0.5)));
+    m.tilt = Math.max(-1, Math.min(1, ddy / (h * 0.5)));
   };
 
   const endDrag = (e: React.PointerEvent) => {
@@ -476,24 +518,24 @@ export function BookCanvas({
       }
       return;
     }
-    if (!dragging.current) return;
-    dragging.current = false;
-    tilt.current = 0;
+    const m = dragLeaf.current;
+    if (!m) return;
+    dragLeaf.current = null;
+    m.dragging = false;
     // Past halfway, or flicked quickly the way the page is turning, completes the turn.
-    const flick = velocity.current > 0.5 && progress.current > 0.04;
-    const target = e.type === 'pointercancel' ? 0 : progress.current > 0.5 || flick ? 1 : 0;
+    const flick = velocity.current > 0.5 && m.progress > 0.04;
+    const target = e.type === 'pointercancel' ? 0 : m.progress > 0.5 || flick ? 1 : 0;
     // Hand the flick's speed to the settle spring so a fast throw keeps its momentum.
     const v = Math.max(-5, Math.min(5, (velocity.current * 1000) / dragSpan()));
-    anim.current = {
-      active: true,
-      target,
-      v: e.type === 'pointercancel' ? 0 : v,
-    };
+    m.target = target;
+    m.v = e.type === 'pointercancel' ? 0 : v;
+    m.active = true;
   };
 
   // ─── Keyboard + hold-to-flip ─────────────────────────────────────────────────
-  // Arrow keys turn a page; the browser's own key-repeat (held arrow) chains turns,
-  // and because turns are interruptible the flips stay smooth at any repeat rate.
+  // Arrow keys turn a page; the browser's own key-repeat (held arrow) chains turns, and
+  // because turns overlap — each leaf springs on its own — the flips stay smooth at any
+  // repeat rate.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -512,21 +554,31 @@ export function BookCanvas({
 
   // Press-and-hold an on-screen arrow to flip continuously. A click turns exactly
   // one page; only after holding past a short cooldown does it auto-repeat so you
-  // can rip through pages without machine-gunning the button.
-  const HOLD_DELAY = 500; // ms held before auto-repeat begins
-  const HOLD_EVERY = 320; // ms between auto-repeated turns
+  // can rip through pages without machine-gunning the button. The repeat accelerates the
+  // longer the arrow is held — a slow start for a few pages, then a rapid riffle.
+  const HOLD_DELAY = 450; // ms held before auto-repeat begins
+  const HOLD_START = 240; // ms between the first auto-repeated turns
+  const HOLD_MIN = 55; // ms between turns once fully ramped
+  const HOLD_RAMP = 0.86; // each repeat waits this fraction of the last
   // pointerdown only *arms* the repeat — the first turn comes from onClick, so a
   // tap never double-fires. The cooldown gives a deliberate pause before speed-up.
   const startHold = useCallback(
     (dir: Dir) => {
       stopHold();
       holdFired.current = false;
+      const repeat = (wait: number) => {
+        holdTimer.current = setTimeout(() => {
+          if (!beginTurn(dir, false)) {
+            stopHold();
+            return;
+          }
+          repeat(Math.max(HOLD_MIN, wait * HOLD_RAMP));
+        }, wait);
+      };
       holdDelay.current = setTimeout(() => {
         holdFired.current = true;
-        beginTurn(dir, false);
-        holdTimer.current = setInterval(() => {
-          if (!beginTurn(dir, false)) stopHold();
-        }, HOLD_EVERY);
+        if (!beginTurn(dir, false)) return;
+        repeat(HOLD_START);
       }, HOLD_DELAY);
     },
     [beginTurn, stopHold],
@@ -545,19 +597,26 @@ export function BookCanvas({
   );
   useEffect(() => stopHold, [stopHold]);
 
-  // Gate the arrows on the page we'll be on once the current turn lands (its target,
-  // if one's in flight), not on whether an animation is running — turns are
-  // interruptible, so the only reason to hide an arrow is hitting the book's edge.
-  const effK = turn ? turn.target : k;
+  // Gate the arrows on the page we'll be on once every leaf in the air has landed, not on
+  // whether an animation is running — turns chain, so the only reason to hide an arrow is
+  // hitting the book's edge.
   const canPrev = effK > 0;
   const canNext = effK < maxK;
 
-  const base = turn
-    ? {
-        left: turn.staticLeft,
-        right: turn.staticRight,
-      }
-    : view(k);
+  // The pages lying under the leaves. Leaves land on the page they lift off and lift off the
+  // page they reveal, so the side a leaf lands on shows the last page to have landed (the
+  // committed spread) and the side it leaves shows what the last leaf in the air reveals.
+  // (A single page only has the right-hand side.) Leaves go the same way for as long as they
+  // overlap, so one rule covers the lot.
+  const lead = view(effK);
+  const landed = view(k);
+  const lastDir = turns[turns.length - 1]?.dir;
+  const base: Spread =
+    !turns.length || single
+      ? { left: single ? 0 : landed.left, right: lead.right }
+      : lastDir === 'next'
+        ? { left: landed.left, right: lead.right }
+        : { left: lead.left, right: landed.right };
   const contentW = single ? aspect : 2 * aspect;
   // Fit box height = the page height exactly (1). The leaf can never exceed the page
   // rectangle vertically — it rotates around the vertical spine (no height change),
@@ -608,13 +667,10 @@ export function BookCanvas({
             contentW={contentW}
             contentH={contentH}
             base={base}
-            turn={turn}
+            turns={turns}
+            motions={motions}
             getTex={getTex}
-            progress={progress}
-            dragTarget={dragTarget}
-            tilt={tilt}
-            anim={anim}
-            onSettle={onSettle}
+            onLeafDone={onLeafDone}
           />
         </Canvas>
       </div>
@@ -709,33 +765,13 @@ type SceneProps = {
   contentW: number;
   contentH: number;
   base: Spread;
-  turn: Turn | null;
+  turns: Turn[];
+  motions: React.RefObject<Map<number, LeafMotion>>;
   getTex: (n: number) => THREE.Texture | undefined;
-  progress: React.RefObject<number>;
-  dragTarget: React.RefObject<number>;
-  tilt: React.RefObject<number>;
-  anim: React.RefObject<{
-    active: boolean;
-    target: number;
-    v?: number;
-  }>;
-  onSettle: (reached: number) => void;
+  onLeafDone: (id: number) => void;
 };
 
-function Scene({
-  aspect,
-  single,
-  contentW,
-  contentH,
-  base,
-  turn,
-  getTex,
-  progress,
-  dragTarget,
-  tilt,
-  anim,
-  onSettle,
-}: SceneProps) {
+function Scene({ aspect, single, contentW, contentH, base, turns, motions, getTex, onLeafDone }: SceneProps) {
   // Centre the content: a single page hinges at its left edge, so shift it so the
   // page (not the spine) is centred; a two-page spread is already centred at x=0.
   const groupX = single ? -aspect / 2 : 0;
@@ -744,27 +780,30 @@ function Scene({
     <>
       <Fit width={contentW} height={contentH} />
       <group position={[groupX, 0, 0]}>
-        {/* Static pages painted under the turning leaf. */}
+        {/* Static pages painted under the turning leaves. */}
         {base.left > 0 && <PageMesh tex={getTex(base.left)} cx={-aspect / 2} w={aspect} side={-1} />}
         {base.right > 0 && <PageMesh tex={getTex(base.right)} cx={aspect / 2} w={aspect} side={1} />}
 
-        {turn && (
-          <Leaf
-            key={turn.id}
-            turn={turn}
-            w={aspect}
-            single={single}
-            frontTex={getTex(turn.front)}
-            backTex={turn.back ? getTex(turn.back) : undefined}
-            progress={progress}
-            dragTarget={dragTarget}
-            tilt={tilt}
-            anim={anim}
-            onSettle={onSettle}
-            hasLeft={base.left > 0}
-            hasRight={base.right > 0}
-          />
-        )}
+        {turns.map((turn, index) => {
+          const motion = motions.current.get(turn.id);
+          if (!motion) return null;
+          return (
+            <Leaf
+              key={turn.id}
+              turn={turn}
+              index={index}
+              flock={turns.length}
+              w={aspect}
+              single={single}
+              frontTex={getTex(turn.front)}
+              backTex={turn.back ? getTex(turn.back) : undefined}
+              motion={motion}
+              onDone={onLeafDone}
+              hasLeft={base.left > 0}
+              hasRight={base.right > 0}
+            />
+          );
+        })}
       </group>
     </>
   );
@@ -793,16 +832,27 @@ function Fit({ width, height }: { width: number; height: number }) {
  * (high, a touch left), so a leaf catches light as it rises and falls into shade as it
  * stands on edge.
  */
-const PAGE_VARYINGS = 'varying float vSpine;\nvarying float vLit;\n';
+const PAGE_VARYINGS = 'varying float vSpine;\nvarying float vLit;\nvarying float vLift;\n';
+// Pages at rest carry no shading at all (`vLift` is 0, `vLit` is full): the gutter dip and the light
+// falloff belong to a leaf that is in the air, and they ease in and out with its height so a leaf
+// landing flat is pixel-identical to the page it lands on — nothing to pop when it hands over.
+// (`vLift` is the sine of the turn: the leaf's height, so the shading is strongest mid-air and
+// tapers to exactly nothing as it comes to rest, however long the spring's tail takes.)
 const PAGE_FRAGMENT = `#include <dithering_fragment>
-         float _gutter = mix(0.88, 1.0, smoothstep(0.0, 0.07, vSpine));
-         float _lit = mix(0.72, 1.0, clamp(abs(vLit) / 0.92, 0.0, 1.0));
+         float _gutter = mix(1.0, mix(0.88, 1.0, smoothstep(0.0, 0.07, vSpine)), vLift);
+         float _lit = mix(1.0, mix(0.72, 1.0, clamp(abs(vLit) / 0.92, 0.0, 1.0)), vLift);
          gl_FragColor.rgb *= _gutter * _lit;`;
 
-/** A flat page plane with gutter shading. `side` is +1 for the right page, -1 for the left. */
+/** A flat, unshaded page plane. `side` is +1 for the right page, -1 for the left. */
 function PageMesh({ tex, cx, w, side }: { tex?: THREE.Texture; cx: number; w: number; side: 1 | -1 }) {
+  // A page that mounts with its texture already in hand (the left page the first time a turn
+  // lands off the cover) must be created WITH the map: assigning it in the effect below would
+  // paint the first frame as blank paper, a flash right as the leaf hands over.
+  const latestTex = useRef(tex);
+  latestTex.current = tex;
   const mat = useMemo(() => {
-    const m = new THREE.MeshBasicMaterial({ color: '#f1f1ee', toneMapped: false });
+    const first = latestTex.current;
+    const m = new THREE.MeshBasicMaterial({ map: first ?? null, color: first ? '#ffffff' : '#f1f1ee', toneMapped: false });
     m.onBeforeCompile = (sh) => {
       sh.vertexShader =
         PAGE_VARYINGS +
@@ -810,7 +860,8 @@ function PageMesh({ tex, cx, w, side }: { tex?: THREE.Texture; cx: number; w: nu
           '#include <begin_vertex>',
           `#include <begin_vertex>
            vSpine = ${side > 0 ? `(position.x + ${(w / 2).toFixed(5)})` : `(${(w / 2).toFixed(5)} - position.x)`} / ${w.toFixed(5)};
-           vLit = 0.92;`,
+           vLit = 0.92;
+           vLift = 0.0;`,
         );
       sh.fragmentShader = PAGE_VARYINGS + sh.fragmentShader.replace('#include <dithering_fragment>', PAGE_FRAGMENT);
     };
@@ -880,32 +931,28 @@ const LEAF_UNIFORMS = `
 /** The turning leaf: a sheet of paper bending around the binding, lit and shadowed. */
 function Leaf({
   turn,
+  index,
+  flock,
   w,
   single,
   frontTex,
   backTex,
-  progress,
-  dragTarget,
-  tilt,
-  anim,
-  onSettle,
+  motion,
+  onDone,
   hasLeft,
   hasRight,
 }: {
   turn: Turn;
+  /** Position in the stack of leaves in the air (0 = oldest). */
+  index: number;
+  /** How many leaves are in the air; they all speed up together so a flurry never backs up. */
+  flock: number;
   w: number;
   single: boolean;
   frontTex?: THREE.Texture;
   backTex?: THREE.Texture;
-  progress: React.RefObject<number>;
-  dragTarget: React.RefObject<number>;
-  tilt: React.RefObject<number>;
-  anim: React.RefObject<{
-    active: boolean;
-    target: number;
-    v?: number;
-  }>;
-  onSettle: (reached: number) => void;
+  motion: LeafMotion;
+  onDone: (id: number) => void;
   /** Whether a static page lies under each side: the shadow only falls on paper. */
   hasLeft: boolean;
   hasRight: boolean;
@@ -919,6 +966,12 @@ function Leaf({
   const planeOffset = side * (w / 2);
   const lastP = useRef(0);
   const speed = useRef(0); // progress/s, smoothed
+  const group = useRef<THREE.Group>(null);
+  // Read inside the frame loop without re-subscribing it.
+  const flockRef = useRef(flock);
+  flockRef.current = flock;
+  const indexRef = useRef(index);
+  indexRef.current = index;
 
   // Front face draws the store's texture directly. The back face needs the page
   // mirrored (it's seen from behind), so we clone the shared texture — a clone shares
@@ -954,49 +1007,65 @@ function Leaf({
 
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 1 / 30);
-    const a = anim.current!;
-    if (a.active) {
-      // A critically damped spring, started with the speed you let go at. A tap starts
-      // from rest, so the page lifts gently and then sweeps; a flick keeps its momentum.
-      const K = 120;
-      const C = 2 * Math.sqrt(K);
-      let v = a.v ?? 0;
-      let p = progress.current!;
-      const steps = Math.max(1, Math.ceil(delta / (1 / 240)));
-      const h = delta / steps;
-      for (let i = 0; i < steps; i++) {
-        v += (K * (a.target - p) - C * v) * h;
-        p += v * h;
-        if (p < 0 || p > 1) {
-          p = Math.min(1, Math.max(0, p));
-          v = 0;
+    const m = motion;
+    // Arrived and waiting for older leaves to land (or for React to unmount it): stay put.
+    if (!m.done) {
+      if (m.active) {
+        // A critically damped spring, started with the speed you let go at. A tap starts
+        // from rest, so the page lifts gently and then sweeps; a flick keeps its momentum.
+        // Run faster the more leaves are in the air, so rapid turns ripple through instead
+        // of queueing behind each other.
+        const rate = Math.min(MAX_FLURRY_SPEED, 1 + FLURRY_SPEEDUP * (flockRef.current - 1));
+        const K = 140;
+        const C = 2 * Math.sqrt(K);
+        let v = m.v;
+        let p = m.progress;
+        const dt = delta * rate;
+        const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
+        const h = dt / steps;
+        for (let i = 0; i < steps; i++) {
+          v += (K * (m.target - p) - C * v) * h;
+          p += v * h;
+          if (p < 0 || p > 1) {
+            p = Math.min(1, Math.max(0, p));
+            v = 0;
+          }
         }
+        m.v = v;
+        m.progress = p;
+        // Ease the vertical lean back to neutral as the turn settles.
+        m.tilt = THREE.MathUtils.damp(m.tilt, 0, 9, delta);
+        if (Math.abs(p - m.target) < 0.0008 && Math.abs(v) < 0.03) {
+          m.progress = m.target;
+          m.active = false;
+          m.v = 0;
+          onDone(turn.id);
+        }
+      } else if (m.dragging) {
+        // Mid-drag: the leaf chases the finger, so the paper has a little weight.
+        m.progress = THREE.MathUtils.damp(m.progress, m.dragTarget, 30, delta);
       }
-      a.v = v;
-      progress.current = p;
-      // Ease the vertical lean back to neutral as the turn settles.
-      tilt.current = THREE.MathUtils.damp(tilt.current!, 0, 9, delta);
-      if (Math.abs(p - a.target) < 0.002 && Math.abs(v) < 0.05) {
-        progress.current = a.target;
-        const reached = a.target;
-        a.active = false;
-        a.v = 0;
-        onSettle(reached);
-      }
-    } else {
-      // Mid-drag: the leaf chases the finger, so the paper has a little weight.
-      progress.current = THREE.MathUtils.damp(progress.current!, dragTarget.current!, 30, delta);
     }
-    const p = progress.current!;
+    const p = m.progress;
     if (delta > 0) speed.current = THREE.MathUtils.lerp(speed.current, (p - lastP.current) / delta, 0.35);
     lastP.current = p;
     // The free edge leads while a finger pulls it, relaxes to a gentle droop as the page
     // settles, and trails when the page is flung (air resists the edge).
-    const dragging = !a.active;
-    const bendTarget = THREE.MathUtils.clamp((dragging ? 0.5 : 0.2) - 0.1 * speed.current, -0.45, 0.8);
+    const bendTarget = THREE.MathUtils.clamp((m.dragging ? 0.5 : 0.2) - 0.1 * speed.current, -0.45, 0.8);
     uniforms.uBend.value = THREE.MathUtils.damp(uniforms.uBend.value, bendTarget, 12, delta);
     uniforms.uProgress.value = p;
-    uniforms.uTilt.value = tilt.current!;
+    uniforms.uTilt.value = m.tilt;
+    // Stack order: on the origin pile a younger leaf lies under an older one; on the far
+    // pile it lies on top. Blending on the turn keeps that continuous as they cross. The
+    // separation is relative — a lone leaf, the newest leaf at lift-off and the oldest at
+    // landing all sit at the depth of the page itself — so a leaf hands over to the static
+    // page at the exact same scale and position, with nothing to shift.
+    if (group.current) {
+      const n = flockRef.current;
+      const i = indexRef.current;
+      const c = Math.cos(p * Math.PI);
+      group.current.position.z = LEAF_BASE_Z + (LEAF_Z * ((n - 1 - i) * (1 + c) + i * (1 - c))) / 2;
+    }
     // In single-page mode the leaf's back is blank paper (there's no facing page), so
     // it would pop out of existence when the turn commits. The back only becomes
     // visible past halfway, so fade it from there to gone — it dissolves, never snaps.
@@ -1004,7 +1073,7 @@ function Leaf({
   });
 
   return (
-    <group position={[0, 0, 0.002]}>
+    <group ref={group} position={[0, 0, LEAF_BASE_Z]}>
       <mesh position={[planeOffset, 0, 0]} material={frontMat}>
         <planeGeometry args={[w, 1, 64, 4]} />
       </mesh>
@@ -1019,8 +1088,9 @@ function Leaf({
 /**
  * The leaf's shadow on the pages beneath it. One quad over the page(s); each fragment
  * asks how close the leaf's arc passes above it, so the shadow is dark and tight where
- * the paper is near the page and softens as it lifts. It fades in with the lift, so a
- * leaf lying flat leaves no band behind.
+ * the paper is near the page and softens as it lifts. Its strength follows the leaf's height
+ * (sin of the turn), so it grows as the leaf rises and tapers to nothing as it comes to
+ * rest — a leaf lying flat, at either end, casts no shadow and leaves no band behind.
  */
 function LeafShadow({
   w,
@@ -1066,7 +1136,7 @@ function LeafShadow({
           varying vec2 vP;
           ${LEAF_SHAPE}
           void main() {
-            float lift = smoothstep(0.0, 0.12, sin(uProgress * 3.14159265));
+            float lift = smoothstep(0.0, 0.8, sin(uProgress * 3.14159265));
             float shade = 0.0;
             for (int i = 0; i < 24; i++) {
               float s = (float(i) + 0.5) / 24.0 * uWidth;
@@ -1128,7 +1198,8 @@ function makeLeafMaterial(
          transformed = vec3(_p.x - ${planeOffset.toFixed(5)}, _p.y, _p.z);
          vSpine = _s / uWidth;
          // Surface normal in the x-z plane, against a key light high and a little to the left.
-         vLit = dot(vec2(-uSide * sin(_theta), cos(_theta)), normalize(vec2(-0.4, 0.92)));`,
+         vLit = dot(vec2(-uSide * sin(_theta), cos(_theta)), normalize(vec2(-0.4, 0.92)));
+         vLift = sin(uProgress * 3.14159265);`,
       );
     sh.fragmentShader = PAGE_VARYINGS + sh.fragmentShader.replace('#include <dithering_fragment>', PAGE_FRAGMENT);
   };
