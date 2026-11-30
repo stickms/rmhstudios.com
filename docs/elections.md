@@ -83,9 +83,9 @@ structured live results).
 - **Official count (NC State Board of Elections):** `lib/elections/sources/ncsbe*.ts`. Keyless precinct results
   published for _every_ NC election date including primaries
   (`dl.ncsbe.gov/ENRS/<YYYY_MM_DD>/results_pct_<YYYYMMDD>.zip`; a missing date is a clean 404). Only federal and
-  governor contests are carried; NC's _state_ `HOUSE OF REPRESENTATIVES` contests are not ours. Validated against the
-  real 2026-03-03 primary, 2024-03-05 primary and 2024-11-05 general (`ncsbe-real.test.ts`, opt-in: set
-  `ELECTIONS_REAL_DATA_DIR`). The file has no calls, so a FINAL count is called by rule (plurality; >30% in a primary to
+  governor contests are carried; NC's _state_ `HOUSE OF REPRESENTATIVES` contests are not ours. Validated by hand against the
+  real 2026-03-03 primary, 2024-03-05 primary and 2024-11-05 general (the opt-in `ncsbe-real.test.ts` was removed: CI
+  never ran it; `official-events-server.test.ts` exercises the parser offline). The file has no calls, so a FINAL count is called by rule (plurality; >30% in a primary to
   avoid a runoff; ties never) and labelled "Final count", never "AP called". On a general night the same file
   cross-checks the feed per race (`official.ts`).
 - **Primary days:** `?cycle=YYYY-MM-DD` opens any election day from the official source; control meters, predictor and

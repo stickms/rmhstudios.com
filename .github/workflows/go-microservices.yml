@@ -1,16 +1,12 @@
 name: go-microservices
 
 on:
-  # `push` is main-only: a PR branch's pushes are already covered by the
-  # `pull_request` trigger below, and an unfiltered `push` ran every Go PR twice.
-  push:
-    branches: [main]
-    paths:
-      - "go-services/**"
-      - ".github/workflows/go-microservices.yml"
+  # Pull requests only: every push to main already runs the same `bazelisk test //go-services/...`
+  # in deploy.yml's `go-test` job, which also gates the release.
   pull_request:
     paths:
       - "go-services/**"
+      - ".github/workflows/go-microservices.yml"
 
 # Cancel superseded runs: a new push to the same branch/PR aborts the in-flight
 # bazel build+test instead of running it to completion against stale code.

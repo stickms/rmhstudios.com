@@ -1,5 +1,5 @@
 # Installs SteamCMD into $HOME/steamcmd (32-bit libs + the Valve installer).
-# Shared by tf2-assets-sync, csgo-assets-sync and tf2-effect-diagnostics.
+# Shared by tf2-assets-sync and csgo-assets-sync.
 name: install-steamcmd
 description: Install SteamCMD to $HOME/steamcmd
 runs:

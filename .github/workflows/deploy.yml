@@ -49,7 +49,7 @@ jobs:
           node .github/scripts/classify-change.mjs
 
   # The check definitions live once, in ci-checks.yml (also used by web-ci).
-  # Fast gate: typecheck + lint + docs freshness, unit shards, prod audit.
+  # Fast gate: typecheck, lint + docs freshness (parallel jobs), unit shards, prod audit.
   ci:
     needs: changes
     uses: ./.github/workflows/ci-checks.yml

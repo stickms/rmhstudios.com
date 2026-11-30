@@ -47,7 +47,7 @@ jobs:
           git config diff.renames false
           node .github/scripts/classify-change.mjs
 
-  # typecheck / lint / docs freshness / unit shards / audit / integration are
+  # typecheck / lint+docs freshness / unit shards / audit / integration are
   # defined once in ci-checks.yml (deploy.yml calls the same file). The frontend is
   # built once, in the integration job, and that build also feeds the bundle budget and
   # entry-composition gates (a separate `build` job used to repeat the same Vite build).

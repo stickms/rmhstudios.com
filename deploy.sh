@@ -875,7 +875,7 @@ pull_images() {
     if [ "$web_pull_ok" -ne 0 ] || [ "$full_pull_ok" -ne 0 ]; then
         if grep -qi 'no space left' "$web_log" "$full_log" 2>/dev/null; then PULL_NO_SPACE=1; fi
         if grep -qiE 'zstd|unsupported media type|unknown media type' "$web_log" "$full_log" 2>/dev/null; then
-            log "HINT: this Docker engine cannot pull zstd image layers. Nothing was changed on this host. Fix: set the repo variable DEPLOY_IMAGE_COMPRESSION=gzip and re-run the deploy (or upgrade Docker Engine to >= 23.0; check with deploy/check-zstd-support.sh)."
+            log "HINT: this Docker engine cannot pull zstd image layers. Nothing was changed on this host. Fix: set the repo variable DEPLOY_IMAGE_COMPRESSION=gzip and re-run the deploy (or upgrade Docker Engine to >= 23.0)."
         fi
     fi
     rm -f "$web_log" "$full_log"
