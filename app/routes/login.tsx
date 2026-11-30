@@ -744,7 +744,9 @@ function LoginPage() {
     // no blur (Steel B2). The form scrolls with the page, so a long sign-up never clips a control.
     // <main> because /login renders outside the _site shell, which is where the
     // site's landmark and skip link live; a deep-linked visit had neither.
-    <main className={cn('relative flex min-h-dvh flex-col justify-end lg:grid lg:grid-cols-2', arrival)}>
+    // The top padding below lg keeps room for the back pill and the logo above the sheet, so a sheet taller than the screen
+    // (sign-up) grows the page downward instead of covering them.
+    <main className={cn('relative flex min-h-dvh flex-col justify-end pt-[max(8.5rem,calc(env(safe-area-inset-top)+7.5rem))] lg:grid lg:grid-cols-2 lg:pt-0', arrival)}>
       {/* Decoration, so it is hidden from assistive tech and nothing depends on it loading (the flat placeholder is the fallback).
           Below lg the painting fills the whole page behind the sign-in sheet: absolute inside <main>, never fixed, so the page
           still scrolls as a document (ios-edge-contract). From lg up it is the first half of the split; a picture takes a 1px
