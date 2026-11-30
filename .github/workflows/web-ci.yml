@@ -99,8 +99,8 @@ jobs:
         run: tar -xf checked-frontend.tar
       - name: Migrate database
         run: pnpm exec prisma migrate deploy
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Use the runner's Chrome
+        uses: ./.github/actions/use-system-chrome
       - name: Start the built server
         run: |
           nohup node .output/server/index.mjs > "$RUNNER_TEMP/steel-server.log" 2>&1 &

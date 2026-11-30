@@ -130,9 +130,9 @@ jobs:
         id: needed
         run:
           echo "needed=$(pnpm exec tsx scripts/site-archive/publish.ts needed "${{ matrix.id }}")" >> "$GITHUB_OUTPUT"
-      - name: Install Playwright's Chromium
+      - name: Use the runner's Chrome
         if: steps.needed.outputs.needed == 'true'
-        run: pnpm exec playwright install --with-deps chromium
+        uses: ./.github/actions/use-system-chrome
       - name: Record ${{ matrix.id }}
         if: steps.needed.outputs.needed == 'true'
         run: bash scripts/site-archive/archive-version.sh "${{ matrix.id }}" "$RUNNER_TEMP/out" 7140
