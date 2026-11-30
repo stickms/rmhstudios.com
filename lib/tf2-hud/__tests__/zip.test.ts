@@ -58,7 +58,8 @@ describe('zip import', () => {
       base,
     );
     expect([...r.overlay.keys()]).toEqual(['resource/ui/ok.res']);
-    expect(r.warnings.join(' ')).toMatch(/outside the HUD folders/);
+    // Both the `..` path and the absolute path are refused outright (jszip used to strip the leading slash).
+    expect(r.warnings.join(' ')).toMatch(/2 file\(s\) with unsafe paths were skipped/);
   });
 
   it('rejects zip bombs, huge entry counts, non-zips and non-HUD archives', async () => {
