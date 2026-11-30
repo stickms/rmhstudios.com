@@ -9,14 +9,14 @@
  * A feed that fails (down, slow, renamed) is logged and skipped; the rest of the run carries on.
  */
 
-import Parser from 'rss-parser';
+import { parseFeedXml } from '@/lib/rss/parse-feed.server';
 import { prisma } from '@/lib/prisma.server';
 import { createLogger } from '@/server/shared/logger';
 import { invalidateTag } from '@/lib/cached.server';
 import { categorize, matchedKeywords } from './categorize';
 import { extractOgImage } from './extract';
 import { fetchArticlePage, fetchText } from './fetch.server';
-import { parseFeedItem, wireSlug, type FeedItem, type WireCandidate } from './parse';
+import { parseFeedItem, wireSlug, type WireCandidate } from './parse';
 import { NEWS_FRONT_TAG, NEWS_SOURCES, type NewsSource } from './sources';
 
 export const NEWS_INGEST_QUEUE = 'news.ingest';
@@ -32,16 +32,6 @@ const IMAGE_LOOKUPS_PER_RUN = 40;
 const CONCURRENCY = 4;
 
 const log = createLogger('news-wire');
-
-const parser: Parser<Record<string, unknown>, FeedItem> = new Parser({
-  customFields: {
-    item: [
-      ['media:content', 'mediaContent', { keepArray: true }],
-      ['media:thumbnail', 'mediaThumbnail', { keepArray: true }],
-      ['content:encoded', 'contentEncoded'],
-    ],
-  },
-});
 
 /** Run `fn` over `items`, at most `limit` at a time. */
 async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -72,7 +62,7 @@ async function readFeed(source: NewsSource): Promise<SourcedCandidate[]> {
     return [];
   }
   try {
-    const feed = await parser.parseString(xml);
+    const feed = parseFeedXml(xml);
     return feed.items
       .slice(0, ITEMS_PER_FEED)
       .map((item) => parseFeedItem(item, source))

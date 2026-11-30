@@ -1,4 +1,4 @@
-import JSZip from 'jszip';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { detectRoot, importZip, ImportError } from '../zip/import';
 import { buildInfoVdf, exportZip, slugify } from '../zip/export';
@@ -25,11 +25,9 @@ const base: BaseIndex = {
 };
 
 async function makeZip(files: Record<string, string | Uint8Array>): Promise<Uint8Array> {
-  const zip = new JSZip();
-  for (const [k, v] of Object.entries(files)) zip.file(k, v);
-  return zip.generateAsync({
-    type: 'uint8array',
-  });
+  const entries: Record<string, Uint8Array> = {};
+  for (const [k, v] of Object.entries(files)) entries[k] = typeof v === 'string' ? strToU8(v) : v;
+  return zipSync(entries);
 }
 
 describe('zip import', () => {
@@ -51,20 +49,17 @@ describe('zip import', () => {
   });
 
   it('skips traversal and absolute paths', async () => {
-    const zip = new JSZip();
-    zip.file('resource/ui/ok.res', '"x" {}');
-    zip.file('../../evil.res', 'x', {
-      createFolders: false,
-    });
-    zip.file('/abs/evil.res', 'x');
     const r = await importZip(
-      await zip.generateAsync({
-        type: 'uint8array',
+      zipSync({
+        'resource/ui/ok.res': strToU8('"x" {}'),
+        '../../evil.res': strToU8('x'),
+        '/abs/evil.res': strToU8('x'),
       }),
       base,
     );
     expect([...r.overlay.keys()]).toEqual(['resource/ui/ok.res']);
-    expect(r.warnings.join(' ')).toMatch(/outside the HUD folders/);
+    // Both the `..` path and the absolute path are refused outright (jszip used to strip the leading slash).
+    expect(r.warnings.join(' ')).toMatch(/2 file\(s\) with unsafe paths were skipped/);
   });
 
   it('rejects zip bombs, huge entry counts, non-zips and non-HUD archives', async () => {
@@ -129,13 +124,13 @@ describe('zip export', () => {
       scope: 'full',
       baseCommit: 'b0635b402419f602c72dfaa9835b3a0795622623',
     });
-    const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+    const zip = unzipSync(new Uint8Array(await blob.arrayBuffer()));
     expect(
-      Object.keys(zip.files)
+      Object.keys(zip)
         .filter((n) => !n.endsWith('/'))
         .sort(),
     ).toEqual(['cool_hud/LICENSE', 'cool_hud/README.txt', 'cool_hud/info.vdf', 'cool_hud/resource/ui/a.res']);
-    expect(await zip.file('cool_hud/info.vdf')!.async('string')).toBe(
+    expect(strFromU8(zip['cool_hud/info.vdf'])).toBe(
       buildInfoVdf({
         name: 'Cool HUD!',
         description: 'd',

@@ -1,6 +1,6 @@
 /** Fetch + unzip + parse the NC State Board of Elections file for a date, cached. Server-only. */
 
-import JSZip from 'jszip';
+import { openLazyZip } from '@/lib/zip/lazy-zip';
 import { etDayStart, phaseOf } from '../calendar';
 import type { PollClosing, Race } from '../types';
 import { finalizeRaces, ncPollClosing, ncsbeUrl, parseNcsbeResults } from './ncsbe';
@@ -33,10 +33,10 @@ async function load(date: string, now: Date): Promise<NcOfficial | null> {
   });
   if (res.status === 404) return null; // not published for this date (S3 answers a missing key with 404)
   if (!res.ok) throw new Error(`ncsbe: HTTP ${res.status}`);
-  const zip = await JSZip.loadAsync(await res.arrayBuffer());
-  const entry = Object.values(zip.files).find((f) => !f.dir && f.name.toLowerCase().endsWith('.txt'));
+  const zip = openLazyZip(await res.arrayBuffer());
+  const entry = zip.names.find((n) => n.toLowerCase().endsWith('.txt'));
   if (!entry) throw new Error('ncsbe: no results file in zip');
-  const text = await entry.async('string');
+  const text = zip.readText(entry, MAX_TEXT_BYTES) ?? '';
   if (text.length > MAX_TEXT_BYTES) throw new Error('ncsbe: results file implausibly large');
   const parsed = parseNcsbeResults(text, date);
   if (!parsed.races.length) return null;

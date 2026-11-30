@@ -8,7 +8,7 @@
  * here, before anything reaches the project.
  */
 
-import type JSZip from 'jszip';
+import { unzipSync } from 'fflate';
 import { ALLOWED_HUD_EXTENSIONS, HUD_ROOT_FOLDERS, extOf, isTextPath, sanitizePath } from '../project/paths';
 import { binaryContent, textFromBytes } from '../project/model';
 import { HUD_LIMITS } from '../api-types';
@@ -51,55 +51,6 @@ export interface ImportResult {
   warnings: string[];
   /** `info.vdf` text if the zip had one. */
   infoVdf?: string;
-}
-
-interface StreamHelper {
-  on(event: string, cb: (arg?: never) => void): StreamHelper;
-  pause(): void;
-  resume(): void;
-}
-
-interface Streamable {
-  internalStream(type: 'uint8array'): StreamHelper;
-}
-
-function readLimited(entry: JSZip.JSZipObject, limit: number, name: string): Promise<Uint8Array> {
-  return new Promise((resolve, reject) => {
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    let done = false;
-    const stream = (entry as unknown as Streamable).internalStream('uint8array');
-    stream
-      .on('data', ((chunk: Uint8Array) => {
-        if (done) return;
-        total += chunk.length;
-        if (total > limit) {
-          done = true;
-          stream.pause();
-          reject(new ImportError(`"${name}" is larger than the allowed file size`, 'too-large'));
-          return;
-        }
-        chunks.push(chunk);
-      }) as never)
-      .on('error', ((err: Error) => {
-        if (!done) {
-          done = true;
-          reject(err);
-        }
-      }) as never)
-      .on('end', (() => {
-        if (done) return;
-        done = true;
-        const out = new Uint8Array(total);
-        let o = 0;
-        for (const c of chunks) {
-          out.set(c, o);
-          o += c.length;
-        }
-        resolve(out);
-      }) as never);
-    stream.resume();
-  });
 }
 
 /** Pick the folder that holds the HUD: the one with the most HUD-shaped children. */
@@ -150,16 +101,37 @@ export async function importZip(
   base: BaseIndex | undefined,
   limits: ImportLimits = DEFAULT_IMPORT_LIMITS,
 ): Promise<ImportResult> {
-  const { default: JSZipCtor } = await import('jszip');
-  let zip: JSZip;
+  const bytesIn = data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : new Uint8Array(data as ArrayBufferLike);
+  // Read the central directory only; each entry is inflated on demand by `readLimited`.
+  const declared = new Map<string, number>();
   try {
-    zip = await JSZipCtor.loadAsync(data);
+    unzipSync(bytesIn, {
+      filter: (f) => {
+        if (!f.name.endsWith('/')) declared.set(f.name, f.originalSize);
+        return false;
+      },
+    });
   } catch {
     throw new ImportError('That file is not a valid zip archive', 'not-a-zip');
   }
 
+  /**
+   * One entry's bytes. fflate sizes its output buffer from the size the entry declares and never
+   * grows it, so an entry cannot inflate past that; a declared size over the limit is refused first.
+   */
+  const readLimited = (name: string, limit: number, label: string): Uint8Array => {
+    if ((declared.get(name) ?? 0) > limit) {
+      throw new ImportError(`"${label}" is larger than the allowed file size`, 'too-large');
+    }
+    try {
+      return unzipSync(bytesIn, { filter: (f) => f.name === name })[name] ?? new Uint8Array();
+    } catch {
+      throw new ImportError('That file is not a valid zip archive', 'not-a-zip');
+    }
+  };
+
   const warnings: string[] = [];
-  const files = Object.values(zip.files).filter((f) => !f.dir);
+  const files = [...declared.keys()].map((name) => ({ name }));
   if (files.length > limits.maxEntries) {
     throw new ImportError(
       `The archive has ${files.length} files; the limit is ${limits.maxEntries}`,
@@ -168,7 +140,7 @@ export async function importZip(
   }
 
   const clean: {
-    entry: JSZip.JSZipObject;
+    entry: { name: string };
     path: string;
   }[] = [];
   let rejected = 0;
@@ -217,7 +189,7 @@ export async function importZip(
       continue;
     }
 
-    const bytes = await readLimited(entry, limits.maxFileBytes, rel);
+    const bytes = readLimited(entry.name, limits.maxFileBytes, rel);
     total += bytes.length;
     if (total > limits.maxTotalBytes) {
       throw new ImportError('The archive is too large once extracted', 'too-large');

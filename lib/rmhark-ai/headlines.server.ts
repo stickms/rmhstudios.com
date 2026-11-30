@@ -13,7 +13,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import Parser from 'rss-parser';
+import { parseFeedXml } from '@/lib/rss/parse-feed.server';
 import { safeFetch } from '@/lib/ssrf-guard.server';
 import { HEADLINE_MAX_AGE_H, type Headline } from './reaction-model';
 
@@ -123,10 +123,6 @@ function keyFor(normalisedLink: string): string {
   return createHash('sha256').update(normalisedLink).digest('hex').slice(0, 32);
 }
 
-interface FeedItemExtras {
-  source?: unknown;
-}
-
 function sourceText(value: unknown): string {
   if (typeof value === 'string') return value;
   if (value && typeof value === 'object') {
@@ -136,12 +132,8 @@ function sourceText(value: unknown): string {
   return '';
 }
 
-const parser = new Parser<Record<string, never>, FeedItemExtras>({
-  customFields: { item: ['source'] },
-});
-
 export async function parseFeed(xml: string, feedUrl: string, now: number): Promise<Headline[]> {
-  const feed = await parser.parseString(xml);
+  const feed = parseFeedXml(xml);
   const feedTitle = toPlainText(feed.title);
   const out: Headline[] = [];
   for (const item of feed.items) {

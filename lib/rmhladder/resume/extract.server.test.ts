@@ -1,4 +1,4 @@
-import JSZip from 'jszip';
+import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
@@ -8,14 +8,13 @@ const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingm
 
 describe('resume document extraction', () => {
   it('extracts paragraphs and escaped text from DOCX without a new parser dependency', async () => {
-    const zip = new JSZip();
-    zip.file(
-      'word/document.xml',
-      '<?xml version="1.0"?><w:document xmlns:w="x"><w:body><w:p><w:r><w:t>Experience</w:t></w:r></w:p><w:p><w:r><w:t>Built &amp; shipped services</w:t></w:r></w:p></w:body></w:document>',
+    const buffer = Buffer.from(
+      zipSync({
+        'word/document.xml': strToU8(
+          '<?xml version="1.0"?><w:document xmlns:w="x"><w:body><w:p><w:r><w:t>Experience</w:t></w:r></w:p><w:p><w:r><w:t>Built &amp; shipped services</w:t></w:r></w:p></w:body></w:document>',
+        ),
+      }),
     );
-    const buffer = await zip.generateAsync({
-      type: 'nodebuffer',
-    });
     validateResumeFile({
       buffer,
       mimeType: DOCX_MIME,
@@ -35,14 +34,19 @@ describe('resume document extraction', () => {
   });
 
   it('table mode keeps an empty cell as a cell, resume mode is unchanged', async () => {
-    const zip = new JSZip();
     const cell = (t: string) => `<w:tc><w:p><w:r><w:t>${t}</w:t></w:r></w:p></w:tc>`;
-    zip.file('word/document.xml', `<w:document><w:body><w:tbl><w:tr>${cell('Duke')}${cell('')}${cell('')}${cell('7/20')}</w:tr></w:tbl></w:body></w:document>`);
-    const buffer = await zip.generateAsync({ type: 'nodebuffer' });
+    const buffer = Buffer.from(
+      zipSync({
+        'word/document.xml': strToU8(`<w:document><w:body><w:tbl><w:tr>${cell('Duke')}${cell('')}${cell('')}${cell('7/20')}</w:tr></w:tbl></w:body></w:document>`),
+      }),
+    );
     expect(await extractDocxText(buffer, { tableCells: true })).toBe('Duke\t\t\t7/20');
-    const flat = new JSZip();
-    flat.file('word/document.xml', '<w:document><w:p><w:r><w:t>a</w:t></w:r><w:tab/><w:tab/><w:r><w:t>b</w:t></w:r></w:p></w:document>');
-    expect(await extractDocxText(await flat.generateAsync({ type: 'nodebuffer' }))).toBe('a b');
+    const flat = Buffer.from(
+      zipSync({
+        'word/document.xml': strToU8('<w:document><w:p><w:r><w:t>a</w:t></w:r><w:tab/><w:tab/><w:r><w:t>b</w:t></w:r></w:p></w:document>'),
+      }),
+    );
+    expect(await extractDocxText(flat)).toBe('a b');
   });
 
   it('refuses a DOCX whose header says 1 KB and whose body inflates past 2 MB', async () => {

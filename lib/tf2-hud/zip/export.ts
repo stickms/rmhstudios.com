@@ -70,29 +70,22 @@ export function buildReadme(meta: HudMeta, scope: ExportScope, baseCommit?: stri
 }
 
 export async function exportZip(opts: ExportOptions): Promise<Blob> {
-  const { default: JSZipCtor } = await import('jszip');
-  const zip = new JSZipCtor();
+  const { zipSync, strToU8 } = await import('fflate');
   const root = slugify(opts.meta.name);
-  const dir = zip.folder(root)!;
+  const entries: Record<string, Uint8Array> = {};
+  const put = (path: string, content: string | Uint8Array) => {
+    entries[`${root}/${path}`] = typeof content === 'string' ? strToU8(content) : content;
+  };
 
   const paths = [...opts.files.keys()].sort();
-  for (const path of paths) {
-    dir.file(path, contentBytes(opts.files.get(path)!), {
-      // The files are already tiny text or already-compressed media.
-      compression: 'DEFLATE',
-      compressionOptions: {
-        level: 6,
-      },
-    });
-  }
+  for (const path of paths) put(path, contentBytes(opts.files.get(path)!));
   if (opts.includeInfoVdf !== false) {
-    dir.file('info.vdf', opts.infoVdf ?? buildInfoVdf(opts.meta));
+    put('info.vdf', opts.infoVdf ?? buildInfoVdf(opts.meta));
   }
-  if (opts.licenseText) dir.file('LICENSE', opts.licenseText);
-  dir.file('README.txt', buildReadme(opts.meta, opts.scope, opts.baseCommit));
+  if (opts.licenseText) put('LICENSE', opts.licenseText);
+  put('README.txt', buildReadme(opts.meta, opts.scope, opts.baseCommit));
 
-  return zip.generateAsync({
-    type: 'blob',
-    mimeType: 'application/zip',
-  });
+  // The files are already tiny text or already-compressed media.
+  const zipped = zipSync(entries, { level: 6 });
+  return new Blob([zipped as BlobPart], { type: 'application/zip' });
 }

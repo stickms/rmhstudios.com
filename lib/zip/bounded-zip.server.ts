@@ -1,7 +1,7 @@
 /**
  * A zip read that never trusts the archive's own numbers.
  *
- * `jszip` checks nothing but the size an entry DECLARES before it inflates, and that field is the sender's: a header that
+ * Off-the-shelf zip readers check nothing but the size an entry DECLARES before it inflates, and that field is the sender's: a header that
  * says 1 KB over a deflate stream that is 1 GB inflates all of it. This reader parses the central directory itself and
  * inflates each entry with `zlib.inflateRawSync(..., { maxOutputLength })`, which stops at the limit however the header
  * reads, and it counts every inflated byte against one total for the file. Only what the importers need is supported:

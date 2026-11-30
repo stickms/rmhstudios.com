@@ -1,5 +1,5 @@
 import { deflateRawSync } from 'node:zlib';
-import JSZip from 'jszip';
+import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { ZipLimitError, openZip } from '@/lib/zip/bounded-zip.server';
 import { readXlsx } from './xlsx.server';
@@ -9,11 +9,12 @@ const WORKBOOK =
 const RELS = '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>';
 
 async function workbookWith(parts: Record<string, string>): Promise<Buffer> {
-  const zip = new JSZip();
-  zip.file('xl/workbook.xml', WORKBOOK);
-  zip.file('xl/_rels/workbook.xml.rels', RELS);
-  for (const [path, xml] of Object.entries(parts)) zip.file(path, xml);
-  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+  const files: Record<string, Uint8Array> = {
+    'xl/workbook.xml': strToU8(WORKBOOK),
+    'xl/_rels/workbook.xml.rels': strToU8(RELS),
+  };
+  for (const [path, xml] of Object.entries(parts)) files[path] = strToU8(xml);
+  return Buffer.from(zipSync(files));
 }
 
 const timed = async <T>(fn: () => Promise<T>): Promise<{ value: T; ms: number }> => {
@@ -107,10 +108,8 @@ describe('zip bomb with a lying header', () => {
   });
 
   it('caps the total across parts', async () => {
-    const z = new JSZip();
-    z.file('a.xml', 'x'.repeat(600));
-    z.file('b.xml', 'y'.repeat(600));
-    const zip = openZip(await z.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }), { maxTotalBytes: 1000 });
+    const archive = Buffer.from(zipSync({ 'a.xml': strToU8('x'.repeat(600)), 'b.xml': strToU8('y'.repeat(600)) }));
+    const zip = openZip(archive, { maxTotalBytes: 1000 });
     expect(zip.read('a.xml', 5000)?.length).toBe(600);
     expect(() => zip.read('b.xml', 5000)).toThrow(ZipLimitError);
   });

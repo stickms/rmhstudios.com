@@ -1,6 +1,6 @@
 /** Fetches the public RSS feeds, normalises and caches. Server-only. See `news.ts` for the policy. */
 
-import Parser from 'rss-parser';
+import { parseFeedXml } from '@/lib/rss/parse-feed.server';
 import { currentCycle, phaseOf } from './calendar';
 import { publishNews } from './events.server';
 import {
@@ -20,8 +20,6 @@ const PER_FEED = 40;
 const KEEP = 80;
 const LIVE_TTL_MS = 30_000;
 const IDLE_TTL_MS = 5 * 60_000;
-
-const parser = new Parser();
 
 export interface NewsResult {
   items: NewsItem[];
@@ -45,8 +43,8 @@ async function readFeed(feed: NewsFeed, now: number): Promise<NewsItem[]> {
   if (!res.ok) throw new Error(`${feed.id}: HTTP ${res.status}`);
   const xml = await res.text();
   if (xml.length > MAX_XML_BYTES) throw new Error(`${feed.id}: feed implausibly large`);
-  const parsed = await parser.parseString(xml);
-  return (parsed.items ?? [])
+  const parsed = parseFeedXml(xml);
+  return parsed.items
     .slice(0, PER_FEED)
     .map((it) => normalizeNewsItem(it as RawFeedItem, feed, now))
     .filter((n): n is NewsItem => n !== null);
