@@ -68,15 +68,16 @@ adding a stylesheet.
 - Scrolled content does pass under both bars, unblurred (the mid-scroll shots), so the gradient shows there as itself.
   Only at the two ends of the page, where nothing is above the first row or below the last, is a strip a flat colour.
 
-So the gradient cannot start at the very screen edge at rest. What the theme does instead (`lib/themes/tokens.ts`,
-`app/globals/base-interaction.css`): `--site-theme-edge`, the page ground (`canvasBase`), is body's `background-color` on
-iOS (an earlier edge average of the wash left the strip about 5 levels off the page under it, a line above the tab bar
-while scrolling, because the wash fades out away from the document's ends); `body::before` covers the whole document
-under the content on every route (a legal page has no site shell) with the page ground as a background-COLOR, the wash,
-and two 48px end ramps (`--site-theme-ramp-top` / `-bottom`) that start the document's first and last rows at exactly
-the strip colour, so the page meets each strip with no line. Two traps, both found by measuring simulator shots: a
-ground as an image layer under the 48px ramps painted only inside the ramps (page showed the strip colour elsewhere),
-and putting the layers on `.site-shell` left every route outside the shell (legal pages, login) flat strip colour. Check
+So the gradient cannot start at the very screen edge at rest, and it cannot match the strip while scrolling either: the wash
+is one gradient stretched over the document (iOS ignores `fixed`), so its tint at the bottom of the screen changes with
+the scroll position while the strip is one flat colour. Measured on a device (newsprint) a few levels of difference showed
+as a line above the tab bar. So on iOS (`app/globals/base-interaction.css`) there is NO wash: `<body>`'s
+`background-color` and `body::before` (which covers the whole document under the content on every route, because a legal
+page has no site shell) are both `--site-bg`. A theme keeps its ground, text and accent on iOS; only the glows are off
+there. (`--site-theme-edge` and the two ramp variables are still derived but nothing on iOS reads them.) Earlier
+iterations used a strip colour from inside the gradient and 48px end ramps; two traps from those, found by measuring
+simulator shots: a ground as an image layer under the ramps painted only inside the ramps, and putting the layers on
+`.site-shell` left every route outside the shell (legal pages, login) flat strip colour. Check
 `/terms` AND `/`.
 
 ## Reading the pictures
