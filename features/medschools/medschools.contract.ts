@@ -287,6 +287,38 @@ export interface MedSchoolHistoryRes {
   cycles: HistoryCycleDto[];
 }
 
+/** One destination of the school's interview flow: members who reported an interview here also reported one there. */
+export interface MedFlowEdgeDto {
+  slug: string;
+  name: string;
+  /** Distinct reporting members, rounded down to a multiple of 5 above 20 (`shownCount`). At least 3. */
+  people: number;
+  /** Whole-number percent of the school's reporting members. */
+  pct: number;
+  /** Median days from the interview here to the one there (negative = earlier). */
+  medianGapDays: number | null;
+}
+
+/** Where this school's reporting members stand: their latest decision here. */
+export interface MedFlowOutcomeDto {
+  eventType: 'ACCEPTANCE' | 'WAITLIST' | 'REJECTION';
+  /** Distinct reporting members, rounded like `MedFlowEdgeDto.people`. At least 3. */
+  people: number;
+  /** Whole-number percent of the school's reporting members. */
+  pct: number;
+}
+
+export interface MedSchoolFlowsRes {
+  cycleYear: number;
+  /** Reporting members with an interview at this school (rounded like `people`); null under 3: nothing is shown. */
+  base: number | null;
+  edges: MedFlowEdgeDto[];
+  /** Interview density by ISO week (Monday, YYYY-MM-DD), buckets of fewer than 3 members dropped. */
+  weeks: { weekStart: string; people: number }[];
+  /** Accepted, waitlisted and rejected members of the base, each only with 3 or more, most first. */
+  outcomes: MedFlowOutcomeDto[];
+}
+
 export interface MedArrivalsRes {
   program: MedProgramFilter;
   eventType: MedChartedTypeId;
@@ -393,6 +425,11 @@ export const getMedSchoolArrivalsApi = endpoint<{
   query: { program?: MedProgramFilter | undefined; type?: MedChartedTypeId | undefined };
   res: MedArrivalsRes;
 }>()({ method: 'GET', path: '/api/medschools/schools/$slug/arrivals' });
+
+export const getMedSchoolFlowsApi = endpoint<{
+  query: { cycle?: number | undefined };
+  res: MedSchoolFlowsRes;
+}>()({ method: 'GET', path: '/api/medschools/schools/$slug/flows' });
 
 export const getMedLiveApi = endpoint<{
   query: {

@@ -518,6 +518,7 @@ describe('static rules', () => {
       'CumulativeLine.tsx',
       'CycleOverlay.tsx',
       'DailyBars.tsx',
+      'FlowSankey.tsx',
       'ForecastBand.tsx',
     ]);
   });

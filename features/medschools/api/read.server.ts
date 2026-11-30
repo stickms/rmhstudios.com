@@ -24,6 +24,7 @@ import { classProfilesForSchool } from './school-facts.server';
 import { slugsOf } from '../engine/mine';
 import { ARRIVAL_CYCLE_MIN, ARRIVAL_ZONE, enoughArrivals, shapeArrivals } from '../engine/arrivals';
 import { cycleEndOn, cycleYearOf, defaultDayZero } from '../engine/cycle';
+import { buildFlows, FLOW_K_FLOOR, PERSON_EVENT_TYPES, shownCount, type FlowRow } from '../engine/flows';
 import { addDays } from '../engine/stats/days';
 import { detectWaves } from '../engine/stats/waves';
 import { primarySeriesOf, seriesOfSource, toDayCounts } from '../engine/stats/input';
@@ -44,6 +45,7 @@ import type {
   MedChartedTypeId,
   MedDegreeId,
   MedArrivalsRes,
+  MedSchoolFlowsRes,
   MedLiveRes,
   MedSourceId,
   MedProgramFilter,
@@ -57,6 +59,7 @@ import type {
 import type {
   ActivityQuery,
   ArrivalsQuery,
+  FlowsQuery,
   ForecastQuery,
   HistoryQuery,
   ListSchoolsQuery,
@@ -814,6 +817,65 @@ export async function getForecast(
  * timestamp is selected into the app: the query returns groups and aggregates, and a cycle needs ARRIVAL_CYCLE_MIN
  * events to show. Under ARRIVALS_MIN events the arrays are empty.
  */
+/**
+ * A school's interview flows (members who interviewed here also interviewed at ...). Reads the server-only person
+ * rows of one cycle, aggregates them in `buildFlows`, and returns counts, shares and day gaps for 4 or more distinct
+ * people. No person key, row or per-person list leaves this function. Anonymous, user-independent.
+ */
+export async function getSchoolFlows(
+  slug: string,
+  q: FlowsQuery,
+  now: Date = new Date(),
+): Promise<MedSchoolFlowsRes | null> {
+  const school = await findSchool(slug);
+  if (!school) return null;
+  const cycleYear = await siteCycle(now, q.cycle);
+  const empty: MedSchoolFlowsRes = { cycleYear, base: null, edges: [], weeks: [], outcomes: [] };
+  const select = { personHash: true, schoolId: true, eventType: true, occurredAt: true } as const;
+  const here = (await prisma.medAdmitPersonEvent.findMany({
+    where: { schoolId: school.id, cycleYear, eventType: 'INTERVIEW' },
+    select,
+  })) as FlowRow[];
+  if (new Set(here.map((r) => r.personHash)).size < FLOW_K_FLOOR) return empty;
+
+  const people = [...new Set(here.map((r) => r.personHash))];
+  const rows: FlowRow[] = [];
+  for (let i = 0; i < people.length; i += FLOW_CHUNK) {
+    rows.push(
+      ...((await prisma.medAdmitPersonEvent.findMany({
+        where: {
+          personHash: { in: people.slice(i, i + FLOW_CHUNK) },
+          cycleYear,
+          eventType: { in: [...PERSON_EVENT_TYPES] },
+        },
+        select,
+      })) as FlowRow[]),
+    );
+  }
+  const flows = buildFlows(rows, school.id);
+  if (flows.base === 0) return empty;
+
+  const schools = await prisma.medSchool.findMany({
+    where: { id: { in: flows.edges.map((e) => e.schoolId) }, active: true },
+    select: { id: true, slug: true, name: true, shortName: true },
+  });
+  const byId = new Map(schools.map((s) => [s.id, s]));
+  return {
+    cycleYear,
+    base: shownCount(flows.base),
+    edges: flows.edges.flatMap((e) => {
+      const to = byId.get(e.schoolId);
+      return to
+        ? [{ slug: to.slug, name: to.name, people: shownCount(e.people), pct: e.pct, medianGapDays: e.medianGapDays }]
+        : [];
+    }),
+    weeks: flows.weeks.map((w) => ({ weekStart: w.weekStart, people: shownCount(w.people) })),
+    outcomes: flows.outcomes.map((o) => ({ ...o, people: shownCount(o.people) })),
+  };
+}
+
+const FLOW_CHUNK = 500;
+
 export async function getArrivals(slug: string, q: ArrivalsQuery): Promise<MedArrivalsRes | null> {
   const school = await findSchool(slug);
   if (!school) return null;

@@ -148,7 +148,11 @@ describe('runWaitCurves', () => {
     expect(writes()).toBe(w0);
     expect(stored(s.f)[0]).toEqual(first);
     // The third new invite crosses the delta: the curve is rebuilt.
-    extra = [row(100, { inviteOn: '2026-09-15' }), row(101, { inviteOn: '2026-09-16' }), row(102, { inviteOn: '2026-09-17' })];
+    extra = [
+      row(100, { inviteOn: '2026-09-15' }),
+      row(101, { inviteOn: '2026-09-16' }),
+      row(102, { inviteOn: '2026-09-17' }),
+    ];
     expect(await s.run()).toEqual({ curves: 1, removed: 0, kept: 0 });
     expect(stored(s.f)[0]).toMatchObject({ invited: 16, members: 29 });
   });
@@ -181,7 +185,9 @@ describe('runWaitCurves', () => {
     const before = s.f.writes.length;
     expect(await s.run()).toEqual({ curves: 1, removed: 1, kept: 1 });
     expect(stored(s.f)).toHaveLength(1);
-    expect(s.f.writes.slice(before).filter((w) => 'where' in (w as object) && !('data' in (w as object)))).toHaveLength(1);
+    expect(s.f.writes.slice(before).filter((w) => 'where' in (w as object) && !('data' in (w as object)))).toHaveLength(
+      1,
+    );
   });
 
   it('delete-then-recreate cannot show a new curve one member away: a pair under the creation margin gets no row (hysteresis)', async () => {

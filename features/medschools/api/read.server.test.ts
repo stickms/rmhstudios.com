@@ -12,6 +12,7 @@ const m = vi.hoisted(() => {
     medSchool: d(),
     medCycleCount: d(),
     medCycleEvent: d(),
+    medAdmitPersonEvent: d(),
     medAdmitCycleTotal: d(),
     medSchoolStats: d(),
     medInterviewQuestion: d(),
@@ -30,6 +31,7 @@ type Delegate = typeof m.medSchool;
 import {
   getActivity,
   getArrivals,
+  getSchoolFlows,
   getCardData,
   getForecast,
   getHistory,
@@ -1213,5 +1215,59 @@ describe('waves (D10)', () => {
       expect(res.events[0]!.wave).toBe(false);
       expect(m.medCycleCount.findMany).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('getSchoolFlows', () => {
+  const at = (day: string) => new Date(`${day}T00:00:00.000Z`);
+  const people = (n: number, schoolId: string, day: string, eventType = 'INTERVIEW') =>
+    Array.from({ length: n }, (_, i) => ({ personHash: `hash-${i}`, schoolId, eventType, occurredAt: at(day) }));
+
+  it('is a 404 for an unknown school and reads nothing', async () => {
+    m.medSchool.findFirst.mockResolvedValue(null);
+    expect(await getSchoolFlows('nope', { cycle: 2027 })).toBeNull();
+    expect(m.medAdmitPersonEvent.findMany).not.toHaveBeenCalled();
+  });
+
+  it('under three people is an empty, honest result with one read and no person key in the body', async () => {
+    m.medSchool.findFirst.mockResolvedValue(school);
+    m.medAdmitPersonEvent.findMany.mockResolvedValueOnce(people(2, 's1', '2027-10-04'));
+    const res = (await getSchoolFlows('duke', { cycle: 2027 }))!;
+    expect(res).toEqual({ cycleYear: 2027, base: null, edges: [], weeks: [], outcomes: [] });
+    expect(m.medAdmitPersonEvent.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns floored edges, outcomes and weeks with school names, shown counts and no person key anywhere', async () => {
+    m.medSchool.findFirst.mockResolvedValue(school);
+    m.medAdmitPersonEvent.findMany
+      .mockResolvedValueOnce(people(6, 's1', '2027-10-04'))
+      .mockResolvedValueOnce([
+        ...people(6, 's1', '2027-10-04'),
+        ...people(5, 's2', '2027-10-11'),
+        ...people(4, 's1', '2027-11-10', 'ACCEPTANCE'),
+      ]);
+    m.medSchool.findMany.mockResolvedValueOnce([{ id: 's2', slug: 'yale', name: 'Yale', shortName: 'Yale' }]);
+    const res = (await getSchoolFlows('duke', { cycle: 2027 }))!;
+    expect(res.base).toBe(6);
+    expect(res.edges).toEqual([{ slug: 'yale', name: 'Yale', people: 5, pct: 83, medianGapDays: 7 }]);
+    expect(res.weeks).toEqual([{ weekStart: '2027-10-04', people: 6 }]);
+    expect(res.outcomes).toEqual([{ eventType: 'ACCEPTANCE', people: 4, pct: 67 }]);
+    const body = JSON.stringify(res);
+    expect(body).not.toContain('hash-');
+    expect(body).not.toContain('personHash');
+  });
+
+  it('reads one cycle: interviews for the school, then the members interviews and decisions, selecting only what the aggregate needs', async () => {
+    m.medSchool.findFirst.mockResolvedValue(school);
+    m.medAdmitPersonEvent.findMany.mockResolvedValueOnce(people(6, 's1', '2027-10-04')).mockResolvedValueOnce([]);
+    await getSchoolFlows('duke', { cycle: 2027 });
+    const [first, second] = m.medAdmitPersonEvent.findMany.mock.calls.map(
+      ([a]) => a as { where: Record<string, unknown>; select: Record<string, boolean> },
+    );
+    expect(first!.where).toMatchObject({ schoolId: 's1', cycleYear: 2027, eventType: 'INTERVIEW' });
+    expect(second!.where).toMatchObject({ cycleYear: 2027 });
+    expect(second!.where.eventType).toEqual({ in: ['INTERVIEW', 'ACCEPTANCE', 'WAITLIST', 'REJECTION', 'WITHDRAWN'] });
+    for (const a of [first!, second!])
+      expect(Object.keys(a.select).sort()).toEqual(['eventType', 'occurredAt', 'personHash', 'schoolId']);
   });
 });

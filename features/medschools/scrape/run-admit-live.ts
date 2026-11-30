@@ -27,6 +27,8 @@ export interface AdmitLiveDeps {
   prisma: MedPrisma;
   host: PoliteHost;
   secret: string;
+  /** Separate secret for the flows pseudonym (`MEDSCHOOLS_PERSON_SECRET`); unset writes no person rows. */
+  personSecret?: string;
   shouldStop(): boolean;
   log: Logger;
   now?: () => Date;
@@ -131,8 +133,10 @@ export async function runAdmitLive(
   summary.runId = run.id;
 
   const session = host.session();
+  const withPerson = Boolean(deps.personSecret && deps.personSecret.length >= 16);
   const client = createAdmitClient(session, {
     secret: deps.secret,
+    personSecret: withPerson ? deps.personSecret : undefined,
     now,
   });
   let error: string | null = null;
@@ -267,7 +271,7 @@ export async function runAdmitLive(
       });
       // A member seen for the first time: the history this lookup already returned is ingested too.
       const member = memberOf.get(item) ?? null;
-      if (member !== null && !ingested.has(member) && !memberSettled(memberStates.get(member), now())) {
+      if (member !== null && !ingested.has(member) && !memberSettled(memberStates.get(member), now(), withPerson)) {
         ingested.add(member);
         for (const h of profile.history) {
           const histSchool = await resolveSlug(h.schoolKey);
@@ -279,6 +283,7 @@ export async function runAdmitLive(
             eventType: h.eventType,
             occurredAt: h.occurredAt,
             dedupeHash: h.keyFor(histSchool),
+            personKey: h.personKey,
           });
           summary.historyEvents++;
         }
@@ -299,7 +304,7 @@ export async function runAdmitLive(
         touched: res.touched,
       });
     // Marked only after the events and cells are written, so a failed write re-ingests the member next time.
-    for (const member of ingested) await markMember(prisma, member, 'DONE', now());
+    for (const member of ingested) await markMember(prisma, member, 'DONE', now(), withPerson);
     summary.membersIngested = ingested.size;
     if (stop && session.halted) error = brief(session.lastFailure ?? 'source halted');
   } catch (e) {

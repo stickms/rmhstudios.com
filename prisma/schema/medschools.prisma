@@ -116,6 +116,7 @@ model MedSchool {
   aliases              MedSchoolAlias[]
   counts               MedCycleCount[]
   events               MedCycleEvent[]
+  personEvents         MedAdmitPersonEvent[]
   stats                MedSchoolStats[]
   interviewQuestions   MedInterviewQuestion[]
   interviewProfiles    MedInterviewProfile[]
@@ -491,11 +492,37 @@ model MedAdmitMember {
   memberHash String   @id
   state      String   @default("DONE")
   attempts   Int      @default(0)
+  /// When this member's interview events were written to `med_admit_person_event`; null = not yet (the history job
+  /// refetches such a member once). A timestamp only: it carries no person key, so it joins to nothing.
+  personAt   DateTime?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@index([updatedAt])
   @@map("med_admit_member")
+}
+
+/// Server-only: one Admit member's dated interview and decision events under a stable pseudonym, for the flows.
+/// `personHash` is HMAC(MEDSCHOOLS_PERSON_SECRET, 'ADMIT:person:' + user id), a different input and secret from every
+/// event key and from `med_admit_member`, so nothing here joins to another table. Never read by a public endpoint
+/// except the flows aggregate, which publishes counts of 3 or more distinct people and never a row. The raw id is never
+/// stored. Kept for the current and two prior cycle years.
+model MedAdmitPersonEvent {
+  id         String       @id @default(cuid())
+  personHash String
+  schoolId   String
+  cycleYear  Int
+  program    MedProgram?
+  eventType  MedEventType
+  occurredAt DateTime
+  createdAt  DateTime     @default(now())
+
+  school MedSchool @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([personHash, schoolId, cycleYear, eventType])
+  @@index([schoolId, cycleYear, eventType])
+  @@index([personHash])
+  @@map("med_admit_person_event")
 }
 
 /// Admit's published totals for one school and one cycle (the figures its school page prints under "Key Statistics",

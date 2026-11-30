@@ -15,6 +15,7 @@ public pages (phase 3) read it.
 | --- | --- | --- |
 | School slug validation | `engine/school-slug.ts` defines the identifier used by routes, request schemas and curated imports. `api/read-schemas.ts` also bounds the comma-separated list. | `pnpm test features/medschools/api/read-schemas.test.ts` |
 | Index and live page filters | `ui/useSchoolListFilters.ts` applies state and “My schools” changes to the URL and device. Storage compatibility is in `engine/saved-filters.ts`. | `pnpm test features/medschools/ui/pages.test.tsx` |
+| Interview flows (Sankey, floor, person rows) | `engine/flows.ts`, `getSchoolFlows` in `api/read.server.ts`, `scrape/person-events.ts`, `ui/FlowsSection.tsx`. See "Interview flows". | `pnpm test features/medschools/engine/flows.test.ts features/medschools/api/flows-privacy.server.test.ts` |
 | School list row field | `MedSchoolListItemDto` in `medschools.contract.ts`, `listSchools` in `api/read.server.ts`, then `ui/IndexPage.tsx`. The index and Today rail tests build rows with `ui/school-list-item.fixture.ts`. | `pnpm test features/medschools/api/read.server.test.ts -t listSchools`, then `pnpm typecheck` for callers |
 
 ## What is public (phase 3)
@@ -27,9 +28,9 @@ Signed-out readable, in the full-screen app frame of the redesign (see "Design")
 | `/med/live`  | Live feed of recent reported events, refreshed by the live signal (SSE), "show older" paging          |
 | `/med/$slug` | One school: Activity, History, Forecast, Interviews, Secondaries, Facts tabs (`?tab=`, `?program=` …) |
 
-Eleven anonymous `GET` endpoints (`api/medschools.*.server.ts`, registered `apiRoute` modules, `auth: 'optional'`, read
+Twelve anonymous `GET` endpoints (`api/medschools.*.server.ts`, registered `apiRoute` modules, `auth: 'optional'`, read
 rate limit, public cache): `schools`, `schools/$slug`, `schools/$slug/activity`, `schools/$slug/history`,
-`schools/$slug/arrivals`, `schools/$slug/forecast` (phase 5), `schools/$slug/secondaries`, `schools/$slug/facts` (phase
+`schools/$slug/arrivals`, `schools/$slug/flows`, `schools/$slug/forecast` (phase 5), `schools/$slug/secondaries`, `schools/$slug/facts` (phase
 C), `live`, `live/summary`, `today`. One more is a route file, not a registered module, because it is a stream:
 `GET /api/medschools/live/stream` (the live signal, see "The live signal" below). Contracts live in
 `medschools.contract.ts`; loaders in `api/read.server.ts`; query factories in `medschools.queries.ts` (no
@@ -308,8 +309,11 @@ the facts query for it.
   writes `published*`; only the job does.
 - **What the anonymity claim is:** the public pages and the `med_cycle_event` / `med_cycle_count` tables alone link to
   no one (random UUID ids, a hash recomputed from the server secret, `ingestedAt = occurredAt`). Someone with access to
-  the database can still match shared figures against the private tracker tables in the same database. Do not write it
-  stronger than that.
+  the database can still match shared figures against the private tracker tables in the same database. The one
+  exception is the server-only `med_admit_person_event` table (see "Interview flows"): it holds a keyed pseudonym per
+  Admit member, so someone with the database and `MEDSCHOOLS_PERSON_SECRET` can read one pseudonym's schools and
+  dates, and a rare school combination could identify a person to someone who already knows it. Public pages never
+  read it except through the flows aggregate. Do not write it stronger than that.
 - **Never sum sources (spec §10):** the primary series per school x program x cycle x event type is the first present
   source in `PRIMARY_ORDER` (CycleTrack, Admit, SDN, RMH, MDApplicants), after the floor. Others are comparison series.
   Every chart says "Reported events" and names its sources; reported events are never called applicants.
@@ -756,6 +760,39 @@ nothing). Plan: `docs/superpowers/plans/2026-11-23-rmh-medschool-phase6-ai-qa.md
   `testing/integration/medschools-ask.test.ts` with `testing/integration/lib/fake-deepseek.ts` (the app is started with
   `DEEPSEEK_API_KEY=integration-fake`, `DEEPSEEK_BASE_URL=http://127.0.0.1:$INTEGRATION_AI_FAKE_PORT/v1`; the
   model-dependent cases skip without `INTEGRATION_AI_FAKE_PORT`, and CI sets it). Visual: `visual-check.mjs --fake-ai`.
+
+## Interview flows (owner 2026-11-30)
+
+Spec `docs/superpowers/specs/2026-11-30-med-interview-flows-design.md`, plan
+`docs/superpowers/plans/2026-11-30-med-interview-flows.md`. "Members who interviewed here also reported an interview at
+..." on the Interviews overview (`ui/FlowsSection.tsx`, a Sankey in `ui/charts/FlowSankey.tsx`, the same numbers in a
+table, the school's outcome mix (accepted, waitlisted, rejected among members who interviewed there, latest decision
+per member, each at the floor) and a week-by-week count), Admit.org only (never summed with another source).
+
+- **Pseudonym.** `admitPersonKey(personSecret, userId)` (`scrape/adapters/admit/member-key.ts`) is
+  `hash(ADMIT:person:<id>)` under `MEDSCHOOLS_PERSON_SECRET` (16+ characters, a different value from the dedupe secret;
+  unset means no person rows and no extra work). `HistoryEvent.personKey` carries it out of the adapter like `keyFor`:
+  the id is never stored, logged or returned. `med_cycle_event`, `dedupeHash` and first-report-wins are untouched.
+- **Table.** `MedAdmitPersonEvent` (`med_admit_person_event`, migration `20270107090000_medschools_person_events`):
+  one row per (`personHash`, school, cycle year, event type) for interviews and decisions (acceptance, waitlist,
+  rejection, withdrawal; never a secondary or a hold), earliest day wins, no relation to any event or member table.
+  `commitAdmitEvents` writes it for every candidate with a `personKey` (`scrape/person-events.ts`), so the live feed's
+  new-member history, `admit-history` and `admit-school-results` all feed it. The history job prunes rows older than the
+  current and two prior cycle years.
+- **Backfill.** `MedAdmitMember.personAt` is a timestamp, not a key. With the person secret set, a DONE member whose
+  `personAt` is null counts as unsettled, so `admit-history` refetches each already-ingested member once (under the
+  profile-lookup daily quota and the usual politeness); `markMember(..., withPerson)` stamps it. Rotating the person
+  secret orphans the stored pseudonyms: clear `med_admit_person_event` and `med_admit_member.personAt` together.
+- **Floor and rounding.** `engine/flows.ts`: `FLOW_K_FLOOR` is the site's one `K_FLOOR` (3, owner 2026-11-30, it was 4
+  at first) distinct people for a base, an edge, a week or an outcome. The API shows base and member counts exact up to 20, then rounded down to a multiple
+  of 5 (`shownCount`), and percentages are whole numbers of the true base. A pair of 3 of 4 members still says a lot
+  about a small group; raise `K_FLOOR` (every public read follows it) if that is too thin.
+- **Endpoint.** `GET /api/medschools/schools/$slug/flows?cycle=` (`getSchoolFlows` in `api/read.server.ts`): anonymous,
+  public cache, aggregates only (no person key, row or per-person order); `base: null` under the floor. The site's
+  current cycle when `cycle` is absent.
+- **Pins.** `api/flows-privacy.server.test.ts` holds who may name the table, that no contract, query or UI module
+  carries a key, and that the engine imports no database; `scrape/admit-anonymization-boundary.test.ts` holds that a
+  hostile run writes only the pinned person columns and leaks no id.
 
 ## Phase D: private stats and the AI list builder (owner 2026-11-24)
 

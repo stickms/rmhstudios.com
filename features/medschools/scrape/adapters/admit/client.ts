@@ -42,7 +42,7 @@ import {
   schoolCycleData,
   schoolStatsData,
 } from './schemas';
-import { admitMemberKey } from './member-key';
+import { admitMemberKey, admitPersonKey } from './member-key';
 import type { AdmitCurriculum } from './curriculum';
 import { mapStatus } from './statuses';
 import {
@@ -135,6 +135,8 @@ export function createAdmitClient(
   session: PoliteClient,
   opts: {
     secret: string;
+    /** Separate secret for the flows pseudonym; without it history events carry `personKey: null`. */
+    personSecret?: string;
     now?: () => Date;
   },
 ): AdmitClient {
@@ -143,6 +145,9 @@ export function createAdmitClient(
   /** Member-scoped key (owner 2026-11-23): one member counts once per type per school per cycle, feed or history. */
   const memberKey = (userId: string, schoolId: string, cycleYear: number, type: MedEventType): string =>
     admitMemberKey(opts.secret, userId, schoolId, cycleYear, type);
+
+  const personKey = (userId: string): string | null =>
+    opts.personSecret ? admitPersonKey(opts.personSecret, userId) : null;
 
   /** A history entry's dates and decision become events; entries that cannot be dated are counted, never guessed. */
   function mapHistory(userId: string, raw: unknown[] | null | undefined): Pick<AdmitProfile, 'history' | 'skipped'> {
@@ -178,6 +183,7 @@ export function createAdmitClient(
           eventType: type,
           occurredAt: at,
           keyFor: (schoolId) => memberKey(userId, schoolId, cycleYear, type),
+          personKey: personKey(userId),
         });
       };
       take('SECONDARY', e.secondary_submitted, Boolean(e.secondary_submitted));

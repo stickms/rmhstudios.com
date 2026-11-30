@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { dedupeHash } from '../engine/dedupe';
+import { admitPersonKey } from './adapters/admit';
 import { PROFILE_FLAG, RECENT_UPDATES, RESULT_STATUSES, RESULT_USERS } from './adapters/admit/queries';
+import { ADMIT_REKEY_JOB } from './admit-rekey';
 import { createDailyBudget } from './request-budget';
 import { admitHistoryOwed, runAdmitHistory, type AdmitHistoryDeps } from './run-admit-history';
 import { runAdmitLive } from './run-admit-live';
@@ -498,5 +500,53 @@ describe('Admit history anonymization boundary', () => {
     const keys = new Set(t.events().map((e) => e.dedupeHash));
     expect(keys.has(t.members()[0]!.memberHash)).toBe(false);
     expect(t.members()[0]!.memberHash).toBe(member(USER));
+  });
+});
+
+describe('runAdmitHistory person events', () => {
+  const PERSON_SECRET = 'person-secret-0123456789abcdef';
+  const two = profile([
+    ent({ interview_received: '2026-10-02T16:00:00.000Z' }),
+    ent({ school: { slug: 'yale-school-of-medicine' }, interview_received: '2026-10-09T16:00:00.000Z' }),
+  ]);
+  const rekeyed = (t: ReturnType<typeof setup>) =>
+    (t.tables.medSourceRun ??= []).push({ source: 'ADMIT', job: ADMIT_REKEY_JOB, status: 'OK' });
+  const persons = (t: ReturnType<typeof setup>) =>
+    (t.tables.medAdmitPersonEvent ?? []) as Array<Record<string, unknown>>;
+
+  it('writes one pseudonymous interview row per school and stamps the member, with no id anywhere', async () => {
+    const t = setup(routesFor(['u1'], { u1: two }), { personSecret: PERSON_SECRET });
+    await t.run();
+    expect(persons(t)).toHaveLength(2);
+    expect(new Set(persons(t).map((r) => r.personHash)).size).toBe(1);
+    expect(persons(t)[0]!.personHash).toBe(admitPersonKey(PERSON_SECRET, 'u1'));
+    expect(t.members()[0]!.personAt).toEqual(NOW);
+    const personWrites = (t.writes as Array<{ data?: unknown }>).filter(
+      (w) => Array.isArray(w.data) && (w.data as Array<Record<string, unknown>>).some((d) => 'personHash' in d),
+    );
+    expect(personWrites).toHaveLength(1);
+    const dump = JSON.stringify([t.tables.medAdmitPersonEvent, personWrites, t.logs]);
+    expect(dump).not.toContain('u1"');
+    expect(dump).not.toContain(member('u1'));
+  });
+
+  it('refetches a member ingested before the secret existed exactly once', async () => {
+    const t = setup(routesFor(['u1'], { u1: two }), { personSecret: PERSON_SECRET });
+    rekeyed(t);
+    t.members().push({ memberHash: member('u1'), state: 'DONE', attempts: 0, updatedAt: NOW, personAt: null });
+    await t.run();
+    expect(t.profileRequests()).toBe(1);
+    expect(persons(t)).toHaveLength(2);
+    await t.run();
+    expect(t.profileRequests()).toBe(1);
+  });
+
+  it('with no person secret writes no person rows and does not refetch a DONE member', async () => {
+    const t = setup(routesFor(['u1'], { u1: two }));
+    rekeyed(t);
+    t.members().push({ memberHash: member('u1'), state: 'DONE', attempts: 0, updatedAt: NOW, personAt: null });
+    await t.run();
+    expect(t.profileRequests()).toBe(0);
+    expect(persons(t)).toHaveLength(0);
   });
 });

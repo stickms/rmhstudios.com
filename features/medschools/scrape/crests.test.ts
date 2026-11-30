@@ -4,7 +4,8 @@ import type { PoliteClient, PoliteResult } from './http';
 import { CREST_SIZE, fetchCrest, isHttps, planCrests, toCrestWebp } from './crests';
 import type { RegistrySchool } from './registry';
 
-const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="120"><rect width="300" height="120" fill="#123"/></svg>';
+const SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="120"><rect width="300" height="120" fill="#123"/></svg>';
 
 const school = (slug: string, key: string): RegistrySchool => ({
   slug,
@@ -17,7 +18,14 @@ const school = (slug: string, key: string): RegistrySchool => ({
   website: null,
   aliases: [{ source: 'CYCLETRACK', sourceKey: key }],
 });
-const admit = (slug: string, crestUrl: string | null) => ({ slug, name: slug, shortName: '', city: '', state: '', crestUrl });
+const admit = (slug: string, crestUrl: string | null) => ({
+  slug,
+  name: slug,
+  shortName: '',
+  city: '',
+  state: '',
+  crestUrl,
+});
 
 const clientFor = (res: Partial<PoliteResult>): PoliteClient =>
   ({
@@ -44,7 +52,9 @@ describe('planCrests', () => {
       aliases,
       ignoredSlugs: ['extra-campus'],
     });
-    expect(plan.jobs).toEqual([{ slug: 'harvard', admitSlug: 'harvard-medical-school', url: 'https://x.example/h.svg' }]);
+    expect(plan.jobs).toEqual([
+      { slug: 'harvard', admitSlug: 'harvard-medical-school', url: 'https://x.example/h.svg' },
+    ]);
     expect(plan.noCrest).toEqual(['duke']);
     expect(plan.badUrl).toEqual(['yale']);
     expect(plan.unmatched).toEqual(['mystery']);
@@ -68,12 +78,18 @@ describe('crest conversion', () => {
 
   it('fetchCrest converts an svg and rejects other content types, big bodies and failures', async () => {
     expect((await fetchCrest(clientFor({}), 'https://a.example/c.svg')).ok).toBe(true);
-    expect(await fetchCrest(clientFor({ contentType: 'text/html' }), 'https://a.example/c.svg')).toMatchObject({ ok: false });
-    expect(await fetchCrest(clientFor({ body: 'x'.repeat(2 * 1024 * 1024 + 1) }), 'https://a.example/c.svg')).toMatchObject({
+    expect(await fetchCrest(clientFor({ contentType: 'text/html' }), 'https://a.example/c.svg')).toMatchObject({
+      ok: false,
+    });
+    expect(
+      await fetchCrest(clientFor({ body: 'x'.repeat(2 * 1024 * 1024 + 1) }), 'https://a.example/c.svg'),
+    ).toMatchObject({
       ok: false,
       reason: expect.stringContaining('too large'),
     });
-    expect(await fetchCrest(clientFor({ ok: false, status: 404 }), 'https://a.example/c.svg')).toMatchObject({ ok: false });
+    expect(await fetchCrest(clientFor({ ok: false, status: 404 }), 'https://a.example/c.svg')).toMatchObject({
+      ok: false,
+    });
     expect(await fetchCrest(clientFor({}), 'http://a.example/c.svg')).toMatchObject({ ok: false });
   });
 });

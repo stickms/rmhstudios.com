@@ -152,7 +152,19 @@ export interface MedAdmitMemberRow {
   memberHash: string;
   state: string;
   attempts: number;
+  /** When the member's interview events reached `med_admit_person_event`; null = not yet. A timestamp, never a key. */
+  personAt?: Date | null;
   updatedAt: Date;
+}
+
+/** A server-only Admit person-pseudonym interview event (see `scrape/person-events.ts`). */
+export interface MedAdmitPersonEventRow {
+  id: string;
+  personHash: string;
+  schoolId: string;
+  cycleYear: number;
+  eventType: string;
+  occurredAt: Date;
 }
 
 /** A school's Admit forum thread for one cycle: counts and a hashed cursor, never text or a person. */
@@ -380,6 +392,12 @@ export interface MedPrisma {
     deleteMany(args: { where: Where }): Promise<{
       count: number;
     }>;
+  };
+  medAdmitPersonEvent: {
+    findMany(args?: { where?: Where; select?: Record<string, boolean> }): Promise<MedAdmitPersonEventRow[]>;
+    createMany(args: { data: Data[]; skipDuplicates?: boolean }): Promise<{ count: number }>;
+    update(args: { where: Where; data: Data }): Promise<{ id: string }>;
+    deleteMany(args: { where: Where }): Promise<{ count: number }>;
   };
   medAdmitForumThread: {
     findMany(args?: { where?: Where; orderBy?: unknown }): Promise<MedAdmitForumThreadRow[]>;

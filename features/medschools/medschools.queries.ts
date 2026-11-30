@@ -15,6 +15,7 @@ import {
   getMedSchoolActivityApi,
   getMedSchoolApi,
   getMedSchoolArrivalsApi,
+  getMedSchoolFlowsApi,
   getMedSchoolForecastApi,
   getMedSchoolHistoryApi,
   getMedSchoolFactsApi,
@@ -149,6 +150,18 @@ export const arrivalsQuery = (slug: string, q: { program: MedProgramFilter; type
     contractQuery(
       ['medschools', 'arrivals', slug, q],
       getMedSchoolArrivalsApi,
+      { params: { slug }, query: q },
+      { staleTime: SCHOOL_STALE },
+    ),
+    slug,
+  );
+
+/** A school's interview flows (members who interviewed here also interviewed at ...); public and user-independent. */
+export const flowsQuery = (slug: string, q: { cycle?: number }) =>
+  schoolScoped(
+    contractQuery(
+      ['medschools', 'flows', slug, q],
+      getMedSchoolFlowsApi,
       { params: { slug }, query: q },
       { staleTime: SCHOOL_STALE },
     ),

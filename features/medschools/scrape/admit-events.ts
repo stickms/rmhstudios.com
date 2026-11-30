@@ -11,6 +11,7 @@
  */
 import type { MedEventType, MedProgram } from '../engine/types';
 import { newestOf } from '../live-signal.server';
+import { commitPersonEvents } from './person-events';
 import type { TouchedCell } from './rollup-events';
 import type { MedAdmitMemberRow, MedPrisma } from './types';
 
@@ -21,6 +22,8 @@ export interface AdmitCandidate {
   eventType: MedEventType;
   occurredAt: Date;
   dedupeHash: string;
+  /** The member's pseudonym for the flows table (`HistoryEvent.personKey`); null or absent writes no person row. */
+  personKey?: string | null;
 }
 
 export interface StoredAdmitEvent {
@@ -94,6 +97,24 @@ export async function commitAdmitEvents(
   known?: Map<string, StoredAdmitEvent>,
 ): Promise<CommitResult> {
   const merged = mergeCandidates(candidates);
+  // The server-only person rows take every candidate that carries a key, including events already stored.
+  await commitPersonEvents(
+    prisma,
+    candidates.flatMap((c) =>
+      c.personKey
+        ? [
+            {
+              personHash: c.personKey,
+              schoolId: c.schoolId,
+              cycleYear: c.cycleYear,
+              program: c.program,
+              eventType: c.eventType,
+              occurredAt: c.occurredAt,
+            },
+          ]
+        : [],
+    ),
+  );
   const stored = new Map(known ?? []);
   const missing = merged.map((c) => c.dedupeHash).filter((h) => !stored.has(h));
   if (missing.length > 0) for (const [h, e] of await findStoredEvents(prisma, missing)) stored.set(h, e);
@@ -173,9 +194,9 @@ export async function loadMemberStates(prisma: MedPrisma, hashes: string[]): Pro
 }
 
 /** True when this member needs no history fetch now: ingested, or failed repeatedly within the last week. */
-export function memberSettled(row: MedAdmitMemberRow | undefined, now: Date): boolean {
+export function memberSettled(row: MedAdmitMemberRow | undefined, now: Date, needsPerson = false): boolean {
   if (!row) return false;
-  if (row.state === 'DONE') return true;
+  if (row.state === 'DONE') return !needsPerson || (row.personAt ?? null) !== null;
   return row.attempts >= MEMBER_MAX_ATTEMPTS && now.getTime() - new Date(row.updatedAt).getTime() < RETRY_AFTER_MS;
 }
 
@@ -184,11 +205,17 @@ export async function markMember(
   memberHash: string,
   state: 'DONE' | 'FAILED',
   now: Date,
+  /** True when this run wrote the member's person rows: DONE then also stamps `personAt`. */
+  withPerson = false,
 ): Promise<void> {
+  const personAt = state === 'DONE' && withPerson ? { personAt: now } : {};
   await prisma.medAdmitMember.upsert({
     where: { memberHash },
-    create: { memberHash, state, attempts: state === 'FAILED' ? 1 : 0, createdAt: now, updatedAt: now },
-    update: state === 'FAILED' ? { state, attempts: { increment: 1 }, updatedAt: now } : { state, updatedAt: now },
+    create: { memberHash, state, attempts: state === 'FAILED' ? 1 : 0, createdAt: now, updatedAt: now, ...personAt },
+    update:
+      state === 'FAILED'
+        ? { state, attempts: { increment: 1 }, updatedAt: now }
+        : { state, updatedAt: now, ...personAt },
   });
 }
 

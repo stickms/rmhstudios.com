@@ -13,7 +13,7 @@ const CREATED_KEYS = ['cycleYear', 'dedupeHash', 'eventType', 'inState', 'occurr
 const fx = (n: string) => readFileSync(join(__dirname, 'adapters', 'admit', '__fixtures__', `${n}.json`), 'utf8');
 const ALL_NEEDLES = [...NEEDLES, '3.987', '527'];
 
-async function hostileRun() {
+async function hostileRun(personSecret?: string, profile = 'profile-flag-hostile') {
   const fake = createFakePrisma();
   fake.tables.medSchool!.push(
     {
@@ -46,7 +46,7 @@ async function hostileRun() {
     })]: fx('recent-updates-hostile'),
     [gqlKey(ADMIT_GRAPHQL_PATH, PROFILE_FLAG.operationName, {
       userId: USER_ID,
-    })]: fx('profile-flag-hostile'),
+    })]: fx(profile),
   });
   const logs: string[] = [];
   const log = {
@@ -59,6 +59,7 @@ async function hostileRun() {
       prisma: fake.prisma,
       host,
       secret: SECRET,
+      personSecret,
       shouldStop: () => false,
       log,
       now: () => new Date('2026-11-20T18:00:00.000Z'),
@@ -73,6 +74,37 @@ async function hostileRun() {
     summary,
   };
 }
+
+describe('Admit live run person rows', () => {
+  const PERSON_SECRET = 'person-secret-0123456789abcdef';
+
+  it('with a person secret, the person table holds only pseudonymous interview and decision rows and nothing leaks', async () => {
+    const { fake, logs } = await hostileRun(PERSON_SECRET, 'profile-history-hostile');
+    const rows = (fake.tables.medAdmitPersonEvent ?? []) as Array<Record<string, unknown>>;
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      expect(Object.keys(r).sort()).toEqual([
+        'cycleYear',
+        'eventType',
+        'id',
+        'occurredAt',
+        'personHash',
+        'program',
+        'schoolId',
+      ]);
+      expect(['INTERVIEW', 'ACCEPTANCE', 'WAITLIST', 'REJECTION', 'WITHDRAWN']).toContain(r.eventType);
+    }
+    const dump = JSON.stringify([fake.tables.medAdmitPersonEvent, fake.writes, logs]);
+    expect(dump).not.toContain(USER_ID);
+    expect(dump).not.toContain(dedupeHash(SECRET, 'ADMIT', USER_ID));
+    assertNoLeak([fake.tables.medAdmitPersonEvent, logs], ALL_NEEDLES);
+  });
+
+  it('without a person secret no person row is written', async () => {
+    const { fake } = await hostileRun();
+    expect(fake.tables.medAdmitPersonEvent ?? []).toHaveLength(0);
+  });
+});
 
 describe('Admit live run anonymization boundary', () => {
   it('no person field reaches any write', async () => {
