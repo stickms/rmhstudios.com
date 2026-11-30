@@ -67,6 +67,7 @@ const detail: MedSchoolDetailDto = {
   },
   cycleYear: 2027,
   programsWithData: ['REG'],
+  accounted: null,
   links: [],
   stats: [],
   profiles: [],

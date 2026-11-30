@@ -11,6 +11,7 @@ import {
 } from '../../engine/chart-geometry';
 import { cycleLabelIsolated } from '../../engine/cycle';
 import { formatUtcDay } from '../../engine/public-read';
+import { sharePoints } from '../../engine/wrap-up';
 import { cycleColor, cycleDash } from './chartColors';
 import {
   ChartFrame,
@@ -33,15 +34,31 @@ import { useTween } from './useTween';
  * (no year, never "days since cycle start"); a series is named by its cycle ("2026–2027"). `cycles` are newest
  * first: the newest is the solid 2px line (blue), earlier cycles are 2px too (a dash reads too faint thinner) with their own dash and colour, in fixed
  * order. Every line rises from 0 on its own first day.
+ *
+ * `share`: each line is the share (0 to 100%) of ITS OWN cycle's `total` reached by each date, so the y axis is out of
+ * 100% and cycles of different sizes lay over one another (when a school wraps up, not how many it invites).
  */
 export function CycleOverlay(p: {
-  cycles: { cycleYear: number; dayZeroOn: string; points: { day: number; cumulative: number }[] }[];
+  cycles: {
+    cycleYear: number;
+    dayZeroOn: string;
+    points: { day: number; cumulative: number }[];
+    /** The cycle's total, the 100% of `share` mode (the last point's value when absent). */
+    total?: number;
+  }[];
   sourceName: string;
   labels: ChartLabels;
+  share?: boolean;
 }) {
   const { labels } = p;
-  const nf = new Intl.NumberFormat(labels.locale);
+  const share = p.share === true;
+  const nfCount = new Intl.NumberFormat(labels.locale);
+  const nfShare = new Intl.NumberFormat(labels.locale, { style: 'percent', maximumFractionDigits: 0 });
+  // In share mode a y value is 0 to 100; Intl's percent style wants a fraction.
+  const nf = { format: (v: number) => (share ? nfShare.format(v / 100) : nfCount.format(v)) };
   const dateLabel = (x: number) => formatUtcDay(calendarDate(x), labels.locale);
+  const shared = (pts: { x: number; y: number }[], total: number | undefined) =>
+    share ? sharePoints(pts, total ?? pts[pts.length - 1]?.y ?? 0) : pts;
   const lines = p.cycles.map((c, rank) => ({
     c,
     rank,
@@ -49,13 +66,13 @@ export function CycleOverlay(p: {
     color: cycleColor(rank),
     dash: cycleDash(rank),
     width: 2,
-    pts: cycleCalendarPoints(c.points, c.dayZeroOn, c.cycleYear),
+    pts: shared(cycleCalendarPoints(c.points, c.dayZeroOn, c.cycleYear), c.total),
   }));
   const withData = lines.filter((l) => l.pts.length > 0);
   const hasData = withData.length > 0;
   const allX = withData.flatMap((l) => l.pts.map((q) => q.x));
   const domain: [number, number] = [Math.min(0, ...allX), Math.max(0, ...allX)];
-  const target = niceMax(Math.max(0, ...withData.map((l) => l.pts[l.pts.length - 1]!.y)));
+  const target = share ? 100 : niceMax(Math.max(0, ...withData.map((l) => l.pts[l.pts.length - 1]!.y)));
   const tween = useTween(target);
 
   const xs = [...new Set(allX)].sort((a, b) => a - b);

@@ -136,6 +136,7 @@ export interface SchoolStatsDto {
   mcatMedian: number | null;
   mcatLow: number | null;
   mcatHigh: number | null;
+  /** Admit's rates are FRACTIONS of one (0.26 is 26%), as published and stored; the page formats them as percents. */
   interviewToAcceptancePct: number | null;
   applicationToInterviewPct: number | null;
   applicationCount: number | null;
@@ -188,6 +189,12 @@ export interface MedSchoolDetailDto {
   };
   cycleYear: number;
   programsWithData: MedProgramId[];
+  /**
+   * Admit's own published interview total for this school and the site cycle (`of`, the figure its school page prints,
+   * every program) and how many of them we hold as dated Admit events (`counted`). `of` is never below `counted`. Null
+   * when Admit's total is not known. A figure about ADMIT only; it is never added to another source's.
+   */
+  accounted: { counted: number; of: number } | null;
   links: SourceLinkDto[];
   stats: SchoolStatsDto[];
   profiles: InterviewProfileDto[];

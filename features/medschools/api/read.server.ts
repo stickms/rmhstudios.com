@@ -268,6 +268,18 @@ async function accountedBySchool(cycleYear: number): Promise<Map<string, { count
   );
 }
 
+/** One school's `accountedBySchool` entry (the school page's interview card). */
+async function accountedFor(schoolId: string, cycleYear: number): Promise<{ counted: number; of: number } | null> {
+  const [total, counted] = await Promise.all([
+    prisma.medAdmitCycleTotal.findFirst({
+      where: { schoolId, cycleYear, interviews: { gt: 0 } },
+      select: { interviews: true },
+    }),
+    prisma.medCycleEvent.count({ where: { schoolId, cycleYear, source: 'ADMIT', eventType: 'INTERVIEW' } }),
+  ]);
+  return total ? { counted, of: Math.max(total.interviews ?? 0, counted) } : null;
+}
+
 /**
  * Each active school's newest public event of the cycle (owner 2026-11-24: the index shows it at the end of the row).
  * Exactly the events the live feed shows: Admit and SDN only (an RMH event is never public one by one, D5; it reaches
@@ -374,7 +386,7 @@ export async function getSchool(slug: string, now: Date = new Date()): Promise<M
   const school = await findSchool(slug);
   if (!school) return null;
   const cycleYear = await siteCycle(now);
-  const [aliases, threads, stats, profiles, questions, programRows] = await Promise.all([
+  const [aliases, threads, stats, profiles, questions, programRows, accounted] = await Promise.all([
     prisma.medSchoolAlias.findMany({ where: { schoolId: school.id }, select: { source: true, sourceKey: true } }),
     prisma.medSdnThread.findMany({
       where: { schoolId: school.id },
@@ -437,6 +449,7 @@ export async function getSchool(slug: string, now: Date = new Date()): Promise<M
       select: { program: true },
       distinct: ['program'],
     }),
+    accountedFor(school.id, cycleYear),
   ]);
   // D5: an in/out-of-state row (and any RMH row) stands only on at least K_FLOOR contributors; null fails closed.
   const seenAdmit = new Set<string>();
@@ -466,6 +479,7 @@ export async function getSchool(slug: string, now: Date = new Date()): Promise<M
     },
     cycleYear,
     programsWithData: programRows.map((r) => r.program),
+    accounted,
     links: buildSourceLinks({ aliases, threads, currentCycle: cycleYear }),
     stats: shownStats.map(({ contributors: _c, ...s }) => ({ ...s, allCycles: s.source === 'ADMIT' })),
     profiles: profiles.map(
