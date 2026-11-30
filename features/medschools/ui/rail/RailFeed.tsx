@@ -27,7 +27,7 @@ export default function RailFeed({ filters }: { filters: LiveFilters }) {
   }
   if (!data) return <RailSkeleton />;
   if (rows.length === 0) {
-    return <p className="medapp-sub">{t('rail-empty', { defaultValue: 'Nothing matches yet.' })}</p>;
+    return <p className="medapp-sub medapp-rail-empty">{t('rail-empty', { defaultValue: 'Nothing matches yet.' })}</p>;
   }
   return (
     <div className={cn('medapp-swap', stale && 'medapp-stale', arrived)} aria-busy={stale || undefined}>
