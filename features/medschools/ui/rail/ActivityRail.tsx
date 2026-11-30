@@ -125,7 +125,7 @@ export default function ActivityRail() {
         </div>
       </div>
       {shown && noSchools ? (
-        <p className="medapp-sub">{t('rail-empty', { defaultValue: 'Nothing matches yet.' })}</p>
+        <p className="medapp-sub medapp-rail-empty">{t('rail-empty', { defaultValue: 'Nothing matches yet.' })}</p>
       ) : shown ? (
         <ArrivalSuspense fallback={<RailSkeleton />} wrap={false}>
           <RailFeed filters={filters} />

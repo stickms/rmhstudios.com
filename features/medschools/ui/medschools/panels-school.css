@@ -14,7 +14,18 @@
 /* The rail scrolls inside itself; its heading and filters stay at the top (`.medapp-rail-top`, sticky inside the
    panel, on the paper), so the panel has no top padding of its own. */
 .medapp-panel--rail {
+  display: flex;
+  flex-direction: column;
   padding: 0 var(--app-med-space-4) var(--app-med-space-4);
+}
+/* "Nothing matches yet": centred both ways in the space under the filters, not hung from their rule. */
+.medapp-rail-empty {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  max-inline-size: none;
 }
 .medapp-rail-top {
   position: sticky;
