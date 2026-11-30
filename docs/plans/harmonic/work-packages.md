@@ -402,6 +402,26 @@ A chapter's finish trigger fires `harmonic_chapter_end End`; add the chapter to 
   granted by pickups in the mast room (chapters start empty). Gaps: no Sana model (the tinted `ines` placeholder,
   as in ch2), the ghost is a pale ice-tone copy (no translucency), dialogue is not paused during the run.
 
+- **As built (H4.7):** four levels. `levels/h7_harmonic.ts` (`h7HarmonicSource()`, exported `H7`): the Drive room; Lind's
+  scene (`ch7.console` -> `harmonic_flag` Test `sanaHelped` -> `ch7.sana_yes|no` -> Test `vossSpared` -> `ch7.voss_yes|no` ->
+  `ch7.options`) then `unlock` Unlocks the three `func_button` panels (`panel_anchor|release|silence`, spawnflags 1024+2048);
+  a press runs `seq_<ending>` (glow rings, stutter, Tuner hint + sound, `ch7.seq.<ending>`) then `ending,Choose,<ending>`,
+  and locks the other two panels. `levels/h7_epilogue_anchor.ts` (`H7A`; pale overcast ice, the chapter 1 hull from
+  `shipBrushes()` grounded in fresh white, a long gangway, three fading crew echoes, Pavel's watch on a locked button,
+  convoy of lamp stages + Trust workers), `h7_epilogue_release.ts` (`H7R`; 1971 Port Calder: quay along Y, ship against it,
+  young Pavel, harbour office, the register `ledger` button -> `ch7.release.log`, Sana / Voss figures enabled by flag tests at
+  spawn), `h7_epilogue_silence.ts` (`H7S`; chapter 1's `wreck()` brushes, dawn blizzard, walk west to `end_zone`).
+  `levels/h7_common.ts`: `model / volume / dialogue / hint / relay / panel / ambient` builders and
+  `closingChain(ending, at)` = `end_base` Start -> `flag_sana` Test -> `end_sana_yes|no` -> `flag_voss` Test ->
+  `end_voss_yes|no` -> `chapter_end` End (no next chapter: `harmonic_flow end`, the end card). Closing lines are in
+  `narrative/endings.ts` under NEW keys `ch7.end.<ending>.<slot>` (the H3.2 `ch7.ending.*` keys are removed), in Ines's
+  first-person voice; new exports `ENDING_SLOTS`, `endingSlots(ending)`, `EndingSlot`. `narrative/scripts/ch7.ts` builds one
+  script per slot (id = key) from that table, so the level plays exactly `endingLines(ending, flags)`. `h1_whiteout.ts` now
+  exports `wreck()` and `shipBrushes(opts)` (materials, keel, deck, x, y extent; defaults unchanged). Screenshot script
+  `scripts/harmonic/h7-shots.ts`. Gaps: the end card is the credits (no separate credits card); a continue after an
+  epilogue restarts that epilogue; echoes/crew are tinted `ines` placeholders (the tint is not visible); the sea in Release
+  is a flat slab (no water volume); the ship's superstructure is the chapter 1 box model.
+
 ## Phase 5 — Polish (→ M3)
 
 - **H5.1 Lightmap bake** — compiler computes simple direct + ambient-occlusion lightmaps

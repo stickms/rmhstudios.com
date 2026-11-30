@@ -11,5 +11,14 @@ export { ALL_SCRIPTS, findScript } from './scripts';
 export { HarmonicDialogue, HarmonicHint } from './entities';
 export * from './chapters';
 export * from './flags';
-export { ALL_ENDING_LINES, endingLines, epilogueLevel, isEnding, type EndingLine } from './endings';
+export {
+  ALL_ENDING_LINES,
+  ENDING_SLOTS,
+  endingLines,
+  endingSlots,
+  epilogueLevel,
+  isEnding,
+  type EndingLine,
+  type EndingSlot,
+} from './endings';
 export { HarmonicFlag, HarmonicChapterEnd, HarmonicEnding } from './flow-entities';

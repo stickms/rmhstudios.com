@@ -253,7 +253,7 @@ function terrain(): BrushSource[] {
 
 // ─── the wreck ───────────────────────────────────────────────────────────────────────────────
 
-function wreck(): { brushes: BrushSource[]; entities: EntitySource[] } {
+export function wreck(): { brushes: BrushSource[]; entities: EntitySource[] } {
   const { wreck: w } = H1;
   const brushes: BrushSource[] = [
     ...room({
@@ -474,22 +474,39 @@ function bow(
  * The Saint Ilse: enormous (1,600 long, seven decks of superstructure) and wrong — afloat a hand's
  * breadth above the ice, in two tones. Hull axis along Y, bow toward +Y.
  */
-function ship(): BrushSource[] {
-  const { x, y0, y1 } = H1.ship;
+export interface ShipOptions {
+  /** Hull and trim materials (default rust and 1971 white). */
+  hull?: string;
+  trim?: string;
+  /** Keel height above z = 0 (default 40: afloat a hand's breadth above the ice). */
+  z0?: number;
+  /** Main deck height (default 330). */
+  deck?: number;
+  /** Hull axis x and y extent (default the chapter 1 values). */
+  x?: number;
+  y0?: number;
+  y1?: number;
+}
+
+/** The ship's brushes; chapter 7's epilogues reuse the hull with their own materials and placement. */
+export function shipBrushes(o: ShipOptions = {}): BrushSource[] {
+  const { x = H1.ship.x, y0 = H1.ship.y0, y1 = H1.ship.y1 } = o;
+  const hullM = o.hull ?? RUST;
+  const trimM = o.trim ?? OLD;
   const hw = 150;
-  const z0 = 40;
-  const deck = 330;
+  const z0 = o.z0 ?? 40;
+  const deck = o.deck ?? 330;
   const bowLen = 320;
   const hullEnd = y1 - bowLen;
   return [
-    box(v3(x - hw, y0, z0), v3(x + hw, hullEnd, deck), RUST),
-    bow(x, hullEnd, hw, bowLen, z0, deck, RUST),
+    box(v3(x - hw, y0, z0), v3(x + hw, hullEnd, deck), hullM),
+    bow(x, hullEnd, hw, bowLen, z0, deck, hullM),
     // A white band along the sheer, the cargo house, the bridge, the funnel, two masts.
-    box(v3(x - hw - 6, y0, deck - 40), v3(x + hw + 6, hullEnd, deck), OLD),
-    box(v3(x - 100, y0 + 80, deck), v3(x + 100, y0 + 520, deck + 150), OLD),
-    box(v3(x - 80, y0 + 140, deck + 150), v3(x + 80, y0 + 420, deck + 270), OLD),
+    box(v3(x - hw - 6, y0, deck - 40), v3(x + hw + 6, hullEnd, deck), trimM),
+    box(v3(x - 100, y0 + 80, deck), v3(x + 100, y0 + 520, deck + 150), trimM),
+    box(v3(x - 80, y0 + 140, deck + 150), v3(x + 80, y0 + 420, deck + 270), trimM),
     box(v3(x - 60, y0 + 190, deck + 270), v3(x + 60, y0 + 330, deck + 350), STEEL),
-    prism(v3(x, y0 + 440, deck + 150), 46, 210, 8, RUST),
+    prism(v3(x, y0 + 440, deck + 150), 46, 210, 8, hullM),
     box(v3(x - 4, hullEnd - 200, deck), v3(x + 4, hullEnd - 190, deck + 520), STEEL),
     box(v3(x - 4, y0 + 240, deck + 350), v3(x + 4, y0 + 250, deck + 760), STEEL),
     box(v3(x - 80, y0 + 244, deck + 700), v3(x + 80, y0 + 248, deck + 706), STEEL),
@@ -508,7 +525,7 @@ function shipEntities(): EntitySource[] {
     {
       classname: 'func_brush',
       keys: { targetname: 'ship_hull', solidity: '1', StartDisabled: '1' },
-      brushes: ship(),
+      brushes: shipBrushes(),
     },
     { classname: 'logic_relay', keys: { targetname: 'ship_flicker' }, outputs },
     {
