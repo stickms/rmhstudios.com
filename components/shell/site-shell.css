@@ -321,6 +321,24 @@
   gap: 4px;
   margin-inline-start: -10px;
 }
+/* "Back to top" grows out of the compose icon once the page is scrolled (MarginActions; the phone's pill does the same in
+   comfort-suite.css `.fab-lane__top`): the slot widens from nothing on the compose icon's trailing side in M3's 280 ms,
+   its 4px gap with it, while the icon fades in M5's 160 ms. `overflow: hidden` clips the arrow while the slot is narrow. */
+.site-margin__top {
+  flex: none;
+  overflow: hidden;
+  inline-size: 44px;
+  margin-inline-start: 4px;
+  transition:
+    inline-size var(--m3) ease,
+    margin-inline-start var(--m3) ease,
+    opacity var(--m5) ease;
+}
+.site-margin__top:not([data-shown]) {
+  inline-size: 0;
+  margin-inline-start: 0;
+  opacity: 0;
+}
 .site-margin__foot {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
