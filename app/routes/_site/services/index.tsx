@@ -132,6 +132,8 @@ const SERVICES: ServiceDef[] = [
 ];
 
 export const Route = createFileRoute('/_site/services/')({
+  // Static text and links: the first load ships no JavaScript (lib/static-document.ts).
+  staticData: { staticDocument: true },
   head: () => ({
     meta: buildMeta({
       title: 'Services | RMH Studios',

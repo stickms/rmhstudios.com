@@ -121,6 +121,8 @@ const VENTURES: VentureDef[] = [
 ];
 
 export const Route = createFileRoute('/_site/ventures')({
+  // Static text and links: the first load ships no JavaScript (lib/static-document.ts).
+  staticData: { staticDocument: true },
   head: () => ({
     meta: buildMeta({
       title: 'RMH Ventures | RMH Studios',

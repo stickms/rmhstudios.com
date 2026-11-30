@@ -18,7 +18,11 @@ import type { QueryClient } from '@tanstack/react-query';
 import { Providers } from '@/components/Providers';
 import { PREPAINT_BODY_SCRIPT, prepaintHeadScripts } from '@/lib/prepaint/config';
 import { SiteHeadContent } from '@/components/SiteHeadContent';
-import { useIsStaticDocument } from '@/lib/static-document';
+import {
+  STATIC_DOCUMENT_SPECULATION_RULES,
+  STATIC_DOCUMENT_VIEW_TRANSITION_CSS,
+  useIsStaticDocument,
+} from '@/lib/static-document';
 import { TwemojiProvider } from '@/components/ui/TwemojiProvider';
 import { NavigationProgress } from '@/components/ui/NavigationProgress';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
@@ -522,6 +526,19 @@ function RootDocument({ children }: { children: ReactNode }) {
     >
       <head>
         <SiteHeadContent />
+        {/* Static documents only, and only in the server render (they are never hydrated, so the live app
+            never carries either tag): prefetch on hover, and cross-fade into the next static page. See
+            lib/static-document.ts for why the app itself has no speculation rules. */}
+        {import.meta.env.SSR && staticDocument ? (
+          <>
+            <script
+              type="speculationrules"
+              nonce={nonce}
+              dangerouslySetInnerHTML={{ __html: STATIC_DOCUMENT_SPECULATION_RULES }}
+            />
+            <style nonce={nonce} dangerouslySetInnerHTML={{ __html: STATIC_DOCUMENT_VIEW_TRANSITION_CSS }} />
+          </>
+        ) : null}
         {/* Reveals are now pure CSS (`animation-timeline: view()`), and their
             hidden start state lives only inside `@supports` + `@media not
             (prefers-reduced-motion)` — so a no-JS render was never hiding

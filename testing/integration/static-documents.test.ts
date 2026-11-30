@@ -25,7 +25,7 @@ function staticRoutes(dir = ROUTES): string[] {
       const src = readFileSync(file, 'utf8');
       if (!/staticDocument:\s*true/.test(src)) continue;
       const path = /createFileRoute\(\s*'([^']+)'/.exec(src)?.[1];
-      if (path && !path.includes('$')) out.push(path.replace(/^\/_site/, '') || '/');
+      if (path && !path.includes('$')) out.push(path.replace(/^\/_site/, '').replace(/(.)\/$/, '$1') || '/');
     }
   }
   return out.sort();
@@ -44,13 +44,18 @@ describe('static documents', () => {
   const routes = staticRoutes();
 
   it('finds the opted-in routes', () => {
-    expect(routes).toEqual(expect.arrayContaining(['/cookies', '/copyright', '/privacy', '/terms']));
+    expect(routes).toEqual(
+      expect.arrayContaining(['/cookies', '/copyright', '/privacy', '/terms', '/quotes', '/ventures', '/services']),
+    );
   });
 
   it.each(routes)('%s ships no client JavaScript, and still its text and pre-paint', async (path) => {
     const h = await html(path);
     expect(moduleScripts(h)).toEqual([]);
     expect(modulePreloads(h)).toEqual([]);
+    // Links are real document loads, so the page warms the next one (lib/static-document.ts).
+    expect(h).toContain('type="speculationrules"');
+    expect(h).toContain('@view-transition');
     expect(h).toContain('id="rmh-prepaint"');
     expect(h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').length).toBeGreaterThan(2000);
   });
@@ -58,6 +63,8 @@ describe('static documents', () => {
   it('an ordinary page still boots the app', async () => {
     const h = await html('/games');
     expect(moduleScripts(h).length).toBeGreaterThan(0);
+    // The app's links are client-side navigations: no speculation rules (see __root.tsx).
+    expect(h).not.toContain('type="speculationrules"');
     expect(modulePreloads(h).length).toBeGreaterThan(0);
   });
 });
