@@ -626,7 +626,9 @@ model MedTrackerApplication {
           !d.endsWith('_medschools_retire_drew_ucla') &&
           !d.endsWith('_medschools_forecast_per_source') &&
           // Admit's published per-school totals: a later, additive follow-up (2027-01).
-          !d.endsWith('_medschools_admit_cycle_totals'),
+          !d.endsWith('_medschools_admit_cycle_totals') &&
+          // The server-only Admit person-pseudonym table for the interview flows: a later, additive follow-up (2027-01).
+          !d.endsWith('_medschools_person_events'),
       );
       for (const o of others) expect(mine > o, o).toBe(true);
     });
