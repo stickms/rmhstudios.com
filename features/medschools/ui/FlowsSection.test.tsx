@@ -23,6 +23,10 @@ const data: MedSchoolFlowsRes = {
     { slug: 'duke', name: 'Duke', people: 5, pct: 21, medianGapDays: -3 },
   ],
   weeks: [{ weekStart: '2027-10-04', people: 12 }],
+  outcomes: [
+    { eventType: 'ACCEPTANCE', people: 10, pct: 40 },
+    { eventType: 'REJECTION', people: 5, pct: 20 },
+  ],
 };
 
 describe('FlowsView', () => {
@@ -46,8 +50,23 @@ describe('FlowsView', () => {
     expect(html).toContain('Week of Oct 4');
   });
 
+  it('lists the outcomes at this school with members and share', () => {
+    expect(html).toContain('Where these members stand');
+    expect(html).toContain('Accepted');
+    expect(html).toContain('Rejected');
+    expect(html).not.toContain('Waitlisted');
+    expect(html).toContain('10 members (40%)');
+  });
+
+  it('draws no outcomes block when none clears the floor', () => {
+    const none = renderToString(<FlowsView data={{ ...data, outcomes: [] }} />);
+    expect(none).not.toContain('Where these members stand');
+  });
+
   it('says there are not enough reports yet when the school is under the floor', () => {
-    const empty = renderToString(<FlowsView data={{ cycleYear: 2027, base: null, edges: [], weeks: [] }} />);
+    const empty = renderToString(
+      <FlowsView data={{ cycleYear: 2027, base: null, edges: [], weeks: [], outcomes: [] }} />,
+    );
     expect(empty).toContain('Not enough reports yet');
     expect(empty).not.toContain('<svg');
   });

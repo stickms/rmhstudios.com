@@ -78,7 +78,7 @@ async function hostileRun(personSecret?: string, profile = 'profile-flag-hostile
 describe('Admit live run person rows', () => {
   const PERSON_SECRET = 'person-secret-0123456789abcdef';
 
-  it('with a person secret, the person table holds only pseudonymous interview rows and nothing leaks', async () => {
+  it('with a person secret, the person table holds only pseudonymous interview and decision rows and nothing leaks', async () => {
     const { fake, logs } = await hostileRun(PERSON_SECRET, 'profile-history-hostile');
     const rows = (fake.tables.medAdmitPersonEvent ?? []) as Array<Record<string, unknown>>;
     expect(rows.length).toBeGreaterThan(0);
@@ -92,7 +92,7 @@ describe('Admit live run person rows', () => {
         'program',
         'schoolId',
       ]);
-      expect(r.eventType).toBe('INTERVIEW');
+      expect(['INTERVIEW', 'ACCEPTANCE', 'WAITLIST', 'REJECTION', 'WITHDRAWN']).toContain(r.eventType);
     }
     const dump = JSON.stringify([fake.tables.medAdmitPersonEvent, fake.writes, logs]);
     expect(dump).not.toContain(USER_ID);

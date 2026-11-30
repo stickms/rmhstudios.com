@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** School-to-school interview flow (Sankey) and timing charts on the school page, from a server-only Admit person-pseudonym table, published only for 4 or more distinct people.
+**Goal:** School-to-school interview flow (Sankey) and timing charts on the school page, from a server-only Admit person-pseudonym table, published only for 3 or more distinct people (the site's `K_FLOOR`).
 
 **Architecture:** `HistoryEvent` gains a `personKey` (HMAC of the member id under a separate secret, computed inside the adapter closure like `keyFor`). A new writer stores `MedAdmitPersonEvent` rows beside the existing commit. A pure engine function turns rows into floored flows. One public endpoint returns only aggregates.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- `FLOW_K_FLOOR = 4` distinct people, a separate constant from `K_FLOOR = 3`.
+- `FLOW_K_FLOOR = K_FLOOR = 3` distinct people (owner changed it from 4 on 2026-11-30).
 - `med_cycle_event`, `dedupeHash` and per-type first-report-wins are not modified.
 - Person id never stored, logged or returned; `personHash = dedupeHash(personSecret, 'ADMIT', 'person:<id>')`. No `MEDSCHOOLS_PERSON_SECRET` means no person rows and no job work.
 - Public endpoint is user-independent, `auth: 'none'`, `rateLimit: 'read'`, public cache. No ids or hashes in any DTO.
@@ -23,7 +23,7 @@
 
 ## Review Focus
 
-- A school with fewer than 4 qualifying people returns an empty flow, not an error or a 4-person edge.
+- A school with fewer than 3 qualifying people returns an empty flow, not an error or a 3-person edge.
 - An edge of 3 people is dropped even when the base is large; an "Other" group is shown only if it clears 4 itself.
 - A person who interviewed at the same school twice (two cycles) counts once per cycle query.
 - Rows with `personKey` null (no secret, or authorless feed row) write nothing.

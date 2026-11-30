@@ -502,10 +502,10 @@ model MedAdmitMember {
   @@map("med_admit_member")
 }
 
-/// Server-only: one Admit member's dated interview events under a stable pseudonym, for the school-to-school flows.
+/// Server-only: one Admit member's dated interview and decision events under a stable pseudonym, for the flows.
 /// `personHash` is HMAC(MEDSCHOOLS_PERSON_SECRET, 'ADMIT:person:' + user id), a different input and secret from every
 /// event key and from `med_admit_member`, so nothing here joins to another table. Never read by a public endpoint
-/// except the flows aggregate, which publishes counts of 4 or more distinct people and never a row. The raw id is never
+/// except the flows aggregate, which publishes counts of 3 or more distinct people and never a row. The raw id is never
 /// stored. Kept for the current and two prior cycle years.
 model MedAdmitPersonEvent {
   id         String       @id @default(cuid())

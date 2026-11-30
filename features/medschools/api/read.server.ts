@@ -24,7 +24,7 @@ import { classProfilesForSchool } from './school-facts.server';
 import { slugsOf } from '../engine/mine';
 import { ARRIVAL_CYCLE_MIN, ARRIVAL_ZONE, enoughArrivals, shapeArrivals } from '../engine/arrivals';
 import { cycleEndOn, cycleYearOf, defaultDayZero } from '../engine/cycle';
-import { buildFlows, FLOW_K_FLOOR, shownCount, type FlowRow } from '../engine/flows';
+import { buildFlows, FLOW_K_FLOOR, PERSON_EVENT_TYPES, shownCount, type FlowRow } from '../engine/flows';
 import { addDays } from '../engine/stats/days';
 import { detectWaves } from '../engine/stats/waves';
 import { primarySeriesOf, seriesOfSource, toDayCounts } from '../engine/stats/input';
@@ -830,8 +830,8 @@ export async function getSchoolFlows(
   const school = await findSchool(slug);
   if (!school) return null;
   const cycleYear = await siteCycle(now, q.cycle);
-  const empty: MedSchoolFlowsRes = { cycleYear, base: null, edges: [], weeks: [] };
-  const select = { personHash: true, schoolId: true, occurredAt: true } as const;
+  const empty: MedSchoolFlowsRes = { cycleYear, base: null, edges: [], weeks: [], outcomes: [] };
+  const select = { personHash: true, schoolId: true, eventType: true, occurredAt: true } as const;
   const here = (await prisma.medAdmitPersonEvent.findMany({
     where: { schoolId: school.id, cycleYear, eventType: 'INTERVIEW' },
     select,
@@ -843,7 +843,11 @@ export async function getSchoolFlows(
   for (let i = 0; i < people.length; i += FLOW_CHUNK) {
     rows.push(
       ...((await prisma.medAdmitPersonEvent.findMany({
-        where: { personHash: { in: people.slice(i, i + FLOW_CHUNK) }, cycleYear, eventType: 'INTERVIEW' },
+        where: {
+          personHash: { in: people.slice(i, i + FLOW_CHUNK) },
+          cycleYear,
+          eventType: { in: [...PERSON_EVENT_TYPES] },
+        },
         select,
       })) as FlowRow[]),
     );
@@ -866,6 +870,7 @@ export async function getSchoolFlows(
         : [];
     }),
     weeks: flows.weeks.map((w) => ({ weekStart: w.weekStart, people: shownCount(w.people) })),
+    outcomes: flows.outcomes.map((o) => ({ ...o, people: shownCount(o.people) })),
   };
 }
 

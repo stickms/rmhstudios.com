@@ -766,14 +766,16 @@ nothing). Plan: `docs/superpowers/plans/2026-11-23-rmh-medschool-phase6-ai-qa.md
 Spec `docs/superpowers/specs/2026-11-30-med-interview-flows-design.md`, plan
 `docs/superpowers/plans/2026-11-30-med-interview-flows.md`. "Members who interviewed here also reported an interview at
 ..." on the Interviews overview (`ui/FlowsSection.tsx`, a Sankey in `ui/charts/FlowSankey.tsx`, the same numbers in a
-table, and a week-by-week count), Admit.org only (never summed with another source).
+table, the school's outcome mix (accepted, waitlisted, rejected among members who interviewed there, latest decision
+per member, each at the floor) and a week-by-week count), Admit.org only (never summed with another source).
 
 - **Pseudonym.** `admitPersonKey(personSecret, userId)` (`scrape/adapters/admit/member-key.ts`) is
   `hash(ADMIT:person:<id>)` under `MEDSCHOOLS_PERSON_SECRET` (16+ characters, a different value from the dedupe secret;
   unset means no person rows and no extra work). `HistoryEvent.personKey` carries it out of the adapter like `keyFor`:
   the id is never stored, logged or returned. `med_cycle_event`, `dedupeHash` and first-report-wins are untouched.
 - **Table.** `MedAdmitPersonEvent` (`med_admit_person_event`, migration `20270107090000_medschools_person_events`):
-  one INTERVIEW row per (`personHash`, school, cycle year), earliest day wins, no relation to any event or member table.
+  one row per (`personHash`, school, cycle year, event type) for interviews and decisions (acceptance, waitlist,
+  rejection, withdrawal; never a secondary or a hold), earliest day wins, no relation to any event or member table.
   `commitAdmitEvents` writes it for every candidate with a `personKey` (`scrape/person-events.ts`), so the live feed's
   new-member history, `admit-history` and `admit-school-results` all feed it. The history job prunes rows older than the
   current and two prior cycle years.
@@ -781,10 +783,10 @@ table, and a week-by-week count), Admit.org only (never summed with another sour
   `personAt` is null counts as unsettled, so `admit-history` refetches each already-ingested member once (under the
   profile-lookup daily quota and the usual politeness); `markMember(..., withPerson)` stamps it. Rotating the person
   secret orphans the stored pseudonyms: clear `med_admit_person_event` and `med_admit_member.personAt` together.
-- **Floor and rounding.** `engine/flows.ts`: `FLOW_K_FLOOR = 4` distinct people for a base, an edge or a week (separate
-  from the tracker's `K_FLOOR = 3`). The API shows base and member counts exact up to 20, then rounded down to a multiple
-  of 5 (`shownCount`), and percentages are whole numbers of the true base. A pair of 4 of 5 members still says a lot
-  about a small group; the floor is one constant if it must rise.
+- **Floor and rounding.** `engine/flows.ts`: `FLOW_K_FLOOR` is the site's one `K_FLOOR` (3, owner 2026-11-30, it was 4
+  at first) distinct people for a base, an edge, a week or an outcome. The API shows base and member counts exact up to 20, then rounded down to a multiple
+  of 5 (`shownCount`), and percentages are whole numbers of the true base. A pair of 3 of 4 members still says a lot
+  about a small group; raise `K_FLOOR` (every public read follows it) if that is too thin.
 - **Endpoint.** `GET /api/medschools/schools/$slug/flows?cycle=` (`getSchoolFlows` in `api/read.server.ts`): anonymous,
   public cache, aggregates only (no person key, row or per-person order); `base: null` under the floor. The site's
   current cycle when `cycle` is absent.

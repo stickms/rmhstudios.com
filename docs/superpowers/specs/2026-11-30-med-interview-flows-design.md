@@ -28,14 +28,14 @@ answer this, built by tracking each Admit member under one stable pseudonym.
 
 The claim in `features/medschools/CLAUDE.md` ("What the anonymity claim is") must change in the same commit. Proposed
 wording: public pages and `med_cycle_event` / `med_cycle_count` alone link to no one. A separate server-only table holds
-one keyed pseudonym per Admit member and that member's dated interview events; it is read only by the flow job and never
+one keyed pseudonym per Admit member and that member's dated interview and decision events; it is read only by the flow job and never
 by a public reader. Someone with database access (and the secret) can read a pseudonym's school set, and a rare school
 combination could identify a person to someone who already knows it. Do not write it stronger than that.
 
 ## Constraints
 
-- Floor: a school pair is published only with at least 4 distinct people (owner's decision; Admit has few profiles).
-  Existing `K_FLOOR` stays 3 for tracker counts; this is a separate constant (`FLOW_K_FLOOR = 4`).
+- Floor: a school pair, base, week or outcome is published only with at least 3 distinct people, the site's one `K_FLOOR`
+  (owner's decision 2026-11-30; it was 4 in the first draft). `FLOW_K_FLOOR` is that constant, so they cannot drift.
 - Public endpoints stay user-independent, `auth: 'optional'`, public cache, read rate limit (see the CLAUDE.md note on
   `medschools-private.test.ts`).
 - Admit politeness unchanged: backfill spacing, daily budget, robots, three-strike halt (`http.ts`).
@@ -63,8 +63,8 @@ Owner chose A, floor 4.
 1. **Schema.** `MedAdmitPersonEvent` as above, index `(schoolId, cycleYear, eventType)` and `(personHash)`. No relation
    to `MedCycleEvent`. Pruned with the same 400-day rule as `med_admit_member`? No: flows need whole cycles, so prune by
    cycle (keep the current and two prior cycle years).
-2. **Write path.** `scrape/admit-events.ts` commit gains one extra upsert per mapped history entry (INTERVIEW events
-   only to start; acceptances and rejections are out of scope). The id is hashed inside the existing key closure and
+2. **Write path.** `scrape/admit-events.ts` commit gains one extra upsert per mapped history entry (interviews and decisions: acceptance,
+   waitlist, rejection, withdrawal; never a secondary or a hold). The id is hashed inside the existing key closure and
    dropped, as today (`admit-anonymization-boundary.test.ts` extends to cover it: no id in the new table, logs or
    returns).
 3. **Backfill.** A new pass of `medschools.admit-history` (or a sibling job `medschools.admit-person-backfill`) re-walks
@@ -95,11 +95,13 @@ Owner chose A, floor 4.
 
 ## My calls (not discussed with the owner; check these)
 
-- Interview events only in v1.
+- Owner change 2026-11-30: decisions are stored too, and the school's own outcome mix (accepted, waitlisted, rejected
+  among members who interviewed there, each at 3 or more, latest decision per member) is shown. Edges and weeks stay
+  interview-based; a decision at another school never makes an edge.
 - Separate secret for the person hash.
 - Rounding `base` and showing whole-percent figures.
 - Keep person rows for the current and two prior cycles.
-- Floor 4 means a pair of 4 is visible. With so few members a pair like "4 of 5" is revealing about a small group;
+- Floor 3 means a pair of 3 is visible. With so few members a pair like "3 of 4" is revealing about a small group;
   the rounding in (4) softens differencing but does not remove the weakness. Raising the floor later is a constant.
 
 ## Verification

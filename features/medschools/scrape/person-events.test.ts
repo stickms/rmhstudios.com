@@ -15,15 +15,32 @@ const stored = (fake: ReturnType<typeof createFakePrisma>) =>
   fake.tables.medAdmitPersonEvent as Array<Record<string, unknown>>;
 
 describe('commitPersonEvents', () => {
-  it('writes interview events only', async () => {
+  it('writes interview and decision events, never a secondary or a hold', async () => {
     const fake = createFakePrisma();
     const n = await commitPersonEvents(fake.prisma, [
       row(),
       row({ eventType: 'ACCEPTANCE' }),
+      row({ eventType: 'WAITLIST' }),
+      row({ eventType: 'REJECTION' }),
+      row({ eventType: 'WITHDRAWN' }),
       row({ eventType: 'SECONDARY' }),
+      row({ eventType: 'HOLD' }),
     ]);
-    expect(n).toBe(1);
-    expect(stored(fake)).toHaveLength(1);
+    expect(n).toBe(5);
+    expect(
+      stored(fake)
+        .map((r) => r.eventType)
+        .sort(),
+    ).toEqual(['ACCEPTANCE', 'INTERVIEW', 'REJECTION', 'WAITLIST', 'WITHDRAWN']);
+  });
+
+  it('keeps one row per type, so a waitlist then an acceptance are both stored', async () => {
+    const fake = createFakePrisma();
+    await commitPersonEvents(fake.prisma, [
+      row({ eventType: 'WAITLIST', occurredAt: new Date('2026-11-01T00:00:00.000Z') }),
+      row({ eventType: 'ACCEPTANCE', occurredAt: new Date('2026-12-01T00:00:00.000Z') }),
+    ]);
+    expect(stored(fake)).toHaveLength(2);
   });
 
   it('keeps the earliest day for one (person, school, cycle) and is a no-op when repeated', async () => {

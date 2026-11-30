@@ -24,6 +24,12 @@ export function FlowsView({ data }: { data: MedSchoolFlowsRes }) {
   const nf = new Intl.NumberFormat(locale);
   const pf = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
   const pctText = (pct: number): string => pf.format(pct / 100);
+  const outcomeLabel = (type: MedSchoolFlowsRes['outcomes'][number]['eventType']): string =>
+    type === 'ACCEPTANCE'
+      ? t('flows-outcome-accepted', { defaultValue: 'Accepted' })
+      : type === 'WAITLIST'
+        ? t('flows-outcome-waitlisted', { defaultValue: 'Waitlisted' })
+        : t('flows-outcome-rejected', { defaultValue: 'Rejected' });
   const heading = t('flows-heading', { defaultValue: 'Where else these members interviewed' });
   const source = t('flows-source', { defaultValue: 'Reported by Admit.org members, not all applicants.' });
 
@@ -89,6 +95,25 @@ export function FlowsView({ data }: { data: MedSchoolFlowsRes }) {
           />
         </>
       )}
+      {data.outcomes.length > 0 ? (
+        <>
+          <h3 className="medapp-h3">{t('flows-outcomes-heading', { defaultValue: 'Where these members stand' })}</h3>
+          <dl className="medapp-defs">
+            {data.outcomes.map((o) => (
+              <div key={o.eventType}>
+                <dt>{outcomeLabel(o.eventType)}</dt>
+                <dd>
+                  {t('flows-outcome-value', {
+                    defaultValue: '{{n}} members ({{pct}})',
+                    n: nf.format(o.people),
+                    pct: pctText(o.pct),
+                  })}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      ) : null}
       {data.weeks.length > 0 ? (
         <>
           <h3 className="medapp-h3">
