@@ -1,5 +1,5 @@
 /**
- * Turns one RSS/Atom item (as `rss-parser` hands it over) into an RMH News candidate: a clean headline, a plain-text
+ * Turns one RSS/Atom item (as `lib/rss/parse-feed.server.ts` hands it over) into an RMH News candidate: a clean headline, a plain-text
  * excerpt, the best picture the feed offers, a canonical link and a publication time.
  *
  * Pure and dependency-free, so the tests feed it the shapes the real feeds publish (lib/news-wire/sources.ts):
@@ -9,12 +9,12 @@
 
 import type { NewsSource } from './sources';
 
-/** The `media:*` element as rss-parser keeps it: attributes under `$`. */
+/** The `media:*` element as the feed parser keeps it: attributes under `$`. */
 interface MediaElement {
   $?: { url?: string; width?: string; height?: string; medium?: string; type?: string };
 }
 
-/** The fields of an rss-parser item this reads (it is configured with the custom fields in ingest.server.ts). */
+/** The fields of a parsed feed item this reads. */
 export interface FeedItem {
   title?: string;
   link?: string;

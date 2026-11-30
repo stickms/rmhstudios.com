@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import JSZip from 'jszip';
+import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { AppError } from '@/lib/errors/codes';
 import { IMPORT_LIMITS } from '../../engine/import';
@@ -80,9 +80,7 @@ describe('what is refused', () => {
     expect(await code(extractFile({ buffer: bin, mimeType: MIME.txt, filename: 'a.txt' }))).toBe('MEDSCHOOLS_IMPORT_UNSUPPORTED');
   });
   it('a zip that is no workbook, and a damaged one', async () => {
-    const zip = new JSZip();
-    zip.file('hello.txt', 'hi');
-    const buffer = await zip.generateAsync({ type: 'nodebuffer' });
+    const buffer = Buffer.from(zipSync({ 'hello.txt': strToU8('hi') }));
     expect(await code(extractFile({ buffer, mimeType: MIME.xlsx, filename: 'a.xlsx' }))).toBe('MEDSCHOOLS_IMPORT_UNSUPPORTED');
     const damaged = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from('garbage garbage')]);
     expect(await code(extractFile({ buffer: damaged, mimeType: MIME.docx, filename: 'a.docx' }))).toBe('MEDSCHOOLS_IMPORT_UNSUPPORTED');
@@ -111,11 +109,13 @@ describe('limits', () => {
 
   it('a workbook keeps its first 300 rows across sheets', async () => {
     const rows = Array.from({ length: 700 }, (_, i) => `<row r="${i + 1}"><c r="A${i + 1}" t="inlineStr"><is><t>S${i}</t></is></c></row>`).join('');
-    const zip = new JSZip();
-    zip.file('xl/workbook.xml', '<workbook xmlns:r="r"><sheets><sheet name="A" r:id="rId1"/></sheets></workbook>');
-    zip.file('xl/_rels/workbook.xml.rels', '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>');
-    zip.file('xl/worksheets/sheet1.xml', `<worksheet><sheetData>${rows}</sheetData></worksheet>`);
-    const buffer = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+    const buffer = Buffer.from(
+      zipSync({
+        'xl/workbook.xml': strToU8('<workbook xmlns:r="r"><sheets><sheet name="A" r:id="rId1"/></sheets></workbook>'),
+        'xl/_rels/workbook.xml.rels': strToU8('<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>'),
+        'xl/worksheets/sheet1.xml': strToU8(`<worksheet><sheetData>${rows}</sheetData></worksheet>`),
+      }),
+    );
     const r = await extractFile({ buffer, mimeType: MIME.xlsx, filename: 'big.xlsx' });
     expect(r.text.split('\n')).toHaveLength(IMPORT_LIMITS.rows);
     expect(r.truncated).toBe(true);

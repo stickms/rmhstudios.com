@@ -5,7 +5,9 @@
    downloadable ZIP archive
    ═══════════════════════════════════════════ */
 
-import JSZip from 'jszip';
+import { zipSync, strToU8 } from 'fflate';
+
+const b64 = (data) => Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
 
 export class Exporter {
     /**
@@ -20,8 +22,7 @@ export class Exporter {
 
         console.log(`[导出] 正在打包 ${frames.length} 帧数据...`);
 
-        // JSZip is loaded via CDN as a global
-        const zip = new JSZip();
+        const zip = {};
 
         // Manifest — all numeric data (without embedded images)
         const manifest = frames.map((f, i) => ({
@@ -37,10 +38,10 @@ export class Exporter {
             mask_file: f.segmentation_mask ? `masks/mask_${String(i).padStart(5, '0')}.png` : null,
         }));
 
-        zip.file('manifest.json', JSON.stringify(manifest, null, 2));
+        zip['manifest.json'] = strToU8(JSON.stringify(manifest, null, 2));
 
         // README
-        zip.file('README.txt',
+        zip['README.txt'] = strToU8(
             '神经驾驶 NEURODRIVE — 自动驾驶数据集\n' +
             '==========================================\n\n' +
             `帧数: ${frames.length}\n` +
@@ -57,9 +58,6 @@ export class Exporter {
             '  青色 #00c0c0 — 车辆\n'
         );
 
-        // Frames folder
-        const framesFolder = zip.folder('frames');
-        const masksFolder = zip.folder('masks');
 
         for (let i = 0; i < frames.length; i++) {
             const f = frames[i];
@@ -68,7 +66,7 @@ export class Exporter {
             // Frame image
             if (f.frame) {
                 const imgData = f.frame.split(',')[1]; // strip data:image/jpeg;base64,
-                framesFolder.file(`frame_${paddedIdx}.jpg`, imgData, { base64: true });
+                zip[`frames/frame_${paddedIdx}.jpg`] = b64(imgData);
             }
 
             // Segmentation mask (ImageData or legacy base64 string)
@@ -79,21 +77,17 @@ export class Exporter {
                     tmpCanvas.height = f.segmentation_mask.height;
                     tmpCanvas.getContext('2d').putImageData(f.segmentation_mask, 0, 0);
                     const maskData = tmpCanvas.toDataURL('image/png').split(',')[1];
-                    masksFolder.file(`mask_${paddedIdx}.png`, maskData, { base64: true });
+                    zip[`masks/mask_${paddedIdx}.png`] = b64(maskData);
                 } else {
                     const maskData = f.segmentation_mask.split(',')[1];
-                    masksFolder.file(`mask_${paddedIdx}.png`, maskData, { base64: true });
+                    zip[`masks/mask_${paddedIdx}.png`] = b64(maskData);
                 }
             }
         }
 
         // Generate and download
         try {
-            const blob = await zip.generateAsync({
-                type: 'blob',
-                compression: 'DEFLATE',
-                compressionOptions: { level: 6 },
-            });
+            const blob = new Blob([zipSync(zip, { level: 6 })], { type: 'application/zip' });
 
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');

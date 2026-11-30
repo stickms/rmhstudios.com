@@ -1,7 +1,7 @@
 /**
  * RMH Studios — Library, minimal EPUB engine (client-only).
  *
- * A small, dependency-light EPUB reader core built on jszip (already a project
+ * A small, dependency-light EPUB reader core built on fflate (already a project
  * dependency) — no new package to fetch. It opens the container, reads the OPF
  * package (manifest + spine + metadata), the nav/NCX table of contents, and
  * renders each spine document to a self-contained HTML string whose resource
@@ -14,7 +14,7 @@
  * Uses DOMParser / Blob / URL — import from the browser only.
  */
 
-import JSZip from 'jszip';
+import { openLazyZip, type LazyZip } from '@/lib/zip/lazy-zip';
 
 export type EpubSpineItem = {
   id: string;
@@ -73,8 +73,14 @@ function cleanPath(path: string): string {
   return decodeURIComponent(path.replace(/[?#].*$/, ''));
 }
 
+/** One entry of the archive, inflated when asked for. */
+interface ZipFile {
+  async(type: 'string'): Promise<string>;
+  async(type: 'blob'): Promise<Blob>;
+}
+
 export class EpubBook {
-  private zip: JSZip;
+  private zip: LazyZip;
   private opfPath = '';
   private manifest = new Map<
     string,
@@ -92,12 +98,12 @@ export class EpubBook {
   private coverHref: string | null = null;
   private urlCache = new Map<string, string>(); // path → blob URL
 
-  private constructor(zip: JSZip) {
+  private constructor(zip: LazyZip) {
     this.zip = zip;
   }
 
   static async open(data: ArrayBuffer | Uint8Array): Promise<EpubBook> {
-    const zip = await JSZip.loadAsync(data);
+    const zip = openLazyZip(data);
     const book = new EpubBook(zip);
     await book.init();
     return book;
@@ -107,8 +113,16 @@ export class EpubBook {
     return this.spine.length;
   }
 
-  private file(path: string): JSZip.JSZipObject | null {
-    return this.zip.file(cleanPath(path)) ?? null;
+  private file(path: string): ZipFile | null {
+    const name = cleanPath(path);
+    if (!this.zip.has(name)) return null;
+    const zip = this.zip;
+    return {
+      async: ((type: 'string' | 'blob') => {
+        const bytes = zip.read(name) ?? new Uint8Array();
+        return Promise.resolve(type === 'string' ? new TextDecoder().decode(bytes) : new Blob([bytes as BlobPart]));
+      }) as ZipFile['async'],
+    };
   }
 
   private async init(): Promise<void> {
