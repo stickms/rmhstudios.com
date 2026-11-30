@@ -24,7 +24,7 @@ export const BASE_SIZE = 1024;
 export const ROUGH_SIZE = 512;
 /** Base colour WebP quality. */
 export const BASE_QUALITY = 85;
-/** Normal maps are stored near-lossless: a lossy xy channel shifts the shading direction. */
+/** Normal maps: lossy WebP q90 (H7.1b; near-lossless was ~15 MB for the set, q90 shows no banding once lit). */
 export const NORMAL_QUALITY = 90;
 export const ROUGH_QUALITY = 80;
 /** Roughness used when a set ships none. */
@@ -113,7 +113,9 @@ export async function cropFraction(
   const side = Math.max(1, Math.round(c.size * r.w));
   const left = Math.min(r.w - side, Math.round(c.x * r.w));
   const top = Math.min(r.h - side, Math.round(c.y * r.h));
-  const { data } = await sharp(Buffer.from(r.data), { raw: { width: r.w, height: r.h, channels: r.ch } })
+  const { data } = await sharp(Buffer.from(r.data), {
+    raw: { width: r.w, height: r.h, channels: r.ch },
+  })
     .extract({ left, top, width: side, height: side })
     .resize(r.w, r.h, { fit: 'fill', kernel: 'lanczos3' })
     .raw()
@@ -156,7 +158,11 @@ export function maskOf(
     let v: number;
     if (m.from === 'rust') v = (diffuse.data[p * 3] - diffuse.data[p * 3 + 2]) / 255;
     else if (m.from === 'luma') {
-      v = (0.2126 * diffuse.data[p * 3] + 0.7152 * diffuse.data[p * 3 + 1] + 0.0722 * diffuse.data[p * 3 + 2]) / 255;
+      v =
+        (0.2126 * diffuse.data[p * 3] +
+          0.7152 * diffuse.data[p * 3 + 1] +
+          0.0722 * diffuse.data[p * 3 + 2]) /
+        255;
     } else v = ao!.data[p] / 255;
     let s = smoothstep(m.low, m.high, v);
     if (m.invert) s = 1 - s;
@@ -172,13 +178,20 @@ interface Layer {
   ao: Raster | null;
 }
 
-async function loadLayer(images: SetImages, size: number, roughSize: number, r: PhotoRecipe): Promise<Layer> {
+async function loadLayer(
+  images: SetImages,
+  size: number,
+  roughSize: number,
+  r: PhotoRecipe,
+): Promise<Layer> {
   let normal = await loadRgb(images.normal, size);
   if (images.normalConvention === 'dx') normal = flipNormalGreen(normal);
   let layer: Layer = {
     diffuse: await loadRgb(images.diffuse, size),
     normal,
-    rough: images.rough ? await loadGray(images.rough, roughSize) : constGray(roughSize, DEFAULT_ROUGH),
+    rough: images.rough
+      ? await loadGray(images.rough, roughSize)
+      : constGray(roughSize, DEFAULT_ROUGH),
     ao: images.ao ? await loadGray(images.ao, size) : null,
   };
   if (r.crop) {
@@ -209,7 +222,9 @@ function constGray(size: number, v: number): Raster {
 /** Resize a raster to `size` (for the half-size roughness mask-blend). */
 async function resized(r: Raster, size: number): Promise<Raster> {
   if (r.w === size) return r;
-  const { data } = await sharp(Buffer.from(r.data), { raw: { width: r.w, height: r.h, channels: r.ch } })
+  const { data } = await sharp(Buffer.from(r.data), {
+    raw: { width: r.w, height: r.h, channels: r.ch },
+  })
     .resize(size, size, { fit: 'fill', kernel: 'lanczos3' })
     .raw()
     .toBuffer({ resolveWithObject: true });
@@ -263,6 +278,50 @@ function blendRaster(a: Raster, b: Raster, m: Float32Array): Raster {
   return { ...a, data: out };
 }
 
+/**
+ * Panel seams (H7.1b): V-grooves at every 1/`panels` of the tile (both axes, wrapping, so tiling is
+ * kept) — darkens the albedo and tilts the normal across each groove. Returns new rasters.
+ */
+export function applySeams(
+  diffuse: Raster,
+  normal: Raster,
+  s: NonNullable<PhotoRecipe['seams']>,
+): { diffuse: Raster; normal: Raster } {
+  const { w, h } = diffuse;
+  const dOut = new Uint8Array(diffuse.data);
+  const nOut = new Uint8Array(normal.data);
+  const px = w / s.panels;
+  const py = h / s.panels;
+  /** Signed distance (px) to the nearest line of a periodic grid, and the groove profile there. */
+  const groove = (v: number, period: number): { g: number; side: number } => {
+    const k = Math.round(v / period);
+    const d = v - k * period;
+    const g = Math.max(0, 1 - Math.abs(d) / s.widthPx);
+    return { g: g * g * (3 - 2 * g), side: d < 0 ? -1 : 1 };
+  };
+  for (let y = 0; y < h; y++) {
+    const gy = groove(y, py);
+    for (let x = 0; x < w; x++) {
+      const gx = groove(x, px);
+      const g = Math.max(gx.g, gy.g);
+      if (g <= 0) continue;
+      const i = (y * w + x) * 3;
+      const k = 1 - s.depth * g;
+      dOut[i] = Math.round(dOut[i] * k);
+      dOut[i + 1] = Math.round(dOut[i + 1] * k);
+      dOut[i + 2] = Math.round(dOut[i + 2] * k);
+      const nx = (nOut[i] / 255) * 2 - 1 - gx.side * gx.g * s.bevel;
+      const ny = (nOut[i + 1] / 255) * 2 - 1 + gy.side * gy.g * s.bevel;
+      const nz = (nOut[i + 2] / 255) * 2 - 1;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      nOut[i] = Math.round(((nx / l) * 0.5 + 0.5) * 255);
+      nOut[i + 1] = Math.round(((ny / l) * 0.5 + 0.5) * 255);
+      nOut[i + 2] = Math.round(((nz / l) * 0.5 + 0.5) * 255);
+    }
+  }
+  return { diffuse: { ...diffuse, data: dOut }, normal: { ...normal, data: nOut } };
+}
+
 export interface BuiltTexture {
   /** 40-hex SHA-1 of `bytes`: the file is `tex/<id>.webp`. */
   id: string;
@@ -282,7 +341,9 @@ async function encode(r: Raster, quality: number, nearLossless: boolean): Promis
           ch: 3,
           data: Uint8Array.from({ length: r.data.length * 3 }, (_, i) => r.data[Math.floor(i / 3)]),
         };
-  const bytes = await sharp(Buffer.from(rgb.data), { raw: { width: rgb.w, height: rgb.h, channels: 3 } })
+  const bytes = await sharp(Buffer.from(rgb.data), {
+    raw: { width: rgb.w, height: rgb.h, channels: 3 },
+  })
     .webp({ quality, nearLossless, effort: 4, smartSubsample: false })
     .toBuffer();
   const id = sha1Hex(bytes);
@@ -345,12 +406,21 @@ export async function buildMaterial(
   const strength = r.normalStrength ?? 1;
   if (strength !== 1) normal = scaleNormal(normal, strength);
   if (r.roughScale && r.roughScale !== 1) {
-    rough = { ...rough, data: rough.data.map((v) => Math.round(clamp01((v / 255 - 0.5) * r.roughScale! + 0.5) * 255)) };
+    rough = {
+      ...rough,
+      data: rough.data.map((v) => Math.round(clamp01((v / 255 - 0.5) * r.roughScale! + 0.5) * 255)),
+    };
+  }
+
+  if (r.seams) {
+    const seamed = applySeams(diffuse, normal, r.seams);
+    diffuse = seamed.diffuse;
+    normal = seamed.normal;
   }
 
   const [texture, normalTex, roughTex] = await Promise.all([
     encode(diffuse, BASE_QUALITY, false),
-    encode(normal, NORMAL_QUALITY, true),
+    encode(normal, NORMAL_QUALITY, false),
     encode(rough, ROUGH_QUALITY, false),
   ]);
 
@@ -377,6 +447,7 @@ export async function buildMaterial(
 
 export function buildIndex(built: BuiltMaterial[]): PhotoIndex {
   const materials: PhotoIndex['materials'] = {};
-  for (const b of [...built].sort((a, c) => (a.name < c.name ? -1 : 1))) materials[b.name] = b.entry;
+  for (const b of [...built].sort((a, c) => (a.name < c.name ? -1 : 1)))
+    materials[b.name] = b.entry;
   return { v: 1, materials };
 }

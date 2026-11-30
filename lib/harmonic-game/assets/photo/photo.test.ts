@@ -5,6 +5,7 @@ import { loadPhotoIndex, photoMaterials } from '../../client/photo';
 import {
   buildIndex,
   buildMaterial,
+  applySeams,
   colourGrade,
   flipNormalGreen,
   maskOf,
@@ -30,12 +31,15 @@ const N = 16;
 /** A tiny RGB image with a horizontal ramp so rolls and blends are visible. */
 async function png(fn: (x: number, y: number) => [number, number, number]): Promise<Buffer> {
   const data = Buffer.alloc(N * N * 3);
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) data.set(fn(x, y), (y * N + x) * 3);
-  return sharp(data, { raw: { width: N, height: N, channels: 3 } }).png().toBuffer();
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) data.set(fn(x, y), (y * N + x) * 3);
+  return sharp(data, { raw: { width: N, height: N, channels: 3 } })
+    .png()
+    .toBuffer();
 }
 
-async function synthetic(over: Partial<{ r: number; g: number; b: number; nor: [number, number, number] }> = {}): Promise<SetImages> {
+async function synthetic(
+  over: Partial<{ r: number; g: number; b: number; nor: [number, number, number] }> = {},
+): Promise<SetImages> {
   return {
     diffuse: await png(() => [over.r ?? 200, over.g ?? 180, over.b ?? 160]),
     normal: await png(() => over.nor ?? [128, 200, 255]),
@@ -94,6 +98,40 @@ describe('maps', () => {
   });
 });
 
+describe('seams (H7.1b)', () => {
+  const flat = (v: number): Raster => ({
+    w: 32,
+    h: 32,
+    ch: 3,
+    data: new Uint8Array(32 * 32 * 3).fill(v),
+  });
+  it('darkens the albedo on the grid lines, tilts the normal there, leaves panel centres alone', () => {
+    const nrm = {
+      ...flat(0),
+      data: Uint8Array.from({ length: 32 * 32 * 3 }, (_, i) => (i % 3 === 2 ? 255 : 128)),
+    };
+    const out = applySeams(flat(200), nrm, { panels: 2, widthPx: 3, depth: 0.5, bevel: 1 });
+    const px = (r: Raster, x: number, y: number): number => r.data[(y * 32 + x) * 3];
+    expect(px(out.diffuse, 16, 8)).toBeLessThan(120); // on the seam at x = 16
+    expect(px(out.diffuse, 0, 8)).toBeLessThan(120); // wraps: the tile edge is a seam too
+    expect(px(out.diffuse, 8, 8)).toBe(200); // panel centre untouched
+    expect(Math.abs(px(out.normal, 15, 8) - 128)).toBeGreaterThan(10); // tilted beside the seam
+    expect(px(out.normal, 8, 8)).toBe(128);
+  });
+  it('is part of the recipe and changes the built texture', async () => {
+    const a = await synthetic();
+    const plain = await buildMaterial('m', src, { a }, opts);
+    const seamed = await buildMaterial(
+      'm',
+      { set: 'a', recipe: { ...recipe, seams: { panels: 2, widthPx: 2, depth: 0.5, bevel: 0.5 } } },
+      { a },
+      opts,
+    );
+    expect(seamed.texture.id).not.toBe(plain.texture.id);
+    expect(seamed.normal.id).not.toBe(plain.normal.id);
+  });
+});
+
 describe('buildMaterial', () => {
   it('builds three content-addressed WebP textures and a MaterialInfo-shaped entry', async () => {
     const b = await buildMaterial('harmonic/test', src, { a: await synthetic() }, opts);
@@ -115,12 +153,20 @@ describe('buildMaterial', () => {
     const sets = { a: await synthetic() };
     const a = await buildMaterial('m', src, sets, opts);
     const b = await buildMaterial('m', src, sets, opts);
-    expect([a.texture.id, a.normal.id, a.rough.id]).toEqual([b.texture.id, b.normal.id, b.rough.id]);
+    expect([a.texture.id, a.normal.id, a.rough.id]).toEqual([
+      b.texture.id,
+      b.normal.id,
+      b.rough.id,
+    ]);
   });
 
   it('a DirectX set yields the same normal as the flipped OpenGL one', async () => {
     const gl = await synthetic({ nor: [128, 60, 240] });
-    const dx = { ...gl, normal: await png(() => [128, 255 - 60, 240]), normalConvention: 'dx' as const };
+    const dx = {
+      ...gl,
+      normal: await png(() => [128, 255 - 60, 240]),
+      normalConvention: 'dx' as const,
+    };
     const a = await buildMaterial('m', src, { a: gl }, opts);
     const b = await buildMaterial('m', src, { a: dx }, opts);
     expect(b.normal.id).toBe(a.normal.id);
@@ -140,7 +186,12 @@ describe('buildMaterial', () => {
     };
     expect(setsNeeded(comp).sort()).toEqual(['mask', 'top', 'under']);
     const b = await buildMaterial('c', comp, { top, under, mask: rusty }, opts);
-    const plain = await buildMaterial('c', { set: 'top', recipe: { sizeMetres: 1, aoStrength: 0 } }, { top }, opts);
+    const plain = await buildMaterial(
+      'c',
+      { set: 'top', recipe: { sizeMetres: 1, aoStrength: 0 } },
+      { top },
+      opts,
+    );
     expect(b.texture.id).not.toBe(plain.texture.id);
     expect(b.entry.source).toBe('top+under');
     // Fully masked: the average colour is the under set's (dark brown), not the top's (light grey).
@@ -159,7 +210,22 @@ describe('sources.json', () => {
     for (const m of Object.values(s.materials))
       for (const k of setsNeeded(m)) expect(s.sets[k]).toBeDefined();
     // Every textured procedural material has a photographic counterpart (glass stays procedural).
-    for (const name of ['concrete', 'steel_plate', 'steel_rust', 'paint_white_1971', 'paint_white_2030', 'ice', 'snow', 'grating', 'wood_deck', 'hazard_stripe', 'enamel_green_1971', 'enamel_green_2030', 'linoleum_1971', 'linoleum_2030'])
+    for (const name of [
+      'concrete',
+      'steel_plate',
+      'steel_rust',
+      'paint_white_1971',
+      'paint_white_2030',
+      'ice',
+      'snow',
+      'grating',
+      'wood_deck',
+      'hazard_stripe',
+      'enamel_green_1971',
+      'enamel_green_2030',
+      'linoleum_1971',
+      'linoleum_2030',
+    ])
       expect(s.materials[`harmonic/${name}`]).toBeDefined();
   });
 });

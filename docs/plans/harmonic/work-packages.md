@@ -515,6 +515,23 @@ base?) → { lookup: MaterialLookup; textureUrls: Record<'tex/<id>.webp', url> }
   and the ship kit in both eras, looked at.
 - **Deps:** H7.1.
 
+**As built (H7.1b).** Sources and material → source table (all CC0, pinned URL + SHA-256, credited in `CREDITS.md`):
+
+| Material | Source | Recipe notes |
+| --- | --- | --- |
+| `paint_white_1971` | ambientCG `Metal062A` (painted steel sheet) | cream tint, 0.78 brightness, `seams` 2 panels/2 m |
+| `paint_white_2030` | `Metal062A` over Poly Haven `rusty_metal_05`, mask ambientCG `PaintedMetal010` | cool tint, same seams |
+| `steel_plate` | ambientCG `MetalPlates004` | grey plates with grid seams and rivet dots, brightness 1.5, envmask 0.4 |
+| `hazard_stripe` | ambientCG `PaintedMetal016` over `rusty_metal_05` (mask `PaintedMetal010`) | saturation 0.12, brightness 0.62, chipped to rust |
+| `ice` | ambientCG `Ice004` cracks over `Snow006` frost (luma mask) | saturation 0.2, contrast 0.55, envmask 0.2 |
+| `snow` | ambientCG `Snow006` | cool tint, no dark streaks |
+| `concrete`, `steel_rust`, `grating`, `wood_deck`, `enamel_green_*`, `linoleum_*` | unchanged from H7.1 | checked: all read correctly |
+
+New recipe feature `seams: { panels, widthPx, depth, bevel }` (`applySeams` in `convert.server.ts`): wrapping V-grooves
+every 1/`panels` of the tile that darken albedo and tilt the normal. Normals are now lossy WebP q90 (no banding in the
+lit result). Set: 14 materials, 42 textures, 3.86 MB (base 13-232 KB, normal 4-433 KB, rough 3-68 KB). Screenshot tool:
+`scripts/harmonic/material-shots.ts` (same spots in ship 1971/2030, h1, h2, h3, h5; `SHOT_TAG` names the output).
+
 ### H7.2 Bumped lighting and tone mapping
 
 - **Goal:** Source's look — normal-mapped world surfaces lit by bumped lightmaps, filmic tone mapping, bloom.

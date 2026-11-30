@@ -320,7 +320,7 @@ DB-free harness serves it.
 URL + SHA-256; every material = a set + a recipe: tint/saturation/contrast/brightness, AO strength, normal
 strength, `sizeMetres` → `unitsPerRepeat = metres × 39.37`, wrap offset, optional composite of an `under` set
 through a mask measured on a third set), `schema.ts` (zod for sources and for the index), `convert.server.ts`
-(Node: recipe → 1024 px WebP base = albedo × AO, 1024 px near-lossless OpenGL normal, 512 px roughness, each
+(Node: recipe → 1024 px WebP base = albedo × AO, 1024 px lossy (q90) OpenGL normal, 512 px roughness, each
 named `tex/<sha1 of the file>.webp`) and `index.ts` (client-safe: `harmonicAssetUrl`, `photoMaterialLookup`).
 `scripts/harmonic/build-assets.ts` downloads into `.cache/harmonic-assets/`, verifies hashes (failure is fatal),
 writes `<out>/tex/*`, `<out>/photo/index.json`, `wanted.json`; `--only`, `--publish` (publish.ts, prefix
@@ -330,7 +330,8 @@ kind). `client/photo.ts` fetches `photo/index.json` once per page (`fetchGameJso
 `harmonicContent.loadLevel` compiles with the overlay lookup; `createProceduralTextureCache({ remote })`
 serves the photo ids over HTTP and keeps generating every other id. No index → byte-for-byte today's
 behaviour. The harness serves a local build with `HARMONIC_ASSETS_DIR=<out>`. `paint_white_2030` is
-`concrete_wall_004` over `rusty_metal_05` through the rust mask of ambientCG `PaintedMetal010`.
+`Metal062A` (painted steel sheet, H7.1b) over `rusty_metal_05` through the rust mask of ambientCG `PaintedMetal010`.
+H7.1b: normals are lossy WebP q90 (not near-lossless), recipes gained `seams` (panel grooves), whole set 3.9 MB.
 
 ### 9.2 Renderer features (H7.2, H7.5) — all opt-in, default off
 

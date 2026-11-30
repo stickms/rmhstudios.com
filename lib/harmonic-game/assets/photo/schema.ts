@@ -72,13 +72,30 @@ export const recipeSchema = z.object({
   /** Wrap-around shift (fractions of a tile) — tiling is kept. */
   offset: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).optional(),
   /** Non-tiling crop (fractions); use only for a set that need not repeat. */
-  crop: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), size: z.number().min(0.05).max(1) }).optional(),
+  crop: z
+    .object({
+      x: z.number().min(0).max(1),
+      y: z.number().min(0).max(1),
+      size: z.number().min(0.05).max(1),
+    })
+    .optional(),
   /** Blend a second set under this one, through a mask (a peeling-paint look). */
   composite: z
     .object({
       under: z.string(),
       underTint: rgb.optional(),
       mask: maskSchema,
+    })
+    .optional(),
+  /** Welded/bolted panel seams: `panels` per tile edge, V-grooves `widthPx` wide (H7.1b). */
+  seams: z
+    .object({
+      panels: z.number().int().min(1).max(16),
+      widthPx: z.number().min(1).max(32),
+      /** 0..1 albedo darkening at the groove's centre. */
+      depth: z.number().min(0).max(1),
+      /** Normal tilt across the groove (0..2). */
+      bevel: z.number().min(0).max(2),
     })
     .optional(),
   /** Env-reflection strength 0..1 (MaterialInfo.envmask). */
@@ -111,7 +128,11 @@ export function setsNeeded(m: MaterialSource): string[] {
   return [...out];
 }
 
-const texRef = z.object({ id: z.string().regex(/^[a-f0-9]{40}$/), w: z.number().int().positive(), h: z.number().int().positive() });
+const texRef = z.object({
+  id: z.string().regex(/^[a-f0-9]{40}$/),
+  w: z.number().int().positive(),
+  h: z.number().int().positive(),
+});
 
 /** One material's overrides in `photo/index.json` — the fields of `MaterialInfo` the photo set fills. */
 export const photoEntrySchema = z.object({
