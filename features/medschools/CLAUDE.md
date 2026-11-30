@@ -772,7 +772,7 @@ table, and a week-by-week count), Admit.org only (never summed with another sour
   `hash(ADMIT:person:<id>)` under `MEDSCHOOLS_PERSON_SECRET` (16+ characters, a different value from the dedupe secret;
   unset means no person rows and no extra work). `HistoryEvent.personKey` carries it out of the adapter like `keyFor`:
   the id is never stored, logged or returned. `med_cycle_event`, `dedupeHash` and first-report-wins are untouched.
-- **Table.** `MedAdmitPersonEvent` (`med_admit_person_event`, migration `20261130120000_medschools_person_events`):
+- **Table.** `MedAdmitPersonEvent` (`med_admit_person_event`, migration `20270107090000_medschools_person_events`):
   one INTERVIEW row per (`personHash`, school, cycle year), earliest day wins, no relation to any event or member table.
   `commitAdmitEvents` writes it for every candidate with a `personKey` (`scrape/person-events.ts`), so the live feed's
   new-member history, `admit-history` and `admit-school-results` all feed it. The history job prunes rows older than the

@@ -35,7 +35,7 @@
 
 **Files:**
 - Modify: `prisma/schema/medschools.prisma` (new model; `personAt` on `MedAdmitMember`)
-- Create: `prisma/migrations/20261130120000_medschools_person_events/migration.sql`
+- Create: `prisma/migrations/20270107090000_medschools_person_events/migration.sql`
 - Modify: `features/medschools/scrape/types.ts` (`MedPrisma`, `MedAdmitMemberRow`), `features/medschools/scrape/test-support.ts` (fake tables)
 
 **Interfaces:**
