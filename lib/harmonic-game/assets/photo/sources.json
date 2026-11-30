@@ -331,6 +331,166 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/linoleum_brown/linoleum_brown_ao_1k.jpg",
         "sha256": "78664c56c28ebe0636132d7da41cc15986d36b929282c6174c697a179e62f7e3"
       }
+    },
+    "ambientcg:Metal062A": {
+      "provider": "ambientcg",
+      "id": "Metal062A",
+      "page": "https://ambientcg.com/view?id=Metal062A",
+      "author": "ambientCG",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://docs.ambientcg.com/license/",
+      "resolution": "1k",
+      "diffuse": {
+        "url": "https://ambientcg.com/get?file=Metal062A_1K-JPG.zip",
+        "sha256": "56590b1480ff96e024ab3c28c44d10ecb34db806feb0055f7b4c84a1324d48a1",
+        "entry": "_Color.jpg"
+      },
+      "normal": {
+        "url": "https://ambientcg.com/get?file=Metal062A_1K-JPG.zip",
+        "sha256": "56590b1480ff96e024ab3c28c44d10ecb34db806feb0055f7b4c84a1324d48a1",
+        "entry": "_NormalGL.jpg",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://ambientcg.com/get?file=Metal062A_1K-JPG.zip",
+        "sha256": "56590b1480ff96e024ab3c28c44d10ecb34db806feb0055f7b4c84a1324d48a1",
+        "entry": "_Roughness.jpg"
+      }
+    },
+    "ambientcg:Metal061A": {
+      "provider": "ambientcg",
+      "id": "Metal061A",
+      "page": "https://ambientcg.com/view?id=Metal061A",
+      "author": "ambientCG",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://docs.ambientcg.com/license/",
+      "resolution": "1k",
+      "diffuse": {
+        "url": "https://ambientcg.com/get?file=Metal061A_1K-JPG.zip",
+        "sha256": "a14d0945889b7a0483c1e96e4e08179b849387f1d8e630e52a1dd7bd15ead8be",
+        "entry": "_Color.jpg"
+      },
+      "normal": {
+        "url": "https://ambientcg.com/get?file=Metal061A_1K-JPG.zip",
+        "sha256": "a14d0945889b7a0483c1e96e4e08179b849387f1d8e630e52a1dd7bd15ead8be",
+        "entry": "_NormalGL.jpg",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://ambientcg.com/get?file=Metal061A_1K-JPG.zip",
+        "sha256": "a14d0945889b7a0483c1e96e4e08179b849387f1d8e630e52a1dd7bd15ead8be",
+        "entry": "_Roughness.jpg"
+      }
+    },
+    "ambientcg:MetalPlates004": {
+      "provider": "ambientcg",
+      "id": "MetalPlates004",
+      "page": "https://ambientcg.com/view?id=MetalPlates004",
+      "author": "ambientCG",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://docs.ambientcg.com/license/",
+      "resolution": "1k",
+      "diffuse": {
+        "url": "https://ambientcg.com/get?file=MetalPlates004_1K-JPG.zip",
+        "sha256": "80dd04ac1a96d7280b34fc947b522c0e70e1eeae6c377aec5d1742a36be3139e",
+        "entry": "_Color.jpg"
+      },
+      "normal": {
+        "url": "https://ambientcg.com/get?file=MetalPlates004_1K-JPG.zip",
+        "sha256": "80dd04ac1a96d7280b34fc947b522c0e70e1eeae6c377aec5d1742a36be3139e",
+        "entry": "_NormalGL.jpg",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://ambientcg.com/get?file=MetalPlates004_1K-JPG.zip",
+        "sha256": "80dd04ac1a96d7280b34fc947b522c0e70e1eeae6c377aec5d1742a36be3139e",
+        "entry": "_Roughness.jpg"
+      }
+    },
+    "ambientcg:MetalPlates013": {
+      "provider": "ambientcg",
+      "id": "MetalPlates013",
+      "page": "https://ambientcg.com/view?id=MetalPlates013",
+      "author": "ambientCG",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://docs.ambientcg.com/license/",
+      "resolution": "1k",
+      "diffuse": {
+        "url": "https://ambientcg.com/get?file=MetalPlates013_1K-JPG.zip",
+        "sha256": "fa2e438b7512470264ebd98c872ca2ea321a0cce4c0ac43264891beec6a21b7d",
+        "entry": "_Color.jpg"
+      },
+      "normal": {
+        "url": "https://ambientcg.com/get?file=MetalPlates013_1K-JPG.zip",
+        "sha256": "fa2e438b7512470264ebd98c872ca2ea321a0cce4c0ac43264891beec6a21b7d",
+        "entry": "_NormalGL.jpg",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://ambientcg.com/get?file=MetalPlates013_1K-JPG.zip",
+        "sha256": "fa2e438b7512470264ebd98c872ca2ea321a0cce4c0ac43264891beec6a21b7d",
+        "entry": "_Roughness.jpg"
+      },
+      "ao": {
+        "url": "https://ambientcg.com/get?file=MetalPlates013_1K-JPG.zip",
+        "sha256": "fa2e438b7512470264ebd98c872ca2ea321a0cce4c0ac43264891beec6a21b7d",
+        "entry": "_AmbientOcclusion.jpg"
+      }
+    },
+    "ambientcg:Snow006": {
+      "provider": "ambientcg",
+      "id": "Snow006",
+      "page": "https://ambientcg.com/view?id=Snow006",
+      "author": "ambientCG",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://docs.ambientcg.com/license/",
+      "resolution": "1k",
+      "diffuse": {
+        "url": "https://ambientcg.com/get?file=Snow006_1K-JPG.zip",
+        "sha256": "442ff74e547014523aaa7a4579ba6bf3e61992644e44a8cb539dd430cda1a321",
+        "entry": "_Color.jpg"
+      },
+      "normal": {
+        "url": "https://ambientcg.com/get?file=Snow006_1K-JPG.zip",
+        "sha256": "442ff74e547014523aaa7a4579ba6bf3e61992644e44a8cb539dd430cda1a321",
+        "entry": "_NormalGL.jpg",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://ambientcg.com/get?file=Snow006_1K-JPG.zip",
+        "sha256": "442ff74e547014523aaa7a4579ba6bf3e61992644e44a8cb539dd430cda1a321",
+        "entry": "_Roughness.jpg"
+      },
+      "ao": {
+        "url": "https://ambientcg.com/get?file=Snow006_1K-JPG.zip",
+        "sha256": "442ff74e547014523aaa7a4579ba6bf3e61992644e44a8cb539dd430cda1a321",
+        "entry": "_AmbientOcclusion.jpg"
+      }
+    },
+    "ambientcg:Metal038": {
+      "provider": "ambientcg",
+      "id": "Metal038",
+      "page": "https://ambientcg.com/view?id=Metal038",
+      "author": "ambientCG",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://docs.ambientcg.com/license/",
+      "resolution": "1k",
+      "diffuse": {
+        "url": "https://ambientcg.com/get?file=Metal038_1K-JPG.zip",
+        "sha256": "804a0e45cc923c71277f89b7e1a7b95bd8786899254e43692eb781b8c3981aae",
+        "entry": "_Color.jpg"
+      },
+      "normal": {
+        "url": "https://ambientcg.com/get?file=Metal038_1K-JPG.zip",
+        "sha256": "804a0e45cc923c71277f89b7e1a7b95bd8786899254e43692eb781b8c3981aae",
+        "entry": "_NormalGL.jpg",
+        "convention": "gl"
+      },
+      "rough": {
+        "url": "https://ambientcg.com/get?file=Metal038_1K-JPG.zip",
+        "sha256": "804a0e45cc923c71277f89b7e1a7b95bd8786899254e43692eb781b8c3981aae",
+        "entry": "_Roughness.jpg"
+      }
     }
   },
   "materials": {
@@ -348,18 +508,12 @@
       }
     },
     "harmonic/steel_plate": {
-      "set": "polyhaven:metal_plate_02",
+      "set": "ambientcg:MetalPlates004",
       "recipe": {
         "sizeMetres": 2,
-        "tint": [
-          0.9,
-          0.97,
-          1.06
-        ],
-        "brightness": 2.8,
-        "aoStrength": 0.6,
-        "envmask": 0.5,
-        "contrast": 0.85
+        "brightness": 1.5,
+        "contrast": 1.1,
+        "envmask": 0.4
       }
     },
     "harmonic/steel_rust": {
@@ -372,30 +526,36 @@
       }
     },
     "harmonic/paint_white_1971": {
-      "set": "polyhaven:concrete_wall_004",
+      "set": "ambientcg:Metal062A",
       "recipe": {
         "sizeMetres": 2,
         "tint": [
           1,
-          0.99,
-          0.96
+          0.97,
+          0.88
         ],
-        "brightness": 1.25,
-        "saturation": 0.4,
-        "aoStrength": 0.5,
-        "envmask": 0.3
+        "brightness": 0.78,
+        "saturation": 0.95,
+        "envmask": 0.3,
+        "seams": {
+          "panels": 2,
+          "widthPx": 3,
+          "depth": 0.35,
+          "bevel": 0.6
+        }
       }
     },
     "harmonic/paint_white_2030": {
-      "set": "polyhaven:concrete_wall_004",
+      "set": "ambientcg:Metal062A",
       "recipe": {
         "sizeMetres": 2,
         "tint": [
-          0.94,
+          0.93,
           0.97,
-          1
+          1.0
         ],
-        "brightness": 1.1,
+        "brightness": 0.8,
+        "saturation": 0.7,
         "composite": {
           "under": "polyhaven:rusty_metal_05",
           "underTint": [
@@ -410,9 +570,12 @@
             "high": 0.3
           }
         },
-        "saturation": 0.3,
-        "contrast": 1,
-        "aoStrength": 0.5
+        "seams": {
+          "panels": 2,
+          "widthPx": 3,
+          "depth": 0.35,
+          "bevel": 0.6
+        }
       }
     },
     "harmonic/ice": {
@@ -420,29 +583,42 @@
       "recipe": {
         "sizeMetres": 2.5,
         "tint": [
-          0.85,
           0.95,
+          1.0,
           1.05
         ],
-        "brightness": 1.25,
-        "envmask": 0.8,
-        "contrast": 0.6,
-        "saturation": 0.6
+        "brightness": 1.35,
+        "saturation": 0.2,
+        "contrast": 0.55,
+        "envmask": 0.2,
+        "composite": {
+          "under": "ambientcg:Snow006",
+          "underTint": [
+            0.8,
+            0.88,
+            0.97
+          ],
+          "mask": {
+            "set": "ambientcg:Ice004",
+            "from": "luma",
+            "low": 0.3,
+            "high": 0.7
+          }
+        }
       }
     },
     "harmonic/snow": {
-      "set": "polyhaven:snow_02",
+      "set": "ambientcg:Snow006",
       "recipe": {
         "sizeMetres": 2,
         "tint": [
-          0.93,
-          0.97,
-          1.05
+          0.95,
+          0.98,
+          1.04
         ],
-        "aoStrength": 0.15,
-        "normalStrength": 1,
-        "brightness": 1.3,
-        "contrast": 0.55
+        "brightness": 1.2,
+        "contrast": 0.8,
+        "aoStrength": 0.2
       }
     },
     "harmonic/grating": {
@@ -475,10 +651,24 @@
       "set": "ambientcg:PaintedMetal016",
       "recipe": {
         "sizeMetres": 1.2,
-        "brightness": 1.15,
-        "saturation": 0.45,
-        "contrast": 1.1,
-        "aoStrength": 0.8
+        "brightness": 0.62,
+        "saturation": 0.12,
+        "contrast": 1.05,
+        "aoStrength": 0.8,
+        "composite": {
+          "under": "polyhaven:rusty_metal_05",
+          "underTint": [
+            0.9,
+            0.85,
+            0.85
+          ],
+          "mask": {
+            "set": "ambientcg:PaintedMetal010",
+            "from": "rust",
+            "low": 0.04,
+            "high": 0.2
+          }
+        }
       }
     },
     "harmonic/enamel_green_1971": {
