@@ -3,7 +3,7 @@ import type { Collection } from '@/lib/games/collections';
 import type { LibraryKind } from '@/lib/games/library';
 import type { AccessFilter } from '@/lib/games/access-filter';
 import { LibraryList } from './LibraryList';
-import { PlaytimeNotice } from './PlaytimeNotice';
+import { PlaytimeNotice, type PlaytimeSettings } from './PlaytimeNotice';
 
 /**
  * The Library tab: the list on the left, the routed page on the right. On phones the
@@ -13,6 +13,7 @@ export function LibraryFrame({
   recentIds,
   collections,
   signedIn,
+  playtime,
   kind,
   onKindChange,
   following,
@@ -25,6 +26,8 @@ export function LibraryFrame({
   recentIds: string[];
   collections: Collection[];
   signedIn: boolean;
+  /** The member's playtime settings from the server, so the notice needs no fetch. */
+  playtime?: PlaytimeSettings;
   kind: LibraryKind;
   /** Show only the games the member follows. */
   following: boolean;
@@ -59,7 +62,7 @@ export function LibraryFrame({
         onIndex={onIndex}
       />
       <main className="stm-main">
-        <PlaytimeNotice />
+        <PlaytimeNotice initial={playtime} />
         {/* Keyed by page so a different game remounts the pane and fades up (`.stm-enter`);
             the list beside it stays mounted, so it keeps its scroll and selection. */}
         <div key={pathname} className="stm-enter">

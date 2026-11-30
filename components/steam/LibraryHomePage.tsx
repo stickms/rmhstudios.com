@@ -19,6 +19,7 @@ const layoutApi =
   getRouteApi(
     '/games/_library',
   );
+const indexApi = getRouteApi('/games/_library/');
 
 const SHELF_SIZE = 8;
 
@@ -44,6 +45,7 @@ export function LibraryHomePage() {
     following = false,
   } =
     layoutApi.useSearch();
+  const { friends, friendsAt } = indexApi.useLoaderData();
 
   const {
     recent,
@@ -109,7 +111,7 @@ export function LibraryHomePage() {
         )}
       </h1>
 
-      <FriendActivity signedIn={signedIn} />
+      <FriendActivity signedIn={signedIn} initial={friends} initialAt={friendsAt} />
 
       {recent.length >
       0 && !following ? (
