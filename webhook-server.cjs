@@ -19,6 +19,17 @@ const BRANCH_ENV_MAP = {
 
 const fs = require('fs');
 const path = require('path');
+
+/* The one thing this file needs from the release journal, kept here so the listener is a single file that runs from
+   anywhere (it lives in the host's home directory, outside the repository checkout, so a relative import of
+   deploy/release-state.mjs cannot resolve). Same rules as readState() in deploy/release-state.mjs; the parity test in
+   lib/__tests__/release-webhook.test.ts keeps the two in step. */
+const RELEASE_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/;
+function readState(dir, name) {
+  if (!RELEASE_ID_PATTERN.test(name)) throw new Error('Invalid release identity');
+  const file = path.join(dir, `${name}.json`);
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+}
 const acceptedReleases = new Map();
 
 /* A fixed PATH for the deploy (no inherited surprises), plus the directory of
@@ -92,7 +103,6 @@ http
       }
       if (payload.action === 'status') {
         try {
-          const { readState } = await import('./deploy/release-state.mjs');
           const state = readState(
             process.env.DEPLOY_STATE_DIR || `${PROJECT_DIR}/.deploy/releases`,
             releaseId,
@@ -119,7 +129,6 @@ http
         const stateDir = process.env.DEPLOY_STATE_DIR || `${PROJECT_DIR}/.deploy/releases`;
         let bad;
         try {
-          const { readState } = await import('./deploy/release-state.mjs');
           bad = readState(stateDir, releaseId);
           const rollbackId = `release-rollback-${releaseId.slice('release-'.length)}`.slice(0, 89);
           const previous = bad && bad.previous;
@@ -218,7 +227,6 @@ http
       }
       const deployArgs = [DEPLOY_SCRIPT, environment, sha];
       try {
-        const { readState } = await import('./deploy/release-state.mjs');
         const previousRequest = readState(
           process.env.DEPLOY_STATE_DIR || `${PROJECT_DIR}/.deploy/releases`,
           releaseId,

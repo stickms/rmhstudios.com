@@ -239,3 +239,68 @@ describe('signed release handoff', () => {
     });
   });
 });
+
+// The host runs webhook-server.cjs from the home directory, OUTSIDE the repository checkout, so it must not import
+// anything relative to itself. A relative import of deploy/release-state.mjs made every `status` and deploy request
+// answer 503 there while this file's tests, which run it from the repo root, stayed green.
+describe('the listener as a single file outside the checkout', () => {
+  it('answers status and accepts a release with nothing beside it', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'rmh-webhook-solo-'));
+    const lone = join(home, 'webhook-server.cjs');
+    writeFileSync(lone, readFileSync(resolve('webhook-server.cjs')));
+    mkdirSync(join(home, 'releases'));
+    const deploy = join(home, 'deploy.sh');
+    writeFileSync(deploy, '#!/bin/bash\nexit 0\n');
+    const solo = spawn(process.execPath, [lone], {
+      cwd: home,
+      env: {
+        ...process.env,
+        WEBHOOK_SECRET: secret,
+        WEBHOOK_PORT: '0',
+        DEPLOY_SCRIPT: deploy,
+        DEPLOY_PROJECT_DIR: home,
+        WEBHOOK_LOG_FILE: join(home, 'listener.log'),
+        DEPLOY_STATE_DIR: join(home, 'releases'),
+        DEPLOY_SHELL: process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : 'bash',
+      },
+      stdio: 'pipe',
+    });
+    try {
+      const soloUrl = await new Promise<string>((done, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Listener did not start')), 5000);
+        solo.once('exit', (code) => reject(new Error(`Listener exited ${code}`)));
+        solo.stdout.on('data', (data) => {
+          const match = String(data).match(/listening on 127\.0\.0\.1:(\d+)/);
+          if (match) {
+            clearTimeout(timeout);
+            done(`http://127.0.0.1:${match[1]}/webhook`);
+          }
+        });
+      });
+      const send = (payload: unknown) => {
+        const body = JSON.stringify(payload);
+        return fetch(soloUrl, {
+          method: 'POST',
+          body,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Hub-Signature-256': `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`,
+          },
+        });
+      };
+      recordRelease(join(home, 'releases'), 'release-solo', sha, 'success');
+      const found = await send({ action: 'status', release_id: 'release-solo' });
+      expect(found.status).toBe(200);
+      expect((await found.json()).phase).toBe('success');
+      expect((await send({ action: 'status', release_id: 'release-nope' })).status).toBe(404);
+      expect((await send(release('release-solo-new'))).status).toBe(202);
+    } finally {
+      if (solo.exitCode === null) {
+        const exited = once(solo, 'exit');
+        solo.kill();
+        await exited;
+      }
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+});

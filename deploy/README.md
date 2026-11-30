@@ -39,6 +39,9 @@ Terraform DNS config.
    POSTs an **HMAC-signed** request to the VPS webhook listener.
 2. The listener (`webhook-server.cjs`, `127.0.0.1:7002`) runs
    `./deploy.sh production <sha>`.
+   The listener is **one self-contained file** (no imports beside it): the host runs it from the home directory,
+   outside the checkout, and `deploy.sh`'s `git reset --hard` does not update it. After a change to
+   `webhook-server.cjs`, copy it over and restart its unit; the `release-status` workflow proves the new one is live.
 3. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord): `git reset --hard <sha>` → **pull** the two GHCR
    images →
    `prisma migrate deploy` in a throwaway container → `docker compose up -d
