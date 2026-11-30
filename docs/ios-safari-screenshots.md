@@ -69,8 +69,9 @@ adding a stylesheet.
   Only at the two ends of the page, where nothing is above the first row or below the last, is a strip a flat colour.
 
 So the gradient cannot start at the very screen edge at rest. What the theme does instead (`lib/themes/tokens.ts`,
-`app/globals/base-interaction.css`): `--site-theme-edge`, the wash's own edge average, is body's `background-color` on
-iOS (so the strip is a colour from inside the gradient, not plain ground); `body::before` covers the whole document
+`app/globals/base-interaction.css`): `--site-theme-edge`, the page ground (`canvasBase`), is body's `background-color` on
+iOS (an earlier edge average of the wash left the strip about 5 levels off the page under it, a line above the tab bar
+while scrolling, because the wash fades out away from the document's ends); `body::before` covers the whole document
 under the content on every route (a legal page has no site shell) with the page ground as a background-COLOR, the wash,
 and two 48px end ramps (`--site-theme-ramp-top` / `-bottom`) that start the document's first and last rows at exactly
 the strip colour, so the page meets each strip with no line. Two traps, both found by measuring simulator shots: a
