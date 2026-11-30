@@ -56,10 +56,15 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # paginate.ts measures leaf overflow by laying the page out in a real
-      # browser; without this the three layout tests fail at chromium.launch().
-      # `--with-deps` pulls the shared libraries the runner image lacks.
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      # browser; without one the three layout tests fail at chromium.launch().
+      # The runner image already ships Google Chrome with its shared libraries, and
+      # scripts/epic/browser.ts launches whatever CHROME_PATH names, so there is no
+      # Playwright browser download and no `--with-deps` apt install.
+      - name: Use the runner's Chrome
+        run: |
+          chrome="$(command -v google-chrome)" || { echo "::error::google-chrome is not on this runner image"; exit 1; }
+          "$chrome" --version
+          echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
 
       - name: Epic suite
         run: pnpm test:epic
