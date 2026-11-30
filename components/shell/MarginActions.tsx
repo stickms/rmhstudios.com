@@ -18,12 +18,15 @@ const ComposeModal = lazy(() =>
  * margin column, above `MarginFooter` (owner, 2026-11-28: they replace the sidebar's "Write a post" button). The phone
  * has the same two in `FabLane`; this is displayed from 1280px, where the margin is.
  *
- * "Write a post" stays a link to `/share` (complete with scripting off); a plain click from a signed-in viewer opens the
- * composer over the page they are on.
+ * "Write a post" is for a signed-in viewer only, as on the phone (`FabLane`): `/share` renders nothing without a session,
+ * so for a signed-out viewer the link led to a blank page. It stays a link to `/share` (complete with scripting off);
+ * a plain click opens the composer over the page they are on.
  *
  * "Back to top" is not there until the page is scrolled (`past`, from `MarginColumn`, which owns the sentinel). Then it
  * grows out of the compose icon, as it does on the phone: its slot widens from nothing in M3's 280 ms while its icon
- * fades in (M5), `.site-margin__top` in site-shell.css. Hidden, it is `inert`, so it takes no tab stop and no press.
+ * fades in (M5), `.site-margin__top` in site-shell.css. Signed out there is no compose icon, so it is the row's only
+ * icon: it holds its place, at the same left edge the pen has, and just fades in (`data-solo`), like the phone's pill
+ * does when it is alone. Hidden, it is `inert`, so it takes no tab stop and no press.
  */
 export function MarginActions({ past }: { past: boolean }) {
   const { t } = useTranslation('feed');
@@ -39,23 +42,27 @@ export function MarginActions({ past }: { past: boolean }) {
 
   return (
     <div className="site-margin__actions">
-      <Link
-        to={WRITE_HREF}
-        aria-label={writeLabel}
-        title={writeLabel}
-        onClick={(e) => {
-          if (!session || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-          e.preventDefault();
-          setComposeOpen(true);
-        }}
-        className="flex size-11 shrink-0 items-center justify-center rounded-full text-site-text hover:bg-site-bg-subtle"
-      >
-        <PenLine className="h-5 w-5 shrink-0" aria-hidden />
-      </Link>
+      {session && (
+        <Link
+          to={WRITE_HREF}
+          aria-label={writeLabel}
+          title={writeLabel}
+          onClick={(e) => {
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            setComposeOpen(true);
+          }}
+          className="flex size-11 shrink-0 items-center justify-center rounded-full text-site-text hover:bg-site-bg-subtle"
+        >
+          <PenLine className="h-5 w-5 shrink-0" aria-hidden />
+        </Link>
+      )}
       <button
         type="button"
         onClick={scrollPageToTop}
         data-shown={past || undefined}
+        // Alone in the row (no compose icon to grow out of) it keeps its place and only fades in.
+        data-solo={!session || undefined}
         inert={!past}
         aria-label={topLabel}
         title={topLabel}
