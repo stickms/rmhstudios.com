@@ -99,7 +99,7 @@ describe('inlineHead', () => {
   });
 
   it('cannot be broken out of by a closing style tag inside the CSS', () => {
-    const evil = { ...files, '/assets/SiteShell-Q1.css': 'a{content:"</style><script>x()</script>"}' };
+    const evil: Record<string, string> = { ...files, '/assets/SiteShell-Q1.css': 'a{content:"</style><script>x()</script>"}' };
     const r = inlineHead(HEAD, (h) => evil[h] ?? null, null);
     expect(r.html).not.toContain('</style><script>x()');
     expect(r.html).toContain('<\\/style>');
