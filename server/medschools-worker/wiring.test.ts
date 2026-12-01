@@ -16,6 +16,9 @@ describe('medschools-worker wiring', () => {
     for (const key of ['personProfileEnabled: PERSON_PROFILE_ENABLED', 'profileFields: PROFILE_FIELDS']) {
       expect(src.split(key).length - 1, key).toBe(2);
     }
+    expect(src.split('personSecret: PERSON_SECRET').length - 1).toBe(3);
+    expect(src).toContain('personSecretOf(process.env)');
+    expect(src).toContain("process.env.MEDSCHOOLS_PERSON_PROFILE_ENABLED !== 'false'");
     expect(src).toContain('MEDSCHOOLS_PERSON_PROFILE_ENABLED');
     expect(src).toContain("process.env.MEDSCHOOLS_ADMIT_PROFILE_SCHEMA === '1'");
     expect(src).toContain('runAdmitProfileSchema(');

@@ -773,8 +773,10 @@ table, the school's outcome mix (accepted, waitlisted, rejected among members wh
 per member, each at the floor) and a week-by-week count), Admit.org only (never summed with another source).
 
 - **Pseudonym.** `admitPersonKey(personSecret, userId)` (`scrape/adapters/admit/member-key.ts`) is
-  `hash(ADMIT:person:<id>)` under `MEDSCHOOLS_PERSON_SECRET` (16+ characters, a different value from the dedupe secret;
-  unset means no person rows and no extra work). `HistoryEvent.personKey` carries it out of the adapter like `keyFor`:
+  `hash(ADMIT:person:<id>)` under `personSecretOf(env)` (`scrape/person-secret.ts`): `MEDSCHOOLS_PERSON_SECRET` when set
+  (16+ characters), else DERIVED from `MEDSCHOOLS_DEDUPE_SECRET` by a keyed hash of a fixed label (owner 2026-12-01: set
+  nothing; the derived value is a different value from every other key and is never stored; a dedupe secret too short
+  means no person rows). `HistoryEvent.personKey` carries it out of the adapter like `keyFor`:
   the id is never stored, logged or returned. `med_cycle_event`, `dedupeHash` and first-report-wins are untouched.
 - **Table.** `MedAdmitPersonEvent` (`med_admit_person_event`, migration `20270107090000_medschools_person_events`):
   one row per (`personHash`, school, cycle year, event type) for interviews and decisions (acceptance, waitlist,
@@ -785,7 +787,8 @@ per member, each at the floor) and a week-by-week count), Admit.org only (never 
 - **Backfill.** `MedAdmitMember.personAt` is a timestamp, not a key. With the person secret set, a DONE member whose
   `personAt` is null counts as unsettled, so `admit-history` refetches each already-ingested member once (under the
   profile-lookup daily quota and the usual politeness); `markMember(..., withPerson)` stamps it. Rotating the person
-  secret orphans the stored pseudonyms: clear `med_admit_person_event` and `med_admit_member.personAt` together.
+  secret, or the dedupe secret it is derived from, orphans the stored pseudonyms: clear `med_admit_person_event`,
+  `med_admit_person_profile` and `med_admit_member.personAt` / `personProfileAt` together.
 - **Floor and rounding.** `engine/flows.ts`: `FLOW_K_FLOOR` is the site's one `K_FLOOR` (3, owner 2026-11-30, it was 4
   at first) distinct people for a base, an edge, a week or an outcome. The API shows base and member counts exact up to 20, then rounded down to a multiple
   of 5 (`shownCount`), and percentages are whole numbers of the true base. A pair of 3 of 4 members still says a lot
@@ -822,7 +825,10 @@ profiles are admin-only. Members never see a profile, a card, a rank or a score.
   until the owner has reviewed the schema job. `stripIdentifiers` removes the same keys at any depth, drops string
   values that look like a URL, email or `@handle`, and fails closed (null) on a non-object, a value over 2000
   characters, depth over 4 or more than 16 KB. `statsOf` range-checks GPA (0 to 4) and MCAT (472 to 528).
-  `MEDSCHOOLS_PERSON_PROFILE_ENABLED=true` plus `MEDSCHOOLS_PERSON_SECRET` and fields turn it on (default off); the live
+  Capture is ON unless `MEDSCHOOLS_PERSON_PROFILE_ENABLED=false`; it needs a person secret (derived by default) and a field
+  list. A circuit breaker in the client (`extrasDisabled`) retries a refused extended query once with the base query and
+  drops the extras after three such refusals in a row, so a bad field can never stop the history and live jobs; the jobs
+  log a warning when it trips. The live
   feed's new-member lookup and `admit-history` write `MedAdmitPersonProfile` (`personHash` key, `program`, `cycleYear`,
   `gpa`, `mcat`, `profile` JSON, `fetchedAt`; migration `20270108090000_medschools_person_profile`, no relation to any
   table). `MedAdmitMember.personProfileAt` stamps a member so `admit-history` refetches each already-ingested member once

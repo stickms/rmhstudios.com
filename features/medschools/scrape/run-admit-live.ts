@@ -314,6 +314,10 @@ export async function runAdmitLive(
       }
     }
     summary.lookups = client.lookups;
+    if (client.extrasDisabled)
+      log.warn(
+        'admit-live: the configured profile fields were refused three times in a row and are dropped for this run; lookups continue without them (check the field list and rerun the schema job)',
+      );
     if (summary.deferred > 0 || client.lookupsStopped) incomplete = true;
 
     // Diffing against the stored counts makes unchanged cells a no-op, so this is safe on every run.

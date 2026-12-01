@@ -309,6 +309,10 @@ export async function runAdmitHistory(
       if (taken === 0) doneBatches = true;
     }
 
+    if (client.extrasDisabled)
+      log.warn(
+        'admit-history: the configured profile fields were refused three times in a row and are dropped for this run; lookups continue without them (check the field list and rerun the schema job)',
+      );
     summary.remaining = pending.length - next;
     if (summary.remaining > 0 || summary.failedLookups > 0) incomplete = true;
     if (session.halted) {
