@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { dedupeHash } from '../engine/dedupe';
 import { admitPersonKey } from './adapters/admit';
+import { resetProfilesBroken } from './person-profiles';
 import { PROFILE_FLAG, RECENT_UPDATES, RESULT_STATUSES, RESULT_USERS } from './adapters/admit/queries';
 import { ADMIT_REKEY_JOB } from './admit-rekey';
 import { createDailyBudget } from './request-budget';
@@ -622,5 +623,53 @@ describe('runAdmitHistory person profiles', () => {
     expect(profiles(t)).toHaveLength(1);
     await t.run();
     expect(t.profileRequests()).toBe(1);
+  });
+
+  describe('when the extended profile query is refused', () => {
+    beforeEach(() => resetProfilesBroken());
+    /** Each member's FIRST request (the extended query) is refused; later ones are answered. */
+    function refusedFirst(users: string[]) {
+      const routes = routesFor(users, {});
+      for (const u of users) {
+        let n = 0;
+        Object.defineProperty(routes, flagKey(u), {
+          enumerable: true,
+          configurable: true,
+          get: () => (++n === 1 ? ERRORS : reply),
+        });
+      }
+      return routes;
+    }
+
+    it('does not stamp a member whose profile was not stored, so the next run retries it', async () => {
+      const t = setup(refusedFirst(['u1']), on);
+      await t.run();
+      expect(t.members()[0]).toMatchObject({ state: 'DONE', personAt: NOW });
+      expect(t.members()[0]!.personProfileAt ?? null).toBeNull();
+      expect(profiles(t)).toHaveLength(0);
+      await t.run();
+      expect(profiles(t)).toHaveLength(1);
+      expect(t.members()[0]!.personProfileAt).toEqual(NOW);
+    });
+
+    it('stamps a member whose profile Admit hides: there is nothing to capture, so it is not refetched', async () => {
+      const hidden = JSON.stringify({ data: { getCycleTrackProfileByUserId: null } });
+      const t = setup(routesFor(['u1'], { u1: hidden }), on);
+      await t.run();
+      expect(t.members()[0]!.personProfileAt).toEqual(NOW);
+      await t.run();
+      expect(t.profileRequests()).toBe(1);
+    });
+
+    it('after the breaker trips it stops refetching settled members for profiles until the process restarts', async () => {
+      const users = ['u1', 'u2', 'u3'];
+      const t = setup(refusedFirst(users), on);
+      await t.run();
+      const after = t.profileRequests();
+      expect(after).toBe(6);
+      await t.run();
+      expect(t.profileRequests()).toBe(after);
+      expect(t.logs.join('\n')).toContain('refused three times in a row');
+    });
   });
 });

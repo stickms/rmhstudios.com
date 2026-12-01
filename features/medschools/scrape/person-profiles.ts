@@ -7,6 +7,21 @@ import { cycleYearOf } from '../engine/cycle';
 import type { MedProgram } from '../engine/types';
 import type { MedPrisma } from './types';
 
+/**
+ * Process-level breaker for profile capture: when a run ends with the configured fields refused (`extrasDisabled`), no
+ * job asks settled members for profiles again for a day (or until the worker restarts, which is also when the field list
+ * can have changed). Without it every run would refetch every member for nothing and spend the day's lookup quota.
+ */
+const BROKEN_FOR_MS = 24 * 3_600_000;
+let brokenUntil = 0;
+export const markProfilesBroken = (now: Date): void => {
+  brokenUntil = now.getTime() + BROKEN_FOR_MS;
+};
+export const profilesBroken = (now: Date): boolean => now.getTime() < brokenUntil;
+export const resetProfilesBroken = (): void => {
+  brokenUntil = 0;
+};
+
 export interface PersonProfileInput {
   personHash: string;
   program: MedProgram | null;

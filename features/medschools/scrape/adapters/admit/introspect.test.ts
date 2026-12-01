@@ -57,6 +57,33 @@ describe('parseIntrospection', () => {
     expect(by.history!.reason).toMatch(/already/i);
     expect(by.history!.keep).toBe(false);
     expect(by.md_phd!.reason).toMatch(/already/i);
+    // `auto` is what the worker reads without an owner: configurable and not sensitive.
+    expect(out.fields.filter((f) => f.auto).map((f) => f.name)).toEqual(['gpa', 'major', 'mcat']);
+  });
+
+  it('a sensitive category is configurable by hand but never picked automatically', () => {
+    const out = parseIntrospection({
+      __schema: {
+        queryType: {
+          fields: [{ name: 'getCycleTrackProfileByUserId', type: { kind: 'OBJECT', name: 'P', ofType: null } }],
+        },
+        types: [
+          {
+            name: 'P',
+            kind: 'OBJECT',
+            fields: [
+              { name: 'gpa', type: scalar('Float') },
+              { name: 'ethnicity', type: scalar('String') },
+            ],
+          },
+        ],
+      },
+    });
+    const eth = out.fields.find((f) => f.name === 'ethnicity')!;
+    expect(eth.keep).toBe(true);
+    expect(eth.auto).toBe(false);
+    expect(eth.reason).toMatch(/sensitive/i);
+    expect(out.fields.find((f) => f.name === 'gpa')!.auto).toBe(true);
   });
 
   it('an unexpected or empty reply gives no type and no fields', () => {

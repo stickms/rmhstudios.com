@@ -13,7 +13,7 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8');
 describe('medschools-worker wiring', () => {
   it('the live and history runs each get the person secret, the profile flag and the field list once', () => {
     const src = read('server/medschools-worker/index.ts');
-    for (const key of ['personProfileEnabled: PERSON_PROFILE_ENABLED', 'profileFields: PROFILE_FIELDS']) {
+    for (const key of ['personProfileEnabled: PERSON_PROFILE_ENABLED', 'profileFields: await profileFieldsNow()']) {
       expect(src.split(key).length - 1, key).toBe(2);
     }
     expect(src.split('personSecret: PERSON_SECRET').length - 1).toBe(3);
@@ -23,6 +23,10 @@ describe('medschools-worker wiring', () => {
     expect(src).toContain("process.env.MEDSCHOOLS_ADMIT_PROFILE_SCHEMA === '1'");
     expect(src).toContain('runAdmitProfileSchema(');
     expect(src).toContain('parseProfileFields(process.env.MEDSCHOOLS_ADMIT_PROFILE_FIELDS)');
+    // No owner step: with no explicit list the discovered one is read each tick, and discovery runs by itself while owed.
+    expect(src).toContain('loadAutoProfileFields(medPrisma)');
+    expect(src).toContain('admitProfileSchemaOwed(medPrisma)');
+    expect(src).toContain("trigger: forced ? 'MANUAL' : 'BOOTSTRAP'");
   });
 
   it('package.json runs it in dev, build and start', () => {
