@@ -5,9 +5,10 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { FieldError, ToolFrame, ToolSection } from '@/components/toolbox/ToolFrame';
-import { ENCODINGS, decode, encode, type Encoding } from '@/lib/toolbox/encode';
+import { ENCODINGS, decode, detectEncoding, encode, type Encoding } from '@/lib/toolbox/encode';
 
 type Side = 'plain' | 'encoded';
+type Choice = Encoding | 'auto';
 
 /**
  * Two linked boxes: type in either and the other follows. `source` records which
@@ -19,7 +20,7 @@ export function EncodeTool() {
   const plainId = useId();
   const encodedId = useId();
   const encodingId = useId();
-  const [encoding, setEncoding] = useState<Encoding>('base64');
+  const [choice, setChoice] = useState<Choice>('auto');
   const [source, setSource] = useState<Side>('plain');
   const [text, setText] = useState('');
 
@@ -38,9 +39,22 @@ export function EncodeTool() {
     }
   };
 
+  // Auto reads the encoded box to find its encoding; with nothing to read (typing plain text) it writes Base64.
+  const detected = useMemo(
+    () => (choice === 'auto' && source === 'encoded' ? detectEncoding(text) : null),
+    [choice, source, text],
+  );
+  const encoding: Encoding = choice === 'auto' ? (detected?.encoding ?? 'base64') : choice;
+  const undetected = choice === 'auto' && source === 'encoded' && text.trim() !== '' && !detected;
+
   const derived = useMemo(
-    () => (source === 'plain' ? ({ ok: true, text: encode(text, encoding) } as const) : decode(text, encoding)),
-    [source, text, encoding],
+    () =>
+      source === 'plain'
+        ? ({ ok: true, text: encode(text, encoding) } as const)
+        : undetected
+          ? ({ ok: false, reason: 'undetected' } as const)
+          : decode(text, encoding),
+    [source, text, encoding, undetected],
   );
 
   const plain = source === 'plain' ? text : derived.ok ? derived.text : '';
@@ -54,6 +68,10 @@ export function EncodeTool() {
 
   const errorText = (side: Side) => {
     if (!error || error.ok || source !== side) return null;
+    if (error.reason === 'undetected')
+      return t('encode-undetected', {
+        defaultValue: 'Could not tell which encoding this is. Pick one from the list.',
+      });
     return error.reason === 'invalid-utf8'
       ? t('encode-invalid-utf8', { defaultValue: 'This decodes to bytes that are not UTF-8 text.' })
       : t('encode-invalid-input', {
@@ -85,13 +103,23 @@ export function EncodeTool() {
     <ToolFrame slug="encode">
       <div className="flex flex-col gap-2">
         <Label htmlFor={encodingId}>{t('encode-encoding', { defaultValue: 'Encoding' })}</Label>
-        <Select id={encodingId} value={encoding} onChange={(e) => setEncoding(e.target.value as Encoding)}>
+        <Select id={encodingId} value={choice} onChange={(e) => setChoice(e.target.value as Choice)}>
+          <option value="auto">{t('encode-auto', { defaultValue: 'Auto-detect' })}</option>
           {ENCODINGS.map((e) => (
             <option key={e} value={e}>
               {encodingName(e)}
             </option>
           ))}
         </Select>
+        {choice === 'auto' && (
+          <p className="t-meta" aria-live="polite">
+            {source === 'encoded' && detected
+              ? t('encode-detected', { defaultValue: 'Detected: {{encoding}}', encoding: encodingName(detected.encoding) })
+              : t('encode-auto-hint', {
+                  defaultValue: 'Paste encoded text to detect its encoding. Plain text is encoded as Base64.',
+                })}
+          </p>
+        )}
       </div>
       {box('plain', plainId, t('encode-input-plain', { defaultValue: 'Plain text' }), plain)}
       {box('encoded', encodedId, t('encode-input-encoded', { defaultValue: 'Encoded text' }), encoded)}
