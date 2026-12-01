@@ -11,21 +11,24 @@ import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 
 type Settings = ResOf<typeof getPlaytimeSettingsApi>;
+export type PlaytimeSettings = Settings;
 
 /**
  * The one-time notice that playtime is visible, as Steam's blue banner. Playtime is
  * public by default (opt out), so an existing account becomes visible without doing
  * anything; this says so once, links to the setting, and stays gone once dismissed.
  */
-export function PlaytimeNotice() {
+export function PlaytimeNotice({ initial }: { initial?: Settings }) {
   const { t } = useTranslation('games-hub');
   const { data: session } = useSession();
   const signedIn = !!session?.user;
-  const [settings, setSettings] = useState<Settings | null>(null);
+  // Seeded by the server (the library layout's loader) so a member who should see the banner gets it in the first paint
+  // rather than after a fetch that pushes the page down; with no seed it asks, as before.
+  const [settings, setSettings] = useState<Settings | null>(initial ?? null);
   const arrival = useArrival(settings !== null);
 
   useEffect(() => {
-    if (!signedIn) return;
+    if (!signedIn || initial) return;
     let cancelled = false;
     api(getPlaytimeSettingsApi)
       .then((d) => {
@@ -35,7 +38,7 @@ export function PlaytimeNotice() {
     return () => {
       cancelled = true;
     };
-  }, [signedIn]);
+  }, [signedIn, initial]);
 
   if (
     !settings ||

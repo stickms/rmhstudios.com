@@ -12,6 +12,7 @@ import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
 import { useSectionLabels } from './use-section-labels';
 import { useInboxCount } from './use-inbox-count';
 import { useGlobeView } from './use-globe-view';
+import { useIsBareDocument } from '@/lib/static-document';
 import './globe-nav.css';
 
 /** The open globe's diameter and the docked one's, px, phone and desktop (globe-nav.css holds the same numbers). */
@@ -43,6 +44,7 @@ const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
  *    physics is an idle chunk (`data-globe-live` on the root once it has landed; the pins wait for it).
  */
 export function GlobeNav() {
+  const bare = useIsBareDocument();
   const { t } = useTranslation('feed');
   const pathname = usePathname();
   const { data: session } = useSession();
@@ -218,11 +220,19 @@ export function GlobeNav() {
             <span className="sr-only">{unreadText}</span>
           </span>
         )}
-        <noscript>
+        {bare ? (
+          // A page served without the app: scripting is on but nothing will run, so <noscript> would never show.
+          // The same link, drawn for real, lies over the globe and opens the sections page.
           <a className="globe-nav__fallback" href="/sections">
             {t('shell-globe-open', { defaultValue: 'Open navigation' })}
           </a>
-        </noscript>
+        ) : (
+          <noscript>
+            <a className="globe-nav__fallback" href="/sections">
+              {t('shell-globe-open', { defaultValue: 'Open navigation' })}
+            </a>
+          </noscript>
+        )}
       </div>
 
       <nav

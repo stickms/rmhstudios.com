@@ -11,6 +11,8 @@ import { buildCanonical, buildMeta } from '@/lib/seo';
 // secrets, hostnames or infrastructure details.
 
 export const Route = createFileRoute('/_site/developer/ai-practices')({
+  // Static text and links: the first load ships no JavaScript (lib/static-document.ts).
+  staticData: { staticDocument: true },
   head: () => ({
     meta: buildMeta({
       title: 'Coding with AI | RMH Studios Developer',

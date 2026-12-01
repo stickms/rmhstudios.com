@@ -13,6 +13,7 @@ import { NotFound } from '@/components/errors/NotFound';
 import { SilentErrorBoundary } from '@/components/errors/SilentErrorBoundary';
 import { SiteShell } from '@/components/shell/SiteShell';
 import { CookieConsent } from '@/components/site/CookieConsent';
+import { useIsBareDocument } from '@/lib/static-document';
 import '@/components/feed/feed.css';
 
 // Shell overlays that render nothing until a condition fires — first-run/locale/
@@ -55,6 +56,7 @@ function SiteShellFrame({ children }: { children: ReactNode }) {
 }
 
 function SiteLayout() {
+  const bare = useIsBareDocument();
   return (
     <SiteShell
       overlays={
@@ -63,7 +65,8 @@ function SiteLayout() {
         // reported and swallowed instead of bubbling to the route errorComponent
         // and blanking the whole shell + feed.
         <SilentErrorBoundary label="shell-overlays">
-          <CookieConsent />
+          {/* A page with no app loads no ads or analytics, so there is nothing to consent to, and its buttons could not work. */}
+          {bare ? null : <CookieConsent />}
           <Suspense fallback={null}>
             <SiteOverlays />
           </Suspense>

@@ -8,7 +8,7 @@ import { createFileRoute, Outlet, useNavigate } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { LibraryFrame } from '@/components/steam/LibraryFrame';
 import { getRequestSession } from '@/lib/auth-session.server';
-import { listRecentGameIds } from '@/lib/playtime/playtime.server';
+import { getPlaytimeSettings, listRecentGameIds } from '@/lib/playtime/playtime.server';
 import { listCollections } from '@/lib/games/collections.server';
 import { listFollowedGameIds } from '@/lib/arcade/updates.server';
 import type { LibraryKind } from '@/lib/games/library';
@@ -23,10 +23,18 @@ import {
 const fetchRecents = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await getRequestSession();
   const userId = session?.user.id;
-  const [recentIds, collections, followedIds] = userId
-    ? await Promise.all([listRecentGameIds(userId), listCollections(userId), listFollowedGameIds(userId)])
-    : [[] as string[], [], [] as string[]];
-  return { recentIds, collections, followedIds, signedIn: !!userId };
+  // The playtime notice's settings ride along so the banner is in the first render for the members who should see it,
+  // instead of arriving after a fetch and pushing the page down (components/steam/PlaytimeNotice.tsx). A failed read
+  // leaves it undefined and the notice asks for itself, as it did.
+  const [recentIds, collections, followedIds, playtime] = userId
+    ? await Promise.all([
+        listRecentGameIds(userId),
+        listCollections(userId),
+        listFollowedGameIds(userId),
+        getPlaytimeSettings(userId).catch(() => undefined),
+      ])
+    : [[] as string[], [], [] as string[], undefined];
+  return { recentIds, collections, followedIds, playtime, signedIn: !!userId };
 });
 
 export const Route = createFileRoute('/games/_library')({
@@ -52,7 +60,7 @@ export const Route = createFileRoute('/games/_library')({
 });
 
 function LibraryLayout() {
-  const { recentIds, collections, followedIds, signedIn } = Route.useLoaderData();
+  const { recentIds, collections, followedIds, playtime, signedIn } = Route.useLoaderData();
   const { kind = 'all', following = false, play, access } = Route.useSearch();
   const navigate = useNavigate();
 
@@ -61,6 +69,7 @@ function LibraryLayout() {
       recentIds={recentIds}
       collections={collections}
       signedIn={signedIn}
+      playtime={playtime}
       kind={kind}
       following={following}
       accessFilter={{ play: parseAccessParam(play, PLAY_OPTIONS), access: parseAccessParam(access, ACCESS_OPTIONS) }}

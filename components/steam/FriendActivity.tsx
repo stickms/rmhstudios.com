@@ -15,13 +15,23 @@ import { PersonAvatar } from './SteamPeople';
 const STALE_MS = 60_000;
 
 /** The Friends section of the library home: who the viewer follows is playing now, then what they did lately. */
-export function FriendActivity({ signedIn }: { signedIn: boolean }) {
+export function FriendActivity({
+  signedIn,
+  initial,
+  initialAt,
+}: {
+  signedIn: boolean;
+  /** The server's answer for the first render (app/routes/games/_library/index.tsx), so the section is drawn once. */
+  initial?: FriendActivityData;
+  initialAt?: number;
+}) {
   const query = useQuery({
     ...apiQuery(getFriendActivityApi),
     enabled: signedIn,
     staleTime: STALE_MS,
     refetchOnWindowFocus: false,
     retry: false,
+    ...(initial ? { initialData: initial, initialDataUpdatedAt: initialAt } : {}),
   });
   if (!signedIn) return null;
   return <FriendActivityView data={query.data} loading={query.isPending} failed={query.isError} />;

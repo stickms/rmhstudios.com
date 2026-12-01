@@ -379,16 +379,64 @@ html.ios-webkit .steam {
   flex-direction: column;
   gap: 4px;
 }
-.stm-kinds-wrap {
-  flex-wrap: wrap;
-}
-.stm-kinds-wrap button {
-  flex: 0 1 auto;
+/* The access filters: two drop-down multi-selects, drawn like the "Show" buttons beside them. The panel is the
+   collections menu's (`.stm-collmenu-panel`), stretched to the sidebar's width. */
+.stm-filtermenu > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
   min-height: 28px;
+  padding: 0 8px;
+  background: transparent;
+  border: 1px solid var(--stm-line);
+  border-radius: var(--stm-radius);
+  color: var(--stm-muted);
+  font-size: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+.stm-filtermenu > summary::-webkit-details-marker {
+  display: none;
+}
+.stm-filtermenu > summary > span:first-child {
+  flex: 1;
+  text-align: start;
+}
+.stm-filtermenu > summary:hover,
+.stm-filtermenu[open] > summary {
+  color: var(--stm-bright);
+  background: var(--stm-raised);
+}
+.stm-filtermenu[data-active] > summary {
+  color: var(--stm-bright);
+  background: var(--stm-hover);
+  border-color: transparent;
+}
+.stm-filtermenu-count {
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: rgba(103, 193, 245, 0.2);
+  color: var(--stm-link);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+.stm-filtermenu > .stm-collmenu-panel {
+  inset-inline-end: 0;
+  width: auto;
+  max-width: none;
+}
+.stm-filtermenu-clear {
+  align-self: flex-start;
+  margin-top: 4px;
 }
 
 @media (pointer: coarse) {
-  .stm-kinds-wrap button {
+  .stm-filtermenu > summary,
+  .stm-filtermenu .stm-collmenu-row {
     min-height: 44px;
   }
 }

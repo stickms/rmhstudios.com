@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { SpineItem } from '@/components/ui/spine';
 import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { useSession } from '@/components/Providers';
+import { takeServerComposerRow } from './home-composer-server-row';
 
 /**
  * The signed-in composer (./HomeComposerSignedIn.tsx): the light row, its submit path, drafts and quick actions.
@@ -29,6 +30,28 @@ export function HomeComposer() {
   const { data: session, isPending } = useSession();
   // Steel M9: when the session resolves on the client, what replaces the empty row fades in.
   const arrival = useArrival(!isPending);
+  // On a first load: the row the server drew, which the fallback below repeats (./home-composer-server-row.ts has why).
+  // Read once per instance so the tree below never changes shape after the first render.
+  const [serverRow] = useState(takeServerComposerRow);
+
+  if (session && serverRow !== null) {
+    return (
+      // No fade: the fallback is the same row, so what replaces it must not fade in from nothing.
+      <Suspense
+        fallback={
+          <SpineItem
+            dot={false}
+            className="home-composer"
+            data-slot="home-composer"
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{ __html: serverRow }}
+          />
+        }
+      >
+        <HomeComposerSignedIn arrival={arrival} />
+      </Suspense>
+    );
+  }
 
   if (session) {
     return (

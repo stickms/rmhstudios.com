@@ -98,6 +98,7 @@ function navigationTraceId(): string | undefined {
  *   mem/cores   quantised   the low-end capability inputs (`lib/low-end.ts`), so that signal is auditable
  *   net         5 values    whether request count or CPU is the binding cost
  *   saveData    boolean     an explicit "send me less" from the visitor
+ *   css         2 values    how the stylesheets arrived: `inline` (first-visit critical CSS) or `link`
  *
  * That is enough to answer "is mobile slower, and is it CPU or network", and
  * not enough to single anyone out.
@@ -110,6 +111,7 @@ interface RumDevice {
   cores?: number;
   net?: string;
   saveData?: boolean;
+  css?: 'inline' | 'link';
 }
 
 /** The `navigator.connection` shape read below — none of it is standard. */
@@ -179,6 +181,8 @@ function deviceContext(): RumDevice {
     const connection = nav.connection;
     if (typeof connection?.effectiveType === 'string') device.net = connection.effectiveType;
     if (connection?.saveData === true) device.saveData = true;
+    // Set by lib/critical-css when the server inlined this page's stylesheets; the `link` side is every other visit.
+    device.css = document.querySelector('style[data-rmh-css]') ? 'inline' : 'link';
   } catch {
     /* telemetry must never throw */
   }

@@ -855,3 +855,25 @@ describe('a chosen font is never shared-cacheable', () => {
     expect(script).not.toContain('rmh-appearance-sync=0\\"');
   });
 });
+
+/*
+ * The first-visit CSS cookie (lib/critical-css): a returning visitor's page has plain stylesheet links and a first-time
+ * visitor's has the CSS inline, two renders of one URL. A cookie-keyed edge entry is Enterprise-only, so the cookie
+ * bypasses the shared cache at both the origin and the edge, like a locale or fonts cookie.
+ */
+describe('the first-visit CSS cookie is never shared-cacheable', () => {
+  it('a CSS cookie leaves the page origin-rendered', () => {
+    expect(decideCacheControl('/', 'theme=dark; rmh-css=AbC123')).toBeNull();
+    expect(decideCacheControl('/blog/post', 'rmh-css=AbC123')).toBeNull();
+  });
+
+  it('no cookie: the first-time visitor stays shareable, and a signed-in one is still private', () => {
+    expect(decideCacheControl('/', 'theme=dark')?.shared).toBe(true);
+    expect(decideCacheControl('/', 'rmh-css=AbC123; better-auth.session_token=x')?.shared).toBe(false);
+  });
+
+  it('the Cloudflare rule bypasses the cookie', () => {
+    const script = readFileSync(join(process.cwd(), 'deploy/apply-cloudflare-cache-rules.sh'), 'utf8');
+    expect(script).toContain('not (http.cookie contains \\"rmh-css=\\")');
+  });
+});

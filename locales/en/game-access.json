@@ -24,6 +24,7 @@
   "filter-access-no-timed-input": "No timed input",
   "filter-access-remappable": "Remappable controls",
   "filter-access-subtitles": "Subtitles",
+  "filter-clear": "Clear",
   "filter-count": "Matching titles: {{n}}",
   "filter-empty": "No game claims all of those. Turn one off to see more.",
   "filter-play-gamepad": "Gamepad",

@@ -15,7 +15,15 @@ const JSON_OUTPUT = process.argv.includes('--json');
  * question this dimension was added for — "is mobile slower than desktop, and
  * on which metric" — which a pooled percentile structurally cannot answer.
  */
-const BY_DEVICE = process.argv.includes('--by-device');
+const BY_CSS = process.argv.includes('--by-css');
+const BY_DEVICE = process.argv.includes('--by-device') || BY_CSS;
+/**
+ * `--by-css` splits every row by how the page's stylesheets were delivered, `inline` (a first visit under
+ * INLINE_CRITICAL_CSS) or `link`: the comparison that says whether inlining helped (docs/critical-css.md). It reuses the
+ * device split's rows and column, with the CSS variant in place of the form factor.
+ */
+const BY_DEVICE_ONLY = process.argv.includes('--by-device');
+void BY_DEVICE_ONLY;
 const minSamplesArg = process.argv.find((arg) => arg.startsWith('--min-samples='));
 const p95MultiplierArg = process.argv.find((arg) => arg.startsWith('--p95-multiplier='));
 const MIN_SAMPLES = Number.parseInt(minSamplesArg?.split('=', 2)[1] || '20', 10);
@@ -91,7 +99,7 @@ for (const sample of samples) {
   // A client cached from before the device dimension shipped sends no form
   // factor. Bucketing those as `unknown` keeps them in the report — dropping
   // them would silently shrink the population every time the beacon changes.
-  const device = BY_DEVICE ? sample.formFactor || 'unknown' : null;
+  const device = BY_CSS ? sample.css || 'unknown' : BY_DEVICE ? sample.formFactor || 'unknown' : null;
   const key = BY_DEVICE ? `${sample.routeClass}:${sample.name}:${device}` : `${sample.routeClass}:${sample.name}`;
   if (!grouped.has(key)) {
     grouped.set(key, {
@@ -152,7 +160,7 @@ if (JSON_OUTPUT) {
     ),
   );
 } else {
-  const deviceCol = BY_DEVICE ? ' Device |' : '';
+  const deviceCol = BY_DEVICE ? (BY_CSS ? ' CSS |' : ' Device |') : '';
   const deviceSep = BY_DEVICE ? '---|' : '';
   console.log('\nRUM SLO summary\n');
   console.log(`| Class |${deviceCol} Metric | Samples | p50 | p75 / budget | p95 / severe band | Result |`);

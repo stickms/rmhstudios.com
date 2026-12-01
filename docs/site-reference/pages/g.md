@@ -25,7 +25,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | URL | Title | Access | Source |
 | --- | ----- | ------ | ------ |
 | `/gabriels-horn` | Gabriel | public | `app/routes/gabriels-horn.tsx` |
-| `/games` | redirects to `/compete?tab=leaderboard` | public | `app/routes/games/_library/index.tsx` |
+| `/games` | Games and apps | public | `app/routes/games/_library/index.tsx` |
 | `/games/:gameId` | — | public | `app/routes/games/_library/$gameId.tsx` |
 | `/games/:gameId/guides/:guideId` | — | public | `app/routes/games/_library/$gameId_.guides.$guideId.tsx` |
 | `/games/:gameId/guides/:guideId/history` | Guide history | sign-in | `app/routes/games/_library/$gameId_.guides.$guideId_.history.tsx` |

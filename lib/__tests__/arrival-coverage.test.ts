@@ -31,6 +31,16 @@ const SCENE_GRAPH_SUSPENSE: Record<string, string> = {
   'components/kowloon-knockout/arena/Fighter.tsx': 'fighter model loading inside the arena scene',
 };
 
+/**
+ * A fallback that is not a loading state: it repeats the content's own markup, so there is nothing to fade from. The
+ * home composer's boundary is dehydrated when it reaches the browser, and React client-renders it over the server's row
+ * after hydration; the fallback is that row's own HTML (components/feed/home-composer-server-row.ts), so the visitor
+ * keeps seeing the same composer. Fading the real one in over it would blink an identical row (0.7 s on a slow phone).
+ */
+const FALLBACK_IS_THE_CONTENT: Record<string, string> = {
+  'components/feed/HomeComposer.tsx': 'the fallback is the server-drawn composer row itself',
+};
+
 const ARRIVAL_TOOLS =
   /\b(useArrival|SkeletonSwap|ArrivalSuspense|useSuspenseArrival|useArrivingKeys|useStableListMotion|markRouteArrival|ARRIVE)\b|['"`]arrive(-group)?['"`]|\barrive-group\b/;
 
@@ -49,7 +59,7 @@ describe('Steel M9: arriving content fades in', () => {
   it('a Suspense with a visible fallback is an ArrivalSuspense', () => {
     const bad: string[] = [];
     for (const f of files) {
-      if (f in SCENE_GRAPH_SUSPENSE) continue;
+      if (f in SCENE_GRAPH_SUSPENSE || f in FALLBACK_IS_THE_CONTENT) continue;
       const src = readFileSync(f, 'utf8');
       for (const m of src.matchAll(/<(?:React\.)?Suspense\b([^>]*?)>/gs)) {
         const attrs = m[1] ?? '';
@@ -78,6 +88,13 @@ describe('Steel M9: arriving content fades in', () => {
 
   it('the scene-graph list stays true', () => {
     const stale = Object.keys(SCENE_GRAPH_SUSPENSE).filter(
+      (f) => !files.includes(f) || !/<Suspense\b[^>]*\bfallback=\{(?!\s*null)/.test(readFileSync(f, 'utf8')),
+    );
+    expect(stale, 'Delete these entries: the file is gone or has no Suspense with a visible fallback.').toEqual([]);
+  });
+
+  it('the fallback-is-the-content list stays true', () => {
+    const stale = Object.keys(FALLBACK_IS_THE_CONTENT).filter(
       (f) => !files.includes(f) || !/<Suspense\b[^>]*\bfallback=\{(?!\s*null)/.test(readFileSync(f, 'utf8')),
     );
     expect(stale, 'Delete these entries: the file is gone or has no Suspense with a visible fallback.').toEqual([]);

@@ -100,6 +100,7 @@ export const MetricSchema = z.object({
      logged. */
   net: z.string().max(32).optional(),
   saveData: z.boolean().optional(),
+  css: z.enum(['inline', 'link']).optional(),
 });
 
 export type RumMetricInput = z.infer<typeof MetricSchema>;
@@ -242,6 +243,7 @@ export const route = apiRoute('/api/rum', {
         cores: m.cores,
         net: normalizeEffectiveType(m.net),
         saveData: m.saveData,
+        css: m.css,
       };
 
       // Every valid sample is emitted so the log pipeline can calculate p75

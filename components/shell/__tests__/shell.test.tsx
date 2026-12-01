@@ -21,6 +21,8 @@ vi.mock('@tanstack/react-router', () => ({
     return createElement('a', { href: to, ...props }, children);
   },
   useNavigate: () => () => {},
+  // No static document is matched here: the shell draws its normal, app-running form (lib/static-document.ts).
+  useMatches: ({ select }: { select?: (matches: unknown[]) => unknown } = {}) => (select ? select([]) : []),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
     select({
       location: { pathname: state.pathname, href: state.pathname },

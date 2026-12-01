@@ -79,6 +79,8 @@ could have seen it. Split the report before concluding a route is healthy:
 node scripts/ci/rum-slo-report.mjs --by-device --min-samples=100 web.log
 ```
 
+`--by-css` splits the same rows by how the stylesheets arrived (`inline` for a first visit under `INLINE_CRITICAL_CSS`, else `link`; `docs/critical-css.md`).
+
 `--by-device` adds a Device column and prints the mobile ÷ desktop p75 ratio per metric. Samples from a client cached
 before the dimension shipped are bucketed as `unknown` rather than dropped, so the population never silently shrinks
 when the beacon changes. Note that the split divides each row's samples three ways — lower `--min-samples` accordingly
