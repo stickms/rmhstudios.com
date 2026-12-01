@@ -303,7 +303,14 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
   block-size: 36px;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--site-accent);
+  /* A matte SPHERE, not a flat disc (owner): the shading is gradients over the surface colour, so the colour (and the
+     lock's inversion below) still swaps through `background-color`. Light from the upper left, as the globe's window; a
+     wide soft falloff and no specular spot keep it matte; the limb darkens and a faint bounce lifts the lower rim. */
+  background-color: var(--site-accent);
+  background-image:
+    radial-gradient(circle at 32% 26%, color-mix(in oklab, white 34%, transparent) 0%, transparent 58%),
+    radial-gradient(circle at 50% 50%, transparent 52%, color-mix(in oklab, black 42%, transparent) 100%),
+    radial-gradient(circle at 66% 92%, color-mix(in oklab, white 14%, transparent) 0%, transparent 42%);
   color: var(--site-accent-fg);
 }
 .globe-nav__pin-dot > svg:first-child {
@@ -359,7 +366,7 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
 }
 /* THE LOCK: the pin inside the reticle. It inverts, its name is always shown, and its ring shows the hold. */
 .globe-nav__pin[data-locked] .globe-nav__pin-dot {
-  background: var(--site-bg);
+  background-color: var(--site-bg);
   color: var(--site-text);
 }
 .globe-nav__pin[data-locked] .globe-nav__pin-name {
