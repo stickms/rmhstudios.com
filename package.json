@@ -15,7 +15,7 @@
     "fonts:generate": "pnpm exec tsx scripts/gen-self-hosted-fonts.ts",
     "fonts:check": "pnpm exec tsx scripts/gen-self-hosted-fonts.ts --check",
     "clean": "rm -rf .output dist-server .tanstack tsconfig.tsbuildinfo dist-server/tsconfig.server.tsbuildinfo",
-    "build:islands": "vite build -c vite.islands.config.ts && cross-env ISLAND_BUILD=widgets vite build -c vite.islands.config.ts",
+    "build:islands": "vite build -c vite.islands.config.ts",
     "build:frontend": "pnpm run gen:code && pnpm run build-vibe-packages && pnpm run images:variants && pnpm run build:islands && cross-env NODE_OPTIONS=--max-old-space-size=8192 vite build",
     "build:frontend:sourcemap": "pnpm run build:frontend --sourcemap",
     "audit:pages": "node scripts/audit-pages.mjs",

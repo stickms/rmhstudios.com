@@ -38,7 +38,7 @@ Every condition protects something the island or the edge cache cannot provide; 
   `<script type="application/json" id="rmh-reading-island-data">` (`components/reading/island-data.ts`, escaped so a post
   can never end the element).
 - `components/reading/island.tsx` hydrates only that wrapper. It is a **widget island**: `vite.islands.config.ts`
-  (`WIDGET_ISLANDS`) builds it in a second run (`ISLAND_BUILD=widgets`, part of `pnpm build:islands` and the Dockerfile) into
+  (`WIDGET_ISLANDS`) builds it in a second run (`ISLAND_BUILD=widgets`, which the config starts itself after the feature islands, so `pnpm build:islands` and the Dockerfile need nothing extra) into
   the same `dist-islands/` with its own `widgets-manifest.json`, loaded as `/islands/assets/reading-*.js`. The manifest is
   inlined into the server bundle (`lib/islands/document.server.ts`), so `pnpm build` is needed after `pnpm build:islands`.
   It is a separate run because in one build the bundler hoists what entries share into common chunks: adding the reading

@@ -22,9 +22,12 @@
  * In `vite dev` the document points at the source entry instead and the site's
  * dev server compiles it; this config is not involved.
  */
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { hoverPolicy } from './lib/hover-css';
@@ -45,7 +48,7 @@ const ROOT = fileURLToPath(new URL('.', import.meta.url));
  * Island entries that are not a feature's: a widget hydrated inside an ordinary page, not an app with a page of its own.
  * `reading` is an article's reading features (components/reading/island.tsx), served by lib/islands/reading-island.server.ts.
  *
- * Built by a SECOND run of this config (`ISLAND_BUILD=widgets`, `pnpm build:islands`), not together with the feature
+ * Built by a SECOND run of this config (`ISLAND_BUILD=widgets`, started by `buildWidgetsAfterFeatures` below), not together with the feature
  * islands. In one build the bundler hoists whatever the entries share into common chunks, and a new entry that shares
  * React, i18n and the markdown pipeline with a game changed what the game's chunks contained: vega's island grew 2.8 KB
  * brotli (past its budget) without a line of vega changing. A separate run leaves every feature island byte-identical.
@@ -58,6 +61,30 @@ export const WIDGET_ISLANDS: Record<string, string> = {
 export const WIDGET_MANIFEST = '.vite/widgets-manifest.json';
 
 const WIDGETS = process.env.ISLAND_BUILD === 'widgets';
+
+/**
+ * Runs the widget build (a second run of this config, `ISLAND_BUILD=widgets`) once the feature islands are written, so
+ * `vite build -c vite.islands.config.ts`, which is what `pnpm build:islands`, the Dockerfile and CI already run, produces both
+ * without a second command to keep in step (and without touching `package.json`, whose changes switch on the dependency
+ * audit). A fresh process, because the two runs differ in config (inputs, alias, manifest name) and share no state;
+ * `--bypass-lock` because Vite's CLI otherwise refuses a second build while this one is still open (it is the parent's own).
+ */
+function buildWidgetsAfterFeatures(): Plugin {
+  return {
+    name: 'rmh-build-widget-islands',
+    apply: 'build',
+    closeBundle() {
+      if (Object.keys(widgetInputs()).length === 0) return;
+      const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin', 'vite.js');
+      const run = spawnSync(process.execPath, [vite, 'build', '-c', fileURLToPath(import.meta.url), '--bypass-lock'], {
+        cwd: ROOT,
+        stdio: 'inherit',
+        env: { ...process.env, ISLAND_BUILD: 'widgets' },
+      });
+      if (run.status !== 0) throw new Error(`the widget island build failed (exit ${run.status})`);
+    },
+  };
+}
 
 /** `{ <id>: 'features/<id>/island.tsx' }` for every feature that has an island entry. */
 export function islandInputs(root = ROOT): Record<string, string> {
@@ -95,6 +122,7 @@ export default defineConfig({
     stubServerFiles(),
     tailwindcss(),
     react(),
+    ...(WIDGETS ? [] : [buildWidgetsAfterFeatures()]),
   ],
   build: {
     outDir: ISLANDS_OUT_DIR,
