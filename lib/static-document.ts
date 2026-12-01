@@ -30,6 +30,21 @@ declare module '@tanstack/react-router' {
   }
 }
 
+/**
+ * True only for the SERVER RENDER of a static document: the HTML a browser receives that boots no app, so nothing in it
+ * can ever respond to a press. The shell draws controls that need script (the cookie banner, the "back to top" button, the
+ * globe that opens the navigation); on such a page they would be buttons that do nothing, a banner that can never be
+ * dismissed and a menu that cannot open. This says to draw their no-script form, or nothing, instead.
+ *
+ * It is false for a static route reached by in-app navigation: the app is running there and every control works, so the
+ * shell must stay exactly as it is. `import.meta.env.SSR` is what tells the two apart; a static document is never
+ * hydrated, so no client render ever has to agree with this.
+ */
+export function useIsBareDocument(): boolean {
+  const staticDocument = useIsStaticDocument();
+  return import.meta.env.SSR && staticDocument;
+}
+
 /** True while the matched routes include a static document. */
 export function useIsStaticDocument(): boolean {
   return useMatches({

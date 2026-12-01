@@ -56,6 +56,12 @@ describe('static documents', () => {
     // Links are real document loads, so the page warms the next one (lib/static-document.ts).
     expect(h).toContain('type="speculationrules"');
     expect(h).toContain('@view-transition');
+    // And the shell offers nothing that cannot work without the app: no cookie banner (nothing loads that needs consent),
+    // no back-to-top button, and the globe is a real link to the sections page.
+    expect(h).not.toContain('data-floating="cookie"');
+    expect(h).not.toContain('fab-lane');
+    expect(h).toMatch(/<a class="globe-nav__fallback" href="\/sections">/);
+    expect(h).not.toMatch(/<noscript><a class="globe-nav__fallback"/);
     expect(h).toContain('id="rmh-prepaint"');
     expect(h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').length).toBeGreaterThan(2000);
   });
@@ -66,5 +72,12 @@ describe('static documents', () => {
     // The app's links are client-side navigations: no speculation rules (see __root.tsx).
     expect(h).not.toContain('type="speculationrules"');
     expect(modulePreloads(h).length).toBeGreaterThan(0);
+  });
+
+  it('an ordinary page under the site shell keeps its normal shell: the cookie banner, and the globe link in <noscript>', async () => {
+    const h = await html('/news');
+    expect(h).toContain('data-floating="cookie"');
+    expect(h).toMatch(/<noscript><a class="globe-nav__fallback" href="\/sections">/);
+    expect(h).toContain('fab-lane');
   });
 });

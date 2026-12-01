@@ -7,6 +7,7 @@ import { scrollPageToTop, useScrolledPast } from '@/components/ui/back-to-top';
 import { cn } from '@/lib/utils';
 import { WRITE_HREF } from './sections';
 import { usePathname } from './shell-router-state';
+import { useIsBareDocument } from '@/lib/static-document';
 
 /** The composer dialog, in its own chunk: only needed once the button is pressed (the sidebar loads it the same way). */
 const ComposeModal = lazy(() =>
@@ -35,7 +36,16 @@ const SCROLL_THRESHOLD = 600;
  * after its first open, so it fades and rises in and back out (`compose-sheet.css`) and an unsent draft survives a close.
  * A modified click on the compose icon still follows the link to `/share`.
  */
+/**
+ * Nothing on a page served without the app (lib/static-document.ts): the back-to-top button needs script, so it would be
+ * a button that does nothing. Everywhere else, the pill below.
+ */
 export function FabLane() {
+  const bare = useIsBareDocument();
+  return bare ? null : <FabLanePill />;
+}
+
+function FabLanePill() {
   const { t } = useTranslation('feed');
   const { t: tUi } = useTranslation('c-ui');
   const pathname = usePathname();
