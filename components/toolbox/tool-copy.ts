@@ -85,10 +85,10 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
       };
     case 'regex':
       return {
-        name: t('tool-regex-name', { ns: 'toolbox', defaultValue: 'Regex tester' }),
-        description: t('tool-regex-desc', {
+        name: t('tool-regex-builder-name', { ns: 'toolbox', defaultValue: 'Regex builder and tester' }),
+        description: t('tool-regex-builder-desc', {
           ns: 'toolbox',
-          defaultValue: 'Test a regular expression, inspect its groups and preview a replacement.',
+          defaultValue: 'Build a regular expression from pieces, examples or a description, then test and explain it.',
         }),
         icon: Regex,
       };

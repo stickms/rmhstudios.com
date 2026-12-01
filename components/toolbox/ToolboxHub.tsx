@@ -29,9 +29,9 @@ export function ToolboxHub() {
   return (
     <PageLayout
       title={t('hub-title', { defaultValue: 'Toolbox' })}
-      description={t('hub-description', {
+      description={t('hub-description-ai', {
         defaultValue:
-          'Small, private utilities. Everything runs on your device and nothing you enter is sent anywhere.',
+          'Small, private utilities. Everything runs on your device. The one exception is an AI helper you start yourself, and it says what it sends.',
       })}
     >
       <div className="flex flex-col gap-6 pt-4 pb-12">

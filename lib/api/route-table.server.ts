@@ -1206,6 +1206,7 @@ import { route as r_lib_themes_api_themes_id_publish } from '@/lib/themes/api/th
 import { route as r_lib_themes_api_themes_shop } from '@/lib/themes/api/themes.shop.server';
 import { route as r_lib_discovery_api_tips_leaderboard } from '@/lib/discovery/api/tips.leaderboard.server';
 import { route as r_lib_quests_api_today } from '@/lib/quests/api/today.server';
+import { route as r_lib_toolbox_api_toolbox_regex_ai } from '@/lib/toolbox/api/toolbox.regex-ai.server';
 import { route as r_lib_tournaments_api_tournaments } from '@/lib/tournaments/api/tournaments.server';
 import { route as r_lib_tournaments_api_tournaments_id } from '@/lib/tournaments/api/tournaments.$id.server';
 import { route as r_lib_tournaments_api_tournaments_id_checkin } from '@/lib/tournaments/api/tournaments.$id.checkin.server';
@@ -2533,6 +2534,7 @@ const API_ROUTES_T: readonly ApiRoute[] = [
   r_lib_themes_api_themes_shop, // /api/themes/shop
   r_lib_discovery_api_tips_leaderboard, // /api/tips/leaderboard
   r_lib_quests_api_today, // /api/today
+  r_lib_toolbox_api_toolbox_regex_ai, // /api/toolbox/regex-ai
   r_lib_tournaments_api_tournaments, // /api/tournaments
   r_lib_tournaments_api_tournaments_id, // /api/tournaments/$id
   r_lib_tournaments_api_tournaments_id_checkin, // /api/tournaments/$id/checkin

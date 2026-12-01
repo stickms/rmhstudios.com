@@ -85,6 +85,12 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/today` | `GET` | `lib/quests/api/today.server.ts` |
 
+## `/api/toolbox`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/toolbox/regex-ai` | `POST` | `lib/toolbox/api/toolbox.regex-ai.server.ts` |
+
 ## `/api/tournaments`
 
 | Route | Methods | Source |
