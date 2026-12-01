@@ -7,8 +7,8 @@ import { STATIC_ROUTES } from '@/lib/sitemap';
 const ROUTES = path.resolve(import.meta.dirname, '../../../app/routes/_site/tools');
 
 describe('Toolbox catalog', () => {
-  it('has twenty tools with unique, URL-safe slugs in known categories', () => {
-    expect(TOOLS).toHaveLength(20);
+  it('has the expected number of tools with unique, URL-safe slugs in known categories', () => {
+    expect(TOOLS).toHaveLength(29);
     const slugs = TOOLS.map((tool) => tool.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const tool of TOOLS) {

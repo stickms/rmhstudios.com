@@ -26,18 +26,27 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/date-calc` | Date Calculator: Days Between Dates | public | `app/routes/_site/tools/date-calc.tsx` |
 | `/tools/dice` | Dice Roller | public | `app/routes/_site/tools/dice.tsx` |
 | `/tools/diff` | Text Diff Checker | public | `app/routes/_site/tools/diff.tsx` |
+| `/tools/discount` | Discount and Sale Price Calculator | public | `app/routes/_site/tools/discount.tsx` |
 | `/tools/encode` | Base64, URL and HTML Encoder and Decoder | public | `app/routes/_site/tools/encode.tsx` |
 | `/tools/hash` | Hash Generator and Checksum Verifier | public | `app/routes/_site/tools/hash.tsx` |
+| `/tools/health` | BMI and Daily Calorie Calculator | public | `app/routes/_site/tools/health.tsx` |
+| `/tools/home` | Home Affordability and Rent vs Buy Calculator | public | `app/routes/_site/tools/home.tsx` |
 | `/tools/ids` | UUID, ULID and Nano ID Generator | public | `app/routes/_site/tools/ids.tsx` |
 | `/tools/json` | JSON Formatter and Validator | public | `app/routes/_site/tools/json.tsx` |
 | `/tools/loan` | Loan and Mortgage Calculator | public | `app/routes/_site/tools/loan.tsx` |
+| `/tools/paper` | Aspect Ratio and Paper Size Reference | public | `app/routes/_site/tools/paper.tsx` |
 | `/tools/password` | Password and Passphrase Generator | public | `app/routes/_site/tools/password.tsx` |
+| `/tools/percent` | Percentage Calculator | public | `app/routes/_site/tools/percent.tsx` |
 | `/tools/picker` | Random Name Picker and Team Generator | public | `app/routes/_site/tools/picker.tsx` |
+| `/tools/recipe` | Recipe Scaler | public | `app/routes/_site/tools/recipe.tsx` |
 | `/tools/regex` | Regex Builder and Tester (JavaScript) | public | `app/routes/_site/tools/regex.tsx` |
+| `/tools/savings` | Compound Interest and Savings Calculator | public | `app/routes/_site/tools/savings.tsx` |
 | `/tools/split-bill` | Tip Calculator and Bill Splitter | public | `app/routes/_site/tools/split-bill.tsx` |
 | `/tools/text-stats` | Word and Character Counter | public | `app/routes/_site/tools/text-stats.tsx` |
 | `/tools/timestamp` | Unix Timestamp Converter | public | `app/routes/_site/tools/timestamp.tsx` |
 | `/tools/timezones` | Time Zone Converter | public | `app/routes/_site/tools/timezones.tsx` |
+| `/tools/trip` | Trip Fuel Cost Calculator | public | `app/routes/_site/tools/trip.tsx` |
+| `/tools/units` | Unit Converter | public | `app/routes/_site/tools/units.tsx` |
 | `/tournaments/:id` | — | public | `app/routes/_site/tournaments.$id.tsx` |
 | `/translate` | — | public | `app/routes/_site/translate.tsx` |
 | `/trash` | Trash | public | `app/routes/_site/trash.tsx` |

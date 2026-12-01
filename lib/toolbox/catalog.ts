@@ -43,6 +43,15 @@ export const TOOLS: readonly ToolEntry[] = [
   { slug: 'password', category: 'everyday', keywords: ['passphrase', 'generator', 'strength'] },
   { slug: 'dice', category: 'everyday', keywords: ['d20', 'roll', 'tabletop'] },
   { slug: 'picker', category: 'everyday', keywords: ['random', 'teams', 'raffle', 'shuffle'] },
+  { slug: 'units', category: 'numbers', keywords: ['convert', 'length', 'weight', 'temperature', 'metric', 'imperial', 'cooking'] },
+  { slug: 'recipe', category: 'everyday', keywords: ['ingredients', 'servings', 'scale', 'cooking', 'fractions'] },
+  { slug: 'percent', category: 'numbers', keywords: ['percentage', 'increase', 'decrease', 'change', 'markup'] },
+  { slug: 'discount', category: 'numbers', keywords: ['sale', 'coupon', 'price', 'savings', 'tax'] },
+  { slug: 'savings', category: 'numbers', keywords: ['compound interest', 'investing', 'retirement', 'goal', 'inflation'] },
+  { slug: 'home', category: 'numbers', keywords: ['mortgage', 'afford', 'rent vs buy', 'house', 'down payment'] },
+  { slug: 'trip', category: 'everyday', keywords: ['fuel', 'gas', 'petrol', 'mpg', 'road trip', 'cost'] },
+  { slug: 'health', category: 'everyday', keywords: ['bmi', 'calories', 'bmr', 'tdee', 'weight', 'fitness'] },
+  { slug: 'paper', category: 'numbers', keywords: ['aspect ratio', 'a4', 'letter', 'resolution', 'resize', 'dpi'] },
 ];
 
 export type ToolSlug = (typeof TOOLS)[number]['slug'];

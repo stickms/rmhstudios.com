@@ -3,23 +3,32 @@ import {
   Binary,
   Braces,
   CalendarRange,
+  Car,
   CaseSensitive,
+  ChefHat,
   Clock,
   Contrast,
   Dices,
   Diff,
+  FileCode2,
   Fingerprint,
   Globe2,
   Hash,
+  HeartPulse,
+  Home,
   KeyRound,
   Landmark,
+  Maximize,
+  Percent,
   Receipt,
   Regex,
+  Ruler,
   Shuffle,
   Table,
+  Tag,
   Timer,
+  TrendingUp,
   Type,
-  FileCode2,
   type LucideIcon,
 } from 'lucide-react';
 import type { ToolCategory } from '@/lib/toolbox/catalog';
@@ -217,6 +226,87 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
           defaultValue: 'Draw winners from a list, shuffle it, or split it into teams.',
         }),
         icon: Shuffle,
+      };
+    case 'units':
+      return {
+        name: t('tool-units-name', { ns: 'toolbox', defaultValue: "Unit converter" }),
+        description: t('tool-units-desc', {
+          ns: 'toolbox',
+          defaultValue: "Length, weight, volume, temperature, speed, area, data and time, with two-way fields.",
+        }),
+        icon: Ruler,
+      };
+    case 'recipe':
+      return {
+        name: t('tool-recipe-name', { ns: 'toolbox', defaultValue: "Recipe scaler" }),
+        description: t('tool-recipe-desc', {
+          ns: 'toolbox',
+          defaultValue: "Scale ingredient lists for a different number of servings, in cooking fractions.",
+        }),
+        icon: ChefHat,
+      };
+    case 'percent':
+      return {
+        name: t('tool-percent-name', { ns: 'toolbox', defaultValue: "Percentage calculator" }),
+        description: t('tool-percent-desc', {
+          ns: 'toolbox',
+          defaultValue: "Percent of, percent change, adding or removing a percentage, and working backwards.",
+        }),
+        icon: Percent,
+      };
+    case 'discount':
+      return {
+        name: t('tool-discount-name', { ns: 'toolbox', defaultValue: "Discount and sale price" }),
+        description: t('tool-discount-desc', {
+          ns: 'toolbox',
+          defaultValue: "Sale price with a stacked coupon and sales tax, and what you save.",
+        }),
+        icon: Tag,
+      };
+    case 'savings':
+      return {
+        name: t('tool-savings-name', { ns: 'toolbox', defaultValue: "Savings and compound interest" }),
+        description: t('tool-savings-desc', {
+          ns: 'toolbox',
+          defaultValue: "Growth with monthly contributions, a year-by-year table, or what to save to reach a goal.",
+        }),
+        icon: TrendingUp,
+      };
+    case 'home':
+      return {
+        name: t('tool-home-name', { ns: 'toolbox', defaultValue: "Home affordability and rent vs buy" }),
+        description: t('tool-home-desc', {
+          ns: 'toolbox',
+          defaultValue: "What you can afford, and whether renting or buying comes out ahead.",
+        }),
+        icon: Home,
+      };
+    case 'trip':
+      return {
+        name: t('tool-trip-name', { ns: 'toolbox', defaultValue: "Trip cost" }),
+        description: t('tool-trip-desc', {
+          ns: 'toolbox',
+          defaultValue: "Fuel and cost for a drive, in miles or kilometres, split between people.",
+        }),
+        icon: Car,
+      };
+    case 'health':
+      return {
+        name: t('tool-health-name', { ns: 'toolbox', defaultValue: "BMI and calories" }),
+        description: t('tool-health-desc', {
+          ns: 'toolbox',
+          defaultValue: "Body mass index, the healthy range for your height, and daily calorie estimates.",
+        }),
+        icon: HeartPulse,
+      };
+    case 'paper':
+      return {
+        name: t('tool-paper-name', { ns: 'toolbox', defaultValue: "Aspect ratio and paper sizes" }),
+        description: t('tool-paper-desc', {
+          ns: 'toolbox',
+          defaultValue: "Simplify a ratio, resize to keep it, and look up A4, Letter and other sheet sizes.",
+        }),
+        icon: Maximize,
       };
     default:
       return { name: slug, description: '', icon: Hash };
