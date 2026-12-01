@@ -72,6 +72,33 @@ Order matters, because the two variants of an anonymous page are two renders of 
 What to watch for: returning anonymous visitors now bypass the edge cache, so their HTML comes from the origin. If TTFB
 for `link` samples rises more than the first-visit gain, that trade is not worth it for your traffic; turn the flag off.
 
+### By hand in the dashboard
+
+The rules are managed by hand now (the script is the written reference). Open **Caching > Cache Rules**, edit the rule named
+**Cache anonymous default-locale public HTML**, and make sure its expression ends with the `rmh-css=` clause. The whole
+expression, as the script writes it:
+
+```
+(http.request.method eq "GET" and (http.request.uri.path in {"/" "/games" "/apps" "/news" "/library" "/rmh-research/reports/optimization" "/security" "/privacy" "/terms" "/cookies" "/copyright"} or starts_with(http.request.uri.path, "/blog/") or starts_with(http.request.uri.path, "/news/")) and not (http.cookie contains "session_token") and not (http.cookie contains "rmh-lang=") and not (http.cookie contains "rmh-data-saver=on") and not any(http.request.headers["save-data"][*] eq "on")) and not (http.cookie contains "rmh-fonts=") and not (http.cookie contains "rmh-css=")
+```
+
+Only the last clause is new. Everything else in the rule is unchanged: Cache eligibility **Eligible for cache**, Edge TTL
+**Use cache-control header if present, bypass cache if not**, Browser TTL **Respect origin**.
+
+Check it from outside before and after setting the flag (a plain `curl` has no cookies, so it is a first visit):
+
+```bash
+# 1. A first visit, from the edge. After the flag: the stylesheet is inside the page (a <style data-rmh-css=...> block).
+curl -s https://rmhstudios.com/ | grep -c 'data-rmh-css='
+# 2. A returning visitor must bypass the edge: expect cf-cache-status: BYPASS (or DYNAMIC), never HIT.
+curl -sI -H 'Cookie: rmh-css=anything' https://rmhstudios.com/ | grep -i 'cf-cache-status'
+# 3. The first-visit copy is the one the edge may store: a second plain request should report HIT.
+curl -sI https://rmhstudios.com/ | grep -i 'cf-cache-status'
+```
+
+The same rule serves `STATIC_ARTICLES` ([static-articles.md](static-articles.md)): every condition that turns that variant
+off is a cookie, a header or a language this rule already bypasses, so the edge only ever holds the anonymous copy.
+
 ## Turning it off
 
 Unset the flag. A browser that still holds the cookie would keep bypassing the edge cache for a year, so while the flag
