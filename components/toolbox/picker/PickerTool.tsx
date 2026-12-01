@@ -135,7 +135,7 @@ export function PickerTool() {
             {outcome.kind === 'list' ? (
               <ol>
                 {outcome.items.map((item, i) => (
-                  <li key={`${i}-${item}`} className="flex gap-3 border-b border-site-border py-2 last:border-b-0">
+                  <li key={`${i}-${item}`} className="flex gap-3 rule-row py-2">
                     <span className="t-meta w-8 shrink-0 text-right">{i + 1}</span>
                     <span className="t-body break-words">{item}</span>
                   </li>
@@ -143,7 +143,7 @@ export function PickerTool() {
               </ol>
             ) : (
               outcome.teams.map((team, i) => (
-                <div key={i} className="flex flex-col gap-1 border-b border-site-border py-2 last:border-b-0">
+                <div key={i} className="flex flex-col gap-1 rule-row py-2">
                   <h3 className="t-label">
                     {t('picker-team-size', {
                       defaultValue_one: 'Team {{n}}, {{count}} person',

@@ -139,7 +139,7 @@ export function TimezonesTool() {
               const shift = dayDifference(sourceWall, wall);
               const part = dayPart(wall.hour);
               return (
-                <li key={zone} className="flex items-center gap-3 border-b border-site-border py-2 last:border-b-0">
+                <li key={zone} className="flex items-center gap-3 rule-row py-2">
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="t-body truncate">{zoneLabel(zone)}</span>
                     <span className="t-meta">

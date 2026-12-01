@@ -172,7 +172,7 @@ export function CronTool({
             ) : (
               <ol>
                 {runs.map((run) => (
-                  <li key={run.getTime()} className="t-body border-b border-site-border py-2 last:border-b-0">
+                  <li key={run.getTime()} className="t-body rule-row py-2">
                     {fmt.format(run)}
                   </li>
                 ))}

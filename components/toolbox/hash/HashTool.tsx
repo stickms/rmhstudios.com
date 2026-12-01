@@ -93,7 +93,7 @@ export function HashTool() {
             {HASH_ALGORITHMS.map((algorithm) => (
               <li
                 key={algorithm}
-                className="flex items-start justify-between gap-3 border-b border-site-border py-2 last:border-b-0"
+                className="flex items-start justify-between gap-3 rule-row py-2"
               >
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="t-label">

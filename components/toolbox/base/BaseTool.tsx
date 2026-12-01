@@ -95,7 +95,7 @@ export function BaseTool() {
                   />
                 );
               })}
-              <div className="flex min-h-11 flex-wrap items-center justify-between gap-3 border-b border-site-border py-2">
+              <div className="flex min-h-11 flex-wrap items-center justify-between gap-3 rule-row py-2">
                 <Label htmlFor={customId} className="sr-only">
                   {t('base-custom', { defaultValue: 'Another base' })}
                 </Label>
@@ -126,7 +126,7 @@ export function BaseTool() {
               {WIDTHS.map((width) => {
                 const view = widthView(parsed.value, width);
                 return (
-                  <li key={width} className="flex flex-col gap-1 border-b border-site-border py-2 last:border-b-0">
+                  <li key={width} className="flex flex-col gap-1 rule-row py-2">
                     <span className="t-label">{t('base-width', { defaultValue: '{{width}}-bit', width })}</span>
                     {view.fits ? (
                       <>

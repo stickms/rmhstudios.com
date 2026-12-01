@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { HubLinkRow } from '@/components/feed/HubLinkRow';
+import { Cells, Section } from '@/components/ui/rules';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { SearchField } from '@/components/ui/search-field';
@@ -33,7 +34,7 @@ export function ToolboxHub() {
           'Small, private utilities. Everything runs on your device and nothing you enter is sent anywhere.',
       })}
     >
-      <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 pt-4 pb-12">
+      <div className="flex flex-col gap-6 pt-4 pb-12">
         <SearchField
           value={query}
           onValueChange={setQuery}
@@ -46,30 +47,20 @@ export function ToolboxHub() {
           </p>
         ) : (
           groups.map((group) => (
-            <section key={group.category} aria-labelledby={`tools-${group.category}`} className="flex flex-col">
-              <h2 id={`tools-${group.category}`} className="t-label pb-2">
-                {categoryLabel(t, group.category)}
-              </h2>
-              <ul className="flex flex-col border-t border-site-border">
-                {group.tools.map(({ tool, copy }) => {
-                  const Icon = copy.icon;
-                  return (
-                    <li key={tool.slug} className="border-b border-site-border">
-                      <Link
-                        to={`/tools/${tool.slug}` as string}
-                        className="flex min-h-14 items-start gap-3 py-3 transition-[background-color] duration-(--m1) hover:bg-site-bg-subtle"
-                      >
-                        <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-site-text-muted" />
-                        <span className="flex min-w-0 flex-col">
-                          <span className="t-body font-medium text-site-text">{copy.name}</span>
-                          <span className="t-body text-site-text-muted">{copy.description}</span>
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
+            <Section key={group.category} title={categoryLabel(t, group.category)} className="mt-0">
+              <Cells columns={2} className="mt-3">
+                {group.tools.map(({ tool, copy }) => (
+                  <li key={tool.slug} className="flex">
+                    <HubLinkRow
+                      href={`/tools/${tool.slug}`}
+                      icon={copy.icon}
+                      title={copy.name}
+                      description={copy.description}
+                    />
+                  </li>
+                ))}
+              </Cells>
+            </Section>
           ))
         )}
       </div>

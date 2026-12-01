@@ -21,7 +21,7 @@ export function ToolFrame({ slug, children }: { slug: string; children: ReactNod
       backTo="/tools"
       backLabel={t('back-to-toolbox', { defaultValue: 'Toolbox' })}
     >
-      <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 pt-4 pb-12">{children}</div>
+      <div className="flex max-w-2xl flex-col gap-6 pt-4 pb-12">{children}</div>
     </PageLayout>
   );
 }
@@ -29,7 +29,7 @@ export function ToolFrame({ slug, children }: { slug: string; children: ReactNod
 /** A labelled group of controls or results inside a tool, separated from the next by a rule. */
 export function ToolSection({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 border-t border-site-border pt-4">
+    <section className="rule-section mt-0 flex flex-col gap-3">
       <div className="flex min-h-9 items-center justify-between gap-3">
         <h2 className="t-label">{title}</h2>
         {action}
@@ -55,7 +55,7 @@ export function ResultRow({
   as?: 'div' | 'li';
 }) {
   return (
-    <Tag className="flex min-h-11 items-center justify-between gap-4 border-b border-site-border py-2 last:border-b-0">
+    <Tag className="flex min-h-11 items-center justify-between gap-4 rule-row py-2">
       <span className="t-body text-site-text-muted">{label}</span>
       <span className="flex min-w-0 items-center gap-2">
         <span className={mono ? 'min-w-0 break-all text-right font-mono text-sm' : 't-body min-w-0 text-right'}>
