@@ -431,6 +431,12 @@ export const INSTRUMENT_SOURCE = `(() => {
   //
   // This is the one way the audit perturbs the page it measures, and it is the
   // minimum that makes the measurement possible at all.
+  //
+  // It hangs off <html>, never <body>. React hydrates <body>'s children against the server markup, so a node added
+  // there before hydration finishes is an unexpected element: React throws error #418 ("HTML") and re-renders the
+  // whole tree. The audit reported exactly that on the home page, intermittently (about 1 run in 4, whenever the heartbeat's first
+  // tick landed before hydration), and it was the audit's own node, not the site: with a node appended to <body> in a
+  // plain browser the error reproduced in 7 of 24 loads, appended to <html> in 0 of 24, and with nothing added in 0 of 30.
   var beat = null;
   var beatPhase = 0;
   var heartbeat = function () {
@@ -442,7 +448,7 @@ export const INSTRUMENT_SOURCE = `(() => {
       beat.style.cssText =
         'position:fixed;right:0;bottom:0;width:1px;height:1px;background:#808080;' +
         'pointer-events:none;will-change:opacity;opacity:0.002';
-      document.body.appendChild(beat);
+      document.documentElement.appendChild(beat);
     }
     beatPhase = beatPhase ? 0 : 1;
     beat.style.opacity = beatPhase ? '0.004' : '0.002';
