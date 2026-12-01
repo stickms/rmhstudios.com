@@ -16,8 +16,8 @@
 import { vibrate } from '@/lib/shared/platform';
 import { DOUGH_N } from '@/lib/dough';
 import { smoothstep } from '@/lib/fluid';
-import { GlobeEngine, MAX_RIPPLES, RETICLE_FRACTION, kAt, placePoints, type GlobePoint } from './engine';
-import { BALL_BLEED, BALL_FRAGMENT_SHADER, MAX_PINS } from './shader';
+import { GlobeEngine, MAX_RIPPLES, RETICLE_FRACTION, placePoints, type GlobePoint } from './engine';
+import { BALL_BLEED, BALL_FRAGMENT_SHADER, BEAD_LIFT, MAX_PINS } from './shader';
 
 /** Total pointer travel (px) past which a release is a drag, not a click. */
 const DRAG_SLOP = 8;
@@ -36,7 +36,20 @@ const ATTACH_TRIES = 40;
  */
 const DOTS = { docked: [1.25, 1, 0.55], open: [0.5, 0, 1] } as const;
 
+/** A bead's radius at the open globe, CSS px (the pin's hit area is 36px across: lib/globe CSS `.globe-nav__pin-dot`). */
+const BEAD_PX = 18;
+/** What a bead is painted in until the theme has been read (a neutral grey, so a failed read is never invisible). */
+const BEAD_FALLBACK: [number, number, number] = [0.42, 0.42, 0.45];
+
 export { RETICLE_FRACTION };
+
+/** `rgb(...)`, `rgba(...)` or `color(srgb r g b)` as 0..1 channels, or null. */
+function parseColour(css: string): [number, number, number] | null {
+  const rgb = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/.exec(css);
+  if (rgb) return [Number(rgb[1]) / 255, Number(rgb[2]) / 255, Number(rgb[3]) / 255];
+  const srgb = /color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(css);
+  return srgb ? [Number(srgb[1]), Number(srgb[2]), Number(srgb[3])] : null;
+}
 
 export interface GlobeViewOptions {
   /** The chrome ball (`data-chrome="ball"`). */
@@ -95,8 +108,13 @@ export class GlobeView {
     dots: [number, number, number];
     pins: Float32Array;
     pinCount: number;
+    bead: [number, number];
+    beadC: Float32Array;
     bleed: number;
   };
+  /** The bead's colours are read from the theme when the menu opens (and the first time it paints). */
+  private coloursStale = true;
+  private beadsShown = false;
   private radius = 144;
   private shrink: ReturnType<typeof setTimeout> | 0 = 0;
   /** null: not tried or the renderer is not up yet; true: attached; false: this machine cannot draw a body. */
@@ -121,6 +139,8 @@ export class GlobeView {
       dots: [DOTS.docked[0], DOTS.docked[1], DOTS.docked[2]],
       pins: new Float32Array(MAX_PINS * 3),
       pinCount: Math.min(options.points, MAX_PINS),
+      bead: [0, -1],
+      beadC: new Float32Array([...BEAD_FALLBACK, 1, 1, 1]),
       bleed: BALL_BLEED,
     };
     this.points.slice(0, MAX_PINS).forEach((p, i) => this.ball.pins.set([p.bx, p.by, p.bz], i * 3));
@@ -143,6 +163,7 @@ export class GlobeView {
     this.open = open;
     this.openFrom = this.openness;
     this.openAt = performance.now();
+    if (open) this.coloursStale = true;
     this.engine.ambient = !open;
     // V2: the canvas is sized for the open globe only while it is open; docked it is the dock's own size.
     if (this.shrink) clearTimeout(this.shrink);
@@ -397,6 +418,10 @@ export class GlobeView {
     ball.dots[0] = DOTS.docked[0] + (DOTS.open[0] - DOTS.docked[0]) * k;
     ball.dots[1] = DOTS.docked[1] + (DOTS.open[1] - DOTS.docked[1]) * k;
     ball.dots[2] = DOTS.docked[2] + (DOTS.open[2] - DOTS.docked[2]) * k;
+    // The beads grow out of the dots as the globe opens, and shrink back into them as it closes.
+    ball.bead[0] = (BEAD_PX / this.radius) * smoothstep(0, 1, k);
+    ball.bead[1] = this.lockShown;
+    if (this.coloursStale && k > 0) this.readColours();
     if (this.chrome) {
       if (this.attached === null) {
         this.attached = this.chrome.attachChromeBall(this.o.stage, ball, BALL_FRAGMENT_SHADER);
@@ -405,7 +430,26 @@ export class GlobeView {
       }
       if (this.attached) this.chrome.drawChrome();
     }
+    // The DOM discs under the glyphs give way to the shader's spheres wherever it is drawing them.
+    const beads = this.attached === true;
+    if (beads !== this.beadsShown) {
+      this.beadsShown = beads;
+      this.o.reticle?.toggleAttribute('data-beads', beads);
+    }
     this.paintPins(now);
+  }
+
+  /** A bead is the accent (rest) or the page (locked), read from the tokens the pin's own CSS reads. */
+  private readColours(): void {
+    const el = this.o.reticle;
+    if (!el) return;
+    this.coloursStale = false;
+    const cs = getComputedStyle(el);
+    const a = parseColour(cs.borderTopColor);
+    const b = parseColour(cs.borderBottomColor);
+    if (a) this.ball.beadC.set(a, 0);
+    if (b) this.ball.beadC.set(b, 3);
+    this.engine.invalidate();
   }
 
   /** Compositor-only writes, and only the ones whose value changed. */
@@ -429,16 +473,17 @@ export class GlobeView {
       const x = m[0]! * b.bx + m[1]! * b.by + m[2]! * b.bz;
       const y = m[3]! * b.bx + m[4]! * b.by + m[5]! * b.bz;
       const z = m[6]! * b.bx + m[7]! * b.by + m[8]! * b.bz;
-      const depth = kAt(z);
+      // The glyph rides the bead's centre: the shader's sphere is drawn there (BEAD_LIFT), orthographically.
+      const lift = 1 + BEAD_LIFT * this.ball.bead[0];
       const swell = 1 + e.waveAt(b, now);
-      let sx = x * depth * swell;
-      let sy = y * depth * swell;
+      let sx = x * lift * swell;
+      let sy = y * lift * swell;
       if (e.soft) {
         e.dough.deform(sx, sy, this.out, z);
         sx = this.out[0]!;
         sy = this.out[1]!;
       }
-      const transform = `translate3d(${(sx * R).toFixed(2)}px, ${(sy * R).toFixed(2)}px, 0) scale(${depth.toFixed(3)})`;
+      const transform = `translate3d(${(sx * R).toFixed(2)}px, ${(sy * R).toFixed(2)}px, 0) scale(1)`;
       if (transform !== last.transform) {
         last.transform = transform;
         el.style.transform = transform;
@@ -474,6 +519,7 @@ export class GlobeView {
     if (this.lockShown >= 0) pins?.[this.lockShown]?.removeAttribute('data-locked');
     if (index >= 0) pins?.[index]?.setAttribute('data-locked', '');
     this.lockShown = index;
+    this.engine.invalidate();
     this.o.onLock?.(index);
     if (index >= 0) vibrate(6);
   }

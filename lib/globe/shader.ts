@@ -15,6 +15,10 @@
  *     dots that orbit with it, as the liquid globe did; open, the real icon pins (DOM links, lib/globe/view.ts) sit
  *     over them and the dots fade. A dot is a white disc inside a light grey outline one CSS pixel wide (owner,
  *     2026-11-13: no dark ring round it).
+ *   - the BEADS the icon pins sit on: open, each destination grows into a real matte sphere (`u_bead`), ray-tested in
+ *     material space against the ball's own surface. The globe therefore hides a bead as it turns behind it, a bead
+ *     past the limb still shows beyond the silhouette, and each casts a soft contact shade on the ball. The pins'
+ *     glyphs and hit areas stay DOM (lib/globe/view.ts) and are placed from the same centres.
  *
  * The canvas hangs outside the disc by BLEED of its diameter on every side so the silhouette has somewhere to go.
  */
@@ -30,9 +34,25 @@ export const BALL_BLEED = 0.11;
 /** Half the canvas, in radii. */
 export const BALL_EXTENT = 1 + 2 * BALL_BLEED;
 
+/**
+ * A bead is a sphere sunk into the ball: its centre sits this fraction of its radius above the surface, so most of it
+ * stands proud and the rest is hidden by the globe, which is also what hides it as it turns round the limb.
+ */
+export const BEAD_LIFT = 0.3;
+
 const f = (n: number) => n.toFixed(4);
 
-export const BALL_UNIFORMS = ['u_field', 'u_soft', 'u_rot', 'u_rip', 'u_dots', 'u_pin', 'u_pins'] as const;
+export const BALL_UNIFORMS = [
+  'u_field',
+  'u_soft',
+  'u_rot',
+  'u_rip',
+  'u_dots',
+  'u_pin',
+  'u_pins',
+  'u_bead',
+  'u_beadC',
+] as const;
 
 /*
  * Notes (kept out of the shipped string):
@@ -42,6 +62,8 @@ export const BALL_UNIFORMS = ['u_field', 'u_soft', 'u_rot', 'u_rip', 'u_dots', '
  *   uniform vec4 u_rip[n];     // view-space impact direction, age in seconds (negative: empty)
  *   uniform vec3 u_dots;       // dot size (1 = docked), dot strength, and the strength of the cage's lines
  *   uniform vec3 u_pin[n]; uniform float u_pins; // the destinations, body space, and how many
+ *   uniform vec2 u_bead;       // the bead's radius in globe radii (0: none drawn) and the index of the locked pin (-1: none)
+ *   uniform vec3 u_beadC[2];   // a bead's matte colour, then the locked bead's
  * u_hs is the half-size of the DISC in CSS px; the canvas is BALL_EXTENT times that.
  */
 export const BALL_FRAGMENT_SHADER = `
@@ -65,6 +87,8 @@ uniform vec4 u_rip[${MAX_RIPPLES}];
 uniform vec3 u_dots;
 uniform vec3 u_pin[${MAX_PINS}];
 uniform float u_pins;
+uniform vec2 u_bead;
+uniform vec3 u_beadC[2];
 vec3 page(vec2 pos) {
 vec2 uv = (pos - u_envOrigin) / u_envSize;
 if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return u_bg;
@@ -88,6 +112,11 @@ if (abs(q) > 4.0) return 0.0;
 float d = 1.0 - age / ${f(RIPPLE.life)};
 return ${f(RIPPLE.amplitude)} * (1.0 - q * q) * exp(-0.5 * q * q) * d * d;
 }
+vec3 bead(vec3 base, vec3 n) {
+vec3 L = normalize(vec3(-0.42, -0.52, 0.74));
+float d = dot(n, L) * 0.5 + 0.5;
+return base * (0.34 + 0.8 * d * d) + vec3(pow(1.0 - n.z, 3.0) * 0.07);
+}
 void main() {
 vec2 fc = vec2(gl_FragCoord.x, u_viewport.y - gl_FragCoord.y);
 float r = u_hs.x;
@@ -96,7 +125,37 @@ vec2 p = pp / r;
 vec3 fd = u_soft > 0.5 ? field(p) : vec3(0.0);
 vec2 X = p - fd.xy;
 float r2 = dot(X, X);
-if (r2 > 1.0) discard;
+float zs = -9.0;
+float nearD = 9.0;
+float bcov = 0.0;
+vec3 bn = vec3(0.0, 0.0, 1.0);
+vec3 base = u_beadC[0];
+float bpx = 1.0 / (r * u_dpr);
+if (u_bead.x > 0.002) {
+float rs = u_bead.x;
+for (int i = 0; i < ${MAX_PINS}; i++) {
+if (float(i) >= u_pins) break;
+vec3 c = (u_pin[i] * u_rot) * (1.0 + ${f(BEAD_LIFT)} * rs);
+vec2 d = X - c.xy;
+float dl = length(d);
+if (c.z > 0.0) nearD = min(nearD, dl / rs);
+float edge = rs - dl;
+if (edge < -bpx) continue;
+float h = sqrt(max(rs * rs - dl * dl, 0.0));
+if (c.z + h <= zs) continue;
+zs = c.z + h;
+bn = normalize(vec3(d, h));
+bcov = smoothstep(-bpx, bpx, edge);
+base = abs(float(i) - u_bead.y) < 0.5 ? u_beadC[1] : u_beadC[0];
+}
+}
+float on = zs > (r2 <= 1.0 ? sqrt(1.0 - r2) : -9.0) + 0.001 ? bcov : 0.0;
+vec3 bcol = on > 0.0 ? bead(base, bn) : vec3(0.0);
+if (r2 > 1.0) {
+if (on <= 0.0) discard;
+gl_FragColor = vec4(min(bcol, vec3(1.0)) * on, on);
+return;
+}
 vec3 n0 = vec3(X, sqrt(1.0 - r2));
 vec3 n = n0;
 for (int i = 0; i < ${MAX_RIPPLES}; i++) {
@@ -134,6 +193,7 @@ col = mix(room, hit, smoothstep(0.0, -0.25, dz));
 col += pow(1.0 - n.z, 4.0) * 0.4;
 col += smoothstep(0.975, 0.99, dot(n, normalize(vec3(-0.5, -0.6, 0.62))));
 col *= 0.9 + 0.1 * n.z;
+col *= 1.0 - 0.34 * smoothstep(1.7, 1.0, nearD);
 vec3 b = u_rot * n0;
 float lat = asin(clamp(-b.y, -1.0, 1.0));
 float lon = atan(b.x, b.z);
@@ -159,6 +219,7 @@ float edge = 1.5 / (r * u_dpr);
 float rr = sqrt(r2);
 col *= 1.0 - 0.45 * smoothstep(1.0 - 3.0 * edge, 1.0, rr);
 float alpha = smoothstep(1.0, 1.0 - edge, rr);
-gl_FragColor = vec4(min(col, vec3(1.0)) * alpha, alpha);
+vec3 globe = min(col, vec3(1.0)) * alpha;
+gl_FragColor = vec4(min(bcol, vec3(1.0)) * on + globe * (1.0 - on), on + alpha * (1.0 - on));
 }
 `;
