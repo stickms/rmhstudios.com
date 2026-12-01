@@ -1118,7 +1118,7 @@ describe('profile history', () => {
       const session = fake.host.session();
       const client = createAdmitClient(session, { secret: SECRET, profileFields: ['gpa'], now: () => NOW });
       const { items } = await client.fetchFeed();
-      const results = [];
+      const results: Array<Awaited<ReturnType<typeof client.profileOf>>> = [];
       for (const it of items) results.push(await client.profileOf(it.lookup));
       return { client, results, fake };
     }
