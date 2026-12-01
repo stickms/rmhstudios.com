@@ -38,12 +38,26 @@ describe('FlowsView', () => {
     expect(html).not.toMatch(/>[^<]*\bapplicants who\b/);
   });
 
-  it('draws the Sankey and a text table with share, members and median gap', () => {
+  it('draws the Sankey and the ranked rows, in a scrollable labelled card, with share, members and gap in words', () => {
     expect(html).toContain('role="img"');
+    expect(html).toContain('role="region"');
     expect(html).toContain('Yale School of Medicine');
     expect(html).toContain('62%');
-    expect(html).toContain('<table');
-    expect(html).toContain('-3');
+    expect(html).toContain('15 members');
+    expect(html).toContain('9 days later');
+    expect(html).toContain('3 days earlier');
+    expect(html).not.toContain('<table');
+  });
+
+  it('the public cohort keeps the school heading; the nearest-members cohort is "People like you" with its basis', () => {
+    expect(html).toContain('Where else these members interviewed');
+    expect(html).not.toContain('People like you');
+    const you = renderToString(<FlowsView data={{ ...data, mode: 'you', basis: ['schools', 'program', 'timing'] }} />);
+    expect(you).toContain('People like you');
+    expect(you).toContain('Closest 25 members who interviewed here, ranked on your');
+    expect(you).toContain('schools');
+    expect(you).toContain('interview timing');
+    expect(you).not.toContain('Where else these members interviewed');
   });
 
   it('shows the weekly timing rows', () => {

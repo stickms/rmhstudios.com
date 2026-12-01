@@ -16,6 +16,7 @@ public pages (phase 3) read it.
 | School slug validation | `engine/school-slug.ts` defines the identifier used by routes, request schemas and curated imports. `api/read-schemas.ts` also bounds the comma-separated list. | `pnpm test features/medschools/api/read-schemas.test.ts` |
 | Index and live page filters | `ui/useSchoolListFilters.ts` applies state and “My schools” changes to the URL and device. Storage compatibility is in `engine/saved-filters.ts`. | `pnpm test features/medschools/ui/pages.test.tsx` |
 | Interview flows (Sankey, floor, person rows) | `engine/flows.ts`, `getSchoolFlows` in `api/read.server.ts`, `scrape/person-events.ts`, `ui/FlowsSection.tsx`. See "Interview flows". | `pnpm test features/medschools/engine/flows.test.ts features/medschools/api/flows-privacy.server.test.ts` |
+| People like you (nearest members, profile capture, admin viewer) | `engine/similarity.ts`, `api/cohort.server.ts`, `scrape/adapters/admit/profile-fields.ts`, `scrape/person-profiles.ts`, `api/person-profiles-admin.server.ts`, `ui/FlowsSection.tsx`. See "Cohort timelines". | `pnpm test features/medschools/engine/similarity.test.ts features/medschools/api/cohort.server.test.ts features/medschools/api/flows-privacy.server.test.ts` |
 | School list row field | `MedSchoolListItemDto` in `medschools.contract.ts`, `listSchools` in `api/read.server.ts`, then `ui/IndexPage.tsx`. The index and Today rail tests build rows with `ui/school-list-item.fixture.ts`. | `pnpm test features/medschools/api/read.server.test.ts -t listSchools`, then `pnpm typecheck` for callers |
 
 ## What is public (phase 3)
@@ -312,8 +313,10 @@ the facts query for it.
   the database can still match shared figures against the private tracker tables in the same database. The one
   exception is the server-only `med_admit_person_event` table (see "Interview flows"): it holds a keyed pseudonym per
   Admit member, so someone with the database and `MEDSCHOOLS_PERSON_SECRET` can read one pseudonym's schools and
-  dates, and a rare school combination could identify a person to someone who already knows it. Public pages never
-  read it except through the flows aggregate. Do not write it stronger than that.
+  dates, and a rare school combination could identify a person to someone who already knows it. With the profile
+  capture on (`med_admit_person_profile`, see "Cohort timelines") it also holds that member's stats and other profile
+  fields, which an admin can read one at a time. Public pages never read either table except through the flows and
+  cohort aggregates. Do not write it stronger than that.
 - **Never sum sources (spec §10):** the primary series per school x program x cycle x event type is the first present
   source in `PRIMARY_ORDER` (CycleTrack, Admit, SDN, RMH, MDApplicants), after the floor. Others are comparison series.
   Every chart says "Reported events" and names its sources; reported events are never called applicants.
@@ -793,6 +796,69 @@ per member, each at the floor) and a week-by-week count), Admit.org only (never 
 - **Pins.** `api/flows-privacy.server.test.ts` holds who may name the table, that no contract, query or UI module
   carries a key, and that the engine imports no database; `scrape/admit-anonymization-boundary.test.ts` holds that a
   hostile run writes only the pinned person columns and leaks no id.
+
+## Cohort timelines (owner 2026-12-01)
+
+Spec `docs/superpowers/specs/2026-12-01-med-cohort-timelines-design.md`, plan
+`docs/superpowers/plans/2026-12-01-med-cohort-timelines.md`. The Interviews overview's flows section is "People like you":
+the Admit members nearest the signed-in viewer who interviewed at this school, as aggregates. Individual captured
+profiles are admin-only. Members never see a profile, a card, a rank or a score.
+
+- **The group.** `engine/similarity.ts` (pure): `score(viewer, candidate)` from interview-school overlap (Jaccard), program,
+  interview timing on shared schools (days of cycle, capped at 30) and GPA and MCAT closeness where both sides have
+  them; `nearest()` returns the best `COHORT_K = 30` with a positive score, or `null` under `COHORT_MIN = 5`. Always a
+  fixed-size group, never "everyone matching a filter", so typing a tracker cannot narrow it to one person. Ties break on
+  a keyed hash; no order or score is ever returned.
+- **The endpoint.** `GET /api/medschools/me/cohort?school=&cycle=` (`api/cohort.server.ts`, `getCohort`): signed in,
+  write-tier rate limit, no `cache`. The viewer is the caller (tracker: program, applied schools, interview milestone
+  days of cycle; `statsForBuilder`: GPA, MCAT); candidates are the members with an interview at the page school. It
+  returns the public flows shape plus `mode` (`you`, or `school` when it fell back) and `basis` (signal names only).
+  Fallback to the public cohort when there is no tracker application or fewer than `COHORT_MIN` similar members. This is
+  the ONE module where the tracker, the private stats and the person tables meet.
+- **Capture.** `adapters/admit/profile-fields.ts`: `MEDSCHOOLS_ADMIT_PROFILE_FIELDS` (comma list of plain scalar field
+  names, empty by default) is added to the profile query after `md_phd`; names containing `user`, `name`, `avatar`,
+  `image`, `url`, `link`, `email`, `phone`, `address`, `handle`, `score`, `token` or `password`, or ending `_id`, are
+  refused. A field Admit does not have would turn every profile lookup into a GraphQL error, so the list stays empty
+  until the owner has reviewed the schema job. `stripIdentifiers` removes the same keys at any depth, drops string
+  values that look like a URL, email or `@handle`, and fails closed (null) on a non-object, a value over 2000
+  characters, depth over 4 or more than 16 KB. `statsOf` range-checks GPA (0 to 4) and MCAT (472 to 528).
+  `MEDSCHOOLS_PERSON_PROFILE_ENABLED=true` plus `MEDSCHOOLS_PERSON_SECRET` and fields turn it on (default off); the live
+  feed's new-member lookup and `admit-history` write `MedAdmitPersonProfile` (`personHash` key, `program`, `cycleYear`,
+  `gpa`, `mcat`, `profile` JSON, `fetchedAt`; migration `20270108090000_medschools_person_profile`, no relation to any
+  table). `MedAdmitMember.personProfileAt` stamps a member so `admit-history` refetches each already-ingested member once
+  when capture is first turned on. Never stored, anywhere: raw ids, names, usernames, avatars or images, links, emails,
+  handles, `admit_score`. Sensitive categories (race, gender, disability, citizenship, religion, income), if the profile
+  has them, are only stored if listed in the fields; they never feed matching.
+- **Schema job.** `MEDSCHOOLS_ADMIT_PROFILE_SCHEMA=1` runs `scrape/run-admit-profile-schema.ts` once at worker start: ONE
+  introspection request (`INTROSPECT_PROFILE`) through the polite host, parsed by `adapters/admit/introspect.ts`, stored
+  on a `med_source_run` row (job `admit-profile-schema`, `stats.fields`: each field with its type and whether it can be
+  configured and why not). Read it, fill the fields list from the ones marked keep, then unset the flag (it runs at every
+  start while set). Introspection may be off on Admit's side: then the owner supplies one redacted real response.
+- **Admin viewer.** `GET /api/admin/medschools/person-profiles` (50 a page: hash prefix, program, cycle, interview and
+  decision counts; no profile, no stats, no full hash) and `.../$hash` (the stored profile, GPA, MCAT and the person's
+  events), both `auth: 'admin'`, never cached, addressed by the first 16 hex characters of the pseudonym (an ambiguous
+  prefix is a 409). Each detail read writes one `logAdminAction` (`medschools.person-profile.view`, target the prefix).
+  No export. The panel is the "Profiles" tab of `/admin/medschools` (`PersonProfilesPanel.tsx`; it never re-reads a
+  detail in the background, because each read is logged).
+- **UI and phones.** `ui/FlowsSection.tsx` (public flows always; `me/cohort` too when signed in, shown when it is `you`),
+  `ui/FlowList.tsx` (ranked rows: school, share, a bar, members and the median gap in words), `ui/OtherSchoolsCard.tsx`
+  (the long list as a labelled, focusable region that scrolls inside itself: `min(24rem, 60dvh)`, `overscroll-behavior:
+  contain`, a sticky header) and `ui/charts/FlowSankey.tsx` (drawn at about its shown size so text stays 12px or more).
+  Under 600px the Sankey is not drawn and the rows are the figure; from 900px the Sankey and the card sit side by side.
+  The Sankey stays left to right in Arabic like the other charts (start-anchored SVG text would otherwise run back over
+  its bands). `pnpm exec tsx scripts/medschools/shot-flows.tsx [outDir]` (set `CHROMIUM_PATH` when the repo's Playwright
+  has no browser) renders the section with the real stylesheets and checks 390 and 1280 wide, Day, Night and RTL: no
+  sideways scroll, rows at least 44px, text at least 12px as drawn, the Sankey absent on a phone, labels clear of
+  their bands, the card scrolls. It found the RTL overlap.
+- **What remains true.** Members see aggregates over 30 or more, every cell floored at 3 and rounded above 20. The stored
+  profile is far more identifying than that (stats, timeline, free text): it is pseudonymous, not anonymous, readable
+  only by admins one at a time and logged. A rare school combination in a small group, and many accounts running many
+  probes, are the residual member-facing risks. Do not write the claim stronger than that.
+- **Pins.** `api/flows-privacy.server.test.ts` (who may name the person tables, that only the admin module reads the
+  profile body, that the cohort loader selects only `personHash`, `program`, `gpa`, `mcat` from a profile),
+  `engine/schema.test.ts` (the table's columns), `api/person-profiles-admin.server.test.ts` (admin-only routes, no full
+  hash, one audit entry), `scrape/run-admit-history.test.ts` and `scrape/admit-anonymization-boundary.test.ts` (nothing
+  with an id or name is stored or logged).
 
 ## Phase D: private stats and the AI list builder (owner 2026-11-24)
 

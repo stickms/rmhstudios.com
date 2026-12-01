@@ -330,12 +330,117 @@
   margin-block-start: var(--app-med-space-1);
 }
 
-/* Interview flows (FlowsSection): the Sankey scales to its column; the weekly rows are label, bar, count. */
+/* Interview flows (FlowsSection): one figure, two forms. From 600px the Sankey; under it the ranked rows, which are the
+   same numbers in words. The other-schools list is a bounded card that scrolls inside itself. */
+.medapp-flowsection {
+  min-inline-size: 0;
+}
+
+.medapp-flowlayout {
+  display: grid;
+  gap: 16px;
+  min-inline-size: 0;
+}
+
+@media (min-width: 900px) {
+  .medapp-flowlayout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    align-items: start;
+  }
+}
+
+/* Left to right in every locale (the other charts are too): its labels are start-anchored, so under dir=rtl they would
+   run back over the bands. The words around it mirror. */
 .medapp-flow {
+  direction: ltr;
   display: block;
   inline-size: 100%;
+  max-inline-size: 36rem;
   block-size: auto;
   max-block-size: 28rem;
+}
+
+@media (max-width: 599px) {
+  .medapp-flow {
+    display: none;
+  }
+}
+
+.medapp-flowcard {
+  min-inline-size: 0;
+  max-block-size: min(24rem, 60dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--app-border);
+}
+
+.medapp-flowcard__head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--app-surface);
+  border-block-end: 1px solid var(--app-border);
+  color: var(--app-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.medapp-flowlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.medapp-flowrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name pct'
+    'bar bar'
+    'meta meta';
+  gap: 4px 12px;
+  min-block-size: 44px;
+  padding: 10px 12px;
+  border-block-end: 1px solid var(--app-border);
+  overflow-wrap: anywhere;
+}
+
+.medapp-flowrow:last-child {
+  border-block-end: 0;
+}
+
+.medapp-flowrow__name {
+  grid-area: name;
+  color: var(--app-text);
+  font-weight: 600;
+}
+
+.medapp-flowrow__pct {
+  grid-area: pct;
+  color: var(--app-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.medapp-flowrow__bar {
+  grid-area: bar;
+  block-size: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid var(--app-border);
+  background-color: var(--app-bg-subtle);
+}
+
+.medapp-flowrow__bar > span {
+  display: block;
+  block-size: 100%;
+}
+
+.medapp-flowrow__meta {
+  grid-area: meta;
+  color: var(--app-text-muted);
+  font-size: 0.8125rem;
 }
 
 .medapp-flow-weeks {
@@ -348,7 +453,7 @@
 
 .medapp-flow-weeks > li {
   display: grid;
-  grid-template-columns: minmax(7rem, 9rem) 1fr 3rem;
+  grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr) 3rem;
   align-items: center;
   gap: 10px;
   font-size: 0.875rem;
