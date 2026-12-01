@@ -956,7 +956,9 @@ describe('the public school facts endpoint', () => {
     expect(html).toContain('Preclinical 2 years, then PhD research 4 years, then clinical 2 years');
     const none = String((await anon.get(`/med/${SECONDARIES_NOTYET_SLUG}?tab=facts`)).body);
     expect(none).toContain('No combined program');
-    expect(none).not.toContain('medapp-phasebar');
+    // The markup, not the stylesheet: a first visit's page carries the site stylesheet inline (lib/critical-css), and the
+    // class name is in its selectors.
+    expect(none.replace(/<style[\s\S]*?<\/style>/g, '')).not.toContain('medapp-phasebar');
   });
 
   it('serves the class profile with pinned keys, newest class first, the figures as the page writes them', async () => {
