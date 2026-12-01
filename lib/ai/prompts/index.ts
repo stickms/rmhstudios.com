@@ -477,7 +477,7 @@ export const TOOLBOX_REGEX: PromptSpec = {
     '- pattern: the regular expression source, without surrounding slashes. ECMAScript syntax',
     '  only: no possessive quantifiers, atomic groups, inline flags or POSIX classes. Named groups',
     '  are (?<name>...). Prefer the simplest pattern that does the job and is readable.',
-    '- flags: any of g, i, m, s, u, y; use g unless the request is about a single match.',
+    '- flags: a string made of the letters g, i, m, s, u, y; use g unless the request is about a single match.',
     '- explanation: one or two short plain sentences saying what the pattern matches and any',
     '  limit it has (for example, that it is simpler than the full standard).',
     'If CURRENT PATTERN is given, change it only as the REQUEST asks and keep what works.',

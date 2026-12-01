@@ -33,7 +33,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/loan` | Loan and Mortgage Calculator | public | `app/routes/_site/tools/loan.tsx` |
 | `/tools/password` | Password and Passphrase Generator | public | `app/routes/_site/tools/password.tsx` |
 | `/tools/picker` | Random Name Picker and Team Generator | public | `app/routes/_site/tools/picker.tsx` |
-| `/tools/regex` | Regex Tester (JavaScript) | public | `app/routes/_site/tools/regex.tsx` |
+| `/tools/regex` | Regex Builder and Tester (JavaScript) | public | `app/routes/_site/tools/regex.tsx` |
 | `/tools/split-bill` | Tip Calculator and Bill Splitter | public | `app/routes/_site/tools/split-bill.tsx` |
 | `/tools/text-stats` | Word and Character Counter | public | `app/routes/_site/tools/text-stats.tsx` |
 | `/tools/timestamp` | Unix Timestamp Converter | public | `app/routes/_site/tools/timestamp.tsx` |
