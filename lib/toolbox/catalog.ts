@@ -28,7 +28,7 @@ export const TOOLS: readonly ToolEntry[] = [
   { slug: 'diff', category: 'text', keywords: ['compare', 'changes', 'difference'] },
   { slug: 'json', category: 'developer', keywords: ['format', 'validate', 'minify', 'pretty'] },
   { slug: 'csv', category: 'developer', keywords: ['spreadsheet', 'json', 'convert', 'table'] },
-  { slug: 'regex', category: 'developer', keywords: ['regular expression', 'match', 'pattern'] },
+  { slug: 'regex', category: 'developer', keywords: ['regular expression', 'regex', 'regexp', 'match', 'pattern', 'builder', 'generator'] },
   { slug: 'encode', category: 'developer', keywords: ['base64', 'url', 'html entities', 'hex'] },
   { slug: 'hash', category: 'developer', keywords: ['sha', 'checksum', 'digest', 'verify'] },
   { slug: 'ids', category: 'developer', keywords: ['uuid', 'ulid', 'nanoid', 'guid'] },
