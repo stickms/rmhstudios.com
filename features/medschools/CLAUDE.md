@@ -817,7 +817,7 @@ profiles are admin-only. Members never see a profile, a card, a rank or a score.
   the ONE module where the tracker, the private stats and the person tables meet.
 - **Capture.** `adapters/admit/profile-fields.ts`: `MEDSCHOOLS_ADMIT_PROFILE_FIELDS` (comma list of plain scalar field
   names, empty by default) is added to the profile query after `md_phd`; names containing `user`, `name`, `avatar`,
-  `image`, `url`, `link`, `email`, `phone`, `address`, `handle`, `score`, `token` or `password`, or ending `_id`, are
+  `image`, `url`, `link`, `email`, `phone`, `address`, `handle`, `admit_score`, `token` or `password`, or ending `_id`, are
   refused. A field Admit does not have would turn every profile lookup into a GraphQL error, so the list stays empty
   until the owner has reviewed the schema job. `stripIdentifiers` removes the same keys at any depth, drops string
   values that look like a URL, email or `@handle`, and fails closed (null) on a non-object, a value over 2000

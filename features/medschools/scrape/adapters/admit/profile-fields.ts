@@ -23,7 +23,7 @@ const IDENTIFYING = [
   'phone',
   'address',
   'handle',
-  'score',
+  'admit_score',
   'token',
   'password',
 ] as const;

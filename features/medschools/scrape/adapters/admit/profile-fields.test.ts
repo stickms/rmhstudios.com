@@ -25,6 +25,10 @@ describe('parseProfileFields', () => {
       expect(parseProfileFields(`gpa,${bad}`), bad).toEqual(['gpa']);
   });
 
+  it('refuses admit_score but not a field that merely has score in its name', () => {
+    expect(parseProfileFields('admit_score,mcat_score,gpa_score')).toEqual(['gpa_score', 'mcat_score']);
+  });
+
   it('keeps at most 40 fields', () => {
     const many = Array.from(
       { length: 60 },
