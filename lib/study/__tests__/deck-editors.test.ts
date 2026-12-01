@@ -295,12 +295,16 @@ describe('answering an invitation', () => {
   });
 
   it('an invitation lapses after 14 days: it cannot be accepted, and no longer shows', async () => {
-    const later = new Date(NOW.getTime() + DECK_INVITE_MS + 1000);
+    // Measured from when the invitation row was written, which the database stamps with the real clock, not from the
+    // pinned NOW: against NOW this test passed only until the real clock passed it (it failed everywhere after 12:00Z on
+    // 2026-12-01).
+    const created = (editorRows()[0] as { createdAt: Date }).createdAt;
+    const later = new Date(created.getTime() + DECK_INVITE_MS + 1000);
     expect(refused(await editors.acceptInvitation('ed', 'd1', later))).toMatchObject({ status: 410, code: 'GONE' });
     expect(await editors.listInvitations('ed', later)).toEqual([]);
     expect(await editors.invitationTo('ed', 'd1', later)).toBeNull();
     expect(await deckRole('ed', 'd1')).toBeNull();
-    expect(await editors.listInvitations('ed', NOW)).toHaveLength(1);
+    expect(await editors.listInvitations('ed', new Date(created.getTime() + 1000))).toHaveLength(1);
   });
 
   it('is the invitee’s own row: someone else cannot accept it', async () => {
