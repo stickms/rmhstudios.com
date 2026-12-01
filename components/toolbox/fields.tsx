@@ -47,7 +47,7 @@ export function NumberField({
 }
 
 /** A labelled single-line text field. */
-export function TextField({
+export function LabeledInput({
   label,
   value,
   onChange,
@@ -85,7 +85,7 @@ export function TextField({
 }
 
 /** A labelled select over `{ value, label }` options. */
-export function SelectField<T extends string>({
+export function LabeledSelect<T extends string>({
   label,
   value,
   onChange,

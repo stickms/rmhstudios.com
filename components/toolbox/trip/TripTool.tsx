@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NumberField, SelectField } from '@/components/toolbox/fields';
+import { NumberField, LabeledSelect } from '@/components/toolbox/fields';
 import { FieldError, ResultRow, ToolFrame, ToolSection, ToolSwitch } from '@/components/toolbox/ToolFrame';
 import { tripCost, type DistanceUnit, type EconomyUnit } from '@/lib/toolbox/trip';
 
@@ -26,7 +26,7 @@ export function TripTool() {
     <ToolFrame slug="trip">
       <div className="grid gap-4 sm:grid-cols-2">
         <NumberField label={t('trip-distance', { defaultValue: 'Distance' })} value={distance} onChange={setDistance} min={0} />
-        <SelectField
+        <LabeledSelect
           label={t('trip-distance-unit', { defaultValue: 'Distance in' })}
           value={distanceUnit}
           onChange={setDistanceUnit}
@@ -36,7 +36,7 @@ export function TripTool() {
           ]}
         />
         <NumberField label={t('trip-economy', { defaultValue: 'Fuel economy' })} value={economy} onChange={setEconomy} min={0} invalid={!(Number(economy) > 0)} />
-        <SelectField
+        <LabeledSelect
           label={t('trip-economy-unit', { defaultValue: 'Economy in' })}
           value={economyUnit}
           onChange={setEconomyUnit}

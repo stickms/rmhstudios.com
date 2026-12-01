@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs } from '@/components/ui/tabs';
-import { NumberField, SelectField } from '@/components/toolbox/fields';
+import { NumberField, LabeledSelect } from '@/components/toolbox/fields';
 import { FieldError, ResultRow, ToolFrame, ToolSection } from '@/components/toolbox/ToolFrame';
 import {
   MAX_SAVINGS_YEARS,
@@ -59,7 +59,7 @@ export function SavingsTool() {
         )}
         <NumberField label={t('savings-rate', { defaultValue: 'Yearly return (%)' })} value={rate} onChange={setRate} min={0} invalid={!Number.isFinite(base.annualRatePercent) || base.annualRatePercent < 0} />
         <NumberField label={t('savings-years', { defaultValue: 'Years' })} value={years} onChange={setYears} min={1} max={MAX_SAVINGS_YEARS} step="1" invalid={base.years < 1 || base.years > MAX_SAVINGS_YEARS} />
-        <SelectField
+        <LabeledSelect
           label={t('savings-compounding', { defaultValue: 'Interest is added' })}
           value={compounding}
           onChange={setCompounding}

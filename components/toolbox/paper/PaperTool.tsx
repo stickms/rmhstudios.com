@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CopyButton } from '@/components/ui/copy-button';
-import { NumberField, SelectField } from '@/components/toolbox/fields';
+import { NumberField, LabeledSelect } from '@/components/toolbox/fields';
 import { ResultRow, ToolFrame, ToolSection } from '@/components/toolbox/ToolFrame';
 import { PAPER_SIZES, aspectRatio, mmToInches, mmToPixels, scaleHeight, scaleWidth } from '@/lib/toolbox/paper';
 
@@ -58,7 +58,7 @@ export function PaperTool() {
         {Number.isFinite(widthForHeight) && <ResultRow label={t('paper-width-result', { defaultValue: 'New width' })} value={fmt(widthForHeight)} action={<CopyButton value={String(widthForHeight)} />} />}
       </ToolSection>
       <ToolSection title={t('paper-sizes', { defaultValue: 'Paper sizes' })}>
-        <SelectField
+        <LabeledSelect
           label={t('paper-dpi', { defaultValue: 'Pixels per inch (dpi)' })}
           value={String(dpiValue)}
           onChange={setDpi}

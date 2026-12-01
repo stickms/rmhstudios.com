@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CopyButton } from '@/components/ui/copy-button';
 import { Select } from '@/components/ui/select';
-import { NumberField, SelectField } from '@/components/toolbox/fields';
+import { NumberField, LabeledSelect } from '@/components/toolbox/fields';
 import { ResultRow, ToolFrame, ToolSection } from '@/components/toolbox/ToolFrame';
 import { UNIT_CATEGORIES, UNITS, convertUnit, unitName, type UnitCategory } from '@/lib/toolbox/units';
 
@@ -84,7 +84,7 @@ export function UnitsTool() {
 
   return (
     <ToolFrame slug="units">
-      <SelectField
+      <LabeledSelect
         label={t('units-category', { defaultValue: 'Convert' })}
         value={category}
         onChange={changeCategory}

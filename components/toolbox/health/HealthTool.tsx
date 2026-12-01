@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs } from '@/components/ui/tabs';
-import { NumberField, SelectField } from '@/components/toolbox/fields';
+import { NumberField, LabeledSelect } from '@/components/toolbox/fields';
 import { FieldError, ResultRow, ToolFrame, ToolSection } from '@/components/toolbox/ToolFrame';
 import { bmi, bmiCategory, bmr, dailyCalories, healthyRangeKg, inchesToCm, poundsToKg, type Activity, type Sex } from '@/lib/toolbox/health';
 
@@ -66,7 +66,7 @@ export function HealthTool() {
         <NumberField label={units === 'metric' ? t('health-weight-kg', { defaultValue: 'Weight (kg)' }) : t('health-weight-lb', { defaultValue: 'Weight (lb)' })} value={weight} onChange={setWeight} min={0} />
         <NumberField label={units === 'metric' ? t('health-height-cm', { defaultValue: 'Height (cm)' }) : t('health-height-in', { defaultValue: 'Height (inches)' })} value={height} onChange={setHeight} min={0} />
         <NumberField label={t('health-age', { defaultValue: 'Age' })} value={age} onChange={setAge} min={15} max={120} step="1" />
-        <SelectField
+        <LabeledSelect
           label={t('health-sex', { defaultValue: 'For the calorie estimate' })}
           value={sex}
           onChange={setSex}
@@ -75,7 +75,7 @@ export function HealthTool() {
             { value: 'male', label: t('health-male', { defaultValue: 'Male formula' }) },
           ]}
         />
-        <SelectField
+        <LabeledSelect
           label={t('health-activity', { defaultValue: 'Activity' })}
           value={activity}
           onChange={setActivity}
