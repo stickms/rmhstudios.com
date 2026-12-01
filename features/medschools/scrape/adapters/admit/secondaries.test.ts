@@ -186,9 +186,9 @@ describe('parseSecondaryEssaysPage, the flight stream', () => {
 
   it('an empty list of years is an empty page; years that are not numbers are ignored', () => {
     expect(parseSecondaryEssaysPage(flightPage(dataRow([])), CTX)).toEqual([]);
-    expect(parseSecondaryEssaysPage(flightPage(dataRow([year('x' as unknown as number, [{ pBody: 'Why?' }])])), CTX)).toEqual(
-      [],
-    );
+    expect(
+      parseSecondaryEssaysPage(flightPage(dataRow([year('x' as unknown as number, [{ pBody: 'Why?' }])])), CTX),
+    ).toEqual([]);
   });
 });
 

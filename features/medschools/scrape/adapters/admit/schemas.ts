@@ -36,6 +36,8 @@ export const profileFlagData = z.object({
       md_phd: z.boolean().nullable(),
       history: z.array(z.unknown()).nullish(),
     })
+    // The configured extra fields ride along; `stripIdentifiers` cleans them before anything is kept.
+    .passthrough()
     .nullable(),
 });
 

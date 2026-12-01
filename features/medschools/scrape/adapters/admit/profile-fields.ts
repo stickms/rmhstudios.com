@@ -62,6 +62,16 @@ export function buildProfileQuery(fields: readonly string[]): AdmitOperation {
 const looksIdentifying = (s: string): boolean =>
   /\bhttps?:\/\//i.test(s) || /\bwww\./i.test(s) || /[^\s@]+@[^\s@]+\.[^\s@]+/.test(s) || /(^|\s)@\w{2,}/.test(s);
 
+/** The matching stats read from the stripped extras, each range-checked; anything out of range is null. */
+export function statsOf(extras: Record<string, unknown> | null): { gpa: number | null; mcat: number | null } {
+  const gpa = extras?.gpa;
+  const mcat = extras?.mcat;
+  return {
+    gpa: typeof gpa === 'number' && gpa >= 0 && gpa <= 4 ? gpa : null,
+    mcat: typeof mcat === 'number' && Number.isInteger(mcat) && mcat >= 472 && mcat <= 528 ? mcat : null,
+  };
+}
+
 class Reject extends Error {}
 
 function clean(v: unknown, depth: number): unknown {

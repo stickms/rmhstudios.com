@@ -43,6 +43,7 @@ import {
   schoolStatsData,
 } from './schemas';
 import { admitMemberKey, admitPersonKey } from './member-key';
+import { buildProfileQuery, statsOf, stripIdentifiers } from './profile-fields';
 import type { AdmitCurriculum } from './curriculum';
 import { mapStatus } from './statuses';
 import {
@@ -137,6 +138,8 @@ export function createAdmitClient(
     secret: string;
     /** Separate secret for the flows pseudonym; without it history events carry `personKey: null`. */
     personSecret?: string;
+    /** Extra profile fields to read (`parseProfileFields`); empty leaves the profile query unchanged. */
+    profileFields?: readonly string[];
     now?: () => Date;
   },
 ): AdmitClient {
@@ -146,6 +149,8 @@ export function createAdmitClient(
   const memberKey = (userId: string, schoolId: string, cycleYear: number, type: MedEventType): string =>
     admitMemberKey(opts.secret, userId, schoolId, cycleYear, type);
 
+  const profileFields = opts.profileFields ?? [];
+  const profileOp = buildProfileQuery(profileFields);
   const personKey = (userId: string): string | null =>
     opts.personSecret ? admitPersonKey(opts.personSecret, userId) : null;
 
@@ -254,7 +259,7 @@ export function createAdmitClient(
   async function lookupProfile(userId: string): Promise<AdmitProfile | 'FAILED'> {
     try {
       const data = await run(
-        PROFILE_FLAG,
+        profileOp,
         {
           userId,
         },
@@ -267,11 +272,22 @@ export function createAdmitClient(
         return {
           flag: 'UNREADABLE',
           history: [],
+          personKey: null,
+          extras: null,
+          stats: { gpa: null, mcat: null },
           skipped: { unknownDecision: 0, badDate: 0, malformedEntries: 0 },
         };
       }
       errorStreak = 0;
-      return { flag: profile.md_phd === true ? 'PHD' : 'REG', ...mapHistory(userId, profile.history) };
+      const { md_phd: _flag, history: _history, ...rest } = profile as Record<string, unknown>;
+      const extras = profileFields.length > 0 ? stripIdentifiers(rest) : null;
+      return {
+        flag: profile.md_phd === true ? 'PHD' : 'REG',
+        personKey: personKey(userId),
+        extras,
+        stats: statsOf(extras),
+        ...mapHistory(userId, profile.history),
+      };
     } catch (e) {
       if (e instanceof AdmitLookupErrorsReply) {
         // A few hidden profiles are normal, but a streak means the lookup endpoint itself is broken: stop asking
