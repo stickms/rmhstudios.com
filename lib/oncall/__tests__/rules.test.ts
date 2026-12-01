@@ -166,9 +166,9 @@ describe('A06 / A17 / outbox', () => {
     expect(find(cs, 'A06', 'connections')?.active).toBe(true);
   });
 
-  it('Stripe webhook: more than 3 failures in 15 minutes', () => {
+  it('Stripe webhook: more than 3 server errors, or more than 10 rejections, in 15 minutes', () => {
     const mem = newMemory();
-    const at = (errs: number) =>
+    const at = (errs: number, errs5xx = 0) =>
       input({
         overview: overview({
           processes: [
@@ -179,7 +179,7 @@ describe('A06 / A17 / outbox', () => {
                 {
                   route: '/api/auth/stripe/webhook',
                   errors4xx: errs,
-                  errors5xx: 0,
+                  errors5xx: errs5xx,
                 },
               ] as never,
             }),
@@ -187,8 +187,22 @@ describe('A06 / A17 / outbox', () => {
         }),
       });
     evaluate(at(0), mem);
-    expect(find(evaluate(at(3), mem), 'A17')?.active).toBe(false);
-    expect(find(evaluate(at(4), mem), 'A17')?.active).toBe(true);
+    // Scanner-style 4xx noise stays quiet; a sustained burst pages.
+    expect(find(evaluate(at(4), mem), 'A17')?.active).toBe(false);
+    expect(find(evaluate(at(10), mem), 'A17')?.active).toBe(false);
+    expect(find(evaluate(at(11), mem), 'A17')?.active).toBe(true);
+    // Our own handler failing pages much sooner.
+    const mem2 = newMemory();
+    evaluate(at(0, 0), mem2);
+    expect(find(evaluate(at(0, 3), mem2), 'A17')?.active).toBe(false);
+    expect(find(evaluate(at(0, 4), mem2), 'A17')?.active).toBe(true);
+  });
+
+  it('a source blind for 5 checks raises B17 for that source; a healthy one does not', () => {
+    const cs = evaluate(input({ blind: { 'postgres stats': 5, 'job queues': 4, outbox: 0 } }), newMemory());
+    expect(find(cs, 'B17', 'postgres stats')?.active).toBe(true);
+    expect(find(cs, 'B17', 'job queues')?.active).toBe(false);
+    expect(find(cs, 'B17', 'outbox')?.active).toBe(false);
   });
 
   it('outbox stuck over 10 minutes', () => {
@@ -239,6 +253,19 @@ describe('Debouncer', () => {
         state: 'resolved',
       },
     ]);
+  });
+
+  it('seeded as firing after a restart, a cleared condition resolves instead of re-paging forever', () => {
+    const d = new Debouncer();
+    d.seedFiring(['X']);
+    expect(d.step([cond(false)], 0)).toEqual([]);
+    expect(d.step([cond(false)], MIN)).toMatchObject([{ state: 'resolved' }]);
+  });
+
+  it('seeded as firing, a still-active condition refreshes on the next check', () => {
+    const d = new Debouncer();
+    d.seedFiring(['X']);
+    expect(d.step([cond(true)], NOW)).toMatchObject([{ state: 'firing' }]);
   });
 
   it('retries a transition that failed to deliver', () => {
