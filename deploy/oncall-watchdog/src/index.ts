@@ -98,15 +98,18 @@ async function handleInteraction(request: Request, env: Env): Promise<Response> 
   }
   if (ix.type !== InteractionType.MESSAGE_COMPONENT) return json(ephemeral('Unsupported interaction.'));
 
-  // Authorization: only the on-call role, only in the on-call channel.
+  // Authorization: only in the on-call channel. Anyone who can see the channel
+  // may acknowledge (it only stops the re-paging and records who took it);
+  // escalating and resolving stay with the on-call role.
   if (ix.channel_id !== env.ONCALL_CHANNEL_ID) return json(ephemeral('These buttons only work in the on-call channel.'));
   const userId = ix.member?.user?.id;
-  if (!userId || !ix.member?.roles?.includes(env.ONCALL_ROLE_ID)) {
-    return json(ephemeral(`Only members of <@&${env.ONCALL_ROLE_ID}> can do that.`));
-  }
+  if (!userId) return json(ephemeral('Use this inside the server.'));
   const [action, key] = (ix.data?.custom_id ?? '').split('|');
   if ((action !== 'ack' && action !== 'esc' && action !== 'res') || !key) {
     return json(ephemeral('Unknown button.'));
+  }
+  if (action !== 'ack' && !ix.member?.roles?.includes(env.ONCALL_ROLE_ID)) {
+    return json(ephemeral(`Only members of <@&${env.ONCALL_ROLE_ID}> can do that.`));
   }
 
   const res = await toDO(env, `/${action}`, { key, userId });

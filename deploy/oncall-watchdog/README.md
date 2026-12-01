@@ -7,7 +7,7 @@ monitors, so the box dying was the one outage nothing would report.
 | Path | Caller | Gate |
 |---|---|---|
 | cron, every minute | Cloudflare | — (probes `/`, `/api/ready`, status freshness; heartbeats; re-pages) |
-| `POST /interactions` | Discord (Ack / Escalate buttons) | Discord Ed25519 signature; click allowed only for `@oncall` members in the on-call channel |
+| `POST /interactions` | Discord (Ack / Escalate buttons) | Discord Ed25519 signature; buttons work only in the on-call channel; anyone there can ✅ Acknowledge, while 🔺 Escalate and ✔️ Resolve need `@oncall` |
 | `POST /v1/alert`, `POST /v1/heartbeat/<name>`, `GET /v1/alarms` | the VPS | HMAC-SHA256 signature over timestamp + nonce + method + path + body with `ONCALL_SIGNING_SECRET`; ±5 min window; each nonce accepted once (replay-proof). Fails closed if the secret is unset — see `src/signing.ts` |
 
 It is deployed to its own Cloudflare account on a `workers.dev` URL, not on
