@@ -99,6 +99,20 @@ export function ArticleBody({
     [notes],
   );
 
+  // The rendered article, kept as one element so React skips it when `ArticleBody` re-renders for any other reason.
+  // `ReactMarkdown` parses and converts its whole source on every render of its own, and this component re-renders
+  // several times in the first seconds (the idle flag, the doc bundle landing, the reading ruler, a linked passage's
+  // arrival), none of which change the article. Re-parsing was about a tenth of the main thread on a phone. It still
+  // re-runs when the text, the footnote components or the glossary (which rewrites text nodes) really change.
+  const article = useMemo(
+    () => (
+      <ReactMarkdown components={components} rehypePlugins={rehypePlugins}>
+        {body}
+      </ReactMarkdown>
+    ),
+    [components, rehypePlugins, body],
+  );
+
   // Sidenotes need free space between the column and the edge of its container.
   useEffect(() => {
     const el = ref.current;
@@ -134,9 +148,7 @@ export function ArticleBody({
         data-rf-doc={`${kind}:${slug}`}
         data-sidenotes="off"
       >
-        <ReactMarkdown components={components} rehypePlugins={rehypePlugins}>
-          {body}
-        </ReactMarkdown>
+        {article}
         <FootnoteList notes={notes} />
       </div>
       {idle ? (
