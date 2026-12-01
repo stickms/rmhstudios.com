@@ -23,6 +23,11 @@
 import { Asset, type RouterManagedTag, useRouter, useTags } from '@tanstack/react-router';
 import { useIsStaticDocument } from '@/lib/static-document';
 
+/** A tag that loads an island (lib/islands/reading-island.server.ts marks them `data-rmh-island`). */
+function isIslandTag(tag: RouterManagedTag): boolean {
+  return (tag.attrs as Record<string, unknown> | undefined)?.['data-rmh-island'] !== undefined;
+}
+
 /** Adds `fetchPriority: 'low'` to modulepreload links; every other tag is returned as-is. */
 export function deprioritizeModulePreloads(tags: readonly RouterManagedTag[]): RouterManagedTag[] {
   return tags.map((tag) =>
@@ -71,11 +76,12 @@ export function SiteHeadContent() {
   const staticDocument = useIsStaticDocument();
   const all = gateStylesheets(deprioritizeModulePreloads(useTags()));
   // A static document (lib/static-document.ts) boots no client app: no entry
-  // module and nothing preloaded for one.
+  // module and nothing preloaded for one. Except an island's own tags (a Log served with the reading island).
   const tags = staticDocument
     ? all.filter(
         (tag) =>
-          !(tag.tag === 'link' && tag.attrs?.rel === 'modulepreload') && !(tag.tag === 'script' && tag.attrs?.src),
+          isIslandTag(tag) ||
+          (!(tag.tag === 'link' && tag.attrs?.rel === 'modulepreload') && !(tag.tag === 'script' && tag.attrs?.src)),
       )
     : all;
   const nonce = useRouter().options.ssr?.nonce;

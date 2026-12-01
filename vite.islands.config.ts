@@ -41,7 +41,15 @@ import {
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 
-/** `{ <id>: 'features/<id>/island.tsx' }` for every feature that has an island entry. */
+/**
+ * Island entries that are not a feature's: a widget hydrated inside an ordinary page, not an app with a page of its own.
+ * `reading` is an article's reading features (components/reading/island.tsx), served by lib/islands/reading-island.server.ts.
+ */
+export const WIDGET_ISLANDS: Record<string, string> = {
+  reading: 'components/reading/island.tsx',
+};
+
+/** `{ <id>: 'features/<id>/island.tsx' }` for every feature that has an island entry, plus the widget islands. */
 export function islandInputs(root = ROOT): Record<string, string> {
   const dir = `${root}/features`;
   const out: Record<string, string> = {};
@@ -49,6 +57,7 @@ export function islandInputs(root = ROOT): Record<string, string> {
     const entry = `features/${id}/island.tsx`;
     if (existsSync(`${root}/${entry}`)) out[id] = entry;
   }
+  for (const [id, entry] of Object.entries(WIDGET_ISLANDS)) if (existsSync(`${root}/${entry}`)) out[id] = entry;
   return out;
 }
 
@@ -57,7 +66,15 @@ export default defineConfig({
   base: ISLANDS_BASE_URL,
   // public/ is the site's; Nitro already serves it. An island ships only its own build output.
   publicDir: false,
-  resolve: { tsconfigPaths: true, alias: { ...FRAMER_MOTION_INTERNALS, ...I18N_RUNTIME_ALIASES } },
+  resolve: {
+    tsconfigPaths: true,
+    alias: {
+      ...FRAMER_MOTION_INTERNALS,
+      ...I18N_RUNTIME_ALIASES,
+      // No island has a router: shared components' `Link` and `useNavigate` become an anchor and a page load.
+      '@tanstack/react-router': fileURLToPath(new URL('./components/island/router-shim.tsx', import.meta.url)),
+    },
+  },
   define: sharedDefine(),
   css: { postcss: { plugins: [hoverPolicy()] } },
   plugins: [

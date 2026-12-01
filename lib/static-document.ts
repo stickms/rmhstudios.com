@@ -25,8 +25,13 @@ import { useMatches } from '@tanstack/react-router';
 
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
-    /** Server-render this route as a document with no client JavaScript (lib/static-document.ts). */
-    staticDocument?: boolean;
+    /**
+     * Server-render this route as a document with no client JavaScript (lib/static-document.ts).
+     * `'by-loader'`: only for a request whose loader says so (`staticDocument: true` in its data), and only in the server
+     * render. A Log is served this way for signed-out readers, with a small island for its interactive parts
+     * (lib/blog/static-article.ts); a signed-in one, and a client navigation, get the app.
+     */
+    staticDocument?: boolean | 'by-loader';
   }
 }
 
@@ -48,7 +53,16 @@ export function useIsBareDocument(): boolean {
 /** True while the matched routes include a static document. */
 export function useIsStaticDocument(): boolean {
   return useMatches({
-    select: (matches) => matches.some((m) => m.staticData?.staticDocument === true),
+    select: (matches) =>
+      matches.some(
+        (m) =>
+          m.staticData?.staticDocument === true ||
+          // Server render only: the browser never hydrates such a page, and a client navigation to the same route runs
+          // the app as usual.
+          (import.meta.env.SSR &&
+            m.staticData?.staticDocument === 'by-loader' &&
+            (m.loaderData as { staticDocument?: boolean } | undefined)?.staticDocument === true),
+      ),
   });
 }
 

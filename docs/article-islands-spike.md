@@ -5,6 +5,10 @@ cold slow-4G phone. Most of that is the app around the article (router, route ta
 static document and hydrate only its reading features (the toolbar, outline, glossary, footnotes, highlights and ruler in
 `components/reading/ArticleBody.tsx`) as a small island?
 
+> **Superseded 2026-12-01 by [static-articles.md](static-articles.md):** the project was built behind `STATIC_ARTICLES=1`
+> and measured end to end (usable 4.0 s to 1.9 s on slow 4G). The shell problem below was solved by the static-document
+> shell work (`useIsBareDocument`), not by a second island. What follows is the original spike, kept for its numbers.
+
 **Answer: not as a drop-in. The byte saving is real and large, but it is the shell's, and the shell cannot go without a
 replacement.** Recorded 2026-12-01.
 
