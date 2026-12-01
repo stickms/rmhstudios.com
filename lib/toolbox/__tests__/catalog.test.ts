@@ -8,7 +8,7 @@ const ROUTES = path.resolve(import.meta.dirname, '../../../app/routes/_site/tool
 
 describe('Toolbox catalog', () => {
   it('has the expected number of tools with unique, URL-safe slugs in known categories', () => {
-    expect(TOOLS).toHaveLength(29);
+    expect(TOOLS).toHaveLength(42);
     const slugs = TOOLS.map((tool) => tool.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const tool of TOOLS) {

@@ -52,6 +52,19 @@ export const TOOLS: readonly ToolEntry[] = [
   { slug: 'trip', category: 'everyday', keywords: ['fuel', 'gas', 'petrol', 'mpg', 'road trip', 'cost'] },
   { slug: 'health', category: 'everyday', keywords: ['bmi', 'calories', 'bmr', 'tdee', 'weight', 'fitness'] },
   { slug: 'paper', category: 'numbers', keywords: ['aspect ratio', 'a4', 'letter', 'resolution', 'resize', 'dpi'] },
+  { slug: 'jwt', category: 'developer', keywords: ['json web token', 'bearer', 'decode', 'claims', 'expiry'] },
+  { slug: 'url', category: 'developer', keywords: ['query string', 'parameters', 'parse', 'host', 'path'] },
+  { slug: 'color', category: 'developer', keywords: ['hex', 'rgb', 'hsl', 'oklch', 'palette', 'shades', 'harmony'] },
+  { slug: 'data', category: 'developer', keywords: ['yaml', 'toml', 'json', 'convert', 'config'] },
+  { slug: 'sql', category: 'developer', keywords: ['query', 'format', 'beautify', 'minify', 'postgres', 'mysql'] },
+  { slug: 'http-status', category: 'developer', keywords: ['404', '500', 'redirect', 'status code', 'http', 'error'] },
+  { slug: 'duration', category: 'time', keywords: ['iso 8601', 'seconds', 'period', 'pt1h', 'convert'] },
+  { slug: 'escape', category: 'developer', keywords: ['escape', 'unescape', 'quotes', 'string', 'backslash', 'shell', 'sql'] },
+  { slug: 'semver', category: 'developer', keywords: ['version', 'range', 'npm', 'caret', 'tilde', 'bump'] },
+  { slug: 'user-agent', category: 'developer', keywords: ['browser', 'device', 'os', 'ua', 'what is my browser', 'screen'] },
+  { slug: 'json-diff', category: 'developer', keywords: ['compare', 'json', 'changes', 'structural', 'paths'] },
+  { slug: 'totp', category: 'developer', keywords: ['2fa', 'otp', 'authenticator', 'two factor', 'rfc 6238'] },
+  { slug: 'cron-builder', category: 'developer', keywords: ['cron', 'schedule', 'crontab', 'generator', 'builder'] },
 ];
 
 export type ToolSlug = (typeof TOOLS)[number]['slug'];

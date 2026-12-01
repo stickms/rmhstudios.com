@@ -2,28 +2,40 @@ import type { TFunction } from 'i18next';
 import {
   Binary,
   Braces,
+  CalendarClock,
   CalendarRange,
   Car,
   CaseSensitive,
   ChefHat,
   Clock,
   Contrast,
+  Database,
   Dices,
   Diff,
   FileCode2,
+  FileJson,
   Fingerprint,
+  GitCompare,
+  Globe,
   Globe2,
   Hash,
   HeartPulse,
   Home,
+  Hourglass,
   KeyRound,
   Landmark,
+  Link2,
   Maximize,
+  Package,
+  Palette,
   Percent,
+  Quote,
   Receipt,
   Regex,
   Ruler,
+  ShieldCheck,
   Shuffle,
+  Smartphone,
   Table,
   Tag,
   Timer,
@@ -307,6 +319,123 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
           defaultValue: "Simplify a ratio, resize to keep it, and look up A4, Letter and other sheet sizes.",
         }),
         icon: Maximize,
+      };
+    case 'jwt':
+      return {
+        name: t('tool-jwt-name', { ns: 'toolbox', defaultValue: "JWT decoder" }),
+        description: t('tool-jwt-desc', {
+          ns: 'toolbox',
+          defaultValue: "Read a token's header, claims and expiry in your browser. It never checks the signature.",
+        }),
+        icon: KeyRound,
+      };
+    case 'url':
+      return {
+        name: t('tool-url-name', { ns: 'toolbox', defaultValue: "URL parser" }),
+        description: t('tool-url-desc', {
+          ns: 'toolbox',
+          defaultValue: "Split a URL into parts, edit its query parameters as rows and rebuild it.",
+        }),
+        icon: Link2,
+      };
+    case 'color':
+      return {
+        name: t('tool-color-name', { ns: 'toolbox', defaultValue: "Colour converter and palette" }),
+        description: t('tool-color-desc', {
+          ns: 'toolbox',
+          defaultValue: "HEX, RGB, HSL and OKLCH conversion, plus shades and matching colour schemes.",
+        }),
+        icon: Palette,
+      };
+    case 'data':
+      return {
+        name: t('tool-data-name', { ns: 'toolbox', defaultValue: "YAML, JSON and TOML converter" }),
+        description: t('tool-data-desc', {
+          ns: 'toolbox',
+          defaultValue: "Convert config files between YAML, JSON and TOML, editing either side.",
+        }),
+        icon: FileJson,
+      };
+    case 'sql':
+      return {
+        name: t('tool-sql-name', { ns: 'toolbox', defaultValue: "SQL formatter" }),
+        description: t('tool-sql-desc', {
+          ns: 'toolbox',
+          defaultValue: "Format or minify SQL, with dialects for PostgreSQL, MySQL, SQLite and more.",
+        }),
+        icon: Database,
+      };
+    case 'http-status':
+      return {
+        name: t('tool-http-status-name', { ns: 'toolbox', defaultValue: "HTTP status codes" }),
+        description: t('tool-http-status-desc', {
+          ns: 'toolbox',
+          defaultValue: "Search HTTP status codes by number, name or meaning.",
+        }),
+        icon: Globe,
+      };
+    case 'duration':
+      return {
+        name: t('tool-duration-name', { ns: 'toolbox', defaultValue: "ISO 8601 duration converter" }),
+        description: t('tool-duration-desc', {
+          ns: 'toolbox',
+          defaultValue: "Convert between ISO 8601 durations and seconds, in either direction.",
+        }),
+        icon: Hourglass,
+      };
+    case 'escape':
+      return {
+        name: t('tool-escape-name', { ns: 'toolbox', defaultValue: "Escape and unescape" }),
+        description: t('tool-escape-desc', {
+          ns: 'toolbox',
+          defaultValue: "Escape text for JSON, JavaScript, regex, SQL, shell, CSV and XML, and reverse it.",
+        }),
+        icon: Quote,
+      };
+    case 'semver':
+      return {
+        name: t('tool-semver-name', { ns: 'toolbox', defaultValue: "Semver checker" }),
+        description: t('tool-semver-desc', {
+          ns: 'toolbox',
+          defaultValue: "Parse and compare versions, test npm-style ranges and bump a version.",
+        }),
+        icon: Package,
+      };
+    case 'user-agent':
+      return {
+        name: t('tool-user-agent-name', { ns: 'toolbox', defaultValue: "User-Agent parser" }),
+        description: t('tool-user-agent-desc', {
+          ns: 'toolbox',
+          defaultValue: "Read a User-Agent string, and see your own browser's details.",
+        }),
+        icon: Smartphone,
+      };
+    case 'json-diff':
+      return {
+        name: t('tool-json-diff-name', { ns: 'toolbox', defaultValue: "JSON diff" }),
+        description: t('tool-json-diff-desc', {
+          ns: 'toolbox',
+          defaultValue: "Compare two JSON documents and list every difference by path.",
+        }),
+        icon: GitCompare,
+      };
+    case 'totp':
+      return {
+        name: t('tool-totp-name', { ns: 'toolbox', defaultValue: "TOTP generator" }),
+        description: t('tool-totp-desc', {
+          ns: 'toolbox',
+          defaultValue: "Time-based one-time codes from a secret, with a countdown, for testing 2FA.",
+        }),
+        icon: ShieldCheck,
+      };
+    case 'cron-builder':
+      return {
+        name: t('tool-cron-builder-name', { ns: 'toolbox', defaultValue: "Cron builder" }),
+        description: t('tool-cron-builder-desc', {
+          ns: 'toolbox',
+          defaultValue: "Build a cron expression from plain choices and preview when it runs.",
+        }),
+        icon: CalendarClock,
       };
     default:
       return { name: slug, description: '', icon: Hash };
