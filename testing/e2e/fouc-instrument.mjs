@@ -240,13 +240,25 @@ export const INSTRUMENT_SOURCE = `(() => {
 
   // document.styleSheets includes constructed and inline sheets with no href;
   // only the linked ones can arrive late, so only those are tracked.
+  //
+  // A sheet whose media does not match the screen is in this list but not in the cascade: it cannot restyle anything
+  // (media="print" is how lib/critical-css keeps a deferred copy of CSS the page already has inline, so the link no
+  // longer blocks first paint). Counting it would call its arrival a flash.
+  var appliesToScreen = function (sheet) {
+    try {
+      var media = sheet.media && sheet.media.mediaText;
+      return !media || window.matchMedia(media).matches;
+    } catch (e) {
+      return true;
+    }
+  };
   var sheetHrefs = function () {
     var out = [];
     try {
       var sheets = document.styleSheets;
       for (var i = 0; i < sheets.length; i++) {
         var href = sheets[i].href;
-        if (href) out.push(href);
+        if (href && appliesToScreen(sheets[i])) out.push(href);
       }
     } catch (e) {}
     return out;

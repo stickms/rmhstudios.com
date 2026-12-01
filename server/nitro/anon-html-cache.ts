@@ -230,6 +230,17 @@ function hasAppearancePreference(cookieHeader: string | null | undefined): boole
 }
 
 /**
+ * True if the visitor holds the first-visit CSS cookie (`rmh-css`, lib/critical-css): their page is the one with plain
+ * stylesheet links, while a cookie-less visitor's is the one with the CSS inline. Two renders of one URL, so the edge must
+ * not hold the returning visitor's and hand it to a first-time one (or the reverse). A custom cache key on the cookie is
+ * Enterprise-only, so, like a locale or fonts cookie, holding it bypasses the shared cache instead.
+ */
+function hasCssCookie(cookieHeader: string | null | undefined): boolean {
+  if (!cookieHeader) return false;
+  return cookieHeader.includes('rmh-css=');
+}
+
+/**
  * The shared-cache policy for an allowlisted anonymous path, or `null` when the
  * path is not allowlisted at all. Exact matches win; prefixes are the fallback,
  * so a future exact entry can always override a prefix's TTL.
@@ -290,6 +301,8 @@ export function decideCacheControl(
   // gets their own render, never the shared default (owner, 2026-11-23). The appearance sync switch is not here: a
   // signed-out page never reads it, and a signed-in one is already private.
   if (hasAppearancePreference(cookieHeader)) return null;
+  // And a returning visitor's plain-link render (see hasCssCookie).
+  if (hasCssCookie(cookieHeader)) return null;
   const policy = anonCachePolicy(pathname);
   return policy
     ? {
