@@ -26,7 +26,12 @@ export function TimestampTool() {
   // The clock and the viewer's time zone are only known in the browser: rows that use either wait for hydration,
   // so the server's render (in UTC) and the first client render agree.
   const [now, setNow] = useState<Date | null>(null);
-  useEffect(() => setNow(new Date()), [text, unit]);
+  // Re-read the clock every second so "relative to now" keeps counting while the page is open.
+  useEffect(() => {
+    setNow(new Date());
+    const id = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const parsed = parseTimestamp(text, unit);
   const unitName = (u: string): string => {
@@ -115,9 +120,12 @@ export function TimestampTool() {
               <ResultRow
                 label={t('ts-relative', { defaultValue: 'Relative to now' })}
                 mono={false}
-                value={new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(
-                  ...relativeParts(parsed.date, now),
-                )}
+                value={
+                  // Off the polite region above: a value that changes every second must not be announced each time.
+                  <span aria-live="off">
+                    {new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(...relativeParts(parsed.date, now))}
+                  </span>
+                }
               />
             )}
             <ResultRow
