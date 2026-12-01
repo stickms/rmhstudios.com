@@ -17,6 +17,8 @@ describe('medschools-worker wiring', () => {
       expect(src.split(key).length - 1, key).toBe(2);
     }
     expect(src).toContain('MEDSCHOOLS_PERSON_PROFILE_ENABLED');
+    expect(src).toContain("process.env.MEDSCHOOLS_ADMIT_PROFILE_SCHEMA === '1'");
+    expect(src).toContain('runAdmitProfileSchema(');
     expect(src).toContain('parseProfileFields(process.env.MEDSCHOOLS_ADMIT_PROFILE_FIELDS)');
   });
 
@@ -73,6 +75,7 @@ describe('medschools-worker wiring', () => {
       'MEDSCHOOLS_PERSON_SECRET',
       'MEDSCHOOLS_PERSON_PROFILE_ENABLED',
       'MEDSCHOOLS_ADMIT_PROFILE_FIELDS',
+      'MEDSCHOOLS_ADMIT_PROFILE_SCHEMA',
       'MEDSCHOOLS_SHUTDOWN_DEADLINE_MS',
       'MEDSCHOOLS_ADMIT_ENABLED',
       'MEDSCHOOLS_ADMIT_LIVE_CRON',

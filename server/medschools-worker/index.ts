@@ -56,6 +56,7 @@ import schoolsJson from '../../data/medschools/schools.json';
 import cyclesJson from '../../data/medschools/cycles.json';
 import { createGuard } from './guard';
 import { createPoliteHost } from '../../features/medschools/scrape/http';
+import { runAdmitProfileSchema } from '../../features/medschools/scrape/run-admit-profile-schema';
 import { parseProfileFields } from '../../features/medschools/scrape/adapters/admit/profile-fields';
 import { runAdmitForums } from '../../features/medschools/scrape/run-admit-forums';
 import {
@@ -1295,6 +1296,16 @@ async function main() {
     } catch (e) {
       log.warn(`Bootstrap: Admit curriculum check failed: ${e instanceof Error ? e.message : String(e)}`);
     }
+  }
+  // One-off: with MEDSCHOOLS_ADMIT_PROFILE_SCHEMA=1 the worker sends ONE introspection request for the profile type and
+  // stores the field list on a med_source_run (job admit-profile-schema). Read it, set MEDSCHOOLS_ADMIT_PROFILE_FIELDS,
+  // then unset the flag: the job runs at every start while it is set.
+  if (ADMIT_ENABLED && process.env.MEDSCHOOLS_ADMIT_PROFILE_SCHEMA === '1') {
+    log.info('Bootstrap: MEDSCHOOLS_ADMIT_PROFILE_SCHEMA=1 - running the one-off Admit profile schema job');
+    void runAdmitProfileSchema(
+      { prisma: medPrisma, host: admitHost, shouldStop: () => stopping, log },
+      { trigger: 'MANUAL' },
+    ).catch((e) => log.error(`admit-profile-schema failed: ${e instanceof Error ? e.message : String(e)}`));
   }
   if (
     backfillDue

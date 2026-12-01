@@ -14,6 +14,7 @@ import {
   INTERVIEW_OVERVIEW,
   INTERVIEW_QUESTIONS,
   INTERVIEW_SCHOOLS,
+  INTROSPECT_PROFILE,
   PROFILE_FLAG,
   RECENT_UPDATES,
   RESULT_STATUSES,
@@ -34,6 +35,7 @@ import {
   interviewFeedbackData,
   interviewOverviewData,
   interviewSchoolsData,
+  introspectionData,
   profileFlagData,
   questionsData,
   resultUsersData,
@@ -43,6 +45,7 @@ import {
   schoolStatsData,
 } from './schemas';
 import { admitMemberKey, admitPersonKey } from './member-key';
+import { parseIntrospection, type ProfileIntrospection } from './introspect';
 import { buildProfileQuery, statsOf, stripIdentifiers } from './profile-fields';
 import type { AdmitCurriculum } from './curriculum';
 import { mapStatus } from './statuses';
@@ -121,6 +124,8 @@ export interface AdmitClient {
    * school or cycle Admit has no page for. `year` is the cycle's start year (2026 is the 2026-2027 cycle).
    */
   fetchSchoolCycle(slug: string, year: number): Promise<SchoolCycle | null>;
+  /** ONE introspection request: the profile type's fields and which can be configured (`introspect.ts`). */
+  introspectProfile(): Promise<ProfileIntrospection>;
 }
 
 const DAY_MS = 86_400_000;
@@ -564,6 +569,16 @@ export function createAdmitClient(
         throw new AdmitResponseError(`${SCHOOL_CURRICULUM.operationName}: no valid row`);
       }
       return { schools: [...bySlug.values()], malformedRows };
+    },
+
+    async introspectProfile() {
+      const data = await run(INTROSPECT_PROFILE, {}, introspectionData);
+      const out = parseIntrospection(data);
+      if (out.typeName === null || out.fields.length === 0) {
+        session.noteFailure(`${INTROSPECT_PROFILE.operationName}: no profile type`);
+        throw new AdmitResponseError(`${INTROSPECT_PROFILE.operationName}: no profile type`);
+      }
+      return out;
     },
 
     async fetchSchoolCycle(slug, year) {

@@ -53,6 +53,33 @@ export const PROFILE_FLAG: AdmitOperation = {
 };
 
 /**
+ * One-off schema discovery for the profile type (`run-admit-profile-schema.ts`): the query root's fields (to find the
+ * profile type's name) and every type's field names and kinds. Names and kinds only; no data, no variables.
+ */
+export const INTROSPECT_PROFILE: AdmitOperation = {
+  operationName: 'IntrospectProfile',
+  query: `query IntrospectProfile {
+  __schema {
+    queryType {
+      fields {
+        name
+        type { kind name ofType { kind name ofType { kind name } } }
+      }
+    }
+    types {
+      name
+      kind
+      fields {
+        name
+        type { kind name ofType { kind name ofType { kind name } } }
+      }
+    }
+  }
+}`,
+  variables: {},
+};
+
+/**
  * Member discovery for the history backfill: the user id of each row of `getAllCycleResults`, one status at a time
  * (a status filter returns the latest update of that status per school). Nothing else is selected. `$limit`/`$offset`
  * are `Float!`, `limit` at most 100.

@@ -41,6 +41,9 @@ export const profileFlagData = z.object({
     .nullable(),
 });
 
+/** The introspection reply: the schema, parsed by `parseIntrospection`. */
+export const introspectionData = z.object({ __schema: z.unknown() });
+
 /** Member discovery rows: the user id only. */
 export const resultUsersData = z.object({
   getAllCycleResults: z.array(z.object({ user_id: z.string().nullish() })),
