@@ -65,6 +65,14 @@ export const TOOLS: readonly ToolEntry[] = [
   { slug: 'json-diff', category: 'developer', keywords: ['compare', 'json', 'changes', 'structural', 'paths'] },
   { slug: 'totp', category: 'developer', keywords: ['2fa', 'otp', 'authenticator', 'two factor', 'rfc 6238'] },
   { slug: 'cron-builder', category: 'developer', keywords: ['cron', 'schedule', 'crontab', 'generator', 'builder'] },
+  { slug: 'markdown', category: 'text', keywords: ['md', 'preview', 'html', 'gfm', 'tables'] },
+  { slug: 'clean', category: 'text', keywords: ['sort lines', 'dedupe', 'remove blank', 'find replace', 'trim', 'list'] },
+  { slug: 'lorem', category: 'text', keywords: ['placeholder', 'lorem ipsum', 'dummy', 'mock data', 'sample'] },
+  { slug: 'readability', category: 'text', keywords: ['flesch', 'grade level', 'reading ease', 'gunning fog', 'smog'] },
+  { slug: 'slug', category: 'text', keywords: ['url', 'title case', 'headline', 'permalink', 'kebab'] },
+  { slug: 'ciphers', category: 'everyday', keywords: ['morse', 'rot13', 'caesar', 'nato', 'atbash', 'vigenere', 'cipher', 'code'] },
+  { slug: 'unicode', category: 'text', keywords: ['emoji', 'code point', 'utf-8', 'utf-16', 'normalize', 'character'] },
+  { slug: 'keywords', category: 'text', keywords: ['keyword density', 'word frequency', 'seo', 'phrases', 'count words'] },
 ];
 
 export type ToolSlug = (typeof TOOLS)[number]['slug'];

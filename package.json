@@ -217,6 +217,7 @@
     "react-player": "^3.4.0",
     "react-resizable-panels": "^4.24.3",
     "reflect-metadata": "^0.2.2",
+    "remark-gfm": "^4.0.1",
     "rhyming-part": "^2.1.0",
     "sanitize-html": "^2.18.2",
     "satori": "0.63.2",
