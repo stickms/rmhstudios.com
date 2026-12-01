@@ -159,7 +159,15 @@ model MedTrackerApplication {
 
   it('MedAdmitMember holds only a hashed member id and progress, and passes the person-like check', () => {
     const m = parseModels(schema()).find((x) => x.model === 'MedAdmitMember');
-    expect(m?.fields).toEqual(['memberHash', 'state', 'attempts', 'personAt', 'createdAt', 'updatedAt']);
+    expect(m?.fields).toEqual([
+      'memberHash',
+      'state',
+      'attempts',
+      'personAt',
+      'personProfileAt',
+      'createdAt',
+      'updatedAt',
+    ]);
     // a hash column is fine; a raw id or a person column is not
     expect(forbiddenColumns(schema()).filter((c) => c.startsWith('MedAdmitMember.'))).toEqual([]);
     expect(forbiddenColumns('model MedAdmitMember {\n  memberUserId String @id\n  authorHash String\n}')).toEqual([
@@ -181,6 +189,13 @@ model MedTrackerApplication {
     ]);
     expect(forbiddenColumns(schema()).filter((c) => c.startsWith('MedAdmitPersonEvent.'))).toEqual([]);
     expect(m?.body).toMatch(/@@unique\(\[personHash, schoolId, cycleYear, eventType\]\)/);
+  });
+
+  it('MedAdmitPersonProfile is server-only: pinned columns, a hash key, no relation, no id column', () => {
+    const m = parseModels(schema()).find((x) => x.model === 'MedAdmitPersonProfile');
+    expect(m?.fields).toEqual(['personHash', 'program', 'cycleYear', 'gpa', 'mcat', 'profile', 'fetchedAt']);
+    expect(forbiddenColumns(schema()).filter((c) => c.startsWith('MedAdmitPersonProfile.'))).toEqual([]);
+    expect(m?.body).not.toMatch(/@relation/);
   });
 
   it('MedAdmitForumThread holds counts and a hashed cursor only: no post text, id or person column', () => {
@@ -628,7 +643,8 @@ model MedTrackerApplication {
           // Admit's published per-school totals: a later, additive follow-up (2027-01).
           !d.endsWith('_medschools_admit_cycle_totals') &&
           // The server-only Admit person-pseudonym table for the interview flows: a later, additive follow-up (2027-01).
-          !d.endsWith('_medschools_person_events'),
+          !d.endsWith('_medschools_person_events') &&
+          !d.endsWith('_medschools_person_profile'),
       );
       for (const o of others) expect(mine > o, o).toBe(true);
     });

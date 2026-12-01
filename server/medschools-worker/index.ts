@@ -56,6 +56,7 @@ import schoolsJson from '../../data/medschools/schools.json';
 import cyclesJson from '../../data/medschools/cycles.json';
 import { createGuard } from './guard';
 import { createPoliteHost } from '../../features/medschools/scrape/http';
+import { parseProfileFields } from '../../features/medschools/scrape/adapters/admit/profile-fields';
 import { runAdmitForums } from '../../features/medschools/scrape/run-admit-forums';
 import {
   ADMIT_FORUMS_PROMPT_ID,
@@ -247,6 +248,10 @@ const ADMIT_FORUMS_MAX_LLM_CALLS = intEnv('MEDSCHOOLS_ADMIT_FORUMS_MAX_LLM_CALLS
 const ADMIT_HISTORY_MAX_PROFILES = intEnv('MEDSCHOOLS_ADMIT_HISTORY_MAX_PROFILES', 600);
 
 /** The dedupe hashes are keyed with this; an Admit job without it would store unkeyed, guessable hashes. */
+/** Capture the configured Admit profile fields under the member pseudonym (off unless explicitly enabled). */
+const PERSON_PROFILE_ENABLED = process.env.MEDSCHOOLS_PERSON_PROFILE_ENABLED === 'true';
+/** The extra profile fields to read; empty until the owner has reviewed the schema job's output and set the list. */
+const PROFILE_FIELDS = parseProfileFields(process.env.MEDSCHOOLS_ADMIT_PROFILE_FIELDS);
 const secretOk = () =>
   (process.env.MEDSCHOOLS_DEDUPE_SECRET ?? '').length >= 16;
 
@@ -557,6 +562,8 @@ const admitLiveTick =
           host: admitHost,
           secret: process.env.MEDSCHOOLS_DEDUPE_SECRET ?? '',
           personSecret: process.env.MEDSCHOOLS_PERSON_SECRET,
+          personProfileEnabled: PERSON_PROFILE_ENABLED,
+          profileFields: PROFILE_FIELDS,
           shouldStop: () => stopping,
           log,
         },
@@ -604,6 +611,8 @@ const admitHistoryTick = guarded(
         host: admitHost,
         secret: process.env.MEDSCHOOLS_DEDUPE_SECRET ?? '',
         personSecret: process.env.MEDSCHOOLS_PERSON_SECRET,
+        personProfileEnabled: PERSON_PROFILE_ENABLED,
+        profileFields: PROFILE_FIELDS,
         shouldStop: stopAfter(ADMIT_HISTORY_RUN_DEADLINE_MS),
         deadlineMs: ADMIT_HISTORY_RUN_DEADLINE_MS,
         maxProfiles: ADMIT_HISTORY_MAX_PROFILES,

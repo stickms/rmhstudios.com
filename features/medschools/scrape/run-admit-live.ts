@@ -19,6 +19,7 @@ import {
   type AdmitCandidate,
 } from './admit-events';
 import { ensureAdmitRekey } from './admit-rekey';
+import { commitPersonProfile, profileCycleYear } from './person-profiles';
 import { rollupEventCounts } from './rollup-events';
 import type { Logger, MedPrisma } from './types';
 import { signalNewLiveEvents } from '../live-signal.server';
@@ -29,6 +30,10 @@ export interface AdmitLiveDeps {
   secret: string;
   /** Separate secret for the flows pseudonym (`MEDSCHOOLS_PERSON_SECRET`); unset writes no person rows. */
   personSecret?: string;
+  /** Capture the configured profile fields under the pseudonym (needs the person secret and fields). Default off. */
+  personProfileEnabled?: boolean;
+  /** The extra profile fields to read (`parseProfileFields(MEDSCHOOLS_ADMIT_PROFILE_FIELDS)`). */
+  profileFields?: readonly string[];
   shouldStop(): boolean;
   log: Logger;
   now?: () => Date;
@@ -134,9 +139,11 @@ export async function runAdmitLive(
 
   const session = host.session();
   const withPerson = Boolean(deps.personSecret && deps.personSecret.length >= 16);
+  const withProfile = withPerson && Boolean(deps.personProfileEnabled) && (deps.profileFields?.length ?? 0) > 0;
   const client = createAdmitClient(session, {
     secret: deps.secret,
     personSecret: withPerson ? deps.personSecret : undefined,
+    profileFields: withProfile ? deps.profileFields : undefined,
     now,
   });
   let error: string | null = null;
@@ -271,8 +278,25 @@ export async function runAdmitLive(
       });
       // A member seen for the first time: the history this lookup already returned is ingested too.
       const member = memberOf.get(item) ?? null;
-      if (member !== null && !ingested.has(member) && !memberSettled(memberStates.get(member), now(), withPerson)) {
+      if (
+        member !== null &&
+        !ingested.has(member) &&
+        !memberSettled(memberStates.get(member), now(), withPerson, withProfile)
+      ) {
         ingested.add(member);
+        if (withProfile && profile.personKey && profile.extras) {
+          await commitPersonProfile(
+            prisma,
+            {
+              personHash: profile.personKey,
+              program,
+              cycleYear: profileCycleYear(profile.history, now()),
+              stats: profile.stats,
+              profile: profile.extras,
+            },
+            now(),
+          );
+        }
         for (const h of profile.history) {
           const histSchool = await resolveSlug(h.schoolKey);
           if (histSchool === null) continue;
@@ -304,7 +328,7 @@ export async function runAdmitLive(
         touched: res.touched,
       });
     // Marked only after the events and cells are written, so a failed write re-ingests the member next time.
-    for (const member of ingested) await markMember(prisma, member, 'DONE', now(), withPerson);
+    for (const member of ingested) await markMember(prisma, member, 'DONE', now(), withPerson, withProfile);
     summary.membersIngested = ingested.size;
     if (stop && session.halted) error = brief(session.lastFailure ?? 'source halted');
   } catch (e) {

@@ -194,9 +194,18 @@ export async function loadMemberStates(prisma: MedPrisma, hashes: string[]): Pro
 }
 
 /** True when this member needs no history fetch now: ingested, or failed repeatedly within the last week. */
-export function memberSettled(row: MedAdmitMemberRow | undefined, now: Date, needsPerson = false): boolean {
+export function memberSettled(
+  row: MedAdmitMemberRow | undefined,
+  now: Date,
+  needsPerson = false,
+  needsProfile = false,
+): boolean {
   if (!row) return false;
-  if (row.state === 'DONE') return !needsPerson || (row.personAt ?? null) !== null;
+  if (row.state === 'DONE') {
+    return (
+      (!needsPerson || (row.personAt ?? null) !== null) && (!needsProfile || (row.personProfileAt ?? null) !== null)
+    );
+  }
   return row.attempts >= MEMBER_MAX_ATTEMPTS && now.getTime() - new Date(row.updatedAt).getTime() < RETRY_AFTER_MS;
 }
 
@@ -207,8 +216,13 @@ export async function markMember(
   now: Date,
   /** True when this run wrote the member's person rows: DONE then also stamps `personAt`. */
   withPerson = false,
+  /** True when this run wrote the member's profile: DONE then also stamps `personProfileAt`. */
+  withProfile = false,
 ): Promise<void> {
-  const personAt = state === 'DONE' && withPerson ? { personAt: now } : {};
+  const personAt = {
+    ...(state === 'DONE' && withPerson ? { personAt: now } : {}),
+    ...(state === 'DONE' && withProfile ? { personProfileAt: now } : {}),
+  };
   await prisma.medAdmitMember.upsert({
     where: { memberHash },
     create: { memberHash, state, attempts: state === 'FAILED' ? 1 : 0, createdAt: now, updatedAt: now, ...personAt },
