@@ -73,6 +73,12 @@ export const TOOLS: readonly ToolEntry[] = [
   { slug: 'ciphers', category: 'everyday', keywords: ['morse', 'rot13', 'caesar', 'nato', 'atbash', 'vigenere', 'cipher', 'code'] },
   { slug: 'unicode', category: 'text', keywords: ['emoji', 'code point', 'utf-8', 'utf-16', 'normalize', 'character'] },
   { slug: 'keywords', category: 'text', keywords: ['keyword density', 'word frequency', 'seo', 'phrases', 'count words'] },
+  { slug: 'countdown', category: 'time', keywords: ['timer', 'stopwatch', 'laps', 'countdown', 'days until'] },
+  { slug: 'pomodoro', category: 'time', keywords: ['focus', 'study', 'work', 'breaks', 'productivity'] },
+  { slug: 'typing', category: 'everyday', keywords: ['wpm', 'speed', 'accuracy', 'practice', 'words per minute'] },
+  { slug: 'coin', category: 'everyday', keywords: ['flip', 'heads', 'tails', 'yes no', 'random number', 'decide'] },
+  { slug: 'age', category: 'time', keywords: ['birthday', 'how old', 'days until birthday', 'born', 'years'] },
+  { slug: 'timecard', category: 'time', keywords: ['hours worked', 'timesheet', 'overtime', 'pay', 'shift', 'break'] },
 ];
 
 export type ToolSlug = (typeof TOOLS)[number]['slug'];

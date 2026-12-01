@@ -18,12 +18,15 @@ Standard pages, rendered inside the sidebar shell.
 | `/terms` | Terms of Use | public | `app/routes/_site/terms.tsx` |
 | `/thread/:rootId` | — | public | `app/routes/_site/thread/$rootId.tsx` |
 | `/tools` | Toolbox | public | `app/routes/_site/tools/index.tsx` |
+| `/tools/age` | Age and Birthday Calculator | public | `app/routes/_site/tools/age.tsx` |
 | `/tools/base` | Number Base Converter | public | `app/routes/_site/tools/base.tsx` |
 | `/tools/case` | Case Converter | public | `app/routes/_site/tools/case.tsx` |
 | `/tools/ciphers` | Morse, NATO, ROT13 and Caesar Cipher | public | `app/routes/_site/tools/ciphers.tsx` |
 | `/tools/clean` | Text Cleaner: Sort, Dedupe and Replace | public | `app/routes/_site/tools/clean.tsx` |
+| `/tools/coin` | Coin Flip and Random Number | public | `app/routes/_site/tools/coin.tsx` |
 | `/tools/color` | Color Converter and Palette Generator | public | `app/routes/_site/tools/color.tsx` |
 | `/tools/contrast` | Colour Contrast Checker (WCAG 2.2) | public | `app/routes/_site/tools/contrast.tsx` |
+| `/tools/countdown` | Countdown, Timer and Stopwatch | public | `app/routes/_site/tools/countdown.tsx` |
 | `/tools/cron` | Cron Expression Helper | public | `app/routes/_site/tools/cron.tsx` |
 | `/tools/cron-builder` | Cron Expression Builder | public | `app/routes/_site/tools/cron-builder.tsx` |
 | `/tools/csv` | CSV to JSON Converter | public | `app/routes/_site/tools/csv.tsx` |
@@ -51,6 +54,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/password` | Password and Passphrase Generator | public | `app/routes/_site/tools/password.tsx` |
 | `/tools/percent` | Percentage Calculator | public | `app/routes/_site/tools/percent.tsx` |
 | `/tools/picker` | Random Name Picker and Team Generator | public | `app/routes/_site/tools/picker.tsx` |
+| `/tools/pomodoro` | Pomodoro Timer | public | `app/routes/_site/tools/pomodoro.tsx` |
 | `/tools/readability` | Readability Score Checker | public | `app/routes/_site/tools/readability.tsx` |
 | `/tools/recipe` | Recipe Scaler | public | `app/routes/_site/tools/recipe.tsx` |
 | `/tools/regex` | Regex Builder and Tester (JavaScript) | public | `app/routes/_site/tools/regex.tsx` |
@@ -60,10 +64,12 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/split-bill` | Tip Calculator and Bill Splitter | public | `app/routes/_site/tools/split-bill.tsx` |
 | `/tools/sql` | SQL Formatter and Minifier | public | `app/routes/_site/tools/sql.tsx` |
 | `/tools/text-stats` | Word and Character Counter | public | `app/routes/_site/tools/text-stats.tsx` |
+| `/tools/timecard` | Time Card and Hours Calculator | public | `app/routes/_site/tools/timecard.tsx` |
 | `/tools/timestamp` | Unix Timestamp Converter | public | `app/routes/_site/tools/timestamp.tsx` |
 | `/tools/timezones` | Time Zone Converter | public | `app/routes/_site/tools/timezones.tsx` |
 | `/tools/totp` | TOTP Code Generator | public | `app/routes/_site/tools/totp.tsx` |
 | `/tools/trip` | Trip Fuel Cost Calculator | public | `app/routes/_site/tools/trip.tsx` |
+| `/tools/typing` | Typing Speed Test | public | `app/routes/_site/tools/typing.tsx` |
 | `/tools/unicode` | Unicode Inspector | public | `app/routes/_site/tools/unicode.tsx` |
 | `/tools/units` | Unit Converter | public | `app/routes/_site/tools/units.tsx` |
 | `/tools/url` | URL Parser and Query String Editor | public | `app/routes/_site/tools/url.tsx` |
