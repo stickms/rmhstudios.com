@@ -81,7 +81,7 @@ const fetchPost = createServerFn({ method: 'GET' })
         !isAdmin &&
         decideStaticArticle(
           {
-            enabled: process.env.STATIC_ARTICLES === '1',
+            enabled: process.env.STATIC_ARTICLES !== '0',
             cookie,
             saveData: request.headers.get('save-data'),
             locale: resolveLocale({
@@ -109,7 +109,7 @@ const fetchPost = createServerFn({ method: 'GET' })
 
 export const Route = createFileRoute('/_site/blog/$slug')({
   // For a signed-out reader the page is served without the app and with a small island for the article's interactive parts
-  // (lib/blog/static-article.ts, docs/article-islands-spike.md); the loader says per request. Off unless STATIC_ARTICLES=1.
+  // (lib/blog/static-article.ts, docs/article-islands-spike.md); the loader says per request. On unless STATIC_ARTICLES=0.
   staticData: { staticDocument: 'by-loader' },
   // `p` is a passage link (lib/library/passage-link.ts): the reader scrolls to it; the canonical URL stays the article's.
   validateSearch: (search: Record<string, unknown>) => {

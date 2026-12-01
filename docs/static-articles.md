@@ -4,7 +4,7 @@ A Log (`/blog/$slug`) read by an anonymous, default-language visitor is served a
 markup, no router, no route table, no React Query client of the app. The reading features (toolbar, outline, glossary,
 footnotes, highlights, ruler, copy link, listen) hydrate as a small **island** that is built separately from the app.
 
-Off by default. Switch on with `STATIC_ARTICLES=1` in the server's environment. Off, the page is the app, unchanged.
+On by default since 2026-12-01. `STATIC_ARTICLES=0` in the server's environment turns it off, and the page is the app, unchanged.
 
 ## Measured (2026-12-01, local, slow 4G 150 ms / 1.6 Mbit, CPU 4x, cold cache, median of 3)
 
@@ -19,7 +19,7 @@ The proxy used for the numbers ignores HTTP/2 stream priorities, so treat them a
 
 Every condition protects something the island or the edge cache cannot provide; a request failing any gets the app:
 
-- `STATIC_ARTICLES=1`.
+- `STATIC_ARTICLES` is not `0`.
 - No render-changing cookie: a session, `rmh-lang`, `rmh-fonts`, `rmh-data-saver`, `rmh-css`. (The same list the Cloudflare
   cache rules bypass on, so the cached copy is always the anonymous one.)
 - No `Save-Data: on`, and the resolved locale is the default one (the island ships English strings only).
@@ -62,11 +62,11 @@ Pixel-compared after hydration at 390 px and 1280 px: identical except
    chunk (`MarginLists`), so a phone downloads none of it. Checked at 1280 px: same lists, same rows, same links.
 3. Follow buttons, the discussion thread and ads are absent, because the variant is only for requests that could not use them.
 
-## Turning it on
+## Checking it after a deploy
 
-1. Deploy with `STATIC_ARTICLES=1`.
+1. Deploy. Nothing to set.
 2. Check a Log signed out (`curl -s https://rmhstudios.com/blog/<slug> | grep -c rmh-reading-island`: 2 or more) and signed
    in (0).
 3. Watch the real-user readout (`scripts/ci/rum-slo-report.mjs`) for the blog route's INP and LCP.
 
-Turn it off by removing the variable. There is nothing else to undo.
+Turn it off with `STATIC_ARTICLES=0`. There is nothing else to undo.

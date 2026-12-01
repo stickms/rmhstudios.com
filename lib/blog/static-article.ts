@@ -5,7 +5,7 @@
  * It is a decision about ONE request, made by the loader, and every condition protects something that the island or the
  * edge cache cannot give:
  *
- *  - `enabled`: the STATIC_ARTICLES=1 switch. Off by default, so shipping this changes nothing until it is turned on.
+ *  - `enabled`: the switch, on unless STATIC_ARTICLES=0 (it was opt-in until 2026-12-01).
  *  - no cookies that change the render: a session (the app's signed-in shell, follow controls and composer need the app),
  *    `rmh-lang` (the island has no catalogs for another language), `rmh-fonts`, `rmh-data-saver`, `rmh-css`, and a
  *    `Save-Data` header. The same cookies make the edge cache bypass (deploy/apply-cloudflare-cache-rules.sh), so the page
