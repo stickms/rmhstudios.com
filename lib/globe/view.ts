@@ -109,8 +109,7 @@ export class GlobeView {
     pins: Float32Array;
     pinCount: number;
     bead: [number, number];
-    beadA: [number, number, number];
-    beadB: [number, number, number];
+    beadC: Float32Array;
     bleed: number;
   };
   /** The bead's colours are read from the theme when the menu opens (and the first time it paints). */
@@ -141,8 +140,7 @@ export class GlobeView {
       pins: new Float32Array(MAX_PINS * 3),
       pinCount: Math.min(options.points, MAX_PINS),
       bead: [0, -1],
-      beadA: [BEAD_FALLBACK[0], BEAD_FALLBACK[1], BEAD_FALLBACK[2]],
-      beadB: [1, 1, 1],
+      beadC: new Float32Array([...BEAD_FALLBACK, 1, 1, 1]),
       bleed: BALL_BLEED,
     };
     this.points.slice(0, MAX_PINS).forEach((p, i) => this.ball.pins.set([p.bx, p.by, p.bz], i * 3));
@@ -449,8 +447,8 @@ export class GlobeView {
     const cs = getComputedStyle(el);
     const a = parseColour(cs.borderTopColor);
     const b = parseColour(cs.borderBottomColor);
-    if (a) this.ball.beadA = a;
-    if (b) this.ball.beadB = b;
+    if (a) this.ball.beadC.set(a, 0);
+    if (b) this.ball.beadC.set(b, 3);
     this.engine.invalidate();
   }
 

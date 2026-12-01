@@ -51,8 +51,7 @@ export const BALL_UNIFORMS = [
   'u_pin',
   'u_pins',
   'u_bead',
-  'u_beadA',
-  'u_beadB',
+  'u_beadC',
 ] as const;
 
 /*
@@ -64,7 +63,7 @@ export const BALL_UNIFORMS = [
  *   uniform vec3 u_dots;       // dot size (1 = docked), dot strength, and the strength of the cage's lines
  *   uniform vec3 u_pin[n]; uniform float u_pins; // the destinations, body space, and how many
  *   uniform vec2 u_bead;       // the bead's radius in globe radii (0: none drawn) and the index of the locked pin (-1: none)
- *   uniform vec3 u_beadA, u_beadB; // a bead's matte colour, and the locked bead's
+ *   uniform vec3 u_beadC[2];   // a bead's matte colour, then the locked bead's
  * u_hs is the half-size of the DISC in CSS px; the canvas is BALL_EXTENT times that.
  */
 export const BALL_FRAGMENT_SHADER = `
@@ -89,8 +88,7 @@ uniform vec3 u_dots;
 uniform vec3 u_pin[${MAX_PINS}];
 uniform float u_pins;
 uniform vec2 u_bead;
-uniform vec3 u_beadA;
-uniform vec3 u_beadB;
+uniform vec3 u_beadC[2];
 vec3 page(vec2 pos) {
 vec2 uv = (pos - u_envOrigin) / u_envSize;
 if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return u_bg;
@@ -131,7 +129,7 @@ float zs = -9.0;
 float nearD = 9.0;
 float bcov = 0.0;
 vec3 bn = vec3(0.0, 0.0, 1.0);
-vec3 base = u_beadA;
+vec3 base = u_beadC[0];
 float bpx = 1.0 / (r * u_dpr);
 if (u_bead.x > 0.002) {
 float rs = u_bead.x;
@@ -148,7 +146,7 @@ if (c.z + h <= zs) continue;
 zs = c.z + h;
 bn = normalize(vec3(d, h));
 bcov = smoothstep(-bpx, bpx, edge);
-base = abs(float(i) - u_bead.y) < 0.5 ? u_beadB : u_beadA;
+base = abs(float(i) - u_bead.y) < 0.5 ? u_beadC[1] : u_beadC[0];
 }
 }
 float on = zs > (r2 <= 1.0 ? sqrt(1.0 - r2) : -9.0) + 0.001 ? bcov : 0.0;

@@ -44,9 +44,8 @@ export interface BallState {
   pinCount: number;
   /** A bead's radius in globe radii (0: none) and the index of the locked pin (-1: none). */
   bead: [number, number];
-  /** A bead's colour, and the locked bead's (sRGB, 0..1). */
-  beadA: [number, number, number];
-  beadB: [number, number, number];
+  /** A bead's colour, then the locked bead's (sRGB, 0..1; six numbers). */
+  beadC: Float32Array;
   /** How far the canvas hangs outside the disc, as a fraction of its diameter. */
   bleed: number;
 }
@@ -116,8 +115,7 @@ const BALL_UNIFORMS = [
   'u_pin',
   'u_pins',
   'u_bead',
-  'u_beadA',
-  'u_beadB',
+  'u_beadC',
 ] as const;
 
 function parseColour(css: string): [number, number, number] {
@@ -635,8 +633,7 @@ export class ChromeRenderer {
         gl.uniform3fv(u.u_pin ?? null, ball.pins);
         gl.uniform1f(u.u_pins ?? null, ball.pinCount);
         gl.uniform2f(u.u_bead ?? null, ball.bead[0], ball.bead[1]);
-        gl.uniform3f(u.u_beadA ?? null, ball.beadA[0], ball.beadA[1], ball.beadA[2]);
-        gl.uniform3f(u.u_beadB ?? null, ball.beadB[0], ball.beadB[1], ball.beadB[2]);
+        gl.uniform3fv(u.u_beadC ?? null, ball.beadC);
         if (!(el as HTMLElement).hasAttribute('data-chrome-live')) {
           (el as HTMLElement).setAttribute('data-chrome-live', '');
         }
