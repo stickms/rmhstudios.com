@@ -22,6 +22,7 @@ const ALLOWED = new Set([
   'features/medschools/scrape/types.ts',
   'features/medschools/scrape/test-support.ts',
   'features/medschools/api/read.server.ts',
+  'features/medschools/api/cohort.server.ts',
 ]);
 
 describe('interview flows privacy pins', () => {
@@ -35,11 +36,20 @@ describe('interview flows privacy pins', () => {
   });
 
   it('the flows loader only reads the table; no other read module touches it', () => {
-    const src = code('features/medschools/api/read.server.ts');
-    for (const m of src.matchAll(/medAdmitPersonEvent\.(\w+)/g)) expect(m[1]).toBe('findMany');
-    for (const f of sources('features/medschools/api').filter((x) => x !== 'features/medschools/api/read.server.ts')) {
-      expect(code(f), f).not.toMatch(/personHash|PersonEvent/);
+    const readers = ['features/medschools/api/read.server.ts', 'features/medschools/api/cohort.server.ts'];
+    for (const f of readers) {
+      for (const m of code(f).matchAll(/medAdmitPerson(?:Event|Profile)\.(\w+)/g)) expect(m[1], f).toBe('findMany');
     }
+    for (const f of sources('features/medschools/api').filter((x) => !readers.includes(x))) {
+      expect(code(f), f).not.toMatch(/personHash|PersonEvent|PersonProfile/);
+    }
+  });
+
+  it('the cohort loader reads only gpa, mcat and program from a stored profile, never its body', () => {
+    const src = code('features/medschools/api/cohort.server.ts');
+    expect(src).toMatch(/medAdmitPersonProfile\.findMany/);
+    expect(src).toMatch(/select:\s*\{\s*personHash:\s*true,\s*program:\s*true,\s*gpa:\s*true,\s*mcat:\s*true\s*\}/);
+    expect(src).not.toMatch(/profile:\s*true/);
   });
 
   it('no contract, query or UI module carries a person key', () => {

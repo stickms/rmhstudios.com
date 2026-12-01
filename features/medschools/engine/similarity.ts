@@ -77,7 +77,12 @@ export function score(v: Viewer, c: Candidate): number {
 /** The nearest `COHORT_K` candidates with a positive score, or null under `COHORT_MIN`. Order never reveals a score. */
 export function nearest(v: Viewer, candidates: readonly Candidate[], secret: string): Candidate[] | null {
   const scored = candidates
-    .map((c) => ({ c, s: score(v, c), tie: dedupeHash(secret, 'ADMIT', `cohort:${c.personHash}`) }))
+    .map((c) => ({
+      c,
+      s: score(v, c),
+      // Without a usable secret the pseudonym itself (already a keyed hash) orders ties; the order is never shown.
+      tie: secret.length >= 16 ? dedupeHash(secret, 'ADMIT', `cohort:${c.personHash}`) : c.personHash,
+    }))
     .filter((x) => x.s > 0);
   if (scored.length < COHORT_MIN) return null;
   scored.sort((a, b) => b.s - a.s || (a.tie < b.tie ? -1 : a.tie > b.tie ? 1 : 0));

@@ -99,6 +99,13 @@ describe('nearest', () => {
     expect(new Set(other).size).toBe(30);
   });
 
+  it('still orders stably when no person secret is configured', () => {
+    const cs = many(60);
+    const a = nearest(viewer(), cs, '')!.map((c) => c.personHash);
+    expect(nearest(viewer(), [...cs].reverse(), '')!.map((c) => c.personHash)).toEqual(a);
+    expect(a).toHaveLength(30);
+  });
+
   it('returns the original candidate objects and nothing extra', () => {
     const cs = many(10);
     for (const c of nearest(viewer(), cs, SECRET)!) expect(cs).toContain(c);

@@ -636,6 +636,7 @@ import { route as r_features_medschools_api_medschools_live } from '@/features/m
 import { route as r_features_medschools_api_medschools_live_summary } from '@/features/medschools/api/medschools.live.summary.server';
 import { route as r_features_medschools_api_medschools_me_ask } from '@/features/medschools/api/medschools.me.ask.server';
 import { route as r_features_medschools_api_medschools_me_chances } from '@/features/medschools/api/medschools.me.chances.server';
+import { route as r_features_medschools_api_medschools_me_cohort } from '@/features/medschools/api/medschools.me.cohort.server';
 import { route as r_features_medschools_api_medschools_me_interview_followups } from '@/features/medschools/api/medschools.me.interview.followups.server';
 import { route as r_features_medschools_api_medschools_me_list_builder } from '@/features/medschools/api/medschools.me.list-builder.server';
 import { route as r_features_medschools_api_medschools_me_list_builder_save } from '@/features/medschools/api/medschools.me.list-builder.save.server';
@@ -1939,6 +1940,7 @@ const API_ROUTES_M: readonly ApiRoute[] = [
   r_features_medschools_api_medschools_live_summary, // /api/medschools/live/summary
   r_features_medschools_api_medschools_me_ask, // /api/medschools/me/ask
   r_features_medschools_api_medschools_me_chances, // /api/medschools/me/chances
+  r_features_medschools_api_medschools_me_cohort, // /api/medschools/me/cohort
   r_features_medschools_api_medschools_me_interview_followups, // /api/medschools/me/interview/followups
   r_features_medschools_api_medschools_me_list_builder, // /api/medschools/me/list-builder
   r_features_medschools_api_medschools_me_list_builder_save, // /api/medschools/me/list-builder/save

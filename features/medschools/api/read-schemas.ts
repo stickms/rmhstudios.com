@@ -67,6 +67,14 @@ export const arrivalsQuery = historyQuery;
 /** The flows read: one cycle (the site's current one when absent). */
 export const flowsQuery = z.object({ cycle: z.coerce.number().int().min(2000).max(2100).optional() });
 
+/** The private nearest-members read: the school page's slug and an optional cycle. */
+export const cohortQuery = z
+  .object({
+    school: z.string().regex(SCHOOL_SLUG_RE).max(SCHOOL_SLUG_MAX_LENGTH),
+    cycle: z.coerce.number().int().min(2000).max(2100).optional(),
+  })
+  .strict();
+
 export const liveQuery = z.object({
   type: anyType.optional(),
   school: z.string().regex(SCHOOL_SLUG_RE).optional(),
@@ -107,6 +115,7 @@ export type HistoryQuery = z.infer<typeof historyQuery>;
 export type ForecastQuery = z.infer<typeof forecastQuery>;
 export type ArrivalsQuery = z.infer<typeof arrivalsQuery>;
 export type FlowsQuery = z.infer<typeof flowsQuery>;
+export type CohortQuery = z.infer<typeof cohortQuery>;
 export type LiveQuery = z.infer<typeof liveQuery>;
 export type LiveSummaryQuery = z.infer<typeof liveSummaryQuery>;
 export type TodayQuery = z.infer<typeof todayQuery>;

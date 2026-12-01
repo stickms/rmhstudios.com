@@ -24,7 +24,14 @@ import { classProfilesForSchool } from './school-facts.server';
 import { slugsOf } from '../engine/mine';
 import { ARRIVAL_CYCLE_MIN, ARRIVAL_ZONE, enoughArrivals, shapeArrivals } from '../engine/arrivals';
 import { cycleEndOn, cycleYearOf, defaultDayZero } from '../engine/cycle';
-import { buildFlows, FLOW_K_FLOOR, PERSON_EVENT_TYPES, shownCount, type FlowRow } from '../engine/flows';
+import {
+  buildFlows,
+  FLOW_K_FLOOR,
+  PERSON_EVENT_TYPES,
+  shownCount,
+  type FlowResult,
+  type FlowRow,
+} from '../engine/flows';
 import { addDays } from '../engine/stats/days';
 import { detectWaves } from '../engine/stats/waves';
 import { primarySeriesOf, seriesOfSource, toDayCounts } from '../engine/stats/input';
@@ -855,6 +862,12 @@ export async function getSchoolFlows(
   const flows = buildFlows(rows, school.id);
   if (flows.base === 0) return empty;
 
+  return toFlowsRes(flows, cycleYear);
+}
+
+/** A built `FlowResult` as the response: school names, shown (rounded) counts, `base: null` under the floor. */
+export async function toFlowsRes(flows: FlowResult, cycleYear: number): Promise<MedSchoolFlowsRes> {
+  if (flows.base === 0) return { cycleYear, base: null, edges: [], weeks: [], outcomes: [] };
   const schools = await prisma.medSchool.findMany({
     where: { id: { in: flows.edges.map((e) => e.schoolId) }, active: true },
     select: { id: true, slug: true, name: true, shortName: true },
