@@ -835,11 +835,19 @@ profiles are admin-only. Members never see a profile, a card, a rank or a score.
   when capture is first turned on. Never stored, anywhere: raw ids, names, usernames, avatars or images, links, emails,
   handles, `admit_score`. Sensitive categories (race, gender, disability, citizenship, religion, income), if the profile
   has them, are only stored if listed in the fields; they never feed matching.
-- **Schema job.** `MEDSCHOOLS_ADMIT_PROFILE_SCHEMA=1` runs `scrape/run-admit-profile-schema.ts` once at worker start: ONE
-  introspection request (`INTROSPECT_PROFILE`) through the polite host, parsed by `adapters/admit/introspect.ts`, stored
-  on a `med_source_run` row (job `admit-profile-schema`, `stats.fields`: each field with its type and whether it can be
-  configured and why not). Read it, fill the fields list from the ones marked keep, then unset the flag (it runs at every
-  start while set). Introspection may be off on Admit's side: then the owner supplies one redacted real response.
+- **Schema job and automatic field list (owner 2026-12-01: nothing to set).** `scrape/run-admit-profile-schema.ts` sends ONE
+  introspection request (`INTROSPECT_PROFILE`) through the polite host, parsed by `adapters/admit/introspect.ts`, and
+  stores every field of the profile type on a `med_source_run` row (job `admit-profile-schema`, `stats.fields`: name, type,
+  `keep` (a plain scalar or enum with a non-identifying name), `auto` (`keep` and not a sensitive category, by whole word:
+  race, ethnicity, gender, disability, citizenship, religion, income, first-gen, fee assistance, URM ...) and a reason). The
+  worker runs it by itself at start while capture is on, there is a person key, no explicit field list and no OK run yet
+  (`admitProfileSchemaOwed`; a failed run is retried at the next start), and each live and history tick reads the newest OK
+  run's `auto` fields (`loadAutoProfileFields`, re-checked against the identifier rules) when `MEDSCHOOLS_ADMIT_PROFILE_FIELDS`
+  is empty. Sensitive fields are captured only if listed by hand. If Admit has introspection off the run fails and capture
+  stays off (nothing breaks); the owner then lists fields by hand. `MEDSCHOOLS_ADMIT_PROFILE_SCHEMA=1` forces a re-run at
+  the next start. A member is stamped `personProfileAt` only once their profile is stored or Admit hides it; a refused
+  extended query leaves them unstamped, and when the breaker trips `markProfilesBroken` stops every job asking settled
+  members for profiles for a day (or until the worker restarts), so a broken list never burns the daily lookup quota.
 - **Admin viewer.** `GET /api/admin/medschools/person-profiles` (50 a page: hash prefix, program, cycle, interview and
   decision counts; no profile, no stats, no full hash) and `.../$hash` (the stored profile, GPA, MCAT and the person's
   events), both `auth: 'admin'`, never cached, addressed by the first 16 hex characters of the pseudonym (an ambiguous

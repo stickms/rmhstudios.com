@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PROFILE_FLAG } from './queries';
-import { buildProfileQuery, parseProfileFields, stripIdentifiers } from './profile-fields';
+import { buildProfileQuery, isSensitiveField, parseProfileFields, stripIdentifiers } from './profile-fields';
 
 describe('parseProfileFields', () => {
   it('accepts plain scalar field names, deduped and sorted', () => {
@@ -35,6 +35,38 @@ describe('parseProfileFields', () => {
       (_, i) => `field${String.fromCharCode(97 + (i % 26))}${Math.floor(i / 26)}`,
     ).join(',');
     expect(parseProfileFields(many)).toHaveLength(40);
+  });
+});
+
+describe('isSensitiveField', () => {
+  it('flags sensitive personal categories by whole word, so language and percentage are not caught', () => {
+    for (const f of [
+      'race',
+      'ethnicity',
+      'gender',
+      'sex',
+      'disability_status',
+      'citizenship',
+      'first_gen',
+      'fee_assistance',
+      'income',
+      'religion',
+      'lgbtq',
+      'urm',
+    ])
+      expect(isSensitiveField(f), f).toBe(true);
+    for (const f of [
+      'gpa',
+      'mcat',
+      'major',
+      'language',
+      'percentage',
+      'research_hours',
+      'state',
+      'gap_years',
+      'sexton',
+    ])
+      expect(isSensitiveField(f), f).toBe(false);
   });
 });
 

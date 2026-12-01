@@ -4,7 +4,7 @@
  * already read, and its name is not identifying (`parseProfileFields` is the one rule). The owner reviews this list
  * before turning anything on: the profile query must never name a field Admit does not have.
  */
-import { parseProfileFields } from './profile-fields';
+import { isSensitiveField, parseProfileFields } from './profile-fields';
 
 export interface ProfileFieldInfo {
   name: string;
@@ -13,7 +13,9 @@ export interface ProfileFieldInfo {
   /** `SCALAR`, `ENUM`, `OBJECT`, ... of that named type. */
   kind: string;
   keep: boolean;
-  /** Why a field cannot be configured; null when it can. */
+  /** What the worker reads without an owner: configurable and not a sensitive category. */
+  auto: boolean;
+  /** Why a field cannot be configured, or is not picked automatically; null when it is picked. */
   reason: string | null;
 }
 
@@ -58,7 +60,18 @@ export function parseIntrospection(data: unknown): ProfileIntrospection {
     if (ALREADY_READ.has(f.name)) reason = 'already read by the profile query';
     else if (parseProfileFields(f.name).length === 0) reason = 'identifying or sensitive name: never read';
     else if (!plain) reason = 'object or list type: needs a sub-selection, not supported';
-    return [{ name: f.name, type: t.name ?? '', kind: t.kind ?? '', keep: reason === null, reason }];
+    const keep = reason === null;
+    const sensitive = keep && isSensitiveField(f.name);
+    return [
+      {
+        name: f.name,
+        type: t.name ?? '',
+        kind: t.kind ?? '',
+        keep,
+        auto: keep && !sensitive,
+        reason: sensitive ? 'sensitive category: captured only if you list it by hand' : reason,
+      },
+    ];
   });
   return { typeName, fields: fields.sort((a, b) => (a.name < b.name ? -1 : 1)) };
 }

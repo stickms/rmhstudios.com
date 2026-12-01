@@ -8,12 +8,44 @@
  * Never throws. A reply without the profile type, or an introspection the server refuses, fails the run.
  */
 import { AdmitResponseError, createAdmitClient } from './adapters/admit';
+import { parseProfileFields } from './adapters/admit/profile-fields';
 import type { ProfileIntrospection } from './adapters/admit/introspect';
 import type { PoliteHost } from './http';
 import { brief, closeStaleRuns } from './run-support';
 import type { Logger, MedPrisma } from './types';
 
 export const ADMIT_PROFILE_SCHEMA_JOB = 'admit-profile-schema';
+
+/** True until one run of the job finished OK: the worker queues it at start while owed (and capture needs the list). */
+export async function admitProfileSchemaOwed(prisma: MedPrisma): Promise<boolean> {
+  const rows = await prisma.medSourceRun.findMany({ where: { source: 'ADMIT', job: ADMIT_PROFILE_SCHEMA_JOB } });
+  return !rows.some((r) => r.status === 'OK');
+}
+
+/**
+ * The profile fields the worker reads when the owner listed none: the `auto` fields of the newest OK schema run (plain
+ * scalar or enum fields that are not identifying and not a sensitive category), re-checked against the identifier rules
+ * here so a tampered row cannot widen the query. Empty until a run succeeded.
+ */
+export async function loadAutoProfileFields(prisma: MedPrisma): Promise<string[]> {
+  const rows = (await prisma.medSourceRun.findMany({
+    where: { source: 'ADMIT', job: ADMIT_PROFILE_SCHEMA_JOB, status: 'OK' },
+  })) as Array<{ startedAt?: Date | string | null; stats?: unknown }>;
+  const newest = [...rows].sort(
+    (a, b) => new Date(b.startedAt ?? 0).getTime() - new Date(a.startedAt ?? 0).getTime(),
+  )[0];
+  const fields = (newest?.stats as { fields?: unknown } | undefined)?.fields;
+  if (!Array.isArray(fields)) return [];
+  const names = fields.flatMap((f) =>
+    f &&
+    typeof f === 'object' &&
+    (f as { auto?: unknown }).auto === true &&
+    typeof (f as { name?: unknown }).name === 'string'
+      ? [(f as { name: string }).name]
+      : [],
+  );
+  return parseProfileFields(names.join(','));
+}
 
 export interface AdmitProfileSchemaDeps {
   prisma: MedPrisma;

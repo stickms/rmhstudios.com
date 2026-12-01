@@ -28,6 +28,54 @@ const IDENTIFYING = [
   'password',
 ] as const;
 
+/**
+ * Whole words of a field name that mark a sensitive personal category (race or ethnicity, gender, disability,
+ * citizenship, religion, income and their proxies). Such a field can be listed by hand, but the automatic pick never takes
+ * it. Matched by word (split on `_`), so `language` and `percentage` are not caught.
+ */
+const SENSITIVE_WORDS = new Set([
+  'race',
+  'racial',
+  'ethnic',
+  'ethnicity',
+  'gender',
+  'sex',
+  'orientation',
+  'lgbt',
+  'lgbtq',
+  'pronoun',
+  'pronouns',
+  'disability',
+  'disabled',
+  'citizen',
+  'citizenship',
+  'immigration',
+  'nationality',
+  'religion',
+  'religious',
+  'income',
+  'urm',
+  'underrepresented',
+  'disadvantaged',
+  'firstgen',
+  'marital',
+  'veteran',
+  'ssn',
+  'dob',
+  'birthdate',
+]);
+const SENSITIVE_PAIRS = [
+  ['first', 'gen'],
+  ['fee', 'assistance'],
+  ['fee', 'waiver'],
+] as const;
+
+export function isSensitiveField(name: string): boolean {
+  const words = name.toLowerCase().split('_');
+  if (words.some((w) => SENSITIVE_WORDS.has(w))) return true;
+  return SENSITIVE_PAIRS.some(([a, b]) => words.some((w, i) => w === a && words[i + 1] === b));
+}
+
 const FIELD = /^[a-z][a-z0-9_]{0,39}$/;
 const MAX_FIELDS = 40;
 const MAX_DEPTH = 4;

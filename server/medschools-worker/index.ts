@@ -56,7 +56,11 @@ import schoolsJson from '../../data/medschools/schools.json';
 import cyclesJson from '../../data/medschools/cycles.json';
 import { createGuard } from './guard';
 import { createPoliteHost } from '../../features/medschools/scrape/http';
-import { runAdmitProfileSchema } from '../../features/medschools/scrape/run-admit-profile-schema';
+import {
+  admitProfileSchemaOwed,
+  loadAutoProfileFields,
+  runAdmitProfileSchema,
+} from '../../features/medschools/scrape/run-admit-profile-schema';
 import { personSecretOf } from '../../features/medschools/scrape/person-secret';
 import { parseProfileFields } from '../../features/medschools/scrape/adapters/admit/profile-fields';
 import { runAdmitForums } from '../../features/medschools/scrape/run-admit-forums';
@@ -254,8 +258,8 @@ const ADMIT_HISTORY_MAX_PROFILES = intEnv('MEDSCHOOLS_ADMIT_HISTORY_MAX_PROFILES
 const PERSON_SECRET = personSecretOf(process.env);
 /** Capture the configured Admit profile fields under the member pseudonym (on unless MEDSCHOOLS_PERSON_PROFILE_ENABLED=false). */
 const PERSON_PROFILE_ENABLED = process.env.MEDSCHOOLS_PERSON_PROFILE_ENABLED !== 'false';
-/** The extra profile fields to read; empty until the owner has reviewed the schema job's output and set the list. */
-const PROFILE_FIELDS = parseProfileFields(process.env.MEDSCHOOLS_ADMIT_PROFILE_FIELDS);
+/** Fields the owner listed by hand (`MEDSCHOOLS_ADMIT_PROFILE_FIELDS`); when empty the discovered list is used. */
+const EXPLICIT_PROFILE_FIELDS = parseProfileFields(process.env.MEDSCHOOLS_ADMIT_PROFILE_FIELDS);
 const secretOk = () =>
   (process.env.MEDSCHOOLS_DEDUPE_SECRET ?? '').length >= 16;
 
@@ -389,6 +393,21 @@ const promptSink = SECONDARIES_FORUM_ENABLED
  * Wraps a job so a second concurrent call is skipped, so shutdown can await it, and so a run hung past its max
  * runtime (the queue's expiry) is abandoned loudly instead of blocking every later tick (guard.ts).
  */
+/**
+ * The profile fields this tick reads: the owner's explicit list, else the list the schema job discovered (plain scalar
+ * fields that are not identifying and not a sensitive category). Empty until discovery succeeded, which changes nothing:
+ * the profile query stays as it was. A read error is empty too, never a failed tick.
+ */
+async function profileFieldsNow(): Promise<readonly string[]> {
+  if (EXPLICIT_PROFILE_FIELDS.length > 0) return EXPLICIT_PROFILE_FIELDS;
+  try {
+    return await loadAutoProfileFields(medPrisma);
+  } catch (e) {
+    log.warn(`profile fields: could not read the discovered list: ${e instanceof Error ? e.message : String(e)}`);
+    return [];
+  }
+}
+
 const guarded = createGuard({ log, isStopping: () => stopping, inFlight });
 
 /** A `shouldStop` that also turns true once `ms` have passed: the run ends itself before its queue expires. */
@@ -567,7 +586,7 @@ const admitLiveTick =
           secret: process.env.MEDSCHOOLS_DEDUPE_SECRET ?? '',
           personSecret: PERSON_SECRET,
           personProfileEnabled: PERSON_PROFILE_ENABLED,
-          profileFields: PROFILE_FIELDS,
+          profileFields: await profileFieldsNow(),
           shouldStop: () => stopping,
           log,
         },
@@ -616,7 +635,7 @@ const admitHistoryTick = guarded(
         secret: process.env.MEDSCHOOLS_DEDUPE_SECRET ?? '',
         personSecret: PERSON_SECRET,
         personProfileEnabled: PERSON_PROFILE_ENABLED,
-        profileFields: PROFILE_FIELDS,
+        profileFields: await profileFieldsNow(),
         shouldStop: stopAfter(ADMIT_HISTORY_RUN_DEADLINE_MS),
         deadlineMs: ADMIT_HISTORY_RUN_DEADLINE_MS,
         maxProfiles: ADMIT_HISTORY_MAX_PROFILES,
@@ -1300,15 +1319,27 @@ async function main() {
       log.warn(`Bootstrap: Admit curriculum check failed: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
-  // One-off: with MEDSCHOOLS_ADMIT_PROFILE_SCHEMA=1 the worker sends ONE introspection request for the profile type and
-  // stores the field list on a med_source_run (job admit-profile-schema). Read it, set MEDSCHOOLS_ADMIT_PROFILE_FIELDS,
-  // then unset the flag: the job runs at every start while it is set.
-  if (ADMIT_ENABLED && process.env.MEDSCHOOLS_ADMIT_PROFILE_SCHEMA === '1') {
-    log.info('Bootstrap: MEDSCHOOLS_ADMIT_PROFILE_SCHEMA=1 - running the one-off Admit profile schema job');
-    void runAdmitProfileSchema(
-      { prisma: medPrisma, host: admitHost, shouldStop: () => stopping, log },
-      { trigger: 'MANUAL' },
-    ).catch((e) => log.error(`admit-profile-schema failed: ${e instanceof Error ? e.message : String(e)}`));
+  // Profile field discovery: ONE introspection request for the profile type, stored on a med_source_run (job
+  // admit-profile-schema). It runs by itself at start while capture is on, has a person key, no explicit field list and no
+  // finished run yet (retried at each start until one succeeds); MEDSCHOOLS_ADMIT_PROFILE_SCHEMA=1 forces a re-run.
+  if (ADMIT_ENABLED) {
+    try {
+      const forced = process.env.MEDSCHOOLS_ADMIT_PROFILE_SCHEMA === '1';
+      const wanted =
+        PERSON_PROFILE_ENABLED &&
+        Boolean(PERSON_SECRET) &&
+        EXPLICIT_PROFILE_FIELDS.length === 0 &&
+        (await admitProfileSchemaOwed(medPrisma));
+      if (forced || wanted) {
+        log.info(`Bootstrap: running the Admit profile schema job (${forced ? 'forced' : 'discovery owed'})`);
+        void runAdmitProfileSchema(
+          { prisma: medPrisma, host: admitHost, shouldStop: () => stopping, log },
+          { trigger: forced ? 'MANUAL' : 'BOOTSTRAP' },
+        ).catch((e) => log.error(`admit-profile-schema failed: ${e instanceof Error ? e.message : String(e)}`));
+      }
+    } catch (e) {
+      log.warn(`Bootstrap: Admit profile schema check failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
   }
   if (
     backfillDue

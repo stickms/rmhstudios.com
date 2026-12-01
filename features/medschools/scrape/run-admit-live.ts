@@ -19,7 +19,7 @@ import {
   type AdmitCandidate,
 } from './admit-events';
 import { ensureAdmitRekey } from './admit-rekey';
-import { commitPersonProfile, profileCycleYear } from './person-profiles';
+import { commitPersonProfile, markProfilesBroken, profileCycleYear, profilesBroken } from './person-profiles';
 import { rollupEventCounts } from './rollup-events';
 import type { Logger, MedPrisma } from './types';
 import { signalNewLiveEvents } from '../live-signal.server';
@@ -139,7 +139,8 @@ export async function runAdmitLive(
 
   const session = host.session();
   const withPerson = Boolean(deps.personSecret && deps.personSecret.length >= 16);
-  const withProfile = withPerson && Boolean(deps.personProfileEnabled) && (deps.profileFields?.length ?? 0) > 0;
+  const withProfile =
+    withPerson && Boolean(deps.personProfileEnabled) && (deps.profileFields?.length ?? 0) > 0 && !profilesBroken(now());
   const client = createAdmitClient(session, {
     secret: deps.secret,
     personSecret: withPerson ? deps.personSecret : undefined,
@@ -226,6 +227,8 @@ export async function runAdmitLive(
       ...new Set([...memberOf.values()].filter((h): h is string => h !== null)),
     ]);
     const ingested = new Set<string>();
+    // Members whose profile is done: stored, or hidden by Admit (nothing to capture). A refusal leaves a member unstamped.
+    const profileDone = new Set<string>();
 
     const candidates: AdmitCandidate[] = [];
     let stop = false;
@@ -284,7 +287,9 @@ export async function runAdmitLive(
         !memberSettled(memberStates.get(member), now(), withPerson, withProfile)
       ) {
         ingested.add(member);
+        if (withProfile && profile.flag === 'UNREADABLE') profileDone.add(member);
         if (withProfile && profile.personKey && profile.extras) {
+          profileDone.add(member);
           await commitPersonProfile(
             prisma,
             {
@@ -314,6 +319,7 @@ export async function runAdmitLive(
       }
     }
     summary.lookups = client.lookups;
+    if (client.extrasDisabled) markProfilesBroken(now());
     if (client.extrasDisabled)
       log.warn(
         'admit-live: the configured profile fields were refused three times in a row and are dropped for this run; lookups continue without them (check the field list and rerun the schema job)',
@@ -332,7 +338,8 @@ export async function runAdmitLive(
         touched: res.touched,
       });
     // Marked only after the events and cells are written, so a failed write re-ingests the member next time.
-    for (const member of ingested) await markMember(prisma, member, 'DONE', now(), withPerson, withProfile);
+    for (const member of ingested)
+      await markMember(prisma, member, 'DONE', now(), withPerson, withProfile && profileDone.has(member));
     summary.membersIngested = ingested.size;
     if (stop && session.halted) error = brief(session.lastFailure ?? 'source halted');
   } catch (e) {

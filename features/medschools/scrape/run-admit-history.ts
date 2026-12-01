@@ -27,7 +27,7 @@ import {
 } from './admit-events';
 import { cycleYearOf } from '../engine/cycle';
 import { prunePersonEvents } from './person-events';
-import { commitPersonProfile, profileCycleYear } from './person-profiles';
+import { commitPersonProfile, markProfilesBroken, profileCycleYear, profilesBroken } from './person-profiles';
 import { ensureAdmitRekey } from './admit-rekey';
 import { BudgetExhaustedError, SourceHaltedError, type PoliteHost } from './http';
 import type { DailyBudget } from './request-budget';
@@ -169,7 +169,8 @@ export async function runAdmitHistory(
     jitterMs: SOURCES.ADMIT.backfillJitterMs ?? 0,
   });
   const withPerson = Boolean(deps.personSecret && deps.personSecret.length >= 16);
-  const withProfile = withPerson && Boolean(deps.personProfileEnabled) && (deps.profileFields?.length ?? 0) > 0;
+  const withProfile =
+    withPerson && Boolean(deps.personProfileEnabled) && (deps.profileFields?.length ?? 0) > 0 && !profilesBroken(now());
   const client = createAdmitClient(session, {
     secret: deps.secret,
     personSecret: withPerson ? deps.personSecret : undefined,
@@ -226,6 +227,8 @@ export async function runAdmitHistory(
       deps.shouldStop() || session.halted || client.lookupsStopped || now().getTime() >= deadlineAt;
 
     let next = 0;
+    // Members whose profile is done: stored, or hidden by Admit (nothing to capture). A refusal leaves a member unstamped.
+    const profileDone = new Set<string>();
     let doneBatches = false;
     while (!doneBatches) {
       const candidates: AdmitCandidate[] = [];
@@ -264,7 +267,9 @@ export async function runAdmitHistory(
         summary.entriesSkipped +=
           profile.skipped.unknownDecision + profile.skipped.badDate + profile.skipped.malformedEntries;
         const program = flagToProgram(profile.flag);
+        if (withProfile && profile.flag === 'UNREADABLE') profileDone.add(member);
         if (withProfile && profile.personKey && profile.extras) {
+          profileDone.add(member);
           await commitPersonProfile(
             prisma,
             {
@@ -305,10 +310,12 @@ export async function runAdmitHistory(
       }
       // Marked after the events and cells are written: a crash before this line re-ingests the batch, which the
       // member key makes a no-op and the roll-up of stored cells repairs.
-      for (const member of doneMembers) await markMember(prisma, member, 'DONE', now(), withPerson, withProfile);
+      for (const member of doneMembers)
+        await markMember(prisma, member, 'DONE', now(), withPerson, withProfile && profileDone.has(member));
       if (taken === 0) doneBatches = true;
     }
 
+    if (client.extrasDisabled) markProfilesBroken(now());
     if (client.extrasDisabled)
       log.warn(
         'admit-history: the configured profile fields were refused three times in a row and are dropped for this run; lookups continue without them (check the field list and rerun the schema job)',
