@@ -253,10 +253,6 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
   z-index: var(--z-floating);
   opacity: 0;
   pointer-events: none;
-  /* Zero-width borders carry the two colours the globe's spheres are painted in, so the shader reads them from the
-     tokens (lib/globe/view.ts readColours): the accent at rest, the page when a pin is locked. They draw nothing. */
-  border-block-start: 0 solid var(--site-accent);
-  border-block-end: 0 solid var(--site-bg);
   transform: scale(calc(1 / var(--globe-scale, 4.5)));
   transition:
     transform 0.36s var(--globe-ease),
@@ -320,11 +316,6 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
 .globe-nav__pin-dot > svg:first-child {
   inline-size: 18px;
   block-size: 18px;
-}
-/* Where the globe draws real spheres (`data-beads`, set by lib/globe/view.ts), the pin's disc IS that sphere, so the DOM
-   disc keeps only its hit area and its glyph. Without WebGL the shaded disc above stays. */
-.globe-nav__pins[data-beads] .globe-nav__pin .globe-nav__pin-dot {
-  background: none;
 }
 /* The dwell ring: `--fill` (0 to 1, set on the nav by the view) is how far a hold on the locked pin has got. */
 .globe-nav__pin-ring {
