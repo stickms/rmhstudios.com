@@ -3,23 +3,26 @@ import { useTranslation } from 'react-i18next';
 import { CopyButton } from '@/components/ui/copy-button';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
-import { Tabs } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { FieldError, ToolFrame, ToolSection, ToolSwitch } from '@/components/toolbox/ToolFrame';
 import { detectDelimiter, jsonToRows, parseCsv, rowsToJson, writeCsv } from '@/lib/toolbox/csv';
 
-type Direction = 'csv-to-json' | 'json-to-csv';
+type Side = 'csv' | 'json';
 type DelimiterChoice = 'auto' | ',' | ';' | 'tab' | '|';
 
 /** Rows the preview table draws; the converted text always holds every row. */
 const PREVIEW_ROWS = 20;
 
+/**
+ * Two linked boxes, CSV and JSON: edit either and the other follows. `source`
+ * is the box edited last; the other is derived from it.
+ */
 export function CsvTool() {
   const { t } = useTranslation('toolbox');
-  const inputId = useId();
-  const outputId = useId();
+  const csvId = useId();
+  const jsonId = useId();
   const delimiterId = useId();
-  const [direction, setDirection] = useState<Direction>('csv-to-json');
+  const [source, setSource] = useState<Side>('csv');
   const [text, setText] = useState('');
   const [delimiterChoice, setDelimiterChoice] = useState<DelimiterChoice>('auto');
   const [header, setHeader] = useState(true);
@@ -27,14 +30,21 @@ export function CsvTool() {
   const input = useDeferredValue(text);
 
   const delimiter =
-    delimiterChoice === 'auto' ? detectDelimiter(input) : delimiterChoice === 'tab' ? '\t' : delimiterChoice;
+    delimiterChoice === 'auto'
+      ? source === 'csv'
+        ? detectDelimiter(input)
+        : ','
+      : delimiterChoice === 'tab'
+        ? '\t'
+        : delimiterChoice;
 
   const result = useMemo(() => {
     if (input.trim() === '') return null;
-    if (direction === 'csv-to-json') {
+    if (source === 'csv') {
       const parsed = parseCsv(input, delimiter);
       return {
-        output: JSON.stringify(rowsToJson(parsed.rows, { header, infer }), null, 2),
+        csv: input,
+        json: JSON.stringify(rowsToJson(parsed.rows, { header, infer }), null, 2),
         rows: parsed.rows,
         warning: parsed.unterminatedQuoteAt
           ? t('csv-unterminated', {
@@ -48,7 +58,8 @@ export function CsvTool() {
     const rows = jsonToRows(input);
     if (!rows.ok) {
       return {
-        output: '',
+        csv: '',
+        json: input,
         rows: [],
         warning: null,
         error:
@@ -57,8 +68,18 @@ export function CsvTool() {
             : t('csv-not-array', { defaultValue: 'The JSON must be an array of objects or of arrays.' }),
       };
     }
-    return { output: writeCsv(rows.rows, delimiter), rows: rows.rows, warning: null, error: null };
-  }, [input, direction, delimiter, header, infer, t]);
+    return { csv: writeCsv(rows.rows, delimiter), json: input, rows: rows.rows, warning: null, error: null };
+  }, [input, source, delimiter, header, infer, t]);
+
+  const edit = (side: Side, value: string) => {
+    setSource(side);
+    setText(value);
+  };
+
+  // While typing, show the raw text in the box being edited, not its deferred copy.
+  const csvValue = source === 'csv' ? text : (result?.csv ?? '');
+  const jsonValue = source === 'json' ? text : (result?.json ?? '');
+  const hasHeader = source === 'json' || header;
 
   const delimiterName = (d: string) =>
     d === '\t'
@@ -71,36 +92,41 @@ export function CsvTool() {
 
   const [head, ...body] = result?.rows ?? [];
 
+  const pane = (side: Side, id: string, label: string, value: string, error: string | null) => (
+    <ToolSection title={label} action={<CopyButton value={value} disabled={!value} />}>
+      <Label htmlFor={id} className="sr-only">
+        {label}
+      </Label>
+      <Textarea
+        id={id}
+        value={value}
+        onChange={(e) => edit(side, e.target.value)}
+        rows={10}
+        spellCheck={false}
+        dir="ltr"
+        className="font-mono"
+        aria-invalid={error ? true : undefined}
+      />
+      {error && <FieldError>{error}</FieldError>}
+    </ToolSection>
+  );
+
   return (
     <ToolFrame slug="csv">
-      <Tabs
-        value={direction}
-        onChange={(id) => setDirection(id as Direction)}
-        aria-label={t('csv-direction', { defaultValue: 'Conversion' })}
-        tabs={[
-          { id: 'csv-to-json', label: t('csv-to-json', { defaultValue: 'CSV to JSON' }) },
-          { id: 'json-to-csv', label: t('json-to-csv', { defaultValue: 'JSON to CSV' }) },
-        ]}
-      />
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={inputId}>
-          {direction === 'csv-to-json'
-            ? t('csv-input-csv', { defaultValue: 'CSV' })
-            : t('csv-input-json', { defaultValue: 'JSON array' })}
-        </Label>
-        <Textarea
-          id={inputId}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          rows={10}
-          spellCheck={false}
-          dir="ltr"
-          className="font-mono"
-          aria-invalid={result?.error ? true : undefined}
-        />
-        {result?.error && <FieldError>{result.error}</FieldError>}
-        {result?.warning && <FieldError>{result.warning}</FieldError>}
-      </div>
+      {pane(
+        'csv',
+        csvId,
+        t('csv-input-csv', { defaultValue: 'CSV' }),
+        csvValue,
+        source === 'csv' ? (result?.warning ?? null) : null,
+      )}
+      {pane(
+        'json',
+        jsonId,
+        t('csv-input-json', { defaultValue: 'JSON array' }),
+        jsonValue,
+        source === 'json' ? (result?.error ?? null) : null,
+      )}
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <div className="flex flex-col gap-2">
           <Label htmlFor={delimiterId}>{t('csv-delimiter', { defaultValue: 'Delimiter' })}</Label>
@@ -110,7 +136,7 @@ export function CsvTool() {
             onChange={(e) => setDelimiterChoice(e.target.value as DelimiterChoice)}
           >
             <option value="auto">
-              {direction === 'csv-to-json' && input.trim()
+              {source === 'csv' && input.trim()
                 ? t('csv-delimiter-auto-found', { defaultValue: 'Detect ({{found}})', found: delimiterName(delimiter) })
                 : t('csv-delimiter-auto', { defaultValue: 'Detect' })}
             </option>
@@ -120,7 +146,7 @@ export function CsvTool() {
             <option value="|">{delimiterName('|')}</option>
           </Select>
         </div>
-        {direction === 'csv-to-json' && (
+        {source === 'csv' && (
           <>
             <ToolSwitch
               label={t('csv-header', { defaultValue: 'First row is a header' })}
@@ -138,25 +164,16 @@ export function CsvTool() {
 
       {result && !result.error && (
         <>
-          <ToolSection
-            title={t('csv-output', { defaultValue: 'Result' })}
-            action={<CopyButton value={result.output} label={t('csv-copy', { defaultValue: 'Copy result' })} />}
-          >
-            <Label htmlFor={outputId} className="sr-only">
-              {t('csv-output', { defaultValue: 'Result' })}
-            </Label>
-            <Textarea id={outputId} value={result.output} readOnly rows={10} spellCheck={false} className="font-mono" />
-          </ToolSection>
           {head && (
             <ToolSection
               title={t('csv-preview', {
                 defaultValue: 'Preview, {{rows}} rows',
-                rows: direction === 'csv-to-json' && !header ? result.rows.length : body.length,
+                rows: hasHeader ? body.length : result.rows.length,
               })}
             >
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-sm">
-                  {(direction === 'json-to-csv' || header) && (
+                  {hasHeader && (
                     <thead>
                       <tr>
                         {head.map((cell, i) => (
@@ -168,7 +185,7 @@ export function CsvTool() {
                     </thead>
                   )}
                   <tbody>
-                    {(direction === 'csv-to-json' && !header ? result.rows : body)
+                    {(hasHeader ? body : result.rows)
                       .slice(0, PREVIEW_ROWS)
                       .map((row, r) => (
                         <tr key={r} className="border-b border-site-border">

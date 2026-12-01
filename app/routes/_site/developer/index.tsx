@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { developerKeysQuery, recipesQuery } from '@/lib/developer/developer.queries';
-import { Terminal, BookOpen, ExternalLink, FlaskConical, Webhook } from 'lucide-react';
+import { Terminal, BookOpen, ExternalLink, FlaskConical, Webhook, Wrench } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -56,6 +56,11 @@ function DeveloperHome() {
           <Button asChild variant="ghost" size="sm">
             <Link to="/developer/explorer">
               <FlaskConical aria-hidden /> {t('developer-explorer', { defaultValue: 'API explorer' })}
+            </Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/tools">
+              <Wrench aria-hidden /> {t('developer-toolbox', { defaultValue: 'Toolbox' })}
             </Link>
           </Button>
           <Button asChild variant="ghost" size="sm">
