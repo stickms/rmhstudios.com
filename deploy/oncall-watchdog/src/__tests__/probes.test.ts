@@ -139,6 +139,49 @@ describe('false-alarm resistance', () => {
   });
 });
 
+describe('status-service corroboration', () => {
+  const statusBody = (website: string, checkedAt = T0) =>
+    JSON.stringify({ status: 'up', checkedAt: new Date(checkedAt).toISOString(), services: [{ name: 'Website', status: website }, { name: 'App readiness', status: 'up' }] });
+  const world = (opts: { website: string; statusDown?: boolean; statusAt?: number }): typeof fetch =>
+    (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith('https://status.test')) {
+        if (opts.statusDown) throw new TypeError('fetch failed');
+        return new Response(statusBody(opts.website, opts.statusAt), { status: 200 });
+      }
+      if (url.includes('/api/ready')) return new Response('{"status":"ok"}');
+      return new Response('nope', { status: 500 }); // the watchdog's own view of the site: down
+    }) as typeof fetch;
+
+  it('holds the page back while the status service still sees the site up', async () => {
+    const { storage, engine } = setup();
+    for (let i = 0; i < 14; i++) await runProbes(engine, storage, env, world({ website: 'up' }), T0 + i * 1000, noSleep);
+    expect(await engine.get('A01')).toBeUndefined();
+  });
+
+  it('still pages after DISPUTED_FAIL_THRESHOLD minutes, naming the disagreement', async () => {
+    const { storage, engine } = setup();
+    for (let i = 0; i < 15; i++) await runProbes(engine, storage, env, world({ website: 'up' }), T0 + i * 1000, noSleep);
+    const a = await engine.get('A01');
+    expect(a?.state).toBe('firing');
+    expect(a?.detail).toMatch(/status service.*"Website" as up/);
+  });
+
+  it('pages at the normal threshold when the status service agrees it is down', async () => {
+    const { storage, engine } = setup();
+    for (let i = 0; i < 3; i++) await runProbes(engine, storage, env, world({ website: 'down' }), T0 + i * 1000, noSleep);
+    expect((await engine.get('A01'))?.state).toBe('firing');
+  });
+
+  it('never lets an unreachable or stale status service excuse a failure', async () => {
+    for (const w of [world({ website: 'up', statusDown: true }), world({ website: 'up', statusAt: T0 - 10 * 60_000 })]) {
+      const { storage, engine } = setup();
+      for (let i = 0; i < 3; i++) await runProbes(engine, storage, env, w, T0 + i * 1000, noSleep);
+      expect((await engine.get('A01'))?.state).toBe('firing');
+    }
+  });
+});
+
 describe('heartbeats', () => {
   it('stay silent until armed, then page on silence and resolve on the next check-in', async () => {
     const { storage, engine } = setup();

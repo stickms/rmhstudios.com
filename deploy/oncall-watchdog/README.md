@@ -14,6 +14,14 @@ It is deployed to its own Cloudflare account on a `workers.dev` URL, not on
 the `rmhstudios.com` zone — on-call only needs it to be off the VPS. Set
 `ONCALL_URL` to that URL wherever a sender needs it.
 
+**Cross-check with the status page.** When the site or readiness probe fails, the
+watchdog asks the status service's `/api/status` (the VPS-side prober behind the
+status page) what it sees. If that data is fresh and reports the same component
+(`Website` / `App readiness`) up or degraded, the failure is treated as specific
+to the watchdog's network path and pages only after 15 consecutive minutes
+instead of 3, with the disagreement spelled out in the alert. An unreachable or
+stale status service never excuses a failure.
+
 Severity follows the Sev1–5 policy: **Sev2 is the page** (mentions `@oncall`,
 re-mentions every 10 min until someone presses ✅ Acknowledge). Sev1 is only
 ever a human pressing 🔺 Escalate. Sev3–5 post without a mention.
