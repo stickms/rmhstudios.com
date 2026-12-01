@@ -104,6 +104,8 @@ export interface AdmitClient {
   isCached(token: LookupToken | null): boolean;
   /** True once LOOKUP_ERROR_STREAK_LIMIT consecutive lookups got GraphQL `errors`: no further requests this run. */
   readonly lookupsStopped: boolean;
+  /** True once the configured profile fields were refused three times in a row: lookups continue without them. */
+  readonly extrasDisabled: boolean;
   listInterviewSchools(): Promise<AdmitSchoolRef[]>;
   /** `null` = Admit answered without the overview or the feedback (unavailable, not empty). */
   fetchInterviewProfile(slug: string): Promise<NormalizedAdmitProfile | null>;
@@ -261,16 +263,36 @@ export function createAdmitClient(
     ).data;
   }
 
+  /**
+   * Circuit breaker for the configured extra fields: a field Admit refuses makes the whole query a GraphQL error, which
+   * would stop every profile lookup (and the history and live jobs with it). So a refused extended query is retried once
+   * with the base query, and after `EXTRAS_MAX_FAILURES` such refusals in a row the extras are dropped for the rest of
+   * this client's life (`extrasDisabled`). A refusal only counts when the base query then succeeds: a profile Admit hides
+   * errors on both and says nothing about the fields.
+   */
+  const EXTRAS_MAX_FAILURES = 3;
+  let extrasFailures = 0;
+  const extrasOn = (): boolean => profileFields.length > 0 && extrasFailures < EXTRAS_MAX_FAILURES;
+
+  async function profileData(userId: string): Promise<{ data: z.output<typeof profileFlagData>; withExtras: boolean }> {
+    if (extrasOn()) {
+      try {
+        const data = await run(profileOp, { userId }, profileFlagData, false);
+        extrasFailures = 0;
+        return { data, withExtras: true };
+      } catch (e) {
+        if (!(e instanceof AdmitLookupErrorsReply)) throw e;
+        const data = await run(PROFILE_FLAG, { userId }, profileFlagData, false);
+        extrasFailures++;
+        return { data, withExtras: false };
+      }
+    }
+    return { data: await run(PROFILE_FLAG, { userId }, profileFlagData, false), withExtras: false };
+  }
+
   async function lookupProfile(userId: string): Promise<AdmitProfile | 'FAILED'> {
     try {
-      const data = await run(
-        profileOp,
-        {
-          userId,
-        },
-        profileFlagData,
-        false,
-      );
+      const { data, withExtras } = await profileData(userId);
       const profile = data.getCycleTrackProfileByUserId;
       if (profile === null) {
         errorStreak = 0;
@@ -285,7 +307,7 @@ export function createAdmitClient(
       }
       errorStreak = 0;
       const { md_phd: _flag, history: _history, ...rest } = profile as Record<string, unknown>;
-      const extras = profileFields.length > 0 ? stripIdentifiers(rest) : null;
+      const extras = withExtras ? stripIdentifiers(rest) : null;
       return {
         flag: profile.md_phd === true ? 'PHD' : 'REG',
         personKey: personKey(userId),
@@ -372,6 +394,10 @@ export function createAdmitClient(
 
     get lookupsStopped() {
       return lookupsStopped;
+    },
+
+    get extrasDisabled() {
+      return profileFields.length > 0 && extrasFailures >= EXTRAS_MAX_FAILURES;
     },
 
     isCached(token) {

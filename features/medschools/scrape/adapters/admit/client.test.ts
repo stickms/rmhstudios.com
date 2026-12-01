@@ -1095,6 +1095,57 @@ describe('profile history', () => {
     expect(p.personKey).toBeNull();
   });
 
+  describe('profile extras that Admit refuses (circuit breaker)', () => {
+    const base = (over: Record<string, unknown> = {}) =>
+      JSON.stringify({ data: { getCycleTrackProfileByUserId: { md_phd: false, history: [], ...over } } });
+    const refused = JSON.stringify({ errors: [{ message: 'Cannot query field "gpa"' }], data: null });
+    /** The first request for each member is refused; the retry with the base query is answered. */
+    function flaky(users: string[], refuseExtras: boolean) {
+      const calls = new Map<string, number>();
+      const routes = (path: string): string | null => {
+        const user = users.find((u) => path.includes(JSON.stringify(u)));
+        if (!user) return null;
+        const n = (calls.get(user) ?? 0) + 1;
+        calls.set(user, n);
+        return refuseExtras && n === 1 ? refused : base({ gpa: 3.9 });
+      };
+      return routes;
+    }
+    async function lookupAll(users: string[], refuseExtras: boolean) {
+      const feed = feedRoute(users.map((u) => row({ user_id: u })));
+      const routes = flaky(users, refuseExtras);
+      const fake = createFakeHost((p) => feed[p] ?? routes(p));
+      const session = fake.host.session();
+      const client = createAdmitClient(session, { secret: SECRET, profileFields: ['gpa'], now: () => NOW });
+      const { items } = await client.fetchFeed();
+      const results: Array<Awaited<ReturnType<typeof client.profileOf>>> = [];
+      for (const it of items) results.push(await client.profileOf(it.lookup));
+      return { client, results, fake };
+    }
+
+    it('retries once with the base query when the extras are refused, and still returns the profile', async () => {
+      const { results, fake } = await lookupAll(['u-1'], true);
+      const p = results[0]!;
+      if (p === 'FAILED') throw new Error('failed');
+      expect(p.flag).toBe('REG');
+      expect(p.extras).toBeNull();
+      expect(fake.requestedPosts.filter((x) => x.op === PROFILE_FLAG.operationName)).toHaveLength(2);
+    });
+
+    it('stops asking for the extras after three refusals in a row, and says so', async () => {
+      const users = ['u-1', 'u-2', 'u-3', 'u-4'];
+      const { client, fake } = await lookupAll(users, true);
+      expect(client.extrasDisabled).toBe(true);
+      // Three members cost two requests each, the fourth only one (the base query).
+      expect(fake.requestedPosts.filter((x) => x.op === PROFILE_FLAG.operationName)).toHaveLength(7);
+    });
+
+    it('a success resets the count, so occasional refusals never disable the extras', async () => {
+      const { client } = await lookupAll(['u-1', 'u-2'], false);
+      expect(client.extrasDisabled).toBe(false);
+    });
+  });
+
   it('programOf and profileOf share one request per user', async () => {
     const { client, token, requestedPosts } = await tokenFor({ [flagKey('u-1')]: profileBody([]) });
     await client.programOf(token);
