@@ -115,6 +115,16 @@ export type HistoryQuery = z.infer<typeof historyQuery>;
 export type ForecastQuery = z.infer<typeof forecastQuery>;
 export type ArrivalsQuery = z.infer<typeof arrivalsQuery>;
 export type FlowsQuery = z.infer<typeof flowsQuery>;
+/** The admin profile list's cursor: the last row's 16-character hash prefix. */
+export const profileCursorQuery = z
+  .object({
+    cursor: z
+      .string()
+      .regex(/^[0-9a-f]{16}$/)
+      .optional(),
+  })
+  .strict();
+
 export type CohortQuery = z.infer<typeof cohortQuery>;
 export type LiveQuery = z.infer<typeof liveQuery>;
 export type LiveSummaryQuery = z.infer<typeof liveSummaryQuery>;

@@ -435,6 +435,42 @@ export interface MedCohortRes extends MedSchoolFlowsRes {
   basis: MedCohortBasis[];
 }
 
+/** One captured Admit profile in the admin list: a hash prefix and counts, never the profile, the stats or the full hash. */
+export interface MedPersonProfileRowDto {
+  hashPrefix: string;
+  program: 'REG' | 'PHD' | null;
+  cycleYear: number;
+  interviews: number;
+  decisions: number;
+}
+
+export interface MedPersonProfileListRes {
+  rows: MedPersonProfileRowDto[];
+  /** The last row's prefix when more remain. */
+  next: string | null;
+}
+
+/** One captured profile as an admin sees it: the stored fields (identifiers already stripped) and the person's events. */
+export interface MedPersonProfileDetailRes {
+  hashPrefix: string;
+  program: 'REG' | 'PHD' | null;
+  cycleYear: number;
+  gpa: number | null;
+  mcat: number | null;
+  fetchedAt: string;
+  profile: unknown;
+  events: { schoolSlug: string; eventType: string; occurredAt: string }[];
+}
+
+export const listMedPersonProfilesApi = endpoint<{
+  query: { cursor?: string | undefined };
+  res: MedPersonProfileListRes;
+}>()({ method: 'GET', path: '/api/admin/medschools/person-profiles' });
+
+export const getMedPersonProfileApi = endpoint<{
+  res: MedPersonProfileDetailRes;
+}>()({ method: 'GET', path: '/api/admin/medschools/person-profiles/$hash' });
+
 export const getMedCohortApi = endpoint<{
   query: { school: string; cycle?: number | undefined };
   res: MedCohortRes;

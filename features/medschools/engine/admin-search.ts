@@ -3,7 +3,7 @@
  * `validateSearch` is not code-split: importing it from the page module would put the whole admin page (and what it
  * imports) on every page's critical path.
  */
-export const ADMIN_TABS = ['aliases', 'limits'] as const;
+export const ADMIN_TABS = ['aliases', 'limits', 'profiles'] as const;
 export type AdminTab = (typeof ADMIN_TABS)[number];
 
 /** Hand-rolled like the other med schools routes: no zod in the entry. */

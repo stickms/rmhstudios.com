@@ -4,7 +4,6 @@ import { buildFlows, PERSON_EVENT_TYPES, type FlowRow } from '../engine/flows';
 import { COHORT_MIN, nearest, type Candidate, type Viewer } from '../engine/similarity';
 import type { MedProgram } from '../engine/types';
 import type { MedCohortBasis, MedCohortRes } from '../medschools.contract';
-import type { CohortQuery } from './read-schemas';
 import { getSchoolFlows, siteCycleYear, toFlowsRes } from './read.server';
 import { statsForBuilder } from './stats.server';
 import { getTracker } from './tracker.server';
@@ -60,7 +59,7 @@ async function viewerOf(userId: string, cycleYear: number): Promise<ViewerRead |
 export async function getCohort(
   userId: string,
   slug: string,
-  q: CohortQuery,
+  q: { cycle?: number | undefined },
   now: Date = new Date(),
 ): Promise<MedCohortRes | null> {
   const school = await prisma.medSchool.findFirst({ where: { slug, active: true }, select: { id: true } });

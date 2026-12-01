@@ -384,6 +384,9 @@ export function createAdmitClient(
         return Promise.resolve({
           flag: 'UNREADABLE',
           history: [],
+          personKey: null,
+          extras: null,
+          stats: { gpa: null, mcat: null },
           skipped: { unknownDecision: 0, badDate: 0, malformedEntries: 0 },
         });
       const userId = redeemLookupToken(token);
