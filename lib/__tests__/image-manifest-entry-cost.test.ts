@@ -46,8 +46,12 @@ const OPTIMIZED_IMAGE = resolve(ROOT, 'components/ui/OptimizedImage.tsx');
  * 2026-11-19: RAISED 16,400 -> 16,700 B (OPT-01 line in scripts/check-bundle-budget.ts). RMHCharacters' card,
  * banner and logo are three rows, the same three every listed app has; the manifest was 16,408 B with them (the
  * headroom had already gone to earlier pictures). The new line keeps about three more pictures of headroom.
+ *
+ * 2026-12-01: LOWERED 16,700 -> 11,800 B. A row now stores how many rungs its master has instead of the list (the rungs
+ * are always the first N of the generator's WIDTHS), which took the manifest from 17,443 B (with the new 480 rung) to
+ * 10,818 B. About 1 KB of headroom again, roughly ten more pictures.
  */
-const MANIFEST_BYTE_BUDGET = 16_700;
+const MANIFEST_BYTE_BUDGET = 11_800;
 
 /**
  * Rows one top-level folder of public/images/ may add. `games/` is the largest

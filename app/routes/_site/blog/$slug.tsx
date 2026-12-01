@@ -95,7 +95,10 @@ const fetchPost = createServerFn({ method: 'GET' })
           { p },
         ) &&
         readingIslandHead() !== null;
-      return { ...post, staticDocument };
+      // Written onto the post rather than spread into a new object: the loader's data type stays the post's own
+      // (a spread loses the record's index signature in the server function's inferred return type).
+      post.staticDocument = staticDocument;
+      return post;
     } catch {
       // Also never cached: a 404 held at the edge would keep a Log that is scheduled for later from appearing
       // when it publishes.

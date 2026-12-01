@@ -75,6 +75,12 @@ const MANIFESTS = import.meta.glob<Manifest>('/dist-islands/.vite/manifest.json'
   import: 'default',
 });
 const BUILD_MANIFEST: Manifest | null = Object.values(MANIFESTS)[0] ?? null;
+// The widget islands (vite.islands.config.ts `WIDGET_ISLANDS`) are a second build into the same directory.
+const WIDGET_MANIFESTS = import.meta.glob<Manifest>('/dist-islands/.vite/widgets-manifest.json', {
+  eager: true,
+  import: 'default',
+});
+const WIDGET_MANIFEST: Manifest | null = Object.values(WIDGET_MANIFESTS)[0] ?? null;
 
 /** The built URLs of one island entry. */
 export interface IslandEntryAssets {
@@ -92,7 +98,7 @@ export interface IslandEntryAssets {
  * `pnpm build:islands`), so the caller can fall back to serving the page without the island.
  */
 export function islandEntryAssets(entryKey: string): IslandEntryAssets | null {
-  const manifest = BUILD_MANIFEST;
+  const manifest = WIDGET_MANIFEST;
   const entry = manifest?.[entryKey];
   if (!manifest || !entry) return null;
   const css = new Set<string>();

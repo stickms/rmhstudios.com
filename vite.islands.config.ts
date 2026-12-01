@@ -44,12 +44,22 @@ const ROOT = fileURLToPath(new URL('.', import.meta.url));
 /**
  * Island entries that are not a feature's: a widget hydrated inside an ordinary page, not an app with a page of its own.
  * `reading` is an article's reading features (components/reading/island.tsx), served by lib/islands/reading-island.server.ts.
+ *
+ * Built by a SECOND run of this config (`ISLAND_BUILD=widgets`, `pnpm build:islands`), not together with the feature
+ * islands. In one build the bundler hoists whatever the entries share into common chunks, and a new entry that shares
+ * React, i18n and the markdown pipeline with a game changed what the game's chunks contained: vega's island grew 2.8 KB
+ * brotli (past its budget) without a line of vega changing. A separate run leaves every feature island byte-identical.
  */
 export const WIDGET_ISLANDS: Record<string, string> = {
   reading: 'components/reading/island.tsx',
 };
 
-/** `{ <id>: 'features/<id>/island.tsx' }` for every feature that has an island entry, plus the widget islands. */
+/** The widget build writes into the same directory, beside the feature islands, with a manifest of its own. */
+export const WIDGET_MANIFEST = '.vite/widgets-manifest.json';
+
+const WIDGETS = process.env.ISLAND_BUILD === 'widgets';
+
+/** `{ <id>: 'features/<id>/island.tsx' }` for every feature that has an island entry. */
 export function islandInputs(root = ROOT): Record<string, string> {
   const dir = `${root}/features`;
   const out: Record<string, string> = {};
@@ -57,8 +67,12 @@ export function islandInputs(root = ROOT): Record<string, string> {
     const entry = `features/${id}/island.tsx`;
     if (existsSync(`${root}/${entry}`)) out[id] = entry;
   }
-  for (const [id, entry] of Object.entries(WIDGET_ISLANDS)) if (existsSync(`${root}/${entry}`)) out[id] = entry;
   return out;
+}
+
+/** `{ <id>: <entry> }` for the widget islands that exist. */
+export function widgetInputs(root = ROOT): Record<string, string> {
+  return Object.fromEntries(Object.entries(WIDGET_ISLANDS).filter(([, entry]) => existsSync(`${root}/${entry}`)));
 }
 
 export default defineConfig({
@@ -84,9 +98,10 @@ export default defineConfig({
   ],
   build: {
     outDir: ISLANDS_OUT_DIR,
-    emptyOutDir: true,
+    // The widget run adds to what the feature run wrote.
+    emptyOutDir: !WIDGETS,
     // The island document resolves each entry's hashed files from this.
-    manifest: true,
+    manifest: WIDGETS ? WIDGET_MANIFEST : true,
     // Same browser floor as the site's client build (vite.config.ts `environments.client`).
     target: 'baseline-widely-available',
     sourcemap: false,
@@ -95,7 +110,7 @@ export default defineConfig({
     // Never inline a font into a stylesheet (the site build's rule, B5).
     assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
     rolldownOptions: {
-      input: islandInputs(),
+      input: WIDGETS ? widgetInputs() : islandInputs(),
       checks: rolldownChecks,
     },
   },

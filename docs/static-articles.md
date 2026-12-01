@@ -37,10 +37,13 @@ Every condition protects something the island or the edge cache cannot provide; 
 - The wrapper `<div id="rmh-reading-island" style="display:contents">` holds the markup; the post rides in a
   `<script type="application/json" id="rmh-reading-island-data">` (`components/reading/island-data.ts`, escaped so a post
   can never end the element).
-- `components/reading/island.tsx` hydrates only that wrapper. It is its own entry in `vite.islands.config.ts`
-  (`WIDGET_ISLANDS`), loaded as `/islands/assets/reading-*.js`; the manifest is inlined into the server bundle
-  (`lib/islands/document.server.ts`), so `pnpm build` is needed after `pnpm build:islands`.
-- `components/island/router-shim.tsx` replaces `@tanstack/react-router` **in the island build only**: `Link` is an anchor,
+- `components/reading/island.tsx` hydrates only that wrapper. It is a **widget island**: `vite.islands.config.ts`
+  (`WIDGET_ISLANDS`) builds it in a second run (`ISLAND_BUILD=widgets`, part of `pnpm build:islands` and the Dockerfile) into
+  the same `dist-islands/` with its own `widgets-manifest.json`, loaded as `/islands/assets/reading-*.js`. The manifest is
+  inlined into the server bundle (`lib/islands/document.server.ts`), so `pnpm build` is needed after `pnpm build:islands`.
+  It is a separate run because in one build the bundler hoists what entries share into common chunks: adding the reading
+  entry grew the vega island by 2.8 KB brotli, past its budget, without a line of vega changing.
+- `components/island/router-shim.tsx` replaces `@tanstack/react-router` **in the widget build only** (feature islands keep the real package): `Link` is an anchor,
   `useNavigate` is a page load, `useRouter` returns `undefined` (which `hooks/useSiteNavigate` already reads as "leave with a
   page load"). A component the island reaches that needs more of the router fails the island build.
 - If React cannot hydrate the island it unmounts it, which would empty the article. `island.tsx` restores the server's markup

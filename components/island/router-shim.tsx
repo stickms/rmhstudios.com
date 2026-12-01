@@ -2,7 +2,7 @@
  * The router, as far as an island can use it: `Link` is an anchor and `useNavigate` is a page load.
  *
  * An island is built outside the site's route graph and mounted on a page that has no router (the reading island on a
- * Log served without the app; vite.islands.config.ts aliases `@tanstack/react-router` to this file, for the island build
+ * Log served without the app; vite.islands.config.ts aliases `@tanstack/react-router` to this file, for the widget build
  * only). Shared components reach for `Link` (a link to a library tab, a study deck) and `useNavigate` (share a highlight),
  * and the real ones throw without a `RouterProvider`. Here a link is a real link that loads the next page, which is what
  * leaving a page with no app is. Only what an island's components use is implemented; an unsupported export fails the
