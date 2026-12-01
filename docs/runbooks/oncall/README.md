@@ -92,3 +92,4 @@ be overridden or muted on `/admin/alarms` → Alarm rules.
 | [B13](B13.md)                | 3     | Background job failing / backlog                              |
 | [B14](B14.md)                | 3     | Process errors spiking                                        |
 | [B16](B16.md)                | 3     | Host health check not running                                 |
+| [B17](B17.md)                | 3     | On-call checks blind (a data source can't be read)            |

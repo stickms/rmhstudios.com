@@ -38,7 +38,15 @@ export interface CheckInputs {
   queues: QueueFacts[] | null;
   /** Age of the oldest undelivered, not-dead outbox row; 0 when none; null if unknown. */
   outboxOldestPendingMs: number | null;
+  /**
+   * Consecutive checks each source has failed to collect (absent or 0 = healthy).
+   * A source that is down silently disables its rules, so this is what says so.
+   */
+  blind?: Record<string, number>;
 }
+
+/** Consecutive failed collections of one source before on-call hears the checks are blind. */
+export const BLIND_AFTER_CHECKS = 5;
 
 export interface Condition {
   id: string;
@@ -155,26 +163,19 @@ export function evaluate(input: CheckInputs, mem: RuleMemory): Condition[] {
     }
 
     // ── Stripe webhook failures ───────────────────────────────────────────────
-    const stripeFails = pushWindow(
-      mem,
-      'stripe',
-      counterDelta(
-        mem,
-        o.processes.filter((s) => s.service === 'web'),
-        (s) => {
-          const r = s.routes.find((x) => x.route === STRIPE_WEBHOOK_ROUTE);
-          return r ? r.errors4xx + r.errors5xx : 0;
-        },
-        'stripe',
-      ),
-      15,
-    );
+    // 5xx means our handler is broken; 4xx is usually a bad signature, which an
+    // internet scanner POSTing to the public URL produces too, so it takes a
+    // sustained burst (a wrong signing secret fails every real event) to page.
+    const webOnly = o.processes.filter((s) => s.service === 'web');
+    const stripeRoute = (s: ProcessSnapshot) => s.routes.find((x) => x.route === STRIPE_WEBHOOK_ROUTE);
+    const stripe5xx = pushWindow(mem, 'stripe5xx', counterDelta(mem, webOnly, (s) => stripeRoute(s)?.errors5xx ?? 0, 'stripe5xx'), 15);
+    const stripe4xx = pushWindow(mem, 'stripe4xx', counterDelta(mem, webOnly, (s) => stripeRoute(s)?.errors4xx ?? 0, 'stripe4xx'), 15);
     out.push({
       id: 'A17',
       sev: 2,
       title: 'Stripe webhook failing',
-      active: stripeFails > 3,
-      detail: `${stripeFails} non-2xx responses on ${STRIPE_WEBHOOK_ROUTE} in the last 15m. Stripe retries, then disables the endpoint — check its delivery log.`,
+      active: stripe5xx > 3 || stripe4xx > 10,
+      detail: `${stripe5xx} server errors (5xx) and ${stripe4xx} rejections (4xx) on ${STRIPE_WEBHOOK_ROUTE} in the last 15m. Stripe retries, then disables the endpoint — check its delivery log. Threshold: >3 5xx or >10 4xx.`,
       forChecks: 1,
       clearChecks: 15,
     });
@@ -238,6 +239,22 @@ export function evaluate(input: CheckInputs, mem: RuleMemory): Condition[] {
       active: input.outboxOldestPendingMs > 10 * 60_000,
       detail: `Oldest undelivered outbox event is ${Math.round(input.outboxOldestPendingMs / 60_000)}m old. Threshold: >10m.`,
       forChecks: 2,
+      clearChecks: 2,
+    });
+  }
+
+  // ── Blind checks ───────────────────────────────────────────────────────────
+  // A source that cannot be read makes its rules go silent (they hold state), so
+  // without this a broken database or Redis path would look like a quiet system.
+  for (const [source, streak] of Object.entries(input.blind ?? {})) {
+    out.push({
+      id: 'B17',
+      instance: source,
+      sev: 3,
+      title: `On-call checks blind: ${source}`,
+      active: streak >= BLIND_AFTER_CHECKS,
+      detail: `Could not read "${source}" for ${streak} consecutive checks, so the alarms that depend on it are not being evaluated. See docs/runbooks/oncall/B17.md.`,
+      forChecks: 1,
       clearChecks: 2,
     });
   }
@@ -306,6 +323,25 @@ export class Debouncer {
       this.tracks.set(key, t);
     }
     return out;
+  }
+
+  /**
+   * Adopt alarms the watchdog already shows as firing for this sender, after a
+   * restart wiped this memory. Without it, an alarm that cleared while the
+   * worker was down would never resolve (the debouncer would believe it was
+   * never firing) and the watchdog would keep re-paging. lastSentAt = 0 makes a
+   * still-active one refresh on the next check.
+   */
+  seedFiring(keys: string[]): void {
+    for (const key of keys) {
+      const t = this.tracks.get(key);
+      if (t) {
+        t.firing = true;
+        t.lastSentAt = 0;
+      } else {
+        this.tracks.set(key, { streakOn: 0, streakOff: 0, firing: true, lastSentAt: 0 });
+      }
+    }
   }
 
   /** Mark a transition as not delivered so the next check retries it. */
