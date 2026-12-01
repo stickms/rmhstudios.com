@@ -60,13 +60,17 @@ describe('withInlinedCriticalCss', () => {
   const HEAD =
     '<link rel="modulepreload" href="/assets/e-1.js"/><link rel="stylesheet" href="/assets/site-tier-Zz9.css" data-precedence="default"/>';
 
-  it('is off by default and returns the same response object', async () => {
-    expect(inlineCriticalCssEnabled({})).toBe(false);
+  it('is on by default and off only for INLINE_CRITICAL_CSS=0, which returns the same response object', async () => {
+    expect(inlineCriticalCssEnabled({})).toBe(true);
+    expect(inlineCriticalCssEnabled({ INLINE_CRITICAL_CSS: '1' })).toBe(true);
+    expect(inlineCriticalCssEnabled({ INLINE_CRITICAL_CSS: '0' })).toBe(false);
+    vi.stubEnv('INLINE_CRITICAL_CSS', '0');
     const res = html(HEAD);
     expect(await withInlinedCriticalCss(new Request('https://x/'), res)).toBe(res);
   });
 
   it('retires a leftover cookie once the flag is off, and touches nothing else', async () => {
+    vi.stubEnv('INLINE_CRITICAL_CSS', '0');
     const withCookie = new Request('https://x/', { headers: { cookie: 'a=1; rmh-css=Zz9' } });
     const res = await withInlinedCriticalCss(withCookie, html(HEAD));
     expect(res.headers.get('set-cookie')).toContain('rmh-css=; Max-Age=0');

@@ -11,6 +11,7 @@
 import { hydrateRoot } from 'react-dom/client';
 import { ArticleContent } from '@/components/blog/ArticleContent';
 import { READING_ISLAND_ID, readReadingIslandData } from './island-data';
+import { mountMarginLists } from './margin-island';
 import { ReadingIslandProviders } from './ReadingIslandProviders';
 
 const container = document.getElementById(READING_ISLAND_ID);
@@ -39,3 +40,6 @@ if (container && data) {
     },
   );
 }
+
+// The desktop margin's lists, which the app mounts itself (a static article has no app to do it).
+mountMarginLists();

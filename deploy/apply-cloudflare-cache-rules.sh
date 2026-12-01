@@ -41,7 +41,7 @@
 # chosen fonts (`rmh-fonts=`), which the server renders into the page (lib/appearance/fonts.ts; owner, 2026-11-23). And it
 # bypasses for the first-visit CSS cookie (`rmh-css=`, lib/critical-css; docs/critical-css.md): a returning visitor's page
 # has plain stylesheet links and a first-time visitor's has the CSS inline, two renders of one URL, and a cookie-keyed
-# cache entry is Enterprise-only. The cookie is only ever set when INLINE_CRITICAL_CSS=1, so this changes nothing until then. The owner applies this rule in the Cloudflare
+# cache entry is Enterprise-only. The cookie is set unless INLINE_CRITICAL_CSS=0 (on by default since 2026-12-01), so apply this rule before or with that deploy. The owner applies this rule in the Cloudflare
 # dashboard by hand; this file records the live expression for the drift test. It also RESPECTS the
 # origin Cache-Control, and the origin only emits a shared-cacheable
 # `public, s-maxage=…` header for exactly that anon/default-locale case and

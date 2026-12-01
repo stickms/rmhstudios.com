@@ -57,9 +57,9 @@ Pixel-compared after hydration at 390 px and 1280 px: identical except
 
 1. **No cookie notice.** A page with no app loads no ads or analytics, so there is nothing to consent to (owner-approved
    2026-12-01; the static legal pages do the same).
-2. **No margin lists** ("Trending", "Who to follow") on desktop. They are fetched by the app after idle, and there is no app
-   here. They are supplementary and were already absent on every other static document. Say so if they should come back:
-   the cost is the router stand-in plus a query client in the island.
+2. **The margin lists are there**, mounted by the island (`components/reading/margin-island.tsx`) the way the app mounts
+   them: only at 1280 px or wider, after the browser is idle, from the same Explore request, fading in. They are a separate
+   chunk (`MarginLists`), so a phone downloads none of it. Checked at 1280 px: same lists, same rows, same links.
 3. Follow buttons, the discussion thread and ads are absent, because the variant is only for requests that could not use them.
 
 ## Turning it on

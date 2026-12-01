@@ -23,19 +23,25 @@ import { initWebVitals } from '@/lib/rum';
 /** Signed out, known: no spinner, no fetch (a constant, so its identity never changes and nothing re-renders). */
 const SIGNED_OUT = { data: null, isPending: false } as unknown as SessionCtxValue;
 
-export function ReadingIslandProviders({ children }: { children: ReactNode }) {
+/**
+ * `monitor` is true for the island's main root only. A second root on the same page (the margin's lists,
+ * components/reading/margin-island.tsx) passes false, so error reporting and Core Web Vitals are installed once, and it
+ * does not carry a second toaster host.
+ */
+export function ReadingIslandProviders({ children, monitor = true }: { children: ReactNode; monitor?: boolean }) {
   const [queryClient] = useState(() => new QueryClient());
   useEffect(() => {
+    if (!monitor) return;
     installGlobalErrorHandlers();
     initWebVitals();
-  }, []);
+  }, [monitor]);
   const dark = typeof document !== 'undefined' && document.documentElement.classList.contains('style-graphite');
   return (
     <AppI18nProvider locale={DEFAULT_LOCALE}>
       <QueryClientProvider client={queryClient}>
         <SessionCtx value={SIGNED_OUT}>
           {children}
-          <ToastHost theme={dark ? 'dark' : 'light'} />
+          {monitor ? <ToastHost theme={dark ? 'dark' : 'light'} /> : null}
         </SessionCtx>
       </QueryClientProvider>
     </AppI18nProvider>

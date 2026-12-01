@@ -1,8 +1,8 @@
 /**
  * First-visit critical CSS: the server half (lib/critical-css/transform.ts has what it does and why).
  *
- * `withInlinedCriticalCss` wraps the document response the app entry (`app/server.ts`) is about to send. It is OFF unless
- * `INLINE_CRITICAL_CSS=1`, and then rewrites only a first visit's `<head>`: no `rmh-css` cookie for the current sheet,
+ * `withInlinedCriticalCss` wraps the document response the app entry (`app/server.ts`) is about to send. It is ON unless
+ * `INLINE_CRITICAL_CSS=0`, and rewrites only a first visit's `<head>`: no `rmh-css` cookie for the current sheet,
  * a page that boots the app (a static document has no script to set the cookie, so it keeps its links), a 200 HTML
  * response. Everything else is returned as the very same Response object.
  *
@@ -12,8 +12,10 @@
  * doubt (no marker within a size limit, a read error, no stylesheet found) it emits the original bytes: this can lose
  * the optimisation, never the page.
  *
- * INLINE_CRITICAL_CSS must only be switched on after the edge cache rule in deploy/apply-cloudflare-cache-rules.sh has
- * been applied (docs/critical-css.md): the two variants of an anonymous page must not share one cached copy.
+ * The edge cache rule in deploy/apply-cloudflare-cache-rules.sh (the `rmh-css=` bypass, docs/critical-css.md) should be in
+ * place: the two variants of an anonymous page must not share one cached copy. The origin never marks either variant shareable
+ * for a request that carries the cookie, so until the rule is applied the worst case is a returning visitor being handed the
+ * edge's inline copy (heavier, never wrong). Set INLINE_CRITICAL_CSS=0 to turn it off.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,8 +26,9 @@ const HEAD_END = new TextEncoder().encode('</head>');
 /** If `</head>` has not appeared within this many bytes the document is not shaped as expected: pass it through. */
 const HEAD_LIMIT = 256 * 1024;
 
+/** On unless `INLINE_CRITICAL_CSS=0` (it was opt-in until 2026-12-01; the edge cache rule it needs is in docs/critical-css.md). */
 export function inlineCriticalCssEnabled(env: Record<string, string | undefined> = process.env): boolean {
-  return env.INLINE_CRITICAL_CSS === '1';
+  return env.INLINE_CRITICAL_CSS !== '0';
 }
 
 const cssCache = new Map<string, string | null>();

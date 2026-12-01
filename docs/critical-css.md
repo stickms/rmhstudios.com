@@ -1,10 +1,10 @@
 # First-visit critical CSS
 
 A visit that has nothing cached waits for the HTML, then for the render-blocking stylesheets, before anything is painted.
-With `INLINE_CRITICAL_CSS=1` the server sends those stylesheets **inside** the HTML for that first visit, so the page
+The server sends those stylesheets **inside** the HTML for that first visit, so the page
 paints from the bytes it already has. Returning visitors, who have the sheets cached, get the normal page.
 
-It is **off by default** and changes nothing until it is switched on, in the order under "Turning it on".
+It is **on by default** (since 2026-12-01; `INLINE_CRITICAL_CSS=0` turns it off). Apply the cache rule under "Turning it on" with, or before, the deploy that carries it.
 
 ## What it measured
 
@@ -59,7 +59,7 @@ Order matters, because the two variants of an anonymous page are two renders of 
    A first-time visitor (no cookie) is served the inline page from the edge; a returning visitor goes to the origin and
    gets the plain-link page. The origin independently refuses to mark such a response shareable
    (`server/nitro/anon-html-cache.ts`), so a stale edge rule cannot leak a variant.
-2. **Set `INLINE_CRITICAL_CSS=1`** on the web service.
+2. **Deploy.** Nothing to set: it is on unless `INLINE_CRITICAL_CSS=0`. Until the rule is applied the worst case is a returning visitor being handed the edge's cached inline copy: heavier, never wrong.
 3. **Read the result** from real visitors:
 
    ```bash
@@ -70,7 +70,7 @@ Order matters, because the two variants of an anonymous page are two renders of 
    must not have got slower.
 
 What to watch for: returning anonymous visitors now bypass the edge cache, so their HTML comes from the origin. If TTFB
-for `link` samples rises more than the first-visit gain, that trade is not worth it for your traffic; turn the flag off.
+for `link` samples rises more than the first-visit gain, that trade is not worth it for your traffic; set `INLINE_CRITICAL_CSS=0`.
 
 ### By hand in the dashboard
 
@@ -85,7 +85,7 @@ expression, as the script writes it:
 Only the last clause is new. Everything else in the rule is unchanged: Cache eligibility **Eligible for cache**, Edge TTL
 **Use cache-control header if present, bypass cache if not**, Browser TTL **Respect origin**.
 
-Check it from outside before and after setting the flag (a plain `curl` has no cookies, so it is a first visit):
+Check it from outside after the deploy (a plain `curl` has no cookies, so it is a first visit):
 
 ```bash
 # 1. A first visit, from the edge. After the flag: the stylesheet is inside the page (a <style data-rmh-css=...> block).
@@ -101,7 +101,7 @@ off is a cookie, a header or a language this rule already bypasses, so the edge 
 
 ## Turning it off
 
-Unset the flag. A browser that still holds the cookie would keep bypassing the edge cache for a year, so while the flag
+Set `INLINE_CRITICAL_CSS=0`. A browser that still holds the cookie would keep bypassing the edge cache for a year, so while the flag
 is off the server answers each such request's HTML with `Set-Cookie: rmh-css=; Max-Age=0`, retiring it on the next page.
 The cache rule can stay.
 
