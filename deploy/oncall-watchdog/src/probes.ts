@@ -15,12 +15,20 @@ export interface ProbeResult {
    * watchdog's own IP). Neither a failure nor a recovery: counters hold.
    */
   inconclusive?: boolean;
+  /**
+   * The probe failed, but the status service (probing the same site from the
+   * VPS) says that component is up. Likely this vantage point's problem, so it
+   * must fail for much longer before paging (DISPUTED_FAIL_THRESHOLD).
+   */
+  disputed?: boolean;
 }
 
 export interface ProbeDef {
   alarm: Omit<AlarmInput, 'detail'>;
   /** Consecutive failed minutes before paging. Defaults to FAIL_THRESHOLD. */
   failThreshold?: number;
+  /** The status service's name for the same thing, to cross-check a failure against. */
+  statusComponent?: string;
   run(env: { SITE_URL: string; STATUS_URL: string }, fetchImpl: typeof fetch, now: number): Promise<ProbeResult>;
 }
 
@@ -28,6 +36,8 @@ export interface ProbeDef {
 export const FAIL_THRESHOLD = 2;
 /** Site-facing probes tolerate a short blip (a restart, a deploy swap, a slow edge). */
 export const SITE_FAIL_THRESHOLD = 3;
+/** A failure the status service disagrees with pages only after this many minutes. */
+export const DISPUTED_FAIL_THRESHOLD = 15;
 export const RECOVER_THRESHOLD = 2;
 const TIMEOUT_MS = 8_000;
 /** A failed probe is retried this many times inside the same minute before it counts. */
@@ -73,6 +83,7 @@ export const PROBES: ProbeDef[] = [
   {
     alarm: { id: 'A01', sev: 2, title: 'Site down (external check)', source: 'oncall-watchdog' },
     failThreshold: SITE_FAIL_THRESHOLD,
+    statusComponent: 'Website',
     async run(env, f, now) {
       try {
         // A unique query string per minute so the edge's anonymous-HTML cache
@@ -94,6 +105,7 @@ export const PROBES: ProbeDef[] = [
   {
     alarm: { id: 'A02', sev: 2, title: 'Readiness failing (/api/ready)', source: 'oncall-watchdog' },
     failThreshold: SITE_FAIL_THRESHOLD,
+    statusComponent: 'App readiness',
     async run(env, f) {
       try {
         const r = await get(`${env.SITE_URL}/api/ready`, f);
@@ -177,6 +189,31 @@ interface Counter {
   oks: number;
 }
 
+/**
+ * What the status service (the on-VPS prober behind the status page) currently
+ * says about each component, or null when it is unreachable, unparseable or
+ * stale. A blind or dead status service must never excuse a failure, so null
+ * means "no second opinion".
+ */
+export async function statusView(
+  env: { STATUS_URL: string },
+  fetchImpl: typeof fetch,
+  now: number,
+): Promise<Map<string, string> | null> {
+  try {
+    const r = await get(`${env.STATUS_URL}/api/status`, fetchImpl);
+    if (r.challenged || (r.status !== 200 && r.status !== 503)) return null;
+    const body = JSON.parse(r.body) as { checkedAt?: string; services?: { name?: unknown; status?: unknown }[] };
+    const checkedAt = Date.parse(body.checkedAt ?? '');
+    if (!Number.isFinite(checkedAt) || now - checkedAt > STATUS_STALE_MS || !Array.isArray(body.services)) return null;
+    const view = new Map<string, string>();
+    for (const s of body.services) if (typeof s.name === 'string' && typeof s.status === 'string') view.set(s.name, s.status);
+    return view;
+  } catch {
+    return null;
+  }
+}
+
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
@@ -208,17 +245,32 @@ export async function runProbes(
   sleep: (ms: number) => Promise<void> = defaultSleep,
 ): Promise<void> {
   const results = await Promise.all(PROBES.map((p) => runWithRetries(p, env, fetchImpl, now, sleep)));
+  // Fetched at most once per run, and only if something failed.
+  let view: Map<string, string> | 'none' | undefined;
   for (const [i, probe] of PROBES.entries()) {
     const result = results[i]!;
     // Could not tell (edge challenge): hold the counters, neither page nor resolve.
     if (result.inconclusive) continue;
+    let verdict = result;
+    if (!result.ok && probe.statusComponent) {
+      view ??= (await statusView(env, fetchImpl, now)) ?? 'none';
+      const theirs = view === 'none' ? undefined : view.get(probe.statusComponent);
+      if (theirs === 'up' || theirs === 'degraded') {
+        verdict = {
+          ...result,
+          disputed: true,
+          detail: `${result.detail}\nThe status service (VPS-side prober) reports "${probe.statusComponent}" as ${theirs}: likely specific to the watchdog's network path. Pages after ${DISPUTED_FAIL_THRESHOLD} consecutive minutes.`,
+        };
+      }
+    }
     const key = `probe:${probe.alarm.id}`;
     const prev = (await storage.get<Counter>(key)) ?? { fails: 0, oks: 0 };
     const next: Counter = result.ok ? { fails: 0, oks: prev.oks + 1 } : { fails: prev.fails + 1, oks: 0 };
     const firing = (await engine.get(probe.alarm.id))?.state === 'firing';
 
-    if (!result.ok && next.fails >= (probe.failThreshold ?? FAIL_THRESHOLD)) {
-      await engine.fire({ ...probe.alarm, detail: `${result.detail}\nFailing for ${next.fails} consecutive checks (1/min).` }, now);
+    const threshold = verdict.disputed ? DISPUTED_FAIL_THRESHOLD : (probe.failThreshold ?? FAIL_THRESHOLD);
+    if (!result.ok && next.fails >= threshold) {
+      await engine.fire({ ...probe.alarm, detail: `${verdict.detail}\nFailing for ${next.fails} consecutive checks (1/min).` }, now);
     } else if (result.ok && firing && next.oks >= RECOVER_THRESHOLD) {
       await engine.resolve(probe.alarm.id, now, result.detail);
     }
