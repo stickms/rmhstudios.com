@@ -61,7 +61,7 @@ export function CaseTool() {
             return (
               <li
                 key={style}
-                className="flex min-h-11 items-start justify-between gap-4 border-b border-site-border py-2 last:border-b-0"
+                className="flex min-h-11 items-start justify-between gap-4 rule-row py-2"
               >
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="t-label">{label}</span>

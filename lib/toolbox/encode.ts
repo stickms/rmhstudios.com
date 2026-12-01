@@ -127,3 +127,36 @@ export function decode(text: string, encoding: Encoding): CodecResult {
     }
   }
 }
+
+/** Text a person would plausibly have encoded: no control characters beyond tab and line breaks. */
+function looksLikeText(text: string): boolean {
+  // eslint-disable-next-line no-control-regex -- the point is to spot control characters.
+  return text.length > 0 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f�]/.test(text);
+}
+
+const HEX_SHAPE = /^(0x)?[0-9a-f]{2}([\s,:-]*(0x)?[0-9a-f]{2})*$/i;
+
+/**
+ * Guess which encoding `text` is in, for decoding without being told.
+ *
+ * Each candidate must both look like its encoding and decode to readable text,
+ * so `6869` reads as hex ("hi") while `aGk=` reads as Base64. Order is from the
+ * most distinctive shape (entities, percent escapes) to the least (Base64 is
+ * valid for a great deal of plain text). Returns null when nothing fits.
+ */
+export function detectEncoding(text: string): { encoding: Encoding; text: string } | null {
+  const input = text.trim();
+  if (!input) return null;
+  const candidates: Encoding[] = [];
+  if (/&(#x[0-9a-f]+|#\d+|[a-z]+);/i.test(input)) candidates.push('html');
+  if (/%[0-9a-f]{2}/i.test(input)) candidates.push('url');
+  if (HEX_SHAPE.test(input)) candidates.push('hex');
+  if (/^[A-Za-z0-9_-]+$/.test(input) && /[-_]/.test(input)) candidates.push('base64url');
+  candidates.push('base64');
+  for (const encoding of candidates) {
+    const result = decode(input, encoding);
+    if (result.ok && looksLikeText(result.text) && (encoding === 'html' || result.text !== input))
+      return { encoding, text: result.text };
+  }
+  return null;
+}

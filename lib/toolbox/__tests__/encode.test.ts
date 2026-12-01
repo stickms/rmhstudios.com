@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENCODINGS, decode, encode } from '@/lib/toolbox/encode';
+import { ENCODINGS, decode, detectEncoding, encode } from '@/lib/toolbox/encode';
 
 const samples = ['', 'hello', 'é', 'emoji 😀 & <tags> "quotes" \'apos\'', 'line\nbreak/plus+eq=', '日本語'];
 
@@ -44,5 +44,30 @@ describe('encode / decode', () => {
 
   it('leaves out-of-range numeric entities alone', () => {
     expect(decode('&#xD800; &#99999999;', 'html')).toEqual({ ok: true, text: '&#xD800; &#99999999;' });
+  });
+});
+
+describe('detectEncoding', () => {
+  it('recognises each encoding it produced', () => {
+    for (const enc of ENCODINGS) {
+      for (const s of ['é & <b>', '日本語 text?>', 'a b&c=d']) {
+        expect(detectEncoding(encode(s, enc))?.text, `${enc}: ${s}`).toBe(s);
+      }
+    }
+  });
+
+  it('names the encoding for typical input', () => {
+    expect(detectEncoding('aGVsbG8=')?.encoding).toBe('base64');
+    expect(detectEncoding('Pz8-')?.encoding).toBe('base64url');
+    expect(detectEncoding('a%20b%26c')?.encoding).toBe('url');
+    expect(detectEncoding('&lt;p&gt;')?.encoding).toBe('html');
+    expect(detectEncoding('68 65 6c 6c 6f')?.encoding).toBe('hex');
+    expect(detectEncoding('68656c6c6f')?.encoding).toBe('hex');
+  });
+
+  it('gives up on plain text and empty input', () => {
+    expect(detectEncoding('')).toBeNull();
+    expect(detectEncoding('   ')).toBeNull();
+    expect(detectEncoding('just some words!')).toBeNull();
   });
 });

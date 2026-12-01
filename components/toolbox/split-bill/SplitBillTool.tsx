@@ -122,7 +122,7 @@ export function SplitBillTool() {
           {rows.map((row, i) => (
             <li
               key={row.id}
-              className="flex flex-wrap items-center gap-2 border-b border-site-border py-2 last:border-b-0 sm:flex-nowrap"
+              className="flex flex-wrap items-center gap-2 rule-row py-2 sm:flex-nowrap"
             >
               <Input
                 aria-label={t('split-name', { defaultValue: 'Name' })}

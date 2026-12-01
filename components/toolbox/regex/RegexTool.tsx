@@ -142,7 +142,7 @@ export function RegexTool() {
           {result.matches.length > 0 && (
             <ol>
               {result.matches.slice(0, LIST_LIMIT).map((m, i) => (
-                <li key={i} className="flex flex-col gap-1 border-b border-site-border py-2 last:border-b-0">
+                <li key={i} className="flex flex-col gap-1 rule-row py-2">
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="min-w-0 break-all font-mono text-sm">{m.value === '' ? '∅' : m.value}</span>
                     <span className="t-meta shrink-0">

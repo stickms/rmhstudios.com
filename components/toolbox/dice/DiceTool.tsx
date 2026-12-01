@@ -129,7 +129,7 @@ export function DiceTool() {
             {latest.result.terms.map((tr, i) => (
               <li
                 key={i}
-                className="flex flex-wrap items-baseline gap-x-2 border-b border-site-border py-2 last:border-b-0"
+                className="flex flex-wrap items-baseline gap-x-2 rule-row py-2"
               >
                 <span className="t-label">{formatDice([{ ...tr.term, sign: 1 }])}</span>
                 {tr.dice.length === 0 ? (
