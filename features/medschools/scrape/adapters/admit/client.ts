@@ -14,6 +14,7 @@ import {
   INTERVIEW_OVERVIEW,
   INTERVIEW_QUESTIONS,
   INTERVIEW_SCHOOLS,
+  INTROSPECT_PROFILE,
   PROFILE_FLAG,
   RECENT_UPDATES,
   RESULT_STATUSES,
@@ -34,6 +35,7 @@ import {
   interviewFeedbackData,
   interviewOverviewData,
   interviewSchoolsData,
+  introspectionData,
   profileFlagData,
   questionsData,
   resultUsersData,
@@ -43,6 +45,8 @@ import {
   schoolStatsData,
 } from './schemas';
 import { admitMemberKey, admitPersonKey } from './member-key';
+import { parseIntrospection, type ProfileIntrospection } from './introspect';
+import { buildProfileQuery, statsOf, stripIdentifiers } from './profile-fields';
 import type { AdmitCurriculum } from './curriculum';
 import { mapStatus } from './statuses';
 import {
@@ -120,6 +124,8 @@ export interface AdmitClient {
    * school or cycle Admit has no page for. `year` is the cycle's start year (2026 is the 2026-2027 cycle).
    */
   fetchSchoolCycle(slug: string, year: number): Promise<SchoolCycle | null>;
+  /** ONE introspection request: the profile type's fields and which can be configured (`introspect.ts`). */
+  introspectProfile(): Promise<ProfileIntrospection>;
 }
 
 const DAY_MS = 86_400_000;
@@ -137,6 +143,8 @@ export function createAdmitClient(
     secret: string;
     /** Separate secret for the flows pseudonym; without it history events carry `personKey: null`. */
     personSecret?: string;
+    /** Extra profile fields to read (`parseProfileFields`); empty leaves the profile query unchanged. */
+    profileFields?: readonly string[];
     now?: () => Date;
   },
 ): AdmitClient {
@@ -146,6 +154,8 @@ export function createAdmitClient(
   const memberKey = (userId: string, schoolId: string, cycleYear: number, type: MedEventType): string =>
     admitMemberKey(opts.secret, userId, schoolId, cycleYear, type);
 
+  const profileFields = opts.profileFields ?? [];
+  const profileOp = buildProfileQuery(profileFields);
   const personKey = (userId: string): string | null =>
     opts.personSecret ? admitPersonKey(opts.personSecret, userId) : null;
 
@@ -254,7 +264,7 @@ export function createAdmitClient(
   async function lookupProfile(userId: string): Promise<AdmitProfile | 'FAILED'> {
     try {
       const data = await run(
-        PROFILE_FLAG,
+        profileOp,
         {
           userId,
         },
@@ -267,11 +277,22 @@ export function createAdmitClient(
         return {
           flag: 'UNREADABLE',
           history: [],
+          personKey: null,
+          extras: null,
+          stats: { gpa: null, mcat: null },
           skipped: { unknownDecision: 0, badDate: 0, malformedEntries: 0 },
         };
       }
       errorStreak = 0;
-      return { flag: profile.md_phd === true ? 'PHD' : 'REG', ...mapHistory(userId, profile.history) };
+      const { md_phd: _flag, history: _history, ...rest } = profile as Record<string, unknown>;
+      const extras = profileFields.length > 0 ? stripIdentifiers(rest) : null;
+      return {
+        flag: profile.md_phd === true ? 'PHD' : 'REG',
+        personKey: personKey(userId),
+        extras,
+        stats: statsOf(extras),
+        ...mapHistory(userId, profile.history),
+      };
     } catch (e) {
       if (e instanceof AdmitLookupErrorsReply) {
         // A few hidden profiles are normal, but a streak means the lookup endpoint itself is broken: stop asking
@@ -363,6 +384,9 @@ export function createAdmitClient(
         return Promise.resolve({
           flag: 'UNREADABLE',
           history: [],
+          personKey: null,
+          extras: null,
+          stats: { gpa: null, mcat: null },
           skipped: { unknownDecision: 0, badDate: 0, malformedEntries: 0 },
         });
       const userId = redeemLookupToken(token);
@@ -548,6 +572,16 @@ export function createAdmitClient(
         throw new AdmitResponseError(`${SCHOOL_CURRICULUM.operationName}: no valid row`);
       }
       return { schools: [...bySlug.values()], malformedRows };
+    },
+
+    async introspectProfile() {
+      const data = await run(INTROSPECT_PROFILE, {}, introspectionData);
+      const out = parseIntrospection(data);
+      if (out.typeName === null || out.fields.length === 0) {
+        session.noteFailure(`${INTROSPECT_PROFILE.operationName}: no profile type`);
+        throw new AdmitResponseError(`${INTROSPECT_PROFILE.operationName}: no profile type`);
+      }
+      return out;
     },
 
     async fetchSchoolCycle(slug, year) {

@@ -116,6 +116,8 @@ import { route as r_lib_media_api_admin_media_sweep_run } from '@/lib/media/api/
 import { route as r_features_medschools_api_admin_medschools_alias_misses } from '@/features/medschools/api/admin.medschools.alias-misses.server';
 import { route as r_features_medschools_api_admin_medschools_alias_misses_ignore } from '@/features/medschools/api/admin.medschools.alias-misses.ignore.server';
 import { route as r_features_medschools_api_admin_medschools_alias_misses_map } from '@/features/medschools/api/admin.medschools.alias-misses.map.server';
+import { route as r_features_medschools_api_admin_medschools_person_profiles } from '@/features/medschools/api/admin.medschools.person-profiles.server';
+import { route as r_features_medschools_api_admin_medschools_person_profiles_hash } from '@/features/medschools/api/admin.medschools.person-profiles.$hash.server';
 import { route as r_features_medschools_api_admin_medschools_qa_limit_requests } from '@/features/medschools/api/admin.medschools.qa-limit-requests.server';
 import { route as r_features_medschools_api_admin_medschools_secondaries } from '@/features/medschools/api/admin.medschools.secondaries.server';
 import { route as r_lib_admin_api_admin_mod_macros } from '@/lib/admin/api/admin.mod-macros.server';
@@ -636,6 +638,7 @@ import { route as r_features_medschools_api_medschools_live } from '@/features/m
 import { route as r_features_medschools_api_medschools_live_summary } from '@/features/medschools/api/medschools.live.summary.server';
 import { route as r_features_medschools_api_medschools_me_ask } from '@/features/medschools/api/medschools.me.ask.server';
 import { route as r_features_medschools_api_medschools_me_chances } from '@/features/medschools/api/medschools.me.chances.server';
+import { route as r_features_medschools_api_medschools_me_cohort } from '@/features/medschools/api/medschools.me.cohort.server';
 import { route as r_features_medschools_api_medschools_me_interview_followups } from '@/features/medschools/api/medschools.me.interview.followups.server';
 import { route as r_features_medschools_api_medschools_me_list_builder } from '@/features/medschools/api/medschools.me.list-builder.server';
 import { route as r_features_medschools_api_medschools_me_list_builder_save } from '@/features/medschools/api/medschools.me.list-builder.save.server';
@@ -1383,6 +1386,8 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_features_medschools_api_admin_medschools_alias_misses, // /api/admin/medschools/alias-misses
   r_features_medschools_api_admin_medschools_alias_misses_ignore, // /api/admin/medschools/alias-misses/ignore
   r_features_medschools_api_admin_medschools_alias_misses_map, // /api/admin/medschools/alias-misses/map
+  r_features_medschools_api_admin_medschools_person_profiles, // /api/admin/medschools/person-profiles
+  r_features_medschools_api_admin_medschools_person_profiles_hash, // /api/admin/medschools/person-profiles/$hash
   r_features_medschools_api_admin_medschools_qa_limit_requests, // /api/admin/medschools/qa-limit-requests
   r_features_medschools_api_admin_medschools_secondaries, // /api/admin/medschools/secondaries
   r_lib_admin_api_admin_mod_macros, // /api/admin/mod-macros
@@ -1939,6 +1944,7 @@ const API_ROUTES_M: readonly ApiRoute[] = [
   r_features_medschools_api_medschools_live_summary, // /api/medschools/live/summary
   r_features_medschools_api_medschools_me_ask, // /api/medschools/me/ask
   r_features_medschools_api_medschools_me_chances, // /api/medschools/me/chances
+  r_features_medschools_api_medschools_me_cohort, // /api/medschools/me/cohort
   r_features_medschools_api_medschools_me_interview_followups, // /api/medschools/me/interview/followups
   r_features_medschools_api_medschools_me_list_builder, // /api/medschools/me/list-builder
   r_features_medschools_api_medschools_me_list_builder_save, // /api/medschools/me/list-builder/save

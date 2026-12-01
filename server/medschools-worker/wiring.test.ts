@@ -11,6 +11,17 @@ const root = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
 describe('medschools-worker wiring', () => {
+  it('the live and history runs each get the person secret, the profile flag and the field list once', () => {
+    const src = read('server/medschools-worker/index.ts');
+    for (const key of ['personProfileEnabled: PERSON_PROFILE_ENABLED', 'profileFields: PROFILE_FIELDS']) {
+      expect(src.split(key).length - 1, key).toBe(2);
+    }
+    expect(src).toContain('MEDSCHOOLS_PERSON_PROFILE_ENABLED');
+    expect(src).toContain("process.env.MEDSCHOOLS_ADMIT_PROFILE_SCHEMA === '1'");
+    expect(src).toContain('runAdmitProfileSchema(');
+    expect(src).toContain('parseProfileFields(process.env.MEDSCHOOLS_ADMIT_PROFILE_FIELDS)');
+  });
+
   it('package.json runs it in dev, build and start', () => {
     const scripts = (
       JSON.parse(read('package.json')) as {
@@ -62,6 +73,9 @@ describe('medschools-worker wiring', () => {
       'MEDSCHOOLS_CYCLETRACK_CRON',
       'MEDSCHOOLS_DEDUPE_SECRET',
       'MEDSCHOOLS_PERSON_SECRET',
+      'MEDSCHOOLS_PERSON_PROFILE_ENABLED',
+      'MEDSCHOOLS_ADMIT_PROFILE_FIELDS',
+      'MEDSCHOOLS_ADMIT_PROFILE_SCHEMA',
       'MEDSCHOOLS_SHUTDOWN_DEADLINE_MS',
       'MEDSCHOOLS_ADMIT_ENABLED',
       'MEDSCHOOLS_ADMIT_LIVE_CRON',

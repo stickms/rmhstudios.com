@@ -17,10 +17,12 @@ export interface FlowBand {
   rightY: number;
 }
 
-const WIDTH = 640;
+/** Drawn at about the size it is shown (a 600px viewport leaves ~540), so its text stays at 12px or more. */
+const WIDTH = 540;
 const LEFT_X = 0;
 const NODE_W = 10;
-const RIGHT_X = 380;
+const RIGHT_X = 190;
+const LABEL_MAX = 36;
 const GAP = 8;
 const PAD = 4;
 
@@ -86,7 +88,7 @@ export function FlowSankey(p: { edges: readonly FlowSankeyEdge[]; label: string;
             <path d={bandPath(b)} fill={color} fillOpacity={0.35} stroke={color} strokeWidth={1} />
             <rect x={RIGHT_X} y={b.rightY} width={NODE_W} height={b.h} fill={color} />
             <text x={RIGHT_X + NODE_W + 8} y={b.rightY + b.h / 2} dy="0.32em" fontSize={13} fill="var(--app-text)">
-              {`${e.name} · ${p.pctText(e.pct)}`}
+              {`${e.name.length > LABEL_MAX ? `${e.name.slice(0, LABEL_MAX - 1)}…` : e.name} · ${p.pctText(e.pct)}`}
             </text>
           </g>
         );

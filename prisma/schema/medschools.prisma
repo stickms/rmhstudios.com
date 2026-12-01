@@ -495,11 +495,30 @@ model MedAdmitMember {
   /// When this member's interview events were written to `med_admit_person_event`; null = not yet (the history job
   /// refetches such a member once). A timestamp only: it carries no person key, so it joins to nothing.
   personAt   DateTime?
+  /// When this member's profile was written to `med_admit_person_profile`; null = not yet. A timestamp, never a key.
+  personProfileAt DateTime?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@index([updatedAt])
   @@map("med_admit_member")
+}
+
+/// Server-only: one Admit member's captured profile under the same pseudonym as `med_admit_person_event`. `profile`
+/// is the reply's configured fields after `stripIdentifiers` (no ids, names, images, links, emails or handles); `gpa`
+/// and `mcat` are the range-checked copies used to rank the nearest members. Read only by the cohort loader (the typed
+/// columns) and the admin viewer (the whole row, every read audit-logged). No relation to any other table.
+model MedAdmitPersonProfile {
+  personHash String      @id
+  program    MedProgram?
+  cycleYear  Int
+  gpa        Float?
+  mcat       Int?
+  profile    Json
+  fetchedAt  DateTime    @default(now())
+
+  @@index([cycleYear])
+  @@map("med_admit_person_profile")
 }
 
 /// Server-only: one Admit member's dated interview and decision events under a stable pseudonym, for the flows.

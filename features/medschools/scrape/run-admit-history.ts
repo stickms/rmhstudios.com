@@ -27,6 +27,7 @@ import {
 } from './admit-events';
 import { cycleYearOf } from '../engine/cycle';
 import { prunePersonEvents } from './person-events';
+import { commitPersonProfile, profileCycleYear } from './person-profiles';
 import { ensureAdmitRekey } from './admit-rekey';
 import { BudgetExhaustedError, SourceHaltedError, type PoliteHost } from './http';
 import type { DailyBudget } from './request-budget';
@@ -42,6 +43,10 @@ export interface AdmitHistoryDeps {
   secret: string;
   /** Separate secret for the flows pseudonym (`MEDSCHOOLS_PERSON_SECRET`); unset writes no person rows. */
   personSecret?: string;
+  /** Capture the configured profile fields under the pseudonym (needs the person secret and fields). Default off. */
+  personProfileEnabled?: boolean;
+  /** The extra profile fields to read (`parseProfileFields(MEDSCHOOLS_ADMIT_PROFILE_FIELDS)`). */
+  profileFields?: readonly string[];
   shouldStop(): boolean;
   log: Logger;
   now?: () => Date;
@@ -164,9 +169,11 @@ export async function runAdmitHistory(
     jitterMs: SOURCES.ADMIT.backfillJitterMs ?? 0,
   });
   const withPerson = Boolean(deps.personSecret && deps.personSecret.length >= 16);
+  const withProfile = withPerson && Boolean(deps.personProfileEnabled) && (deps.profileFields?.length ?? 0) > 0;
   const client = createAdmitClient(session, {
     secret: deps.secret,
     personSecret: withPerson ? deps.personSecret : undefined,
+    profileFields: withProfile ? deps.profileFields : undefined,
     now,
   });
   let error: string | null = null;
@@ -211,7 +218,7 @@ export async function runAdmitHistory(
     const states = await loadMemberStates(prisma, hashes);
     const pending = found.tokens
       .map((token, i) => ({ token, member: hashes[i] ?? '' }))
-      .filter((m) => m.member !== '' && !memberSettled(states.get(m.member), now(), withPerson));
+      .filter((m) => m.member !== '' && !memberSettled(states.get(m.member), now(), withPerson, withProfile));
     summary.settled = found.tokens.length - pending.length;
 
     const deadlineAt = t0 + deadlineMs;
@@ -257,6 +264,19 @@ export async function runAdmitHistory(
         summary.entriesSkipped +=
           profile.skipped.unknownDecision + profile.skipped.badDate + profile.skipped.malformedEntries;
         const program = flagToProgram(profile.flag);
+        if (withProfile && profile.personKey && profile.extras) {
+          await commitPersonProfile(
+            prisma,
+            {
+              personHash: profile.personKey,
+              program,
+              cycleYear: profileCycleYear(profile.history, now()),
+              stats: profile.stats,
+              profile: profile.extras,
+            },
+            now(),
+          );
+        }
         for (const h of profile.history) {
           const schoolId = await resolveSlug(h.schoolKey);
           if (schoolId === null) continue;
@@ -285,7 +305,7 @@ export async function runAdmitHistory(
       }
       // Marked after the events and cells are written: a crash before this line re-ingests the batch, which the
       // member key makes a no-op and the roll-up of stored cells repairs.
-      for (const member of doneMembers) await markMember(prisma, member, 'DONE', now(), withPerson);
+      for (const member of doneMembers) await markMember(prisma, member, 'DONE', now(), withPerson, withProfile);
       if (taken === 0) doneBatches = true;
     }
 

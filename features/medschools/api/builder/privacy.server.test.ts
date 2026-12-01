@@ -34,8 +34,12 @@ describe('list builder privacy pins', () => {
   });
 
   it('caches nothing and declares no cache', () => {
-    for (const f of BUILDER) expect(code(f), f).not.toMatch(/\bcached\w*\(|\blruL1\(|microCache|putL1\(|redis|\bcache\s*:/i);
-    for (const f of ['features/medschools/api/medschools.me.stats.server.ts', 'features/medschools/api/medschools.me.list-builder.save.server.ts']) {
+    for (const f of BUILDER)
+      expect(code(f), f).not.toMatch(/\bcached\w*\(|\blruL1\(|microCache|putL1\(|redis|\bcache\s*:/i);
+    for (const f of [
+      'features/medschools/api/medschools.me.stats.server.ts',
+      'features/medschools/api/medschools.me.list-builder.save.server.ts',
+    ]) {
       expect(code(f), f).not.toMatch(/\bcache\s*:|cached\(/);
     }
   });
@@ -71,6 +75,8 @@ describe('the stats never reach a public path', () => {
   const STATS_MODULE = /(?:medschools\/api\/|\.\/|\.\.\/)stats(?:\.server|-schemas)['"]/;
   const allowed = new Set([
     'features/medschools/api/stats.server.ts',
+    // The private nearest-members read: the caller's own GPA and MCAT rank the group; only aggregates leave.
+    'features/medschools/api/cohort.server.ts',
     'features/medschools/api/builder/build.server.ts',
     'features/medschools/api/export.server.ts',
     'features/medschools/api/medschools.me.stats.server.ts',

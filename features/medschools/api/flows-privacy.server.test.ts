@@ -22,6 +22,8 @@ const ALLOWED = new Set([
   'features/medschools/scrape/types.ts',
   'features/medschools/scrape/test-support.ts',
   'features/medschools/api/read.server.ts',
+  'features/medschools/api/cohort.server.ts',
+  'features/medschools/api/person-profiles-admin.server.ts',
 ]);
 
 describe('interview flows privacy pins', () => {
@@ -34,12 +36,38 @@ describe('interview flows privacy pins', () => {
     expect(users).toContain('features/medschools/api/read.server.ts');
   });
 
-  it('the flows loader only reads the table; no other read module touches it', () => {
-    const src = code('features/medschools/api/read.server.ts');
-    for (const m of src.matchAll(/medAdmitPersonEvent\.(\w+)/g)) expect(m[1]).toBe('findMany');
-    for (const f of sources('features/medschools/api').filter((x) => x !== 'features/medschools/api/read.server.ts')) {
-      expect(code(f), f).not.toMatch(/personHash|PersonEvent/);
+  it('only the flows, cohort and admin loaders touch the person tables, and only to read', () => {
+    const readers = [
+      'features/medschools/api/read.server.ts',
+      'features/medschools/api/cohort.server.ts',
+      'features/medschools/api/person-profiles-admin.server.ts',
+    ];
+    for (const f of readers) {
+      for (const m of code(f).matchAll(/medAdmitPerson(?:Event|Profile)\.(\w+)/g)) {
+        expect(['findMany', 'groupBy'], `${f}: ${m[0]}`).toContain(m[1]);
+      }
     }
+    for (const f of sources('features/medschools/api').filter((x) => !readers.includes(x))) {
+      expect(code(f), f).not.toMatch(/personHash|medAdminPerson|medAdmitPerson(?:Event|Profile)/);
+    }
+  });
+
+  it('only the admin module reads the stored profile body', () => {
+    for (const f of sources('features/medschools').filter(
+      (x) => x !== 'features/medschools/api/person-profiles-admin.server.ts',
+    )) {
+      expect(code(f), f).not.toMatch(
+        /\bprofile:\s*p\.profile|medAdmitPersonProfile\.findMany\(\{\s*where:[^}]*\}\s*\)/,
+      );
+    }
+    expect(code('features/medschools/api/read.server.ts')).not.toMatch(/medAdmitPersonProfile/);
+  });
+
+  it('the cohort loader reads only gpa, mcat and program from a stored profile, never its body', () => {
+    const src = code('features/medschools/api/cohort.server.ts');
+    expect(src).toMatch(/medAdmitPersonProfile\.findMany/);
+    expect(src).toMatch(/select:\s*\{\s*personHash:\s*true,\s*program:\s*true,\s*gpa:\s*true,\s*mcat:\s*true\s*\}/);
+    expect(src).not.toMatch(/profile:\s*true/);
   });
 
   it('no contract, query or UI module carries a person key', () => {

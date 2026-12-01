@@ -155,6 +155,7 @@ const ME_ENDPOINTS: Array<[string, string, unknown?]> = [
   ['PUT', '/api/medschools/me/lists/x/item-order', { ids: [] }],
   ['POST', '/api/medschools/me/lists/x/add-to-tracker', {}],
   ['GET', '/api/medschools/me/chances'],
+  ['GET', '/api/medschools/me/cohort?school=x'],
   ['GET', '/api/medschools/me/secondaries/overlap?source=tracker'],
   ['GET', '/api/medschools/me/rolling?source=tracker'],
   ['GET', '/api/medschools/me/prefs'],

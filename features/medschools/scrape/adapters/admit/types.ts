@@ -48,6 +48,12 @@ export interface HistoryEvent {
 export interface AdmitProfile {
   flag: ProgramFlag;
   history: HistoryEvent[];
+  /** The member's pseudonym (`HistoryEvent.personKey`'s value); null without a person secret. Never the id. */
+  personKey: string | null;
+  /** The configured extra fields after `stripIdentifiers`; null when none are configured or the reply was refused. */
+  extras: Record<string, unknown> | null;
+  /** The matching stats read from `extras`, range-checked. */
+  stats: { gpa: number | null; mcat: number | null };
   /** History entries dropped: unknown decision, missing or bad date, future date. */
   skipped: { unknownDecision: number; badDate: number; malformedEntries: number };
 }

@@ -8,6 +8,7 @@ const route = read('../../../app/routes/_site/admin/medschools.tsx');
 const panel = read('./AliasMissesPanel.tsx');
 const page = read('./AdminMedSchoolsPage.tsx');
 const limits = read('./QaLimitRequestsPanel.tsx');
+const profiles = read('./PersonProfilesPanel.tsx');
 const link = read('./AdminMedSchoolsLink.tsx');
 const adminSearch = read('../../../features/medschools/engine/admin-search.ts');
 
@@ -19,7 +20,7 @@ describe('medschools admin page', () => {
   });
 
   it('panel strings all go through t() with the medschools namespace', () => {
-    for (const src of [panel, link, page, limits]) {
+    for (const src of [panel, link, page, limits, profiles]) {
       expect(squash(src)).toContain("useTranslation('medschools')");
       // No JSX text literal: prose between a tag and the next tag.
       const literals = [...src.matchAll(/<\/?[A-Za-z][^<>]*[\w"'}/]>([^<>{}()=?:;]*[A-Za-z][^<>{}()=?:;]*)</g)].map(
@@ -44,7 +45,14 @@ describe('medschools admin page', () => {
     expect(limits).not.toMatch(/\bfetch\(/);
     expect(squash(limits)).toContain('api(decideMedQaLimitRequestApi');
     for (const a of ['approve', 'decline', 'revoke']) expect(limits).toContain(`'${a}'`);
-    expect(squash(adminSearch)).toContain("ADMIN_TABS=['aliases','limits']");
+    expect(squash(adminSearch)).toContain("ADMIN_TABS=['aliases','limits','profiles']");
+  });
+
+  it('the profiles tab reads through contracts, never a raw fetch, and never re-reads a detail in the background', () => {
+    expect(profiles).not.toMatch(/\bfetch\(/);
+    expect(squash(profiles)).toContain('api(listMedPersonProfilesApi');
+    expect(squash(profiles)).toContain('getMedPersonProfileApi');
+    expect(squash(profiles)).toContain('staleTime:Infinity');
   });
 
   it('the route imports its search validator from the engine, not the page (validateSearch is not code-split)', () => {

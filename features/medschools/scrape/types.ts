@@ -154,6 +154,8 @@ export interface MedAdmitMemberRow {
   attempts: number;
   /** When the member's interview events reached `med_admit_person_event`; null = not yet. A timestamp, never a key. */
   personAt?: Date | null;
+  /** When the member's profile reached `med_admit_person_profile`; null = not yet. */
+  personProfileAt?: Date | null;
   updatedAt: Date;
 }
 
@@ -392,6 +394,9 @@ export interface MedPrisma {
     deleteMany(args: { where: Where }): Promise<{
       count: number;
     }>;
+  };
+  medAdmitPersonProfile: {
+    upsert(args: { where: Where; create: Data; update: Data }): Promise<{ personHash: string }>;
   };
   medAdmitPersonEvent: {
     findMany(args?: { where?: Where; select?: Record<string, boolean> }): Promise<MedAdmitPersonEventRow[]>;

@@ -426,6 +426,56 @@ export const getMedSchoolArrivalsApi = endpoint<{
   res: MedArrivalsRes;
 }>()({ method: 'GET', path: '/api/medschools/schools/$slug/arrivals' });
 
+/** The signals the nearest-members group was ranked on (names only, never members). */
+export type MedCohortBasis = 'schools' | 'program' | 'timing' | 'stats';
+
+/** `you`: the nearest members to the signed-in viewer; `school`: everyone who interviewed at this school. */
+export interface MedCohortRes extends MedSchoolFlowsRes {
+  mode: 'you' | 'school';
+  basis: MedCohortBasis[];
+}
+
+/** One captured Admit profile in the admin list: a hash prefix and counts, never the profile, the stats or the full hash. */
+export interface MedPersonProfileRowDto {
+  hashPrefix: string;
+  program: 'REG' | 'PHD' | null;
+  cycleYear: number;
+  interviews: number;
+  decisions: number;
+}
+
+export interface MedPersonProfileListRes {
+  rows: MedPersonProfileRowDto[];
+  /** The last row's prefix when more remain. */
+  next: string | null;
+}
+
+/** One captured profile as an admin sees it: the stored fields (identifiers already stripped) and the person's events. */
+export interface MedPersonProfileDetailRes {
+  hashPrefix: string;
+  program: 'REG' | 'PHD' | null;
+  cycleYear: number;
+  gpa: number | null;
+  mcat: number | null;
+  fetchedAt: string;
+  profile: unknown;
+  events: { schoolSlug: string; eventType: string; occurredAt: string }[];
+}
+
+export const listMedPersonProfilesApi = endpoint<{
+  query: { cursor?: string | undefined };
+  res: MedPersonProfileListRes;
+}>()({ method: 'GET', path: '/api/admin/medschools/person-profiles' });
+
+export const getMedPersonProfileApi = endpoint<{
+  res: MedPersonProfileDetailRes;
+}>()({ method: 'GET', path: '/api/admin/medschools/person-profiles/$hash' });
+
+export const getMedCohortApi = endpoint<{
+  query: { school: string; cycle?: number | undefined };
+  res: MedCohortRes;
+}>()({ method: 'GET', path: '/api/medschools/me/cohort' });
+
 export const getMedSchoolFlowsApi = endpoint<{
   query: { cycle?: number | undefined };
   res: MedSchoolFlowsRes;

@@ -1045,6 +1045,56 @@ describe('profile history', () => {
     expect(plain.history.every((h) => h.personKey === null)).toBe(true);
   });
 
+  it('captures the configured extras and range-checked stats with identifiers stripped', async () => {
+    const reply = (over: Record<string, unknown> = {}) =>
+      JSON.stringify({
+        data: {
+          getCycleTrackProfileByUserId: {
+            md_phd: false,
+            gpa: 3.9,
+            mcat: 520,
+            display_name: 'Jane Doe',
+            note: 'see https://a.b/me',
+            major: 'biology',
+            history: [],
+            ...over,
+          },
+        },
+      });
+    const { session, token } = await tokenFor({ [flagKey('u-1')]: reply() });
+    const client = createAdmitClient(session, {
+      secret: SECRET,
+      personSecret: 'person-secret-0123456789',
+      profileFields: ['gpa', 'mcat', 'major', 'note'],
+      now: () => NOW,
+    });
+    const p = await client.profileOf(token);
+    if (p === 'FAILED') throw new Error('failed');
+    expect(p.stats).toEqual({ gpa: 3.9, mcat: 520 });
+    expect(p.extras).toEqual({ gpa: 3.9, mcat: 520, major: 'biology' });
+    expect(p.personKey).not.toBeNull();
+    const dump = JSON.stringify(p);
+    for (const n of ['Jane', 'a.b/me', 'u-1', 'display_name']) expect(dump).not.toContain(n);
+
+    const bad = await tokenFor({ [flagKey('u-1')]: reply({ gpa: 5, mcat: 600 }) });
+    const q = await createAdmitClient(bad.session, {
+      secret: SECRET,
+      profileFields: ['gpa', 'mcat'],
+      now: () => NOW,
+    }).profileOf(bad.token);
+    if (q === 'FAILED') throw new Error('failed');
+    expect(q.stats).toEqual({ gpa: null, mcat: null });
+  });
+
+  it('with no profile fields configured there are no extras and no stats', async () => {
+    const { client, token } = await tokenFor({ [flagKey('u-1')]: profileBody([]) });
+    const p = await client.profileOf(token);
+    if (p === 'FAILED') throw new Error('failed');
+    expect(p.extras).toBeNull();
+    expect(p.stats).toEqual({ gpa: null, mcat: null });
+    expect(p.personKey).toBeNull();
+  });
+
   it('programOf and profileOf share one request per user', async () => {
     const { client, token, requestedPosts } = await tokenFor({ [flagKey('u-1')]: profileBody([]) });
     await client.programOf(token);

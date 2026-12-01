@@ -550,3 +550,77 @@ describe('runAdmitHistory person events', () => {
     expect(persons(t)).toHaveLength(0);
   });
 });
+
+describe('runAdmitHistory person profiles', () => {
+  const PERSON_SECRET = 'person-secret-0123456789abcdef';
+  const reply = JSON.stringify({
+    data: {
+      getCycleTrackProfileByUserId: {
+        md_phd: false,
+        gpa: 3.9,
+        mcat: 520,
+        major: 'biology',
+        display_name: 'Jane Doe',
+        history: [ent({ interview_received: '2026-10-02T16:00:00.000Z' })],
+      },
+    },
+  });
+  const on = { personSecret: PERSON_SECRET, personProfileEnabled: true, profileFields: ['gpa', 'mcat', 'major'] };
+  const rekeyed = (t: ReturnType<typeof setup>) =>
+    (t.tables.medSourceRun ??= []).push({ source: 'ADMIT', job: ADMIT_REKEY_JOB, status: 'OK' });
+  const profiles = (t: ReturnType<typeof setup>) =>
+    (t.tables.medAdmitPersonProfile ?? []) as Array<Record<string, unknown>>;
+
+  it('stores the cleaned profile under the pseudonym and stamps the member, with no id or name anywhere', async () => {
+    const t = setup(routesFor(['u1'], { u1: reply }), on);
+    await t.run();
+    expect(profiles(t)).toHaveLength(1);
+    expect(profiles(t)[0]).toMatchObject({
+      personHash: admitPersonKey(PERSON_SECRET, 'u1'),
+      gpa: 3.9,
+      mcat: 520,
+      program: 'REG',
+      cycleYear: 2027,
+      profile: { gpa: 3.9, mcat: 520, major: 'biology' },
+    });
+    expect(t.members()[0]!.personProfileAt).toEqual(NOW);
+    const dump = JSON.stringify([t.tables.medAdmitPersonProfile, t.logs]);
+    for (const n of ['Jane', 'display_name', 'u1"', member('u1')]) expect(dump).not.toContain(n);
+  });
+
+  it('stores nothing with the flag off or no fields, and does not refetch settled members', async () => {
+    for (const over of [{ personProfileEnabled: false }, { profileFields: [] as string[] }]) {
+      const t = setup(routesFor(['u1'], { u1: reply }), { ...on, ...over });
+      rekeyed(t);
+      t.members().push({
+        memberHash: member('u1'),
+        state: 'DONE',
+        attempts: 0,
+        updatedAt: NOW,
+        personAt: NOW,
+        personProfileAt: null,
+      });
+      await t.run();
+      expect(profiles(t)).toHaveLength(0);
+      expect(t.profileRequests()).toBe(0);
+    }
+  });
+
+  it('refetches a member stamped before profiles were on exactly once', async () => {
+    const t = setup(routesFor(['u1'], { u1: reply }), on);
+    rekeyed(t);
+    t.members().push({
+      memberHash: member('u1'),
+      state: 'DONE',
+      attempts: 0,
+      updatedAt: NOW,
+      personAt: NOW,
+      personProfileAt: null,
+    });
+    await t.run();
+    expect(t.profileRequests()).toBe(1);
+    expect(profiles(t)).toHaveLength(1);
+    await t.run();
+    expect(t.profileRequests()).toBe(1);
+  });
+});

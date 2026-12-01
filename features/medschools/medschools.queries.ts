@@ -15,6 +15,7 @@ import {
   getMedSchoolActivityApi,
   getMedSchoolApi,
   getMedSchoolArrivalsApi,
+  getMedCohortApi,
   getMedSchoolFlowsApi,
   getMedSchoolForecastApi,
   getMedSchoolHistoryApi,
@@ -154,6 +155,18 @@ export const arrivalsQuery = (slug: string, q: { program: MedProgramFilter; type
       { staleTime: SCHOOL_STALE },
     ),
     slug,
+  );
+
+/**
+ * The signed-in viewer's nearest members for a school (aggregates only; `me/cohort`). Under `ME_KEY`, never cached by the
+ * server, so a tracker change refreshes it.
+ */
+export const cohortQuery = (slug: string, q: { cycle?: number } = {}) =>
+  contractQuery(
+    [...ME_KEY, 'cohort', slug, q] as const,
+    getMedCohortApi,
+    { query: { school: slug, ...q } },
+    { staleTime: 60_000 },
   );
 
 /** A school's interview flows (members who interviewed here also interviewed at ...); public and user-independent. */

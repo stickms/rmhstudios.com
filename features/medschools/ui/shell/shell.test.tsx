@@ -121,13 +121,14 @@ describe('medschools shell', () => {
       // The phone menu's drawer and scrim (owner 2026-11-27) are the one modal layer: a transient, floated overlay.
       .replace(/\.medapp-drawer[\w-]*(?:\[[^\]]*\])?[^{}]*\{[^}]*\}/g, '');
     expect(css).toMatch(/\.medapp-page\s*\{[^}]*background-image: var\(--app-med-wash-image\)/);
-    // Nothing is fixed, and nothing is sticky flush to an edge of the screen. The one rule pinned at 0 is the rail's
-    // heading, sticky inside the rail panel's own scroll box (the panel itself sits 16px off the top).
+    // Nothing is fixed, and nothing is sticky flush to an edge of the screen. The rules pinned at 0 are sticky headers
+    // inside their own scroll box, never the page's: the rail's heading (the panel sits 16px off the top) and the
+    // other-schools card's header (the card scrolls inside the page).
     expect(css).not.toMatch(/position:\s*fixed/);
     const flush = [...css.matchAll(/([^{}]+)\{[^}]*position:\s*sticky\s*;[^}]*inset-block-start:\s*0/g)].map((m) =>
       m[1]!.trim(),
     );
-    expect(flush).toEqual(['.medapp-rail-top']);
+    expect(flush).toEqual(['.medapp-rail-top', '.medapp-flowcard__head']);
     expect(css).not.toMatch(/@keyframes|animation:|filter:|backdrop-filter/);
     expect(css).toContain('/images/medschools/wash-light.webp');
     expect(css).toContain('/images/medschools/wash-dark.webp');

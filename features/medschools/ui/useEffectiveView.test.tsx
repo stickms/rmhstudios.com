@@ -130,8 +130,8 @@ describe('static rules', () => {
     expect(q).toContain("export const ME_KEY = ['medschools', 'me'] as const");
     for (const m of q.matchAll(/\[\.\.\.ME_KEY, '(\w+)'/g)) expect(m[1]).toBeTruthy();
     // lists, prefs, tracker, chances (phase 5), ask status and limit request (phase 6), essay overlap (secondaries), rolling
-    // guidance, stats (phase D)
-    expect(q.match(/\[\.\.\.ME_KEY/g)?.length).toBe(9);
+    // guidance, stats (phase D), the nearest-members cohort (people like you)
+    expect(q.match(/\[\.\.\.ME_KEY/g)?.length).toBe(10);
   });
   it('the queries file holds no createServerFn', () => {
     expect(read('../medschools.queries.ts')).not.toContain('createServerFn');

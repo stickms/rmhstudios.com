@@ -36,8 +36,13 @@ export const profileFlagData = z.object({
       md_phd: z.boolean().nullable(),
       history: z.array(z.unknown()).nullish(),
     })
+    // The configured extra fields ride along; `stripIdentifiers` cleans them before anything is kept.
+    .passthrough()
     .nullable(),
 });
+
+/** The introspection reply: the schema, parsed by `parseIntrospection`. */
+export const introspectionData = z.object({ __schema: z.unknown() });
 
 /** Member discovery rows: the user id only. */
 export const resultUsersData = z.object({
