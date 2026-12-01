@@ -194,4 +194,19 @@ describe('/page and Resolve (Discord interactions, end to end)', () => {
     const rec = (await storage.get<{ state: string }>(`alarm:${key}`))!;
     expect(rec.state).toBe('resolved');
   });
+  it('anyone in the channel can Acknowledge, but not Escalate', async () => {
+    const { env, storage } = harness();
+    await worker.fetch(interaction(page('U1', 2)), env);
+    const key = [...(await storage.list<{ key: string }>({ prefix: 'alarm:' })).values()][0]!.key;
+    const press = (action: string, channel = 'C') =>
+      worker.fetch(
+        interaction({ type: 3, channel_id: channel, member: { user: { id: 'U9' }, roles: [] }, data: { custom_id: `${action}|${key}` } }),
+        env,
+      );
+    expect(((await (await press('esc')).json()) as { data: { content: string } }).data.content).toMatch(/Only members/);
+    expect(((await (await press('ack', 'elsewhere')).json()) as { data: { content: string } }).data.content).toMatch(/on-call channel/);
+    expect(((await (await press('ack')).json()) as { type: number }).type).toBe(7);
+    const rec = (await storage.get<{ acked?: { userId?: string; id?: string } }>(`alarm:${key}`))!;
+    expect(rec.acked).toBeTruthy();
+  });
 });
