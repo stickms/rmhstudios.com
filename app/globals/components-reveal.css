@@ -218,6 +218,11 @@ body {
     --ghost-x: 0px;
     --ghost-y: 0px;
   }
+  /* The label collapses to an icon, so a second glyph (a Docs button's "opens in a new tab" arrow) would sit flush
+     against the first at `gap: 0`; the sr-only text already says it opens a new tab. */
+  [data-slot='page-header-action'] [data-slot='button']:has(svg) svg ~ svg {
+    display: none;
+  }
 }
 
 /* ==========================================================================
