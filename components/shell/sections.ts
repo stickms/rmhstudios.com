@@ -1,8 +1,9 @@
 /**
- * The five sections (Steel 8.1 G3, 9 L4): Front, Explore, Games, Inbox, You. One list feeds the sidebar, `/sections`
+ * The six sections (Steel 8.1 G3, 9 L4): Front, Inbox, Explore, Create, Games, You. One list feeds the sidebar, `/sections`
  * and "which section is this path in", so they can never disagree about what exists or what is current.
  *
- * The sidebar lists the first four as words. "You" is not a word there (owner, 2026-11-13: "get rid of 'you' on the
+ * The sidebar lists Feed, Inbox, Explore and Create as words (owner, 2026-12-02); Games leads the list of places below
+ * them. "You" is not a word there (owner, 2026-11-13: "get rid of 'you' on the
  * sidebar since people can just click on their icon/avatar in the bottom left"): the account row at the sidebar's foot
  * is the link to the viewer's own page, and on a phone the open globe's bar carries it (GlobeBar). It stays a section,
  * so `/sections` still lists it and a profile or settings page still knows where it is.
@@ -10,7 +11,7 @@
  * Client-safe and free of React: `href` is a function of the signed-in handle because "You" is the viewer's own page.
  */
 
-export type SectionId = 'front' | 'explore' | 'games' | 'inbox' | 'you';
+export type SectionId = 'front' | 'inbox' | 'explore' | 'create' | 'games' | 'you';
 
 export interface Section {
   id: SectionId;
@@ -27,19 +28,24 @@ export const SECTIONS: readonly Section[] = [
     match: ['/'],
   },
   {
+    id: 'inbox',
+    href: () => '/messages',
+    match: ['/messages', '/notifications'],
+  },
+  {
     id: 'explore',
     href: () => '/explore',
-    match: ['/explore', '/search', '/tag'],
+    match: ['/explore', '/search', '/tag', '/sections'],
+  },
+  {
+    id: 'create',
+    href: () => '/create',
+    match: ['/create'],
   },
   {
     id: 'games',
     href: () => '/games',
     match: ['/games', '/apps'],
-  },
-  {
-    id: 'inbox',
-    href: () => '/messages',
-    match: ['/messages', '/notifications'],
   },
   {
     id: 'you',
@@ -48,8 +54,13 @@ export const SECTIONS: readonly Section[] = [
   },
 ] as const;
 
-/** The sections the desktop sidebar lists as words: all but "You", which is the account row at its foot. */
-export const SIDEBAR_SECTIONS: readonly Section[] = SECTIONS.filter((section) => section.id !== 'you');
+/**
+ * The four words at the top of the desktop sidebar: Feed, Inbox, Explore, Create. "You" is the account row at its foot
+ * and Games is the first of the places listed below the words (owner, 2026-12-02).
+ */
+export const SIDEBAR_SECTIONS: readonly Section[] = SECTIONS.filter(
+  (section) => section.id !== 'you' && section.id !== 'games',
+);
 
 const matches = (pathname: string, base: string) =>
   base === '/' ? pathname === '/' : pathname === base || pathname.startsWith(`${base}/`);

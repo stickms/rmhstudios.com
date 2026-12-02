@@ -6,7 +6,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { SortableList } from '@/components/ui/sortable-list';
 import { useLayoutStore } from '@/stores/layoutStore';
 import { SIDEBAR_HIDEABLE_IDS } from '@/lib/home-widgets';
-import { SECTION_NAV_IDS, SIDEBAR_NAV, orderNavItems, type NavItem } from '@/lib/sidebar-nav';
+import { SIDEBAR_WORD_NAV_IDS, SIDEBAR_NAV, orderNavItems, type NavItem } from '@/lib/sidebar-nav';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
@@ -22,7 +22,7 @@ import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
  * `components/shell/Sidebar.tsx` reads through `sidebarPlaces()`.
  */
 
-const ORDERABLE = SIDEBAR_NAV.filter((i) => i.id !== '/admin' && !SECTION_NAV_IDS.has(i.id));
+const ORDERABLE = SIDEBAR_NAV.filter((i) => i.id !== '/admin' && !SIDEBAR_WORD_NAV_IDS.has(i.id));
 const HIDEABLE = new Set<string>(SIDEBAR_HIDEABLE_IDS);
 
 export function SidebarEditMode() {

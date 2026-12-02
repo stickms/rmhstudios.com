@@ -1,7 +1,7 @@
 import { useCallback, useRef, type RefObject } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { LayoutGrid, LogOut, Settings, User, Wallet } from 'lucide-react';
+import { LogOut, Settings, User, Wallet } from 'lucide-react';
 import { AnchoredMenu } from '@/components/ui/anchored-menu';
 import { useDeviceSignOut } from '@/components/settings/useDeviceSignOut';
 import { MenuItem, MenuSeparator } from '@/components/ui/menu';
@@ -81,11 +81,6 @@ export function AccountMenu({ open, onClose, anchorRef, profileHref }: AccountMe
         <MenuItem icon={Settings} href="/settings" onClick={onClose}>
           {t('settings', {
             defaultValue: 'Settings',
-          })}
-        </MenuItem>
-        <MenuItem icon={LayoutGrid} href="/sections" onClick={onClose}>
-          {t('shell-all-sections', {
-            defaultValue: 'All sections',
           })}
         </MenuItem>
         <MenuSeparator />

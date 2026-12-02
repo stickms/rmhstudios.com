@@ -77,7 +77,7 @@ describe('risk-surface linkers', () => {
       'components/shell/Sidebar.tsx',
       'components/shell/GlobeNav.tsx',
       'components/site/SidebarEditMode.tsx',
-      'app/routes/_site/sections.tsx',
+      'components/shell/SectionsList.tsx',
       'components/site/CommandPalette.tsx',
       'components/site/KeyboardShortcuts.tsx',
     ]) {

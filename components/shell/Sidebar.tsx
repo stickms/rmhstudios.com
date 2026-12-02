@@ -25,13 +25,13 @@ const AccountMenu = lazy(() =>
 );
 
 /**
- * The desktop sidebar (Steel L4), top to bottom: the words "RMH Studios", the sections as words (Feed, Explore, Games,
- * Inbox), as many of the other places as the window's height leaves room for, the globe, the one ink primary, and at
+ * The desktop sidebar (Steel L4), top to bottom: the words "RMH Studios", the sections as words (Feed, Inbox, Explore,
+ * Create), then Games and as many of the other places as the window's height leaves room for, the globe, the one ink primary, and at
  * the foot the account row (owner, 2026-11-12). It never scrolls: the globe and the foot keep their place and the lists
  * give way.
  *
  * THE ACCOUNT ROW IS "YOU" (owner, 2026-11-13). The avatar and handle are one link to the viewer's own profile, marked
- * current there; the three dots beside it open the account menu. Signed out, the row is "Sign in" and "All sections".
+ * current there; the three dots beside it open the account menu. Signed out, the row is "Sign in" ("All sections" is the last tab of Explore).
  *
  * It is plain markup with links, so it is complete with scripting off (B1). Below 1024px it is not displayed
  * (site-shell.css) and the phone globe is the navigator.
@@ -281,13 +281,6 @@ export function Sidebar() {
                 defaultValue: 'Sign in',
               })}
             </Link>
-            <Button asChild variant="ghost" size="xs">
-              <Link to="/sections">
-                {t('shell-all-sections', {
-                  defaultValue: 'All sections',
-                })}
-              </Link>
-            </Button>
           </div>
         )}
       </div>

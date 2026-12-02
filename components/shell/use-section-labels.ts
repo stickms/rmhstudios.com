@@ -14,6 +14,9 @@ export function useSectionLabels(): Record<SectionId, string> {
     explore: t('shell-section-explore', {
       defaultValue: 'Explore',
     }),
+    create: t('shell-section-create', {
+      defaultValue: 'Create',
+    }),
     games: t('shell-section-games', {
       defaultValue: 'Games',
     }),

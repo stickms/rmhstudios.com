@@ -48,6 +48,11 @@ feature lives in that feature's directory; genuinely shared primitives live in
   APIs (see `ui/button.tsx`, `ui/badge.tsx`). Set a `data-slot="..."`
   attribute on new primitives — themes restyle components through
   `[data-slot]` selectors in `globals.css`.
+- **No hand-rolled controls on the site tier.** A raw `<button>`, `<input>`, `<select>` or `<textarea>`, or a
+  hand-written `bg-site-surface border rounded-site` box, fails `lib/__tests__/ui-handrolled-ratchet.test.ts`
+  (existing ones are in `ui-handrolled-baseline.json`, which only shrinks). Use `Button`/`IconButton`, `Input`/`SearchField`/
+  `Switch`, `Select`, `Textarea` and `rules.tsx`; extend a primitive when it cannot do the job. A word-only action
+  uses `Button variant="ghost"` (underlined at rest, K3). A real exception carries `ui-handrolled-ok: <reason>`.
 - **Icons and ghost buttons:** `lucide-react` only. Decorative icons get `aria-hidden`;
   icon-only buttons use `<IconButton>` (`aria-label` + hover/focus tooltip, K8), and toolbar/header/row utility actions
   with a clear glyph (Refresh, Edit, Delete, Settings, Analytics, Copy, Export, Preview) prefer `<IconButton>` over text

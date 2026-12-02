@@ -257,12 +257,17 @@ export function orderNavItems<
 }
 
 /**
- * The nav items the shell already names as its section words — Feed, Explore,
- * Games, Inbox (`components/shell/sections.ts`). The desktop sidebar prints them
- * as the fixed words at its top, so its list of places, `/sections` and the
- * Layout editor all leave them out of "everything else".
+ * Every nav item the shell names as a section (`components/shell/sections.ts`): Feed, Inbox, Explore, Create, Games.
+ * `/sections` lists them first, so its "More places" leaves them out.
  */
-export const SECTION_NAV_IDS: ReadonlySet<string> = new Set(['/', '/search', '/messages', '/games']);
+export const SECTION_NAV_IDS: ReadonlySet<string> = new Set(['/', '/search', '/messages', '/create', '/games']);
+
+/**
+ * The four the desktop sidebar prints as the fixed words at its top (owner, 2026-12-02: Feed, Inbox, Explore, Create).
+ * Games is a section too but leads the list of places below them, so the sidebar's places and the Layout editor
+ * leave out only these four.
+ */
+export const SIDEBAR_WORD_NAV_IDS: ReadonlySet<string> = new Set(['/', '/search', '/messages', '/create']);
 
 /**
  * The desktop sidebar's list of places with the viewer's saved arrangement
@@ -272,8 +277,13 @@ export const SECTION_NAV_IDS: ReadonlySet<string> = new Set(['/', '/search', '/m
  */
 export function sidebarPlaces(order: readonly string[], hidden: readonly string[]): NavItem[] {
   const hiddenSet = new Set(hidden);
-  return orderNavItems(
-    SIDEBAR_NAV.filter((item) => !SECTION_NAV_IDS.has(item.id)),
+  const ordered = orderNavItems(
+    SIDEBAR_NAV.filter((item) => !SIDEBAR_WORD_NAV_IDS.has(item.id)),
     [...order],
-  ).filter((item) => !hiddenSet.has(item.id));
+  );
+  // Games leads the places (owner, 2026-12-02). A saved arrangement that predates it would append it at the end, so a
+  // viewer who has not placed it themselves still sees it first; once they place it, their order wins.
+  const games = ordered.findIndex((item) => item.id === '/games');
+  if (games > 0 && !order.includes('/games')) ordered.unshift(...ordered.splice(games, 1));
+  return ordered.filter((item) => !hiddenSet.has(item.id));
 }

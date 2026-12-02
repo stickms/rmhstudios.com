@@ -65,7 +65,7 @@ export const RISK_SURFACE_LINKERS: readonly RiskSurfaceLinker[] = [
   { file: 'components/shell/GlobeNav.tsx', how: 'hook' },
   { file: 'components/shell/AccountMenu.tsx', how: 'hook' },
   { file: 'components/site/SidebarEditMode.tsx', how: 'hook' },
-  { file: 'app/routes/_site/sections.tsx', how: 'hook' },
+  { file: 'components/shell/SectionsList.tsx', how: 'hook' },
   // Search and shortcuts. The palette filters its own page list; `/api/search` drops the hits on the server.
   { file: 'components/site/CommandPalette.tsx', how: 'hook' },
   { file: 'components/site/KeyboardShortcuts.tsx', how: 'hook' },
