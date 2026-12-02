@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { currentDocumentLocale, formatDateTime } from '@/lib/core/format';
 
 import { Handle } from '@/components/ui/handle';
+import { ListRow } from '@/components/ui/list-row';
 const memberName = (m: TargetMember) => m.name ?? (m.handle ? `@${m.handle}` : m.id);
 
 /**
@@ -332,18 +333,13 @@ function AddMember({
         <ul className="mt-1 divide-y divide-site-border border-y border-site-border">
           {suggestions.map((u) => (
             <li key={u.id}>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => u.handle && void add(u.handle)}
-                className="flex min-h-9 w-full items-center gap-3 py-1 text-start hover:bg-site-bg-subtle"
-              >
+              <ListRow className="items-center gap-3" disabled={busy} onClick={() => u.handle && void add(u.handle)}>
                 <UserAvatar src={u.image} alt="" size={24} fallbackName={u.name ?? u.handle ?? ''} />
                 <span className="t-body min-w-0 flex-1 truncate">{u.name ?? u.handle}</span>
                 <span className="t-meta">
                   <Handle handle={u.handle} />
                 </span>
-              </button>
+              </ListRow>
             </li>
           ))}
         </ul>

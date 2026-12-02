@@ -8,6 +8,7 @@ import { api } from '@/lib/contract/client';
 import { createChatChecklistApi } from '@/lib/chat-plus/chat.contract';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CHECKLIST_ITEM_MAX, CHECKLIST_MAX_ITEMS, CHECKLIST_TITLE_MAX, type ChatRef } from '@/lib/chat-plus/types';
+import { IconButton } from '@/components/ui/icon-button';
 
 /**
  * M5 — a composer button that opens a small form for a shared checklist
@@ -69,21 +70,9 @@ export function ChecklistComposer({
 
   return (
     <>
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        aria-label={t('checklist-new', {
+      <IconButton icon={ListChecks} label={t('checklist-new', {
           defaultValue: 'New checklist',
-        })}
-        title={t('checklist-new', {
-          defaultValue: 'New checklist',
-        })}
-        className="flex h-[42px] shrink-0 items-center rounded-site px-2.5 text-site-text-muted hover:bg-site-surface-hover hover:text-site-accent focus-visible:ring-2 focus-visible:ring-site-accent disabled:opacity-50"
-      >
-        <ListChecks className="size-5" />
-      </button>
+        })} size="icon-sm" className="shrink-0" disabled={disabled} onClick={() => setOpen(true)} aria-haspopup="dialog" />
       {open && (
         <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
           <DialogContent className="sm:max-w-md">
@@ -154,16 +143,12 @@ export function ChecklistComposer({
                 </div>
               ))}
               {items.length < CHECKLIST_MAX_ITEMS && (
-                <button
-                  type="button"
-                  onClick={() => setItems((prev) => [...prev, ''])}
-                  className="inline-flex min-h-9 items-center gap-1 self-start px-1 text-sm font-medium text-site-accent underline underline-offset-2 hover:no-underline focus-visible:ring-2 focus-visible:ring-site-accent"
-                >
+                <Button variant="ghost" size="sm" onClick={() => setItems((prev) => [...prev, ''])}>
                   <Plus className="size-4" aria-hidden />
                   {t('checklist-add-item', {
                     defaultValue: 'Add item',
                   })}
-                </button>
+                </Button>
               )}
               <Button type="submit" variant="default" disabled={!valid} loading={busy} className="mt-2">
                 {t('checklist-post', {

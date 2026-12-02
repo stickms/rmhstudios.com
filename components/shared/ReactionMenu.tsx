@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CHAT_REACTION_EMOJIS } from '@/lib/shared/chat-constants';
+import { IconButton } from '@/components/ui/icon-button';
 
 const EmojiPickerPanel = lazy(() => import('./EmojiPickerPanel'));
 
@@ -91,16 +92,9 @@ export function ReactionMenu({ x, y, onSelect, onClose }: ReactionMenuProps) {
               {emoji}
             </button>
           ))}
-          <button
-            type="button"
-            aria-label={t('reaction-more', {
+          <IconButton icon={Plus} label={t('reaction-more', {
               defaultValue: 'More emoji',
-            })}
-            className="ml-1 flex h-6 w-6 items-center justify-center rounded-full bg-site-surface text-site-text-muted hover:text-site-text transition-colors"
-            onClick={() => setShowFull(true)}
-          >
-            <Plus className="h-4 w-4" />
-          </button>
+            })} size="icon-sm" className="ml-1 rounded-full" onClick={() => setShowFull(true)} />
         </div>
       )}
     </div>,

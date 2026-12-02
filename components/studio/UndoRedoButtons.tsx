@@ -4,9 +4,7 @@ import { historyAvailability, redoCommand, undoCommand } from '@/lib/studio/edit
 import { useJamStore } from '@/lib/studio/jam/store';
 import { useStudioStore } from '@/lib/studio/store';
 import { stepName } from './history-labels';
-
-const BUTTON =
-  'rounded-app-sm p-1.5 text-app-text-muted hover:bg-app-surface-hover hover:text-app-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-app-text-muted';
+import { IconButton } from '@/components/ui/icon-button';
 
 /**
  * Undo and Redo for the Studio toolbar. Each button's name carries the step it would act on ("Undo Move clip"),
@@ -64,26 +62,8 @@ export function UndoRedoButtons() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => undoCommand()}
-        disabled={!a.canUndo}
-        className={BUTTON}
-        title={undoName}
-        aria-label={undoName}
-      >
-        <Undo2 className="h-4 w-4" />
-      </button>
-      <button
-        type="button"
-        onClick={() => redoCommand()}
-        disabled={!a.canRedo}
-        className={BUTTON}
-        title={redoName}
-        aria-label={redoName}
-      >
-        <Redo2 className="h-4 w-4" />
-      </button>
+      <IconButton icon={Undo2} label={undoName} size="icon-sm" disabled={!a.canUndo} onClick={() => undoCommand()} />
+      <IconButton icon={Redo2} label={redoName} size="icon-sm" disabled={!a.canRedo} onClick={() => redoCommand()} />
       <span className="sr-only" role="status" aria-live="polite">
         {announcement}
       </span>

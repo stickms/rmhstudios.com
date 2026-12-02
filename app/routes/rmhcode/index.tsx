@@ -168,10 +168,10 @@ function RmhCodePage() {
                   <p className="text-xs text-site-text-muted font-medium">{t("one-liner-recommended", { defaultValue: "One-liner (recommended)" })}</p>
                   <CodeBlock code={INSTALL_COMMAND_MAC} />
                   <p className="text-xs text-site-text-muted">{t("install-note-uninstall", { defaultValue: "Note: may require an uninstall before reinstalling for updates." })}</p>
-                  <button onClick={() => setShowManualMac(!showManualMac)} className="flex items-center gap-1.5 text-sm text-site-text-muted hover:text-site-text transition-colors">
+                  <Button variant="ghost" size="sm" onClick={() => setShowManualMac(!showManualMac)}>
                     {showManualMac ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                     {t("manual-install", { defaultValue: "Manual install" })}
-                  </button>
+                  </Button>
                   {showManualMac && <CodeBlock code={MANUAL_MAC} />}
                 </div>
               )}
@@ -189,10 +189,10 @@ function RmhCodePage() {
                     <CodeBlock code={INSTALL_COMMAND_PS} />
                   </div>
                   <div>
-                    <button onClick={() => setShowManualWin(!showManualWin)} className="flex items-center gap-1.5 text-sm text-site-text-muted hover:text-site-text transition-colors">
+                    <Button variant="ghost" size="sm" onClick={() => setShowManualWin(!showManualWin)}>
                       {showManualWin ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                       {t("option-3-manual", { defaultValue: "Option 3: Manual install" })}
-                    </button>
+                    </Button>
                     {showManualWin && (
                       <div className="mt-2 space-y-2">
                         <CodeBlock code={MANUAL_WIN} />

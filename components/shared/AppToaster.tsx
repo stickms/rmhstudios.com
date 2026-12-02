@@ -12,6 +12,7 @@
 import { X, CheckCircle2, AlertCircle, AlertTriangle, Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useToastStore, type ToastType } from '@/lib/shared/app-toast';
+import { IconButton } from '@/components/ui/icon-button';
 
 const ICON: Record<ToastType, React.ReactNode> = {
   success: <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />,
@@ -96,16 +97,9 @@ export default function AppToaster({
           {/* Server messages can carry a long unbroken token (a room code, a
               URL); without this one of them widens the toast off-screen. */}
           <span className="min-w-0 flex-1 text-sm font-medium break-words text-app-text">{toast.message}</span>
-          <button
-            type="button"
-            onClick={() => dismissToast(toast.id)}
-            className="-me-2 grid size-9 shrink-0 place-items-center rounded-full text-app-text-muted transition-colors hover:bg-app-surface-hover hover:text-app-text"
-            aria-label={t('dismiss', {
+          <IconButton icon={X} label={t('dismiss', {
               defaultValue: 'Dismiss',
-            })}
-          >
-            <X className="h-3.5 w-3.5" aria-hidden />
-          </button>
+            })} size="icon-sm" className="shrink-0 rounded-full" onClick={() => dismissToast(toast.id)} />
         </div>
       ))}
     </div>

@@ -421,23 +421,11 @@ export function ModeratorNotes({
                     {ago(n.createdAt)}
                   </time>
                   {n.editedFrom.length > 0 && (
-                    <button
-                      type="button"
-                      className="underline"
-                      aria-expanded={open}
-                      onClick={() =>
-                        setExpanded((cur) => {
-                          const next = new Set(cur);
-                          if (next.has(n.id)) next.delete(n.id);
-                          else next.add(n.id);
-                          return next;
-                        })
-                      }
-                    >
+                    <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setExpanded((cur) => { const next = new Set(cur); if (next.has(n.id)) next.delete(n.id); else next.add(n.id); return next; }) }>
                       {t('edited', {
                         defaultValue: 'edited',
                       })}
-                    </button>
+                    </Button>
                   )}
                   {n.report && (
                     <span>

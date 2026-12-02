@@ -22,6 +22,7 @@ import { CheckCircle2, Circle, GraduationCap, Lock, Sparkles, X } from 'lucide-r
 import { Button } from '@/components/ui/button';
 import { CoinIcon } from '@/components/ui/CoinIcon';
 import { useCelebration } from '@/hooks/useCelebration';
+import { IconButton } from '@/components/ui/icon-button';
 
 /** Mirrors the server `FirstWeekStatus` shape (kept local — server module is
  *  stubbed out of the client bundle, so it can't be imported here). */
@@ -101,14 +102,7 @@ export function FirstWeekCard({ status, onDismiss, className }: FirstWeekCardPro
           <Sparkles className="h-5 w-5 text-site-accent" aria-hidden />
           {t('first-week-title', { defaultValue: 'Your first week' })}
         </h2>
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label={t('first-week-dismiss', { defaultValue: 'Dismiss for now' })}
-          className="rounded-site-sm p-1 text-site-text-muted transition-colors hover:bg-site-surface-hover hover:text-site-text"
-        >
-          <X className="h-4 w-4" aria-hidden />
-        </button>
+        <IconButton icon={X} label={t('first-week-dismiss', { defaultValue: 'Dismiss for now' })} size="icon-sm" onClick={onDismiss} />
       </div>
 
       <p className="mb-3 text-sm text-site-text-muted">

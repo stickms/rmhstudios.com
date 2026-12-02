@@ -11,6 +11,7 @@ import { BlackjackTable } from './BlackjackTable';
 import { BlackjackControls } from './BlackjackControls';
 import { BlackjackSessionStats } from './BlackjackSessionStats';
 import { Spinner } from '@/components/ui/spinner';
+import { Button } from '@/components/ui/button';
 
 interface Props {
   coins: number;
@@ -109,12 +110,9 @@ export function BlackjackGame({ coins, setCoins }: Props) {
       {/* Room header */}
       <div className="flex items-center justify-between gap-2 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <button
-            onClick={handleLeave}
-            className="shrink-0 min-h-8 px-2 text-xs text-site-text-muted hover:text-site-text transition-colors"
-          >
+          <Button variant="ghost" size="xs" onClick={handleLeave}>
             &larr; {t("leave", { defaultValue: "Leave" })}
-          </button>
+          </Button>
           <h3 className="text-sm font-bold text-site-text truncate">
             {roomInfo.name}
           </h3>

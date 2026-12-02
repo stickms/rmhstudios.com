@@ -58,6 +58,7 @@ import { RecordControls } from '@/components/studio/RecordingPopover';
 import { toast } from '@/lib/toast';
 import { useRecording, type RecordNotice } from '@/lib/studio/hooks/useRecording';
 import { StudioCreativeButtons } from '@/components/studio/creative/StudioCreativeButtons';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   MIN_BPM,
   MAX_BPM,
@@ -163,26 +164,13 @@ function TransportBar({
   const transportButtons =
     (
       <div className="flex items-center gap-1">
-        <button
-          onClick={() => {
-            setIsRecording(
-              false,
-            );
-            setIsPlaying(
-              false,
-            );
-          }}
-          className="rounded-app-sm p-1.5 text-app-text-muted hover:bg-app-surface-hover hover:text-app-text"
-          title={t(
+        <IconButton icon={Square} label={t(
             'stop',
             {
               defaultValue:
                 'Stop',
             },
-          )}
-        >
-          <Square className="h-4 w-4" />
-        </button>
+          )} size="icon-sm" onClick={() => { setIsRecording( false, ); setIsPlaying( false, ); }} />
         <button
           onClick={() =>
             setIsPlaying(
@@ -497,21 +485,13 @@ function TransportBar({
         </button>
 
         {/* Settings */}
-        <button
-          onClick={
-            onSettingsToggle
-          }
-          className="rounded-app-sm p-1.5 text-app-text-muted hover:bg-app-surface-hover hover:text-app-text"
-          title={t(
+        <IconButton icon={Settings} label={t(
             'settings-keybinds',
             {
               defaultValue:
                 'Settings & Keybinds',
             },
-          )}
-        >
-          <Settings className="h-4 w-4" />
-        </button>
+          )} size="icon-sm" onClick={ onSettingsToggle } />
       </div>
     </div>
   );

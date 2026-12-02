@@ -603,22 +603,13 @@ export function HighlightsSection({
                       }
                     </p>
                     {hit ? (
-                      <button
-                        type="button"
-                        className="mt-0.5 line-clamp-1 text-start text-site-text-muted underline-offset-4 underline underline-offset-2 hover:no-underline focus-visible:ring-2 focus-visible:ring-site-accent"
-                        onClick={() =>
-                          kit.scrollTo(
-                            hit.start,
-                            hit.end,
-                          )
-                        }
-                      >
+                      <Button variant="ghost" size="sm" onClick={() => kit.scrollTo( hit.start, hit.end, ) }>
                         “
                         {
                           n.exact
                         }
                         ”
-                      </button>
+                      </Button>
                     ) : (
                       <p className="line-clamp-1 text-site-text-muted">
                         “

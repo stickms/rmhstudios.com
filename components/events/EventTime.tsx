@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AnchoredMenu } from '@/components/ui/anchored-menu';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import {
   formatInZone,
   googleCalendarUrl,
@@ -97,19 +98,12 @@ export function EventTime({ startsAt, endsAt, organizerTimeZone, eventId, calend
 
       {eventId && calendarEvent && (
         <>
-          <button
-            ref={triggerRef}
-            type="button"
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            className="inline-flex items-center gap-1 text-xs font-medium text-site-text-muted transition-colors hover:text-site-accent"
-          >
+          <Button variant="ghost" size="xs" ref={triggerRef} onClick={() => setMenuOpen((open) => !open)} aria-haspopup="menu" aria-expanded={menuOpen}>
             <CalendarPlus className="size-4" aria-hidden />
             {t('add-to-calendar', {
               defaultValue: 'Add to calendar',
             })}
-          </button>
+          </Button>
 
           <AnchoredMenu
             open={menuOpen}

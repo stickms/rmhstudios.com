@@ -16,6 +16,7 @@ import { useCelebration } from '@/hooks/useCelebration';
 import { SPRING } from '@/lib/app-motion';
 import type { ScoreMomentView } from './result-moment-slot';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { IconButton } from '@/components/ui/icon-button';
 
 const ShareMomentSheet = lazy(() =>
   import('@/components/share/ShareMomentSheet').then((m) => ({ default: m.ShareMomentSheet })),
@@ -88,14 +89,7 @@ export default function ResultMoment({
           <Share2 className="h-4 w-4" aria-hidden />
           {t('moment-share', { defaultValue: 'Share' })}
         </button>
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label={t('moment-dismiss', { defaultValue: 'Dismiss' })}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-site-text-muted transition-colors hover:bg-site-surface-hover hover:text-site-text"
-        >
-          <X className="h-4 w-4" aria-hidden />
-        </button>
+        <IconButton icon={X} label={t('moment-dismiss', { defaultValue: 'Dismiss' })} size="icon-sm" className="shrink-0 rounded-full" onClick={onDismiss} />
       </motion.div>
       {sharing ? (
         <Suspense fallback={null}>

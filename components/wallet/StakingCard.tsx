@@ -162,14 +162,10 @@ export function StakingCard() { const fmt = useLocaleFormat().number;
  />
  </div>
  {data.accrued > 0 && (
- <button
- onClick={() => act('/api/staking/withdraw', { amount: 0 },'claim')}
- disabled={busy !== null}
- className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-site-accent underline underline-offset-2 hover:no-underline disabled:opacity-50"
- >
+ <Button variant="ghost" size="xs" onClick={() => act('/api/staking/withdraw', { amount: 0 },'claim')} disabled={busy !== null}>
  {busy ==='claim'? <Loader2 className="h-3 w-3 animate-spin"/> : <CoinIcon className="h-3 w-3"/>}
  {t("claim-interest", { accrued: fmt(data.accrued), defaultValue:"Claim {{accrued}} interest"})}
- </button>
+ </Button>
  )}
  </section>
  );

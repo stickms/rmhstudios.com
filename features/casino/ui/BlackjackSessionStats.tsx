@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useBlackjackStore } from '@features/casino/engine/blackjack/store';
 import { CoinIcon } from '@/components/ui/CoinIcon';
+import { ListRow } from '@/components/ui/list-row';
 
 export function BlackjackSessionStats() {
   const players = useBlackjackStore((s) => s.players);
@@ -22,13 +23,10 @@ export function BlackjackSessionStats() {
 
   return (
     <div className="overflow-hidden">
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-site-text-muted hover:text-site-text transition-colors"
-      >
+      <ListRow className="items-center justify-between" onClick={() => setExpanded(!expanded)}>
         <span>{t("session-stats", { defaultValue: "Session Stats" })}</span>
         {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-      </button>
+      </ListRow>
 
       {expanded && (
         <div className="px-3 pb-3">

@@ -21,6 +21,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, WifiOff, AlertTriangle, RefreshCw } from 'lucide-react';
 import { PEER_GRACE_MS, type RealtimeStatus, type PeerWaitState } from '@/lib/shared/realtime/types';
+import { Button } from '@/components/ui/button';
 
 /* ─── Shared ticking clock ──────────────────────────────────────────────── */
 
@@ -97,16 +98,12 @@ export function ConnectionBanner({ status, onRetry, className }: ConnectionBanne
       <Icon className={`h-3.5 w-3.5 shrink-0 ${status === 'error' ? '' : 'app-spin'}`} aria-hidden />
       <span>{label}</span>
       {status === 'error' && onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="ms-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 underline underline-offset-2"
-        >
+        <Button variant="ghost" size="sm" onClick={onRetry}>
           <RefreshCw className="h-3 w-3" aria-hidden />
           {t('try-again', {
             defaultValue: 'Try Again',
           })}
-        </button>
+        </Button>
       )}
     </div>
   );

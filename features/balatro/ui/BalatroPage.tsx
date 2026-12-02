@@ -37,6 +37,7 @@ import {
   type MpHost,
 } from '@features/balatro/engine/runtime';
 import './balatro.css';
+import { IconButton } from '@/components/ui/icon-button';
 
 const MpToolbar = lazy(() => import('./mp/MpToolbar'));
 const loadMp = () => import('@features/balatro/engine/mp/pack-loader');
@@ -412,17 +413,13 @@ export default function BalatroPage() {
           <div className="balatro-hint" role="status">
             <RotateCw className="size-4 shrink-0" aria-hidden />
             <span>{t('rotate_hint', { defaultValue: 'Turn your phone sideways for a bigger table.' })}</span>
-            <button type="button" onClick={dismissHint} aria-label={t('rotate_hint_dismiss', { defaultValue: 'Dismiss' })}>
-              <X className="size-4" aria-hidden />
-            </button>
+            <IconButton icon={X} label={t('rotate_hint_dismiss', { defaultValue: 'Dismiss' })} size="icon-sm" onClick={dismissHint} />
           </div>
         )}
         {stage.kind === 'running' && (
           <div className="balatro-toolbar" role="toolbar" aria-label={t('toolbar', { defaultValue: 'Game controls' })}>
             <Tooltip content={t('quit_hint', { defaultValue: 'Quit the game. Your progress is saved.' })}>
-              <button type="button" onClick={leave} aria-label={t('quit', { defaultValue: 'Quit' })}>
-                <LogOut className="size-4 rtl-flip" aria-hidden />
-              </button>
+              <IconButton icon={LogOut} label={t('quit', { defaultValue: 'Quit' })} size="icon-sm" onClick={leave} />
             </Tooltip>
             <Tooltip
               content={
@@ -445,26 +442,14 @@ export default function BalatroPage() {
                 defaultValue: 'Download your saves as a zip, in the same layout as the desktop game’s save folder.',
               })}
             >
-              <button
-                type="button"
-                onClick={() => void exportSaves()}
-                aria-label={t('export_saves', { defaultValue: 'Export saves' })}
-              >
-                <Download className="size-4" aria-hidden />
-              </button>
+              <IconButton icon={Download} label={t('export_saves', { defaultValue: 'Export saves' })} size="icon-sm" onClick={() => void exportSaves()} />
             </Tooltip>
             <Tooltip
               content={t('import_hint', {
                 defaultValue: 'Replace your saves with a zip of a Balatro save folder, such as one from the desktop game.',
               })}
             >
-              <button
-                type="button"
-                onClick={() => saveInput.current?.click()}
-                aria-label={t('import_saves', { defaultValue: 'Import saves' })}
-              >
-                <Upload className="size-4" aria-hidden />
-              </button>
+              <IconButton icon={Upload} label={t('import_saves', { defaultValue: 'Import saves' })} size="icon-sm" onClick={() => saveInput.current?.click()} />
             </Tooltip>
             {mp && (
               <Suspense fallback={null}>

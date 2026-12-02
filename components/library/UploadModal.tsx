@@ -23,6 +23,7 @@ import { libraryPdfMaxBytes } from '@/lib/library/upload-validation';
 import '@/components/library/library.css';
 
 import { AI_TIMEOUT_MS, api } from '@/lib/contract/client';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   deleteLibraryUploadApi,
   draftLibraryMetadataApi,
@@ -618,16 +619,7 @@ function UploadRow({
         {it.status === 'error' && <span className="lib-upload__row-err">{it.error}</span>}
       </div>
 
-      <button
-        type="button"
-        className="lib-upload__row-remove"
-        onClick={() => onRemove(it.id)}
-        disabled={it.status === 'uploading'}
-        aria-label={t('remove', { defaultValue: 'Remove' })}
-        title={t('remove', { defaultValue: 'Remove' })}
-      >
-        <X size={15} />
-      </button>
+      <IconButton icon={X} label={t('remove', { defaultValue: 'Remove' })} size="icon-sm" onClick={() => onRemove(it.id)} disabled={it.status === 'uploading'} />
     </li>
   );
 }

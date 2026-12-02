@@ -8,6 +8,7 @@ import { getSavedMessagesApi, openSavedMessagesApi } from '@/lib/messages/messag
 import { toast } from '@/lib/toast';
 import { useIdleReady } from '@/hooks/useIdleReady';
 import { InboxAvatar } from '@/components/feed/InboxAvatar';
+import { ListRow } from '@/components/ui/list-row';
 
 /**
  * M2 — Saved Messages, pinned above the conversation list. It is a note-to-self
@@ -57,11 +58,7 @@ export function SavedMessagesRow() {
 
   return (
     <div className="rule-row row-hover py-3.5">
-      <button
-        type="button"
-        onClick={() => void open()}
-        className="flex w-full items-start gap-3 text-start after:absolute after:inset-x-0 after:-inset-y-px after:content-['']"
-      >
+      <ListRow className="items-start gap-3" onClick={() => void open()}>
         <InboxAvatar icon={Bookmark} />
         <span className="min-w-0 flex-1">
           <span className="t-body block font-medium text-site-text">
@@ -69,7 +66,7 @@ export function SavedMessagesRow() {
           </span>
           <span className="t-body block truncate text-site-text-muted">{preview}</span>
         </span>
-      </button>
+      </ListRow>
     </div>
   );
 }

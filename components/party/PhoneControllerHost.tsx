@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Smartphone, X } from 'lucide-react';
 import { QrCode } from '@/components/feed/QrCode';
 import { padUrl, startControllerHost, type ControllerSink } from '@/lib/controller/client';
+import { IconButton } from '@/components/ui/icon-button';
 
 /**
  * Big-screen side of E3: a corner button that opens a QR + code. A phone that
@@ -35,16 +36,9 @@ export function PhoneControllerHost({ sink }: { sink: ControllerSink }) {
     <div data-floating="feature-overlay" className="absolute bottom-3 left-3 z-30 max-sm:hidden pointer-coarse:hidden">
       {open ? (
         <div className="surface-overlay w-56 space-y-2 rounded-site p-4 text-center text-site-text">
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label={t('host-close', {
+          <IconButton icon={X} label={t('host-close', {
               defaultValue: 'Close phone controller',
-            })}
-            className="ml-auto block"
-          >
-            <X className="h-4 w-4" aria-hidden />
-          </button>
+            })} size="icon-sm" className="ml-auto" onClick={() => setOpen(false)} />
           {failed ? (
             <p className="text-xs">
               {t('host-failed', {

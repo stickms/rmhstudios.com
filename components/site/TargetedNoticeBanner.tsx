@@ -6,6 +6,7 @@ import { api } from '@/lib/contract/client';
 import { dismissNoticeApi, getActiveNoticeApi, type NoticeView as Notice } from '@/lib/ops/notices.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { IconButton } from '@/components/ui/icon-button';
 
 /**
  * An admin-targeted notice, fetched on idle for signed-in members and shown as a
@@ -69,16 +70,9 @@ export function TargetedNoticeBanner() {
           </a>
         )}
       </div>
-      <button
-        type="button"
-        onClick={dismiss}
-        aria-label={t('banner-dismiss', {
+      <IconButton icon={X} label={t('banner-dismiss', {
           defaultValue: 'Dismiss',
-        })}
-        className="rounded-site-sm p-1 text-site-text-muted hover:bg-site-surface-hover hover:text-site-text"
-      >
-        <X className="h-4 w-4" aria-hidden />
-      </button>
+        })} size="icon-sm" onClick={dismiss} />
     </aside>
   );
 }

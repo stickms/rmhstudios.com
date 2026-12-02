@@ -21,6 +21,7 @@ import { AnchoredMenu } from '@/components/ui/anchored-menu';
 import { MENU_ITEM_ATTR } from '@/components/ui/menu';
 import { listNotificationsApi, markNotificationsReadApi } from '@/lib/preferences/preferences.contract';
 import { api } from '@/lib/contract/client';
+import { ListRow } from '@/components/ui/list-row';
 
 /**
  * Rows the popover asks for — and what the loading skeleton reserves, which only
@@ -309,15 +310,7 @@ export function NotificationsPopover({
                       });
                 return (
                   <li key={n.id}>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      {...{
-                        [MENU_ITEM_ATTR]: '',
-                      }}
-                      onClick={() => onItemClick(n)}
-                      className="surface-press flex w-full items-start gap-2.5 px-3 py-2.5 text-left"
-                    >
+                    <ListRow className="items-start gap-2.5" role="menuitem" {...{ [MENU_ITEM_ATTR]: '', }} onClick={() => onItemClick(n)}>
                       <UserAvatar
                         src={n.actor?.image}
                         alt={n.type === 'SYSTEM' ? 'RMH Studios' : actorName}
@@ -337,7 +330,7 @@ export function NotificationsPopover({
                         </span>
                       </span>
                       {!n.read && <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-site-accent" />}
-                    </button>
+                    </ListRow>
                   </li>
                 );
               })}

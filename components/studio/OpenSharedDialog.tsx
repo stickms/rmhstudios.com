@@ -16,6 +16,7 @@ import { toast } from '@/lib/toast';
 import { SHARE_TOKEN_PATTERN, extractShareParam, withoutShareParam } from '@/lib/studio/share';
 import { readShareApi } from '@/lib/studio/share.contract';
 import type { Project } from '@/lib/studio/types';
+import { Button } from '@/components/ui/button';
 
 // The report dialog carries zod; it is fetched only when someone reports.
 const ReportDialog = lazy(() =>
@@ -88,18 +89,18 @@ export function OpenSharedDialog({
           {gone ? (
             <div className="flex flex-col items-start gap-3 px-4 py-6 text-sm">
               <p>{t('gone', { defaultValue: 'This link no longer works.' })}</p>
-              <button type="button" className={SHARE_BUTTON} onClick={onClose}>
+              <Button variant="default" size="sm" onClick={onClose}>
                 {t('close', { defaultValue: 'Close' })}
-              </button>
+              </Button>
             </div>
           ) : shared.isPending ? (
             <p className="px-4 py-6 text-sm text-app-text-muted">{t('loading', { defaultValue: 'Loading…' })}</p>
           ) : shared.isError ? (
             <div className="flex flex-col items-start gap-2 px-4 py-6 text-sm">
               <p className="text-app-text-muted">{t('open-failed', { defaultValue: 'Could not load this link.' })}</p>
-              <button type="button" className={SHARE_BUTTON} onClick={() => void shared.refetch()}>
+              <Button variant="default" size="sm" onClick={() => void shared.refetch()}>
                 {t('retry', { defaultValue: 'Try again' })}
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="flex flex-col gap-3 px-4 py-4 text-sm">
@@ -139,21 +140,16 @@ export function OpenSharedDialog({
                 })}
               </p>
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className={SHARE_PRIMARY_BUTTON}
-                  disabled={opening}
-                  onClick={() => void openCopy()}
-                >
+                <Button variant="primary" size="sm" disabled={opening} onClick={() => void openCopy()}>
                   {t('open-copy', { defaultValue: 'Open a copy' })}
-                </button>
-                <button type="button" className={SHARE_BUTTON} onClick={onClose}>
+                </Button>
+                <Button variant="default" size="sm" onClick={onClose}>
                   {t('cancel', { defaultValue: 'Cancel' })}
-                </button>
+                </Button>
                 {session.signedIn ? (
-                  <button type="button" className={SHARE_BUTTON} onClick={() => setReporting(true)}>
+                  <Button variant="default" size="sm" onClick={() => setReporting(true)}>
                     {t('report', { defaultValue: 'Report' })}
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             </div>

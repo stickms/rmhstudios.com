@@ -9,6 +9,7 @@ import type { CalPerson } from '@/lib/calendar/types';
 import { api } from './api';
 
 import { Handle } from '@/components/ui/handle';
+import { ListRow } from '@/components/ui/list-row';
 interface SearchUser {
   id: string;
   name: string | null;
@@ -73,25 +74,7 @@ export function PersonPicker({
         <ul className="surface-overlay overflow-hidden rounded-site py-1.5">
           {shown.map((u) => (
             <li key={u.id}>
-              <button
-                type="button"
-                data-evert=""
-                data-row-glow=""
-                className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-site-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-accent"
-                onClick={() => {
-                  onChange([
-                    ...value,
-                    {
-                      id: u.id,
-                      name: u.name,
-                      handle: u.handle,
-                      image: u.image,
-                    },
-                  ]);
-                  setQ('');
-                  setResults([]);
-                }}
-              >
+              <ListRow className="items-center gap-2" data-evert="" data-row-glow="" onClick={() => { onChange([ ...value, { id: u.id, name: u.name, handle: u.handle, image: u.image, }, ]); setQ(''); setResults([]); }}>
                 <UserAvatar src={u.image} alt="" size={24} />
                 <span className="truncate">{u.name ?? u.handle}</span>
                 {u.handle && (
@@ -99,7 +82,7 @@ export function PersonPicker({
                     <Handle handle={u.handle} />
                   </span>
                 )}
-              </button>
+              </ListRow>
             </li>
           ))}
         </ul>

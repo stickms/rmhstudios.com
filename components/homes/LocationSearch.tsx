@@ -5,6 +5,8 @@ import { Input } from '@/components/ui/input';
 import { AnchoredMenu } from '@/components/ui/anchored-menu';
 import { api } from '@/lib/contract/client';
 import { homesGeocodeApi } from '@/lib/homes/homes.contract';
+import { ListRow } from '@/components/ui/list-row';
+import { IconButton } from '@/components/ui/icon-button';
 
 export interface HomesPlace {
   label: string;
@@ -109,18 +111,7 @@ export function LocationSearch({
           <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-site-text-muted" />
         ) : (
           value && (
-            <button
-              type="button"
-              aria-label="Clear location"
-              onClick={() => {
-                onQueryChange('');
-                setResults([]);
-                setOpen(false);
-              }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-site-text-muted hover:text-site-text"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <IconButton icon={X} label="Clear location" size="icon-sm" className="absolute right-2.5 top-1/2" onClick={() => { onQueryChange(''); setResults([]); setOpen(false); }} />
           )
         )}
       </div>
@@ -147,19 +138,10 @@ export function LocationSearch({
         className="w-[var(--anchored-menu-anchor-w)] max-h-72"
       >
         {results.map((r, i) => (
-          <button
-            key={`${r.lat},${r.lng},${i}`}
-            type="button"
-            role="option"
-            aria-selected={false}
-            onClick={() => choose(r)}
-            data-evert=""
-            data-row-glow=""
-            className="flex w-full min-h-9 pointer-coarse:min-h-11 items-start gap-2.5 px-4 py-2 text-left text-sm text-site-text transition-colors duration-site"
-          >
+          <ListRow className="items-start gap-2.5" key={`${r.lat},${r.lng},${i}`} role="option" aria-selected={false} onClick={() => choose(r)} data-evert="" data-row-glow="">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-site-text-muted" aria-hidden />
             <span className="line-clamp-2">{r.label}</span>
-          </button>
+          </ListRow>
         ))}
       </AnchoredMenu>
     </div>

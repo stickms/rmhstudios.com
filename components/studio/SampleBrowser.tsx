@@ -7,6 +7,7 @@ import { SAMPLE_PACKS } from '@/lib/studio/samples/sample-packs';
 import type { SampleMeta } from '@/lib/studio/types';
 import { useArrival, useArrivingKeys, ARRIVE } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { IconButton } from '@/components/ui/icon-button';
 
 export function SampleBrowser() {
   const { t } = useTranslation("c-studio");
@@ -69,13 +70,7 @@ export function SampleBrowser() {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-app-border px-3 py-2">
         <span className="text-xs font-semibold uppercase text-app-text-muted">{t("samples-heading", { defaultValue: "Samples" })}</span>
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          className="rounded-app-sm p-1 text-app-text-muted hover:bg-app-surface-hover hover:text-app-text"
-          title={t("upload-samples", { defaultValue: "Upload samples" })}
-        >
-          <Upload className="h-3.5 w-3.5" />
-        </button>
+        <IconButton icon={Upload} label={t("upload-samples", { defaultValue: "Upload samples" })} size="icon-sm" onClick={() => fileInputRef.current?.click()} />
         <input aria-label={t('field-upload-samples', { defaultValue: 'Upload samples' })}
           ref={fileInputRef}
           type="file"

@@ -27,6 +27,7 @@ import { compactGraphResult } from '@/lib/rmhcalculator/graph-compact';
 import type { GraphLinkContent, GraphLinkDomain } from '@/lib/rmhcalculator/graph-link';
 import type { CalcGraphFull } from '@/lib/rmhcalculator/graphs-schema';
 import { toast } from '@/lib/toast';
+import { IconButton } from '@/components/ui/icon-button';
 
 const EXAMPLES = ['sin(x)', 'x^2 - 3', '1/x', 'e^x', 'x^3 - 2x', 'tan(x)', 'ln(x)', 'cos(x)/x'];
 const MAX_FUNCTIONS = 4;
@@ -231,16 +232,9 @@ export function GraphingCalculator({ model, initial }: { model: CalcModel; initi
                 }}
               />
               {functions.length > 1 && (
-                <button
-                  type="button"
-                  className="rmhcalc-fnrow__remove"
-                  aria-label={t('remove-fn', {
+                <IconButton icon={X} label={t('remove-fn', {
                     defaultValue: 'Remove function',
-                  })}
-                  onClick={() => removeFunction(i)}
-                >
-                  <X size={15} aria-hidden="true" />
-                </button>
+                  })} size="icon-sm" onClick={() => removeFunction(i)} />
               )}
             </div>
           ))}

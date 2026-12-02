@@ -11,6 +11,7 @@ import { HoldemTable } from './HoldemTable';
 import { HoldemControls } from './HoldemControls';
 import { HoldemSessionStats } from './HoldemSessionStats';
 import { Spinner } from '@/components/ui/spinner';
+import { Button } from '@/components/ui/button';
 
 interface Props {
   coins: number;
@@ -102,9 +103,9 @@ export function HoldemGame({ coins, setCoins }: Props) {
     <div className="flex flex-col gap-4 px-3 sm:px-4 py-4 sm:py-6">
       <div className="flex items-center justify-between gap-2 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <button onClick={handleLeave} className="shrink-0 min-h-8 px-2 text-xs text-site-text-muted hover:text-site-text transition-colors">
+          <Button variant="ghost" size="xs" onClick={handleLeave}>
             &larr; {t("leave", { defaultValue: "Leave" })}
-          </button>
+          </Button>
           <h3 className="text-sm font-bold text-site-text truncate">{roomInfo.name}</h3>
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">

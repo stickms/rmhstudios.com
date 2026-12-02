@@ -31,6 +31,7 @@ import {
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { isValidTimeZone } from '@/lib/calendar/tz';
+import { ListRow } from '@/components/ui/list-row';
 import {
   listReadAlongsApi,
   readAlongBooksApi,
@@ -356,22 +357,14 @@ function StartDialog({ slug, onClose, onStarted }: { slug: string; onClose: () =
                 <ul className="flex flex-col">
                   {books.data.books.map((b) => (
                     <li key={b.slug} className="border-b border-site-border">
-                      <button
-                        type="button"
-                        className="flex min-h-11 w-full items-baseline justify-between gap-3 py-2 text-start"
-                        onClick={() => {
-                          setBook(b);
-                          setEdits(null);
-                          setCount(undefined);
-                        }}
-                      >
+                      <ListRow className="items-baseline justify-between gap-3" onClick={() => { setBook(b); setEdits(null); setCount(undefined); }}>
                         <span className="t-body min-w-0 break-words" dir="auto">
                           {b.title}
                         </span>
                         <span className="t-meta shrink-0">
                           {t('pages-count', { n: b.pages, defaultValue: '{{n}} pages' })}
                         </span>
-                      </button>
+                      </ListRow>
                     </li>
                   ))}
                 </ul>

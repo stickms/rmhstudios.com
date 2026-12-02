@@ -16,6 +16,7 @@ import type { FeedbackCategory } from '@/lib/feedback-schema';
 import { FeedbackDetailDialog } from '@/components/feedback/FeedbackDetailDialog';
 import { useFeedbackLabels } from '@/components/feedback/feedback-labels';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { ListRow } from '@/components/ui/list-row';
 
 /** The admin inbox: New, In progress and Closed segments, a category filter, a text search, and a keyset-paged list. */
 export function FeedbackInbox() {
@@ -170,7 +171,7 @@ export function FeedbackInbox() {
           <ul>
             {rows.map((r) => (
               <li key={r.id} className={`border-b border-site-border ${arrived(r.id) ? 'arrive' : ''}`}>
-                <button type="button" onClick={() => setOpenId(r.id)} className="block w-full py-3 text-start">
+                <ListRow onClick={() => setOpenId(r.id)}>
                   <span className="t-body block break-words font-medium">{r.firstLine}</span>
                   <span className="t-meta mt-1 flex flex-wrap gap-x-3">
                     <span>{r.user.name}</span>
@@ -178,7 +179,7 @@ export function FeedbackInbox() {
                     {r.status === 'closed' && r.outcome ? <span>{labels.outcomeOf(r.outcome)}</span> : null}
                     <span>{fmt.relative(r.createdAt)}</span>
                   </span>
-                </button>
+                </ListRow>
               </li>
             ))}
           </ul>

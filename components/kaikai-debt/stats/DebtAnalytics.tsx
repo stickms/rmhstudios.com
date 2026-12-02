@@ -56,6 +56,7 @@ import { api } from '@/lib/contract/client';
 import { debtStatsApi } from '@/lib/kaikai-debt/kaikai-debt.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { Button } from '@/components/ui/button';
 
 type TabId = 'overview' | 'composition' | 'rhythm' | 'terrain' | 'hyper' | 'globe' | 'table';
 
@@ -222,16 +223,12 @@ export function DebtAnalytics({ snapshot }: { snapshot: DebtSnapshot }) {
             })}
           </h3>
           {filter.selected.size > 0 && (
-            <button
-              type="button"
-              onClick={filter.clear}
-              className="rounded-site-sm px-1.5 py-0.5 text-xs text-site-accent transition-colors underline underline-offset-2 hover:no-underline"
-            >
+            <Button variant="ghost" size="xs" onClick={filter.clear}>
               {t('stats.filter.clear', {
                 defaultValue: 'Clear ({{count}} selected)',
                 count: filter.selected.size,
               })}
-            </button>
+            </Button>
           )}
         </div>
         <Legend

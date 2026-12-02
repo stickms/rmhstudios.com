@@ -294,15 +294,11 @@ export function ProfileHero({
           <EmojiText>{profile.bio}</EmojiText>
         </p>
       ) : profile.isOwnProfile ? (
-        <button
-          type="button"
-          onClick={onEdit}
-          className="t-body mt-3 justify-self-start text-start text-site-text-muted underline"
-        >
+        <Button variant="ghost" size="sm" onClick={onEdit}>
           {t('add-profile-bio', {
             defaultValue: 'Add a bio so people know what you make and love.',
           })}
-        </button>
+        </Button>
       ) : null}
 
       <ProfileIdentityExtras profile={profile} name={name} />

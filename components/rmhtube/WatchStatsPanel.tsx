@@ -15,6 +15,7 @@ import { HttpError } from '@/lib/http';
 import { toast } from '@/lib/shared/app-toast';
 import { isEmptyStats } from '@/lib/rmhtube/stats';
 import { clearWatchStatsApi, getWatchStatsApi, setWatchStatsPausedApi } from '@/lib/rmhtube/stats.contract';
+import { Button } from '@/components/ui/button';
 
 const BUTTON =
   'inline-flex min-h-9 items-center justify-center rounded-app-sm border border-app-border px-4 text-sm font-medium text-app-text transition-colors hover:bg-app-surface-hover disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11';
@@ -289,12 +290,7 @@ export default function WatchStatsPanel() {
       )}
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={BUTTON}
-          disabled={pauseMutation.isPending}
-          onClick={() => pauseMutation.mutate(!stats.paused)}
-        >
+        <Button variant="default" size="sm" disabled={pauseMutation.isPending} onClick={() => pauseMutation.mutate(!stats.paused)}>
           {stats.paused
             ? t('resume', {
                 defaultValue: 'Resume recording',
@@ -302,7 +298,7 @@ export default function WatchStatsPanel() {
             : t('pause', {
                 defaultValue: 'Pause recording',
               })}
-        </button>
+        </Button>
         <button
           type="button"
           className={`${BUTTON} text-app-danger`}

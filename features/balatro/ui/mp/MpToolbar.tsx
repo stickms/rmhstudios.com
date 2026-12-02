@@ -14,6 +14,7 @@ import { ConnectionChip } from './ConnectionChip';
 import { InviteFriends } from './InviteFriends';
 import { InvitePopover } from './InvitePopover';
 import './mp.css';
+import { IconButton } from '@/components/ui/icon-button';
 
 export default function MpToolbar({
   controller,
@@ -36,16 +37,9 @@ export default function MpToolbar({
             defaultValue: 'Invite players to this lobby',
           })}
         >
-          <button
-            type="button"
-            onClick={() => controller.setInviteOpen(!state.inviteOpen)}
-            aria-expanded={state.inviteOpen}
-            aria-label={t('mp_invite', {
+          <IconButton icon={UserPlus} label={t('mp_invite', {
               defaultValue: 'Invite',
-            })}
-          >
-            <UserPlus className="size-4" aria-hidden />
-          </button>
+            })} size="icon-sm" onClick={() => controller.setInviteOpen(!state.inviteOpen)} aria-expanded={state.inviteOpen} />
         </Tooltip>
       )}
       {state.code && (

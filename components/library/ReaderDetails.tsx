@@ -7,6 +7,7 @@ import type { ReaderSyncControls } from '@/lib/library/reader-store';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import '@/components/library/library.css';
+import { IconButton } from '@/components/ui/icon-button';
 
 type ReaderChapter = {
   title: string;
@@ -59,15 +60,9 @@ export function ReaderDetails({
           }}
         >
           <Dialog.Close asChild>
-            <button
-              type="button"
-              className="lib-reader__details-close"
-              aria-label={t('close-book-details', {
+            <IconButton icon={X} label={t('close-book-details', {
                 defaultValue: 'Close book details',
-              })}
-            >
-              <X size={18} />
-            </button>
+              })} size="icon-sm" />
           </Dialog.Close>
           <div className="lib-reader__details-cover">
             {book.coverUrl ? (

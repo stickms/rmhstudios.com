@@ -13,6 +13,7 @@ import { api, apiQuery } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
 import { toast } from '@/lib/toast';
 import { listSharesApi, revokeShareApi, type ShareSummary } from '@/lib/studio/share.contract';
+import { Button } from '@/components/ui/button';
 
 const ROW = 'flex flex-wrap items-center gap-2 border-b border-app-border px-4 py-2 text-sm';
 
@@ -65,9 +66,9 @@ export function SharedLinksDialog({ signedIn, onClose }: { signedIn: boolean; on
       ) : shares.isError ? (
         <div className="flex flex-col items-start gap-2 px-4 py-6 text-sm">
           <p className="text-app-text-muted">{t('links-failed', { defaultValue: 'Could not load your links.' })}</p>
-          <button type="button" className={SHARE_BUTTON} onClick={() => void shares.refetch()}>
+          <Button variant="default" size="sm" onClick={() => void shares.refetch()}>
             {t('retry', { defaultValue: 'Try again' })}
-          </button>
+          </Button>
         </div>
       ) : shares.data.shares.length === 0 ? (
         <p className="px-4 py-6 text-sm text-app-text-muted">
@@ -100,12 +101,12 @@ export function SharedLinksDialog({ signedIn, onClose }: { signedIn: boolean; on
               </span>
               {share.revoked ? null : (
                 <>
-                  <button type="button" className={SHARE_BUTTON} onClick={() => void copy(share.token)}>
+                  <Button variant="default" size="sm" onClick={() => void copy(share.token)}>
                     {t('copy-link', { defaultValue: 'Copy link' })}
-                  </button>
-                  <button type="button" className={SHARE_BUTTON} onClick={() => void stop(share)}>
+                  </Button>
+                  <Button variant="default" size="sm" onClick={() => void stop(share)}>
                     {t('stop-sharing', { defaultValue: 'Stop sharing' })}
-                  </button>
+                  </Button>
                 </>
               )}
             </li>

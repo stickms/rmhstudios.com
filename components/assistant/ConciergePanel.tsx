@@ -291,23 +291,11 @@ export function ConciergePanel({ className }: { className?: string }) {
             className="mb-3"
           >
             {SUGGESTIONS.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                disabled={loading}
-                onClick={() =>
-                  void ask(
-                    t(s.key, {
-                      defaultValue: s.text,
-                    }),
-                  )
-                }
-                className="surface-press inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-site-border px-4 py-2 text-xs text-site-text-muted transition-colors hover:border-site-text hover:text-site-text disabled:opacity-50"
-              >
+              <Button variant="default" size="xs" className="rounded-full" key={s.key} disabled={loading} onClick={() => void ask( t(s.key, { defaultValue: s.text, }), ) }>
                 {t(s.key, {
                   defaultValue: s.text,
                 })}
-              </button>
+              </Button>
             ))}
           </HorizontalScroller>
           <form onSubmit={onSubmit} className="flex items-end gap-2">

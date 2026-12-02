@@ -36,6 +36,7 @@ import { IDENTITY, fromAxisAngle, multiply, toCssMatrix3d, type Quat } from '@/l
 import { useDeviceAttitude } from '@/hooks/useDeviceAttitude';
 import type { LibraryBook } from '@/lib/library/library';
 import './book-3d.css';
+import { IconButton } from '@/components/ui/icon-button';
 
 const DEG = Math.PI / 180;
 
@@ -270,17 +271,9 @@ export function Book3DViewer({ book, onClose }: { book: LibraryBook; onClose: ()
               <Rotate3d size={16} aria-hidden="true" />
               <p className="b3d__title">{book.title}</p>
             </div>
-            <button
-              type="button"
-              ref={closeRef}
-              className="b3d__icon-btn"
-              onClick={onClose}
-              aria-label={t('book3d-close', {
+            <IconButton icon={X} label={t('book3d-close', {
                 defaultValue: 'Close 3D view',
-              })}
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
+              })} size="icon-sm" ref={closeRef} onClick={onClose} />
           </header>
 
           <div

@@ -11,6 +11,7 @@ import type { RidePlace } from '@/lib/rideshare/geo';
 import { api } from '@/lib/contract/client';
 import { errorField, HttpError } from '@/lib/http';
 import { geocodeApi, reverseGeocodeApi } from '@/lib/rideshare/rideshare.contract';
+import { ListRow } from '@/components/ui/list-row';
 
 interface GeocodeResult {
   label: string;
@@ -251,19 +252,10 @@ export function LocationSearch({
         className="w-[var(--anchored-menu-anchor-w)] max-h-64"
       >
         {results.map((r, i) => (
-          <button
-            key={`${r.lat},${r.lng},${i}`}
-            type="button"
-            role="option"
-            aria-selected={false}
-            onClick={() => choose(r)}
-            data-evert=""
-            data-row-glow=""
-            className="flex w-full min-h-9 pointer-coarse:min-h-11 items-start gap-2 px-4 py-2 text-left text-sm text-site-text transition-colors duration-site"
-          >
+          <ListRow className="items-start gap-2" key={`${r.lat},${r.lng},${i}`} role="option" aria-selected={false} onClick={() => choose(r)} data-evert="" data-row-glow="">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-site-text-muted" aria-hidden />
             <span className="min-w-0 flex-1">{r.label}</span>
-          </button>
+          </ListRow>
         ))}
       </AnchoredMenu>
     </div>

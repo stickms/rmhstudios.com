@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Clock, SlidersHorizontal } from 'lucide-react';
 import type { ChatRef } from '@/lib/chat-plus/types';
 import { useChatMeta } from './hooks';
+import { IconButton } from '@/components/ui/icon-button';
 
 const ChatOptionsSheet = lazy(() => import('./ChatOptionsSheet'));
 
@@ -44,20 +45,9 @@ export function ChatHeaderPlus({ chat, className }: { chat: ChatRef; className?:
           {timerLabel}
         </span>
       )}
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        aria-label={t('chat-options', {
+      <IconButton icon={SlidersHorizontal} label={t('chat-options', {
           defaultValue: 'Chat options',
-        })}
-        title={t('chat-options', {
-          defaultValue: 'Chat options',
-        })}
-        className="flex size-11 items-center justify-center rounded-full text-site-text-muted hover:bg-site-surface-hover hover:text-site-text focus-visible:ring-2 focus-visible:ring-site-accent"
-      >
-        <SlidersHorizontal className="size-5" />
-      </button>
+        })} size="icon-sm" className="rounded-full" onClick={() => setOpen(true)} aria-haspopup="dialog" />
       {open && (
         <Suspense fallback={null}>
           <ChatOptionsSheet chat={chat} onClose={() => setOpen(false)} />

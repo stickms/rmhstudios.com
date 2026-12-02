@@ -64,6 +64,7 @@ import { AdminModerateButton } from '@/components/moderation/moderation-ui';
 import { VIBE_REMOVED_STATUS } from '@/lib/rmhvibe/vibe-status';
 import { formatDateTime } from '@/lib/core/format';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { IconButton } from '@/components/ui/icon-button';
 
 // Background-build polling cadence + guards (see the generating-status effect).
 const MAX_COLLECTED_ERRORS = 3;
@@ -723,14 +724,7 @@ function VibeViewer() {
             {copied ? <Check size={17} /> : <Share2 size={16} />}
           </button>
           {session && (
-            <button
-              type="button"
-              onClick={() => void handlePost()}
-              aria-label={t('post-vibe', { defaultValue: 'Post to the feed' })}
-              className="vibe-toolbar__icon"
-            >
-              <Send size={16} />
-            </button>
+            <IconButton icon={Send} label={t('post-vibe', { defaultValue: 'Post to the feed' })} size="icon-sm" onClick={() => void handlePost()} />
           )}
           <button
             type="button"
@@ -766,16 +760,7 @@ function VibeViewer() {
             </button>
           )}
           {pageErrors.length > 0 && (
-            <button
-              type="button"
-              onClick={handleFix}
-              disabled={busy}
-              aria-label={t('fix-it', { defaultValue: 'Fix it' })}
-              title={pageErrors[pageErrors.length - 1]}
-              className="vibe-toolbar__icon"
-            >
-              <Wrench size={17} />
-            </button>
+            <IconButton icon={Wrench} label={t('fix-it', { defaultValue: 'Fix it' })} size="icon-sm" onClick={handleFix} disabled={busy} />
           )}
           <button type="button" onClick={() => setPanelOpen((v) => !v)} className="vibe-toolbar__cta">
             {canEdit ? <Pencil size={15} /> : <GitFork size={15} />}
@@ -850,14 +835,7 @@ function VibeViewer() {
               <p className="vibe-panel__title">
                 {t('version-history', { defaultValue: 'Version history' })}
               </p>
-              <button
-                type="button"
-                onClick={() => setHistoryOpen(false)}
-                aria-label={t('close-history', { defaultValue: 'Close history' })}
-                className="vibe-panel__close"
-              >
-                <X size={16} />
-              </button>
+              <IconButton icon={X} label={t('close-history', { defaultValue: 'Close history' })} size="icon-sm" onClick={() => setHistoryOpen(false)} />
             </div>
 
             <div className={cn('vibe-history__list flex-1 overflow-y-auto', versionsArrival)}>
@@ -934,14 +912,7 @@ function VibeViewer() {
               </p>
               <div className="flex items-center gap-2">
                 <ModelSelect value={model} onChange={setModel} disabled={busy} />
-                <button
-                  type="button"
-                  onClick={() => setPanelOpen(false)}
-                  aria-label={t('close', { defaultValue: 'Close' })}
-                  className="vibe-panel__close"
-                >
-                  <X size={16} />
-                </button>
+                <IconButton icon={X} label={t('close', { defaultValue: 'Close' })} size="icon-sm" onClick={() => setPanelOpen(false)} />
               </div>
             </div>
 
@@ -965,14 +936,7 @@ function VibeViewer() {
                       })
                     : t('editing-element', { defaultValue: 'Editing: {{tag}}', tag: selection.tag })}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setSelection(null)}
-                  aria-label={t('remove-selection', { defaultValue: 'Remove selection' })}
-                  className="vibe-panel__close"
-                >
-                  <X size={14} />
-                </button>
+                <IconButton icon={X} label={t('remove-selection', { defaultValue: 'Remove selection' })} size="icon-sm" onClick={() => setSelection(null)} />
               </div>
             )}
 

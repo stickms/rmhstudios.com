@@ -52,11 +52,7 @@ export function CodeEmbedChip({ ce }: { ce: CodeEmbedCompose }) {
   if (!ce.embed) return null;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        onClick={() => ce.setEmbed(null)}
-        className="inline-flex items-center gap-1 rounded-full border border-site-accent/40 bg-site-accent/10 px-3 py-1 text-xs font-medium text-site-accent transition-colors hover:bg-site-accent/20"
-      >
+      <Button variant="default" size="xs" className="rounded-full" onClick={() => ce.setEmbed(null)}>
         <Code2 className="h-3.5 w-3.5" aria-hidden />
         <span>
           {t('embed-chip', {
@@ -69,7 +65,7 @@ export function CodeEmbedChip({ ce }: { ce: CodeEmbedCompose }) {
             defaultValue: 'Remove snippet',
           })}
         </span>
-      </button>
+      </Button>
     </div>
   );
 }
