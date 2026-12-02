@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { communityApi, plusFetch } from '@/components/communities/plus-api';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   AUTOMOD_MAX_RULES,
   AUTOMOD_POST_KINDS,
@@ -288,13 +289,10 @@ export function ModAutomod({ slug }: { slug: string }) {
           <div className="flex flex-wrap gap-3">
             {AUTOMOD_POST_KINDS.map((k) => (
               <label key={k} className="flex items-center gap-1.5 text-sm text-site-text">
-                <input
-                  type="checkbox"
-                  checked={kinds.includes(k)}
+                <Checkbox checked={kinds.includes(k)}
                   onChange={() =>
                     setKinds((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]))
                   }
-                  className="accent-[var(--site-accent)]"
                 />
                 {kindLabel(k)}
               </label>

@@ -9,6 +9,7 @@ import { exportHighlightsApi } from '@/lib/reading/highlights.contract';
 import { EXPORT_FORMATS, type ExportFormat } from '@/lib/reading/highlights-export';
 import type { HighlightsFilter } from '@/lib/reading/highlights-search-schema';
 import { Button } from '@/components/ui/button';
+import { Radio } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -163,14 +164,13 @@ export function ExportDialog({ open, onOpenChange, filter, selectedIds, total }:
           </legend>
           {EXPORT_FORMATS.map((f) => (
             <label key={f} className="flex cursor-pointer items-start gap-3 py-1">
-              <input
-                type="radio"
+              <Radio
                 name={`${groupId}-format`}
                 aria-label={formats[f].label}
                 value={f}
                 checked={format === f}
                 onChange={() => setFormat(f)}
-                className="mt-1 size-4 accent-[var(--site-accent)]"
+                className="mt-1"
               />
               <span>
                 <span className="t-body block font-medium">{formats[f].label}</span>
@@ -187,13 +187,7 @@ export function ExportDialog({ open, onOpenChange, filter, selectedIds, total }:
               })}
             </legend>
             <label className="flex cursor-pointer items-center gap-3 py-1">
-              <input
-                type="radio"
-                name={`${groupId}-scope`}
-                checked={scope === 'selected'}
-                onChange={() => setScope('selected')}
-                className="size-4 accent-[var(--site-accent)]"
-              />
+              <Radio name={`${groupId}-scope`} checked={scope === 'selected'} onChange={() => setScope('selected')} />
               <span className="t-body">
                 {t('export-selected', {
                   count: selectedIds.length,
@@ -203,13 +197,7 @@ export function ExportDialog({ open, onOpenChange, filter, selectedIds, total }:
               </span>
             </label>
             <label className="flex cursor-pointer items-center gap-3 py-1">
-              <input
-                type="radio"
-                name={`${groupId}-scope`}
-                checked={scope === 'all'}
-                onChange={() => setScope('all')}
-                className="size-4 accent-[var(--site-accent)]"
-              />
+              <Radio name={`${groupId}-scope`} checked={scope === 'all'} onChange={() => setScope('all')} />
               <span className="t-body">
                 {t('export-all', {
                   count: total,

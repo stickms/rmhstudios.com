@@ -14,6 +14,7 @@ import {
 import { RollLog } from './RollLog';
 import { TableRollControls } from './TableRollControls';
 import { type RollsApi } from './useRolls';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export function RollBar({ rolls }: { rolls: RollsApi }) {
   const { t } = useTranslation('character-rolls');
@@ -107,7 +108,7 @@ export function RollBar({ rolls }: { rolls: RollsApi }) {
               ))}
             </div>
             <label className="inline-flex min-h-9 items-center gap-2 text-sm text-app-text-muted pointer-coarse:min-h-11">
-              <input type="checkbox" checked={rolls.pinned} onChange={(e) => rolls.setPinned(e.target.checked)} />
+              <Checkbox checked={rolls.pinned} onChange={(e) => rolls.setPinned(e.target.checked)} />
               {t('mode.pin', { defaultValue: 'Keep this mode' })}
             </label>
           </fieldset>

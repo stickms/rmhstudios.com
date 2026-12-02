@@ -21,6 +21,7 @@ import { LibraryContextMenu, type MenuItem, type MenuPos } from './LibraryContex
 import '@/components/library/library.css';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 
 async function patchBook(id: string, body: Record<string, unknown>): Promise<string | null> {
   try {
@@ -290,7 +291,7 @@ export function LibraryEditModal({
       />
           </label>
           <label className="lib-edit__check">
-            <input type="checkbox" checked={curated} onChange={(e) => setCurated(e.target.checked)} />
+            <Checkbox checked={curated} onChange={(e) => setCurated(e.target.checked)} />
             {t('edit-curated-label', {
               defaultValue: 'Curated (show in the top section)',
             })}

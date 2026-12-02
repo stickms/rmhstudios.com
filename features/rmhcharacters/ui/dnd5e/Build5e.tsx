@@ -15,6 +15,7 @@ import {
   type Dnd5eData,
 } from '@features/rmhcharacters/engine/types';
 import { Chip, Field, Muted, nativeSelectClass, Needs, Section, Stepper, warnIf } from '../controls';
+import { Select } from '@/components/ui/select';
 
 type Set5e = (fn: (c: Dnd5eCharacter) => Dnd5eCharacter) => void;
 
@@ -133,8 +134,9 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
       <div>
         <Section title={t('b5.species', { defaultValue: 'Species' })} needs={needSpecies}>
           <div className="flex flex-col gap-3">
-            <select
-              className={nativeSelectClass + warnIf(!c.speciesId)}
+            <Select
+              tier="app"
+              className={warnIf(!c.speciesId)}
               aria-invalid={!c.speciesId}
               value={c.speciesId}
               aria-label={t('b5.species', { defaultValue: 'Species' })}
@@ -149,14 +151,15 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
                   {s.name}
                 </option>
               ))}
-            </select>
+            </Select>
             {species ? (
               <>
                 <div className="flex flex-wrap gap-3">
                   {species.sizes.length > 1 ? (
                     <Field label={t('b5.size', { defaultValue: 'Size' })}>
-                      <select
-                        className={nativeSelectClass}
+                      <Select
+                        tier="app"
+
                         value={c.size ?? species.sizes[0]}
                         onChange={(e) => set((x) => ({ ...x, size: e.target.value as 'Small' | 'Medium' }))}
                       >
@@ -165,13 +168,14 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
                             {s}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </Field>
                   ) : null}
                   {species.options ? (
                     <Field label={species.options.label}>
-                      <select
-                        className={nativeSelectClass + warnIf(!c.speciesOption)}
+                      <Select
+                        tier="app"
+                        className={warnIf(!c.speciesOption)}
                         aria-invalid={!c.speciesOption}
                         value={c.speciesOption ?? ''}
                         onChange={(e) => set((x) => ({ ...x, speciesOption: e.target.value }))}
@@ -182,7 +186,7 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
                             {o.name}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </Field>
                   ) : null}
                 </div>
@@ -196,8 +200,9 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
                 </ul>
                 {species.extraOriginFeat ? (
                   <Field label={t('b5.extraOrigin', { defaultValue: 'Extra Origin feat (Versatile)' })}>
-                    <select
-                      className={nativeSelectClass + warnIf(!extraOrigin)}
+                    <Select
+                      tier="app"
+                      className={warnIf(!extraOrigin)}
                       aria-invalid={!extraOrigin}
                       value={extraOrigin ?? ''}
                       onChange={(e) =>
@@ -216,7 +221,7 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
                           {f.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </Field>
                 ) : null}
               </>
@@ -226,8 +231,9 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
 
         <Section title={t('b5.background', { defaultValue: 'Background' })} needs={Number(!c.backgroundId)}>
           <div className="flex flex-col gap-3">
-            <select
-              className={nativeSelectClass + warnIf(!c.backgroundId)}
+            <Select
+              tier="app"
+              className={warnIf(!c.backgroundId)}
               aria-invalid={!c.backgroundId}
               value={c.backgroundId}
               aria-label={t('b5.background', { defaultValue: 'Background' })}
@@ -239,7 +245,7 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
                   {b.name}
                 </option>
               ))}
-            </select>
+            </Select>
             {bg ? (
               <>
                 <Muted>
@@ -269,8 +275,9 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
                 {incMode === 'focus' ? (
                   <div className="grid grid-cols-2 gap-3">
                     <Field label="+2">
-                      <select
-                        className={nativeSelectClass}
+                      <Select
+                        tier="app"
+
                         value={plus2 ?? ''}
                         onChange={(e) => {
                           const a = e.target.value as Ability;
@@ -283,11 +290,12 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
                             {ABILITY_NAMES[a]}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </Field>
                     <Field label="+1">
-                      <select
-                        className={nativeSelectClass}
+                      <Select
+                        tier="app"
+
                         value={plus1 ?? ''}
                         onChange={(e) => {
                           const a = e.target.value as Ability;
@@ -302,7 +310,7 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
                               {ABILITY_NAMES[a]}
                             </option>
                           ))}
-                      </select>
+                      </Select>
                     </Field>
                   </div>
                 ) : null}
@@ -355,8 +363,9 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
                   {k.level >= klass.subclassLevel ? (
                     <div className="grid gap-2 sm:grid-cols-2">
                       <Field label={t('b5.subclass', { defaultValue: 'Subclass' })}>
-                        <select
-                          className={nativeSelectClass + warnIf(!k.subclassId && !k.customSubclass)}
+                        <Select
+                          tier="app"
+                          className={warnIf(!k.subclassId && !k.customSubclass)}
                           aria-invalid={!k.subclassId && !k.customSubclass}
                           value={k.subclassId ?? (k.customSubclass ? '__custom' : '')}
                           onChange={(e) => {
@@ -384,7 +393,7 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
                           <option value="__custom">
                             {t('b5.customSubclass', { defaultValue: 'Another book (write in)' })}
                           </option>
-                        </select>
+                        </Select>
                       </Field>
                       {k.customSubclass !== undefined && !k.subclassId ? (
                         <Field label={t('b5.customSubclassName', { defaultValue: 'Subclass name' })}>
@@ -422,8 +431,9 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
                     : t('b5.chooseClass', { defaultValue: 'Choose a class' })
                 }
               >
-                <select
-                  className={nativeSelectClass + warnIf(c.classes.length === 0)}
+                <Select
+                  tier="app"
+                  className={warnIf(c.classes.length === 0)}
                   aria-invalid={c.classes.length === 0}
                   value=""
                   onChange={(e) => addClass(e.target.value)}
@@ -440,7 +450,7 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
                       </option>
                     );
                   })}
-                </select>
+                </Select>
               </Field>
             </div>
           ) : null}
@@ -660,8 +670,9 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
               const key = `${k.classId}:fighting-style`;
               return (
                 <Field key={key} label={d.classes.find((x) => x.id === k.classId)?.name ?? k.classId}>
-                  <select
-                    className={nativeSelectClass + warnIf(!c.choices[key])}
+                  <Select
+                    tier="app"
+                    className={warnIf(!c.choices[key])}
                     aria-invalid={!c.choices[key]}
                     value={c.choices[key] ?? ''}
                     onChange={(e) => set((x) => ({ ...x, choices: { ...x.choices, [key]: e.target.value } }))}
@@ -674,7 +685,7 @@ export function Build5e({ c, d, set }: { c: Dnd5eCharacter; d: Dnd5eData; set: S
                           {f.name}
                         </option>
                       ))}
-                  </select>
+                  </Select>
                 </Field>
               );
             })}

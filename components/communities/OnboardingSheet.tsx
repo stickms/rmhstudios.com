@@ -8,6 +8,7 @@ import { communityApi, plusFetch } from '@/components/communities/plus-api';
 import { RulesList } from '@/components/communities/CommunityRules';
 import type { OnboardingQuestionDTO } from '@/lib/communities/plus';
 import type { CommunityRuleDTO } from '@/lib/communities/rules';
+import { Radio } from '@/components/ui/checkbox';
 
 export function OnboardingSheet({
   slug,
@@ -100,8 +101,7 @@ export function OnboardingSheet({
                     key={o.id}
                     className="flex cursor-pointer items-center gap-3 rounded-site px-3 py-2.5 text-sm text-site-text has-[:checked]:ring-2 has-[:checked]:ring-site-accent"
                   >
-                    <input
-                      type="radio"
+                    <Radio
                       name={`onb-${q.id}`}
                       value={o.id}
                       checked={picked[q.id] === o.id}
@@ -111,7 +111,6 @@ export function OnboardingSheet({
                           [q.id]: o.id,
                         }))
                       }
-                      className="accent-[var(--site-accent)]"
                     />
                     <span>{o.label}</span>
                   </label>

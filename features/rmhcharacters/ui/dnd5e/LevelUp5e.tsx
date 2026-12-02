@@ -13,7 +13,8 @@ import {
 import { Input } from '@/components/ui/input';
 import * as R from '@features/rmhcharacters/engine/dnd5e/rules';
 import type { Dnd5eCharacter, Dnd5eData } from '@features/rmhcharacters/engine/types';
-import { Field, Muted, nativeSelectClass } from '../controls';
+import { Field, Muted } from '../controls';
+import { Select } from '@/components/ui/select';
 
 export function LevelUp5e({
   c,
@@ -64,13 +65,13 @@ export function LevelUp5e({
           </DialogDescription>
         </DialogHeader>
         <Field label={t('lu.class', { defaultValue: 'Class' })}>
-          <select className={nativeSelectClass} value={classId} onChange={(e) => setClassId(e.target.value)}>
+          <Select tier="app" value={classId} onChange={(e) => setClassId(e.target.value)}>
             {options.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.name} {R.classLevel(c, k.id) + 1}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         {preview ? (
           <div className="flex flex-col gap-2 text-sm">

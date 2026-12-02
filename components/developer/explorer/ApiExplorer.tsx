@@ -21,6 +21,7 @@ import { KeyPanel } from './KeyPanel';
 import { RequestForm } from './RequestForm';
 import { RESPONSE_HEADERS, ResponseView, type ResponseState } from './ResponseView';
 import { SnippetTabs } from './SnippetTabs';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const KEY_STORAGE = 'rmh-explorer-key';
 
@@ -145,12 +146,7 @@ function Workbench({ endpoint, apiKey, includeKey, onIncludeKey, focusOnMount }:
       <div className="space-y-3">
         {needsConfirm ? (
           <label className="t-body flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={confirmed}
-              onChange={(e) => setConfirmed(e.target.checked)}
-              className="size-4"
-            />
+            <Checkbox checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
             {t('send-confirm', { defaultValue: 'This changes real data' })}
           </label>
         ) : null}

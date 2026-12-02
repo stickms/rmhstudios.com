@@ -29,6 +29,7 @@ import { Input } from '@/components/ui/input';
 import { PageTabs } from '@/components/feed/PageTabs';
 import { Select } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface FiltersBarProps {
   filters: SearchFilters;
@@ -258,21 +259,15 @@ export function FiltersBar({ filters, onChange, search }: FiltersBarProps) {
           </div>
 
           <label className="t-body flex min-h-11 cursor-pointer items-center gap-2 sm:col-span-2">
-            <input
-              type="checkbox"
-              checked={Boolean(filters.petsAllowed)}
+            <Checkbox checked={Boolean(filters.petsAllowed)}
               onChange={(e) => onChange({ petsAllowed: e.target.checked ? true : undefined })}
-              className="h-4 w-4 accent-site-accent"
             />
             {t('homes-pets-only', { defaultValue: 'Pet-friendly only' })}
           </label>
 
           <label className="t-body flex min-h-11 cursor-pointer items-center gap-2 sm:col-span-2">
-            <input
-              type="checkbox"
-              checked={Boolean(filters.reduced)}
+            <Checkbox checked={Boolean(filters.reduced)}
               onChange={(e) => onChange({ reduced: e.target.checked ? true : undefined })}
-              className="h-4 w-4 accent-site-accent"
             />
             {t('filter-reduced', { ns: 'listing-prices', defaultValue: 'Reduced in the last 30 days' })}
           </label>

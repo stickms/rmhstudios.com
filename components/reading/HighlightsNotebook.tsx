@@ -33,6 +33,7 @@ import { ExportDialog } from './ExportDialog';
 import { CardDecksLine, useMakeCard } from './MakeCardKit';
 import type { CardSource } from './MakeCardDialog';
 import { MAX_HIGHLIGHT_CARD_BATCH } from '@/lib/study/highlight-cards';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const NOTEBOOK_KEY = 'reading-notebook';
 const SEARCH_DEBOUNCE_MS = 250;
@@ -157,15 +158,14 @@ function HighlightItem({
 
   return (
     <li className={cn('flex items-start gap-3 border-b border-site-border py-4', isNew && ARRIVE)}>
-      <input
-        type="checkbox"
+      <Checkbox
         checked={selected}
         onChange={onToggle}
         aria-label={t('select-highlight', {
           quote: row.exact.length > 80 ? `${row.exact.slice(0, 80)}…` : row.exact,
           defaultValue: 'Select highlight: {{quote}}',
         })}
-        className="mt-1.5 size-4 shrink-0 accent-[var(--site-accent)]"
+        className="mt-1.5 shrink-0"
       />
       <div className="min-w-0 flex-1 space-y-2">
         <blockquote className="t-prose border-s border-site-border ps-3">{row.exact}</blockquote>

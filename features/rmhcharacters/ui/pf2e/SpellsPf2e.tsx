@@ -4,6 +4,7 @@ import * as R from '@features/rmhcharacters/engine/pf2e/rules';
 import type { Pf2eCharacter, Pf2eData } from '@features/rmhcharacters/engine/types';
 import { pending } from '@features/rmhcharacters/engine/pending';
 import { Muted, Picker, Section, StatRow } from '../controls';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type SetPf = (fn: (c: Pf2eCharacter) => Pf2eCharacter) => void;
 
@@ -59,10 +60,8 @@ export function SpellsPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: 
                     {Array.from({ length: n }, (_, j) => {
                       const used = c.spells.slotsUsed[String(i + 1)] ?? 0;
                       return (
-                        <input
+                        <Checkbox
                           key={j}
-                          type="checkbox"
-                          className="size-5"
                           checked={j < used}
                           aria-label={`${t('pfs.rank', { defaultValue: 'Rank {{n}}', n: i + 1 })} ${j + 1}`}
                           onChange={() =>

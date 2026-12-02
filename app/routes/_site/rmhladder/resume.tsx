@@ -23,6 +23,7 @@ import { Section } from '@/components/ui/rules';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const resumePrisma = prisma as unknown as ResumePrisma;
 
@@ -131,9 +132,7 @@ function ResumePage() {
             />
           </label>
           <label className="mt-4 flex items-start gap-3 text-sm text-site-text-muted">
-            <input
-              type="checkbox"
-              className="mt-1"
+            <Checkbox className="mt-1"
               checked={aiConsent}
               onChange={(event) => setAiConsent(event.target.checked)}
             />

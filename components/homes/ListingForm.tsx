@@ -18,6 +18,7 @@ import { AMENITY_OPTIONS, propertyTypeLabel } from '@/lib/homes/format';
 import { PROPERTY_TYPES, type Listing, type ListingType, type PropertyType } from '@/lib/homes/types';
 import { LocationSearch, type HomesPlace } from './LocationSearch';
 import { ImageUploader } from './ImageUploader';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface ListingFormProps {
   /** When set, the form edits this listing instead of creating a new one. */
@@ -376,12 +377,7 @@ export function ListingForm({ listing }: ListingFormProps) {
       {/* Pets + availability */}
       <div className="flex flex-wrap items-center gap-4">
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-site-text">
-          <input
-            type="checkbox"
-            checked={petsAllowed}
-            onChange={(e) => setPetsAllowed(e.target.checked)}
-            className="h-4 w-4 accent-site-accent"
-          />
+          <Checkbox checked={petsAllowed} onChange={(e) => setPetsAllowed(e.target.checked)} />
           Pet-friendly
         </label>
         <Field label="Available from" htmlFor="avail" inline>

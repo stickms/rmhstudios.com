@@ -152,7 +152,11 @@ function mainConfig() {
           'jsx-a11y/aria-role': 'warn',
           'jsx-a11y/click-events-have-key-events': 'warn',
           'jsx-a11y/heading-has-content': 'warn',
-          'jsx-a11y/label-has-associated-control': 'warn',
+          // The shared field primitives are controls too, so a <label> around one is labelled (components/ui/).
+          'jsx-a11y/label-has-associated-control': [
+            'warn',
+            { controlComponents: ['Checkbox', 'Radio', 'Input', 'Textarea', 'Select'] },
+          ],
           'jsx-a11y/no-static-element-interactions': 'warn',
           // Not in the ESLint set this replaces: oxlint's correctness category enables them by default.
           'jsx-a11y/no-autofocus': 'off',

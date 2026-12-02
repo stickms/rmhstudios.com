@@ -17,6 +17,7 @@ import { toast } from '@/lib/toast';
 import { api, apiQuery } from '@/lib/contract/client';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { previewSecureAccountApi, secureAccountApi } from '@/lib/admin/secure-account.contract';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   SECURE_GROUPS,
   SECURE_REASON_MAX,
@@ -291,12 +292,7 @@ export function SecureAccountSection({
         </legend>
         {SECURE_GROUPS.map((g) => (
           <label key={g} className="t-body flex items-center gap-3 py-1">
-            <input
-              type="checkbox"
-              checked={groups.includes(g)}
-              onChange={(e) => toggle(g, e.target.checked)}
-              className="size-4 shrink-0 accent-site-text pointer-coarse:size-5"
-            />
+            <Checkbox checked={groups.includes(g)} onChange={(e) => toggle(g, e.target.checked)} className="shrink-0" />
             <span>{label(g)}</span>
           </label>
         ))}

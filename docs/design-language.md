@@ -42,7 +42,7 @@ A change is done when all of this is true, in both editions, at 390px and at 128
 6. **Primitives, not copies.** `components/ui/` first: Button, IconButton, Input, Select, Tabs, Switch, Slider, Dialog, EmptyState,
    Skeleton (a still block, M6), `useConfirm`, sonner toasts, lucide icons. A hand-rolled tab strip is a bug even
    without `role="tablist"`. **Hand-rolled controls are not allowed on the site tier** (owner, 2026-12-02): no raw
-   `<button>`, `<input>`, `<select>` or `<textarea>`, and no `bg-site-surface border rounded-site` box, outside
+   `<button>`, `<input>`, `<select>` or `<textarea>` (use `Button`, `IconButton`, `FeedAction`, `ListRow`, `MenuItem`, `Input`, `Checkbox`, `Radio`, `Select`, `Textarea`), and no `bg-site-surface border rounded-site` box, outside
    `components/ui/`. `ui-handrolled-ratchet.test.ts` fails a new one; existing ones sit in
    `lib/__tests__/ui-handrolled-baseline.json`, which only shrinks. If no primitive can do the job, extend the primitive;
    for a true exception put `ui-handrolled-ok: <reason>` on or just above the element.

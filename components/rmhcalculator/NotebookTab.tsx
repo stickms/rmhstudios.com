@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { evaluateNotebook } from '@/lib/rmhcalculator/notebook';
 import { useNotebookActions, useNotebookList } from '@/components/rmhcalculator/useCalcNotebooks';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 
 interface Notebook {
   id: string | null;
@@ -75,7 +76,7 @@ export default function NotebookTab() {
   return (
     <section className="space-y-3 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <Select
           aria-label={t('calc-pick', { defaultValue: 'Choose a notebook' })}
           value={nb.id ?? ''}
           onChange={(e) => {
@@ -85,7 +86,7 @@ export default function NotebookTab() {
               setDirty(false);
             }
           }}
-          className="surface-field h-9 rounded-site-sm px-2 text-sm text-site-text"
+          className="h-9"
         >
           {!nb.id && (
             <option value="">{t('calc-unsaved', { defaultValue: 'Unsaved notebook' })}</option>
@@ -95,7 +96,7 @@ export default function NotebookTab() {
               {x.title}
             </option>
           ))}
-        </select>
+        </Select>
         <Input
      value={nb.title}
      onChange={(e) => edit({ title: e.target.value })}

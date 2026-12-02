@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Users } from 'lucide-react';
 import { FOLLOW_LIST_VISIBILITIES, type FollowListVisibility } from '@/lib/social/follow-list-privacy';
+import { Radio } from '@/components/ui/checkbox';
 
 // Its own file because the string extractor reads one namespace per file.
 /** Who may browse the followers and following lists. Counts stay public, so the section says so. */
@@ -62,15 +63,14 @@ export function FollowListSection({ value: current, onChange }: { value: string;
         <div className="flex flex-col gap-1">
           {FOLLOW_LIST_VISIBILITIES.map((value) => (
             <div key={value} className="flex min-h-11 items-start gap-3 py-1">
-              <input
+              <Radio
                 id={`profile-follow-list-${value}`}
-                type="radio"
                 name="profile-follow-list-visibility"
                 value={value}
                 checked={value === current}
                 onChange={() => onChange(value)}
                 aria-describedby={`profile-follow-list-${value}-hint`}
-                className="mt-0.5 size-5 shrink-0 cursor-pointer accent-site-accent"
+                className="mt-0.5 shrink-0 cursor-pointer"
               />
               <div>
                 <label htmlFor={`profile-follow-list-${value}`} className="block cursor-pointer text-sm text-site-text">

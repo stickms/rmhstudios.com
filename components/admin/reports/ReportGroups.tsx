@@ -27,6 +27,7 @@ import { MAX_DECIDE_GROUPS, type TriageStatus } from '@/lib/moderation/triage-sc
 import { decideReportGroupsApi, listReportGroupsApi, type ReportGroupRow } from '@/lib/moderation/triage.contract';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { DmReportMessage } from '@/components/moderation/DmReportMessage';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type Decision = 'resolve' | 'dismiss';
 
@@ -296,9 +297,8 @@ export function ReportGroups({
             <li key={key} className="py-4">
               <div className="flex items-start gap-3">
                 {open && (
-                  <input
-                    type="checkbox"
-                    className="mt-1 size-4 shrink-0"
+                  <Checkbox
+                    className="mt-1 shrink-0"
                     checked={selected.has(key)}
                     disabled={!selected.has(key) && selected.size >= MAX_DECIDE_GROUPS}
                     onChange={() => setSelected((s) => toggle(s, key))}

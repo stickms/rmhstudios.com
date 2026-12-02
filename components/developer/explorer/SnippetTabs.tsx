@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { CopyButton } from '@/components/ui/copy-button';
 import { Tabs } from '@/components/ui/tabs';
 import { toCurl, toFetch, toPython, type ExplorerRequest } from '@/lib/developer/explorer';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type Language = 'curl' | 'fetch' | 'python';
 
@@ -61,13 +62,7 @@ export function SnippetTabs({ request, hasKey, includeKey, onIncludeKey }: Snipp
             </pre>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="flex items-center gap-2 t-body">
-                <input
-                  type="checkbox"
-                  checked={includeKey}
-                  disabled={!hasKey}
-                  onChange={(e) => onIncludeKey(e.target.checked)}
-                  className="size-4"
-                />
+                <Checkbox checked={includeKey} disabled={!hasKey} onChange={(e) => onIncludeKey(e.target.checked)} />
                 {t('snippets-include-key', { defaultValue: 'Include my key' })}
               </label>
               <CopyButton value={code} label={t('snippets-copy', { defaultValue: 'Copy snippet' })} />

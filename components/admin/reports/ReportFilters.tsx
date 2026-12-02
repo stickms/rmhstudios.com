@@ -10,6 +10,7 @@ import {
 } from '@/lib/moderation/report-schema';
 import { parseReasons, type TriageSearch } from '@/lib/moderation/triage';
 import { TRIAGE_SORTS, type TriageSort } from '@/lib/moderation/triage-schema';
+import { Checkbox } from '@/components/ui/checkbox';
 
 /**
  * The queue's filters. Everything is in the URL search params (`TriageSearch`), so a filtered view can be linked;
@@ -82,12 +83,7 @@ export function ReportFilters({ search, onChange }: { search: TriageSearch; onCh
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {REPORT_REASONS.map((reason) => (
               <label key={reason} className="t-body inline-flex min-h-9 items-center gap-2 pointer-coarse:min-h-11">
-                <input
-                  type="checkbox"
-                  className="size-4"
-                  checked={active.includes(reason)}
-                  onChange={(e) => toggleReason(reason, e.target.checked)}
-                />
+                <Checkbox checked={active.includes(reason)} onChange={(e) => toggleReason(reason, e.target.checked)} />
                 {reasonLabels[reason]}
               </label>
             ))}

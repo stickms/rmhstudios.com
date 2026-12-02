@@ -13,6 +13,7 @@ import { jamThemeVoteQuery } from '@/lib/competitive/jam-themes.queries';
 import { MAX_THEME_MARKS } from '@/lib/competitive/jam-themes';
 import { cn } from '@/lib/utils';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { Checkbox } from '@/components/ui/checkbox';
 
 /**
  * "Vote for the theme" (before the jam starts): the shortlist as checkbox rows, at most three marks. No count and
@@ -113,12 +114,11 @@ export function JamThemeVote({ slug, signedIn }: { slug: string; signedIn: boole
                   open && !blocked && 'cursor-pointer',
                 )}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={checked}
                   disabled={!open || !signedIn || blocked}
                   onChange={() => toggle(c.id)}
-                  className="size-4 shrink-0 accent-site-text pointer-coarse:size-5"
+                  className="shrink-0"
                 />
                 <span className="min-w-0 flex-1">{c.text}</span>
                 {blocked && open && signedIn && (

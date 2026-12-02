@@ -20,6 +20,7 @@ import {
   type FeedbackCategory,
 } from '@/lib/feedback-schema';
 import { CONTEXT_ITEMS, collectContext, pickContext, type ContextItem } from '@/lib/feedback/inbox';
+import { Checkbox } from '@/components/ui/checkbox';
 
 /**
  * The feedback form, shared by the shake sheet and the dialog opened from Help and the settings index. It shows the
@@ -283,13 +284,12 @@ export function FeedbackForm({ onSent, className }: { onSent: () => void; classN
         </p>
         {CONTEXT_ITEMS.map((item) => (
           <div key={item} className="flex items-start gap-3 py-1.5 pointer-coarse:py-2.5">
-            <input
+            <Checkbox
               id={`${uid}-ctx-${item}`}
-              type="checkbox"
               checked={ticked.has(item)}
               onChange={(e) => toggle(item, e.target.checked)}
               aria-describedby={`${uid}-ctx-${item}-value`}
-              className="mt-0.5 size-4 shrink-0 accent-site-text pointer-coarse:size-5"
+              className="mt-0.5 shrink-0"
             />
             <span className="min-w-0">
               <label htmlFor={`${uid}-ctx-${item}`} className="t-body block">

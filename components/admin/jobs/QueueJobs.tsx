@@ -16,6 +16,7 @@ import { api } from '@/lib/contract/client';
 import { adminJobActionApi, listAdminQueueJobsApi } from '@/lib/admin/jobs.contract';
 import { MAX_BULK_JOBS, actionsFor, formatUtc, type JobAction, type JobListState } from '@/lib/admin/jobs';
 import { JobDetailDialog } from '@/components/admin/jobs/JobDetailDialog';
+import { Checkbox } from '@/components/ui/checkbox';
 
 /** One queue's jobs in four tabs, 50 to a page, with single and bulk retry, cancel and delete. */
 export function QueueJobs({ queue }: { queue: string }) {
@@ -278,7 +279,7 @@ export function QueueJobs({ queue }: { queue: string }) {
       ) : (
         <div className={arrival}>
           <label className="t-meta flex items-center gap-2 border-b border-site-border pb-2">
-            <input type="checkbox" className="size-4" checked={allSelected} onChange={toggleAll} />
+            <Checkbox checked={allSelected} onChange={toggleAll} />
             {t('select-all', {
               defaultValue: 'Select all loaded jobs',
             })}
@@ -289,9 +290,8 @@ export function QueueJobs({ queue }: { queue: string }) {
                 key={job.id}
                 className={cn('flex items-start gap-3 border-b border-site-border py-3', arrived(job.id) && 'arrive')}
               >
-                <input
-                  type="checkbox"
-                  className="mt-1 size-4 shrink-0"
+                <Checkbox
+                  className="mt-1 shrink-0"
                   aria-label={t('select-job', {
                     id: job.id,
                     defaultValue: 'Select job {{id}}',

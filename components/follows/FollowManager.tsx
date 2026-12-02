@@ -31,6 +31,7 @@ import {
   type FollowTab,
 } from '@/lib/social/follow-filters';
 import { FollowRow } from './FollowRow';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface FollowManagerProps {
   query: FollowQuery;
@@ -411,11 +412,10 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
         ) : (
           <div className={arrival}>
             <label className="t-label mb-1 flex items-center gap-3 border-b border-site-border pb-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={allSelected}
                 onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())}
-                className="size-4 shrink-0 accent-site-text pointer-coarse:size-5"
+                className="shrink-0"
               />
               {t('select-page', { defaultValue: 'Select all on this page' })}
             </label>

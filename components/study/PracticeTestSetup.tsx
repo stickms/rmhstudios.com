@@ -2,6 +2,8 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Radio } from '@/components/ui/checkbox';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   availableKinds,
   factCount,
@@ -96,12 +98,10 @@ export function PracticeTestSetup({
             const info = availability[kind];
             return (
               <label key={kind} className="flex min-h-11 items-center gap-3 border-b border-site-border py-2">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={info.available && kinds.includes(kind)}
                   disabled={!info.available}
                   onChange={() => toggle(kind)}
-                  className="size-4 accent-site-accent"
                 />
                 <span className="t-body">{kindLabels[kind]}</span>
                 {info.reason && <span className="t-meta ms-auto">{reasons[info.reason]}</span>}
@@ -121,13 +121,7 @@ export function PracticeTestSetup({
         <div className="border-t border-site-border">
           {TEST_DIRECTIONS.map((d) => (
             <label key={d} className="flex min-h-11 items-center gap-3 border-b border-site-border py-2">
-              <input
-                type="radio"
-                name={directionName}
-                checked={direction === d}
-                onChange={() => setDirection(d)}
-                className="size-4 accent-site-accent"
-              />
+              <Radio name={directionName} checked={direction === d} onChange={() => setDirection(d)} />
               <span className="t-body">{directionLabels[d]}</span>
             </label>
           ))}
