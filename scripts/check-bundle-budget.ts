@@ -366,7 +366,10 @@ const BUDGETS = {
   // tool route records and their catalog rows (Markdown preview, text cleaner, lorem and fake data, readability, slugs,
   // ciphers, Unicode inspector, keyword density), about 420 B each plus 1 KB of headroom, measured on the same basis as
   // the line above. Their components and the react-markdown and remark-gfm packages are lazy route chunks.
-  entryRaw: 729_600,
+  // Toolbox time and everyday tools (2026-12-02): entry RAISED 729,600 -> 732,200 B raw (OPT-01, named in the PR body) for
+  // six more tool route records and their catalog rows (countdown, Pomodoro, typing test, coin, age, time card), about
+  // 420 B each, on the same basis as the lines above. Their components are lazy route chunks.
+  entryRaw: 732_200,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -382,7 +385,9 @@ const BUDGETS = {
   // rows (OPT-01, named in the PR body). CI measured 923.8 KB (945,900 B) against 919.1 KB; brotli stays under its line.
   // Toolbox text tools (2026-12-02): critical path RAISED 947,000 -> 951_300 B raw for the same route records and catalog
   // rows (OPT-01, named in the PR body).
-  criticalPathRaw: 951_300,
+  // Toolbox time and everyday tools (2026-12-02): critical path RAISED 951,300 -> 953,800 B raw for the same route records
+  // and catalog rows (OPT-01, named in the PR body).
+  criticalPathRaw: 953_800,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
