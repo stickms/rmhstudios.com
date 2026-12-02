@@ -41,7 +41,11 @@ A change is done when all of this is true, in both editions, at 390px and at 128
    `transition-all`.
 6. **Primitives, not copies.** `components/ui/` first: Button, IconButton, Input, Select, Tabs, Switch, Slider, Dialog, EmptyState,
    Skeleton (a still block, M6), `useConfirm`, sonner toasts, lucide icons. A hand-rolled tab strip is a bug even
-   without `role="tablist"`.
+   without `role="tablist"`. **Hand-rolled controls are not allowed on the site tier** (owner, 2026-12-02): no raw
+   `<button>`, `<input>`, `<select>` or `<textarea>`, and no `bg-site-surface border rounded-site` box, outside
+   `components/ui/`. `ui-handrolled-ratchet.test.ts` fails a new one; existing ones sit in
+   `lib/__tests__/ui-handrolled-baseline.json`, which only shrinks. If no primitive can do the job, extend the primitive;
+   for a true exception put `ui-handrolled-ok: <reason>` on or just above the element.
 7. **Logical properties** (`ps-*`, `ms-*`, `border-s`, `inset-inline-start`), so the page mirrors in `ar` and `ur` (P5,
    A6).
 8. **Nothing moves at rest (R5, M6).** Motion is a response to input and ends within 360 ms. No `infinite` keyframes, no
@@ -167,6 +171,8 @@ the gates below, which are the authority.
   `backdrop-filter`, `filter` or gradient in site-tier CSS except the chrome stylesheets, no deleted token anywhere) and
   **`steel-ghost-buttons.test.ts`** (K3 flush ghost-text CSS contract, no `-ms-*`/`-ml-*` bleed hacks on ghost buttons,
   no icon-only ghost buttons on a text size).
+- **`ui-handrolled-ratchet.test.ts`**: no raw button, field or boxed surface on the site tier outside `components/ui/`;
+  a per-file baseline that only shrinks, and a reasoned `ui-handrolled-ok:` escape.
 - **`stacking-consistency.test.ts`**: nothing `position: fixed` inside a surface role that could carry a transform;
   portal it.
 - **`ios-edge-contract.test.ts`**: no `theme-color` on iOS, no full-viewport fixed decoration, and a ratchet against any
