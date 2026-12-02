@@ -8,14 +8,13 @@ import {
   Type,
   FileText,
   CalendarClock,
-  Check,
   AlertTriangle,
   Smile,
 } from 'lucide-react';
 import { GifIcon } from '@/components/ui/gif-icon';
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AnchoredMenu } from '@/components/ui/anchored-menu';
+import { MenuItem, MenuSeparator } from '@/components/ui/menu';
 import {
   CodeEmbedMenuItem,
   type useCodeEmbedCompose,
@@ -28,9 +27,6 @@ import { TakeMenuItem } from '../TakeCompose';
 import { MAX_IMAGES, type AudienceValue, type ReplyControlValue } from './compose-state';
 import { ComposerTool } from './ComposerRow';
 import { useAudienceOptions, useReplyOptions } from './compose-options';
-
-const ITEM =
-  'flex items-center gap-2 w-full px-3 py-2 text-sm text-site-text hover:bg-site-surface-hover transition-colors';
 
 /**
  * The (+) button and its menu: visibility, replies, content warning, take,
@@ -110,28 +106,18 @@ export function ComposeMenu({
 
   return (
     <>
-      {variant === 'row' ? (
-        <ComposerTool
-          ref={anchorRef}
-          icon={MoreHorizontal}
-          label={t('compose-post-options', { defaultValue: 'Post options' })}
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((v) => !v)}
-        />
-      ) : (
-        <button
-          ref={anchorRef}
-          type="button"
-          onClick={() => setMenuOpen((v) => !v)}
-          aria-label={t('add-to-post-aria', { defaultValue: 'Add to post' })}
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          className="p-1.5 rounded-full text-site-text-muted hover:text-site-accent hover:bg-site-accent/10 transition-colors"
-        >
-          <Plus className="w-4.5 h-4.5" />
-        </button>
-      )}
+      <ComposerTool
+        ref={anchorRef}
+        icon={variant === 'row' ? MoreHorizontal : Plus}
+        label={
+          variant === 'row'
+            ? t('compose-post-options', { defaultValue: 'Post options' })
+            : t('add-to-post-aria', { defaultValue: 'Add to post' })
+        }
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen((v) => !v)}
+      />
 
       <AnchoredMenu
         open={menuOpen}
@@ -147,163 +133,125 @@ export function ComposeMenu({
         className="w-56"
       >
         {/* Post visibility (audience) — opens a picker modal */}
-        <button
-          type="button"
-          onClick={() => {
+        <MenuItem
+          icon={CurrentAudienceIcon}
+          hint={currentAudience.label}
+          onSelect={() => {
             setAudienceOpen(true);
             setMenuOpen(false);
           }}
-          className={ITEM}
         >
-          <CurrentAudienceIcon className="w-4 h-4 text-site-text-muted" />
-          <span className="flex-1 text-left">
-            {t('menu-audience', { defaultValue: 'Visibility' })}
-          </span>
-          <span className="text-xs text-site-text-muted">{currentAudience.label}</span>
-        </button>
+          {t('menu-audience', { defaultValue: 'Visibility' })}
+        </MenuItem>
         {/* Who can reply — opens a picker modal */}
-        <button
-          type="button"
-          onClick={() => {
+        <MenuItem
+          icon={CurrentReplyIcon}
+          hint={currentReply.short}
+          onSelect={() => {
             setReplyOpen(true);
             setMenuOpen(false);
           }}
-          className={ITEM}
         >
-          <CurrentReplyIcon className="w-4 h-4 text-site-text-muted" />
-          <span className="flex-1 text-left">
-            {t('menu-reply-control', { defaultValue: 'Replies' })}
-          </span>
-          <span className="text-xs text-site-text-muted">{currentReply.short}</span>
-        </button>
+          {t('menu-reply-control', { defaultValue: 'Replies' })}
+        </MenuItem>
         {/* Content-warning toggle — flips in place so the check is
  visible; the active pill above mirrors the state. */}
-        <button
-          type="button"
-          onClick={() => setIsSensitive((v) => !v)}
-          aria-pressed={isSensitive}
-          className={ITEM}
-        >
-          <AlertTriangle
-            className={`w-4 h-4 ${isSensitive ? 'text-site-warning' : 'text-site-text-muted'}`}
-          />
-          <span className="flex-1 text-left">
-            {t('menu-content-warning', { defaultValue: 'Content warning' })}
-          </span>
-          {isSensitive && <Check className="w-4 h-4 text-site-warning" />}
-        </button>
+        <MenuItem icon={AlertTriangle} checked={isSensitive} onSelect={() => setIsSensitive((v) => !v)}>
+          {t('menu-content-warning', { defaultValue: 'Content warning' })}
+        </MenuItem>
         <TakeMenuItem active={isTake} onToggle={() => setIsTake((v) => !v)} />
         <CodeEmbedMenuItem ce={codeEmbed} onPick={() => setMenuOpen(false)} />
         <PostsPlusMenuItems pp={postsPlus} onPick={() => setMenuOpen(false)} />
-        <div className="my-1 border-t border-site-border" />
+        <MenuSeparator />
         {variant === 'row' ? (
-          <button
-            type="button"
-            onClick={() => {
+          <MenuItem
+            icon={Smile}
+            onSelect={() => {
               setMenuOpen(false);
               onAddEmoji();
             }}
-            className={ITEM}
           >
-            <Smile className="w-4 h-4 text-site-text-muted" />
             {t('emoji-picker-open', { defaultValue: 'Add emoji' })}
-          </button>
+          </MenuItem>
         ) : (
           <>
-            <button
-              type="button"
+            <MenuItem
+              icon={ImagePlus}
               disabled={imageCount >= MAX_IMAGES}
-              onClick={() => {
-                imageInputRef.current?.click();
-                setMenuOpen(false);
-              }}
               title={
                 imageCount >= MAX_IMAGES
                   ? t('max-images-title', { defaultValue: 'Maximum 4 images' })
                   : undefined
               }
-              className={`${ITEM} disabled:opacity-40 disabled:cursor-not-allowed`}
+              onSelect={() => {
+                imageInputRef.current?.click();
+                setMenuOpen(false);
+              }}
             >
-              <ImagePlus className="w-4 h-4 text-site-text-muted" />
               {t('menu-add-image', { defaultValue: 'Add Image' })}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
+            </MenuItem>
+            <MenuItem
+              icon={GifIcon}
+              onSelect={() => {
                 setMenuOpen(false);
                 onAddGif();
               }}
-              className={ITEM}
             >
-              <GifIcon className="w-4 h-4 text-site-text-muted" />
               {t('menu-add-gif', { defaultValue: 'Add GIF' })}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
+            </MenuItem>
+            <MenuItem
+              icon={BarChart3}
+              onSelect={() => {
                 onAddPoll();
                 setMenuOpen(false);
               }}
-              className={ITEM}
             >
-              <BarChart3 className="w-4 h-4 text-site-text-muted" />
               {t('menu-create-poll', { defaultValue: 'Create Poll' })}
-            </button>
+            </MenuItem>
           </>
         )}
-        <button
-          type="button"
-          onClick={() => {
+        <MenuItem
+          icon={Coins}
+          onSelect={() => {
             setShowPriceModal(true);
             setMenuOpen(false);
           }}
-          className={ITEM}
         >
-          <Coins className="w-4 h-4 text-site-text-muted" />
           {t('menu-set-unlock-price', { defaultValue: 'Set unlock price' })}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
+        </MenuItem>
+        <MenuItem
+          icon={Type}
+          onSelect={() => {
             setShowCheatSheet(true);
             setMenuOpen(false);
           }}
-          className={ITEM}
         >
-          <Type className="w-4 h-4 text-site-text-muted" />
           {t('menu-markdown-cheatsheet', { defaultValue: 'Formatting help' })}
-        </button>
-        <div className="my-1 border-t border-site-border" />
-        <button
-          onClick={() => {
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem
+          icon={FileText}
+          disabled={!canSubmit}
+          onSelect={() => {
             onSaveDraft();
             setMenuOpen(false);
           }}
-          disabled={!canSubmit}
-          className={`${ITEM} disabled:opacity-40 disabled:cursor-not-allowed`}
         >
-          <FileText className="w-4 h-4 text-site-text-muted" />
           {t('menu-save-draft', { defaultValue: 'Save as draft' })}
-        </button>
-        <button
-          onClick={() => {
+        </MenuItem>
+        <MenuItem
+          icon={CalendarClock}
+          disabled={!canSubmit}
+          onSelect={() => {
             setShowSchedule(true);
             setMenuOpen(false);
           }}
-          disabled={!canSubmit}
-          className={`${ITEM} disabled:opacity-40 disabled:cursor-not-allowed`}
         >
-          <CalendarClock className="w-4 h-4 text-site-text-muted" />
           {t('menu-schedule', { defaultValue: 'Schedule…' })}
-        </button>
-        <Link
-          to="/drafts"
-          onClick={() => setMenuOpen(false)}
-          className="flex items-center gap-2 w-full px-3 py-2 text-sm text-site-text-muted hover:bg-site-surface-hover hover:text-site-text transition-colors"
-        >
-          <FileText className="w-4 h-4 text-site-text-muted" />
+        </MenuItem>
+        <MenuItem icon={FileText} href="/drafts" onClick={() => setMenuOpen(false)}>
           {t('menu-view-drafts', { defaultValue: 'View drafts' })}
-        </Link>
+        </MenuItem>
       </AnchoredMenu>
     </>
   );

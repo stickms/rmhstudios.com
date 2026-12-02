@@ -36,6 +36,7 @@ import {
 
 import { api } from '@/lib/contract/client';
 import { universalSearchApi } from '@/lib/feed/compose-assist.contract';
+import { Button } from '@/components/ui/button';
 /**
  * Tabs the discovery panel understands; the rest fall back to its `top` mix.
  *
@@ -340,9 +341,9 @@ export function ExploreColumn({
       {hasQuery && meta.suggestion && (
         <div className="t-body pb-3 text-site-text-muted">
           {t('search-did-you-mean', { defaultValue: 'Did you mean' })}{' '}
-          <button onClick={() => setQuery(meta.suggestion!)} className="underline">
+          <Button variant="ghost" size="sm" onClick={() => setQuery(meta.suggestion!)}>
             {meta.suggestion}
-          </button>
+          </Button>
         </div>
       )}
 

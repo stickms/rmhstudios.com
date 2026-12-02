@@ -68,9 +68,9 @@ function Answer({
       ) : error ? (
         <p className={cn('text-sm text-site-text-muted', arrival)}>
           {t('ai-error', { defaultValue: 'Could not generate an answer. Try again.' })}{' '}
-          <button onClick={onRetry} className="text-site-accent underline underline-offset-2 hover:no-underline">
+          <Button variant="ghost" size="sm" onClick={onRetry}>
             {t('retry', { defaultValue: 'Try again' })}
-          </button>
+          </Button>
         </p>
       ) : (
         <div className={arrival}>
@@ -229,14 +229,11 @@ function AskAboutQuery({ query }: { query: string }) {
   return (
     <AskShell>
       {answer === null && !loading && !error ? (
-        <button
-          onClick={ask}
-          className="t-body flex w-full items-center gap-2 py-1 text-start font-medium underline"
-        >
+        <Button variant="ghost" size="sm" onClick={ask}>
           <span className="truncate">
             {t('ask-ai-about', { query, defaultValue: 'Ask AI about “{{query}}”' })}
           </span>
-        </button>
+        </Button>
       ) : (
         <Answer
           loading={loading}

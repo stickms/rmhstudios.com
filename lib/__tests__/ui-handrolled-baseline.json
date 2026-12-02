@@ -211,116 +211,77 @@
   "components/feed/AchievementBadgeStrip.tsx": {
     "button": 1
   },
-  "components/feed/AddToPlaylistDialog.tsx": {
-    "button": 1
-  },
   "components/feed/AIGenerateButton.tsx": {
     "button": 1
   },
   "components/feed/AIImageButton.tsx": {
     "button": 1
   },
-  "components/feed/AltTextNotice.tsx": {
-    "button": 1
-  },
-  "components/feed/BioAssist.tsx": {
-    "button": 2
-  },
-  "components/feed/CommentItem.tsx": {
-    "button": 4
-  },
   "components/feed/CommunitiesColumn.tsx": {
     "input": 2,
     "textarea": 1
   },
   "components/feed/CommunityColumn.tsx": {
-    "button": 3,
+    "button": 1,
     "textarea": 1
   },
   "components/feed/compose/ComposeChips.tsx": {
-    "button": 2,
     "input": 1
   },
-  "components/feed/compose/ComposeDialogs.tsx": {
-    "button": 4,
-    "input": 1,
-    "textarea": 1
-  },
-  "components/feed/compose/ComposeMenu.tsx": {
-    "button": 12
-  },
-  "components/feed/compose/DraftRestoreBanner.tsx": {
-    "button": 2
-  },
-  "components/feed/compose/GifAttachment.tsx": {
-    "button": 1
-  },
   "components/feed/compose/ImagePreviewStrip.tsx": {
-    "button": 2
+    "button": 1
   },
   "components/feed/compose/PickerDialogs.tsx": {
-    "button": 2
+    "button": 1
   },
   "components/feed/compose/PollEditor.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 4
-  },
-  "components/feed/ComposeAssist.tsx": {
-    "button": 1
   },
   "components/feed/ComposeBoxLazy.tsx": {
     "textarea": 1
   },
   "components/feed/ComposeModal.tsx": {
-    "button": 7,
     "input": 3,
     "textarea": 1
   },
   "components/feed/conversation/ComposerBar.tsx": {
-    "button": 2
+    "button": 1
   },
   "components/feed/DeckMarketplaceColumn.tsx": {
     "input": 1
   },
   "components/feed/DeckStudyColumn.tsx": {
-    "button": 3
+    "button": 1
   },
   "components/feed/EditHistory.tsx": {
     "button": 1
   },
   "components/feed/EditPostModal.tsx": {
-    "button": 3,
+    "button": 1,
     "input": 1
   },
   "components/feed/ExploreAsk.tsx": {
-    "button": 2,
     "input": 1
   },
-  "components/feed/ExploreColumn.tsx": {
-    "button": 1
-  },
   "components/feed/FlashcardsColumn.tsx": {
-    "button": 2,
+    "button": 1,
     "input": 3
   },
   "components/feed/GhostTextArea.tsx": {
     "textarea": 1
   },
   "components/feed/GifPicker.tsx": {
-    "button": 2,
+    "button": 1,
     "input": 1
   },
   "components/feed/group-chat/GroupComposerBar.tsx": {
     "button": 1
   },
   "components/feed/group-chat/GroupInfoDialog.tsx": {
-    "button": 3
-  },
-  "components/feed/group-chat/PendingMedia.tsx": {
     "button": 1
   },
   "components/feed/group-chat/PollComposer.tsx": {
-    "button": 2,
     "input": 2
   },
   "components/feed/group-chat/PollView.tsx": {
@@ -330,28 +291,21 @@
     "button": 1,
     "input": 1
   },
-  "components/feed/HiddenReplies.tsx": {
-    "button": 1
-  },
   "components/feed/HomeComposerSignedIn.tsx": {
     "textarea": 1
   },
   "components/feed/ImageCropModal.tsx": {
-    "button": 4,
+    "button": 2,
     "input": 1
   },
   "components/feed/MentionTextarea.tsx": {
     "button": 3,
     "textarea": 1
   },
-  "components/feed/MentionToast.tsx": {
-    "button": 1
-  },
   "components/feed/MessageImages.tsx": {
     "button": 1
   },
   "components/feed/MessagesColumn.tsx": {
-    "button": 1,
     "input": 1
   },
   "components/feed/NotificationsColumn.tsx": {
@@ -364,19 +318,13 @@
     "textarea": 1
   },
   "components/feed/PlaylistsColumn.tsx": {
-    "button": 5,
+    "button": 1,
     "box": 1
   },
   "components/feed/PollDisplay.tsx": {
     "button": 2
   },
   "components/feed/PostDetail.tsx": {
-    "button": 1
-  },
-  "components/feed/PostImageGrid.tsx": {
-    "button": 6
-  },
-  "components/feed/PostMenuTrigger.tsx": {
     "button": 1
   },
   "components/feed/profile-edit/AvatarField.tsx": {
@@ -391,14 +339,8 @@
   "components/feed/QuizPollView.tsx": {
     "button": 1
   },
-  "components/feed/RMHarkActions.tsx": {
-    "button": 3
-  },
   "components/feed/SensitiveMedia.tsx": {
     "button": 1
-  },
-  "components/feed/ShareModal.tsx": {
-    "button": 6
   },
   "components/feed/SmartReplies.tsx": {
     "button": 1
@@ -407,23 +349,20 @@
     "button": 1
   },
   "components/feed/SpotifySongSearch.tsx": {
-    "button": 4,
+    "button": 1,
     "input": 1
   },
   "components/feed/StatusEditor.tsx": {
-    "button": 3
+    "button": 2
   },
   "components/feed/TagSuggest.tsx": {
     "button": 1
   },
   "components/feed/TakeCompose.tsx": {
-    "button": 2
+    "button": 1
   },
   "components/feed/TakeMeter.tsx": {
     "button": 2
-  },
-  "components/feed/ThreadSummary.tsx": {
-    "button": 1
   },
   "components/feed/VinylRecord.tsx": {
     "button": 1
@@ -582,16 +521,10 @@
     "button": 2
   },
   "components/posts-plus/PostsPlusCompose.tsx": {
-    "button": 4
+    "button": 3
   },
   "components/posts-plus/PostsPlusPanels.tsx": {
     "button": 4
-  },
-  "components/posts-plus/QotdCard.tsx": {
-    "button": 1
-  },
-  "components/posts-plus/SaveNoteEditor.tsx": {
-    "button": 1
   },
   "components/profile/ImpersonationReportDialog.tsx": {
     "box": 1

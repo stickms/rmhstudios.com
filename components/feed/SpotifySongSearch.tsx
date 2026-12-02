@@ -6,6 +6,7 @@ import { api } from '@/lib/contract/client';
 import { searchSpotifyApi } from '@/lib/spotify.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { IconButton } from '@/components/ui/icon-button';
 
 export interface SpotifyTrack {
  id: string;
@@ -87,21 +88,10 @@ export function SpotifySongSearch({ selected, onSelect }: SpotifySongSearchProps
  <p className="text-xs text-site-text-muted truncate">{selected.artist}</p>
  </div>
  <div className="flex items-center gap-1 shrink-0">
- <button
- type="button"
- onClick={() => setShowSearch(true)}
- className="text-xs text-site-accent underline underline-offset-2 hover:no-underline"
- >
+ <Button variant="ghost" size="xs" onClick={() => setShowSearch(true)}>
  {t("change", { defaultValue:"Change"})}
- </button>
- <button
- type="button"
- onClick={handleRemove}
- className="p-1 rounded hover:bg-site-border transition-colors"
- title={t("remove-song", { defaultValue:"Remove song"})}
- >
- <X className="w-3.5 h-3.5 text-site-text-muted"/>
- </button>
+ </Button>
+ <IconButton icon={X} label={t("remove-song", { defaultValue:"Remove song"})} size="icon-sm" onClick={handleRemove} />
  </div>
  </div>
  </div>
@@ -113,13 +103,9 @@ export function SpotifySongSearch({ selected, onSelect }: SpotifySongSearchProps
  <div className="flex items-center justify-between">
  <label className="block text-xs font-medium text-site-text-muted">{t("profile-song", { defaultValue:"Profile Song"})}</label>
  {showSearch && selected && (
- <button
- type="button"
- onClick={() => { setShowSearch(false); setQuery(''); setResults([]); }}
- className="text-xs text-site-text-muted hover:text-site-text"
- >
+ <Button variant="ghost" size="xs" onClick={() => { setShowSearch(false); setQuery(''); setResults([]); }}>
  {t("cancel", { defaultValue:"Cancel"})}
- </button>
+ </Button>
  )}
  </div>
 

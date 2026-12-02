@@ -23,6 +23,7 @@ import { GhostTextArea } from '../GhostTextArea';
 import { SmartReplies } from '../SmartReplies';
 import { MAX_DM_IMAGES } from './conversation-state';
 import type { useDmComposer } from './useDmComposer';
+import { IconButton } from '@/components/ui/icon-button';
 
 /**
  * The thread's bottom edge: the error banner, then the composer row — pending
@@ -142,17 +143,7 @@ export function ComposerBar({
           <div className="mb-2 flex flex-wrap gap-2">
             <div className="relative">
               <img src={gifUrl} alt={gifAltText(gifAlt)} className="h-20 w-auto rounded-site-sm" />
-              <button
-                type="button"
-                aria-label={t('remove-gif', { defaultValue: 'Remove GIF' })}
-                onClick={() => {
-                  setGifUrl(null);
-                  setGifAlt('');
-                }}
-                className="absolute -right-1.5 -top-1.5 rounded-full bg-site-media-scrim-strong p-0.5 text-site-media-ink hover:bg-site-media-scrim-hover"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
+              <IconButton icon={X} label={t('remove-gif', { defaultValue: 'Remove GIF' })} size="icon-sm" className="absolute -right-1.5 -top-1.5 rounded-full bg-site-media-scrim-strong text-site-media-ink hover:bg-site-media-scrim-hover" onClick={() => { setGifUrl(null); setGifAlt(''); }} />
             </div>
             <GifDescriptionField value={gifAlt} onChange={setGifAlt} className="min-w-48 flex-1" />
           </div>

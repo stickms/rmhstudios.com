@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { AI_TIMEOUT_MS, api } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
 import { draftBioApi } from '@/lib/feed/compose-assist.contract';
+import { Button } from '@/components/ui/button';
 type Tone = 'friendly' | 'professional' | 'funny';
 
 const TONES: Tone[] = ['friendly', 'professional', 'funny'];
@@ -80,28 +81,15 @@ export function BioAssist({
         {t('bio-assist-title', { defaultValue: 'Write one for me' })}
       </span>
       {TONES.map((tone) => (
-        <button
-          key={tone}
-          type="button"
-          disabled={busy !== null}
-          onClick={() => run(tone)}
-          className="inline-flex items-center gap-1 rounded-full border border-site-border px-3 py-1 text-xs text-site-text-muted transition-colors hover:bg-site-surface-hover hover:text-site-text disabled:opacity-50"
-        >
+        <Button variant="default" size="xs" className="rounded-full" key={tone} disabled={busy !== null} onClick={() => run(tone)}>
           {busy === tone ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
           {TONE_LABELS[tone]}
-        </button>
+        </Button>
       ))}
       {previous !== null && (
-        <button
-          type="button"
-          onClick={() => {
-            onChange(previous);
-            setPrevious(null);
-          }}
-          className="rounded-full px-3 py-1 text-xs text-site-text-muted underline transition-colors hover:text-site-text"
-        >
+        <Button variant="ghost" size="xs" onClick={() => { onChange(previous); setPrevious(null); }}>
           {t('bio-undo', { defaultValue: 'Undo' })}
-        </button>
+        </Button>
       )}
     </div>
   );

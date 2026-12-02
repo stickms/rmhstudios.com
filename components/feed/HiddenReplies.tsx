@@ -1,3 +1,4 @@
+import { FeedAction } from '@/components/ui/feed-action';
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
@@ -73,12 +74,10 @@ export function HiddenRepliesGroup({ count, children }: { count: number; childre
   return (
     <>
       <SpineItem dot={false}>
-        <button
-          type="button"
+        <FeedAction
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls={panelId}
-          className="feed-action feed-action--text"
         >
           {t('hidden-replies', { n: count, defaultValue: 'Hidden replies ({{n}})' })}
           {open ? (
@@ -86,7 +85,7 @@ export function HiddenRepliesGroup({ count, children }: { count: number; childre
           ) : (
             <ChevronDown className="size-3.5" aria-hidden />
           )}
-        </button>
+        </FeedAction>
       </SpineItem>
       <div id={panelId} hidden={!open}>
         {open ? children : null}

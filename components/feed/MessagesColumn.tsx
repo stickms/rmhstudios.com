@@ -38,6 +38,7 @@ import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { CONVERSATION_PINS_CHANGED_EVENT } from '@/lib/messages/pins';
 
 import { Handle } from '@/components/ui/handle';
+import { ListRow } from '@/components/ui/list-row';
 export interface ConversationItem {
   id: string;
   otherUser: {
@@ -675,12 +676,7 @@ function NewChatDialog({
             <ul className="flex flex-col">
               {users.map((u) => (
                 <li key={u.id}>
-                  <button
-                    type="button"
-                    disabled={starting === u.id}
-                    onClick={() => start(u.id)}
-                    className="flex w-full items-center gap-3 rounded-site-sm px-2 py-2 text-left hover:bg-site-surface-hover disabled:opacity-50"
-                  >
+                  <ListRow className="items-center gap-3" disabled={starting === u.id} onClick={() => start(u.id)}>
                     <UserAvatar
                       src={u.image ?? undefined}
                       alt={u.name ?? ''}
@@ -704,7 +700,7 @@ function NewChatDialog({
                       )}
                     </div>
                     {starting === u.id && <Spinner size={16} />}
-                  </button>
+                  </ListRow>
                 </li>
               ))}
             </ul>

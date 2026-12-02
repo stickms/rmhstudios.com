@@ -1,6 +1,7 @@
 import { History } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ComposeDraft } from '@/hooks/useComposeDraft';
+import { Button } from '@/components/ui/button';
 
 /** Offers back an unsent draft found in storage when an empty composer mounts. */
 export function DraftRestoreBanner({
@@ -21,20 +22,12 @@ export function DraftRestoreBanner({
         {''}
         <span dir="auto" className="text-site-text">{draft.content}</span>
       </p>
-      <button
-        type="button"
-        onClick={onRestore}
-        className="shrink-0 text-xs font-semibold text-site-accent underline underline-offset-2 hover:no-underline"
-      >
+      <Button variant="ghost" size="xs" onClick={onRestore}>
         {t('draft-restore', { defaultValue: 'Restore' })}
-      </button>
-      <button
-        type="button"
-        onClick={onDiscard}
-        className="shrink-0 text-xs text-site-text-muted hover:text-site-text"
-      >
+      </Button>
+      <Button variant="ghost" size="xs" onClick={onDiscard}>
         {t('draft-discard', { defaultValue: 'Discard' })}
-      </button>
+      </Button>
     </div>
   );
 }

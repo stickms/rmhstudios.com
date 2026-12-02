@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { BookOpen, Check, Hourglass, MessageCircleQuestion, Package, X } from 'lucide-react';
 import { useQotdAnswering } from '@/lib/posts-plus/qotd-store';
 import type { PostTtl } from '@/lib/posts-plus/constants';
+import { Button } from '@/components/ui/button';
 
 /**
  * posts-plus composer pieces: post expiry (X8), add-to-series (X5), the
@@ -139,16 +140,12 @@ function Chip({
   onRemove: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onRemove}
-      className="inline-flex max-w-full items-center gap-1 rounded-full border border-site-accent/40 bg-site-accent/10 px-3 py-1 text-xs font-medium text-site-accent transition-colors hover:bg-site-accent/20"
-    >
+    <Button variant="default" size="xs" className="rounded-full" onClick={onRemove}>
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
       <span className="truncate">{label}</span>
       <X className="h-3 w-3 shrink-0" aria-hidden />
       <span className="sr-only">{removeLabel}</span>
-    </button>
+    </Button>
   );
 }
 

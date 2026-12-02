@@ -23,6 +23,7 @@ import { GifEmbed } from'./GifEmbed';
 import { GifDescriptionField } from './compose/GifDescriptionField';
 import { EmojiPickerButton } from'@/components/shared/EmojiPickerButton';
 import { useEmojiInsert } from'@/lib/emoji/use-emoji-insert';
+import { IconButton } from '@/components/ui/icon-button';
 
 interface EditPostModalProps {
  open: boolean;
@@ -185,18 +186,7 @@ export function EditPostModal({
  {t('gif-heading', { defaultValue:'GIF'})}
  </span>
  {gifUrl.trim() && (
- <button
- type="button"
- onClick={() => {
- setGifUrl('');
- setGifAlt('');
- setShowGifPicker(false);
- }}
- className="p-2 rounded-full text-site-text-muted hover:text-site-text hover:bg-site-surface-hover transition-colors"
- aria-label={t('remove-gif-aria', { defaultValue:'Remove GIF'})}
- >
- <X className="w-3.5 h-3.5"/>
- </button>
+ <IconButton icon={X} label={t('remove-gif-aria', { defaultValue:'Remove GIF'})} size="icon-sm" className="rounded-full" onClick={() => { setGifUrl(''); setGifAlt(''); setShowGifPicker(false); }} />
  )}
  </div>
 
@@ -226,13 +216,9 @@ export function EditPostModal({
  }}
  />
  ) : (
- <button
- type="button"
- onClick={() => setShowGifPicker(true)}
- className="text-xs text-site-accent underline underline-offset-2 hover:no-underline"
- >
+ <Button variant="ghost" size="xs" onClick={() => setShowGifPicker(true)}>
  {t('add-gif', { defaultValue:'Add GIF'})}
- </button>
+ </Button>
  )}
  </div>
 

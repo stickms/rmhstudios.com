@@ -15,6 +15,7 @@ import {
 } from '@/lib/playlists/playlists.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { ListRow } from '@/components/ui/list-row';
 
 export interface PlaylistItemInput {
  externalId: string;
@@ -149,12 +150,7 @@ export function AddToPlaylistDialog({
  <ul className={cn('space-y-1', arrival)}>
  {playlists.map((pl) => (
  <li key={pl.id}>
- <button
- type="button"
- onClick={() => add(pl.id)}
- disabled={busyId === pl.id}
- className="flex w-full items-center gap-3 rounded-site-sm px-3 py-2 text-left hover:bg-site-surface-hover disabled:opacity-60"
- >
+ <ListRow className="items-center gap-3" onClick={() => add(pl.id)} disabled={busyId === pl.id}>
  <ListMusic className="h-4 w-4 shrink-0 text-site-text-muted"aria-hidden />
  <span className="min-w-0 flex-1">
  <span className="block truncate text-sm text-site-text">{pl.name}</span>
@@ -163,7 +159,7 @@ export function AddToPlaylistDialog({
  </span>
  </span>
  {addedId === pl.id && <Check className="h-4 w-4 shrink-0 text-site-success"aria-hidden />}
- </button>
+ </ListRow>
  </li>
  ))}
  </ul>

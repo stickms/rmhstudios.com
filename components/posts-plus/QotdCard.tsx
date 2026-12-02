@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { FeedAction } from '@/components/ui/feed-action';
 import { SpineItem } from '@/components/ui/spine';
 import { useArrival } from '@/components/ui/arrive';
 import { api } from '@/lib/contract/client';
@@ -130,11 +131,11 @@ export default function QotdCard() {
             })}
           </span>
         )}
-        <button type="button" className="feed-action feed-action--text" onClick={dismiss}>
+        <FeedAction onClick={dismiss}>
           {t('qotd-dismiss', {
             defaultValue: "Hide today's question",
           })}
-        </button>
+        </FeedAction>
       </div>
     </SpineItem>
   );

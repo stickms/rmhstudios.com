@@ -3,18 +3,14 @@ import { Lock, X, AlertTriangle } from 'lucide-react';
 import { MAX_CONTENT_WARNING_LENGTH } from '@/lib/feed/content-warning';
 import { useTranslation } from 'react-i18next';
 import { buildOptimizedUrl } from '@/components/ui/OptimizedImage';
+import { Button } from '@/components/ui/button';
 
 /** The accent pill shown while a post has an unlock price; opens the price editor. */
 export function UnlockPricePill({ price, onEdit }: { price: number; onEdit: () => void }) {
   const { t } = useTranslation('feed');
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        onClick={onEdit}
-        title={t('edit-unlock-price-title', { defaultValue: 'Edit unlock price' })}
-        className="inline-flex items-center gap-1 rounded-full border border-site-accent/40 bg-site-accent/10 px-3 py-1 text-xs font-medium text-site-accent transition-colors hover:bg-site-accent/20"
-      >
+      <Button variant="default" size="xs" className="rounded-full" onClick={onEdit}>
         <Lock className="h-3.5 w-3.5" />
         <span>
           {t('unlock-price-pill', {
@@ -22,7 +18,7 @@ export function UnlockPricePill({ price, onEdit }: { price: number; onEdit: () =
             count: Number(price), defaultValue_one: 'Locked · {{price}} coin', defaultValue: 'Locked · {{price}} coins',
           })}
         </span>
-      </button>
+      </Button>
     </div>
   );
 }
@@ -47,14 +43,7 @@ export function ContentWarningPill({
   const shown = reason.trim();
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        onClick={onRemove}
-        title={t('mark-sensitive-title', {
-          defaultValue: 'Mark media as sensitive (content warning)',
-        })}
-        className="inline-flex items-center gap-1 rounded-full border border-site-warning/50 bg-site-warning/10 px-3 py-1 text-xs font-medium text-site-warning transition-colors hover:bg-site-warning/20"
-      >
+      <Button variant="default" size="xs" className="rounded-full" onClick={onRemove}>
         <AlertTriangle className="h-3.5 w-3.5" />
         <span className="max-w-[16rem] truncate">
           {shown
@@ -62,7 +51,7 @@ export function ContentWarningPill({
             : t('mark-sensitive-short', { defaultValue: 'CW' })}
         </span>
         <X className="h-3 w-3" />
-      </button>
+      </Button>
       {onReasonChange ? (
         <>
           <label htmlFor={reasonId} className="sr-only">

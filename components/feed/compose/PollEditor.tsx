@@ -12,6 +12,7 @@ import {
 import { RANKED_MAX_OPTIONS, RANKED_MIN_OPTIONS } from '@/lib/feed/ranked-poll';
 import { QUIZ_EXPLANATION_MAX } from '@/lib/feed/quiz-poll';
 import type { PollDraft } from './compose-state';
+import { Button } from '@/components/ui/button';
 
 type PollMethod = 'single' | 'multi' | 'ranked';
 
@@ -151,12 +152,9 @@ export function PollEditor({
       </div>
 
       {poll.options.length < maxOptions && (
-        <button
-          onClick={() => setPoll((p) => ({ ...p, options: [...p.options, ''] }))}
-          className="mt-2 text-xs text-site-accent hover:text-site-accent-hover transition-colors"
-        >
+        <Button variant="ghost" size="xs" onClick={() => setPoll((p) => ({ ...p, options: [...p.options, ''] }))}>
           {t('poll-add-option', { defaultValue: '+ Add option' })}
-        </button>
+        </Button>
       )}
 
       <label className="mt-3 flex items-center gap-2">

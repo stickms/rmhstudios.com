@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { IconButton } from '@/components/ui/icon-button';
 
 /** The uploaded-image preview grid, with the ALT pill and remove button per image. */
 export function ImagePreviewStrip({
@@ -56,14 +57,7 @@ export function ImagePreviewStrip({
             >
               {t('alt-badge', { defaultValue: 'Alt' })}
             </button>
-            <button
-              type="button"
-              aria-label={t('remove-image-aria', { defaultValue: 'Remove image' })}
-              onClick={() => onRemove(i)}
-              className="absolute top-1 right-1 flex size-11 items-center justify-center rounded-full bg-site-media-scrim-strong text-site-media-ink transition-opacity sm:size-auto sm:p-0.5 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+            <IconButton icon={X} label={t('remove-image-aria', { defaultValue: 'Remove image' })} size="icon-sm" className="absolute top-1 right-1 rounded-full bg-site-media-scrim-strong text-site-media-ink sm:size-auto sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100" onClick={() => onRemove(i)} />
             {isNeeded && (
               <p id={`compose-image-alt-needed-${i}`} className="t-meta mt-1 text-site-danger">
                 {t('description-needed', {
