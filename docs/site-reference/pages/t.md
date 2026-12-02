@@ -20,6 +20,8 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools` | Toolbox | public | `app/routes/_site/tools/index.tsx` |
 | `/tools/base` | Number Base Converter | public | `app/routes/_site/tools/base.tsx` |
 | `/tools/case` | Case Converter | public | `app/routes/_site/tools/case.tsx` |
+| `/tools/ciphers` | Morse, NATO, ROT13 and Caesar Cipher | public | `app/routes/_site/tools/ciphers.tsx` |
+| `/tools/clean` | Text Cleaner: Sort, Dedupe and Replace | public | `app/routes/_site/tools/clean.tsx` |
 | `/tools/color` | Color Converter and Palette Generator | public | `app/routes/_site/tools/color.tsx` |
 | `/tools/contrast` | Colour Contrast Checker (WCAG 2.2) | public | `app/routes/_site/tools/contrast.tsx` |
 | `/tools/cron` | Cron Expression Helper | public | `app/routes/_site/tools/cron.tsx` |
@@ -41,15 +43,20 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/json` | JSON Formatter and Validator | public | `app/routes/_site/tools/json.tsx` |
 | `/tools/json-diff` | JSON Diff | public | `app/routes/_site/tools/json-diff.tsx` |
 | `/tools/jwt` | JWT Decoder | public | `app/routes/_site/tools/jwt.tsx` |
+| `/tools/keywords` | Keyword Density and Word Frequency | public | `app/routes/_site/tools/keywords.tsx` |
 | `/tools/loan` | Loan and Mortgage Calculator | public | `app/routes/_site/tools/loan.tsx` |
+| `/tools/lorem` | Lorem Ipsum and Fake Data Generator | public | `app/routes/_site/tools/lorem.tsx` |
+| `/tools/markdown` | Markdown Previewer | public | `app/routes/_site/tools/markdown.tsx` |
 | `/tools/paper` | Aspect Ratio and Paper Size Reference | public | `app/routes/_site/tools/paper.tsx` |
 | `/tools/password` | Password and Passphrase Generator | public | `app/routes/_site/tools/password.tsx` |
 | `/tools/percent` | Percentage Calculator | public | `app/routes/_site/tools/percent.tsx` |
 | `/tools/picker` | Random Name Picker and Team Generator | public | `app/routes/_site/tools/picker.tsx` |
+| `/tools/readability` | Readability Score Checker | public | `app/routes/_site/tools/readability.tsx` |
 | `/tools/recipe` | Recipe Scaler | public | `app/routes/_site/tools/recipe.tsx` |
 | `/tools/regex` | Regex Builder and Tester (JavaScript) | public | `app/routes/_site/tools/regex.tsx` |
 | `/tools/savings` | Compound Interest and Savings Calculator | public | `app/routes/_site/tools/savings.tsx` |
 | `/tools/semver` | Semver Checker | public | `app/routes/_site/tools/semver.tsx` |
+| `/tools/slug` | Slug Generator and Title Case Converter | public | `app/routes/_site/tools/slug.tsx` |
 | `/tools/split-bill` | Tip Calculator and Bill Splitter | public | `app/routes/_site/tools/split-bill.tsx` |
 | `/tools/sql` | SQL Formatter and Minifier | public | `app/routes/_site/tools/sql.tsx` |
 | `/tools/text-stats` | Word and Character Counter | public | `app/routes/_site/tools/text-stats.tsx` |
@@ -57,6 +64,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/timezones` | Time Zone Converter | public | `app/routes/_site/tools/timezones.tsx` |
 | `/tools/totp` | TOTP Code Generator | public | `app/routes/_site/tools/totp.tsx` |
 | `/tools/trip` | Trip Fuel Cost Calculator | public | `app/routes/_site/tools/trip.tsx` |
+| `/tools/unicode` | Unicode Inspector | public | `app/routes/_site/tools/unicode.tsx` |
 | `/tools/units` | Unit Converter | public | `app/routes/_site/tools/units.tsx` |
 | `/tools/url` | URL Parser and Query String Editor | public | `app/routes/_site/tools/url.tsx` |
 | `/tools/user-agent` | User-Agent Parser and Browser Info | public | `app/routes/_site/tools/user-agent.tsx` |

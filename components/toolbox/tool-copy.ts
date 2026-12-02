@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import {
   Binary,
+  BookOpen,
   Braces,
   CalendarClock,
   CalendarRange,
@@ -12,8 +13,10 @@ import {
   Database,
   Dices,
   Diff,
+  Eraser,
   FileCode2,
   FileJson,
+  FileText,
   Fingerprint,
   GitCompare,
   Globe,
@@ -24,15 +27,18 @@ import {
   Hourglass,
   KeyRound,
   Landmark,
+  Languages,
   Link2,
   Maximize,
   Package,
   Palette,
   Percent,
   Quote,
+  Radio,
   Receipt,
   Regex,
   Ruler,
+  Search,
   ShieldCheck,
   Shuffle,
   Smartphone,
@@ -41,6 +47,7 @@ import {
   Timer,
   TrendingUp,
   Type,
+  Wand2,
   type LucideIcon,
 } from 'lucide-react';
 import type { ToolCategory } from '@/lib/toolbox/catalog';
@@ -436,6 +443,78 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
           defaultValue: "Build a cron expression from plain choices and preview when it runs.",
         }),
         icon: CalendarClock,
+      };
+    case 'markdown':
+      return {
+        name: t('tool-markdown-name', { ns: 'toolbox', defaultValue: "Markdown previewer" }),
+        description: t('tool-markdown-desc', {
+          ns: 'toolbox',
+          defaultValue: "Live Markdown preview with tables, and copy the result as HTML.",
+        }),
+        icon: FileText,
+      };
+    case 'clean':
+      return {
+        name: t('tool-clean-name', { ns: 'toolbox', defaultValue: "Text cleaner" }),
+        description: t('tool-clean-desc', {
+          ns: 'toolbox',
+          defaultValue: "Sort, dedupe, trim and replace across lines of text.",
+        }),
+        icon: Eraser,
+      };
+    case 'lorem':
+      return {
+        name: t('tool-lorem-name', { ns: 'toolbox', defaultValue: "Lorem ipsum and fake data" }),
+        description: t('tool-lorem-desc', {
+          ns: 'toolbox',
+          defaultValue: "Placeholder paragraphs, or rows of fake records as JSON or CSV.",
+        }),
+        icon: Wand2,
+      };
+    case 'readability':
+      return {
+        name: t('tool-readability-name', { ns: 'toolbox', defaultValue: "Readability scorer" }),
+        description: t('tool-readability-desc', {
+          ns: 'toolbox',
+          defaultValue: "Reading ease and grade level by five standard formulas.",
+        }),
+        icon: BookOpen,
+      };
+    case 'slug':
+      return {
+        name: t('tool-slug-name', { ns: 'toolbox', defaultValue: "Slug and title case" }),
+        description: t('tool-slug-desc', {
+          ns: 'toolbox',
+          defaultValue: "Clean URL slugs, and headline, every-word or sentence case.",
+        }),
+        icon: Hash,
+      };
+    case 'ciphers':
+      return {
+        name: t('tool-ciphers-name', { ns: 'toolbox', defaultValue: "Morse and ciphers" }),
+        description: t('tool-ciphers-desc', {
+          ns: 'toolbox',
+          defaultValue: "Morse, NATO spelling, ROT13 and Caesar, Atbash and Vigen\u00e8re.",
+        }),
+        icon: Radio,
+      };
+    case 'unicode':
+      return {
+        name: t('tool-unicode-name', { ns: 'toolbox', defaultValue: "Unicode inspector" }),
+        description: t('tool-unicode-desc', {
+          ns: 'toolbox',
+          defaultValue: "Code points, UTF-8 and UTF-16 bytes, character kinds and normalisation.",
+        }),
+        icon: Languages,
+      };
+    case 'keywords':
+      return {
+        name: t('tool-keywords-name', { ns: 'toolbox', defaultValue: "Keyword density" }),
+        description: t('tool-keywords-desc', {
+          ns: 'toolbox',
+          defaultValue: "Word and phrase frequency, with each one's share of the text.",
+        }),
+        icon: Search,
       };
     default:
       return { name: slug, description: '', icon: Hash };
