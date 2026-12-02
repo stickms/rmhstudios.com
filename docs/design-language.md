@@ -29,7 +29,9 @@ A change is done when all of this is true, in both editions, at 390px and at 128
 3. **One ink primary per view (R4).** `<Button variant="primary">` marks the main action; every other button is bordered
    (`default`) or borderless (`ghost`). Chrome, toolbar and row utility actions with an unmistakable glyph use
    `<IconButton>` rather than a text ghost button (K8). A ghost text button (K3) sits flush horizontally and vertically
-   with no box padding at rest, and its hover fill and focus ring overhang outside its container on `::before` — never
+   with no box padding at rest and is underlined at rest (1px, like a link) so a text-only control never reads as copy
+   (K3 affordance, 2026-12-02; `data-affordance="none"` opts out inside a frame that already shows it, and icon-only
+   buttons need no underline but must keep their spacing). A word-only `.feed-action` adds `feed-action--text`. Its hover fill and focus ring overhang outside its container on `::before` — never
    clip its parent's `overflow` or add `-ms-*` / `-ml-*` bleed hacks.
 4. **Type is the seven `t-*` classes** (`t-title`, `t-heading`, `t-body`, `t-post`, `t-prose`, `t-label`, `t-meta`),
    weights 400, 500 and 600, sentence case, no letterspaced capitals (Y1, Y2). One `t-title` per page, supplied by
@@ -86,7 +88,7 @@ They are in `@layer components`, so a Tailwind utility on the same element wins.
 
 ## 5. Controls and the spine
 
-Controls follow plan section 6 (K1 to K11). Ghost text buttons (K3) have zero layout padding (`padding: 0`,
+Controls follow plan section 6 (K1 to K11). Ghost text buttons (K3) are underlined at rest and have zero layout padding (`padding: 0`,
 `block-size: auto`) so their label sits flush horizontally and vertically with copy and container edges, while
 `::before` draws the overhanging hover/press fill (`--site-bg-subtle`, 8px inline / 6px block; 6px / 4px on `xs`) and
 K10 focus ring, and `::after` supplies the 44px coarse-pointer touch target (`app/styles/steel-surfaces.css`,

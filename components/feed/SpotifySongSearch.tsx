@@ -90,7 +90,7 @@ export function SpotifySongSearch({ selected, onSelect }: SpotifySongSearchProps
  <button
  type="button"
  onClick={() => setShowSearch(true)}
- className="text-xs text-site-accent hover:underline"
+ className="text-xs text-site-accent underline underline-offset-2 hover:no-underline"
  >
  {t("change", { defaultValue:"Change"})}
  </button>

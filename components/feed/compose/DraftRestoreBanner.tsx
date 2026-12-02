@@ -24,7 +24,7 @@ export function DraftRestoreBanner({
       <button
         type="button"
         onClick={onRestore}
-        className="shrink-0 text-xs font-semibold text-site-accent hover:underline"
+        className="shrink-0 text-xs font-semibold text-site-accent underline underline-offset-2 hover:no-underline"
       >
         {t('draft-restore', { defaultValue: 'Restore' })}
       </button>

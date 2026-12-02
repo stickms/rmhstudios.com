@@ -65,7 +65,7 @@ export function SidebarEditMode() {
         <button
           type="button"
           onClick={resetSidebar}
-          className="shrink-0 text-xs text-site-text-muted underline-offset-2 hover:text-site-text hover:underline"
+          className="shrink-0 text-xs text-site-text-muted underline-offset-2 hover:text-site-text underline underline-offset-2 hover:no-underline"
         >
           {tl('reset', {
             defaultValue: 'Reset to default',

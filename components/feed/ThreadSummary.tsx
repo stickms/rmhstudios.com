@@ -52,7 +52,7 @@ export function ThreadSummary({ postId, commentCount }: { postId: string; commen
   return (
     <SpineItem dot={false}>
       {!requested ? (
-        <button onClick={run} className="feed-action">
+        <button onClick={run} className="feed-action feed-action--text">
           {t('summarize-thread', { defaultValue: 'Summarize this thread' })}
         </button>
       ) : loading ? (

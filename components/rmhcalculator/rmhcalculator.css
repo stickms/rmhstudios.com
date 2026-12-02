@@ -558,9 +558,8 @@
   font-weight: 600;
   color: var(--site-accent);
   padding: 0.25rem 0.25rem;
-}
-.rmhcalc-graph__add:hover {
   text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .rmhcalc-graph__examples {

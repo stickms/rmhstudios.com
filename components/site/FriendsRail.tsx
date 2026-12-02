@@ -58,7 +58,7 @@ export function FriendsRail() {
           <button
             type="button"
             onClick={copyInvite}
-            className="flex items-center gap-1.5 text-sm font-medium text-site-accent hover:underline"
+            className="flex items-center gap-1.5 text-sm font-medium text-site-accent underline underline-offset-2 hover:no-underline"
           >
             {copied ? (
               <>

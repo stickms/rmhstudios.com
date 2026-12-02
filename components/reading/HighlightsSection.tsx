@@ -605,7 +605,7 @@ export function HighlightsSection({
                     {hit ? (
                       <button
                         type="button"
-                        className="mt-0.5 line-clamp-1 text-start text-site-text-muted underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-site-accent"
+                        className="mt-0.5 line-clamp-1 text-start text-site-text-muted underline-offset-4 underline underline-offset-2 hover:no-underline focus-visible:ring-2 focus-visible:ring-site-accent"
                         onClick={() =>
                           kit.scrollTo(
                             hit.start,

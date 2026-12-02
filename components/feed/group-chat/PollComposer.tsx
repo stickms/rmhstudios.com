@@ -56,7 +56,7 @@ export function PollComposer({
         <button
           type="button"
           onClick={() => onChange({ ...draft, options: [...draft.options, ''] })}
-          className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-site-accent hover:underline"
+          className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-site-accent underline underline-offset-2 hover:no-underline"
         >
           <Plus className="h-3.5 w-3.5" /> {t('add-option', { defaultValue: 'Add option' })}
         </button>

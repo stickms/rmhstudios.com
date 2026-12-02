@@ -651,7 +651,7 @@ export function CommentItem({
                     setReplyContent('');
                     setShowGifPicker(false);
                   }}
-                  className="feed-action"
+                  className="feed-action feed-action--text"
                 >
                   {t('cancel', { defaultValue: 'Cancel' })}
                 </button>

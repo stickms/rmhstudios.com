@@ -278,7 +278,7 @@ export function ImageUploader({ value, aiImages, alts, foreign, onChange, max = 
           <button
             type="button"
             onClick={() => setAiOpen((v) => !v)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-site-accent hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-medium text-site-accent underline underline-offset-2 hover:no-underline"
           >
             <Wand2 className="h-3.5 w-3.5" />
             {aiOpen ? 'Hide AI generator' : 'Generate with AI'}

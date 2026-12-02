@@ -152,6 +152,17 @@ html:not(.app-route) [data-slot='button'][data-variant='ghost']:not([data-size^=
   outline: 2px solid var(--site-text);
   outline-offset: 2px;
 }
+/* K3 affordance (owner, 2026-12-02: "it's hard to tell what's clickable"): a ghost text button has no border or fill at
+   rest, so its label read as plain copy. It now carries a 1px underline at rest, the same mark a link has, so every
+   text-only control announces itself without a box. Icon-only ghost buttons (`icon*`) are unchanged: a glyph needs no
+   underline as long as neighbours keep their spacing. The underline lives on the label, not on `::before`, so the
+   hover fill and focus ring are untouched. `[data-affordance='none']` opts out for a control whose parent already
+   frames it (a segmented control, a menu row). */
+html:not(.app-route) [data-slot='button'][data-variant='ghost']:not([data-size^='icon'], [data-affordance='none']) {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
 /* In a tight, non-wrapping horizontal button row (`flex gap-2`), reserve each ghost text button's 8px inline overhang
    between adjacent buttons (16px when two ghost text buttons meet) so hover/focus boxes never touch, while start and
    end edges stay flush. */

@@ -73,7 +73,7 @@ export function DesktopControlsGate({
         </a>
         <button
           onClick={() => setOverride(true)}
-          className="min-h-11 px-3 text-sm text-white/70 underline-offset-4 hover:text-white hover:underline"
+          className="min-h-11 px-3 text-sm text-white/70 underline-offset-4 hover:text-white underline underline-offset-2 hover:no-underline"
         >
           Continue anyway
         </button>

@@ -62,7 +62,7 @@ export function ItemPicker({
         </div>
         <button
           type="button"
-          className="text-xs font-semibold text-site-accent hover:underline"
+          className="text-xs font-semibold text-site-accent underline underline-offset-2 hover:no-underline"
           onClick={() => {
             onPick(null);
             setText('');

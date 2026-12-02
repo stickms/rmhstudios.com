@@ -157,7 +157,7 @@ export function ChecklistComposer({
                 <button
                   type="button"
                   onClick={() => setItems((prev) => [...prev, ''])}
-                  className="inline-flex min-h-9 items-center gap-1 self-start px-1 text-sm font-medium text-site-accent hover:underline focus-visible:ring-2 focus-visible:ring-site-accent"
+                  className="inline-flex min-h-9 items-center gap-1 self-start px-1 text-sm font-medium text-site-accent underline underline-offset-2 hover:no-underline focus-visible:ring-2 focus-visible:ring-site-accent"
                 >
                   <Plus className="size-4" aria-hidden />
                   {t('checklist-add-item', {

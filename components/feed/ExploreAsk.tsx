@@ -68,7 +68,7 @@ function Answer({
       ) : error ? (
         <p className={cn('text-sm text-site-text-muted', arrival)}>
           {t('ai-error', { defaultValue: 'Could not generate an answer. Try again.' })}{' '}
-          <button onClick={onRetry} className="text-site-accent hover:underline">
+          <button onClick={onRetry} className="text-site-accent underline underline-offset-2 hover:no-underline">
             {t('retry', { defaultValue: 'Try again' })}
           </button>
         </p>

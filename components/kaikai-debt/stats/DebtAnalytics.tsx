@@ -225,7 +225,7 @@ export function DebtAnalytics({ snapshot }: { snapshot: DebtSnapshot }) {
             <button
               type="button"
               onClick={filter.clear}
-              className="rounded-site-sm px-1.5 py-0.5 text-xs text-site-accent transition-colors hover:underline"
+              className="rounded-site-sm px-1.5 py-0.5 text-xs text-site-accent transition-colors underline underline-offset-2 hover:no-underline"
             >
               {t('stats.filter.clear', {
                 defaultValue: 'Clear ({{count}} selected)',

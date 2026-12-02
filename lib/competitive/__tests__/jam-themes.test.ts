@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Theme voting for game jams (s07-07): marks only while voting is open, the 3-mark cap under concurrent requests,
 // no counts or winner before the start, winner by count / tie to first / none to first, resolution claimed once by two
@@ -547,6 +547,16 @@ describe('resolveDueThemes', () => {
 });
 
 describe('setCandidates', () => {
+  // setCandidates reads the real clock for "has the jam started"; pin it to the seeded NOW so the fixture
+  // (startsAt = NOW + 24h) does not age into a locked jam.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('replaces the shortlist, sets the stand-in theme and audits it', async () => {
     expect(await setCandidates('admin', 'jam-1', ['  One ', 'Two', 'Three'])).toEqual({
       ok: true,

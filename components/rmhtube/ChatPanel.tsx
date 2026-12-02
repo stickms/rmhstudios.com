@@ -192,7 +192,7 @@ const MessageRow = memo(function MessageRow({
           (canSeek ? (
             <button
               onClick={() => onSeek(msg.timestamp!)}
-              className="shrink-0 text-xs font-mono font-semibold text-app-accent hover:underline"
+              className="shrink-0 text-xs font-mono font-semibold text-app-accent underline underline-offset-2 hover:no-underline"
               title={t('jump-to', {
                 defaultValue: 'Jump to {{time}}',
                 time: formatDuration(msg.timestamp),

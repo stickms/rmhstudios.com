@@ -78,7 +78,7 @@ export function HiddenRepliesGroup({ count, children }: { count: number; childre
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls={panelId}
-          className="feed-action"
+          className="feed-action feed-action--text"
         >
           {t('hidden-replies', { n: count, defaultValue: 'Hidden replies ({{n}})' })}
           {open ? (
