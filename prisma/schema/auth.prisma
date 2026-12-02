@@ -462,8 +462,9 @@ model User {
   canvasCooldowns            CanvasCooldown[]
   contextNotes               ContextNote[]
   contextNoteRatings         ContextNoteRating[]
-  // P18 delight: Z2 hunt, Z6 photo of the day, Y4 translations
+  // P18 delight: Z2 hunt, Z4 fortunes, Z6 photo of the day, Y4 translations
   huntProgress               HuntProgress[]
+  fortuneCookies             FortuneCookie[]
   photoNominations           PhotoNomination[]
   photoVotes                 PhotoVote[]
   translationSuggestions     TranslationSuggestion[]

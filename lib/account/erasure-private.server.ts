@@ -156,7 +156,12 @@ export function privateDataErasureOps(userId: string) {
         rivalUserId: userId,
       },
     }),
-    // Characters.
+    // Fortunes and characters.
+    prisma.fortuneCookie.deleteMany({
+      where: {
+        userId,
+      },
+    }),
     prisma.rmhCharacter.deleteMany({
       where: {
         userId,
