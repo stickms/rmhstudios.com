@@ -4,6 +4,7 @@ import { MAX_CONTENT_WARNING_LENGTH } from '@/lib/feed/content-warning';
 import { useTranslation } from 'react-i18next';
 import { buildOptimizedUrl } from '@/components/ui/OptimizedImage';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 /** The accent pill shown while a post has an unlock price; opens the price editor. */
 export function UnlockPricePill({ price, onEdit }: { price: number; onEdit: () => void }) {
@@ -57,15 +58,15 @@ export function ContentWarningPill({
           <label htmlFor={reasonId} className="sr-only">
             {t('reason-label', { ns: 'content-warnings', defaultValue: 'What is it for?' })}
           </label>
-          <input
-            id={reasonId}
-            type="text"
-            value={reason}
-            maxLength={MAX_CONTENT_WARNING_LENGTH}
-            onChange={(e) => onReasonChange(e.target.value.replace(/[\r\n]+/g, ' '))}
-            placeholder={t('reason-placeholder', { ns: 'content-warnings', defaultValue: 'What is it for? Optional' })}
-            className="t-body min-w-0 flex-1 rounded-site border border-site-border bg-site-bg px-2 py-1 text-site-text placeholder:text-site-text-muted"
-          />
+          <Input
+      id={reasonId}
+      type="text"
+      value={reason}
+      maxLength={MAX_CONTENT_WARNING_LENGTH}
+      onChange={(e) => onReasonChange(e.target.value.replace(/[\r\n]+/g, ' '))}
+      placeholder={t('reason-placeholder', { ns: 'content-warnings', defaultValue: 'What is it for? Optional' })}
+      className="min-w-0 flex-1"
+     />
         </>
       ) : null}
     </div>

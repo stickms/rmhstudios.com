@@ -38,6 +38,8 @@ import {
   updateLibraryCollectionApi,
 } from '@/lib/library/collections.contract';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 /** Cover image styled to fill the 3D book cover (absolute inset-0), with blur-up. */
 const COVER_WRAP = 'absolute inset-0 z-0 h-full w-full rounded-[3px_6px_6px_3px]';
@@ -539,26 +541,26 @@ function CreateModal({
         <div className="lib-upload__fields">
           <label className="lib-upload__label">
             {t('label-title', { defaultValue: 'Title' })}
-            <input
-              className="surface-field lib-upload__input"
-              value={title}
-              maxLength={120}
-              autoFocus
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t('collection-title-placeholder', {
-                defaultValue: 'e.g. My reading list',
-              })}
-            />
+            <Input
+       
+       value={title}
+       maxLength={120}
+       autoFocus
+       onChange={(e) => setTitle(e.target.value)}
+       placeholder={t('collection-title-placeholder', {
+        defaultValue: 'e.g. My reading list',
+       })}
+      />
           </label>
           <label className="lib-upload__label">
             {t('label-description', { defaultValue: 'Description' })}
-            <textarea
-              className="surface-field lib-upload__input lib-upload__textarea"
-              value={description}
-              maxLength={500}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={t('collection-desc-placeholder', { defaultValue: 'Optional' })}
-            />
+            <Textarea
+       
+       value={description}
+       maxLength={500}
+       onChange={(e) => setDescription(e.target.value)}
+       placeholder={t('collection-desc-placeholder', { defaultValue: 'Optional' })}
+      />
           </label>
         </div>
         <div className="lib-upload__actions">
@@ -633,12 +635,12 @@ function AddBooksModal({
             ×
           </button>
         </div>
-        <input aria-label={t('field-search-books', { defaultValue: 'Search your books' })}
-          className="surface-field lib-upload__input"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('search-your-books', { defaultValue: 'Search your books…' })}
-        />
+        <Input aria-label={t('field-search-books', { defaultValue: 'Search your books' })}
+     
+     value={query}
+     onChange={(e) => setQuery(e.target.value)}
+     placeholder={t('search-your-books', { defaultValue: 'Search your books…' })}
+    />
         <ul className="lib-collections__picker">
           {candidates.length === 0 ? (
             <li className="lib-collections__picker-empty">

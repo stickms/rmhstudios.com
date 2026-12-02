@@ -5,6 +5,7 @@ import { Plus, Save, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { evaluateNotebook } from '@/lib/rmhcalculator/notebook';
 import { useNotebookActions, useNotebookList } from '@/components/rmhcalculator/useCalcNotebooks';
+import { Input } from '@/components/ui/input';
 
 interface Notebook {
   id: string | null;
@@ -95,15 +96,15 @@ export default function NotebookTab() {
             </option>
           ))}
         </select>
-        <input
-          value={nb.title}
-          onChange={(e) => edit({ title: e.target.value })}
-          maxLength={120}
-          dir="auto"
-          aria-label={t('calc-title', { defaultValue: 'Notebook title' })}
-          placeholder={t('calc-title', { defaultValue: 'Notebook title' })}
-          className="surface-field h-9 min-w-0 flex-1 rounded-site-sm px-3 text-sm text-site-text"
-        />
+        <Input
+     value={nb.title}
+     onChange={(e) => edit({ title: e.target.value })}
+     maxLength={120}
+     dir="auto"
+     aria-label={t('calc-title', { defaultValue: 'Notebook title' })}
+     placeholder={t('calc-title', { defaultValue: 'Notebook title' })}
+     className="h-9 min-w-0 flex-1"
+    />
         <Button
           variant="default"
           size="sm"

@@ -19,6 +19,8 @@ import { adminLibraryDeleteApi, adminLibraryPatchApi } from '@/lib/library/admin
 import type { LibraryBook } from '@/lib/library/library';
 import { LibraryContextMenu, type MenuItem, type MenuPos } from './LibraryContextMenu';
 import '@/components/library/library.css';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 async function patchBook(id: string, body: Record<string, unknown>): Promise<string | null> {
   try {
@@ -269,23 +271,23 @@ export function LibraryEditModal({
             {t('label-title', {
               defaultValue: 'Title',
             })}
-            <input
-              className="surface-field lib-upload__input"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              maxLength={200}
-            />
+            <Input
+       
+       value={title}
+       onChange={(e) => setTitle(e.target.value)}
+       maxLength={200}
+      />
           </label>
           <label className="lib-upload__label">
             {t('label-description', {
               defaultValue: 'Description',
             })}
-            <textarea
-              className="surface-field lib-upload__input lib-upload__textarea"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              maxLength={1000}
-            />
+            <Textarea
+       
+       value={description}
+       onChange={(e) => setDescription(e.target.value)}
+       maxLength={1000}
+      />
           </label>
           <label className="lib-edit__check">
             <input type="checkbox" checked={curated} onChange={(e) => setCurated(e.target.checked)} />

@@ -24,6 +24,8 @@ import '@/components/library/library.css';
 
 import { AI_TIMEOUT_MS, api } from '@/lib/contract/client';
 import { IconButton } from '@/components/ui/icon-button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import {
   deleteLibraryUploadApi,
   draftLibraryMetadataApi,
@@ -512,23 +514,23 @@ function QuotaGate({
         <div className="lib-upload__gate-appeal">
           <label className="lib-upload__label">
             {t('quota-requested-label', { defaultValue: 'Requested total upload limit' })}
-            <input
-              className="surface-field lib-upload__input"
-              type="number"
-              min={quota.quota + 1}
-              value={requested}
-              onChange={(e) => setRequested(e.target.value)}
-            />
+            <Input
+       
+       type="number"
+       min={quota.quota + 1}
+       value={requested}
+       onChange={(e) => setRequested(e.target.value)}
+      />
           </label>
           <label className="lib-upload__label">
             {t('quota-reason-label', { defaultValue: 'Reason (optional)' })}
-            <textarea
-              className="surface-field lib-upload__input lib-upload__textarea"
-              value={reason}
-              maxLength={1000}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder={t('quota-reason-placeholder', { defaultValue: 'Why do you need more space?' })}
-            />
+            <Textarea
+       
+       value={reason}
+       maxLength={1000}
+       onChange={(e) => setReason(e.target.value)}
+       placeholder={t('quota-reason-placeholder', { defaultValue: 'Why do you need more space?' })}
+      />
           </label>
           <div className="lib-upload__actions">
             <button type="button" className="lib-upload__btn" onClick={() => setShowAppeal(false)} disabled={sending}>
@@ -586,24 +588,24 @@ function UploadRow({
           </div>
         ) : (
           <>
-            <input
-              className="surface-field lib-upload__input"
-              value={it.title}
-              onChange={(e) => onPatch(it.id, { title: e.target.value })}
-              maxLength={200}
-              disabled={locked}
-              placeholder={t('placeholder-title', { defaultValue: 'Book title' })}
-              aria-label={t('label-title', { defaultValue: 'Title' })}
-            />
-            <textarea
-              className="surface-field lib-upload__input lib-upload__textarea"
-              value={it.description}
-              onChange={(e) => onPatch(it.id, { description: e.target.value })}
-              maxLength={1000}
-              disabled={locked}
-              placeholder={t('placeholder-description', { defaultValue: 'One-sentence description' })}
-              aria-label={t('label-description', { defaultValue: 'Description' })}
-            />
+            <Input
+       
+       value={it.title}
+       onChange={(e) => onPatch(it.id, { title: e.target.value })}
+       maxLength={200}
+       disabled={locked}
+       placeholder={t('placeholder-title', { defaultValue: 'Book title' })}
+       aria-label={t('label-title', { defaultValue: 'Title' })}
+      />
+            <Textarea
+       
+       value={it.description}
+       onChange={(e) => onPatch(it.id, { description: e.target.value })}
+       maxLength={1000}
+       disabled={locked}
+       placeholder={t('placeholder-description', { defaultValue: 'One-sentence description' })}
+       aria-label={t('label-description', { defaultValue: 'Description' })}
+      />
           </>
         )}
         {it.status === 'done' && (

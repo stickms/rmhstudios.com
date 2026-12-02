@@ -118,7 +118,7 @@ function ResetPasswordPage() {
         ) : (
           <form onSubmit={submit} noValidate className="space-y-3">
             {/* A hidden username field lets password managers file the new password under the right account. */}
-            <input type="text" name="username" autoComplete="username" hidden readOnly />
+            <Input type="text" name="username" autoComplete="username" hidden readOnly />
             <div className="relative">
               <Lock className={fieldIcon} aria-hidden />
               <Input

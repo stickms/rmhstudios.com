@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 
 import { AI_TIMEOUT_MS, api } from '@/lib/contract/client';
 import { askFeedApi, aiSearchApi } from '@/lib/feed/compose-assist.contract';
+import { Input } from '@/components/ui/input';
 /**
  * The Explore page's AI slot — one place, directly under the search field, in
  * two forms.
@@ -126,15 +127,15 @@ function AskTheFeed() {
           320px. Below 360px the two stack, where a full-width button is the
           better shape anyway. */}
       <div className="flex flex-col gap-2 min-[360px]:flex-row">
-        <input
-          id="ask-feed"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && ask()}
-          placeholder={t('ask-placeholder', { defaultValue: "What's everyone talking about?" })}
-          className="surface-field w-full min-w-0 flex-1 rounded-site px-3 text-sm text-site-text placeholder:text-site-text-muted"
-          style={{ minHeight: 40 }}
-        />
+        <Input
+     id="ask-feed"
+     value={question}
+     onChange={(e) => setQuestion(e.target.value)}
+     onKeyDown={(e) => e.key === 'Enter' && ask()}
+     placeholder={t('ask-placeholder', { defaultValue: "What's everyone talking about?" })}
+     className="w-full min-w-0 flex-1"
+     style={{ minHeight: 40 }}
+    />
         <Button
           variant="default"
           onClick={ask}

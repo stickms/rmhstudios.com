@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { MAX_SEQUENCE_STEPS, keyLabel, keystrokeFromEvent, type KeyPlatform } from '@/lib/shortcuts/bindings';
+import { Input } from '@/components/ui/input';
 
 /**
  * A keycap: a picture of a key, so it takes the control's border and radius
@@ -95,17 +96,17 @@ export function ShortcutCapture({
   return (
     <div className="flex w-full flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <input
-          ref={field}
-          readOnly
-          value={spoken(steps, platform, then)}
-          placeholder={t('capture-placeholder', { defaultValue: 'Press the new keys' })}
-          aria-label={t('capture-label', { defaultValue: 'New keys for {{name}}', name })}
-          aria-describedby={statusId}
-          aria-invalid={problem !== null}
-          onKeyDown={onKeyDown}
-          className="t-body h-9 min-w-0 flex-1 rounded-site border border-site-border bg-site-surface px-3 text-site-text pointer-coarse:h-11"
-        />
+        <Input
+     ref={field}
+     readOnly
+     value={spoken(steps, platform, then)}
+     placeholder={t('capture-placeholder', { defaultValue: 'Press the new keys' })}
+     aria-label={t('capture-label', { defaultValue: 'New keys for {{name}}', name })}
+     aria-describedby={statusId}
+     aria-invalid={problem !== null}
+     onKeyDown={onKeyDown}
+     className="h-9 min-w-0 flex-1"
+    />
         <Button variant="primary" disabled={!canSave} onClick={() => onSave(steps)}>
           {t('save', { defaultValue: 'Save' })}
         </Button>

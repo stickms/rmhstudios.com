@@ -228,13 +228,13 @@ function AnswerForm({
                 key={o.id}
                 className="flex cursor-pointer items-center gap-3 rounded-site px-3 py-2 text-sm text-site-text has-[:checked]:ring-2 has-[:checked]:ring-site-accent"
               >
-                <input
-                  type={q.kind === 'multi' ? 'checkbox' : 'radio'}
-                  name={`census-${q.id}`}
-                  checked={(picked[q.id] ?? []).includes(o.id)}
-                  onChange={() => toggle(q.id, o.id, q.kind === 'multi')}
-                  className="accent-[var(--site-accent)]"
-                />
+                <Input
+         type={q.kind === 'multi' ? 'checkbox' : 'radio'}
+         name={`census-${q.id}`}
+         checked={(picked[q.id] ?? []).includes(o.id)}
+         onChange={() => toggle(q.id, o.id, q.kind === 'multi')}
+         
+        />
                 <bdi>{o.label}</bdi>
               </label>
             ))}

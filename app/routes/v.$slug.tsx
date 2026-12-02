@@ -65,6 +65,7 @@ import { VIBE_REMOVED_STATUS } from '@/lib/rmhvibe/vibe-status';
 import { formatDateTime } from '@/lib/core/format';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { IconButton } from '@/components/ui/icon-button';
+import { Textarea } from '@/components/ui/textarea';
 
 // Background-build polling cadence + guards (see the generating-status effect).
 const MAX_COLLECTED_ERRORS = 3;
@@ -941,23 +942,23 @@ function VibeViewer() {
             )}
 
             <div className="flex items-end gap-2">
-              <textarea aria-label={t('field-prompt', { defaultValue: 'Describe the change' })}
-                ref={inputRef}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    void handleCustomize();
-                  }
-                }}
-                rows={2}
-                placeholder={t('customize-placeholder', {
-                  defaultValue: 'Make it darker, add a pricing section, more neon…',
-                })}
-                disabled={busy}
-                className="vibe-panel__input min-h-11 flex-1"
-              />
+              <Textarea aria-label={t('field-prompt', { defaultValue: 'Describe the change' })}
+        ref={inputRef}
+        value={prompt}
+        onChange={(e) => setPrompt(e.target.value)}
+        onKeyDown={(e) => {
+         if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          void handleCustomize();
+         }
+        }}
+        rows={2}
+        placeholder={t('customize-placeholder', {
+         defaultValue: 'Make it darker, add a pricing section, more neon…',
+        })}
+        disabled={busy}
+        className="min-h-11 flex-1"
+       />
               <button
                 type="button"
                 onClick={() => void handleCustomize()}

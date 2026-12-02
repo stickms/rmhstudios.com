@@ -62,6 +62,8 @@ import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import '@/components/library/library.css';
 import { IconButton } from '@/components/ui/icon-button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 // Minimal shape of the pdfjs document we use — avoids a hard type dep on pdfjs.
 type OutlineNode = { title: string; dest: string | unknown[] | null; items: OutlineNode[] };
@@ -773,24 +775,24 @@ function PageJump({
         commit();
       }}
     >
-      <input
-        ref={ref}
-        type="number"
-        min={1}
-        max={numPages}
-        inputMode="numeric"
-        value={val}
-        onChange={(e) => setVal(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            done.current = true;
-            onCancel();
-          }
-        }}
-        onBlur={commit}
-        aria-label={t("go-to-page", { defaultValue: "Go to page (1–{{numPages}})", numPages })}
-        className="lib-reader__jump-input"
-      />
+      <Input
+    ref={ref}
+    type="number"
+    min={1}
+    max={numPages}
+    inputMode="numeric"
+    value={val}
+    onChange={(e) => setVal(e.target.value)}
+    onKeyDown={(e) => {
+     if (e.key === 'Escape') {
+      done.current = true;
+      onCancel();
+     }
+    }}
+    onBlur={commit}
+    aria-label={t("go-to-page", { defaultValue: "Go to page (1–{{numPages}})", numPages })}
+    
+   />
       <span className="lib-reader__jump-total">/ {numPages}</span>
     </form>
   );
@@ -1005,13 +1007,13 @@ export function MarksMenu({
                 setDraft('');
               }}
             >
-              <textarea aria-label={t('field-page-note', { defaultValue: 'Note for this page' })}
-                className="lib-marks__textarea"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder={t('note-placeholder', { page: curPage, defaultValue: 'Add a note for page {{page}}…' })}
-                rows={2}
-              />
+              <Textarea aria-label={t('field-page-note', { defaultValue: 'Note for this page' })}
+        
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        placeholder={t('note-placeholder', { page: curPage, defaultValue: 'Add a note for page {{page}}…' })}
+        rows={2}
+       />
               <button type="submit" className="lib-marks__add" disabled={!draft.trim()}>
                 <Plus size={14} /> {t('add-note', { defaultValue: 'Add note' })}
               </button>

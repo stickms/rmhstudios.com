@@ -6,6 +6,7 @@ import { Select } from '@/components/ui/select';
 import { useHoldemStore } from '@features/casino/engine/holdem/store';
 import { getHoldemSocket } from '@features/casino/engine/holdem/socket';
 import { C2S } from '@features/casino/engine/holdem/events';
+import { Input } from '@/components/ui/input';
 
 interface Props {
   coins: number;
@@ -110,8 +111,8 @@ export function HoldemLobby({ coins }: Props) {
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-site-text-muted">{t("buy-in", { defaultValue: "Buy-in" })}</label>
-              <input aria-label={t('buy-in', { defaultValue: 'Buy-in' })} type="number" min={smallBlind * 2} value={buyIn} onChange={(e) => setBuyIn(Number(e.target.value))}
-                className="surface-field border px-2 py-1 text-site-text text-sm" />
+              <Input aria-label={t('buy-in', { defaultValue: 'Buy-in' })} type="number" min={smallBlind * 2} value={buyIn} onChange={(e) => setBuyIn(Number(e.target.value))}
+         />
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-site-text-muted">{t("privacy", { defaultValue: "Privacy" })}</label>

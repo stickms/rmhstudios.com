@@ -18,12 +18,8 @@
   "app/routes/login.tsx": {
     "button": 1
   },
-  "app/routes/reset-password.tsx": {
-    "input": 1
-  },
   "app/routes/v.$slug.tsx": {
-    "button": 8,
-    "textarea": 1
+    "button": 8
   },
   "app/routes/v.new.tsx": {
     "button": 1
@@ -110,9 +106,6 @@
   "components/code-embed/CodeEmbedCompose.tsx": {
     "button": 1
   },
-  "components/communities/CensusPanel.tsx": {
-    "input": 1
-  },
   "components/communities/CommunityRules.tsx": {
     "button": 1,
     "input": 1
@@ -185,9 +178,6 @@
     "button": 1,
     "textarea": 1
   },
-  "components/feed/compose/ComposeChips.tsx": {
-    "input": 1
-  },
   "components/feed/compose/ImagePreviewStrip.tsx": {
     "button": 1
   },
@@ -219,9 +209,6 @@
   },
   "components/feed/EditPostModal.tsx": {
     "button": 1,
-    "input": 1
-  },
-  "components/feed/ExploreAsk.tsx": {
     "input": 1
   },
   "components/feed/FlashcardsColumn.tsx": {
@@ -273,9 +260,6 @@
   },
   "components/feed/PendingMessageImages.tsx": {
     "button": 1
-  },
-  "components/feed/PersonaChatColumn.tsx": {
-    "textarea": 1
   },
   "components/feed/PlaylistsColumn.tsx": {
     "button": 1,
@@ -398,9 +382,7 @@
     "button": 2
   },
   "components/library/BookReader.tsx": {
-    "button": 17,
-    "input": 1,
-    "textarea": 1
+    "button": 17
   },
   "components/library/EpubReader.tsx": {
     "button": 5
@@ -409,25 +391,20 @@
     "button": 1
   },
   "components/library/LibraryCollections.tsx": {
-    "button": 9,
-    "input": 2,
-    "textarea": 1
+    "button": 9
   },
   "components/library/LibraryContextMenu.tsx": {
     "button": 1
   },
   "components/library/LibraryEditControls.tsx": {
     "button": 3,
-    "input": 2,
-    "textarea": 1
+    "input": 1
   },
   "components/library/ReaderDetails.tsx": {
     "button": 1
   },
   "components/library/UploadModal.tsx": {
-    "button": 9,
-    "input": 2,
-    "textarea": 2
+    "button": 9
   },
   "components/lists/AddToListSheet.tsx": {
     "button": 1
@@ -518,10 +495,9 @@
   },
   "components/rmhcalculator/GraphingCalculator.tsx": {
     "button": 2,
-    "input": 4
+    "input": 1
   },
   "components/rmhcalculator/NotebookTab.tsx": {
-    "input": 1,
     "select": 1,
     "textarea": 1
   },
@@ -557,23 +533,7 @@
   "components/rmhladder/SaveSearchDialog.tsx": {
     "input": 1
   },
-  "components/security/BugBountyForm.tsx": {
-    "input": 1
-  },
-  "components/settings/ChangePasswordForm.tsx": {
-    "input": 1
-  },
-  "components/settings/ShortcutCapture.tsx": {
-    "input": 1,
-    "box": 1
-  },
   "components/settings/ThemePicker.tsx": {
-    "input": 1
-  },
-  "components/settings/TwoFactorPanel.tsx": {
-    "input": 1
-  },
-  "components/settings/TwoFactorSetup.tsx": {
     "input": 1
   },
   "components/share/ShareMomentSheet.tsx": {
@@ -700,9 +660,6 @@
     "button": 1,
     "input": 1
   },
-  "components/studio/ShareProjectDialog.tsx": {
-    "input": 1
-  },
   "components/studio/StudioShell.tsx": {
     "button": 13,
     "input": 2
@@ -795,7 +752,7 @@
   },
   "features/casino/ui/HoldemLobby.tsx": {
     "button": 1,
-    "input": 3
+    "input": 2
   },
   "features/casino/ui/RouletteControls.tsx": {
     "button": 1
