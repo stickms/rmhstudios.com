@@ -16,7 +16,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/contract/client';
-import { getQotdAnswersApi, getQotdArchiveApi } from '@/lib/posts-plus/qotd.contract';
+import { getQotdAnswersApi } from '@/lib/posts-plus/qotd.contract';
 import type { FeedItem } from '@/lib/feed-types';
 import { useQotdAnswering } from '@/lib/posts-plus/qotd-store';
 
@@ -118,16 +118,6 @@ export function QotdPage({ day }: { day?: string }) {
     }
     return undefined;
   }, [isToday, selected, session, start, clear]);
-
-  const focusComposer = () => {
-    composerRef.current?.scrollIntoView({
-      block: 'center',
-      behavior: 'smooth',
-    });
-    composerRef.current?.querySelector('textarea')?.focus({
-      preventScroll: true,
-    });
-  };
 
   return (
     <PageLayout
