@@ -366,7 +366,10 @@ const BUDGETS = {
   // tool route records and their catalog rows (Markdown preview, text cleaner, lorem and fake data, readability, slugs,
   // ciphers, Unicode inspector, keyword density), about 420 B each plus 1 KB of headroom, measured on the same basis as
   // the line above. Their components and the react-markdown and remark-gfm packages are lazy route chunks.
-  entryRaw: 729_600,
+  // Toolbox time and everyday tools (2026-12-02): entry RAISED 729,600 -> 733,300 B raw (OPT-01, named in the PR body) for
+  // six more tool route records and their catalog rows (countdown, Pomodoro, typing test, coin, age, time card), about
+  // 460 B each (CI measured 715.1 KB, 732,300 B), with 1 KB of headroom. Their components are lazy route chunks.
+  entryRaw: 733_300,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -382,14 +385,18 @@ const BUDGETS = {
   // rows (OPT-01, named in the PR body). CI measured 923.8 KB (945,900 B) against 919.1 KB; brotli stays under its line.
   // Toolbox text tools (2026-12-02): critical path RAISED 947,000 -> 951_300 B raw for the same route records and catalog
   // rows (OPT-01, named in the PR body).
-  criticalPathRaw: 951_300,
+  // Toolbox time and everyday tools (2026-12-02): critical path RAISED 951,300 -> 955,000 B raw for the same route records
+  // and catalog rows (OPT-01, named in the PR body). CI measured 931.6 KB (953,960 B).
+  criticalPathRaw: 955_000,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
   // where the PR build had measured 241.4 KB. No library or page component entered the entry.
   // /med My schools filter (2026-11-25): RAISED 248,000 -> 248,400 B (+0.4 KB, OPT-01, named in the PR body) for the
   // index and live URL parsers of `mine=` and `list=`; the filter itself and the saved-filter code load on demand.
-  criticalPathBrotli: 248_400, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Toolbox tools (2026-12-02): critical path brotli RAISED 248,400 -> 249,000 B (OPT-01, named in the PR body) for the
+  // tool route records and catalog rows added over the last batches; CI measured 242.7 KB against 242.6 KB (+0.0%).
+  criticalPathBrotli: 249_000, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

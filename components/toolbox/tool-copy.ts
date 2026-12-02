@@ -3,12 +3,15 @@ import {
   Binary,
   BookOpen,
   Braces,
+  Cake,
   CalendarClock,
   CalendarRange,
   Car,
   CaseSensitive,
   ChefHat,
   Clock,
+  Coffee,
+  Coins,
   Contrast,
   Database,
   Dices,
@@ -26,6 +29,7 @@ import {
   Home,
   Hourglass,
   KeyRound,
+  Keyboard,
   Landmark,
   Languages,
   Link2,
@@ -515,6 +519,60 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
           defaultValue: "Word and phrase frequency, with each one's share of the text.",
         }),
         icon: Search,
+      };
+    case 'countdown':
+      return {
+        name: t('tool-countdown-name', { ns: 'toolbox', defaultValue: "Countdown, timer and stopwatch" }),
+        description: t('tool-countdown-desc', {
+          ns: 'toolbox',
+          defaultValue: "Count down to a date, run a timer, or time laps.",
+        }),
+        icon: Timer,
+      };
+    case 'pomodoro':
+      return {
+        name: t('tool-pomodoro-name', { ns: 'toolbox', defaultValue: "Pomodoro timer" }),
+        description: t('tool-pomodoro-desc', {
+          ns: 'toolbox',
+          defaultValue: "Focus blocks and breaks, with the countdown in the tab title.",
+        }),
+        icon: Coffee,
+      };
+    case 'typing':
+      return {
+        name: t('tool-typing-name', { ns: 'toolbox', defaultValue: "Typing speed test" }),
+        description: t('tool-typing-desc', {
+          ns: 'toolbox',
+          defaultValue: "Words per minute and accuracy on a passage or random words.",
+        }),
+        icon: Keyboard,
+      };
+    case 'coin':
+      return {
+        name: t('tool-coin-name', { ns: 'toolbox', defaultValue: "Coin flip and random number" }),
+        description: t('tool-coin-desc', {
+          ns: 'toolbox',
+          defaultValue: "Flip coins, get a yes or no, or draw random numbers.",
+        }),
+        icon: Coins,
+      };
+    case 'age':
+      return {
+        name: t('tool-age-name', { ns: 'toolbox', defaultValue: "Age and birthday calculator" }),
+        description: t('tool-age-desc', {
+          ns: 'toolbox',
+          defaultValue: "Exact age, the weekday you were born, and days to the next birthday.",
+        }),
+        icon: Cake,
+      };
+    case 'timecard':
+      return {
+        name: t('tool-timecard-name', { ns: 'toolbox', defaultValue: "Time card" }),
+        description: t('tool-timecard-desc', {
+          ns: 'toolbox',
+          defaultValue: "Hours worked from start, end and break, with overtime and pay.",
+        }),
+        icon: CalendarClock,
       };
     default:
       return { name: slug, description: '', icon: Hash };
