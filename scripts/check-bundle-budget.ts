@@ -394,7 +394,9 @@ const BUDGETS = {
   // where the PR build had measured 241.4 KB. No library or page component entered the entry.
   // /med My schools filter (2026-11-25): RAISED 248,000 -> 248,400 B (+0.4 KB, OPT-01, named in the PR body) for the
   // index and live URL parsers of `mine=` and `list=`; the filter itself and the saved-filter code load on demand.
-  criticalPathBrotli: 248_400, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Toolbox tools (2026-12-02): critical path brotli RAISED 248,400 -> 249,000 B (OPT-01, named in the PR body) for the
+  // tool route records and catalog rows added over the last batches; CI measured 242.7 KB against 242.6 KB (+0.0%).
+  criticalPathBrotli: 249_000, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
