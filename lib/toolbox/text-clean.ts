@@ -53,7 +53,8 @@ export function cleanText(input: string, o: CleanOptions): CleanResult {
       return { ok: false, reason: 'regex' };
     }
     // Replace per line so `^` and `$` mean the line, as they do in an editor.
-    lines = lines.map((line) => line.replace(re, o.findIsRegex ? o.replace : () => o.replace));
+    const replacement = o.replace;
+    lines = o.findIsRegex ? lines.map((line) => line.replace(re, replacement)) : lines.map((line) => line.replace(re, () => replacement));
   }
   if (o.trimLines) lines = lines.map((l) => l.trim());
   if (o.collapseSpaces) lines = lines.map((l) => l.replace(/[ \t]{2,}/g, ' '));
