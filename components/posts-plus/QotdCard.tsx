@@ -130,7 +130,7 @@ export default function QotdCard() {
             })}
           </span>
         )}
-        <button type="button" className="feed-action" onClick={dismiss}>
+        <button type="button" className="feed-action feed-action--text" onClick={dismiss}>
           {t('qotd-dismiss', {
             defaultValue: "Hide today's question",
           })}

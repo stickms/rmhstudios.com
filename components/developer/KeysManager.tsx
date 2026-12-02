@@ -264,21 +264,21 @@ export function KeysManager() { const fmt = useLocaleFormat();
             <button
               type="button"
               onClick={() => setScopes([...WILDCARD_SCOPES])}
-              className="text-site-accent hover:underline"
+              className="text-site-accent underline underline-offset-2 hover:no-underline"
             >
               {t('keys-select-all', { defaultValue: 'Select all' })}
             </button>
             <button
               type="button"
               onClick={() => setScopes([...DEFAULT_SCOPES])}
-              className="text-site-accent hover:underline"
+              className="text-site-accent underline underline-offset-2 hover:no-underline"
             >
               {t('keys-read-only', { defaultValue: 'Read-only' })}
             </button>
             <button
               type="button"
               onClick={() => setScopes([])}
-              className="text-site-accent hover:underline"
+              className="text-site-accent underline underline-offset-2 hover:no-underline"
             >
               {t('keys-clear', { defaultValue: 'Clear' })}
             </button>

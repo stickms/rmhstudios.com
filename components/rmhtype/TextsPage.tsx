@@ -141,7 +141,7 @@ export function TextsList({
               type="button"
               onClick={() => onSelect(text.id)}
               aria-pressed={text.id === selectedId}
-              className="block max-w-full truncate text-start font-medium underline-offset-4 hover:underline aria-pressed:underline"
+              className="block max-w-full truncate text-start font-medium underline-offset-4 underline underline-offset-2 hover:no-underline aria-pressed:underline"
               dir="auto"
             >
               {text.title}

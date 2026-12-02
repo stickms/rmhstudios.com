@@ -47,7 +47,7 @@ function DeveloperHome() {
       title={t('developer-title', { defaultValue: 'Developer API' })}
       wide
       headerRight={
-        <div className="flex flex-wrap items-center gap-2 min-[480px]:gap-x-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-[480px]:gap-x-6">
           <Button asChild variant="ghost" size="sm">
             <Link to="/developer/webhooks">
               <Webhook aria-hidden /> {t('developer-webhooks', { defaultValue: 'Webhooks' })}

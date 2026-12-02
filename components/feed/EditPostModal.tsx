@@ -229,7 +229,7 @@ export function EditPostModal({
  <button
  type="button"
  onClick={() => setShowGifPicker(true)}
- className="text-xs text-site-accent hover:underline"
+ className="text-xs text-site-accent underline underline-offset-2 hover:no-underline"
  >
  {t('add-gif', { defaultValue:'Add GIF'})}
  </button>

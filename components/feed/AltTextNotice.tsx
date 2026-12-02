@@ -58,7 +58,7 @@ export function AltTextNotice({
       <button
         type="button"
         onClick={() => onFix(missing[0]!)}
-        className="shrink-0 font-semibold text-site-accent hover:underline"
+        className="shrink-0 font-semibold text-site-accent underline underline-offset-2 hover:no-underline"
       >
         {t('alt-required-fix', { defaultValue: 'Describe it' })}
       </button>

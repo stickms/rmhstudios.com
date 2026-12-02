@@ -225,7 +225,7 @@ export function ResultRow({ r }: { r: LookupResult }) {
         {r.adminTool ? <AdminToolLink tool={r.adminTool} /> : null}
         {r.kind === 'user' ? (
           <>
-            <button type="button" className={cn(linkClass, 'cursor-pointer')} onClick={() => setSweepOpen(true)}>
+            <button type="button" className={cn(linkClass, 'cursor-pointer underline underline-offset-2')} onClick={() => setSweepOpen(true)}>
               {t('link-sweep', {
                 ns: 'admin-spam-sweep',
                 defaultValue: 'Sweep content',

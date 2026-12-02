@@ -3,6 +3,7 @@
  *  - K3: site-tier ghost text buttons carry zero box padding (`padding: 0`, `block-size: auto`, `border-width: 0`),
  *    draw their M1 hover/press fill and K10 focus ring on an overhanging `::before`, and keep a 44px touch target via
  *    `::after` on coarse pointers without inflating layout height.
+ *  - K3 affordance (2026-12-02): ghost text buttons and `.feed-action--text` are underlined at rest; icon-only are not.
  *  - No site-tier `<Button variant="ghost">` carries a negative horizontal margin (`-ms-*`, `-ml-*`, `-me-*`, `-mr-*`,
  *    `-mx-*`): text already sits flush on the column edge, so a manual bleed hack pulls it into the gutter.
  *  - No site-tier `<Button variant="ghost">` renders only an icon on a text `size`: icon-only controls use
@@ -95,6 +96,14 @@ describe('Steel K3: flush ghost-text CSS contract', () => {
     expect(surfaces).toContain('inset-inline: calc(-1 * var(--ghost-x));');
     expect(surfaces).toContain(":hover::before {\n    background-color: var(--site-bg-subtle);");
     expect(surfaces).toContain(":focus-visible::before {\n  outline: 2px solid var(--site-text);\n  outline-offset: 2px;");
+  });
+
+  it('underlines ghost text buttons at rest so they read as controls, and spares icon-only ones', () => {
+    expect(surfaces).toContain(
+      "html:not(.app-route) [data-slot='button'][data-variant='ghost']:not([data-size^='icon'], [data-affordance='none']) {\n  text-decoration-line: underline;",
+    );
+    const feed = readFileSync(join(ROOT, 'components', 'feed', 'feed.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(feed).toContain('.feed-action--text {\n  text-decoration-line: underline;');
   });
 
   it('supplies the 44px touch target via ::after on coarse pointers without forcing min-block-size', () => {
