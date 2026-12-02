@@ -79,6 +79,14 @@ export const TOOLS: readonly ToolEntry[] = [
   { slug: 'coin', category: 'everyday', keywords: ['flip', 'heads', 'tails', 'yes no', 'random number', 'decide'] },
   { slug: 'age', category: 'time', keywords: ['birthday', 'how old', 'days until birthday', 'born', 'years'] },
   { slug: 'timecard', category: 'time', keywords: ['hours worked', 'timesheet', 'overtime', 'pay', 'shift', 'break'] },
+  { slug: 'qr', category: 'everyday', keywords: ['qr code', 'wifi', 'vcard', 'barcode', 'scan'] },
+  { slug: 'image', category: 'everyday', keywords: ['compress', 'resize', 'jpeg', 'webp', 'png', 'photo', 'exif', 'shrink'] },
+  { slug: 'colorblind', category: 'developer', keywords: ['color blind', 'protanopia', 'deuteranopia', 'accessibility', 'simulator'] },
+  { slug: 'datauri', category: 'developer', keywords: ['base64', 'data uri', 'svg', 'optimize', 'image', 'inline'] },
+  { slug: 'codeformat', category: 'developer', keywords: ['prettier', 'minify', 'beautify', 'javascript', 'css', 'html', 'typescript', 'format'] },
+  { slug: 'css', category: 'developer', keywords: ['box shadow', 'gradient', 'border radius', 'flexbox', 'clamp', 'fluid typography'] },
+  { slug: 'locale', category: 'developer', keywords: ['intl', 'i18n', 'number format', 'date format', 'currency', 'localization'] },
+  { slug: 'calc', category: 'numbers', keywords: ['calculator', 'scratchpad', 'expression', 'variables', 'math', 'percent'] },
 ];
 
 export type ToolSlug = (typeof TOOLS)[number]['slug'];

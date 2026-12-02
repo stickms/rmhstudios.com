@@ -20,17 +20,22 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools` | Toolbox | public | `app/routes/_site/tools/index.tsx` |
 | `/tools/age` | Age and Birthday Calculator | public | `app/routes/_site/tools/age.tsx` |
 | `/tools/base` | Number Base Converter | public | `app/routes/_site/tools/base.tsx` |
+| `/tools/calc` | Calculator Scratchpad | public | `app/routes/_site/tools/calc.tsx` |
 | `/tools/case` | Case Converter | public | `app/routes/_site/tools/case.tsx` |
 | `/tools/ciphers` | Morse, NATO, ROT13 and Caesar Cipher | public | `app/routes/_site/tools/ciphers.tsx` |
 | `/tools/clean` | Text Cleaner: Sort, Dedupe and Replace | public | `app/routes/_site/tools/clean.tsx` |
+| `/tools/codeformat` | Code Beautifier and Minifier | public | `app/routes/_site/tools/codeformat.tsx` |
 | `/tools/coin` | Coin Flip and Random Number | public | `app/routes/_site/tools/coin.tsx` |
 | `/tools/color` | Color Converter and Palette Generator | public | `app/routes/_site/tools/color.tsx` |
+| `/tools/colorblind` | Color Blindness Simulator | public | `app/routes/_site/tools/colorblind.tsx` |
 | `/tools/contrast` | Colour Contrast Checker (WCAG 2.2) | public | `app/routes/_site/tools/contrast.tsx` |
 | `/tools/countdown` | Countdown, Timer and Stopwatch | public | `app/routes/_site/tools/countdown.tsx` |
 | `/tools/cron` | Cron Expression Helper | public | `app/routes/_site/tools/cron.tsx` |
 | `/tools/cron-builder` | Cron Expression Builder | public | `app/routes/_site/tools/cron-builder.tsx` |
+| `/tools/css` | CSS Generators: Shadow, Gradient, Flexbox and Fluid Type | public | `app/routes/_site/tools/css.tsx` |
 | `/tools/csv` | CSV to JSON Converter | public | `app/routes/_site/tools/csv.tsx` |
 | `/tools/data` | YAML, JSON and TOML Converter | public | `app/routes/_site/tools/data.tsx` |
+| `/tools/datauri` | Base64 Image and SVG Optimizer | public | `app/routes/_site/tools/datauri.tsx` |
 | `/tools/date-calc` | Date Calculator: Days Between Dates | public | `app/routes/_site/tools/date-calc.tsx` |
 | `/tools/dice` | Dice Roller | public | `app/routes/_site/tools/dice.tsx` |
 | `/tools/diff` | Text Diff Checker | public | `app/routes/_site/tools/diff.tsx` |
@@ -43,11 +48,13 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/home` | Home Affordability and Rent vs Buy Calculator | public | `app/routes/_site/tools/home.tsx` |
 | `/tools/http-status` | HTTP Status Code Reference | public | `app/routes/_site/tools/http-status.tsx` |
 | `/tools/ids` | UUID, ULID and Nano ID Generator | public | `app/routes/_site/tools/ids.tsx` |
+| `/tools/image` | Image Compressor and Resizer | public | `app/routes/_site/tools/image.tsx` |
 | `/tools/json` | JSON Formatter and Validator | public | `app/routes/_site/tools/json.tsx` |
 | `/tools/json-diff` | JSON Diff | public | `app/routes/_site/tools/json-diff.tsx` |
 | `/tools/jwt` | JWT Decoder | public | `app/routes/_site/tools/jwt.tsx` |
 | `/tools/keywords` | Keyword Density and Word Frequency | public | `app/routes/_site/tools/keywords.tsx` |
 | `/tools/loan` | Loan and Mortgage Calculator | public | `app/routes/_site/tools/loan.tsx` |
+| `/tools/locale` | Number and Date Locale Formatter | public | `app/routes/_site/tools/locale.tsx` |
 | `/tools/lorem` | Lorem Ipsum and Fake Data Generator | public | `app/routes/_site/tools/lorem.tsx` |
 | `/tools/markdown` | Markdown Previewer | public | `app/routes/_site/tools/markdown.tsx` |
 | `/tools/paper` | Aspect Ratio and Paper Size Reference | public | `app/routes/_site/tools/paper.tsx` |
@@ -55,6 +62,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/percent` | Percentage Calculator | public | `app/routes/_site/tools/percent.tsx` |
 | `/tools/picker` | Random Name Picker and Team Generator | public | `app/routes/_site/tools/picker.tsx` |
 | `/tools/pomodoro` | Pomodoro Timer | public | `app/routes/_site/tools/pomodoro.tsx` |
+| `/tools/qr` | QR Code Generator | public | `app/routes/_site/tools/qr.tsx` |
 | `/tools/readability` | Readability Score Checker | public | `app/routes/_site/tools/readability.tsx` |
 | `/tools/recipe` | Recipe Scaler | public | `app/routes/_site/tools/recipe.tsx` |
 | `/tools/regex` | Regex Builder and Tester (JavaScript) | public | `app/routes/_site/tools/regex.tsx` |

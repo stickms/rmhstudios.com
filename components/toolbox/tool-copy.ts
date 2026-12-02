@@ -4,12 +4,14 @@ import {
   BookOpen,
   Braces,
   Cake,
+  Calculator,
   CalendarClock,
   CalendarRange,
   Car,
   CaseSensitive,
   ChefHat,
   Clock,
+  Code2,
   Coffee,
   Coins,
   Contrast,
@@ -17,6 +19,7 @@ import {
   Dices,
   Diff,
   Eraser,
+  Eye,
   FileCode2,
   FileJson,
   FileText,
@@ -28,6 +31,7 @@ import {
   HeartPulse,
   Home,
   Hourglass,
+  Image,
   KeyRound,
   Keyboard,
   Landmark,
@@ -37,6 +41,7 @@ import {
   Package,
   Palette,
   Percent,
+  QrCode,
   Quote,
   Radio,
   Receipt,
@@ -45,6 +50,7 @@ import {
   Search,
   ShieldCheck,
   Shuffle,
+  SlidersHorizontal,
   Smartphone,
   Table,
   Tag,
@@ -573,6 +579,78 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
           defaultValue: "Hours worked from start, end and break, with overtime and pay.",
         }),
         icon: CalendarClock,
+      };
+    case 'qr':
+      return {
+        name: t('tool-qr-name', { ns: 'toolbox', defaultValue: "QR code generator" }),
+        description: t('tool-qr-desc', {
+          ns: 'toolbox',
+          defaultValue: "QR codes for links, Wi-Fi, contacts and email, as PNG or SVG.",
+        }),
+        icon: QrCode,
+      };
+    case 'image':
+      return {
+        name: t('tool-image-name', { ns: 'toolbox', defaultValue: "Image compressor and resizer" }),
+        description: t('tool-image-desc', {
+          ns: 'toolbox',
+          defaultValue: "Resize, compress and convert pictures without uploading them.",
+        }),
+        icon: Image,
+      };
+    case 'colorblind':
+      return {
+        name: t('tool-colorblind-name', { ns: 'toolbox', defaultValue: "Colour-blindness simulator" }),
+        description: t('tool-colorblind-desc', {
+          ns: 'toolbox',
+          defaultValue: "See colours and pictures as different kinds of colour blindness show them.",
+        }),
+        icon: Eye,
+      };
+    case 'datauri':
+      return {
+        name: t('tool-datauri-name', { ns: 'toolbox', defaultValue: "Data URI and SVG optimiser" }),
+        description: t('tool-datauri-desc', {
+          ns: 'toolbox',
+          defaultValue: "Pictures to and from data URIs, and a safe SVG minifier.",
+        }),
+        icon: FileCode2,
+      };
+    case 'codeformat':
+      return {
+        name: t('tool-codeformat-name', { ns: 'toolbox', defaultValue: "Code beautifier and minifier" }),
+        description: t('tool-codeformat-desc', {
+          ns: 'toolbox',
+          defaultValue: "Format or minify JavaScript, TypeScript, CSS, HTML and JSON.",
+        }),
+        icon: Code2,
+      };
+    case 'css':
+      return {
+        name: t('tool-css-name', { ns: 'toolbox', defaultValue: "CSS generators" }),
+        description: t('tool-css-desc', {
+          ns: 'toolbox',
+          defaultValue: "Shadows, gradients, corners, flexbox and fluid sizes, with live previews.",
+        }),
+        icon: SlidersHorizontal,
+      };
+    case 'locale':
+      return {
+        name: t('tool-locale-name', { ns: 'toolbox', defaultValue: "Locale formatter" }),
+        description: t('tool-locale-desc', {
+          ns: 'toolbox',
+          defaultValue: "How a number, date or list reads in 25 languages and regions.",
+        }),
+        icon: Languages,
+      };
+    case 'calc':
+      return {
+        name: t('tool-calc-name', { ns: 'toolbox', defaultValue: "Calculator scratchpad" }),
+        description: t('tool-calc-desc', {
+          ns: 'toolbox',
+          defaultValue: "A line-by-line calculator with named values, percentages and functions.",
+        }),
+        icon: Calculator,
       };
     default:
       return { name: slug, description: '', icon: Hash };
