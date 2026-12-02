@@ -27,17 +27,20 @@
   "components/access/CaptionFileButton.tsx": {
     "button": 1
   },
-  "components/admin/api-keys/ApiKeysTable.tsx": {
+  "components/admin/DailyPuzzlesAdmin.tsx": {
     "input": 1
   },
-  "components/admin/DailyPuzzlesAdmin.tsx": {
+  "components/admin/LookupResults.tsx": {
+    "button": 1
+  },
+  "components/admin/SecureAccountSection.tsx": {
+    "input": 1
+  },
+  "components/admin/api-keys/ApiKeysTable.tsx": {
     "input": 1
   },
   "components/admin/jobs/QueueJobs.tsx": {
     "input": 2
-  },
-  "components/admin/LookupResults.tsx": {
-    "button": 1
   },
   "components/admin/outbox/OutboxConsole.tsx": {
     "input": 2
@@ -49,9 +52,6 @@
     "input": 1
   },
   "components/admin/reports/ReportGroups.tsx": {
-    "input": 1
-  },
-  "components/admin/SecureAccountSection.tsx": {
     "input": 1
   },
   "components/arcade/AchievementTipsDialog.tsx": {
@@ -140,6 +140,12 @@
   "components/creator/TierEditor.tsx": {
     "input": 1
   },
+  "components/developer/KeysManager.tsx": {
+    "input": 1
+  },
+  "components/developer/WebhooksConsole.tsx": {
+    "button": 1
+  },
   "components/developer/explorer/ApiExplorer.tsx": {
     "input": 1
   },
@@ -149,25 +155,19 @@
   "components/developer/explorer/SnippetTabs.tsx": {
     "input": 1
   },
-  "components/developer/KeysManager.tsx": {
-    "input": 1
-  },
   "components/developer/webhooks/EndpointFormDialog.tsx": {
     "input": 2
   },
-  "components/developer/WebhooksConsole.tsx": {
-    "button": 1
-  },
   "components/events/CohostInvite.tsx": {
-    "button": 1
-  },
-  "components/feed/AchievementBadgeStrip.tsx": {
     "button": 1
   },
   "components/feed/AIGenerateButton.tsx": {
     "button": 1
   },
   "components/feed/AIImageButton.tsx": {
+    "button": 1
+  },
+  "components/feed/AchievementBadgeStrip.tsx": {
     "button": 1
   },
   "components/feed/CommunitiesColumn.tsx": {
@@ -178,25 +178,12 @@
     "button": 1,
     "textarea": 1
   },
-  "components/feed/compose/ImagePreviewStrip.tsx": {
-    "button": 1
-  },
-  "components/feed/compose/PickerDialogs.tsx": {
-    "button": 1
-  },
-  "components/feed/compose/PollEditor.tsx": {
-    "button": 2,
-    "input": 4
-  },
   "components/feed/ComposeBoxLazy.tsx": {
     "textarea": 1
   },
   "components/feed/ComposeModal.tsx": {
     "input": 3,
     "textarea": 1
-  },
-  "components/feed/conversation/ComposerBar.tsx": {
-    "button": 1
   },
   "components/feed/DeckMarketplaceColumn.tsx": {
     "input": 1
@@ -221,18 +208,6 @@
   "components/feed/GifPicker.tsx": {
     "button": 1,
     "input": 1
-  },
-  "components/feed/group-chat/GroupComposerBar.tsx": {
-    "button": 1
-  },
-  "components/feed/group-chat/GroupInfoDialog.tsx": {
-    "button": 1
-  },
-  "components/feed/group-chat/PollComposer.tsx": {
-    "input": 2
-  },
-  "components/feed/group-chat/PollView.tsx": {
-    "button": 1
   },
   "components/feed/HandleInput.tsx": {
     "button": 1,
@@ -271,15 +246,6 @@
   "components/feed/PostDetail.tsx": {
     "button": 1
   },
-  "components/feed/profile-edit/AvatarField.tsx": {
-    "button": 1
-  },
-  "components/feed/profile-edit/CoverField.tsx": {
-    "button": 1
-  },
-  "components/feed/profile-edit/FollowListSection.tsx": {
-    "input": 1
-  },
   "components/feed/QuizPollView.tsx": {
     "button": 1
   },
@@ -310,6 +276,40 @@
   },
   "components/feed/VinylRecord.tsx": {
     "button": 1
+  },
+  "components/feed/compose/ImagePreviewStrip.tsx": {
+    "button": 1
+  },
+  "components/feed/compose/PickerDialogs.tsx": {
+    "button": 1
+  },
+  "components/feed/compose/PollEditor.tsx": {
+    "button": 2,
+    "input": 4
+  },
+  "components/feed/conversation/ComposerBar.tsx": {
+    "button": 1
+  },
+  "components/feed/group-chat/GroupComposerBar.tsx": {
+    "button": 1
+  },
+  "components/feed/group-chat/GroupInfoDialog.tsx": {
+    "button": 1
+  },
+  "components/feed/group-chat/PollComposer.tsx": {
+    "input": 2
+  },
+  "components/feed/group-chat/PollView.tsx": {
+    "button": 1
+  },
+  "components/feed/profile-edit/AvatarField.tsx": {
+    "button": 1
+  },
+  "components/feed/profile-edit/CoverField.tsx": {
+    "button": 1
+  },
+  "components/feed/profile-edit/FollowListSection.tsx": {
+    "input": 1
   },
   "components/feedback/FeedbackForm.tsx": {
     "input": 1
@@ -369,11 +369,11 @@
   "components/homes/SavedShelf.tsx": {
     "input": 1
   },
-  "components/kaikai-debt/stats/chart-kit.tsx": {
-    "button": 2
-  },
   "components/kaikai-debt/stats/DebtSurface3D.tsx": {
     "button": 1
+  },
+  "components/kaikai-debt/stats/chart-kit.tsx": {
+    "button": 2
   },
   "components/library/AlbumViewer.tsx": {
     "button": 5
@@ -415,11 +415,11 @@
   "components/messages/MessageEditor.tsx": {
     "textarea": 1
   },
-  "components/moderation/moderation-ui.tsx": {
-    "input": 1
-  },
   "components/moderation/ReportDialog.tsx": {
     "input": 2
+  },
+  "components/moderation/moderation-ui.tsx": {
+    "input": 1
   },
   "components/party/ConnectionsPages.tsx": {
     "button": 1
@@ -442,16 +442,16 @@
   "components/profile/ImpersonationReportDialog.tsx": {
     "box": 1
   },
-  "components/profile/plus/settings/StampSettings.tsx": {
+  "components/profile/ProfileHero.tsx": {
+    "button": 1
+  },
+  "components/profile/ProfileShowcase.tsx": {
     "button": 1
   },
   "components/profile/plus/StampWallModule.tsx": {
     "button": 1
   },
-  "components/profile/ProfileHero.tsx": {
-    "button": 1
-  },
-  "components/profile/ProfileShowcase.tsx": {
+  "components/profile/plus/settings/StampSettings.tsx": {
     "button": 1
   },
   "components/reading/ArticleNotes.tsx": {
@@ -484,13 +484,13 @@
     "button": 1,
     "input": 1
   },
-  "components/rideshare/cars/CarFamily.tsx": {
-    "button": 1
-  },
   "components/rideshare/RideClassPicker.tsx": {
     "button": 1
   },
   "components/rideshare/TipPrompt.tsx": {
+    "button": 1
+  },
+  "components/rideshare/cars/CarFamily.tsx": {
     "button": 1
   },
   "components/rmhcalculator/GraphingCalculator.tsx": {
@@ -614,15 +614,6 @@
   "components/speedrun/SubmitRunPanel.tsx": {
     "button": 1
   },
-  "components/studio/arrangement/ArrangementView.tsx": {
-    "button": 2
-  },
-  "components/studio/arrangement/TrackHeader.tsx": {
-    "button": 5
-  },
-  "components/studio/creative/StudioCreativeButtons.tsx": {
-    "button": 2
-  },
   "components/studio/ExportForChallenge.tsx": {
     "button": 3
   },
@@ -637,14 +628,8 @@
   "components/studio/KeybindSettings.tsx": {
     "button": 2
   },
-  "components/studio/mixer/ChannelStrip.tsx": {
-    "button": 2
-  },
   "components/studio/OpenProjectDialog.tsx": {
     "button": 1
-  },
-  "components/studio/pattern/PatternView.tsx": {
-    "button": 2
   },
   "components/studio/ProjectConflictDialog.tsx": {
     "button": 1
@@ -663,6 +648,21 @@
   "components/studio/StudioShell.tsx": {
     "button": 13,
     "input": 2
+  },
+  "components/studio/arrangement/ArrangementView.tsx": {
+    "button": 2
+  },
+  "components/studio/arrangement/TrackHeader.tsx": {
+    "button": 5
+  },
+  "components/studio/creative/StudioCreativeButtons.tsx": {
+    "button": 2
+  },
+  "components/studio/mixer/ChannelStrip.tsx": {
+    "button": 2
+  },
+  "components/studio/pattern/PatternView.tsx": {
+    "button": 2
   },
   "components/study/CardPicture.tsx": {
     "button": 1
@@ -725,7 +725,7 @@
     "button": 1
   },
   "features/balatro/ui/BalatroPage.tsx": {
-    "button": 1
+    "button": 5
   },
   "features/balatro/ui/mp/InviteFriends.tsx": {
     "button": 1
@@ -733,8 +733,14 @@
   "features/balatro/ui/mp/InvitePopover.tsx": {
     "button": 1
   },
+  "features/balatro/ui/mp/MpToolbar.tsx": {
+    "button": 1
+  },
   "features/casino/ui/BaccaratControls.tsx": {
     "button": 2
+  },
+  "features/casino/ui/BaccaratGame.tsx": {
+    "button": 1
   },
   "features/casino/ui/BaccaratLobby.tsx": {
     "button": 1,
@@ -743,18 +749,33 @@
   "features/casino/ui/BlackjackControls.tsx": {
     "input": 1
   },
+  "features/casino/ui/BlackjackGame.tsx": {
+    "button": 1
+  },
   "features/casino/ui/BlackjackLobby.tsx": {
     "button": 1,
     "input": 2
   },
+  "features/casino/ui/BlackjackSessionStats.tsx": {
+    "button": 1
+  },
   "features/casino/ui/HoldemControls.tsx": {
     "input": 1
   },
+  "features/casino/ui/HoldemGame.tsx": {
+    "button": 1
+  },
   "features/casino/ui/HoldemLobby.tsx": {
     "button": 1,
-    "input": 2
+    "input": 3
+  },
+  "features/casino/ui/HoldemSessionStats.tsx": {
+    "button": 1
   },
   "features/casino/ui/RouletteControls.tsx": {
+    "button": 1
+  },
+  "features/casino/ui/RouletteGame.tsx": {
     "button": 1
   },
   "features/casino/ui/RouletteLobby.tsx": {
@@ -764,25 +785,7 @@
   "features/casino/ui/RouletteTable.tsx": {
     "button": 8
   },
-  "features/rmhcharacters/ui/controls.tsx": {
-    "button": 5
-  },
-  "features/rmhcharacters/ui/dnd5e/Build5e.tsx": {
-    "select": 15
-  },
-  "features/rmhcharacters/ui/dnd5e/LevelUp5e.tsx": {
-    "select": 1
-  },
-  "features/rmhcharacters/ui/dnd5e/Spells5e.tsx": {
-    "input": 1
-  },
   "features/rmhcharacters/ui/Inventory.tsx": {
-    "input": 1
-  },
-  "features/rmhcharacters/ui/pf2e/BuildPf2e.tsx": {
-    "select": 12
-  },
-  "features/rmhcharacters/ui/pf2e/SpellsPf2e.tsx": {
     "input": 1
   },
   "features/rmhcharacters/ui/Recommendations.tsx": {
@@ -796,5 +799,23 @@
   },
   "features/rmhcharacters/ui/Roster.tsx": {
     "button": 1
+  },
+  "features/rmhcharacters/ui/controls.tsx": {
+    "button": 5
+  },
+  "features/rmhcharacters/ui/dnd5e/Build5e.tsx": {
+    "select": 15
+  },
+  "features/rmhcharacters/ui/dnd5e/LevelUp5e.tsx": {
+    "select": 1
+  },
+  "features/rmhcharacters/ui/dnd5e/Spells5e.tsx": {
+    "input": 1
+  },
+  "features/rmhcharacters/ui/pf2e/BuildPf2e.tsx": {
+    "select": 12
+  },
+  "features/rmhcharacters/ui/pf2e/SpellsPf2e.tsx": {
+    "input": 1
   }
 }

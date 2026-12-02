@@ -6,7 +6,6 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useHoldemStore } from '@features/casino/engine/holdem/store';
 import { CoinIcon } from '@/components/ui/CoinIcon';
-import { ListRow } from '@/components/ui/list-row';
 
 export function HoldemSessionStats() {
   const players =
@@ -79,7 +78,14 @@ export function HoldemSessionStats() {
 
   return (
     <div className="overflow-hidden">
-      <ListRow className="items-center justify-between" onClick={() => setExpanded( !expanded, ) }>
+      <button
+        onClick={() =>
+          setExpanded(
+            !expanded,
+          )
+        }
+        className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-site-text-muted hover:text-site-text transition-colors"
+      >
         <span>
           {t(
             'session-ledger',
@@ -94,7 +100,7 @@ export function HoldemSessionStats() {
         ) : (
           <ChevronDown className="w-3.5 h-3.5" />
         )}
-      </ListRow>
+      </button>
 
       {expanded && (
         <div className="px-3 pb-3">

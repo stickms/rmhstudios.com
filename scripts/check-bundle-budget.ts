@@ -329,7 +329,14 @@ const BUDGETS = {
   // 3fe20109e entry 710,356 B, critical path 932,378 B raw and 245,292 B brotli, site CSS 32,483 B; this branch
   // entry 715,093 B, critical path 937,275 B raw and 246,097 B brotli, site CSS 31,287 B. Each raised line keeps
   // the feature's bytes plus about 0.9 KB raw (0.4 KB brotli) of headroom, as the lines above did.
-  siteCssBrotli: 32_800,
+  //
+  // Underline affordance and shared UI primitives (owner, 2026-12-02): site CSS brotli RAISED 32,800 -> 33,100 B
+  // (OPT-01 line, named in the PR body). The feature that bought the bytes is "text-only controls read as clickable":
+  // the 1px underline rules on ghost text buttons and `.feed-action--text` (steel-surfaces.css, feed.css), plus the
+  // utilities the shared `FeedAction` and `ListRow` primitives carry once instead of every call site writing its own.
+  // The Docker image build measured 32.1 KB (about 32,870 B) on the branch's first push, 70 B over the old line, so the
+  // line keeps about 0.2 KB brotli of headroom over that, as the lines above did.
+  siteCssBrotli: 33_100,
   // RMH Med Schools design polish (2026-11-24): entry RAISED 716,000 -> 716,800 B (OPT-01, named in the PR body).
   // The feature that bought the bytes is "settings change in place": the four /med route loaders read
   // TanStack's `cause` and import `waitUnlessStay` (features/medschools/medschools.queries.ts), so a filter, tab or
