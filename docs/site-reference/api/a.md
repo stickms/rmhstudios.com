@@ -79,8 +79,6 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/admin/deletions` | `GET` | `lib/admin/api/admin.deletions.server.ts` |
 | `/api/admin/deletions/:userId/retry` | `POST` | `lib/admin/api/admin.deletions.$userId.retry.server.ts` |
 | `/api/admin/delight/fools` | `GET` `POST` | `lib/delight/api/admin.delight.fools.server.ts` |
-| `/api/admin/delight/fortunes` | `GET` | `lib/delight/api/admin.delight.fortunes.server.ts` |
-| `/api/admin/delight/fortunes/:id` | `POST` | `lib/delight/api/admin.delight.fortunes.$id.server.ts` |
 | `/api/admin/delight/hunts` | `GET` `POST` | `lib/delight/api/admin.delight.hunts.server.ts` |
 | `/api/admin/delight/hunts/:id` | `DELETE` `PATCH` | `lib/delight/api/admin.delight.hunts.$id.server.ts` |
 | `/api/admin/delight/museum` | `POST` | `lib/delight/api/admin.delight.museum.server.ts` |

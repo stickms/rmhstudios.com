@@ -92,7 +92,6 @@ const IDEMPOTENT_SEED_ON_READ: Record<string, string> = {
   '/api/badge/$userId/$gameId': 'same adapter path as the leaderboard; idempotent upsert',
   '/api/doctrine/puzzles/today': "creates the day's puzzle on first read; second read finds it",
   '/api/daily-puzzles/puzzle': "creates the day's puzzle on first read; second read finds it",
-  '/api/fortune/today': "marks the day's fortune served; same row for everyone",
   '/api/kaikai-debt': 'seeds the ledger rows on first read',
   '/api/elections/summary':
     "generates the shared AI summary on the first read after a race is called (single-flight, memoised per snapshot fingerprint, at most one call per 90s); the same text for every viewer, and the usage-ledger row is platform spend, not the viewer's",

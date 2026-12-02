@@ -13,7 +13,6 @@ import { Spine, SpineItem } from '@/components/ui/spine';
 import { Tabs } from '@/components/ui/tabs';
 import { useDeferOnNavigate } from '@/components/ui/defer-on-navigate';
 import { QotdCardLazy } from '@/components/posts-plus/QotdCardLazy';
-import { FortuneCardLazy } from '@/components/delight/FortuneCardLazy';
 import type { FeedItem } from '@/lib/feed-types';
 import type { SitewideAnnouncementResponse } from '@/lib/sitewide-announcement';
 import { CaughtUpDivider } from './CaughtUpDivider';
@@ -37,10 +36,9 @@ export interface InitialFeed {
   announcementState?: SitewideAnnouncementResponse | undefined;
 }
 
-/** X4: the question-of-the-day card follows this many posts. */
-const QOTD_AFTER = 3;
-/** Z4: the fortune cookie sits further down, safely below the fold. */
-const FORTUNE_AFTER = 6;
+/** X4: the question-of-the-day card follows a random number of posts, between these two, never first. */
+const QOTD_AFTER_MIN = 4;
+const QOTD_AFTER_MAX = 12;
 /**
  * Rows built inside a page switch's own commit; the rest of the page of results follows in a time-sliced transition
  * (`useDeferOnNavigate`). Four covers the first screen at every width, so nothing the reader can see arrives late.
@@ -137,7 +135,11 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
   // X4 slot only for signed-in members on the plain For You view: signed-out visitors can't answer.
   const { data: session } = useSession();
   const showQotd = !!session && filter === 'all' && !search;
-  const showFortune = filter === 'all' && !search;
+  // Chosen after mount so server and client render the same feed; the card itself only mounts after idle anyway.
+  const [qotdAfter, setQotdAfter] = useState<number | null>(null);
+  useEffect(() => {
+    setQotdAfter(QOTD_AFTER_MIN + Math.floor(Math.random() * (QOTD_AFTER_MAX - QOTD_AFTER_MIN + 1)));
+  }, []);
 
   const entries = useMemo<Entry[]>(
     () =>
@@ -147,15 +149,14 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
           item.id === caughtUpBeforeId
             ? [{ id: 'caught-up-divider', node: <CaughtUpDivider /> }, row]
             : [row];
-        // X4: today's question sits after the third post, never above the composer. It mounts after idle, and anything
-        // that appears after paint at the top of the feed shoves the column down; three rows in, it only moves what is
+        // X4: today's question lands a random number of posts down, never first. It mounts after idle, and anything
+        // that appears after paint at the top of the feed shoves the column down; this far in, it only moves what is
         // below the fold.
-        if (showQotd && i === QOTD_AFTER - 1) out.push({ id: 'qotd-card', node: <QotdCardLazy /> });
-        if (showFortune && i === FORTUNE_AFTER - 1)
-          out.push({ id: 'fortune-card', node: <FortuneCardLazy /> });
+        if (showQotd && qotdAfter !== null && i === qotdAfter - 1)
+          out.push({ id: 'qotd-card', node: <QotdCardLazy /> });
         return out;
       }),
-    [items, caughtUpBeforeId, showQotd, showFortune],
+    [items, caughtUpBeforeId, showQotd, qotdAfter],
   );
 
   // On a page switch, the first screen of the feed is built in the click's own commit and the rest a moment later in a
@@ -224,7 +225,7 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
   } else {
     posts = (
       <>
-        {/* A virtual item (the question card, the fortune, the caught-up row) renders its own spine item, or nothing. */}
+        {/* A virtual item (the question card, the caught-up row) renders its own spine item, or nothing. */}
         {/* The server's class stays through hydration, which renders without the streamed fallback. */}
         <div role="feed" aria-label={label} className={feedArrival} suppressHydrationWarning>
           {shown.map((entry) =>

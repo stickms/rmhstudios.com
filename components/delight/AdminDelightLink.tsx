@@ -10,8 +10,8 @@ export function AdminDelightLink() {
       title={t('admin-link-title', {
         defaultValue: 'Delight tools',
       })}
-      description={t('admin-link-desc', {
-        defaultValue: 'Hunt, museum, fortunes, April Fools and community translations.',
+      description={t('admin-link-desc-2', {
+        defaultValue: 'Hunt, museum, April Fools and community translations.',
       })}
     />
   );

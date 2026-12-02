@@ -21,8 +21,6 @@ export function normalizeAnswer(s: string): string {
     .trim();
 }
 
-export const FORTUNE_MAX = 140;
-
 export interface DelightConfig {
   fools: boolean;
   hunt: boolean;

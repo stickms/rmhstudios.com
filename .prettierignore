@@ -2176,8 +2176,6 @@ lib/prepaint/generated.ts
 /lib/ai/deepseek-balance.server.test.ts
 /lib/ai/deepseek-balance.server.ts
 /lib/delight/api/admin.delight.fools.server.ts
-/lib/delight/api/admin.delight.fortunes.$id.server.ts
-/lib/delight/api/admin.delight.fortunes.server.ts
 /lib/delight/api/admin.delight.hunts.$id.server.ts
 /lib/delight/api/admin.delight.hunts.server.ts
 /lib/delight/api/admin.delight.museum.$id.server.ts
@@ -2186,8 +2184,6 @@ lib/prepaint/generated.ts
 /lib/delight/api/admin.delight.translations.export.server.ts
 /lib/delight/api/admin.delight.translations.server.ts
 /lib/delight/api/delight.config.server.ts
-/lib/delight/api/fortune.server.ts
-/lib/delight/api/fortune.today.server.ts
 /lib/delight/api/hunt.answer.server.ts
 /lib/delight/api/hunt.marker.server.ts
 /lib/delight/api/hunt.server.ts
@@ -2198,7 +2194,6 @@ lib/prepaint/generated.ts
 /lib/delight/api/translate.suggest.server.ts
 /lib/delight/api/translate.vote.server.ts
 /lib/delight/config.server.ts
-/lib/delight/fortune.server.ts
 /lib/delight/hunt.server.ts
 /lib/delight/museum.server.ts
 /lib/delight/photo.server.ts
