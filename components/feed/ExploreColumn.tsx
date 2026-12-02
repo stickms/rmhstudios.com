@@ -19,6 +19,8 @@ import {
   type ExploreTab,
 } from './ExploreRecommendations';
 import { PageTabs } from './PageTabs';
+import { SectionsList } from '@/components/shell/SectionsList';
+import { EXPLORE_TAB_IDS, SECTIONS_TAB, type ExploreTabId } from './explore-tabs';
 import { Spine } from '@/components/ui/spine';
 import { SearchField } from '@/components/ui/search-field';
 import { IconButton } from '@/components/ui/icon-button';
@@ -75,7 +77,7 @@ const ASSIST_RESULT_THRESHOLD = 3;
  * English default. The four `tab-*` keys that already existed were only in the
  * catalog because older code happened to call them statically elsewhere.
  */
-function useTabLabel(): (tab: SearchTab) => string {
+function useTabLabel(): (tab: ExploreTabId) => string {
   const { t } = useTranslation('feed');
   return (tab) => {
     switch (tab) {
@@ -91,6 +93,8 @@ function useTabLabel(): (tab: SearchTab) => string {
         return t('tab-writing', { defaultValue: 'Writing' });
       case 'library':
         return t('tab-library', { defaultValue: 'Library' });
+      case SECTIONS_TAB:
+        return t('tab-sections', { defaultValue: 'All sections' });
       case 'places':
         return t('tab-places', { defaultValue: 'Games & Apps' });
     }
@@ -117,7 +121,7 @@ export function ExploreColumn({
   blogPosts = [],
 }: {
   initialQuery?: string;
-  initialTab?: SearchTab;
+  initialTab?: ExploreTabId;
   /** Discovery payload prefetched by the route loader (SSR at first paint). */
   discovery?: DiscoveryData | null;
   officialBuilds?: DiscoveryOfficialBuild[];
@@ -130,7 +134,10 @@ export function ExploreColumn({
   const kindHeading = useKindHeading();
   const navigate = useNavigate();
   const [query, setQuery] = useState(initialQuery);
-  const [tab, setTabState] = useState<SearchTab>(initialTab);
+  const [activeTab, setTabState] = useState<ExploreTabId>(initialTab);
+  // "All sections" is a page of links, not a search: the search machinery keeps seeing the Top tab while it is open.
+  const onSections = activeTab === SECTIONS_TAB;
+  const tab: SearchTab = onSections ? 'top' : activeTab;
   const [results, setResults] = useState<SearchResponse>(EMPTY);
   const [loading, setLoading] = useState(false);
   // Guards the assist pass so a query is only ever expanded once.
@@ -174,7 +181,7 @@ export function ExploreColumn({
   // Persist the active tab to the URL (alongside any query) so the selection
   // survives refresh and is shareable, matching the rest of the app's tabs.
   const setTab = useCallback(
-    (next: SearchTab) => {
+    (next: ExploreTabId) => {
       setTabState(next);
       void navigate({
         to: '/explore',
@@ -272,11 +279,12 @@ export function ExploreColumn({
           field is an ordinary control that filters within whichever tab is
           selected, not the page's header; the title is `PageLayout`'s. */}
       <PageTabs
-        tabs={SEARCH_TABS.map((id) => ({ id, label: tabLabel(id) }))}
-        value={tab}
-        onChange={(id) => setTab(id as SearchTab)}
+        tabs={EXPLORE_TAB_IDS.map((id) => ({ id, label: tabLabel(id) }))}
+        value={activeTab}
+        onChange={(id) => setTab(id as ExploreTabId)}
         aria-label={t('search-categories-aria-label', { defaultValue: 'Search categories' })}
         search={
+          onSections ? undefined : (
           <div className="flex items-center gap-2">
             <SearchField
               ref={fieldRef}
@@ -301,9 +309,14 @@ export function ExploreColumn({
             )}
             <SurpriseButton iconOnly />
           </div>
+          )
         }
       />
 
+      {onSections ? (
+        <SectionsList />
+      ) : (
+      <>
       {/* One AI slot, two forms — see `ExploreAsk`. */}
       <ExploreAsk query={hasQuery ? trimmed : ''} />
 
@@ -375,6 +388,8 @@ export function ExploreColumn({
             ))
           )}
         </Spine>
+      )}
+      </>
       )}
     </div>
   );

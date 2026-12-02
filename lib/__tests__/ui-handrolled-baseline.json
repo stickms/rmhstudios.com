@@ -15,11 +15,8 @@
     "input": 1
   },
   "app/routes/_site/rmhladder/settings.tsx": {
-    "input": 1,
-    "button": 2
-  },
-  "app/routes/_site/sections.tsx": {
-    "button": 1
+    "button": 2,
+    "input": 1
   },
   "app/routes/login.tsx": {
     "button": 9
@@ -56,8 +53,8 @@
     "button": 1
   },
   "components/admin/jobs/QueueJobs.tsx": {
-    "input": 2,
-    "button": 1
+    "button": 1,
+    "input": 2
   },
   "components/admin/LookupResults.tsx": {
     "button": 1
@@ -66,8 +63,8 @@
     "button": 1
   },
   "components/admin/outbox/OutboxConsole.tsx": {
-    "input": 2,
-    "button": 1
+    "button": 1,
+    "input": 2
   },
   "components/admin/perf/DataTable.tsx": {
     "button": 1
@@ -177,8 +174,8 @@
     "input": 1
   },
   "components/create/PagesTab.tsx": {
-    "textarea": 1,
-    "button": 1
+    "button": 1,
+    "textarea": 1
   },
   "components/creator/TierEditor.tsx": {
     "input": 1
@@ -193,8 +190,8 @@
     "input": 1
   },
   "components/developer/KeysManager.tsx": {
-    "input": 1,
-    "button": 3
+    "button": 3,
+    "input": 1
   },
   "components/developer/webhooks/DeliveryRow.tsx": {
     "button": 1
@@ -292,8 +289,8 @@
     "button": 1
   },
   "components/feed/EditPostModal.tsx": {
-    "input": 1,
-    "button": 3
+    "button": 3,
+    "input": 1
   },
   "components/feed/ExploreAsk.tsx": {
     "button": 2,
@@ -310,8 +307,8 @@
     "textarea": 1
   },
   "components/feed/GifPicker.tsx": {
-    "input": 1,
-    "button": 2
+    "button": 2,
+    "input": 1
   },
   "components/feed/group-chat/GroupComposerBar.tsx": {
     "button": 1
@@ -330,8 +327,8 @@
     "button": 1
   },
   "components/feed/HandleInput.tsx": {
-    "input": 1,
-    "button": 1
+    "button": 1,
+    "input": 1
   },
   "components/feed/HiddenReplies.tsx": {
     "button": 1
@@ -340,12 +337,12 @@
     "textarea": 1
   },
   "components/feed/ImageCropModal.tsx": {
-    "input": 1,
-    "button": 4
+    "button": 4,
+    "input": 1
   },
   "components/feed/MentionTextarea.tsx": {
-    "textarea": 1,
-    "button": 3
+    "button": 3,
+    "textarea": 1
   },
   "components/feed/MentionToast.tsx": {
     "button": 1
@@ -354,8 +351,8 @@
     "button": 1
   },
   "components/feed/MessagesColumn.tsx": {
-    "input": 1,
-    "button": 1
+    "button": 1,
+    "input": 1
   },
   "components/feed/NotificationsColumn.tsx": {
     "button": 1
@@ -367,8 +364,8 @@
     "textarea": 1
   },
   "components/feed/PlaylistsColumn.tsx": {
-    "box": 1,
-    "button": 5
+    "button": 5,
+    "box": 1
   },
   "components/feed/PollDisplay.tsx": {
     "button": 2
@@ -631,15 +628,15 @@
   },
   "components/rebar-rutabaga/BookingForm.tsx": {
     "button": 2,
-    "select": 2,
-    "input": 4
+    "input": 4,
+    "select": 2
   },
   "components/rebar-rutabaga/TastingMenu.tsx": {
     "button": 1
   },
   "components/replays/GameReplayPlayer.tsx": {
-    "input": 1,
-    "button": 1
+    "button": 1,
+    "input": 1
   },
   "components/rideshare/cars/CarFamily.tsx": {
     "button": 1
@@ -654,12 +651,12 @@
     "button": 1
   },
   "components/rmhcalculator/GraphingCalculator.tsx": {
-    "input": 4,
-    "button": 3
+    "button": 3,
+    "input": 4
   },
   "components/rmhcalculator/NotebookTab.tsx": {
-    "select": 1,
     "input": 1,
+    "select": 1,
     "textarea": 1
   },
   "components/rmhcalculator/ReasoningStream.tsx": {
@@ -673,8 +670,8 @@
     "textarea": 1
   },
   "components/rmhcode/TokenGenerator.tsx": {
-    "input": 1,
-    "button": 1
+    "button": 1,
+    "input": 1
   },
   "components/rmhcoins/PlinkoGame.tsx": {
     "button": 1,
@@ -783,8 +780,8 @@
     "button": 1
   },
   "components/site/CommandPalette.tsx": {
-    "input": 1,
-    "button": 1
+    "button": 1,
+    "input": 1
   },
   "components/site/FriendsRail.tsx": {
     "button": 1
@@ -829,12 +826,12 @@
     "button": 3
   },
   "components/studio/ExportMixDialog.tsx": {
-    "input": 1,
-    "button": 3
+    "button": 3,
+    "input": 1
   },
   "components/studio/ImportMidiDialog.tsx": {
-    "input": 1,
-    "button": 2
+    "button": 2,
+    "input": 1
   },
   "components/studio/KeybindSettings.tsx": {
     "button": 2
@@ -872,8 +869,8 @@
     "button": 3
   },
   "components/studio/ShareProjectDialog.tsx": {
-    "input": 1,
-    "button": 4
+    "button": 4,
+    "input": 1
   },
   "components/studio/StudioShell.tsx": {
     "button": 15,
@@ -943,8 +940,8 @@
     "button": 2
   },
   "components/wallet/StakingCard.tsx": {
-    "input": 1,
-    "button": 1
+    "button": 1,
+    "input": 1
   },
   "components/wallet/TipDialog.tsx": {
     "button": 1
@@ -968,8 +965,8 @@
     "button": 1
   },
   "features/casino/ui/BaccaratLobby.tsx": {
-    "input": 2,
-    "button": 1
+    "button": 1,
+    "input": 2
   },
   "features/casino/ui/BlackjackControls.tsx": {
     "input": 1
@@ -978,8 +975,8 @@
     "button": 1
   },
   "features/casino/ui/BlackjackLobby.tsx": {
-    "input": 2,
-    "button": 1
+    "button": 1,
+    "input": 2
   },
   "features/casino/ui/BlackjackSessionStats.tsx": {
     "button": 1
@@ -991,8 +988,8 @@
     "button": 1
   },
   "features/casino/ui/HoldemLobby.tsx": {
-    "input": 3,
-    "button": 1
+    "button": 1,
+    "input": 3
   },
   "features/casino/ui/HoldemSessionStats.tsx": {
     "button": 1
@@ -1004,8 +1001,8 @@
     "button": 1
   },
   "features/casino/ui/RouletteLobby.tsx": {
-    "input": 2,
-    "button": 1
+    "button": 1,
+    "input": 2
   },
   "features/casino/ui/RouletteTable.tsx": {
     "button": 8

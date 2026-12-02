@@ -176,22 +176,23 @@ describe('on desktop the docked globe is part of the sidebar, not a fixed layer 
 });
 
 describe('the sidebar lists the sections as words, and "You" is the account row (L4; owner, 2026-11-13)', () => {
-  it('Feed, Explore, Games, Inbox, as words, in that order: no "You"', () => {
+  it('Feed, Inbox, Explore, Create, as words, in that order: no "You", and Games leads the places below', () => {
     // "You" is still a section (`/sections` lists it, and a profile knows where it is); the sidebar does not name it.
-    expect(SECTIONS.map((s) => s.id)).toEqual(['front', 'explore', 'games', 'inbox', 'you']);
-    expect(SIDEBAR_SECTIONS.map((s) => s.id)).toEqual(['front', 'explore', 'games', 'inbox']);
+    // Games is a section too, but the sidebar lists it first among the places (owner, 2026-12-02).
+    expect(SECTIONS.map((s) => s.id)).toEqual(['front', 'inbox', 'explore', 'create', 'games', 'you']);
+    expect(SIDEBAR_SECTIONS.map((s) => s.id)).toEqual(['front', 'inbox', 'explore', 'create']);
     const out = html();
     const nav = /<nav class="site-sidebar__sections" aria-label="Sections">([\s\S]*?)<\/nav>/.exec(out)![1]!;
     const labels = [...nav.matchAll(/<a [^>]*>([^<]+)</g)].map((m) => m[1]);
-    expect(labels).toEqual(['Feed', 'Explore', 'Games', 'Inbox']);
+    expect(labels).toEqual(['Feed', 'Inbox', 'Explore', 'Create']);
     // Nothing in the sidebar's lists is current on a profile: the account row is.
     expect(/<nav class="site-sidebar__sections"[\s\S]*?<\/nav>/.exec(html('/u/rmh'))![0]).not.toContain('aria-current');
   });
 
-  it('signed out, the account row is Sign in and the way to every section', () => {
+  it('signed out, the account row is just Sign in: "All sections" is the last tab of Explore', () => {
     const row = /<div class="site-sidebar__account">([\s\S]*?)<\/div>/.exec(html())![1]!;
     expect(row).toMatch(/<a [^>]*href="\/login"[^>]*>Sign in<\/a>/);
-    expect(row).toMatch(/href="\/sections"/);
+    expect(row).not.toMatch(/href="\/sections"/);
   });
 
   it('knows the viewer\'s own pages from anyone else\'s', () => {
@@ -205,9 +206,11 @@ describe('the sidebar lists the sections as words, and "You" is the account row 
     const out = html('/library');
     const nav = /<nav class="site-sidebar__more" aria-label="More places">([\s\S]*?)<\/nav>/.exec(out)![1]!;
     const hrefs = [...nav.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
-    for (const href of ['/create', '/library', '/communities', '/store']) expect(hrefs).toContain(href);
-    // Nothing the five words already lead to, and nothing that needs an account or an admin when signed out.
-    for (const href of ['/', '/explore', '/games', '/messages', '/admin']) expect(hrefs).not.toContain(href);
+    for (const href of ['/games', '/library', '/communities', '/store']) expect(hrefs).toContain(href);
+    // Games leads the places (owner, 2026-12-02).
+    expect(hrefs[0]).toBe('/games');
+    // Nothing the four words already lead to, and nothing that needs an account or an admin when signed out.
+    for (const href of ['/', '/explore', '/create', '/messages', '/admin']) expect(hrefs).not.toContain(href);
     expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
     expect(nav).not.toMatch(/<svg/);
   });
