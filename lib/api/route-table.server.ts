@@ -60,8 +60,6 @@ import { route as r_lib_ai_api_admin_deepseek_refresh } from '@/lib/ai/api/admin
 import { route as r_lib_admin_api_admin_deletions } from '@/lib/admin/api/admin.deletions.server';
 import { route as r_lib_admin_api_admin_deletions_userId_retry } from '@/lib/admin/api/admin.deletions.$userId.retry.server';
 import { route as r_lib_delight_api_admin_delight_fools } from '@/lib/delight/api/admin.delight.fools.server';
-import { route as r_lib_delight_api_admin_delight_fortunes } from '@/lib/delight/api/admin.delight.fortunes.server';
-import { route as r_lib_delight_api_admin_delight_fortunes_id } from '@/lib/delight/api/admin.delight.fortunes.$id.server';
 import { route as r_lib_delight_api_admin_delight_hunts } from '@/lib/delight/api/admin.delight.hunts.server';
 import { route as r_lib_delight_api_admin_delight_hunts_id } from '@/lib/delight/api/admin.delight.hunts.$id.server';
 import { route as r_lib_delight_api_admin_delight_museum } from '@/lib/delight/api/admin.delight.museum.server';
@@ -471,8 +469,6 @@ import { route as r_lib_social_api_follows_remove } from '@/lib/social/api/follo
 import { route as r_lib_social_api_follows_undo } from '@/lib/social/api/follows.undo.server';
 import { route as r_lib_forecasting_api_forecasting_calibration } from '@/lib/forecasting/api/forecasting.calibration.server';
 import { route as r_lib_forecasting_api_forecasting_seasons } from '@/lib/forecasting/api/forecasting.seasons.server';
-import { route as r_lib_delight_api_fortune } from '@/lib/delight/api/fortune.server';
-import { route as r_lib_delight_api_fortune_today } from '@/lib/delight/api/fortune.today.server';
 import { route as r_lib_competitive_api_friendly } from '@/lib/competitive/api/friendly.server';
 import { route as r_lib_competitive_api_friendly_id } from '@/lib/competitive/api/friendly.$id.server';
 import { route as r_features_gabriels_horn_api_gabriels_horn_house_rule } from '@/features/gabriels-horn/api/gabriels-horn.house-rule.server';
@@ -1331,8 +1327,6 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_admin_api_admin_deletions, // /api/admin/deletions
   r_lib_admin_api_admin_deletions_userId_retry, // /api/admin/deletions/$userId/retry
   r_lib_delight_api_admin_delight_fools, // /api/admin/delight/fools
-  r_lib_delight_api_admin_delight_fortunes, // /api/admin/delight/fortunes
-  r_lib_delight_api_admin_delight_fortunes_id, // /api/admin/delight/fortunes/$id
   r_lib_delight_api_admin_delight_hunts, // /api/admin/delight/hunts
   r_lib_delight_api_admin_delight_hunts_id, // /api/admin/delight/hunts/$id
   r_lib_delight_api_admin_delight_museum, // /api/admin/delight/museum
@@ -1757,8 +1751,6 @@ const API_ROUTES_F: readonly ApiRoute[] = [
   r_lib_social_api_follows_undo, // /api/follows/undo
   r_lib_forecasting_api_forecasting_calibration, // /api/forecasting/calibration
   r_lib_forecasting_api_forecasting_seasons, // /api/forecasting/seasons
-  r_lib_delight_api_fortune, // /api/fortune
-  r_lib_delight_api_fortune_today, // /api/fortune/today
   r_lib_competitive_api_friendly, // /api/friendly
   r_lib_competitive_api_friendly_id, // /api/friendly/$id
 ];

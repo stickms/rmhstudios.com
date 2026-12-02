@@ -60,7 +60,6 @@ See the [API inventory](../api.md) for how to read the tables.
 
 | Route | Methods | Source |
 | ----- | ------- | ------ |
-| `/api/fortune` | `POST` | `lib/delight/api/fortune.server.ts` |
 | `/api/fortune/today` | `GET` | `lib/delight/api/fortune.today.server.ts` |
 
 ## `/api/friendly`

@@ -624,7 +624,7 @@ model SkillEndorsement {
   @@map("skill_endorsement")
 }
 
-// ── P18: delight (Z2 hunt, Z3 museum, Z4 fortune, Z6 photo of the day, Z8 flag, Y4 translations) ──
+// ── P18: delight (Z2 hunt, Z3 museum, Z6 photo of the day, Z8 flag, Y4 translations) ──
 
 /// Z8: tiny admin key/value switches (e.g. `aprilfools` = "1"). Off when absent.
 model DelightSetting {

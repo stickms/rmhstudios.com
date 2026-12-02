@@ -236,12 +236,6 @@ const EXPECTED: Array<[string, Record<string, unknown>]> = [
     },
   ],
   [
-    'FortuneCookie',
-    {
-      userId: 'user-1',
-    },
-  ],
-  [
     'RmhCharacter',
     {
       userId: 'user-1',

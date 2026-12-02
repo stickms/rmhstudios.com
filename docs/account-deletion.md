@@ -108,7 +108,6 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 | `FlashcardReview` | erase | Private study history and SM-2 state. |
 | `FlashcardReviewLog` | erase | Private study history and SM-2 state. |
 | `FlashcardTestResult` | erase | The member's practice-test results. |
-| `FortuneCookie` | erase | The text is the member's own words and nothing names its author; if today's fortune is theirs the next approved one replaces it after the 60 s cache. |
 | `GabrielsHornPlayer` | erase | Per-game player tables and the shared GameStat, erased so a chosen username does not stay on a board (sprint 05 leaderboard-privacy). |
 | `GabrielsHornTableRead` | erase | The member's own tells statistics; no board. |
 | `GameAssistPreference` | erase | The cross-game assist preference (sprint 07 game-assists). |

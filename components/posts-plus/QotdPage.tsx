@@ -5,7 +5,8 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { MessageCircleQuestion } from 'lucide-react';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { VirtualPostList } from '@/components/feed/VirtualPostList';
+import { FeedRow } from '@/components/feed/FeedRow';
+import { Spine, SpineItem } from '@/components/ui/spine';
 import { ComposeBoxLazy } from '@/components/feed/ComposeBoxLazy';
 import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
@@ -45,9 +46,8 @@ function formatDay(dayKey: string, locale?: string): string {
 }
 
 /**
- * /qotd - today's question with its answers (and the composer to add yours),
- * plus the last 30 days of questions with their answers. Answers are ordinary
- * posts; this page is just the day's thread.
+ * /qotd - the day's question as the opening post of a thread: the composer is the
+ * reply box and answers (ordinary posts) are the replies. Past days are one tap away.
  */
 export function QotdPage({ day }: { day?: string }) {
   const { t, i18n } = useTranslation('f-posts-plus');
@@ -142,111 +142,101 @@ export function QotdPage({ day }: { day?: string }) {
         {!archive || !selected ? (
           <Skeleton className="h-28 w-full rounded-site" />
         ) : (
-          <section className={questionArrival}>
-            <p className="flex items-center gap-2 text-xs font-semibold text-site-text-muted">
-              <MessageCircleQuestion className="h-4 w-4 text-site-accent" aria-hidden />
-              {isToday
-                ? t('qotd-today', {
-                    defaultValue: 'Today',
-                  })
-                : formatDay(selected.dayKey, i18n.language)}
-            </p>
-            <h2 className="mt-1 text-xl font-medium text-site-text">{selected.text}</h2>
-            <p className="mt-1 text-sm text-site-text-muted">
-              {t('qotd-answer-count', {
-                count: Number(selected.answerCount),
-                defaultValue_one: '{{n}} answer',
-                defaultValue: '{{n}} answers',
-                n: selected.answerCount,
-              })}
-            </p>
-            {isToday && session && (
-              <div className="-mx-4 mt-4" ref={composerRef}>
-                <ComposeBoxLazy onPosted={(item: FeedItem) => setItems((prev) => [item, ...prev])} />
-              </div>
-            )}
-            {isToday && !session && (
-              <div className="mt-4">
-                <Link
-                  to="/login"
-                  search={{
-                    callbackURL: '/qotd',
-                  }}
+          <Spine aria-label={t('qotd-thread', { defaultValue: 'Question thread' })}>
+            {/* The question is the opening post of the day's thread; answers hang under it as replies. */}
+            <SpineItem as="article" className={questionArrival}>
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="flex size-7 shrink-0 items-center justify-center rounded-full bg-site-accent text-site-accent-fg"
+                  aria-hidden
                 >
-                  <Button variant="default" size="sm">
-                    {t('qotd-sign-in', {
-                      defaultValue: 'Sign in to answer',
-                    })}
-                  </Button>
-                </Link>
+                  <MessageCircleQuestion className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <span className="t-body block font-semibold text-site-text">
+                    {t('qotd-card-label', { defaultValue: 'Question of the day' })}
+                  </span>
+                  <span className="t-meta block truncate">
+                    {isToday ? t('qotd-today', { defaultValue: 'Today' }) : formatDay(selected.dayKey, i18n.language)}
+                  </span>
+                </div>
               </div>
-            )}
-            {isToday && session && (
-              <div className="mt-2">
-                <Button variant="ghost" size="sm" onClick={focusComposer}>
-                  {t('qotd-answer', {
-                    defaultValue: 'Answer',
-                  })}
-                </Button>
-              </div>
-            )}
-          </section>
-        )}
-
-        <section
-          aria-label={t('qotd-answers', {
-            defaultValue: 'Answers',
-          })}
-        >
-          {loading && items.length === 0 && (
-            <div className="flex justify-center py-10">
-              <Spinner />
-            </div>
-          )}
-          {failed && (
-            <EmptyState
-              className={answersArrival}
-              title={t('qotd-load-failed', {
-                defaultValue: 'Could not load the answers',
-              })}
-              action={
-                <Button variant="default" onClick={() => selectedKey && void load(selectedKey, null)}>
-                  {t('retry', {
-                    defaultValue: 'Try again',
-                  })}
-                </Button>
-              }
-            />
-          )}
-          {!failed && !loading && page && items.length === 0 && (
-            <EmptyState
-              className={answersArrival}
-              icon={MessageCircleQuestion}
-              title={t('qotd-no-answers', {
-                defaultValue: 'No answers yet',
-              })}
-              description={
-                isToday
-                  ? t('qotd-no-answers-today', {
-                      defaultValue: 'Be the first to answer today.',
-                    })
-                  : t('qotd-no-answers-past', {
-                      defaultValue: 'Nobody answered this one.',
-                    })
-              }
-            />
-          )}
-          {items.length > 0 && <VirtualPostList items={items} className={answersArrival} />}
-          {cursor && selectedKey && (
-            <div className="mt-4 flex justify-center">
-              <Button variant="default" loading={loading} onClick={() => void load(selectedKey, cursor)}>
-                {t('load-more', {
-                  defaultValue: 'Load more',
+              <h2 className="t-post mt-2 break-words">{selected.text}</h2>
+              <p className="t-meta mt-2">
+                {t('qotd-answer-count', {
+                  count: Number(selected.answerCount),
+                  defaultValue_one: '{{n}} answer',
+                  defaultValue: '{{n}} answers',
+                  n: selected.answerCount,
                 })}
-              </Button>
-            </div>
-          )}
-        </section>
+              </p>
+              {isToday && !session && (
+                <div className="mt-3">
+                  <Link to="/login" search={{ callbackURL: '/qotd' }}>
+                    <Button variant="default" size="sm">
+                      {t('qotd-sign-in', { defaultValue: 'Sign in to answer' })}
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </SpineItem>
+
+            {isToday && session && (
+              <SpineItem dot={false}>
+                <div className="-mx-4" ref={composerRef}>
+                  <ComposeBoxLazy onPosted={(item: FeedItem) => setItems((prev) => [item, ...prev])} />
+                </div>
+              </SpineItem>
+            )}
+
+            {loading && items.length === 0 && (
+              <SpineItem dot={false}>
+                <div className="flex justify-center py-10">
+                  <Spinner />
+                </div>
+              </SpineItem>
+            )}
+            {failed && (
+              <SpineItem dot={false}>
+                <EmptyState
+                  className={answersArrival}
+                  title={t('qotd-load-failed', { defaultValue: 'Could not load the answers' })}
+                  action={
+                    <Button variant="default" onClick={() => selectedKey && void load(selectedKey, null)}>
+                      {t('retry', { defaultValue: 'Try again' })}
+                    </Button>
+                  }
+                />
+              </SpineItem>
+            )}
+            {!failed && !loading && page && items.length === 0 && (
+              <SpineItem dot={false}>
+                <EmptyState
+                  className={answersArrival}
+                  icon={MessageCircleQuestion}
+                  title={t('qotd-no-answers', { defaultValue: 'No answers yet' })}
+                  description={
+                    isToday
+                      ? t('qotd-no-answers-today', { defaultValue: 'Be the first to answer today.' })
+                      : t('qotd-no-answers-past', { defaultValue: 'Nobody answered this one.' })
+                  }
+                />
+              </SpineItem>
+            )}
+            {items.map((item) => (
+              <FeedRow key={item.id} item={item} />
+            ))}
+            {cursor && selectedKey && (
+              <SpineItem dot={false}>
+                <div className="flex justify-center">
+                  <Button variant="default" loading={loading} onClick={() => void load(selectedKey, cursor)}>
+                    {t('load-more', { defaultValue: 'Load more' })}
+                  </Button>
+                </div>
+              </SpineItem>
+            )}
+          </Spine>
+        )}
 
         {archive && archive.length > 1 && (
           <section aria-labelledby="qotd-past" className={questionArrival}>

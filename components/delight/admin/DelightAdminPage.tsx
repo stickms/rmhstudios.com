@@ -1,6 +1,6 @@
 import { lazy, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Cookie, Compass, Landmark, Languages, PartyPopper } from 'lucide-react';
+import { Compass, Landmark, Languages, PartyPopper } from 'lucide-react';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { Tabs } from '@/components/ui/tabs';
@@ -10,13 +10,12 @@ import { ArrivalSuspense } from '@/components/ui/arrive';
 const panels = {
   hunt: lazy(() => import('./HuntPanel')),
   museum: lazy(() => import('./MuseumPanel')),
-  fortunes: lazy(() => import('./FortunesPanel')),
   fools: lazy(() => import('./FoolsPanel')),
   translations: lazy(() => import('./TranslationsPanel')),
 };
 type Tab = keyof typeof panels;
 
-/** /admin/delight — the admin side of the hunt, museum, fortunes, April Fools flag and translations. */
+/** /admin/delight — the admin side of the hunt, museum, April Fools flag and translations. */
 export function DelightAdminPage() {
   const { t } = useTranslation('f-delight');
   const [tab, setTab] = useState<Tab>('hunt');
@@ -26,8 +25,8 @@ export function DelightAdminPage() {
       title={t('admin-title', {
         defaultValue: 'Delight tools',
       })}
-      description={t('admin-desc', {
-        defaultValue: 'Run the site hunt, curate the museum, moderate fortunes, flip April Fools, review translations.',
+      description={t('admin-desc-2', {
+        defaultValue: 'Run the site hunt, curate the museum, flip April Fools, review translations.',
       })}
       wide
       backTo="/admin"
@@ -53,13 +52,6 @@ export function DelightAdminPage() {
                 defaultValue: 'Museum',
               }),
               icon: Landmark,
-            },
-            {
-              id: 'fortunes',
-              label: t('admin-tab-fortunes', {
-                defaultValue: 'Fortunes',
-              }),
-              icon: Cookie,
             },
             {
               id: 'fools',

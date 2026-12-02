@@ -353,23 +353,6 @@ enum RequestStatus {
   DECLINED
 }
 
-/// Z4: community one-liners. `runDate` (UTC YYYY-MM-DD) is claimed lazily, once per day.
-model FortuneCookie {
-  id         String    @id @default(cuid())
-  userId     String
-  text       String    @db.VarChar(140)
-  status     String    @default("pending") @db.VarChar(10) // pending | approved | rejected
-  runDate    String?   @unique @db.VarChar(10)
-  createdAt  DateTime  @default(now())
-  reviewedAt DateTime?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([status, createdAt])
-  @@index([userId, createdAt])
-  @@map("fortune_cookie")
-}
-
 /// Z6: an image a member nominated for a UTC day. One per member per day.
 model PhotoNomination {
   id        String   @id @default(cuid())

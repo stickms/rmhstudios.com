@@ -616,11 +616,6 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
     reason:
       "Open owner decision: a deleted member's follows (sprint 05 README). Rows stay today; followEvent history is handled separately.",
   },
-  FortuneCookie: {
-    decision: 'erase',
-    reason:
-      "The text is the member's own words and nothing names its author; if today's fortune is theirs the next approved one replaces it after the 60 s cache.",
-  },
   FriendlyChallenge: {
     decision: 'keep',
     reason:

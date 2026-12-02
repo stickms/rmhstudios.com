@@ -1,12 +1,11 @@
 /**
  * The zod input schemas for the delight package (Z2, Z3, Z4, Z6, Z8, Y4).
  * The helpers and types live in `./shared` (re-exported below); components
- * import that module directly so the hunt, photo and fortune pages stay
+ * import that module directly so the hunt and photo pages stay
  * zod-free.
  */
 import { z } from 'zod';
 
-import { FORTUNE_MAX } from './shared';
 
 export * from './shared';
 
@@ -46,13 +45,6 @@ export const eraSchema = z.object({
   title: z.string().trim().min(2).max(120),
   body: z.string().trim().min(2).max(2000),
   imageUrl: z.string().trim().url().max(500).startsWith('https://').nullable().optional(),
-});
-
-export const fortuneSubmitSchema = z.object({
-  text: z.string().trim().min(8).max(FORTUNE_MAX),
-});
-export const fortuneReviewSchema = z.object({
-  status: z.enum(['approved', 'rejected']),
 });
 
 export const photoVoteSchema = z.object({
