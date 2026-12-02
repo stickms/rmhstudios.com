@@ -13,6 +13,7 @@ import { diffWords, type DiffPart } from '@/lib/feed/word-diff';
 import { applyDeckUpdatesApi, deckUpdatesApi } from '@/lib/study/deck-sync.contract';
 import type { ChangedItem, DeckDiff, NewItem, RemovedItem, Side } from '@/lib/study/deck-sync';
 import { sameOcclusion } from '@/lib/study/occlusion';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type TabId = 'new' | 'changed' | 'conflicts' | 'removed';
 type Detail = {
@@ -277,13 +278,7 @@ export function DeckUpdatesDialog({ deckId, open, onOpenChange, onApplied }: Pro
   const checkRow = (key: string, label: string, body: React.ReactNode) => (
     <li key={key} className="border-b border-site-border py-3">
       <label className="flex cursor-pointer items-start gap-3">
-        <input
-          type="checkbox"
-          className="mt-1 size-4 shrink-0 accent-[var(--site-text)]"
-          checked={picked.has(key)}
-          onChange={() => toggle(key)}
-          aria-label={label}
-        />
+        <Checkbox className="mt-1 shrink-0" checked={picked.has(key)} onChange={() => toggle(key)} aria-label={label} />
         <div className="min-w-0 flex-1 space-y-1">{body}</div>
       </label>
     </li>

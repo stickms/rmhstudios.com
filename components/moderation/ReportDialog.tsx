@@ -22,6 +22,7 @@ import { REPORT_DETAILS_MAX, REPORT_REASONS, reportSchema, type ReportReason } f
 
 export type { ReportEntityType } from '@/lib/moderation/report-schema';
 import type { ReportEntityType } from '@/lib/moderation/report-schema';
+import { Radio } from '@/components/ui/checkbox';
 
 /** The option that reports to the community's own moderators instead of the site's. */
 const COMMUNITY_RULE = 'COMMUNITY_RULE' as const;
@@ -238,13 +239,11 @@ export function ReportDialog({ open, onOpenChange, entityType, entityId, communi
                     : 'border-site-border text-site-text-muted hover:bg-site-surface-hover'
                 }`}
               >
-                <input
-                  type="radio"
+                <Radio
                   name="report-reason"
                   value={COMMUNITY_RULE}
                   checked={reason === COMMUNITY_RULE}
                   onChange={() => setReason(COMMUNITY_RULE)}
-                  className="accent-(--site-accent)"
                 />
                 {tr('breaks-rule', {
                   name: community.name,
@@ -286,14 +285,7 @@ export function ReportDialog({ open, onOpenChange, entityType, entityId, communi
                   : 'border-site-border text-site-text-muted hover:bg-site-surface-hover'
               }`}
             >
-              <input
-                type="radio"
-                name="report-reason"
-                value={value}
-                checked={reason === value}
-                onChange={() => setReason(value)}
-                className="accent-(--site-accent)"
-              />
+              <Radio name="report-reason" value={value} checked={reason === value} onChange={() => setReason(value)} />
               {REASON_LABELS[value]}
             </label>
           ))}

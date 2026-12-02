@@ -34,6 +34,7 @@ import {
 import { clearComposeDraft, useComposeDraftAutosave } from'@/hooks/useComposeDraft';
 import { IconButton } from '@/components/ui/icon-button';
 import { ComposerTool } from './compose/ComposerRow';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const MAX_IMAGES = 4;
 
@@ -515,11 +516,8 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  )}
 
  <label className="flex items-center gap-2 mt-3 cursor-pointer">
- <input
- type="checkbox"
- checked={poll.multiSelect}
+ <Checkbox checked={poll.multiSelect}
  onChange={(e) => setPoll((p) => ({ ...p, multiSelect: e.target.checked }))}
- className="rounded border-site-border text-site-accent focus:ring-site-accent"
  />
  <span className="text-xs text-site-text-muted">
  {t('allow-multiple-selections', {

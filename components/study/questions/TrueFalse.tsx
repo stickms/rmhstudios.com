@@ -4,6 +4,7 @@ import type { TrueFalseQuestion } from '@/lib/study/practice-test';
 import { CardSound } from '@/components/study/CardSound';
 import { PromptPicture, useQuestionPrompt } from '@/components/study/questions/PromptPicture';
 import { Verdict } from '@/components/study/questions/Verdict';
+import { Radio } from '@/components/ui/checkbox';
 
 /** A prompt and a proposed answer; the student says whether the pair is right. */
 export function TrueFalse({
@@ -42,13 +43,10 @@ export function TrueFalse({
       <div className="flex gap-6">
         {options.map((o) => (
           <label key={String(o.value)} className="flex min-h-11 cursor-pointer items-center gap-2">
-            <input
-              type="radio"
-              name={name}
+            <Radio name={name}
               checked={answer === o.value}
               disabled={locked}
               onChange={() => onAnswer(o.value)}
-              className="size-4 accent-site-accent"
             />
             <span className="t-body">{o.label}</span>
           </label>

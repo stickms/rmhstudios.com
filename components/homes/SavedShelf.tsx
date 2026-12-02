@@ -19,6 +19,7 @@ import { compareIdsParam, MAX_COMPARE } from '@/lib/homes/compare';
 import { cn } from '@/lib/utils';
 import { FavoriteNote } from './FavoriteNote';
 import { ListingCard } from './ListingCard';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export function SavedShelf() {
   const { t } = useTranslation('homes-compare');
@@ -137,12 +138,11 @@ export function SavedShelf() {
               footer={
                 <div className="mt-2 flex flex-col gap-2">
                   <label className="t-body inline-flex min-h-9 items-center gap-2 pointer-coarse:min-h-11">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={checked}
                       disabled={!checked && full}
                       onChange={(e) => toggle(l.id, e.target.checked)}
-                      className="size-4 shrink-0 accent-site-text pointer-coarse:size-5"
+                      className="shrink-0"
                     />
                     <span>
                       {t('compare-tick', { defaultValue: 'Compare' })}

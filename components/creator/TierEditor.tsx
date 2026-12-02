@@ -25,6 +25,7 @@ import type {
 import { api } from '@/lib/contract/client';
 import { serverError } from '@/lib/http';
 import { saveTiersApi } from '@/lib/creator/tiers.contract';
+import { Checkbox } from '@/components/ui/checkbox';
 
 // Client-side mirrors of the server bounds (importing the server module's
 // values into a client bundle would resolve to `undefined`). The server is the
@@ -713,9 +714,7 @@ export function TierEditor({
                                 : ' hover:bg-site-surface-hover'
                             }`}
                           >
-                            <input
-                              type="checkbox"
-                              className="mt-0.5 size-4 shrink-0 accent-[var(--site-accent)]"
+                            <Checkbox className="mt-0.5 shrink-0"
                               checked={
                                 checked
                               }

@@ -22,6 +22,7 @@ import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { toast } from '@/lib/toast';
 import { api, apiQuery } from '@/lib/contract/client';
 import type { DailyPuzzleMode } from '@/lib/daily-puzzles/generate-core';
+import { Radio } from '@/components/ui/checkbox';
 import {
   REPORTABLE_MODES,
   REPORT_KINDS,
@@ -359,13 +360,11 @@ function DayReview({
                     : 'border-site-border text-site-text-muted hover:bg-site-surface-hover'
                 }`}
               >
-                <input
-                  type="radio"
+                <Radio
                   name={`review-outcome-${day.dateKey}`}
                   value={value}
                   checked={outcome === value}
                   onChange={() => setOutcome(value)}
-                  className="accent-(--site-accent)"
                 />
                 {outcomeLabel[value]}
               </label>

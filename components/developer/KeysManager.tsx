@@ -46,6 +46,7 @@ import { developerKeysQuery } from '@/lib/developer/developer.queries';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const EXPIRY_OPTIONS = [
   { key: 'keys-expiry-never', label: 'Never', days: 0 },
@@ -241,11 +242,8 @@ export function KeysManager() { const fmt = useLocaleFormat();
                     key={s.id}
                     className="flex min-h-8 items-center gap-2 text-xs text-site-text-muted"
                   >
-                    <input
-                      type="checkbox"
-                      checked={scopes.includes(s.id)}
+                    <Checkbox checked={scopes.includes(s.id)}
                       onChange={() => toggleScope(s.id)}
-                      className="accent-site-accent"
                     />
                     <code className="text-site-text">{s.id}</code>
                   </label>

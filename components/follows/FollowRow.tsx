@@ -9,6 +9,7 @@ import type { FollowRowData, FollowTab } from '@/lib/social/follow-filters';
 import { cn } from '@/lib/utils';
 
 import { Handle } from '@/components/ui/handle';
+import { Checkbox } from '@/components/ui/checkbox';
 interface FollowRowProps {
   row: FollowRowData;
   tab: FollowTab;
@@ -40,12 +41,11 @@ export const FollowRow = memo(function FollowRow({
 
   return (
     <li className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-site-border py-3', className)}>
-      <input
-        type="checkbox"
+      <Checkbox
         checked={selected}
         onChange={(e) => onSelect(row.id, e.target.checked)}
         aria-label={t('select-member', { name, defaultValue: 'Select {{name}}' })}
-        className="size-4 shrink-0 accent-site-text pointer-coarse:size-5"
+        className="shrink-0"
       />
       <Link to={href as string} className="flex min-w-0 flex-1 basis-48 items-center gap-3">
         <UserAvatar src={row.image ?? undefined} alt="" size={40} fallbackName={name} />

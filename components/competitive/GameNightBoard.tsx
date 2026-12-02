@@ -22,6 +22,7 @@ import {
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface Pick {
   gameId: string;
@@ -146,9 +147,7 @@ function AdminCreate({ onCreated }: { onCreated: () => void }) {
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             {games.map((g) => (
               <label key={g.id} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={picked.includes(g.id)}
+                <Checkbox checked={picked.includes(g.id)}
                   onChange={(e) =>
                     setPicked((p) =>
                       e.target.checked ? [...p, g.id] : p.filter((x) => x !== g.id),

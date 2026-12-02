@@ -8,6 +8,7 @@ import { useArrival } from '@/components/ui/arrive';
 import { api, apiQuery } from '@/lib/contract/client';
 import { toast } from '@/lib/toast';
 import { MAX_STARS, MIN_STARS, type RatingDisplay } from '@/lib/study/deck-ratings';
+import { Radio } from '@/components/ui/checkbox';
 import {
   getDeckRatingApi,
   rateDeckApi,
@@ -126,13 +127,12 @@ function RateControl({ deckId, view }: { deckId: string; view: DeckRatingView })
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         {STARS.map((n) => (
           <label key={n} className="inline-flex min-h-9 items-center gap-2 t-body pointer-coarse:min-h-11">
-            <input
-              type="radio"
+            <Radio
               name={name}
               value={n}
               checked={view.stars === n}
               onChange={() => void rate(n)}
-              className="size-4 shrink-0 accent-site-text pointer-coarse:size-5"
+              className="shrink-0"
             />
             {t('stars-n', { count: n, defaultValue_one: '{{count}} star', defaultValue: '{{count}} stars' })}
           </label>

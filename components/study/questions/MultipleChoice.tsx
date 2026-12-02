@@ -4,6 +4,7 @@ import type { MultipleChoiceQuestion } from '@/lib/study/practice-test';
 import { CardSound } from '@/components/study/CardSound';
 import { PromptPicture, useQuestionPrompt } from '@/components/study/questions/PromptPicture';
 import { Verdict } from '@/components/study/questions/Verdict';
+import { Radio } from '@/components/ui/checkbox';
 
 /** Four options as native radio buttons inside a fieldset whose legend is the prompt. */
 export function MultipleChoice({
@@ -33,13 +34,11 @@ export function MultipleChoice({
           const isChosen = choice === i;
           return (
             <label key={i} className="flex min-h-11 cursor-pointer items-start gap-3 border-b border-site-border py-2">
-              <input
-                type="radio"
-                name={name}
+              <Radio name={name}
                 checked={isChosen}
                 disabled={locked}
                 onChange={() => onChoose(i)}
-                className="mt-1 size-4 accent-site-accent"
+                className="mt-1"
               />
               <span className="t-body min-w-0 flex-1 whitespace-pre-wrap" dir="auto">
                 {option}

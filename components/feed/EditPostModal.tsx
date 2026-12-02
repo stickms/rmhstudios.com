@@ -24,6 +24,7 @@ import { GifDescriptionField } from './compose/GifDescriptionField';
 import { EmojiPickerButton } from'@/components/shared/EmojiPickerButton';
 import { useEmojiInsert } from'@/lib/emoji/use-emoji-insert';
 import { IconButton } from '@/components/ui/icon-button';
+import { Radio } from '@/components/ui/checkbox';
 
 interface EditPostModalProps {
  open: boolean;
@@ -163,12 +164,10 @@ export function EditPostModal({
  )}
  {quiz.options.map((o) => (
  <label key={o.id} className="t-body flex min-h-9 items-center gap-2">
- <input
- type="radio"
- name={`${quizName}-answer`}
+ <Radio name={`${quizName}-answer`}
  checked={quizAnswer === o.id}
  onChange={() => setQuizAnswer(o.id)}
- className="size-4 shrink-0 accent-[var(--site-text)]"
+ className="shrink-0"
  />
  {o.text}
  </label>

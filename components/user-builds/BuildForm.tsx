@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/contract/client';
+import { Radio } from '@/components/ui/checkbox';
 import {
   createUserBuildApi,
   updateUserBuildApi,
@@ -476,13 +477,10 @@ export function BuildForm({ build, onSuccess }: BuildFormProps) {
         <div className="flex flex-col gap-2 sm:flex-row sm:gap-4">
           {(['PUBLIC', 'UNLISTED', 'PRIVATE'] as const).map((v) => (
             <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2">
-              <input
-                type="radio"
-                name="visibility"
+              <Radio name="visibility"
                 value={v}
                 checked={visibility === v}
                 onChange={() => setVisibility(v)}
-                className="size-5 accent-site-accent"
               />
               <span className="text-sm text-site-text capitalize">{v.toLowerCase()}</span>
             </label>

@@ -15,6 +15,7 @@ import { readSmf } from '@/lib/studio/midi/smf-read';
 import { SMF_MAX_BYTES, type SmfError } from '@/lib/studio/midi/smf-types';
 import { useStudioStore } from '@/lib/studio/store';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export function ImportMidiDialog() {
   const { t, i18n } = useTranslation('studio-export');
@@ -156,7 +157,7 @@ export function ImportMidiDialog() {
                 </p>
                 {summary.bpm !== null ? (
                   <label className="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11">
-                    <input type="checkbox" checked={useTempo} onChange={(e) => setUseTempo(e.target.checked)} />
+                    <Checkbox checked={useTempo} onChange={(e) => setUseTempo(e.target.checked)} />
                     <span>
                       {t('import-tempo', {
                         bpm: number.format(summary.bpm),

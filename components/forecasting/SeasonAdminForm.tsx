@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { api } from '@/lib/contract/client';
 import { listPredictionsApi } from '@/lib/predictions/predictions.contract';
 import { createForecastSeasonApi } from '@/lib/admin/admin-ops.contract';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface MarketOption {
   id: string;
@@ -103,8 +104,7 @@ export function SeasonAdminForm({ onCreated }: { onCreated: () => void }) {
           {markets.map((m) => (
             <li key={m.id}>
               <label className="flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={picked.has(m.id)}
                   onChange={(e) =>
                     setPicked((prev) => {

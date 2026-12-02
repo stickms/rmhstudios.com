@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { newId } from '@features/rmhcharacters/engine/factory';
 import type { Character, Currency, InventoryItem } from '@features/rmhcharacters/engine/types';
 import { Field, Muted, Picker, Section, type PickerItem } from './controls';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export interface CatalogItem extends PickerItem {
   weight?: number;
@@ -95,11 +96,7 @@ export function Inventory<C extends Character>({
                   className="w-20"
                 />
                 <label className="inline-flex items-center gap-1.5 text-sm text-app-text-muted">
-                  <input
-                    type="checkbox"
-                    checked={i.equipped}
-                    onChange={(e) => patchItem(i.id, { equipped: e.target.checked })}
-                  />
+                  <Checkbox checked={i.equipped} onChange={(e) => patchItem(i.id, { equipped: e.target.checked })} />
                   {t('inv.equipped', { defaultValue: 'Equipped' })}
                 </label>
                 <Button

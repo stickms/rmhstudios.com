@@ -29,6 +29,7 @@ import type { CalcGraphFull } from '@/lib/rmhcalculator/graphs-schema';
 import { toast } from '@/lib/toast';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const EXAMPLES = ['sin(x)', 'x^2 - 3', '1/x', 'e^x', 'x^3 - 2x', 'tan(x)', 'ln(x)', 'cos(x)/x'];
 const MAX_FUNCTIONS = 4;
@@ -274,7 +275,7 @@ export function GraphingCalculator({ model, initial }: { model: CalcModel; initi
         {/* Domain */}
         <div className="rmhcalc-graph__domain">
           <label className="rmhcalc-check">
-            <input type="checkbox" checked={autoDomain} onChange={(e) => setAutoDomain(e.target.checked)} />
+            <Checkbox checked={autoDomain} onChange={(e) => setAutoDomain(e.target.checked)} />
             <span>
               {t('auto-domain', {
                 defaultValue: 'Auto domain',

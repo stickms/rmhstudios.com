@@ -10,6 +10,7 @@ import { api } from '@/lib/contract/client';
 import { listFriendlyApi } from '@/lib/competitive/friendly.contract';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface Row {
   id: string;
@@ -100,9 +101,7 @@ export default function FriendlyChallenges() {
         />
         {HANDICAP_HOOKS[game] && (
           <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={handicap}
+            <Checkbox checked={handicap}
               onChange={(e) => setHandicap(e.target.checked)}
             />
             {t('fr-handicap', { defaultValue: 'Handicap by rating gap' })}

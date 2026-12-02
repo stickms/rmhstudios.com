@@ -21,6 +21,7 @@ import {
 import { api } from '@/lib/contract/client';
 import { toast } from '@/lib/toast';
 import { decideOfferApi, deleteOfferApi } from '@/lib/rmhladder/offers.contract';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   currencyDigits,
   formatDay,
@@ -607,11 +608,7 @@ function AcceptDialog({
             </legend>
             {candidates.map((app) => (
               <label key={app.id} className="flex min-h-11 items-center gap-3 border-b border-site-border py-2">
-                <input
-                  type="checkbox"
-                  checked={ticked.has(app.id)}
-                  onChange={(event) => toggle(app.id, event.target.checked)}
-                />
+                <Checkbox checked={ticked.has(app.id)} onChange={(event) => toggle(app.id, event.target.checked)} />
                 <span className="t-body">
                   {app.title}
                   <span className="t-meta block">{app.company}</span>

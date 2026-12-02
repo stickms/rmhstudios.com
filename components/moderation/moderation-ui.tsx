@@ -45,6 +45,7 @@ import {
 } from '@/lib/moderation/restrictions';
 import { cn } from '@/lib/utils';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { Radio } from '@/components/ui/checkbox';
 
 export { RESTRICTABLE_FEATURES, TIMEOUT_PRESETS };
 export {
@@ -454,14 +455,7 @@ export function ModerateContentDialog({
                       : 'border-site-border text-site-text-muted hover:bg-site-surface-hover'
                   }`}
                 >
-                  <input
-                    type="radio"
-                    name={`${ids}-action`}
-                    value={a}
-                    checked={action === a}
-                    onChange={() => setAction(a)}
-                    className="accent-(--site-accent)"
-                  />
+                  <Radio name={`${ids}-action`} value={a} checked={action === a} onChange={() => setAction(a)} />
                   {ACTION_LABELS[a]}
                 </label>
               ))}

@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { CoinIcon } from '@/components/ui/CoinIcon';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const QUICK_AMOUNTS = [10, 25, 50, 100, 250];
 const MIN = 10;
@@ -178,11 +179,8 @@ export function GiftCoinsButton({
           />
 
           <label className="flex items-center gap-2 text-sm text-site-text-muted">
-            <input
-              type="checkbox"
-              checked={isPublic}
+            <Checkbox checked={isPublic}
               onChange={(e) => setIsPublic(e.target.checked)}
-              className="h-4 w-4 rounded border-site-border text-site-accent focus:ring-site-accent"
             />
             {t('gift-coins-public', {
               defaultValue: 'Make it public (they can show it off)',

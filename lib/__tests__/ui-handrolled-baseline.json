@@ -8,9 +8,6 @@
   "app/routes/_site/rmhladder/pipeline.tsx": {
     "button": 1
   },
-  "app/routes/_site/rmhladder/resume.tsx": {
-    "input": 1
-  },
   "app/routes/_site/rmhladder/settings.tsx": {
     "button": 2,
     "input": 1
@@ -27,32 +24,11 @@
   "components/access/CaptionFileButton.tsx": {
     "button": 1
   },
-  "components/admin/DailyPuzzlesAdmin.tsx": {
-    "input": 1
-  },
   "components/admin/LookupResults.tsx": {
     "button": 1
   },
-  "components/admin/SecureAccountSection.tsx": {
-    "input": 1
-  },
-  "components/admin/api-keys/ApiKeysTable.tsx": {
-    "input": 1
-  },
-  "components/admin/jobs/QueueJobs.tsx": {
-    "input": 2
-  },
-  "components/admin/outbox/OutboxConsole.tsx": {
-    "input": 2
-  },
   "components/admin/perf/DataTable.tsx": {
     "button": 1
-  },
-  "components/admin/reports/ReportFilters.tsx": {
-    "input": 1
-  },
-  "components/admin/reports/ReportGroups.tsx": {
-    "input": 1
   },
   "components/arcade/AchievementTipsDialog.tsx": {
     "button": 1
@@ -107,56 +83,25 @@
     "button": 1
   },
   "components/communities/CommunityRules.tsx": {
-    "button": 1,
-    "input": 1
-  },
-  "components/communities/ModAutomod.tsx": {
-    "input": 1
+    "button": 1
   },
   "components/communities/ModFlairs.tsx": {
     "button": 1
   },
-  "components/communities/OnboardingSheet.tsx": {
-    "input": 1
-  },
   "components/communities/SanctionDialog.tsx": {
     "button": 1
-  },
-  "components/competitive/FriendlyChallenges.tsx": {
-    "input": 1
-  },
-  "components/competitive/GameNightBoard.tsx": {
-    "input": 1
   },
   "components/competitive/JamTeamPanel.tsx": {
     "button": 1
   },
-  "components/competitive/JamThemeVote.tsx": {
-    "input": 1
-  },
   "components/create/PagesTab.tsx": {
     "textarea": 1
-  },
-  "components/creator/TierEditor.tsx": {
-    "input": 1
-  },
-  "components/developer/KeysManager.tsx": {
-    "input": 1
   },
   "components/developer/WebhooksConsole.tsx": {
     "button": 1
   },
-  "components/developer/explorer/ApiExplorer.tsx": {
-    "input": 1
-  },
   "components/developer/explorer/EndpointList.tsx": {
     "button": 1
-  },
-  "components/developer/explorer/SnippetTabs.tsx": {
-    "input": 1
-  },
-  "components/developer/webhooks/EndpointFormDialog.tsx": {
-    "input": 2
   },
   "components/events/CohostInvite.tsx": {
     "button": 1
@@ -182,7 +127,7 @@
     "textarea": 1
   },
   "components/feed/ComposeModal.tsx": {
-    "input": 3,
+    "input": 2,
     "textarea": 1
   },
   "components/feed/DeckMarketplaceColumn.tsx": {
@@ -195,8 +140,7 @@
     "button": 1
   },
   "components/feed/EditPostModal.tsx": {
-    "button": 1,
-    "input": 1
+    "button": 1
   },
   "components/feed/FlashcardsColumn.tsx": {
     "button": 1,
@@ -285,7 +229,7 @@
   },
   "components/feed/compose/PollEditor.tsx": {
     "button": 2,
-    "input": 4
+    "input": 3
   },
   "components/feed/conversation/ComposerBar.tsx": {
     "button": 1
@@ -308,23 +252,8 @@
   "components/feed/profile-edit/CoverField.tsx": {
     "button": 1
   },
-  "components/feed/profile-edit/FollowListSection.tsx": {
-    "input": 1
-  },
-  "components/feedback/FeedbackForm.tsx": {
-    "input": 1
-  },
   "components/feedback/SendFeedback.tsx": {
     "button": 1
-  },
-  "components/follows/FollowManager.tsx": {
-    "input": 1
-  },
-  "components/follows/FollowRow.tsx": {
-    "input": 1
-  },
-  "components/forecasting/SeasonAdminForm.tsx": {
-    "input": 1
   },
   "components/games/GuideHistory.tsx": {
     "button": 1
@@ -342,8 +271,7 @@
     "button": 1
   },
   "components/gifting/GiftCoinsButton.tsx": {
-    "button": 1,
-    "input": 1
+    "button": 1
   },
   "components/groupcall/GroupCallInviteDialog.tsx": {
     "button": 2
@@ -351,23 +279,14 @@
   "components/homes/FavoriteButton.tsx": {
     "button": 1
   },
-  "components/homes/FiltersBar.tsx": {
-    "input": 2
-  },
   "components/homes/ImageUploader.tsx": {
     "button": 1
-  },
-  "components/homes/ListingForm.tsx": {
-    "input": 1
   },
   "components/homes/ListingGallery.tsx": {
     "button": 1
   },
   "components/homes/ListingsMap.tsx": {
     "button": 1
-  },
-  "components/homes/SavedShelf.tsx": {
-    "input": 1
   },
   "components/kaikai-debt/stats/DebtSurface3D.tsx": {
     "button": 1
@@ -397,8 +316,7 @@
     "button": 1
   },
   "components/library/LibraryEditControls.tsx": {
-    "button": 3,
-    "input": 1
+    "button": 3
   },
   "components/library/ReaderDetails.tsx": {
     "button": 1
@@ -414,12 +332,6 @@
   },
   "components/messages/MessageEditor.tsx": {
     "textarea": 1
-  },
-  "components/moderation/ReportDialog.tsx": {
-    "input": 2
-  },
-  "components/moderation/moderation-ui.tsx": {
-    "input": 1
   },
   "components/party/ConnectionsPages.tsx": {
     "button": 1
@@ -457,12 +369,6 @@
   "components/reading/ArticleNotes.tsx": {
     "button": 1
   },
-  "components/reading/ExportDialog.tsx": {
-    "input": 3
-  },
-  "components/reading/HighlightsNotebook.tsx": {
-    "input": 1
-  },
   "components/reading/HighlightsSection.tsx": {
     "button": 1
   },
@@ -474,7 +380,7 @@
   },
   "components/rebar-rutabaga/BookingForm.tsx": {
     "button": 2,
-    "input": 4,
+    "input": 3,
     "select": 2
   },
   "components/rebar-rutabaga/TastingMenu.tsx": {
@@ -494,11 +400,9 @@
     "button": 1
   },
   "components/rmhcalculator/GraphingCalculator.tsx": {
-    "button": 2,
-    "input": 1
+    "button": 2
   },
   "components/rmhcalculator/NotebookTab.tsx": {
-    "select": 1,
     "textarea": 1
   },
   "components/rmhcalculator/ReasoningStream.tsx": {
@@ -524,14 +428,8 @@
   "components/rmhladder/JobsTable.tsx": {
     "button": 2
   },
-  "components/rmhladder/OfferCompare.tsx": {
-    "input": 1
-  },
   "components/rmhladder/PipelineLadder.tsx": {
     "button": 1
-  },
-  "components/rmhladder/SaveSearchDialog.tsx": {
-    "input": 1
   },
   "components/settings/ThemePicker.tsx": {
     "input": 1
@@ -622,8 +520,7 @@
     "input": 1
   },
   "components/studio/ImportMidiDialog.tsx": {
-    "button": 1,
-    "input": 1
+    "button": 1
   },
   "components/studio/KeybindSettings.tsx": {
     "button": 2
@@ -667,23 +564,8 @@
   "components/study/CardPicture.tsx": {
     "button": 1
   },
-  "components/study/DeckRating.tsx": {
-    "input": 1
-  },
-  "components/study/DeckUpdatesDialog.tsx": {
-    "input": 1
-  },
-  "components/study/PracticeTestSetup.tsx": {
-    "input": 2
-  },
   "components/study/questions/Matching.tsx": {
     "button": 1
-  },
-  "components/study/questions/MultipleChoice.tsx": {
-    "input": 1
-  },
-  "components/study/questions/TrueFalse.tsx": {
-    "input": 1
   },
   "components/themes/ThemeEditor.tsx": {
     "input": 1
@@ -702,8 +584,7 @@
     "button": 1
   },
   "components/user-builds/BuildForm.tsx": {
-    "button": 2,
-    "input": 1
+    "button": 2
   },
   "components/user-builds/BuildIssues.tsx": {
     "button": 1
@@ -785,14 +666,11 @@
   "features/casino/ui/RouletteTable.tsx": {
     "button": 8
   },
-  "features/rmhcharacters/ui/Inventory.tsx": {
-    "input": 1
-  },
   "features/rmhcharacters/ui/Recommendations.tsx": {
     "button": 1
   },
   "features/rmhcharacters/ui/RollBar.tsx": {
-    "input": 2
+    "input": 1
   },
   "features/rmhcharacters/ui/RollButton.tsx": {
     "button": 1
@@ -804,18 +682,9 @@
     "button": 5
   },
   "features/rmhcharacters/ui/dnd5e/Build5e.tsx": {
-    "select": 15
-  },
-  "features/rmhcharacters/ui/dnd5e/LevelUp5e.tsx": {
-    "select": 1
-  },
-  "features/rmhcharacters/ui/dnd5e/Spells5e.tsx": {
-    "input": 1
+    "select": 5
   },
   "features/rmhcharacters/ui/pf2e/BuildPf2e.tsx": {
-    "select": 12
-  },
-  "features/rmhcharacters/ui/pf2e/SpellsPf2e.tsx": {
-    "input": 1
+    "select": 1
   }
 }

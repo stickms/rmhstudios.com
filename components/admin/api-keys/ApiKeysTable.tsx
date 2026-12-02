@@ -14,6 +14,7 @@ import { useArrival } from '@/components/ui/arrive';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { api } from '@/lib/contract/client';
 import { listAdminApiKeysApi, patchAdminApiKeyApi } from '@/lib/admin/api-keys.contract';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   ADMIN_CAP_MAX,
   ADMIN_CAP_MIN,
@@ -322,12 +323,7 @@ export function ApiKeysTable() {
           </Button>
         </form>
         <label className="flex min-h-9 items-center gap-2 t-body text-site-text">
-          <input
-            type="checkbox"
-            checked={highErrors}
-            onChange={(e) => setHighErrors(e.target.checked)}
-            className="accent-site-accent"
-          />
+          <Checkbox checked={highErrors} onChange={(e) => setHighErrors(e.target.checked)} />
           {t('errors-filter', {
             defaultValue: 'Errors above {{percent}}',
             percent: pct(HIGH_ERROR_RATE),

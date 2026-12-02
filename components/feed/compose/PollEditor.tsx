@@ -13,6 +13,7 @@ import { RANKED_MAX_OPTIONS, RANKED_MIN_OPTIONS } from '@/lib/feed/ranked-poll';
 import { QUIZ_EXPLANATION_MAX } from '@/lib/feed/quiz-poll';
 import type { PollDraft } from './compose-state';
 import { Button } from '@/components/ui/button';
+import { Radio } from '@/components/ui/checkbox';
 
 type PollMethod = 'single' | 'multi' | 'ranked';
 
@@ -89,9 +90,7 @@ export function PollEditor({
         {poll.options.map((opt, i) => (
           <div key={i} className="flex items-center gap-2">
             {quiz && (
-              <input
-                type="radio"
-                name={`${quizId}-correct`}
+              <Radio name={`${quizId}-correct`}
                 checked={poll.correctIndex === i}
                 onChange={() => setPoll((p) => ({ ...p, correctIndex: i }))}
                 aria-label={t('quiz-mark-correct', {
@@ -99,7 +98,7 @@ export function PollEditor({
                   count: i + 1,
                   defaultValue: 'Option {{count}} is the correct answer',
                 })}
-                className="size-4 shrink-0 accent-[var(--site-text)]"
+                className="shrink-0"
               />
             )}
             <input

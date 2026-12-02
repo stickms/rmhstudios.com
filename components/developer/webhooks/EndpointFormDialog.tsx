@@ -14,6 +14,7 @@ import { api } from '@/lib/contract/client';
 import { createWebhookApi, updateWebhookApi, type WebhookEndpointRow } from '@/lib/developer/webhooks.contract';
 import { WEBHOOK_EVENTS } from '@/lib/webhooks/events';
 import { failureText } from './format';
+import { Checkbox } from '@/components/ui/checkbox';
 
 /** What the dialog reports back: the saved row, and the secret when the endpoint was just created. */
 export interface EndpointSaved {
@@ -81,12 +82,11 @@ function EndpointForm({
 
   const renderEvent = (event: (typeof WEBHOOK_EVENTS)[number]) => (
     <label key={event.name} className="flex min-h-9 items-start gap-2 py-1 t-body">
-      <input
-        type="checkbox"
+      <Checkbox
         checked={all || events.includes(event.name)}
         disabled={all}
         onChange={() => toggle(event.name)}
-        className="mt-1 accent-site-accent"
+        className="mt-1"
       />
       <span className="font-mono" dir="ltr">
         {event.name}
@@ -151,12 +151,7 @@ function EndpointForm({
       <fieldset className="space-y-1">
         <legend className="t-label mb-1">{t('form-events', { defaultValue: 'Events' })}</legend>
         <label className="flex min-h-9 items-center gap-2 t-body">
-          <input
-            type="checkbox"
-            checked={all}
-            onChange={() => setEvents(all ? [] : ['*'])}
-            className="accent-site-accent"
-          />
+          <Checkbox checked={all} onChange={() => setEvents(all ? [] : ['*'])} />
           {t('form-events-all', { defaultValue: 'All events' })}
         </label>
         {WEBHOOK_EVENTS.filter((event) => !event.group).map(renderEvent)}

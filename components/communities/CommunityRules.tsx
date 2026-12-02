@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import type { CommunityRuleDTO } from '@/lib/communities/rules';
+import { Checkbox } from '@/components/ui/checkbox';
 
 /** The rules as an ordered list of rows on rules; a description opens under its title. */
 export function RulesList({ rules, className }: { rules: CommunityRuleDTO[]; className?: string | undefined }) {
@@ -138,12 +139,7 @@ export function RulesAgreement({ checked, onChange }: { checked: boolean; onChan
   const { t } = useTranslation('community-rules');
   return (
     <label className="t-body flex min-h-9 cursor-pointer items-center gap-3 text-site-text">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="size-4 accent-(--site-accent)"
-      />
+      <Checkbox checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>
         {t('agree-label', {
           defaultValue: 'I have read the rules',

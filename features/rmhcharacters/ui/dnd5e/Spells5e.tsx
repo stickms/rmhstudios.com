@@ -4,6 +4,7 @@ import * as R from '@features/rmhcharacters/engine/dnd5e/rules';
 import { ABILITY_NAMES, type Dnd5eCharacter, type Dnd5eData } from '@features/rmhcharacters/engine/types';
 import { pending } from '@features/rmhcharacters/engine/pending';
 import { Muted, Picker, Section, StatRow } from '../controls';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type Set5e = (fn: (c: Dnd5eCharacter) => Dnd5eCharacter) => void;
 
@@ -21,10 +22,8 @@ function SlotBoxes({
   return (
     <div className="flex items-center gap-1.5" role="group" aria-label={label}>
       {Array.from({ length: total }, (_, i) => (
-        <input
+        <Checkbox
           key={i}
-          type="checkbox"
-          className="size-5"
           checked={i < used}
           aria-label={`${label} ${i + 1}`}
           onChange={() => onChange(i < used ? i : i + 1)}

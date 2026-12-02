@@ -32,6 +32,7 @@ import { api } from '@/lib/contract/client';
 import { HttpError, errorField } from '@/lib/http';
 import { bookRebarTableApi, getRebarAvailabilityApi } from '@/lib/rebar-rutabaga/booking.contract';
 import type { Availability, BookingResult } from '@/lib/rebar-rutabaga/booking.server';
+import { Radio } from '@/components/ui/checkbox';
 
 const FIELD =
   'w-full border-0 border-b border-rebar-line bg-transparent px-0 py-3 font-mono text-sm text-rebar-ink outline-none transition-colors duration-[var(--rebar-dur-quick)] placeholder:text-rebar-ink-faint focus-visible:border-rebar-line-strong';
@@ -252,14 +253,12 @@ export function BookingForm() {
                       full ? 'text-rebar-ink-faint line-through' : 'text-rebar-ink'
                     }`}
                   >
-                    <input
-                      type="radio"
+                    <Radio
                       name="seating"
                       value={s.seating}
                       checked={seating === s.seating}
                       onChange={() => setSeating(s.seating)}
                       disabled={full}
-                      className="accent-rebar-sulphur"
                     />
                     {s.seating}
                   </label>

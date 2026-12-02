@@ -25,6 +25,7 @@ import {
   type TopicSummary,
 } from '@/lib/admin/outbox-admin';
 import { OutboxEventDialog } from '@/components/admin/outbox/OutboxEventDialog';
+import { Checkbox } from '@/components/ui/checkbox';
 
 function Count({ label, n, danger }: { label: string; n: number; danger?: boolean }) {
   return (
@@ -328,7 +329,7 @@ function TopicEvents({ topic, deadCount }: { topic: string; deadCount: number })
         <div className={arrival}>
           {bulk.length > 0 ? (
             <label className="t-meta flex items-center gap-2 border-b border-site-border pb-2">
-              <input type="checkbox" className="size-4" checked={allSelected} onChange={toggleAll} />
+              <Checkbox checked={allSelected} onChange={toggleAll} />
               {t('select-all', {
                 defaultValue: 'Select all loaded events',
               })}
@@ -341,9 +342,8 @@ function TopicEvents({ topic, deadCount }: { topic: string; deadCount: number })
                 className={cn('flex items-start gap-3 border-b border-site-border py-3', arrived(e.id) && 'arrive')}
               >
                 {bulk.length > 0 ? (
-                  <input
-                    type="checkbox"
-                    className="mt-1 size-4 shrink-0"
+                  <Checkbox
+                    className="mt-1 shrink-0"
                     aria-label={t('select-event', {
                       id: e.id,
                       defaultValue: 'Select event {{id}}',

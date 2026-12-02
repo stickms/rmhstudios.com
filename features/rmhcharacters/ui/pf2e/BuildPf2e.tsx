@@ -13,6 +13,7 @@ import {
   type Pf2eData,
 } from '@features/rmhcharacters/engine/types';
 import { Chip, Field, Muted, nativeSelectClass, Needs, Section, Stepper, warnIf } from '../controls';
+import { Select } from '@/components/ui/select';
 
 type SetPf = (fn: (c: Pf2eCharacter) => Pf2eCharacter) => void;
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
@@ -138,8 +139,9 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
       <div>
         <Section title={t('bp.ancestry', { defaultValue: 'Ancestry and heritage' })} needs={needAncestry}>
           <div className="flex flex-col gap-3">
-            <select
-              className={nativeSelectClass + warnIf(!c.ancestryId)}
+            <Select
+              tier="app"
+              className={warnIf(!c.ancestryId)}
               aria-invalid={!c.ancestryId}
               value={c.ancestryId}
               aria-label={t('bp.ancestryLabel', { defaultValue: 'Ancestry' })}
@@ -151,7 +153,7 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                   {a.name}
                 </option>
               ))}
-            </select>
+            </Select>
             {ancestry ? (
               <>
                 <Muted>
@@ -164,8 +166,9 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                   })}
                 </Muted>
                 <Field label={t('bp.heritage', { defaultValue: 'Heritage' })}>
-                  <select
-                    className={nativeSelectClass + warnIf(!c.heritageId)}
+                  <Select
+                    tier="app"
+                    className={warnIf(!c.heritageId)}
                     aria-invalid={!c.heritageId}
                     value={c.heritageId}
                     onChange={(e) => set((x) => ({ ...x, heritageId: e.target.value }))}
@@ -185,7 +188,7 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                         </option>
                       ))}
                     </optgroup>
-                  </select>
+                  </Select>
                 </Field>
                 {R.heritageOf(d, c) ? <Muted>{R.heritageOf(d, c)?.text}</Muted> : null}
                 <div className="flex flex-wrap items-center gap-2">
@@ -246,8 +249,9 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
 
         <Section title={t('bp.background', { defaultValue: 'Background' })} needs={needBackground}>
           <div className="flex flex-col gap-3">
-            <select
-              className={nativeSelectClass + warnIf(!c.backgroundId)}
+            <Select
+              tier="app"
+              className={warnIf(!c.backgroundId)}
               aria-invalid={!c.backgroundId}
               value={c.backgroundId}
               aria-label={t('bp.background', { defaultValue: 'Background' })}
@@ -259,7 +263,7 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                   {b.name}
                 </option>
               ))}
-            </select>
+            </Select>
             {bg ? (
               <>
                 <Muted>{bg.text}</Muted>
@@ -273,8 +277,9 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                 </Muted>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label={t('bp.bgBoost1', { defaultValue: 'Boost (one of two)' })}>
-                    <select
-                      className={nativeSelectClass}
+                    <Select
+                      tier="app"
+
                       value={c.boosts.background[0] ?? ''}
                       onChange={(e) => {
                         const a = e.target.value as Ability;
@@ -292,11 +297,12 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                           {ABILITY_NAMES[a]}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </Field>
                   <Field label={t('bp.bgBoost2', { defaultValue: 'Free boost' })}>
-                    <select
-                      className={nativeSelectClass + warnIf(!c.boosts.background[1])}
+                    <Select
+                      tier="app"
+                      className={warnIf(!c.boosts.background[1])}
                       aria-invalid={!c.boosts.background[1]}
                       value={c.boosts.background[1] ?? ''}
                       onChange={(e) => {
@@ -313,7 +319,7 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                           {ABILITY_NAMES[a]}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </Field>
                 </div>
               </>
@@ -335,8 +341,9 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
           }
         >
           <div className="flex flex-col gap-3">
-            <select
-              className={nativeSelectClass + warnIf(!c.classId)}
+            <Select
+              tier="app"
+              className={warnIf(!c.classId)}
               aria-invalid={!c.classId}
               value={c.classId}
               aria-label={t('bp.class', { defaultValue: 'Class' })}
@@ -348,7 +355,7 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                   {k.name}
                 </option>
               ))}
-            </select>
+            </Select>
             {klass ? (
               <>
                 <Muted>
@@ -360,8 +367,9 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                 </Muted>
                 {klass.keyAbility.length > 1 ? (
                   <Field label={t('bp.key', { defaultValue: 'Key attribute (class boost)' })}>
-                    <select
-                      className={nativeSelectClass + warnIf(!c.boosts.class)}
+                    <Select
+                      tier="app"
+                      className={warnIf(!c.boosts.class)}
                       aria-invalid={!c.boosts.class}
                       value={c.boosts.class ?? ''}
                       onChange={(e) =>
@@ -377,13 +385,14 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                           {ABILITY_NAMES[a]}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </Field>
                 ) : null}
                 {klass.subclasses?.length ? (
                   <Field label={klass.subclassLabel ?? t('bp.option', { defaultValue: 'Class option' })}>
-                    <select
-                      className={nativeSelectClass + warnIf(!c.subclassId)}
+                    <Select
+                      tier="app"
+                      className={warnIf(!c.subclassId)}
                       aria-invalid={!c.subclassId}
                       value={c.subclassId ?? ''}
                       onChange={(e) => {
@@ -405,7 +414,7 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                           {s.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </Field>
                 ) : null}
                 {klass.subclasses?.find((s) => s.id === c.subclassId) ? (
@@ -413,8 +422,9 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                 ) : null}
                 {klass.spellcasting?.tradition === 'choice' ? (
                   <Field label={t('bp.tradition', { defaultValue: 'Tradition' })}>
-                    <select
-                      className={nativeSelectClass + warnIf(!c.spells.tradition)}
+                    <Select
+                      tier="app"
+                      className={warnIf(!c.spells.tradition)}
                       aria-invalid={!c.spells.tradition}
                       value={c.spells.tradition ?? ''}
                       onChange={(e) =>
@@ -433,7 +443,7 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                           {cap(tr)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </Field>
                 ) : null}
                 <ChoiceField
@@ -546,8 +556,9 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                   <span className="w-16 font-mono text-xs text-app-text-muted">
                     {t('bp.lvl', { defaultValue: 'Lvl {{n}}', n: lvl })}
                   </span>
-                  <select
-                    className={nativeSelectClass + warnIf(!c.skillIncreases[String(lvl)])}
+                  <Select
+                    tier="app"
+                    className={warnIf(!c.skillIncreases[String(lvl)])}
                     aria-invalid={!c.skillIncreases[String(lvl)]}
                     value={c.skillIncreases[String(lvl)] ?? ''}
                     aria-label={t('bp.increaseAt', { defaultValue: 'Skill increase at level {{n}}', n: lvl })}
@@ -561,7 +572,7 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                         {cap(s)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               ))}
               <Muted className="mt-1">
@@ -596,8 +607,9 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                     </span>{' '}
                     · {slot.label} <Needs show={!choice?.featId && !choice?.customName} />
                   </span>
-                  <select
-                    className={nativeSelectClass + warnIf(!choice?.featId && !choice?.customName)}
+                  <Select
+                    tier="app"
+                    className={warnIf(!choice?.featId && !choice?.customName)}
                     aria-invalid={!choice?.featId && !choice?.customName}
                     aria-label={`${slot.label} ${slot.level}`}
                     value={choice?.featId ?? (choice?.customName !== undefined ? '__custom' : '')}
@@ -615,7 +627,7 @@ export function BuildPf2e({ c, d, set }: { c: Pf2eCharacter; d: Pf2eData; set: S
                       </option>
                     ))}
                     <option value="__custom">{t('bp.customFeat', { defaultValue: 'Another book (write in)' })}</option>
-                  </select>
+                  </Select>
                   {choice?.customName !== undefined && !choice.featId ? (
                     <Input
                       value={choice.customName}
