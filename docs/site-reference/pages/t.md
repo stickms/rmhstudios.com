@@ -20,19 +20,27 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools` | Toolbox | public | `app/routes/_site/tools/index.tsx` |
 | `/tools/base` | Number Base Converter | public | `app/routes/_site/tools/base.tsx` |
 | `/tools/case` | Case Converter | public | `app/routes/_site/tools/case.tsx` |
+| `/tools/color` | Color Converter and Palette Generator | public | `app/routes/_site/tools/color.tsx` |
 | `/tools/contrast` | Colour Contrast Checker (WCAG 2.2) | public | `app/routes/_site/tools/contrast.tsx` |
 | `/tools/cron` | Cron Expression Helper | public | `app/routes/_site/tools/cron.tsx` |
+| `/tools/cron-builder` | Cron Expression Builder | public | `app/routes/_site/tools/cron-builder.tsx` |
 | `/tools/csv` | CSV to JSON Converter | public | `app/routes/_site/tools/csv.tsx` |
+| `/tools/data` | YAML, JSON and TOML Converter | public | `app/routes/_site/tools/data.tsx` |
 | `/tools/date-calc` | Date Calculator: Days Between Dates | public | `app/routes/_site/tools/date-calc.tsx` |
 | `/tools/dice` | Dice Roller | public | `app/routes/_site/tools/dice.tsx` |
 | `/tools/diff` | Text Diff Checker | public | `app/routes/_site/tools/diff.tsx` |
 | `/tools/discount` | Discount and Sale Price Calculator | public | `app/routes/_site/tools/discount.tsx` |
+| `/tools/duration` | ISO 8601 Duration Converter | public | `app/routes/_site/tools/duration.tsx` |
 | `/tools/encode` | Base64, URL and HTML Encoder and Decoder | public | `app/routes/_site/tools/encode.tsx` |
+| `/tools/escape` | String Escape and Unescape | public | `app/routes/_site/tools/escape.tsx` |
 | `/tools/hash` | Hash Generator and Checksum Verifier | public | `app/routes/_site/tools/hash.tsx` |
 | `/tools/health` | BMI and Daily Calorie Calculator | public | `app/routes/_site/tools/health.tsx` |
 | `/tools/home` | Home Affordability and Rent vs Buy Calculator | public | `app/routes/_site/tools/home.tsx` |
+| `/tools/http-status` | HTTP Status Code Reference | public | `app/routes/_site/tools/http-status.tsx` |
 | `/tools/ids` | UUID, ULID and Nano ID Generator | public | `app/routes/_site/tools/ids.tsx` |
 | `/tools/json` | JSON Formatter and Validator | public | `app/routes/_site/tools/json.tsx` |
+| `/tools/json-diff` | JSON Diff | public | `app/routes/_site/tools/json-diff.tsx` |
+| `/tools/jwt` | JWT Decoder | public | `app/routes/_site/tools/jwt.tsx` |
 | `/tools/loan` | Loan and Mortgage Calculator | public | `app/routes/_site/tools/loan.tsx` |
 | `/tools/paper` | Aspect Ratio and Paper Size Reference | public | `app/routes/_site/tools/paper.tsx` |
 | `/tools/password` | Password and Passphrase Generator | public | `app/routes/_site/tools/password.tsx` |
@@ -41,12 +49,17 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/recipe` | Recipe Scaler | public | `app/routes/_site/tools/recipe.tsx` |
 | `/tools/regex` | Regex Builder and Tester (JavaScript) | public | `app/routes/_site/tools/regex.tsx` |
 | `/tools/savings` | Compound Interest and Savings Calculator | public | `app/routes/_site/tools/savings.tsx` |
+| `/tools/semver` | Semver Checker | public | `app/routes/_site/tools/semver.tsx` |
 | `/tools/split-bill` | Tip Calculator and Bill Splitter | public | `app/routes/_site/tools/split-bill.tsx` |
+| `/tools/sql` | SQL Formatter and Minifier | public | `app/routes/_site/tools/sql.tsx` |
 | `/tools/text-stats` | Word and Character Counter | public | `app/routes/_site/tools/text-stats.tsx` |
 | `/tools/timestamp` | Unix Timestamp Converter | public | `app/routes/_site/tools/timestamp.tsx` |
 | `/tools/timezones` | Time Zone Converter | public | `app/routes/_site/tools/timezones.tsx` |
+| `/tools/totp` | TOTP Code Generator | public | `app/routes/_site/tools/totp.tsx` |
 | `/tools/trip` | Trip Fuel Cost Calculator | public | `app/routes/_site/tools/trip.tsx` |
 | `/tools/units` | Unit Converter | public | `app/routes/_site/tools/units.tsx` |
+| `/tools/url` | URL Parser and Query String Editor | public | `app/routes/_site/tools/url.tsx` |
+| `/tools/user-agent` | User-Agent Parser and Browser Info | public | `app/routes/_site/tools/user-agent.tsx` |
 | `/tournaments/:id` | — | public | `app/routes/_site/tournaments.$id.tsx` |
 | `/translate` | — | public | `app/routes/_site/translate.tsx` |
 | `/trash` | Trash | public | `app/routes/_site/trash.tsx` |

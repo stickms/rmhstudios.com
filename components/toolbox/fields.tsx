@@ -141,7 +141,7 @@ export function AreaField({
         <Label htmlFor={id}>{label}</Label>
         <span className="flex items-center gap-1">
           {action}
-          {readOnly && <CopyButton value={value} disabled={!value} />}
+          <CopyButton value={value} disabled={!value} />
         </span>
       </div>
       <Textarea
