@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { MessageSquare } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
 import { ArrivalSuspense } from '@/components/ui/arrive';
+import { Button } from '@/components/ui/button';
 
 // Discussion and the devil's-advocate button load only when a card is opened.
 const MarketPanel = lazy(() =>
@@ -23,12 +24,7 @@ export function MarketExtras({ marketId, signedIn, held }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="inline-flex items-center gap-2 self-start text-xs text-site-text-muted hover:text-site-text transition-colors"
-      >
+      <Button variant="ghost" size="xs" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <MessageSquare className="size-3.5" aria-hidden />
         {open
           ? t('hide', {
@@ -37,7 +33,7 @@ export function MarketExtras({ marketId, signedIn, held }: Props) {
           : t('discuss', {
               defaultValue: 'Discuss',
             })}
-      </button>
+      </Button>
       {open && (
         <ArrivalSuspense fallback={<Spinner />}>
           <MarketPanel marketId={marketId} signedIn={signedIn} held={held} />

@@ -64,6 +64,7 @@ import { cn } from '@/lib/utils';
 import { api } from '@/lib/contract/client';
 import { installedPacksApi } from '@/lib/emoji/packs.contract';
 import { useArrival } from '@/components/ui/arrive';
+import { IconButton } from '@/components/ui/icon-button';
 
 interface EmojiPickerPanelProps {
   /**
@@ -330,16 +331,9 @@ export default function EmojiPickerPanel({ onSelect, width = 320, height = 380 }
             className="h-9 min-w-0 flex-1 bg-transparent text-sm text-site-text outline-none placeholder:text-site-text-muted"
           />
           {query && (
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              aria-label={t('emoji-picker-clear', {
+            <IconButton icon={X} label={t('emoji-picker-clear', {
                 defaultValue: 'Clear search',
-              })}
-              className="shrink-0 p-1 text-site-text-muted transition-colors hover:text-site-text"
-            >
-              <X className="h-4 w-4" aria-hidden />
-            </button>
+              })} size="icon-sm" className="shrink-0" onClick={() => setQuery('')} />
           )}
         </div>
       </div>

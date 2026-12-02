@@ -18,6 +18,7 @@ import { chatMetaKey, useChatMeta } from './hooks';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { IconButton } from '@/components/ui/icon-button';
 
 /**
  * M6 — the pinned-messages bar under the chat header. Shows the most recent pin
@@ -133,14 +134,7 @@ function PinsSheet({
                     {p.text || t('pinned-media', { defaultValue: 'Photo or media' })}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void unpin(p.messageId)}
-                  aria-label={t('unpin-message', { defaultValue: 'Unpin message' })}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-full text-site-text-muted hover:bg-site-surface-hover hover:text-site-text focus-visible:ring-2 focus-visible:ring-site-accent"
-                >
-                  <PinOff className="size-4" />
-                </button>
+                <IconButton icon={PinOff} label={t('unpin-message', { defaultValue: 'Unpin message' })} size="icon-sm" className="shrink-0 rounded-full" onClick={() => void unpin(p.messageId)} />
               </li>
             ))}
           </ul>

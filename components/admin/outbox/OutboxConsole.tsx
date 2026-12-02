@@ -354,13 +354,9 @@ function TopicEvents({ topic, deadCount }: { topic: string; deadCount: number })
                   />
                 ) : null}
                 <div className="min-w-0 flex-1">
-                  <button
-                    type="button"
-                    className="t-meta min-w-0 break-all text-left text-site-text underline"
-                    onClick={() => setOpenId(e.id)}
-                  >
+                  <Button variant="ghost" size="sm" onClick={() => setOpenId(e.id)}>
                     {e.id}
-                  </button>
+                  </Button>
                   <p className="t-meta mt-1">
                     {t('row-created', {
                       time: formatUtc(e.createdAt),

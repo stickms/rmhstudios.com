@@ -38,6 +38,7 @@ import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 
 import { Handle } from '@/components/ui/handle';
+import { IconButton } from '@/components/ui/icon-button';
 interface Summary {
   id: string;
   name: string;
@@ -365,22 +366,8 @@ export function PlaylistsColumn({
                       </button>
                       {pl.role === 'owner' && (
                         <>
-                          <button
-                            type="button"
-                            onClick={() => rename(pl)}
-                            aria-label={t('playlist-rename', { defaultValue: 'Rename' })}
-                            className="rounded-site-sm p-1.5 text-site-text-muted hover:bg-site-surface-hover hover:text-site-text"
-                          >
-                            <Pencil className="h-4 w-4" aria-hidden />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => remove(pl)}
-                            aria-label={t('playlist-delete', { defaultValue: 'Delete' })}
-                            className="rounded-site-sm p-1.5 text-site-text-muted hover:bg-site-surface-hover hover:text-site-danger"
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden />
-                          </button>
+                          <IconButton icon={Pencil} label={t('playlist-rename', { defaultValue: 'Rename' })} size="icon-sm" onClick={() => rename(pl)} />
+                          <IconButton icon={Trash2} label={t('playlist-delete', { defaultValue: 'Delete' })} size="icon-sm" onClick={() => remove(pl)} />
                         </>
                       )}
                     </div>
@@ -437,16 +424,9 @@ export function PlaylistsColumn({
                                     <ExternalLink className="h-4 w-4" aria-hidden />
                                   </a>
                                 )}
-                                <button
-                                  type="button"
-                                  onClick={() => removeItem(pl.id, it.id)}
-                                  aria-label={t('playlist-remove-item', {
+                                <IconButton icon={Trash2} label={t('playlist-remove-item', {
                                     defaultValue: 'Remove from playlist',
-                                  })}
-                                  className="rounded-site-sm p-1.5 text-site-text-muted hover:text-site-danger"
-                                >
-                                  <Trash2 className="h-4 w-4" aria-hidden />
-                                </button>
+                                  })} size="icon-sm" onClick={() => removeItem(pl.id, it.id)} />
                               </li>
                             ))}
                           </ul>
@@ -464,16 +444,9 @@ export function PlaylistsColumn({
                                   className="flex items-center gap-1 rounded-site-sm px-2 py-1 text-xs text-site-text hover:bg-site-surface-hover"
                                 >
                                   <span><Handle handle={c.handle ?? c.name ?? c.userId} /></span>
-                                  <button
-                                    type="button"
-                                    onClick={() => removeCollaborator(pl.id, c.userId)}
-                                    aria-label={t('playlist-collab-remove', {
+                                  <IconButton icon={X} label={t('playlist-collab-remove', {
                                       defaultValue: 'Remove collaborator',
-                                    })}
-                                    className="rounded-site-sm p-0.5 text-site-text-muted hover:text-site-danger"
-                                  >
-                                    <X className="h-3.5 w-3.5" aria-hidden />
-                                  </button>
+                                    })} size="icon-sm" onClick={() => removeCollaborator(pl.id, c.userId)} />
                                 </li>
                               ))}
                             </ul>

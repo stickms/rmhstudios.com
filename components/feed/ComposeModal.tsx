@@ -32,6 +32,8 @@ import {
  MAX_IMAGE_ALT_LENGTH,
 } from'@/lib/rmhark-limits';
 import { clearComposeDraft, useComposeDraftAutosave } from'@/hooks/useComposeDraft';
+import { IconButton } from '@/components/ui/icon-button';
+import { ComposerTool } from './compose/ComposerRow';
 
 const MAX_IMAGES = 4;
 
@@ -287,35 +289,28 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  />
 
  {/* Image upload button */}
- <button
- type="button"
+ <ComposerTool
+ icon={ImagePlus}
  disabled={imageUrls.length >= MAX_IMAGES}
  onClick={() => imageInputRef.current?.click()}
- title={
+ label={
  imageUrls.length >= MAX_IMAGES
  ? t('max-images', { defaultValue:'Maximum 4 images'})
  : t('attach-images', { defaultValue:'Attach images'})
  }
- className="p-1.5 rounded-full text-site-text-muted hover:text-site-accent hover:bg-site-accent/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
- >
- <ImagePlus className="w-4.5 h-4.5"/>
- </button>
+ />
 
  {/* More: GIF, emoji and poll, so the header stays one line on a phone (owner, 2026-11-20). The GIF and
  emoji pickers hang off this button once a row is chosen. */}
  <div className="relative" ref={menuRef}>
- <button
+ <ComposerTool
  ref={menuBtnRef}
- type="button"
- onClick={() => setMenuOpen((v) => !v)}
- aria-label={t('compose-post-options', { defaultValue: 'Post options' })}
- title={t('compose-post-options', { defaultValue: 'Post options' })}
+ icon={MoreHorizontal}
+ label={t('compose-post-options', { defaultValue: 'Post options' })}
  aria-haspopup="menu"
  aria-expanded={menuOpen}
- className="p-1.5 rounded-full text-site-text-muted hover:text-site-accent hover:bg-site-accent/10 transition-colors"
- >
- <MoreHorizontal className="w-4.5 h-4.5" aria-hidden />
- </button>
+ onClick={() => setMenuOpen((v) => !v)}
+ />
 
  {/* The ROW is the shared `MenuItem` primitive; the PANEL deliberately
  stays in place rather than moving onto AnchoredMenu. AnchoredMenu
@@ -458,15 +453,15 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  <span className="site-section-label">
  Poll
  </span>
- <button
+ <IconButton
+ icon={X}
+ label={t('remove-poll', { defaultValue:'Remove poll'})}
+ size="icon-xs"
  onClick={() => {
  setAttachment(null);
  setPoll({ question:'', options: ['',''], multiSelect: false });
  }}
- className="p-1 rounded-full text-site-text-muted hover:text-site-text hover:bg-site-surface-hover transition-colors"
- >
- <X className="w-3.5 h-3.5"/>
- </button>
+ />
  </div>
 
  <input aria-label={t('field-poll-question', { defaultValue: 'Poll question' })}
@@ -499,27 +494,24 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  className="flex-1 surface-field text-site-text placeholder:text-site-text-muted text-sm rounded-site-sm px-3 py-2 outline-none focus:border-site-accent transition-colors"
  />
  {poll.options.length > MIN_POLL_OPTIONS && (
- <button
+ <IconButton
+ icon={X}
+ label={t('remove-poll-option', { defaultValue:'Remove option'})}
+ size="icon-xs"
  onClick={() => {
  const newOptions = poll.options.filter((_, j) => j !== i);
  setPoll((p) => ({ ...p, options: newOptions }));
  }}
- className="p-1 rounded-full text-site-text-muted hover:text-site-danger hover:bg-site-danger/10 transition-colors"
- >
- <X className="w-3.5 h-3.5"/>
- </button>
+ />
  )}
  </div>
  ))}
  </div>
 
  {poll.options.length < MAX_POLL_OPTIONS && (
- <button
- onClick={() => setPoll((p) => ({ ...p, options: [...p.options,''] }))}
- className="mt-2 text-xs text-site-accent hover:text-site-accent-hover transition-colors"
- >
+ <Button variant="ghost" size="xs" className="mt-2 text-site-accent" onClick={() => setPoll((p) => ({ ...p, options: [...p.options,''] }))}>
  {t('add-poll-option', { defaultValue:'+ Add option'})}
- </button>
+ </Button>
  )}
 
  <label className="flex items-center gap-2 mt-3 cursor-pointer">
@@ -567,6 +559,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  loading="lazy"
  className="w-full rounded-site-sm object-cover max-h-48"
  />
+ {/* ui-handrolled-ok: a corner badge laid over a picture; no primitive is this small */}
  <button
  type="button"
  onClick={() => setAltEditIndex(i)}
@@ -589,17 +582,17 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  >
  {t('alt-badge', { defaultValue:'Alt'})}
  </button>
- <button
- type="button"
- aria-label={t('remove-image', { defaultValue:'Remove image'})}
+ <IconButton
+ icon={X}
+ label={t('remove-image', { defaultValue:'Remove image'})}
+ size="icon-xs"
+ showTooltip={false}
  onClick={() => {
  setImageUrls((prev) => prev.filter((_, j) => j !== i));
  setImageAlts((prev) => prev.filter((_, j) => j !== i));
  }}
- className="absolute top-1 right-1 flex size-11 items-center justify-center rounded-full bg-site-media-scrim-strong text-site-media-ink transition-opacity sm:size-auto sm:p-0.5 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
- >
- <X className="w-3.5 h-3.5"/>
- </button>
+ className="absolute top-1 right-1 rounded-full bg-site-media-scrim-strong text-site-media-ink hover:bg-site-media-scrim-hover sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+ />
  </div>
  );
  })}

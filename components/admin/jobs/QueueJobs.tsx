@@ -302,13 +302,9 @@ export function QueueJobs({ queue }: { queue: string }) {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2">
-                    <button
-                      type="button"
-                      className="t-meta min-w-0 break-all text-left text-site-text underline"
-                      onClick={() => setOpenId(job.id)}
-                    >
+                    <Button variant="ghost" size="sm" onClick={() => setOpenId(job.id)}>
                       {job.id}
-                    </button>
+                    </Button>
                     <CopyButton
                       value={job.id}
                       variant="ghost"

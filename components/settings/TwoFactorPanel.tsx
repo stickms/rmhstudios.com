@@ -178,7 +178,7 @@ export function TwoFactorPanel() {
                         defaultValue: 'Enter your password to make ten new backup codes. The old ones stop working.',
                       })}
                 </p>
-                <input type="text" name="username" autoComplete="username" hidden readOnly />
+                <Input type="text" name="username" autoComplete="username" hidden readOnly />
                 <Input
                   type="password"
                   autoComplete="current-password"

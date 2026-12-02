@@ -39,6 +39,7 @@ import * as THREE from 'three';
 import { surfaceDprFor } from '@/lib/display-scale';
 import { useDisplayScale } from '@/hooks/useDisplayScale';
 import '@/components/library/library.css';
+import { IconButton } from '@/components/ui/icon-button';
 
 /** A long lens: the lifted leaf grows a little toward the viewer without distorting the page. */
 const FOV = 10;
@@ -675,42 +676,12 @@ export function BookCanvas({
         </Canvas>
       </div>
 
-      <button
-        type="button"
-        className="lib-reader__nav lib-reader__nav--prev"
-        onClick={() => navClick('prev')}
-        onPointerDown={(e) => {
-          e.preventDefault();
-          startHold('prev');
-        }}
-        onPointerUp={stopHold}
-        onPointerLeave={stopHold}
-        onPointerCancel={stopHold}
-        disabled={!canPrev}
-        aria-label={t('previous-page', {
+      <IconButton icon={ChevronLeft} label={t('previous-page', {
           defaultValue: 'Previous page',
-        })}
-      >
-        <ChevronLeft size={26} />
-      </button>
-      <button
-        type="button"
-        className="lib-reader__nav lib-reader__nav--next"
-        onClick={() => navClick('next')}
-        onPointerDown={(e) => {
-          e.preventDefault();
-          startHold('next');
-        }}
-        onPointerUp={stopHold}
-        onPointerLeave={stopHold}
-        onPointerCancel={stopHold}
-        disabled={!canNext}
-        aria-label={t('next-page', {
+        })} size="icon-sm" onClick={() => navClick('prev')} onPointerDown={(e) => { e.preventDefault(); startHold('prev'); }} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold} disabled={!canPrev} />
+      <IconButton icon={ChevronRight} label={t('next-page', {
           defaultValue: 'Next page',
-        })}
-      >
-        <ChevronRight size={26} />
-      </button>
+        })} size="icon-sm" onClick={() => navClick('next')} onPointerDown={(e) => { e.preventDefault(); startHold('next'); }} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold} disabled={!canNext} />
     </div>
   );
 }

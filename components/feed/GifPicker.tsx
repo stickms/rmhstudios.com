@@ -6,6 +6,7 @@ import { buildGifSearchPath } from'@/lib/gif-search';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { prefillGifAlt, type GifSelection } from '@/lib/feed/gif-alt';
+import { IconButton } from '@/components/ui/icon-button';
 
 interface GifPickerProps {
  /** The GIF's URL and the provider's description of it (already cleaned and capped; '' when it sent none). */
@@ -90,10 +91,7 @@ export function GifPicker({ onSelect, onClose, className ='', initialQuery ='', 
  />
  </div>
  {onClose && (
- <button type="button"onClick={onClose} aria-label={t('close', { defaultValue:'Close'})}
- className="p-2 rounded-full text-site-text-muted hover:text-site-text hover:bg-site-surface-hover transition-colors">
- <X className="w-4 h-4"/>
- </button>
+ <IconButton icon={X} label={t('close', { defaultValue:'Close'})} size="icon-sm" className="rounded-full"onClick={onClose} />
  )}
  </div>
 

@@ -15,6 +15,7 @@ import type { ChallengeDetail, ChallengeView } from '@/lib/studio/challenge/shar
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { ListRow } from '@/components/ui/list-row';
 
 const post = (body: unknown) => ({
   method: 'POST',
@@ -85,11 +86,7 @@ function List({ onOpen }: { onOpen: (id: string) => void }) {
     <ul className={cn('space-y-2', arrival)}>
       {items.map((c) => (
         <li key={c.id}>
-          <button
-            type="button"
-            onClick={() => onOpen(c.id)}
-            className="surface-card surface-press w-full rounded-app p-4 text-left"
-          >
+          <ListRow onClick={() => onOpen(c.id)}>
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium text-app-text">{c.title}</span>
               <span className="text-xs text-app-text-muted">{phaseLabel(c.phase)}</span>
@@ -102,7 +99,7 @@ function List({ onOpen }: { onOpen: (id: string) => void }) {
                 n: c.entryCount,
               })}
             </p>
-          </button>
+          </ListRow>
         </li>
       ))}
     </ul>

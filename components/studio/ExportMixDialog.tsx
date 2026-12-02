@@ -15,12 +15,10 @@ import { downloadBlob, formatClock, safeFileName } from '@/lib/studio/export/dow
 import { exportRange, MAX_EXPORT_SECONDS, wavBytes, type BitDepth, type ExportMode } from '@/lib/studio/export/range';
 import { useExportUi } from '@/lib/studio/export/ui-store';
 import { useStudioStore } from '@/lib/studio/store';
+import { Button } from '@/components/ui/button';
 
 const FIELD =
   'min-h-9 w-full rounded-app-sm border border-app-border bg-app-bg px-2 text-sm text-app-text pointer-coarse:min-h-11';
-const BUTTON =
-  'min-h-9 rounded-app-sm border border-app-border px-3 text-sm hover:bg-app-surface-hover disabled:opacity-50 pointer-coarse:min-h-11';
-
 export function ExportMixDialog() {
   const { t, i18n } = useTranslation('studio-export');
   const close = useExportUi((s) => s.closeExport);
@@ -306,25 +304,18 @@ export function ExportMixDialog() {
 
             <div className="flex justify-end gap-2">
               {rendering ? (
-                <button type="button" className={BUTTON} onClick={cancel}>
+                <Button variant="default" size="sm" onClick={cancel}>
                   {t('cancel', {
                     defaultValue: 'Cancel',
                   })}
-                </button>
+                </Button>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    className={BUTTON}
-                    onClick={() => {
-                      reset();
-                      close();
-                    }}
-                  >
+                  <Button variant="default" size="sm" onClick={() => { reset(); close(); }}>
                     {t('close', {
                       defaultValue: 'Close',
                     })}
-                  </button>
+                  </Button>
                   <button
                     type="button"
                     disabled={!range.ok}

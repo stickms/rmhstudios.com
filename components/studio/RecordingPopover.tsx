@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { useStudioStore } from '@/lib/studio/store';
 import { useLiveMidi } from '@/lib/studio/midi/live-store';
 import { MAX_INPUT_LATENCY_MS, RECORD_QUANTIZE_VALUES, recordRefusal, type RecordQuantize } from '@/lib/studio/record';
+import { IconButton } from '@/components/ui/icon-button';
 
 const NO_INPUT = '__none__';
 
@@ -94,18 +95,7 @@ function RecordingPopover() {
 
   return (
     <>
-      <button
-        ref={anchorRef}
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={t('popover-trigger', { defaultValue: 'Recording settings' })}
-        title={t('popover-trigger', { defaultValue: 'Recording settings' })}
-        className="min-h-9 rounded-app-sm p-1 text-app-text-muted hover:bg-app-surface-hover hover:text-app-text pointer-coarse:min-h-11"
-      >
-        <ChevronDown className="h-3 w-3" aria-hidden />
-      </button>
+      <IconButton icon={ChevronDown} label={t('popover-trigger', { defaultValue: 'Recording settings' })} size="icon-sm" ref={anchorRef} onClick={() => setOpen((v) => !v)} aria-haspopup="dialog" aria-expanded={open} />
       <AnchoredMenu
         open={open}
         onClose={() => setOpen(false)}

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import type { WebhookDeliveryRow } from '@/lib/developer/webhooks.contract';
 import { formatWhen } from './format';
 import { DeliveryStatusBadge } from './StatusBadges';
+import { ListRow } from '@/components/ui/list-row';
 
 interface DeliveryRowProps {
   delivery: WebhookDeliveryRow;
@@ -21,13 +22,7 @@ export function DeliveryRow({ delivery, redelivering, onRedeliver }: DeliveryRow
 
   return (
     <li className="border-b border-site-border">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((v) => !v)}
-        className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 py-2 text-start"
-      >
+      <ListRow className="items-center gap-x-3 gap-y-1" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((v) => !v)}>
         <Chevron className="size-4 shrink-0 text-site-text-muted rtl:-scale-x-100" aria-hidden />
         <span className="t-body font-mono" dir="ltr">
           {delivery.event}
@@ -45,7 +40,7 @@ export function DeliveryRow({ delivery, redelivering, onRedeliver }: DeliveryRow
         <time className="t-meta ms-auto" dateTime={delivery.createdAt}>
           {formatWhen(delivery.createdAt)}
         </time>
-      </button>
+      </ListRow>
 
       {open && (
         <div id={panelId} className="space-y-3 pb-3 ps-7">

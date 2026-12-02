@@ -7,6 +7,7 @@ import { useState } from'react';
 import { Sparkles, Loader2 } from'lucide-react';
 import { toast } from '@/lib/toast';
 import { useTranslation } from'react-i18next';
+import { Button } from '@/components/ui/button';
 
 export type AssistAction ='improve'|'shorten'|'expand'|'fix'|'casual'|'formal';
 export const ASSIST_ACTIONS: AssistAction[] = ['improve','fix','shorten','expand','casual','formal'];
@@ -83,16 +84,10 @@ export function ComposeAssist({
  <Sparkles className="h-3.5 w-3.5 text-site-accent"/> AI
  </span>
  {ASSIST_ACTIONS.map((id) => (
- <button
- key={id}
- type="button"
- disabled={busy !== null}
- onClick={() => run(id)}
- className="inline-flex items-center gap-1 rounded-full border border-site-border px-3 py-1 text-xs text-site-text-muted transition-colors hover:bg-site-surface-hover hover:text-site-text disabled:opacity-50"
- >
+ <Button variant="default" size="xs" className="rounded-full" key={id} disabled={busy !== null} onClick={() => run(id)}>
  {busy === id ? <Loader2 className="h-3 w-3 animate-spin"/> : null}
  {labels[id]}
- </button>
+ </Button>
  ))}
  </div>
  );

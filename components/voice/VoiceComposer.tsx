@@ -16,6 +16,7 @@ import { VoiceWaveform } from '@/components/voice/VoiceWaveform';
 import { VoicePlayer } from '@/components/voice/VoicePlayer';
 import { api } from '@/lib/contract/client';
 import { sendVoiceMessageApi, type SentVoiceMessage } from '@/lib/messages/voice.contract';
+import { IconButton } from '@/components/ui/icon-button';
 
 /**
  * Record → review → send, for a DM voice note.
@@ -261,18 +262,9 @@ export function VoiceComposer({
 
   if (!active) {
     return (
-      <button
-        type="button"
-        onClick={startRecording}
-        disabled={disabled || phase === 'starting'}
-        aria-busy={phase === 'starting'}
-        aria-label={t('voice-record', {
+      <IconButton icon={Mic} label={t('voice-record', {
           defaultValue: 'Record a voice message',
-        })}
-        className="flex size-11 shrink-0 items-center justify-center rounded-site text-site-text-muted transition-colors hover:bg-site-surface-hover hover:text-site-accent disabled:opacity-50"
-      >
-        <Mic className="size-5" />
-      </button>
+        })} size="icon-sm" className="shrink-0" onClick={startRecording} disabled={disabled || phase === 'starting'} aria-busy={phase === 'starting'} />
     );
   }
 
@@ -298,16 +290,9 @@ export function VoiceComposer({
           <span className="shrink-0 text-caption tabular-nums text-site-text-muted">
             −{formatDuration(remainingMs)}
           </span>
-          <button
-            type="button"
-            onClick={reset}
-            aria-label={t('voice-cancel', {
+          <IconButton icon={Trash2} label={t('voice-cancel', {
               defaultValue: 'Discard recording',
-            })}
-            className="flex size-11 shrink-0 items-center justify-center rounded-site text-site-text-muted transition-colors hover:bg-site-surface-hover hover:text-site-danger"
-          >
-            <Trash2 className="size-4" />
-          </button>
+            })} size="icon-sm" className="shrink-0" onClick={reset} />
           <Button
             variant="default"
             size="sm"

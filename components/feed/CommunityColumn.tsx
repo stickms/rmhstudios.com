@@ -56,6 +56,7 @@ import { AdminModerateButton } from '@/components/moderation/moderation-ui';
 import { cn } from '@/lib/utils';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { useSanctionRefusal } from '@/components/communities/useSanctionRefusal';
+import { IconButton } from '@/components/ui/icon-button';
 
 interface Announcement {
  id: string;
@@ -388,14 +389,7 @@ export function CommunityColumn({
  </p>
  </div>
  {isMod && (
- <button
- type="button"
- onClick={() => removeAnnouncement(a.id)}
- className="shrink-0 rounded-site-sm p-1 text-site-text-muted hover:bg-site-surface-hover hover:text-site-text"
- aria-label={t('delete', { defaultValue:'Delete'})}
- >
- <X className="h-4 w-4"/>
- </button>
+ <IconButton icon={X} label={t('delete', { defaultValue:'Delete'})} size="icon-sm" className="shrink-0" onClick={() => removeAnnouncement(a.id)} />
  )}
  </div>
  </li>
@@ -727,15 +721,7 @@ function MembersDialog({
  </button>
  )}
  {canTouch && (m.role ==='MEMBER'|| isAdmin) && (
- <button
- type="button"
- disabled={busy === m.id}
- onClick={() => kick(m)}
- className="rounded-site-sm p-1.5 text-site-text-muted hover:bg-site-danger/15 hover:text-site-danger disabled:opacity-50"
- title={t('remove-member', { defaultValue:'Remove'})}
- >
- <UserX className="h-4 w-4"/>
- </button>
+ <IconButton icon={UserX} label={t('remove-member', { defaultValue:'Remove'})} size="icon-sm" disabled={busy === m.id} onClick={() => kick(m)} />
  )}
  </li>
  );

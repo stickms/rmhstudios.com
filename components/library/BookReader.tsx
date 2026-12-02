@@ -61,6 +61,9 @@ import { pdfItemsToText, type PdfTextItem } from '@/lib/reading/pdf-text';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import '@/components/library/library.css';
+import { IconButton } from '@/components/ui/icon-button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 // Minimal shape of the pdfjs document we use — avoids a hard type dep on pdfjs.
 type OutlineNode = { title: string; dest: string | unknown[] | null; items: OutlineNode[] };
@@ -599,9 +602,7 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
               {marksMenu}
               {readingTools}
               {qualityMenu}
-              <button type="button" className="lib-reader__btn lib-reader__desktop-action" onClick={(event) => openDetails(event.currentTarget)} aria-label={t('book-details', { defaultValue: 'Book details' })} title={t('book-details', { defaultValue: 'Book details' })}>
-                <Info size={16} />
-              </button>
+              <IconButton icon={Info} label={t('book-details', { defaultValue: 'Book details' })} size="icon-sm" onClick={(event) => openDetails(event.currentTarget)} />
               <button type="button" className="lib-reader__btn lib-reader__desktop-action" onClick={toggleFullscreen} aria-keyshortcuts="F" aria-label={fullscreen ? t('exit-fullscreen', { defaultValue: 'Exit fullscreen' }) : t('enter-fullscreen', { defaultValue: 'Enter fullscreen' })} title={fullscreen ? t('exit-fullscreen', { defaultValue: 'Exit fullscreen' }) : t('enter-fullscreen', { defaultValue: 'Enter fullscreen' })}>
                 {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
               </button>
@@ -703,9 +704,9 @@ export function ScrubBar({
   return (
     <div className="lib-reader__scrub">
       <div className="lib-reader__zoom" aria-label={t('page-size', { defaultValue: 'Page size' })}>
-        <button type="button" onClick={() => onZoom(zoom - 0.1)} disabled={zoom <= 0.8} aria-label={t('make-pages-smaller', { defaultValue: 'Make pages smaller' })}><Minus size={14} /></button>
+        <IconButton icon={Minus} label={t('make-pages-smaller', { defaultValue: 'Make pages smaller' })} size="icon-sm" onClick={() => onZoom(zoom - 0.1)} disabled={zoom <= 0.8} />
         <button type="button" className="lib-reader__zoom-value" onClick={() => onZoom(1)} aria-label={t('reset-page-size', { defaultValue: 'Reset page size' })}>{Math.round(zoom * 100)}%</button>
-        <button type="button" onClick={() => onZoom(zoom + 0.1)} disabled={zoom >= 1.5} aria-label={t('make-pages-larger', { defaultValue: 'Make pages larger' })}><Plus size={14} /></button>
+        <IconButton icon={Plus} label={t('make-pages-larger', { defaultValue: 'Make pages larger' })} size="icon-sm" onClick={() => onZoom(zoom + 0.1)} disabled={zoom >= 1.5} />
       </div>
       <span className="lib-reader__scrub-num" aria-hidden="true">
         {Math.min(curPage, numPages)}
@@ -774,24 +775,24 @@ function PageJump({
         commit();
       }}
     >
-      <input
-        ref={ref}
-        type="number"
-        min={1}
-        max={numPages}
-        inputMode="numeric"
-        value={val}
-        onChange={(e) => setVal(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            done.current = true;
-            onCancel();
-          }
-        }}
-        onBlur={commit}
-        aria-label={t("go-to-page", { defaultValue: "Go to page (1–{{numPages}})", numPages })}
-        className="lib-reader__jump-input"
-      />
+      <Input
+    ref={ref}
+    type="number"
+    min={1}
+    max={numPages}
+    inputMode="numeric"
+    value={val}
+    onChange={(e) => setVal(e.target.value)}
+    onKeyDown={(e) => {
+     if (e.key === 'Escape') {
+      done.current = true;
+      onCancel();
+     }
+    }}
+    onBlur={commit}
+    aria-label={t("go-to-page", { defaultValue: "Go to page (1–{{numPages}})", numPages })}
+    
+   />
       <span className="lib-reader__jump-total">/ {numPages}</span>
     </form>
   );
@@ -988,14 +989,7 @@ export function MarksMenu({
                       <span className="lib-marks__item-title">{b.label}</span>
                       <span className="lib-marks__item-page">{b.page}</span>
                     </button>
-                    <button
-                      type="button"
-                      className="lib-marks__del"
-                      onClick={() => onRemoveBookmark(b.id)}
-                      aria-label={t('remove-bookmark', { defaultValue: 'Remove bookmark' })}
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <IconButton icon={Trash2} label={t('remove-bookmark', { defaultValue: 'Remove bookmark' })} size="icon-sm" onClick={() => onRemoveBookmark(b.id)} />
                   </li>
                 ))}
               </ul>
@@ -1013,13 +1007,13 @@ export function MarksMenu({
                 setDraft('');
               }}
             >
-              <textarea aria-label={t('field-page-note', { defaultValue: 'Note for this page' })}
-                className="lib-marks__textarea"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder={t('note-placeholder', { page: curPage, defaultValue: 'Add a note for page {{page}}…' })}
-                rows={2}
-              />
+              <Textarea aria-label={t('field-page-note', { defaultValue: 'Note for this page' })}
+        
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        placeholder={t('note-placeholder', { page: curPage, defaultValue: 'Add a note for page {{page}}…' })}
+        rows={2}
+       />
               <button type="submit" className="lib-marks__add" disabled={!draft.trim()}>
                 <Plus size={14} /> {t('add-note', { defaultValue: 'Add note' })}
               </button>
@@ -1039,14 +1033,7 @@ export function MarksMenu({
                       <span className="lib-marks__note-text">{n.text}</span>
                       <span className="lib-marks__item-page">{t('page-n', { page: n.page, defaultValue: 'Page {{page}}' })}</span>
                     </button>
-                    <button
-                      type="button"
-                      className="lib-marks__del"
-                      onClick={() => onRemoveNote(n.id)}
-                      aria-label={t('remove-note', { defaultValue: 'Remove note' })}
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <IconButton icon={Trash2} label={t('remove-note', { defaultValue: 'Remove note' })} size="icon-sm" onClick={() => onRemoveNote(n.id)} />
                   </li>
                 ))}
               </ul>

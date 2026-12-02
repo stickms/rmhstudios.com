@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { AdminModerateButton } from '@/components/moderation/moderation-ui';
 import { NoGlobe } from '@/components/shell/NoGlobe';
 import './conversation/conversation.css';
+import { Textarea } from '@/components/ui/textarea';
 
 // s12-16 member-reports: the dialog carries a zod schema, so it loads only when a member opens it.
 const ReportDialog = lazy(() =>
@@ -278,7 +279,7 @@ export function PersonaChatColumn({
  <div className="conversation__composer">
  {signedIn ? (
  <div className="flex items-end gap-2">
- <textarea
+ <Textarea
  dir="auto"
  value={input}
  onChange={(e) => setInput(e.target.value)}
@@ -298,7 +299,7 @@ export function PersonaChatColumn({
  })}
  rows={1}
  maxLength={1000}
- className="max-h-32 min-w-0 flex-1 resize-none overflow-y-auto rounded-site surface-field px-3 py-2 text-sm text-site-text placeholder:text-site-text-muted"
+ className="max-h-32 min-w-0 flex-1 resize-none"
  style={{ minHeight: '42px' }}
  />
  <Button

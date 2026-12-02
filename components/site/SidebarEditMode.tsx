@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
+import { Button } from '@/components/ui/button';
 
 /**
  * SidebarEditMode (§15) — arrange the desktop sidebar's list of places (G2
@@ -62,15 +63,11 @@ export function SidebarEditMode() {
             defaultValue: 'Drag to reorder. Hide a place with the eye; it stays on the globe and in search.',
           })}
         </p>
-        <button
-          type="button"
-          onClick={resetSidebar}
-          className="shrink-0 text-xs text-site-text-muted underline-offset-2 hover:text-site-text underline underline-offset-2 hover:no-underline"
-        >
+        <Button variant="ghost" size="xs" onClick={resetSidebar}>
           {tl('reset', {
             defaultValue: 'Reset to default',
           })}
-        </button>
+        </Button>
       </div>
 
       {hydrated ? (

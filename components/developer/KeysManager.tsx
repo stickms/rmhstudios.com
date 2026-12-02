@@ -261,27 +261,15 @@ export function KeysManager() { const fmt = useLocaleFormat();
             ))}
           </div>
           <div className="flex gap-3 text-xs">
-            <button
-              type="button"
-              onClick={() => setScopes([...WILDCARD_SCOPES])}
-              className="text-site-accent underline underline-offset-2 hover:no-underline"
-            >
+            <Button variant="ghost" size="sm" onClick={() => setScopes([...WILDCARD_SCOPES])}>
               {t('keys-select-all', { defaultValue: 'Select all' })}
-            </button>
-            <button
-              type="button"
-              onClick={() => setScopes([...DEFAULT_SCOPES])}
-              className="text-site-accent underline underline-offset-2 hover:no-underline"
-            >
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setScopes([...DEFAULT_SCOPES])}>
               {t('keys-read-only', { defaultValue: 'Read-only' })}
-            </button>
-            <button
-              type="button"
-              onClick={() => setScopes([])}
-              className="text-site-accent underline underline-offset-2 hover:no-underline"
-            >
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setScopes([])}>
               {t('keys-clear', { defaultValue: 'Clear' })}
-            </button>
+            </Button>
           </div>
         </div>
 

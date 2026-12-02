@@ -465,7 +465,8 @@ export function exemptReason(file: string): string | undefined {
 
 /** True when the source contains an attribute or element that gives member text its own direction. */
 export function hasDirectionHandling(source: string): boolean {
-  return /dir=("auto"|\{'auto'\})/.test(source) || /<bdi[\s>]/.test(source);
+  // The shared `<Textarea>` (components/ui/textarea.tsx) sets dir="auto" itself, so using it is direction handling.
+  return /dir=("auto"|\{'auto'\})/.test(source) || /<bdi[\s>]/.test(source) || /<Textarea[\s>]/.test(source);
 }
 
 /**

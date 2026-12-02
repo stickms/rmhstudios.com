@@ -16,11 +16,9 @@ import { apiQuery } from '@/lib/contract/client';
 import { formatProjectSize } from '@/lib/studio/project-session';
 import { listProjectVersionsApi, type ProjectVersionSummary } from '@/lib/studio/project-history.contract';
 import type { ProjectSession } from '@/components/studio/useProjectSession';
+import { Button } from '@/components/ui/button';
 
 const ROW = 'flex flex-wrap items-center gap-2 border-b border-app-border px-4 py-2 text-sm';
-const BUTTON =
-  'min-h-9 rounded-app-sm border border-app-border px-3 text-sm font-medium hover:bg-app-surface-hover pointer-coarse:min-h-11';
-
 export function ProjectVersionsDialog({ session, onClose }: { session: ProjectSession; onClose: () => void }) {
   const { t, i18n } = useTranslation('studio-history');
   const confirm = useConfirm();
@@ -96,9 +94,9 @@ export function ProjectVersionsDialog({ session, onClose }: { session: ProjectSe
                 <p className="text-app-text-muted">
                   {t('load-failed', { defaultValue: 'Could not load the versions.' })}
                 </p>
-                <button type="button" className={BUTTON} onClick={() => void versions.refetch()}>
+                <Button variant="default" size="sm" onClick={() => void versions.refetch()}>
                   {t('retry', { defaultValue: 'Try again' })}
-                </button>
+                </Button>
               </div>
             ) : versions.data.versions.length === 0 ? (
               <p className="px-4 py-6 text-sm text-app-text-muted">
@@ -123,12 +121,12 @@ export function ProjectVersionsDialog({ session, onClose }: { session: ProjectSe
                         })}
                       </span>
                     </span>
-                    <button type="button" className={BUTTON} onClick={() => void restore(version)}>
+                    <Button variant="default" size="sm" onClick={() => void restore(version)}>
                       {t('restore', { defaultValue: 'Restore' })}
-                    </button>
-                    <button type="button" className={BUTTON} onClick={() => void openCopy(version)}>
+                    </Button>
+                    <Button variant="default" size="sm" onClick={() => void openCopy(version)}>
                       {t('open-copy', { defaultValue: 'Open as copy' })}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>

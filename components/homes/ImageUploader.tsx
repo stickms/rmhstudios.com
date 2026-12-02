@@ -19,6 +19,7 @@ import { AI_IMAGE_TIMEOUT_MS, api } from '@/lib/contract/client';
 import { serverError } from '@/lib/http';
 import { uploadImagesApi } from '@/lib/media/upload.contract';
 import { generateHomeAiImageApi, getHomeAiImageAvailabilityApi } from '@/lib/homes/homes.contract';
+import { IconButton } from '@/components/ui/icon-button';
 interface ImageUploaderProps {
   value: string[];
   /** Subset of `value` that was AI-generated. */
@@ -178,23 +179,9 @@ export function ImageUploader({ value, aiImages, alts, foreign, onChange, max = 
                 )}
                 <div className="absolute inset-0 flex items-start justify-end gap-1 p-1 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                   {i !== 0 && (
-                    <button
-                      type="button"
-                      onClick={() => makeCover(i)}
-                      aria-label="Make cover photo"
-                      className="grid h-7 w-7 place-items-center rounded-full bg-site-media-scrim-strong text-site-media-ink hover:bg-site-media-scrim-hover"
-                    >
-                      <Star className="h-3.5 w-3.5" />
-                    </button>
+                    <IconButton icon={Star} label="Make cover photo" size="icon-sm" className="rounded-full bg-site-media-scrim-strong text-site-media-ink hover:bg-site-media-scrim-hover" onClick={() => makeCover(i)} />
                   )}
-                  <button
-                    type="button"
-                    onClick={() => remove(i)}
-                    aria-label="Remove photo"
-                    className="grid h-7 w-7 place-items-center rounded-full bg-site-media-scrim-strong text-site-media-ink hover:bg-site-media-scrim-hover"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
+                  <IconButton icon={X} label="Remove photo" size="icon-sm" className="rounded-full bg-site-media-scrim-strong text-site-media-ink hover:bg-site-media-scrim-hover" onClick={() => remove(i)} />
                 </div>
               </div>
               {isForeign && (
@@ -275,14 +262,10 @@ export function ImageUploader({ value, aiImages, alts, foreign, onChange, max = 
           Up to {max} photos. The first is the cover — hover to set cover or remove.
         </p>
         {aiAvailable && (
-          <button
-            type="button"
-            onClick={() => setAiOpen((v) => !v)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-site-accent underline underline-offset-2 hover:no-underline"
-          >
+          <Button variant="ghost" size="xs" onClick={() => setAiOpen((v) => !v)}>
             <Wand2 className="h-3.5 w-3.5" />
             {aiOpen ? 'Hide AI generator' : 'Generate with AI'}
-          </button>
+          </Button>
         )}
       </div>
 

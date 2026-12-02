@@ -17,6 +17,7 @@ import { PARTY_MAX_RUN, PARTY_NAME_MAX } from '@features/rmhcharacters/engine/pa
 import { createPartyApi, type PartyListItem } from '@features/rmhcharacters/engine/party.contract';
 import type { GameSystem } from '@features/rmhcharacters/engine/types';
 import { partyListKey, usePartyList } from './useParty';
+import { ListRow } from '@/components/ui/list-row';
 
 /** The roster's entry to the Parties view. */
 export function PartiesButton({ onClick }: { onClick: () => void }) {
@@ -152,11 +153,7 @@ function PartyRow({ party, onOpen }: { party: PartyListItem; onOpen: (id: string
   const { t } = useTranslation('character-party');
   return (
     <li className="border-b border-app-border">
-      <button
-        type="button"
-        onClick={() => onOpen(party.id)}
-        className="flex min-h-11 w-full flex-col gap-0.5 rounded-app py-3 pl-2 pr-3 text-left transition-[background-color] duration-100 hover:bg-app-surface-hover"
-      >
+      <ListRow className="flex-col gap-0.5" onClick={() => onOpen(party.id)}>
         <span className="truncate text-base font-medium text-app-text" dir="auto">
           {party.name}
         </span>
@@ -171,7 +168,7 @@ function PartyRow({ party, onOpen }: { party: PartyListItem; onOpen: (id: string
             {t('parties.players', { defaultValue: '{{count}} players', count: party.players })}
           </span>
         </span>
-      </button>
+      </ListRow>
     </li>
   );
 }

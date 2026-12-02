@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Monitor } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const COARSE_QUERY = '(pointer: coarse)';
 
@@ -71,12 +72,9 @@ export function DesktopControlsGate({
         >
           Go back
         </a>
-        <button
-          onClick={() => setOverride(true)}
-          className="min-h-11 px-3 text-sm text-white/70 underline-offset-4 hover:text-white underline underline-offset-2 hover:no-underline"
-        >
+        <Button variant="ghost" size="sm" onClick={() => setOverride(true)}>
           Continue anyway
-        </button>
+        </Button>
       </div>
     </div>
   );

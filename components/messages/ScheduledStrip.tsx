@@ -12,6 +12,7 @@ import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { api, apiQuery } from '@/lib/contract/client';
 import { toast } from '@/lib/toast';
+import { ListRow } from '@/components/ui/list-row';
 import {
   cancelScheduledMessageApi,
   listScheduledMessagesApi,
@@ -211,13 +212,7 @@ export function ScheduledStrip({
       })}
       className={cn('border-t border-site-border', arrival)}
     >
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={listId}
-        onClick={() => setOpen((v) => !v)}
-        className="t-meta flex min-h-9 w-full items-center gap-2 py-2 text-start pointer-coarse:min-h-11"
-      >
+      <ListRow className="items-center gap-2" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((v) => !v)}>
         <Clock className="size-3.5 shrink-0" aria-hidden />
         <span className="flex-1">
           {pending > 0 &&
@@ -234,7 +229,7 @@ export function ScheduledStrip({
             })}
         </span>
         {open ? <ChevronUp className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />}
-      </button>
+      </ListRow>
 
       {open && (
         <ul id={listId}>

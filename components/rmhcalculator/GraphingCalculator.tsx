@@ -27,6 +27,8 @@ import { compactGraphResult } from '@/lib/rmhcalculator/graph-compact';
 import type { GraphLinkContent, GraphLinkDomain } from '@/lib/rmhcalculator/graph-link';
 import type { CalcGraphFull } from '@/lib/rmhcalculator/graphs-schema';
 import { toast } from '@/lib/toast';
+import { IconButton } from '@/components/ui/icon-button';
+import { Input } from '@/components/ui/input';
 
 const EXAMPLES = ['sin(x)', 'x^2 - 3', '1/x', 'e^x', 'x^3 - 2x', 'tan(x)', 'ln(x)', 'cos(x)/x'];
 const MAX_FUNCTIONS = 4;
@@ -209,38 +211,31 @@ export function GraphingCalculator({ model, initial }: { model: CalcModel; initi
                 aria-hidden="true"
               />
               <span className="rmhcalc-fnrow__prefix">y =</span>
-              <input
-                type="text"
-                autoComplete="off"
-                spellCheck={false}
-                className="rmhcalc-fnrow__input"
-                placeholder={t('fn-placeholder', {
-                  defaultValue: 'function of x',
-                })}
-                aria-label={t('fn-aria', {
-                  defaultValue: 'Function {{n}}',
-                  n: i + 1,
-                })}
-                value={fn}
-                onChange={(e) => setFunctionAt(i, e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    plot();
-                  }
-                }}
-              />
+              <Input
+        type="text"
+        autoComplete="off"
+        spellCheck={false}
+        
+        placeholder={t('fn-placeholder', {
+         defaultValue: 'function of x',
+        })}
+        aria-label={t('fn-aria', {
+         defaultValue: 'Function {{n}}',
+         n: i + 1,
+        })}
+        value={fn}
+        onChange={(e) => setFunctionAt(i, e.target.value)}
+        onKeyDown={(e) => {
+         if (e.key === 'Enter') {
+          e.preventDefault();
+          plot();
+         }
+        }}
+       />
               {functions.length > 1 && (
-                <button
-                  type="button"
-                  className="rmhcalc-fnrow__remove"
-                  aria-label={t('remove-fn', {
+                <IconButton icon={X} label={t('remove-fn', {
                     defaultValue: 'Remove function',
-                  })}
-                  onClick={() => removeFunction(i)}
-                >
-                  <X size={15} aria-hidden="true" />
-                </button>
+                  })} size="icon-sm" onClick={() => removeFunction(i)} />
               )}
             </div>
           ))}
@@ -294,12 +289,12 @@ export function GraphingCalculator({ model, initial }: { model: CalcModel; initi
                     defaultValue: 'x min',
                   })}
                 </span>
-                <input
-                  type="number"
-                  className="rmhcalc-field__input"
-                  value={xMin}
-                  onChange={(e) => setXMin(e.target.value)}
-                />
+                <Input
+         type="number"
+         
+         value={xMin}
+         onChange={(e) => setXMin(e.target.value)}
+        />
               </label>
               <label className="rmhcalc-field">
                 <span>
@@ -307,12 +302,12 @@ export function GraphingCalculator({ model, initial }: { model: CalcModel; initi
                     defaultValue: 'x max',
                   })}
                 </span>
-                <input
-                  type="number"
-                  className="rmhcalc-field__input"
-                  value={xMax}
-                  onChange={(e) => setXMax(e.target.value)}
-                />
+                <Input
+         type="number"
+         
+         value={xMax}
+         onChange={(e) => setXMax(e.target.value)}
+        />
               </label>
             </div>
           )}

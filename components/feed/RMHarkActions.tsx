@@ -1,4 +1,5 @@
 import { Heart, MessageCircle, Repeat2 } from 'lucide-react';
+import { FeedAction } from '@/components/ui/feed-action';
 import { useNavigate } from '@tanstack/react-router';
 import { lazy, Suspense, useState, useRef } from 'react';
 import { useFeedStore } from '@/stores/feedStore';
@@ -183,41 +184,32 @@ export function RMHarkActions({ item, onUpdate, className, onReply }: RMHarkActi
   // never a colour. No counter animation. Each keeps a 44px hit area (A3) through the stylesheet's ::after.
   return (
     <div className={cn('feed-actions', className)}>
-      <button
-        type="button"
+      <FeedAction
+        icon={Heart}
+        fill
+        label={likeLabel}
+        count={formatCount(likeCount)}
+        pressed={!!item.liked}
         onClick={toggleLike}
-        aria-pressed={!!item.liked}
-        data-on={item.liked ? '' : undefined}
-        className="feed-action"
-        title={likeLabel}
-      >
-        <Heart className="feed-action__icon" data-fill="" aria-hidden />
-        <span className="sr-only">{likeLabel}</span>
-        <ActionCount value={likeCount} />
-      </button>
+      />
 
       <div className="feed-actions__slot">
-        <button
+        <FeedAction
           ref={repostBtnRef}
-          type="button"
+          icon={Repeat2}
+          label={repostLabel}
+          count={formatCount(repostCount)}
+          on={!!item.reposted}
           // Fetch the menu as the reader reaches for it, so it is there by the click.
           onPointerEnter={session ? () => void loadRepostMenu() : undefined}
           onPointerDown={session ? () => void loadRepostMenu() : undefined}
           onFocus={session ? () => void loadRepostMenu() : undefined}
           onClick={toggleRepostMenu}
-          data-on={item.reposted ? '' : undefined}
-          className="feed-action"
           aria-haspopup="menu"
           aria-expanded={repostMenu}
-          title={repostLabel}
         >
-          <Repeat2 className="feed-action__icon" aria-hidden />
-          <span className="sr-only">{repostLabel}</span>
-          <ActionCount value={repostCount} />
-          {item.reposted && (
-            <span className="sr-only">{t('action-reposted', { defaultValue: 'Reposted' })}</span>
-          )}
-        </button>
+          {item.reposted && <span className="sr-only">{t('action-reposted', { defaultValue: 'Reposted' })}</span>}
+        </FeedAction>
         {repostMenuMounted.current && (
           <Suspense fallback={null}>
             <RepostMenu
@@ -264,11 +256,7 @@ export function RMHarkActions({ item, onUpdate, className, onReply }: RMHarkActi
         </Suspense>
       )}
 
-      <button type="button" onClick={handleCommentClick} className="feed-action" title={replyLabel}>
-        <MessageCircle className="feed-action__icon" aria-hidden />
-        <span className="sr-only">{replyLabel}</span>
-        <ActionCount value={commentCount} />
-      </button>
+      <FeedAction icon={MessageCircle} label={replyLabel} count={formatCount(commentCount)} onClick={handleCommentClick} />
 
       {/* Views are a fact, not an action: metadata at the inline end of the row, in `t-meta`. */}
       {(viewCount ?? 0) > 0 && (
@@ -278,10 +266,4 @@ export function RMHarkActions({ item, onUpdate, className, onReply }: RMHarkActi
       )}
     </div>
   );
-}
-
-/** The plain number beside an action word. Nothing at zero, and no animation (K8). */
-function ActionCount({ value }: { value: number | null }) {
-  const text = formatCount(value);
-  return text ? <span className="feed-action__count">{text}</span> : null;
 }

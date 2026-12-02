@@ -5,6 +5,7 @@ import { Select } from '@/components/ui/select';
 import { useStudioStore } from '@/lib/studio/store';
 import { RMHDrums } from '@/lib/studio/plugins/instruments/RMHDrums';
 import type { Pattern, PatternStep } from '@/lib/studio/types';
+import { IconButton } from '@/components/ui/icon-button';
 
 const STEPS = 16;
 const DEFAULT_VELOCITY = 100;
@@ -106,15 +107,9 @@ export function PatternView() {
             </option>
           ))}
         </Select>
-        <button
-          onClick={handleCreatePattern}
-          className="rounded-app-sm p-1 text-app-text-muted hover:bg-app-surface-hover"
-          title={t('new-pattern', {
+        <IconButton icon={Plus} label={t('new-pattern', {
             defaultValue: 'New Pattern',
-          })}
-        >
-          <Plus className="h-3.5 w-3.5" />
-        </button>
+          })} size="icon-sm" onClick={handleCreatePattern} />
       </div>
 
       {/* Step sequencer grid */}

@@ -6,6 +6,7 @@ import { fade } from '@/lib/motion';
 import { OverlayPanel } from '@/components/ui/overlay-panel';
 import type { AudienceValue, ReplyControlValue } from './compose-state';
 import { useAudienceOptions, useReplyOptions } from './compose-options';
+import { IconButton } from '@/components/ui/icon-button';
 
 type OptionIcon = ComponentType<{ className?: string }>;
 
@@ -39,14 +40,7 @@ function OptionPicker<V extends string>({
             <HeadingIcon className="h-4 w-4 text-site-text-muted" />
             {heading}
           </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('close', { defaultValue: 'Close' })}
-            className="p-2 rounded-full text-site-text-muted hover:text-site-text hover:bg-site-surface-hover transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <IconButton icon={X} label={t('close', { defaultValue: 'Close' })} size="icon-sm" className="rounded-full" onClick={onClose} />
         </div>
         <div role="listbox" className="py-1">
           {options.map(({ value: optionValue, label, icon: Icon }) => (

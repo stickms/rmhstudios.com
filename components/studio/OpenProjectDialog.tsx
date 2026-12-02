@@ -19,9 +19,8 @@ import { formatProjectSize } from '@/lib/studio/project-session';
 import { listCloudProjectsApi } from '@/lib/studio/projects.contract';
 import type { ProjectMeta } from '@/lib/studio/types';
 import type { OpenTab, ProjectSession } from '@/components/studio/useProjectSession';
-
-const ROW =
-  'flex min-h-11 w-full items-center gap-2 border-b border-app-border px-3 py-2 text-start text-sm hover:bg-app-surface-hover';
+import { IconButton } from '@/components/ui/icon-button';
+import { ListRow } from '@/components/ui/list-row';
 
 export function OpenProjectDialog({ session, tab }: { session: ProjectSession; tab: OpenTab }) {
   const { t, i18n } = useTranslation('studio-projects');
@@ -109,14 +108,14 @@ export function OpenProjectDialog({ session, tab }: { session: ProjectSession; t
                 <ul aria-label={t('device-list', { defaultValue: 'Projects on this device' })} className={localArrival}>
                   {local.map((project) => (
                     <li key={project.id} className="flex items-stretch">
-                      <button type="button" className={ROW} onClick={() => open(() => session.openLocal(project.id))}>
+                      <ListRow className="border-b border-app-border px-3" onClick={() => open(() => session.openLocal(project.id))}>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{project.name}</span>
                           <span className="block text-xs text-app-text-muted">
                             {t('saved-when', { when: when(project.updatedAt), defaultValue: 'Saved {{when}}' })}
                           </span>
                         </span>
-                      </button>
+                      </ListRow>
                       <RowDelete
                         label={t('delete-row', {
                           name: project.name,
@@ -163,7 +162,7 @@ export function OpenProjectDialog({ session, tab }: { session: ProjectSession; t
                 >
                   {cloud.data.projects.map((project) => (
                     <li key={project.id} className="flex items-stretch">
-                      <button type="button" className={ROW} onClick={() => open(() => session.openCloud(project.id))}>
+                      <ListRow className="border-b border-app-border px-3" onClick={() => open(() => session.openCloud(project.id))}>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{project.name}</span>
                           <span className="block text-xs text-app-text-muted">
@@ -179,7 +178,7 @@ export function OpenProjectDialog({ session, tab }: { session: ProjectSession; t
                             {t('on-device-too', { defaultValue: 'On this device too' })}
                           </span>
                         ) : null}
-                      </button>
+                      </ListRow>
                       <RowDelete
                         label={t('delete-account-row', {
                           name: project.name,
@@ -203,15 +202,7 @@ export function OpenProjectDialog({ session, tab }: { session: ProjectSession; t
 
 function RowDelete({ label, onDelete }: { label: string; onDelete: () => Promise<void> }) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={() => void onDelete()}
-      className="flex w-11 shrink-0 items-center justify-center border-b border-app-border text-app-text-muted hover:bg-app-surface-hover hover:text-app-danger"
-    >
-      <Trash2 className="size-4" aria-hidden />
-    </button>
+    <IconButton icon={Trash2} label={label} size="icon-sm" className="shrink-0" onClick={() => void onDelete()} />
   );
 }
 

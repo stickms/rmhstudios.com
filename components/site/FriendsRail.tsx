@@ -11,6 +11,7 @@ import { sameActiveFriend, type ActiveFriend } from '@/lib/presence-types';
 import { api } from '@/lib/contract/client';
 import { getMyReferralApi } from '@/lib/referrals.contract';
 import { ActivityLine } from './ActivityLine';
+import { Button } from '@/components/ui/button';
 
 /**
  * FriendsRail (§9) — the desktop home right-rail card: online mutuals
@@ -55,11 +56,7 @@ export function FriendsRail() {
               defaultValue: 'No friends online.',
             })}
           </p>
-          <button
-            type="button"
-            onClick={copyInvite}
-            className="flex items-center gap-1.5 text-sm font-medium text-site-accent underline underline-offset-2 hover:no-underline"
-          >
+          <Button variant="ghost" size="sm" onClick={copyInvite}>
             {copied ? (
               <>
                 <Check className="h-4 w-4" aria-hidden />
@@ -75,7 +72,7 @@ export function FriendsRail() {
                 })}
               </>
             )}
-          </button>
+          </Button>
         </div>
       ) : (
         <ul className="space-y-1">

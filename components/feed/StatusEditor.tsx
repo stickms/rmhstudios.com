@@ -145,20 +145,12 @@ export function StatusEditor({ initial }: { initial: UserStatus | null }) {
 
  <div className="flex flex-wrap gap-2">
  {STATUS_PRESETS.map((p) => (
- <button
- key={p.key}
- type="button"
- onClick={() => {
- setEmoji(p.emoji);
- setText(t(p.key, { defaultValue: p.text }));
- }}
- className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm text-site-text hover:border-site-text/40"
- >
+ <Button variant="default" size="xs" className="rounded-full" key={p.key} onClick={() => { setEmoji(p.emoji); setText(t(p.key, { defaultValue: p.text })); }}>
  <span aria-hidden>
  <EmojiText>{p.emoji}</EmojiText>
  </span>
  {t(p.key, { defaultValue: p.text })}
- </button>
+ </Button>
  ))}
  </div>
 

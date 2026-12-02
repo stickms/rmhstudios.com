@@ -38,6 +38,7 @@ import { usePopPresence } from '@/hooks/usePopPresence';
 import { CaptionFileButton } from '@/components/access/CaptionFileButton';
 import './album-viewer.css';
 import { clamp } from '@/lib/core/math';
+import { IconButton } from '@/components/ui/icon-button';
 
 const MAX_SCALE = 6;
 const SWIPE_THRESHOLD = 60; // px before a horizontal drag counts as a swipe
@@ -407,9 +408,7 @@ export function AlbumViewer({ album }: { album: Album }) {
       <DialogTitle className="sr-only">{album.title}</DialogTitle>
       <header className="av__bar av__bar--top">
         <div className="av__title-group">
-          <button type="button" className="av__btn" onClick={close} aria-label={t('album-close', { defaultValue: 'Close' })}>
-            <X size={18} />
-          </button>
+          <IconButton icon={X} label={t('album-close', { defaultValue: 'Close' })} size="icon-sm" onClick={close} />
           <div className="av__titles">
             <span className="av__title">{album.title}</span>
             <span className="av__counter">
@@ -421,28 +420,13 @@ export function AlbumViewer({ album }: { album: Album }) {
           {slide.type === 'video' && <CaptionFileButton className="av__btn" onUrl={setCaptionUrl} />}
           {slide.type === 'image' && (
             <>
-              <button type="button" className="av__btn" onClick={() => zoomBy(1 / 1.3)} disabled={!isZoomed} aria-label={t('album-zoom-out', { defaultValue: 'Zoom out' })}>
-                <ZoomOut size={18} />
-              </button>
-              <button type="button" className="av__btn" onClick={() => zoomBy(1.3)} aria-label={t('album-zoom-in', { defaultValue: 'Zoom in' })}>
-                <ZoomIn size={18} />
-              </button>
+              <IconButton icon={ZoomOut} label={t('album-zoom-out', { defaultValue: 'Zoom out' })} size="icon-sm" onClick={() => zoomBy(1 / 1.3)} disabled={!isZoomed} />
+              <IconButton icon={ZoomIn} label={t('album-zoom-in', { defaultValue: 'Zoom in' })} size="icon-sm" onClick={() => zoomBy(1.3)} />
             </>
           )}
-          <button type="button" className="av__btn" onClick={reshuffle} aria-label={t('album-shuffle', { defaultValue: 'Shuffle' })}>
-            <Shuffle size={18} />
-          </button>
+          <IconButton icon={Shuffle} label={t('album-shuffle', { defaultValue: 'Shuffle' })} size="icon-sm" onClick={reshuffle} />
           <div className="av__menu-wrap">
-            <button
-              type="button"
-              className="av__btn"
-              onClick={onShareClick}
-              aria-haspopup={slide.type === 'image' ? 'menu' : undefined}
-              aria-expanded={slide.type === 'image' ? menu === 'share' : undefined}
-              aria-label={t('album-share', { defaultValue: 'Share' })}
-            >
-              <Share2 size={18} />
-            </button>
+            <IconButton icon={Share2} label={t('album-share', { defaultValue: 'Share' })} size="icon-sm" onClick={onShareClick} aria-haspopup={slide.type === 'image' ? 'menu' : undefined} aria-expanded={slide.type === 'image' ? menu === 'share' : undefined} />
             {openMenu === 'share' && slide.type === 'image' && (
               <div
                 ref={menuRef}
@@ -461,16 +445,7 @@ export function AlbumViewer({ album }: { album: Album }) {
             )}
           </div>
           <div className="av__menu-wrap">
-            <button
-              type="button"
-              className="av__btn"
-              onClick={onDownloadClick}
-              aria-haspopup={slide.type === 'image' ? 'menu' : undefined}
-              aria-expanded={slide.type === 'image' ? menu === 'download' : undefined}
-              aria-label={t('album-download', { defaultValue: 'Download' })}
-            >
-              <Download size={18} />
-            </button>
+            <IconButton icon={Download} label={t('album-download', { defaultValue: 'Download' })} size="icon-sm" onClick={onDownloadClick} aria-haspopup={slide.type === 'image' ? 'menu' : undefined} aria-expanded={slide.type === 'image' ? menu === 'download' : undefined} />
             {openMenu === 'download' && slide.type === 'image' && (
               <div
                 ref={menuRef}
@@ -551,12 +526,8 @@ export function AlbumViewer({ album }: { album: Album }) {
           </video>
         )}
 
-        <button type="button" className="av__nav av__nav--prev" onClick={() => go(-1)} aria-label={t('album-prev', { defaultValue: 'Previous' })}>
-          <ChevronLeft size={28} />
-        </button>
-        <button type="button" className="av__nav av__nav--next" onClick={() => go(1)} aria-label={t('album-next', { defaultValue: 'Next' })}>
-          <ChevronRight size={28} />
-        </button>
+        <IconButton icon={ChevronLeft} label={t('album-prev', { defaultValue: 'Previous' })} size="icon-sm" onClick={() => go(-1)} />
+        <IconButton icon={ChevronRight} label={t('album-next', { defaultValue: 'Next' })} size="icon-sm" onClick={() => go(1)} />
 
         {toast && <div className="av__toast">{toast}</div>}
       </div>

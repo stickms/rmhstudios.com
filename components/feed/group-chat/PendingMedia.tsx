@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { PendingMessageImages } from '../PendingMessageImages';
 import { GifDescriptionField } from '../compose/GifDescriptionField';
 import { useGifAlt } from '../use-gif-alt';
+import { IconButton } from '@/components/ui/icon-button';
 
 /** Thumbnails of the images / GIF queued on the draft, each removable; the images take descriptions. */
 export function PendingMedia({
@@ -44,14 +45,7 @@ export function PendingMedia({
         <div className="mb-2 flex flex-wrap items-start gap-2">
           <div className="relative w-fit">
             <img src={gifUrl} alt={gifAltText(gifAlt)} className="h-20 w-auto rounded-site-sm" />
-            <button
-              type="button"
-              onClick={onRemoveGif}
-              className="absolute -right-1.5 -top-1.5 rounded-full bg-site-media-scrim-strong p-0.5 text-site-media-ink"
-              aria-label={t('remove', { defaultValue: 'Remove' })}
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            <IconButton icon={X} label={t('remove', { defaultValue: 'Remove' })} size="icon-sm" className="absolute -right-1.5 -top-1.5 rounded-full bg-site-media-scrim-strong text-site-media-ink" onClick={onRemoveGif} />
           </div>
           <GifDescriptionField value={gifAlt} onChange={onGifAltChange} className="min-w-48 flex-1" />
         </div>

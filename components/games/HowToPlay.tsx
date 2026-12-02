@@ -10,6 +10,7 @@ import { AI_TIMEOUT_MS, api } from '@/lib/contract/client';
 import { howToPlayApi } from '@/lib/developer/how-to-play.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { ListRow } from '@/components/ui/list-row';
 
 /** I1 — "How do I play?" Q&A panel, collapsed until opened (no work on first paint). */
 export function HowToPlay({ gameId }: { gameId: string }) {
@@ -48,17 +49,12 @@ export function HowToPlay({ gameId }: { gameId: string }) {
 
   return (
     <section className="rule-section">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex w-full items-center gap-2 text-left text-sm font-semibold text-site-text"
-      >
+      <ListRow className="items-center gap-2" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <HelpCircle className="h-4 w-4 text-site-accent" aria-hidden />
         {t('howToPlay-title', {
           defaultValue: 'How do I play?',
         })}
-      </button>
+      </ListRow>
       {open && (
         <div className="mt-3 space-y-3">
           <form

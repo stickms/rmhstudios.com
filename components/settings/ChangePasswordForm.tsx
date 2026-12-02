@@ -74,7 +74,7 @@ export function ChangePasswordForm({ onDone }: { onDone: () => void }) {
     <form onSubmit={submit} noValidate className="settings-row">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         {/* Lets a password manager file the new password under this account. */}
-        <input type="text" name="username" autoComplete="username" hidden readOnly />
+        <Input type="text" name="username" autoComplete="username" hidden readOnly />
         <Input
           type="password"
           name="current-password"

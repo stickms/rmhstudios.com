@@ -34,6 +34,7 @@ import type { Group, Sender } from '@/lib/group-chat/types';
 import type { ResolvedUser } from '@/lib/user-display';
 
 import { Handle } from '@/components/ui/handle';
+import { ListRow } from '@/components/ui/list-row';
 const label = (u: { name: string | null; handle: string | null }) => u.name || (u.handle ? `@${u.handle}` : null);
 
 /**
@@ -56,16 +57,9 @@ export function GroupInfoDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <button
-          type="button"
-          className="max-w-full truncate text-left"
-          aria-label={t('open-group-info', {
-            name: group.name,
-            defaultValue: 'Group info: {{name}}',
-          })}
-        >
+        <ListRow aria-label={t('open-group-info', { name: group.name, defaultValue: 'Group info: {{name}}', })}>
           {group.name}
-        </button>
+        </ListRow>
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
@@ -468,11 +462,7 @@ function AddPeople({ group, onChanged }: { group: Group; onChanged: () => void |
         <ul className="max-h-48 overflow-y-auto">
           {shown.map((u) => (
             <li key={u.id} className="border-b border-site-border last:border-b-0">
-              <button
-                type="button"
-                className="flex min-h-11 w-full items-center gap-3 py-1.5 text-left hover:bg-site-bg-subtle"
-                onClick={() => setPicked((cur) => [...cur, u])}
-              >
+              <ListRow className="items-center gap-3" onClick={() => setPicked((cur) => [...cur, u])}>
                 <UserAvatar
                   src={u.image}
                   alt=""
@@ -491,7 +481,7 @@ function AddPeople({ group, onChanged }: { group: Group; onChanged: () => void |
                     <Handle handle={u.handle} />
                   </span>
                 )}
-              </button>
+              </ListRow>
             </li>
           ))}
         </ul>

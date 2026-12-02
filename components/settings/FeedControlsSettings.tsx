@@ -14,6 +14,7 @@ import { useArrival } from '@/components/ui/arrive';
 import { normalizeTag, type FeedSignalKind, type FeedSignalsView } from '@/lib/feed/signals';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { QuietCountsSection } from '@/components/settings/QuietCountsSection';
+import { IconButton } from '@/components/ui/icon-button';
 
 async function mutate(method: 'POST' | 'DELETE', kind: FeedSignalKind, targetId: string) {
   await api(method === 'POST' ? addFeedSignalApi : removeFeedSignalApi, {
@@ -170,16 +171,9 @@ function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
     <span className="inline-flex items-center gap-2 rounded-full py-1 ps-3 pe-1 text-sm text-site-text">
       {label}
-      <button
-        type="button"
-        onClick={onRemove}
-        className="flex size-6 items-center justify-center rounded-full hover:bg-site-surface-hover"
-        aria-label={t('remove-tag', {
+      <IconButton icon={X} label={t('remove-tag', {
           defaultValue: 'Remove',
-        })}
-      >
-        <X className="h-3.5 w-3.5" aria-hidden />
-      </button>
+        })} size="icon-sm" className="rounded-full" onClick={onRemove} />
     </span>
   );
 }

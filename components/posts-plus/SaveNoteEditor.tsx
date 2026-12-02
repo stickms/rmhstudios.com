@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { MAX_SAVE_NOTE } from '@/lib/posts-plus/constants';
 import { api } from '@/lib/contract/client';
 import { setSaveNoteApi } from '@/lib/saves/saves.contract';
+import { ListRow } from '@/components/ui/list-row';
 
 /**
  * X9 - the private note on a saved item ("why I saved this"), edited inline on
@@ -143,15 +144,7 @@ export function SaveNoteEditor({
     !editing
   ) {
     return (
-      <button
-        type="button"
-        onClick={() =>
-          setEditing(
-            true,
-          )
-        }
-        className="mt-1 flex w-full items-start gap-1.5 rounded-site-sm px-1 py-0.5 text-start text-xs text-site-text-muted transition-colors hover:text-site-text"
-      >
+      <ListRow className="items-start gap-1.5" onClick={() => setEditing( true, ) }>
         <NotebookPen
           className="mt-0.5 h-3.5 w-3.5 shrink-0"
           aria-hidden
@@ -182,7 +175,7 @@ export function SaveNoteEditor({
             },
           )}
         </span>
-      </button>
+      </ListRow>
     );
   }
 

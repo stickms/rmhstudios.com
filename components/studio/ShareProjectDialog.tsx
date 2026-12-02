@@ -17,6 +17,8 @@ import { countAudioClips } from '@/lib/studio/share';
 import { createShareApi, listSharesApi, type ShareSummary } from '@/lib/studio/share.contract';
 import { useStudioStore } from '@/lib/studio/store';
 import { shareUrl, writeToClipboard } from '@/components/studio/share-link';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 export function ShareProjectDialog({ session, onClose }: { session: ProjectSession; onClose: () => void }) {
   const { t } = useTranslation('studio-share');
@@ -68,24 +70,24 @@ export function ShareProjectDialog({ session, onClose }: { session: ProjectSessi
       ) : created ? (
         <div className="flex flex-col gap-3 px-4 py-4 text-sm">
           <p>{t('share-created', { defaultValue: 'Your link is ready. Anyone who has it can open a copy.' })}</p>
-          <input
-            readOnly
-            dir="ltr"
-            aria-label={t('share-link-label', { defaultValue: 'Link to the copy' })}
-            value={shareUrl(created.token)}
-            onFocus={(event) => event.currentTarget.select()}
-            className="min-h-9 w-full rounded-app-sm border border-app-border bg-app-bg px-2 text-xs pointer-coarse:min-h-11"
-          />
+          <Input
+      readOnly
+      dir="ltr"
+      aria-label={t('share-link-label', { defaultValue: 'Link to the copy' })}
+      value={shareUrl(created.token)}
+      onFocus={(event) => event.currentTarget.select()}
+      className="min-h-9 w-full"
+     />
           <div className="flex gap-2">
-            <button type="button" className={SHARE_PRIMARY_BUTTON} onClick={() => void copy(created.token)}>
+            <Button variant="primary" size="sm" onClick={() => void copy(created.token)}>
               <span className="inline-flex items-center gap-1.5">
                 {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
                 {t('copy-link', { defaultValue: 'Copy link' })}
               </span>
-            </button>
-            <button type="button" className={SHARE_BUTTON} onClick={onClose}>
+            </Button>
+            <Button variant="default" size="sm" onClick={onClose}>
               {t('done', { defaultValue: 'Done' })}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
@@ -115,19 +117,14 @@ export function ShareProjectDialog({ session, onClose }: { session: ProjectSessi
                 })}
           </p>
           <div className="flex gap-2">
-            <button
-              type="button"
-              className={SHARE_PRIMARY_BUTTON}
-              disabled={create.isPending}
-              onClick={() => create.mutate()}
-            >
+            <Button variant="primary" size="sm" disabled={create.isPending} onClick={() => create.mutate()}>
               {create.isPending
                 ? t('share-working', { defaultValue: 'Making the link…' })
                 : t('share-confirm', { defaultValue: 'Make link' })}
-            </button>
-            <button type="button" className={SHARE_BUTTON} onClick={onClose}>
+            </Button>
+            <Button variant="default" size="sm" onClick={onClose}>
               {t('cancel', { defaultValue: 'Cancel' })}
-            </button>
+            </Button>
           </div>
         </div>
       )}

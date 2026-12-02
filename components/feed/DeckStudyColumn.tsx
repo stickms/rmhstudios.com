@@ -44,6 +44,7 @@ import type { DeckInvitation } from '@/lib/study/deck-editors';
 import type { DeckRole } from '@/lib/study/deck-access';
 import { isReverseCard } from '@/lib/study/card-types';
 import type { DeckCard as Card } from '@/lib/study.server';
+import { IconButton } from '@/components/ui/icon-button';
 // s12-16 member-reports: the dialog carries a zod schema, so it loads only when a member opens it.
 const ReportDialog = lazy(() =>
  import('@/components/moderation/ReportDialog').then((m) => ({ default: m.ReportDialog })),
@@ -451,25 +452,10 @@ export function DeckStudyColumn({
  <ExportMenu deck={{ title: deck.title, description: deck.description ?? null, cards }} />
  )}
  {signedIn && !canEdit && deck.isPublic && (
- <button
- type="button"
- onClick={() => setReporting(true)}
- className="text-site-text-muted hover:text-site-text"
- title={t('report-deck', { ns: 'member-reports', defaultValue: 'Report this deck'})}
- aria-label={t('report-deck', { ns: 'member-reports', defaultValue: 'Report this deck'})}
- >
- <Flag className="h-4 w-4"/>
- </button>
+ <IconButton icon={Flag} label={t('report-deck', { ns: 'member-reports', defaultValue: 'Report this deck'})} size="icon-sm" onClick={() => setReporting(true)} />
  )}
  {deck.isOwner && (
- <button
- onClick={deleteDeck}
- className="text-site-text-muted hover:text-site-danger"
- title={t('delete-deck', { defaultValue:'Delete deck'})}
- aria-label={t('delete-deck', { defaultValue:'Delete deck'})}
- >
- <Trash2 className="h-4 w-4"/>
- </button>
+ <IconButton icon={Trash2} label={t('delete-deck', { defaultValue:'Delete deck'})} size="icon-sm" onClick={deleteDeck} />
  )}
  </header>
 

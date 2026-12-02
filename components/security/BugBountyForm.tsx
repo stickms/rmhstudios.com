@@ -220,7 +220,7 @@ export function BugBountyForm() {
       {/* Honeypot: hidden from people, catnip for bots. */}
       <div className="sec-form__hp" aria-hidden="true">
         <label htmlFor={`${uid}-company`}>Company</label>
-        <input
+        <Input
           id={`${uid}-company`}
           type="text"
           tabIndex={-1}

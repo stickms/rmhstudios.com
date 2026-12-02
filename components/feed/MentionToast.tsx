@@ -1,6 +1,7 @@
 import { toast } from '@/lib/toast';
 import type { useNavigate } from'@tanstack/react-router';
 import type { MentionNotification } from'@/lib/feed-sse';
+import { ListRow } from '@/components/ui/list-row';
 
 type NavigateFn = ReturnType<typeof useNavigate>;
 
@@ -14,13 +15,7 @@ export function showMentionToast(n: MentionNotification, navigate: NavigateFn) {
 
  toast.custom(
  (id) => (
- <button
- onClick={() => {
- navigate({ to:'/u/$userid/post/$postid', params: { userid, postid: n.rmharkId } });
- toast.dismiss(id);
- }}
- className="flex items-start gap-3 w-full text-left p-3 hover:bg-site-surface-hover transition-colors"
- >
+ <ListRow className="items-start gap-3" onClick={() => { navigate({ to:'/u/$userid/post/$postid', params: { userid, postid: n.rmharkId } }); toast.dismiss(id); }}>
  <span className="w-9 h-9 rounded-full bg-site-surface-hover shrink-0 overflow-hidden flex items-center justify-center text-sm font-semibold text-site-text">
  {n.author.image ? (
  <img
@@ -43,7 +38,7 @@ export function showMentionToast(n: MentionNotification, navigate: NavigateFn) {
  <span className="block text-xs text-site-text-muted truncate mt-0.5">{n.preview}</span>
  )}
  </span>
- </button>
+ </ListRow>
  ),
  { duration: 6000 },
  );

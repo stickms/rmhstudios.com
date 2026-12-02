@@ -16,6 +16,7 @@ import {
 } from '@/lib/rmhcode/tokens.contract';
 import { useArrival, useArrivingKeys, ARRIVE } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { IconButton } from '@/components/ui/icon-button';
 
 interface Token {
   id: string;
@@ -205,13 +206,7 @@ export default function TokenGenerator() {
                     )}
                   </div>
                 </div>
-                <button
-                  onClick={() => revokeToken(token.id)}
-                  className="p-2 rounded-site-sm hover:bg-site-danger/10 text-site-text-muted hover:text-site-danger transition-colors shrink-0"
-                  aria-label={t("revoke-token-label", { defaultValue: "Revoke token" })}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <IconButton icon={Trash2} label={t("revoke-token-label", { defaultValue: "Revoke token" })} size="icon-sm" className="shrink-0" onClick={() => revokeToken(token.id)} />
               </div>
             ))}
           </div>

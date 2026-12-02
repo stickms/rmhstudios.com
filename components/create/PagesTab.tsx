@@ -24,6 +24,7 @@ import { DEFAULT_CREATION_SORT, type CreationSort } from '@/lib/ranking/best';
 import '@/components/builds/builds.css';
 import '@/components/create/storefront.css';
 import '@/components/rmhvibe/vibe.css';
+import { IconButton } from '@/components/ui/icon-button';
 
 export type VibeGallery = {
   items: VibeCard[];
@@ -249,16 +250,9 @@ export function PagesTab({
                 />
                 <ModelSelect value={model} onChange={setModel} />
               </div>
-              <button
-                type="button"
-                onClick={submit}
-                aria-label={t('generate-aria-label', {
+              <IconButton icon={ArrowRight} label={t('generate-aria-label', {
                   defaultValue: 'Generate',
-                })}
-                className="vibe-dock__submit"
-              >
-                <ArrowRight size={20} />
-              </button>
+                })} size="icon-sm" onClick={submit} />
             </div>
           </div>
         </div>

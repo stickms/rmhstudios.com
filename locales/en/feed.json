@@ -1330,6 +1330,8 @@
   "remove-link-aria_other": "Remove link {{count}}",
   "remove-member": "Remove",
   "remove-mod": "Remove mod",
+  "remove-poll": "Remove poll",
+  "remove-poll-option": "Remove option",
   "remove-song": "Remove song",
   "removed-by-site-moderation": "This post was removed by site moderation.",
   "reply": "Reply",

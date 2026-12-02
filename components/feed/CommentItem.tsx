@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useSession } from '@/components/Providers';
 import { Link } from '@tanstack/react-router';
 import { useReconsider } from '@/components/safety/use-reconsider';
+import { FeedAction } from '@/components/ui/feed-action';
 import { PostMenuTrigger } from './PostMenuTrigger';
 import {
   Heart,
@@ -442,45 +443,28 @@ export function CommentItem({
       {/* K8 (as amended 2026-11-13): an icon and its count; the three dots open the menu. "On" is ink, never a colour. */}
       {!comment.deletedAt && (
         <div className="feed-actions">
-          <button
-            type="button"
+          <FeedAction
+            icon={Heart}
+            fill
+            label={t('like', { defaultValue: 'Like' })}
+            count={formatCount(likeCount)}
+            pressed={liked}
             onClick={toggleLike}
-            aria-pressed={liked}
-            data-on={liked ? '' : undefined}
-            className="feed-action"
-            title={t('like', { defaultValue: 'Like' })}
-          >
-            <Heart className="feed-action__icon" data-fill="" aria-hidden />
-            <span className="sr-only">{t('like', { defaultValue: 'Like' })}</span>
-            {formatCount(likeCount) && (
-              <span className="feed-action__count">{formatCount(likeCount)}</span>
-            )}
-          </button>
-          <button
-            type="button"
+          />
+          <FeedAction
+            icon={Repeat2}
+            label={t('action-repost', { defaultValue: 'Repost' })}
+            count={formatCount(repostCount)}
+            pressed={reposted}
             onClick={toggleRepost}
-            aria-pressed={reposted}
-            data-on={reposted ? '' : undefined}
-            className="feed-action"
-            title={t('action-repost', { defaultValue: 'Repost' })}
-          >
-            <Repeat2 className="feed-action__icon" aria-hidden />
-            <span className="sr-only">{t('action-repost', { defaultValue: 'Repost' })}</span>
-            {formatCount(repostCount) && (
-              <span className="feed-action__count">{formatCount(repostCount)}</span>
-            )}
-          </button>
+          />
           {sessionUser && (
-            <button
-              type="button"
-              onClick={() => setReplyOpen((v) => !v)}
+            <FeedAction
+              icon={MessageCircle}
+              label={t('reply', { defaultValue: 'Reply' })}
               aria-expanded={replyOpen}
-              className="feed-action"
-              title={t('reply', { defaultValue: 'Reply' })}
-            >
-              <MessageCircle className="feed-action__icon" aria-hidden />
-              <span className="sr-only">{t('reply', { defaultValue: 'Reply' })}</span>
-            </button>
+              onClick={() => setReplyOpen((v) => !v)}
+            />
           )}
           <div className="relative">
             <PostMenuTrigger
@@ -644,17 +628,15 @@ export function CommentItem({
                 >
                   {remaining}
                 </span>
-                <button
-                  type="button"
+                <FeedAction
                   onClick={() => {
                     setReplyOpen(false);
                     setReplyContent('');
                     setShowGifPicker(false);
                   }}
-                  className="feed-action feed-action--text"
                 >
                   {t('cancel', { defaultValue: 'Cancel' })}
-                </button>
+                </FeedAction>
               </div>
               <div className="flex items-center gap-2">
                 <AIGenerateButton

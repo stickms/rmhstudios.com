@@ -9,6 +9,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { DialogOverlay } from '@/components/ui/dialog';
 import { appRoot } from '@/components/studio/app-root';
 import type { ProjectConflict, ProjectSession } from '@/components/studio/useProjectSession';
+import { Button } from '@/components/ui/button';
 
 const BUTTON =
   'min-h-9 rounded-app-sm border border-app-border px-3 py-2 text-sm font-medium hover:bg-app-surface-hover pointer-coarse:min-h-11';
@@ -38,9 +39,9 @@ export function ProjectConflictDialog({ conflict, session }: { conflict: Project
             <DialogPrimitive.Close className={BUTTON}>
               {t('conflict-cancel', { defaultValue: 'Cancel' })}
             </DialogPrimitive.Close>
-            <button type="button" className={BUTTON} onClick={() => void session.resolveConflict('open-newer')}>
+            <Button variant="default" size="sm" onClick={() => void session.resolveConflict('open-newer')}>
               {t('conflict-open-newer', { defaultValue: 'Open newer copy' })}
-            </button>
+            </Button>
             <button
               type="button"
               className="min-h-9 rounded-app-sm bg-app-accent px-3 py-2 text-sm font-semibold text-app-accent-fg hover:bg-app-accent-hover pointer-coarse:min-h-11"

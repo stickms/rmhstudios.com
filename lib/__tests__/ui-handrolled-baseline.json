@@ -5,9 +5,6 @@
   "app/routes/_site/rideshare/index.tsx": {
     "input": 1
   },
-  "app/routes/_site/rmhladder/alerts.tsx": {
-    "button": 1
-  },
   "app/routes/_site/rmhladder/pipeline.tsx": {
     "button": 1
   },
@@ -19,17 +16,10 @@
     "input": 1
   },
   "app/routes/login.tsx": {
-    "button": 9
-  },
-  "app/routes/reset-password.tsx": {
-    "input": 1
-  },
-  "app/routes/rmhcode/index.tsx": {
-    "button": 2
+    "button": 1
   },
   "app/routes/v.$slug.tsx": {
-    "button": 13,
-    "textarea": 1
+    "button": 8
   },
   "app/routes/v.new.tsx": {
     "button": 1
@@ -37,33 +27,22 @@
   "components/access/CaptionFileButton.tsx": {
     "button": 1
   },
-  "components/achievements/CompareWithField.tsx": {
-    "button": 1
-  },
-  "components/admin/api-keys/ApiKeysTable.tsx": {
-    "input": 1
-  },
-  "components/admin/BlogRevisions.tsx": {
-    "button": 1
-  },
   "components/admin/DailyPuzzlesAdmin.tsx": {
     "input": 1
-  },
-  "components/admin/FlagTargeting.tsx": {
-    "button": 1
-  },
-  "components/admin/jobs/QueueJobs.tsx": {
-    "button": 1,
-    "input": 2
   },
   "components/admin/LookupResults.tsx": {
     "button": 1
   },
-  "components/admin/ModeratorNotes.tsx": {
-    "button": 1
+  "components/admin/SecureAccountSection.tsx": {
+    "input": 1
+  },
+  "components/admin/api-keys/ApiKeysTable.tsx": {
+    "input": 1
+  },
+  "components/admin/jobs/QueueJobs.tsx": {
+    "input": 2
   },
   "components/admin/outbox/OutboxConsole.tsx": {
-    "button": 1,
     "input": 2
   },
   "components/admin/perf/DataTable.tsx": {
@@ -75,20 +54,14 @@
   "components/admin/reports/ReportGroups.tsx": {
     "input": 1
   },
-  "components/admin/SecureAccountSection.tsx": {
-    "input": 1
-  },
   "components/arcade/AchievementTipsDialog.tsx": {
-    "button": 1
-  },
-  "components/assistant/ConciergePanel.tsx": {
     "button": 1
   },
   "components/awards/PostAwards.tsx": {
     "button": 1
   },
   "components/calendar/PersonPicker.tsx": {
-    "button": 2
+    "button": 1
   },
   "components/canvas/CanvasPage.tsx": {
     "button": 1
@@ -99,20 +72,17 @@
   "components/chat-plus/ChatFoldersSection.tsx": {
     "input": 1
   },
-  "components/chat-plus/ChatHeaderPlus.tsx": {
-    "button": 1
-  },
   "components/chat-plus/ChatOptionsSheet.tsx": {
     "button": 2
   },
   "components/chat-plus/ChatPinnedBar.tsx": {
-    "button": 2
+    "button": 1
   },
   "components/chat-plus/ChatRichBody.tsx": {
     "button": 2
   },
   "components/chat-plus/ChecklistComposer.tsx": {
-    "button": 3,
+    "button": 1,
     "input": 2
   },
   "components/chat-plus/ForwardSheet.tsx": {
@@ -127,9 +97,6 @@
   "components/chat-plus/MessagePlusItems.tsx": {
     "button": 1
   },
-  "components/chat-plus/SavedMessagesRow.tsx": {
-    "button": 1
-  },
   "components/chat-plus/ThreadSheet.tsx": {
     "textarea": 1
   },
@@ -137,10 +104,7 @@
     "button": 1
   },
   "components/code-embed/CodeEmbedCompose.tsx": {
-    "button": 2
-  },
-  "components/communities/CensusPanel.tsx": {
-    "input": 1
+    "button": 1
   },
   "components/communities/CommunityRules.tsx": {
     "button": 1,
@@ -154,9 +118,6 @@
   },
   "components/communities/OnboardingSheet.tsx": {
     "input": 1
-  },
-  "components/communities/ReadAlongStart.tsx": {
-    "button": 1
   },
   "components/communities/SanctionDialog.tsx": {
     "button": 1
@@ -174,11 +135,16 @@
     "input": 1
   },
   "components/create/PagesTab.tsx": {
-    "button": 1,
     "textarea": 1
   },
   "components/creator/TierEditor.tsx": {
     "input": 1
+  },
+  "components/developer/KeysManager.tsx": {
+    "input": 1
+  },
+  "components/developer/WebhooksConsole.tsx": {
+    "button": 1
   },
   "components/developer/explorer/ApiExplorer.tsx": {
     "input": 1
@@ -189,29 +155,10 @@
   "components/developer/explorer/SnippetTabs.tsx": {
     "input": 1
   },
-  "components/developer/KeysManager.tsx": {
-    "button": 3,
-    "input": 1
-  },
-  "components/developer/webhooks/DeliveryRow.tsx": {
-    "button": 1
-  },
   "components/developer/webhooks/EndpointFormDialog.tsx": {
     "input": 2
   },
-  "components/developer/WebhooksConsole.tsx": {
-    "button": 1
-  },
   "components/events/CohostInvite.tsx": {
-    "button": 1
-  },
-  "components/events/EventTime.tsx": {
-    "button": 1
-  },
-  "components/feed/AchievementBadgeStrip.tsx": {
-    "button": 1
-  },
-  "components/feed/AddToPlaylistDialog.tsx": {
     "button": 1
   },
   "components/feed/AIGenerateButton.tsx": {
@@ -220,138 +167,67 @@
   "components/feed/AIImageButton.tsx": {
     "button": 1
   },
-  "components/feed/AltTextNotice.tsx": {
+  "components/feed/AchievementBadgeStrip.tsx": {
     "button": 1
-  },
-  "components/feed/BioAssist.tsx": {
-    "button": 2
-  },
-  "components/feed/CommentItem.tsx": {
-    "button": 4
   },
   "components/feed/CommunitiesColumn.tsx": {
     "input": 2,
     "textarea": 1
   },
   "components/feed/CommunityColumn.tsx": {
-    "button": 3,
+    "button": 1,
     "textarea": 1
-  },
-  "components/feed/compose/ComposeChips.tsx": {
-    "button": 2,
-    "input": 1
-  },
-  "components/feed/compose/ComposeDialogs.tsx": {
-    "button": 4,
-    "input": 1,
-    "textarea": 1
-  },
-  "components/feed/compose/ComposeMenu.tsx": {
-    "button": 12
-  },
-  "components/feed/compose/DraftRestoreBanner.tsx": {
-    "button": 2
-  },
-  "components/feed/compose/GifAttachment.tsx": {
-    "button": 1
-  },
-  "components/feed/compose/ImagePreviewStrip.tsx": {
-    "button": 2
-  },
-  "components/feed/compose/PickerDialogs.tsx": {
-    "button": 2
-  },
-  "components/feed/compose/PollEditor.tsx": {
-    "button": 3,
-    "input": 4
-  },
-  "components/feed/ComposeAssist.tsx": {
-    "button": 1
   },
   "components/feed/ComposeBoxLazy.tsx": {
     "textarea": 1
   },
   "components/feed/ComposeModal.tsx": {
-    "button": 7,
     "input": 3,
     "textarea": 1
-  },
-  "components/feed/conversation/ComposerBar.tsx": {
-    "button": 2
   },
   "components/feed/DeckMarketplaceColumn.tsx": {
     "input": 1
   },
   "components/feed/DeckStudyColumn.tsx": {
-    "button": 3
+    "button": 1
   },
   "components/feed/EditHistory.tsx": {
     "button": 1
   },
   "components/feed/EditPostModal.tsx": {
-    "button": 3,
+    "button": 1,
     "input": 1
-  },
-  "components/feed/ExploreAsk.tsx": {
-    "button": 2,
-    "input": 1
-  },
-  "components/feed/ExploreColumn.tsx": {
-    "button": 1
   },
   "components/feed/FlashcardsColumn.tsx": {
-    "button": 2,
+    "button": 1,
     "input": 3
   },
   "components/feed/GhostTextArea.tsx": {
     "textarea": 1
   },
   "components/feed/GifPicker.tsx": {
-    "button": 2,
+    "button": 1,
     "input": 1
-  },
-  "components/feed/group-chat/GroupComposerBar.tsx": {
-    "button": 1
-  },
-  "components/feed/group-chat/GroupInfoDialog.tsx": {
-    "button": 3
-  },
-  "components/feed/group-chat/PendingMedia.tsx": {
-    "button": 1
-  },
-  "components/feed/group-chat/PollComposer.tsx": {
-    "button": 2,
-    "input": 2
-  },
-  "components/feed/group-chat/PollView.tsx": {
-    "button": 1
   },
   "components/feed/HandleInput.tsx": {
     "button": 1,
     "input": 1
   },
-  "components/feed/HiddenReplies.tsx": {
-    "button": 1
-  },
   "components/feed/HomeComposerSignedIn.tsx": {
     "textarea": 1
   },
   "components/feed/ImageCropModal.tsx": {
-    "button": 4,
+    "button": 2,
     "input": 1
   },
   "components/feed/MentionTextarea.tsx": {
     "button": 3,
     "textarea": 1
   },
-  "components/feed/MentionToast.tsx": {
-    "button": 1
-  },
   "components/feed/MessageImages.tsx": {
     "button": 1
   },
   "components/feed/MessagesColumn.tsx": {
-    "button": 1,
     "input": 1
   },
   "components/feed/NotificationsColumn.tsx": {
@@ -360,11 +236,8 @@
   "components/feed/PendingMessageImages.tsx": {
     "button": 1
   },
-  "components/feed/PersonaChatColumn.tsx": {
-    "textarea": 1
-  },
   "components/feed/PlaylistsColumn.tsx": {
-    "button": 5,
+    "button": 1,
     "box": 1
   },
   "components/feed/PollDisplay.tsx": {
@@ -373,10 +246,60 @@
   "components/feed/PostDetail.tsx": {
     "button": 1
   },
-  "components/feed/PostImageGrid.tsx": {
-    "button": 6
+  "components/feed/QuizPollView.tsx": {
+    "button": 1
   },
-  "components/feed/PostMenuTrigger.tsx": {
+  "components/feed/SensitiveMedia.tsx": {
+    "button": 1
+  },
+  "components/feed/SmartReplies.tsx": {
+    "button": 1
+  },
+  "components/feed/SocialListModal.tsx": {
+    "button": 1
+  },
+  "components/feed/SpotifySongSearch.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/feed/StatusEditor.tsx": {
+    "button": 2
+  },
+  "components/feed/TagSuggest.tsx": {
+    "button": 1
+  },
+  "components/feed/TakeCompose.tsx": {
+    "button": 1
+  },
+  "components/feed/TakeMeter.tsx": {
+    "button": 2
+  },
+  "components/feed/VinylRecord.tsx": {
+    "button": 1
+  },
+  "components/feed/compose/ImagePreviewStrip.tsx": {
+    "button": 1
+  },
+  "components/feed/compose/PickerDialogs.tsx": {
+    "button": 1
+  },
+  "components/feed/compose/PollEditor.tsx": {
+    "button": 2,
+    "input": 4
+  },
+  "components/feed/conversation/ComposerBar.tsx": {
+    "button": 1
+  },
+  "components/feed/group-chat/GroupComposerBar.tsx": {
+    "button": 1
+  },
+  "components/feed/group-chat/GroupInfoDialog.tsx": {
+    "button": 1
+  },
+  "components/feed/group-chat/PollComposer.tsx": {
+    "input": 2
+  },
+  "components/feed/group-chat/PollView.tsx": {
     "button": 1
   },
   "components/feed/profile-edit/AvatarField.tsx": {
@@ -388,51 +311,8 @@
   "components/feed/profile-edit/FollowListSection.tsx": {
     "input": 1
   },
-  "components/feed/QuizPollView.tsx": {
-    "button": 1
-  },
-  "components/feed/RMHarkActions.tsx": {
-    "button": 3
-  },
-  "components/feed/SensitiveMedia.tsx": {
-    "button": 1
-  },
-  "components/feed/ShareModal.tsx": {
-    "button": 6
-  },
-  "components/feed/SmartReplies.tsx": {
-    "button": 1
-  },
-  "components/feed/SocialListModal.tsx": {
-    "button": 1
-  },
-  "components/feed/SpotifySongSearch.tsx": {
-    "button": 4,
-    "input": 1
-  },
-  "components/feed/StatusEditor.tsx": {
-    "button": 3
-  },
-  "components/feed/TagSuggest.tsx": {
-    "button": 1
-  },
-  "components/feed/TakeCompose.tsx": {
-    "button": 2
-  },
-  "components/feed/TakeMeter.tsx": {
-    "button": 2
-  },
-  "components/feed/ThreadSummary.tsx": {
-    "button": 1
-  },
-  "components/feed/VinylRecord.tsx": {
-    "button": 1
-  },
   "components/feedback/FeedbackForm.tsx": {
     "input": 1
-  },
-  "components/feedback/FeedbackInbox.tsx": {
-    "button": 1
   },
   "components/feedback/SendFeedback.tsx": {
     "button": 1
@@ -443,23 +323,17 @@
   "components/follows/FollowRow.tsx": {
     "input": 1
   },
-  "components/forecasting/MarketExtras.tsx": {
-    "button": 1
-  },
   "components/forecasting/SeasonAdminForm.tsx": {
     "input": 1
   },
   "components/games/GuideHistory.tsx": {
     "button": 1
   },
-  "components/games/HowToPlay.tsx": {
-    "button": 1
-  },
   "components/games/PhotoMode.tsx": {
-    "button": 6
+    "button": 2
   },
   "components/games/ResultMoment.tsx": {
-    "button": 2
+    "button": 1
   },
   "components/games/StarRating.tsx": {
     "button": 1
@@ -481,7 +355,7 @@
     "input": 2
   },
   "components/homes/ImageUploader.tsx": {
-    "button": 4
+    "button": 1
   },
   "components/homes/ListingForm.tsx": {
     "input": 1
@@ -492,61 +366,45 @@
   "components/homes/ListingsMap.tsx": {
     "button": 1
   },
-  "components/homes/LocationSearch.tsx": {
-    "button": 2
-  },
   "components/homes/SavedShelf.tsx": {
     "input": 1
-  },
-  "components/kaikai-debt/stats/chart-kit.tsx": {
-    "button": 2
-  },
-  "components/kaikai-debt/stats/DebtAnalytics.tsx": {
-    "button": 1
   },
   "components/kaikai-debt/stats/DebtSurface3D.tsx": {
     "button": 1
   },
+  "components/kaikai-debt/stats/chart-kit.tsx": {
+    "button": 2
+  },
   "components/library/AlbumViewer.tsx": {
-    "button": 13
+    "button": 5
   },
   "components/library/Book3DViewer.tsx": {
-    "button": 3
-  },
-  "components/library/BookCanvas.tsx": {
     "button": 2
   },
   "components/library/BookReader.tsx": {
-    "button": 22,
-    "input": 1,
-    "textarea": 1
+    "button": 17
   },
   "components/library/EpubReader.tsx": {
-    "button": 6
+    "button": 5
   },
   "components/library/FindPanel.tsx": {
     "button": 1
   },
   "components/library/LibraryCollections.tsx": {
-    "button": 9,
-    "input": 2,
-    "textarea": 1
+    "button": 9
   },
   "components/library/LibraryContextMenu.tsx": {
     "button": 1
   },
   "components/library/LibraryEditControls.tsx": {
     "button": 3,
-    "input": 2,
-    "textarea": 1
+    "input": 1
   },
   "components/library/ReaderDetails.tsx": {
-    "button": 2
+    "button": 1
   },
   "components/library/UploadModal.tsx": {
-    "button": 10,
-    "input": 2,
-    "textarea": 2
+    "button": 9
   },
   "components/lists/AddToListSheet.tsx": {
     "button": 1
@@ -557,17 +415,11 @@
   "components/messages/MessageEditor.tsx": {
     "textarea": 1
   },
-  "components/messages/ScheduledStrip.tsx": {
-    "button": 1
-  },
-  "components/moderation/moderation-ui.tsx": {
-    "input": 1
-  },
   "components/moderation/ReportDialog.tsx": {
     "input": 2
   },
-  "components/onboarding/FirstWeekCard.tsx": {
-    "button": 1
+  "components/moderation/moderation-ui.tsx": {
+    "input": 1
   },
   "components/party/ConnectionsPages.tsx": {
     "button": 1
@@ -579,33 +431,27 @@
     "button": 6
   },
   "components/party/PhoneControllerHost.tsx": {
-    "button": 2
+    "button": 1
   },
   "components/posts-plus/PostsPlusCompose.tsx": {
-    "button": 4
+    "button": 3
   },
   "components/posts-plus/PostsPlusPanels.tsx": {
     "button": 4
   },
-  "components/posts-plus/QotdCard.tsx": {
-    "button": 1
-  },
-  "components/posts-plus/SaveNoteEditor.tsx": {
-    "button": 1
-  },
   "components/profile/ImpersonationReportDialog.tsx": {
     "box": 1
   },
-  "components/profile/plus/settings/StampSettings.tsx": {
+  "components/profile/ProfileHero.tsx": {
+    "button": 1
+  },
+  "components/profile/ProfileShowcase.tsx": {
     "button": 1
   },
   "components/profile/plus/StampWallModule.tsx": {
     "button": 1
   },
-  "components/profile/ProfileHero.tsx": {
-    "button": 2
-  },
-  "components/profile/ProfileShowcase.tsx": {
+  "components/profile/plus/settings/StampSettings.tsx": {
     "button": 1
   },
   "components/reading/ArticleNotes.tsx": {
@@ -618,7 +464,7 @@
     "input": 1
   },
   "components/reading/HighlightsSection.tsx": {
-    "button": 2
+    "button": 1
   },
   "components/reading/MakeCardDialog.tsx": {
     "button": 1
@@ -638,24 +484,20 @@
     "button": 1,
     "input": 1
   },
-  "components/rideshare/cars/CarFamily.tsx": {
-    "button": 1
-  },
-  "components/rideshare/LocationSearch.tsx": {
-    "button": 1
-  },
   "components/rideshare/RideClassPicker.tsx": {
     "button": 1
   },
   "components/rideshare/TipPrompt.tsx": {
     "button": 1
   },
+  "components/rideshare/cars/CarFamily.tsx": {
+    "button": 1
+  },
   "components/rmhcalculator/GraphingCalculator.tsx": {
-    "button": 3,
-    "input": 4
+    "button": 2,
+    "input": 1
   },
   "components/rmhcalculator/NotebookTab.tsx": {
-    "input": 1,
     "select": 1,
     "textarea": 1
   },
@@ -670,7 +512,6 @@
     "textarea": 1
   },
   "components/rmhcode/TokenGenerator.tsx": {
-    "button": 1,
     "input": 1
   },
   "components/rmhcoins/PlinkoGame.tsx": {
@@ -692,29 +533,7 @@
   "components/rmhladder/SaveSearchDialog.tsx": {
     "input": 1
   },
-  "components/search/SavedSearches.tsx": {
-    "button": 1
-  },
-  "components/security/BugBountyForm.tsx": {
-    "input": 1
-  },
-  "components/settings/ChangePasswordForm.tsx": {
-    "input": 1
-  },
-  "components/settings/FeedControlsSettings.tsx": {
-    "button": 1
-  },
-  "components/settings/ShortcutCapture.tsx": {
-    "input": 1,
-    "box": 1
-  },
   "components/settings/ThemePicker.tsx": {
-    "input": 1
-  },
-  "components/settings/TwoFactorPanel.tsx": {
-    "input": 1
-  },
-  "components/settings/TwoFactorSetup.tsx": {
     "input": 1
   },
   "components/share/ShareMomentSheet.tsx": {
@@ -723,27 +542,21 @@
   "components/shared/AppHeader.tsx": {
     "button": 2
   },
-  "components/shared/AppToaster.tsx": {
-    "button": 1
-  },
   "components/shared/BanListModal.tsx": {
     "button": 2
   },
   "components/shared/ChatPanel.tsx": {
-    "button": 4,
+    "button": 3,
     "input": 1
   },
   "components/shared/ConnectionStatus.tsx": {
-    "button": 3
-  },
-  "components/shared/DesktopControlsGate.tsx": {
-    "button": 1
+    "button": 2
   },
   "components/shared/EmojiPickerButton.tsx": {
     "button": 1
   },
   "components/shared/EmojiPickerPanel.tsx": {
-    "button": 4,
+    "button": 3,
     "input": 1
   },
   "components/shared/GameErrorBoundary.tsx": {
@@ -753,7 +566,7 @@
     "button": 1
   },
   "components/shared/ReactionMenu.tsx": {
-    "button": 2
+    "button": 1
   },
   "components/shared/SaveConflictDialog.tsx": {
     "button": 2
@@ -783,9 +596,6 @@
     "button": 1,
     "input": 1
   },
-  "components/site/FriendsRail.tsx": {
-    "button": 1
-  },
   "components/site/FriendsSheet.tsx": {
     "button": 1
   },
@@ -799,16 +609,45 @@
     "button": 1
   },
   "components/site/NotificationsPopover.tsx": {
-    "button": 3
-  },
-  "components/site/SidebarEditMode.tsx": {
-    "button": 1
-  },
-  "components/site/TargetedNoticeBanner.tsx": {
-    "button": 1
+    "button": 2
   },
   "components/speedrun/SubmitRunPanel.tsx": {
     "button": 1
+  },
+  "components/studio/ExportForChallenge.tsx": {
+    "button": 3
+  },
+  "components/studio/ExportMixDialog.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/studio/ImportMidiDialog.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/studio/KeybindSettings.tsx": {
+    "button": 2
+  },
+  "components/studio/OpenProjectDialog.tsx": {
+    "button": 1
+  },
+  "components/studio/ProjectConflictDialog.tsx": {
+    "button": 1
+  },
+  "components/studio/ProjectsMenu.tsx": {
+    "button": 1
+  },
+  "components/studio/RecordingPopover.tsx": {
+    "button": 2,
+    "input": 1
+  },
+  "components/studio/SampleBrowser.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/studio/StudioShell.tsx": {
+    "button": 13,
+    "input": 2
   },
   "components/studio/arrangement/ArrangementView.tsx": {
     "button": 2
@@ -816,67 +655,13 @@
   "components/studio/arrangement/TrackHeader.tsx": {
     "button": 5
   },
-  "components/studio/creative/ChallengePanel.tsx": {
-    "button": 1
-  },
   "components/studio/creative/StudioCreativeButtons.tsx": {
-    "button": 2
-  },
-  "components/studio/ExportForChallenge.tsx": {
-    "button": 3
-  },
-  "components/studio/ExportMixDialog.tsx": {
-    "button": 3,
-    "input": 1
-  },
-  "components/studio/ImportMidiDialog.tsx": {
-    "button": 2,
-    "input": 1
-  },
-  "components/studio/KeybindSettings.tsx": {
     "button": 2
   },
   "components/studio/mixer/ChannelStrip.tsx": {
     "button": 2
   },
-  "components/studio/OpenProjectDialog.tsx": {
-    "button": 4
-  },
-  "components/studio/OpenSharedDialog.tsx": {
-    "button": 5
-  },
   "components/studio/pattern/PatternView.tsx": {
-    "button": 3
-  },
-  "components/studio/ProjectConflictDialog.tsx": {
-    "button": 2
-  },
-  "components/studio/ProjectsMenu.tsx": {
-    "button": 1
-  },
-  "components/studio/ProjectVersionsDialog.tsx": {
-    "button": 3
-  },
-  "components/studio/RecordingPopover.tsx": {
-    "button": 3,
-    "input": 1
-  },
-  "components/studio/SampleBrowser.tsx": {
-    "button": 2,
-    "input": 1
-  },
-  "components/studio/SharedLinksDialog.tsx": {
-    "button": 3
-  },
-  "components/studio/ShareProjectDialog.tsx": {
-    "button": 4,
-    "input": 1
-  },
-  "components/studio/StudioShell.tsx": {
-    "button": 15,
-    "input": 2
-  },
-  "components/studio/UndoRedoButtons.tsx": {
     "button": 2
   },
   "components/study/CardPicture.tsx": {
@@ -926,9 +711,6 @@
   "components/user-builds/ScreenshotStrip.tsx": {
     "button": 1
   },
-  "components/voice/VoiceComposer.tsx": {
-    "button": 2
-  },
   "components/voice/VoicePlayer.tsx": {
     "button": 2,
     "input": 1
@@ -936,11 +718,7 @@
   "components/wallet/GiftSubDialog.tsx": {
     "button": 2
   },
-  "components/wallet/ItemPicker.tsx": {
-    "button": 2
-  },
   "components/wallet/StakingCard.tsx": {
-    "button": 1,
     "input": 1
   },
   "components/wallet/TipDialog.tsx": {
@@ -1007,28 +785,7 @@
   "features/casino/ui/RouletteTable.tsx": {
     "button": 8
   },
-  "features/rmhcharacters/ui/controls.tsx": {
-    "button": 5
-  },
-  "features/rmhcharacters/ui/dnd5e/Build5e.tsx": {
-    "select": 15
-  },
-  "features/rmhcharacters/ui/dnd5e/LevelUp5e.tsx": {
-    "select": 1
-  },
-  "features/rmhcharacters/ui/dnd5e/Spells5e.tsx": {
-    "input": 1
-  },
   "features/rmhcharacters/ui/Inventory.tsx": {
-    "input": 1
-  },
-  "features/rmhcharacters/ui/Parties.tsx": {
-    "button": 1
-  },
-  "features/rmhcharacters/ui/pf2e/BuildPf2e.tsx": {
-    "select": 12
-  },
-  "features/rmhcharacters/ui/pf2e/SpellsPf2e.tsx": {
     "input": 1
   },
   "features/rmhcharacters/ui/Recommendations.tsx": {
@@ -1042,5 +799,23 @@
   },
   "features/rmhcharacters/ui/Roster.tsx": {
     "button": 1
+  },
+  "features/rmhcharacters/ui/controls.tsx": {
+    "button": 5
+  },
+  "features/rmhcharacters/ui/dnd5e/Build5e.tsx": {
+    "select": 15
+  },
+  "features/rmhcharacters/ui/dnd5e/LevelUp5e.tsx": {
+    "select": 1
+  },
+  "features/rmhcharacters/ui/dnd5e/Spells5e.tsx": {
+    "input": 1
+  },
+  "features/rmhcharacters/ui/pf2e/BuildPf2e.tsx": {
+    "select": 12
+  },
+  "features/rmhcharacters/ui/pf2e/SpellsPf2e.tsx": {
+    "input": 1
   }
 }

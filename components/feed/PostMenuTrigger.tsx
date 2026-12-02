@@ -1,6 +1,8 @@
 import { type ButtonHTMLAttributes } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 
+import { FeedAction } from '@/components/ui/feed-action';
+
 interface PostMenuTriggerProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   /** The accessible name, and the hover title: "Post actions", "More options". */
   label: string;
@@ -16,19 +18,11 @@ interface PostMenuTriggerProps extends Omit<ButtonHTMLAttributes<HTMLButtonEleme
  * It is drawn as a 16px glyph in the action row's ink and keeps a 44px hit area through `.feed-action`'s `::after`
  * (feed.css), so it can sit on a line of text without making the line taller.
  */
-export const PostMenuTrigger = function PostMenuTrigger({ label, open, className, ref, ...props }: PostMenuTriggerProps & { ref?: React.Ref<HTMLButtonElement> }) {
-    return (
-      <button
-        ref={ref}
-        type="button"
-        aria-label={label}
-        title={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className={className ? `feed-action feed-action--icon ${className}` : 'feed-action feed-action--icon'}
-        {...props}
-      >
-        <MoreHorizontal className="feed-action__icon" aria-hidden />
-      </button>
-    );
-  };
+export const PostMenuTrigger = function PostMenuTrigger({
+  label,
+  open,
+  ref,
+  ...props
+}: PostMenuTriggerProps & { ref?: React.Ref<HTMLButtonElement> }) {
+  return <FeedAction ref={ref} icon={MoreHorizontal} label={label} iconOnly aria-haspopup="menu" aria-expanded={open} {...props} />;
+};

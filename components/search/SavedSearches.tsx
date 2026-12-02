@@ -151,22 +151,9 @@ export function SavedSearches({ currentQuery, manage = false }: { currentQuery: 
       {showTips ? (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-site-text-muted">
           {OPERATOR_EXAMPLES.map((op) => (
-            <button
-              key={op}
-              type="button"
-              onClick={() => void copyOperator(op)}
-              aria-label={t('operator-copy', {
-                defaultValue: 'Copy {{operator}}',
-                operator: op,
-              })}
-              title={t('operator-copy', {
-                defaultValue: 'Copy {{operator}}',
-                operator: op,
-              })}
-              className="t-meta underline"
-            >
+            <Button variant="ghost" size="sm" key={op} onClick={() => void copyOperator(op)} aria-label={t('operator-copy', { defaultValue: 'Copy {{operator}}', operator: op, })} title={t('operator-copy', { defaultValue: 'Copy {{operator}}', operator: op, })}>
               {op}
-            </button>
+            </Button>
           ))}
         </div>
       ) : null}

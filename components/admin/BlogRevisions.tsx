@@ -15,6 +15,7 @@ import { getBlogRevisionApi, listBlogRevisionsApi } from '@/lib/admin/blog-revis
 import type { RevisionDetail } from '@/lib/blog/publication.server';
 import { diffLines, splitLines, summarise } from '@/lib/toolbox/diff';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { ListRow } from '@/components/ui/list-row';
 
 /** Changed lines shown for one revision; the rest are counted, not drawn. */
 const MAX_DIFF_LINES = 300;
@@ -115,12 +116,7 @@ export function BlogRevisions({ slug, current, onRestore }: Props) {
             const open = selected === rev.id;
             return (
               <li key={rev.id} className="border-b border-site-border">
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  onClick={() => setSelected(open ? null : rev.id)}
-                  className="flex min-h-9 w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-start pointer-coarse:min-h-11"
-                >
+                <ListRow className="items-baseline justify-between gap-x-3 gap-y-1" aria-expanded={open} onClick={() => setSelected(open ? null : rev.id)}>
                   <span className="t-body min-w-0 break-words text-site-text">
                     {fmt.dateTime(new Date(rev.createdAt))}
                     <span className="text-site-text-muted">
@@ -137,7 +133,7 @@ export function BlogRevisions({ slug, current, onRestore }: Props) {
                       delta: rev.wordDelta > 0 ? `+${rev.wordDelta}` : String(rev.wordDelta),
                     })}
                   </span>
-                </button>
+                </ListRow>
                 {open ? (
                   <RevisionDetailView
                     loading={detail.isPending}

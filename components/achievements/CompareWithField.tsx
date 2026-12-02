@@ -10,6 +10,7 @@ import { searchUsersApi } from '@/lib/discovery/explore.contract';
 import type { ResolvedUser } from '@/lib/user-display';
 
 import { Handle } from '@/components/ui/handle';
+import { ListRow } from '@/components/ui/list-row';
 /**
  * "Compare with…": the people typeahead (the same search the mention and message pickers use) and a way to the
  * comparison page. Picking a result or submitting a typed handle goes to `/progress/compare?with=`.
@@ -75,11 +76,7 @@ export function CompareWithField() {
             const target = user.handle ?? user.id;
             return (
               <li key={user.id} className="border-b border-site-border">
-                <button
-                  type="button"
-                  onClick={() => go(target)}
-                  className="flex min-h-11 w-full items-center gap-3 py-2 text-start"
-                >
+                <ListRow className="items-center gap-3" onClick={() => go(target)}>
                   <UserAvatar src={user.image} alt="" size={28} fallbackName={label} />
                   <span className="t-body truncate">{label}</span>
                   {user.handle ? (
@@ -87,7 +84,7 @@ export function CompareWithField() {
                       <Handle handle={user.handle} />
                     </span>
                   ) : null}
-                </button>
+                </ListRow>
               </li>
             );
           })}

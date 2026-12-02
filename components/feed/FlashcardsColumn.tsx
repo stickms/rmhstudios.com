@@ -18,6 +18,7 @@ import { useArrival } from '@/components/ui/arrive';
 import { DeckFolderList } from '@/components/study/DeckFolderList';
 import type { DeckFolderSummary } from '@/lib/study/folders';
 import type { DeckInvitation, SharedDeckSummary } from '@/lib/study/deck-editors';
+import { IconButton } from '@/components/ui/icon-button';
 
 interface Deck {
   id: string;
@@ -216,13 +217,7 @@ export function FlashcardsColumn({
             <h2 className="text-sm font-semibold text-site-text">
               {t('new-deck', { defaultValue: 'New deck' })}
             </h2>
-            <button
-              onClick={() => setShowForm(false)}
-              className="text-site-text-muted hover:text-site-text"
-              aria-label={t('close', { defaultValue: 'Close' })}
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <IconButton icon={X} label={t('close', { defaultValue: 'Close' })} size="icon-sm" onClick={() => setShowForm(false)} />
           </div>
           <div className="mt-3 space-y-2">
             <input aria-label={t('field-deck-title', { defaultValue: 'Deck title' })}

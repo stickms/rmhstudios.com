@@ -14,9 +14,7 @@ import { importToStudio, smfToImport, type SmfImport } from '@/lib/studio/midi/c
 import { readSmf } from '@/lib/studio/midi/smf-read';
 import { SMF_MAX_BYTES, type SmfError } from '@/lib/studio/midi/smf-types';
 import { useStudioStore } from '@/lib/studio/store';
-
-const BUTTON =
-  'min-h-9 rounded-app-sm border border-app-border px-3 text-sm hover:bg-app-surface-hover disabled:opacity-50 pointer-coarse:min-h-11';
+import { Button } from '@/components/ui/button';
 
 export function ImportMidiDialog() {
   const { t, i18n } = useTranslation('studio-export');
@@ -177,11 +175,11 @@ export function ImportMidiDialog() {
             ) : null}
 
             <div className="flex justify-end gap-2">
-              <button type="button" className={BUTTON} onClick={close}>
+              <Button variant="default" size="sm" onClick={close}>
                 {t('cancel', {
                   defaultValue: 'Cancel',
                 })}
-              </button>
+              </Button>
               <button
                 type="button"
                 disabled={!summary}

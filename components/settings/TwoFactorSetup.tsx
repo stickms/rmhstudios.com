@@ -165,7 +165,7 @@ export function TwoFactorSetup({
         className="flex flex-col gap-3"
       >
         <p className="t-body">{t('two-factor-password-intro', { defaultValue: 'Enter your password to start.' })}</p>
-        <input type="text" name="username" autoComplete="username" hidden readOnly />
+        <Input type="text" name="username" autoComplete="username" hidden readOnly />
         <Input
           type="password"
           autoComplete="current-password"

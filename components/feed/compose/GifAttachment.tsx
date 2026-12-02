@@ -6,6 +6,7 @@ import { GifEmbed } from '../GifEmbed';
 import { GifPicker } from '../GifPickerLazy';
 import { GifDescriptionField } from './GifDescriptionField';
 import type { GifSelection } from '@/lib/feed/gif-alt';
+import { IconButton } from '@/components/ui/icon-button';
 
 /**
  * The chosen GIF as an attachment in the composer, with a button that removes it and (sprint 06 #15) a labelled
@@ -30,15 +31,7 @@ export function GifAttachment({
     <div className="mt-2">
       <div className="relative">
         <GifEmbed url={gifUrl} gifAlt={gifAlt} />
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={t('remove-gif-aria', { defaultValue: 'Remove GIF' })}
-          title={t('remove-gif-aria', { defaultValue: 'Remove GIF' })}
-          className="absolute top-1 right-1 flex size-11 items-center justify-center rounded-full bg-site-media-scrim-strong text-site-media-ink transition-colors hover:bg-site-media-scrim-hover sm:size-auto sm:p-1"
-        >
-          <X className="h-3.5 w-3.5" aria-hidden />
-        </button>
+        <IconButton icon={X} label={t('remove-gif-aria', { defaultValue: 'Remove GIF' })} size="icon-sm" className="absolute top-1 right-1 rounded-full bg-site-media-scrim-strong text-site-media-ink hover:bg-site-media-scrim-hover sm:size-auto" onClick={onRemove} />
       </div>
       <GifDescriptionField
         value={gifAlt}

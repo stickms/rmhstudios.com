@@ -43,6 +43,7 @@ import { useArrival } from '@/components/ui/arrive';
 import { ReaderStagePlaceholder } from './ReaderShell';
 import { cn } from '@/lib/utils';
 import '@/components/library/library.css';
+import { IconButton } from '@/components/ui/icon-button';
 
 const THEME_KEY = 'rmh-epub-theme';
 const THEMES: EpubTheme[] = ['light', 'sepia', 'dark'];
@@ -370,19 +371,9 @@ export function EpubReader({ book, startPage }: { book: LibraryBook; startPage?:
             Dropdown={Dropdown}
           />
           {status === 'ready' && <ThemeMenu theme={theme} onChange={changeTheme} />}
-          <button
-            type="button"
-            className="lib-reader__btn lib-reader__desktop-action"
-            onClick={(event) => openDetails(event.currentTarget)}
-            aria-label={t('book-details', {
+          <IconButton icon={Info} label={t('book-details', {
               defaultValue: 'Book details',
-            })}
-            title={t('book-details', {
-              defaultValue: 'Book details',
-            })}
-          >
-            <Info size={16} />
-          </button>
+            })} size="icon-sm" onClick={(event) => openDetails(event.currentTarget)} />
           <button
             type="button"
             className="lib-reader__btn lib-reader__desktop-action"

@@ -614,12 +614,7 @@ function LoginPage() {
       {isSignUp && (
         <div className="space-y-3">
           <div className="flex flex-col items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              aria-label={t('choose-avatar', { defaultValue: 'Choose a profile picture' })}
-              className="surface-field relative flex size-20 items-center justify-center rounded-full border-dashed hover:border-site-text transition-colors"
-            >
+            <Button variant="default" size="xs" className="rounded-full" onClick={() => fileInputRef.current?.click()}>
               <img
                 src={avatarPreview || '/images/social/default_avatar.png'}
                 alt={t('avatar-preview-alt', { defaultValue: 'Avatar preview' })}
@@ -631,7 +626,7 @@ function LoginPage() {
               <span className="absolute -bottom-0.5 -right-0.5 flex size-7 items-center justify-center rounded-full bg-site-accent text-site-accent-fg">
                 <Camera className="size-3.5" aria-hidden />
               </span>
-            </button>
+            </Button>
             <input aria-label={t('field-avatar-file', { defaultValue: 'Choose an avatar picture' })}
               ref={fileInputRef}
               type="file"
@@ -694,16 +689,9 @@ function LoginPage() {
 
       {!isSignUp && (
         <div className="text-end">
-          <button
-            type="button"
-            onClick={() => {
-              setForgot('form');
-              setError(null);
-            }}
-            className="inline-flex min-h-11 items-center px-1 text-sm text-site-text-muted underline underline-offset-4 hover:text-site-text"
-          >
+          <Button variant="ghost" size="sm" onClick={() => { setForgot('form'); setError(null); }}>
             {t('forgot-password-link', { defaultValue: 'Forgot password?' })}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -910,30 +898,14 @@ function LoginPage() {
               {t('two-factor-verify', { defaultValue: 'Verify' })}
             </Button>
             <div className="flex flex-wrap items-center justify-center gap-x-4">
-              <button
-                type="button"
-                onClick={() => {
-                  setTwoFactor({ backup: !twoFactor.backup });
-                  setTwoFactorCode('');
-                  setError(null);
-                }}
-                className="inline-flex min-h-11 items-center justify-center px-3 text-sm text-site-text-muted underline underline-offset-4 hover:text-site-text"
-              >
+              <Button variant="ghost" size="sm" onClick={() => { setTwoFactor({ backup: !twoFactor.backup }); setTwoFactorCode(''); setError(null); }}>
                 {twoFactor.backup
                   ? t('two-factor-use-app', { defaultValue: 'Use your authenticator app' })
                   : t('two-factor-use-backup', { defaultValue: 'Use a backup code' })}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setTwoFactor(null);
-                  setTwoFactorCode('');
-                  setError(null);
-                }}
-                className="inline-flex min-h-11 items-center justify-center px-3 text-sm text-site-text-muted hover:text-site-text"
-              >
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => { setTwoFactor(null); setTwoFactorCode(''); setError(null); }}>
                 {t('check-inbox-back', { defaultValue: 'Back to sign in' })}
-              </button>
+              </Button>
             </div>
           </form>
         ) : forgot ? (
@@ -947,16 +919,9 @@ function LoginPage() {
                   email: email.trim(),
                 })}
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setForgot(null);
-                  setError(null);
-                }}
-                className="inline-flex min-h-11 items-center justify-center px-3 text-sm text-site-text-muted transition-colors hover:text-site-text"
-              >
+              <Button variant="ghost" size="sm" onClick={() => { setForgot(null); setError(null); }}>
                 {t('check-inbox-back', { defaultValue: 'Back to sign in' })}
-              </button>
+              </Button>
             </div>
           ) : (
             <form onSubmit={handleForgotSubmit} noValidate className="space-y-3">
@@ -1000,16 +965,9 @@ function LoginPage() {
                 {t('forgot-submit', { defaultValue: 'Send reset link' })}
               </Button>
               <div className="text-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setForgot(null);
-                    setError(null);
-                  }}
-                  className="inline-flex min-h-11 items-center justify-center px-3 text-sm text-site-text-muted transition-colors hover:text-site-text"
-                >
+                <Button variant="ghost" size="sm" onClick={() => { setForgot(null); setError(null); }}>
                   {t('check-inbox-back', { defaultValue: 'Back to sign in' })}
-                </button>
+                </Button>
               </div>
             </form>
           )
@@ -1068,25 +1026,12 @@ function LoginPage() {
               {t('code-submit', { defaultValue: 'Confirm email' })}
             </Button>
             <div className="flex flex-wrap items-center justify-center gap-x-4">
-              <button
-                type="button"
-                onClick={resendVerification}
-                disabled={resending}
-                className="inline-flex min-h-11 items-center justify-center px-3 text-sm text-site-text-muted underline underline-offset-4 hover:text-site-text"
-              >
+              <Button variant="ghost" size="sm" onClick={resendVerification} disabled={resending}>
                 {t('code-resend', { defaultValue: 'Send a new code' })}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAwaitingEmail(null);
-                  setCode('');
-                  setError(null);
-                }}
-                className="inline-flex min-h-11 items-center justify-center px-3 text-sm text-site-text-muted hover:text-site-text"
-              >
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => { setAwaitingEmail(null); setCode(''); setError(null); }}>
                 {t('check-inbox-back', { defaultValue: 'Back to sign in' })}
-              </button>
+              </Button>
             </div>
           </form>
         ) : (

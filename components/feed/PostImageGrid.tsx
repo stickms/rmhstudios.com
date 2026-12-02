@@ -7,6 +7,7 @@ import { BlurImage } from'@/components/ui/BlurImage';
 import { knownSize, rememberSize } from'@/lib/image-aspect';
 import { runLiquidOpen, liquidVTName } from'@/lib/view-transition';
 import { AltChip } from './AltChip';
+import { IconButton } from '@/components/ui/icon-button';
 
 interface PostImageGridProps {
  urls: string[];
@@ -127,6 +128,7 @@ function GridImage({
  // Multi-image cells are always square, so they already reserve their space.
  if (!single) {
  return (
+ // ui-handrolled-ok: the whole picture is the button (an image tile); no primitive wraps media
  <button
  type="button"
  onClick={(e) => {
@@ -158,6 +160,7 @@ function GridImage({
  if (size) {
  const ratio = size.width / size.height;
  return (
+ // ui-handrolled-ok: the whole picture is the button (an image tile); no primitive wraps media
  <button
  type="button"
  onClick={(e) => {
@@ -186,6 +189,7 @@ function GridImage({
  // Single image, size unknown (legacy): render at natural size as before, but
  // learn the size on load so subsequent renders take the reserved path above.
  return (
+ // ui-handrolled-ok: the whole picture is the button (an image tile); no primitive wraps media
  <button
  type="button"
  onClick={(e) => {
@@ -315,39 +319,18 @@ function Lightbox({ urls, alts, index, vtName, onIndexChange, onClose }: Lightbo
  <DialogTitle className="sr-only">
  {t('image-viewer', { defaultValue:'Image viewer'})}
  </DialogTitle>
- <button
- type="button"
- onClick={onClose}
- className="absolute right-4 top-4 rounded-full bg-site-media-scrim p-2 text-site-media-ink/90 transition-colors hover:bg-site-media-scrim-hover hover:text-site-media-ink"
- aria-label={t('close', { defaultValue:'Close'})}
- >
- <X className="h-6 w-6"/>
- </button>
+ <IconButton icon={X} label={t('close', { defaultValue:'Close'})} onClick={onClose} variant="ghost" size="icon" showTooltip={false} className="absolute right-4 top-4 rounded-full bg-site-media-scrim [&_svg]:size-6 text-site-media-ink/90 transition-colors hover:bg-site-media-scrim-hover hover:text-site-media-ink" />
 
  {hasMultiple && (
  <>
- <button
- type="button"
- onClick={(e) => {
+ <IconButton icon={ChevronLeft} label={t('previous-image', { defaultValue:'Previous image'})} onClick={(e) => {
  e.stopPropagation();
  prev();
- }}
- className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-site-media-scrim p-2 text-site-media-ink/90 transition-colors hover:bg-site-media-scrim-hover hover:text-site-media-ink"
- aria-label={t('previous-image', { defaultValue:'Previous image'})}
- >
- <ChevronLeft className="h-7 w-7"/>
- </button>
- <button
- type="button"
- onClick={(e) => {
+ }} variant="ghost" size="icon" showTooltip={false} className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-site-media-scrim [&_svg]:size-7 text-site-media-ink/90 transition-colors hover:bg-site-media-scrim-hover hover:text-site-media-ink" />
+ <IconButton icon={ChevronRight} label={t('next-image', { defaultValue:'Next image'})} onClick={(e) => {
  e.stopPropagation();
  next();
- }}
- className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-site-media-scrim p-2 text-site-media-ink/90 transition-colors hover:bg-site-media-scrim-hover hover:text-site-media-ink"
- aria-label={t('next-image', { defaultValue:'Next image'})}
- >
- <ChevronRight className="h-7 w-7"/>
- </button>
+ }} variant="ghost" size="icon" showTooltip={false} className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-site-media-scrim [&_svg]:size-7 text-site-media-ink/90 transition-colors hover:bg-site-media-scrim-hover hover:text-site-media-ink" />
  </>
  )}
 
