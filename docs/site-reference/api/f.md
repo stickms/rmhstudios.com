@@ -56,12 +56,6 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/forecasting/calibration` | `GET` | `lib/forecasting/api/forecasting.calibration.server.ts` |
 | `/api/forecasting/seasons` | `GET` | `lib/forecasting/api/forecasting.seasons.server.ts` |
 
-## `/api/fortune`
-
-| Route | Methods | Source |
-| ----- | ------- | ------ |
-| `/api/fortune/today` | `GET` | `lib/delight/api/fortune.today.server.ts` |
-
 ## `/api/friendly`
 
 | Route | Methods | Source |
