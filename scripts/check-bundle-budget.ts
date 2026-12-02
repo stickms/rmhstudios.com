@@ -369,7 +369,11 @@ const BUDGETS = {
   // Toolbox time and everyday tools (2026-12-02): entry RAISED 729,600 -> 733,300 B raw (OPT-01, named in the PR body) for
   // six more tool route records and their catalog rows (countdown, Pomodoro, typing test, coin, age, time card), about
   // 460 B each (CI measured 715.1 KB, 732,300 B), with 1 KB of headroom. Their components are lazy route chunks.
-  entryRaw: 733_300,
+  // Toolbox web tools (2026-12-02): entry RAISED 733,300 -> 737,000 B raw (OPT-01, named in the PR body) for eight more
+  // tool route records and their catalog rows (QR, image, colour-blindness, data URI, code format, CSS, locale, calculator),
+  // about 460 B each (measured on the previous batch) plus 1 KB of headroom. Their components and the prettier and terser
+  // loaders are lazy chunks and not in the entry.
+  entryRaw: 737_000,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -387,7 +391,9 @@ const BUDGETS = {
   // rows (OPT-01, named in the PR body).
   // Toolbox time and everyday tools (2026-12-02): critical path RAISED 951,300 -> 955,000 B raw for the same route records
   // and catalog rows (OPT-01, named in the PR body). CI measured 931.6 KB (953,960 B).
-  criticalPathRaw: 955_000,
+  // Toolbox web tools (2026-12-02): critical path RAISED 955,000 -> 958,700 B raw for the same route records and catalog
+  // rows (OPT-01, named in the PR body).
+  criticalPathRaw: 958_700,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -396,7 +402,9 @@ const BUDGETS = {
   // index and live URL parsers of `mine=` and `list=`; the filter itself and the saved-filter code load on demand.
   // Toolbox tools (2026-12-02): critical path brotli RAISED 248,400 -> 249,000 B (OPT-01, named in the PR body) for the
   // tool route records and catalog rows added over the last batches; CI measured 242.7 KB against 242.6 KB (+0.0%).
-  criticalPathBrotli: 249_000, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Toolbox web tools (2026-12-02): critical path brotli RAISED 249,000 -> 249,800 B for the same eight routes (OPT-01,
+  // named in the PR body).
+  criticalPathBrotli: 249_800, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
