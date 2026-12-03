@@ -1,0 +1,15 @@
+{
+  "clientOrderId": "my-bid.1",
+  "createdAt": 1796333553044,
+  "filledQty": "0.0000",
+  "id": "3",
+  "postOnly": false,
+  "price": "3.10",
+  "qty": "1.5000",
+  "side": "buy",
+  "status": "cancelled",
+  "symbol": "RMHC",
+  "tif": "gtc",
+  "type": "limit",
+  "updatedAt": 1796333553064
+}

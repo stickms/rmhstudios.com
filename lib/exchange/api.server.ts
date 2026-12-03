@@ -18,6 +18,7 @@ import { auth } from '@/lib/auth';
 import { hasSessionCookie } from '@/lib/session-cookie';
 import { CORS_HEADERS } from '@/lib/api/developer-auth.server';
 import { withDeveloperApi } from '@/lib/api/with-developer-api.server';
+import { hasScope } from '@/lib/api/scopes';
 import { errorBody, defaultStatus } from '@/lib/api/errors';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit.server';
 import { claimIdempotency, hashBody, recordIdempotency, releaseIdempotency } from '@/lib/api/idempotency.server';
@@ -43,6 +44,11 @@ const LIMITS: Record<ExchangeAccess | 'anonymous', { limit: number; windowMs: nu
 export interface ExchangeCtx {
   /** The authenticated member; null only on anonymous market-data calls. */
   userId: string | null;
+  /**
+   * Whether this caller may place orders: a key with `trade:orders`, or the member's own session (the trading
+   * screen). Gates the stream token's `colo` claim, so a read-only key cannot mint order entry.
+   */
+  canTrade: boolean;
   request: Request;
   params: Record<string, string>;
   json: (data: unknown, status?: number) => Response;
@@ -100,7 +106,15 @@ export function exchangeHandler(access: ExchangeAccess, handler: Handler, opts: 
             return c.error('rate_limited', 'Too many exchange requests. Slow down.', 429, {
               'Retry-After': String(rl.retryAfter),
             });
-          return run(handler, { userId: c.userId, request, params, json: c.json, error: c.error, noContent: c.noContent });
+          return run(handler, {
+            userId: c.userId,
+            canTrade: hasScope(c.scopes, EXCHANGE_SCOPES.trade),
+            request,
+            params,
+            json: c.json,
+            error: c.error,
+            noContent: c.noContent,
+          });
         },
         { scope: EXCHANGE_SCOPES[access], idempotent: opts.idempotent },
       );
@@ -134,9 +148,10 @@ async function viaSession(
       });
 
     const idemKey = idempotent && userId ? request.headers.get('idempotency-key')?.trim() : null;
-    if (!idemKey || !userId) return await run(handler, { userId, request, params, ...res });
+    const canTrade = userId !== null;
+    if (!idemKey || !userId) return await run(handler, { userId, canTrade, request, params, ...res });
     return await withSiteIdempotency(userId, idemKey, request, res, () =>
-      run(handler, { userId, request, params, ...res }),
+      run(handler, { userId, canTrade, request, params, ...res }),
     );
   } catch (err) {
     console.error('[exchange] handler error:', err);

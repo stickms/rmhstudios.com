@@ -1,0 +1,22 @@
+{
+  "cash": "99993.57",
+  "equity": "99999.99",
+  "feeTier": 0,
+  "nextTierAt": "1000000.00",
+  "positions": [
+    {
+      "avgPx": "3.21",
+      "last": "3.21",
+      "qty": "2.0000",
+      "symbol": "RMHC",
+      "unrealizedPnl": "0.00"
+    }
+  ],
+  "reserved": "1004.70",
+  "season": {
+    "endsAt": 1798761600000,
+    "id": "1",
+    "startsAt": 1796333553026
+  },
+  "volume30d": "6.42"
+}

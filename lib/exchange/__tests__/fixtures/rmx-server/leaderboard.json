@@ -1,0 +1,14 @@
+[
+  {
+    "equity": "100032.09",
+    "rank": 1,
+    "returnPct": "0.03",
+    "userId": "user_bob"
+  },
+  {
+    "equity": "99999.99",
+    "rank": 2,
+    "returnPct": "0.00",
+    "userId": "user_alice"
+  }
+]

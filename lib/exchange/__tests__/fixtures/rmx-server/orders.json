@@ -1,0 +1,47 @@
+[
+  {
+    "clientOrderId": null,
+    "createdAt": 1796333553045,
+    "filledQty": "0",
+    "id": "4",
+    "postOnly": false,
+    "price": "100.00",
+    "qty": "10",
+    "side": "buy",
+    "status": "open",
+    "symbol": "PEAR",
+    "tif": "gtc",
+    "type": "limit",
+    "updatedAt": 1796333553045
+  },
+  {
+    "clientOrderId": "my-bid.1",
+    "createdAt": 1796333553044,
+    "filledQty": "0.0000",
+    "id": "3",
+    "postOnly": false,
+    "price": "3.10",
+    "qty": "1.5000",
+    "side": "buy",
+    "status": "open",
+    "symbol": "RMHC",
+    "tif": "gtc",
+    "type": "limit",
+    "updatedAt": 1796333553044
+  },
+  {
+    "clientOrderId": null,
+    "createdAt": 1796333553044,
+    "filledQty": "2.0000",
+    "id": "2",
+    "postOnly": false,
+    "price": null,
+    "qty": "2.0000",
+    "side": "buy",
+    "status": "filled",
+    "symbol": "RMHC",
+    "tif": "gtc",
+    "type": "market",
+    "updatedAt": 1796333553044
+  }
+]

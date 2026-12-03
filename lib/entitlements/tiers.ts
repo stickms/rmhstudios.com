@@ -73,6 +73,16 @@ export function hasApiAccess(tier: Tier): boolean {
   return TIER_RANK[tier] >= TIER_RANK.starter;
 }
 
+/**
+ * RMexcHange colocated order entry (orders straight over the exchange WebSocket) — Pro (plan id `starter`) and
+ * above, the same bar as {@link hasApiAccess}. Takes a raw string so a stale or unknown tier value is refused
+ * rather than ranked.
+ */
+export function hasExchangeColo(tier: string | null | undefined): boolean {
+  const t = parseTier(tier);
+  return t !== null && TIER_RANK[t] >= TIER_RANK.starter;
+}
+
 /** Image upload via the developer API — starter and above. */
 export function hasApiImageUpload(tier: Tier): boolean {
   return TIER_RANK[tier] >= TIER_RANK.starter;

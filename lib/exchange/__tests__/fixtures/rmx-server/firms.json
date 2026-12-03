@@ -1,0 +1,16 @@
+[
+  {
+    "asOf": 1796332353046,
+    "avgSpreadBp": "4.50",
+    "equity": "26000000.00",
+    "id": "rmh-river",
+    "instruments": [
+      "RMHC"
+    ],
+    "marketSharePct": "31.25",
+    "name": "RMH River Trading",
+    "pnlDay": "-123.45",
+    "pnlSeason": "987.65",
+    "volume": "55500.00"
+  }
+]

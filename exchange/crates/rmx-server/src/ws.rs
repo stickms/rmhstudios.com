@@ -14,7 +14,8 @@
 //! `{"op":"order","id":<req id>,"data":<POST /v1/orders body>}`, `{"op":"cancel","id":..,"data":{"orderId":..}}`,
 //! `{"op":"cancel_all","id":..,"data":{"symbol"?:..}}`, answered `{"op":"ack"|"reject","id":..,"data":..}` where
 //! data is the order (`{cancelled}` for cancel_all) or `{error:{code,message}}`. Same validation and fees as
-//! REST, 10/s burst 20 per account; without the claim every op is rejected with `colo_not_entitled`.
+//! REST, 10/s burst 20 per account; without the claim every op is rejected with `colo_not_entitled`, and once
+//! the token's `exp` passes with `unauthorized` until the client sends `auth` with a fresh token.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -89,7 +90,8 @@ async fn serve(s: Shared, socket: WebSocket) {
     });
 
     let mut account: Option<AccountId> = None;
-    let mut colo = false;
+    // Colocated entry: allowed until this time (the token's exp); 0 = not entitled.
+    let mut colo_until: i64 = 0;
     let mut channels = 0usize;
     let mut reader_kill = kill.subscribe();
     while let Some(Ok(msg)) = tokio::select! {
@@ -115,7 +117,7 @@ async fn serve(s: Shared, socket: WebSocket) {
                     Some(claims) => match resolve(&s, &claims.user_id).await {
                         Ok(id) => {
                             account = Some(id);
-                            colo = claims.colo;
+                            colo_until = if claims.colo { claims.exp_ms } else { 0 };
                             reply(json!({ "type": "auth", "ok": true }));
                         }
                         Err(e) => reply(err(e.code, &e.message)),
@@ -126,7 +128,7 @@ async fn serve(s: Shared, socket: WebSocket) {
             Some(op @ ("order" | "cancel" | "cancel_all")) => {
                 let id = req.get("id").cloned().unwrap_or(Value::Null);
                 let data = req.get("data").cloned().unwrap_or(Value::Null);
-                let (kind, body) = match colo_op(&s, account, colo, op, data).await {
+                let (kind, body) = match colo_op(&s, account, colo_until, op, data).await {
                     Ok(v) => ("ack", v),
                     Err(e) => ("reject", json!({ "error": { "code": e.code, "message": e.message } })),
                 };
@@ -179,10 +181,15 @@ async fn serve(s: Shared, socket: WebSocket) {
     }
 }
 
-async fn colo_op(s: &Shared, account: Option<AccountId>, colo: bool, op: &str, data: Value) -> Result<Value, ApiError> {
+async fn colo_op(s: &Shared, account: Option<AccountId>, colo_until: i64, op: &str, data: Value) -> Result<Value, ApiError> {
     let id = account.ok_or_else(|| ApiError::new(StatusCode::UNAUTHORIZED, "unauthorized", "auth first"))?;
-    if !colo {
+    if colo_until == 0 {
         return Err(ApiError::new(StatusCode::FORBIDDEN, "colo_not_entitled", "This stream token is not entitled to colocated order entry."));
+    }
+    // The entitlement was checked when the token was minted; it lapses with the token, so a member who loses
+    // the tier (or a revoked key) stops trading here within the token's 5 minutes.
+    if now_ms() >= colo_until {
+        return Err(ApiError::new(StatusCode::UNAUTHORIZED, "unauthorized", "The stream token expired; send auth with a fresh one."));
     }
     if !s.colo_allow(id) {
         return Err(ApiError::new(StatusCode::TOO_MANY_REQUESTS, "rate_limited", "Order entry is limited to 10/s (burst 20)."));

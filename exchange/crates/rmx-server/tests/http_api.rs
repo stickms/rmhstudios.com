@@ -151,7 +151,12 @@ async fn every_endpoint_answers_in_contract_shape() {
     assert_eq!(s, StatusCode::BAD_REQUEST);
     let (s, _) = call(&app, "GET", "/v1/markets/RMHC/candles?interval=1m&from=2026-12-03T00:00:00Z&to=9999999999999", None, None).await;
     assert_eq!(s, StatusCode::OK);
+    // Stock sessions may be closed while this runs (no stock trades, no index tick): seed one index row so the
+    // endpoint's formatting is exercised either way.
+    sqlx::query("INSERT INTO exchange_candle (symbol, interval, t, o, h, l, c, v) VALUES ('RMH20', '1h', now(), 100000, 100420, 99950, 100217, 0) ON CONFLICT DO NOTHING")
+        .execute(&app.state.pool).await.unwrap();
     let index = get("/v1/index/RMH20/candles?interval=1h", None).await;
+    assert_eq!(index.as_array().unwrap().last().unwrap()["c"], "1002.17");
     fixture("index_candles", &index);
     assert_eq!(call(&app, "GET", "/v1/index/RMH30/candles?interval=1h", None, None).await.0, StatusCode::NOT_FOUND);
 

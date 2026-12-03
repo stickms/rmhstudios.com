@@ -26,6 +26,8 @@ fn sign(secret: &str, payload_b64: &str) -> String {
 pub struct Claims {
     pub user_id: String,
     pub colo: bool,
+    /// Expiry, unix ms. Colocated order entry stops at this time even on an open connection.
+    pub exp_ms: i64,
 }
 
 /// Mints a token (tests and tooling; production tokens come from the TS edge).
@@ -63,7 +65,7 @@ pub fn verify(token: &str, secret: &str, now_ms: i64) -> Option<Claims> {
         None => false,
         Some(v) => v.as_bool()?,
     };
-    ((now_ms as f64) / 1000.0 < exp).then(|| Claims { user_id: user.to_string(), colo })
+    ((now_ms as f64) / 1000.0 < exp).then(|| Claims { user_id: user.to_string(), colo, exp_ms: (exp * 1000.0) as i64 })
 }
 
 #[cfg(test)]
@@ -99,9 +101,9 @@ mod tests {
         assert_eq!(mint("user_1", "test-secret", 1_796_310_300, true), NODE_COLO);
         assert_eq!(mint("user_1", "test-secret", 1_796_310_300, false), NODE_PLAIN);
         let c = |t| verify(t, "test-secret", NOW);
-        assert_eq!(c(NODE_COLO), Some(Claims { user_id: "user_1".into(), colo: true }));
-        assert_eq!(c(NODE_PLAIN), Some(Claims { user_id: "user_1".into(), colo: false }));
-        assert_eq!(c(NODE_OLD_FORMAT), Some(Claims { user_id: "user_1".into(), colo: false }), "old tokens still verify");
+        assert_eq!(c(NODE_COLO), Some(Claims { user_id: "user_1".into(), colo: true, exp_ms: 1_796_310_300_000 }));
+        assert_eq!(c(NODE_PLAIN), Some(Claims { user_id: "user_1".into(), colo: false, exp_ms: 1_796_310_300_000 }));
+        assert_eq!(c(NODE_OLD_FORMAT), Some(Claims { user_id: "user_1".into(), colo: false, exp_ms: 1_796_310_300_000 }), "old tokens still verify");
         assert_eq!(verify(NODE_COLO, "test-secret", 1_796_310_300_000), None);
     }
 

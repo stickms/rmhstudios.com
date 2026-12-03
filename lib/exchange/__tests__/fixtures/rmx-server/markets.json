@@ -1,0 +1,232 @@
+[
+  {
+    "kind": "stock",
+    "name": "Pear Computer",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "tech",
+    "status": "closed",
+    "symbol": "PEAR",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Macrohard",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "tech",
+    "status": "closed",
+    "symbol": "MHRD",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Alphabit",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "tech",
+    "status": "closed",
+    "symbol": "ABIT",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Amazoom",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "tech",
+    "status": "closed",
+    "symbol": "AMZM",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Envydia",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "tech",
+    "status": "closed",
+    "symbol": "NVY",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Beta Platforms",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "tech",
+    "status": "closed",
+    "symbol": "BETA",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Goldman Sax",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "banks",
+    "status": "closed",
+    "symbol": "GSAX",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Wells Cargo",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "banks",
+    "status": "closed",
+    "symbol": "WCGO",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Morgan Standby",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "banks",
+    "status": "closed",
+    "symbol": "MSBY",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Bank of Amerigo",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "banks",
+    "status": "closed",
+    "symbol": "BOAM",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Pfizzle",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "pharma",
+    "status": "closed",
+    "symbol": "PFZL",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Moderno",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "pharma",
+    "status": "closed",
+    "symbol": "MDRN",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Johnson & Johnston",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "pharma",
+    "status": "closed",
+    "symbol": "JNJS",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "ExxonMoBillion",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "energy",
+    "status": "closed",
+    "symbol": "XMB",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Shellfish Oil",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "energy",
+    "status": "closed",
+    "symbol": "SHLF",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Koka-Kola",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "consumer",
+    "status": "closed",
+    "symbol": "KOKA",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Wallmart",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "consumer",
+    "status": "closed",
+    "symbol": "WALL",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "McDougal's",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "consumer",
+    "status": "closed",
+    "symbol": "MCDG",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Teslo",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "auto",
+    "status": "closed",
+    "symbol": "TSLO",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "stock",
+    "name": "Netchill",
+    "nextChange": 1796394600000,
+    "qtyDecimals": 0,
+    "sector": "media",
+    "status": "closed",
+    "symbol": "CHIL",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "crypto",
+    "name": "RMHCoin",
+    "nextChange": null,
+    "qtyDecimals": 4,
+    "sector": "crypto",
+    "status": "open",
+    "symbol": "RMHC",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "crypto",
+    "name": "RMEMEcoin",
+    "nextChange": null,
+    "qtyDecimals": 4,
+    "sector": "crypto",
+    "status": "open",
+    "symbol": "RMEME",
+    "tickSize": "0.01"
+  },
+  {
+    "kind": "crypto",
+    "name": "RMHODL",
+    "nextChange": null,
+    "qtyDecimals": 4,
+    "sector": "crypto",
+    "status": "open",
+    "symbol": "HODL",
+    "tickSize": "0.01"
+  }
+]

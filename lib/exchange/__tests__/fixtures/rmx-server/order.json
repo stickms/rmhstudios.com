@@ -1,0 +1,15 @@
+{
+  "clientOrderId": null,
+  "createdAt": 1796333553044,
+  "filledQty": "2.0000",
+  "id": "2",
+  "postOnly": false,
+  "price": null,
+  "qty": "2.0000",
+  "side": "buy",
+  "status": "filled",
+  "symbol": "RMHC",
+  "tif": "gtc",
+  "type": "market",
+  "updatedAt": 1796333553044
+}

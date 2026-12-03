@@ -377,6 +377,16 @@ async fn order_entry_needs_a_genuine_colo_claim() {
         send(&mut ws, json!({ "op": "order", "id": 9, "data": order("RMHC", "buy", "limit", "1", Some("1.00")) })).await;
         assert_eq!(next(&mut ws).await["data"]["error"]["code"], "unauthorized");
     }
+    // A genuine colo token stops working at its exp, even on an open connection.
+    let mut ws = connect(&ws_url).await;
+    let exp = rmx_server::core::now_ms() / 1000 + 2;
+    send(&mut ws, json!({ "op": "auth", "token": rmx_server::token::mint("shortlived", SECRET, exp, true) })).await;
+    assert_eq!(next(&mut ws).await["ok"], true);
+    tokio::time::sleep(Duration::from_millis((exp * 1000 - rmx_server::core::now_ms()).max(0) as u64 + 50)).await;
+    send(&mut ws, json!({ "op": "cancel_all", "id": 1, "data": {} })).await;
+    let r = next(&mut ws).await;
+    assert_eq!((r["op"].as_str(), r["data"]["error"]["code"].as_str()), (Some("reject"), Some("unauthorized")));
+
     let (_, book) = call(&app, "GET", "/v1/markets/RMHC/book", None, None).await;
     assert_eq!(book["bids"], json!([]), "no rejected op reached the book");
     app.stop(false).await;
