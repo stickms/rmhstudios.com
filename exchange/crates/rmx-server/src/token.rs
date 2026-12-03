@@ -21,7 +21,8 @@ fn sign(secret: &str, payload_b64: &str) -> String {
 
 /// Mints a token (tests and tooling; production tokens come from the TS edge).
 pub fn mint(user_id: &str, secret: &str, exp_secs: i64) -> String {
-    let payload = serde_json::json!({ "userId": user_id, "exp": exp_secs }).to_string();
+    // Same key order as the TS minter's JSON.stringify({ userId, exp }).
+    let payload = format!(r#"{{"userId":{},"exp":{exp_secs}}}"#, serde_json::Value::from(user_id));
     let p = URL_SAFE_NO_PAD.encode(payload);
     let mac = sign(secret, &p);
     format!("{p}.{mac}")

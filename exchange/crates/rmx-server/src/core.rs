@@ -301,19 +301,24 @@ impl Core {
         r
     }
 
+    pub fn publish_news(&mut self, news: Vec<crate::driver::News>) {
+        if news.is_empty() {
+            return;
+        }
+        let mut out = Out::default();
+        for n in news {
+            self.state.add_news(n, &mut out);
+        }
+        self.emit(out);
+    }
+
     /// The timer step: driver (simulation + agents), session clock, firm samples, snapshots.
     pub fn tick(&mut self, now: Ts) {
         let news = self.driver.advance(&mut self.ex, now);
         self.ex.clear_agent_events();
         let _ = self.ex.apply(Cmd::Advance { now });
         self.pump();
-        if !news.is_empty() {
-            let mut out = Out::default();
-            for n in news {
-                self.state.add_news(n, &mut out);
-            }
-            self.emit(out);
-        }
+        self.publish_news(news);
         if now - self.last_firm_sample >= FIRM_SAMPLE_EVERY_MS {
             self.last_firm_sample = now;
             let stats = self.driver.firm_stats(&self.ex);
