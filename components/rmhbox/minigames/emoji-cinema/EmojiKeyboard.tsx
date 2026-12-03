@@ -1,49 +1,33 @@
 /**
- * EmojiKeyboard — Emoji picker using emoji-picker-react with Twemoji
- * for a unified look across all platforms (native emoji inside a Discord
- * Activity, whose CSP blocks the Twemoji CDN).
+ * EmojiKeyboard — the emoji grid Emoji Cinema's producer builds a movie title from.
  *
- * Uses the React component import (not web component) as recommended.
- * Respects RMHbox theming (light/dark mode).
+ * It is the site's own picker (`components/shared/EmojiPickerPanel`, Steel tokens, 44px cells on touch, search and
+ * categories) in its Unicode-only mode: a movie title is a run of emoji characters, so custom-pack items are left out.
+ * The glyphs are the platform's own, which is also what a Discord Activity needs: its CSP blocks the Twemoji CDN.
  */
 
-import { useCallback, useState } from 'react';
-import EmojiPicker, { EmojiClickData, Theme, EmojiStyle } from 'emoji-picker-react';
-import { useRMHboxStore } from '@/lib/rmhbox/store';
-import { isDiscordActivity } from '@/lib/discord-activity';
+import { lazy, Suspense } from 'react';
+import { useTranslation } from 'react-i18next';
+
+const EmojiPickerPanel = lazy(() => import('@/components/shared/EmojiPickerPanel'));
 
 interface EmojiKeyboardProps {
   onSelect: (emoji: string) => void;
 }
 
 export default function EmojiKeyboard({ onSelect }: EmojiKeyboardProps) {
-  const theme = useRMHboxStore((s) => s.settings.theme) ?? 'dark';
-  // Twitter-style images load from cdn.jsdelivr.net, which the Discord Activity
-  // iframe blocks — the grid would render empty. Use the platform's own emoji there.
-  const [emojiStyle] = useState(() => (isDiscordActivity() ? EmojiStyle.NATIVE : EmojiStyle.TWITTER));
-
-  const handleEmojiClick = useCallback(
-    (emojiData: EmojiClickData) => {
-      onSelect(emojiData.emoji);
-    },
-    [onSelect],
-  );
-
+  const { t } = useTranslation('c-rmhbox');
   return (
-    <div className="w-full flex flex-col gap-2">
-      <EmojiPicker
-        onEmojiClick={handleEmojiClick}
-        theme={theme === 'light' ? Theme.LIGHT : Theme.DARK}
-        emojiStyle={emojiStyle}
-        width="100%"
-        height={320}
-        searchPlaceholder="Search emojis…"
-        previewConfig={{
-          showPreview: false,
-        }}
-        skinTonesDisabled={false}
-        lazyLoadEmojis={true}
-      />
+    <div className="surface-field w-full overflow-hidden rounded-site" data-no-twemoji>
+      <Suspense
+        fallback={
+          <p className="p-4 text-center text-sm text-site-text-muted" role="status">
+            {t('emoji-keyboard-loading', { defaultValue: 'Loading emoji…' })}
+          </p>
+        }
+      >
+        <EmojiPickerPanel unicodeOnly width="100%" height={320} onSelect={onSelect} />
+      </Suspense>
     </div>
   );
 }
