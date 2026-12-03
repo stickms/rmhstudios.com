@@ -5,7 +5,7 @@
  * noticed. A route file whose path and methods have no entry fails here, and so does an entry with no route file.
  *
  * A file name maps to a path the way TanStack does: `$name` is `{name}`, `[.]` is a literal dot, a leading `_`
- * segment or `index` is not part of the path.
+ * segment or a trailing `index` is not part of the path.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -29,7 +29,8 @@ function pathOf(file: string): string {
   const parts = rel
     .split('/')
     .flatMap((seg) => seg.split(/(?<!\[)\.(?!\])/))
-    .filter((seg) => seg !== 'index')
+    // Only a trailing `index` is TanStack's index route; one mid-path (`exchange/index/$sym`) is a literal segment.
+    .filter((seg, i, all) => seg !== 'index' || i < all.length - 1)
     .map((seg) => seg.replace(/\[\.\]/g, '.').replace(/^\$(.+)$/, '{$1}'));
   return `/api/v1${parts.length ? `/${parts.join('/')}` : ''}`;
 }

@@ -82,10 +82,13 @@ const ROUTES: RouteFile[] = apiSources(ROOT)
 
 // `implement` (lib/api/implement.server.ts) is `defineHandler` bound to a typed
 // contract (redesign audit C1); it runs the same preamble.
+// `exchangeHandler` (lib/exchange/api.server.ts) is `withDeveloperApi` for API keys plus the site session and
+// anonymous market data for `/api/v1/exchange/**`, with its own limits and a catch-all 500.
 const hasWrapper = (src: string): boolean =>
   src.includes('defineHandler') ||
   src.includes('withDeveloperApi') ||
-  src.includes("from '@/lib/api/implement.server'");
+  src.includes("from '@/lib/api/implement.server'") ||
+  src.includes("from '@/lib/exchange/api.server'");
 
 const callsGetSession = (src: string): boolean => /auth\.api\.getSession/.test(src);
 

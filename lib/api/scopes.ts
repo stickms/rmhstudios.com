@@ -6,14 +6,15 @@
  * `<action>:<resource>` (e.g. `read:profile`, `write:posts`). Two wildcards are
  * supported for convenience and stored literally on the key:
  *   - `*`        — full access to everything
- *   - `read:*`   — every read scope (and likewise `write:*`, `manage:*`)
+ *   - `read:*`   — every read scope (and likewise `write:*`, `manage:*`; there is no `trade:*`)
  *
  * This module is the single source of truth for the scope catalog. It is pure
  * (no server imports) so it can be shared by the API wrapper, the key-management
  * UI, the OpenAPI generator, and unit tests.
  */
 
-export type ScopeAction = 'read' | 'write' | 'manage';
+/** `trade` is RMexcHange's order entry: a write, kept apart so `write:*` never grants it. */
+export type ScopeAction = 'read' | 'write' | 'manage' | 'trade';
 
 export interface ScopeDetail {
   /** The scope id, e.g. `read:profile`. */
@@ -376,6 +377,33 @@ export const SCOPES: ScopeDetail[] = [
     action: 'write',
     group: 'Account',
     description: 'Mark your notifications read. Not included in `*` or `write:*`: a key must list it itself.',
+    explicit: true,
+  },
+
+  // RMexcHange (docs/superpowers/specs/2026-12-03-rmexchange-design.md). Explicit like every scope since s13-10, so no
+  // existing key, wildcard or default grant starts trading. Market data also answers without a key, at a lower limit.
+  {
+    id: 'read:market',
+    action: 'read',
+    group: 'RMexcHange',
+    description:
+      'Read RMexcHange markets, tickers, order books, trades, candles, news, the leaderboard and the current season, at a higher rate than without a key. Not included in `*` or `read:*`: a key must list it itself.',
+    explicit: true,
+  },
+  {
+    id: 'read:account',
+    action: 'read',
+    group: 'RMexcHange',
+    description:
+      'Read your RMexcHange account: cash, positions, fee tier, orders and fills, and open the private stream. Not included in `*` or `read:*`: a key must list it itself.',
+    explicit: true,
+  },
+  {
+    id: 'trade:orders',
+    action: 'trade',
+    group: 'RMexcHange',
+    description:
+      'Place and cancel RMexcHange orders with your play-money (RMHUSD) account. Not included in `*` or any wildcard: a key must list it itself.',
     explicit: true,
   },
 ];

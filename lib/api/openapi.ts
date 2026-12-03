@@ -124,6 +124,17 @@ function operationFor(ep: ApiEndpoint) {
       },
     },
   };
+  // RMexcHange routes forward to the exchange service, which can be down on its own.
+  if (ep.group === 'RMexcHange') {
+    responses['503'] = {
+      description: 'The exchange is unavailable (`exchange_unavailable`); retry after `Retry-After` seconds',
+      content: {
+        'application/json': {
+          schema: errRef,
+        },
+      },
+    };
+  }
   op.responses = responses;
 
   return op;

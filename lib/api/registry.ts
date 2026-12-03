@@ -107,6 +107,22 @@ const AUTHOR_OBJECT = {
 /** A documentation example of a site notice's type, not an emitter (the notice-preview ratchet reads `type: 'SYSTEM'`). */
 const SYSTEM_TYPE = 'SYSTEM';
 
+// ─── RMexcHange shared pieces ──────────────────────────────────────────
+const EXCHANGE_NOTE =
+  'Also answers without a key or session, at a lower per-address limit. Prices and quantities are decimal strings.';
+const SYM_PARAM: ApiParam = { name: 'sym', in: 'path', type: 'string', required: true, description: 'The symbol, e.g. `PEAR`.' };
+const CANDLE_PARAMS: ApiParam[] = [
+  { name: 'interval', in: 'query', type: 'string', required: true, description: '`1m`, `5m`, `15m`, `1h` or `1d`.' },
+  { name: 'from', in: 'query', type: 'string', description: 'Bars opening at or after this time (epoch ms or ISO 8601).' },
+  { name: 'to', in: 'query', type: 'string', description: 'Bars opening before this time (epoch ms or ISO 8601).' },
+  { name: 'limit', in: 'query', type: 'integer', description: 'At most this many bars, 1-1000.' },
+];
+const CANDLE_EXAMPLE = { t: 1796329980000, o: '182.30', h: '182.50', l: '182.20', c: '182.44', v: '1800' };
+const ORDER_EXAMPLE = {
+  id: '4411', clientOrderId: null, symbol: 'PEAR', side: 'buy', type: 'limit', price: '182.40', qty: '50',
+  filledQty: '0', tif: 'gtc', postOnly: true, status: 'open', createdAt: 1796330000000, updatedAt: 1796330000000,
+};
+
 export const ENDPOINTS: ApiEndpoint[] = [
   // ─── Account ────────────────────────────────────────────────────────────
   {
@@ -4924,6 +4940,227 @@ export const ENDPOINTS: ApiEndpoint[] = [
       example: { ids: ['ck_n1'] },
     },
     responseExample: { updated: 1 },
+  },
+
+  // ─── RMexcHange (docs/superpowers/specs/2026-12-03-rmexchange-design.md) ─
+  // Forwarded one to one to rmx-server. Prices, cash and quantities are decimal strings. Market data also answers
+  // without a key (lower limit); every exchange route also takes the site session. Errors from the exchange keep
+  // its own codes; 503 `exchange_unavailable` when it cannot be reached.
+  {
+    method: 'GET',
+    path: '/api/v1/exchange/markets',
+    operationId: 'listExchangeMarkets',
+    group: 'RMexcHange',
+    scope: 'read:market',
+    summary: 'List markets',
+    description: `Every instrument, its kind and sector, tick size, quantity decimals, and whether its session is open with the time it next changes (\`nextChange\`, null for 24/7 crypto). ${EXCHANGE_NOTE}`,
+    responseExample: [
+      { symbol: 'PEAR', name: 'Pear Computer', kind: 'stock', sector: 'tech', tickSize: '0.01', qtyDecimals: 0, status: 'open', nextChange: 1796337600000 },
+    ],
+  },
+  {
+    method: 'GET',
+    path: '/api/v1/exchange/markets/{sym}/ticker',
+    operationId: 'getExchangeTicker',
+    group: 'RMexcHange',
+    scope: 'read:market',
+    summary: 'Get a ticker',
+    description: `Last price, best bid and ask with sizes, and the session's high, low, volume and change. Price fields are null when there has been no trade or the side is empty. ${EXCHANGE_NOTE}`,
+    params: [SYM_PARAM],
+    responseExample: {
+      symbol: 'PEAR', last: '182.44', bid: '182.44', ask: '182.45', bidSize: '150', askSize: '80', sessionOpen: true,
+      high: '183.10', low: '179.80', volume: '1200000', change: '2.29', changePct: '1.27', ts: 1796330000000,
+    },
+  },
+  {
+    method: 'GET',
+    path: '/api/v1/exchange/markets/{sym}/book',
+    operationId: 'getExchangeBook',
+    group: 'RMexcHange',
+    scope: 'read:market',
+    summary: 'Get the order book',
+    description: `Aggregated price levels, best first, as \`[price, quantity]\`. \`seq\` matches the stream's \`book:<SYM>\` channel. ${EXCHANGE_NOTE}`,
+    params: [SYM_PARAM, { name: 'depth', in: 'query', type: 'integer', description: 'Levels per side, 1-100 (default 20).' }],
+    responseExample: { seq: 918273, ts: 1796330000000, bids: [['182.44', '150']], asks: [['182.45', '80']] },
+  },
+  {
+    method: 'GET',
+    path: '/api/v1/exchange/markets/{sym}/trades',
+    operationId: 'listExchangeTrades',
+    group: 'RMexcHange',
+    scope: 'read:market',
+    summary: 'List recent trades',
+    description: `The public tape, newest first. \`aggressor\` is the taker's side. ${EXCHANGE_NOTE}`,
+    params: [
+      SYM_PARAM,
+      { name: 'limit', in: 'query', type: 'integer', description: 'At most this many, 1-1000 (default 100).' },
+      { name: 'before', in: 'query', type: 'string', description: 'Only trades with a lower id than this.' },
+    ],
+    responseExample: [{ id: '5521', px: '182.44', qty: '10', aggressor: 'buy', ts: 1796330000000 }],
+  },
+  {
+    method: 'GET',
+    path: '/api/v1/exchange/markets/{sym}/candles',
+    operationId: 'listExchangeCandles',
+    group: 'RMexcHange',
+    scope: 'read:market',
+    summary: 'List candles',
+    description: `OHLCV bars, \`t\` being the bar's open time. ${EXCHANGE_NOTE}`,
+    params: [SYM_PARAM, ...CANDLE_PARAMS],
+    responseExample: [CANDLE_EXAMPLE],
+  },
+  {
+    method: 'GET',
+    path: '/api/v1/exchange/index/{sym}/candles',
+    operationId: 'listExchangeIndexCandles',
+    group: 'RMexcHange',
+    scope: 'read:market',
+    summary: 'List index candles',
+    description: `OHLCV bars of a computed, non-tradable index. The one index is \`RMH20\`, equal-weighted across the 20 stocks, base 1000 at season start. ${EXCHANGE_NOTE}`,
+    params: [{ name: 'sym', in: 'path', type: 'string', required: true, description: 'The index, `RMH20`.' }, ...CANDLE_PARAMS],
+    responseExample: [CANDLE_EXAMPLE],
+  },
+  {
+    method: 'GET',
+    path: '/api/v1/exchange/news',
+    operationId: 'listExchangeNews',
+    group: 'RMexcHange',
+    scope: 'read:market',
+    summary: 'List market news',
+    description: `Headlines, newest first. \`symbols\` is empty for market-wide news. ${EXCHANGE_NOTE}`,
+    params: [
+      { name: 'symbol', in: 'query', type: 'string', description: 'Only news about this symbol.' },
+      { name: 'limit', in: 'query', type: 'integer', description: 'At most this many, 1-200.' },
+      { name: 'before', in: 'query', type: 'string', description: 'Only items with a lower id than this.' },
+    ],
+    responseExample: [{ id: '77', ts: 1796330000000, symbols: ['PFZL'], headline: 'Pfizzle drug trial fails' }],
+  },
+  {
+    method: 'GET',
+    path: '/api/v1/exchange/leaderboard',
+    operationId: 'getExchangeLeaderboard',
+    group: 'RMexcHange',
+    scope: 'read:market',
+    summary: 'Get the leaderboard',
+    description: `Members ranked by percentage return in a season (members with at least one trade; bots never appear). \`returnPct\` and \`equity\` are decimal strings. ${EXCHANGE_NOTE}`,
+    params: [{ name: 'season', in: 'query', type: 'string', description: 'A season id (default: the current season).' }],
+    responseExample: [{ rank: 1, userId: 'ck_user123', name: 'Ada', handle: 'ada', returnPct: '4.22', equity: '104220.18' }],
+  },
+  {
+    method: 'GET',
+    path: '/api/v1/exchange/seasons/current',
+    operationId: 'getExchangeSeason',
+    group: 'RMexcHange',
+    scope: 'read:market',
+    summary: 'Get the current season',
+    description: `The running season. Accounts reset to 100,000 RMHUSD when it ends. ${EXCHANGE_NOTE}`,
+    responseExample: { id: '3', startsAt: 1796097600000, endsAt: 1798776000000 },
+  },
+  {
+    method: 'GET',
+    path: '/api/v1/exchange/account',
+    operationId: 'getExchangeAccount',
+    group: 'RMexcHange',
+    scope: 'read:account',
+    summary: 'Get your exchange account',
+    description:
+      'Your cash (including `reserved`, held by open buy orders), equity, positions with unrealized P&L, the season, and your fee tier: `feeTier` (0-3) from `volume30d`, your traded notional over the last 30 days, and `nextTierAt`, the volume that reaches the next tier (null at Tier 3). The account opens on the first call. RMHUSD is play money: it never converts to coins or anything else.',
+    responseExample: {
+      cash: '99180.20', reserved: '0.00', equity: '104220.18',
+      positions: [{ symbol: 'PEAR', qty: '50', avgPx: '180.10', last: '182.44', unrealizedPnl: '117.00' }],
+      season: { id: '3', startsAt: 1796097600000, endsAt: 1798776000000 },
+      feeTier: 0, volume30d: '9005.00', nextTierAt: '1000000.00',
+    },
+  },
+  {
+    method: 'GET',
+    path: '/api/v1/exchange/orders',
+    operationId: 'listExchangeOrders',
+    group: 'RMexcHange',
+    scope: 'read:account',
+    summary: 'List your orders',
+    description: 'Your orders, newest first: open ones only by default, every one with `status=all`.',
+    params: [
+      { name: 'status', in: 'query', type: 'string', description: '`open` (default) or `all`.' },
+      { name: 'symbol', in: 'query', type: 'string', description: 'Only orders in this symbol.' },
+      { name: 'limit', in: 'query', type: 'integer', description: 'At most this many, 1-500.' },
+    ],
+    responseExample: [ORDER_EXAMPLE],
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/exchange/orders',
+    operationId: 'placeExchangeOrder',
+    group: 'RMexcHange',
+    scope: 'trade:orders',
+    summary: 'Place an order',
+    description:
+      'A limit order (with `price`) or a market order (without). Buys reserve cash at the limit price; sells reserve the position, and you can sell only what you hold. `postOnly` limit orders are refused with `post_only_would_cross` instead of taking. Refusals keep the exchange’s codes: `insufficient_funds`, `insufficient_position`, `market_closed` (market orders while a stock session is closed), `unknown_symbol`, `invalid_qty`, `invalid_price`.',
+    idempotent: true,
+    requestBody: {
+      fields: [
+        { name: 'symbol', type: 'string', required: true, description: 'e.g. `PEAR`.' },
+        { name: 'side', type: 'string', required: true, description: '`buy` or `sell`.' },
+        { name: 'type', type: 'string', required: true, description: '`limit` or `market`.' },
+        { name: 'qty', type: 'string', required: true, description: 'Decimal string, up to the market’s `qtyDecimals`.' },
+        { name: 'price', type: 'string', description: 'Decimal string; required for `limit`, refused for `market`.' },
+        { name: 'tif', type: 'string', required: true, description: '`gtc`, `ioc` or `day`.' },
+        { name: 'postOnly', type: 'boolean', description: 'Refuse the order if it would take liquidity.' },
+        { name: 'clientOrderId', type: 'string', description: 'Your own id for the order, up to 64 characters.' },
+      ],
+      example: { symbol: 'PEAR', side: 'buy', type: 'limit', qty: '50', price: '182.40', tif: 'gtc', postOnly: true },
+    },
+    responseExample: ORDER_EXAMPLE,
+  },
+  {
+    method: 'DELETE',
+    path: '/api/v1/exchange/orders',
+    operationId: 'cancelAllExchangeOrders',
+    group: 'RMexcHange',
+    scope: 'trade:orders',
+    summary: 'Cancel all your orders',
+    description: 'Cancels every open order of yours, or only those in `symbol`, and says how many.',
+    params: [{ name: 'symbol', in: 'query', type: 'string', description: 'Only orders in this symbol.' }],
+    responseExample: { cancelled: 3 },
+  },
+  {
+    method: 'DELETE',
+    path: '/api/v1/exchange/orders/{id}',
+    operationId: 'cancelExchangeOrder',
+    group: 'RMexcHange',
+    scope: 'trade:orders',
+    summary: 'Cancel an order',
+    description: 'Cancels one of your open orders and returns it. `not_found` when it is not yours or no longer open.',
+    params: [{ name: 'id', in: 'path', type: 'string', required: true, description: 'The order id.' }],
+    responseExample: { ...ORDER_EXAMPLE, status: 'cancelled' },
+  },
+  {
+    method: 'GET',
+    path: '/api/v1/exchange/fills',
+    operationId: 'listExchangeFills',
+    group: 'RMexcHange',
+    scope: 'read:account',
+    summary: 'List your fills',
+    description: 'Your fills, newest first, with the fee charged and whether you were `maker` or `taker`.',
+    params: [
+      { name: 'symbol', in: 'query', type: 'string', description: 'Only fills in this symbol.' },
+      { name: 'limit', in: 'query', type: 'integer', description: 'At most this many, 1-500.' },
+      { name: 'before', in: 'query', type: 'string', description: 'Only fills with a lower id than this.' },
+    ],
+    responseExample: [
+      { id: '901', orderId: '4411', symbol: 'PEAR', side: 'buy', px: '182.40', qty: '50', fee: '0.20', liquidity: 'taker', ts: 1796330000000 },
+    ],
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/exchange/stream-token',
+    operationId: 'createExchangeStreamToken',
+    group: 'RMexcHange',
+    scope: 'read:account',
+    summary: 'Get a stream token',
+    description:
+      'A token for the private channels (`orders`, `fills`, `account`) of the WebSocket at `wss://rmhstudios.com/exchange-ws/v1/stream`: send `{"op":"auth","token":"…"}` after connecting. It expires after 5 minutes (`exp`, Unix seconds); public channels need none.',
+    responseExample: { token: 'eyJ1c2VySWQiOiJja191c2VyMTIzIiwiZXhwIjoxNzk2MzMwMzAwfQ.c2lnbmF0dXJl', exp: 1796330300 },
   },
 ];
 
