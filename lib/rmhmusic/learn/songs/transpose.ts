@@ -51,7 +51,42 @@ const TONIC: Readonly<
     letter: 'E',
     pc: 3,
   },
+  E: {
+    letter: 'E',
+    pc: 4,
+  },
+  B: {
+    letter: 'B',
+    pc: 11,
+  },
+  Ab: {
+    letter: 'A',
+    pc: 8,
+  },
+  'F#': {
+    letter: 'F',
+    pc: 6,
+  },
+  Db: {
+    letter: 'D',
+    pc: 1,
+  },
+  'C#': {
+    letter: 'C',
+    pc: 1,
+  },
+  Gb: {
+    letter: 'G',
+    pc: 6,
+  },
+  Cb: {
+    letter: 'C',
+    pc: 11,
+  },
 };
+
+/** The keys a song may be moved into: the songbook's original seven, so a move never lands on a key with five or more signs. */
+const TARGET_KEYS: readonly SongKey[] = ['C', 'G', 'D', 'A', 'F', 'Bb', 'Eb'];
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 
@@ -71,7 +106,7 @@ export function versionFor(instrument: Instrument, range?: VoiceRange): SongVers
 export function transposeSong(song: Song, semitones: number): Song | null {
   if (semitones === 0) return song;
   const from = TONIC[song.key];
-  const key = (Object.keys(TONIC) as SongKey[]).find((k) => TONIC[k].pc === mod(from.pc + semitones, 12));
+  const key = TARGET_KEYS.find((k) => TONIC[k].pc === mod(from.pc + semitones, 12));
   if (!key) return null;
   const letterSteps = mod(LETTERS.indexOf(TONIC[key].letter) - LETTERS.indexOf(from.letter), 7);
   // Steps on the staff: the letter difference in the direction (and octave) of the semitones.
