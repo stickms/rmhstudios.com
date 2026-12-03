@@ -33,7 +33,7 @@ const MID_HISTORY_S: usize = 600;
 const MARKOUT_MS: Ts = 5_000;
 const STEPS_PER_MIN: u64 = 240;
 /// Firms price a headline at this share of the mean jump size for its scope (the rest drifts in).
-const HEADLINE_PRIOR: f64 = 0.85;
+const HEADLINE_PRIOR: f64 = 0.6;
 
 /// Per-firm stats. Money in cents. P&L is marked at the public mid (else last trade).
 #[derive(Clone, Debug, PartialEq)]

@@ -74,7 +74,7 @@ const JUMP_MIN: f64 = 0.0015;
 /// Share of a detected jump the firms price immediately, drawn per jump from this range (the same
 /// for every firm, keyed on the jump itself); the remainder, which is negative on an overreaction,
 /// decays in over `tau`. So post-news drift exists on average but is noisy.
-const JUMP_IMMEDIATE: (f64, f64) = (0.5, 1.2);
+const JUMP_IMMEDIATE: (f64, f64) = (0.4, 1.1);
 /// Per-step decay of a headline's priced-in move when no jump shows up in the feed (~1 min).
 const HEADLINE_DECAY: f64 = 0.995_85;
 
@@ -137,7 +137,7 @@ fn cfg(id: FirmId) -> Cfg {
             size_growth: 1.4,
             skew: 0.5,
             max_dev: 0.9,
-            news_widen: 0.5,
+            news_widen: 1.5,
         },
         FirmId::JadeStreet => Cfg {
             lag: (3, 6),

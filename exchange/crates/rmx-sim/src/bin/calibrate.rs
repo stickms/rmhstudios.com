@@ -11,7 +11,7 @@
 
 use std::collections::VecDeque;
 
-use rmx_core::{AccountId, NewOrder, OrderType, Qty, Side, SymbolId, TimeInForce, Venue};
+use rmx_core::{AccountId, NewOrder, OrderId, OrderType, Price, Qty, Side, SymbolId, TimeInForce, Venue};
 use rmx_sim::{Kind, Market, INSTRUMENTS};
 
 const START_TS: i64 = 1_796_619_600_000;
@@ -20,6 +20,21 @@ const MIN: u64 = 240;
 const BLUE_CHIPS: [usize; 3] = [0, 1, 2]; // PEAR, MHRD, ABIT
 const EDGE_CASH: i64 = 1_000_000 * 100;
 const EDGE_INVENTORY_USD: f64 = 100_000.0;
+/// Lead-lag maker: clip per follower, entry window and flat-by deadline (steps).
+const LL_USD: f64 = 10_000.0;
+const LL_ENTRY: u64 = 40;
+const LL_FLAT: u64 = 120;
+/// Order-flow maker: 30 s net aggressor notional that triggers it, direction (+1 fade, -1 follow).
+const FLOW_USD: f64 = 150_000.0;
+const FLOW_SIGN: i64 = 1;
+const FLOW_ENTRY: u64 = 40;
+const FLOW_FLAT: u64 = 240;
+/// Volatility maker: names quoted (a member's rate budget covers a few), clip, inventory cap, and
+/// the calm test (10-minute variance below this share of the day's).
+const VOL_SYMS: [usize; 4] = [0, 1, 2, 3];
+const VOL_CLIP_USD: f64 = 5_000.0;
+const VOL_LIMIT_USD: f64 = 15_000.0;
+const VOL_RATIO: f64 = 1.0;
 
 fn arg(name: &str, default: u64) -> u64 {
     let args: Vec<String> = std::env::args().collect();
@@ -91,11 +106,22 @@ struct Edge {
     start: Vec<Qty>,
     exit_at: Vec<Option<u64>>,
     cool: Vec<u64>,
-    pnl_series: Vec<f64>,
+    /// Per minute: (P&L before fees, after fees, stock session open).
+    pnl_series: Vec<(f64, f64, bool)>,
+    /// Traded a crypto at least once (annualise over every minute, not stock trading minutes).
+    crypto: bool,
     /// StalePickoff: (sym, step to decide, mid at news + 1 s, headline up).
     stale_watch: Vec<(usize, u64, f64, bool)>,
     /// NewsDrift: (sym, step to decide, mid at news).
     pending_news: Vec<(usize, u64, f64, bool)>,
+    /// Order-rate budget: the spec's member limit, 10 orders/s with a burst of 20.
+    tokens: f64,
+    /// Passive references: the resting pegged order per symbol and side (0 bid, 1 ask).
+    quotes: Vec<[Option<(OrderId, Price)>; 2]>,
+    /// Passive references: wanted position change from start, until `tgt_until`; flat by `flat_by`.
+    tgt: Vec<Qty>,
+    tgt_until: Vec<u64>,
+    flat_by: Vec<u64>,
 }
 
 impl Edge {
@@ -159,6 +185,91 @@ impl Edge {
             ts,
         );
         self.exit_at[sym] = Some(n + hold);
+    }
+
+    fn spend(&mut self, k: f64) -> bool {
+        if self.tokens >= k {
+            self.tokens -= k;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Keeps one post-only order for `want` at the best price other members show on that side
+    /// (side 0 bid, 1 ask), or none when `want` is 0. Repegs when that price moves, so the order
+    /// never sits alone as a stale best quote. Each submit or cancel spends one token.
+    fn peg(&mut self, m: &mut Market, sym: usize, side: usize, want: Qty) {
+        let cur = self.quotes[sym][side].and_then(|(id, p)| m.engine().order(id).map(|o| (id, p, o.remaining)));
+        let ts = m.now();
+        if want <= 0 {
+            if let Some((id, _, _)) = cur {
+                if self.spend(1.0) {
+                    let _ = m.cancel(self.account, id, ts);
+                    self.quotes[sym][side] = None;
+                }
+            } else {
+                self.quotes[sym][side] = None;
+            }
+            return;
+        }
+        let d = m.depth(SymbolId(sym as u16), 2);
+        let lv = if side == 0 { &d.bids } else { &d.asks };
+        let best = match (lv.first(), cur) {
+            (Some(&(p, q)), Some((_, cp, rem))) if p == cp && q <= rem => lv.get(1).map(|x| x.0),
+            (Some(&(p, _)), _) => Some(p),
+            _ => None,
+        };
+        let Some(px) = best else { return };
+        if let Some((_, p, _)) = cur {
+            if p == px {
+                return;
+            }
+        }
+        if !self.spend(if cur.is_some() { 2.0 } else { 1.0 }) {
+            return;
+        }
+        if let Some((id, _, _)) = cur {
+            let _ = m.cancel(self.account, id, ts);
+        }
+        let r = m.submit(
+            NewOrder {
+                account: self.account,
+                symbol: SymbolId(sym as u16),
+                side: if side == 0 { Side::Buy } else { Side::Sell },
+                ty: OrderType::Limit { price: px },
+                qty: want,
+                tif: TimeInForce::Gtc,
+                post_only: true,
+                client_order_id: None,
+            },
+            ts,
+        );
+        self.quotes[sym][side] = r.ok().filter(|id| m.engine().order(*id).is_some()).map(|id| (id, px));
+    }
+
+    /// Passive round trip toward `tgt` (position change from start), then back to flat; after
+    /// `flat_by`, whatever is left is taken out at market.
+    fn work(&mut self, m: &mut Market, sym: usize, n: u64) {
+        let dev = self.pos(m, sym) - self.start[sym];
+        if n >= self.tgt_until[sym] {
+            self.tgt[sym] = 0;
+        }
+        if dev == 0 && self.tgt[sym] == 0 && self.quotes[sym].iter().all(|q| q.is_none()) {
+            return;
+        }
+        if n >= self.flat_by[sym] && dev != 0 && self.tgt[sym] == 0 {
+            if self.spend(2.0) {
+                let ts = m.now();
+                m.cancel_all(self.account, Some(SymbolId(sym as u16)), ts);
+                self.quotes[sym] = [None, None];
+                self.flatten(m, sym);
+            }
+            return;
+        }
+        let need = self.tgt[sym] - dev;
+        self.peg(m, sym, 0, need.max(0));
+        self.peg(m, sym, 1, (-need).max(0));
     }
 
     /// (P&L vs holding the start inventory before fees, after fees), cents.
@@ -291,8 +402,14 @@ fn main() {
             exit_at: vec![None; n_sym],
             cool: vec![0; n_sym],
             pnl_series: Vec::new(),
+            crypto: false,
             pending_news: Vec::new(),
             stale_watch: Vec::new(),
+            tokens: 20.0,
+            quotes: vec![[None, None]; n_sym],
+            tgt: vec![0; n_sym],
+            tgt_until: vec![0; n_sym],
+            flat_by: vec![0; n_sym],
         });
     }
 
@@ -389,8 +506,11 @@ fn main() {
                 bars.push_back(m.mark(SymbolId(sym as u16)));
             }
             for e in &mut edges {
-                let (_, after) = e.pnl(&m);
-                e.pnl_series.push(after);
+                let (before, after) = e.pnl(&m);
+                e.pnl_series.push((before, after, open[0]));
+                if (20..n_sym).any(|c| e.pos(&m, c) != e.start[c]) {
+                    e.crypto = true;
+                }
             }
         }
 
@@ -478,6 +598,7 @@ fn main() {
         }
 
         for e in &mut edges {
+            e.tokens = (e.tokens + 2.5).min(20.0);
             for sym in 0..n_sym {
                 if e.exit_at[sym].is_some_and(|t| n >= t) && open[sym] {
                     let ts = m.now();
@@ -547,24 +668,39 @@ fn main() {
                         if r.is_finite() && r.abs() > 4e-4 {
                             let sector = INSTRUMENTS[l].sector;
                             for f in 0..n_sym {
-                                if f != l && INSTRUMENTS[f].sector == sector && e.exit_at[f].is_none() {
-                                    e.join(&mut m, f, r > 0.0, 10_000.0, n, 80);
+                                if f != l && INSTRUMENTS[f].sector == sector && open[f] && e.tgt[f] == 0 {
+                                    let Some(px) = mid(&m, f) else { continue };
+                                    let q = qty(LL_USD, px, f);
+                                    e.tgt[f] = if r > 0.0 { q } else { -q };
+                                    e.tgt_until[f] = n + LL_ENTRY;
+                                    e.flat_by[f] = n + LL_FLAT;
                                 }
                             }
-                            e.cool[l] = n + 80;
+                            e.cool[l] = n + 40;
+                        }
+                    }
+                    for sym in 0..n_sym {
+                        if open[sym] {
+                            e.work(&mut m, sym, n);
                         }
                     }
                 }
                 EdgeKind::FlowImbalance => {
                     for sym in 0..n_sym {
-                        if !is_stock(sym) || !open[sym] || e.exit_at[sym].is_some() || n < e.cool[sym] {
+                        if !is_stock(sym) || !open[sym] {
                             continue;
                         }
                         let net: f64 = flow[sym].iter().map(|x| x.1).sum();
-                        if net.abs() > 150_000.0 {
-                            e.join(&mut m, sym, net > 0.0, 10_000.0, n, 120);
-                            e.cool[sym] = n + 240;
+                        if net.abs() > FLOW_USD && e.tgt[sym] == 0 && n >= e.cool[sym] {
+                            let Some(px) = mid(&m, sym) else { continue };
+                            let q = qty(10_000.0, px, sym);
+                            // Fade: sell into net buying, buy into net selling.
+                            e.tgt[sym] = if net > 0.0 { -q } else { q } * FLOW_SIGN;
+                            e.tgt_until[sym] = n + FLOW_ENTRY;
+                            e.flat_by[sym] = n + FLOW_FLAT;
+                            e.cool[sym] = n + FLOW_FLAT;
                         }
+                        e.work(&mut m, sym, n);
                     }
                 }
                 EdgeKind::Regime => {
@@ -589,38 +725,23 @@ fn main() {
                     }
                 }
                 EdgeKind::Volatility => {
-                    if n % 20 != 0 {
-                        continue;
-                    }
-                    for sym in 0..n_sym {
-                        if !is_stock(sym) || !open[sym] || vol_l[sym] == 0.0 {
+                    for &sym in &VOL_SYMS {
+                        if !open[sym] || vol_l[sym] == 0.0 {
                             continue;
                         }
-                        let ts = m.now();
-                        m.cancel_all(e.account, Some(SymbolId(sym as u16)), ts);
                         let Some(px) = mid(&m, sym) else { continue };
-                        let dev = (e.pos(&m, sym) - e.start[sym]) as f64 / unit(sym) * px / 100.0;
-                        if vol_s[sym] >= vol_l[sym] || dev.abs() > 15_000.0 {
-                            e.flatten(&mut m, sym);
-                            continue;
-                        }
-                        let (Some((b, _)), Some((a, _))) = m.top(SymbolId(sym as u16)) else {
-                            continue;
-                        };
-                        for (side, price) in [(Side::Buy, b), (Side::Sell, a)] {
-                            let _ = m.submit(
-                                NewOrder {
-                                    account: e.account,
-                                    symbol: SymbolId(sym as u16),
-                                    side,
-                                    ty: OrderType::Limit { price },
-                                    qty: qty(5_000.0, px, sym),
-                                    tif: TimeInForce::Gtc,
-                                    post_only: true,
-                                    client_order_id: None,
-                                },
-                                ts,
-                            );
+                        let dev = e.pos(&m, sym) - e.start[sym];
+                        let clip = qty(VOL_CLIP_USD, px, sym);
+                        let lim = qty(VOL_LIMIT_USD, px, sym);
+                        if vol_s[sym] < VOL_RATIO * vol_l[sym] {
+                            // Calm forecast: make a two-sided market at the touch, inventory-capped.
+                            e.flat_by[sym] = n + 240;
+                            e.peg(&mut m, sym, 0, if dev < lim { clip } else { 0 });
+                            e.peg(&mut m, sym, 1, if dev > -lim { clip } else { 0 });
+                        } else {
+                            // Volatile: stop making; work the inventory out passively, then take.
+                            e.tgt[sym] = 0;
+                            e.work(&mut m, sym, n);
                         }
                     }
                 }
@@ -702,21 +823,41 @@ fn main() {
     println!();
     study.print();
     println!();
-    println!("| edge reference strategy | P&L before fees | fees | P&L after fees | 1-min Sharpe after fees (ann.) |");
-    println!("|---|---:|---:|---:|---:|");
-    for e in &edges {
+    println!("| edge reference strategy | P&L before fees | fees | P&L after fees | t before fees | Sharpe after fees (ann.) |");
+    println!("|---|---:|---:|---:|---:|---:|");
+    let mut machine = Vec::new();
+    for (k, e) in edges.iter().enumerate() {
         let (before, after) = e.pnl(&m);
-        let d: Vec<f64> = e.pnl_series.windows(2).map(|w| w[1] - w[0]).collect();
-        let mu = d.iter().sum::<f64>() / d.len().max(1) as f64;
-        let sd = (d.iter().map(|x| (x - mu).powi(2)).sum::<f64>() / d.len().max(1) as f64).sqrt();
-        let sharpe = if sd > 0.0 { mu / sd * 525_600f64.sqrt() } else { 0.0 };
+        // Stock-only references: in-session minutes, 98,280 a year; any crypto: every minute.
+        let (mut nb, mut sb, mut qb, mut sa, mut qa) = (0f64, 0f64, 0f64, 0f64, 0f64);
+        for w in e.pnl_series.windows(2) {
+            if !e.crypto && !(w[1].2 && w[0].2) {
+                continue;
+            }
+            let (db, da) = (w[1].0 - w[0].0, w[1].1 - w[0].1);
+            nb += 1.0;
+            sb += db;
+            qb += db * db;
+            sa += da;
+            qa += da * da;
+        }
+        let ann = if e.crypto { 525_600f64 } else { 98_280f64 };
+        let sd = |s: f64, q: f64| ((q / nb.max(1.0)) - (s / nb.max(1.0)).powi(2)).max(1e-12).sqrt();
+        let t = sb / nb.max(1.0) / sd(sb, qb) * nb.sqrt();
+        let sharpe = sa / nb.max(1.0) / sd(sa, qa) * ann.sqrt();
         println!(
-            "| {} | {:.0} | {:.0} | {:.0} | {:.2} |",
+            "| {} | {:.0} | {:.0} | {:.0} | {:.2} | {:.2} |",
             e.kind.name(),
             before / 100.0,
             (before - after) / 100.0,
             after / 100.0,
+            t,
             sharpe
         );
+        machine.push(format!("EDGESTAT {} {} {} {} {} {} {} {}", k + 1, e.crypto as u8, nb, sb, qb, sa, qa, ann));
+    }
+    println!();
+    for l in machine {
+        println!("{l}");
     }
 }
