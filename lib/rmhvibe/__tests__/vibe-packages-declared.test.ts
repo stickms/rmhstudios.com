@@ -17,7 +17,7 @@ const pkg = JSON.parse(readFileSync(join(__dirname, '../../../package.json'), 'u
 const declared = new Set([...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})]);
 
 describe('vibe packages', () => {
-  it.each([...hostedPackages().map((p) => p.name), ...inlinePackages()])('%s is a declared dependency', (name) => {
+  it.each([...hostedPackages().filter((p) => !p.entry.vendored).map((p) => p.name), ...inlinePackages()])('%s is a declared dependency', (name) => {
     expect(declared.has(name), `${name} is in VIBE_PACKAGES but not in package.json`).toBe(true);
   });
 });

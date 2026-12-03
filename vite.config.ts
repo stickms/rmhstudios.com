@@ -61,7 +61,6 @@ const heavyExternals = [
   '@react-three/fiber',
   '@react-three/drei',
   '@react-three/rapier',
-  'pixi.js',
   // UI libs
   'canvas-confetti',
   'react-player',

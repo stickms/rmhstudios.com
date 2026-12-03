@@ -7,7 +7,7 @@ import rmhCapitalCss from '@/components/rmh-capital/rmh-capital.css?url';
 // Latin 500 — the weight of the party names — is preloaded. See
 // lib/fonts/self-hosted.ts.
 import spectralCss from '@/app/fonts/spectral.css?url';
-import spectralLatin500 from '@fontsource/spectral/files/spectral-latin-500-normal.woff2?url';
+import spectralLatin500 from '@/app/fonts/vendor/@fontsource/spectral/files/spectral-latin-500-normal.woff2?url';
 import { preloadFont } from '@/lib/fonts/self-hosted';
 
 export const Route = createFileRoute('/rmh-capital')({

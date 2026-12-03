@@ -40,12 +40,9 @@ const OUT_DIR = path.join(ROOT, '.output', 'public');
  * here is cheap; removing one requires a measurement.
  *
  * Every name below was verified against a real build on 2026-08-05: all ten are
- * declared dependencies, and all except `zod` and `pixi.js` were found sitting
+ * declared dependencies, and all except `zod` were found sitting
  * correctly in ASYNC chunks — i.e. each tripwire guards a payload that really
  * exists and really is split today, so none of them is a dead entry.
- * `pixi.js` is absent from the client graph entirely (it is built separately
- * into `public/vibe-packages` by `scripts/build-vibe-packages.ts`); it stays
- * listed so that importing it into the app graph trips the wire.
  * `zod` was a live violation until 2026-10-09 — see KNOWN_VIOLATIONS.
  *
  * 2026-08-08: `twemoji-parser` came OFF this list because the package is gone,
@@ -58,7 +55,6 @@ const OUT_DIR = path.join(ROOT, '.output', 'public');
 const FORBIDDEN: Record<string, string> = {
   '@discord/embedded-app-sdk': 'Discord Activity only — /discord/* loads it itself',
   three: 'route-only 3D — must stay behind a lazy() boundary',
-  'pixi.js': 'route-only 2D renderer',
   tone: 'route-only audio engine',
   '@twemoji/api': 'post-hydration only — incl. the emoji-cinema URL helper',
   'web-vitals': 'dynamically imported by lib/rum.ts on purpose',

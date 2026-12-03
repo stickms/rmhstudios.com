@@ -22,6 +22,7 @@
     "build/**",
     "**/node_modules/**",
     "public/vibe-packages/**",
+    "vendor/vibe-packages/**",
     "public/balatro/engine/**",
     "webhook-server.cjs",
     "check_db.js",

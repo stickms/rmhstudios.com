@@ -6,7 +6,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
 // with `font-display: optional` (app/fonts/); the upright Latin file — the
 // headlines — preloaded. Geist is the site's own. See lib/fonts/self-hosted.ts.
 import covidFontsCss from '@/app/fonts/covid.css?url';
-import playfairLatin from '@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2?url';
+import playfairLatin from '@/app/fonts/vendor/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2?url';
 import { preloadFont } from '@/lib/fonts/self-hosted';
 
 /**

@@ -6,7 +6,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo'
 // Latin file — the headlines — preloaded. The mono is the site's own (DM Mono, or the reader's choice). See
 // lib/fonts/self-hosted.ts.
 import frauncesCss from '@/app/fonts/fraunces.css?url'
-import frauncesLatin from '@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url'
+import frauncesLatin from '@/app/fonts/vendor/@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url'
 import { preloadFont } from '@/lib/fonts/self-hosted'
 
 const PATH = '/adaptive-intelligence'

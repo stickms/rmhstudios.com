@@ -3,7 +3,7 @@ import { gameRouteHead } from '@/lib/seo-catalog';
 // EB Garamond, Cinzel, Playfair Display and Patrick Hand, self-hosted with `font-display: optional` (app/fonts/) and
 // preloaded — lib/fonts/self-hosted.ts.
 import ebGaramondCss from '@/app/fonts/eb-garamond.css?url';
-import ebGaramondLatin from '@fontsource-variable/eb-garamond/files/eb-garamond-latin-wght-normal.woff2?url';
+import ebGaramondLatin from '@/app/fonts/vendor/@fontsource-variable/eb-garamond/files/eb-garamond-latin-wght-normal.woff2?url';
 
 function VersecraftLayout() {
   return (

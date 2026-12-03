@@ -31,11 +31,13 @@
  * it, and the `woff` fallback is dead weight in every rule.
  */
 /* eslint-disable no-console -- CLI generator: stdout reports what it wrote */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+/** Where the Fontsource files live in the repo. Nothing reads `node_modules`: see `--vendor` below. */
+const VENDOR = 'app/fonts/vendor';
 import { FONT_CATALOGUE } from '../lib/appearance/fonts';
 import { CHOICE_SOURCES } from './font-choice-sources';
 
@@ -146,7 +148,7 @@ function rewriteFace(block: string, src: Source, outDir: string): string {
   if (!woff2) throw new Error(`${src.pkg}: a face with no woff2 source:\n${block}`);
   const fileUrl = relative(
     outDir,
-    join(ROOT, 'node_modules', src.pkg, 'files', woff2[1]),
+    join(ROOT, VENDOR, src.pkg, 'files', woff2[1]),
   ).replaceAll('\\', '/');
   const descriptor = (name: string) => body.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1].trim();
   const lines = [
@@ -219,14 +221,14 @@ function render(group: Group): string {
   const faces: string[] = [];
   for (const src of group.sources) {
     for (const css of src.css) {
-      const text = readFileSync(join(ROOT, 'node_modules', src.pkg, css), 'utf8');
+      const text = readFileSync(join(ROOT, VENDOR, src.pkg, css), 'utf8');
       const blocks = text.match(FACE);
       if (!blocks?.length) throw new Error(`${src.pkg}/${css}: no @font-face rules`);
       for (const b of blocks) {
         faces.push(rewriteFace(b, src, outDir));
         const latin = b.match(/url\(\.\/files\/([^)]+-latin-(?:wght|400)-normal\.woff2)\)/)?.[1];
         if (latin && group.out.startsWith('app/fonts/choice/')) {
-          LATIN[group.out] ??= `node_modules/${src.pkg}/files/${latin}`;
+          LATIN[group.out] ??= `${VENDOR}/${src.pkg}/files/${latin}`;
         }
       }
     }
@@ -283,7 +285,7 @@ function renderAssets(): string {
     const latin = LATIN[sheet];
     if (!latin) throw new Error(`${f.id}: no Latin woff2 found`);
     lines.push(`import sheet${i} from '@/${sheet}?url';`);
-    lines.push(`import latin${i} from '${latin.replace(/^node_modules\//, '')}?url';`);
+    lines.push(`import latin${i} from '@/${latin}?url';`);
     paths.push(`  '${f.id}': { sheet: '${sheet}', latin: '${latin}' },`);
     urls.push(`  '${f.id}': { sheet: sheet${i}, latin: latin${i} },`);
   });
@@ -301,6 +303,48 @@ function renderAssets(): string {
     '};',
     '',
   ].join('\n');
+}
+
+/**
+ * `--vendor`: copy what the stylesheets above read out of the installed Fontsource packages into `app/fonts/vendor/`
+ * (the CSS files, the woff2 files they name, the licence, and a record of the version). The vendored copy is what is
+ * committed and what everything else reads, so the site does not depend on the packages at install or build time.
+ * To add or update a face: `pnpm add -D <pkg>`, `pnpm fonts:vendor`, `pnpm fonts:generate`, then remove the package.
+ */
+function vendor() {
+  const wanted = new Map<string, Set<string>>();
+  for (const group of [...GROUPS, ...CHOICE_GROUPS]) {
+    for (const src of group.sources) {
+      const set = wanted.get(src.pkg) ?? new Set<string>();
+      src.css.forEach((c) => set.add(c));
+      wanted.set(src.pkg, set);
+    }
+  }
+  let files = 0;
+  for (const [pkg, sheets] of wanted) {
+    const from = join(ROOT, 'node_modules', pkg);
+    const to = join(ROOT, VENDOR, pkg);
+    if (!existsSync(from)) throw new Error(`${pkg} is not installed: pnpm add -D ${pkg}, then re-run`);
+    mkdirSync(join(to, 'files'), { recursive: true });
+    for (const sheet of sheets) {
+      cpSync(join(from, sheet), join(to, sheet));
+      const css = readFileSync(join(from, sheet), 'utf8');
+      for (const m of css.matchAll(/url\(\.\/files\/([^)]+\.woff2)\)/g)) {
+        cpSync(join(from, 'files', m[1]), join(to, 'files', m[1]));
+        files++;
+      }
+    }
+    for (const name of ['LICENSE', 'LICENSE.md', 'OFL.txt']) {
+      if (existsSync(join(from, name))) cpSync(join(from, name), join(to, name));
+    }
+    const version = (JSON.parse(readFileSync(join(from, 'package.json'), 'utf8')) as { version: string }).version;
+    writeFileSync(join(to, 'VERSION'), `${pkg}@${version}\n`);
+  }
+  console.log(`vendored ${wanted.size} packages, ${files} woff2 references into ${VENDOR}`);
+}
+if (process.argv.includes('--vendor')) {
+  vendor();
+  process.exit(0);
 }
 
 const check = process.argv.includes('--check');
