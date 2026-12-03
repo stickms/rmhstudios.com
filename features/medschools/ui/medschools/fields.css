@@ -255,9 +255,17 @@ input.medapp-field[type='date'] {
   text-decoration: none;
   overflow-wrap: anywhere;
 }
+/* A name that opens its page (tracker and list rows) takes the same tonal fill as the other rows, on the name itself. */
+a.medapp-name {
+  margin: -2px calc(-1 * var(--app-med-space-2));
+  padding: 2px var(--app-med-space-2);
+  border-radius: var(--app-med-radius-sm);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-color 90ms var(--app-ease);
+}
 a.medapp-name:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  background-color: var(--app-med-tonal-hover);
 }
 /* A pick-list row that is one button (the school search). */
 .medapp-list > .medapp-list__pick {
@@ -279,7 +287,7 @@ a.medapp-name:hover {
   cursor: pointer;
 }
 .medapp-pick:hover {
-  background-color: var(--app-surface-hover);
+  background-color: var(--app-med-tonal-hover);
 }
 /* A native checkbox in the app's ink, 20px (24px on touch). */
 /* The native control (the site's drawn checkbox reads Steel names), so it takes the app's ink through accent-color. */
