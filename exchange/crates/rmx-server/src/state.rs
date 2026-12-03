@@ -127,6 +127,7 @@ pub enum DbOp {
     Candle { symbol: String, interval: &'static str, candle: Candle },
     News { id: i64, news: News },
     Snapshot { seq: Seq, state: Vec<u8> },
+    FirmStats { ts: Ts, stats: Vec<FirmStats> },
 }
 
 /// A stream message: channel key (private ones are `orders#<account>`), then the full JSON text.
@@ -174,7 +175,9 @@ pub fn private_key(ch: &str, account: AccountId) -> String {
 }
 
 fn update(ch: String, seq: u64, data: Value) -> Msg {
-    let m = json!({ "ch": ch, "type": "update", "seq": seq, "data": data });
+    // Private keys carry `#account`; clients see the plain channel name.
+    let name = ch.split('#').next().unwrap_or(&ch);
+    let m = json!({ "ch": name, "type": "update", "seq": seq, "data": data });
     (ch, m)
 }
 
@@ -290,7 +293,7 @@ impl MarketState {
                     if let Some(mut m) = self.orders.remove(&order) {
                         m.filled = m.qty - remaining;
                         m.updated = *ts;
-                        if *remaining == 0 {
+                        if remaining == 0 {
                             m.status = "filled".into();
                         }
                         self.order_changed(m, seq, out);

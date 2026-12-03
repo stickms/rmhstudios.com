@@ -170,7 +170,7 @@ pub struct Core {
     snapshot_seq: u64,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize)]
 struct SnapshotRef<'a> {
     engine: &'a Engine,
     state: &'a MarketState,
@@ -318,10 +318,13 @@ impl Core {
             self.last_firm_sample = now;
             let stats = self.driver.firm_stats(&self.ex);
             let samples = &mut self.state.firm_samples;
-            samples.push((now, stats));
+            samples.push((now, stats.clone()));
             // Keep what the 15-minute delay needs plus a margin.
             let keep_from = now - FIRM_DELAY_MS - 5 * FIRM_SAMPLE_EVERY_MS;
             samples.retain(|(t, _)| *t >= keep_from);
+            if let (Some(p), false) = (&self.persist, stats.is_empty()) {
+                let _ = p.send(crate::db::PersistMsg::Ops(vec![DbOp::FirmStats { ts: now, stats }]));
+            }
         }
         if now - self.last_snapshot >= SNAPSHOT_EVERY_MS {
             self.snapshot();
@@ -470,7 +473,7 @@ impl Core {
         let members: Vec<AccountId> = self.state.users.keys().copied().collect();
         let mut out = Vec::new();
         for a in members {
-            self.run(Cmd::CancelAll { account: a, symbol: None, now });
+            let _ = self.run(Cmd::CancelAll { account: a, symbol: None, now });
             let Some(eq) = self.equity(a) else { continue };
             let held: Vec<SymbolId> = self.ex.engine().account(a).map_or(vec![], |acc| {
                 acc.positions.iter().enumerate().filter(|(_, p)| p.qty != 0).map(|(i, _)| SymbolId(i as u16)).collect()

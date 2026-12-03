@@ -47,9 +47,9 @@ pub trait MarketDriver: Send {
     /// Live stats; the server publishes them 15 minutes late.
     fn firm_stats(&self, ex: &Exchange) -> Vec<FirmStats>;
 
-    /// Bot accounts the driver trades with (each `>= BOT_ACCOUNT_BASE`), so the server can give them
-    /// `exchange_account` rows.
-    fn bot_accounts(&self) -> Vec<AccountId>;
+    /// Bot accounts the driver trades with (each `>= BOT_ACCOUNT_BASE`) and the firm each belongs to, so
+    /// the server can give them `exchange_account` rows (`is_bot`, `firm_id`).
+    fn bot_accounts(&self) -> Vec<(AccountId, Option<String>)>;
 
     /// A new season: redraw every hidden parameter from `seed` and (re)endow bot accounts through `ex`.
     fn start_season(&mut self, ex: &mut Exchange, seed: u64, now: Ts);
@@ -102,7 +102,7 @@ impl MarketDriver for StandIn {
         Vec::new()
     }
 
-    fn bot_accounts(&self) -> Vec<AccountId> {
+    fn bot_accounts(&self) -> Vec<(AccountId, Option<String>)> {
         Vec::new()
     }
 
