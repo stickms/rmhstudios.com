@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/contract/client';
 import { getSongApi } from '@/lib/rmhmusic/songbook/songbook.contract';
 import { scoreToSong } from '@/lib/rmhmusic/score/melody';
+import { ScorePlayer } from '@/components/rmhmusic/score/ScorePlayer';
 import { ScoreRenderer } from '@/components/rmhmusic/score/ScoreRenderer';
 import { SECONDARY_BUTTON } from '../buttons';
 import { Shell } from '../LessonScreen';
@@ -65,7 +66,7 @@ export function SongScreen({ songId }: { songId: string }) {
     <SongPlayer
       written={written}
       notationAction={editLink}
-      notation={found ? <ScoreRenderer doc={found.score} label={notationLabel(found.title)} /> : undefined}
+      notation={found ? <ScorePlayer doc={found.score} label={notationLabel(found.title)} /> : undefined}
     />
   );
 }
