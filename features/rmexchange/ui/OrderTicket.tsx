@@ -180,7 +180,7 @@ export function OrderTicket({ onSubmitted }: { onSubmitted?: () => void }) {
           {postOnly && crosses && type === 'limit' ? t('ticket.wouldCross', { defaultValue: 'Post-only would cross the book.' }) : ''}
         </span>
       </div>
-      <label className="t-body flex items-center gap-2">
+      <label className="t-body flex items-center gap-2 pointer-coarse:min-h-11">
         <Checkbox checked={postOnly} disabled={type === 'market'} onChange={(e) => setPostOnly(e.target.checked)} />
         {t('ticket.postOnly', { defaultValue: 'Post-only' })}
       </label>

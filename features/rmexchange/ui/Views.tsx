@@ -54,6 +54,7 @@ export function LeaderboardView() {
           : undefined
       }
     >
+      <div className="overflow-x-auto">
       <table className="w-full">
         <thead>
           <tr className="border-b border-site-border">
@@ -67,7 +68,7 @@ export function LeaderboardView() {
           {(rows ?? []).map((r) => (
             <tr key={r.userId} className="border-b border-site-border">
               <td className={TD}>{r.rank}</td>
-              <td className={TD}>
+              <td className={`${TD} max-w-[40vw] truncate`}>
                 {r.name ?? r.userId}
                 {r.handle && <span className="t-meta ms-2 text-site-text-muted">@{r.handle}</span>}
               </td>
@@ -77,6 +78,7 @@ export function LeaderboardView() {
           ))}
         </tbody>
       </table>
+      </div>
     </Page>
   );
 }
@@ -168,7 +170,8 @@ export function AccountView() {
         >
           <div className="h-full rounded-full bg-site-text" style={{ width: `${progress * 100}%` }} />
         </div>
-        <table className="mt-2 w-full">
+        <div className="mt-2 overflow-x-auto">
+        <table className="w-full min-w-[520px]">
           <thead>
             <tr className="border-b border-site-border">
               <th className={TH}>{t('account.tier', { defaultValue: 'Tier' })}</th>
@@ -196,6 +199,7 @@ export function AccountView() {
             ))}
           </tbody>
         </table>
+        </div>
       </Section>
       <Section title={t('account.season', { defaultValue: 'Season and resets' })}>
         <p className="t-body">

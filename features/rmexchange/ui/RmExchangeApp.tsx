@@ -199,7 +199,7 @@ function PhoneTrade() {
         )}
       </div>
       <Sheet open={ticketOpen} onOpenChange={setTicketOpen}>
-        <SheetContent>
+        <SheetContent className="overflow-y-auto">
           <SheetTitle className="t-heading px-3">{t('ticket.title', { defaultValue: 'Order ticket' })}</SheetTitle>
           <OrderTicket onSubmitted={() => setTicketOpen(false)} />
         </SheetContent>
