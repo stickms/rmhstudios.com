@@ -1,0 +1,16 @@
+[package]
+name = "rmx-sim"
+version = "0.1.0"
+edition = "2021"
+description = "RMexcHange simulation: hidden fundamental value model, season parameters and news. No IO."
+publish = false
+
+[features]
+# Exposes `Simulator::debug_params()`, a text dump of the hidden season parameters.
+# Never enable it in a build that serves clients.
+debug-params = []
+
+[dependencies]
+rand = { version = "0.9", default-features = false, features = ["std"] }
+rand_chacha = "0.9"
+rand_distr = "0.5"
