@@ -136,7 +136,22 @@ stocks gap at the open.
   crypto `qty_decimals = 4`.
 - Cash: `i64` cents.
 - Notional = `price * qty / 10^qty_decimals`; a buyer's debit rounds up, a seller's credit rounds down.
-- Fees: taker 10 bp of notional (rounded up, min 1 cent), maker 0. Fees are a sink.
+- Fees: by asset class and by 30-day volume tier, never negative (no rebates). Fees are a sink.
+  - Stocks charge per share (like US equity access fees); crypto charges a percentage of notional (like crypto
+    exchanges).
+  - Tier = the account's member-trade notional volume (maker + taker, all instruments, in RMHUSD) over the rolling
+    last 30 days, recomputed at least hourly; carried across seasons. Bot accounts are always on Tier 3.
+
+    | Tier | 30-day volume | Stock maker / taker (per share) | Crypto maker / taker (of notional) |
+    |---|---|---|---|
+    | 0 | < 1,000,000 | $0.0010 / $0.0040 | 0.05% / 0.15% |
+    | 1 | ≥ 1,000,000 | $0.0005 / $0.0030 | 0.03% / 0.12% |
+    | 2 | ≥ 10,000,000 | $0 / $0.0020 | 0.01% / 0.08% |
+    | 3 | ≥ 50,000,000 | $0 / $0.0010 | 0% / 0.05% |
+
+  - Rates are stored in integer micro-units (stock: 1/10,000 cent per share; crypto: 1/100 bp) and the fee of each
+    fill is rounded up to a whole cent, with no minimum beyond that rounding (a non-zero fee is at least 1 cent).
+  - The fee schedule is config, not code, so it can be re-tuned per season.
 - Starting balance per member per season: 100,000.00 RMHUSD.
 
 ## rmx-core (engine)
@@ -248,7 +263,7 @@ instrument's `qtyDecimals`.
 | `GET /v1/markets/{sym}/candles?interval=1m\|5m\|15m\|1h\|1d&from&to&limit` | `[{t, o, h, l, c, v}]` |
 | `GET /v1/index/RMH20/candles?...` | same shape |
 | `GET /v1/news?symbol&limit&before` | `[{id, ts, symbols, headline}]` |
-| `GET /v1/account` | `{cash, reserved, equity, positions: [{symbol, qty, avgPx, last, unrealizedPnl}], season}` (opens the account on first call) |
+| `GET /v1/account` | `{cash, reserved, equity, positions: [{symbol, qty, avgPx, last, unrealizedPnl}], season, feeTier, volume30d, nextTierAt}` (opens the account on first call) |
 | `POST /v1/orders` | body `{symbol, side, type: limit\|market, qty, price?, tif: gtc\|ioc\|day, postOnly?, clientOrderId?}` → order |
 | `GET /v1/orders?status=open\|all&symbol&limit` | orders |
 | `DELETE /v1/orders/{id}` · `DELETE /v1/orders?symbol=` | cancel one / all |
