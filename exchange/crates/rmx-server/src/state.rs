@@ -216,8 +216,8 @@ impl MarketState {
     pub fn apply(&mut self, je: &JEvent, out: &mut Out) {
         self.last_seq = je.seq;
         let mut journal = json!({ "e": je.event });
-        if let Some(cmd) = &je.cmd {
-            journal["cmd"] = serde_json::to_value(cmd).expect("serializable");
+        if !je.cmds.is_empty() {
+            journal["cmds"] = serde_json::to_value(&je.cmds).expect("serializable");
         }
         out.db.push(DbOp::Journal { seq: je.seq, ts: je.ts, event: journal.to_string() });
         let seq = je.seq;

@@ -1,17 +1,16 @@
 //! The boundary between the server and whatever moves the market (simulation + agents). The server
-//! owns the [`Exchange`] (so every order, member or bot, is journaled) and lends it to the driver.
+//! owns the engine (so every order, member or bot, is journaled through the engine's input log) and
+//! lends it to the driver for each call.
 //!
-//! Round 3 plugs the real `rmx-sim` `Market` in behind [`MarketDriver`]; [`StandIn`] runs the value
-//! simulator only (news, no agents) so the server runs and tests now.
+//! [`SimMarket`] is the real driver: `rmx-sim`'s [`Market`] (value model, firms, background traders)
+//! with the server's engine swapped into it for the length of each call.
 
-use rmx_core::{AccountId, Cents, Ts};
-use rmx_sim::{Simulator, STEP_MS};
+use rmx_core::{AccountId, Cents, Engine, Event, Seq, SymbolId, Ts, Venue, INSTRUMENTS};
+use rmx_sim::Market;
 use serde::{Deserialize, Serialize};
 
-use crate::exchange::Exchange;
-
 /// Bot account ids start here, far above the member ids `exchange_account.id` (BIGSERIAL) hands out.
-pub const BOT_ACCOUNT_BASE: AccountId = 1 << 40;
+pub use rmx_sim::BOT_ACCOUNT_BASE;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct News {
@@ -38,83 +37,160 @@ pub struct FirmStats {
     pub avg_spread_bp: f64,
 }
 
+/// Engine events a driver call drained, in `Seq` order.
+pub type Drained = Vec<(Seq, Event)>;
+
 pub trait MarketDriver: Send {
-    /// Steps the simulation and agents up to `now`. Agents trade only through `ex`; inside this call
-    /// `Venue::drain_events` on `ex` returns every event since the previous call (undrained ones are
-    /// dropped afterwards). Returns the news published in this step.
-    fn advance(&mut self, ex: &mut Exchange, now: Ts) -> Vec<News>;
+    /// Steps the simulation and agents up to `now`; the agents trade on `engine`. Returns the news
+    /// published in this step and the engine events it drained.
+    fn advance(&mut self, engine: &mut Engine, now: Ts) -> (Vec<News>, Drained);
+
+    /// Runs `f` (a member order) on the venue the agents trade on, so they see its fills. Returns the
+    /// engine events it drained.
+    fn with_venue(&mut self, engine: &mut Engine, f: &mut dyn FnMut(&mut dyn Venue)) -> Drained;
 
     /// Live stats; the server publishes them 15 minutes late.
-    fn firm_stats(&self, ex: &Exchange) -> Vec<FirmStats>;
+    fn firm_stats(&mut self, engine: &mut Engine) -> Vec<FirmStats>;
 
     /// Bot accounts the driver trades with (each `>= BOT_ACCOUNT_BASE`) and the firm each belongs to, so
     /// the server can give them `exchange_account` rows (`is_bot`, `firm_id`).
     fn bot_accounts(&self) -> Vec<(AccountId, Option<String>)>;
 
-    /// A new season: redraw every hidden parameter from `seed` and (re)endow bot accounts through `ex`.
-    fn start_season(&mut self, ex: &mut Exchange, seed: u64, now: Ts);
+    /// A new season: redraw every hidden parameter from `seed` and (re)endow bot accounts on `engine`.
+    fn start_season(&mut self, engine: &mut Engine, seed: u64, now: Ts);
 
     /// Driver state for the server snapshot.
     fn snapshot(&self) -> serde_json::Value;
 
-    /// Restore after a restart. `ex` is already recovered (snapshot + journal), so it may be newer than
-    /// `state`: reconcile resting orders against it.
-    fn restore(&mut self, state: serde_json::Value, ex: &Exchange, seed: u64, now: Ts);
+    /// Restore after a restart. `engine` is already recovered (snapshot + journal), so it may be newer
+    /// than `state`: reconcile resting orders against it.
+    fn restore(&mut self, state: serde_json::Value, engine: &mut Engine, seed: u64, now: Ts);
 }
 
-/// Value simulator only: publishes its news, places no orders.
-pub struct StandIn {
-    sim: Simulator,
-    seed: u64,
+/// Longest stretch of simulated time one tick runs; a longer stall (a suspended host) catches up over
+/// the following ticks instead of blocking the engine thread.
+const MAX_STEP_MS: Ts = 60_000;
+
+/// The real market: `rmx-sim`'s [`Market`] around the server's engine.
+pub struct SimMarket {
+    m: Market,
+    /// Wall time the market has been advanced to.
+    at: Ts,
+    bots: Vec<AccountId>,
+    firms: Vec<(AccountId, String)>,
 }
 
-/// A stall longer than this restarts the value path instead of replaying it step by step.
-const MAX_CATCH_UP_MS: Ts = 60_000;
-
-impl StandIn {
+impl SimMarket {
     pub fn new(seed: u64, now: Ts) -> Self {
-        StandIn { sim: Simulator::new(seed, now), seed }
+        let mut m = Market::new(seed, now);
+        m.set_record_events(true);
+        // shortcut: rmx-sim exposes no list of its bot accounts; they sit in a small range above
+        // BOT_ACCOUNT_BASE (firms, retail, value and momentum traders). Upgrade when Market lists them.
+        let bots = (BOT_ACCOUNT_BASE..BOT_ACCOUNT_BASE + 10_000).filter(|&id| m.engine().account(id).is_some()).collect();
+        let firms = m.firm_stats().into_iter().map(|f| (f.account, f.firm.slug().to_string())).collect();
+        SimMarket { m, at: now, bots, firms }
     }
-}
 
-impl MarketDriver for StandIn {
-    fn advance(&mut self, ex: &mut Exchange, now: Ts) -> Vec<News> {
-        use rmx_core::Venue;
-        ex.drain_events();
-        if now - self.sim.ts() > MAX_CATCH_UP_MS {
-            // shortcut: the stand-in restarts its value path after a stall; the real driver catches up.
-            self.sim = Simulator::new(self.seed, now);
-        }
-        let mut news = Vec::new();
-        while self.sim.ts() + STEP_MS <= now {
-            for n in self.sim.step().news {
-                news.push(News {
-                    ts: n.ts,
-                    symbols: n.symbols.iter().map(|s| s.to_string()).collect(),
-                    headline: n.headline,
-                });
+    /// Runs `f` on the market with `engine` inside it; the market's own engine waits outside meanwhile.
+    fn lend<R>(&mut self, engine: &mut Engine, f: impl FnOnce(&mut Market) -> R) -> R {
+        std::mem::swap(self.m.engine_mut(), engine);
+        let r = f(&mut self.m);
+        std::mem::swap(self.m.engine_mut(), engine);
+        r
+    }
+
+    /// Puts the bots on `engine`: with `endow`, every bot account gets this market's starting cash and
+    /// inventory (opened if missing); otherwise only their resting orders are pulled, since this
+    /// market's agents do not know them (they requote on their next step).
+    fn seat(&mut self, engine: &mut Engine, now: Ts, endow: bool) {
+        let now = now.max(engine.clock());
+        for &id in &self.bots {
+            let exists = engine.account(id).is_some();
+            if exists {
+                engine.cancel_all(id, None, now);
+            }
+            if !endow {
+                continue;
+            }
+            let a = self.m.engine().account(id).expect("bot account");
+            if exists {
+                engine.set_cash(id, a.cash).expect("no reservations after cancel_all");
+            } else {
+                engine.open_account(id, a.cash, true);
+            }
+            for s in 0..INSTRUMENTS.len() {
+                let sym = SymbolId(s as u16);
+                let q = a.position(sym).qty;
+                if q != 0 || engine.account(id).is_some_and(|b| b.position(sym).qty != 0) {
+                    engine.set_position(id, sym, q).expect("no reservations after cancel_all");
+                }
             }
         }
-        news
+    }
+}
+
+impl MarketDriver for SimMarket {
+    fn advance(&mut self, engine: &mut Engine, now: Ts) -> (Vec<News>, Drained) {
+        let dt = (now - self.at).clamp(0, MAX_STEP_MS);
+        self.at += dt;
+        let (news, events) = self.lend(engine, |m| {
+            m.advance(dt);
+            (m.drain_news(), m.drain_events())
+        });
+        let news = news
+            .into_iter()
+            .map(|n| News { ts: n.ts, symbols: n.symbols.iter().map(|s| s.to_string()).collect(), headline: n.headline })
+            .collect();
+        (news, events)
     }
 
-    fn firm_stats(&self, _ex: &Exchange) -> Vec<FirmStats> {
-        Vec::new()
+    fn with_venue(&mut self, engine: &mut Engine, f: &mut dyn FnMut(&mut dyn Venue)) -> Drained {
+        self.lend(engine, |m| {
+            f(m);
+            m.drain_events()
+        })
+    }
+
+    fn firm_stats(&mut self, engine: &mut Engine) -> Vec<FirmStats> {
+        self.lend(engine, |m| m.firm_stats())
+            .into_iter()
+            .map(|f| FirmStats {
+                id: f.firm.slug().to_string(),
+                name: f.name.to_string(),
+                instruments: f.instruments.iter().map(|s| s.to_string()).collect(),
+                equity: f.equity,
+                pnl_day: f.day_pnl,
+                pnl_season: f.pnl,
+                volume: f.volume,
+                market_share_bp: (f.market_share * 10_000.0).round() as i64,
+                avg_spread_bp: f.avg_spread_bp,
+            })
+            .collect()
     }
 
     fn bot_accounts(&self) -> Vec<(AccountId, Option<String>)> {
-        Vec::new()
+        self.bots
+            .iter()
+            .map(|id| (*id, self.firms.iter().find(|f| f.0 == *id).map(|f| f.1.clone())))
+            .collect()
     }
 
-    fn start_season(&mut self, _ex: &mut Exchange, seed: u64, now: Ts) {
-        *self = StandIn::new(seed, now);
+    fn start_season(&mut self, engine: &mut Engine, seed: u64, now: Ts) {
+        *self = SimMarket::new(seed, now);
+        self.seat(engine, now, true);
     }
 
     fn snapshot(&self) -> serde_json::Value {
+        // shortcut: rmx-sim's Market (value path, agents' state, firm books) is not serializable, so a
+        // restart re-creates it from the season seed: the hidden value restarts at the season's opening
+        // values and firm volume/realised P&L counters restart; balances are the engine's and survive.
+        // Upgrade when rmx-sim offers a resumable Market.
         serde_json::Value::Null
     }
 
-    fn restore(&mut self, _state: serde_json::Value, _ex: &Exchange, seed: u64, now: Ts) {
-        *self = StandIn::new(seed, now);
+    fn restore(&mut self, _state: serde_json::Value, engine: &mut Engine, seed: u64, now: Ts) {
+        *self = SimMarket::new(seed, now);
+        let genesis = self.bots.iter().any(|id| engine.account(*id).is_none());
+        self.seat(engine, now, genesis);
     }
 }

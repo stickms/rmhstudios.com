@@ -158,6 +158,25 @@ pub struct Engine {
     fees_collected: Cents,
     rounding_collected: Cents,
     next_boundary: Ts,
+    /// Input log for journaling (see [`Engine::record_inputs`]); never part of a snapshot.
+    #[serde(skip)]
+    inputs: Option<Vec<(Seq, Input)>>,
+}
+
+/// One call that can change engine state, as recorded by [`Engine::record_inputs`]. Re-applying the
+/// recorded inputs in order to the same starting engine reproduces the same events ([`Engine::apply`]).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "cmd", rename_all = "snake_case")]
+#[allow(clippy::large_enum_variant)] // one input at a time; boxing buys nothing
+pub enum Input {
+    Submit { order: NewOrder, now: Ts },
+    Cancel { account: AccountId, order_id: OrderId, now: Ts },
+    CancelAll { account: AccountId, symbol: Option<SymbolId>, now: Ts },
+    Advance { now: Ts },
+    OpenAccount { account: AccountId, cash: Cents, is_bot: bool },
+    SetCash { account: AccountId, cash: Cents },
+    SetPosition { account: AccountId, symbol: SymbolId, qty: Qty },
+    SetVolume { account: AccountId, volume: VolumeWindow },
 }
 
 impl Engine {
@@ -195,6 +214,50 @@ impl Engine {
             fees_collected: 0,
             rounding_collected: 0,
             next_boundary,
+            inputs: None,
+        }
+    }
+
+    // ---- input log (journaling) ----
+
+    /// Starts (or stops) recording every state-changing call, whoever makes it (server or agents).
+    /// Each entry carries the last `Seq` before the call, so the events with a higher `Seq` up to the
+    /// next entry's are the ones it produced.
+    pub fn record_inputs(&mut self, on: bool) {
+        self.inputs = on.then(Vec::new);
+    }
+
+    /// The inputs recorded since the last call, in call order.
+    pub fn take_inputs(&mut self) -> Vec<(Seq, Input)> {
+        self.inputs.as_mut().map(std::mem::take).unwrap_or_default()
+    }
+
+    fn log(&mut self, input: impl FnOnce() -> Input) {
+        if let Some(l) = &mut self.inputs {
+            l.push((self.seq, input()));
+        }
+    }
+
+    /// Re-runs one recorded input. Returns the order id of an accepted submit.
+    pub fn apply(&mut self, input: Input) -> Result<Option<OrderId>, Reject> {
+        match input {
+            Input::Submit { order, now } => self.submit(order, now).map(Some),
+            Input::Cancel { account, order_id, now } => self.cancel(account, order_id, now).map(|_| None),
+            Input::CancelAll { account, symbol, now } => {
+                self.cancel_all(account, symbol, now);
+                Ok(None)
+            }
+            Input::Advance { now } => {
+                self.advance(now);
+                Ok(None)
+            }
+            Input::OpenAccount { account, cash, is_bot } => {
+                self.open_account(account, cash, is_bot);
+                Ok(None)
+            }
+            Input::SetCash { account, cash } => self.set_cash(account, cash).map(|_| None),
+            Input::SetPosition { account, symbol, qty } => self.set_position(account, symbol, qty).map(|_| None),
+            Input::SetVolume { account, volume } => self.set_volume(account, volume).map(|_| None),
         }
     }
 
@@ -202,6 +265,7 @@ impl Engine {
 
     /// Opens an account with `cash`. Returns false (and changes nothing) if it already exists.
     pub fn open_account(&mut self, id: AccountId, cash: Cents, is_bot: bool) -> bool {
+        self.log(|| Input::OpenAccount { account: id, cash, is_bot });
         if self.accounts.contains_key(&id) || cash < 0 {
             return false;
         }
@@ -222,6 +286,7 @@ impl Engine {
 
     /// Sets an account's cash (season reset, restore). Must stay at or above what is reserved.
     pub fn set_cash(&mut self, id: AccountId, cash: Cents) -> Result<(), Reject> {
+        self.log(|| Input::SetCash { account: id, cash });
         let a = self.accounts.get_mut(&id).ok_or(Reject::UnknownAccount)?;
         if cash < a.reserved {
             return Err(Reject::InsufficientFunds);
@@ -238,6 +303,7 @@ impl Engine {
         symbol: SymbolId,
         qty: Qty,
     ) -> Result<(), Reject> {
+        self.log(|| Input::SetPosition { account: id, symbol, qty });
         if symbol.0 as usize >= INSTRUMENTS.len() {
             return Err(Reject::UnknownSymbol);
         }
@@ -253,6 +319,7 @@ impl Engine {
 
     /// Restores an account's 30-day volume (it carries across seasons; the server persists it).
     pub fn set_volume(&mut self, id: AccountId, volume: VolumeWindow) -> Result<(), Reject> {
+        self.log(|| Input::SetVolume { account: id, volume: volume.clone() });
         let a = self.accounts.get_mut(&id).ok_or(Reject::UnknownAccount)?;
         a.volume = volume;
         Ok(())
@@ -314,6 +381,11 @@ impl Engine {
     /// stock opens (matching resumes; a book crossed while closed is uncrossed, older order = maker),
     /// stock closes (matching stops; `Day` orders expire), crypto midnights (`Day` orders expire).
     pub fn advance(&mut self, now: Ts) {
+        self.log(|| Input::Advance { now });
+        self.advance_to(now);
+    }
+
+    fn advance_to(&mut self, now: Ts) {
         if now > self.clock {
             self.clock = now;
         }
@@ -489,7 +561,8 @@ impl Engine {
     }
 
     fn do_submit(&mut self, o: NewOrder, now: Ts) -> Result<OrderId, Reject> {
-        self.advance(now);
+        self.log(|| Input::Submit { order: o.clone(), now });
+        self.advance_to(now);
         let (notional_reserved, fee_reserved, collar) = match self.validate(&o) {
             Ok(v) => v,
             Err(reason) => {
@@ -1003,7 +1076,8 @@ impl Venue for Engine {
     }
 
     fn cancel(&mut self, account: AccountId, id: OrderId, now: Ts) -> Result<(), Reject> {
-        self.advance(now);
+        self.log(|| Input::Cancel { account, order_id: id, now });
+        self.advance_to(now);
         match self.orders.get(&id) {
             Some(o) if o.account == account => {
                 self.cancel_order(id, CancelReason::User);
@@ -1014,7 +1088,8 @@ impl Venue for Engine {
     }
 
     fn cancel_all(&mut self, account: AccountId, symbol: Option<SymbolId>, now: Ts) {
-        self.advance(now);
+        self.log(|| Input::CancelAll { account, symbol, now });
+        self.advance_to(now);
         let Some(a) = self.accounts.get(&account) else {
             return;
         };

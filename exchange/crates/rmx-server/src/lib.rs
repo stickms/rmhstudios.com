@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use crate::core::{now_ms, Actor, Core};
-use crate::driver::{MarketDriver, StandIn};
+use crate::driver::{MarketDriver, SimMarket};
 use crate::http::{AppState, Shared};
 
 pub struct Config {
@@ -43,9 +43,9 @@ pub fn random_seed() -> u64 {
     h.finish() >> 1
 }
 
-/// Builds the driver. Round 3 swaps the stand-in for the real `Market`.
+/// Builds the driver: rmx-sim's market (value model, firms, background traders).
 pub fn make_driver(seed: u64, now: i64) -> Box<dyn MarketDriver> {
-    Box::new(StandIn::new(seed, now))
+    Box::new(SimMarket::new(seed, now))
 }
 
 impl App {
@@ -64,11 +64,12 @@ impl App {
         let driver = make_driver(season.seed, now);
         db::ensure_bot_rows(&pool, season.id, &driver.bot_accounts()).await.map_err(|e| e.to_string())?;
         let genesis = snapshot.is_none() && journal.is_empty();
-        let mut core = Core::recover(driver, season.clone(), snapshot, journal, now, Some(ptx))?;
+        let (mut core, driver_state) = Core::recover(driver, season.clone(), snapshot, journal, now, Some(ptx))?;
         if genesis {
             // Pins the engine's start time and session state, so a replay from here is exact.
             db::write_snapshot(&pool, 0, &core.snapshot_bytes()).await.map_err(|e| e.to_string())?;
         }
+        core.restore_driver(driver_state, now);
         let users = db::season_members(&pool, season.id).await.map_err(|e| e.to_string())?;
         let members: HashMap<String, (i64, u64)> = users.iter().map(|(a, u)| (u.clone(), (season.id, *a))).collect();
         core.state.users = users;
@@ -131,6 +132,8 @@ pub async fn rollover(s: &Shared, seed: u64) -> Result<core::Season, String> {
     let next = db::create_season(&s.pool, seed, now_ms()).await.map_err(|e| e.to_string())?;
     let n = next.clone();
     s.actor.call(move |c| c.start_season(n, now_ms())).await.map_err(gone)?;
+    let bots = s.actor.call(|c| c.driver.bot_accounts()).await.map_err(gone)?;
+    db::ensure_bot_rows(&s.pool, next.id, &bots).await.map_err(|e| e.to_string())?;
     // Old-season cache entries are ignored by season id; drop them to free memory.
     s.members.lock().expect("lock").retain(|_, (sid, _)| *sid == next.id);
     Ok(next)

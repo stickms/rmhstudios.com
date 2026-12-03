@@ -11,7 +11,7 @@ pub mod session;
 
 use serde::{Deserialize, Serialize};
 
-pub use engine::{Account, Engine, Order, PositionState};
+pub use engine::{Account, Engine, Input, Order, PositionState};
 pub use fees::{FeeSchedule, FeeTier, Liquidity, VolumeWindow};
 pub use instruments::{all_symbols, symbol_id, Instrument, Kind, Sector, INSTRUMENTS};
 

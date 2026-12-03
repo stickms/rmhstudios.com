@@ -137,7 +137,7 @@ async fn a_corrupt_journal_refuses_to_start() {
     app.stop(false).await;
     let pool = sqlx::PgPool::connect(&url).await.unwrap();
     // Drop a command row from the middle: replay can no longer reproduce the sequence.
-    sqlx::query("DELETE FROM exchange_journal WHERE seq = (SELECT min(seq) FROM exchange_journal WHERE event ? 'cmd' AND event->'cmd'->>'cmd' = 'submit')")
+    sqlx::query("DELETE FROM exchange_journal WHERE seq = (SELECT min(seq) FROM exchange_journal WHERE event->'cmds' @> '[{\"cmd\": \"submit\"}]')")
         .execute(&pool)
         .await
         .unwrap();
@@ -149,4 +149,60 @@ async fn a_corrupt_journal_refuses_to_start() {
     })
     .await;
     assert!(r.is_err(), "startup must fail loudly on a journal it cannot reproduce");
+}
+
+/// Runs the engine's timer by hand: `secs` of simulated time from now.
+async fn tick_for(app: &App, secs: i64) {
+    app.state
+        .actor
+        .call(move |c| {
+            let t0 = rmx_server::core::now_ms();
+            for k in 1..=secs * 4 {
+                c.tick(t0 + k * 250);
+            }
+        })
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn agents_make_markets_and_a_crash_restart_replays_their_orders() {
+    let Some(url) = fresh_db().await else { return };
+    let app = start(&url).await;
+    let pool = sqlx::PgPool::connect(&url).await.unwrap();
+    let (firms,): (i64,) = sqlx::query_as("SELECT count(*) FROM exchange_account WHERE is_bot AND firm_id IS NOT NULL")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(firms, 5, "one account per market-making firm");
+
+    tick_for(&app, 30).await;
+    // Crypto trades 24/7, so RMHC has a two-sided book whenever the test runs.
+    let (s, book) = call(&app, "GET", "/v1/markets/RMHC/book?depth=5", Some("m"), None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(!book["bids"].as_array().unwrap().is_empty() && !book["asks"].as_array().unwrap().is_empty(), "{book}");
+    let (s, v) = call(&app, "POST", "/v1/orders", Some("m"), Some(order("RMHC", "buy", "market", "1", None))).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    flush(&app).await;
+    let (_, fills) = call(&app, "GET", "/v1/fills", Some("m"), None).await;
+    assert!(!fills.as_array().unwrap().is_empty(), "a member market order fills against the firms: {v}");
+    tick_for(&app, 5).await;
+    let firm_stats = app.state.actor.call(|c| c.state.firm_samples.len()).await.unwrap();
+    assert!(firm_stats > 0, "firm stats are sampled");
+    let (_, public) = call(&app, "GET", "/v1/firms", Some("m"), None).await;
+    assert_eq!(public, json!([]), "firm stats stay unpublished for 15 minutes");
+
+    flush(&app).await;
+    let before = fingerprint(&app, &["m"]).await;
+    app.stop(false).await;
+
+    // Replay re-applies every journaled input, agents' orders included, or startup fails.
+    let app = start(&url).await;
+    let after = fingerprint(&app, &["m"]).await;
+    assert_eq!(after["accounts"], before["accounts"]);
+    assert!(after["seq"].as_u64() >= before["seq"].as_u64());
+    tick_for(&app, 5).await;
+    let (_, book) = call(&app, "GET", "/v1/markets/RMHC/book?depth=5", Some("m"), None).await;
+    assert!(!book["bids"].as_array().unwrap().is_empty(), "the firms requote after a restart: {book}");
+    app.stop(false).await;
 }

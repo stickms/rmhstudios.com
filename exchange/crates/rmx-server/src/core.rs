@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{mpsc, Arc};
 use std::time::Duration;
 
-use rmx_core::{AccountId, Cents, Engine, FeeSchedule, Kind, Side, SymbolId, Ts, Venue, INSTRUMENTS};
+use rmx_core::{AccountId, Cents, Engine, FeeSchedule, Kind, Side, SymbolId, Ts, INSTRUMENTS};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::sync::{mpsc as tmpsc, oneshot};
@@ -208,19 +208,20 @@ impl Core {
     }
 
     /// Rebuilds from the latest snapshot (if any) plus the journal rows after it, re-running the
-    /// journaled commands. Fails if the replay does not reproduce the journal's sequence numbers.
+    /// journaled engine inputs. Fails if the replay does not reproduce the journal's sequence numbers.
+    /// The driver is not seated yet: call [`Core::restore_driver`] with the returned driver state.
     pub fn recover(
-        mut driver: Box<dyn MarketDriver>,
+        driver: Box<dyn MarketDriver>,
         season: Season,
         snapshot: Option<(u64, Vec<u8>)>,
         journal: Vec<(u64, Ts, Value)>,
         now: Ts,
         persist: Option<PersistTx>,
-    ) -> Result<Core, String> {
+    ) -> Result<(Core, Value), String> {
         // Without a snapshot the engine must start no later than the first journaled event, or replayed
         // timestamps would be clamped to the restart time.
         let start = journal.first().map_or(now, |j| j.1.min(now));
-        let mut core = Core::new(Box::new(crate::driver::StandIn::new(season.seed, now)), season.clone(), start, persist);
+        let mut core = Core::new(driver, season.clone(), start, persist);
         let mut driver_state = Value::Null;
         if let Some((seq, bytes)) = snapshot {
             let s: SnapshotOwned = serde_json::from_slice(&bytes).map_err(|e| format!("snapshot {seq}: {e}"))?;
@@ -239,9 +240,10 @@ impl Core {
             if seq <= from {
                 continue;
             }
-            if let Some(cmd) = row.get("cmd") {
-                let cmd: Cmd = serde_json::from_value(cmd.clone()).map_err(|e| format!("journal {seq}: {e}"))?;
-                let _ = core.ex.apply(cmd);
+            if let Some(cmds) = row.get("cmds") {
+                let inputs: Vec<rmx_core::Input> =
+                    serde_json::from_value(cmds.clone()).map_err(|e| format!("journal {seq}: {e}"))?;
+                core.ex.replay(inputs);
                 produced.extend(core.pump_discard());
             }
             expected.push(seq);
@@ -255,10 +257,18 @@ impl Core {
                 expected.first()
             ));
         }
-        driver.restore(driver_state, &core.ex, season.seed, now);
-        core.driver = driver;
-        core.ex.clear_agent_events();
-        Ok(core)
+        Ok((core, driver_state))
+    }
+
+    /// Seats the driver on the recovered engine (endowing bots on a fresh season) and journals that.
+    pub fn restore_driver(&mut self, state: Value, now: Ts) {
+        let seed = self.season.seed;
+        let driver = &mut self.driver;
+        self.ex.lend(|e| {
+            driver.restore(state, e, seed, now);
+            ((), Vec::new())
+        });
+        self.pump();
     }
 
     /// Replay: apply events to the derived state, write and publish nothing. Returns their seqs.
@@ -348,7 +358,21 @@ impl Core {
     /// Runs a command and pumps its events. Clears `ended` first so it holds only this command's.
     pub fn run(&mut self, cmd: Cmd) -> Result<Option<rmx_core::OrderId>, rmx_core::Reject> {
         self.ended.clear();
-        let r = self.ex.apply(cmd);
+        let r = if cmd.is_order() {
+            let driver = &mut self.driver;
+            self.ex.lend(|e| {
+                let mut cmd = Some(cmd);
+                let mut r = Ok(None);
+                let events = driver.with_venue(e, &mut |v| {
+                    if let Some(c) = cmd.take() {
+                        r = crate::exchange::apply_venue(v, c);
+                    }
+                });
+                (r, events)
+            })
+        } else {
+            self.ex.apply(cmd)
+        };
         self.pump();
         r
     }
@@ -366,14 +390,15 @@ impl Core {
 
     /// The timer step: driver (simulation + agents), session clock, firm samples, snapshots.
     pub fn tick(&mut self, now: Ts) {
-        let news = self.driver.advance(&mut self.ex, now);
-        self.ex.clear_agent_events();
+        let driver = &mut self.driver;
+        let news = self.ex.lend(|e| driver.advance(e, now));
         let _ = self.ex.apply(Cmd::Advance { now });
         self.pump();
         self.publish_news(news);
         if now - self.last_firm_sample >= FIRM_SAMPLE_EVERY_MS {
             self.last_firm_sample = now;
-            let stats = self.driver.firm_stats(&self.ex);
+            let driver = &mut self.driver;
+            let stats = self.ex.lend(|e| (driver.firm_stats(e), Vec::new()));
             let samples = &mut self.state.firm_samples;
             samples.push((now, stats.clone()));
             // Keep what the 15-minute delay needs plus a margin.
@@ -546,8 +571,11 @@ impl Core {
 
     pub fn start_season(&mut self, season: Season, now: Ts) {
         self.state.new_season();
-        self.driver.start_season(&mut self.ex, season.seed, now);
-        self.ex.clear_agent_events();
+        let driver = &mut self.driver;
+        self.ex.lend(|e| {
+            driver.start_season(e, season.seed, now);
+            ((), Vec::new())
+        });
         self.pump();
         self.season = season;
         self.season_closed = false;
