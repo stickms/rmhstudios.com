@@ -291,6 +291,21 @@ impl Simulator {
         &self.params
     }
 
+    /// Season opening value of each instrument (RMHUSD), before the first step.
+    pub(crate) fn opening_values(&self) -> Vec<f64> {
+        self.params.instruments.iter().map(|p| p.base_price).collect()
+    }
+
+    /// Whether instrument `i` is its sector's hidden leader (receives sector shocks with no delay).
+    pub(crate) fn is_leader(&self, i: usize) -> bool {
+        self.params.instruments[i].delay == 0
+    }
+
+    /// Daily idiosyncratic log-vol of instrument `i` (agent configuration, e.g. Optiverse's names).
+    pub(crate) fn idio_daily_vol(&self, i: usize) -> f64 {
+        self.params.instruments[i].vol * crate::params::STEPS_PER_DAY.sqrt()
+    }
+
     /// Jumps so far: (per instrument, market, per sector factor).
     #[cfg(test)]
     pub(crate) fn jump_counts(&self) -> (Vec<u64>, u64, Vec<u64>) {
