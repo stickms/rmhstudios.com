@@ -68,6 +68,7 @@ import {
   adminLibraryReorderApi,
 } from '@/lib/library/admin-library.contract';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { orFallback } from '@/lib/errors/settle';
 
 const fetchBooks = createServerFn({ method: 'GET' }).handler(async () => ({
   books: await listAllBooks(),
@@ -321,13 +322,13 @@ function Library() {
   const refresh = useMemo(
     () => async () => {
       if (isAdmin) {
-        const data = await api(adminLibraryListApi).catch(() => null);
+        const data = await orFallback(api(adminLibraryListApi), null, { source: 'route:library-admin' });
         if (data?.books) {
           setBooks(data.books);
           return;
         }
       }
-      const data = await fetchBooks().catch(() => null);
+      const data = await orFallback(fetchBooks(), null, { source: 'route:library-books' });
       if (data?.books) setBooks(data.books);
     },
     [isAdmin],
@@ -343,7 +344,9 @@ function Library() {
   // can hide books that already live in a collection, and stay in sync after edits.
   const refreshCollections = useMemo(
     () => async () => {
-      const data = await api(listLibraryCollectionsApi, { retries: 0 }).catch(() => null);
+      const data = await orFallback(api(listLibraryCollectionsApi, { retries: 0 }), null, {
+        source: 'route:library-collections',
+      });
       if (data?.collections) setCollections(data.collections);
     },
     [],

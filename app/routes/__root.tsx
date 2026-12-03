@@ -62,6 +62,7 @@ import { resolveLocale, parseLocaleCookie } from '@/lib/i18n/resolve';
 import { dataSaverFromRequest } from '@/lib/data-saver-request';
 import { dirFor, DEFAULT_LOCALE, LOCALES, type Locale } from '@/lib/i18n/config';
 import { localeCoreResources, preloadLocale } from '@/lib/i18n/resources.server';
+import { orFallback } from '@/lib/errors/settle';
 
 /**
  * Cap how long the root loader will block on the session lookup before it gives
@@ -136,7 +137,8 @@ const getInitialUser = createServerFn({ method: 'GET' }).handler(async () => {
     // user (the loader keeps running and still warms the cache). The loader
     // throws on DB failure so an error is not cached as "no row".
     const appearanceRow = await withTimeout(
-      cachedNullable(appearanceSeedKey(u.id), 300_000, () =>
+      orFallback(
+        cachedNullable(appearanceSeedKey(u.id), 300_000, () =>
         prisma.appearancePreference.findUnique({
           where: { userId: u.id },
           select: {
@@ -151,7 +153,10 @@ const getInitialUser = createServerFn({ method: 'GET' }).handler(async () => {
             fontMono: true,
           },
         }),
-      ).catch(() => null),
+        ),
+        null,
+        { source: 'root:appearance-seed' },
+      ),
       APPEARANCE_SEED_TIMEOUT_MS,
       null,
     );

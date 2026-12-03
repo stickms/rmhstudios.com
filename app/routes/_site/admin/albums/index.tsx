@@ -19,6 +19,7 @@ import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/contract/client';
 import { adminAlbumCreate, adminAlbumsList } from '@/lib/admin/albums.contract';
+import { orFallback } from '@/lib/errors/settle';
 
 export const Route = createFileRoute('/_site/admin/albums/')({
   head: () => ({ meta: [{ title: 'Library Albums | Admin' }] }),
@@ -48,7 +49,7 @@ function AdminAlbumsPage() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const data = await api(adminAlbumsList).catch(() => null);
+      const data = await orFallback(api(adminAlbumsList), null, { source: 'route:admin-albums' });
       if (active && data?.albums) setAlbums(data.albums as AdminAlbum[]);
       if (active) setLoading(false);
     })();

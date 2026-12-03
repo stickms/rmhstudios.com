@@ -28,6 +28,7 @@ import {
 } from '@/lib/admin/albums.contract';
 import { deleteAdminAlbumSlideApi } from '@/lib/admin/admin-ops.contract';
 import { useArrival } from '@/components/ui/arrive';
+import { orFallback } from '@/lib/errors/settle';
 
 export const Route = createFileRoute('/_site/admin/albums/$id')({
   head: () => ({ meta: [{ title: 'Manage Album | Admin' }] }),
@@ -59,7 +60,7 @@ function ManageAlbumPage() {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
 
   async function load() {
-    const data = await api(adminAlbumsList).catch(() => null);
+    const data = await orFallback(api(adminAlbumsList), null, { source: 'route:admin-album' });
     if (data) {
       const found = (data.albums as AdminAlbum[] | undefined)?.find((a) => a.id === id) ?? null;
       setAlbum(found);
