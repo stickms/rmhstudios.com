@@ -14,8 +14,8 @@
  */
 import type { Letter, SongNote } from './notation';
 
-/** The songbook's keys (C, G, F) and the ones a singer's transposition may move into. */
-export type SongKey = 'C' | 'G' | 'D' | 'A' | 'F' | 'Bb' | 'Eb';
+/** Every major key the staff can draw. A singer's transposition moves only into the first seven (`transpose.ts`). */
+export type SongKey = 'C' | 'G' | 'D' | 'A' | 'F' | 'Bb' | 'Eb' | 'E' | 'B' | 'Ab' | 'F#' | 'Db' | 'C#' | 'Gb' | 'Cb';
 /**
  * How a song is read: piano as written; guitar with the octave clef and tab, an octave lower; a
  * singer on their range's staff (`transpose.ts` moves the song there): treble as written, tenor
@@ -32,7 +32,8 @@ export interface Song {
   /** Who wrote it, or "Traditional". */
   composer: string;
   key: SongKey;
-  beatsPerBar: 3 | 4;
+  /** Quarter-note beats in a full bar (6/8 is 3). */
+  beatsPerBar: number;
   /** The normal tempo, quarter notes per minute. */
   bpm: number;
   /** Beats of an opening partial bar (an upbeat), or 0. */
@@ -58,7 +59,6 @@ export interface ScoreNote {
 
 /** What the key signature does to each letter. */
 export const KEY_SIGNATURES: Readonly<Record<SongKey, Partial<Record<Letter, -1 | 1>>>> = {
-  // In the order the signs are printed: sharps F C G, flats B E A.
   C: {},
   G: {
     F: 1,
@@ -84,6 +84,66 @@ export const KEY_SIGNATURES: Readonly<Record<SongKey, Partial<Record<Letter, -1 
     E: -1,
     A: -1,
   },
+  E: {
+    F: 1,
+    C: 1,
+    G: 1,
+    D: 1,
+  },
+  B: {
+    F: 1,
+    C: 1,
+    G: 1,
+    D: 1,
+    A: 1,
+  },
+  Ab: {
+    B: -1,
+    E: -1,
+    A: -1,
+    D: -1,
+  },
+  'F#': {
+    F: 1,
+    C: 1,
+    G: 1,
+    D: 1,
+    A: 1,
+    E: 1,
+  },
+  Db: {
+    B: -1,
+    E: -1,
+    A: -1,
+    D: -1,
+    G: -1,
+  },
+  'C#': {
+    F: 1,
+    C: 1,
+    G: 1,
+    D: 1,
+    A: 1,
+    E: 1,
+    B: 1,
+  },
+  Gb: {
+    B: -1,
+    E: -1,
+    A: -1,
+    D: -1,
+    G: -1,
+    C: -1,
+  },
+  Cb: {
+    B: -1,
+    E: -1,
+    A: -1,
+    D: -1,
+    G: -1,
+    C: -1,
+    F: -1,
+  },
 };
 
 /** Every note of the song in order. */
@@ -95,6 +155,7 @@ export function notesOf(song: Song): ScoreNote[] {
     // The alteration in force for a letter in an octave, for the rest of this bar.
     const held = new Map<string, number>();
     for (const n of bar) {
+      onset += n.restBefore ?? 0;
       const at = `${n.letter}${n.octave}`;
       const current = held.get(at) ?? sig[n.letter] ?? 0;
       const printed: Printed =
@@ -119,7 +180,7 @@ export function notesOf(song: Song): ScoreNote[] {
 /** The song's length in beats. */
 export function songBeats(song: Song): number {
   let beats = 0;
-  for (const bar of song.bars) for (const n of bar) beats += n.beats;
+  for (const bar of song.bars) for (const n of bar) beats += (n.restBefore ?? 0) + n.beats;
   return beats;
 }
 

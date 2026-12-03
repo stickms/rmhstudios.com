@@ -23,6 +23,8 @@ export interface SongNote {
   pitch: number;
   /** Length in beats (a quarter note is one). */
   beats: number;
+  /** Beats of silence just before this note (member scores have rests; the built-in tunes had none). */
+  restBefore?: number;
 }
 
 /** Pitch classes of the natural letters. */
