@@ -1,9 +1,9 @@
 [package]
 name = "rmx-sim"
-version = "0.1.0"
-edition = "2021"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
 description = "RMexcHange simulation: hidden fundamental value model, season parameters and news. No IO."
-publish = false
 
 [features]
 # Exposes `Simulator::debug_params()`, a text dump of the hidden season parameters.

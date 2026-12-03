@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = ["crates/rmx-core", "crates/rmx-sim", "crates/rmx-server"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+publish = false
+
+[profile.release]
+debug = false
