@@ -75,8 +75,61 @@
   color: inherit;
   text-decoration: none;
 }
-.medapp-row__name a:hover {
-  text-decoration: underline;
+/* One hover for every ruled row that opens something (index schools, live and rail events, the Today column): the whole
+   row takes the tonal fill, drawn by `::before` inset from the rules above and below (`--app-med-space-1`) and 8px past
+   the content on each side, so it never touches a rule and every row reads the same. The name's link is stretched over
+   the row (`::after`), so the whole row is the target; the row's other controls (`.medapp-round`, the time) sit above it.
+   The fill lives behind the content (`isolation` + z-index -1); a hovered or focused row lifts so its time tooltip
+   clears the next row. Hover only where a pointer hovers; keyboard focus shows the same fill. */
+.medapp-row__name a::after,
+.medapp-today__name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.medapp-row:has(.medapp-row__name a),
+.medapp-today__item:has(.medapp-today__name, .medapp-today__btn) {
+  position: relative;
+  isolation: isolate;
+}
+.medapp-row:has(.medapp-row__name a)::before,
+.medapp-today__item:has(.medapp-today__name, .medapp-today__btn)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block: var(--app-med-space-1);
+  inset-inline: calc(-1 * var(--app-med-space-2));
+  border-radius: var(--app-med-radius-sm);
+  background-color: transparent;
+  pointer-events: none;
+  transition: background-color 90ms var(--app-ease);
+}
+@media (hover: hover) {
+  .medapp-row:has(.medapp-row__name a):hover::before,
+  .medapp-today__item:has(.medapp-today__name, .medapp-today__btn):hover::before {
+    background-color: var(--app-med-tonal-hover);
+  }
+}
+.medapp-row:has(.medapp-row__name a:focus-visible)::before,
+.medapp-today__item:has(.medapp-today__name:focus-visible)::before {
+  background-color: var(--app-med-tonal-hover);
+}
+.medapp-today__item:has(.medapp-today__btn[aria-pressed='true'])::before {
+  background-color: var(--app-med-tonal);
+}
+.medapp-row:has(.medapp-row__name a):hover,
+.medapp-row:has(.medapp-row__name a):focus-within,
+.medapp-today__item:has(.medapp-today__name):hover,
+.medapp-today__item:has(.medapp-today__name):focus-within {
+  z-index: 2;
+}
+/* The row's own controls stay clickable above the stretched link. */
+.medapp-row > .medapp-round,
+.medapp-row > .medapp-when,
+.medapp-row .medapp-liverow__when,
+.medapp-today__item .medapp-latest {
+  position: relative;
+  z-index: 1;
 }
 .medapp-row__status {
   margin: 2px 0 0;

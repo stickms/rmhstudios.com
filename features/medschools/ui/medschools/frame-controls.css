@@ -464,12 +464,7 @@
   cursor: pointer;
   transition: background-color 90ms var(--app-ease);
 }
-.medapp-today__btn:hover {
-  background-color: var(--app-med-tonal-hover);
-}
-.medapp-today__btn[aria-pressed='true'] {
-  background-color: var(--app-med-tonal);
-}
+/* The fill is the item's `::before` (panels-school.css), so it keeps clear of the rules like every other row. */
 .medapp-today__btn[aria-pressed='true'] .medapp-today__count {
   font-weight: 600;
 }
@@ -494,9 +489,6 @@
   color: var(--app-text);
   text-decoration: none;
   overflow-wrap: anywhere;
-}
-.medapp-today__name:hover {
-  text-decoration: underline;
 }
 .medapp-today__meta {
   font-size: var(--app-med-text-meta);

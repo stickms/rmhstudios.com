@@ -413,7 +413,7 @@
   transition: background-color 90ms var(--app-ease);
 }
 .medapp-multi__row:hover {
-  background-color: var(--app-med-tonal);
+  background-color: var(--app-med-tonal-hover);
 }
 @media (pointer: coarse) {
   .medapp-multi__row {
