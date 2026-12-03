@@ -5,7 +5,7 @@
  * sentence wraps; one from `sm`), so nothing moves. Interim list: the library with public search and
  * folders replaces it.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -23,8 +23,13 @@ const ROW = 'flex min-h-20 w-full flex-col items-start justify-center px-4 py-2 
 export function SongList() {
   const { t } = useTranslation('c-rmhmusic');
   const saver = useMemo(() => createApiSongSaver(), []);
-  const [bests, setBests] = useState<SongBest[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const bestsQuery = useQuery({
+    queryKey: ['rmhmusic', 'songs', 'bests'],
+    queryFn: () => saver.bests(),
+    retry: false,
+  });
+  const bests: SongBest[] | null = bestsQuery.isPending ? null : (bestsQuery.data ?? []);
+  const failed = bestsQuery.isError;
   // The member's own songs for now; the full library (public search, folders) replaces this list.
   const mine = useQuery({
     queryKey: ['rmhmusic', 'songbook', 'mine'],
@@ -32,21 +37,6 @@ export function SongList() {
     retry: false,
   });
   useInputRelease();
-
-  useEffect(() => {
-    let live = true;
-    saver
-      .bests()
-      .then((b) => live && setBests(b))
-      .catch(() => {
-        if (!live) return;
-        setBests([]);
-        setFailed(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, [saver]);
 
   const songs = mine.data?.songs ?? [];
 
