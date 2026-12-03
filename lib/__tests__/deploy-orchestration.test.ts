@@ -221,6 +221,19 @@ describe('production deploy orchestration', () => {
     expect(pulls(docker)).toHaveLength(4);
     expect(readState(stateDir, 'live')?.sha).toBe(shaA);
   }, 25_000);
+  // rmx-server rides along only when the release names its digest, and then only by that digest, never by tag.
+  it('pulls the exchange image by its digest, and fails the release when that pull fails', () => {
+    const digest = `sha256:${'e'.repeat(64)}`;
+    const { result, docker, stateDir } = fixture({
+      RELEASE_EXPECT_EXCHANGE_DIGEST: digest,
+      MOCK_PULL_NOSPACE: 'always',
+    });
+    expect(result.status, result.stdout + result.stderr).not.toBe(0);
+    expect(pulls(docker)).toHaveLength(6);
+    expect(pulls(docker)).toContain(`pull ghcr.io/stickms/rmhstudios-exchange@${digest}`);
+    expect(docker).not.toContain('pull ghcr.io/stickms/rmhstudios-exchange:');
+    expect(readState(stateDir, 'live')?.sha).toBe(shaA);
+  }, 25_000);
   it('does not reclaim or retry when a pull fails for another reason', () => {
     const { result, docker } = fixture({
       MOCK_PULL_FAIL: '1',

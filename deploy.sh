@@ -865,9 +865,10 @@ if [ -n "${RELEASE_EXPECT_WEB_DIGEST:-}" ] || [ -n "${RELEASE_EXPECT_FULL_DIGEST
     WEB_PULL_REF="${GHCR_IMAGE}@${RELEASE_EXPECT_WEB_DIGEST}"
     FULL_PULL_REF="${GHCR_IMAGE_FULL}@${RELEASE_EXPECT_FULL_DIGEST}"
 fi
-# The exchange digest is optional (a rollback to a release built before rmx-server joined the bake has none): without
-# one the SHA tag is pulled.
-EXCHANGE_PULL_REF="${GHCR_IMAGE_EXCHANGE}:${GIT_SHA_FULL}"
+# The exchange image is pulled only by its approved digest, never by a mutable tag. A release without one (a manual
+# deploy, or a rollback to a release built before rmx-server joined the bake) skips it: the service is profile-gated, so
+# the host keeps whatever exchange image it already has.
+EXCHANGE_PULL_REF=""
 if [ -n "${RELEASE_EXPECT_EXCHANGE_DIGEST:-}" ]; then
     [[ "$RELEASE_EXPECT_EXCHANGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
     EXCHANGE_PULL_REF="${GHCR_IMAGE_EXCHANGE}@${RELEASE_EXPECT_EXCHANGE_DIGEST}"
@@ -881,11 +882,14 @@ pull_images() {
     exchange_log=$(mktemp /tmp/pull-exchange.XXXXXX)
     "$DOCKER_BIN" pull "$WEB_PULL_REF"  > "$web_log" 2>&1 & local pull_web=$!
     "$DOCKER_BIN" pull "$FULL_PULL_REF" > "$full_log" 2>&1 & local pull_full=$!
-    "$DOCKER_BIN" pull "$EXCHANGE_PULL_REF" > "$exchange_log" 2>&1 & local pull_exchange=$!
+    local pull_exchange=""
+    if [ -n "$EXCHANGE_PULL_REF" ]; then
+        "$DOCKER_BIN" pull "$EXCHANGE_PULL_REF" > "$exchange_log" 2>&1 & pull_exchange=$!
+    fi
     web_pull_ok=0; full_pull_ok=0; exchange_pull_ok=0; PULL_NO_SPACE=0
     wait "$pull_web"  || web_pull_ok=1
     wait "$pull_full" || full_pull_ok=1
-    wait "$pull_exchange" || exchange_pull_ok=1
+    if [ -n "$pull_exchange" ]; then wait "$pull_exchange" || exchange_pull_ok=1; fi
     cat "$web_log" "$full_log" "$exchange_log"
     if [ "$web_pull_ok" -ne 0 ] || [ "$full_pull_ok" -ne 0 ] || [ "$exchange_pull_ok" -ne 0 ]; then
         if grep -qi 'no space left' "$web_log" "$full_log" "$exchange_log" 2>/dev/null; then PULL_NO_SPACE=1; fi
@@ -924,7 +928,6 @@ fi
 
 "$DOCKER_BIN" tag "$WEB_PULL_REF" "${GHCR_IMAGE}:${GIT_SHA_FULL}"
 "$DOCKER_BIN" tag "$FULL_PULL_REF" "${GHCR_IMAGE_FULL}:${GIT_SHA_FULL}"
-"$DOCKER_BIN" tag "$EXCHANGE_PULL_REF" "${GHCR_IMAGE_EXCHANGE}:${GIT_SHA_FULL}"
 export RELEASE_WEB_DIGEST=$("$DOCKER_BIN" image inspect -f '{{index .RepoDigests 0}}' "$WEB_PULL_REF")
 export RELEASE_FULL_DIGEST=$("$DOCKER_BIN" image inspect -f '{{index .RepoDigests 0}}' "$FULL_PULL_REF")
 export RELEASE_CONFIG_HASH=$("$DOCKER_BIN" image inspect -f '{{index .Config.Labels "io.rmh.public-config-hash"}}' "$WEB_PULL_REF")
@@ -946,8 +949,11 @@ done
 "$DOCKER_BIN" tag "${GHCR_IMAGE}:${GIT_SHA_FULL}"      "${IMAGE_NAME}:${GIT_SHA}"
 "$DOCKER_BIN" tag "${GHCR_IMAGE_FULL}:${GIT_SHA_FULL}" "${FULL_IMAGE_NAME}:latest"
 "$DOCKER_BIN" tag "${GHCR_IMAGE_FULL}:${GIT_SHA_FULL}" "${FULL_IMAGE_NAME}:${GIT_SHA}"
-"$DOCKER_BIN" tag "${GHCR_IMAGE_EXCHANGE}:${GIT_SHA_FULL}" "${EXCHANGE_IMAGE_NAME}:latest"
-"$DOCKER_BIN" tag "${GHCR_IMAGE_EXCHANGE}:${GIT_SHA_FULL}" "${EXCHANGE_IMAGE_NAME}:${GIT_SHA}"
+if [ -n "$EXCHANGE_PULL_REF" ]; then
+    "$DOCKER_BIN" tag "$EXCHANGE_PULL_REF" "${GHCR_IMAGE_EXCHANGE}:${GIT_SHA_FULL}"
+    "$DOCKER_BIN" tag "$EXCHANGE_PULL_REF" "${EXCHANGE_IMAGE_NAME}:latest"
+    "$DOCKER_BIN" tag "$EXCHANGE_PULL_REF" "${EXCHANGE_IMAGE_NAME}:${GIT_SHA}"
+fi
 step_done
 
 # ── Step 2a: (moved to CI) Publish immutable candidate assets ───────────────
