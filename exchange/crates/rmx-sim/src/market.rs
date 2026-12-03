@@ -32,6 +32,8 @@ const PER_INSTRUMENT: usize = 2;
 const MID_HISTORY_S: usize = 600;
 const MARKOUT_MS: Ts = 5_000;
 const STEPS_PER_MIN: u64 = 240;
+/// Firms price a headline at this share of the mean jump size for its scope (the rest drifts in).
+const HEADLINE_PRIOR: f64 = 0.85;
 
 /// Per-firm stats. Money in cents. P&L is marked at the public mid (else last trade).
 #[derive(Clone, Debug, PartialEq)]
@@ -118,6 +120,8 @@ pub struct Market {
     record_events: bool,
     news: Vec<NewsItem>,
     day_end: Ts,
+    /// Last step's public headlines as (instrument, expected signed log move) for the firms.
+    headlines: Vec<(usize, f64)>,
     /// Test probe: (newest feed value agents could read, the simulator's current value) per step.
     #[cfg(test)]
     pub(crate) probe: Vec<(f64, f64)>,
@@ -126,6 +130,7 @@ pub struct Market {
 impl Market {
     /// A new season at `start_ts` (unix ms): engine, value model and every agent, all derived from
     /// `season_seed`.
+    #[allow(clippy::needless_range_loop)]
     pub fn new(season_seed: u64, start_ts: Ts) -> Self {
         let sim = Simulator::new(season_seed, start_ts);
         let mut rng = ChaCha8Rng::seed_from_u64(season_seed ^ 0xA6E7_5EED_0000_0001);
@@ -227,6 +232,7 @@ impl Market {
             record_events: false,
             news: Vec::new(),
             day_end,
+            headlines: Vec::new(),
             #[cfg(test)]
             probe: Vec::new(),
         }
@@ -365,7 +371,7 @@ impl Market {
         self.probe.push((self.feed.lagged(0, 0), out.values[0]));
         // Agents act on the feed as of the previous step; this step's values go in afterwards.
         for f in &mut self.firms {
-            f.step(&mut self.engine, &self.feed, n, ts);
+            f.step(&mut self.engine, &self.feed, &self.headlines, n, ts);
         }
         self.pump();
         self.retail.step(&mut self.engine, &mut self.rng, ts);
@@ -377,6 +383,14 @@ impl Market {
         }
         self.pump();
         self.feed.push(&out.values);
+        self.headlines.clear();
+        for item in &out.news {
+            for sym in &item.symbols {
+                let i = INSTRUMENTS.iter().position(|x| x.symbol == *sym).expect("listed");
+                let e = HEADLINE_PRIOR * self.sim.mean_jump(i, item.symbols.len(), item.up);
+                self.headlines.push((i, e));
+            }
+        }
         self.news.extend(out.news);
 
         for sym in 0..INSTRUMENTS.len() {
@@ -562,6 +576,7 @@ impl Venue for Market {
 }
 
 #[cfg(test)]
+#[allow(clippy::needless_range_loop)]
 mod tests {
     use super::*;
     use crate::agents::firm::quoted;

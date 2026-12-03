@@ -7,6 +7,8 @@
 //! Reference strategies trade through real member accounts (Tier 0 fees) and see only public data
 //! (book, trades, news), except that the lead-lag one is told each sector's leader.
 
+#![allow(clippy::needless_range_loop)]
+
 use std::collections::VecDeque;
 
 use rmx_core::{AccountId, NewOrder, OrderType, Qty, Side, SymbolId, TimeInForce, Venue};
@@ -73,7 +75,7 @@ impl EdgeKind {
     ];
     fn name(self) -> &'static str {
         match self {
-            EdgeKind::StalePickoff => "1 stale quotes (news+3s: IOC within 15bp of pre-news mid, exit 30s)",
+            EdgeKind::StalePickoff => "1 stale quotes (mid +1s..+5s after news moves >2bp with headline, take, 30s)",
             EdgeKind::LeadLag => "2 lead-lag (leader 2s move >4bp -> followers, 20s)",
             EdgeKind::NewsDrift => "3 post-news drift (headline dir at +2s, hold 60s)",
             EdgeKind::FlowImbalance => "4 order flow (30s net aggressor > $150k, hold 30s)",
@@ -90,6 +92,8 @@ struct Edge {
     exit_at: Vec<Option<u64>>,
     cool: Vec<u64>,
     pnl_series: Vec<f64>,
+    /// StalePickoff: (sym, step to decide, mid at news + 1 s, headline up).
+    stale_watch: Vec<(usize, u64, f64, bool)>,
     /// NewsDrift: (sym, step to decide, mid at news).
     pending_news: Vec<(usize, u64, f64, bool)>,
 }
@@ -204,6 +208,7 @@ fn main() {
             cool: vec![0; n_sym],
             pnl_series: Vec::new(),
             pending_news: Vec::new(),
+            stale_watch: Vec::new(),
         });
     }
 
@@ -221,6 +226,7 @@ fn main() {
     let mut flow: Vec<VecDeque<(u64, f64)>> = vec![VecDeque::new(); n_sym];
     let mut mid_prev: Vec<Option<f64>> = vec![None; n_sym];
     let mut opened_bars = vec![0u32; n_sym];
+    let mut trace: Vec<(usize, u64, f64, bool, usize)> = Vec::new();
     let mut mid_rets: Vec<Vec<f64>> = vec![Vec::new(); n_sym];
     m.set_record_events(true);
 
@@ -317,6 +323,24 @@ fn main() {
         }
         let news = m.drain_news();
         news_count += news.len();
+        if std::env::var("RMX_DEBUG").is_ok() {
+            for item in &news {
+                if item.symbols.len() <= 6 {
+                    for sy in &item.symbols {
+                        let sym = INSTRUMENTS.iter().position(|i| i.symbol == *sy).unwrap();
+                        if open[sym] {
+                            trace.push((sym, n, mid(&m, sym).unwrap_or(f64::NAN), item.up, item.symbols.len()));
+                        }
+                    }
+                }
+            }
+            trace.retain(|&(sym, t, px0, up, k)| {
+                if [8, 40, 120, 240].contains(&(n - t)) {
+                    eprintln!("{} {} k={} +{}s {:.1}bp", INSTRUMENTS[sym].symbol, if up { "up" } else { "dn" }, k, (n - t) / 4, (mid(&m, sym).unwrap_or(px0) / px0).ln() * 1e4);
+                }
+                n - t < 240
+            });
+        }
 
         for e in &mut edges {
             for sym in 0..n_sym {
@@ -335,41 +359,47 @@ fn main() {
                         for s in &item.symbols {
                             let sym = INSTRUMENTS.iter().position(|i| i.symbol == *s).unwrap();
                             if let Some(px) = mid(&m, sym) {
-                                e.pending_news.push((sym, n + if stale { 12 } else { 8 }, px, item.up));
+                                e.pending_news.push((sym, n + if stale { 4 } else { 8 }, px, item.up));
                             }
                         }
                     }
                     let due: Vec<(usize, u64, f64, bool)> =
                         e.pending_news.iter().copied().filter(|p| p.1 <= n).collect();
                     e.pending_news.retain(|p| p.1 > n);
-                    for (sym, _, px0, up) in due {
+                    for (sym, _, _, up) in due {
                         if !open[sym] || e.exit_at[sym].is_some() {
                             continue;
                         }
                         if stale {
-                            // Only quotes still near the pre-news price: the slow firm's.
-                            let price = if up { px0 * 1.0015 } else { px0 * 0.9985 };
-                            let q = qty(10_000.0, px0, sym);
-                            let ts = m.now();
-                            let _ = m.submit(
-                                NewOrder {
-                                    account: e.account,
-                                    symbol: SymbolId(sym as u16),
-                                    side: if up { Side::Buy } else { Side::Sell },
-                                    ty: OrderType::Limit { price: price.round() as i64 },
-                                    qty: q,
-                                    tif: TimeInForce::Ioc,
-                                    post_only: false,
-                                    client_order_id: None,
-                                },
-                                ts,
-                            );
-                            e.exit_at[sym] = Some(n + 120);
+                            // Watch +1s..+5s: a further move with the headline means the feed's
+                            // surprise is arriving and slower quotes are still behind it.
+                            if let Some(px) = mid(&m, sym) {
+                                e.stale_watch.push((sym, n + 16, px, up));
+                            }
                         } else {
                             e.enter(&mut m, sym, up, 10_000.0, n, 240);
                         }
                     }
                 }
+                _ => {}
+            }
+            if e.kind == EdgeKind::StalePickoff {
+                let due: Vec<(usize, u64, f64, bool)> =
+                    e.stale_watch.iter().copied().filter(|p| p.1 <= n).collect();
+                e.stale_watch.retain(|p| p.1 > n);
+                for (sym, _, px1, up) in due {
+                    if !open[sym] || e.exit_at[sym].is_some() {
+                        continue;
+                    }
+                    let Some(px) = mid(&m, sym) else { continue };
+                    let r = (px / px1).ln() * if up { 1.0 } else { -1.0 };
+                    if r > 2e-4 {
+                        e.enter(&mut m, sym, up, 10_000.0, n, 120);
+                    }
+                }
+            }
+            match e.kind {
+                EdgeKind::StalePickoff | EdgeKind::NewsDrift => {}
                 EdgeKind::LeadLag => {
                     for &l in &leaders {
                         if !open[l] || n < e.cool[l] {

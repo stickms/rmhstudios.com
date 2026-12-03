@@ -71,8 +71,20 @@ pub const STOP_EQUITY_FRACTION: f64 = 0.2;
 /// A jump is a one-step feed move above `JUMP_Z` typical step sds and `JUMP_MIN` in log terms.
 const JUMP_Z: f64 = 8.0;
 const JUMP_MIN: f64 = 0.0015;
-/// Share of a detected jump a firm prices immediately; the remainder decays in over `tau`.
-const JUMP_IMMEDIATE: f64 = 0.7;
+/// Share of a detected jump the firms price immediately, drawn per jump from this range (the same
+/// for every firm, keyed on the jump itself); the remainder, which is negative on an overreaction,
+/// decays in over `tau`. So post-news drift exists on average but is noisy.
+const JUMP_IMMEDIATE: (f64, f64) = (0.5, 1.2);
+/// Per-step decay of a headline's priced-in move when no jump shows up in the feed (~1 min).
+const HEADLINE_DECAY: f64 = 0.995_85;
+
+/// Deterministic U(lo, hi) keyed on a jump's size, identical for every firm that sees it.
+fn jump_share(d: f64) -> f64 {
+    let mut h = d.to_bits().wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    h ^= h >> 31;
+    let u = (h >> 11) as f64 / (1u64 << 53) as f64;
+    JUMP_IMMEDIATE.0 + (JUMP_IMMEDIATE.1 - JUMP_IMMEDIATE.0) * u
+}
 /// Jade Street: weight of the sector leader's recent move in a follower's fair value, the window
 /// over which it is measured (steps, ~the mean follower delay), and its cap.
 const JADE_BETA: f64 = 0.4;
@@ -80,7 +92,7 @@ const JADE_WINDOW: usize = 20;
 const JADE_CAP: f64 = 0.003;
 /// Extra fair-value shift at full inventory deviation, on top of `skew` half-spreads: inventory
 /// pressure moves prices so price-sensitive traders (value traders, members) take the other side.
-const INVENTORY_SHIFT: f64 = 20e-4;
+const INVENTORY_SHIFT: f64 = 10e-4;
 
 struct Cfg {
     lag: (usize, usize),
@@ -189,6 +201,8 @@ pub(crate) struct Slot {
     ema_fast: f64,
     ema_slow: f64,
     vol_var: f64,
+    /// Log move expected from public headlines not yet seen in the feed; decays over a minute.
+    headline: f64,
     /// Citadull: extra spread multiplier from toxic 5 s markouts; decays back to 0.
     toxic: f64,
     open_steps: u64,
@@ -260,6 +274,7 @@ impl Firm {
                     ema_slow: x,
                     vol_var: 1e-9,
                     toxic: 0.0,
+                    headline: 0.0,
                     open_steps: 0,
                     spread_bp: None,
                 }
@@ -276,13 +291,26 @@ impl Firm {
         }
     }
 
-    /// One 250 ms step: update every estimate, requote where due.
-    pub(crate) fn step(&mut self, engine: &mut Engine, feed: &ValueFeed, n: u64, ts: Ts) {
+    /// One 250 ms step: update every estimate, requote where due. `headlines`: public news from the
+    /// previous step as (instrument, expected signed log move).
+    pub(crate) fn step(
+        &mut self,
+        engine: &mut Engine,
+        feed: &ValueFeed,
+        headlines: &[(usize, f64)],
+        n: u64,
+        ts: Ts,
+    ) {
         let stopped = self.status == FirmStatus::Stopped;
         for k in 0..self.slots.len() {
             let sym = self.slots[k].sym;
             let open = engine.session_open(SymbolId(sym as u16));
             let s = &mut self.slots[k];
+            for &(_, e) in headlines.iter().filter(|h| h.0 == sym) {
+                // Price the headline's expected size now; the feed corrects it when it arrives.
+                s.headline += e;
+                s.next_requote = n;
+            }
             // Estimate: delayed feed, jumps held back and released over tau, private noise.
             let raw = feed.lagged(sym, s.lag).ln();
             let d = raw - s.last_obs;
@@ -290,15 +318,18 @@ impl Firm {
             let thr = (JUMP_Z * JUMP_Z * s.step_var).max(JUMP_MIN * JUMP_MIN);
             let jumped = d * d > thr;
             if jumped {
-                // Part of a jump is priced at once; the rest is folded in over tau.
-                s.pending += (1.0 - JUMP_IMMEDIATE) * d;
+                // Part of the jump beyond what the headline already priced goes in at once; the
+                // rest is folded in over tau.
+                s.pending += (1.0 - jump_share(d)) * (d - s.headline);
+                s.headline = 0.0;
             } else {
                 s.step_var = 0.998 * s.step_var + 0.002 * d * d;
             }
             s.pending *= self.jump_decay;
+            s.headline *= HEADLINE_DECAY;
             s.vol_var = 0.999 * s.vol_var + 0.001 * d * d;
             s.toxic *= 0.9995;
-            let est = raw - s.pending + s.noise.step(&mut self.rng);
+            let est = raw - s.pending + s.headline + s.noise.step(&mut self.rng);
             s.ema_fast += (est - s.ema_fast) / 1_200.0; // ~5 min
             s.ema_slow += (est - s.ema_slow) / 14_400.0; // ~1 h
 
@@ -354,7 +385,7 @@ impl Firm {
         if self.id == FirmId::Citadull {
             hs *= 1.0 + s.toxic;
         }
-        hs += c.news_widen * s.pending.abs();
+        hs += c.news_widen * (s.pending.abs() + s.headline.abs());
         let mut size = c.size_usd;
         if self.id == FirmId::Optiverse {
             size *= (8e-4 / hs).clamp(0.3, 2.0);

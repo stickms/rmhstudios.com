@@ -309,6 +309,25 @@ impl Simulator {
         self.params.instruments[i].vol * crate::params::STEPS_PER_DAY.sqrt()
     }
 
+    /// Mean log move of instrument `i` on a news jump, signed: company news (`scope` 1), sector news
+    /// (scope below the stock count) or market news. The firms' prior for a headline's size.
+    pub(crate) fn mean_jump(&self, i: usize, scope: usize, up: bool) -> f64 {
+        let p = &self.params.instruments[i];
+        let pick = |j: &crate::params::JumpParams| if up { j.mean_up } else { j.mean_down };
+        let m = if scope <= 1 {
+            pick(&p.jump)
+        } else if scope < STOCK_COUNT {
+            pick(&self.params.sectors[INSTRUMENTS[i].sector.index()].jump) * p.beta_s
+        } else {
+            pick(&self.params.market.jump) * p.beta_m
+        };
+        if up {
+            m
+        } else {
+            -m
+        }
+    }
+
     /// Jumps so far: (per instrument, market, per sector factor).
     #[cfg(test)]
     pub(crate) fn jump_counts(&self) -> (Vec<u64>, u64, Vec<u64>) {
