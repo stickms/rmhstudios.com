@@ -1,5 +1,8 @@
 /**
- * The songbook: eight beginner melodies, every one in the PUBLIC DOMAIN — traditional tunes, and
+ * TEST FIXTURES, not shipped: eight beginner melodies the layout, transposition and scoring tests run on.
+ * The app has no built-in songbook any more; songs are members' own (`lib/rmhmusic/songbook/`).
+ *
+ * The songbook was: eight beginner melodies, every one in the PUBLIC DOMAIN — traditional tunes, and
  * composers who died more than seventy years ago — transcribed by hand for this app in the notation
  * of `notation.ts`. No third-party file or arrangement is copied; each is the bare melody line as
  * it is commonly sung, in C or G major. Amazing Grace is the first line's opening run into the last line's
@@ -7,14 +10,14 @@
  * bars of the minuet long attributed to J. S. Bach and now to Christian Petzold.
  *
  * Titles and composers are proper names and stay data: they are shown as written here, in every
- * language. Order is roughly by difficulty. `catalog.test.ts` holds every bar to its time
+ * language. Order is roughly by difficulty. `builtin-songs.test.ts` holds every bar to its time
  * signature, every note to the staff and every guitar note to a fret.
  */
-import { parseBars } from './notation';
-import type { Song } from './score';
+import { parseBars } from '../notation';
+import type { Song } from '../score';
+import { SONG_ID_RE } from '../song-id';
 
-/** A song id: lowercase words joined by hyphens. */
-export const SONG_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+){0,7}$/;
+export { SONG_ID_RE };
 
 interface Source extends Omit<Song, 'bars'> {
   music: string;

@@ -1,6 +1,6 @@
 /** Songs moved into a singer's range (Phase 5): by octaves when they fit, else into a nearby key. */
 import { describe, expect, it } from 'vitest';
-import { SONGS, songById } from './catalog';
+import { SONGS, songById } from './__fixtures__/builtin-songs';
 import { KEY_SIGNATURES, notesOf, soundingPitch } from './score';
 import { songForRange, transposeSong, versionFor } from './transpose';
 import { VOICE_RANGES } from '../schemas';

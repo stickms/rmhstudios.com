@@ -4,6 +4,7 @@
  * the result (`recordPractice`) and read only by its owner. Every query is scoped to `userId`.
  * The maths is the pure `history.ts`.
  */
+import { songTitles } from '@/lib/rmhmusic/songbook/songbook.server';
 import { prisma } from '@/lib/prisma.server';
 import { addDays, dayOf } from '@/lib/calendar/tz';
 import {
@@ -169,7 +170,7 @@ const ENTRY_SELECT = {
   createdAt: true,
 } as const;
 
-function toEntry(r: DbEntry): PracticeEntry | null {
+function toEntry(r: DbEntry, titles: ReadonlyMap<string, { title: string }>): PracticeEntry | null {
   // The column is a plain string; a value this build does not know is left out, never shown raw.
   if (!isPracticeKind(r.kind)) return null;
   return {
@@ -180,12 +181,18 @@ function toEntry(r: DbEntry): PracticeEntry | null {
     score: r.score,
     durationMs: r.durationMs,
     createdAt: r.createdAt.toISOString(),
+    title: r.kind === 'song' ? (titles.get(r.refId)?.title ?? null) : null,
   };
 }
 
-function entries(rows: DbEntry[]): PracticeEntry[] {
+/** The entries, with each song entry's title (only for songs the member can still see). */
+async function entries(userId: string, rows: DbEntry[]): Promise<PracticeEntry[]> {
+  const titles = await songTitles(
+    userId,
+    rows.filter((r) => r.kind === 'song').map((r) => r.refId),
+  );
   return rows.flatMap((r) => {
-    const e = toEntry(r);
+    const e = toEntry(r, titles);
     return e ? [e] : [];
   });
 }
@@ -227,7 +234,7 @@ export async function listPractice(
   const page = rows.slice(0, ENTRIES_PAGE_SIZE);
   const last = page[page.length - 1];
   return {
-    entries: entries(page),
+    entries: await entries(userId, page),
     nextCursor: rows.length > ENTRIES_PAGE_SIZE && last ? last.id.toString() : null,
   };
 }
@@ -236,7 +243,9 @@ export async function listPractice(
  * The member's attempts at one song (optionally one mode): the newest
  * {@link SONG_ATTEMPTS_MAX}, oldest first. Only the caller's own rows, by `userId`.
  */
-export async function getSongProgress(userId: string, songId: string, mode?: string): Promise<SongProgress> {
+export async function getSongProgress(userId: string, songId: string, mode?: string): Promise<SongProgress | null> {
+  const title = (await songTitles(userId, [songId])).get(songId)?.title;
+  if (!title) return null;
   const rows = await prisma.musicPracticeEntry.findMany({
     where: {
       userId,
@@ -255,7 +264,8 @@ export async function getSongProgress(userId: string, songId: string, mode?: str
     select: ENTRY_SELECT,
   });
   return {
-    attempts: entries(rows.reverse()),
+    title,
+    attempts: await entries(userId, rows.reverse()),
   };
 }
 

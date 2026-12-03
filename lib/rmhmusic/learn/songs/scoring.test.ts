@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PERFECT_MS, ZERO_MS } from '../scoring/timing';
-import { songById } from './catalog';
+import { songById } from './__fixtures__/builtin-songs';
 import { notesOf } from './score';
 import { checkSongRun, summarizePlay, summarizeWait, timingPoints, waitPoints, type PlayNoteResult } from './scoring';
 

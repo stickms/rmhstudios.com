@@ -18,6 +18,7 @@
 import { randomBytes } from 'node:crypto';
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { prisma } from '@/lib/prisma.server';
+import { songTitles } from '@/lib/rmhmusic/songbook/songbook.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import type { ShareSummary } from '@/lib/rmhmusic/social/share.contract';
 import type { SongMode } from '../songs/scoring';
@@ -165,8 +166,11 @@ async function snapshot(
     }),
   ]);
   if (!best || best.userId !== userId) return null;
+  // A learner shares a result on a song they can see; the link keeps its title and composer as shared.
+  const info = (await songTitles(userId, [best.songId])).get(best.songId);
+  if (!info) return null;
   const instrument = profile?.instrument;
-  const payload = songPayload(best, instrument === 'guitar' || instrument === 'voice' ? instrument : 'piano');
+  const payload = songPayload(best, instrument === 'guitar' || instrument === 'voice' ? instrument : 'piano', info);
   return payload
     ? {
         subject: songSubject(best.songId, best.mode),

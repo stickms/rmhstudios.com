@@ -192,6 +192,14 @@ const h = vi.hoisted(() => {
           }) => daily.filter((d) => inIds(where, d.userId) && d.score !== null && d.date >= where.date.gte),
         ),
       },
+      // The songs the viewer may see (visibility is the songbook's rule, tested there): only these are named.
+      musicSong: {
+        findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+          where.id.in.includes('ode-to-joy')
+            ? [{ id: 'ode-to-joy', title: 'Ode to Joy', composer: 'Ludwig van Beethoven' }]
+            : [],
+        ),
+      },
       musicSongBest: {
         findMany: vi.fn(
           async ({

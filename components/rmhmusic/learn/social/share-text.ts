@@ -9,7 +9,6 @@
  */
 import type { TFunction } from 'i18next';
 import type { CardLines, SharePayload } from '@/lib/rmhmusic/learn/social/share';
-import { songById } from '@/lib/rmhmusic/learn/songs/catalog';
 import type { SharedResultView } from '@/lib/rmhmusic/social/share.contract';
 
 type T = TFunction<'c-rmhmusic'>;
@@ -67,19 +66,20 @@ function dailyLead(t: T, language: string, date: string): string {
   });
 }
 
-function songLead(t: T, songId: string): string {
-  const song = songById(songId);
-  return song
+function songLead(t: T, song: { title?: string | undefined; composer?: string | undefined }): string {
+  return song.title && song.composer
     ? t('share-song-lead', {
         ns: 'c-rmhmusic',
         title: song.title,
         composer: song.composer,
         defaultValue: '{{title}} — {{composer}}',
       })
-    : t('share-song-unknown', {
-        ns: 'c-rmhmusic',
-        defaultValue: 'A song',
-      });
+    : song.title
+      ? song.title
+      : t('share-song-unknown', {
+          ns: 'c-rmhmusic',
+          defaultValue: 'A song',
+        });
 }
 
 /** The result's lines: what the dialog previews, the page shows and (in English) the card draws. */
@@ -130,7 +130,7 @@ export function shareText(t: T, language: string, p: SharePayload): CardLines {
     };
   }
   return {
-    lead: songLead(t, p.songId),
+    lead: songLead(t, p),
     title,
     subtitle: `${modeName(t, p.mode)} · ${versionName(t, p.version)}`,
     stars,
@@ -143,7 +143,7 @@ export function shareLinkLabel(t: T, language: string, p: SharePayload): string 
     ? dailyLead(t, language, p.date)
     : t('share-link-song', {
         ns: 'c-rmhmusic',
-        song: songLead(t, p.songId),
+        song: songLead(t, p),
         mode: modeName(t, p.mode),
         defaultValue: '{{song}}, {{mode}}',
       });

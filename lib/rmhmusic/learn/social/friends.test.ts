@@ -150,34 +150,48 @@ describe('compareFriends', () => {
 });
 
 describe('friendSongs', () => {
-  it('keeps songs of the songbook in its order, with titles, and drops unknown ids and modes', () => {
-    const songs = friendSongs([
-      {
-        songId: 'no-such-song',
-        mode: 'play',
-        bestScore: 90,
-      },
-      {
-        songId: 'ode-to-joy',
-        mode: 'play',
-        bestScore: 98,
-      },
-      {
-        songId: 'ode-to-joy',
-        mode: 'wait',
-        bestScore: 100,
-      },
-      {
-        songId: 'ode-to-joy',
-        mode: 'sideways',
-        bestScore: 1,
-      },
+  it('names the songs the viewer can see, by title, and drops the rest and unknown modes', () => {
+    const titles = new Map([
+      ['ode-to-joy', { title: 'Ode to Joy', composer: 'Ludwig van Beethoven' }],
+      ['abc', { title: 'A Tune', composer: '' }],
     ]);
+    const songs = friendSongs(
+      [
+        {
+          songId: 'no-such-song',
+          mode: 'play',
+          bestScore: 90,
+        },
+        {
+          songId: 'ode-to-joy',
+          mode: 'play',
+          bestScore: 98,
+        },
+        {
+          songId: 'ode-to-joy',
+          mode: 'wait',
+          bestScore: 100,
+        },
+        {
+          songId: 'ode-to-joy',
+          mode: 'sideways',
+          bestScore: 1,
+        },
+        {
+          songId: 'abc',
+          mode: 'wait',
+          bestScore: 50,
+        },
+      ],
+      titles,
+    );
+    // By title (A Tune before Ode to Joy), Wait before Play; the id the viewer cannot see is gone.
     expect(songs.map((s) => [s.songId, s.mode, s.bestScore])).toEqual([
+      ['abc', 'wait', 50],
       ['ode-to-joy', 'wait', 100],
       ['ode-to-joy', 'play', 98],
     ]);
-    expect(songs[0]!.title).toBe('Ode to Joy');
-    expect(songs[0]!.composer.length).toBeGreaterThan(0);
+    expect(songs[1]!.title).toBe('Ode to Joy');
+    expect(songs[1]!.composer).toBe('Ludwig van Beethoven');
   });
 });

@@ -55,13 +55,50 @@ vi.mock('@/lib/prisma.server', () => ({
   prisma: h.prisma,
 }));
 
-import { songById } from './catalog';
+const SONG = 'mary-had-a-little-lamb';
+const note = (letter: 'C' | 'D' | 'E', dur: 'q' | 'h'): ScoreEvent => ({
+  kind: 'note',
+  heads: [{ pitch: { letter, alter: 0, octave: 4 } }],
+  dur,
+  dots: 0,
+});
+const SCORE: ScoreDoc = {
+  v: 1,
+  meta: {
+    fifths: 0,
+    beats: 4,
+    beatType: 4,
+    bpm: 90,
+    pickup: 0,
+    tuning: [40, 45, 50, 55, 59, 64],
+    capo: 0,
+    clef: 'treble',
+    display: 'staff',
+  },
+  measures: [
+    { events: [note('E', 'q'), note('D', 'q'), note('C', 'q'), note('D', 'q')] },
+    { events: [note('E', 'q'), note('E', 'q'), note('E', 'h')] },
+  ],
+};
+vi.mock('@/lib/rmhmusic/songbook/songbook.server', () => ({
+  getSong: vi.fn(async (_viewer: string, id: string) =>
+    id === SONG ? { id, title: 'Mary Had a Little Lamb', composer: 'Traditional', score: SCORE } : null,
+  ),
+  songTitles: vi.fn(
+    async (_viewer: string, ids: string[]) =>
+      new Map(
+        ids.filter((i) => i === SONG).map((i) => [i, { title: 'Mary Had a Little Lamb', composer: 'Traditional' }]),
+      ),
+  ),
+}));
+
+import type { ScoreDoc, ScoreEvent } from '@/lib/rmhmusic/score/schema';
+import { scoreToSong } from '@/lib/rmhmusic/score/melody';
 import { notesOf } from './score';
 import type { PlayNoteResult } from './scoring';
 import { loadSongBests, saveSongRun } from './songs.server';
 
-const SONG = 'mary-had-a-little-lamb';
-const n = notesOf(songById(SONG) ?? (null as never)).length;
+const n = notesOf(scoreToSong(SCORE, { id: SONG, title: 'T', composer: 'C' }) ?? (null as never)).length;
 const perfect: PlayNoteResult[] = new Array<PlayNoteResult>(n).fill({
   outcome: 'right',
   offMs: 0,

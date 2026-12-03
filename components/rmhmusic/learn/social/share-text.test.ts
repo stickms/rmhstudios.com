@@ -65,6 +65,7 @@ const song = songPayload(
     bestScore: 98,
   },
   'guitar',
+  { title: 'Ode to Joy', composer: 'Ludwig van Beethoven' },
 )!;
 const wait = songPayload(
   {
@@ -73,6 +74,7 @@ const wait = songPayload(
     bestScore: 61,
   },
   'voice',
+  { title: 'Ode to Joy', composer: 'Ludwig van Beethoven' },
 )!;
 
 describe('share-text', () => {

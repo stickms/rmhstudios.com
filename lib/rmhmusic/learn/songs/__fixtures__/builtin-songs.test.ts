@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { clefStep } from '../theory/clef';
-import { SONGS, SONG_ID_RE, isSongId, songById } from './catalog';
-import { fingerFor } from './fingering';
-import { notesOf, soundingPitch } from './score';
+import { clefStep } from '../../theory/clef';
+import { SONGS, SONG_ID_RE, isSongId, songById } from './builtin-songs';
+import { fingerFor } from '../fingering';
+import { notesOf, soundingPitch } from '../score';
 
-describe('the songbook', () => {
+describe('the built-in melodies (test fixtures)', () => {
   it('has six to ten songs with unique, URL-safe ids', () => {
     expect(SONGS.length).toBeGreaterThanOrEqual(6);
     expect(SONGS.length).toBeLessThanOrEqual(10);

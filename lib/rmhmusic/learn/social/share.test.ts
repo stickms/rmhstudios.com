@@ -136,7 +136,7 @@ describe('snapshots are built from stored rows', () => {
     ).toBeNull();
   });
 
-  it('takes a song best for a mode, with the version played', () => {
+  it('takes a song best for a mode, with the version played and the song as shared', () => {
     expect(
       songPayload(
         {
@@ -145,26 +145,19 @@ describe('snapshots are built from stored rows', () => {
           bestScore: 98,
         },
         'guitar',
+        { title: 'Ode to Joy', composer: 'Ludwig van Beethoven' },
       ),
     ).toEqual({
       v: 1,
       kind: 'song',
       songId: 'ode-to-joy',
+      title: 'Ode to Joy',
+      composer: 'Ludwig van Beethoven',
       mode: 'play',
       version: 'guitar',
       score: 98,
       stars: 3,
     });
-    expect(
-      songPayload(
-        {
-          songId: 'no-such-song',
-          mode: 'play',
-          bestScore: 98,
-        },
-        'piano',
-      ),
-    ).toBeNull();
     expect(
       songPayload(
         {
@@ -185,6 +178,7 @@ describe('snapshots are built from stored rows', () => {
         bestScore: 70,
       },
       'voice',
+      { title: 'Ode to Joy', composer: 'Ludwig van Beethoven' },
     )!;
     expect(readPayload(JSON.parse(JSON.stringify(p)))).toEqual(p);
     expect(
@@ -245,6 +239,7 @@ describe('the card’s lines', () => {
         bestScore: 98,
       },
       'guitar',
+      { title: 'Ode to Joy', composer: 'Ludwig van Beethoven' },
     )!;
     expect(cardLines(p)).toEqual({
       lead: 'Ode to Joy — Ludwig van Beethoven',

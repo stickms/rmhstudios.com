@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SONGS, songById } from './catalog';
+import { SONGS, songById } from './__fixtures__/builtin-songs';
 import { fingerFor } from './fingering';
 import { STAFF_BOTTOM, STAFF_TOP, SYSTEM_H, TAB_GAP, TAB_TOP, WINDOW_H, scoreLayout, type ScoreLayout } from './layout';
 import { notesOf, soundingPitch } from './score';

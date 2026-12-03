@@ -165,6 +165,14 @@ const h = vi.hoisted(() => {
             ) ?? null,
         ),
       },
+      // The songs the learner may see (visibility is the songbook's rule, tested there).
+      musicSong: {
+        findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+          where.id.in.includes('ode-to-joy')
+            ? [{ id: 'ode-to-joy', title: 'Ode to Joy', composer: 'Ludwig van Beethoven' }]
+            : [],
+        ),
+      },
       musicSongBest: {
         findUnique: vi.fn(
           async ({
@@ -405,6 +413,8 @@ describe('createShare', () => {
       kind: 'song',
       version: 'guitar',
       score: 98,
+      title: 'Ode to Joy',
+      composer: 'Ludwig van Beethoven',
     });
     expect(
       await createShare(
