@@ -26,7 +26,7 @@
  * during a swipe are written straight to their own DOM nodes.
  */
 
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as DialogPrimitive from '@/components/ui/dialog-primitive';
 import { Component, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent } from '@/components/ui/dialog';

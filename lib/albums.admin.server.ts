@@ -8,7 +8,7 @@
  * the admin upload endpoints and the one-off asset migration script.
  */
 
-import { nanoid } from 'nanoid';
+import { nanoid } from '@/lib/toolbox/ids';
 import sharp from 'sharp';
 import { prisma } from '@/lib/prisma.server';
 import { putObject, deleteObject } from '@/lib/storage/s3.server';

@@ -24,7 +24,7 @@
  * A `<link rel="preload">` for a `.woff2` URL from a `?url` import, e.g.
  *
  * ```ts
- * import outfitLatin from '@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url';
+ * import outfitLatin from '@/app/fonts/vendor/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url';
  * links: [preloadFont(outfitLatin)]
  * ```
  *

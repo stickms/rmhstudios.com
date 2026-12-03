@@ -4,31 +4,22 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { m as motion } from 'framer-motion';
-import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  MouseSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from '@dnd-kit/core';
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { m as motion, Reorder, useDragControls } from 'framer-motion';
+import { GripVertical } from 'lucide-react';
 import { useGameStore } from '@/lib/versecraft/store';
 import { scoreLineArrangePoem } from '@/lib/versecraft/scoring';
 import type {
   LineArrangePuzzleData,
   PoemLine,
 } from '@/lib/versecraft/types';
+
+/** `items` with the element at `from` moved to `to`. */
+function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
+  const next = items.slice();
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved as T);
+  return next;
+}
 
 function SortableLine({
   line,
@@ -50,55 +41,26 @@ function SortableLine({
     useTranslation(
       'c-versecraft',
     );
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } =
-    useSortable(
-      {
-        id: line.id,
-      },
-    );
-
-  const style =
-    {
-      transform:
-        CSS.Transform.toString(
-          transform,
-        ),
-      transition,
-      zIndex:
-        isDragging
-          ? 10
-          : 0,
-      // Let a quick swipe scroll the page; a press-and-hold (TouchSensor delay) starts the drag.
-      touchAction:
-        'manipulation' as const,
-    };
+  // Only the grip starts a drag, so a swipe anywhere else on the row still scrolls the page; the arrow buttons
+  // below are the keyboard and tap path.
+  const controls = useDragControls();
+  const [isDragging, setIsDragging] = useState(false);
 
   return (
-    // `data-gesture` (globals.css §user-select): dnd-kit's listeners make this
-    // whole line draggable, and the line IS the poem text — so without a guard
-    // the gesture that arranges the poem highlights it instead, and on iOS a
-    // slow start pops the long-press callout over it. The text is the object
-    // here, not something to copy out.
-    <div
-      ref={
-        setNodeRef
-      }
-      style={
-        style
-      }
+    // `data-gesture` (globals.css §user-select): the line IS the poem text, so the gesture that arranges the poem must
+    // not highlight it or pop the iOS long-press callout over it.
+    <Reorder.Item
+      as="div"
+      value={line.id}
+      dragListener={false}
+      dragControls={controls}
+      onDragStart={() => setIsDragging(true)}
+      onDragEnd={() => setIsDragging(false)}
+      style={{ position: 'relative', zIndex: isDragging ? 10 : 0 }}
       data-gesture=""
-      {...attributes}
-      {...listeners}
     >
       <motion.div
-        className="flex items-center gap-3 px-4 py-3 rounded cursor-grab active:cursor-grabbing mb-2 transition"
+        className="flex items-center gap-3 px-4 py-3 rounded mb-2 transition"
         style={{
           backgroundColor:
             isDragging
@@ -121,7 +83,15 @@ function SortableLine({
             'rgba(42, 34, 53, 0.85)',
         }}
       >
-        {/* Drag handle indicator */}
+        {/* Drag handle: the only place a press starts a drag (so the rest of the row scrolls). */}
+        <span
+          aria-hidden
+          className="flex size-11 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
+          style={{ color: '#8a7a55' }}
+          onPointerDown={(e) => controls.start(e)}
+        >
+          <GripVertical size={18} />
+        </span>
         <span
           className="text-sm"
           style={{
@@ -192,24 +162,7 @@ function SortableLine({
         </p>
 
         {/* Tap-to-move fallback: drag is awkward on small touch screens */}
-        <div
-          className="flex flex-col"
-          onMouseDown={(
-            e,
-          ) =>
-            e.stopPropagation()
-          }
-          onTouchStart={(
-            e,
-          ) =>
-            e.stopPropagation()
-          }
-          onKeyDown={(
-            e,
-          ) =>
-            e.stopPropagation()
-          }
-        >
+        <div className="flex flex-col">
           <button
             type="button"
             aria-label={t(
@@ -273,7 +226,7 @@ function SortableLine({
           </button>
         </div>
       </motion.div>
-    </div>
+    </Reorder.Item>
   );
 }
 
@@ -294,36 +247,6 @@ export function LineArrangePuzzle() {
 
   const puzzle =
     currentPuzzle as LineArrangePuzzleData | null;
-
-  const sensors =
-    useSensors(
-      useSensor(
-        MouseSensor,
-        {
-          activationConstraint:
-            {
-              distance: 5,
-            },
-        },
-      ),
-      useSensor(
-        TouchSensor,
-        {
-          activationConstraint:
-            {
-              delay: 180,
-              tolerance: 8,
-            },
-        },
-      ),
-      useSensor(
-        KeyboardSensor,
-        {
-          coordinateGetter:
-            sortableKeyboardCoordinates,
-        },
-      ),
-    );
 
   const arrangedLines =
     useMemo(() => {
@@ -374,44 +297,6 @@ export function LineArrangePuzzle() {
       ],
     );
 
-  const handleDragEnd =
-    useCallback(
-      (
-        event: DragEndEvent,
-      ) => {
-        const {
-          active,
-          over,
-        } =
-          event;
-        if (
-          over &&
-          active.id !==
-            over.id
-        ) {
-          const oldIndex =
-            arrangedLineIds.indexOf(
-              active.id as string,
-            );
-          const newIndex =
-            arrangedLineIds.indexOf(
-              over.id as string,
-            );
-          setArrangedLineIds(
-            arrayMove(
-              arrangedLineIds,
-              oldIndex,
-              newIndex,
-            ),
-          );
-        }
-      },
-      [
-        arrangedLineIds,
-        setArrangedLineIds,
-      ],
-    );
-
   const handleMove =
     useCallback(
       (
@@ -426,7 +311,7 @@ export function LineArrangePuzzle() {
         )
           return;
         setArrangedLineIds(
-          arrayMove(
+          moveItem(
             arrangedLineIds,
             from,
             to,
@@ -549,51 +434,22 @@ export function LineArrangePuzzle() {
         data-jelly-zone="playfield"
       >
         <div className="max-w-2xl mx-auto">
-          <DndContext
-            sensors={
-              sensors
-            }
-            collisionDetection={
-              closestCenter
-            }
-            onDragEnd={
-              handleDragEnd
-            }
+          <Reorder.Group
+            as="div"
+            axis="y"
+            values={arrangedLineIds}
+            onReorder={setArrangedLineIds}
           >
-            <SortableContext
-              items={
-                arrangedLineIds
-              }
-              strategy={
-                verticalListSortingStrategy
-              }
-            >
-              {arrangedLines.map(
-                (
-                  line,
-                  i,
-                ) => (
-                  <SortableLine
-                    key={
-                      line.id
-                    }
-                    line={
-                      line
-                    }
-                    index={
-                      i
-                    }
-                    total={
-                      arrangedLines.length
-                    }
-                    onMove={
-                      handleMove
-                    }
-                  />
-                ),
-              )}
-            </SortableContext>
-          </DndContext>
+            {arrangedLines.map((line, i) => (
+              <SortableLine
+                key={line.id}
+                line={line}
+                index={i}
+                total={arrangedLines.length}
+                onMove={handleMove}
+              />
+            ))}
+          </Reorder.Group>
         </div>
       </div>
 

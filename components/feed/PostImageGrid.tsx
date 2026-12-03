@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useId, useRef } from'react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as DialogPrimitive from '@/components/ui/dialog-primitive';
 import { DialogTitle } from '@/components/ui/dialog';
 import { X, ChevronLeft, ChevronRight } from'lucide-react';
 import { useTranslation } from'react-i18next';

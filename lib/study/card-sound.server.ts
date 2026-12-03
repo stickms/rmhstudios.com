@@ -15,7 +15,7 @@
  * so replacing or removing a sound, or deleting the card or the deck, deletes the object after the transaction.
  */
 import { refusalBody, refusalBeside } from '@/lib/errors/codes';
-import { nanoid } from 'nanoid';
+import { nanoid } from '@/lib/toolbox/ids';
 import type { Prisma } from '@prisma/client';
 import type { Tier } from '@/lib/entitlements';
 import { lockKey } from '@/lib/db/advisory-lock.server';

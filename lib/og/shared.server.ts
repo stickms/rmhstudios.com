@@ -75,8 +75,8 @@ export async function fetchAvatarDataUri(url: string | null | undefined): Promis
 
 /**
  * Member text as a card draws it. Emoji and non-Latin text used to be stripped
- * here because satori had no face for them; `satori.server` now loads Twemoji and
- * Noto for whatever Geist lacks (`fallback-glyphs.server`), so this only collapses
+ * here because satori had no face for them; `satori.server` now loads Twemoji
+ * for emoji (`fallback-glyphs.server`; a script Geist lacks draws as a box), so this only collapses
  * runs of whitespace (a card line has no use for a blank line or a tab).
  */
 export function cardText(s: string): string {

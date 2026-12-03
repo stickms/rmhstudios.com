@@ -7,7 +7,7 @@
  * several panels — and tab strips are NOT here: those are `TfTabs`.
  */
 
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as DialogPrimitive from '@/components/ui/dialog-primitive';
 import { ArrowLeft, Check, ChevronDown, Search, X, type LucideIcon } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useSentinel } from '@/hooks/useSentinel';

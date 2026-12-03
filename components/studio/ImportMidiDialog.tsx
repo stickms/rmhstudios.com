@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as DialogPrimitive from '@/components/ui/dialog-primitive';
 import { DialogOverlay } from '@/components/ui/dialog';
 import { appRoot } from '@/components/studio/app-root';
 import { DEFAULT_TRACK_HEIGHT, MAX_BPM, MIN_BPM, TRACK_COLORS } from '@/lib/studio/constants';

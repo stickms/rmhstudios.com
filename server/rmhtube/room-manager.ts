@@ -9,7 +9,7 @@
  */
 
 import type { Server, Socket } from 'socket.io';
-import { nanoid } from 'nanoid';
+import { nanoid } from '@/lib/toolbox/ids';
 import { config } from './config';
 import { logger } from './logger';
 import { getPrismaClient } from './prisma-client';

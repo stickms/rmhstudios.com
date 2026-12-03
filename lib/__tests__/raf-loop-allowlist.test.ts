@@ -30,6 +30,12 @@ import { join, posix } from 'node:path';
  *     `useParallax.ts` were here; all are deleted (§5.1.1). So was
  *                                       `lib/glass-lens.ts`, whose rAF belonged to
  *                                       a generator with no caller.
+ *   - components/ui/use-popper.ts — one re-place THROTTLE for the hover card and
+ *                                       the select list: it coalesces a scroll/resize
+ *                                       burst into one frame, never schedules from
+ *                                       inside its own callback, and cancels the
+ *                                       pending frame in cleanup (it only runs while
+ *                                       the panel is open).
  *   - components/ui/anchored-menu.tsx — two one-shots, no loop: the same
  *                                       move-focus-after-open frame as a menu,
  *                                       and a re-anchor THROTTLE that coalesces a
@@ -280,6 +286,7 @@ const ALLOW = new Set<string>([
   'components/ui/TwemojiProvider.tsx',
   'components/ui/anchored-menu.tsx',
   'components/ui/tabs.tsx',
+  'components/ui/use-popper.ts',
   'components/velum2099/game/main.ts',
   'features/void-breaker/ui/VoidBreakerGame.tsx',
   'hooks/fluid-drag-settle.ts',

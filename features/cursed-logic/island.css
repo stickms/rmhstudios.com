@@ -27,3 +27,5 @@
 @source "../../components/session/session-context.tsx";
 @source "../../components/ui/radial-loader.tsx";
 @source "../../components/ui/arrive.tsx";
+@source "../../components/ui/dialog-primitive.tsx";
+@source "../../components/ui/slot.tsx";

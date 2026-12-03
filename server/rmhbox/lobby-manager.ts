@@ -10,7 +10,7 @@
  */
 
 import { Server, Socket } from 'socket.io';
-import { nanoid } from 'nanoid';
+import { nanoid } from '@/lib/toolbox/ids';
 import { config } from './config';
 import { PresenceGrace } from '../shared/presence-grace';
 import { logger } from './logger';

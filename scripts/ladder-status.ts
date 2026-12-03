@@ -1,5 +1,5 @@
 /* eslint-disable no-console */
-import 'dotenv/config';
+import '@/server/shared/load-env';
 import { prisma } from '@/lib/prisma.server';
 import { catalogCompanyWhere, catalogJobWhere } from '@/lib/rmhladder/own-jobs';
 import { formatCoverageSnapshot, type CoverageSnapshot } from '@/lib/rmhladder/coverage';

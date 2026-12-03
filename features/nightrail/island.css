@@ -24,6 +24,8 @@
 @source "../../components/shared/GameErrorBoundary.tsx";
 @source "../../components/shared/GameLoadingFallback.tsx";
 @source "../../components/ui/button.tsx";
+@source "../../components/ui/dialog-primitive.tsx";
+@source "../../components/ui/slot.tsx";
 @source "../../components/ui/icon-button.tsx";
 @source "../../components/ui/Tooltip.tsx";
 @source "../../components/ui/list-row.tsx";

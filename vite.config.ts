@@ -61,11 +61,9 @@ const heavyExternals = [
   '@react-three/fiber',
   '@react-three/drei',
   '@react-three/rapier',
-  'pixi.js',
   // UI libs
   'canvas-confetti',
   'react-player',
-  'emoji-picker-react',
   'react-easy-crop',
   // Audio (native/WASM — can't bundle)
   'tone',
@@ -83,10 +81,6 @@ const ssrOnlyExternals = [
   'framer-motion',
   'lucide-react',
   'zod',
-  '@dnd-kit/core',
-  '@dnd-kit/sortable',
-  '@dnd-kit/utilities',
-  '@anthropic-ai/sdk',
   // Native binary — used server-side to bundle generated vibe projects.
   'esbuild',
 ];

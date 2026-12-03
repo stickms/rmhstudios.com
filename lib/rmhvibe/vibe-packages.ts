@@ -38,6 +38,12 @@ export interface VibePackageEntry {
    * `three/examples/jsm/controls/OrbitControls.js` still resolve.
    */
   subpaths?: string[];
+  /**
+   * Only the sandbox uses this library, so its built bundle is COMMITTED under `vendor/vibe-packages/` and copied into
+   * `public/vibe-packages/` at build time. The package is not a dependency of the repo at all. To add or upgrade one:
+   * `pnpm add -D <pkg>`, `pnpm build-vibe-packages --vendor`, commit the bundle, then remove the package.
+   */
+  vendored?: boolean;
 }
 
 /**
@@ -61,25 +67,18 @@ export const VIBE_PACKAGES: Record<string, VibePackageEntry> = {
   '@react-three/fiber': { tier: 'hosted' },
   '@react-three/drei': { tier: 'hosted' },
   'framer-motion': { tier: 'hosted' },
-  'pixi.js': { tier: 'hosted' },
+  'pixi.js': { tier: 'hosted', vendored: true },
   tone: { tier: 'hosted' },
-  gsap: { tier: 'hosted' },
-  d3: { tier: 'hosted' },
-  'chart.js': { tier: 'hosted' },
-  'matter-js': { tier: 'hosted' },
-  konva: { tier: 'hosted' },
-  p5: { tier: 'hosted' },
+  gsap: { tier: 'hosted', vendored: true },
+  d3: { tier: 'hosted', vendored: true },
+  'chart.js': { tier: 'hosted', vendored: true },
+  'matter-js': { tier: 'hosted', vendored: true },
+  konva: { tier: 'hosted', vendored: true },
+  p5: { tier: 'hosted', vendored: true },
 
   // ── inline (small utilities, bundled into the page) ──────────────────────
-  clsx: { tier: 'inline' },
   zustand: { tier: 'inline' },
-  immer: { tier: 'inline' },
-  nanoid: { tier: 'inline' },
-  'date-fns': { tier: 'inline' },
-  'lodash-es': { tier: 'inline' },
   zod: { tier: 'inline' },
-  'tailwind-merge': { tier: 'inline' },
-  uuid: { tier: 'inline' },
 };
 
 /** The base package name from a specifier: `@react-three/fiber/x` → `@react-three/fiber`. */

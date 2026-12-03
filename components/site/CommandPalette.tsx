@@ -10,7 +10,7 @@
 
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as DialogPrimitive from '@/components/ui/dialog-primitive';
 import { useTranslation } from 'react-i18next';
 import { useSurpriseCommand } from '@/components/discovery/useSurprise';
 import { api } from '@/lib/contract/client';

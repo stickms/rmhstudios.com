@@ -75,6 +75,11 @@ interface EmojiPickerPanelProps {
   onSelect: (emoji: string) => void;
   width?: number | string;
   height?: number;
+  /**
+   * Unicode emoji only: no custom packs, so `onSelect` only ever gets an emoji character, never `:shortcode:`, and
+   * the installed-packs request is not made. For a surface (a game's emoji prompt) that cannot render pack items.
+   */
+  unicodeOnly?: boolean;
 }
 
 /**
@@ -160,7 +165,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   return <p className="px-1 pt-2 pb-1 text-xs font-semibold text-site-text-muted">{children}</p>;
 }
 
-export default function EmojiPickerPanel({ onSelect, width = 320, height = 380 }: EmojiPickerPanelProps) {
+export default function EmojiPickerPanel({ onSelect, width = 320, height = 380, unicodeOnly = false }: EmojiPickerPanelProps) {
   const { t } = useTranslation('feed');
   const labels = categoryLabels(t);
 
@@ -189,6 +194,7 @@ export default function EmojiPickerPanel({ onSelect, width = 320, height = 380 }
   // Installed packs. A failure here is not an error state: the picker is fully
   // usable with Unicode alone, so the custom section simply doesn't appear.
   useEffect(() => {
+    if (unicodeOnly) return;
     let alive = true;
     void api(installedPacksApi)
       .then((body) => {
@@ -198,7 +204,7 @@ export default function EmojiPickerPanel({ onSelect, width = 320, height = 380 }
     return () => {
       alive = false;
     };
-  }, []);
+  }, [unicodeOnly]);
 
   const catalog = useMemo(() => (shortcodes ? buildCatalog(shortcodes) : []), [shortcodes]);
   const grouped = useMemo(() => (catalog.length ? groupByCategory(catalog) : null), [catalog]);

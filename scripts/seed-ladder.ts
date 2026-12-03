@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import '@/server/shared/load-env';
 import { prisma } from '@/lib/prisma.server';
 import { seedLadder, type SeedPrisma } from '@/lib/rmhladder/seed/run-seed';
 

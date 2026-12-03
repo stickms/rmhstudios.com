@@ -86,9 +86,9 @@ export function buildCspPolicy(opts: CspOptions = {}): string {
   return [
     "default-src 'self'",
     buildScriptSrc(opts),
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
-    "font-src 'self' data: https://fonts.gstatic.com",
+    "font-src 'self' data:",
     "connect-src 'self' blob: https://cdn.rmhstudios.com https://tile.openstreetmap.org https://discord.com https://*.discord.com https://*.discordsays.com https://i.scdn.co https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://googleads.g.doubleclick.net https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://csi.gstatic.com https://cdn.jsdelivr.net/gh/jdecked/",
     "media-src 'self' blob: https:",
     "worker-src 'self' blob:",

@@ -5,7 +5,7 @@
  *
  *   pnpm exec tsx scripts/rmhtype-best-audit.ts
  */
-import 'dotenv/config';
+import '@/server/shared/load-env';
 import { prisma } from '@/lib/prisma.server';
 import { MAX_WPM } from '@/lib/rmhtype/typing-run';
 

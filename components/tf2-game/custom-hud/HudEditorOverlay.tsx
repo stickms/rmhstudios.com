@@ -13,7 +13,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as DialogPrimitive from '@/components/ui/dialog-primitive';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { flushLocalDraft, useEditor } from '@/lib/tf2-hud/store';

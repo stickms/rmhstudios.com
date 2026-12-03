@@ -1,7 +1,7 @@
 /** Invite links for a private community: create, copy, see usage, revoke. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { format } from 'date-fns';
+import { formatMediumDate } from '@/lib/format-date';
 import { useTranslation } from 'react-i18next';
 import { Link2 } from 'lucide-react';
 import { toast } from '@/lib/toast';
@@ -233,7 +233,7 @@ export function ModInvites({ slug }: { slug: string }) {
                   <span>
                     {i.expiresAt
                       ? t('invite-expires-on', {
-                          date: format(new Date(i.expiresAt), 'PP'),
+                          date: formatMediumDate(new Date(i.expiresAt)),
                           defaultValue: 'Expires {{date}}',
                         })
                       : t('invite-never-expires', {

@@ -156,13 +156,15 @@ RUN test -f dist-server/server/socket-server/index.cjs && \
 # invalidates this layer and it rebuilds correctly. Output is COPYd into vite-builder.
 #
 # Runs FROM prisma-generate (full node_modules incl. the devDep bundlers three/
-# pixi/p5), not prod-deps (which prunes them; esbuild is kept there). node_modules + package.json
+# framer-motion; pixi/p5 and the other sandbox-only libs are vendored bundles), not prod-deps (which prunes them; esbuild is kept there). node_modules + package.json
 # are already present from that base; we add only the three inputs the bundler reads.
 FROM prisma-generate AS vibe-builder
 
 COPY tsconfig.json ./
 COPY scripts/build-vibe-packages.ts ./scripts/build-vibe-packages.ts
 COPY lib/rmhvibe/vibe-packages.ts ./lib/rmhvibe/vibe-packages.ts
+# The sandbox-only libraries (pixi, p5, d3, …) are committed as built bundles, not installed: copied in as-is.
+COPY vendor/vibe-packages ./vendor/vibe-packages
 
 # The assertion that the runner used to make with a RUN of its own, next to the
 # COPY that places these files. It lives here now because the runner's COPYs are

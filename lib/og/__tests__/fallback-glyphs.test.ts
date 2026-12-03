@@ -24,7 +24,14 @@ describe('fallback glyphs', () => {
   it('answers "no asset" instead of throwing when the network is down', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     expect(await loadFallbackAsset('emoji', '😀')).toEqual([]);
+  });
+
+  it('fetches no font for a script the card faces lack', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await loadFallbackAsset('ja-JP', '日本語')).toEqual([]);
     expect(await loadFallbackAsset('symbol', '☆')).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('returns the emoji as a data URI', async () => {

@@ -47,6 +47,7 @@ const IGNORE_PATTERNS = [
   'build/**',
   '**/node_modules/**',
   'public/vibe-packages/**',
+  'vendor/vibe-packages/**',
   // Vendored Emscripten output (love.js, scripts/balatro/vendor-lovejs.sh)
   'public/balatro/engine/**',
   // Plain JS server files: CommonJS require() is intentional

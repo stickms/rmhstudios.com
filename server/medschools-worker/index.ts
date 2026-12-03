@@ -43,7 +43,7 @@
  * Runs as a separate Docker service or dev process, alongside the ladder-worker and homes-worker.
  */
 
-import 'dotenv/config';
+import '@/server/shared/load-env';
 import { installProcessGuards } from '../../lib/perf/process-guards';
 
 import { PrismaClient } from '@prisma/client';

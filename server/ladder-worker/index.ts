@@ -14,7 +14,7 @@
  * Runs as a separate Docker service or dev process.
  */
 
-import 'dotenv/config';
+import '@/server/shared/load-env';
 import { installProcessGuards } from '../../lib/perf/process-guards';
 
 import { Prisma, PrismaClient } from '@prisma/client';

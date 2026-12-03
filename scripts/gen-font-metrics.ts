@@ -83,7 +83,7 @@ import { resolve } from 'node:path';
  */
 const REAL_FONTS = {
   geist: {
-    path: 'node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2',
+    path: 'app/fonts/vendor/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2',
     fallbackFamily: 'Geist Fallback',
   },
 } as const;

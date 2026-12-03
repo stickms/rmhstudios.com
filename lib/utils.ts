@@ -1,4 +1,3 @@
-import { type ClassValue, clsx } from "clsx"
 import { extendTailwindMerge } from "tailwind-merge"
 import { hydratedNumberFormat } from "@/lib/access/prefs"
  
@@ -22,6 +21,31 @@ export const Z_LAYER_NAMES = [
   "content", "topbar", "hub-overlay", "palette", "popover", "call", "call-dialog",
 ] as const
 
+export type ClassValue =
+  | string
+  | number
+  | bigint
+  | boolean
+  | null
+  | undefined
+  | ClassValue[]
+  | { [className: string]: unknown }
+
+/** Join class names: strings as given, arrays flattened, `{ name: truthy }` objects by their true keys. Falsy values are skipped. */
+export function clsx(...inputs: ClassValue[]): string {
+  let out = ""
+  for (const input of inputs) {
+    let part = ""
+    if (typeof input === "string" || typeof input === "number" || typeof input === "bigint") part = String(input)
+    else if (Array.isArray(input)) part = clsx(...input)
+    else if (input && typeof input === "object") {
+      for (const key of Object.keys(input)) if (input[key]) part += (part && " ") + key
+    }
+    if (part) out += (out && " ") + part
+  }
+  return out
+}
+
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
@@ -37,6 +61,43 @@ const twMerge = extendTailwindMerge({
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
+}
+
+type VariantConfig = Record<string, Record<string, ClassValue>>
+
+/** The `variant="x"` props a `cva()` function takes (`class` / `className` are the caller's, not a variant). */
+export type VariantProps<F extends (props: never) => string> = Omit<
+  NonNullable<Parameters<F>[0]>,
+  "class" | "className"
+>
+
+/**
+ * A class list with named variants: `cva(base, { variants, defaultVariants })(props)` joins the base, the class for
+ * each chosen variant value (the default when a prop is absent or `undefined`; none when it is `null`) and the
+ * caller's `class` / `className`. It joins and does not merge: pass the result through `cn()` to resolve conflicts.
+ */
+export function cva<const V extends VariantConfig>(
+  base: ClassValue,
+  config: {
+    variants?: V
+    defaultVariants?: { [K in keyof V]?: keyof V[K] & string }
+  } = {},
+) {
+  const { variants, defaultVariants } = config
+  return (
+    props: { [K in keyof V]?: (keyof V[K] & string) | null } & { class?: ClassValue; className?: ClassValue } = {},
+  ): string => {
+    const chosen: ClassValue[] = [base]
+    if (variants) {
+      for (const name of Object.keys(variants)) {
+        const asked = (props as Record<string, unknown>)[name] as string | null | undefined
+        const value = asked === undefined ? (defaultVariants as Record<string, string | undefined> | undefined)?.[name] : asked
+        if (value != null) chosen.push(variants[name][value])
+      }
+    }
+    chosen.push(props.class, props.className)
+    return clsx(chosen)
+  }
 }
 
 /**

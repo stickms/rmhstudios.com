@@ -304,7 +304,7 @@ input[type='number'] {
    A menu is not something that materialises in mid-air: it comes OUT of the
    control you pressed. So `pop` scales from the trigger's edge, not the panel's
    centre. Radix computes that anchor for every popper surface and publishes it
-   as `--radix-popper-transform-origin` on the wrapper it portals (a custom
+   as `--popper-transform-origin` on the wrapper it portals (a custom
    property, so it inherits down to the content) — which means a collision flip,
    a menu that opens upward because there was no room below, re-anchors itself
    for free. A hand-rolled menu states its own anchor, either with Tailwind's
@@ -575,7 +575,7 @@ input[type='number'] {
    the `center` this would otherwise name. */
 @layer components {
   [data-motion='pop'] {
-    transform-origin: var(--motion-origin, var(--radix-popper-transform-origin, center));
+    transform-origin: var(--motion-origin, var(--popper-transform-origin, center));
   }
 
   /* How long a surface's own open runs. The modal surfaces keep `--motion-in`,

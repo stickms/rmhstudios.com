@@ -460,7 +460,7 @@ export default function MinimalistMasterpieceGame({ playerId: _playerId, playerN
             disabled={drawingSubmitted}
           />
 
-          {/* Stroke color: palette swatches + react-colorful picker */}
+          {/* Stroke color: palette swatches + custom colour picker */}
           <ColorPalette
             colors={colorPalette}
             selectedColor={selectedColor}
@@ -521,7 +521,7 @@ export default function MinimalistMasterpieceGame({ playerId: _playerId, playerN
             })()}
           </div>
 
-          {/* Background color: preset swatches + react-colorful picker */}
+          {/* Background color: preset swatches + custom colour picker */}
           <ColorPalette
             colors={BG_COLORS}
             selectedColor={backgroundColor}

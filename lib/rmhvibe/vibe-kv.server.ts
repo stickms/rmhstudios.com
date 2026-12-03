@@ -9,7 +9,7 @@
 
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
-import { v7 as uuidv7 } from 'uuid';
+import { uuidV7 as uuidv7 } from '@/lib/toolbox/ids';
 import { prisma } from '@/lib/prisma.server';
 import { AppError } from '@/lib/errors/codes';
 import { KEY_RE, MAX_VALUE_CHARS } from '@/lib/rmhvibe/bridge';

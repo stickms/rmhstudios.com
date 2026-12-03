@@ -6,7 +6,7 @@
  * Reference: docs/rmhbox/design-spec/core.md §24.1
  */
 
-import { nanoid, customAlphabet } from 'nanoid';
+import { nanoid, customAlphabet } from '@/lib/toolbox/ids';
 import { ROOM_CODE_LENGTH, ROOM_CODE_ALPHABET } from './constants';
 
 /** Custom nanoid generator for room codes (excludes ambiguous chars I, O, 0, 1) */

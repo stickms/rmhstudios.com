@@ -166,7 +166,7 @@ export function shouldSpeculate(): boolean {
   if (cls !== 'fast' && cls !== 'unknown') return false;
   // A link can be "fast" by round trip and still thin. Lighthouse's slow-4G profile
   // (150 ms, 1.6 Mbit/s) reads as `4g` and passed the check above, and the viewport
-  // and ForesightJS prefetchers then pulled 300–500 KB of routes the visitor had not
+  // prefetcher then pulled 300–500 KB of routes the visitor had not
   // opened: two seconds of that link, competing with the page being read
   // (low-bandwidth audit, 2026-11-18). Chromium reports its throughput estimate as
   // `downlink`; below the line, speculation waits for intent (a hover or a tap).
