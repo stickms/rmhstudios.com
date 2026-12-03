@@ -209,3 +209,63 @@ model MusicPracticeEntry {
   @@index([userId, kind, refId, createdAt])
   @@map("music_practice_entry")
 }
+
+/// A member's song in the songbook: ONE part (a melody, or notation with its guitar tab) kept as a
+/// validated score document (`lib/rmhmusic/score/schema.ts`), never the file it was made from. `visibility`
+/// is `private` (owner only) or `public` (any signed-in member; making one public needs the owner's
+/// attestation, `songbook.server.ts`). `hidden` is set by moderation: a hidden public song leaves search
+/// and other members' reach, and stays with its owner. `bytes` is the stored size of `score`.
+model MusicSong {
+  id         String   @id @default(cuid())
+  ownerId    String
+  title      String   @db.VarChar(120)
+  composer   String   @default("") @db.VarChar(120)
+  instrument String   @default("guitar") @db.VarChar(16)
+  tags       String[]
+  visibility String   @default("private") @db.VarChar(8)
+  score      Json
+  bytes      Int
+  source     String   @default("editor") @db.VarChar(8)
+  hidden     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  owner   User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  folders MusicFolderSong[]
+
+  @@index([ownerId, updatedAt(sort: Desc)])
+  @@index([visibility, hidden, updatedAt(sort: Desc)])
+  @@map("music_song")
+}
+
+/// A member's private folder for organising songs (for example one piece's guitar and piano parts).
+/// Deleting a folder deletes its sub-folders and links, never the songs.
+model MusicFolder {
+  id        String   @id @default(cuid())
+  ownerId   String
+  name      String   @db.VarChar(80)
+  parentId  String?
+  createdAt DateTime @default(now())
+
+  owner    User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  parent   MusicFolder?      @relation("MusicFolderTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children MusicFolder[]     @relation("MusicFolderTree")
+  songs    MusicFolderSong[]
+
+  @@index([ownerId, parentId])
+  @@map("music_folder")
+}
+
+/// A song in a folder. A song may sit in several folders.
+model MusicFolderSong {
+  folderId String
+  songId   String
+  addedAt  DateTime @default(now())
+
+  folder MusicFolder @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  song   MusicSong   @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@id([folderId, songId])
+  @@index([songId])
+  @@map("music_folder_song")
+}

@@ -246,6 +246,8 @@ model User {
   musicSongBests    MusicSongBest[]
   musicSocial       MusicSocial?
   musicShares       MusicShare[]
+  musicSongs        MusicSong[]
+  musicFolders      MusicFolder[]
 
   // Chats (DMs + group chats, one model — prisma/schema/messaging.prisma)
   chatsOwned      Chat[]                @relation("ChatOwner")

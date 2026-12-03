@@ -238,6 +238,9 @@ See the [API inventory](../api.md) for how to read the tables.
 
 | Route | Methods | Source |
 | ----- | ------- | ------ |
+| `/api/rmhmusic/folders` | `GET` `POST` | `lib/rmhmusic/api/rmhmusic.folders.server.ts` |
+| `/api/rmhmusic/folders/:id` | `DELETE` `PATCH` | `lib/rmhmusic/api/rmhmusic.folders.$id.server.ts` |
+| `/api/rmhmusic/folders/:id/songs/:songId` | `DELETE` `PUT` | `lib/rmhmusic/api/rmhmusic.folders.$id.songs.$songId.server.ts` |
 | `/api/rmhmusic/friends` | `GET` | `lib/rmhmusic/api/rmhmusic.friends.server.ts` |
 | `/api/rmhmusic/history` | `DELETE` `GET` | `lib/rmhmusic/api/rmhmusic.history.server.ts` |
 | `/api/rmhmusic/history/entries` | `GET` | `lib/rmhmusic/api/rmhmusic.history.entries.server.ts` |
@@ -249,6 +252,9 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/rmhmusic/share` | `DELETE` `GET` `POST` | `lib/rmhmusic/api/rmhmusic.share.server.ts` |
 | `/api/rmhmusic/share/:id` | `DELETE` | `lib/rmhmusic/api/rmhmusic.share.$id.server.ts` |
 | `/api/rmhmusic/social` | `GET` `PUT` | `lib/rmhmusic/api/rmhmusic.social.server.ts` |
+| `/api/rmhmusic/songbook` | `GET` `POST` | `lib/rmhmusic/api/rmhmusic.songbook.server.ts` |
+| `/api/rmhmusic/songbook/:id` | `DELETE` `GET` `PATCH` | `lib/rmhmusic/api/rmhmusic.songbook.$id.server.ts` |
+| `/api/rmhmusic/songbook/search` | `GET` | `lib/rmhmusic/api/rmhmusic.songbook.search.server.ts` |
 | `/api/rmhmusic/songs` | `GET` | `lib/rmhmusic/api/rmhmusic.songs.server.ts` |
 | `/api/rmhmusic/songs/best` | `POST` | `lib/rmhmusic/api/rmhmusic.songs.best.server.ts` |
 | `/api/rmhmusic/sprint` | `GET` | `lib/rmhmusic/api/rmhmusic.sprint.server.ts` |

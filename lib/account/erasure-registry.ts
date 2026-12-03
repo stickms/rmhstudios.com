@@ -1013,6 +1013,8 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
   MusicShare: { decision: 'erase', reason: 'Every RMH Music learning table (owner decision Q4).' },
   MusicSocial: { decision: 'erase', reason: 'Every RMH Music learning table (owner decision Q4).' },
   MusicSongBest: { decision: 'erase', reason: 'Every RMH Music learning table (owner decision Q4).' },
+  MusicSong: { decision: 'erase', reason: 'A member\'s own songs are theirs: erased with the account (owner decision Q4).' },
+  MusicFolder: { decision: 'erase', reason: 'A member\'s own folders are theirs: erased with the account (owner decision Q4).' },
   MusicSprintBest: { decision: 'erase', reason: 'Every RMH Music learning table (owner decision Q4).' },
   MusicSprintDaily: { decision: 'erase', reason: 'Every RMH Music learning table (owner decision Q4).' },
   NdwLivery: {

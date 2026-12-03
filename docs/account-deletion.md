@@ -22,11 +22,11 @@ The `User` row is anonymised in place, never removed, so `onDelete: Cascade` fro
 
 The clearly private leaf tables (birthday, reminders, drafts, saves, history, settings, notifications, and private reading highlights) are erased by `coverageErasureOps` in `lib/account/erasure-coverage.server.ts`.
 
-417 models are classified.
+419 models are classified.
 
 ## Erased
 
-Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row stays with its member reference replaced or nulled; a `cascade` row goes with its parent in the database. 261 models.
+Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row stays with its member reference replaced or nulled; a `cascade` row goes with its parent in the database. 263 models.
 
 | Model | Decision | Reason |
 | --- | --- | --- |
@@ -183,12 +183,14 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 | `MemoriesOptIn` | erase | Rule 1: the member's own opt-in to memories. |
 | `MessageRequest` | erase | Requests the member sent or received; decided ones are removed too. |
 | `ModeratorNote` | erase | Notes about the member go with them; notes they wrote or deleted as a moderator lose the reference. |
+| `MusicFolder` | erase | A member's own folders are theirs: erased with the account (owner decision Q4). |
 | `MusicLearnCard` | erase | Every RMH Music learning table (owner decision Q4). |
 | `MusicLearnLessonProgress` | erase | Every RMH Music learning table (owner decision Q4). |
 | `MusicLearnProfile` | erase | Every RMH Music learning table (owner decision Q4). |
 | `MusicPracticeEntry` | erase | Every RMH Music learning table (owner decision Q4). |
 | `MusicShare` | erase | Every RMH Music learning table (owner decision Q4). |
 | `MusicSocial` | erase | Every RMH Music learning table (owner decision Q4). |
+| `MusicSong` | erase | A member's own songs are theirs: erased with the account (owner decision Q4). |
 | `MusicSongBest` | erase | Every RMH Music learning table (owner decision Q4). |
 | `MusicSprintBest` | erase | Every RMH Music learning table (owner decision Q4). |
 | `MusicSprintDaily` | erase | Every RMH Music learning table (owner decision Q4). |

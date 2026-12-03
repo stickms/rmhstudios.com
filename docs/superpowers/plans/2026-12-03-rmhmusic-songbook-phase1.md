@@ -19,6 +19,7 @@
 - Strings use `t("key", { defaultValue })` then `pnpm i18n:extract`. UI follows `design.md`; full-screen app theme.
 - Run `pnpm check:consistency` before every commit; `pnpm typecheck` and `pnpm lint` stay at or below base.
 - Server-only value imports stay in `.server` files. Register any new top-level module in `tsconfig.strict.json`.
+- **Wide screens (member direction, 2026-12-03):** at desktop widths RMH Music uses more of the screen, with sidebars and side panels, while reading text keeps a readable line length (about 65 characters, `max-w-prose`-style) and phones keep today's single column. Every new songs UI task follows this, and Task 3b applies it to the shared shell.
 - Phase 1 scope order: pitches, durations, rests, ties, chords, tab; then triplets, repeats, chord symbols; lyrics and multiple voices last.
 
 ## Review Focus
@@ -99,6 +100,19 @@
 - [ ] **Step 4: Delete `catalog.ts`**, fix imports until `pnpm typecheck` is clean, and run `pnpm test lib/rmhmusic components/rmhmusic`.
 - [ ] **Step 5: Commit and PR** `feat(rmhmusic): play-along on member songs; remove built-in songs`.
 
+### Task 3b: Responsive RMH Music shell
+
+**Files:**
+- Modify: `components/rmhmusic/learn/LessonScreen.tsx` (`Shell`, today a single `max-w-3xl` column), `components/rmhmusic/rmhmusic.css`
+- Test: `components/rmhmusic/learn/Shell.test.tsx`
+
+**Interfaces:**
+- Produces: `Shell` gains `aside?: ReactNode` (a sidebar shown beside the content from `lg` up and stacked below it on phones) and `wide?: boolean` (content column grows to `max-w-6xl` from `lg`). Text blocks inside keep their own readable width. Existing callers are unchanged until they pass either prop.
+
+- [ ] **Step 1: Write failing tests**: without `aside` or `wide` the column class is unchanged; with `aside` both regions render and the aside comes after the content in DOM order (so phones stack it below).
+- [ ] **Step 2: Implement** the two-column grid with the app tokens; look at it at 390px and 1280px, Day and Night, and Arabic (sidebar flips to the start side).
+- [ ] **Step 3: Run** tests, typecheck, lint; **Commit and PR** `feat(rmhmusic): wide-screen shell with a side panel`.
+
 ### Task 4: Songs library UI (my songs, public search, folders)
 
 **Files:**
@@ -107,6 +121,7 @@
 
 **Interfaces:**
 - Consumes: Task 2 API via typed `api()` callers.
+- Layout: from `lg`, folders and filters sit in a sidebar and songs fill a multi-column grid; the list is a single column on phones.
 - Produces: `<SongLibrary />` with tabs "Mine" and "Public", search box (debounced 250 ms), folder tree, empty states, and a "New song" action that routes to the editor.
 
 - [ ] **Step 1: Write failing tests**: empty Mine shows the new-song prompt; public search renders results and a no-results message; folder create, rename and delete flows call the API.
