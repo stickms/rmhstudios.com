@@ -210,7 +210,7 @@ export function AccountView() {
         </p>
       </Section>
       <Section title={t('account.settings', { defaultValue: 'Settings' })}>
-        <label className="flex items-center justify-between gap-4">
+        <label className="flex items-center justify-between gap-4 pe-2">
           <span className="t-body">
             {t('account.escConfirm', { defaultValue: 'Ask before Esc cancels all open orders in a symbol' })}
           </span>

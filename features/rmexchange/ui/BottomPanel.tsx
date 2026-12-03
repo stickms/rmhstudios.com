@@ -1,6 +1,6 @@
 /** Positions | Open orders | Fills | News, under the chart (desktop) or as phone tabs. */
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatDec } from '@features/rmexchange/engine/decimal';
@@ -43,7 +43,7 @@ export function Positions() {
           <th className={TH}>{t('col.symbol', { defaultValue: 'Symbol' })}</th>
           <th className={`${TH} text-end`}>{t('col.qty', { defaultValue: 'Qty' })}</th>
           <th className={`${TH} text-end`}>{t('col.avg', { defaultValue: 'Avg' })}</th>
-          <th className={`${TH} text-end`}>{t('col.last', { defaultValue: 'Last' })}</th>
+          <th className={`${TH} hidden text-end sm:table-cell`}>{t('col.last', { defaultValue: 'Last' })}</th>
           <th className={`${TH} text-end`}>{t('col.pnl', { defaultValue: 'P&L' })}</th>
           <th className={TH}>
             <span className="sr-only">{t('col.actions', { defaultValue: 'Actions' })}</span>
@@ -56,7 +56,7 @@ export function Positions() {
             <td className={TD}>{p.symbol}</td>
             <td className={`${TD} text-end`}>{formatDec(p.qty, qdOf(p.symbol, markets))}</td>
             <td className={`${TD} text-end`}>{formatDec(p.avgPx, 2)}</td>
-            <td className={`${TD} text-end`}>{formatDec(p.last, 2)}</td>
+            <td className={`${TD} hidden text-end sm:table-cell`}>{formatDec(p.last, 2)}</td>
             <td className={`${TD} text-end ${toneOf(p.unrealizedPnl)}`}><Num>{formatDec(p.unrealizedPnl, 2, { signed: true })}</Num></td>
             <td className={`${TD} text-end`}>
               <Button size="xs" onClick={() => close(p)}>

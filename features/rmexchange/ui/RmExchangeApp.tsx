@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
@@ -199,9 +199,11 @@ function PhoneTrade() {
         )}
       </div>
       <Sheet open={ticketOpen} onOpenChange={setTicketOpen}>
-        <SheetContent className="overflow-y-auto">
+        <SheetContent>
           <SheetTitle className="t-heading px-3">{t('ticket.title', { defaultValue: 'Order ticket' })}</SheetTitle>
-          <OrderTicket onSubmitted={() => setTicketOpen(false)} />
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <OrderTicket onSubmitted={() => setTicketOpen(false)} />
+          </div>
         </SheetContent>
       </Sheet>
     </div>
@@ -213,7 +215,7 @@ function Shell() {
   const [view, setView] = useState<View>('trade');
   const desktop = useMediaQuery('(min-width: 1280px)');
   return (
-    <div className={`flex flex-col bg-site-bg text-site-text ${desktop && view === 'trade' ? 'h-dvh' : 'min-h-dvh'}`}>
+    <div className={`flex flex-col overflow-x-clip bg-site-bg text-site-text ${desktop && view === 'trade' ? 'h-dvh' : 'min-h-dvh'}`}>
       <div className="surface-chrome flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-site-border px-3 pt-[env(safe-area-inset-top)]">
         <span className="t-heading py-2">RMexcHange</span>
         <Tabs
