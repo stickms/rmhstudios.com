@@ -4,7 +4,6 @@
 //! order before the next command runs.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::Duration;
 
@@ -13,7 +12,7 @@ use rmx_core::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use tokio::sync::{mpsc as tmpsc, oneshot, Notify};
+use tokio::sync::{mpsc as tmpsc, oneshot};
 
 use crate::driver::MarketDriver;
 use crate::exchange::{Cmd, Exchange};
@@ -55,8 +54,8 @@ pub type ConnId = u64;
 #[derive(Clone)]
 pub struct ConnTx {
     pub tx: tmpsc::Sender<Arc<str>>,
-    /// Set and notified when the server drops the connection as a slow consumer.
-    pub kill: Arc<(AtomicBool, Notify)>,
+    /// Set to true when the server drops the connection as a slow consumer (seen by reader and writer).
+    pub kill: Arc<tokio::sync::watch::Sender<bool>>,
 }
 
 #[derive(Default)]
@@ -109,8 +108,7 @@ impl Hub {
                 if let Some(tx) = s.remove(&conn) {
                     if kill.is_none() {
                         // Slow-consumer drop found through a channel: kill via the stored handle.
-                        tx.kill.0.store(true, Ordering::SeqCst);
-                        tx.kill.1.notify_one();
+                        tx.kill.send_replace(true);
                     }
                 }
                 if s.is_empty() {
@@ -119,8 +117,7 @@ impl Hub {
             }
         }
         if let Some(tx) = kill {
-            tx.kill.0.store(true, Ordering::SeqCst);
-            tx.kill.1.notify_one();
+            tx.kill.send_replace(true);
         }
     }
 

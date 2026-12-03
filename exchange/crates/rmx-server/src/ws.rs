@@ -4,7 +4,7 @@
 //! Private after `auth`: `orders`, `fills`, `account`. Each connection's outbox is bounded; a client that
 //! falls [`OUTBOX`] messages behind is closed with code 4001 `slow_consumer`.
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use axum::extract::ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade};
@@ -13,7 +13,7 @@ use axum::response::Response;
 use futures_util::{SinkExt, StreamExt};
 use rmx_core::{symbol_id, AccountId};
 use serde_json::{json, Value};
-use tokio::sync::{mpsc, Notify};
+use tokio::sync::mpsc;
 
 use crate::core::{now_ms, ConnTx, Core};
 use crate::http::{resolve, Shared};
@@ -46,19 +46,24 @@ fn public_channel(ch: &str) -> bool {
     }
 }
 
+/// Resolves once the connection is marked for dropping (the guard `wait_for` returns is not `Send`).
+async fn killed(rx: &mut tokio::sync::watch::Receiver<bool>) {
+    let _ = rx.wait_for(|k| *k).await;
+}
+
 async fn serve(s: Shared, socket: WebSocket) {
     let conn = NEXT_CONN.fetch_add(1, Ordering::Relaxed);
     let (tx, mut rx) = mpsc::channel::<Arc<str>>(OUTBOX);
-    let kill = Arc::new((AtomicBool::new(false), Notify::new()));
+    let kill = Arc::new(tokio::sync::watch::Sender::new(false));
     let handle = ConnTx { tx, kill: kill.clone() };
     let (mut sink, mut stream) = socket.split();
 
-    let writer_kill = kill.clone();
+    let mut writer_kill = kill.subscribe();
     let writer = tokio::spawn(async move {
         loop {
             tokio::select! {
                 biased;
-                _ = writer_kill.1.notified() => {
+                _ = killed(&mut writer_kill) => {
                     let _ = sink.send(Message::Close(Some(CloseFrame { code: SLOW_CLOSE_CODE, reason: "slow_consumer".into() }))).await;
                     return;
                 }
@@ -72,13 +77,11 @@ async fn serve(s: Shared, socket: WebSocket) {
 
     let mut account: Option<AccountId> = None;
     let mut channels = 0usize;
+    let mut reader_kill = kill.subscribe();
     while let Some(Ok(msg)) = tokio::select! {
         m = stream.next() => m,
-        _ = kill.1.notified() => None,
+        _ = killed(&mut reader_kill) => None,
     } {
-        if kill.0.load(Ordering::SeqCst) {
-            break;
-        }
         let text = match msg {
             Message::Text(t) => t,
             Message::Close(_) => break,
@@ -145,7 +148,7 @@ async fn serve(s: Shared, socket: WebSocket) {
     }
     s.actor.cast(move |c| c.hub.drop_conn(conn, None));
     // Let the writer finish a slow-consumer close; otherwise end it.
-    if !kill.0.load(Ordering::SeqCst) {
+    if !*kill.borrow() {
         writer.abort();
     } else {
         let _ = writer.await;
