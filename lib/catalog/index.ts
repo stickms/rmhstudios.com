@@ -81,6 +81,7 @@ import altair from '@features/altair/catalog';
 import cursedLogic from '@features/cursed-logic/catalog';
 import doctrine from '@features/doctrine/catalog';
 import rmhcharacters from '@features/rmhcharacters/catalog';
+import rmexchange from '@features/rmexchange/catalog';
 import dreamRift from '@features/dream-rift/catalog';
 import gabrielsHorn from '@features/gabriels-horn/catalog';
 import hearthworks from '@features/hearthworks/catalog';
@@ -152,6 +153,7 @@ const APP_MODULES: readonly AppInfo[] = [
   // feature-owned
   doctrine,
   rmhcharacters,
+  rmexchange,
   // hand-kept
   dunesday,
   rmhConnections,
