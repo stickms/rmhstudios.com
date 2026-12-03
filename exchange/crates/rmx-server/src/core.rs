@@ -1,0 +1,580 @@
+//! The engine actor: one thread owns the exchange, the derived state, the driver and the stream
+//! subscriptions. Everything else sends it closures ([`Actor::call`]) and awaits the reply, so all
+//! engine access is serialized and every command's events are journaled, persisted and published in
+//! order before the next command runs.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Arc};
+use std::time::Duration;
+
+use rmx_core::{
+    AccountId, Cents, Engine, FeeSchedule, Kind, SymbolId, Ts, Venue, INSTRUMENTS,
+};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use tokio::sync::{mpsc as tmpsc, oneshot, Notify};
+
+use crate::driver::MarketDriver;
+use crate::exchange::{Cmd, Exchange};
+use crate::fmt::{cents, dec};
+use crate::state::{DbOp, MarketState, OrderMeta, Out};
+
+pub const START_CASH: Cents = 10_000_000; // 100,000.00 RMHUSD
+pub const TICK_MS: u64 = 250;
+const SNAPSHOT_EVERY_MS: Ts = 60_000;
+const FIRM_SAMPLE_EVERY_MS: Ts = 60_000;
+pub const FIRM_DELAY_MS: Ts = 15 * 60_000;
+
+pub fn now_ms() -> Ts {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("clock after 1970")
+        .as_millis() as Ts
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Season {
+    pub id: i64,
+    pub seed: u64,
+    pub starts_at: Ts,
+    pub ends_at: Ts,
+}
+
+impl Season {
+    pub fn json(&self) -> Value {
+        json!({ "id": self.id.to_string(), "startsAt": self.starts_at, "endsAt": self.ends_at })
+    }
+}
+
+// ─── Stream fan-out ──────────────────────────────────────────────────────
+
+pub type ConnId = u64;
+
+/// One WebSocket connection's bounded outbox. When it is full the connection is dropped.
+#[derive(Clone)]
+pub struct ConnTx {
+    pub tx: tmpsc::Sender<Arc<str>>,
+    /// Set and notified when the server drops the connection as a slow consumer.
+    pub kill: Arc<(AtomicBool, Notify)>,
+}
+
+#[derive(Default)]
+pub struct Hub {
+    subs: HashMap<String, HashMap<ConnId, ConnTx>>,
+    conns: HashMap<ConnId, HashSet<String>>,
+}
+
+impl Hub {
+    pub fn has_subscribers(&self, ch: &str) -> bool {
+        self.subs.get(ch).is_some_and(|s| !s.is_empty())
+    }
+
+    pub fn conn_count(&self) -> usize {
+        self.conns.len()
+    }
+
+    /// Sends a message directly to one connection (snapshots, acks). False if it had to be dropped.
+    pub fn send_to(&mut self, conn: ConnId, tx: &ConnTx, msg: &Value) -> bool {
+        match tx.tx.try_send(Arc::from(msg.to_string())) {
+            Ok(()) => true,
+            Err(_) => {
+                self.drop_conn(conn, Some(tx));
+                false
+            }
+        }
+    }
+
+    pub fn subscribe(&mut self, conn: ConnId, ch: String, tx: ConnTx) {
+        self.subs.entry(ch.clone()).or_default().insert(conn, tx);
+        self.conns.entry(conn).or_default().insert(ch);
+    }
+
+    pub fn unsubscribe(&mut self, conn: ConnId, ch: &str) {
+        if let Some(s) = self.subs.get_mut(ch) {
+            s.remove(&conn);
+            if s.is_empty() {
+                self.subs.remove(ch);
+            }
+        }
+        if let Some(c) = self.conns.get_mut(&conn) {
+            c.remove(ch);
+        }
+    }
+
+    /// Removes every subscription of `conn`; with `kill`, tells its writer to close it.
+    pub fn drop_conn(&mut self, conn: ConnId, kill: Option<&ConnTx>) {
+        for ch in self.conns.remove(&conn).unwrap_or_default() {
+            if let Some(s) = self.subs.get_mut(&ch) {
+                if let Some(tx) = s.remove(&conn) {
+                    if kill.is_none() {
+                        // Slow-consumer drop found through a channel: kill via the stored handle.
+                        tx.kill.0.store(true, Ordering::SeqCst);
+                        tx.kill.1.notify_one();
+                    }
+                }
+                if s.is_empty() {
+                    self.subs.remove(&ch);
+                }
+            }
+        }
+        if let Some(tx) = kill {
+            tx.kill.0.store(true, Ordering::SeqCst);
+            tx.kill.1.notify_one();
+        }
+    }
+
+    pub fn publish(&mut self, ch: &str, msg: &Value) {
+        let Some(subs) = self.subs.get(ch) else { return };
+        let text: Arc<str> = Arc::from(msg.to_string());
+        let mut dead = Vec::new();
+        for (id, c) in subs {
+            match c.tx.try_send(text.clone()) {
+                Ok(()) => {}
+                Err(tmpsc::error::TrySendError::Full(_)) => dead.push((*id, true)),
+                Err(tmpsc::error::TrySendError::Closed(_)) => dead.push((*id, false)),
+            }
+        }
+        for (id, slow) in dead {
+            if slow {
+                self.drop_conn(id, None);
+            } else {
+                // Closed by the client: forget it without signalling.
+                for ch in self.conns.remove(&id).unwrap_or_default() {
+                    if let Some(s) = self.subs.get_mut(&ch) {
+                        s.remove(&id);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ─── Core ────────────────────────────────────────────────────────────────
+
+pub type PersistTx = tmpsc::UnboundedSender<crate::db::PersistMsg>;
+
+pub struct Core {
+    pub ex: Exchange,
+    pub state: MarketState,
+    pub driver: Box<dyn MarketDriver>,
+    pub hub: Hub,
+    pub season: Season,
+    /// Set while a season is being settled: member orders are refused.
+    pub season_closed: bool,
+    persist: Option<PersistTx>,
+    /// Orders that ended during the last command (replies need their final state).
+    pub ended: HashMap<rmx_core::OrderId, OrderMeta>,
+    last_snapshot: Ts,
+    last_firm_sample: Ts,
+    snapshot_seq: u64,
+}
+
+#[derive(Serialize, Deserialize)]
+struct SnapshotRef<'a> {
+    engine: &'a Engine,
+    state: &'a MarketState,
+    driver: Value,
+}
+
+#[derive(Deserialize)]
+struct SnapshotOwned {
+    engine: Engine,
+    state: MarketState,
+    driver: Value,
+}
+
+impl Core {
+    pub fn new(driver: Box<dyn MarketDriver>, season: Season, now: Ts, persist: Option<PersistTx>) -> Self {
+        Core {
+            ex: Exchange::new(Engine::new(FeeSchedule::default(), now)),
+            state: MarketState::new(),
+            driver,
+            hub: Hub::default(),
+            season,
+            season_closed: false,
+            persist,
+            ended: HashMap::new(),
+            last_snapshot: now,
+            last_firm_sample: 0,
+            snapshot_seq: 0,
+        }
+    }
+
+    /// Rebuilds from the latest snapshot (if any) plus the journal rows after it, re-running the
+    /// journaled commands. Fails if the replay does not reproduce the journal's sequence numbers.
+    pub fn recover(
+        mut driver: Box<dyn MarketDriver>,
+        season: Season,
+        snapshot: Option<(u64, Vec<u8>)>,
+        journal: Vec<(u64, Value)>,
+        now: Ts,
+        persist: Option<PersistTx>,
+    ) -> Result<Core, String> {
+        let mut core = Core::new(Box::new(crate::driver::StandIn::new(season.seed, now)), season.clone(), now, persist);
+        let mut driver_state = Value::Null;
+        if let Some((seq, bytes)) = snapshot {
+            let s: SnapshotOwned = serde_json::from_slice(&bytes).map_err(|e| format!("snapshot {seq}: {e}"))?;
+            core.ex = Exchange::new(s.engine);
+            core.state = s.state;
+            driver_state = s.driver;
+            core.snapshot_seq = seq;
+            if core.state.last_seq != seq {
+                return Err(format!("snapshot row seq {seq} != state seq {}", core.state.last_seq));
+            }
+        }
+        let mut expected: Vec<u64> = Vec::new();
+        for (seq, row) in journal {
+            if seq <= core.state.last_seq {
+                continue;
+            }
+            if let Some(cmd) = row.get("cmd") {
+                let cmd: Cmd = serde_json::from_value(cmd.clone()).map_err(|e| format!("journal {seq}: {e}"))?;
+                let _ = core.ex.apply(cmd);
+                core.pump_discard();
+            }
+            expected.push(seq);
+        }
+        if core.state.last_seq != expected.last().copied().unwrap_or(core.state.last_seq) {
+            return Err(format!(
+                "replay ended at seq {} but the journal ends at {:?}",
+                core.state.last_seq,
+                expected.last()
+            ));
+        }
+        driver.restore(driver_state, &core.ex, season.seed, now);
+        core.driver = driver;
+        core.ex.clear_agent_events();
+        Ok(core)
+    }
+
+    /// Replay: apply events to the derived state, write and publish nothing.
+    fn pump_discard(&mut self) {
+        let mut out = Out::default();
+        for je in self.ex.take_out() {
+            self.state.apply(&je, &mut out);
+        }
+    }
+
+    /// Journals, persists and publishes everything the exchange produced since the last pump.
+    pub fn pump(&mut self) {
+        let evs = self.ex.take_out();
+        if evs.is_empty() {
+            return;
+        }
+        let mut out = Out::default();
+        for je in &evs {
+            self.state.apply(je, &mut out);
+        }
+        self.emit(out);
+    }
+
+    fn emit(&mut self, out: Out) {
+        for m in out.ended {
+            self.ended.insert(m.id, m);
+        }
+        if let Some(p) = &self.persist {
+            if !out.db.is_empty() {
+                let _ = p.send(crate::db::PersistMsg::Ops(out.db));
+            }
+        }
+        for (ch, msg) in &out.msgs {
+            self.hub.publish(ch, msg);
+        }
+        let mut seen = HashSet::new();
+        for s in out.tickers {
+            if seen.insert(s) {
+                let ch = format!("ticker:{}", INSTRUMENTS[s.0 as usize].symbol);
+                if self.hub.has_subscribers(&ch) {
+                    let msg = json!({ "ch": ch, "type": "update", "seq": self.state.last_seq, "data": self.ticker_json(s) });
+                    self.hub.publish(&ch, &msg);
+                }
+            }
+        }
+    }
+
+    /// Runs a command and pumps its events. Clears `ended` first so it holds only this command's.
+    pub fn run(&mut self, cmd: Cmd) -> Result<Option<rmx_core::OrderId>, rmx_core::Reject> {
+        self.ended.clear();
+        let r = self.ex.apply(cmd);
+        self.pump();
+        r
+    }
+
+    /// The timer step: driver (simulation + agents), session clock, firm samples, snapshots.
+    pub fn tick(&mut self, now: Ts) {
+        let news = self.driver.advance(&mut self.ex, now);
+        self.ex.clear_agent_events();
+        let _ = self.ex.apply(Cmd::Advance { now });
+        self.pump();
+        if !news.is_empty() {
+            let mut out = Out::default();
+            for n in news {
+                self.state.add_news(n, &mut out);
+            }
+            self.emit(out);
+        }
+        if now - self.last_firm_sample >= FIRM_SAMPLE_EVERY_MS {
+            self.last_firm_sample = now;
+            let stats = self.driver.firm_stats(&self.ex);
+            let samples = &mut self.state.firm_samples;
+            samples.push((now, stats));
+            // Keep what the 15-minute delay needs plus a margin.
+            let keep_from = now - FIRM_DELAY_MS - 5 * FIRM_SAMPLE_EVERY_MS;
+            samples.retain(|(t, _)| *t >= keep_from);
+        }
+        if now - self.last_snapshot >= SNAPSHOT_EVERY_MS {
+            self.snapshot();
+        }
+    }
+
+    pub fn snapshot_bytes(&self) -> Vec<u8> {
+        serde_json::to_vec(&SnapshotRef {
+            engine: self.ex.engine(),
+            state: &self.state,
+            driver: self.driver.snapshot(),
+        })
+        .expect("snapshot serializes")
+    }
+
+    /// Queues a snapshot behind the journal rows it covers (same persister batch order).
+    pub fn snapshot(&mut self) {
+        self.last_snapshot = now_ms();
+        if self.state.last_seq == self.snapshot_seq {
+            return;
+        }
+        self.snapshot_seq = self.state.last_seq;
+        let bytes = self.snapshot_bytes();
+        if let Some(p) = &self.persist {
+            let _ = p.send(crate::db::PersistMsg::Ops(vec![DbOp::Snapshot { seq: self.state.last_seq, state: bytes }]));
+        }
+    }
+
+    pub fn persist_flush(&self) -> Option<oneshot::Receiver<()>> {
+        let p = self.persist.as_ref()?;
+        let (tx, rx) = oneshot::channel();
+        p.send(crate::db::PersistMsg::Flush(tx)).ok()?;
+        Some(rx)
+    }
+
+    // ─── Views (JSON in the contract's shapes) ───────────────────────────
+
+    pub fn ticker_json(&self, s: SymbolId) -> Value {
+        let inst = &INSTRUMENTS[s.0 as usize];
+        let d = inst.qty_decimals;
+        let (bid, ask) = self.ex.top(s);
+        let last = self.state.last[s.0 as usize];
+        let now = self.ex.engine().clock();
+        let day = self
+            .state
+            .candle(inst.symbol, "1d")
+            .filter(|c| c.t == now - now.rem_euclid(crate::state::DAY_MS))
+            .copied();
+        let reference = self.state.prev_close.get(inst.symbol).copied().or(day.map(|c| c.o));
+        let change = last.zip(reference).map(|(l, r)| l - r);
+        json!({
+            "symbol": inst.symbol,
+            "last": last.map(cents),
+            "bid": bid.map(|b| cents(b.0)),
+            "ask": ask.map(|a| cents(a.0)),
+            "bidSize": bid.map(|b| dec(b.1 as i128, d)),
+            "askSize": ask.map(|a| dec(a.1 as i128, d)),
+            "sessionOpen": self.ex.engine().session_open(s),
+            "high": day.map(|c| cents(c.h)),
+            "low": day.map(|c| cents(c.l)),
+            "volume": dec(day.map_or(0, |c| c.v) as i128, d),
+            "change": change.map(cents),
+            "changePct": change.zip(reference).filter(|(_, r)| *r > 0)
+                .map(|(c, r)| dec(c as i128 * 10_000 / r as i128, 2)),
+            "ts": now,
+        })
+    }
+
+    pub fn book_json(&self, s: SymbolId, depth: usize) -> Value {
+        let d = INSTRUMENTS[s.0 as usize].qty_decimals;
+        let book = self.ex.depth(s, depth);
+        let lv = |v: &Vec<(i64, i64)>| v.iter().map(|(p, q)| json!([cents(*p), dec(*q as i128, d)])).collect::<Vec<_>>();
+        json!({
+            "seq": self.state.book_seq[s.0 as usize],
+            "ts": self.ex.engine().clock(),
+            "bids": lv(&book.bids),
+            "asks": lv(&book.asks),
+        })
+    }
+
+    /// Marked at the last trade; a never-traded holding at its average price.
+    pub fn equity(&self, account: AccountId) -> Option<Cents> {
+        let a = self.ex.engine().account(account)?;
+        let mut eq = a.cash as i128;
+        for (i, p) in a.positions.iter().enumerate() {
+            if p.qty != 0 {
+                let s = SymbolId(i as u16);
+                let px = self.state.last[i].unwrap_or_else(|| self.state.avg_px(account, s));
+                eq += px as i128 * p.qty as i128 / 10i128.pow(INSTRUMENTS[i].qty_decimals);
+            }
+        }
+        Some(eq as Cents)
+    }
+
+    pub fn account_json(&self, account: AccountId) -> Option<Value> {
+        let e = self.ex.engine();
+        let a = e.account(account)?;
+        let mut positions = Vec::new();
+        for (i, p) in a.positions.iter().enumerate() {
+            if p.qty == 0 {
+                continue;
+            }
+            let inst = &INSTRUMENTS[i];
+            let s = SymbolId(i as u16);
+            let avg = self.state.avg_px(account, s);
+            let last = self.state.last[i];
+            let scale = 10i128.pow(inst.qty_decimals);
+            let upnl = last.map_or(0, |l| ((l - avg) as i128 * p.qty as i128 / scale) as i64);
+            positions.push(json!({
+                "symbol": inst.symbol,
+                "qty": dec(p.qty as i128, inst.qty_decimals),
+                "avgPx": cents(avg),
+                "last": last.map(cents),
+                "unrealizedPnl": cents(upnl),
+            }));
+        }
+        let (tier, vol) = e.fee_tier(account)?;
+        Some(json!({
+            "cash": cents(a.cash),
+            "reserved": cents(a.reserved),
+            "equity": cents(self.equity(account)?),
+            "positions": positions,
+            "season": self.season.json(),
+            "feeTier": tier,
+            "volume30d": cents(vol),
+            "nextTierAt": e.schedule().next_tier_at(tier).map(cents),
+        }))
+    }
+
+    pub fn open_orders(&self, account: AccountId, symbol: Option<&str>) -> Vec<&OrderMeta> {
+        let mut v: Vec<&OrderMeta> = self
+            .state
+            .orders
+            .values()
+            .filter(|o| o.account == account && symbol.is_none_or(|s| o.symbol == s))
+            .collect();
+        v.sort_by_key(|o| std::cmp::Reverse(o.id));
+        v
+    }
+
+    /// Settles every member account of the season: cancel orders, convert holdings to cash at the last
+    /// price (so the final equity stays in `exchange_account.cash`), and refuse member orders until the
+    /// next season starts.
+    pub fn settle_season(&mut self, now: Ts) -> Vec<(AccountId, Cents)> {
+        self.season_closed = true;
+        let members: Vec<AccountId> = self.state.users.keys().copied().collect();
+        let mut out = Vec::new();
+        for a in members {
+            self.run(Cmd::CancelAll { account: a, symbol: None, now });
+            let Some(eq) = self.equity(a) else { continue };
+            let held: Vec<SymbolId> = self.ex.engine().account(a).map_or(vec![], |acc| {
+                acc.positions.iter().enumerate().filter(|(_, p)| p.qty != 0).map(|(i, _)| SymbolId(i as u16)).collect()
+            });
+            for s in held {
+                let _ = self.run(Cmd::SetPosition { account: a, symbol: s, qty: 0 });
+            }
+            let _ = self.run(Cmd::SetCash { account: a, cash: eq.max(0) });
+            out.push((a, eq));
+        }
+        out
+    }
+
+    pub fn start_season(&mut self, season: Season, now: Ts) {
+        self.state.new_season();
+        self.driver.start_season(&mut self.ex, season.seed, now);
+        self.ex.clear_agent_events();
+        self.pump();
+        self.season = season;
+        self.season_closed = false;
+    }
+
+    pub fn is_stock(s: SymbolId) -> bool {
+        INSTRUMENTS[s.0 as usize].kind == Kind::Stock
+    }
+}
+
+// ─── The actor thread ────────────────────────────────────────────────────
+
+type Job = Box<dyn FnOnce(&mut Core) + Send>;
+
+enum ActorMsg {
+    Job(Job),
+    Stop { snapshot: bool, done: oneshot::Sender<()> },
+}
+
+#[derive(Clone)]
+pub struct Actor {
+    tx: mpsc::Sender<ActorMsg>,
+}
+
+#[derive(Debug)]
+pub struct ActorGone;
+
+impl Actor {
+    /// Starts the engine thread. Ticks every [`TICK_MS`] when `ticking`.
+    pub fn spawn(mut core: Core, ticking: bool) -> (Actor, std::thread::JoinHandle<()>) {
+        let (tx, rx) = mpsc::channel::<ActorMsg>();
+        let handle = std::thread::Builder::new()
+            .name("rmx-engine".into())
+            .spawn(move || {
+                let tick = Duration::from_millis(TICK_MS);
+                let mut next = std::time::Instant::now() + tick;
+                loop {
+                    let wait = next.saturating_duration_since(std::time::Instant::now());
+                    match rx.recv_timeout(if ticking { wait } else { Duration::from_secs(3600) }) {
+                        Ok(ActorMsg::Job(job)) => job(&mut core),
+                        Ok(ActorMsg::Stop { snapshot, done }) => {
+                            if snapshot {
+                                core.snapshot();
+                            }
+                            if let Some(rx) = core.persist_flush() {
+                                let _ = rx.blocking_recv();
+                            }
+                            let _ = done.send(());
+                            return;
+                        }
+                        Err(mpsc::RecvTimeoutError::Timeout) => {}
+                        Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                    }
+                    if ticking && std::time::Instant::now() >= next {
+                        core.tick(now_ms());
+                        next += tick;
+                        if next < std::time::Instant::now() {
+                            next = std::time::Instant::now() + tick;
+                        }
+                    }
+                }
+            })
+            .expect("spawn engine thread");
+        (Actor { tx }, handle)
+    }
+
+    /// Runs `f` on the engine thread and returns its result.
+    pub async fn call<T: Send + 'static>(&self, f: impl FnOnce(&mut Core) -> T + Send + 'static) -> Result<T, ActorGone> {
+        let (tx, rx) = oneshot::channel();
+        self.tx
+            .send(ActorMsg::Job(Box::new(move |c| {
+                let _ = tx.send(f(c));
+            })))
+            .map_err(|_| ActorGone)?;
+        rx.await.map_err(|_| ActorGone)
+    }
+
+    /// Fire and forget (stream unsubscribe on disconnect).
+    pub fn cast(&self, f: impl FnOnce(&mut Core) + Send + 'static) {
+        let _ = self.tx.send(ActorMsg::Job(Box::new(f)));
+    }
+
+    /// Stops the engine thread after flushing the persister; with `snapshot`, writes a final snapshot.
+    pub async fn stop(&self, snapshot: bool) {
+        let (done, rx) = oneshot::channel();
+        if self.tx.send(ActorMsg::Stop { snapshot, done }).is_ok() {
+            let _ = rx.await;
+        }
+    }
+}

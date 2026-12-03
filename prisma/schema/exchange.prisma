@@ -35,6 +35,8 @@ model ExchangeAccount {
   userId    String?  @map("user_id")
   /// Market makers and background traders. Excluded from the leaderboard.
   isBot     Boolean  @default(false) @map("is_bot")
+  /// The market-making firm this bot account belongs to (e.g. `rmh-river`); null for members and other bots.
+  firmId    String?  @map("firm_id") @db.VarChar(32)
   seasonId  BigInt   @map("season_id")
   cash      BigInt
   reserved  BigInt   @default(0)
@@ -194,4 +196,21 @@ model ExchangeVolumeDaily {
 
   @@id([userId, day])
   @@map("exchange_volume_daily")
+}
+
+/// Periodic samples of each market-making firm's public stats (spec "Market-making firms"). Served 15 minutes
+/// late; positions are never stored here. Money in cents; `marketShare` in basis points of season notional.
+model ExchangeFirmStats {
+  id          BigInt   @id @default(autoincrement())
+  firmId      String   @map("firm_id") @db.VarChar(32)
+  ts          DateTime @db.Timestamptz(3)
+  equity      BigInt
+  pnlDay      BigInt   @map("pnl_day")
+  pnlSeason   BigInt   @map("pnl_season")
+  volume      BigInt
+  marketShare BigInt   @map("market_share")
+  avgSpreadBp Float    @map("avg_spread_bp")
+
+  @@index([firmId, ts])
+  @@map("exchange_firm_stats")
 }
