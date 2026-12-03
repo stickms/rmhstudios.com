@@ -172,9 +172,9 @@ export interface Firm {
   pnlSeason: Dec;
   volume: Dec;
   /** Share of traded volume, percent. */
-  marketShare: Dec;
+  marketSharePct: Dec;
   /** Average quoted spread, basis points. */
-  avgSpreadBps: Dec;
+  avgSpreadBp: Dec;
   /** The moment these stats describe (15 minutes behind in session). */
   asOf: number;
 }

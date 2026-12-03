@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { PRICE_DECIMALS, checkPrice, checkQty, formatDec, toUnits } from '@features/rmexchange/engine/decimal';
-import { estimateFee, type Liquidity } from '@features/rmexchange/engine/fees';
+import { FEE_TIERS, estimateFee, formatRate, type Liquidity } from '@features/rmexchange/engine/fees';
 import { ExchangeError, type OrderKind, type TimeInForce } from '@features/rmexchange/engine/types';
 import { useExchange, useExchangeStore, useMarket, useTicket } from './context';
 import { errorMessage } from './errors';
@@ -58,6 +58,13 @@ export function OrderTicket({ onSubmitted }: { onSubmitted?: () => void }) {
     market && qtyCheck?.ok && effPrice
       ? estimateFee({ kind: market.kind, tier, liquidity, price: effPrice, qty, qtyDecimals: qd })
       : null;
+  // Before a quantity is typed, the rate itself: per share for stocks, of notional for crypto.
+  const tierRates = FEE_TIERS[Math.max(0, Math.min(FEE_TIERS.length - 1, tier))];
+  const rate = market
+    ? market.kind === 'stock'
+      ? t('ticket.ratePerShare', { defaultValue: '{{rate}} / share', rate: formatRate('stock', tierRates.stock[liquidity]) })
+      : t('ticket.rateOfNotional', { defaultValue: '{{rate}} of notional', rate: formatRate('crypto', tierRates.crypto[liquidity]) })
+    : '–';
   const valid = Boolean(qtyCheck?.ok) && (type === 'market' || Boolean(priceCheck?.ok)) && !(postOnly && crosses);
 
   const submit = async (e?: FormEvent) => {
@@ -186,7 +193,7 @@ export function OrderTicket({ onSubmitted }: { onSubmitted?: () => void }) {
       </label>
       <dl className="t-meta flex items-baseline justify-between gap-3 tabular-nums text-site-text-muted">
         <dt>{t('ticket.estFee', { defaultValue: 'Est. fee ({{liq}}, tier {{tier}})', liq: liquidity === 'maker' ? t('ticket.maker', { defaultValue: 'maker' }) : t('ticket.taker', { defaultValue: 'taker' }), tier })}</dt>
-        <dd className="text-end text-site-text">{fee ? formatDec(fee, 2) : '–'}</dd>
+        <dd className="text-end text-site-text">{fee ? formatDec(fee, 2) : rate}</dd>
       </dl>
       <Button type="submit" variant="primary" disabled={!valid} loading={busy} className="w-full">
         {submitLabel}

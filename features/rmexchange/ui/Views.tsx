@@ -123,9 +123,9 @@ export function StreetView() {
                 <td className={`${TD} text-end ${toneOf(f.pnlDay)}`}><Num>{formatDec(f.pnlDay, 0, { signed: true })}</Num></td>
                 <td className={`${TD} text-end ${toneOf(f.pnlSeason)}`}><Num>{formatDec(f.pnlSeason, 0, { signed: true })}</Num></td>
                 <td className={`${TD} text-end`}>{formatCompact(f.volume)}</td>
-                <td className={`${TD} text-end`}>{f.marketShare}%</td>
+                <td className={`${TD} text-end`}>{f.marketSharePct}%</td>
                 <td className={`${TD} text-end`}>
-                  {t('street.bps', { defaultValue: '{{n}} bp', n: f.avgSpreadBps })}
+                  {t('street.bps', { defaultValue: '{{n}} bp', n: f.avgSpreadBp })}
                 </td>
               </tr>
             ))}

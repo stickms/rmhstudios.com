@@ -1607,6 +1607,8 @@ export type GetExchangeLeaderboardResponse = { rank: number; userId: string; nam
 
 export type GetExchangeSeasonResponse = { id: string; startsAt: number; endsAt: number };
 
+export type ListExchangeFirmsResponse = { id: string; name: string; instruments: string[]; equity: string; pnlDay: string; pnlSeason: string; volume: string; marketSharePct: string; avgSpreadBp: string; asOf: number }[];
+
 export type GetExchangeAccountResponse = { cash: string; reserved: string; equity: string; positions: { symbol: string; qty: string; avgPx: string; last: string; unrealizedPnl: string }[]; season: { id: string; startsAt: number; endsAt: number }; feeTier: number; volume30d: string; nextTierAt: string };
 
 export interface ListExchangeOrdersArgs {
@@ -2423,6 +2425,11 @@ export class RmhClient {
   /** Get the current season (scope: read:market) */
   getExchangeSeason(): Promise<GetExchangeSeasonResponse> {
     return this.request<GetExchangeSeasonResponse>("GET", { path: "/api/v1/exchange/seasons/current" });
+  }
+
+  /** List the market-making firms (scope: read:market) */
+  listExchangeFirms(): Promise<ListExchangeFirmsResponse> {
+    return this.request<ListExchangeFirmsResponse>("GET", { path: "/api/v1/exchange/firms" });
   }
 
   /** Get your exchange account (scope: read:account) */

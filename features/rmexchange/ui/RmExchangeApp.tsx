@@ -169,6 +169,7 @@ function PhoneTrade() {
       </div>
       <Tabs
         sheet={false}
+        className="px-3"
         idBase="rmx-phone"
         aria-label={t('phone.tabs', { defaultValue: 'Trade panels' })}
         value={ticketOpen ? 'ticket' : tab}

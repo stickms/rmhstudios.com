@@ -5058,6 +5058,16 @@ export const ENDPOINTS: ApiEndpoint[] = [
   },
   {
     method: 'GET',
+    path: '/api/v1/exchange/firms',
+    operationId: 'listExchangeFirms',
+    group: 'RMexcHange',
+    scope: 'read:market',
+    summary: 'List the market-making firms',
+    description: `The five market-making firms' public stats: instruments quoted, equity, P&L for the day and season, volume, \`marketSharePct\` of season notional and \`avgSpreadBp\`. Published 15 minutes late (\`asOf\`) so they cannot leak the hidden value; positions are never published. Empty for the first 15 minutes after the exchange starts. ${EXCHANGE_NOTE}`,
+    responseExample: [{ id: 'rmh-river', name: 'RMH River Trading', instruments: ['PEAR', 'RMHC'], equity: '25210400.00', pnlDay: '1830.55', pnlSeason: '210400.00', volume: '8800211.40', marketSharePct: '22.41', avgSpreadBp: '3.10', asOf: 1796330000000 }],
+  },
+  {
+    method: 'GET',
     path: '/api/v1/exchange/account',
     operationId: 'getExchangeAccount',
     group: 'RMexcHange',

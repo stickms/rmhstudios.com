@@ -267,8 +267,8 @@ export class MockExchangeSource implements ExchangeSource {
         pnlDay: fromUnits(day, PRICE_DECIMALS),
         pnlSeason: fromUnits(season, PRICE_DECIMALS),
         volume: fromUnits(Math.round((2 + r() * 6) * 1e10), PRICE_DECIMALS),
-        marketShare: shares[k].toFixed(1),
-        avgSpreadBps: [2.1, 28.4, 9.6, 14.2, 7.8][k].toFixed(1),
+        marketSharePct: shares[k].toFixed(1),
+        avgSpreadBp: [2.1, 28.4, 9.6, 14.2, 7.8][k].toFixed(1),
         asOf: t - 15 * 60_000,
       };
     });

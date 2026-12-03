@@ -22,7 +22,7 @@ const KEYS = {
   order: ['id', 'clientOrderId', 'symbol', 'side', 'type', 'price', 'qty', 'filledQty', 'tif', 'postOnly', 'status', 'createdAt', 'updatedAt'],
   fill: ['id', 'orderId', 'symbol', 'side', 'px', 'qty', 'fee', 'liquidity', 'ts'],
   leaderboard: ['rank', 'userId', 'returnPct', 'equity', 'name', 'handle'],
-  firm: ['id', 'name', 'instruments', 'equity', 'pnlDay', 'pnlSeason', 'volume', 'marketShare', 'avgSpreadBps', 'asOf'],
+  firm: ['id', 'name', 'instruments', 'equity', 'pnlDay', 'pnlSeason', 'volume', 'marketSharePct', 'avgSpreadBp', 'asOf'],
 };
 
 function keysWithin(obj: object, allowed: string[]) {

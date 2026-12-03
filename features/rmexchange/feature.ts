@@ -2,8 +2,9 @@ import { defineFeature } from '@/lib/core/feature';
 
 /**
  * RMexcHange: a simulated stock and crypto exchange in play money (RMHUSD), with a TradingView-style
- * trading screen. Design: docs/superpowers/specs/2026-12-03-rmexchange-design.md. The screen runs on the
- * mock source in `engine/mock-source.ts` until the R3 integration wires `/api/v1/exchange/*`.
+ * trading screen. Design: docs/superpowers/specs/2026-12-03-rmexchange-design.md. The screen reads
+ * `/api/v1/exchange/*` and the rmx-server stream (`engine/http-source.ts`); `VITE_RMEXCHANGE_SOURCE=mock` runs
+ * it on the in-browser mock instead.
  */
 export default defineFeature({
   id: 'rmexchange',

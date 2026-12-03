@@ -1,13 +1,14 @@
 /**
- * Where the trading screen gets its data. One interface, two implementations: the mock in `mock-source.ts`
- * (dev, and until rmx-server is wired) and, in R3, a source over `/api/v1/exchange/*` and the stream.
- * `createExchangeSource()` is the one switch.
+ * Where the trading screen gets its data. One interface, two implementations: `HttpExchangeSource`
+ * (`http-source.ts`, the real exchange over `/api/v1/exchange/*` and the stream) and the in-browser mock in
+ * `mock-source.ts` (tests, and dev without rmx-server). `createExchangeSource()` is the one switch.
  *
  * Every method returns a spec shape from `types.ts` (REST), and `subscribe` delivers
  * `{ch, type, seq, data}` stream messages for the channels `ticker:<SYM>`, `book:<SYM>`, `trades:<SYM>`,
  * `candles:<SYM>:<interval>` (SYM may be the `RMH20` index), `news`, and the private `orders`, `fills`,
  * `account`.
  */
+import { HttpExchangeSource } from './http-source';
 import { MockExchangeSource } from './mock-source';
 import type {
   Account,
@@ -53,7 +54,11 @@ export interface ExchangeSource {
 
 export { INDEX_SYMBOL } from './instruments';
 
-/** shortcut: always the mock until R3 adds the HTTP/WS source; swap the constructor here. */
+/**
+ * The real exchange, unless `VITE_RMEXCHANGE_SOURCE=mock` (dev without rmx-server running) or under Vitest,
+ * where the mock keeps tests hermetic.
+ */
 export function createExchangeSource(): ExchangeSource {
-  return new MockExchangeSource();
+  const mock = import.meta.env.VITE_RMEXCHANGE_SOURCE === 'mock' || import.meta.env.MODE === 'test';
+  return mock ? new MockExchangeSource() : new HttpExchangeSource();
 }
