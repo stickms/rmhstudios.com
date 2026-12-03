@@ -74,7 +74,7 @@ async function readBytesLimited(request: Request, maxBytes: number): Promise<Uin
     }
   }
 
-  if (chunks.length === 1) return chunks[0];
+  if (chunks.length === 1) return chunks[0]!;
   const out = new Uint8Array(total);
   let offset = 0;
   for (const chunk of chunks) {

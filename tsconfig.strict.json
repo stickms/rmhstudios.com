@@ -57,7 +57,25 @@
     "lib/feeds/*.ts",
     "lib/seasons/*.ts",
     "lib/streaks/*.ts",
-    "lib/toolbox/*.ts"
+    "lib/toolbox/*.ts",
+    "lib/errors/*.ts",
+    "lib/db/*.ts",
+    "lib/flags/*.ts",
+    "lib/fanout/*.ts",
+    "lib/cache-l1.ts",
+    "lib/url.ts",
+    "lib/realtime-bus.server.ts",
+    "lib/jobs/*.ts",
+    "lib/webhooks/*.ts",
+    "lib/otel/timing.ts",
+    "lib/hot-counters.server.ts",
+    "lib/internal-auth.ts",
+    "lib/hash-ip.server.ts",
+    "lib/http-body.server.ts",
+    "lib/cleanup.server.ts",
+    "lib/async-pool.ts",
+    "lib/rate-limit.ts",
+    "lib/request-limits.ts"
   ],
   "exclude": ["node_modules", "**/__tests__/**", "**/*.test.ts"]
 }
