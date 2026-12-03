@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use crate::fees::{ceil_div, to_cents, FeeSchedule, Liquidity, VolumeWindow};
 use crate::instruments::{Instrument, Kind, INSTRUMENTS};
 use crate::session;
+use serde::{Deserialize, Serialize};
 use crate::{
     AccountId, CancelReason, Cents, Depth, Event, NewOrder, OrderId, OrderType, Price, Qty, Reject,
     Seq, Side, SymbolId, TimeInForce, Ts, Venue,
@@ -28,14 +29,14 @@ pub const MAX_PRICE: Price = 1_000_000_000;
 /// Largest accepted order quantity, in instrument units.
 pub const MAX_QTY: Qty = 1_000_000_000_000_000;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PositionState {
     pub qty: Qty,
     /// Held for open sell orders.
     pub reserved: Qty,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Account {
     pub cash: Cents,
     /// Held for open buy orders (notional and fees).
@@ -64,7 +65,7 @@ impl Account {
 }
 
 /// A live (resting) order.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Order {
     pub id: OrderId,
     pub account: AccountId,
@@ -93,7 +94,7 @@ impl Order {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 struct Level {
     qty: Qty,
     /// Order ids in arrival order; ids of orders that left the level stay until skipped (lazy delete).
@@ -101,7 +102,7 @@ struct Level {
     stale: usize,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize, Deserialize)]
 struct Book {
     bids: BTreeMap<Price, Level>,
     asks: BTreeMap<Price, Level>,
@@ -141,6 +142,7 @@ fn scale(inst: &Instrument) -> i128 {
     10i128.pow(inst.qty_decimals)
 }
 
+#[derive(Serialize, Deserialize)]
 pub struct Engine {
     schedule: FeeSchedule,
     /// Latest time seen; never moves backwards.

@@ -183,6 +183,25 @@ export type LeaderboardRow = z.infer<typeof leaderboardUpstream>[number] & {
   handle: string | null;
 };
 
+/**
+ * `GET /v1/firms`: market-making firms' public stats, published 15 minutes late (`asOf`), never positions
+ * (spec "Market-making firms"). Money as decimal strings; `marketSharePct` is the firm's share of season notional.
+ */
+export const firmsResponse = z.array(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    instruments: z.array(z.string()),
+    equity: decimal,
+    pnlDay: decimal,
+    pnlSeason: decimal,
+    volume: decimal,
+    marketSharePct: decimal,
+    avgSpreadBp: decimal,
+    asOf: ts,
+  }),
+);
+
 export const streamTokenResponse = z.object({ token: z.string(), exp: z.number().int() });
 
 /** The error envelope rmx-server answers with (spec "Errors"). */

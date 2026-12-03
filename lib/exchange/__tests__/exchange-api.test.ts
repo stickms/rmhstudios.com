@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   scopes: [] as string[],
   session: null as null | { user: { id: string } },
   limited: false,
+  tier: 'free' as string,
   rlCalls: [] as { identity: string; limit: number; windowMs: number; prefix?: string }[],
   apiIdem: new Map<string, Record<string, unknown>>(),
   siteIdem: new Map<string, Record<string, unknown>>(),
@@ -33,6 +34,10 @@ vi.mock('@/lib/api/developer-auth.server', async (orig) => ({
     adminRateLimitPerMinute: null,
   }),
   touchApiKeyLastUsed: () => undefined,
+}));
+vi.mock('@/lib/entitlements', async (orig) => ({
+  ...(await orig<typeof import('@/lib/entitlements')>()),
+  getUserTier: async () => h.tier,
 }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: async () => h.session } } }));
 vi.mock('@/lib/redis.server', () => ({ redisRateLimit: async () => null, redisIncrBy: async () => null }));
@@ -80,6 +85,7 @@ const indexCandles = handlersOf<TestHandler>((await import('@/app/routes/api/v1/
 const leaderboard = handlersOf<TestHandler>((await import('@/app/routes/api/v1/exchange/leaderboard')).Route);
 const streamToken = handlersOf<TestHandler>((await import('@/app/routes/api/v1/exchange/stream-token')).Route);
 const { mintStreamToken, verifyStreamToken } = await import('@/lib/exchange/stream-token.server');
+const { hasExchangeColo } = await import('@/lib/entitlements/tiers');
 
 const BASE = 'https://rmhstudios.com/api/v1/exchange';
 const KEY = { authorization: 'Bearer rmh_live_x' };
@@ -393,6 +399,46 @@ describe('stream tokens', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('sets the colo claim only for members on Pro (starter) and above', async () => {
+    h.session = { user: { id: 'u-session' } };
+    const claims = async () => {
+      const res = await call(streamToken.POST, req('/stream-token', { method: 'POST', headers: COOKIE }));
+      expect(res.status).toBe(200);
+      const { token } = await res.json();
+      expect(verifyStreamToken(token, 's3cret')).toBe('u-session');
+      return JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString()) as { colo: boolean };
+    };
+    for (const [tier, colo] of [['free', false], ['starter', true], ['pro', true], ['enterprise', true]] as const) {
+      h.tier = tier;
+      expect((await claims()).colo, tier).toBe(colo);
+    }
+    h.tier = 'free';
+  });
+
+  it('a key needs trade:orders as well as the tier: a read-only key never mints colo', async () => {
+    const mint = async () => {
+      const res = await call(streamToken.POST, req('/stream-token', { method: 'POST', headers: KEY }));
+      expect(res.status).toBe(200);
+      const { token } = await res.json();
+      return JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString()) as { userId: string; colo: boolean };
+    };
+    h.tier = 'enterprise';
+    h.scopes = ['read:account'];
+    expect(await mint()).toMatchObject({ userId: 'key-owner', colo: false });
+    h.scopes = ['read:account', 'trade:orders'];
+    expect(await mint()).toMatchObject({ userId: 'key-owner', colo: true });
+    h.tier = 'free';
+    expect((await mint()).colo).toBe(false);
+  });
+
+  it('hasExchangeColo: free and unknown tiers get no colo; starter, pro, enterprise do', () => {
+    expect(hasExchangeColo('free')).toBe(false);
+    expect(hasExchangeColo('starter')).toBe(true);
+    expect(hasExchangeColo('pro')).toBe(true);
+    expect(hasExchangeColo('enterprise')).toBe(true);
+    for (const bad of ['platinum', 'toString', '', null, undefined]) expect(hasExchangeColo(bad)).toBe(false);
+  });
+
   it('verifies until exp and not at or after it', () => {
     const t0 = 1_800_000_000_000;
     const { token, exp } = mintStreamToken('u1', 'k', t0);
@@ -417,7 +463,7 @@ describe('stream tokens', () => {
     const { createHmac } = await import('node:crypto');
     const { token } = mintStreamToken('u1', 'k', 1_800_000_000_000);
     const [payload, mac] = token.split('.');
-    expect(JSON.parse(Buffer.from(payload!, 'base64url').toString())).toEqual({ userId: 'u1', exp: 1_800_000_300 });
+    expect(JSON.parse(Buffer.from(payload!, 'base64url').toString())).toEqual({ userId: 'u1', exp: 1_800_000_300, colo: false });
     expect(mac).toBe(createHmac('sha256', 'k').update(payload!).digest('base64url'));
   });
 });

@@ -4,8 +4,12 @@
  *
  * Format, which rmx-server must match byte for byte:
  *   token   = base64url(payload) + "." + base64url(HMAC-SHA256(key = RMX_INTERNAL_SECRET, msg = base64url(payload)))
- *   payload = UTF-8 JSON `{"userId":"<id>","exp":<unix seconds>}`
+ *   payload = UTF-8 JSON `{"userId":"<id>","exp":<unix seconds>,"colo":<bool>}`
  * base64url has no padding. A token is valid while `now < exp`.
+ *
+ * `colo: true` entitles the WebSocket connection to colocated order entry (`order` / `cancel` / `cancel_all` ops
+ * straight to the engine). Mint it only for members whose subscription tier qualifies; rmx-server trusts the claim.
+ * Tokens without the field (the original format) verify as `colo: false`.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
@@ -19,10 +23,11 @@ export function mintStreamToken(
   userId: string,
   secret: string,
   nowMs: number = Date.now(),
+  colo = false,
 ): { token: string; exp: number } {
   if (!secret) throw new Error('RMX_INTERNAL_SECRET is not set');
   const exp = Math.floor(nowMs / 1000) + STREAM_TOKEN_TTL_SECONDS;
-  const payload = Buffer.from(JSON.stringify({ userId, exp })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ userId, exp, colo })).toString('base64url');
   return { token: `${payload}.${sign(secret, payload)}`, exp };
 }
 
