@@ -25,7 +25,7 @@ import { connectionClass } from '@/lib/network-quality';
 export class HttpError extends Error {
   readonly status: number;
   /** Seconds the server asked us to wait (Retry-After), when it said. */
-  readonly retryAfterSec?: number;
+  readonly retryAfterSec?: number | undefined;
   /** The parsed JSON error body, when the server sent JSON. Read fields with {@link errorField}. */
   readonly body?: unknown;
   /** The raw response text, when the body was not JSON (and non-empty). */

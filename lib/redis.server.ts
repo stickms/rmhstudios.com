@@ -398,7 +398,7 @@ export async function redisPresenceFilter(
     for (const bucket of bucketKeys) {
       const flags = await statePublisher.smismember(bucket, ...members);
       flags.forEach((flag, i) => {
-        if (flag) found.add(members[i]);
+        if (flag) found.add(members[i]!);
       });
     }
     return found;
@@ -509,7 +509,7 @@ export async function redisPresenceCount(bucketKeys: string[]): Promise<number |
   init();
   if (!statePublisher || bucketKeys.length === 0) return null;
   try {
-    if (bucketKeys.length === 1) return await statePublisher.scard(bucketKeys[0]);
+    if (bucketKeys.length === 1) return await statePublisher.scard(bucketKeys[0]!);
     // Only the cardinality is needed, so union in-memory (SUNION) rather than
     // materializing a temp key (SUNIONSTORE) that then needs a PEXPIRE and later
     // eviction — one command, no extra write, nothing to clean up.
@@ -682,7 +682,7 @@ export async function redisScanJSON<T>(
     raws.forEach((raw, i) => {
       if (!raw) return;
       try {
-        out.push({ key: list[i], value: JSON.parse(raw) as T });
+        out.push({ key: list[i]!, value: JSON.parse(raw) as T });
       } catch {
         /* a half-written or foreign value is skipped */
       }

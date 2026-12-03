@@ -132,7 +132,7 @@ export function deriveKpis(o: PerfOverview): Kpis {
   const lookups = hits + c.cache.total.miss;
 
   return {
-    reqPerMin: recent.length ? kpi(recent[recent.length - 1].requests) : none,
+    reqPerMin: recent.length ? kpi(recent[recent.length - 1]!.requests) : none,
     error5xxPct: kpi(pct(errCount5), THRESHOLDS.error5xxPct),
     error4xxPct: kpi(pct(errCount4)),
     rate429: kpi(c.requests.s429),

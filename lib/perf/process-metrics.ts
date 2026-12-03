@@ -309,7 +309,7 @@ class Ring<T> {
     // Not yet full: `head` is 0 and the newest entry is the last one pushed.
     // Full: `head` is the oldest slot, so the newest is the one before it.
     const newest = n < this.cap ? n - 1 : (this.head - 1 + this.cap) % this.cap;
-    for (let i = 0; i < n; i++) out[i] = this.buf[(newest - i + n) % n];
+    for (let i = 0; i < n; i++) out[i] = this.buf[(newest - i + n) % n] as T;
     return out;
   }
 }

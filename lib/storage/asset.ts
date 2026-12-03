@@ -33,7 +33,7 @@ export const CDN_BASE = (typeof __CDN_BASE__ !== 'undefined' ? __CDN_BASE__ : ''
 export function asset(path: string): string {
   const p = path.startsWith('/') ? path : `/${path}`;
   if (!CDN_BASE) return p;
-  const dir = p.split('/')[1];
+  const dir = p.split('/')[1] ?? '';
   const version = versions[dir];
   return CDN_BASE + (version ? `/static/${version}${p}` : p);
 }
