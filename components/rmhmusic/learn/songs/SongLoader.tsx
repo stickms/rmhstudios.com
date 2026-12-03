@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/contract/client';
 import { getSongApi } from '@/lib/rmhmusic/songbook/songbook.contract';
 import { scoreToSong } from '@/lib/rmhmusic/score/melody';
+import { ScoreRenderer } from '@/components/rmhmusic/score/ScoreRenderer';
 import { Shell } from '../LessonScreen';
 import { SongPlayer } from './SongScreen';
 
@@ -24,6 +25,11 @@ export function SongScreen({ songId }: { songId: string }) {
     () => (found ? scoreToSong(found.score, { id: found.id, title: found.title, composer: found.composer }) : null),
     [found],
   );
+  const notationLabel = (title: string) =>
+    t('song-notation-label', {
+      title,
+      defaultValue: 'The written music of {{title}}',
+    });
   const back = {
     to: '/rmhmusic/songs' as const,
     label: t('song-back', {
@@ -44,7 +50,13 @@ export function SongScreen({ songId }: { songId: string }) {
             defaultValue: 'This song has no notes to play along with yet.',
           })}
         </p>
+        <ScoreRenderer doc={found.score} label={notationLabel(found.title)} />
       </Shell>
     );
-  return <SongPlayer written={written} />;
+  return (
+    <SongPlayer
+      written={written}
+      notation={found ? <ScoreRenderer doc={found.score} label={notationLabel(found.title)} /> : undefined}
+    />
+  );
 }

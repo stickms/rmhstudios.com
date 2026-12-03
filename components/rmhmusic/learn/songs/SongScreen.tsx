@@ -143,7 +143,14 @@ type T = ReturnType<typeof useTranslation>['t'];
  * score, and hand it to the player. A song that is gone, or that a member may not see, reads as not found;
  * a score with no notes in it (only rests) is shown without play-along.
  */
-export function SongPlayer({ written }: { written: Song | null }) {
+export function SongPlayer({
+  written,
+  notation,
+}: {
+  written: Song | null;
+  /** The song's written notation (staff and tab), shown under the play-along on a wide page. */
+  notation?: ReactNode;
+}) {
   const { t } = useTranslation('c-rmhmusic');
   const { t: ts } = useTranslation('music-history');
   const status = useLearnStore((s) => s.status);
@@ -409,6 +416,7 @@ export function SongPlayer({ written }: { written: Song | null }) {
     <Shell
       title={song.title}
       busy={loading}
+      wide={notation !== undefined}
       back={{
         to: '/rmhmusic/songs',
         label: t('song-back', {
@@ -453,6 +461,16 @@ export function SongPlayer({ written }: { written: Song | null }) {
       }
     >
       {body}
+      {notation !== undefined && (
+        <section aria-labelledby="rmm-notation-h" className="space-y-2 pt-4">
+          <h2 id="rmm-notation-h" className="text-sm font-semibold text-app-text">
+            {t('song-notation', {
+              defaultValue: 'Written music',
+            })}
+          </h2>
+          <div className="rmm-sheet overflow-x-auto p-2">{notation}</div>
+        </section>
+      )}
       <InputSetup open={setupOpen} onOpenChange={setSetupOpen} returnFocus={setupButton} />
     </Shell>
   );

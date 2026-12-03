@@ -622,6 +622,8 @@
   "song-new": "New song",
   "song-no-melody": "This song has no notes to play along with yet.",
   "song-no-sound": "Sound isn't playing.",
+  "song-notation": "Written music",
+  "song-notation-label": "The written music of {{title}}",
   "song-play-bar": "Bar {{bar}} of {{bars}}",
   "song-play-pickup": "Pickup",
   "song-private-failed": "Couldn't make the song private.",

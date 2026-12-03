@@ -300,6 +300,9 @@ importers:
       undici:
         specifier: '>=8.12.2 <9'
         version: 8.13.1
+      vexflow:
+        specifier: ^5.11.0
+        version: 5.11.0
       web-push:
         specifier: ^4.0.0
         version: 4.0.0
@@ -6013,6 +6016,9 @@ packages:
     resolution: {integrity: sha512-e6bW3fD6V01DPmcbLfNtn0cjsiHvTKS/hivgbzqYMfHb/nLes4QQ0H5QBxlkPQayF4xv08AvlSgptGwN86Eemw==}
     engines: {node: '>=18'}
 
+  structured-clone-es@1.0.0:
+    resolution: {integrity: sha512-FL8EeKFFyNQv5cMnXI31CIMCsFarSVI2bF0U0ImeNE3g/F1IvJQyqzOXxPBRXiwQfyBTlbNe88jh1jFW0O/jiQ==}
+
   style-mod@4.1.5:
     resolution: {integrity: sha512-WQ2llCZa9sZSkJA+aOwpg5DkfbAXFKGh//t3MRTBeruFiSBC+GXUmbBzrw3bXyboCWAbtCW9InDfBsXrRD/rAg==}
 
@@ -6306,6 +6312,9 @@ packages:
   verkit@0.5.0:
     resolution: {integrity: sha512-u4J1hr6Y+C/hit34GwL3eIcUf3wngT8TlYUjK7tk0jxydKLAq3sYvifjdTDA6U3KCKRcQCQDGf/srjxfZF3l7g==}
     engines: {node: '>=18.12.0'}
+
+  vexflow@5.11.0:
+    resolution: {integrity: sha512-/4MhjO8/5Fd/mfBdCYN38gjUbaosuPOqtMas/X/6sc+iBwyTYY45AvakcndLYe9uI/gXFeCjiign2z6CpdnYnQ==}
 
   vfile-message@4.0.4:
     resolution: {integrity: sha512-66ycRswIkNmHH9PHku7ADtv5RVwgIrOcuv3J8Svz6h4qgGRrKVa+9/neuKyJZUXyOpYwLTvS+whZ4R2urHHgQg==}
@@ -12267,6 +12276,8 @@ snapshots:
     dependencies:
       '@tokenizer/token': 0.3.0
 
+  structured-clone-es@1.0.0: {}
+
   style-mod@4.1.5: {}
 
   style-to-object@2.0.2:
@@ -12554,6 +12565,10 @@ snapshots:
   vary@1.1.2: {}
 
   verkit@0.5.0: {}
+
+  vexflow@5.11.0:
+    dependencies:
+      structured-clone-es: 1.0.0
 
   vfile-message@4.0.4:
     dependencies:
