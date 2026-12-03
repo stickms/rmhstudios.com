@@ -267,6 +267,10 @@
   border-inline: 1px solid var(--rmm-margin);
   pointer-events: none;
 }
+/* Running text on a wide page keeps a readable line, about 65 characters (Shell.tsx). */
+.rmm-measure {
+  max-inline-size: 65ch;
+}
 @media (min-width: 768px) {
   .rmm-column::before {
     inset-inline-start: -1.5rem;
