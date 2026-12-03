@@ -665,17 +665,19 @@ mod tests {
 
     #[test]
     fn daily_loss_limit_doubles_spread_until_the_next_day() {
+        // Jade Street: fixed 5 bp half-spread, no volatility or toxicity scaling.
         let mut m = Market::new(5, OPEN);
         m.advance(60_000);
-        let before = m.firms[0].slots[0].spread_bp.unwrap();
+        let before = m.firms[2].slots[0].spread_bp.unwrap();
         // Pretend the day started far richer than now: today's loss is beyond the limit.
-        m.books[0].day_start_vs_hold = 1e15;
+        m.books[2].day_start_vs_hold = 1e15;
         m.advance(60_000);
-        assert_eq!(m.firms[0].status, FirmStatus::DailyLimited);
-        let after = m.firms[0].slots[0].spread_bp.unwrap();
-        assert!(after > 1.5 * before, "spread {before} -> {after}");
+        assert_eq!(m.firms[2].status, FirmStatus::DailyLimited);
+        m.advance(2_000); // its next requote
+        let after = m.firms[2].slots[0].spread_bp.unwrap();
+        assert!(after > 1.6 * before, "spread {before} -> {after}");
         m.new_day();
-        assert_eq!(m.firms[0].status, FirmStatus::Active);
+        assert_eq!(m.firms[2].status, FirmStatus::Active);
     }
 
     #[test]
