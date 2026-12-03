@@ -383,6 +383,7 @@ export interface MessageRequestExport {
  * even when declined, exactly as it does to them in the app.
  */
 export async function exportMessageRequests(userId: string): Promise<MessageRequestExport[]> {
+  // bounded: the data export returns one member's own rows, whole by design
   const rows = await prisma.messageRequest.findMany({
     where: { OR: [{ senderId: userId }, { recipientId: userId }] },
     orderBy: { createdAt: 'asc' },

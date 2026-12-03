@@ -48,6 +48,7 @@ export async function listSaved(userId: string): Promise<SavedSearchView[]> {
       const rows = await prisma.customFeed.findMany({
         where: { ownerId: userId, kind: 'search' },
         orderBy: { createdAt: 'desc' },
+        take: MAX_SAVED_SEARCHES,
         select,
       });
       return rows.map(toView);

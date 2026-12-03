@@ -498,6 +498,7 @@ export function feedbackErasureOps(userId: string) {
 
 /** The data export: what the member sent and what they were told. Never the internal note or who handled it. */
 export async function exportFeedback(userId: string) {
+  // bounded: the data export returns one member's own rows, whole by design
   const rows = await prisma.feedback.findMany({
     where: {
       userId,
