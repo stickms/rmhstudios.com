@@ -6,7 +6,7 @@ Status: approved direction, build in progress. Date: 2026-12-03.
 
 Members want a real-feeling exchange to day-trade on and to write trading bots against. RMexcHange lists 20
 parody stocks of real-world giants and 3 RMH cryptos, priced in a fake dollar (RMHUSD). Prices come from a hidden,
-randomly evolving "true value" per instrument, and from three competing market-maker bots plus background traders
+randomly evolving "true value" per instrument, and from five competing market-making firms plus background traders
 that keep a real limit order book liquid around it. Day traders use a TradingView-style screen; quant members use a
 REST + WebSocket API with their existing developer API keys.
 
@@ -23,8 +23,8 @@ market hours), places and cancels orders, and sees positions and P&L; a member's
    reserved funds), in Rust.
 2. A price simulator modelled on ABIDES (see "Prior art"): hidden fundamental value per instrument with market,
    sector and idiosyncratic factors, mean reversion, volatility clustering, jumps with news headlines, hidden regimes.
-3. Three market-maker bots per instrument plus noise, value and momentum traders, so books are deep and prices move
-   whether or not humans trade.
+3. Five market-making firms with real, tracked balances and distinct viable strategies (at least three per
+   instrument), plus noise, value and momentum traders, so books are deep and prices move whether or not humans trade.
 4. Deliberate, weak, noisy edges (listed below) that are real but hard to find, re-randomised each season.
 5. A public data and trading API (REST + WebSocket) behind the site's existing `DeveloperApiKey` scopes.
 6. A TradingView-style trading screen.
