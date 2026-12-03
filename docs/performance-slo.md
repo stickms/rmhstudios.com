@@ -1,19 +1,23 @@
 # Performance SLOs and Monitoring
 
-This is the source of truth for build, synthetic, and real-user performance budgets. Performance measurements are
-advisory and do not block merges or deployments.
+This is the source of truth for build, synthetic, and real-user performance budgets. The **build-time payload gates
+below DO block** (the image build and `ci-checks` fail when they are exceeded); the **synthetic and real-user
+measurements are advisory** and never block a merge or a deployment.
 
 ## Active reports and monitoring
 
-### Candidate bundle budgets
+### Bundle budgets: what blocks and what only reports
 
-`scripts/ci/bundle-budget.ts` measures Brotli payload sizes from the built Vite output and reports drift without failing
-the build.
+| Check | What it measures | Blocks? | Where it runs |
+| --- | --- | --- | --- |
+| `pnpm check:bundle-budget` (`scripts/check-bundle-budget.ts`, OPT-01) | The entry chunk (raw) and the transitive static-import closure of the client entry, raw and Brotli. Budgets are the last measured value plus headroom, with each raise explained in the script's header. | **Yes**, exits 1 | `vite-builder` stage of `Dockerfile` (the candidate image build) and `ci-checks.yml` when `bundle-checks` is on |
+| `scripts/check-entry-composition.ts --strict` | What is inside the entry chunk (for example a library that must not join it) | **Yes** | `ci-checks.yml` |
+| `scripts/ci/bundle-budget.ts` | Brotli shell JS (300 KB), site CSS (40 KB) and the whole lazy client surface (6,000 KB) against `scripts/ci/perf-budgets.json` | No. Without `--strict` it only warns, and CI does not pass `--strict` | `web-ci.yml`, as a report outside the release gate |
 
-It runs for production images in the shared `vite-builder` stage in `Dockerfile`, keeping the measurement next to the
-exact candidate output without adding another frontend build to `.github/workflows/deploy.yml`.
-
-Thresholds live in `scripts/ci/perf-budgets.json`. All bands are advisory.
+The first two are the regression gate: a change that grows the entry chunk or moves bytes onto the pre-hydration path
+fails the build, and the allowed band changes only in a commit that says why. `scripts/ci/bundle-budget.ts` is the
+broader, advisory view of the same output (it also covers the whole lazy surface). Its bands in
+`scripts/ci/perf-budgets.json` are advisory unless it is run with `--strict`.
 
 ### Live-production synthetic preflight
 
