@@ -57,15 +57,17 @@ function toMillis(value: Date | string | number): number {
 }
 
 async function eligibilityFor(userId: string) {
-  const accounts = await prisma.account.findMany({
-    where: {
-      userId,
-    },
-    select: {
-      providerId: true,
-    },
-  });
-  const history = await findAccountHistory(userId);
+  const [accounts, history] = await Promise.all([
+    prisma.account.findMany({
+      where: {
+        userId,
+      },
+      select: {
+        providerId: true,
+      },
+    }),
+    findAccountHistory(userId),
+  ]);
   return mergeEligibility(accounts, history);
 }
 

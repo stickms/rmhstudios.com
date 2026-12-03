@@ -65,11 +65,13 @@ export async function exportMedschools(userId: string): Promise<MedschoolsExport
     ? await prisma.medSchool.findMany({ where: { id: { in: schoolIds } }, select: { id: true, slug: true } })
     : [];
   const slug = new Map(schools.map((s) => [s.id, s.slug]));
-  const prefs = await prisma.medUserPrefs.findUnique({
-    where: { userId },
-    select: { programFilter: true, degree: true, homeState: true, chartCategories: true, programs: true },
-  });
-  const { stats } = await getStats(userId);
+  const [prefs, { stats }] = await Promise.all([
+    prisma.medUserPrefs.findUnique({
+      where: { userId },
+      select: { programFilter: true, degree: true, homeState: true, chartCategories: true, programs: true },
+    }),
+    getStats(userId),
+  ]);
 
   return {
     tracker: [...cycles]

@@ -52,14 +52,16 @@ async function applicationDtos(db: Db, appIds: readonly string[]): Promise<Track
     where: { id: { in: [...appIds] } },
     select: { id: true, schoolId: true, program: true, notes: true },
   });
-  const schools = await db.medSchool.findMany({
-    where: { id: { in: [...new Set(apps.map((a) => a.schoolId))] } },
-    select: { id: true, slug: true, name: true, shortName: true, degree: true, state: true, active: true },
-  });
-  const ms = await db.medTrackerMilestone.findMany({
-    where: { applicationId: { in: apps.map((a) => a.id) } },
-    select: { applicationId: true, type: true, date: true },
-  });
+  const [schools, ms] = await Promise.all([
+    db.medSchool.findMany({
+      where: { id: { in: [...new Set(apps.map((a) => a.schoolId))] } },
+      select: { id: true, slug: true, name: true, shortName: true, degree: true, state: true, active: true },
+    }),
+    db.medTrackerMilestone.findMany({
+      where: { applicationId: { in: apps.map((a) => a.id) } },
+      select: { applicationId: true, type: true, date: true },
+    }),
+  ]);
   const schoolBy = new Map<string, TrackerSchoolDto>(
     schools.map((s) => [
       s.id,
