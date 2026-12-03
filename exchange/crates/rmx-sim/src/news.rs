@@ -11,6 +11,8 @@ pub struct NewsItem {
     /// Affected symbols.
     pub symbols: Vec<&'static str>,
     pub headline: String,
+    /// Good or bad news, as the headline says (public: anyone reading it knows; never how much).
+    pub up: bool,
 }
 
 fn pick<'a>(rng: &mut impl Rng, list: &[&'a str]) -> &'a str {

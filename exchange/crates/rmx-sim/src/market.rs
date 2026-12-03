@@ -118,6 +118,9 @@ pub struct Market {
     record_events: bool,
     news: Vec<NewsItem>,
     day_end: Ts,
+    /// Test probe: (newest feed value agents could read, the simulator's current value) per step.
+    #[cfg(test)]
+    pub(crate) probe: Vec<(f64, f64)>,
 }
 
 impl Market {
@@ -224,6 +227,8 @@ impl Market {
             record_events: false,
             news: Vec::new(),
             day_end,
+            #[cfg(test)]
+            probe: Vec::new(),
         }
     }
 
@@ -356,6 +361,8 @@ impl Market {
         }
         self.settle_markouts();
 
+        #[cfg(test)]
+        self.probe.push((self.feed.lagged(0, 0), out.values[0]));
         // Agents act on the feed as of the previous step; this step's values go in afterwards.
         for f in &mut self.firms {
             f.step(&mut self.engine, &self.feed, n, ts);
@@ -551,5 +558,103 @@ impl Venue for Market {
     /// Engine events since the last call (only while [`Market::set_record_events`] is on).
     fn drain_events(&mut self) -> Vec<(Seq, Event)> {
         std::mem::take(&mut self.events)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::agents::firm::quoted;
+
+    /// Monday 2026-12-07 09:30 New York.
+    const OPEN: Ts = 1_796_619_600_000 + (9 * 60 + 30) * 60_000;
+
+    fn bot_accounts(m: &Market) -> Vec<AccountId> {
+        let mut v: Vec<AccountId> = m.firms.iter().map(|f| f.account).collect();
+        v.push(RETAIL_ACCOUNT);
+        v.extend(m.value.iter().map(|a| a.account));
+        v.extend(m.momentum.iter().map(|a| a.account));
+        v
+    }
+
+    #[test]
+    fn agents_only_see_the_value_a_step_late() {
+        let mut m = Market::new(7, OPEN);
+        let mut prev = None;
+        for _ in 0..400 {
+            m.advance(STEP_MS);
+            let &(seen, current) = m.probe.last().unwrap();
+            assert_ne!(seen, current, "agents saw the current value");
+            if let Some(p) = prev {
+                assert_eq!(seen, p, "newest readable value is the previous step's");
+            }
+            prev = Some(current);
+        }
+    }
+
+    #[test]
+    fn every_instrument_is_quoted_by_three_firms_and_starts_above_one_dollar() {
+        let m = Market::new(3, OPEN);
+        let idio: Vec<f64> = (0..INSTRUMENTS.len()).map(|i| m.sim.idio_daily_vol(i)).collect();
+        for sym in 0..INSTRUMENTS.len() {
+            let n = FirmId::ALL.iter().filter(|&&f| quoted(f, &idio).contains(&sym)).count();
+            assert!(n >= 3, "{} quoted by {n}", INSTRUMENTS[sym].symbol);
+        }
+        assert_eq!(quoted(FirmId::Optiverse, &idio).len(), 9);
+        for (i, v) in m.sim.opening_values().iter().enumerate() {
+            assert!(*v >= 1.0, "{} opens at {v}", INSTRUMENTS[i].symbol);
+            assert_eq!(INSTRUMENTS[i].symbol, rmx_core::INSTRUMENTS[i].symbol);
+        }
+    }
+
+    #[test]
+    fn bot_accounts_never_go_negative_and_books_stay_alive() {
+        let mut m = Market::new(11, OPEN);
+        let bots = bot_accounts(&m);
+        for minute in 0..30 {
+            m.advance(60_000);
+            m.engine.check_invariants().unwrap();
+            for &id in &bots {
+                let a = m.engine.account(id).unwrap();
+                assert!(a.cash >= 0 && a.reserved >= 0 && a.reserved <= a.cash, "cash of {id}");
+                assert!(a.positions.iter().all(|p| p.qty >= 0 && p.reserved <= p.qty), "position of {id}");
+            }
+            if minute > 0 {
+                for sym in 0..INSTRUMENTS.len() {
+                    let (b, a) = m.top(SymbolId(sym as u16));
+                    assert!(b.is_some() && a.is_some(), "{} one-sided", INSTRUMENTS[sym].symbol);
+                }
+            }
+        }
+        let stats = m.firm_stats();
+        assert!(stats.iter().all(|f| f.volume > 0 && f.fees == 0), "{stats:?}");
+    }
+
+    #[test]
+    fn a_firm_below_twenty_percent_equity_stops_quoting() {
+        let mut m = Market::new(5, OPEN);
+        m.advance(10_000);
+        let k = 1;
+        let acct = m.firms[k].account;
+        m.engine.cancel_all(acct, None, m.ts);
+        for s in 0..INSTRUMENTS.len() {
+            m.engine.set_position(acct, SymbolId(s as u16), 0).unwrap();
+        }
+        m.engine.set_cash(acct, 1_000_000).unwrap();
+        m.advance(70_000);
+        assert_eq!(m.firms[k].status, FirmStatus::Stopped);
+        assert_eq!(m.engine.account(acct).unwrap().open_orders().count(), 0);
+        m.advance(60_000);
+        assert_eq!(m.engine.account(acct).unwrap().open_orders().count(), 0);
+    }
+
+    #[test]
+    fn same_seed_same_market() {
+        let run = || {
+            let mut m = Market::new(42, OPEN);
+            m.advance(120_000);
+            m.firm_stats()
+        };
+        assert_eq!(run(), run());
     }
 }

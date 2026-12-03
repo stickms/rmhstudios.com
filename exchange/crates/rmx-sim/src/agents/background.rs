@@ -5,21 +5,33 @@ use std::collections::VecDeque;
 
 use rand::Rng;
 use rand_chacha::ChaCha8Rng;
-use rmx_core::{AccountId, Engine, NewOrder, OrderType, Qty, Side, SymbolId, TimeInForce, Ts, Venue};
+use rmx_core::{AccountId, Engine, NewOrder, OrderType, Price, Qty, Side, SymbolId, TimeInForce, Ts, Venue};
 
 use super::feed::{Noise, ValueFeed};
 use super::qty_for;
 use crate::instruments::{Kind, INSTRUMENTS};
 
+/// Takes liquidity with a marketable limit IOC order: up to `TAKE_LIMIT` past the opposite best.
 fn take(engine: &mut Engine, account: AccountId, sym: usize, side: Side, qty: Qty, ts: Ts) {
     if qty <= 0 {
         return;
     }
+    let (bid, ask) = engine.top(SymbolId(sym as u16));
+    let price = match side {
+        Side::Buy => match ask {
+            Some((a, _)) => (a as f64 * (1.0 + TAKE_LIMIT)).ceil() as Price,
+            None => return,
+        },
+        Side::Sell => match bid {
+            Some((b, _)) => ((b as f64 * (1.0 - TAKE_LIMIT)).floor() as Price).max(1),
+            None => return,
+        },
+    };
     let o = NewOrder {
         account,
         symbol: SymbolId(sym as u16),
         side,
-        ty: OrderType::Market,
+        ty: OrderType::Limit { price },
         qty,
         tif: TimeInForce::Ioc,
         post_only: false,
@@ -27,6 +39,9 @@ fn take(engine: &mut Engine, account: AccountId, sym: usize, side: Side, qty: Qt
     };
     let _ = engine.submit(o, ts);
 }
+
+/// How far past the opposite best price a background taker will go.
+const TAKE_LIMIT: f64 = 10e-4;
 
 fn position(engine: &Engine, account: AccountId, sym: usize) -> Qty {
     engine
@@ -54,6 +69,8 @@ struct RetailSym {
     /// Self-excited part of the intensity.
     excite: f64,
     side: Side,
+    /// Net RMHUSD bought so far; new sides lean against it, so retail positions round-trip.
+    net_usd: f64,
 }
 
 /// Hawkes-clustered noise flow from ~4-8 retail traders per instrument, as one account.
@@ -67,7 +84,9 @@ pub(crate) struct Retail {
 /// Retail order sizes: Pareto with this minimum (RMHUSD) and tail index, capped.
 const RETAIL_MIN_USD: f64 = 1_500.0;
 const RETAIL_TAIL: f64 = 1.5;
-const RETAIL_CAP_USD: f64 = 250_000.0;
+const RETAIL_CAP_USD: f64 = 50_000.0;
+/// Net retail position (RMHUSD) at which new orders lean fully against it.
+const RETAIL_NET_SCALE: f64 = 1_000_000.0;
 /// Probability the next retail order keeps the previous side (short persistence).
 const RETAIL_PERSIST: f64 = 0.65;
 
@@ -91,6 +110,7 @@ impl Retail {
                     mu: per_s * 0.25 * (1.0 - branching),
                     excite: 0.0,
                     side: Side::Buy,
+                    net_usd: 0.0,
                 }
             })
             .collect();
@@ -114,11 +134,13 @@ impl Retail {
             }
             s.excite += self.alpha;
             if !rng.random_bool(RETAIL_PERSIST) {
-                s.side = if rng.random_bool(0.5) { Side::Buy } else { Side::Sell };
+                let p_buy = 0.5 - 0.4 * (s.net_usd / RETAIL_NET_SCALE).clamp(-1.0, 1.0);
+                s.side = if rng.random_bool(p_buy) { Side::Buy } else { Side::Sell };
             }
             let Some(m) = mid(engine, sym) else { continue };
             let u: f64 = rng.random::<f64>().max(1e-12);
             let usd = (RETAIL_MIN_USD * u.powf(-1.0 / RETAIL_TAIL)).min(RETAIL_CAP_USD);
+            s.net_usd += if s.side == Side::Buy { usd } else { -usd };
             take(engine, self.account, sym, s.side, qty_for(usd, m, sym), ts);
         }
     }

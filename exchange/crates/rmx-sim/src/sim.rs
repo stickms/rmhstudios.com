@@ -176,6 +176,7 @@ impl Simulator {
                 ts,
                 symbols,
                 headline: market_headline(rng, up),
+                up,
             });
         }
         let market_var = self.market.vol.var(self.params.market.vol_proc);
@@ -202,6 +203,7 @@ impl Simulator {
                     ts,
                     symbols,
                     headline: sector_headline(rng, sector, up),
+                    up,
                 });
             }
             self.history[k][slot] = state.x;
@@ -253,6 +255,7 @@ impl Simulator {
                     ts,
                     symbols: vec![inst.symbol],
                     headline: company_headline(rng, inst.sector, inst.name, j > 0.0),
+                    up: j > 0.0,
                 });
             }
 

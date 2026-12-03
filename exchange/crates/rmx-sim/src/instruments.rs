@@ -142,6 +142,6 @@ pub(crate) const HIDDEN: [(Class, f64, bool); 23] = [
     (Class::Growth, 250.0, false),    // TSLO
     (Class::Growth, 650.0, false),    // CHIL
     (Class::Crypto, 3.2, false),      // RMHC
-    (Class::MemeCrypto, 0.05, false), // RMEME
+    (Class::MemeCrypto, 4.20, false), // RMEME
     (Class::Crypto, 40.0, true),      // HODL
 ];

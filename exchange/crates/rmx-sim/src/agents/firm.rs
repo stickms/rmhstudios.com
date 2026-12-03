@@ -71,11 +71,16 @@ pub const STOP_EQUITY_FRACTION: f64 = 0.2;
 /// A jump is a one-step feed move above `JUMP_Z` typical step sds and `JUMP_MIN` in log terms.
 const JUMP_Z: f64 = 8.0;
 const JUMP_MIN: f64 = 0.0015;
+/// Share of a detected jump a firm prices immediately; the remainder decays in over `tau`.
+const JUMP_IMMEDIATE: f64 = 0.7;
 /// Jade Street: weight of the sector leader's recent move in a follower's fair value, the window
 /// over which it is measured (steps, ~the mean follower delay), and its cap.
 const JADE_BETA: f64 = 0.4;
 const JADE_WINDOW: usize = 20;
 const JADE_CAP: f64 = 0.003;
+/// Extra fair-value shift at full inventory deviation, on top of `skew` half-spreads: inventory
+/// pressure moves prices so price-sensitive traders (value traders, members) take the other side.
+const INVENTORY_SHIFT: f64 = 20e-4;
 
 struct Cfg {
     lag: (usize, usize),
@@ -119,7 +124,7 @@ fn cfg(id: FirmId) -> Cfg {
             size_usd: 60_000.0,
             size_growth: 1.4,
             skew: 0.5,
-            max_dev: 0.6,
+            max_dev: 0.9,
             news_widen: 0.5,
         },
         FirmId::JadeStreet => Cfg {
@@ -285,7 +290,8 @@ impl Firm {
             let thr = (JUMP_Z * JUMP_Z * s.step_var).max(JUMP_MIN * JUMP_MIN);
             let jumped = d * d > thr;
             if jumped {
-                s.pending += d;
+                // Part of a jump is priced at once; the rest is folded in over tau.
+                s.pending += (1.0 - JUMP_IMMEDIATE) * d;
             } else {
                 s.step_var = 0.998 * s.step_var + 0.002 * d * d;
             }
@@ -371,7 +377,7 @@ impl Firm {
             target += 0.5 * trend * s.max_dev as f64;
         }
         let dev = (pos as f64 - target) / (s.max_dev.max(1) as f64);
-        let center = fair - c.skew * dev.clamp(-1.0, 1.0) * hs;
+        let center = fair - (c.skew * hs + INVENTORY_SHIFT) * dev.clamp(-1.0, 1.0);
         let px = center.exp();
 
         let mut want: Vec<(Side, Price, Qty)> = Vec::with_capacity(2 * c.levels);
