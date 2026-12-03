@@ -4,12 +4,14 @@
  * from the page's data fetch.
  */
 import { useMemo } from 'react';
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/contract/client';
 import { getSongApi } from '@/lib/rmhmusic/songbook/songbook.contract';
 import { scoreToSong } from '@/lib/rmhmusic/score/melody';
 import { ScoreRenderer } from '@/components/rmhmusic/score/ScoreRenderer';
+import { SECONDARY_BUTTON } from '../buttons';
 import { Shell } from '../LessonScreen';
 import { SongPlayer } from './SongScreen';
 
@@ -30,6 +32,11 @@ export function SongScreen({ songId }: { songId: string }) {
       title,
       defaultValue: 'The written music of {{title}}',
     });
+  const editLink = found?.mine ? (
+    <Link to="/rmhmusic/songs/$songId/edit" params={{ songId: found.id }} className={SECONDARY_BUTTON}>
+      {t('song-edit', { defaultValue: 'Edit score' })}
+    </Link>
+  ) : undefined;
   const back = {
     to: '/rmhmusic/songs' as const,
     label: t('song-back', {
@@ -51,11 +58,13 @@ export function SongScreen({ songId }: { songId: string }) {
           })}
         </p>
         <ScoreRenderer doc={found.score} label={notationLabel(found.title)} />
+        {editLink}
       </Shell>
     );
   return (
     <SongPlayer
       written={written}
+      notationAction={editLink}
       notation={found ? <ScoreRenderer doc={found.score} label={notationLabel(found.title)} /> : undefined}
     />
   );

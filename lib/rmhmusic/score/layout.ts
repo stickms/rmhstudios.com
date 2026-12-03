@@ -183,3 +183,34 @@ export function deriveTab(
 export function eventAt(layout: ScoreLayout, x: number, y: number): EventBox | null {
   return layout.eventBoxes.find((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) ?? null;
 }
+
+export interface CursorRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** True for the insertion point at a measure's end (a thin caret), false for a selected event. */
+  caret: boolean;
+}
+
+/**
+ * Where to draw the editing cursor: over the selected event's box, or a thin caret at the measure's end
+ * (after its last event, or at its start when empty). Null when the measure is not in the layout.
+ */
+export function cursorRect(
+  layout: ScoreLayout,
+  doc: ScoreDoc,
+  at: { measure: number; event: number },
+): CursorRect | null {
+  const events = doc.measures[at.measure]?.events.length ?? 0;
+  const box = layout.eventBoxes.find((b) => b.measure === at.measure && b.event === at.event);
+  if (box && at.event < events) return { x: box.x, y: box.y, w: box.w, h: box.h, caret: false };
+  for (const s of layout.systems) {
+    const ml = s.measures.find((m) => m.index === at.measure);
+    if (!ml) continue;
+    const last = layout.eventBoxes.find((b) => b.measure === at.measure && b.event === events - 1);
+    const x = last ? last.x + last.w : ml.x + ml.prefix + CONTENT_PAD;
+    return { x, y: s.y, w: 2, h: s.height, caret: true };
+  }
+  return null;
+}

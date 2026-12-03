@@ -146,10 +146,13 @@ type T = ReturnType<typeof useTranslation>['t'];
 export function SongPlayer({
   written,
   notation,
+  notationAction,
 }: {
   written: Song | null;
   /** The song's written notation (staff and tab), shown under the play-along on a wide page. */
   notation?: ReactNode;
+  /** A control beside the notation's heading (the editor link for the song's owner). */
+  notationAction?: ReactNode;
 }) {
   const { t } = useTranslation('c-rmhmusic');
   const { t: ts } = useTranslation('music-history');
@@ -463,11 +466,14 @@ export function SongPlayer({
       {body}
       {notation !== undefined && (
         <section aria-labelledby="rmm-notation-h" className="space-y-2 pt-4">
-          <h2 id="rmm-notation-h" className="text-sm font-semibold text-app-text">
-            {t('song-notation', {
-              defaultValue: 'Written music',
-            })}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="rmm-notation-h" className="text-sm font-semibold text-app-text">
+              {t('song-notation', {
+                defaultValue: 'Written music',
+              })}
+            </h2>
+            {notationAction}
+          </div>
           <div className="rmm-sheet overflow-x-auto p-2">{notation}</div>
         </section>
       )}

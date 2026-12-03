@@ -977,6 +977,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmhbox/$lobbyId': null,
   '/rmhbox/minigames/$minigameId/history': null,
   '/rmhmusic/lesson/$lessonId': null, // personal learning progress, behind auth
+  '/rmhmusic/songs/$songId/edit': null, // the score editor for the learner's own song, behind auth
   '/rmhmusic/songs/$songId': null, // a song to play, with the learner's own scores, behind auth
   '/rmhmusic/r/$token': null, // a shared result: a capability link, noindex, never listed (it unfurls through its own card)
   '/rmhstudy/$roomId': null,
