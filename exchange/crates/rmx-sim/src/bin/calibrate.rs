@@ -196,6 +196,68 @@ fn ret_stats(r: &[f64]) -> (f64, f64, f64) {
     (m4 / (m2 * m2) - 3.0, ac(r), ac(&abs))
 }
 
+/// Event study: mean signed mid move (bp) at fixed horizons after each signal, to compare a
+/// signal's strength with the spread before blaming a reference strategy.
+const HZ: [u64; 7] = [4, 8, 20, 40, 120, 240, 480];
+const STUDY: [&str; 7] = [
+    "leader 2s >4bp -> followers",
+    "leader 2s >4bp -> leader",
+    "sector news -> non-leaders (from news)",
+    "company news (from +2s)",
+    "sector news (from +2s)",
+    "30s net flow >$150k",
+    "30s net flow >$50k",
+];
+
+struct Study {
+    sum: Vec<[f64; 7]>,
+    cnt: Vec<[u64; 7]>,
+    hs: Vec<f64>,
+    n: Vec<u64>,
+    cool: Vec<Vec<u64>>,
+    open: Vec<(usize, usize, u64, f64, f64)>,
+    pending: Vec<(usize, usize, u64, f64)>,
+}
+
+impl Study {
+    fn new(n_sym: usize) -> Self {
+        let k = STUDY.len();
+        Study { sum: vec![[0.0; 7]; k], cnt: vec![[0; 7]; k], hs: vec![0.0; k], n: vec![0; k], cool: vec![vec![0; n_sym]; k], open: Vec::new(), pending: Vec::new() }
+    }
+    fn add(&mut self, m: &Market, label: usize, sym: usize, n: u64, sign: f64) {
+        if n < self.cool[label][sym] {
+            return;
+        }
+        let (Some((b, _)), Some((a, _))) = m.top(SymbolId(sym as u16)) else { return };
+        let mid = (a + b) as f64 / 2.0;
+        self.cool[label][sym] = n + 20;
+        self.hs[label] += (a - b) as f64 / mid / 2.0 * 1e4;
+        self.n[label] += 1;
+        self.open.push((label, sym, n, sign, mid));
+    }
+    fn step(&mut self, m: &Market, n: u64) {
+        for &(label, sym, n0, sign, mid0) in &self.open {
+            if let Some(h) = HZ.iter().position(|&h| n0 + h == n) {
+                if let Some(px) = mid(m, sym) {
+                    self.sum[label][h] += sign * (px / mid0).ln() * 1e4;
+                    self.cnt[label][h] += 1;
+                }
+            }
+        }
+        self.open.retain(|o| o.2 + HZ[HZ.len() - 1] > n);
+    }
+    fn print(&self) {
+        println!("| signal | n | half-spread bp | +1s | +2s | +5s | +10s | +30s | +60s | +120s |");
+        println!("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
+        for (k, name) in STUDY.iter().enumerate() {
+            let cells: Vec<String> = (0..HZ.len())
+                .map(|h| format!("{:.2}", self.sum[k][h] / self.cnt[k][h].max(1) as f64))
+                .collect();
+            println!("| {name} | {} | {:.2} | {} |", self.n[k], self.hs[k] / self.n[k].max(1) as f64, cells.join(" | "));
+        }
+    }
+}
+
 fn median(v: &[f64]) -> f64 {
     let mut v: Vec<f64> = v.iter().copied().filter(|x| x.is_finite()).collect();
     if v.is_empty() {
@@ -251,6 +313,7 @@ fn main() {
     let mut trace: Vec<(usize, u64, f64, bool, usize)> = Vec::new();
     let mut mid_rets: Vec<Vec<f64>> = vec![Vec::new(); n_sym];
     m.set_record_events(true);
+    let mut study = Study::new(n_sym);
 
     let total = days * STEPS_PER_DAY;
     for n in 1..=total {
@@ -345,6 +408,56 @@ fn main() {
         }
         let news = m.drain_news();
         news_count += news.len();
+        study.step(&m, n);
+        for &l in &leaders {
+            let q = &mids[l];
+            let r = (q[q.len() - 1] / q[0]).ln();
+            if open[l] && r.is_finite() && r.abs() > 4e-4 {
+                study.add(&m, 1, l, n, r.signum());
+                for f in 0..n_sym {
+                    if f != l && INSTRUMENTS[f].sector == INSTRUMENTS[l].sector {
+                        study.add(&m, 0, f, n, r.signum());
+                    }
+                }
+            }
+        }
+        for item in &news {
+            if item.symbols.len() > 6 {
+                continue;
+            }
+            let sign = if item.up { 1.0 } else { -1.0 };
+            for s in &item.symbols {
+                let sym = INSTRUMENTS.iter().position(|i| i.symbol == *s).unwrap();
+                if !open[sym] {
+                    continue;
+                }
+                if item.symbols.len() > 1 && !leaders.contains(&sym) {
+                    study.add(&m, 2, sym, n, sign);
+                }
+                study.pending.push((if item.symbols.len() > 1 { 4 } else { 3 }, sym, n + 8, sign));
+            }
+        }
+        let due: Vec<(usize, usize, u64, f64)> = study.pending.iter().copied().filter(|p| p.2 <= n).collect();
+        study.pending.retain(|p| p.2 > n);
+        for (label, sym, _, sign) in due {
+            if open[sym] {
+                study.add(&m, label, sym, n, sign);
+            }
+        }
+        if n % 4 == 0 {
+            for sym in 0..20 {
+                if !open[sym] {
+                    continue;
+                }
+                let net: f64 = flow[sym].iter().map(|x| x.1).sum();
+                if net.abs() > 150_000.0 {
+                    study.add(&m, 5, sym, n, net.signum());
+                }
+                if net.abs() > 50_000.0 {
+                    study.add(&m, 6, sym, n, net.signum());
+                }
+            }
+        }
         if std::env::var("RMX_DEBUG").is_ok() {
             for item in &news {
                 if item.symbols.len() <= 6 {
@@ -586,6 +699,8 @@ fn main() {
         median(&mcol(|s| s.1)),
         median(&mcol(|s| s.2))
     );
+    println!();
+    study.print();
     println!();
     println!("| edge reference strategy | P&L before fees | fees | P&L after fees | 1-min Sharpe after fees (ann.) |");
     println!("|---|---:|---:|---:|---:|");
