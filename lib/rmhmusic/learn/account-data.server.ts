@@ -19,7 +19,20 @@ const CAP = 10_000;
 
 /** The account's RMH Music data, for `GET /api/account/export`. */
 export async function exportMusicData(userId: string) {
-  const [profile, lessons, cards, sprintBests, sprintDaily, songBests, social, shares, practice] = await Promise.all([
+  const [
+    profile,
+    lessons,
+    cards,
+    sprintBests,
+    sprintDaily,
+    songBests,
+    social,
+    shares,
+    practice,
+    songs,
+    folders,
+    folderSongs,
+  ] = await Promise.all([
     prisma.musicLearnProfile.findUnique({
       where: {
         userId,
@@ -82,6 +95,30 @@ export async function exportMusicData(userId: string) {
         id: 'desc',
       },
     }),
+    // The member's own songs (their scores are the data), folders and which songs sit in which.
+    prisma.musicSong.findMany({
+      where: {
+        ownerId: userId,
+      },
+      take: CAP,
+      orderBy: {
+        createdAt: 'desc',
+      },
+    }),
+    prisma.musicFolder.findMany({
+      where: {
+        ownerId: userId,
+      },
+      take: CAP,
+    }),
+    prisma.musicFolderSong.findMany({
+      where: {
+        folder: {
+          ownerId: userId,
+        },
+      },
+      take: CAP,
+    }),
   ]);
   return {
     profile,
@@ -92,6 +129,9 @@ export async function exportMusicData(userId: string) {
     songBests,
     social,
     shares,
+    songs,
+    folders,
+    folderSongs,
     // BigInt ids become strings: the export is JSON.
     practice: practice.map((e) => ({
       ...e,
@@ -142,6 +182,26 @@ export function musicErasureOps(userId: string): Prisma.PrismaPromise<unknown>[]
     prisma.musicShare.deleteMany({
       where: {
         userId,
+      },
+    }),
+    // The member's songs and folders go with the account. Their folder links first (a song and a folder
+    // are both erased, and the links need neither to be found). Other members' bests on a deleted
+    // public song stay as orphans: only a song the viewer can see is ever read back.
+    prisma.musicFolderSong.deleteMany({
+      where: {
+        folder: {
+          ownerId: userId,
+        },
+      },
+    }),
+    prisma.musicFolder.deleteMany({
+      where: {
+        ownerId: userId,
+      },
+    }),
+    prisma.musicSong.deleteMany({
+      where: {
+        ownerId: userId,
       },
     }),
     // The practice log is personal history: gone with the account.

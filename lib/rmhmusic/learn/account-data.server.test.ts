@@ -93,12 +93,14 @@ describe('RMH Music account data — every table, both ways', () => {
     for (const m of musicModels()) {
       expect(erased, `${m} is not erased on account deletion`).toContain(m);
     }
-    for (const o of ops)
-      expect(o.args).toEqual({
-        where: {
-          userId: 'user-1',
-        },
-      });
+    // Every erase is scoped to the account, by `userId`, by `ownerId` (songs and folders are owned, not
+    // "used by"), or through the owning folder (a folder link has no owner column of its own). Never unscoped.
+    const scopes = [
+      { where: { userId: 'user-1' } },
+      { where: { ownerId: 'user-1' } },
+      { where: { folder: { ownerId: 'user-1' } } },
+    ];
+    for (const o of ops) expect(scopes, `${o.model} erase is not scoped to the account`).toContainEqual(o.args);
 
     await anonymizeAccount('user-1');
     const tx = (prismaMock.$transaction as ReturnType<typeof vi.fn>).mock.calls[0]![0] as Op[];
