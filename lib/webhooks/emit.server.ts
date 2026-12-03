@@ -38,7 +38,7 @@ const BACKOFF_MS = [0, 60_000, 5 * 60_000, 30 * 60_000, 2 * 60 * 60_000, 6 * 60 
 const ATTEMPT_LEASE_MS = DELIVERY_TIMEOUT_MS * 6;
 
 function backoffFor(attempt: number): number {
-  return BACKOFF_MS[Math.min(attempt, BACKOFF_MS.length - 1)];
+  return BACKOFF_MS[Math.min(attempt, BACKOFF_MS.length - 1)]!;
 }
 
 interface EndpointRow {
