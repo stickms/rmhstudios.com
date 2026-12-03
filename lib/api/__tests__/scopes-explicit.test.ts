@@ -17,7 +17,7 @@ const explicit = SCOPES.filter((s) => s.explicit);
 const ordinary = SCOPES.filter((s) => !s.explicit);
 
 describe('explicit scopes', () => {
-  it('the moderation, study-review, ladder, homes, Slice It! runs and notification-write scopes are the explicit scopes', () => {
+  it('the moderation, study-review, ladder, homes, Slice It! runs, notification-write and exchange scopes are the explicit scopes', () => {
     expect(explicit.map((s) => s.id)).toEqual([
       'manage:moderation',
       'write:study-reviews',
@@ -27,6 +27,9 @@ describe('explicit scopes', () => {
       'write:homes',
       'read:slice-it-runs',
       'write:notifications',
+      'read:market',
+      'read:account',
+      'trade:orders',
     ]);
   });
 

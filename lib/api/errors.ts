@@ -55,6 +55,15 @@ export const ERROR_TYPES: Record<string, ApiErrorType> = {
   item_resolved: 'conflict_error',
   sanction_refused: 'conflict_error',
   party_closed: 'conflict_error',
+  // RMexcHange: rmx-server's own refusals, passed through unchanged.
+  insufficient_funds: 'invalid_request_error',
+  insufficient_position: 'invalid_request_error',
+  market_closed: 'conflict_error',
+  post_only_would_cross: 'conflict_error',
+  unknown_symbol: 'not_found_error',
+  invalid_qty: 'invalid_request_error',
+  invalid_price: 'invalid_request_error',
+  exchange_unavailable: 'api_error',
   internal_error: 'api_error',
 };
 
@@ -97,6 +106,14 @@ export const DEFAULT_STATUS: Record<string, number> = {
   item_resolved: 409,
   sanction_refused: 409,
   party_closed: 409,
+  insufficient_funds: 422,
+  insufficient_position: 422,
+  market_closed: 409,
+  post_only_would_cross: 409,
+  unknown_symbol: 404,
+  invalid_qty: 400,
+  invalid_price: 400,
+  exchange_unavailable: 503,
   internal_error: 500,
 };
 
