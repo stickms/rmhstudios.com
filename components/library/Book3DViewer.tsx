@@ -26,7 +26,7 @@
  */
 
 import { useCallback, useEffect, useRef } from 'react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as DialogPrimitive from '@/components/ui/dialog-primitive';
 import { DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { Link } from '@tanstack/react-router';
 import { BookOpen, Crosshair, Rotate3d, Smartphone, X } from 'lucide-react';

@@ -48,7 +48,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { useFocusScopeBranch } from '@radix-ui/react-focus-scope';
+import { useFocusScopeBranch } from './use-focus-branch';
 import { usePopPresence } from '@/hooks/usePopPresence';
 import {
   resolveAnchoredPlacement,

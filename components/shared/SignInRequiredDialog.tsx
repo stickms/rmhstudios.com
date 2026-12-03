@@ -20,7 +20,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LogIn } from 'lucide-react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as DialogPrimitive from '@/components/ui/dialog-primitive';
 import { DialogOverlay, DialogPortal } from '@/components/ui/dialog';
 import { useSession } from '@/components/Providers';
 

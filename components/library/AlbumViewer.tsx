@@ -16,7 +16,7 @@
  */
 
 import { memo, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as DialogPrimitive from '@/components/ui/dialog-primitive';
 import { DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { useNavigate } from '@tanstack/react-router';
 import {

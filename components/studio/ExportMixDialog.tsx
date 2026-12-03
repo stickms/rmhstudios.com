@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as DialogPrimitive from '@/components/ui/dialog-primitive';
 import { DialogOverlay } from '@/components/ui/dialog';
 import { Tabs } from '@/components/ui/tabs';
 import { appRoot } from '@/components/studio/app-root';

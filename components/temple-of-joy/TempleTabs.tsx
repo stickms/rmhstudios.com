@@ -19,7 +19,7 @@
  * a rail of four locked buttons teaches nothing.
  */
 
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as DialogPrimitive from '@/components/ui/dialog-primitive';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { templeTabLabels } from './temple-labels';

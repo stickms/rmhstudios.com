@@ -60,7 +60,7 @@
 }
 
 /* Menus and other interactive layers take the pointer back (the pause dialog is portalled in here). */
-.tf2g-hud :is(.tf2g-interactive, [role='dialog'], .app-overlay, [data-radix-popper-content-wrapper]) {
+.tf2g-hud :is(.tf2g-interactive, [role='dialog'], .app-overlay) {
   pointer-events: auto;
 }
 

@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useState } from'react';
-import * as HoverCard from'@radix-ui/react-hover-card';
+import * as HoverCard from '@/components/ui/hover-card';
 import { Link, useNavigate } from'@tanstack/react-router';
 import { useTranslation } from'react-i18next';
 import { BadgeCheck, ShieldCheck } from'lucide-react';
@@ -100,7 +100,6 @@ export function ProfileHoverCard({
  return (
  <HoverCard.Root openDelay={450} closeDelay={150} onOpenChange={load}>
  <HoverCard.Trigger asChild>{children}</HoverCard.Trigger>
- <HoverCard.Portal>
  <HoverCard.Content
  side="bottom"
  align="start"
@@ -168,7 +167,6 @@ export function ProfileHoverCard({
  </div>
  )}
  </HoverCard.Content>
- </HoverCard.Portal>
  </HoverCard.Root>
  );
 }

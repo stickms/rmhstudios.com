@@ -6,7 +6,7 @@
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as DialogPrimitive from '@/components/ui/dialog-primitive';
 // The shared overlay owns the full-viewport layer (one audited place for iOS's edge contract).
 import { DialogOverlay } from '@/components/ui/dialog';
 import { useConfirm } from '@/components/ui/confirm-dialog';
