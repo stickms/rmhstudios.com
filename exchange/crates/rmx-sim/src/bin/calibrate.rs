@@ -94,7 +94,7 @@ impl EdgeKind {
         match self {
             EdgeKind::StalePickoff => "1 stale quotes (mid +1s..+5s after news moves >2bp with headline, take, 120s)",
             EdgeKind::LeadLag => "2 lead-lag, pegged maker (leader 2s >4bp: join followers 10s, exit pegged, take at 30s; knows hidden leader)",
-            EdgeKind::NewsDrift => "3 post-news drift (headline dir at +2s, hold 60s)",
+            EdgeKind::NewsDrift => "3 post-news drift (headline dir at +2s, take, hold 120s)",
             EdgeKind::FlowImbalance => "4 order flow, pegged maker (30s net aggressor >$150k: join against it 10s, exit pegged, take at 60s)",
             EdgeKind::Regime => "5 regime (fade last-session move vs cross-section median, $20k/name, rebalance 10:00)",
             EdgeKind::Volatility => "6 vol, pegged maker (4 names, two-sided $5k when 10m vol < 1d vol, cap $15k)",
@@ -637,7 +637,7 @@ fn main() {
                                 e.stale_watch.push((sym, n + 16, px, up));
                             }
                         } else {
-                            e.enter(&mut m, sym, up, 10_000.0, n, 240);
+                            e.enter(&mut m, sym, up, 10_000.0, n, 480);
                         }
                     }
                 }
