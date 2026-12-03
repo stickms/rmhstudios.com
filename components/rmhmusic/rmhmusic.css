@@ -865,3 +865,12 @@ html[data-jelly-motion='still'] .rmm-beat__mark {
 .rmm-interval__choices > button:hover:not([aria-disabled='true']) {
   background-color: var(--app-surface-hover);
 }
+
+/* A drawn score (ScoreRenderer): VexFlow's SVG takes the page's text colour. */
+.rmm-score-svg {
+  color: var(--app-text);
+}
+.rmm-score-svg svg {
+  display: block;
+  max-inline-size: 100%;
+}

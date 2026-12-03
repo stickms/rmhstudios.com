@@ -132,6 +132,8 @@
 
 ### Task 5: VexFlow renderer (staff and tab, read-only)
 
+> **As built:** the pure layout is `lib/rmhmusic/score/layout.ts` (plus `eventAt` for the editor's hit test), the drawing is `components/rmhmusic/score/draw.ts` and `ScoreRenderer.tsx`, loaded on demand (VexFlow is about 2 MB). The play-along keeps `ScoreView` (its right/wrong marks and fixed window are tuned and could not be re-checked by eye here); the song page shows `ScoreRenderer` as a read-only "Written music" section under it. `onPick` moves to Task 6 with the editor's keyboard navigation.
+
 **Files:**
 - Modify: `package.json` (add `vexflow`)
 - Create: `components/rmhmusic/score/layout.ts`, `ScoreRenderer.tsx`, `components/rmhmusic/score/__tests__/layout.test.ts`
