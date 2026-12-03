@@ -19,6 +19,7 @@ import { SECONDARY_BUTTON } from '@/components/rmhmusic/learn/buttons';
 import { Shell } from '@/components/rmhmusic/learn/LessonScreen';
 import { describeCursor } from './editor-text';
 import { EditorToolbar } from './EditorToolbar';
+import { toMusicXml } from '@/lib/rmhmusic/score/musicxml';
 import { PlaybackControls } from './PlaybackControls';
 import { ScoreRenderer } from './ScoreRenderer';
 import { useElementWidth } from './useElementWidth';
@@ -54,9 +55,29 @@ export function ScoreEditor({ song }: { song: SongFull }) {
       wide
       back={{ to: '/rmhmusic/songs', label: t('song-back', { defaultValue: 'All songs' }) }}
       action={
-        <Link to="/rmhmusic/songs/$songId" params={{ songId: song.id }} className={SECONDARY_BUTTON}>
-          {t('ed-play', { defaultValue: 'Play it' })}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={SECONDARY_BUTTON}
+            onClick={() => {
+              const url = URL.createObjectURL(
+                new Blob([toMusicXml(doc, { title: song.title, composer: song.composer })], {
+                  type: 'application/xml',
+                }),
+              );
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `${song.title.replace(/[^\w -]+/g, '').trim() || 'song'}.musicxml`;
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+          >
+            {t('ed-export', { defaultValue: 'Export MusicXML' })}
+          </button>
+          <Link to="/rmhmusic/songs/$songId" params={{ songId: song.id }} className={SECONDARY_BUTTON}>
+            {t('ed-play', { defaultValue: 'Play it' })}
+          </Link>
+        </div>
       }
       aside={
         <EditorToolbar
