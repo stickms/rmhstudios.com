@@ -31,6 +31,8 @@ const FLOW_ENTRY: u64 = 40;
 const FLOW_FLAT: u64 = 240;
 /// Volatility maker: names quoted (a member's rate budget covers a few), clip, inventory cap, and
 /// the calm test (10-minute variance below this share of the day's).
+/// Regime: +1 fades the last session (reversion), -1 follows it (trend).
+const REGIME_SIGN: i64 = 1;
 const VOL_SYMS: [usize; 4] = [0, 1, 2, 3];
 const VOL_CLIP_USD: f64 = 5_000.0;
 const VOL_LIMIT_USD: f64 = 15_000.0;
@@ -91,11 +93,11 @@ impl EdgeKind {
     fn name(self) -> &'static str {
         match self {
             EdgeKind::StalePickoff => "1 stale quotes (mid +1s..+5s after news moves >2bp with headline, take, 120s)",
-            EdgeKind::LeadLag => "2 lead-lag, passive (leader 2s >4bp: join followers, exit 20s; knows hidden leader)",
+            EdgeKind::LeadLag => "2 lead-lag, pegged maker (leader 2s >4bp: join followers 10s, exit pegged, take at 30s; knows hidden leader)",
             EdgeKind::NewsDrift => "3 post-news drift (headline dir at +2s, hold 60s)",
-            EdgeKind::FlowImbalance => "4 order flow, passive (30s net aggressor >$150k: join, exit 30s)",
-            EdgeKind::Regime => "5 regime (last-session trend sign, rebalance daily 10:00)",
-            EdgeKind::Volatility => "6 vol (join best bid/ask when 10m vol < 1d vol)",
+            EdgeKind::FlowImbalance => "4 order flow, pegged maker (30s net aggressor >$150k: join against it 10s, exit pegged, take at 60s)",
+            EdgeKind::Regime => "5 regime (fade last-session move vs cross-section median, $20k/name, rebalance 10:00)",
+            EdgeKind::Volatility => "6 vol, pegged maker (4 names, two-sided $5k when 10m vol < 1d vol, cap $15k)",
         }
     }
 }
@@ -707,15 +709,21 @@ fn main() {
                     if n % STEPS_PER_DAY != 10 * 60 * MIN {
                         continue;
                     }
+                    // Market-neutral reversal: lean against each stock's last-session move relative
+                    // to the cross-section (reverting regimes pay, trending ones cost).
+                    let r: Vec<Option<f64>> = (0..n_sym)
+                        .map(|sym| {
+                            let bars = &min_bars[sym];
+                            (is_stock(sym) && open[sym] && bars.len() >= 120)
+                                .then(|| (bars[bars.len() - 1] / bars[0]).ln())
+                        })
+                        .collect();
+                    let med = median(&r.iter().flatten().copied().collect::<Vec<f64>>());
                     for sym in 0..n_sym {
-                        let bars = &min_bars[sym];
-                        if !is_stock(sym) || !open[sym] || bars.len() < 120 {
-                            continue;
-                        }
-                        let r = (bars[bars.len() - 1] / bars[0]).ln();
-                        let px = bars[bars.len() - 1];
-                        let lean = qty(20_000.0, px, sym);
-                        let want = e.start[sym] + if r > 0.0 { lean } else { -lean };
+                        let Some(ri) = r[sym] else { continue };
+                        let px = min_bars[sym][min_bars[sym].len() - 1];
+                        let lean = qty(20_000.0, px, sym) * REGIME_SIGN;
+                        let want = e.start[sym] + if ri > med { -lean } else { lean };
                         let d = want - e.pos(&m, sym);
                         if d > 0 {
                             e.take(&mut m, sym, Side::Buy, d);
