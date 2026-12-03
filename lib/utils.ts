@@ -39,6 +39,43 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+type VariantConfig = Record<string, Record<string, ClassValue>>
+
+/** The `variant="x"` props a `cva()` function takes (`class` / `className` are the caller's, not a variant). */
+export type VariantProps<F extends (props: never) => string> = Omit<
+  NonNullable<Parameters<F>[0]>,
+  "class" | "className"
+>
+
+/**
+ * A class list with named variants: `cva(base, { variants, defaultVariants })(props)` joins the base, the class for
+ * each chosen variant value (the default when a prop is absent or `undefined`; none when it is `null`) and the
+ * caller's `class` / `className`. It joins and does not merge: pass the result through `cn()` to resolve conflicts.
+ */
+export function cva<const V extends VariantConfig>(
+  base: ClassValue,
+  config: {
+    variants?: V
+    defaultVariants?: { [K in keyof V]?: keyof V[K] & string }
+  } = {},
+) {
+  const { variants, defaultVariants } = config
+  return (
+    props: { [K in keyof V]?: (keyof V[K] & string) | null } & { class?: ClassValue; className?: ClassValue } = {},
+  ): string => {
+    const chosen: ClassValue[] = [base]
+    if (variants) {
+      for (const name of Object.keys(variants)) {
+        const asked = (props as Record<string, unknown>)[name] as string | null | undefined
+        const value = asked === undefined ? (defaultVariants as Record<string, string | undefined> | undefined)?.[name] : asked
+        if (value != null) chosen.push(variants[name][value])
+      }
+    }
+    chosen.push(props.class, props.className)
+    return clsx(chosen)
+  }
+}
+
 /**
  * Compact count formatting: 1500 → "1.5K", 2_000_000 → "2.0M".
  * Returns "0" for zero (use a falsy guard at the call site to hide zero counts).

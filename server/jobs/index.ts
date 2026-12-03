@@ -11,7 +11,7 @@
  * tier's `enqueueProgression` runs the work inline instead — this process is an
  * optimisation, never a correctness dependency.
  */
-import 'dotenv/config';
+import '@/server/shared/load-env';
 import { installProcessGuards } from '../../lib/perf/process-guards';
 
 import { type Job, type PgBoss } from 'pg-boss';

@@ -235,7 +235,6 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
         const pdfjs = await import('pdfjs-dist');
         const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
         pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-        const version = pdfjs.version;
         task = pdfjs.getDocument({
           url: book.url,
           // Lazy, range-based loading: pull only the bytes needed for the pages being
@@ -245,9 +244,9 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
           disableAutoFetch: true,
           disableStream: false,
           rangeChunkSize: 262144, // 256KB range chunks
-          cMapUrl: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${version}/cmaps/`,
+          cMapUrl: '/vendor/pdfjs/cmaps/',
           cMapPacked: true,
-          standardFontDataUrl: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${version}/standard_fonts/`,
+          standardFontDataUrl: '/vendor/pdfjs/standard_fonts/',
         });
         const pdf = (await task.promise) as unknown as PdfDoc;
         if (cancelled) return; // cleanup destroys the task

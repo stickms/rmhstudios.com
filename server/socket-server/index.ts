@@ -7,7 +7,7 @@
  * Games: Slice It, Neon Driftway, Synapse Storm, RMH Type, RMH Study, Altair
  */
 
-import 'dotenv/config';
+import '@/server/shared/load-env';
 import { installProcessGuards } from '../../lib/perf/process-guards';
 
 import { createServer, IncomingMessage, ServerResponse } from 'http';

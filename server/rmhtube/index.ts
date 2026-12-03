@@ -8,7 +8,7 @@
  * Internal:     http://localhost:7003 with path "/rmhtube-ws/"
  */
 
-import 'dotenv/config';
+import '@/server/shared/load-env';
 import { installProcessGuards } from '../../lib/perf/process-guards';
 
 import { createServer, IncomingMessage, ServerResponse } from 'http';

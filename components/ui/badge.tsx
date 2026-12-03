@@ -1,9 +1,8 @@
 import * as React from 'react';
-import { cva, type VariantProps } from 'class-variance-authority';
-import { Slot } from '@radix-ui/react-slot';
 import { Check, TriangleAlert, X } from 'lucide-react';
 
-import { cn } from '@/lib/utils';
+import { Slot } from '@/components/ui/slot';
+import { cn, cva, type VariantProps } from '@/lib/utils';
 
 /**
  * Shared tag primitive (Steel K9). Consolidates the many inline

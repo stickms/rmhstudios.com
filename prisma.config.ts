@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { defineConfig } from 'prisma/config';
-import 'dotenv/config';
+import './server/shared/load-env';
 
 /**
  * Prisma CLI config — drives `migrate dev`, `migrate deploy`, `migrate status`

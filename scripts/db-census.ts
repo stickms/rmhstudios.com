@@ -12,7 +12,7 @@
  * the newest stored monthly snapshot that is at least 90 days old, when there is one. The same census is on
  * /admin/census, where "Take snapshot now" stores it.
  */
-import 'dotenv/config';
+import '@/server/shared/load-env';
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

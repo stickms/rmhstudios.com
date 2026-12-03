@@ -44,7 +44,7 @@ feature lives in that feature's directory; genuinely shared primitives live in
   and its leftover names in phase 7 (`data-jelly*` other than `data-jelly-motion`, the `Reveal`
   wrappers, the `glass-*` classes). Polished chrome is the globe and the toggle and slider
   thumbs only (R2); see [`design.md`](../design.md) and the Steel plan.
-- **Variants:** use `class-variance-authority` for components with variant
+- **Variants:** use `cva` from `lib/utils` for components with variant
   APIs (see `ui/button.tsx`, `ui/badge.tsx`). Set a `data-slot="..."`
   attribute on new primitives — themes restyle components through
   `[data-slot]` selectors in `globals.css`.
