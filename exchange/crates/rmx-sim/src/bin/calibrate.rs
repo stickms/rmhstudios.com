@@ -11,7 +11,9 @@
 
 use std::collections::VecDeque;
 
-use rmx_core::{AccountId, NewOrder, OrderId, OrderType, Price, Qty, Side, SymbolId, TimeInForce, Venue};
+use rmx_core::{
+    AccountId, NewOrder, OrderId, OrderType, Price, Qty, Side, SymbolId, TimeInForce, Venue,
+};
 use rmx_sim::{Kind, Market, INSTRUMENTS};
 
 const START_TS: i64 = 1_796_619_600_000;
@@ -128,7 +130,11 @@ struct Edge {
 
 impl Edge {
     fn pos(&self, m: &Market, sym: usize) -> Qty {
-        m.engine().account(self.account).unwrap().position(SymbolId(sym as u16)).qty
+        m.engine()
+            .account(self.account)
+            .unwrap()
+            .position(SymbolId(sym as u16))
+            .qty
     }
 
     fn take(&self, m: &mut Market, sym: usize, side: Side, q: Qty) {
@@ -167,28 +173,6 @@ impl Edge {
         self.exit_at[sym] = Some(n + hold);
     }
 
-    /// Passive entry: post-only at the own-side best price; exit (cancel + take) after `hold`.
-    fn join(&mut self, m: &mut Market, sym: usize, up: bool, usd: f64, n: u64, hold: u64) {
-        let (b, a) = m.top(SymbolId(sym as u16));
-        let (Some((b, _)), Some((a, _))) = (b, a) else { return };
-        let (side, price) = if up { (Side::Buy, b) } else { (Side::Sell, a) };
-        let ts = m.now();
-        let _ = m.submit(
-            NewOrder {
-                account: self.account,
-                symbol: SymbolId(sym as u16),
-                side,
-                ty: OrderType::Limit { price },
-                qty: qty(usd, (a + b) as f64 / 2.0, sym),
-                tif: TimeInForce::Gtc,
-                post_only: true,
-                client_order_id: None,
-            },
-            ts,
-        );
-        self.exit_at[sym] = Some(n + hold);
-    }
-
     fn spend(&mut self, k: f64) -> bool {
         if self.tokens >= k {
             self.tokens -= k;
@@ -202,7 +186,8 @@ impl Edge {
     /// (side 0 bid, 1 ask), or none when `want` is 0. Repegs when that price moves, so the order
     /// never sits alone as a stale best quote. Each submit or cancel spends one token.
     fn peg(&mut self, m: &mut Market, sym: usize, side: usize, want: Qty) {
-        let cur = self.quotes[sym][side].and_then(|(id, p)| m.engine().order(id).map(|o| (id, p, o.remaining)));
+        let cur = self.quotes[sym][side]
+            .and_then(|(id, p)| m.engine().order(id).map(|o| (id, p, o.remaining)));
         let ts = m.now();
         if want <= 0 {
             if let Some((id, _, _)) = cur {
@@ -247,7 +232,10 @@ impl Edge {
             },
             ts,
         );
-        self.quotes[sym][side] = r.ok().filter(|id| m.engine().order(*id).is_some()).map(|id| (id, px));
+        self.quotes[sym][side] = r
+            .ok()
+            .filter(|id| m.engine().order(*id).is_some())
+            .map(|id| (id, px));
     }
 
     /// Passive round trip toward `tgt` (position change from start), then back to flat; after
@@ -335,13 +323,23 @@ struct Study {
 impl Study {
     fn new(n_sym: usize) -> Self {
         let k = STUDY.len();
-        Study { sum: vec![[0.0; 7]; k], cnt: vec![[0; 7]; k], hs: vec![0.0; k], n: vec![0; k], cool: vec![vec![0; n_sym]; k], open: Vec::new(), pending: Vec::new() }
+        Study {
+            sum: vec![[0.0; 7]; k],
+            cnt: vec![[0; 7]; k],
+            hs: vec![0.0; k],
+            n: vec![0; k],
+            cool: vec![vec![0; n_sym]; k],
+            open: Vec::new(),
+            pending: Vec::new(),
+        }
     }
     fn add(&mut self, m: &Market, label: usize, sym: usize, n: u64, sign: f64) {
         if n < self.cool[label][sym] {
             return;
         }
-        let (Some((b, _)), Some((a, _))) = m.top(SymbolId(sym as u16)) else { return };
+        let (Some((b, _)), Some((a, _))) = m.top(SymbolId(sym as u16)) else {
+            return;
+        };
         let mid = (a + b) as f64 / 2.0;
         self.cool[label][sym] = n + 20;
         self.hs[label] += (a - b) as f64 / mid / 2.0 * 1e4;
@@ -366,7 +364,12 @@ impl Study {
             let cells: Vec<String> = (0..HZ.len())
                 .map(|h| format!("{:.2}", self.sum[k][h] / self.cnt[k][h].max(1) as f64))
                 .collect();
-            println!("| {name} | {} | {:.2} | {} |", self.n[k], self.hs[k] / self.n[k].max(1) as f64, cells.join(" | "));
+            println!(
+                "| {name} | {} | {:.2} | {} |",
+                self.n[k],
+                self.hs[k] / self.n[k].max(1) as f64,
+                cells.join(" | ")
+            );
         }
     }
 }
@@ -395,7 +398,9 @@ fn main() {
         let mut start = vec![0; n_sym];
         for (sym, s) in start.iter_mut().enumerate() {
             *s = qty(EDGE_INVENTORY_USD, m.mark(SymbolId(sym as u16)), sym);
-            m.engine_mut().set_position(account, SymbolId(sym as u16), *s).unwrap();
+            m.engine_mut()
+                .set_position(account, SymbolId(sym as u16), *s)
+                .unwrap();
         }
         edges.push(Edge {
             kind,
@@ -451,8 +456,24 @@ fn main() {
                         empty_max[sym][side] = empty_max[sym][side].max(empty_run[sym][side]);
                         if std::env::var("RMX_DEBUG").is_ok() && empty_run[sym][side] == 10_000 {
                             let fs = m.firm_stats();
-                            let pos: Vec<String> = fs.iter().map(|f| format!("{}:{:?}", f.name, f.positions.iter().find(|p| p.0 == INSTRUMENTS[sym].symbol))).collect();
-                            eprintln!("empty {} side {} at step {} cash {:?} {:?}", INSTRUMENTS[sym].symbol, side, n, fs.iter().map(|f| f.cash/100).collect::<Vec<_>>(), pos);
+                            let pos: Vec<String> = fs
+                                .iter()
+                                .map(|f| {
+                                    format!(
+                                        "{}:{:?}",
+                                        f.name,
+                                        f.positions.iter().find(|p| p.0 == INSTRUMENTS[sym].symbol)
+                                    )
+                                })
+                                .collect();
+                            eprintln!(
+                                "empty {} side {} at step {} cash {:?} {:?}",
+                                INSTRUMENTS[sym].symbol,
+                                side,
+                                n,
+                                fs.iter().map(|f| f.cash / 100).collect::<Vec<_>>(),
+                                pos
+                            );
                         }
                     }
                 }
@@ -517,7 +538,14 @@ fn main() {
         }
 
         for (_, ev) in m.drain_events() {
-            if let rmx_core::Event::Trade { symbol, price, qty: q, aggressor, .. } = ev {
+            if let rmx_core::Event::Trade {
+                symbol,
+                price,
+                qty: q,
+                aggressor,
+                ..
+            } = ev
+            {
                 let sym = symbol.0 as usize;
                 let usd = price as f64 * q as f64 / unit(sym) / 100.0;
                 flow[sym].push_back((n, if aggressor == Side::Buy { usd } else { -usd }));
@@ -556,10 +584,13 @@ fn main() {
                 if item.symbols.len() > 1 && !leaders.contains(&sym) {
                     study.add(&m, 2, sym, n, sign);
                 }
-                study.pending.push((if item.symbols.len() > 1 { 4 } else { 3 }, sym, n + 8, sign));
+                study
+                    .pending
+                    .push((if item.symbols.len() > 1 { 4 } else { 3 }, sym, n + 8, sign));
             }
         }
-        let due: Vec<(usize, usize, u64, f64)> = study.pending.iter().copied().filter(|p| p.2 <= n).collect();
+        let due: Vec<(usize, usize, u64, f64)> =
+            study.pending.iter().copied().filter(|p| p.2 <= n).collect();
         study.pending.retain(|p| p.2 > n);
         for (label, sym, _, sign) in due {
             if open[sym] {
@@ -586,14 +617,27 @@ fn main() {
                     for sy in &item.symbols {
                         let sym = INSTRUMENTS.iter().position(|i| i.symbol == *sy).unwrap();
                         if open[sym] {
-                            trace.push((sym, n, mid(&m, sym).unwrap_or(f64::NAN), item.up, item.symbols.len()));
+                            trace.push((
+                                sym,
+                                n,
+                                mid(&m, sym).unwrap_or(f64::NAN),
+                                item.up,
+                                item.symbols.len(),
+                            ));
                         }
                     }
                 }
             }
             trace.retain(|&(sym, t, px0, up, k)| {
                 if [8, 40, 120, 240].contains(&(n - t)) {
-                    eprintln!("{} {} k={} +{}s {:.1}bp", INSTRUMENTS[sym].symbol, if up { "up" } else { "dn" }, k, (n - t) / 4, (mid(&m, sym).unwrap_or(px0) / px0).ln() * 1e4);
+                    eprintln!(
+                        "{} {} k={} +{}s {:.1}bp",
+                        INSTRUMENTS[sym].symbol,
+                        if up { "up" } else { "dn" },
+                        k,
+                        (n - t) / 4,
+                        (mid(&m, sym).unwrap_or(px0) / px0).ln() * 1e4
+                    );
                 }
                 n - t < 240
             });
@@ -619,12 +663,21 @@ fn main() {
                         for s in &item.symbols {
                             let sym = INSTRUMENTS.iter().position(|i| i.symbol == *s).unwrap();
                             if let Some(px) = mid(&m, sym) {
-                                e.pending_news.push((sym, n + if stale { 4 } else { 8 }, px, item.up));
+                                e.pending_news.push((
+                                    sym,
+                                    n + if stale { 4 } else { 8 },
+                                    px,
+                                    item.up,
+                                ));
                             }
                         }
                     }
-                    let due: Vec<(usize, u64, f64, bool)> =
-                        e.pending_news.iter().copied().filter(|p| p.1 <= n).collect();
+                    let due: Vec<(usize, u64, f64, bool)> = e
+                        .pending_news
+                        .iter()
+                        .copied()
+                        .filter(|p| p.1 <= n)
+                        .collect();
                     e.pending_news.retain(|p| p.1 > n);
                     for (sym, _, _, up) in due {
                         if !open[sym] || e.exit_at[sym].is_some() {
@@ -670,7 +723,11 @@ fn main() {
                         if r.is_finite() && r.abs() > 4e-4 {
                             let sector = INSTRUMENTS[l].sector;
                             for f in 0..n_sym {
-                                if f != l && INSTRUMENTS[f].sector == sector && open[f] && e.tgt[f] == 0 {
+                                if f != l
+                                    && INSTRUMENTS[f].sector == sector
+                                    && open[f]
+                                    && e.tgt[f] == 0
+                                {
                                     let Some(px) = mid(&m, f) else { continue };
                                     let q = qty(LL_USD, px, f);
                                     e.tgt[f] = if r > 0.0 { q } else { -q };
@@ -809,8 +866,15 @@ fn main() {
         median(&a),
         median(&b)
     );
-    let fin = |v: &[f64]| v.iter().copied().filter(|x| x.is_finite()).collect::<Vec<f64>>();
-    let worst_ac = fin(&a).into_iter().fold(0.0f64, |w, x| if x.abs() > w.abs() { x } else { w });
+    let fin = |v: &[f64]| {
+        v.iter()
+            .copied()
+            .filter(|x| x.is_finite())
+            .collect::<Vec<f64>>()
+    };
+    let worst_ac = fin(&a)
+        .into_iter()
+        .fold(0.0f64, |w, x| if x.abs() > w.abs() { x } else { w });
     let min_b = fin(&b).into_iter().fold(f64::INFINITY, f64::min);
     let min_k = fin(&k).into_iter().fold(f64::INFINITY, f64::min);
     println!("| stocks (worst) | {min_k:.2} | {worst_ac:.3} | {min_b:.3} |");
@@ -839,7 +903,7 @@ fn main() {
         // Stock-only references: in-session minutes, 98,280 a year; any crypto: every minute.
         let (mut nb, mut sb, mut qb, mut sa, mut qa) = (0f64, 0f64, 0f64, 0f64, 0f64);
         for w in e.pnl_series.windows(2) {
-            if !e.crypto && !(w[1].2 && w[0].2) {
+            if !(e.crypto || w[1].2 && w[0].2) {
                 continue;
             }
             let (db, da) = (w[1].0 - w[0].0, w[1].1 - w[0].1);
@@ -850,7 +914,11 @@ fn main() {
             qa += da * da;
         }
         let ann = if e.crypto { 525_600f64 } else { 98_280f64 };
-        let sd = |s: f64, q: f64| ((q / nb.max(1.0)) - (s / nb.max(1.0)).powi(2)).max(1e-12).sqrt();
+        let sd = |s: f64, q: f64| {
+            ((q / nb.max(1.0)) - (s / nb.max(1.0)).powi(2))
+                .max(1e-12)
+                .sqrt()
+        };
         let t = sb / nb.max(1.0) / sd(sb, qb) * nb.sqrt();
         let sharpe = sa / nb.max(1.0) / sd(sa, qa) * ann.sqrt();
         println!(
@@ -862,7 +930,17 @@ fn main() {
             t,
             sharpe
         );
-        machine.push(format!("EDGESTAT {} {} {} {} {} {} {} {}", k + 1, e.crypto as u8, nb, sb, qb, sa, qa, ann));
+        machine.push(format!(
+            "EDGESTAT {} {} {} {} {} {} {} {}",
+            k + 1,
+            e.crypto as u8,
+            nb,
+            sb,
+            qb,
+            sa,
+            qa,
+            ann
+        ));
     }
     println!();
     for l in machine {

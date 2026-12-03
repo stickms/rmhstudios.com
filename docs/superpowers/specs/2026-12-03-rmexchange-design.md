@@ -248,6 +248,9 @@ balances.
 | Momentum | ~2 per instrument | recent returns | chases returns; creates short post-news drift |
 
 News: market makers incorporate a jump into their estimate over a per-season τ (seconds to a minute), not instantly.
+On a headline they price about 65% of the mean jump size for its scope at once; when the jump shows in their value
+feed, a share drawn per jump from 40–110% of the remaining surprise goes in at once and the rest over τ (so drift
+after news is real on average but noisy). Citadull Securities widens by 1.5× the unincorporated move (others 0.5×).
 
 ### Deliberate edges (all weak, all noisy, all re-drawn each season)
 
