@@ -12,7 +12,7 @@ const entry: AppInfo = {
   cta: 'Open RMexcHange',
   isSteam: false,
   gradient: 'from-emerald-600 via-slate-700 to-rose-600',
-  iconName: 'CandlestickChart',
+  iconName: 'ChartCandlestick',
   color: 'from-emerald-600/20 to-rose-600/20 hover:border-emerald-600/50',
   tags: ['Trading', 'Simulation', 'API', 'Beta'],
   authGate: false,

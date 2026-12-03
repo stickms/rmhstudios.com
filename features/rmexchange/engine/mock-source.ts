@@ -125,7 +125,7 @@ export class MockExchangeSource implements ExchangeSource {
   private newsItems: NewsItem[] = [];
   private indexCandles: Partial<Record<CandleInterval, Candle[]>> = {};
   private indexBase = new Map<string, number>();
-  private readonly season: Season;
+  private readonly currentSeason: Season;
   private now: () => number;
   // the member
   private cash = 100_000_00;
@@ -140,7 +140,7 @@ export class MockExchangeSource implements ExchangeSource {
     const t = this.now();
     const d = new Date(t);
     const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
-    this.season = {
+    this.currentSeason = {
       id: `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`,
       startsAt: start,
       endsAt: Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1),
@@ -227,7 +227,7 @@ export class MockExchangeSource implements ExchangeSource {
   }
 
   async season(): Promise<Season> {
-    return this.season;
+    return this.currentSeason;
   }
 
   async leaderboard(): Promise<LeaderboardRow[]> {
@@ -718,7 +718,7 @@ export class MockExchangeSource implements ExchangeSource {
       reserved: fromUnits(this.reservedCash(), PRICE_DECIMALS),
       equity: fromUnits(equity, PRICE_DECIMALS),
       positions,
-      season: this.season,
+      season: this.currentSeason,
       feeTier: tier,
       volume30d: fromUnits(this.volume30d, PRICE_DECIMALS),
       nextTierAt: next ? fromUnits(next.minVolume * 100, PRICE_DECIMALS) : null,
