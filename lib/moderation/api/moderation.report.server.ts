@@ -189,6 +189,7 @@ async function resolveTargetUser(entityType: string, entityId: string): Promise<
 
       case 'music-score':
       case 'music-share':
+      case 'music-song':
         // RMH Music Phase 6: the learner whose Daily score (or shared result) it is.
         return await musicReportOwner(entityType, entityId);
       case 'user':

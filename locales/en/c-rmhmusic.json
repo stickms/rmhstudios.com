@@ -701,6 +701,7 @@
   "song-public-failed": "Couldn't make the song public.",
   "song-public-title": "Make this song public?",
   "song-remove-from-folder": "Remove from folder",
+  "song-report": "Report",
   "song-result-play": "Notes right: {{right}} of {{total}}. Early: {{early}}. Late: {{late}}.",
   "song-result-wait": "Right first time: {{right}} of {{total}} notes.",
   "song-result-wait_one": "Right first time: {{right}} of {{total}} note.",

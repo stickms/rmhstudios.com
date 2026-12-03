@@ -14,6 +14,7 @@ import { ScorePlayer } from '@/components/rmhmusic/score/ScorePlayer';
 import { ScoreRenderer } from '@/components/rmhmusic/score/ScoreRenderer';
 import { SECONDARY_BUTTON } from '../buttons';
 import { Shell } from '../LessonScreen';
+import { ReportSong } from './ReportSong';
 import { SongPlayer } from './SongScreen';
 
 export function SongScreen({ songId }: { songId: string }) {
@@ -37,6 +38,8 @@ export function SongScreen({ songId }: { songId: string }) {
     <Link to="/rmhmusic/songs/$songId/edit" params={{ songId: found.id }} className={SECONDARY_BUTTON}>
       {t('song-edit', { defaultValue: 'Edit score' })}
     </Link>
+  ) : found && found.visibility === 'public' ? (
+    <ReportSong songId={found.id} />
   ) : undefined;
   const back = {
     to: '/rmhmusic/songs' as const,

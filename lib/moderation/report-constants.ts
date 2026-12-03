@@ -31,6 +31,8 @@ export const REPORT_ENTITY_TYPES = [
   // shared result link (`lib/rmhmusic/learn/moderation.server.ts`).
   'music-score',
   'music-share',
+  // A public member song (`MusicSong` id): reportable, and "remove" sets `hidden`.
+  'music-song',
   // s06-07: written feedback on a game jam entry (the `GameJamFeedback` id); reported by the entry's team.
   'jam-feedback',
   // s06-14: a comment on a User Build (the `BuildComment` id).
@@ -51,6 +53,7 @@ export const REPORT_ENTITY_TYPES = [
   'study-deck',
   'persona',
   'home-listing',
+  'music-song',
 
   // Sprint 13 (docs/autonomous/sprint-13/plan.md §Anchors)
   // s13-06 tube-chat-reports
@@ -172,6 +175,7 @@ export const REMOVABLE_REPORT_ENTITY_TYPES: readonly ReportEntityType[] = [
   'ladder-interview',
   'music-score',
   'music-share',
+  'music-song',
   'jam-feedback',
   'build-comment',
   'build-issue',

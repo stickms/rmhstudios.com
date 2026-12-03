@@ -131,7 +131,7 @@ export async function takedownReportedContent(entityType: string, entityId: stri
         status: 'hidden',
       },
     });
-  } else if (entityType === 'music-score' || entityType === 'music-share') {
+  } else if (entityType === 'music-score' || entityType === 'music-share' || entityType === 'music-song') {
     // RMH Music: a Daily score leaves every board (kept as the learner's result); a shared
     // result link and its card go dark.
     await hideMusicContent(entityType, entityId, now);

@@ -24,6 +24,7 @@ export function reportKindLabel(t: TFunction, kind: unknown): string {
     webring: t('kind-webring', { ns: 'my-reports', defaultValue: 'Webring' }),
     'ladder-interview': t('kind-ladder-interview', { ns: 'my-reports', defaultValue: 'Interview report' }),
     'music-score': t('kind-music-score', { ns: 'my-reports', defaultValue: 'Music score' }),
+    'music-song': t('kind-music-song', { ns: 'my-reports', defaultValue: 'Music song' }),
     'music-share': t('kind-music-share', { ns: 'my-reports', defaultValue: 'Shared music result' }),
     'jam-feedback': t('kind-jam-feedback', { ns: 'my-reports', defaultValue: 'Jam feedback' }),
     'build-comment': t('kind-build-comment', { ns: 'my-reports', defaultValue: 'Build comment' }),

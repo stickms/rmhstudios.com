@@ -17,6 +17,9 @@ vi.mock('@/lib/prisma.server', () => ({
       })),
       updateMany: h.updateMany,
     },
+    musicSong: {
+      updateMany: h.updateMany,
+    },
     musicShare: {
       findUnique: vi.fn(async () => ({
         userId: 'u1',
@@ -85,5 +88,6 @@ describe('RMH Music in the moderation queue', () => {
       expect(h.updateMany, `${type} has no takedown in hideMusicContent`).toHaveBeenCalledTimes(1);
     }
     expect(REMOVABLE_REPORT_ENTITY_TYPES).toContain('music-share');
+    expect(REMOVABLE_REPORT_ENTITY_TYPES).toContain('music-song');
   });
 });
