@@ -278,6 +278,8 @@ http
           DEPLOY_REQUESTED_AT: String(Math.floor(Date.now() / 1000)),
           RELEASE_EXPECT_WEB_DIGEST: images.web,
           RELEASE_EXPECT_FULL_DIGEST: images.full,
+          // Optional: a release built before rmx-server joined the bake has none, and deploy.sh then pulls by SHA tag.
+          RELEASE_EXPECT_EXCHANGE_DIGEST: /^sha256:[0-9a-f]{64}$/.test(images.exchange || '') ? images.exchange : '',
         },
       });
       fs.closeSync(logFd);

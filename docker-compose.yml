@@ -416,16 +416,14 @@ services:
   # It keeps everything in Postgres (exchange_* tables, Prisma migrations) and rebuilds from its
   # snapshot + journal on restart.
   #
-  # Behind the `exchange` profile, like the wiki: its image is built from exchange/Dockerfile, not
-  # pulled from GHCR, so the deploy's `up --no-build` must not see it until a deploy step builds or
-  # pulls it. Until then web answers 503 exchange_unavailable on /api/v1/exchange/*. By hand:
-  #   docker compose --profile exchange up -d --build exchange
+  # The image is built in CI (docker-bake.hcl target `exchange`, pushed as ghcr.io/stickms/rmhstudios-exchange)
+  # and deploy.sh pulls and tags it like web/full; it is never built on the VPS. The service stays behind the
+  # `exchange` profile, so the deploy's `up` leaves it off until RMX_INTERNAL_SECRET is set on the host; meanwhile
+  # web answers 503 exchange_unavailable on /api/v1/exchange/* and /rmexchange shows "Exchange offline".
+  # To start it:
+  #   docker compose -p rmhstudios-prod --env-file .env.production --profile exchange up -d --no-build exchange
   exchange:
-    build:
-      context: ./exchange
-      dockerfile: Dockerfile
     image: ${COMPOSE_PROJECT_NAME:-rmhstudios}-exchange:latest
-    pull_policy: build
     profiles: ['exchange']
     container_name: ${COMPOSE_PROJECT_NAME:-rmhstudios}-exchange
     restart: unless-stopped

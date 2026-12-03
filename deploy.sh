@@ -86,6 +86,9 @@ DISCORD_WEBHOOK="${DISCORD_WEBHOOK_URL:-}"
 GHCR_REGISTRY="${GHCR_REGISTRY:-ghcr.io}"
 GHCR_IMAGE="${GHCR_IMAGE:-ghcr.io/stickms/rmhstudios-app}"
 GHCR_IMAGE_FULL="${GHCR_IMAGE_FULL:-ghcr.io/stickms/rmhstudios-app-full}"
+# RMexcHange's rmx-server, built by the same bake (exchange/Dockerfile). Its compose service sits behind the
+# `exchange` profile, so pulling it changes nothing until that service is started.
+GHCR_IMAGE_EXCHANGE="${GHCR_IMAGE_EXCHANGE:-ghcr.io/stickms/rmhstudios-exchange}"
 GHCR_USER="${GHCR_USER:-stickms}"
 GHCR_TOKEN="${GHCR_TOKEN:-}"
 
@@ -373,7 +376,7 @@ prune_rollback_images() {
     # most layers on disk, so this is mostly about untagging — but untagged old
     # SHAs are what let `image prune` reclaim the unique layers underneath.
     local img
-    for img in "${IMAGE_NAME}" "${FULL_IMAGE_NAME:-${IMAGE_NAME}-full}"; do
+    for img in "${IMAGE_NAME}" "${FULL_IMAGE_NAME:-${IMAGE_NAME}-full}" "${EXCHANGE_IMAGE_NAME:-${PROJECT_NAME}-exchange}"; do
         "$DOCKER_BIN" images "${img}" --format '{{.Tag}} {{.CreatedAt}}' 2>/dev/null | \
             grep -v 'latest' | sort -k2 -r | tail -n +$((keep + 1)) | awk -v img="$img" '{print img ":" $1}' | \
             xargs -r "$DOCKER_BIN" rmi 2>/dev/null || true
@@ -764,6 +767,8 @@ IMAGE_NAME="${PROJECT_NAME}-app"
 # same Dockerfile as the slim web image, target runner-full. Must match the
 # `image:` for the status/assets services in docker-compose.yml.
 FULL_IMAGE_NAME="${IMAGE_NAME}-full"
+# Must match the `image:` of the exchange service in docker-compose.yml.
+EXCHANGE_IMAGE_NAME="${PROJECT_NAME}-exchange"
 GIT_SHA=$("$GIT_BIN" rev-parse --short HEAD 2>/dev/null || echo "unknown")
 # Full (untruncated) commit SHA — the immutable tag CI pushes to GHCR. After the
 # reset above, HEAD is exactly the deploy target, so this is the tag to pull.
@@ -860,25 +865,35 @@ if [ -n "${RELEASE_EXPECT_WEB_DIGEST:-}" ] || [ -n "${RELEASE_EXPECT_FULL_DIGEST
     WEB_PULL_REF="${GHCR_IMAGE}@${RELEASE_EXPECT_WEB_DIGEST}"
     FULL_PULL_REF="${GHCR_IMAGE_FULL}@${RELEASE_EXPECT_FULL_DIGEST}"
 fi
+# The exchange digest is optional (a rollback to a release built before rmx-server joined the bake has none): without
+# one the SHA tag is pulled.
+EXCHANGE_PULL_REF="${GHCR_IMAGE_EXCHANGE}:${GIT_SHA_FULL}"
+if [ -n "${RELEASE_EXPECT_EXCHANGE_DIGEST:-}" ]; then
+    [[ "$RELEASE_EXPECT_EXCHANGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+    EXCHANGE_PULL_REF="${GHCR_IMAGE_EXCHANGE}@${RELEASE_EXPECT_EXCHANGE_DIGEST}"
+fi
 # Sets web_pull_ok / full_pull_ok (0 = pulled) and PULL_NO_SPACE (1 = a pull died
 # because the disk filled, which reclaiming space can fix; anything else cannot).
 pull_images() {
-    local web_log full_log
+    local web_log full_log exchange_log
     web_log=$(mktemp /tmp/pull-web.XXXXXX)
     full_log=$(mktemp /tmp/pull-full.XXXXXX)
+    exchange_log=$(mktemp /tmp/pull-exchange.XXXXXX)
     "$DOCKER_BIN" pull "$WEB_PULL_REF"  > "$web_log" 2>&1 & local pull_web=$!
     "$DOCKER_BIN" pull "$FULL_PULL_REF" > "$full_log" 2>&1 & local pull_full=$!
-    web_pull_ok=0; full_pull_ok=0; PULL_NO_SPACE=0
+    "$DOCKER_BIN" pull "$EXCHANGE_PULL_REF" > "$exchange_log" 2>&1 & local pull_exchange=$!
+    web_pull_ok=0; full_pull_ok=0; exchange_pull_ok=0; PULL_NO_SPACE=0
     wait "$pull_web"  || web_pull_ok=1
     wait "$pull_full" || full_pull_ok=1
-    cat "$web_log" "$full_log"
-    if [ "$web_pull_ok" -ne 0 ] || [ "$full_pull_ok" -ne 0 ]; then
-        if grep -qi 'no space left' "$web_log" "$full_log" 2>/dev/null; then PULL_NO_SPACE=1; fi
-        if grep -qiE 'zstd|unsupported media type|unknown media type' "$web_log" "$full_log" 2>/dev/null; then
+    wait "$pull_exchange" || exchange_pull_ok=1
+    cat "$web_log" "$full_log" "$exchange_log"
+    if [ "$web_pull_ok" -ne 0 ] || [ "$full_pull_ok" -ne 0 ] || [ "$exchange_pull_ok" -ne 0 ]; then
+        if grep -qi 'no space left' "$web_log" "$full_log" "$exchange_log" 2>/dev/null; then PULL_NO_SPACE=1; fi
+        if grep -qiE 'zstd|unsupported media type|unknown media type' "$web_log" "$full_log" "$exchange_log" 2>/dev/null; then
             log "HINT: this Docker engine cannot pull zstd image layers. Nothing was changed on this host. Fix: set the repo variable DEPLOY_IMAGE_COMPRESSION=gzip and re-run the deploy (or upgrade Docker Engine to >= 23.0)."
         fi
     fi
-    rm -f "$web_log" "$full_log"
+    rm -f "$web_log" "$full_log" "$exchange_log"
 }
 pull_images
 # The up-front check estimates what a pull needs; layers can still outgrow it. A pull
@@ -901,9 +916,15 @@ if [ "$full_pull_ok" -ne 0 ]; then
     update_deploy_status fail "image pull failed (full)"
     exit 1
 fi
+if [ "$exchange_pull_ok" -ne 0 ]; then
+    log "ERROR: failed to pull ${EXCHANGE_PULL_REF}."
+    update_deploy_status fail "image pull failed (exchange)"
+    exit 1
+fi
 
 "$DOCKER_BIN" tag "$WEB_PULL_REF" "${GHCR_IMAGE}:${GIT_SHA_FULL}"
 "$DOCKER_BIN" tag "$FULL_PULL_REF" "${GHCR_IMAGE_FULL}:${GIT_SHA_FULL}"
+"$DOCKER_BIN" tag "$EXCHANGE_PULL_REF" "${GHCR_IMAGE_EXCHANGE}:${GIT_SHA_FULL}"
 export RELEASE_WEB_DIGEST=$("$DOCKER_BIN" image inspect -f '{{index .RepoDigests 0}}' "$WEB_PULL_REF")
 export RELEASE_FULL_DIGEST=$("$DOCKER_BIN" image inspect -f '{{index .RepoDigests 0}}' "$FULL_PULL_REF")
 export RELEASE_CONFIG_HASH=$("$DOCKER_BIN" image inspect -f '{{index .Config.Labels "io.rmh.public-config-hash"}}' "$WEB_PULL_REF")
@@ -925,6 +946,8 @@ done
 "$DOCKER_BIN" tag "${GHCR_IMAGE}:${GIT_SHA_FULL}"      "${IMAGE_NAME}:${GIT_SHA}"
 "$DOCKER_BIN" tag "${GHCR_IMAGE_FULL}:${GIT_SHA_FULL}" "${FULL_IMAGE_NAME}:latest"
 "$DOCKER_BIN" tag "${GHCR_IMAGE_FULL}:${GIT_SHA_FULL}" "${FULL_IMAGE_NAME}:${GIT_SHA}"
+"$DOCKER_BIN" tag "${GHCR_IMAGE_EXCHANGE}:${GIT_SHA_FULL}" "${EXCHANGE_IMAGE_NAME}:latest"
+"$DOCKER_BIN" tag "${GHCR_IMAGE_EXCHANGE}:${GIT_SHA_FULL}" "${EXCHANGE_IMAGE_NAME}:${GIT_SHA}"
 step_done
 
 # ── Step 2a: (moved to CI) Publish immutable candidate assets ───────────────

@@ -65,7 +65,7 @@ async function main(action) {
       ref: process.env.COMMIT_REF,
       after: process.env.COMMIT_SHA,
       release_id: id,
-      images: { web: process.env.WEB_DIGEST, full: process.env.FULL_DIGEST },
+      images: { web: process.env.WEB_DIGEST, full: process.env.FULL_DIGEST, exchange: process.env.EXCHANGE_DIGEST },
     });
     if (result.status === 404) throw new Error('Deployment webhook was not found');
     console.log(`Release ${id} accepted. Host completion is reported separately.`);
