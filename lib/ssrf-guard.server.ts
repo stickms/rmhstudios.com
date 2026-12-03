@@ -68,6 +68,8 @@ export function isPrivateIp(ip: string): boolean {
       return true; // malformed → treat as unsafe
     }
     const [a, b] = parts;
+    // Unreachable (length is 4 above), but a missing octet is unsafe, never public.
+    if (a === undefined || b === undefined) return true;
     if (a === 0) return true; // 0.0.0.0/8
     if (a === 10) return true; // 10/8
     if (a === 127) return true; // loopback
@@ -89,7 +91,7 @@ export function isPrivateIp(ip: string): boolean {
     if (/^(fc|fd|fe8|fe9|fea|feb)/.test(addr)) return true;
     // IPv4-mapped (::ffff:a.b.c.d) — re-check the embedded v4 address.
     const mapped = addr.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) return isPrivateIp(mapped[1]);
+    if (mapped) return mapped[1] === undefined ? true : isPrivateIp(mapped[1]);
     return false;
   }
   // Not a literal IP.
@@ -140,12 +142,12 @@ async function assertSafeUrl(urlStr: string, opts: SafeFetchOptions): Promise<Pi
   } catch {
     throw new SsrfError('DNS resolution failed');
   }
-  if (records.length === 0) throw new SsrfError('No DNS records');
+  const first = records[0];
+  if (!first) throw new SsrfError('No DNS records');
   for (const { address } of records) {
     if (isPrivateIp(address)) throw new SsrfError('Resolves to a private address');
   }
   // Pin to the first resolved address; every record was just verified public.
-  const [first] = records;
   return { address: first.address, family: first.family === 6 ? 6 : 4 };
 }
 
