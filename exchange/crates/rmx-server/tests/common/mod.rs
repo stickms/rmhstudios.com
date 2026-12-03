@@ -86,7 +86,7 @@ pub async fn flush(app: &App) {
 pub async fn endow(app: &App, user: &str, symbol: &str, qty: i64) -> u64 {
     let (s, _) = call(app, "GET", "/v1/account", Some(user), None).await;
     assert_eq!(s, StatusCode::OK);
-    let id = *app.state.members.lock().unwrap().get(user).unwrap();
+    let id = app.state.members.lock().unwrap().get(user).unwrap().1;
     let sym = rmx_core::symbol_id(symbol).unwrap();
     app.state.actor.call(move |c| c.run(Cmd::SetPosition { account: id, symbol: sym, qty })).await.unwrap().unwrap();
     id

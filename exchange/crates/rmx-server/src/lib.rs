@@ -63,9 +63,14 @@ impl App {
         let (ptx, prx) = tokio::sync::mpsc::unbounded_channel();
         let driver = make_driver(season.seed, now);
         db::ensure_bot_rows(&pool, season.id, &driver.bot_accounts()).await.map_err(|e| e.to_string())?;
+        let genesis = snapshot.is_none() && journal.is_empty();
         let mut core = Core::recover(driver, season.clone(), snapshot, journal, now, Some(ptx))?;
+        if genesis {
+            // Pins the engine's start time and session state, so a replay from here is exact.
+            db::write_snapshot(&pool, 0, &core.snapshot_bytes()).await.map_err(|e| e.to_string())?;
+        }
         let users = db::season_members(&pool, season.id).await.map_err(|e| e.to_string())?;
-        let members: HashMap<String, u64> = users.iter().map(|(a, u)| (u.clone(), *a)).collect();
+        let members: HashMap<String, (i64, u64)> = users.iter().map(|(a, u)| (u.clone(), (season.id, *a))).collect();
         core.state.users = users;
         core.state.next_news_id = core.state.next_news_id.max(db::max_news_id(&pool).await.map_err(|e| e.to_string())? + 1);
 
@@ -124,9 +129,10 @@ pub async fn rollover(s: &Shared, seed: u64) -> Result<core::Season, String> {
     }
     db::end_season(&s.pool, old).await.map_err(|e| e.to_string())?;
     let next = db::create_season(&s.pool, seed, now_ms()).await.map_err(|e| e.to_string())?;
-    s.members.lock().expect("lock").clear();
     let n = next.clone();
     s.actor.call(move |c| c.start_season(n, now_ms())).await.map_err(gone)?;
+    // Old-season cache entries are ignored by season id; drop them to free memory.
+    s.members.lock().expect("lock").retain(|_, (sid, _)| *sid == next.id);
     Ok(next)
 }
 

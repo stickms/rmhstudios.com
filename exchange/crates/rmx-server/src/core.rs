@@ -207,11 +207,14 @@ impl Core {
         mut driver: Box<dyn MarketDriver>,
         season: Season,
         snapshot: Option<(u64, Vec<u8>)>,
-        journal: Vec<(u64, Value)>,
+        journal: Vec<(u64, Ts, Value)>,
         now: Ts,
         persist: Option<PersistTx>,
     ) -> Result<Core, String> {
-        let mut core = Core::new(Box::new(crate::driver::StandIn::new(season.seed, now)), season.clone(), now, persist);
+        // Without a snapshot the engine must start no later than the first journaled event, or replayed
+        // timestamps would be clamped to the restart time.
+        let start = journal.first().map_or(now, |j| j.1.min(now));
+        let mut core = Core::new(Box::new(crate::driver::StandIn::new(season.seed, now)), season.clone(), start, persist);
         let mut driver_state = Value::Null;
         if let Some((seq, bytes)) = snapshot {
             let s: SnapshotOwned = serde_json::from_slice(&bytes).map_err(|e| format!("snapshot {seq}: {e}"))?;
@@ -224,22 +227,26 @@ impl Core {
             }
         }
         let mut expected: Vec<u64> = Vec::new();
-        for (seq, row) in journal {
-            if seq <= core.state.last_seq {
+        let mut produced: Vec<u64> = Vec::new();
+        let from = core.state.last_seq;
+        for (seq, _, row) in journal {
+            if seq <= from {
                 continue;
             }
             if let Some(cmd) = row.get("cmd") {
                 let cmd: Cmd = serde_json::from_value(cmd.clone()).map_err(|e| format!("journal {seq}: {e}"))?;
                 let _ = core.ex.apply(cmd);
-                core.pump_discard();
+                produced.extend(core.pump_discard());
             }
             expected.push(seq);
         }
-        if core.state.last_seq != expected.last().copied().unwrap_or(core.state.last_seq) {
+        if produced != expected {
+            let at = produced.iter().zip(&expected).position(|(a, b)| a != b).unwrap_or(produced.len().min(expected.len()));
             return Err(format!(
-                "replay ended at seq {} but the journal ends at {:?}",
-                core.state.last_seq,
-                expected.last()
+                "journal replay diverged at position {at}: replay produced {} events, the journal has {} (from seq {:?})",
+                produced.len(),
+                expected.len(),
+                expected.first()
             ));
         }
         driver.restore(driver_state, &core.ex, season.seed, now);
@@ -248,12 +255,17 @@ impl Core {
         Ok(core)
     }
 
-    /// Replay: apply events to the derived state, write and publish nothing.
-    fn pump_discard(&mut self) {
+    /// Replay: apply events to the derived state, write and publish nothing. Returns their seqs.
+    fn pump_discard(&mut self) -> Vec<u64> {
         let mut out = Out::default();
-        for je in self.ex.take_out() {
-            self.state.apply(&je, &mut out);
-        }
+        self.ex
+            .take_out()
+            .into_iter()
+            .map(|je| {
+                self.state.apply(&je, &mut out);
+                je.seq
+            })
+            .collect()
     }
 
     /// Journals, persists and publishes everything the exchange produced since the last pump.

@@ -26,8 +26,8 @@ pub struct AppState {
     pub actor: Actor,
     pub pool: PgPool,
     pub secret: String,
-    /// user id -> account id in the current season.
-    pub members: Mutex<HashMap<String, AccountId>>,
+    /// user id -> (season id, account id). Entries from an earlier season are ignored.
+    pub members: Mutex<HashMap<String, (i64, AccountId)>>,
 }
 
 pub type Shared = Arc<AppState>;
@@ -150,24 +150,32 @@ fn member(h: &HeaderMap) -> Result<String, ApiError> {
 
 /// The member's account in the current season, opening it (100,000.00) on first use.
 pub async fn resolve(s: &Shared, user: &str) -> Result<AccountId, ApiError> {
-    if let Some(id) = s.members.lock().expect("lock").get(user) {
-        return Ok(*id);
-    }
     let (season, closed) = s.actor.call(|c| (c.season.id, c.season_closed)).await?;
+    if let Some((sid, id)) = s.members.lock().expect("lock").get(user) {
+        if *sid == season {
+            return Ok(*id);
+        }
+    }
+    let closing = || ApiError::bad("market_closed", "The season is closing; try again shortly.");
     if closed {
-        return Err(ApiError::bad("market_closed", "The season is closing; try again shortly."));
+        return Err(closing());
     }
     let id = crate::db::upsert_member(&s.pool, season, user, START_CASH).await?;
     let volume = crate::db::volume_window(&s.pool, user, now_ms()).await?;
     let u = user.to_string();
-    s.actor
+    // Re-check on the engine thread: a rollover may have started since the season was read.
+    let opened = s
+        .actor
         .call(move |c| {
+            if c.season.id != season || c.season_closed {
+                return None;
+            }
             c.state.users.insert(id, u);
-            c.run(Cmd::OpenAccount { account: id, cash: START_CASH, is_bot: false, volume })
+            Some(c.run(Cmd::OpenAccount { account: id, cash: START_CASH, is_bot: false, volume }))
         })
-        .await?
-        .map_err(reject)?;
-    s.members.lock().expect("lock").insert(user.to_string(), id);
+        .await?;
+    opened.ok_or_else(closing)?.map_err(reject)?;
+    s.members.lock().expect("lock").insert(user.to_string(), (season, id));
     Ok(id)
 }
 
@@ -398,10 +406,12 @@ async fn place_order(State(s): State<Shared>, h: HeaderMap, body: Result<Json<Or
     let Json(b) = body.map_err(|e| ApiError::bad("invalid_request", e.body_text()))?;
     let id = resolve(&s, &user).await?;
     let order = parse_order(b, id)?;
+    let id = order.account;
     let r = s
         .actor
         .call(move |c: &mut Core| {
-            if c.season_closed {
+            // A rollover between `resolve` and here would leave `id` in the settled season.
+            if c.season_closed || !c.state.users.contains_key(&id) {
                 return Err(ApiError::bad("market_closed", "The season is closing; try again shortly."));
             }
             let oid = c.run(Cmd::Submit { order, now: now_ms() }).map_err(reject)?.expect("accepted");

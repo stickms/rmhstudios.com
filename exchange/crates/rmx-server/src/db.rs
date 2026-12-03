@@ -439,12 +439,15 @@ pub async fn latest_snapshot(pool: &PgPool) -> Result<Option<(u64, Vec<u8>)>, sq
     Ok(row.map(|r| (r.get::<i64, _>("seq") as u64, r.get("state"))))
 }
 
-pub async fn journal_after(pool: &PgPool, seq: u64) -> Result<Vec<(u64, Value)>, sqlx::Error> {
-    let rows = sqlx::query("SELECT seq, event FROM exchange_journal WHERE seq > $1 ORDER BY seq")
-        .bind(seq as i64)
-        .fetch_all(pool)
-        .await?;
-    Ok(rows.iter().map(|r| (r.get::<i64, _>("seq") as u64, r.get::<Value, _>("event"))).collect())
+pub async fn journal_after(pool: &PgPool, seq: u64) -> Result<Vec<(u64, Ts, Value)>, sqlx::Error> {
+    let q = format!("SELECT seq, {} AS t, event FROM exchange_journal WHERE seq > $1 ORDER BY seq", ms("ts"));
+    let rows = sqlx::query(&q).bind(seq as i64).fetch_all(pool).await?;
+    Ok(rows.iter().map(|r| (r.get::<i64, _>("seq") as u64, r.get::<i64, _>("t"), r.get::<Value, _>("event"))).collect())
+}
+
+pub async fn write_snapshot(pool: &PgPool, seq: u64, state: &[u8]) -> Result<(), sqlx::Error> {
+    sqlx::query("INSERT INTO exchange_snapshot (seq, state) VALUES ($1, $2)").bind(seq as i64).bind(state).execute(pool).await?;
+    Ok(())
 }
 
 /// Member accounts of a season: account id -> user id.
