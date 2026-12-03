@@ -308,6 +308,20 @@ Channels: `ticker:<SYM>`, `book:<SYM>` (snapshot then deltas with `seq`; a gap m
 `{"ch": "...", "type": "snapshot"|"update", "seq": n, "data": ...}`. Per-connection send buffer is bounded; slow
 consumers are dropped with a close reason.
 
+Feed pacing: trades, private `orders`/`fills`/`account` and `news` are sent immediately; `book` deltas are conflated
+into 50 ms batches (merged, never dropped; `seq` stays gap-free); `ticker` at most every 250 ms; the live candle at
+most every 1 s.
+
+Latency: the market-making firms run in-process with no simulated latency (owner decision, like colocated firms).
+
+**Colocation (Pro tier and above, plan id `starter`+):** a stream token carries `colo: true` only when the member's
+entitled tier is `starter` or higher (the same bar as `hasApiAccess`; TS decides at mint time, token payload
+`{userId, exp, colo}`). A colocated connection may send orders straight to the engine over the socket, skipping the
+web tier: `{"op":"order","id":n,"data":<POST /v1/orders body>}`, `{"op":"cancel","id":n,"data":{"orderId"}}`,
+`{"op":"cancel_all","id":n,"data":{"symbol"?}}`, answered with `{"op":"ack"|"reject","id":n,"data":...}`. Same
+validation, fees and rate limits as REST; without the claim → `reject` `colo_not_entitled`. This removes the web
+tier's hop, not the member's own network distance; hosted member bots (true parity with firms) are parked.
+
 ## TypeScript edge
 
 - Public routes `/api/v1/exchange/<same paths>` follow the existing v1 conventions (`lib/api/registry.ts`, OpenAPI,
