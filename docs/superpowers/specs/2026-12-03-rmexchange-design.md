@@ -13,7 +13,7 @@ REST + WebSocket API with their existing developer API keys.
 There is no real money anywhere: RMHUSD cannot be bought, sold, or converted into RMH Coins or anything else.
 That is what keeps this a game (see "Anti-goals").
 
-Success: a member opens `/exchange`, sees 23 live markets with real depth at any hour (crypto 24/7, stocks in
+Success: a member opens `/rmexchange`, sees 23 live markets with real depth at any hour (crypto 24/7, stocks in
 market hours), places and cancels orders, and sees positions and P&L; a member's bot trades the same markets through
 `/api/v1/exchange/*` and a stream; a skilled bot can find a small, real, noisy edge, and a naive one cannot.
 
@@ -92,7 +92,7 @@ prisma/schema/exchange.prisma  exchange_* tables
 lib/exchange/                  TS: upstream client, contracts (zod), stream-token
 app/routes/api/v1/exchange/    thin public routes (or apiRoute modules per lib/api conventions)
 features/rmexchange/           manifest, catalog card, ui/ (full-screen app tier), engine/ (client store)
-app/routes/exchange.tsx        route (thin)
+app/routes/rmexchange.tsx      route (thin); /exchange is taken by gift exchanges
 ```
 
 ## Instruments
@@ -327,7 +327,7 @@ consumers are dropped with a close reason.
 ## UI: the trading screen
 
 A full-screen app (`features/rmexchange`, `delivery` like other full-screen apps, `features/<id>/ui` tier), route
-`/exchange`, Steel tokens (flat, hairline rules, one typeface, `--site-*` colours; success/danger tokens for up/down
+`/rmexchange`, Steel tokens (flat, hairline rules, one typeface, `--site-*` colours; success/danger tokens for up/down
 and buy/sell). The chart uses TradingView's open-source **lightweight-charts** (Apache-2.0; keep its required
 attribution).
 
