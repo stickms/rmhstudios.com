@@ -93,6 +93,7 @@ export function MyReportsPanel() {
     webring: t('kind-webring', { defaultValue: 'Webring' }),
     'ladder-interview': t('kind-ladder-interview', { defaultValue: 'Interview report' }),
     'music-score': t('kind-music-score', { defaultValue: 'Music score' }),
+    'music-song': t('kind-music-song', { defaultValue: 'Music song' }),
     'music-share': t('kind-music-share', { defaultValue: 'Shared music result' }),
     'jam-feedback': t('kind-jam-feedback', { defaultValue: 'Jam feedback' }),
     'build-comment': t('kind-build-comment', { defaultValue: 'Build comment' }),

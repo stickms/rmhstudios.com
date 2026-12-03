@@ -1,6 +1,6 @@
 /**
- * RMH Music's side of the moderation queue (Phase 6, plan §1.3). Two report entity types are
- * RMH Music's (`lib/moderation/report-schema.ts`), both removable:
+ * RMH Music's side of the moderation queue (Phase 6, plan §1.3). Three report entity types are
+ * RMH Music's (`lib/moderation/report-schema.ts`), all removable:
  *
  * - `music-score` — a Daily challenge score on the board; the entity id is the
  *   `MusicSprintDaily` id. "Resolve & remove content" sets `hiddenAt`: the result stays the
@@ -8,6 +8,10 @@
  * - `music-share` — a shared result link; the entity id is the `MusicShare` id (never the token).
  *   "Resolve & remove content" sets the share's `hiddenAt`: its page and card read as gone, and
  *   the learner's result itself is untouched.
+ *
+ * - `music-song` — a public member song (`MusicSong` id). Only a public, visible song is reportable;
+ *   "Resolve & remove content" sets `hidden`: it leaves search and every other member's view, and stays
+ *   the owner's.
  *
  * The report route (`resolveTargetUser`) and the admin action (`takedownReportedContent`) call
  * these, so the music rules live in one place.
@@ -39,6 +43,14 @@ export async function musicReportOwner(entityType: string, entityId: string): Pr
     });
     return row?.userId ?? null;
   }
+  if (entityType === 'music-song') {
+    // Only a public song nobody has hidden: a private or removed one reads as missing.
+    const row = await prisma.musicSong.findFirst({
+      where: { id: entityId, visibility: 'public', hidden: false },
+      select: { ownerId: true },
+    });
+    return row?.ownerId ?? null;
+  }
   return null;
 }
 
@@ -59,6 +71,10 @@ export async function hideMusicContent(entityType: string, entityId: string, now
         hiddenAt: now,
       },
     });
+    return;
+  }
+  if (entityType === 'music-song') {
+    await prisma.musicSong.updateMany({ where: { id: entityId, hidden: false }, data: { hidden: true } });
     return;
   }
   if (entityType !== 'music-score') return;

@@ -46,13 +46,29 @@ const h = vi.hoisted(() => {
       },
     ),
   });
+  const songs = new Map<string, { id: string; ownerId: string; visibility: string; hidden: boolean }>();
   return {
     rows,
     shares,
+    songs,
     invalidate: vi.fn(async () => {}),
     prisma: {
       musicSprintDaily: table(rows),
       musicShare: table(shares),
+      musicSong: {
+        findFirst: vi.fn(async ({ where }: { where: { id: string; visibility: string; hidden: boolean } }) => {
+          const r = songs.get(where.id);
+          return r && r.visibility === where.visibility && r.hidden === where.hidden ? r : null;
+        }),
+        updateMany: vi.fn(
+          async ({ where, data }: { where: { id: string; hidden: boolean }; data: { hidden: boolean } }) => {
+            const r = songs.get(where.id);
+            if (!r || r.hidden !== where.hidden) return { count: 0 };
+            r.hidden = data.hidden;
+            return { count: 1 };
+          },
+        ),
+      },
     },
   };
 });
@@ -68,6 +84,9 @@ import { hideMusicContent, musicReportOwner } from './moderation.server';
 beforeEach(() => {
   h.rows.clear();
   h.shares.clear();
+  h.songs.clear();
+  h.songs.set('pub', { id: 'pub', ownerId: 'u3', visibility: 'public', hidden: false });
+  h.songs.set('priv', { id: 'priv', ownerId: 'u3', visibility: 'private', hidden: false });
   h.rows.set('d1', {
     id: 'd1',
     userId: 'u1',
@@ -122,5 +141,22 @@ describe('music-share reports', () => {
     // A share is not a score: no board is touched.
     expect(h.rows.get('d1')?.hiddenAt).toBeNull();
     await expect(hideMusicContent('music-share', 'gone')).resolves.toBeUndefined();
+  });
+});
+
+describe('music-song reports', () => {
+  it('a public song resolves to its owner; a private, hidden or missing one reads as missing', async () => {
+    await expect(musicReportOwner('music-song', 'pub')).resolves.toBe('u3');
+    await expect(musicReportOwner('music-song', 'priv')).resolves.toBeNull();
+    await expect(musicReportOwner('music-song', 'nope')).resolves.toBeNull();
+    h.songs.get('pub')!.hidden = true;
+    await expect(musicReportOwner('music-song', 'pub')).resolves.toBeNull();
+  });
+
+  it('"Resolve & remove content" hides the song (idempotent) and it stays the owner\'s', async () => {
+    await hideMusicContent('music-song', 'pub');
+    await hideMusicContent('music-song', 'pub');
+    expect(h.songs.get('pub')).toMatchObject({ hidden: true, ownerId: 'u3', visibility: 'public' });
+    await expect(hideMusicContent('music-song', 'gone')).resolves.toBeUndefined();
   });
 });
