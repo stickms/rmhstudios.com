@@ -176,6 +176,7 @@ impl Simulator {
                 ts,
                 symbols,
                 headline: market_headline(rng, up),
+                up,
             });
         }
         let market_var = self.market.vol.var(self.params.market.vol_proc);
@@ -202,6 +203,7 @@ impl Simulator {
                     ts,
                     symbols,
                     headline: sector_headline(rng, sector, up),
+                    up,
                 });
             }
             self.history[k][slot] = state.x;
@@ -253,6 +255,7 @@ impl Simulator {
                     ts,
                     symbols: vec![inst.symbol],
                     headline: company_headline(rng, inst.sector, inst.name, j > 0.0),
+                    up: j > 0.0,
                 });
             }
 
@@ -289,6 +292,40 @@ impl Simulator {
     #[cfg(test)]
     pub(crate) fn params(&self) -> &SeasonParams {
         &self.params
+    }
+
+    /// Season opening value of each instrument (RMHUSD), before the first step.
+    pub(crate) fn opening_values(&self) -> Vec<f64> {
+        self.params.instruments.iter().map(|p| p.base_price).collect()
+    }
+
+    /// Whether instrument `i` is its sector's hidden leader (receives sector shocks with no delay).
+    pub(crate) fn is_leader(&self, i: usize) -> bool {
+        self.params.instruments[i].delay == 0
+    }
+
+    /// Daily idiosyncratic log-vol of instrument `i` (agent configuration, e.g. Optiverse's names).
+    pub(crate) fn idio_daily_vol(&self, i: usize) -> f64 {
+        self.params.instruments[i].vol * crate::params::STEPS_PER_DAY.sqrt()
+    }
+
+    /// Mean log move of instrument `i` on a news jump, signed: company news (`scope` 1), sector news
+    /// (scope below the stock count) or market news. The firms' prior for a headline's size.
+    pub(crate) fn mean_jump(&self, i: usize, scope: usize, up: bool) -> f64 {
+        let p = &self.params.instruments[i];
+        let pick = |j: &crate::params::JumpParams| if up { j.mean_up } else { j.mean_down };
+        let m = if scope <= 1 {
+            pick(&p.jump)
+        } else if scope < STOCK_COUNT {
+            pick(&self.params.sectors[INSTRUMENTS[i].sector.index()].jump) * p.beta_s
+        } else {
+            pick(&self.params.market.jump) * p.beta_m
+        };
+        if up {
+            m
+        } else {
+            -m
+        }
     }
 
     /// Jumps so far: (per instrument, market, per sector factor).
