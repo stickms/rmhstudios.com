@@ -608,14 +608,14 @@ impl Actor {
                         continue;
                     }
                     n += 1;
-                    if ticking && n % (TICK_MS / PACE_MS) == 0 {
+                    if ticking && n.is_multiple_of(TICK_MS / PACE_MS) {
                         core.tick(now_ms());
                     }
                     core.flush_book();
-                    if n % (TICKER_MS / PACE_MS) == 0 {
+                    if n.is_multiple_of(TICKER_MS / PACE_MS) {
                         core.flush_tickers();
                     }
-                    if n % (CANDLE_MS / PACE_MS) == 0 {
+                    if n.is_multiple_of(CANDLE_MS / PACE_MS) {
                         core.flush_candles();
                     }
                     next += pace;

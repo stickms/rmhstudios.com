@@ -296,6 +296,7 @@ async fn write_orders(tx: &mut Transaction<'_, Postgres>, b: &Batch) -> Result<(
     Ok(())
 }
 
+#[allow(clippy::type_complexity)]
 async fn write_trades_fills(tx: &mut Transaction<'_, Postgres>, b: &Batch) -> Result<(), sqlx::Error> {
     if !b.trades.is_empty() {
         let mut cols: (Vec<i64>, Vec<i64>, Vec<String>, Vec<i64>, Vec<i64>, Vec<String>, Vec<i64>, Vec<i64>, Vec<f64>) =

@@ -96,7 +96,7 @@ async fn every_endpoint_answers_in_contract_shape() {
             c.publish_news(vec![News { ts: 1_796_310_000_000, symbols: vec!["PFZL".into()], headline: "Pfizzle drug trial fails".into() }]);
             let stats = vec![FirmStats {
                 id: "rmh-river".into(), name: "RMH River Trading".into(), instruments: vec!["RMHC".into()],
-                equity: 2_600_000_000, pnl_day: -12_345, pnl_season: 98_765, volume: 55_500_00, market_share_bp: 3_125,
+                equity: 2_600_000_000, pnl_day: -12_345, pnl_season: 98_765, volume: 5_550_000, market_share_bp: 3_125,
                 avg_spread_bp: 4.5,
             }];
             let now = rmx_server::core::now_ms();

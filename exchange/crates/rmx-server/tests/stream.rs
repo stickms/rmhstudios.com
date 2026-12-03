@@ -131,7 +131,7 @@ async fn book_deltas_arrive_in_seq_order_after_the_snapshot() {
             other => panic!("unexpected channel {other}"),
         }
     }
-    assert!(batches >= 1 && batches <= 31, "{batches} batches for 31 changes");
+    assert!((1..=31).contains(&batches), "{batches} batches for 31 changes");
     let (_, book) = call(&app, "GET", "/v1/markets/RMHC/book", None, None).await;
     assert_eq!(book["asks"][0][0], "4.01", "the 4.00 level was taken");
 

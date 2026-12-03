@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "cmd", rename_all = "snake_case")]
+#[allow(clippy::large_enum_variant)] // one command at a time; boxing buys nothing
 pub enum Cmd {
     Submit { order: NewOrder, now: Ts },
     Cancel { account: AccountId, order_id: OrderId, now: Ts },
