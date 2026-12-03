@@ -584,8 +584,7 @@ export async function getLedgerPage(opts: {
 
 /** Everything the page boots from, in one call. */
 export async function getSnapshot(opts: { userId?: string | null } = {}): Promise<DebtSnapshot> {
-  const page = await getLedgerPage({ cursor: null, ...opts });
-  const totals = await getTotals();
+  const [page, totals] = await Promise.all([getLedgerPage({ cursor: null, ...opts }), getTotals()]);
 
   return {
     basisCents: totals.basisCents,

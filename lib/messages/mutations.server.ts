@@ -243,7 +243,9 @@ export async function listMutationsSince(args: {
   const conversation = await loadParticipantConversation(args.conversationId, args.userId);
   if (!conversation) return null;
 
-  const rows = await prisma.chatMessage.findMany({
+  // The edited rows and the viewer's hides are independent reads: one round trip, not two.
+  const [rows, hides] = await Promise.all([
+    prisma.chatMessage.findMany({
     where: {
       chatId: args.conversationId,
       AND: [liveMessages()],
@@ -257,12 +259,12 @@ export async function listMutationsSince(args: {
     orderBy: { createdAt: 'asc' },
     take: 100,
     select: messageSelect,
-  });
-
-  const hides = await prisma.directMessageHide.findMany({
-    where: { userId: args.userId, createdAt: { gt: args.since } },
-    select: { messageId: true },
-  });
+  }),
+    prisma.directMessageHide.findMany({
+      where: { userId: args.userId, createdAt: { gt: args.since } },
+      select: { messageId: true },
+    }),
+  ]);
 
   const hidden = new Set(hides.map((h) => h.messageId));
   return {

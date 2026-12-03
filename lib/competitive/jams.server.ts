@@ -235,27 +235,29 @@ export async function getJam(slug: string, viewerId: string | null) {
     };
   }
 
-  const entries = await prisma.gameJamEntry.findMany({
-    where: { jamId: jam.id },
-    orderBy: { createdAt: 'asc' },
-    take: ENTRY_CAP,
-    select: {
-      id: true,
-      userId: true,
-      build: { select: { slug: true, title: true, description: true, thumbnailUrl: true } },
-      user: { select: userDisplaySelect },
-    },
-  });
-
-  // Accepted teammates are credited on every entry; the viewer also reads their own pending invitation.
-  const teamRows = await prisma.gameJamTeamMember.findMany({
-    where: {
-      jamId: jam.id,
-      OR: [{ status: 'accepted' }, ...(viewerId ? [{ userId: viewerId }] : [])],
-    },
-    orderBy: [{ invitedAt: 'asc' }, { userId: 'asc' }],
-    select: { entryId: true, userId: true, status: true, user: { select: userDisplaySelect } },
-  });
+  // The entries and the team rows both key on `jam.id`, so they are read together. Accepted teammates are credited on
+  // every entry; the viewer also reads their own pending invitation.
+  const [entries, teamRows] = await Promise.all([
+    prisma.gameJamEntry.findMany({
+      where: { jamId: jam.id },
+      orderBy: { createdAt: 'asc' },
+      take: ENTRY_CAP,
+      select: {
+        id: true,
+        userId: true,
+        build: { select: { slug: true, title: true, description: true, thumbnailUrl: true } },
+        user: { select: userDisplaySelect },
+      },
+    }),
+    prisma.gameJamTeamMember.findMany({
+      where: {
+        jamId: jam.id,
+        OR: [{ status: 'accepted' }, ...(viewerId ? [{ userId: viewerId }] : [])],
+      },
+      orderBy: [{ invitedAt: 'asc' }, { userId: 'asc' }],
+      select: { entryId: true, userId: true, status: true, user: { select: userDisplaySelect } },
+    }),
+  ]);
   const acceptedByEntry = new Map<string, typeof teamRows>();
   const viewerStatus = new Map<string, string>();
   for (const r of teamRows) {

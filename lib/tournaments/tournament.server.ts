@@ -1040,11 +1040,13 @@ export async function notifyTournamentStarted(
   tournamentId: string,
   db: Db = prisma,
 ): Promise<void> {
-  const entrants = await db.tournamentEntrant.findMany({
-    where: { tournamentId },
-    select: { userId: true },
-  });
-  const t = await db.tournament.findUnique({ where: { id: tournamentId } });
+  const [entrants, t] = await Promise.all([
+    db.tournamentEntrant.findMany({
+      where: { tournamentId },
+      select: { userId: true },
+    }),
+    db.tournament.findUnique({ where: { id: tournamentId } }),
+  ]);
   if (!t) return;
   await Promise.allSettled(
     entrants.map((e) =>
