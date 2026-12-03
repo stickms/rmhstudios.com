@@ -55,45 +55,104 @@ interface PinnedTarget {
   family: 4 | 6;
 }
 
+/** The dotted-quad text of a 32-bit value held as two 16-bit groups (an address embedded in an IPv6 one). */
+function embeddedIpv4(hi: number, lo: number): string {
+  return `${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`;
+}
+
+/**
+ * The eight 16-bit groups of an IPv6 literal, or null if it does not parse. Handles `::` compression, an embedded
+ * dotted-quad tail (`::ffff:1.2.3.4`) and a zone id (`fe80::1%eth0`). `isIP` has already vouched for the text, so null
+ * means "do not trust it" and the caller treats it as private.
+ */
+function parseIpv6(raw: string): number[] | null {
+  let addr = raw.toLowerCase();
+  const zone = addr.indexOf('%');
+  if (zone !== -1) addr = addr.slice(0, zone);
+  if (addr.includes('.')) {
+    const cut = addr.lastIndexOf(':');
+    const v4 = addr.slice(cut + 1).split('.').map(Number);
+    if (v4.length !== 4 || v4.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+    const hi = ((v4[0] ?? 0) << 8) | (v4[1] ?? 0);
+    const lo = ((v4[2] ?? 0) << 8) | (v4[3] ?? 0);
+    addr = `${addr.slice(0, cut + 1)}${hi.toString(16)}:${lo.toString(16)}`;
+  }
+  const halves = addr.split('::');
+  if (halves.length > 2) return null;
+  const toGroups = (part: string): number[] =>
+    part === '' ? [] : part.split(':').map((g) => (/^[0-9a-f]{1,4}$/.test(g) ? parseInt(g, 16) : Number.NaN));
+  const head = toGroups(halves[0] ?? '');
+  let groups: number[];
+  if (halves.length === 2) {
+    const tail = toGroups(halves[1] ?? '');
+    const fill = 8 - head.length - tail.length;
+    if (fill < 1) return null;
+    groups = [...head, ...new Array<number>(fill).fill(0), ...tail];
+  } else {
+    groups = head;
+  }
+  if (groups.length !== 8 || groups.some((g) => Number.isNaN(g))) return null;
+  return groups;
+}
+
+function isPrivateIpv4(ip: string): boolean {
+  const parts = ip.split('.').map((p) => parseInt(p, 10));
+  if (parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) {
+    return true; // malformed → treat as unsafe
+  }
+  const [a, b] = parts;
+  // Unreachable (length is 4 above), but a missing octet is unsafe, never public.
+  if (a === undefined || b === undefined) return true;
+  if (a === 0) return true; // 0.0.0.0/8
+  if (a === 10) return true; // 10/8
+  if (a === 127) return true; // loopback
+  if (a === 169 && b === 254) return true; // link-local + metadata
+  if (a === 172 && b >= 16 && b <= 31) return true; // 172.16/12
+  if (a === 192 && b === 168) return true; // 192.168/16
+  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64/10
+  if (a === 192 && b === 0) return true; // 192.0.0/24, 192.0.2/24 (test)
+  if (a === 198 && (b === 18 || b === 19)) return true; // 198.18.0.0/15 (benchmark)
+  if (a >= 224) return true; // multicast + reserved
+  return false;
+}
+
+function isPrivateIpv6(ip: string): boolean {
+  const g = parseIpv6(ip);
+  if (!g) return true; // unparseable → treat as unsafe
+  const [g0 = 0, g1 = 0, g2 = 0, g3 = 0, g4 = 0, g5 = 0, g6 = 0, g7 = 0] = g;
+  const zeroTo = (n: number) => g.slice(0, n).every((x) => x === 0);
+
+  if (zeroTo(7) && (g7 === 0 || g7 === 1)) return true; // :: (unspecified) and ::1 (loopback)
+  // The v4-in-v6 forms: judge the address they carry, in whichever notation it was written.
+  if (zeroTo(5) && g5 === 0xffff) return isPrivateIpv4(embeddedIpv4(g6, g7)); // ::ffff:0:0/96 mapped
+  if (zeroTo(6)) return isPrivateIpv4(embeddedIpv4(g6, g7)); // ::/96 v4-compatible (deprecated)
+  if (g0 === 0x64 && g1 === 0xff9b) {
+    if (g2 === 1) return true; // 64:ff9b:1::/48 local-use NAT64
+    if (g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0) return isPrivateIpv4(embeddedIpv4(g6, g7)); // 64:ff9b::/96 NAT64
+  }
+  if (g0 === 0x2002) return isPrivateIpv4(embeddedIpv4(g1, g2)); // 2002::/16 6to4
+  if (g0 === 0x2001 && g1 === 0) return true; // 2001::/32 Teredo (embeds an obfuscated v4)
+  if (g0 === 0x2001 && g1 === 0xdb8) return true; // 2001:db8::/32 documentation
+  if (g0 === 0x100 && g1 === 0 && g2 === 0 && g3 === 0) return true; // 100::/64 discard-only
+  if ((g0 & 0xfe00) === 0xfc00) return true; // fc00::/7 unique-local
+  if ((g0 & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local (fe80–febf)
+  if ((g0 & 0xffc0) === 0xfec0) return true; // fec0::/10 site-local (deprecated)
+  if ((g0 & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+  return false;
+}
+
 /**
  * Returns true for IPs that must never be reached from a user-controlled fetch:
  * loopback, private RFC1918, link-local (incl. cloud metadata 169.254.169.254),
  * CGNAT, unique-local IPv6, and unspecified/mapped addresses.
+ *
+ * An IPv6 literal that carries an IPv4 address (mapped `::ffff:`, v4-compatible, NAT64 `64:ff9b::`, 6to4 `2002::`) is
+ * judged by that embedded address, written in dotted or hex form alike: `::ffff:7f00:1` is `127.0.0.1`.
  */
 export function isPrivateIp(ip: string): boolean {
   const version = isIP(ip);
-  if (version === 4) {
-    const parts = ip.split('.').map((p) => parseInt(p, 10));
-    if (parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) {
-      return true; // malformed → treat as unsafe
-    }
-    const [a, b] = parts;
-    // Unreachable (length is 4 above), but a missing octet is unsafe, never public.
-    if (a === undefined || b === undefined) return true;
-    if (a === 0) return true; // 0.0.0.0/8
-    if (a === 10) return true; // 10/8
-    if (a === 127) return true; // loopback
-    if (a === 169 && b === 254) return true; // link-local + metadata
-    if (a === 172 && b >= 16 && b <= 31) return true; // 172.16/12
-    if (a === 192 && b === 168) return true; // 192.168/16
-    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64/10
-    if (a === 192 && b === 0) return true; // 192.0.0/24, 192.0.2/24 (test)
-    if (a === 198 && (b === 18 || b === 19)) return true; // 198.18.0.0/15 (benchmark)
-    if (a >= 224) return true; // multicast + reserved
-    return false;
-  }
-  if (version === 6) {
-    const addr = ip.toLowerCase();
-    if (addr === '::' || addr === '::1') return true; // unspecified / loopback
-    // ULA fc00::/7 (fc, fd) plus link-local fe80::/10 — which spans fe80–febf,
-    // i.e. any address starting fe8, fe9, fea, or feb (not just the literal
-    // "fe80" prefix). Mirrors the stricter rmhladder guard.
-    if (/^(fc|fd|fe8|fe9|fea|feb)/.test(addr)) return true;
-    // IPv4-mapped (::ffff:a.b.c.d) — re-check the embedded v4 address.
-    const mapped = addr.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) return mapped[1] === undefined ? true : isPrivateIp(mapped[1]);
-    return false;
-  }
+  if (version === 4) return isPrivateIpv4(ip);
+  if (version === 6) return isPrivateIpv6(ip);
   // Not a literal IP.
   return false;
 }
