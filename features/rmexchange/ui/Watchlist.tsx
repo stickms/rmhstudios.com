@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ListRow } from '@/components/ui/list-row';
 import { INSTRUMENTS, SECTORS } from '@features/rmexchange/engine/instruments';
 import { formatDec } from '@features/rmexchange/engine/decimal';
-import { toneOf, useExchange, useExchangeStore } from './context';
+import { toneOf, useExchange, useExchangeStore, Num } from './context';
 import { sectorLabel } from './labels';
 
 function Row({ symbol }: { symbol: string }) {
@@ -21,7 +21,7 @@ function Row({ symbol }: { symbol: string }) {
         <span className="flex flex-col items-end">
           <span className="t-body">{formatDec(tk?.last, 2)}</span>
           <span className={`t-meta ${toneOf(tk?.changePct)}`}>
-            {tk?.changePct ? `${formatDec(tk.changePct, 2, { signed: true })}%` : '–'}
+            <Num>{tk?.changePct ? `${formatDec(tk.changePct, 2, { signed: true })}%` : '–'}</Num>
           </span>
         </span>
       </ListRow>
@@ -44,7 +44,7 @@ export function Watchlist() {
         <span className="flex flex-col items-end">
           <span className="t-body">{index ? formatDec(index.c, 2) : '–'}</span>
           <span className={`t-meta ${tone}`}>
-            {change === null ? '–' : `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(2)}%`}
+            <Num>{change === null ? '–' : `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(2)}%`}</Num>
           </span>
         </span>
       </div>

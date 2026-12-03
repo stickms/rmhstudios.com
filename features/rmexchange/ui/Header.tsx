@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Select } from '@/components/ui/select';
 import { INSTRUMENTS, SECTORS } from '@features/rmexchange/engine/instruments';
 import { formatCompact, formatDec } from '@features/rmexchange/engine/decimal';
-import { toneOf, useExchange, useExchangeStore, useMarket } from './context';
+import { toneOf, useExchange, useExchangeStore, useMarket, Num } from './context';
 import { sectorLabel } from './labels';
 
 function useNow(active: boolean) {
@@ -55,7 +55,7 @@ export function SymbolPicker() {
       aria-label={t('header.symbol', { defaultValue: 'Symbol' })}
       value={symbol}
       onChange={(e) => ex.selectSymbol(e.target.value)}
-      containerClassName="w-44"
+      containerClassName="w-60"
     >
       {SECTORS.map((sector) => (
         <optgroup key={sector} label={sectorLabel(t, sector)}>
@@ -84,7 +84,7 @@ export function Header({ compact = false }: { compact?: boolean }) {
         <span className="t-heading text-site-text">{formatDec(tk?.last, 2)}</span>
         <span className={`t-body ${tone}`}>
           <span aria-hidden>{glyph} </span>
-          {tk?.changePct ? `${formatDec(tk.changePct, 2, { signed: true })}%` : '–'}
+          <Num>{tk?.changePct ? `${formatDec(tk.changePct, 2, { signed: true })}%` : '–'}</Num>
         </span>
       </div>
       {!compact && (

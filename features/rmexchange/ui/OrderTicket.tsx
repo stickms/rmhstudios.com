@@ -182,7 +182,7 @@ export function OrderTicket({ onSubmitted }: { onSubmitted?: () => void }) {
         <Checkbox checked={postOnly} disabled={type === 'market'} onChange={(e) => setPostOnly(e.target.checked)} />
         {t('ticket.postOnly', { defaultValue: 'Post-only' })}
       </label>
-      <dl className="t-meta grid grid-cols-2 gap-y-1 tabular-nums text-site-text-muted">
+      <dl className="t-meta flex items-baseline justify-between gap-3 tabular-nums text-site-text-muted">
         <dt>{t('ticket.estFee', { defaultValue: 'Est. fee ({{liq}}, tier {{tier}})', liq: liquidity === 'maker' ? t('ticket.maker', { defaultValue: 'maker' }) : t('ticket.taker', { defaultValue: 'taker' }), tier })}</dt>
         <dd className="text-end text-site-text">{fee ? formatDec(fee, 2) : '–'}</dd>
       </dl>

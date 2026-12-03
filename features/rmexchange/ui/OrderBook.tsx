@@ -73,14 +73,14 @@ export function TradesTape({ rows = 14 }: { rows?: number }) {
   const qd = useMarket(symbol)?.qtyDecimals ?? 0;
   return (
     <section aria-label={t('tape.title', { defaultValue: 'Trades' })} className="flex flex-col">
-      <div className="t-meta grid grid-cols-3 px-3 py-1 text-site-text-muted">
+      <div className="t-meta grid grid-cols-[1fr_auto_4.5rem] gap-2 px-3 py-1 text-site-text-muted">
         <span>{t('book.price', { defaultValue: 'Price' })}</span>
         <span className="text-end">{t('book.size', { defaultValue: 'Size' })}</span>
         <span className="text-end">{t('tape.time', { defaultValue: 'Time' })}</span>
       </div>
       <ul>
         {trades.slice(0, rows).map((tr) => (
-          <li key={tr.id} className="grid h-6 grid-cols-3 items-center px-3 tabular-nums">
+          <li key={tr.id} className="grid h-6 grid-cols-[1fr_auto_4.5rem] items-center gap-2 px-3 tabular-nums">
             <span className={`t-body ${tr.aggressor === 'buy' ? 'text-site-success' : 'text-site-danger'}`}>
               <span className="sr-only">
                 {tr.aggressor === 'buy'

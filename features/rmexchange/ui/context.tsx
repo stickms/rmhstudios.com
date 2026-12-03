@@ -64,3 +64,12 @@ export function toneOf(s: string | null | undefined): string {
   const n = Number(s);
   return n > 0 ? 'text-site-success' : n < 0 ? 'text-site-danger' : 'text-site-text-muted';
 }
+
+/** A number or signed figure, isolated left-to-right so "+1.27%" keeps its sign in Arabic. */
+export function Num({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <bdi dir="ltr" className={className}>
+      {children}
+    </bdi>
+  );
+}

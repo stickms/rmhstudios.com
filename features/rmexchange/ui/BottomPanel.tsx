@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatDec } from '@features/rmexchange/engine/decimal';
 import { ExchangeError, type Position } from '@features/rmexchange/engine/types';
-import { toneOf, useExchange, useExchangeStore } from './context';
+import { toneOf, useExchange, useExchangeStore, Num } from './context';
 import { errorMessage } from './errors';
 
 const NO_POSITIONS: Position[] = [];
@@ -57,7 +57,7 @@ export function Positions() {
             <td className={`${TD} text-end`}>{formatDec(p.qty, qdOf(p.symbol, markets))}</td>
             <td className={`${TD} text-end`}>{formatDec(p.avgPx, 2)}</td>
             <td className={`${TD} text-end`}>{formatDec(p.last, 2)}</td>
-            <td className={`${TD} text-end ${toneOf(p.unrealizedPnl)}`}>{formatDec(p.unrealizedPnl, 2, { signed: true })}</td>
+            <td className={`${TD} text-end ${toneOf(p.unrealizedPnl)}`}><Num>{formatDec(p.unrealizedPnl, 2, { signed: true })}</Num></td>
             <td className={`${TD} text-end`}>
               <Button size="xs" onClick={() => close(p)}>
                 {t('positions.close', { defaultValue: 'Close' })}

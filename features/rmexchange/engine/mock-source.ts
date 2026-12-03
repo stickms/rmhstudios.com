@@ -162,9 +162,8 @@ export class MockExchangeSource implements ExchangeSource {
         trades: [],
         candles: {},
       };
-      this.indexBase.set(info.symbol, base * (1 + (this.rand() - 0.5) * 0.08));
+      this.indexBase.set(info.symbol, base * (1 + (this.rand() - 0.5) * 0.02));
       this.requote(s, true);
-      for (let k = 0; k < 40; k++) this.print(s, t - (40 - k) * 3000, true);
       this.syms.set(info.symbol, s);
     }
     // a little history for the member
@@ -172,6 +171,7 @@ export class MockExchangeSource implements ExchangeSource {
     this.positions.set('RMHC', { qty: 2500_0000, cost: Math.round(2500 * 309) });
     this.cash -= 50 * 18010 + 2500 * 309;
     for (let k = 0; k < 8; k++) this.jump(this.pick(), t - (8 - k) * 7 * 60_000, true);
+    for (const s of this.syms.values()) for (let k = 0; k < 40; k++) this.print(s, t - (40 - k) * 3000, true);
   }
 
   // ── REST ────────────────────────────────────────────────────────────────
@@ -543,6 +543,13 @@ export class MockExchangeSource implements ExchangeSource {
   private jump(s: Sym, t: number, quiet: boolean) {
     const up = this.rand() < 0.5;
     s.value *= 1 + (up ? 1 : -1) * (0.01 + this.rand() * 0.03);
+    if (quiet) {
+      // seeded history: the jump is in the past, so the tape has already caught up
+      s.last = Math.round(s.value);
+      s.high = Math.max(s.high, s.last);
+      s.low = Math.min(s.low, s.last);
+      this.requote(s, true);
+    }
     const [u, d] = HEADLINES[s.info.sector];
     const item: NewsItem = {
       id: String(this.nextId++),
@@ -563,7 +570,7 @@ export class MockExchangeSource implements ExchangeSource {
     const ms = INTERVAL_MS[iv];
     const now = this.now();
     const end = Math.floor(now / ms) * ms;
-    const step = sigmaFor(s.info) * Math.sqrt(ms / TICK_MS) * 0.6;
+    const step = sigmaFor(s.info) * Math.sqrt(ms / TICK_MS) * 0.3;
     const lot = s.info.kind === 'crypto' ? 10_000 : 1;
     const out: Candle[] = [];
     let close = s.last;
@@ -598,7 +605,7 @@ export class MockExchangeSource implements ExchangeSource {
     const r = rng(hash(INDEX_SYMBOL + iv));
     const ms = INTERVAL_MS[iv];
     const end = Math.floor(this.now() / ms) * ms;
-    const step = 0.00012 * Math.sqrt(ms / TICK_MS);
+    const step = 0.00004 * Math.sqrt(ms / TICK_MS);
     const out: Candle[] = [];
     let close = this.indexValue();
     for (let k = 0; k < HISTORY; k++) {

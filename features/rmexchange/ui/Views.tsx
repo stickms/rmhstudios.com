@@ -6,7 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { formatCompact, formatDec } from '@features/rmexchange/engine/decimal';
 import { FEE_TIERS, formatRate } from '@features/rmexchange/engine/fees';
 import type { Firm, LeaderboardRow, Season } from '@features/rmexchange/engine/types';
-import { toneOf, useExchange, useExchangeStore } from './context';
+import { toneOf, useExchange, useExchangeStore, Num } from './context';
 import { useEscConfirm } from './settings';
 
 const TH = 't-meta px-3 py-1 text-start font-normal text-site-text-muted';
@@ -71,7 +71,7 @@ export function LeaderboardView() {
                 {r.name ?? r.userId}
                 {r.handle && <span className="t-meta ms-2 text-site-text-muted">@{r.handle}</span>}
               </td>
-              <td className={`${TD} text-end ${toneOf(r.returnPct)}`}>{formatDec(r.returnPct, 2, { signed: true })}%</td>
+              <td className={`${TD} text-end ${toneOf(r.returnPct)}`}><Num>{formatDec(r.returnPct, 2, { signed: true })}%</Num></td>
               <td className={`${TD} text-end`}>{formatDec(r.equity, 2)}</td>
             </tr>
           ))}
@@ -118,8 +118,8 @@ export function StreetView() {
                   {f.instruments.length}
                 </td>
                 <td className={`${TD} text-end`}>{formatCompact(f.equity)}</td>
-                <td className={`${TD} text-end ${toneOf(f.pnlDay)}`}>{formatDec(f.pnlDay, 0, { signed: true })}</td>
-                <td className={`${TD} text-end ${toneOf(f.pnlSeason)}`}>{formatDec(f.pnlSeason, 0, { signed: true })}</td>
+                <td className={`${TD} text-end ${toneOf(f.pnlDay)}`}><Num>{formatDec(f.pnlDay, 0, { signed: true })}</Num></td>
+                <td className={`${TD} text-end ${toneOf(f.pnlSeason)}`}><Num>{formatDec(f.pnlSeason, 0, { signed: true })}</Num></td>
                 <td className={`${TD} text-end`}>{formatCompact(f.volume)}</td>
                 <td className={`${TD} text-end`}>{f.marketShare}%</td>
                 <td className={`${TD} text-end`}>

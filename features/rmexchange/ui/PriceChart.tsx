@@ -13,6 +13,7 @@ import {
   createChart,
   type IChartApi,
   type ISeriesApi,
+  type Time,
   type UTCTimestamp,
 } from 'lightweight-charts';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,14 @@ function tokens(el: HTMLElement) {
 const ts = (t: number) => Math.floor(t / 1000) as UTCTimestamp;
 const bar = (c: Candle) => ({ time: ts(c.t), open: +c.o, high: +c.h, low: +c.l, close: +c.c });
 const line = (p: Point) => ({ time: ts(p.t), value: p.value });
+
+/** Axis labels in the reader's local time (the library's default is UTC). */
+function localTick(time: UTCTimestamp): string {
+  const d = new Date(time * 1000);
+  return d.getHours() === 0 && d.getMinutes() === 0
+    ? d.toLocaleDateString([], { month: 'short', day: 'numeric' })
+    : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+}
 
 function intervalLabel(iv: CandleInterval) {
   return iv === '1d' ? '1D' : iv;
@@ -86,7 +95,13 @@ export function PriceChart() {
         },
         grid: { vertLines: { color: k.border }, horzLines: { color: k.border } },
         rightPriceScale: { borderColor: k.border },
-        timeScale: { borderColor: k.border, timeVisible: true, secondsVisible: false },
+        timeScale: {
+          borderColor: k.border,
+          timeVisible: true,
+          secondsVisible: false,
+          tickMarkFormatter: (time: Time) => localTick(time as UTCTimestamp),
+        },
+        localization: { timeFormatter: (time: Time) => new Date((time as number) * 1000).toLocaleString() },
         crosshair: { vertLine: { color: k.text }, horzLine: { color: k.text } },
       });
       s.candle.applyOptions({ upColor: k.up, downColor: k.down, wickUpColor: k.up, wickDownColor: k.down });
