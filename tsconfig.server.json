@@ -20,6 +20,8 @@
     "lib/rmhbox/**/*.ts",
     "features/casino/engine/blackjack/logic.ts",
     "lib/lights-out/**/*.ts",
+    "lib/toolbox/ids.ts",
+    "lib/toolbox/random.ts",
     "features/dream-rift/engine/net/events.ts",
     "features/*/server/**/*.ts"
   ]

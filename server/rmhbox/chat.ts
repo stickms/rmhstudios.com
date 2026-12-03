@@ -9,7 +9,7 @@
  */
 
 import { Server, Socket } from 'socket.io';
-import { nanoid } from 'nanoid';
+import { nanoid } from '@/lib/toolbox/ids';
 import { LobbyManager } from './lobby-manager';
 import { config } from './config';
 import { logger } from './logger';

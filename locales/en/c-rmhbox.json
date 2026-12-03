@@ -101,6 +101,7 @@
   "editor-label": "Editor:",
   "edits-selected_one": "{{count}}/{{max}} edits selected",
   "edits-selected_other": "{{count}}/{{max}} edits selected",
+  "emoji-keyboard-loading": "Loading emoji…",
   "empty-answer": "— empty —",
   "end-turn": "End Turn",
   "field-answer": "Your answer",

@@ -1,4 +1,3 @@
-import { type ClassValue, clsx } from "clsx"
 import { extendTailwindMerge } from "tailwind-merge"
 import { hydratedNumberFormat } from "@/lib/access/prefs"
  
@@ -21,6 +20,31 @@ export const TYPE_SCALE_STEPS = [
 export const Z_LAYER_NAMES = [
   "content", "topbar", "hub-overlay", "palette", "popover", "call", "call-dialog",
 ] as const
+
+export type ClassValue =
+  | string
+  | number
+  | bigint
+  | boolean
+  | null
+  | undefined
+  | ClassValue[]
+  | { [className: string]: unknown }
+
+/** Join class names: strings as given, arrays flattened, `{ name: truthy }` objects by their true keys. Falsy values are skipped. */
+export function clsx(...inputs: ClassValue[]): string {
+  let out = ""
+  for (const input of inputs) {
+    let part = ""
+    if (typeof input === "string" || typeof input === "number" || typeof input === "bigint") part = String(input)
+    else if (Array.isArray(input)) part = clsx(...input)
+    else if (input && typeof input === "object") {
+      for (const key of Object.keys(input)) if (input[key]) part += (part && " ") + key
+    }
+    if (part) out += (out && " ") + part
+  }
+  return out
+}
 
 const twMerge = extendTailwindMerge({
   extend: {

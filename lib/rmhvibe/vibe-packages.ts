@@ -71,15 +71,8 @@ export const VIBE_PACKAGES: Record<string, VibePackageEntry> = {
   p5: { tier: 'hosted' },
 
   // ── inline (small utilities, bundled into the page) ──────────────────────
-  clsx: { tier: 'inline' },
   zustand: { tier: 'inline' },
-  immer: { tier: 'inline' },
-  nanoid: { tier: 'inline' },
-  'date-fns': { tier: 'inline' },
-  'lodash-es': { tier: 'inline' },
   zod: { tier: 'inline' },
-  'tailwind-merge': { tier: 'inline' },
-  uuid: { tier: 'inline' },
 };
 
 /** The base package name from a specifier: `@react-three/fiber/x` → `@react-three/fiber`. */

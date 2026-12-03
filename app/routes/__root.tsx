@@ -634,18 +634,6 @@ function RootComponent() {
     [router],
   );
 
-  // Predictive prefetch (ForesightJS): pointer trajectory, Tab stops, scroll and
-  // touchstart start the same router preload earlier than a hover would. Loaded
-  // at idle after `load`, for the same hydration reason as the line above.
-  useEffect(
-    () =>
-      startDeferred(
-        () => import('@/lib/foresight-prefetch'),
-        (m) => m.startForesightPrefetch(router),
-      ),
-    [router],
-  );
-
   // Inside a Discord Activity iframe, all routes must stay within /discord/*.
   // Redirect any non-discord path to the /discord gateway (not straight to a
   // game: a bot "Play in Discord" launch must reach the gateway so it can open

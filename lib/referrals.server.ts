@@ -9,7 +9,7 @@
  */
 
 import { notice } from '@/lib/notifications/notice-keys';
-import { customAlphabet } from 'nanoid';
+import { customAlphabet } from '@/lib/toolbox/ids';
 import { prisma } from '@/lib/prisma.server';
 import { awardCoins } from '@/lib/coins.server';
 import { createNotification } from '@/lib/notifications.server';

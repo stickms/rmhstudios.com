@@ -13,8 +13,7 @@
  * 429/5xx/network failure is retried at most twice.
  */
 
-import { parse as parseHTML } from 'node-html-parser';
-import sanitizeHtml from 'sanitize-html';
+import { parseWikiHtml, sanitizeWikiHtml, wikiLinkTarget } from './sanitize';
 import { LRUCache } from 'lru-cache';
 
 /** Policy-compliant User-Agent: client name/version and a contact URL (no personal data). */
@@ -155,99 +154,21 @@ async function fetchAndBuild(
     // Yield to the event loop before CPU-intensive parsing
     await new Promise((r) => globalThis.setTimeout(r, 0));
 
-    const root = parseHTML(rawHtml);
+    const root = parseWikiHtml(rawHtml);
 
     // Extract internal wiki links
     const links = new Set<string>();
     const anchors = root.querySelectorAll('a[href]');
     for (const a of anchors) {
-      const href = a.getAttribute('href') || '';
-      // Match internal wiki links: /wiki/Article_Title (but not /wiki/Special:, /wiki/File:, etc.)
-      const match = href.match(/^\.\/([^#:]+)$/);
-      if (match) {
-        const linkTitle = decodeURIComponent(match[1]);
-        links.add(linkTitle);
-      }
+      const linkTitle = wikiLinkTarget(a.getAttribute('href') || '');
+      if (linkTitle !== null) links.add(linkTitle);
     }
 
     // Yield to the event loop before CPU-intensive sanitization
     await new Promise((r) => globalThis.setTimeout(r, 0));
 
-    // Sanitize HTML
-    const sanitized = sanitizeHtml(rawHtml, {
-      allowedTags: sanitizeHtml.defaults.allowedTags.concat([
-        'img',
-        'figure',
-        'figcaption',
-        'section',
-        'span',
-        'sup',
-        'sub',
-        'table',
-        'thead',
-        'tbody',
-        'tr',
-        'th',
-        'td',
-        'caption',
-      ]),
-      allowedAttributes: {
-        a: ['data-wiki-target', 'class'],
-        img: ['src', 'alt', 'width', 'height'],
-        span: ['class'],
-        td: ['colspan', 'rowspan'],
-        th: ['colspan', 'rowspan'],
-      },
-      transformTags: {
-        a: (tagName: string, attribs: sanitizeHtml.Attributes): sanitizeHtml.Tag => {
-          const href = attribs.href || '';
-          const match = href.match(/^\.\/([^#:]+)$/);
-          if (match) {
-            const linkTitle = decodeURIComponent(match[1]);
-            return {
-              tagName,
-              attribs: {
-                'data-wiki-target': linkTitle,
-                class: 'wiki-link',
-              },
-            };
-          }
-          // Strip non-wiki links
-          return {
-            tagName: 'span',
-            attribs: {
-              class: 'stripped-link',
-            },
-          };
-        },
-        img: (_tagName: string, attribs: sanitizeHtml.Attributes): sanitizeHtml.Tag => {
-          let src = attribs.src || '';
-          // Ensure all image URLs use HTTPS (Wikipedia may serve
-          // protocol-relative //upload.wikimedia.org/… URLs)
-          if (src.startsWith('//')) {
-            src = 'https:' + src;
-          } else if (src.startsWith('http://')) {
-            src = src.replace(/^http:\/\//, 'https://');
-          }
-          return {
-            tagName: 'img',
-            attribs: {
-              ...attribs,
-              src,
-            },
-          };
-        },
-      },
-      exclusiveFilter: (frame) => {
-        // Remove nav, footer, script, style, edit links
-        const tag = frame.tag;
-        if (['script', 'style', 'nav', 'footer'].includes(tag)) return true;
-        // Remove elements with edit-related classes
-        const cls = frame.attribs?.class || '';
-        if (cls.includes('mw-editsection') || cls.includes('reference')) return true;
-        return false;
-      },
-    });
+    // Sanitize HTML: serialize the tree already parsed for the links
+    const sanitized = sanitizeWikiHtml(root);
 
     const article: CachedArticle = {
       title: canonicalTitle,

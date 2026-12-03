@@ -537,8 +537,8 @@ function virtualFilesPlugin(
       build.onLoad({ filter: /.*/, namespace: 'vfs' }, (args) => {
         const contents = files[args.path];
         if (contents === undefined) return { errors: [{ text: `Missing file '${args.path}'` }] };
-        // resolveDir lets esbuild resolve the model's bare 'inline' imports (clsx,
-        // zustand, …) from the app's node_modules — VFS files have no real
+        // resolveDir lets esbuild resolve the model's bare 'inline' imports (zustand,
+        // zod) from the app's node_modules — VFS files have no real
         // directory of their own. process.cwd() is the app root in dev and the
         // /app working dir in production, both of which hold the inline deps.
         return { contents, loader: loaderFor(args.path), resolveDir: process.cwd() };

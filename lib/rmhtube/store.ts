@@ -8,7 +8,7 @@
 import type { RealtimeStatus, PeerWaitState } from '@/lib/shared/realtime/types';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { nanoid } from 'nanoid';
+import { nanoid } from '@/lib/toolbox/ids';
 import { acceptServerAnchor, initialVideoState, type PendingLocalAnchor } from './sync-math';
 import { toast } from '@/lib/shared/app-toast';
 import type {

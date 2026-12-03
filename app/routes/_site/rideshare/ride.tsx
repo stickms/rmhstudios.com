@@ -19,7 +19,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
-import { format } from 'date-fns';
+import { formatWeekdayDateTime } from '@/lib/format-date';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -495,7 +495,7 @@ function RequestRidePage() {
                       {ride.scheduledFor && (
                         <span className="flex items-center gap-1 text-xs font-normal text-site-accent">
                           <Clock className="h-3 w-3" />{' '}
-                          {format(new Date(ride.scheduledFor), 'EEE d MMM, h:mm a')}
+                          {formatWeekdayDateTime(new Date(ride.scheduledFor))}
                         </span>
                       )}
                     </div>

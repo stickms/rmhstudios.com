@@ -2,7 +2,7 @@
  * RmhTube — Shared Utility Functions
  */
 
-import { customAlphabet } from 'nanoid';
+import { customAlphabet } from '@/lib/toolbox/ids';
 import { formatClockSeconds } from '../core/format';
 import { ROOM_CODE_LENGTH, ROOM_CODE_ALPHABET } from './constants';
 

@@ -20,7 +20,7 @@ import {
   Route as RouteLucide,
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
-import { format } from 'date-fns';
+import { formatWeekdayTime } from '@/lib/format-date';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { Notice } from '@/components/ui/rules';
 import { Badge } from '@/components/ui/badge';
@@ -524,7 +524,7 @@ function RideCard({
           {rideClassName(ride.rideClass)}
           {ride.status === 'SCHEDULED' && ride.scheduledFor && (
             <Badge variant="default" icon={<CalendarClock aria-hidden />}>
-              {format(new Date(ride.scheduledFor), 'EEE h:mm a')}
+              {formatWeekdayTime(new Date(ride.scheduledFor))}
             </Badge>
           )}
         </span>

@@ -700,10 +700,8 @@ Each recipe says what the spine means on that page and what the one primary is.
   attached to it is the chrome renderer, loaded at idle (V4).
 - B2. No `backdrop-filter`, `filter`, `mix-blend-mode` or `mask` on any site-tier element.
 - B3. The site tier creates exactly one WebGL context (the chrome renderer) and no worker, `MutationObserver` or
-  decorative `ResizeObserver`. One exception (owner, 2026-11-15): the predictive link prefetcher
-  (`lib/foresight-prefetch.ts`, ForesightJS) may keep its one `MutationObserver` on the document and the
-  IntersectionObserver/ResizeObserver it tracks link positions with, because a faster navigation is worth that cost. It
-  loads at idle after `load`, never on the critical path, and still requests animation frames only from input. No
+  decorative `ResizeObserver`. (The 2026-11-15 exception for the ForesightJS link predictor ended on 2026-12-03 when
+  `lib/foresight-prefetch.ts` was removed; the router's intent preload and `lib/viewport-prefetch.ts` remain.) No
   `requestAnimationFrame` callback is pending while the page is at rest.
 - B4. Fonts: DM Sans and DM Mono are the only faces in the site tier's sheet (owner, 2026-11-23, replacing Geist). A
   face a reader chose (`lib/appearance/fonts.ts`) is its own stylesheet, linked by the root only for that reader; no

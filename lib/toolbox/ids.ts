@@ -93,6 +93,9 @@ export function nanoid(size = 21, alphabet = NANOID_ALPHABET, bytes: ByteSource 
   }
 }
 
+/** A generator of `size`-character IDs from `alphabet` (nanoid's `customAlphabet`). */
+export const customAlphabet = (alphabet: string, size: number) => (): string => nanoid(size, alphabet);
+
 export function generateId(kind: IdKind, opts: { size?: number; alphabet?: string } = {}): string {
   switch (kind) {
     case 'uuid-v4':

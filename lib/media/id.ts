@@ -1,4 +1,4 @@
-import { nanoid } from 'nanoid';
+import { nanoid } from '@/lib/toolbox/ids';
 
 export const MEDIA_ID_PREFIX = 'media_';
 
