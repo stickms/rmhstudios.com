@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
 import { FeedAction } from '@/components/ui/feed-action';
 import { SpineItem } from '@/components/ui/spine';
 import { useArrival } from '@/components/ui/arrive';
@@ -35,7 +34,6 @@ export default function QotdCard() {
   const { t } = useTranslation('f-posts-plus');
   const [today, setToday] = useState<Today | null>(null);
   const [hidden, setHidden] = useState(false);
-  const navigate = useNavigate();
   // Steel M9: the card is fetched after idle and lands among posts already showing, so it fades in.
   const arrival = useArrival(!!today && !hidden);
 
@@ -66,59 +64,33 @@ export default function QotdCard() {
     }
   };
 
-  // The question is a post: answering is replying on its page.
-  const answer = () => {
-    void navigate({
-      to: '/qotd',
-    });
-  };
-
-  // A dotless spine item (P3): a prompt, not a post. Plain words and a text link; nothing is boxed, tinted or coloured.
+  // The row reads like any post or announcement in the feed (FeedRow): a label, the question, a line of facts and one
+  // underlined way in, all one link to the question's page, where an answer is a reply. The only other control is the
+  // one that does something else: hiding it for the day.
+  const answered = today.myAnswers > 0;
+  const cta = answered
+    ? t('qotd-see-replies', { defaultValue: 'See the replies' })
+    : today.answerCount > 0
+      ? t('qotd-answer', { defaultValue: 'Answer' })
+      : t('qotd-be-first', { defaultValue: 'Be the first to answer' });
   return (
-    <SpineItem
-      as="section"
-      dot={false}
-      className={arrival}
-      aria-label={t('qotd-card-label', {
-        defaultValue: 'Question of the day',
-      })}
-    >
-      <p className="t-label">
-        {t('qotd-card-label', {
-          defaultValue: 'Question of the day',
-        })}
-      </p>
-      <p className="t-post mt-1 font-medium">{today.text}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-        <Button size="sm" variant="default" onClick={answer}>
-          {t('qotd-answer', {
-            defaultValue: 'Answer',
+    <SpineItem as="article" className={arrival}>
+      <Link to="/qotd" className="block">
+        <span className="t-meta block">{t('qotd-card-label', { defaultValue: 'Question of the day' })}</span>
+        <h3 className="t-heading mt-1">{today.text}</h3>
+        <p className="t-body mt-1 text-site-text-muted">
+          {t('qotd-answer-count', {
+            count: Number(today.answerCount),
+            defaultValue_one: '{{n}} answer',
+            defaultValue: '{{n}} answers',
+            n: today.answerCount,
           })}
-        </Button>
-        <Link to="/qotd" className="t-body text-site-text-muted underline hover:text-site-text">
-          {today.answerCount > 0
-            ? t('qotd-see-answers', {
-                count: Number(today.answerCount),
-                defaultValue_one: 'See all {{n}} answer',
-                defaultValue: 'See all {{n}} answers',
-                n: today.answerCount,
-              })
-            : t('qotd-be-first', {
-                defaultValue: 'Be the first to answer',
-              })}
-        </Link>
-        {today.myAnswers > 0 && (
-          <span className="t-body font-semibold">
-            {t('qotd-answered', {
-              defaultValue: 'You answered today',
-            })}
-          </span>
-        )}
-        <FeedAction onClick={dismiss}>
-          {t('qotd-dismiss', {
-            defaultValue: "Hide today's question",
-          })}
-        </FeedAction>
+          {answered ? ` · ${t('qotd-answered', { defaultValue: 'You answered today' })}` : ''}
+        </p>
+        <span className="t-body mt-1 block font-medium underline">{cta}</span>
+      </Link>
+      <div className="mt-2">
+        <FeedAction onClick={dismiss}>{t('qotd-dismiss', { defaultValue: "Hide today's question" })}</FeedAction>
       </div>
     </SpineItem>
   );
