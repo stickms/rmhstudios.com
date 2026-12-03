@@ -164,7 +164,6 @@ export const route = apiRoute('/api/rmharks', {
         challengeId,
         ttl,
         seriesId,
-        qotdDay,
       } = input;
 
       if (imageUrls?.length && !imageUrls.every((u) => ownsFeedImageUrl(u, session.user.id))) {
@@ -201,11 +200,10 @@ export const route = apiRoute('/api/rmharks', {
         return Response.json({ error: altError }, { status: 400 });
       }
 
-      // posts-plus: expiry (X8), series (X5) and question-of-the-day (X4) fields.
+      // posts-plus: expiry (X8) and series (X5) fields.
       const planned = await planPostsPlus(session.user.id, {
         ttl,
         seriesId,
-        qotdDay,
         audience,
         communityId,
       });

@@ -265,6 +265,14 @@ export const RESTRICTION_WRITERS: readonly RestrictionWriter[] = [
     enforcedBy: { exempt: 'The RMHark bot accounts reply, not a member; there is no member to time out.' },
   },
   {
+    path: 'lib/posts-plus/qotd.server.ts',
+    models: ['rMHarkComment'],
+    enforcedBy: {
+      exempt:
+        'Copies answers members already posted as public posts in as replies, once per past day; it writes no new member text, and a reply made on the question goes through the comment route, which checks the timeout.',
+    },
+  },
+  {
     path: 'lib/messages/send.server.ts',
     models: ['chatMessage'],
     enforcedBy: { paths: ['lib/messages/send.server.ts'] },

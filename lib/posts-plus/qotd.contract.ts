@@ -3,10 +3,9 @@
  * types come from the server module by `import type`.
  */
 import { endpoint } from '@/lib/contract/endpoint';
-import type { FeedItem } from '@/lib/feed-types';
-import type { QotdArchiveRow, QotdPromptView, QotdToday } from '@/lib/posts-plus/qotd.server';
+import type { QotdArchiveRow, QotdThreadView, QotdToday } from '@/lib/posts-plus/qotd.server';
 
-/** Today's prompt, its answer count and how many the viewer has posted (0 signed out). */
+/** Today's question post, its answer count and how many replies the viewer has posted (0 signed out). */
 export const getQotdTodayApi = endpoint<{
   res: QotdToday;
 }>()({
@@ -24,18 +23,13 @@ export const getQotdArchiveApi = endpoint<{
   path: '/api/qotd/archive',
 });
 
-/** One archived day's prompt and a page of its answers. 404 outside the archive window. */
-export const getQotdAnswersApi = endpoint<{
+/** One day's question as a post: where to read and answer it. Today when `day` is omitted; 404 outside the archive window. */
+export const getQotdThreadApi = endpoint<{
   query: {
-    day: string;
-    cursor?: string | undefined;
+    day?: string | undefined;
   };
-  res: {
-    prompt: QotdPromptView;
-    items: FeedItem[];
-    nextCursor: string | null;
-  };
+  res: QotdThreadView;
 }>()({
   method: 'GET',
-  path: '/api/qotd/answers',
+  path: '/api/qotd/thread',
 });

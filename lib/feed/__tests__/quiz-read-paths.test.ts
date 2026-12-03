@@ -40,6 +40,8 @@ const EXCLUDED: Record<string, string> = {
   'lib/feed/ranked-result.server.ts': 'the instant-runoff count of a ranked poll; a quiz is never ranked',
   'lib/scheduled/publish.server.ts': 'writes the poll of a scheduled post (and the quiz answer); returns no poll',
   'lib/social/engagement.server.ts': 'writes the poll of an API post (and the quiz answer); returns only the post id',
+  'lib/posts-plus/qotd.server.ts':
+    'copying an old answer in as a text reply: only whether it had a poll, to add a link to the original; no poll or answer is returned',
   'lib/feed/quiz-poll.ts': 'the rule itself',
 };
 const OUT_OF_SCOPE = /^lib\/(chat-plus|group-chat|messages|calendar)\//;

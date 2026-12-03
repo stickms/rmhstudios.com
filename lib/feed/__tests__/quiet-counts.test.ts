@@ -542,6 +542,9 @@ const EXEMPT: Record<string, string> = {
   'lib/news-wire/discussion.server.ts':
     "the RMH News account's discussion post (a site account that never quiets its counts)",
   'lib/news-wire/feed-pick.server.ts': 'ranking which story to feature; no number leaves for a viewer',
+  // The question of the day: the day's post is the Question of the Day site account's own, and it never hides its numbers.
+  'lib/posts-plus/qotd.server.ts':
+    "the Question of the Day account's post and its reply count (a site account that never quiets its counts)",
   'lib/admin/sweeps.ts': 'a sweep’s own tally of the replies it removes, not a count on any post',
   'lib/admin/sweeps.server.ts': 'a sweep’s own tally of the replies it removes, not a count on any post',
   'lib/feed/api/rmharks.server.ts': 'creating a post: zeros, and the quote card goes through mapQuotedOriginal',

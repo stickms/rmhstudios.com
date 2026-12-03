@@ -570,6 +570,19 @@ model QotdAnswer {
   @@map("qotd_answer")
 }
 
+/// The day's question as a real post: one RMHark by the Question of the Day account (`kind = 'qotd'`), so answers are
+/// ordinary replies. Made lazily the first time a day is opened (lib/posts-plus/qotd.server.ts); for a day that
+/// predates it, the old `qotd_answer` posts are copied in as replies at that moment.
+model QotdThread {
+  dayKey    String   @id @db.VarChar(10)
+  postId    String   @unique
+  createdAt DateTime @default(now())
+
+  post RMHark @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@map("qotd_thread")
+}
+
 /// s03-13 — a community's written rules, in the order moderators set (position 0 first).
 /// A removal or a report quotes the title as a copy, so deleting a rule never rewrites history.
 model CommunityRule {

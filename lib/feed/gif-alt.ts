@@ -136,6 +136,8 @@ export const GIF_ALT_EXEMPT_PATHS: Readonly<Record<string, string>> = {
   'lib/rmhark-ai/gif.server.ts': 'finds a GIF for the AI composer; the picker flow supplies the description',
   'lib/ai/catch-up.server.ts': 'summarises a message as the text "[GIF]"; the image is not shown',
   'lib/communities/automod.ts': 'classifies a post kind from whether it has a GIF; no GIF is shown',
+  'lib/posts-plus/qotd.server.ts':
+    'copying an old answer in as a text reply: a GIF only adds a link to the original post; no GIF is shown or returned',
   'lib/posts-plus/capsules.server.ts': 'a capsule row says it has a GIF (hasGif); the GIF is not shown until it opens',
   'lib/og/post-image.server.tsx': 'OG cards do not change (the card draws the picture, not an alt)',
   'lib/feed/first-link.ts': 'reads whether a post has a GIF to skip its link card; no GIF is shown or returned',

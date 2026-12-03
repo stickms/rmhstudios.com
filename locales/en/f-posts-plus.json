@@ -96,6 +96,7 @@
   "qotd-page-desc": "One question a day. Answer with a post - answers show up here and in the feed.",
   "qotd-page-title": "Question of the day",
   "qotd-past": "Past questions",
+  "qotd-question-load-failed": "Could not load the question",
   "qotd-see-answers": "See all {{n}} answers",
   "qotd-see-answers_one": "See all {{n}} answer",
   "qotd-see-answers_other": "See all {{n}} answers",

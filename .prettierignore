@@ -2688,7 +2688,6 @@ lib/prepaint/generated.ts
 /lib/playtime/heartbeat-loop.ts
 /lib/playtime/playtime.contract.ts
 /lib/playtime/playtime.server.ts
-/lib/posts-plus/api/qotd.answers.server.ts
 /lib/posts-plus/api/qotd.archive.server.ts
 /lib/posts-plus/api/qotd.today.server.ts
 /lib/posts-plus/api/series.$id.follow.server.ts

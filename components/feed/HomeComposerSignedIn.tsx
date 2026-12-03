@@ -201,7 +201,6 @@ export default function HomeComposerSignedIn({ arrival }: { arrival?: string }) 
       }),
     snapshotDraft: () => ({
       content,
-      answering: postsPlus.answering,
     }),
     // A failed post goes back into the field, ahead of anything typed since.
     restoreFailedDraft: (draft) => {
@@ -209,7 +208,6 @@ export default function HomeComposerSignedIn({ arrival }: { arrival?: string }) 
       postsPlus.restore({
         ttl: null,
         series: null,
-        answering: draft.answering,
       });
     },
     resetForm,

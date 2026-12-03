@@ -334,7 +334,7 @@ export function ComposeBox({
     gifAlt,
     imageUrls,
     imageAlts,
-    postsPlus: { ttl: postsPlus.ttl, series: postsPlus.series, answering: postsPlus.answering },
+    postsPlus: { ttl: postsPlus.ttl, series: postsPlus.series },
   });
   const restoreDraft = (d: ReturnType<typeof snapshotDraft>) => {
     setContent(d.content);
