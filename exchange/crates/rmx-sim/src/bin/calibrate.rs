@@ -75,11 +75,11 @@ impl EdgeKind {
     ];
     fn name(self) -> &'static str {
         match self {
-            EdgeKind::StalePickoff => "1 stale quotes (mid +1s..+5s after news moves >2bp with headline, take, 30s)",
-            EdgeKind::LeadLag => "2 lead-lag (leader 2s move >4bp -> followers, 20s)",
+            EdgeKind::StalePickoff => "1 stale quotes (mid +1s..+5s after news moves >2bp with headline, take, 120s)",
+            EdgeKind::LeadLag => "2 lead-lag, passive (leader 2s >4bp: join followers, exit 20s; knows hidden leader)",
             EdgeKind::NewsDrift => "3 post-news drift (headline dir at +2s, hold 60s)",
-            EdgeKind::FlowImbalance => "4 order flow (30s net aggressor > $150k, hold 30s)",
-            EdgeKind::Regime => "5 regime (1-session trend sign, rebalance 1h)",
+            EdgeKind::FlowImbalance => "4 order flow, passive (30s net aggressor >$150k: join, exit 30s)",
+            EdgeKind::Regime => "5 regime (last-session trend sign, rebalance daily 10:00)",
             EdgeKind::Volatility => "6 vol (join best bid/ask when 10m vol < 1d vol)",
         }
     }
@@ -136,6 +136,28 @@ impl Edge {
         let Some(px) = mid(m, sym) else { return };
         let q = qty(usd, px, sym);
         self.take(m, sym, if up { Side::Buy } else { Side::Sell }, q);
+        self.exit_at[sym] = Some(n + hold);
+    }
+
+    /// Passive entry: post-only at the own-side best price; exit (cancel + take) after `hold`.
+    fn join(&mut self, m: &mut Market, sym: usize, up: bool, usd: f64, n: u64, hold: u64) {
+        let (b, a) = m.top(SymbolId(sym as u16));
+        let (Some((b, _)), Some((a, _))) = (b, a) else { return };
+        let (side, price) = if up { (Side::Buy, b) } else { (Side::Sell, a) };
+        let ts = m.now();
+        let _ = m.submit(
+            NewOrder {
+                account: self.account,
+                symbol: SymbolId(sym as u16),
+                side,
+                ty: OrderType::Limit { price },
+                qty: qty(usd, (a + b) as f64 / 2.0, sym),
+                tif: TimeInForce::Gtc,
+                post_only: true,
+                client_order_id: None,
+            },
+            ts,
+        );
         self.exit_at[sym] = Some(n + hold);
     }
 
@@ -345,6 +367,8 @@ fn main() {
         for e in &mut edges {
             for sym in 0..n_sym {
                 if e.exit_at[sym].is_some_and(|t| n >= t) && open[sym] {
+                    let ts = m.now();
+                    m.cancel_all(e.account, Some(SymbolId(sym as u16)), ts);
                     e.flatten(&mut m, sym);
                     e.exit_at[sym] = None;
                 }
@@ -394,7 +418,7 @@ fn main() {
                     let Some(px) = mid(&m, sym) else { continue };
                     let r = (px / px1).ln() * if up { 1.0 } else { -1.0 };
                     if r > 2e-4 {
-                        e.enter(&mut m, sym, up, 10_000.0, n, 120);
+                        e.enter(&mut m, sym, up, 10_000.0, n, 480);
                     }
                 }
             }
@@ -411,7 +435,7 @@ fn main() {
                             let sector = INSTRUMENTS[l].sector;
                             for f in 0..n_sym {
                                 if f != l && INSTRUMENTS[f].sector == sector && e.exit_at[f].is_none() {
-                                    e.enter(&mut m, f, r > 0.0, 10_000.0, n, 80);
+                                    e.join(&mut m, f, r > 0.0, 10_000.0, n, 80);
                                 }
                             }
                             e.cool[l] = n + 80;
@@ -425,13 +449,13 @@ fn main() {
                         }
                         let net: f64 = flow[sym].iter().map(|x| x.1).sum();
                         if net.abs() > 150_000.0 {
-                            e.enter(&mut m, sym, net > 0.0, 10_000.0, n, 120);
+                            e.join(&mut m, sym, net > 0.0, 10_000.0, n, 120);
                             e.cool[sym] = n + 240;
                         }
                     }
                 }
                 EdgeKind::Regime => {
-                    if n % (60 * MIN) != 0 {
+                    if n % STEPS_PER_DAY != 10 * 60 * MIN {
                         continue;
                     }
                     for sym in 0..n_sym {

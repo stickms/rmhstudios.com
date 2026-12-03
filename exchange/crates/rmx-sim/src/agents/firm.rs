@@ -450,7 +450,18 @@ impl Firm {
                 let _ = engine.cancel(account, id, ts);
             }
         }
-        for (side, price, qty) in want {
+        // A quote that would cross someone else's (stale) quote is moved to one tick inside it
+        // rather than rejected, so a side never goes empty behind one mispriced order.
+        let (top_bid, top_ask) = engine.top(SymbolId(sym as u16));
+        for (side, mut price, qty) in want {
+            match (side, top_bid, top_ask) {
+                (Side::Buy, _, Some((a, _))) if price >= a => price = a - 1,
+                (Side::Sell, Some((b, _)), _) if price <= b => price = b + 1,
+                _ => {}
+            }
+            if price < 1 || keep.iter().any(|k: &(OrderId, Side, Price)| k.1 == side && k.2 == price) {
+                continue;
+            }
             let o = NewOrder {
                 account,
                 symbol: SymbolId(sym as u16),
