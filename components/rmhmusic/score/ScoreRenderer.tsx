@@ -8,7 +8,7 @@
  * the editor, with its keyboard navigation: `eventAt` in the layout does the hit test.) The SVG is decoration for assistive technology; `label` names the score as a whole.
  */
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { layoutScore } from '@/lib/rmhmusic/score/layout';
+import { cursorRect, layoutScore } from '@/lib/rmhmusic/score/layout';
 import type { ScoreDoc } from '@/lib/rmhmusic/score/schema';
 
 export interface ScoreCursor {
@@ -59,10 +59,7 @@ export function ScoreRenderer({
     };
   }, [doc, layout]);
 
-  const at =
-    cursor && layout
-      ? layout.eventBoxes.find((b) => b.measure === cursor.measure && b.event === cursor.event)
-      : undefined;
+  const at = cursor && layout ? cursorRect(layout, doc, cursor) : null;
 
   return (
     <div
@@ -77,7 +74,7 @@ export function ScoreRenderer({
       {at && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute rounded-app-sm bg-app-accent/20"
+          className={`pointer-events-none absolute ${at.caret ? 'bg-app-accent' : 'rounded-app-sm bg-app-accent/20'}`}
           style={{ left: at.x, top: at.y, width: at.w, height: at.h }}
         />
       )}

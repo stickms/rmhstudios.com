@@ -1,7 +1,6 @@
 /**
  * SongMetaForm — `/rmhmusic/songs/new`: the details of a new song (title, composer, instrument, tags),
- * which makes a private song with a blank one-part score. The score editor opens on it next; until it
- * ships the song page shows it. Songs are private until their owner makes them public from the library.
+ * which makes a private song with a blank one-part score. The score editor opens on it next. Songs are private until their owner makes them public from the library.
  */
 import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
@@ -54,7 +53,7 @@ export function SongMetaForm() {
         },
       });
       await queryClient.invalidateQueries({ queryKey: ['rmhmusic', 'songbook'] });
-      await navigate({ to: '/rmhmusic/songs/$songId', params: { songId: song.id } });
+      await navigate({ to: '/rmhmusic/songs/$songId/edit', params: { songId: song.id } });
     } catch (err) {
       setError(
         err instanceof HttpError && err.status === 413

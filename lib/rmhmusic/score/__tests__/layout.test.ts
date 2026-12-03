@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveTab, eventAt, layoutScore, STAFF_BLOCK_H } from '../layout';
+import { cursorRect, deriveTab, eventAt, layoutScore, STAFF_BLOCK_H } from '../layout';
 import type { Duration, ScoreDoc, ScoreEvent } from '../schema';
 
 const META: ScoreDoc['meta'] = {
@@ -103,6 +103,31 @@ describe('eventAt', () => {
     const b = l.eventBoxes[5]!;
     expect(eventAt(l, b.x + 1, b.y + 1)).toMatchObject({ measure: b.measure, event: b.event });
     expect(eventAt(l, -5, -5)).toBeNull();
+  });
+});
+
+describe('cursorRect', () => {
+  it('covers the selected event’s box', () => {
+    const d = doc(2);
+    const l = layoutScore(d, 500);
+    const b = l.eventBoxes.find((x) => x.measure === 0 && x.event === 1)!;
+    expect(cursorRect(l, d, { measure: 0, event: 1 })).toEqual({ x: b.x, y: b.y, w: b.w, h: b.h, caret: false });
+  });
+
+  it('is a thin caret after the last event of a measure', () => {
+    const d = doc(1);
+    const l = layoutScore(d, 500);
+    const last = l.eventBoxes.find((x) => x.event === 3)!;
+    const r = cursorRect(l, d, { measure: 0, event: 4 })!;
+    expect(r.caret).toBe(true);
+    expect(r.x).toBeCloseTo(last.x + last.w);
+  });
+
+  it('sits at the start of an empty measure, and is null for a measure that is not there', () => {
+    const d: ScoreDoc = { ...doc(1), measures: [{ events: [] }] };
+    const l = layoutScore(d, 500);
+    expect(cursorRect(l, d, { measure: 0, event: 0 })?.caret).toBe(true);
+    expect(cursorRect(l, d, { measure: 3, event: 0 })).toBeNull();
   });
 });
 

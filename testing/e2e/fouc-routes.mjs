@@ -334,9 +334,14 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     why: 'A token of the wrong shape renders the "no longer shared" page in the same notebook shell, signed out; a live link needs a seeded share.',
   },
   '/rmhmusic/songs/$songId': {
-    path: '/rmhmusic/songs/ode-to-joy',
+    path: '/rmhmusic/songs/fouc-audit',
     fidelity: 'shell',
-    why: 'A song of the songbook; the app shell, the empty score window and the run skeleton paint before the profile loads.',
+    why: 'A song id that is not in the songbook: the app shell paints with the loading skeleton, then the not-found notice; a real song needs a seeded account.',
+  },
+  '/rmhmusic/songs/$songId/edit': {
+    path: '/rmhmusic/songs/fouc-audit/edit',
+    fidelity: 'shell',
+    why: 'As above, for the score editor: the app shell and loading skeleton paint, then the "cannot edit" notice.',
   },
   '/rmhstudy/$roomId': {
     path: '/rmhstudy/fouc-audit',
