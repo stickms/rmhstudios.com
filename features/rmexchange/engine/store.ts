@@ -6,6 +6,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { BookFeed } from './book';
 import { INDEX_SYMBOL } from './instruments';
 import type { ExchangeSource } from './source';
+import { ExchangeError } from './types';
 import type {
   Account,
   Candle,
@@ -20,7 +21,11 @@ import type {
   Trade,
 } from './types';
 
+/** `offline`: the exchange answered 503 or its stream is down (it ships before the engine runs). */
+export type ExchangeStatus = 'loading' | 'live' | 'offline';
+
 export interface ExchangeState {
+  status: ExchangeStatus;
   markets: Market[];
   tickers: Record<string, Ticker>;
   symbol: string;
@@ -42,6 +47,8 @@ export interface ExchangeState {
 }
 
 const BOOK_DEPTH = 12;
+/** How often an offline screen asks again. */
+export const OFFLINE_RETRY_MS = 15_000;
 const TRADES_KEPT = 80;
 
 export interface ExchangeStore {
@@ -55,6 +62,7 @@ export interface ExchangeStore {
 
 export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEAR'): ExchangeStore {
   const store = createStore<ExchangeState>(() => ({
+    status: 'loading',
     markets: [],
     tickers: {},
     symbol: initialSymbol,
@@ -78,6 +86,9 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
   let tradesSub: (() => void) | null = null;
   let candleSub: (() => void) | null = null;
   let feed: BookFeed | null = null;
+  let connection: (() => void) | null = null;
+  let retry: ReturnType<typeof setTimeout> | null = null;
+  let stopped = false;
 
   const publishBook = () => {
     const b = feed?.book;
@@ -181,8 +192,24 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
     store,
     source,
     async start() {
-      const markets = await source.markets();
-      set({ markets });
+      stopped = false;
+      let markets: Market[];
+      try {
+        markets = await source.markets();
+      } catch (e) {
+        if (stopped) return;
+        if (!(e instanceof ExchangeError)) console.error('[rmexchange] markets failed', e);
+        set({ status: 'offline' });
+        retry = setTimeout(() => {
+          retry = null;
+          void this.start();
+        }, OFFLINE_RETRY_MS);
+        return;
+      }
+      if (stopped) return;
+      set({ markets, status: 'live' });
+      connection?.();
+      connection = source.onConnection?.((up) => set({ status: up ? 'live' : 'offline' })) ?? null;
       global = source.subscribe(
         [
           ...markets.map((m) => `ticker:${m.symbol}`),
@@ -197,8 +224,11 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
       subscribeSymbol(get().symbol);
     },
     stop() {
-      for (const u of [global, bookSub, tradesSub, candleSub]) u?.();
-      global = bookSub = tradesSub = candleSub = null;
+      stopped = true;
+      if (retry) clearTimeout(retry);
+      retry = null;
+      for (const u of [global, bookSub, tradesSub, candleSub, connection]) u?.();
+      global = bookSub = tradesSub = candleSub = connection = null;
       feed = null;
     },
     selectSymbol(symbol) {

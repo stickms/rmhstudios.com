@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Tabs } from '@/components/ui/tabs';
@@ -211,12 +212,29 @@ function PhoneTrade() {
   );
 }
 
+/** The page ships before the engine runs: a 503 or a dead stream shows this instead of empty panels. */
+export function ExchangeOffline() {
+  const { t } = useTranslation('rmexchange');
+  return (
+    <div role="status" className="flex flex-1 items-center justify-center px-3 py-16">
+      <EmptyState
+        title={t('offline.title', { defaultValue: 'Exchange offline — opening soon' })}
+        description={t('offline.body', {
+          defaultValue: 'The markets are not trading yet. This page reconnects by itself when the exchange opens.',
+        })}
+      />
+    </div>
+  );
+}
+
 function Shell() {
   const { t } = useTranslation('rmexchange');
   const [view, setView] = useState<View>('trade');
   const desktop = useMediaQuery('(min-width: 1280px)');
+  // The API view is documentation and stays readable while the exchange is down.
+  const offline = useExchange((s) => s.status === 'offline') && view !== 'api';
   return (
-    <div className={`flex flex-col overflow-x-clip bg-site-bg text-site-text ${desktop && view === 'trade' ? 'h-dvh' : 'min-h-dvh'}`}>
+    <div className={`flex flex-col overflow-x-clip bg-site-bg text-site-text ${desktop && view === 'trade' && !offline ? 'h-dvh' : 'min-h-dvh'}`}>
       <div className="surface-chrome flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-site-border px-3 pt-[env(safe-area-inset-top)]">
         <span className="t-heading py-2">RMexcHange</span>
         <Tabs
@@ -236,7 +254,9 @@ function Shell() {
         />
       </div>
       <main id="main" role="tabpanel" aria-labelledby={`rmx-view-tab-${view}`} className="flex min-h-0 flex-1 flex-col">
-        {view === 'trade' ? (
+        {offline ? (
+          <ExchangeOffline />
+        ) : view === 'trade' ? (
           <>
             <div className="border-b border-site-border px-3">
               <Header compact={!desktop} />

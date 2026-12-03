@@ -10,7 +10,8 @@ import type { z } from 'zod';
 import { upstreamError } from '@/lib/exchange/contracts';
 
 const DEFAULT_URL = 'http://exchange:7020';
-const TIMEOUT_MS = 5_000;
+/** Short: a member waiting on a dead engine should see "offline" fast, and a request never hangs. */
+const TIMEOUT_MS = 2_500;
 
 /** rmx-server could not be reached, timed out, is not configured, or answered 5xx. Routes answer 503. */
 export class ExchangeUnavailableError extends Error {

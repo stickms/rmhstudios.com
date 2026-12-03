@@ -96,6 +96,8 @@
   "nav.street": "Street",
   "nav.trade": "Trade",
   "news.empty": "No news yet",
+  "offline.body": "The markets are not trading yet. This page reconnects by itself when the exchange opens.",
+  "offline.title": "Exchange offline — opening soon",
   "orders.cancel": "Cancel",
   "orders.empty": "No open orders",
   "phone.book": "Book",

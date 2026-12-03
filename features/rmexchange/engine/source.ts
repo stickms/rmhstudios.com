@@ -50,6 +50,8 @@ export interface ExchangeSource {
   firms(): Promise<Firm[]>;
   /** Subscribe to channels; returns the unsubscribe. A `book:` channel starts with a snapshot. */
   subscribe(channels: string[], onMessage: StreamHandler): () => void;
+  /** Stream up (true) or down (false), for a source that can lose its connection. Returns the unsubscribe. */
+  onConnection?(cb: (up: boolean) => void): () => void;
 }
 
 export { INDEX_SYMBOL } from './instruments';

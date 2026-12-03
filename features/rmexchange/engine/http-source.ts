@@ -35,6 +35,8 @@ const API = '/api/v1/exchange';
 const PRIVATE = new Set(['orders', 'fills', 'account']);
 const ACCOUNT_DEBOUNCE_MS = 400;
 const MAX_BACKOFF_MS = 15_000;
+/** A dropped stream that is back within this long never shows as offline. */
+const OFFLINE_GRACE_MS = 3_000;
 
 type Query = Record<string, string | number | undefined>;
 
@@ -88,6 +90,8 @@ export class HttpExchangeSource implements ExchangeSource {
   private backoff = 500;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private accountTimer: ReturnType<typeof setTimeout> | null = null;
+  private downTimer: ReturnType<typeof setTimeout> | null = null;
+  private statusListeners = new Set<(up: boolean) => void>();
 
   constructor(private readonly wsUrl: () => string = defaultWsUrl) {}
 
@@ -142,6 +146,15 @@ export class HttpExchangeSource implements ExchangeSource {
   }
 
   // ─── Stream ────────────────────────────────────────────────────────────
+
+  onConnection(cb: (up: boolean) => void): () => void {
+    this.statusListeners.add(cb);
+    return () => this.statusListeners.delete(cb);
+  }
+
+  private setUp(up: boolean) {
+    for (const cb of this.statusListeners) cb(up);
+  }
 
   subscribe(channels: string[], onMessage: StreamHandler): () => void {
     const fresh: string[] = [];
@@ -251,8 +264,13 @@ export class HttpExchangeSource implements ExchangeSource {
     const ws = new WebSocket(this.wsUrl());
     this.ws = ws;
     this.authed = false;
+    let opened = false;
     ws.onopen = () => {
+      opened = true;
       this.backoff = 500;
+      if (this.downTimer) clearTimeout(this.downTimer);
+      this.downTimer = null;
+      this.setUp(true);
       this.send([...this.channels.keys()]);
     };
     ws.onmessage = (ev) => this.onMessage(String(ev.data));
@@ -260,6 +278,14 @@ export class HttpExchangeSource implements ExchangeSource {
       if (this.ws !== ws) return;
       this.ws = null;
       if (this.channels.size === 0) return;
+      // Never connected: the engine is down now. A drop gets a grace period to reconnect first.
+      if (!opened) this.setUp(false);
+      else if (!this.downTimer) {
+        this.downTimer = setTimeout(() => {
+          this.downTimer = null;
+          if (this.ws?.readyState !== WebSocket.OPEN) this.setUp(false);
+        }, OFFLINE_GRACE_MS);
+      }
       this.reconnectTimer = setTimeout(() => {
         this.reconnectTimer = null;
         this.connect();
@@ -273,7 +299,8 @@ export class HttpExchangeSource implements ExchangeSource {
   private close() {
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     if (this.accountTimer) clearTimeout(this.accountTimer);
-    this.reconnectTimer = this.accountTimer = null;
+    if (this.downTimer) clearTimeout(this.downTimer);
+    this.reconnectTimer = this.accountTimer = this.downTimer = null;
     const ws = this.ws;
     this.ws = null;
     ws?.close();

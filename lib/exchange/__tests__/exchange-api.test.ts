@@ -91,7 +91,7 @@ const BASE = 'https://rmhstudios.com/api/v1/exchange';
 const KEY = { authorization: 'Bearer rmh_live_x' };
 const COOKIE = { cookie: 'better-auth.session_token=abc' };
 
-type Upstream = { url: URL; method: string; headers: Headers; body: Json };
+type Upstream = { url: URL; method: string; headers: Headers; body: Json; signal?: AbortSignal | null };
 let calls: Upstream[] = [];
 let reply: (u: Upstream) => Response | Promise<Response>;
 
@@ -136,6 +136,7 @@ beforeEach(() => {
       method: init.method ?? 'GET',
       headers: new Headers(init.headers),
       body: init.body ? JSON.parse(String(init.body)) : undefined,
+      signal: init.signal,
     };
     calls.push(u);
     return reply(u);
@@ -304,6 +305,16 @@ describe('upstream answers', () => {
     h.session = { user: { id: 'u-session' } };
     expect((await call(streamToken.POST, req('/stream-token', { method: 'POST', headers: COOKIE }))).status).toBe(503);
   });
+
+  it('never hangs: an upstream that accepts the connection and never answers is 503 after the timeout', async () => {
+    reply = (u) =>
+      new Promise((_, reject) => u.signal?.addEventListener('abort', () => reject(u.signal?.reason), { once: true }));
+    const started = Date.now();
+    const res = await call(markets.GET, req('/markets'));
+    expect(res.status).toBe(503);
+    expect((await res.json()).error.code).toBe('exchange_unavailable');
+    expect(Date.now() - started).toBeLessThan(4_000);
+  }, 10_000);
 
   it('strips fields the contract does not name (no hidden state leaks)', async () => {
     reply = () => json({ ...ACCOUNT, trueValue: '181.02', regime: 'trend', positions: [{ symbol: 'PEAR', qty: '1', avgPx: '1.00', last: null, unrealizedPnl: '0.00', mmInventory: 9 }] });
