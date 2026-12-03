@@ -1,0 +1,10 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 42ff614dc5152e6c79ca262c4eae3fa1f9e4a754ebe66a8452ad5b97786d4016 # shrinks to s = Setup { start: 1796310000000, cash: [0, 0, 0, 0], pear: [0, 11, 0, 0], rmhc: [0, 0, 0, 0], bot: 0 }, ops = [Submit { acct: 2, crypto: false, buy: false, market: false, px: 97, qty: 1, tif: 0, post_only: false }, Submit { acct: 2, crypto: false, buy: false, market: false, px: 97, qty: 1, tif: 2, post_only: false }]
+cc 2dfd179357f28a837dd5d5012836e40b32ee1bd684ea106841fbe43533905f87 # shrinks to s = Setup { start: 1796310000000, cash: [0, 0, 0, 1477], pear: [0, 0, 7, 0], rmhc: [0, 0, 0, 0], bot: 0 }, ops = [Submit { acct: 3, crypto: false, buy: false, market: false, px: 106, qty: 1, tif: 0, post_only: false }, Submit { acct: 4, crypto: false, buy: true, market: false, px: 98, qty: 14, tif: 2, post_only: false }, Submit { acct: 4, crypto: false, buy: true, market: true, px: 95, qty: 1, tif: 0, post_only: false }]
+cc 4afc53d2ae3398741666fdbac9d7bc50822ab644285dee647b85b0eb9f723b06 # shrinks to s = Setup { start: 1796335200000, cash: [0, 0, 1, 0], pear: [0, 0, 0, 0], rmhc: [6666, 0, 0, 0], bot: 0 }, ops = [Submit { acct: 1, crypto: true, buy: false, market: false, px: 95, qty: 1, tif: 0, post_only: false }, Submit { acct: 3, crypto: true, buy: true, market: true, px: 95, qty: 1, tif: 0, post_only: false }]
+cc 7c735f1fdace58fd5e76c133d9ce08cdf7e6772ff3fec63f59d8088002dc8f8d # shrinks to s = Setup { start: 1796310000000, cash: [0, 0, 0, 2], pear: [0, 0, 0, 0], rmhc: [0, 0, 63327, 0], bot: 0 }, ops = [Submit { acct: 3, crypto: true, buy: false, market: false, px: 95, qty: 1, tif: 0, post_only: false }, Submit { acct: 4, crypto: true, buy: true, market: false, px: 95, qty: 3, tif: 0, post_only: false }]
