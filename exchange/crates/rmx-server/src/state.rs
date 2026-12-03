@@ -5,8 +5,8 @@
 use std::collections::HashMap;
 
 use rmx_core::{
-    AccountId, CancelReason, Cents, Event, Kind, OrderId, OrderType, Price, Qty, Seq, Side, SymbolId,
-    TimeInForce, Ts, INSTRUMENTS,
+    AccountId, CancelReason, Cents, Event, Kind, OrderId, OrderType, Price, Qty, Seq, Side,
+    SymbolId, TimeInForce, Ts, INSTRUMENTS,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -90,7 +90,10 @@ impl OrderMeta {
 }
 
 pub fn qty_decimals(symbol: &str) -> u32 {
-    INSTRUMENTS.iter().find(|i| i.symbol == symbol).map_or(0, |i| i.qty_decimals)
+    INSTRUMENTS
+        .iter()
+        .find(|i| i.symbol == symbol)
+        .map_or(0, |i| i.qty_decimals)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -117,17 +120,70 @@ impl Candle {
 /// Writes for the persister. Upserts carry full rows, so later ones for the same key win.
 #[derive(Debug, Clone)]
 pub enum DbOp {
-    Journal { seq: Seq, ts: Ts, event: String },
+    Journal {
+        seq: Seq,
+        ts: Ts,
+        event: String,
+    },
     Order(OrderMeta),
-    Trade { id: i64, seq: Seq, symbol: String, price: Price, qty: Qty, aggressor: Side, maker_order: OrderId, taker_order: OrderId, ts: Ts },
-    Fill { id: i64, order_id: OrderId, account: AccountId, trade_id: i64, symbol: String, side: Side, price: Price, qty: Qty, fee: Cents, maker: bool, ts: Ts },
-    Balance { account: AccountId, cash: Cents, reserved: Cents },
-    Position { account: AccountId, symbol: String, qty: Qty, reserved: Qty, avg_px: Price },
-    Volume { user_id: String, day: i64, notional: Cents },
-    Candle { symbol: String, interval: &'static str, candle: Candle },
-    News { id: i64, news: News },
-    Snapshot { seq: Seq, state: Vec<u8> },
-    FirmStats { ts: Ts, stats: Vec<FirmStats> },
+    Trade {
+        id: i64,
+        seq: Seq,
+        symbol: String,
+        price: Price,
+        qty: Qty,
+        aggressor: Side,
+        maker_order: OrderId,
+        taker_order: OrderId,
+        ts: Ts,
+    },
+    Fill {
+        id: i64,
+        order_id: OrderId,
+        account: AccountId,
+        trade_id: i64,
+        symbol: String,
+        side: Side,
+        price: Price,
+        qty: Qty,
+        fee: Cents,
+        maker: bool,
+        ts: Ts,
+    },
+    Balance {
+        account: AccountId,
+        cash: Cents,
+        reserved: Cents,
+    },
+    Position {
+        account: AccountId,
+        symbol: String,
+        qty: Qty,
+        reserved: Qty,
+        avg_px: Price,
+    },
+    Volume {
+        user_id: String,
+        day: i64,
+        notional: Cents,
+    },
+    Candle {
+        symbol: String,
+        interval: &'static str,
+        candle: Candle,
+    },
+    News {
+        id: i64,
+        news: News,
+    },
+    Snapshot {
+        seq: Seq,
+        state: Vec<u8>,
+    },
+    FirmStats {
+        ts: Ts,
+        stats: Vec<FirmStats>,
+    },
 }
 
 /// A stream message: channel key (private ones are `orders#<account>`), then the full JSON text.
@@ -219,10 +275,25 @@ impl MarketState {
         if !je.cmds.is_empty() {
             journal["cmds"] = serde_json::to_value(&je.cmds).expect("serializable");
         }
-        out.db.push(DbOp::Journal { seq: je.seq, ts: je.ts, event: journal.to_string() });
+        out.db.push(DbOp::Journal {
+            seq: je.seq,
+            ts: je.ts,
+            event: journal.to_string(),
+        });
         let seq = je.seq;
         match &je.event {
-            Event::OrderAccepted { order_id, account, symbol, side, ty, qty, tif, post_only, client_order_id, ts } => {
+            Event::OrderAccepted {
+                order_id,
+                account,
+                symbol,
+                side,
+                ty,
+                qty,
+                tif,
+                post_only,
+                client_order_id,
+                ts,
+            } => {
                 let meta = OrderMeta {
                     id: *order_id,
                     account: *account,
@@ -242,27 +313,56 @@ impl MarketState {
                     updated: *ts,
                 };
                 out.db.push(DbOp::Order(meta.clone()));
-                out.msgs.push(update(private_key("orders", *account), seq, meta.json()));
+                out.msgs
+                    .push(update(private_key("orders", *account), seq, meta.json()));
                 self.orders.insert(*order_id, meta);
             }
             Event::OrderRejected { .. } => {}
-            Event::OrderCancelled { order_id, reason, ts, .. } => {
+            Event::OrderCancelled {
+                order_id,
+                reason,
+                ts,
+                ..
+            } => {
                 if let Some(mut m) = self.orders.remove(order_id) {
-                    m.status = if *reason == CancelReason::Expired { "expired" } else { "cancelled" }.into();
+                    m.status = if *reason == CancelReason::Expired {
+                        "expired"
+                    } else {
+                        "cancelled"
+                    }
+                    .into();
                     m.updated = *ts;
                     self.order_changed(m, seq, out);
                 }
             }
             Event::Trade {
-                symbol, price, qty, aggressor, maker_order, maker_account, maker_fee, maker_remaining,
-                taker_order, taker_account, taker_fee, taker_remaining, ts,
+                symbol,
+                price,
+                qty,
+                aggressor,
+                maker_order,
+                maker_account,
+                maker_fee,
+                maker_remaining,
+                taker_order,
+                taker_account,
+                taker_fee,
+                taker_remaining,
+                ts,
             } => {
                 let sym = sym_name(*symbol);
                 let inst = &INSTRUMENTS[symbol.0 as usize];
                 let id = seq as i64;
                 out.db.push(DbOp::Trade {
-                    id, seq, symbol: sym.into(), price: *price, qty: *qty, aggressor: *aggressor,
-                    maker_order: *maker_order, taker_order: *taker_order, ts: *ts,
+                    id,
+                    seq,
+                    symbol: sym.into(),
+                    price: *price,
+                    qty: *qty,
+                    aggressor: *aggressor,
+                    maker_order: *maker_order,
+                    taker_order: *taker_order,
+                    ts: *ts,
                 });
                 out.msgs.push(update(
                     format!("trades:{sym}"),
@@ -270,16 +370,42 @@ impl MarketState {
                     json!({ "id": id.to_string(), "px": cents(*price), "qty": dec(*qty as i128, inst.qty_decimals),
                             "aggressor": side_str(*aggressor), "ts": ts }),
                 ));
-                let notional = (*price as i128 * *qty as i128 / 10i128.pow(inst.qty_decimals)) as Cents;
+                let notional =
+                    (*price as i128 * *qty as i128 / 10i128.pow(inst.qty_decimals)) as Cents;
                 for (maker, order, account, fee, remaining) in [
-                    (true, *maker_order, *maker_account, *maker_fee, *maker_remaining),
-                    (false, *taker_order, *taker_account, *taker_fee, *taker_remaining),
+                    (
+                        true,
+                        *maker_order,
+                        *maker_account,
+                        *maker_fee,
+                        *maker_remaining,
+                    ),
+                    (
+                        false,
+                        *taker_order,
+                        *taker_account,
+                        *taker_fee,
+                        *taker_remaining,
+                    ),
                 ] {
-                    let side = if maker { aggressor.opposite() } else { *aggressor };
+                    let side = if maker {
+                        aggressor.opposite()
+                    } else {
+                        *aggressor
+                    };
                     let fill_id = id * 2 + i64::from(!maker);
                     out.db.push(DbOp::Fill {
-                        id: fill_id, order_id: order, account, trade_id: id, symbol: sym.into(), side,
-                        price: *price, qty: *qty, fee, maker, ts: *ts,
+                        id: fill_id,
+                        order_id: order,
+                        account,
+                        trade_id: id,
+                        symbol: sym.into(),
+                        side,
+                        price: *price,
+                        qty: *qty,
+                        fee,
+                        maker,
+                        ts: *ts,
                     });
                     out.msgs.push(update(
                         private_key("fills", account),
@@ -291,7 +417,11 @@ impl MarketState {
                     ));
                     self.add_cost(account, *symbol, side, *price, *qty);
                     if let Some(user) = self.users.get(&account) {
-                        out.db.push(DbOp::Volume { user_id: user.clone(), day: ts.div_euclid(DAY_MS), notional });
+                        out.db.push(DbOp::Volume {
+                            user_id: user.clone(),
+                            day: ts.div_euclid(DAY_MS),
+                            notional,
+                        });
                     }
                     if let Some(mut m) = self.orders.remove(&order) {
                         m.filled = m.qty - remaining;
@@ -314,30 +444,61 @@ impl MarketState {
                 }
                 out.tickers.push(*symbol);
             }
-            Event::BookDelta { symbol, side, price, new_level_qty } => {
+            Event::BookDelta {
+                symbol,
+                side,
+                price,
+                new_level_qty,
+            } => {
                 out.book.push((*symbol, *side, *price, *new_level_qty));
                 out.tickers.push(*symbol);
             }
             Event::SessionChanged { symbol, .. } => out.tickers.push(*symbol),
-            Event::Balance { account, cash, reserved } => {
-                out.db.push(DbOp::Balance { account: *account, cash: *cash, reserved: *reserved });
+            Event::Balance {
+                account,
+                cash,
+                reserved,
+            } => {
+                out.db.push(DbOp::Balance {
+                    account: *account,
+                    cash: *cash,
+                    reserved: *reserved,
+                });
                 out.msgs.push(update(
                     private_key("account", *account),
                     seq,
                     json!({ "cash": cents(*cash), "reserved": cents(*reserved) }),
                 ));
             }
-            Event::Position { account, symbol, qty, reserved } => {
-                let e = self.cost.entry(*account).or_default().entry(symbol.0).or_insert((0, 0));
+            Event::Position {
+                account,
+                symbol,
+                qty,
+                reserved,
+            } => {
+                let e = self
+                    .cost
+                    .entry(*account)
+                    .or_default()
+                    .entry(symbol.0)
+                    .or_insert((0, 0));
                 if e.0 != *qty {
                     // Set directly (season settle, bot endowment): value the change at the last price.
                     let px = self.last[symbol.0 as usize].unwrap_or(0) as i128;
-                    *e = if *qty <= 0 { (0, 0) } else { (*qty, e.1 + (*qty - e.0) as i128 * px) };
+                    *e = if *qty <= 0 {
+                        (0, 0)
+                    } else {
+                        (*qty, e.1 + (*qty - e.0) as i128 * px)
+                    };
                 }
                 let avg_px = self.avg_px(*account, *symbol);
                 let d = INSTRUMENTS[symbol.0 as usize].qty_decimals;
                 out.db.push(DbOp::Position {
-                    account: *account, symbol: sym_name(*symbol).into(), qty: *qty, reserved: *reserved, avg_px,
+                    account: *account,
+                    symbol: sym_name(*symbol).into(),
+                    qty: *qty,
+                    reserved: *reserved,
+                    avg_px,
                 });
                 out.msgs.push(update(
                     private_key("account", *account),
@@ -351,7 +512,8 @@ impl MarketState {
 
     fn order_changed(&mut self, m: OrderMeta, seq: Seq, out: &mut Out) {
         out.db.push(DbOp::Order(m.clone()));
-        out.msgs.push(update(private_key("orders", m.account), seq, m.json()));
+        out.msgs
+            .push(update(private_key("orders", m.account), seq, m.json()));
         if m.status == "open" {
             self.orders.insert(m.id, m);
         } else {
@@ -360,12 +522,21 @@ impl MarketState {
     }
 
     fn add_cost(&mut self, account: AccountId, sym: SymbolId, side: Side, price: Price, qty: Qty) {
-        let e = self.cost.entry(account).or_default().entry(sym.0).or_insert((0, 0));
+        let e = self
+            .cost
+            .entry(account)
+            .or_default()
+            .entry(sym.0)
+            .or_insert((0, 0));
         match side {
             Side::Buy => *e = (e.0 + qty, e.1 + price as i128 * qty as i128),
             Side::Sell => {
                 let left = e.0 - qty;
-                *e = if left <= 0 { (0, 0) } else { (left, e.1 * left as i128 / e.0 as i128) };
+                *e = if left <= 0 {
+                    (0, 0)
+                } else {
+                    (left, e.1 * left as i128 / e.0 as i128)
+                };
             }
         }
     }
@@ -387,7 +558,16 @@ impl MarketState {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn candle_trade(&mut self, sym: &str, d: u32, ts: Ts, px: i64, qty: Qty, seq: Seq, out: &mut Out) {
+    fn candle_trade(
+        &mut self,
+        sym: &str,
+        d: u32,
+        ts: Ts,
+        px: i64,
+        qty: Qty,
+        seq: Seq,
+        out: &mut Out,
+    ) {
         for (iv, ms) in INTERVALS {
             let t = ts - ts.rem_euclid(ms);
             let key = candle_key(sym, iv);
@@ -405,13 +585,25 @@ impl MarketState {
                             self.prev_close.insert(sym.to_string(), p.c);
                         }
                     }
-                    let c = Candle { t, o: px, h: px, l: px, c: px, v: qty };
+                    let c = Candle {
+                        t,
+                        o: px,
+                        h: px,
+                        l: px,
+                        c: px,
+                        v: qty,
+                    };
                     self.candles.insert(key, c);
                     c
                 }
             };
-            out.db.push(DbOp::Candle { symbol: sym.into(), interval: iv, candle: c });
-            out.msgs.push(update(format!("candles:{sym}:{iv}"), seq, c.json(d)));
+            out.db.push(DbOp::Candle {
+                symbol: sym.into(),
+                interval: iv,
+                candle: c,
+            });
+            out.msgs
+                .push(update(format!("candles:{sym}:{iv}"), seq, c.json(d)));
         }
     }
 

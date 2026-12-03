@@ -18,11 +18,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use crate::fees::{ceil_div, to_cents, FeeSchedule, Liquidity, VolumeWindow};
 use crate::instruments::{Instrument, Kind, INSTRUMENTS};
 use crate::session;
-use serde::{Deserialize, Serialize};
 use crate::{
     AccountId, CancelReason, Cents, Depth, Event, NewOrder, OrderId, OrderType, Price, Qty, Reject,
     Seq, Side, SymbolId, TimeInForce, Ts, Venue,
 };
+use serde::{Deserialize, Serialize};
 
 /// Largest accepted limit price, cents (10,000,000.00 RMHUSD).
 pub const MAX_PRICE: Price = 1_000_000_000;
@@ -169,14 +169,41 @@ pub struct Engine {
 #[serde(tag = "cmd", rename_all = "snake_case")]
 #[allow(clippy::large_enum_variant)] // one input at a time; boxing buys nothing
 pub enum Input {
-    Submit { order: NewOrder, now: Ts },
-    Cancel { account: AccountId, order_id: OrderId, now: Ts },
-    CancelAll { account: AccountId, symbol: Option<SymbolId>, now: Ts },
-    Advance { now: Ts },
-    OpenAccount { account: AccountId, cash: Cents, is_bot: bool },
-    SetCash { account: AccountId, cash: Cents },
-    SetPosition { account: AccountId, symbol: SymbolId, qty: Qty },
-    SetVolume { account: AccountId, volume: VolumeWindow },
+    Submit {
+        order: NewOrder,
+        now: Ts,
+    },
+    Cancel {
+        account: AccountId,
+        order_id: OrderId,
+        now: Ts,
+    },
+    CancelAll {
+        account: AccountId,
+        symbol: Option<SymbolId>,
+        now: Ts,
+    },
+    Advance {
+        now: Ts,
+    },
+    OpenAccount {
+        account: AccountId,
+        cash: Cents,
+        is_bot: bool,
+    },
+    SetCash {
+        account: AccountId,
+        cash: Cents,
+    },
+    SetPosition {
+        account: AccountId,
+        symbol: SymbolId,
+        qty: Qty,
+    },
+    SetVolume {
+        account: AccountId,
+        volume: VolumeWindow,
+    },
 }
 
 impl Engine {
@@ -242,8 +269,16 @@ impl Engine {
     pub fn apply(&mut self, input: Input) -> Result<Option<OrderId>, Reject> {
         match input {
             Input::Submit { order, now } => self.submit(order, now).map(Some),
-            Input::Cancel { account, order_id, now } => self.cancel(account, order_id, now).map(|_| None),
-            Input::CancelAll { account, symbol, now } => {
+            Input::Cancel {
+                account,
+                order_id,
+                now,
+            } => self.cancel(account, order_id, now).map(|_| None),
+            Input::CancelAll {
+                account,
+                symbol,
+                now,
+            } => {
                 self.cancel_all(account, symbol, now);
                 Ok(None)
             }
@@ -251,12 +286,20 @@ impl Engine {
                 self.advance(now);
                 Ok(None)
             }
-            Input::OpenAccount { account, cash, is_bot } => {
+            Input::OpenAccount {
+                account,
+                cash,
+                is_bot,
+            } => {
                 self.open_account(account, cash, is_bot);
                 Ok(None)
             }
             Input::SetCash { account, cash } => self.set_cash(account, cash).map(|_| None),
-            Input::SetPosition { account, symbol, qty } => self.set_position(account, symbol, qty).map(|_| None),
+            Input::SetPosition {
+                account,
+                symbol,
+                qty,
+            } => self.set_position(account, symbol, qty).map(|_| None),
             Input::SetVolume { account, volume } => self.set_volume(account, volume).map(|_| None),
         }
     }
@@ -265,7 +308,11 @@ impl Engine {
 
     /// Opens an account with `cash`. Returns false (and changes nothing) if it already exists.
     pub fn open_account(&mut self, id: AccountId, cash: Cents, is_bot: bool) -> bool {
-        self.log(|| Input::OpenAccount { account: id, cash, is_bot });
+        self.log(|| Input::OpenAccount {
+            account: id,
+            cash,
+            is_bot,
+        });
         if self.accounts.contains_key(&id) || cash < 0 {
             return false;
         }
@@ -303,7 +350,11 @@ impl Engine {
         symbol: SymbolId,
         qty: Qty,
     ) -> Result<(), Reject> {
-        self.log(|| Input::SetPosition { account: id, symbol, qty });
+        self.log(|| Input::SetPosition {
+            account: id,
+            symbol,
+            qty,
+        });
         if symbol.0 as usize >= INSTRUMENTS.len() {
             return Err(Reject::UnknownSymbol);
         }
@@ -319,7 +370,10 @@ impl Engine {
 
     /// Restores an account's 30-day volume (it carries across seasons; the server persists it).
     pub fn set_volume(&mut self, id: AccountId, volume: VolumeWindow) -> Result<(), Reject> {
-        self.log(|| Input::SetVolume { account: id, volume: volume.clone() });
+        self.log(|| Input::SetVolume {
+            account: id,
+            volume: volume.clone(),
+        });
         let a = self.accounts.get_mut(&id).ok_or(Reject::UnknownAccount)?;
         a.volume = volume;
         Ok(())
@@ -561,7 +615,10 @@ impl Engine {
     }
 
     fn do_submit(&mut self, o: NewOrder, now: Ts) -> Result<OrderId, Reject> {
-        self.log(|| Input::Submit { order: o.clone(), now });
+        self.log(|| Input::Submit {
+            order: o.clone(),
+            now,
+        });
         self.advance_to(now);
         let (notional_reserved, fee_reserved, collar) = match self.validate(&o) {
             Ok(v) => v,
@@ -1076,7 +1133,11 @@ impl Venue for Engine {
     }
 
     fn cancel(&mut self, account: AccountId, id: OrderId, now: Ts) -> Result<(), Reject> {
-        self.log(|| Input::Cancel { account, order_id: id, now });
+        self.log(|| Input::Cancel {
+            account,
+            order_id: id,
+            now,
+        });
         self.advance_to(now);
         match self.orders.get(&id) {
             Some(o) if o.account == account => {
@@ -1088,7 +1149,11 @@ impl Venue for Engine {
     }
 
     fn cancel_all(&mut self, account: AccountId, symbol: Option<SymbolId>, now: Ts) {
-        self.log(|| Input::CancelAll { account, symbol, now });
+        self.log(|| Input::CancelAll {
+            account,
+            symbol,
+            now,
+        });
         self.advance_to(now);
         let Some(a) = self.accounts.get(&account) else {
             return;

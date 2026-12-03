@@ -5,7 +5,7 @@
 //! deterministic), which reproduces agents' orders too without re-running the agents.
 
 use rmx_core::{
-    AccountId, Cents, Depth, Engine, Event, Input, NewOrder, OrderId, Price, Qty, Reject, Seq, SymbolId, Ts,
+    AccountId, Cents, Engine, Event, Input, NewOrder, OrderId, Qty, Reject, Seq, SymbolId, Ts,
     Venue, VolumeWindow,
 };
 use serde::{Deserialize, Serialize};
@@ -16,21 +16,49 @@ use serde::{Deserialize, Serialize};
 #[serde(tag = "cmd", rename_all = "snake_case")]
 #[allow(clippy::large_enum_variant)] // one command at a time; boxing buys nothing
 pub enum Cmd {
-    Submit { order: NewOrder, now: Ts },
-    Cancel { account: AccountId, order_id: OrderId, now: Ts },
-    CancelAll { account: AccountId, symbol: Option<SymbolId>, now: Ts },
+    Submit {
+        order: NewOrder,
+        now: Ts,
+    },
+    Cancel {
+        account: AccountId,
+        order_id: OrderId,
+        now: Ts,
+    },
+    CancelAll {
+        account: AccountId,
+        symbol: Option<SymbolId>,
+        now: Ts,
+    },
     /// Moves the clock: session opens/closes, `Day` expiries.
-    Advance { now: Ts },
+    Advance {
+        now: Ts,
+    },
     /// Opens an account (no-op if it exists) and restores its 30-day volume.
-    OpenAccount { account: AccountId, cash: Cents, is_bot: bool, volume: VolumeWindow },
-    SetCash { account: AccountId, cash: Cents },
-    SetPosition { account: AccountId, symbol: SymbolId, qty: Qty },
+    OpenAccount {
+        account: AccountId,
+        cash: Cents,
+        is_bot: bool,
+        volume: VolumeWindow,
+    },
+    SetCash {
+        account: AccountId,
+        cash: Cents,
+    },
+    SetPosition {
+        account: AccountId,
+        symbol: SymbolId,
+        qty: Qty,
+    },
 }
 
 impl Cmd {
     /// True for the order commands, which go through the driver's venue.
     pub fn is_order(&self) -> bool {
-        matches!(self, Cmd::Submit { .. } | Cmd::Cancel { .. } | Cmd::CancelAll { .. })
+        matches!(
+            self,
+            Cmd::Submit { .. } | Cmd::Cancel { .. } | Cmd::CancelAll { .. }
+        )
     }
 }
 
@@ -38,8 +66,16 @@ impl Cmd {
 pub fn apply_venue(v: &mut dyn Venue, cmd: Cmd) -> Result<Option<OrderId>, Reject> {
     match cmd {
         Cmd::Submit { order, now } => v.submit(order, now).map(Some),
-        Cmd::Cancel { account, order_id, now } => v.cancel(account, order_id, now).map(|_| None),
-        Cmd::CancelAll { account, symbol, now } => {
+        Cmd::Cancel {
+            account,
+            order_id,
+            now,
+        } => v.cancel(account, order_id, now).map(|_| None),
+        Cmd::CancelAll {
+            account,
+            symbol,
+            now,
+        } => {
             v.cancel_all(account, symbol, now);
             Ok(None)
         }
@@ -78,7 +114,11 @@ fn event_ts(e: &Event) -> Option<Ts> {
 impl Exchange {
     pub fn new(mut engine: Engine) -> Self {
         engine.record_inputs(true);
-        Exchange { engine, out: Vec::new(), pending: Vec::new() }
+        Exchange {
+            engine,
+            out: Vec::new(),
+            pending: Vec::new(),
+        }
     }
 
     pub fn engine(&self) -> &Engine {
@@ -122,7 +162,12 @@ impl Exchange {
                 self.pending.push(i);
             }
             let ts = event_ts(&event).unwrap_or(clock);
-            self.out.push(JEvent { seq, ts, event, cmds: std::mem::take(&mut self.pending) });
+            self.out.push(JEvent {
+                seq,
+                ts,
+                event,
+                cmds: std::mem::take(&mut self.pending),
+            });
         }
         self.pending.extend(inputs.map(|(_, i)| i));
     }
@@ -141,24 +186,22 @@ pub fn apply_engine(e: &mut Engine, cmd: Cmd) -> Result<Option<OrderId>, Reject>
             e.advance(now);
             Ok(None)
         }
-        Cmd::OpenAccount { account, cash, is_bot, volume } => {
+        Cmd::OpenAccount {
+            account,
+            cash,
+            is_bot,
+            volume,
+        } => {
             if e.open_account(account, cash, is_bot) {
                 e.set_volume(account, volume).expect("just opened");
             }
             Ok(None)
         }
         Cmd::SetCash { account, cash } => e.set_cash(account, cash).map(|_| None),
-        Cmd::SetPosition { account, symbol, qty } => e.set_position(account, symbol, qty).map(|_| None),
-    }
-}
-
-/// Read-only views for the server (orders go through [`Exchange::apply`] or the driver).
-impl Exchange {
-    pub fn top(&self, symbol: SymbolId) -> (Option<(Price, Qty)>, Option<(Price, Qty)>) {
-        self.engine.top(symbol)
-    }
-
-    pub fn depth(&self, symbol: SymbolId, levels: usize) -> Depth {
-        self.engine.depth(symbol, levels)
+        Cmd::SetPosition {
+            account,
+            symbol,
+            qty,
+        } => e.set_position(account, symbol, qty).map(|_| None),
     }
 }

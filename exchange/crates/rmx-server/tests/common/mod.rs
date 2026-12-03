@@ -23,10 +23,20 @@ pub async fn fresh_db() -> Option<String> {
         eprintln!("SKIP: set RMX_TEST_DATABASE_URL to run database tests");
         return None;
     };
-    let name = format!("rmx_t_{}_{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed));
+    let name = format!(
+        "rmx_t_{}_{}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::Relaxed)
+    );
     let mut c = PgConnection::connect(&admin).await.expect("connect admin");
-    sqlx::raw_sql(&format!("DROP DATABASE IF EXISTS {name}")).execute(&mut c).await.unwrap();
-    sqlx::raw_sql(&format!("CREATE DATABASE {name}")).execute(&mut c).await.unwrap();
+    sqlx::raw_sql(&format!("DROP DATABASE IF EXISTS {name}"))
+        .execute(&mut c)
+        .await
+        .unwrap();
+    sqlx::raw_sql(&format!("CREATE DATABASE {name}"))
+        .execute(&mut c)
+        .await
+        .unwrap();
     let url = match admin.rfind('/') {
         Some(i) => format!("{}/{name}", &admin[..i]),
         None => panic!("admin url needs a database path"),
@@ -41,12 +51,23 @@ pub async fn fresh_db() -> Option<String> {
 }
 
 pub async fn start(url: &str) -> App {
-    App::start(Config { database_url: url.into(), secret: SECRET.into(), season_seed: Some(7), ticking: false })
-        .await
-        .expect("start")
+    App::start(Config {
+        database_url: url.into(),
+        secret: SECRET.into(),
+        season_seed: Some(7),
+        ticking: false,
+    })
+    .await
+    .expect("start")
 }
 
-pub async fn call(app: &App, method: &str, path: &str, user: Option<&str>, body: Option<Value>) -> (StatusCode, Value) {
+pub async fn call(
+    app: &App,
+    method: &str,
+    path: &str,
+    user: Option<&str>,
+    body: Option<Value>,
+) -> (StatusCode, Value) {
     call_with(app, method, path, Some(SECRET), user, body).await
 }
 
@@ -66,13 +87,19 @@ pub async fn call_with(
         b = b.header("X-RMX-Account", u);
     }
     let req = match body {
-        Some(v) => b.header("Content-Type", "application/json").body(Body::from(v.to_string())).unwrap(),
+        Some(v) => b
+            .header("Content-Type", "application/json")
+            .body(Body::from(v.to_string()))
+            .unwrap(),
         None => b.body(Body::empty()).unwrap(),
     };
     let res = app.router.clone().oneshot(req).await.unwrap();
     let status = res.status();
     let bytes = res.into_body().collect().await.unwrap().to_bytes();
-    (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
 }
 
 /// Waits until everything the engine produced so far is committed.
@@ -88,12 +115,24 @@ pub async fn endow(app: &App, user: &str, symbol: &str, qty: i64) -> u64 {
     assert_eq!(s, StatusCode::OK);
     let id = app.state.members.lock().unwrap().get(user).unwrap().1;
     let sym = rmx_core::symbol_id(symbol).unwrap();
-    app.state.actor.call(move |c| c.run(Cmd::SetPosition { account: id, symbol: sym, qty })).await.unwrap().unwrap();
+    app.state
+        .actor
+        .call(move |c| {
+            c.run(Cmd::SetPosition {
+                account: id,
+                symbol: sym,
+                qty,
+            })
+        })
+        .await
+        .unwrap()
+        .unwrap();
     id
 }
 
 pub fn order(symbol: &str, side: &str, ty: &str, qty: &str, price: Option<&str>) -> Value {
-    let mut v = serde_json::json!({ "symbol": symbol, "side": side, "type": ty, "qty": qty, "tif": "gtc" });
+    let mut v =
+        serde_json::json!({ "symbol": symbol, "side": side, "type": ty, "qty": qty, "tif": "gtc" });
     if let Some(p) = price {
         v["price"] = p.into();
     }

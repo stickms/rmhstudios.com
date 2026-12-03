@@ -12,28 +12,61 @@ fn fixture(name: &str, v: &Value) {
     if std::env::var("RMX_WRITE_FIXTURES").is_err() {
         return;
     }
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../lib/exchange/__tests__/fixtures/rmx-server");
+    let dir = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../lib/exchange/__tests__/fixtures/rmx-server"
+    );
     std::fs::create_dir_all(dir).unwrap();
-    std::fs::write(format!("{dir}/{name}.json"), serde_json::to_string_pretty(v).unwrap() + "\n").unwrap();
+    std::fs::write(
+        format!("{dir}/{name}.json"),
+        serde_json::to_string_pretty(v).unwrap() + "\n",
+    )
+    .unwrap();
 }
 
 #[tokio::test]
 async fn internal_auth_is_required() {
     let Some(url) = fresh_db().await else { return };
     let app = start(&url).await;
-    for (secret, user) in [(None, Some("u1")), (Some("wrong"), Some("u1")), (Some(""), None)] {
-        for path in ["/v1/markets", "/v1/account", "/v1/orders", "/v1/seasons/current"] {
+    for (secret, user) in [
+        (None, Some("u1")),
+        (Some("wrong"), Some("u1")),
+        (Some(""), None),
+    ] {
+        for path in [
+            "/v1/markets",
+            "/v1/account",
+            "/v1/orders",
+            "/v1/seasons/current",
+        ] {
             let (s, body) = call_with(&app, "GET", path, secret, user, None).await;
             assert_eq!(s, StatusCode::UNAUTHORIZED, "{path} with {secret:?}");
             assert_eq!(body["error"]["code"], "unauthorized");
         }
     }
-    let (s, body) = call_with(&app, "POST", "/v1/orders", Some("nope"), Some("u1"), Some(order("RMHC", "buy", "limit", "1", Some("1.00")))).await;
-    assert_eq!((s, body["error"]["code"].as_str()), (StatusCode::UNAUTHORIZED, Some("unauthorized")));
+    let (s, body) = call_with(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some("nope"),
+        Some("u1"),
+        Some(order("RMHC", "buy", "limit", "1", Some("1.00"))),
+    )
+    .await;
+    assert_eq!(
+        (s, body["error"]["code"].as_str()),
+        (StatusCode::UNAUTHORIZED, Some("unauthorized"))
+    );
     // Right secret, no member: private routes refuse, public ones answer.
     let (s, body) = call(&app, "GET", "/v1/account", None, None).await;
-    assert_eq!((s, body["error"]["code"].as_str()), (StatusCode::UNAUTHORIZED, Some("unauthorized")));
-    assert_eq!(call(&app, "GET", "/v1/markets", None, None).await.0, StatusCode::OK);
+    assert_eq!(
+        (s, body["error"]["code"].as_str()),
+        (StatusCode::UNAUTHORIZED, Some("unauthorized"))
+    );
+    assert_eq!(
+        call(&app, "GET", "/v1/markets", None, None).await.0,
+        StatusCode::OK
+    );
     // Health needs nothing.
     let (s, body) = call_with(&app, "GET", "/health", None, None, None).await;
     assert_eq!((s, body["ok"].as_bool()), (StatusCode::OK, Some(true)));
@@ -54,32 +87,90 @@ async fn every_endpoint_answers_in_contract_shape() {
     endow(&app, bob, "RMHC", 100_000).await; // 10.0000 RMHC
 
     // Bob offers 5 RMHC; Alice lifts 2 with a market order, then rests a bid.
-    let (s, ask) = call(&app, "POST", "/v1/orders", Some(bob), Some(order("RMHC", "sell", "limit", "5", Some("3.21")))).await;
+    let (s, ask) = call(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some(bob),
+        Some(order("RMHC", "sell", "limit", "5", Some("3.21"))),
+    )
+    .await;
     assert_eq!(s, StatusCode::CREATED, "{ask}");
-    assert_eq!((ask["status"].as_str(), ask["qty"].as_str()), (Some("open"), Some("5.0000")));
-    let (s, mkt) = call(&app, "POST", "/v1/orders", Some(alice), Some(order("RMHC", "buy", "market", "2", None))).await;
+    assert_eq!(
+        (ask["status"].as_str(), ask["qty"].as_str()),
+        (Some("open"), Some("5.0000"))
+    );
+    let (s, mkt) = call(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some(alice),
+        Some(order("RMHC", "buy", "market", "2", None)),
+    )
+    .await;
     assert_eq!(s, StatusCode::CREATED, "{mkt}");
-    assert_eq!((mkt["status"].as_str(), mkt["filledQty"].as_str()), (Some("filled"), Some("2.0000")));
+    assert_eq!(
+        (mkt["status"].as_str(), mkt["filledQty"].as_str()),
+        (Some("filled"), Some("2.0000"))
+    );
     let mut bid = order("RMHC", "buy", "limit", "1.5", Some("3.10"));
     bid["clientOrderId"] = "my-bid.1".into();
     let (s, bid) = call(&app, "POST", "/v1/orders", Some(alice), Some(bid)).await;
     assert_eq!(s, StatusCode::CREATED);
     assert_eq!(bid["clientOrderId"], "my-bid.1");
-    let (_, stock) = call(&app, "POST", "/v1/orders", Some(alice), Some(order("PEAR", "buy", "limit", "10", Some("100.00")))).await;
-    assert_eq!(stock["status"], "open", "limit orders rest even when the stock session is closed");
+    let (_, stock) = call(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some(alice),
+        Some(order("PEAR", "buy", "limit", "10", Some("100.00"))),
+    )
+    .await;
+    assert_eq!(
+        stock["status"], "open",
+        "limit orders rest even when the stock session is closed"
+    );
 
     // Errors: shape, code, status.
     let cases = [
-        (order("RMHC", "buy", "limit", "1000000", Some("3.00")), "insufficient_funds", 400),
-        (order("RMHC", "sell", "limit", "3", Some("3.00")), "insufficient_position", 400),
-        (order("NOPE", "buy", "limit", "1", Some("3.00")), "unknown_symbol", 404),
-        (order("PEAR", "buy", "limit", "1.5", Some("3.00")), "invalid_qty", 400),
-        (order("RMHC", "buy", "limit", "1", Some("3.001")), "invalid_price", 400),
-        (order("RMHC", "buy", "limit", "0", Some("3.00")), "invalid_qty", 400),
+        (
+            order("RMHC", "buy", "limit", "1000000", Some("3.00")),
+            "insufficient_funds",
+            400,
+        ),
+        (
+            order("RMHC", "sell", "limit", "3", Some("3.00")),
+            "insufficient_position",
+            400,
+        ),
+        (
+            order("NOPE", "buy", "limit", "1", Some("3.00")),
+            "unknown_symbol",
+            404,
+        ),
+        (
+            order("PEAR", "buy", "limit", "1.5", Some("3.00")),
+            "invalid_qty",
+            400,
+        ),
+        (
+            order("RMHC", "buy", "limit", "1", Some("3.001")),
+            "invalid_price",
+            400,
+        ),
+        (
+            order("RMHC", "buy", "limit", "0", Some("3.00")),
+            "invalid_qty",
+            400,
+        ),
     ];
     for (body, code, status) in cases {
         let (s, e) = call(&app, "POST", "/v1/orders", Some(alice), Some(body)).await;
-        assert_eq!((s.as_u16(), e["error"]["code"].as_str()), (status, Some(code)), "{e}");
+        assert_eq!(
+            (s.as_u16(), e["error"]["code"].as_str()),
+            (status, Some(code)),
+            "{e}"
+        );
         if code == "insufficient_funds" {
             fixture("error", &e);
         }
@@ -87,20 +178,35 @@ async fn every_endpoint_answers_in_contract_shape() {
     let mut po = order("RMHC", "buy", "limit", "1", Some("3.21"));
     po["postOnly"] = true.into();
     let (s, e) = call(&app, "POST", "/v1/orders", Some(alice), Some(po)).await;
-    assert_eq!((s.as_u16(), e["error"]["code"].as_str()), (400, Some("post_only_would_cross")));
+    assert_eq!(
+        (s.as_u16(), e["error"]["code"].as_str()),
+        (400, Some("post_only_would_cross"))
+    );
 
     // News and delayed firm stats come from the driver; inject one of each.
     app.state
         .actor
         .call(|c| {
-            c.publish_news(vec![News { ts: 1_796_310_000_000, symbols: vec!["PFZL".into()], headline: "Pfizzle drug trial fails".into() }]);
+            c.publish_news(vec![News {
+                ts: 1_796_310_000_000,
+                symbols: vec!["PFZL".into()],
+                headline: "Pfizzle drug trial fails".into(),
+            }]);
             let stats = vec![FirmStats {
-                id: "rmh-river".into(), name: "RMH River Trading".into(), instruments: vec!["RMHC".into()],
-                equity: 2_600_000_000, pnl_day: -12_345, pnl_season: 98_765, volume: 5_550_000, market_share_bp: 3_125,
+                id: "rmh-river".into(),
+                name: "RMH River Trading".into(),
+                instruments: vec!["RMHC".into()],
+                equity: 2_600_000_000,
+                pnl_day: -12_345,
+                pnl_season: 98_765,
+                volume: 5_550_000,
+                market_share_bp: 3_125,
                 avg_spread_bp: 4.5,
             }];
             let now = rmx_server::core::now_ms();
-            c.state.firm_samples.push((now - 20 * 60_000, stats.clone()));
+            c.state
+                .firm_samples
+                .push((now - 20 * 60_000, stats.clone()));
             c.state.firm_samples.push((now, vec![])); // too fresh to publish
         })
         .await
@@ -122,7 +228,14 @@ async fn every_endpoint_answers_in_contract_shape() {
     fixture("markets", &markets);
 
     let ticker = get("/v1/markets/RMHC/ticker", None).await;
-    assert_eq!((ticker["last"].as_str(), ticker["ask"].as_str(), ticker["bid"].as_str()), (Some("3.21"), Some("3.21"), Some("3.10")));
+    assert_eq!(
+        (
+            ticker["last"].as_str(),
+            ticker["ask"].as_str(),
+            ticker["bid"].as_str()
+        ),
+        (Some("3.21"), Some("3.21"), Some("3.10"))
+    );
     assert_eq!(ticker["volume"], "2.0000");
     fixture("ticker", &ticker);
 
@@ -133,23 +246,58 @@ async fn every_endpoint_answers_in_contract_shape() {
 
     let trades = get("/v1/markets/RMHC/trades?limit=10", None).await;
     assert_eq!(trades.as_array().unwrap().len(), 1);
-    assert_eq!((trades[0]["px"].as_str(), trades[0]["aggressor"].as_str()), (Some("3.21"), Some("buy")));
+    assert_eq!(
+        (trades[0]["px"].as_str(), trades[0]["aggressor"].as_str()),
+        (Some("3.21"), Some("buy"))
+    );
     fixture("trades", &trades);
     let before = trades[0]["id"].as_str().unwrap().to_string();
-    let (_, older) = call(&app, "GET", &format!("/v1/markets/RMHC/trades?before={before}"), None, None).await;
+    let (_, older) = call(
+        &app,
+        "GET",
+        &format!("/v1/markets/RMHC/trades?before={before}"),
+        None,
+        None,
+    )
+    .await;
     assert_eq!(older, json!([]));
 
     for iv in ["1m", "5m", "15m", "1h", "1d"] {
-        let (s, c) = call(&app, "GET", &format!("/v1/markets/RMHC/candles?interval={iv}&limit=5"), None, None).await;
+        let (s, c) = call(
+            &app,
+            "GET",
+            &format!("/v1/markets/RMHC/candles?interval={iv}&limit=5"),
+            None,
+            None,
+        )
+        .await;
         assert_eq!(s, StatusCode::OK);
-        assert_eq!((c[0]["o"].as_str(), c[0]["v"].as_str()), (Some("3.21"), Some("2.0000")), "{iv}");
+        assert_eq!(
+            (c[0]["o"].as_str(), c[0]["v"].as_str()),
+            (Some("3.21"), Some("2.0000")),
+            "{iv}"
+        );
         if iv == "1m" {
             fixture("candles", &c);
         }
     }
-    let (s, _) = call(&app, "GET", "/v1/markets/RMHC/candles?interval=2m", None, None).await;
+    let (s, _) = call(
+        &app,
+        "GET",
+        "/v1/markets/RMHC/candles?interval=2m",
+        None,
+        None,
+    )
+    .await;
     assert_eq!(s, StatusCode::BAD_REQUEST);
-    let (s, _) = call(&app, "GET", "/v1/markets/RMHC/candles?interval=1m&from=2026-12-03T00:00:00Z&to=9999999999999", None, None).await;
+    let (s, _) = call(
+        &app,
+        "GET",
+        "/v1/markets/RMHC/candles?interval=1m&from=2026-12-03T00:00:00Z&to=9999999999999",
+        None,
+        None,
+    )
+    .await;
     assert_eq!(s, StatusCode::OK);
     // Stock sessions may be closed while this runs (no stock trades, no index tick): seed one index row so the
     // endpoint's formatting is exercised either way.
@@ -158,10 +306,24 @@ async fn every_endpoint_answers_in_contract_shape() {
     let index = get("/v1/index/RMH20/candles?interval=1h", None).await;
     assert_eq!(index.as_array().unwrap().last().unwrap()["c"], "1002.17");
     fixture("index_candles", &index);
-    assert_eq!(call(&app, "GET", "/v1/index/RMH30/candles?interval=1h", None, None).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(
+        call(
+            &app,
+            "GET",
+            "/v1/index/RMH30/candles?interval=1h",
+            None,
+            None
+        )
+        .await
+        .0,
+        StatusCode::NOT_FOUND
+    );
 
     let news = get("/v1/news?limit=5", None).await;
-    assert_eq!((news[0]["headline"].as_str(), news[0]["symbols"][0].as_str()), (Some("Pfizzle drug trial fails"), Some("PFZL")));
+    assert_eq!(
+        (news[0]["headline"].as_str(), news[0]["symbols"][0].as_str()),
+        (Some("Pfizzle drug trial fails"), Some("PFZL"))
+    );
     fixture("news", &news);
     let (_, none) = call(&app, "GET", "/v1/news?symbol=PEAR", None, None).await;
     assert_eq!(none, json!([]));
@@ -185,17 +347,46 @@ async fn every_endpoint_answers_in_contract_shape() {
     assert_eq!(only_pear.as_array().unwrap().len(), 1);
 
     let fills = get("/v1/fills", Some(alice)).await;
-    assert_eq!((fills[0]["liquidity"].as_str(), fills[0]["fee"].as_str()), (Some("taker"), Some("0.01")));
+    assert_eq!(
+        (fills[0]["liquidity"].as_str(), fills[0]["fee"].as_str()),
+        (Some("taker"), Some("0.01"))
+    );
     fixture("fills", &fills);
     let bob_fills = get("/v1/fills?symbol=RMHC", Some(bob)).await;
-    assert_eq!((bob_fills[0]["liquidity"].as_str(), bob_fills[0]["side"].as_str()), (Some("maker"), Some("sell")));
+    assert_eq!(
+        (
+            bob_fills[0]["liquidity"].as_str(),
+            bob_fills[0]["side"].as_str()
+        ),
+        (Some("maker"), Some("sell"))
+    );
 
     // Cancel one (someone else's id is not_found), then all.
     let bid_id = bid["id"].as_str().unwrap();
-    let (s, e) = call(&app, "DELETE", &format!("/v1/orders/{bid_id}"), Some(bob), None).await;
-    assert_eq!((s, e["error"]["code"].as_str()), (StatusCode::NOT_FOUND, Some("not_found")));
-    let (s, c) = call(&app, "DELETE", &format!("/v1/orders/{bid_id}"), Some(alice), None).await;
-    assert_eq!((s, c["status"].as_str()), (StatusCode::OK, Some("cancelled")));
+    let (s, e) = call(
+        &app,
+        "DELETE",
+        &format!("/v1/orders/{bid_id}"),
+        Some(bob),
+        None,
+    )
+    .await;
+    assert_eq!(
+        (s, e["error"]["code"].as_str()),
+        (StatusCode::NOT_FOUND, Some("not_found"))
+    );
+    let (s, c) = call(
+        &app,
+        "DELETE",
+        &format!("/v1/orders/{bid_id}"),
+        Some(alice),
+        None,
+    )
+    .await;
+    assert_eq!(
+        (s, c["status"].as_str()),
+        (StatusCode::OK, Some("cancelled"))
+    );
     fixture("cancelled_order", &c);
     let (s, c) = call(&app, "DELETE", "/v1/orders?symbol=PEAR", Some(alice), None).await;
     assert_eq!((s, c.clone()), (StatusCode::OK, json!({ "cancelled": 1 })));
@@ -213,21 +404,37 @@ async fn every_endpoint_answers_in_contract_shape() {
     fixture("season", &season);
 
     let firms = get("/v1/firms", None).await;
-    assert_eq!(firms.as_array().unwrap().len(), 1, "the 20-minute-old sample, not the fresh one");
+    assert_eq!(
+        firms.as_array().unwrap().len(),
+        1,
+        "the 20-minute-old sample, not the fresh one"
+    );
     assert_eq!(firms[0]["marketSharePct"], "31.25");
     assert!(firms[0].get("positions").is_none());
     fixture("firms", &firms);
 
     // Database rows written for the trade.
     let pool = &app.state.pool;
-    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM exchange_fill").fetch_one(pool).await.unwrap();
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM exchange_fill")
+        .fetch_one(pool)
+        .await
+        .unwrap();
     assert_eq!(n, 2);
-    let v: i64 = sqlx::query_scalar("SELECT notional FROM exchange_volume_daily WHERE user_id = 'user_alice'").fetch_one(pool).await.unwrap();
+    let v: i64 = sqlx::query_scalar(
+        "SELECT notional FROM exchange_volume_daily WHERE user_id = 'user_alice'",
+    )
+    .fetch_one(pool)
+    .await
+    .unwrap();
     assert_eq!(v, 642);
     let pos: (i64, i64) = sqlx::query_as("SELECT qty, avg_px FROM exchange_position p JOIN exchange_account a ON a.id = p.account_id WHERE a.user_id = 'user_alice' AND symbol = 'RMHC'")
         .fetch_one(pool).await.unwrap();
     assert_eq!(pos, (20_000, 321));
-    let candles: i64 = sqlx::query_scalar("SELECT count(*) FROM exchange_candle WHERE symbol = 'RMHC'").fetch_one(pool).await.unwrap();
+    let candles: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM exchange_candle WHERE symbol = 'RMHC'")
+            .fetch_one(pool)
+            .await
+            .unwrap();
     assert_eq!(candles, 5);
     app.stop(false).await;
 }
@@ -237,8 +444,22 @@ async fn season_rollover_settles_and_resets() {
     let Some(url) = fresh_db().await else { return };
     let app = start(&url).await;
     endow(&app, "seller", "RMHC", 100_000).await;
-    call(&app, "POST", "/v1/orders", Some("seller"), Some(order("RMHC", "sell", "limit", "5", Some("3.00")))).await;
-    let (s, _) = call(&app, "POST", "/v1/orders", Some("buyer"), Some(order("RMHC", "buy", "limit", "2", Some("3.00")))).await;
+    call(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some("seller"),
+        Some(order("RMHC", "sell", "limit", "5", Some("3.00"))),
+    )
+    .await;
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some("buyer"),
+        Some(order("RMHC", "buy", "limit", "2", Some("3.00"))),
+    )
+    .await;
     assert_eq!(s, StatusCode::CREATED);
     let (_, before) = call(&app, "GET", "/v1/account", Some("buyer"), None).await;
     let old = before["season"]["id"].as_str().unwrap().to_string();
@@ -246,9 +467,17 @@ async fn season_rollover_settles_and_resets() {
     let next = rmx_server::rollover(&app.state, 42).await.unwrap();
     assert_ne!(next.id.to_string(), old);
     let pool = &app.state.pool;
-    let status: String = sqlx::query_scalar("SELECT status FROM exchange_season WHERE id = $1").bind(old.parse::<i64>().unwrap()).fetch_one(pool).await.unwrap();
+    let status: String = sqlx::query_scalar("SELECT status FROM exchange_season WHERE id = $1")
+        .bind(old.parse::<i64>().unwrap())
+        .fetch_one(pool)
+        .await
+        .unwrap();
     assert_eq!(status, "ended");
-    let seed: i64 = sqlx::query_scalar("SELECT seed FROM exchange_season WHERE id = $1").bind(next.id).fetch_one(pool).await.unwrap();
+    let seed: i64 = sqlx::query_scalar("SELECT seed FROM exchange_season WHERE id = $1")
+        .bind(next.id)
+        .fetch_one(pool)
+        .await
+        .unwrap();
     assert_eq!(seed, 42);
 
     // Old account: holdings settled into cash at the last price, so its final equity stays put.
@@ -260,8 +489,26 @@ async fn season_rollover_settles_and_resets() {
     .fetch_one(pool)
     .await
     .unwrap();
-    assert_eq!((cash, held), (before["equity"].as_str().unwrap().replace('.', "").parse().unwrap(), 0));
-    let (_, lb) = call(&app, "GET", &format!("/v1/leaderboard?season={old}"), None, None).await;
+    assert_eq!(
+        (cash, held),
+        (
+            before["equity"]
+                .as_str()
+                .unwrap()
+                .replace('.', "")
+                .parse()
+                .unwrap(),
+            0
+        )
+    );
+    let (_, lb) = call(
+        &app,
+        "GET",
+        &format!("/v1/leaderboard?season={old}"),
+        None,
+        None,
+    )
+    .await;
     assert_eq!(lb.as_array().unwrap().len(), 2);
 
     // New season: a fresh 100,000.00 account, 30-day volume carried over.

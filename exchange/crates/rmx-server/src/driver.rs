@@ -86,9 +86,20 @@ impl SimMarket {
         m.set_record_events(true);
         // shortcut: rmx-sim exposes no list of its bot accounts; they sit in a small range above
         // BOT_ACCOUNT_BASE (firms, retail, value and momentum traders). Upgrade when Market lists them.
-        let bots = (BOT_ACCOUNT_BASE..BOT_ACCOUNT_BASE + 10_000).filter(|&id| m.engine().account(id).is_some()).collect();
-        let firms = m.firm_stats().into_iter().map(|f| (f.account, f.firm.slug().to_string())).collect();
-        SimMarket { m, at: now, bots, firms }
+        let bots = (BOT_ACCOUNT_BASE..BOT_ACCOUNT_BASE + 10_000)
+            .filter(|&id| m.engine().account(id).is_some())
+            .collect();
+        let firms = m
+            .firm_stats()
+            .into_iter()
+            .map(|f| (f.account, f.firm.slug().to_string()))
+            .collect();
+        SimMarket {
+            m,
+            at: now,
+            bots,
+            firms,
+        }
     }
 
     /// Runs `f` on the market with `engine` inside it; the market's own engine waits outside meanwhile.
@@ -114,7 +125,9 @@ impl SimMarket {
             }
             let a = self.m.engine().account(id).expect("bot account");
             if exists {
-                engine.set_cash(id, a.cash).expect("no reservations after cancel_all");
+                engine
+                    .set_cash(id, a.cash)
+                    .expect("no reservations after cancel_all");
             } else {
                 engine.open_account(id, a.cash, true);
             }
@@ -122,7 +135,9 @@ impl SimMarket {
                 let sym = SymbolId(s as u16);
                 let q = a.position(sym).qty;
                 if q != 0 || engine.account(id).is_some_and(|b| b.position(sym).qty != 0) {
-                    engine.set_position(id, sym, q).expect("no reservations after cancel_all");
+                    engine
+                        .set_position(id, sym, q)
+                        .expect("no reservations after cancel_all");
                 }
             }
         }
@@ -139,7 +154,11 @@ impl MarketDriver for SimMarket {
         });
         let news = news
             .into_iter()
-            .map(|n| News { ts: n.ts, symbols: n.symbols.iter().map(|s| s.to_string()).collect(), headline: n.headline })
+            .map(|n| News {
+                ts: n.ts,
+                symbols: n.symbols.iter().map(|s| s.to_string()).collect(),
+                headline: n.headline,
+            })
             .collect();
         (news, events)
     }
@@ -171,7 +190,12 @@ impl MarketDriver for SimMarket {
     fn bot_accounts(&self) -> Vec<(AccountId, Option<String>)> {
         self.bots
             .iter()
-            .map(|id| (*id, self.firms.iter().find(|f| f.0 == *id).map(|f| f.1.clone())))
+            .map(|id| {
+                (
+                    *id,
+                    self.firms.iter().find(|f| f.0 == *id).map(|f| f.1.clone()),
+                )
+            })
             .collect()
     }
 

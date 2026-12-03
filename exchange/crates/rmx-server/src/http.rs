@@ -11,7 +11,10 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get};
 use axum::{Json, Router};
-use rmx_core::{symbol_id, AccountId, Kind, NewOrder, OrderType, Reject, Side, SymbolId, TimeInForce, INSTRUMENTS};
+use rmx_core::{
+    symbol_id, AccountId, Kind, NewOrder, OrderType, Reject, Side, SymbolId, TimeInForce,
+    INSTRUMENTS,
+};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use sqlx::{PgPool, Row};
@@ -47,7 +50,10 @@ impl AppState {
     pub fn colo_allow(&self, account: AccountId) -> bool {
         let now = std::time::Instant::now();
         let mut m = self.colo_buckets.lock().expect("lock");
-        let b = m.entry(account).or_insert(Bucket { tokens: COLO_BURST, at: now });
+        let b = m.entry(account).or_insert(Bucket {
+            tokens: COLO_BURST,
+            at: now,
+        });
         b.tokens = (b.tokens + now.duration_since(b.at).as_secs_f64() * COLO_RATE).min(COLO_BURST);
         b.at = now;
         if b.tokens >= 1.0 {
@@ -70,7 +76,11 @@ pub struct ApiError {
 
 impl ApiError {
     pub fn new(status: StatusCode, code: &'static str, message: impl Into<String>) -> Self {
-        ApiError { status, code, message: message.into() }
+        ApiError {
+            status,
+            code,
+            message: message.into(),
+        }
     }
     fn bad(code: &'static str, message: impl Into<String>) -> Self {
         Self::new(StatusCode::BAD_REQUEST, code, message)
@@ -82,20 +92,32 @@ impl ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        (self.status, Json(json!({ "error": { "code": self.code, "message": self.message } }))).into_response()
+        (
+            self.status,
+            Json(json!({ "error": { "code": self.code, "message": self.message } })),
+        )
+            .into_response()
     }
 }
 
 impl From<ActorGone> for ApiError {
     fn from(_: ActorGone) -> Self {
-        ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "exchange_unavailable", "The engine is not running.")
+        ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "exchange_unavailable",
+            "The engine is not running.",
+        )
     }
 }
 
 impl From<sqlx::Error> for ApiError {
     fn from(e: sqlx::Error) -> Self {
         eprintln!("rmx-server: database error: {e}");
-        ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "exchange_unavailable", "The exchange database is unavailable.")
+        ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "exchange_unavailable",
+            "The exchange database is unavailable.",
+        )
     }
 }
 
@@ -131,7 +153,10 @@ pub fn router(state: Shared) -> Router {
         .route("/v1/index/{sym}/candles", get(index_candles))
         .route("/v1/news", get(news))
         .route("/v1/account", get(account))
-        .route("/v1/orders", get(list_orders).post(place_order).delete(cancel_all))
+        .route(
+            "/v1/orders",
+            get(list_orders).post(place_order).delete(cancel_all),
+        )
         .route("/v1/orders/{id}", delete(cancel_one))
         .route("/v1/fills", get(fills))
         .route("/v1/leaderboard", get(leaderboard))
@@ -152,7 +177,12 @@ async fn internal_auth(State(s): State<Shared>, req: Request, next: Next) -> Res
         .get("x-rmx-internal")
         .is_some_and(|v| !s.secret.is_empty() && ct_eq(v.as_bytes(), s.secret.as_bytes()));
     if !ok {
-        return ApiError::new(StatusCode::UNAUTHORIZED, "unauthorized", "Internal credentials required.").into_response();
+        return ApiError::new(
+            StatusCode::UNAUTHORIZED,
+            "unauthorized",
+            "Internal credentials required.",
+        )
+        .into_response();
     }
     next.run(req).await
 }
@@ -160,7 +190,11 @@ async fn internal_auth(State(s): State<Shared>, req: Request, next: Next) -> Res
 async fn health(State(s): State<Shared>) -> Response {
     match s.actor.call(|c| c.state.last_seq).await {
         Ok(seq) => Json(json!({ "ok": true, "seq": seq })).into_response(),
-        Err(_) => (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "ok": false }))).into_response(),
+        Err(_) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({ "ok": false })),
+        )
+            .into_response(),
     }
 }
 
@@ -170,9 +204,16 @@ fn sym(s: &str) -> Result<SymbolId, ApiError> {
 
 /// The member from `X-RMX-Account`.
 fn member(h: &HeaderMap) -> Result<String, ApiError> {
-    let u = h.get("x-rmx-account").and_then(|v| v.to_str().ok()).unwrap_or("");
+    let u = h
+        .get("x-rmx-account")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
     if u.is_empty() || u.len() > 128 || !u.bytes().all(|b| b.is_ascii_graphic()) {
-        return Err(ApiError::new(StatusCode::UNAUTHORIZED, "unauthorized", "An account is required."));
+        return Err(ApiError::new(
+            StatusCode::UNAUTHORIZED,
+            "unauthorized",
+            "An account is required.",
+        ));
     }
     Ok(u.to_string())
 }
@@ -200,11 +241,19 @@ pub async fn resolve(s: &Shared, user: &str) -> Result<AccountId, ApiError> {
                 return None;
             }
             c.state.users.insert(id, u);
-            Some(c.run(Cmd::OpenAccount { account: id, cash: START_CASH, is_bot: false, volume }))
+            Some(c.run(Cmd::OpenAccount {
+                account: id,
+                cash: START_CASH,
+                is_bot: false,
+                volume,
+            }))
         })
         .await?;
     opened.ok_or_else(closing)?.map_err(reject)?;
-    s.members.lock().expect("lock").insert(user.to_string(), (season, id));
+    s.members
+        .lock()
+        .expect("lock")
+        .insert(user.to_string(), (season, id));
     Ok(id)
 }
 
@@ -246,20 +295,36 @@ struct BookQ {
     depth: Option<String>,
 }
 
-fn int_param(v: &Option<String>, name: &str, min: i64, max: i64, default: i64) -> Result<i64, ApiError> {
+fn int_param(
+    v: &Option<String>,
+    name: &str,
+    min: i64,
+    max: i64,
+    default: i64,
+) -> Result<i64, ApiError> {
     match v {
         None => Ok(default),
         Some(s) => s
             .parse::<i64>()
             .ok()
             .filter(|n| (min..=max).contains(n))
-            .ok_or_else(|| ApiError::bad("invalid_request", format!("{name} must be an integer in {min}..{max}"))),
+            .ok_or_else(|| {
+                ApiError::bad(
+                    "invalid_request",
+                    format!("{name} must be an integer in {min}..{max}"),
+                )
+            }),
     }
 }
 
 fn id_param(v: &Option<String>, name: &str) -> Result<Option<i64>, ApiError> {
     v.as_ref()
-        .map(|s| s.parse::<i64>().ok().filter(|n| *n >= 0).ok_or_else(|| ApiError::bad("invalid_request", format!("{name} must be an id"))))
+        .map(|s| {
+            s.parse::<i64>()
+                .ok()
+                .filter(|n| *n >= 0)
+                .ok_or_else(|| ApiError::bad("invalid_request", format!("{name} must be an id")))
+        })
         .transpose()
 }
 
@@ -276,7 +341,11 @@ struct PageQ {
     symbol: Option<String>,
 }
 
-async fn trades(State(s): State<Shared>, Path(p): Path<String>, Query(q): Query<PageQ>) -> ApiResult {
+async fn trades(
+    State(s): State<Shared>,
+    Path(p): Path<String>,
+    Query(q): Query<PageQ>,
+) -> ApiResult {
     let id = sym(&p)?;
     let limit = int_param(&q.limit, "limit", 1, 1000, 100)?;
     let before = id_param(&q.before, "before")?;
@@ -311,7 +380,12 @@ fn time_param(v: &Option<String>, name: &str) -> Result<Option<i64>, ApiError> {
     if let Ok(n) = s.parse::<i64>() {
         return Ok(Some(n));
     }
-    parse_iso(s).map(Some).ok_or_else(|| ApiError::bad("invalid_request", format!("{name} must be epoch ms or an ISO time")))
+    parse_iso(s).map(Some).ok_or_else(|| {
+        ApiError::bad(
+            "invalid_request",
+            format!("{name} must be epoch ms or an ISO time"),
+        )
+    })
 }
 
 fn parse_iso(s: &str) -> Option<i64> {
@@ -336,7 +410,10 @@ fn parse_iso(s: &str) -> Option<i64> {
 async fn candle_rows(s: &Shared, symbol: &str, d: u32, q: CandleQ) -> ApiResult {
     let iv = q.interval.as_deref().unwrap_or("");
     if interval_ms(iv).is_none() {
-        return Err(ApiError::bad("invalid_request", "interval must be one of 1m, 5m, 15m, 1h, 1d"));
+        return Err(ApiError::bad(
+            "invalid_request",
+            "interval must be one of 1m, 5m, 15m, 1h, 1d",
+        ));
     }
     let limit = int_param(&q.limit, "limit", 1, 1000, 500)?;
     let (from, to) = (time_param(&q.from, "from")?, time_param(&q.to, "to")?);
@@ -344,13 +421,21 @@ async fn candle_rows(s: &Shared, symbol: &str, d: u32, q: CandleQ) -> ApiResult 
     Ok(Json(Value::Array(rows.iter().map(|c| c.json(d)).collect())))
 }
 
-async fn candles(State(s): State<Shared>, Path(p): Path<String>, Query(q): Query<CandleQ>) -> ApiResult {
+async fn candles(
+    State(s): State<Shared>,
+    Path(p): Path<String>,
+    Query(q): Query<CandleQ>,
+) -> ApiResult {
     let id = sym(&p)?;
     let inst = &INSTRUMENTS[id.0 as usize];
     candle_rows(&s, inst.symbol, inst.qty_decimals, q).await
 }
 
-async fn index_candles(State(s): State<Shared>, Path(p): Path<String>, Query(q): Query<CandleQ>) -> ApiResult {
+async fn index_candles(
+    State(s): State<Shared>,
+    Path(p): Path<String>,
+    Query(q): Query<CandleQ>,
+) -> ApiResult {
     if p != INDEX_SYMBOL {
         return Err(ApiError::unknown_symbol());
     }
@@ -410,27 +495,71 @@ fn parse_order(b: OrderBody, account: AccountId) -> Result<NewOrder, ApiError> {
         "gtc" => TimeInForce::Gtc,
         "ioc" => TimeInForce::Ioc,
         "day" => TimeInForce::Day,
-        _ => return Err(ApiError::bad("invalid_request", "tif must be gtc, ioc or day")),
+        _ => {
+            return Err(ApiError::bad(
+                "invalid_request",
+                "tif must be gtc, ioc or day",
+            ))
+        }
     };
     let qty = parse_units(&b.qty, inst.qty_decimals)
         .filter(|q| *q > 0)
-        .ok_or_else(|| ApiError::bad("invalid_qty", format!("qty must be positive with at most {} decimals", inst.qty_decimals)))?;
+        .ok_or_else(|| {
+            ApiError::bad(
+                "invalid_qty",
+                format!(
+                    "qty must be positive with at most {} decimals",
+                    inst.qty_decimals
+                ),
+            )
+        })?;
     let ty = match (b.ty.as_str(), &b.price) {
         ("limit", Some(p)) => OrderType::Limit {
-            price: parse_units(p, 2).filter(|p| *p > 0).ok_or_else(|| ApiError::bad("invalid_price", "price must be positive with at most 2 decimals"))?,
+            price: parse_units(p, 2).filter(|p| *p > 0).ok_or_else(|| {
+                ApiError::bad(
+                    "invalid_price",
+                    "price must be positive with at most 2 decimals",
+                )
+            })?,
         },
         ("market", None) => OrderType::Market,
-        _ => return Err(ApiError::bad("invalid_request", "A limit order needs a price and a market order takes none.")),
+        _ => {
+            return Err(ApiError::bad(
+                "invalid_request",
+                "A limit order needs a price and a market order takes none.",
+            ))
+        }
     };
     if let Some(c) = &b.client_order_id {
-        if c.is_empty() || c.len() > 64 || !c.bytes().all(|x| x.is_ascii_alphanumeric() || b"_.:-".contains(&x)) {
-            return Err(ApiError::bad("invalid_request", "clientOrderId must be 1-64 of [A-Za-z0-9_.:-]"));
+        if c.is_empty()
+            || c.len() > 64
+            || !c
+                .bytes()
+                .all(|x| x.is_ascii_alphanumeric() || b"_.:-".contains(&x))
+        {
+            return Err(ApiError::bad(
+                "invalid_request",
+                "clientOrderId must be 1-64 of [A-Za-z0-9_.:-]",
+            ));
         }
     }
-    Ok(NewOrder { account, symbol, side, ty, qty, tif, post_only: b.post_only.unwrap_or(false), client_order_id: b.client_order_id })
+    Ok(NewOrder {
+        account,
+        symbol,
+        side,
+        ty,
+        qty,
+        tif,
+        post_only: b.post_only.unwrap_or(false),
+        client_order_id: b.client_order_id,
+    })
 }
 
-async fn place_order(State(s): State<Shared>, h: HeaderMap, body: Result<Json<OrderBody>, axum::extract::rejection::JsonRejection>) -> Result<(StatusCode, Json<Value>), ApiError> {
+async fn place_order(
+    State(s): State<Shared>,
+    h: HeaderMap,
+    body: Result<Json<OrderBody>, axum::extract::rejection::JsonRejection>,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
     let user = member(&h)?;
     let Json(b) = body.map_err(|e| ApiError::bad("invalid_request", e.body_text()))?;
     let id = resolve(&s, &user).await?;
@@ -444,10 +573,24 @@ pub async fn submit_order(s: &Shared, id: AccountId, b: OrderBody) -> Result<Val
         .call(move |c: &mut Core| {
             // A rollover between `resolve` and here would leave `id` in the settled season.
             if c.season_closed || !c.state.users.contains_key(&id) {
-                return Err(ApiError::bad("market_closed", "The season is closing; try again shortly."));
+                return Err(ApiError::bad(
+                    "market_closed",
+                    "The season is closing; try again shortly.",
+                ));
             }
-            let oid = c.run(Cmd::Submit { order, now: now_ms() }).map_err(reject)?.expect("accepted");
-            let m = c.state.orders.get(&oid).or_else(|| c.ended.get(&oid)).expect("order known");
+            let oid = c
+                .run(Cmd::Submit {
+                    order,
+                    now: now_ms(),
+                })
+                .map_err(reject)?
+                .expect("accepted");
+            let m = c
+                .state
+                .orders
+                .get(&oid)
+                .or_else(|| c.ended.get(&oid))
+                .expect("order known");
             Ok(m.json())
         })
         .await?
@@ -457,19 +600,32 @@ pub async fn submit_order(s: &Shared, id: AccountId, b: OrderBody) -> Result<Val
 pub async fn cancel_order(s: &Shared, id: AccountId, oid: u64) -> Result<Value, ApiError> {
     s.actor
         .call(move |c| {
-            c.run(Cmd::Cancel { account: id, order_id: oid, now: now_ms() }).map_err(reject)?;
+            c.run(Cmd::Cancel {
+                account: id,
+                order_id: oid,
+                now: now_ms(),
+            })
+            .map_err(reject)?;
             Ok::<_, ApiError>(c.ended.get(&oid).expect("cancelled order recorded").json())
         })
         .await?
 }
 
 /// Cancels all of `id`'s open orders (in one symbol) and returns `{cancelled}`.
-pub async fn cancel_all_orders(s: &Shared, id: AccountId, symbol: Option<&str>) -> Result<Value, ApiError> {
+pub async fn cancel_all_orders(
+    s: &Shared,
+    id: AccountId,
+    symbol: Option<&str>,
+) -> Result<Value, ApiError> {
     let symbol = symbol.map(sym).transpose()?;
     let n = s
         .actor
         .call(move |c| {
-            let _ = c.run(Cmd::CancelAll { account: id, symbol, now: now_ms() });
+            let _ = c.run(Cmd::CancelAll {
+                account: id,
+                symbol,
+                now: now_ms(),
+            });
             c.ended.len()
         })
         .await?;
@@ -492,16 +648,31 @@ async fn list_orders(State(s): State<Shared>, h: HeaderMap, Query(q): Query<Orde
     let all = match q.status.as_deref() {
         None | Some("open") => false,
         Some("all") => true,
-        _ => return Err(ApiError::bad("invalid_request", "status must be open or all")),
+        _ => {
+            return Err(ApiError::bad(
+                "invalid_request",
+                "status must be open or all",
+            ))
+        }
     };
     let sym_f = q.symbol.clone();
-    let live: Vec<crate::state::OrderMeta> =
-        s.actor.call(move |c| c.open_orders(id, sym_f.as_deref()).into_iter().cloned().collect()).await?;
+    let live: Vec<crate::state::OrderMeta> = s
+        .actor
+        .call(move |c| {
+            c.open_orders(id, sym_f.as_deref())
+                .into_iter()
+                .cloned()
+                .collect()
+        })
+        .await?;
     let mut out = live.clone();
     if all {
         let seen: std::collections::HashSet<u64> = live.iter().map(|o| o.id).collect();
         out.extend(
-            crate::db::orders(&s.pool, id, q.symbol.as_deref(), limit as i64).await?.into_iter().filter(|o| !seen.contains(&o.id)),
+            crate::db::orders(&s.pool, id, q.symbol.as_deref(), limit as i64)
+                .await?
+                .into_iter()
+                .filter(|o| !seen.contains(&o.id)),
         );
         out.sort_by_key(|o| std::cmp::Reverse(o.id));
     }
@@ -559,7 +730,11 @@ async fn leaderboard(State(s): State<Shared>, Query(q): Query<SeasonQ>) -> ApiRe
     let rows = crate::db::leaderboard_accounts(&s.pool, season).await?;
     let mut ranked: Vec<(String, i64)> = if season == current {
         s.actor
-            .call(move |c| rows.into_iter().map(|(a, u, cash)| (u, c.equity(a).unwrap_or(cash))).collect())
+            .call(move |c| {
+                rows.into_iter()
+                    .map(|(a, u, cash)| (u, c.equity(a).unwrap_or(cash)))
+                    .collect()
+            })
             .await?
     } else {
         rows.into_iter().map(|(_, u, cash)| (u, cash)).collect()

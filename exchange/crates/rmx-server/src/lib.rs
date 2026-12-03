@@ -50,7 +50,9 @@ pub fn make_driver(seed: u64, now: i64) -> Box<dyn MarketDriver> {
 
 impl App {
     pub async fn start(cfg: Config) -> Result<App, String> {
-        let pool = db::connect(&cfg.database_url).await.map_err(|e| format!("database: {e}"))?;
+        let pool = db::connect(&cfg.database_url)
+            .await
+            .map_err(|e| format!("database: {e}"))?;
         let now = now_ms();
         let season = match db::current_season(&pool).await.map_err(|e| e.to_string())? {
             Some(s) => s,
@@ -58,32 +60,60 @@ impl App {
                 .await
                 .map_err(|e| e.to_string())?,
         };
-        let snapshot = db::latest_snapshot(&pool).await.map_err(|e| e.to_string())?;
-        let journal = db::journal_after(&pool, snapshot.as_ref().map_or(0, |s| s.0)).await.map_err(|e| e.to_string())?;
+        let snapshot = db::latest_snapshot(&pool)
+            .await
+            .map_err(|e| e.to_string())?;
+        let journal = db::journal_after(&pool, snapshot.as_ref().map_or(0, |s| s.0))
+            .await
+            .map_err(|e| e.to_string())?;
         let (ptx, prx) = tokio::sync::mpsc::unbounded_channel();
         let driver = make_driver(season.seed, now);
-        db::ensure_bot_rows(&pool, season.id, &driver.bot_accounts()).await.map_err(|e| e.to_string())?;
+        db::ensure_bot_rows(&pool, season.id, &driver.bot_accounts())
+            .await
+            .map_err(|e| e.to_string())?;
         let genesis = snapshot.is_none() && journal.is_empty();
-        let (mut core, driver_state) = Core::recover(driver, season.clone(), snapshot, journal, now, Some(ptx))?;
+        let (mut core, driver_state) =
+            Core::recover(driver, season.clone(), snapshot, journal, now, Some(ptx))?;
         if genesis {
             // Pins the engine's start time and session state, so a replay from here is exact.
-            db::write_snapshot(&pool, 0, &core.snapshot_bytes()).await.map_err(|e| e.to_string())?;
+            db::write_snapshot(&pool, 0, &core.snapshot_bytes())
+                .await
+                .map_err(|e| e.to_string())?;
         }
         core.restore_driver(driver_state, now);
-        let users = db::season_members(&pool, season.id).await.map_err(|e| e.to_string())?;
-        let members: HashMap<String, (i64, u64)> = users.iter().map(|(a, u)| (u.clone(), (season.id, *a))).collect();
+        let users = db::season_members(&pool, season.id)
+            .await
+            .map_err(|e| e.to_string())?;
+        let members: HashMap<String, (i64, u64)> = users
+            .iter()
+            .map(|(a, u)| (u.clone(), (season.id, *a)))
+            .collect();
         core.state.users = users;
-        core.state.next_news_id = core.state.next_news_id.max(db::max_news_id(&pool).await.map_err(|e| e.to_string())? + 1);
+        core.state.next_news_id = core
+            .state
+            .next_news_id
+            .max(db::max_news_id(&pool).await.map_err(|e| e.to_string())? + 1);
 
         let persister = tokio::spawn(db::persister(pool.clone(), prx));
         let (actor, engine) = Actor::spawn(core, cfg.ticking);
-        let state: Shared = Arc::new(AppState { actor, pool, secret: cfg.secret, members: Mutex::new(members), colo_buckets: Mutex::new(HashMap::new()) });
+        let state: Shared = Arc::new(AppState {
+            actor,
+            pool,
+            secret: cfg.secret,
+            members: Mutex::new(members),
+            colo_buckets: Mutex::new(HashMap::new()),
+        });
         let mut tasks = vec![persister];
         if cfg.ticking {
             tasks.push(tokio::spawn(season_task(state.clone())));
             tasks.push(tokio::spawn(retention_task(state.clone())));
         }
-        Ok(App { router: http::router(state.clone()), state, engine: Some(engine), tasks })
+        Ok(App {
+            router: http::router(state.clone()),
+            state,
+            engine: Some(engine),
+            tasks,
+        })
     }
 
     /// Stops the engine after committing everything queued; `snapshot` writes a final snapshot first
@@ -103,7 +133,9 @@ impl App {
 async fn season_task(s: Shared) {
     loop {
         tokio::time::sleep(Duration::from_secs(10)).await;
-        let Ok(ends) = s.actor.call(|c| c.season.ends_at).await else { return };
+        let Ok(ends) = s.actor.call(|c| c.season.ends_at).await else {
+            return;
+        };
         if now_ms() >= ends {
             if let Err(e) = rollover(&s, random_seed()).await {
                 eprintln!("rmx-server: season rollover failed, will retry: {e}");
@@ -128,14 +160,30 @@ pub async fn rollover(s: &Shared, seed: u64) -> Result<core::Season, String> {
     if let Some(f) = flushed {
         let _ = f.await;
     }
-    db::end_season(&s.pool, old).await.map_err(|e| e.to_string())?;
-    let next = db::create_season(&s.pool, seed, now_ms()).await.map_err(|e| e.to_string())?;
+    db::end_season(&s.pool, old)
+        .await
+        .map_err(|e| e.to_string())?;
+    let next = db::create_season(&s.pool, seed, now_ms())
+        .await
+        .map_err(|e| e.to_string())?;
     let n = next.clone();
-    s.actor.call(move |c| c.start_season(n, now_ms())).await.map_err(gone)?;
-    let bots = s.actor.call(|c| c.driver.bot_accounts()).await.map_err(gone)?;
-    db::ensure_bot_rows(&s.pool, next.id, &bots).await.map_err(|e| e.to_string())?;
+    s.actor
+        .call(move |c| c.start_season(n, now_ms()))
+        .await
+        .map_err(gone)?;
+    let bots = s
+        .actor
+        .call(|c| c.driver.bot_accounts())
+        .await
+        .map_err(gone)?;
+    db::ensure_bot_rows(&s.pool, next.id, &bots)
+        .await
+        .map_err(|e| e.to_string())?;
     // Old-season cache entries are ignored by season id; drop them to free memory.
-    s.members.lock().expect("lock").retain(|_, (sid, _)| *sid == next.id);
+    s.members
+        .lock()
+        .expect("lock")
+        .retain(|_, (sid, _)| *sid == next.id);
     Ok(next)
 }
 

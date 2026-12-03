@@ -54,20 +54,74 @@ async fn fingerprint(app: &App, users: &[&str]) -> Value {
 async fn trade_a_bit(app: &App, round: u32) {
     let px = |base: u32, k: u32| format!("{}.{:02}", base + k / 100, k % 100);
     for k in 0..12 {
-        let (s, v) = call(app, "POST", "/v1/orders", Some("maker"), Some(order("RMHC", "sell", "limit", "0.5", Some(&px(3, 20 + k + round))))).await;
+        let (s, v) = call(
+            app,
+            "POST",
+            "/v1/orders",
+            Some("maker"),
+            Some(order(
+                "RMHC",
+                "sell",
+                "limit",
+                "0.5",
+                Some(&px(3, 20 + k + round)),
+            )),
+        )
+        .await;
         assert_eq!(s, StatusCode::CREATED, "{v}");
-        let (s, v) = call(app, "POST", "/v1/orders", Some("taker"), Some(order("RMHC", "buy", "limit", "0.25", Some(&px(3, k + round))))).await;
+        let (s, v) = call(
+            app,
+            "POST",
+            "/v1/orders",
+            Some("taker"),
+            Some(order(
+                "RMHC",
+                "buy",
+                "limit",
+                "0.25",
+                Some(&px(3, k + round)),
+            )),
+        )
+        .await;
         assert_eq!(s, StatusCode::CREATED, "{v}");
     }
     // Crossing orders: a market buy sweeps two levels, an IOC partially fills.
-    call(app, "POST", "/v1/orders", Some("taker"), Some(order("RMHC", "buy", "market", "0.75", None))).await;
+    call(
+        app,
+        "POST",
+        "/v1/orders",
+        Some("taker"),
+        Some(order("RMHC", "buy", "market", "0.75", None)),
+    )
+    .await;
     let mut ioc = order("RMHC", "buy", "limit", "2", Some(&px(3, 24 + round)));
     ioc["tif"] = "ioc".into();
     call(app, "POST", "/v1/orders", Some("taker"), Some(ioc)).await;
     // Resting stock orders (stock sessions may be closed; they rest either way) and a cancel.
-    let (_, o) = call(app, "POST", "/v1/orders", Some("taker"), Some(order("PEAR", "buy", "limit", "3", Some("150.00")))).await;
-    call(app, "POST", "/v1/orders", Some("maker"), Some(order("MHRD", "sell", "limit", "2", Some("410.00")))).await;
-    let (s, _) = call(app, "DELETE", &format!("/v1/orders/{}", o["id"].as_str().unwrap()), Some("taker"), None).await;
+    let (_, o) = call(
+        app,
+        "POST",
+        "/v1/orders",
+        Some("taker"),
+        Some(order("PEAR", "buy", "limit", "3", Some("150.00"))),
+    )
+    .await;
+    call(
+        app,
+        "POST",
+        "/v1/orders",
+        Some("maker"),
+        Some(order("MHRD", "sell", "limit", "2", Some("410.00"))),
+    )
+    .await;
+    let (s, _) = call(
+        app,
+        "DELETE",
+        &format!("/v1/orders/{}", o["id"].as_str().unwrap()),
+        Some("taker"),
+        None,
+    )
+    .await;
     assert_eq!(s, StatusCode::OK);
 }
 
@@ -83,18 +137,38 @@ async fn restart_replays_the_journal_without_a_snapshot() {
     assert!(before["seq"].as_u64().unwrap() > 50);
     app.stop(false).await; // only the empty genesis snapshot: recovery is a full journal replay
 
-    let seqs: Vec<i64> = sqlx::query_scalar("SELECT seq FROM exchange_snapshot").fetch_all(&sqlx::PgPool::connect(&url).await.unwrap()).await.unwrap();
+    let seqs: Vec<i64> = sqlx::query_scalar("SELECT seq FROM exchange_snapshot")
+        .fetch_all(&sqlx::PgPool::connect(&url).await.unwrap())
+        .await
+        .unwrap();
     assert_eq!(seqs, vec![0]);
     let app = start(&url).await;
     let after = fingerprint(&app, &["maker", "taker"]).await;
     assert_eq!(after, before);
 
     // And it keeps trading from there with ids that do not collide.
-    let (s, o) = call(&app, "POST", "/v1/orders", Some("taker"), Some(order("RMHC", "buy", "limit", "0.1", Some("1.00")))).await;
+    let (s, o) = call(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some("taker"),
+        Some(order("RMHC", "buy", "limit", "0.1", Some("1.00"))),
+    )
+    .await;
     assert_eq!(s, StatusCode::CREATED);
-    let max_before = before["accounts"].as_array().unwrap().iter()
-        .flat_map(|a| a["account"]["openOrders"].as_array().unwrap().iter().map(|o| o["id"].as_str().unwrap().parse::<u64>().unwrap()))
-        .max().unwrap();
+    let max_before = before["accounts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|a| {
+            a["account"]["openOrders"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|o| o["id"].as_str().unwrap().parse::<u64>().unwrap())
+        })
+        .max()
+        .unwrap();
     assert!(o["id"].as_str().unwrap().parse::<u64>().unwrap() > max_before);
     app.stop(false).await;
 }
@@ -113,15 +187,28 @@ async fn restart_from_snapshot_plus_journal_tail() {
     app.stop(false).await;
 
     let pool = sqlx::PgPool::connect(&url).await.unwrap();
-    let (snap_seq,): (i64,) = sqlx::query_as("SELECT max(seq) FROM exchange_snapshot").fetch_one(&pool).await.unwrap();
-    let (tail,): (i64,) = sqlx::query_as("SELECT count(*) FROM exchange_journal WHERE seq > $1").bind(snap_seq).fetch_one(&pool).await.unwrap();
-    assert!(snap_seq > 0 && tail > 20, "snapshot at {snap_seq}, {tail} journal rows after it");
+    let (snap_seq,): (i64,) = sqlx::query_as("SELECT max(seq) FROM exchange_snapshot")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let (tail,): (i64,) = sqlx::query_as("SELECT count(*) FROM exchange_journal WHERE seq > $1")
+        .bind(snap_seq)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert!(
+        snap_seq > 0 && tail > 20,
+        "snapshot at {snap_seq}, {tail} journal rows after it"
+    );
 
     let app = start(&url).await;
     assert_eq!(fingerprint(&app, &["maker", "taker"]).await, before);
     // A graceful stop writes a final snapshot; the next start needs no replay and still matches.
     app.stop(true).await;
-    let (snap2,): (i64,) = sqlx::query_as("SELECT max(seq) FROM exchange_snapshot").fetch_one(&pool).await.unwrap();
+    let (snap2,): (i64,) = sqlx::query_as("SELECT max(seq) FROM exchange_snapshot")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
     assert_eq!(snap2 as u64, before["seq"].as_u64().unwrap());
     let app = start(&url).await;
     assert_eq!(fingerprint(&app, &["maker", "taker"]).await, before);
@@ -148,7 +235,10 @@ async fn a_corrupt_journal_refuses_to_start() {
         ticking: false,
     })
     .await;
-    assert!(r.is_err(), "startup must fail loudly on a journal it cannot reproduce");
+    assert!(
+        r.is_err(),
+        "startup must fail loudly on a journal it cannot reproduce"
+    );
 }
 
 /// Runs the engine's timer by hand: `secs` of simulated time from now.
@@ -170,27 +260,59 @@ async fn agents_make_markets_and_a_crash_restart_replays_their_orders() {
     let Some(url) = fresh_db().await else { return };
     let app = start(&url).await;
     let pool = sqlx::PgPool::connect(&url).await.unwrap();
-    let (firms,): (i64,) = sqlx::query_as("SELECT count(*) FROM exchange_account WHERE is_bot AND firm_id IS NOT NULL")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
+    let (firms,): (i64,) = sqlx::query_as(
+        "SELECT count(*) FROM exchange_account WHERE is_bot AND firm_id IS NOT NULL",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
     assert_eq!(firms, 5, "one account per market-making firm");
 
     tick_for(&app, 30).await;
     // Crypto trades 24/7, so RMHC has a two-sided book whenever the test runs.
-    let (s, book) = call(&app, "GET", "/v1/markets/RMHC/book?depth=5", Some("m"), None).await;
+    let (s, book) = call(
+        &app,
+        "GET",
+        "/v1/markets/RMHC/book?depth=5",
+        Some("m"),
+        None,
+    )
+    .await;
     assert_eq!(s, StatusCode::OK);
-    assert!(!book["bids"].as_array().unwrap().is_empty() && !book["asks"].as_array().unwrap().is_empty(), "{book}");
-    let (s, v) = call(&app, "POST", "/v1/orders", Some("m"), Some(order("RMHC", "buy", "market", "1", None))).await;
+    assert!(
+        !book["bids"].as_array().unwrap().is_empty()
+            && !book["asks"].as_array().unwrap().is_empty(),
+        "{book}"
+    );
+    let (s, v) = call(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some("m"),
+        Some(order("RMHC", "buy", "market", "1", None)),
+    )
+    .await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
     flush(&app).await;
     let (_, fills) = call(&app, "GET", "/v1/fills", Some("m"), None).await;
-    assert!(!fills.as_array().unwrap().is_empty(), "a member market order fills against the firms: {v}");
+    assert!(
+        !fills.as_array().unwrap().is_empty(),
+        "a member market order fills against the firms: {v}"
+    );
     tick_for(&app, 5).await;
-    let firm_stats = app.state.actor.call(|c| c.state.firm_samples.len()).await.unwrap();
+    let firm_stats = app
+        .state
+        .actor
+        .call(|c| c.state.firm_samples.len())
+        .await
+        .unwrap();
     assert!(firm_stats > 0, "firm stats are sampled");
     let (_, public) = call(&app, "GET", "/v1/firms", Some("m"), None).await;
-    assert_eq!(public, json!([]), "firm stats stay unpublished for 15 minutes");
+    assert_eq!(
+        public,
+        json!([]),
+        "firm stats stay unpublished for 15 minutes"
+    );
 
     flush(&app).await;
     let before = fingerprint(&app, &["m"]).await;
@@ -202,7 +324,17 @@ async fn agents_make_markets_and_a_crash_restart_replays_their_orders() {
     assert_eq!(after["accounts"], before["accounts"]);
     assert!(after["seq"].as_u64() >= before["seq"].as_u64());
     tick_for(&app, 5).await;
-    let (_, book) = call(&app, "GET", "/v1/markets/RMHC/book?depth=5", Some("m"), None).await;
-    assert!(!book["bids"].as_array().unwrap().is_empty(), "the firms requote after a restart: {book}");
+    let (_, book) = call(
+        &app,
+        "GET",
+        "/v1/markets/RMHC/book?depth=5",
+        Some("m"),
+        None,
+    )
+    .await;
+    assert!(
+        !book["bids"].as_array().unwrap().is_empty(),
+        "the firms requote after a restart: {book}"
+    );
     app.stop(false).await;
 }

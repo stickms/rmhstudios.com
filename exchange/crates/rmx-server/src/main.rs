@@ -20,8 +20,10 @@ fn health() -> ! {
     let port: u16 = env("RMX_PORT").and_then(|p| p.parse().ok()).unwrap_or(7020);
     let ok = (|| {
         let mut c = std::net::TcpStream::connect(("127.0.0.1", port)).ok()?;
-        c.set_read_timeout(Some(std::time::Duration::from_secs(5))).ok()?;
-        c.write_all(b"GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n").ok()?;
+        c.set_read_timeout(Some(std::time::Duration::from_secs(5)))
+            .ok()?;
+        c.write_all(b"GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n")
+            .ok()?;
         let mut head = [0u8; 12];
         c.read_exact(&mut head).ok()?;
         Some(head.ends_with(b" 200"))
@@ -34,25 +36,39 @@ async fn main() {
     if std::env::args().nth(1).as_deref() == Some("health") {
         health();
     }
-    let secret = env("RMX_INTERNAL_SECRET").unwrap_or_else(|| die("RMX_INTERNAL_SECRET is required"));
+    let secret =
+        env("RMX_INTERNAL_SECRET").unwrap_or_else(|| die("RMX_INTERNAL_SECRET is required"));
     let database_url = env("DATABASE_URL").unwrap_or_else(|| die("DATABASE_URL is required"));
-    let season_seed =
-        env("RMX_SEASON_SEED").map(|s| s.parse().unwrap_or_else(|_| die("RMX_SEASON_SEED must be an unsigned integer")));
-    let port: u16 = env("RMX_PORT").map_or(7020, |p| p.parse().unwrap_or_else(|_| die("RMX_PORT must be a port")));
+    let season_seed = env("RMX_SEASON_SEED").map(|s| {
+        s.parse()
+            .unwrap_or_else(|_| die("RMX_SEASON_SEED must be an unsigned integer"))
+    });
+    let port: u16 = env("RMX_PORT").map_or(7020, |p| {
+        p.parse().unwrap_or_else(|_| die("RMX_PORT must be a port"))
+    });
     let bind = env("RMX_BIND").unwrap_or_else(|| "127.0.0.1".into());
 
-    let app = App::start(Config { database_url, secret, season_seed, ticking: true })
-        .await
-        .unwrap_or_else(|e| die(&format!("startup failed: {e}")));
+    let app = App::start(Config {
+        database_url,
+        secret,
+        season_seed,
+        ticking: true,
+    })
+    .await
+    .unwrap_or_else(|e| die(&format!("startup failed: {e}")));
     let listener = tokio::net::TcpListener::bind((bind.as_str(), port))
         .await
         .unwrap_or_else(|e| die(&format!("cannot bind {bind}:{port}: {e}")));
     eprintln!("rmx-server: listening on {bind}:{port}");
     let shutdown = async {
-        let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).expect("signal");
+        let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+            .expect("signal");
         tokio::select! { _ = tokio::signal::ctrl_c() => {}, _ = term.recv() => {} }
     };
-    if let Err(e) = axum::serve(listener, app.router.clone()).with_graceful_shutdown(shutdown).await {
+    if let Err(e) = axum::serve(listener, app.router.clone())
+        .with_graceful_shutdown(shutdown)
+        .await
+    {
         eprintln!("rmx-server: server error: {e}");
     }
     app.stop(true).await;

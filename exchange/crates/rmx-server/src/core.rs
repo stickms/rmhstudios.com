@@ -7,7 +7,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{mpsc, Arc};
 use std::time::Duration;
 
-use rmx_core::{AccountId, Cents, Engine, FeeSchedule, Kind, Side, SymbolId, Ts, INSTRUMENTS};
+use rmx_core::{
+    AccountId, Cents, Engine, FeeSchedule, Kind, Side, SymbolId, Ts, Venue, INSTRUMENTS,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::sync::{mpsc as tmpsc, oneshot};
@@ -124,7 +126,9 @@ impl Hub {
     }
 
     pub fn publish(&mut self, ch: &str, msg: &Value) {
-        let Some(subs) = self.subs.get(ch) else { return };
+        let Some(subs) = self.subs.get(ch) else {
+            return;
+        };
         let text: Arc<str> = Arc::from(msg.to_string());
         let mut dead = Vec::new();
         for (id, c) in subs {
@@ -188,7 +192,12 @@ struct SnapshotOwned {
 }
 
 impl Core {
-    pub fn new(driver: Box<dyn MarketDriver>, season: Season, now: Ts, persist: Option<PersistTx>) -> Self {
+    pub fn new(
+        driver: Box<dyn MarketDriver>,
+        season: Season,
+        now: Ts,
+        persist: Option<PersistTx>,
+    ) -> Self {
         Core {
             ex: Exchange::new(Engine::new(FeeSchedule::default(), now)),
             state: MarketState::new(),
@@ -224,13 +233,17 @@ impl Core {
         let mut core = Core::new(driver, season.clone(), start, persist);
         let mut driver_state = Value::Null;
         if let Some((seq, bytes)) = snapshot {
-            let s: SnapshotOwned = serde_json::from_slice(&bytes).map_err(|e| format!("snapshot {seq}: {e}"))?;
+            let s: SnapshotOwned =
+                serde_json::from_slice(&bytes).map_err(|e| format!("snapshot {seq}: {e}"))?;
             core.ex = Exchange::new(s.engine);
             core.state = s.state;
             driver_state = s.driver;
             core.snapshot_seq = seq;
             if core.state.last_seq != seq {
-                return Err(format!("snapshot row seq {seq} != state seq {}", core.state.last_seq));
+                return Err(format!(
+                    "snapshot row seq {seq} != state seq {}",
+                    core.state.last_seq
+                ));
             }
         }
         let mut expected: Vec<u64> = Vec::new();
@@ -241,15 +254,19 @@ impl Core {
                 continue;
             }
             if let Some(cmds) = row.get("cmds") {
-                let inputs: Vec<rmx_core::Input> =
-                    serde_json::from_value(cmds.clone()).map_err(|e| format!("journal {seq}: {e}"))?;
+                let inputs: Vec<rmx_core::Input> = serde_json::from_value(cmds.clone())
+                    .map_err(|e| format!("journal {seq}: {e}"))?;
                 core.ex.replay(inputs);
                 produced.extend(core.pump_discard());
             }
             expected.push(seq);
         }
         if produced != expected {
-            let at = produced.iter().zip(&expected).position(|(a, b)| a != b).unwrap_or(produced.len().min(expected.len()));
+            let at = produced
+                .iter()
+                .zip(&expected)
+                .position(|(a, b)| a != b)
+                .unwrap_or(produced.len().min(expected.len()));
             return Err(format!(
                 "journal replay diverged at position {at}: replay produced {} events, the journal has {} (from seq {:?})",
                 produced.len(),
@@ -315,7 +332,10 @@ impl Core {
             }
         }
         for (s, side, px, qty) in out.book {
-            self.pending_book.entry(s.0).or_default().insert((side == Side::Sell, px), qty);
+            self.pending_book
+                .entry(s.0)
+                .or_default()
+                .insert((side == Side::Sell, px), qty);
         }
         self.pending_tickers.extend(out.tickers);
     }
@@ -332,8 +352,17 @@ impl Core {
             }
             let d = INSTRUMENTS[i].qty_decimals;
             let lv = |(px, q): (&i64, &i64)| json!([cents(*px), dec(*q as i128, d)]);
-            let bids: Vec<Value> = levels.iter().filter(|((sell, _), _)| !sell).rev().map(|((_, p), q)| lv((p, q))).collect();
-            let asks: Vec<Value> = levels.iter().filter(|((sell, _), _)| *sell).map(|((_, p), q)| lv((p, q))).collect();
+            let bids: Vec<Value> = levels
+                .iter()
+                .filter(|((sell, _), _)| !sell)
+                .rev()
+                .map(|((_, p), q)| lv((p, q)))
+                .collect();
+            let asks: Vec<Value> = levels
+                .iter()
+                .filter(|((sell, _), _)| *sell)
+                .map(|((_, p), q)| lv((p, q)))
+                .collect();
             let msg = json!({ "ch": ch, "type": "update", "seq": self.state.book_seq[i], "data": { "bids": bids, "asks": asks } });
             self.hub.publish(&ch, &msg);
         }
@@ -405,7 +434,10 @@ impl Core {
             let keep_from = now - FIRM_DELAY_MS - 5 * FIRM_SAMPLE_EVERY_MS;
             samples.retain(|(t, _)| *t >= keep_from);
             if let (Some(p), false) = (&self.persist, stats.is_empty()) {
-                let _ = p.send(crate::db::PersistMsg::Ops(vec![DbOp::FirmStats { ts: now, stats }]));
+                let _ = p.send(crate::db::PersistMsg::Ops(vec![DbOp::FirmStats {
+                    ts: now,
+                    stats,
+                }]));
             }
         }
         if now - self.last_snapshot >= SNAPSHOT_EVERY_MS {
@@ -431,7 +463,10 @@ impl Core {
         self.snapshot_seq = self.state.last_seq;
         let bytes = self.snapshot_bytes();
         if let Some(p) = &self.persist {
-            let _ = p.send(crate::db::PersistMsg::Ops(vec![DbOp::Snapshot { seq: self.state.last_seq, state: bytes }]));
+            let _ = p.send(crate::db::PersistMsg::Ops(vec![DbOp::Snapshot {
+                seq: self.state.last_seq,
+                state: bytes,
+            }]));
         }
     }
 
@@ -447,7 +482,7 @@ impl Core {
     pub fn ticker_json(&self, s: SymbolId) -> Value {
         let inst = &INSTRUMENTS[s.0 as usize];
         let d = inst.qty_decimals;
-        let (bid, ask) = self.ex.top(s);
+        let (bid, ask) = self.ex.engine().top(s);
         let last = self.state.last[s.0 as usize];
         let now = self.ex.engine().clock();
         let day = self
@@ -455,7 +490,12 @@ impl Core {
             .candle(inst.symbol, "1d")
             .filter(|c| c.t == now - now.rem_euclid(crate::state::DAY_MS))
             .copied();
-        let reference = self.state.prev_close.get(inst.symbol).copied().or(day.map(|c| c.o));
+        let reference = self
+            .state
+            .prev_close
+            .get(inst.symbol)
+            .copied()
+            .or(day.map(|c| c.o));
         let change = last.zip(reference).map(|(l, r)| l - r);
         json!({
             "symbol": inst.symbol,
@@ -477,8 +517,12 @@ impl Core {
 
     pub fn book_json(&self, s: SymbolId, depth: usize) -> Value {
         let d = INSTRUMENTS[s.0 as usize].qty_decimals;
-        let book = self.ex.depth(s, depth);
-        let lv = |v: &Vec<(i64, i64)>| v.iter().map(|(p, q)| json!([cents(*p), dec(*q as i128, d)])).collect::<Vec<_>>();
+        let book = self.ex.engine().depth(s, depth);
+        let lv = |v: &Vec<(i64, i64)>| {
+            v.iter()
+                .map(|(p, q)| json!([cents(*p), dec(*q as i128, d)]))
+                .collect::<Vec<_>>()
+        };
         json!({
             "seq": self.state.book_seq[s.0 as usize],
             "ts": self.ex.engine().clock(),
@@ -555,15 +599,31 @@ impl Core {
         let members: Vec<AccountId> = self.state.users.keys().copied().collect();
         let mut out = Vec::new();
         for a in members {
-            let _ = self.run(Cmd::CancelAll { account: a, symbol: None, now });
+            let _ = self.run(Cmd::CancelAll {
+                account: a,
+                symbol: None,
+                now,
+            });
             let Some(eq) = self.equity(a) else { continue };
             let held: Vec<SymbolId> = self.ex.engine().account(a).map_or(vec![], |acc| {
-                acc.positions.iter().enumerate().filter(|(_, p)| p.qty != 0).map(|(i, _)| SymbolId(i as u16)).collect()
+                acc.positions
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, p)| p.qty != 0)
+                    .map(|(i, _)| SymbolId(i as u16))
+                    .collect()
             });
             for s in held {
-                let _ = self.run(Cmd::SetPosition { account: a, symbol: s, qty: 0 });
+                let _ = self.run(Cmd::SetPosition {
+                    account: a,
+                    symbol: s,
+                    qty: 0,
+                });
             }
-            let _ = self.run(Cmd::SetCash { account: a, cash: eq.max(0) });
+            let _ = self.run(Cmd::SetCash {
+                account: a,
+                cash: eq.max(0),
+            });
             out.push((a, eq));
         }
         out
@@ -592,7 +652,10 @@ type Job = Box<dyn FnOnce(&mut Core) + Send>;
 
 enum ActorMsg {
     Job(Job),
-    Stop { snapshot: bool, done: oneshot::Sender<()> },
+    Stop {
+        snapshot: bool,
+        done: oneshot::Sender<()>,
+    },
 }
 
 #[derive(Clone)]
@@ -657,7 +720,10 @@ impl Actor {
     }
 
     /// Runs `f` on the engine thread and returns its result.
-    pub async fn call<T: Send + 'static>(&self, f: impl FnOnce(&mut Core) -> T + Send + 'static) -> Result<T, ActorGone> {
+    pub async fn call<T: Send + 'static>(
+        &self,
+        f: impl FnOnce(&mut Core) -> T + Send + 'static,
+    ) -> Result<T, ActorGone> {
         let (tx, rx) = oneshot::channel();
         self.tx
             .send(ActorMsg::Job(Box::new(move |c| {

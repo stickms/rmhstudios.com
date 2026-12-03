@@ -24,7 +24,11 @@ pub enum PersistMsg {
 }
 
 pub async fn connect(url: &str) -> Result<PgPool, sqlx::Error> {
-    PgPoolOptions::new().max_connections(5).acquire_timeout(Duration::from_secs(10)).connect(url).await
+    PgPoolOptions::new()
+        .max_connections(5)
+        .acquire_timeout(Duration::from_secs(10))
+        .connect(url)
+        .await
 }
 
 // ─── Persister ───────────────────────────────────────────────────────────
@@ -64,19 +68,40 @@ impl Batch {
             }
             t @ DbOp::Trade { .. } => self.trades.push(t),
             f @ DbOp::Fill { .. } => self.fills.push(f),
-            DbOp::Balance { account, cash, reserved } => {
+            DbOp::Balance {
+                account,
+                cash,
+                reserved,
+            } => {
                 self.balances.insert(account, (cash, reserved));
             }
-            DbOp::Position { account, symbol, qty, reserved, avg_px } => {
-                self.positions.insert((account, symbol), (qty, reserved, avg_px));
+            DbOp::Position {
+                account,
+                symbol,
+                qty,
+                reserved,
+                avg_px,
+            } => {
+                self.positions
+                    .insert((account, symbol), (qty, reserved, avg_px));
             }
-            DbOp::Volume { user_id, day, notional } => *self.volume.entry((user_id, day)).or_default() += notional,
-            DbOp::Candle { symbol, interval, candle } => {
+            DbOp::Volume {
+                user_id,
+                day,
+                notional,
+            } => *self.volume.entry((user_id, day)).or_default() += notional,
+            DbOp::Candle {
+                symbol,
+                interval,
+                candle,
+            } => {
                 self.candles.insert((symbol, interval, candle.t), candle);
             }
             DbOp::News { id, news } => self.news.push((id, news)),
             DbOp::Snapshot { seq, state } => self.snapshot = Some((seq, state)),
-            DbOp::FirmStats { ts, stats } => self.firm_stats.extend(stats.into_iter().map(|s| (ts, s))),
+            DbOp::FirmStats { ts, stats } => {
+                self.firm_stats.extend(stats.into_iter().map(|s| (ts, s)))
+            }
         }
     }
 }
@@ -157,7 +182,8 @@ async fn write_batch(pool: &PgPool, b: &Batch) -> Result<(), sqlx::Error> {
     write_orders(&mut tx, b).await?;
     write_trades_fills(&mut tx, b).await?;
     if !b.balances.is_empty() {
-        let (ids, vals): (Vec<i64>, Vec<(Cents, Cents)>) = b.balances.iter().map(|(k, v)| (*k as i64, *v)).unzip();
+        let (ids, vals): (Vec<i64>, Vec<(Cents, Cents)>) =
+            b.balances.iter().map(|(k, v)| (*k as i64, *v)).unzip();
         sqlx::query(
             "UPDATE exchange_account a SET cash = u.c, reserved = u.r, updated_at = now()
              FROM UNNEST($1::bigint[], $2::bigint[], $3::bigint[]) AS u(id, c, r) WHERE a.id = u.id",
@@ -297,12 +323,35 @@ async fn write_orders(tx: &mut Transaction<'_, Postgres>, b: &Batch) -> Result<(
 }
 
 #[allow(clippy::type_complexity)]
-async fn write_trades_fills(tx: &mut Transaction<'_, Postgres>, b: &Batch) -> Result<(), sqlx::Error> {
+async fn write_trades_fills(
+    tx: &mut Transaction<'_, Postgres>,
+    b: &Batch,
+) -> Result<(), sqlx::Error> {
     if !b.trades.is_empty() {
-        let mut cols: (Vec<i64>, Vec<i64>, Vec<String>, Vec<i64>, Vec<i64>, Vec<String>, Vec<i64>, Vec<i64>, Vec<f64>) =
-            Default::default();
+        let mut cols: (
+            Vec<i64>,
+            Vec<i64>,
+            Vec<String>,
+            Vec<i64>,
+            Vec<i64>,
+            Vec<String>,
+            Vec<i64>,
+            Vec<i64>,
+            Vec<f64>,
+        ) = Default::default();
         for t in &b.trades {
-            if let DbOp::Trade { id, seq, symbol, price, qty, aggressor, maker_order, taker_order, ts } = t {
+            if let DbOp::Trade {
+                id,
+                seq,
+                symbol,
+                price,
+                qty,
+                aggressor,
+                maker_order,
+                taker_order,
+                ts,
+            } = t
+            {
                 cols.0.push(*id);
                 cols.1.push(*seq as i64);
                 cols.2.push(symbol.clone());
@@ -326,10 +375,34 @@ async fn write_trades_fills(tx: &mut Transaction<'_, Postgres>, b: &Batch) -> Re
         .await?;
     }
     if !b.fills.is_empty() {
-        let mut c: (Vec<i64>, Vec<i64>, Vec<i64>, Vec<i64>, Vec<String>, Vec<String>, Vec<i64>, Vec<i64>, Vec<i64>, Vec<String>, Vec<f64>) =
-            Default::default();
+        let mut c: (
+            Vec<i64>,
+            Vec<i64>,
+            Vec<i64>,
+            Vec<i64>,
+            Vec<String>,
+            Vec<String>,
+            Vec<i64>,
+            Vec<i64>,
+            Vec<i64>,
+            Vec<String>,
+            Vec<f64>,
+        ) = Default::default();
         for f in &b.fills {
-            if let DbOp::Fill { id, order_id, account, trade_id, symbol, side, price, qty, fee, maker, ts } = f {
+            if let DbOp::Fill {
+                id,
+                order_id,
+                account,
+                trade_id,
+                symbol,
+                side,
+                price,
+                qty,
+                fee,
+                maker,
+                ts,
+            } = f
+            {
                 c.0.push(*id);
                 c.1.push(*order_id as i64);
                 c.2.push(*account as i64);
@@ -404,7 +477,11 @@ pub async fn current_season(pool: &PgPool) -> Result<Option<Season>, sqlx::Error
         ms("starts_at"),
         ms("ends_at")
     );
-    Ok(sqlx::query(&q).fetch_optional(pool).await?.as_ref().map(season_from))
+    Ok(sqlx::query(&q)
+        .fetch_optional(pool)
+        .await?
+        .as_ref()
+        .map(season_from))
 }
 
 pub async fn create_season(pool: &PgPool, seed: u64, now: Ts) -> Result<Season, sqlx::Error> {
@@ -424,48 +501,93 @@ pub async fn create_season(pool: &PgPool, seed: u64, now: Ts) -> Result<Season, 
 }
 
 pub async fn end_season(pool: &PgPool, id: i64) -> Result<(), sqlx::Error> {
-    sqlx::query("UPDATE exchange_season SET status = 'ended' WHERE id = $1").bind(id).execute(pool).await?;
+    sqlx::query("UPDATE exchange_season SET status = 'ended' WHERE id = $1")
+        .bind(id)
+        .execute(pool)
+        .await?;
     Ok(())
 }
 
 pub async fn season_by_id(pool: &PgPool, id: i64) -> Result<Option<Season>, sqlx::Error> {
-    let q = format!("SELECT id, seed, {} AS s, {} AS e FROM exchange_season WHERE id = $1", ms("starts_at"), ms("ends_at"));
-    Ok(sqlx::query(&q).bind(id).fetch_optional(pool).await?.as_ref().map(season_from))
+    let q = format!(
+        "SELECT id, seed, {} AS s, {} AS e FROM exchange_season WHERE id = $1",
+        ms("starts_at"),
+        ms("ends_at")
+    );
+    Ok(sqlx::query(&q)
+        .bind(id)
+        .fetch_optional(pool)
+        .await?
+        .as_ref()
+        .map(season_from))
 }
 
 pub async fn latest_snapshot(pool: &PgPool) -> Result<Option<(u64, Vec<u8>)>, sqlx::Error> {
-    let row = sqlx::query("SELECT seq, state FROM exchange_snapshot ORDER BY seq DESC, id DESC LIMIT 1")
-        .fetch_optional(pool)
-        .await?;
+    let row =
+        sqlx::query("SELECT seq, state FROM exchange_snapshot ORDER BY seq DESC, id DESC LIMIT 1")
+            .fetch_optional(pool)
+            .await?;
     Ok(row.map(|r| (r.get::<i64, _>("seq") as u64, r.get("state"))))
 }
 
 pub async fn journal_after(pool: &PgPool, seq: u64) -> Result<Vec<(u64, Ts, Value)>, sqlx::Error> {
-    let q = format!("SELECT seq, {} AS t, event FROM exchange_journal WHERE seq > $1 ORDER BY seq", ms("ts"));
+    let q = format!(
+        "SELECT seq, {} AS t, event FROM exchange_journal WHERE seq > $1 ORDER BY seq",
+        ms("ts")
+    );
     let rows = sqlx::query(&q).bind(seq as i64).fetch_all(pool).await?;
-    Ok(rows.iter().map(|r| (r.get::<i64, _>("seq") as u64, r.get::<i64, _>("t"), r.get::<Value, _>("event"))).collect())
+    Ok(rows
+        .iter()
+        .map(|r| {
+            (
+                r.get::<i64, _>("seq") as u64,
+                r.get::<i64, _>("t"),
+                r.get::<Value, _>("event"),
+            )
+        })
+        .collect())
 }
 
 pub async fn write_snapshot(pool: &PgPool, seq: u64, state: &[u8]) -> Result<(), sqlx::Error> {
-    sqlx::query("INSERT INTO exchange_snapshot (seq, state) VALUES ($1, $2)").bind(seq as i64).bind(state).execute(pool).await?;
+    sqlx::query("INSERT INTO exchange_snapshot (seq, state) VALUES ($1, $2)")
+        .bind(seq as i64)
+        .bind(state)
+        .execute(pool)
+        .await?;
     Ok(())
 }
 
 /// Member accounts of a season: account id -> user id.
-pub async fn season_members(pool: &PgPool, season: i64) -> Result<HashMap<AccountId, String>, sqlx::Error> {
+pub async fn season_members(
+    pool: &PgPool,
+    season: i64,
+) -> Result<HashMap<AccountId, String>, sqlx::Error> {
     let rows = sqlx::query("SELECT id, user_id FROM exchange_account WHERE season_id = $1 AND user_id IS NOT NULL AND NOT is_bot")
         .bind(season)
         .fetch_all(pool)
         .await?;
-    Ok(rows.iter().map(|r| (r.get::<i64, _>("id") as AccountId, r.get("user_id"))).collect())
+    Ok(rows
+        .iter()
+        .map(|r| (r.get::<i64, _>("id") as AccountId, r.get("user_id")))
+        .collect())
 }
 
 pub async fn max_news_id(pool: &PgPool) -> Result<i64, sqlx::Error> {
-    Ok(sqlx::query("SELECT COALESCE(MAX(id), 0) AS m FROM exchange_news").fetch_one(pool).await?.get("m"))
+    Ok(
+        sqlx::query("SELECT COALESCE(MAX(id), 0) AS m FROM exchange_news")
+            .fetch_one(pool)
+            .await?
+            .get("m"),
+    )
 }
 
 /// Creates (or finds) the member's account row for the season.
-pub async fn upsert_member(pool: &PgPool, season: i64, user: &str, cash: Cents) -> Result<AccountId, sqlx::Error> {
+pub async fn upsert_member(
+    pool: &PgPool,
+    season: i64,
+    user: &str,
+    cash: Cents,
+) -> Result<AccountId, sqlx::Error> {
     let row = sqlx::query(
         "INSERT INTO exchange_account (user_id, season_id, cash) VALUES ($1, $2, $3)
          ON CONFLICT (season_id, user_id) DO UPDATE SET user_id = EXCLUDED.user_id RETURNING id",
@@ -478,7 +600,11 @@ pub async fn upsert_member(pool: &PgPool, season: i64, user: &str, cash: Cents) 
     Ok(row.get::<i64, _>("id") as AccountId)
 }
 
-pub async fn ensure_bot_rows(pool: &PgPool, season: i64, bots: &[(AccountId, Option<String>)]) -> Result<(), sqlx::Error> {
+pub async fn ensure_bot_rows(
+    pool: &PgPool,
+    season: i64,
+    bots: &[(AccountId, Option<String>)],
+) -> Result<(), sqlx::Error> {
     for (id, firm) in bots {
         sqlx::query(
             "INSERT INTO exchange_account (id, is_bot, firm_id, season_id, cash) VALUES ($1, true, $2, $3, 0)
@@ -494,7 +620,11 @@ pub async fn ensure_bot_rows(pool: &PgPool, season: i64, bots: &[(AccountId, Opt
 }
 
 /// The member's 30-day volume window, from `exchange_volume_daily` (it carries across seasons).
-pub async fn volume_window(pool: &PgPool, user: &str, now: Ts) -> Result<VolumeWindow, sqlx::Error> {
+pub async fn volume_window(
+    pool: &PgPool,
+    user: &str,
+    now: Ts,
+) -> Result<VolumeWindow, sqlx::Error> {
     let today = now.div_euclid(DAY_MS);
     let rows = sqlx::query(
         "SELECT (day - DATE '1970-01-01')::bigint AS d, notional FROM exchange_volume_daily
@@ -504,7 +634,10 @@ pub async fn volume_window(pool: &PgPool, user: &str, now: Ts) -> Result<VolumeW
     .bind(today)
     .fetch_all(pool)
     .await?;
-    let mut w = VolumeWindow { last_day: today, ..Default::default() };
+    let mut w = VolumeWindow {
+        last_day: today,
+        ..Default::default()
+    };
     for r in rows {
         let d: i64 = r.get("d");
         let n: i64 = r.get("notional");
@@ -525,12 +658,16 @@ pub async fn retention(pool: &PgPool) -> Result<(), sqlx::Error> {
     )
     .execute(pool)
     .await?;
-    sqlx::query("DELETE FROM exchange_trade WHERE ts < now() - interval '7 days'").execute(pool).await?;
-    let bot = "(account_id >= $1 OR account_id IN (SELECT id FROM exchange_account WHERE is_bot))";
-    sqlx::query(&format!("DELETE FROM exchange_fill WHERE ts < now() - interval '1 day' AND {bot}"))
-        .bind(BOT_ACCOUNT_BASE as i64)
+    sqlx::query("DELETE FROM exchange_trade WHERE ts < now() - interval '7 days'")
         .execute(pool)
         .await?;
+    let bot = "(account_id >= $1 OR account_id IN (SELECT id FROM exchange_account WHERE is_bot))";
+    sqlx::query(&format!(
+        "DELETE FROM exchange_fill WHERE ts < now() - interval '1 day' AND {bot}"
+    ))
+    .bind(BOT_ACCOUNT_BASE as i64)
+    .execute(pool)
+    .await?;
     sqlx::query(&format!(
         "DELETE FROM exchange_order WHERE status <> 'open' AND updated_at < now() - interval '1 day' AND {bot}"
     ))
@@ -550,12 +687,22 @@ pub fn side_of(s: &str) -> Side {
     }
 }
 
-pub async fn trades(pool: &PgPool, symbol: &str, before: Option<i64>, limit: i64) -> Result<Vec<sqlx::postgres::PgRow>, sqlx::Error> {
+pub async fn trades(
+    pool: &PgPool,
+    symbol: &str,
+    before: Option<i64>,
+    limit: i64,
+) -> Result<Vec<sqlx::postgres::PgRow>, sqlx::Error> {
     let q = format!(
         "SELECT id, price, qty, aggressor, {} AS ts FROM exchange_trade WHERE symbol = $1 AND id < $2 ORDER BY id DESC LIMIT $3",
         ms("ts")
     );
-    sqlx::query(&q).bind(symbol).bind(before.unwrap_or(i64::MAX)).bind(limit).fetch_all(pool).await
+    sqlx::query(&q)
+        .bind(symbol)
+        .bind(before.unwrap_or(i64::MAX))
+        .bind(limit)
+        .fetch_all(pool)
+        .await
 }
 
 pub async fn candles(
@@ -581,19 +728,36 @@ pub async fn candles(
         .await?;
     let mut v: Vec<Candle> = rows
         .iter()
-        .map(|r| Candle { t: r.get("t"), o: r.get("o"), h: r.get("h"), l: r.get("l"), c: r.get("c"), v: r.get("v") })
+        .map(|r| Candle {
+            t: r.get("t"),
+            o: r.get("o"),
+            h: r.get("h"),
+            l: r.get("l"),
+            c: r.get("c"),
+            v: r.get("v"),
+        })
         .collect();
     v.reverse();
     Ok(v)
 }
 
-pub async fn news(pool: &PgPool, symbol: Option<&str>, before: Option<i64>, limit: i64) -> Result<Vec<sqlx::postgres::PgRow>, sqlx::Error> {
+pub async fn news(
+    pool: &PgPool,
+    symbol: Option<&str>,
+    before: Option<i64>,
+    limit: i64,
+) -> Result<Vec<sqlx::postgres::PgRow>, sqlx::Error> {
     let q = format!(
         "SELECT id, {} AS ts, COALESCE(symbols, '{{}}') AS symbols, headline FROM exchange_news
          WHERE id < $1 AND ($2::text IS NULL OR $2 = ANY(symbols)) ORDER BY id DESC LIMIT $3",
         ms("ts")
     );
-    sqlx::query(&q).bind(before.unwrap_or(i64::MAX)).bind(symbol).bind(limit).fetch_all(pool).await
+    sqlx::query(&q)
+        .bind(before.unwrap_or(i64::MAX))
+        .bind(symbol)
+        .bind(limit)
+        .fetch_all(pool)
+        .await
 }
 
 pub async fn fills(
@@ -608,10 +772,21 @@ pub async fn fills(
          WHERE account_id = $1 AND ($2::text IS NULL OR symbol = $2) AND id < $3 ORDER BY id DESC LIMIT $4",
         ms("ts")
     );
-    sqlx::query(&q).bind(account as i64).bind(symbol).bind(before.unwrap_or(i64::MAX)).bind(limit).fetch_all(pool).await
+    sqlx::query(&q)
+        .bind(account as i64)
+        .bind(symbol)
+        .bind(before.unwrap_or(i64::MAX))
+        .bind(limit)
+        .fetch_all(pool)
+        .await
 }
 
-pub async fn orders(pool: &PgPool, account: AccountId, symbol: Option<&str>, limit: i64) -> Result<Vec<OrderMeta>, sqlx::Error> {
+pub async fn orders(
+    pool: &PgPool,
+    account: AccountId,
+    symbol: Option<&str>,
+    limit: i64,
+) -> Result<Vec<OrderMeta>, sqlx::Error> {
     let q = format!(
         "SELECT id, symbol, side, price, qty, filled_qty, tif, post_only, client_order_id, status,
            {} AS c, {} AS u FROM exchange_order
@@ -619,7 +794,12 @@ pub async fn orders(pool: &PgPool, account: AccountId, symbol: Option<&str>, lim
         ms("created_at"),
         ms("updated_at")
     );
-    let rows = sqlx::query(&q).bind(account as i64).bind(symbol).bind(limit).fetch_all(pool).await?;
+    let rows = sqlx::query(&q)
+        .bind(account as i64)
+        .bind(symbol)
+        .bind(limit)
+        .fetch_all(pool)
+        .await?;
     Ok(rows
         .iter()
         .map(|r| OrderMeta {
@@ -645,7 +825,10 @@ pub async fn orders(pool: &PgPool, account: AccountId, symbol: Option<&str>, lim
 }
 
 /// Member accounts of a season with at least one fill: (account, user, cash).
-pub async fn leaderboard_accounts(pool: &PgPool, season: i64) -> Result<Vec<(AccountId, String, Cents)>, sqlx::Error> {
+pub async fn leaderboard_accounts(
+    pool: &PgPool,
+    season: i64,
+) -> Result<Vec<(AccountId, String, Cents)>, sqlx::Error> {
     let rows = sqlx::query(
         "SELECT a.id, a.user_id, a.cash FROM exchange_account a
          WHERE a.season_id = $1 AND NOT a.is_bot AND a.user_id IS NOT NULL
@@ -654,5 +837,14 @@ pub async fn leaderboard_accounts(pool: &PgPool, season: i64) -> Result<Vec<(Acc
     .bind(season)
     .fetch_all(pool)
     .await?;
-    Ok(rows.iter().map(|r| (r.get::<i64, _>("id") as AccountId, r.get("user_id"), r.get("cash"))).collect())
+    Ok(rows
+        .iter()
+        .map(|r| {
+            (
+                r.get::<i64, _>("id") as AccountId,
+                r.get("user_id"),
+                r.get("cash"),
+            )
+        })
+        .collect())
 }
