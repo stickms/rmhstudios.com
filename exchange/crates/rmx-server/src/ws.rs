@@ -1,8 +1,20 @@
 //! WebSocket `/v1/stream` (Apache maps `/exchange-ws/` here). Client ops: `subscribe` / `unsubscribe`
-//! with `channels`, and `auth` with a stream token. Public channels: `ticker:SYM`, `book:SYM` (snapshot,
-//! then deltas whose `seq` rises by one; a gap means resubscribe), `trades:SYM`, `candles:SYM:IV`, `news`.
+//! with `channels`, and `auth` with a stream token. Public channels: `ticker:SYM`, `book:SYM`, `trades:SYM`,
+//! `candles:SYM:IV`, `news`.
+//!
+//! `book:SYM` sends a snapshot `{bids, asks}`, then one update per 50 ms window with changes:
+//! `{bids: [[px, qty]], asks: [[px, qty]]}` where each touched level appears once with its absolute quantity
+//! ("0" = removed). `seq` rises by exactly one per update; a gap means resubscribe. Updates are absolute, so
+//! one that overlaps the snapshot re-applies harmlessly. Feed pacing (spec): trades, private channels and
+//! news immediately; tickers at most every 250 ms; the live candle at most every 1 s.
 //! Private after `auth`: `orders`, `fills`, `account`. Each connection's outbox is bounded; a client that
 //! falls [`OUTBOX`] messages behind is closed with code 4001 `slow_consumer`.
+//!
+//! Colocated order entry, after `auth` with a token whose claims carry `colo: true`:
+//! `{"op":"order","id":<req id>,"data":<POST /v1/orders body>}`, `{"op":"cancel","id":..,"data":{"orderId":..}}`,
+//! `{"op":"cancel_all","id":..,"data":{"symbol"?:..}}`, answered `{"op":"ack"|"reject","id":..,"data":..}` where
+//! data is the order (`{cancelled}` for cancel_all) or `{error:{code,message}}`. Same validation and fees as
+//! REST, 10/s burst 20 per account; without the claim every op is rejected with `colo_not_entitled`.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -16,7 +28,8 @@ use serde_json::{json, Value};
 use tokio::sync::mpsc;
 
 use crate::core::{now_ms, ConnTx, Core};
-use crate::http::{resolve, Shared};
+use crate::http::{cancel_all_orders, cancel_order, resolve, submit_order, ApiError, OrderBody, Shared};
+use axum::http::StatusCode;
 use crate::state::{interval_ms, private_key, INDEX_SYMBOL};
 
 pub const OUTBOX: usize = 512;
@@ -76,6 +89,7 @@ async fn serve(s: Shared, socket: WebSocket) {
     });
 
     let mut account: Option<AccountId> = None;
+    let mut colo = false;
     let mut channels = 0usize;
     let mut reader_kill = kill.subscribe();
     while let Some(Ok(msg)) = tokio::select! {
@@ -98,15 +112,25 @@ async fn serve(s: Shared, socket: WebSocket) {
             Some("auth") => {
                 let token = req.get("token").and_then(Value::as_str).unwrap_or("");
                 match crate::token::verify(token, &s.secret, now_ms()) {
-                    Some(user) => match resolve(&s, &user).await {
+                    Some(claims) => match resolve(&s, &claims.user_id).await {
                         Ok(id) => {
                             account = Some(id);
+                            colo = claims.colo;
                             reply(json!({ "type": "auth", "ok": true }));
                         }
                         Err(e) => reply(err(e.code, &e.message)),
                     },
                     None => reply(err("unauthorized", "Invalid or expired stream token.")),
                 }
+            }
+            Some(op @ ("order" | "cancel" | "cancel_all")) => {
+                let id = req.get("id").cloned().unwrap_or(Value::Null);
+                let data = req.get("data").cloned().unwrap_or(Value::Null);
+                let (kind, body) = match colo_op(&s, account, colo, op, data).await {
+                    Ok(v) => ("ack", v),
+                    Err(e) => ("reject", json!({ "error": { "code": e.code, "message": e.message } })),
+                };
+                reply(json!({ "op": kind, "id": id, "data": body }));
             }
             Some(op @ ("subscribe" | "unsubscribe")) => {
                 let list: Vec<String> = req
@@ -143,7 +167,7 @@ async fn serve(s: Shared, socket: WebSocket) {
                     s.actor.cast(move |c| subscribe(c, conn, ch, key, h));
                 }
             }
-            _ => reply(err("invalid_request", "op must be subscribe, unsubscribe or auth")),
+            _ => reply(err("invalid_request", "op must be subscribe, unsubscribe, auth, order, cancel or cancel_all")),
         }
     }
     s.actor.cast(move |c| c.hub.drop_conn(conn, None));
@@ -152,6 +176,36 @@ async fn serve(s: Shared, socket: WebSocket) {
         writer.abort();
     } else {
         let _ = writer.await;
+    }
+}
+
+async fn colo_op(s: &Shared, account: Option<AccountId>, colo: bool, op: &str, data: Value) -> Result<Value, ApiError> {
+    let id = account.ok_or_else(|| ApiError::new(StatusCode::UNAUTHORIZED, "unauthorized", "auth first"))?;
+    if !colo {
+        return Err(ApiError::new(StatusCode::FORBIDDEN, "colo_not_entitled", "This stream token is not entitled to colocated order entry."));
+    }
+    if !s.colo_allow(id) {
+        return Err(ApiError::new(StatusCode::TOO_MANY_REQUESTS, "rate_limited", "Order entry is limited to 10/s (burst 20)."));
+    }
+    let bad = |m: String| ApiError::new(StatusCode::BAD_REQUEST, "invalid_request", m);
+    match op {
+        "order" => {
+            let body: OrderBody = serde_json::from_value(data).map_err(|e| bad(e.to_string()))?;
+            submit_order(s, id, body).await
+        }
+        "cancel" => {
+            let oid = match data.get("orderId") {
+                Some(Value::String(v)) => v.parse::<u64>().ok(),
+                Some(v) => v.as_u64(),
+                None => None,
+            }
+            .ok_or_else(|| bad("data.orderId must be an order id".into()))?;
+            cancel_order(s, id, oid).await
+        }
+        _ => {
+            let symbol = data.get("symbol").and_then(Value::as_str).map(str::to_string);
+            cancel_all_orders(s, id, symbol.as_deref()).await
+        }
     }
 }
 

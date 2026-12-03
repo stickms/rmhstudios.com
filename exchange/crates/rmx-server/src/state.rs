@@ -139,6 +139,8 @@ pub struct Out {
     pub msgs: Vec<Msg>,
     /// Symbols whose ticker may have changed.
     pub tickers: Vec<SymbolId>,
+    /// Book level changes (symbol, side, price, new level qty), conflated by the core before publishing.
+    pub book: Vec<(SymbolId, Side, Price, Qty)>,
     /// Orders that left the book in this batch (for replies to the command that ended them).
     pub ended: Vec<OrderMeta>,
 }
@@ -146,6 +148,7 @@ pub struct Out {
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct MarketState {
     pub last_seq: Seq,
+    /// Per-symbol count of published book batches (the `book:` channel's `seq`).
     pub book_seq: Vec<u64>,
     pub last: Vec<Option<Price>>,
     /// Current bucket per `SYM|interval` (incl. RMH20).
@@ -312,14 +315,7 @@ impl MarketState {
                 out.tickers.push(*symbol);
             }
             Event::BookDelta { symbol, side, price, new_level_qty } => {
-                let i = symbol.0 as usize;
-                self.book_seq[i] += 1;
-                let d = INSTRUMENTS[i].qty_decimals;
-                out.msgs.push(update(
-                    format!("book:{}", sym_name(*symbol)),
-                    self.book_seq[i],
-                    json!({ "side": side_str(*side), "px": cents(*price), "qty": dec(*new_level_qty as i128, d) }),
-                ));
+                out.book.push((*symbol, *side, *price, *new_level_qty));
                 out.tickers.push(*symbol);
             }
             Event::SessionChanged { symbol, .. } => out.tickers.push(*symbol),

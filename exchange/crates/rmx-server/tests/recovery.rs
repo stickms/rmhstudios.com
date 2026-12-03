@@ -22,7 +22,9 @@ async fn fingerprint(app: &App, users: &[&str]) -> Value {
                 .iter()
                 .map(|i| c.book_json(symbol_id(i.symbol).unwrap(), 10_000))
                 .map(|mut b| {
+                    // `seq` counts published batches (timing-dependent), not engine state.
                     b.as_object_mut().unwrap().remove("ts");
+                    b.as_object_mut().unwrap().remove("seq");
                     b
                 })
                 .collect();

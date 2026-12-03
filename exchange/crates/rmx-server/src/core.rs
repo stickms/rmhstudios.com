@@ -3,13 +3,11 @@
 //! engine access is serialized and every command's events are journaled, persisted and published in
 //! order before the next command runs.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{mpsc, Arc};
 use std::time::Duration;
 
-use rmx_core::{
-    AccountId, Cents, Engine, FeeSchedule, Kind, SymbolId, Ts, Venue, INSTRUMENTS,
-};
+use rmx_core::{AccountId, Cents, Engine, FeeSchedule, Kind, Side, SymbolId, Ts, Venue, INSTRUMENTS};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::sync::{mpsc as tmpsc, oneshot};
@@ -21,6 +19,10 @@ use crate::state::{DbOp, MarketState, OrderMeta, Out};
 
 pub const START_CASH: Cents = 10_000_000; // 100,000.00 RMHUSD
 pub const TICK_MS: u64 = 250;
+/// Book batch window (spec "Feed pacing").
+pub const PACE_MS: u64 = 50;
+const TICKER_MS: u64 = 250;
+const CANDLE_MS: u64 = 1_000;
 const SNAPSHOT_EVERY_MS: Ts = 60_000;
 const FIRM_SAMPLE_EVERY_MS: Ts = 60_000;
 pub const FIRM_DELAY_MS: Ts = 15 * 60_000;
@@ -165,6 +167,10 @@ pub struct Core {
     last_snapshot: Ts,
     last_firm_sample: Ts,
     snapshot_seq: u64,
+    /// Feed pacing (spec "Feed pacing"): book changes per symbol by (is ask, price) -> level qty.
+    pending_book: BTreeMap<u16, BTreeMap<(bool, rmx_core::Price), rmx_core::Qty>>,
+    pending_tickers: HashSet<SymbolId>,
+    pending_candles: HashMap<String, Value>,
 }
 
 #[derive(Serialize)]
@@ -195,6 +201,9 @@ impl Core {
             last_snapshot: now,
             last_firm_sample: 0,
             snapshot_seq: 0,
+            pending_book: BTreeMap::new(),
+            pending_tickers: HashSet::new(),
+            pending_candles: HashMap::new(),
         }
     }
 
@@ -287,18 +296,52 @@ impl Core {
                 let _ = p.send(crate::db::PersistMsg::Ops(out.db));
             }
         }
-        for (ch, msg) in &out.msgs {
-            self.hub.publish(ch, msg);
-        }
-        let mut seen = HashSet::new();
-        for s in out.tickers {
-            if seen.insert(s) {
-                let ch = format!("ticker:{}", INSTRUMENTS[s.0 as usize].symbol);
-                if self.hub.has_subscribers(&ch) {
-                    let msg = json!({ "ch": ch, "type": "update", "seq": self.state.last_seq, "data": self.ticker_json(s) });
-                    self.hub.publish(&ch, &msg);
-                }
+        for (ch, msg) in out.msgs {
+            if ch.starts_with("candles:") {
+                // Live candle: only the latest value per channel goes out, at most every second.
+                self.pending_candles.insert(ch, msg);
+            } else {
+                self.hub.publish(&ch, &msg);
             }
+        }
+        for (s, side, px, qty) in out.book {
+            self.pending_book.entry(s.0).or_default().insert((side == Side::Sell, px), qty);
+        }
+        self.pending_tickers.extend(out.tickers);
+    }
+
+    /// Publishes each symbol's book changes since the last call as one batch: levels merged (last quantity
+    /// wins, 0 = gone), bids best first then asks best first, `seq` one higher than the previous batch.
+    pub fn flush_book(&mut self) {
+        for (s, levels) in std::mem::take(&mut self.pending_book) {
+            let i = s as usize;
+            self.state.book_seq[i] += 1;
+            let ch = format!("book:{}", INSTRUMENTS[i].symbol);
+            if !self.hub.has_subscribers(&ch) {
+                continue;
+            }
+            let d = INSTRUMENTS[i].qty_decimals;
+            let lv = |(px, q): (&i64, &i64)| json!([cents(*px), dec(*q as i128, d)]);
+            let bids: Vec<Value> = levels.iter().filter(|((sell, _), _)| !sell).rev().map(|((_, p), q)| lv((p, q))).collect();
+            let asks: Vec<Value> = levels.iter().filter(|((sell, _), _)| *sell).map(|((_, p), q)| lv((p, q))).collect();
+            let msg = json!({ "ch": ch, "type": "update", "seq": self.state.book_seq[i], "data": { "bids": bids, "asks": asks } });
+            self.hub.publish(&ch, &msg);
+        }
+    }
+
+    pub fn flush_tickers(&mut self) {
+        for s in std::mem::take(&mut self.pending_tickers) {
+            let ch = format!("ticker:{}", INSTRUMENTS[s.0 as usize].symbol);
+            if self.hub.has_subscribers(&ch) {
+                let msg = json!({ "ch": ch, "type": "update", "seq": self.state.last_seq, "data": self.ticker_json(s) });
+                self.hub.publish(&ch, &msg);
+            }
+        }
+    }
+
+    pub fn flush_candles(&mut self) {
+        for (ch, msg) in std::mem::take(&mut self.pending_candles) {
+            self.hub.publish(&ch, &msg);
         }
     }
 
@@ -533,17 +576,20 @@ pub struct Actor {
 pub struct ActorGone;
 
 impl Actor {
-    /// Starts the engine thread. Ticks every [`TICK_MS`] when `ticking`.
+    /// Starts the engine thread: feed pacing always; the driver tick every [`TICK_MS`] when `ticking`.
     pub fn spawn(mut core: Core, ticking: bool) -> (Actor, std::thread::JoinHandle<()>) {
         let (tx, rx) = mpsc::channel::<ActorMsg>();
         let handle = std::thread::Builder::new()
             .name("rmx-engine".into())
             .spawn(move || {
-                let tick = Duration::from_millis(TICK_MS);
-                let mut next = std::time::Instant::now() + tick;
+                // Pacing clock: book batches every 50 ms, tickers every 250 ms, live candles every 1 s,
+                // and the driver tick every 250 ms when `ticking`.
+                let pace = Duration::from_millis(PACE_MS);
+                let mut next = std::time::Instant::now() + pace;
+                let mut n: u64 = 0;
                 loop {
                     let wait = next.saturating_duration_since(std::time::Instant::now());
-                    match rx.recv_timeout(if ticking { wait } else { Duration::from_secs(3600) }) {
+                    match rx.recv_timeout(wait) {
                         Ok(ActorMsg::Job(job)) => job(&mut core),
                         Ok(ActorMsg::Stop { snapshot, done }) => {
                             if snapshot {
@@ -558,12 +604,23 @@ impl Actor {
                         Err(mpsc::RecvTimeoutError::Timeout) => {}
                         Err(mpsc::RecvTimeoutError::Disconnected) => return,
                     }
-                    if ticking && std::time::Instant::now() >= next {
+                    if std::time::Instant::now() < next {
+                        continue;
+                    }
+                    n += 1;
+                    if ticking && n % (TICK_MS / PACE_MS) == 0 {
                         core.tick(now_ms());
-                        next += tick;
-                        if next < std::time::Instant::now() {
-                            next = std::time::Instant::now() + tick;
-                        }
+                    }
+                    core.flush_book();
+                    if n % (TICKER_MS / PACE_MS) == 0 {
+                        core.flush_tickers();
+                    }
+                    if n % (CANDLE_MS / PACE_MS) == 0 {
+                        core.flush_candles();
+                    }
+                    next += pace;
+                    if next < std::time::Instant::now() {
+                        next = std::time::Instant::now() + pace;
                     }
                 }
             })

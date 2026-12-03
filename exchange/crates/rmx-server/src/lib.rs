@@ -76,7 +76,7 @@ impl App {
 
         let persister = tokio::spawn(db::persister(pool.clone(), prx));
         let (actor, engine) = Actor::spawn(core, cfg.ticking);
-        let state: Shared = Arc::new(AppState { actor, pool, secret: cfg.secret, members: Mutex::new(members) });
+        let state: Shared = Arc::new(AppState { actor, pool, secret: cfg.secret, members: Mutex::new(members), colo_buckets: Mutex::new(HashMap::new()) });
         let mut tasks = vec![persister];
         if cfg.ticking {
             tasks.push(tokio::spawn(season_task(state.clone())));

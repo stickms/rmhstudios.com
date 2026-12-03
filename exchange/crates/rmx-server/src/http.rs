@@ -28,6 +28,35 @@ pub struct AppState {
     pub secret: String,
     /// user id -> (season id, account id). Entries from an earlier season are ignored.
     pub members: Mutex<HashMap<String, (i64, AccountId)>>,
+    /// Colocated order-entry token buckets per account (REST is limited at the TS edge).
+    pub colo_buckets: Mutex<HashMap<AccountId, Bucket>>,
+}
+
+/// Token bucket: `rate` per second, up to `burst`.
+#[derive(Debug, Clone, Copy)]
+pub struct Bucket {
+    tokens: f64,
+    at: std::time::Instant,
+}
+
+pub const COLO_RATE: f64 = 10.0;
+pub const COLO_BURST: f64 = 20.0;
+
+impl AppState {
+    /// Takes one order-entry token for `account`; false when it is over 10/s (burst 20).
+    pub fn colo_allow(&self, account: AccountId) -> bool {
+        let now = std::time::Instant::now();
+        let mut m = self.colo_buckets.lock().expect("lock");
+        let b = m.entry(account).or_insert(Bucket { tokens: COLO_BURST, at: now });
+        b.tokens = (b.tokens + now.duration_since(b.at).as_secs_f64() * COLO_RATE).min(COLO_BURST);
+        b.at = now;
+        if b.tokens >= 1.0 {
+            b.tokens -= 1.0;
+            true
+        } else {
+            false
+        }
+    }
 }
 
 pub type Shared = Arc<AppState>;
@@ -357,7 +386,7 @@ async fn account(State(s): State<Shared>, h: HeaderMap) -> ApiResult {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct OrderBody {
+pub struct OrderBody {
     symbol: String,
     side: String,
     #[serde(rename = "type")]
@@ -405,10 +434,13 @@ async fn place_order(State(s): State<Shared>, h: HeaderMap, body: Result<Json<Or
     let user = member(&h)?;
     let Json(b) = body.map_err(|e| ApiError::bad("invalid_request", e.body_text()))?;
     let id = resolve(&s, &user).await?;
+    Ok((StatusCode::CREATED, Json(submit_order(&s, id, b).await?)))
+}
+
+/// Validates and submits an order for `id` (REST and colocated entry share this path).
+pub async fn submit_order(s: &Shared, id: AccountId, b: OrderBody) -> Result<Value, ApiError> {
     let order = parse_order(b, id)?;
-    let id = order.account;
-    let r = s
-        .actor
+    s.actor
         .call(move |c: &mut Core| {
             // A rollover between `resolve` and here would leave `id` in the settled season.
             if c.season_closed || !c.state.users.contains_key(&id) {
@@ -418,8 +450,30 @@ async fn place_order(State(s): State<Shared>, h: HeaderMap, body: Result<Json<Or
             let m = c.state.orders.get(&oid).or_else(|| c.ended.get(&oid)).expect("order known");
             Ok(m.json())
         })
-        .await??;
-    Ok((StatusCode::CREATED, Json(r)))
+        .await?
+}
+
+/// Cancels one of `id`'s open orders and returns it.
+pub async fn cancel_order(s: &Shared, id: AccountId, oid: u64) -> Result<Value, ApiError> {
+    s.actor
+        .call(move |c| {
+            c.run(Cmd::Cancel { account: id, order_id: oid, now: now_ms() }).map_err(reject)?;
+            Ok::<_, ApiError>(c.ended.get(&oid).expect("cancelled order recorded").json())
+        })
+        .await?
+}
+
+/// Cancels all of `id`'s open orders (in one symbol) and returns `{cancelled}`.
+pub async fn cancel_all_orders(s: &Shared, id: AccountId, symbol: Option<&str>) -> Result<Value, ApiError> {
+    let symbol = symbol.map(sym).transpose()?;
+    let n = s
+        .actor
+        .call(move |c| {
+            let _ = c.run(Cmd::CancelAll { account: id, symbol, now: now_ms() });
+            c.ended.len()
+        })
+        .await?;
+    Ok(json!({ "cancelled": n }))
 }
 
 #[derive(Deserialize)]
@@ -458,27 +512,12 @@ async fn list_orders(State(s): State<Shared>, h: HeaderMap, Query(q): Query<Orde
 async fn cancel_one(State(s): State<Shared>, h: HeaderMap, Path(p): Path<String>) -> ApiResult {
     let oid: u64 = p.parse().map_err(|_| reject(Reject::NotFound))?;
     let id = resolve(&s, &member(&h)?).await?;
-    let v = s
-        .actor
-        .call(move |c| {
-            c.run(Cmd::Cancel { account: id, order_id: oid, now: now_ms() }).map_err(reject)?;
-            Ok::<_, ApiError>(c.ended.get(&oid).expect("cancelled order recorded").json())
-        })
-        .await??;
-    Ok(Json(v))
+    Ok(Json(cancel_order(&s, id, oid).await?))
 }
 
 async fn cancel_all(State(s): State<Shared>, h: HeaderMap, Query(q): Query<OrdersQ>) -> ApiResult {
     let id = resolve(&s, &member(&h)?).await?;
-    let symbol = q.symbol.as_deref().map(sym).transpose()?;
-    let n = s
-        .actor
-        .call(move |c| {
-            let _ = c.run(Cmd::CancelAll { account: id, symbol, now: now_ms() });
-            c.ended.len()
-        })
-        .await?;
-    Ok(Json(json!({ "cancelled": n })))
+    Ok(Json(cancel_all_orders(&s, id, q.symbol.as_deref()).await?))
 }
 
 async fn fills(State(s): State<Shared>, h: HeaderMap, Query(q): Query<PageQ>) -> ApiResult {
