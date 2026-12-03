@@ -13,7 +13,6 @@
  */
 import type { Instrument } from '../schemas';
 import { starsFor } from '../scoring/stars';
-import { songById } from '../songs/catalog';
 import { isSongMode, type SongMode } from '../songs/scoring';
 
 const DAY_MS = 86_400_000;
@@ -58,6 +57,9 @@ export interface SongPayload {
   v: 1;
   kind: 'song';
   songId: string;
+  /** The song's title and composer when it was shared: a snapshot, so the link never looks the song up. */
+  title?: string;
+  composer?: string;
   mode: SongMode;
   /** The learner's instrument when they shared: which version of the song they played. */
   version: Instrument;
@@ -124,7 +126,7 @@ export function dailyPayload(row: {
   };
 }
 
-/** The snapshot of a song best; null for a song the songbook no longer has or an unknown mode. */
+/** The snapshot of a song best, with the song's title and composer; null for an unknown mode. */
 export function songPayload(
   row: {
     songId: string;
@@ -132,12 +134,14 @@ export function songPayload(
     bestScore: number;
   },
   version: Instrument,
+  info?: { title: string; composer: string },
 ): SongPayload | null {
-  if (!songById(row.songId) || !isSongMode(row.mode)) return null;
+  if (!isSongMode(row.mode)) return null;
   return {
     v: 1,
     kind: 'song',
     songId: row.songId,
+    ...(info ? { title: info.title.slice(0, 120), composer: info.composer.slice(0, 120) } : {}),
     mode: row.mode,
     version,
     score: row.bestScore,
@@ -173,6 +177,8 @@ export function readPayload(json: unknown): SharePayload | null {
       v: 1,
       kind: 'song',
       songId: p.songId,
+      ...(typeof p.title === 'string' ? { title: p.title.slice(0, 120) } : {}),
+      ...(typeof p.composer === 'string' ? { composer: p.composer.slice(0, 120) } : {}),
       mode: p.mode,
       version: p.version,
       score: p.score,
@@ -239,9 +245,8 @@ export function cardLines(p: SharePayload): CardLines {
       stars,
     };
   }
-  const song = songById(p.songId);
   return {
-    lead: song ? `${song.title} — ${song.composer}` : 'A song',
+    lead: p.title ? (p.composer ? `${p.title} — ${p.composer}` : p.title) : 'A song',
     title,
     subtitle: `${MODE_NAME[p.mode]} · ${p.version}`,
     stars,

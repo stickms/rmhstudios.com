@@ -17,6 +17,7 @@
  */
 import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { prisma } from '@/lib/prisma.server';
+import { songTitles } from '@/lib/rmhmusic/songbook/songbook.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import type { FriendProgress, FriendsProgress } from '@/lib/rmhmusic/social/friends.contract';
 import { pathFor } from '../content/path';
@@ -155,6 +156,10 @@ export async function loadFriendsProgress(
       },
     }),
   ]);
+  const visibleSongs = await songTitles(
+    viewerId,
+    songs.map((r) => r.songId),
+  );
   const instrumentOf = new Map(profiles.map((p) => [p.userId, p.instrument]));
   const starredBy = groupBy(lessons);
   const datesBy = groupBy(daily);
@@ -175,7 +180,7 @@ export async function loadFriendsProgress(
       },
       daily: d,
       units: finishedUnits(path, new Set((starredBy.get(u.id) ?? []).map((r) => r.lessonId))),
-      songs: friendSongs(songsBy.get(u.id) ?? []),
+      songs: friendSongs(songsBy.get(u.id) ?? [], visibleSongs),
     };
     return {
       key: {

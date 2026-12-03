@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`the songbook > pins every song, note by note (pitch as written and length in beats) 1`] = `
+exports[`the built-in melodies (test fixtures) > pins every song, note by note (pitch as written and length in beats) 1`] = `
 [
   {
     "bars": [

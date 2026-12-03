@@ -51,7 +51,6 @@ import { watchAway } from '@/lib/rmhmusic/learn/input/away-watch';
 import type { LearnInput } from '@/lib/rmhmusic/learn/schemas';
 import { effectiveLatencyMs } from '@/lib/rmhmusic/learn/scoring/timing';
 import { useLearnStore } from '@/lib/rmhmusic/learn/store';
-import { songById } from '@/lib/rmhmusic/learn/songs/catalog';
 import { songForRange, versionFor } from '@/lib/rmhmusic/learn/songs/transpose';
 import { resolveVoiceRange } from '@/lib/rmhmusic/learn/voice/range';
 import { inputBlockedUntil, takesNote, type Hearing } from '@/lib/rmhmusic/learn/songs/hear-gate';
@@ -139,10 +138,14 @@ export interface SpotRunProps {
 
 type T = ReturnType<typeof useTranslation>['t'];
 
-export function SongScreen({ songId }: { songId: string }) {
+/**
+ * The song's page: load the member's song (their own, or a public one), derive the line to play from its
+ * score, and hand it to the player. A song that is gone, or that a member may not see, reads as not found;
+ * a score with no notes in it (only rests) is shown without play-along.
+ */
+export function SongPlayer({ written }: { written: Song | null }) {
   const { t } = useTranslation('c-rmhmusic');
   const { t: ts } = useTranslation('music-history');
-  const written = songById(songId);
   const status = useLearnStore((s) => s.status);
   const error = useLearnStore((s) => s.error);
   const profile = useLearnStore((s) => s.profile);
@@ -1138,14 +1141,14 @@ function SongRun({
                 defaultValue: 'Choose another song',
               })}
             </Link>
-            {typeof best === 'number' && sharePreview(song.id, mode, best, version) ? (
+            {typeof best === 'number' && sharePreview(song, mode, best, version) ? (
               <ShareButton
                 target={{
                   kind: 'song',
                   songId: song.id,
                   mode,
                 }}
-                preview={sharePreview(song.id, mode, best, version)!}
+                preview={sharePreview(song, mode, best, version)!}
                 label={t('share-best', {
                   defaultValue: 'Share best',
                 })}
@@ -1418,13 +1421,14 @@ function saveLine(t: T, state: SongState, best: number | null | undefined): stri
 }
 
 /** A song best's lines for the Share dialog (the link shows the server's stored copy). */
-function sharePreview(songId: string, mode: SongMode, best: number, version: SongVersion): SharePayload | null {
+function sharePreview(song: Song, mode: SongMode, best: number, version: SongVersion): SharePayload | null {
   return songPayload(
     {
-      songId,
+      songId: song.id,
       mode,
       bestScore: best,
     },
     version.startsWith('voice') ? 'voice' : version === 'guitar' ? 'guitar' : 'piano',
+    { title: song.title, composer: song.composer },
   );
 }

@@ -6,15 +6,14 @@
 import { z } from 'zod';
 import { durationMsSchema } from '@/lib/rmhmusic/history-schema';
 import { ZERO_MS } from '../scoring/timing';
-import { isSongId } from './catalog';
+import { SONG_ID_RE } from './song-id';
 import { MAX_WRONG } from './scoring';
 
 /** More notes than any song has; the exact count is checked against the song. */
 const MAX_NOTES = 400;
 
-const songId = z.string().max(64).refine(isSongId, {
-  message: 'Unknown song',
-});
+/** Its shape only: whether the song exists and may be seen is checked where the run is saved. */
+const songId = z.string().max(64).regex(SONG_ID_RE);
 const mode = z.enum(['wait', 'play']);
 
 const playNote = z.object({

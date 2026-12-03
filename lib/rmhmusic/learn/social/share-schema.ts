@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 import { isUtcDate } from '../sprint/generate';
-import { SONG_ID_RE } from '../songs/catalog';
+import { SONG_ID_RE } from '../songs/song-id';
 
 /** Body of `POST /api/rmhmusic/share`: a Daily date, or a song and mode; the name is opt-in. */
 export const createShareBody = z.discriminatedUnion('kind', [
@@ -40,6 +40,9 @@ const songPayloadSchema = z.object({
   v: z.literal(1),
   kind: z.literal('song'),
   songId: z.string(),
+  /** The song's title and composer when it was shared (a snapshot, like the score); absent on older links. */
+  title: z.string().max(120).optional(),
+  composer: z.string().max(120).optional(),
   mode: z.enum(['wait', 'play']),
   version: z.enum(['piano', 'guitar', 'voice']),
   score: z.number().int(),

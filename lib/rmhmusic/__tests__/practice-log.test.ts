@@ -81,6 +81,7 @@ const m = vi.hoisted(() => {
     entry,
     session: vi.fn(),
     queryRaw: vi.fn(),
+    songFind: vi.fn(),
     profile: vi.fn(),
     bestDelete: vi.fn(),
     progressDelete: vi.fn(),
@@ -101,6 +102,7 @@ vi.mock('@/lib/prisma.server', () => ({
     musicLearnProfile: { findUnique: m.profile },
     musicSongBest: { deleteMany: m.bestDelete },
     musicLearnLessonProgress: { deleteMany: m.progressDelete },
+    musicSong: { findMany: m.songFind },
     $queryRaw: m.queryRaw,
   },
 }));
@@ -165,6 +167,9 @@ beforeEach(() => {
   m.reset();
   vi.clearAllMocks();
   signIn('u1');
+  m.songFind.mockImplementation(async ({ where }: { where: { id: { in: string[] } } }) =>
+    where.id.in.filter((id) => id === 'ode-to-joy').map((id) => ({ id, title: 'Ode to Joy', composer: 'Beethoven' })),
+  );
   m.profile.mockResolvedValue({ dailyGoal: 2 });
 });
 
@@ -406,9 +411,9 @@ describe('the entries and song endpoints never return another member’s rows', 
     expect(body.attempts.map((a) => a.id)).toEqual(['3']);
   });
 
-  it('says 400 for a song that is not in the songbook', async () => {
+  it('says 404 for a song the viewer cannot see', async () => {
     const res = await call(songProgressRoute, 'GET', '/api/rmhmusic/history/songs/nope', undefined, { songId: 'nope' });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(404);
   });
 
   it('answers another member’s view of the same song with only that member’s rows', async () => {

@@ -12,7 +12,6 @@
  * - **Order:** today's Daily done first, then the longer streak, then the name.
  */
 import type { Unit } from '../content/path';
-import { songById, SONGS } from '../songs/catalog';
 import { isSongMode, type SongMode } from '../songs/scoring';
 import { dailyStreak } from '../sprint/record';
 
@@ -86,41 +85,41 @@ export function compareFriends(a: FriendSortKey, b: FriendSortKey): number {
 
 export interface FriendSong {
   songId: string;
-  /** The songbook's title and composer: proper names, shown as written. */
+  /** The song's title and composer: proper names, shown as written. */
   title: string;
   composer: string;
   mode: SongMode;
   bestScore: number;
 }
 
-const SONG_ORDER = new Map(SONGS.map((s, i) => [s.id, i]));
 const MODE_ORDER: Record<SongMode, number> = {
   wait: 0,
   play: 1,
 };
 
-/** A friend's song bests: songbook songs only, in its order, Wait before Play. */
+/**
+ * A friend's song bests, for the songs the viewer can see (`titles`, from `songTitles`): a best on a song
+ * the viewer may not see is left out, so a friend's private song is never named. By title, Wait before Play.
+ */
 export function friendSongs(
   rows: readonly {
     songId: string;
     mode: string;
     bestScore: number;
   }[],
+  titles: ReadonlyMap<string, { title: string; composer: string }>,
 ): FriendSong[] {
   const out: FriendSong[] = [];
   for (const r of rows) {
-    const song = songById(r.songId);
+    const song = titles.get(r.songId);
     if (!song || !isSongMode(r.mode)) continue;
     out.push({
-      songId: song.id,
+      songId: r.songId,
       title: song.title,
       composer: song.composer,
       mode: r.mode,
       bestScore: r.bestScore,
     });
   }
-  return out.sort(
-    (a, b) =>
-      (SONG_ORDER.get(a.songId) ?? 0) - (SONG_ORDER.get(b.songId) ?? 0) || MODE_ORDER[a.mode] - MODE_ORDER[b.mode],
-  );
+  return out.sort((a, b) => a.title.localeCompare(b.title) || MODE_ORDER[a.mode] - MODE_ORDER[b.mode]);
 }

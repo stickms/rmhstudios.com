@@ -8,7 +8,6 @@ import type { TFunction } from 'i18next';
 import { formatMinutes } from '@/lib/rmhstudy/history';
 import type { PracticeEntry } from '@/lib/rmhmusic/history.contract';
 import { getLesson } from '@/lib/rmhmusic/learn/content/path';
-import { songById } from '@/lib/rmhmusic/learn/songs/catalog';
 import { isSprintLevelId } from '@/lib/rmhmusic/learn/sprint/levels';
 import { levelName } from '../sprint/sprint-text';
 
@@ -34,13 +33,20 @@ export function songModeName(t: T, mode: string | null): string {
 export function entryName(
   t: T,
   tLevel: TFunction<'c-rmhmusic'>,
-  entry: Pick<PracticeEntry, 'kind' | 'refId' | 'mode'>,
+  entry: Pick<PracticeEntry, 'kind' | 'refId' | 'mode' | 'title'>,
 ): string {
   switch (entry.kind) {
     case 'lesson':
       return getLesson(entry.refId)?.title ?? entry.refId;
     case 'song':
-      return songById(entry.refId)?.title ?? entry.refId;
+      // A song the member can no longer see (deleted, or made private by someone else) reads as "A song".
+      return (
+        entry.title ??
+        t('song-gone', {
+          ns: 'music-history',
+          defaultValue: 'A song',
+        })
+      );
     case 'sprint':
       return entry.mode === 'daily'
         ? t('sprint-daily', {

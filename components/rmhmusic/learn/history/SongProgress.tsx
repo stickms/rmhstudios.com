@@ -16,7 +16,6 @@ import { useArrival } from '@/components/ui/arrive';
 import { api } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
 import { getSongProgressApi } from '@/lib/rmhmusic/history.contract';
-import { songById } from '@/lib/rmhmusic/learn/songs/catalog';
 import { SECONDARY_BUTTON, TEXT_BUTTON } from '../buttons';
 import { Shell } from '../LessonScreen';
 import { formatDuration, songModeName } from './history-text';
@@ -34,7 +33,6 @@ const CHART_INK = {
 export function SongProgress({ songId }: { songId: string }) {
   const { t, i18n } = useTranslation('music-history');
   const locale = i18n.language;
-  const song = songById(songId);
   const [mode, setMode] = useState<ModeFilter>('all');
   const query = useQuery({
     queryKey: ['rmhmusic', 'history', 'song', songId, mode],
@@ -51,9 +49,10 @@ export function SongProgress({ songId }: { songId: string }) {
               },
         signal,
       }),
-    enabled: !!song,
     retry: false,
   });
+  const title = query.data?.title ?? '';
+  const notFound = query.error instanceof HttpError && query.error.status === 404;
   const attempts = useMemo(() => (query.data?.attempts ?? []).filter((a) => a.score !== null), [query.data]);
   const arrival = useArrival(!query.isPending);
   const dateTime = useMemo(
@@ -80,7 +79,7 @@ export function SongProgress({ songId }: { songId: string }) {
     }),
   };
 
-  if (!song) {
+  if (notFound) {
     return (
       <Shell
         title={t('song-unknown', {
@@ -102,11 +101,11 @@ export function SongProgress({ songId }: { songId: string }) {
   const best = scores.length > 0 ? Math.max(...scores) : 0;
   const chartLabel = t('song-chart-label', {
     defaultValue: 'Score of each attempt at {{title}}',
-    title: song.title,
+    title,
   });
 
   return (
-    <Shell title={song.title} busy={query.isPending} back={back}>
+    <Shell title={title} busy={query.isPending} back={back}>
       <div className="space-y-6" style={CHART_INK}>
         <h2 className="text-lg font-semibold text-app-text">
           {t('song-progress-heading', {
@@ -184,7 +183,7 @@ export function SongProgress({ songId }: { songId: string }) {
             <p className="text-sm text-app-text-muted">
               {t('song-empty', {
                 defaultValue: 'No attempts yet. Play {{title}} and each run is kept here.',
-                title: song.title,
+                title: title,
               })}
             </p>
           ) : (

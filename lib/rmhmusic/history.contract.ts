@@ -45,6 +45,8 @@ export interface PracticeEntry {
   durationMs: number | null;
   /** ISO time the activity finished. */
   createdAt: string;
+  /** A song entry's song title while the member can still see the song; null otherwise (and for other kinds). */
+  title: string | null;
 }
 
 export interface PracticePage {
@@ -54,6 +56,8 @@ export interface PracticePage {
 }
 
 export interface SongProgress {
+  /** The song's title. */
+  title: string;
   /** The newest attempts at the song, oldest first (so a line of scores reads left to right). */
   attempts: PracticeEntry[];
 }

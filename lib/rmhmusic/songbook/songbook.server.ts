@@ -182,6 +182,25 @@ export async function searchPublic(
   return page(rows, viewerId);
 }
 
+/**
+ * The title and composer of each of these songs the viewer may see, by id. A song the viewer cannot see
+ * (private to someone else, hidden, deleted) is simply absent, so a caller that shows another member's
+ * results (a friend's bests, a shared link) never names a song its viewer has no right to.
+ */
+export async function songTitles(
+  viewerId: string,
+  ids: readonly string[],
+): Promise<Map<string, { title: string; composer: string }>> {
+  const unique = [...new Set(ids)].slice(0, 200);
+  if (unique.length === 0) return new Map();
+  const rows = await prisma.musicSong.findMany({
+    where: { id: { in: unique }, OR: [{ ownerId: viewerId }, { visibility: 'public', hidden: false }] },
+    select: { id: true, title: true, composer: true },
+    take: 200,
+  });
+  return new Map(rows.map((r) => [r.id, { title: r.title, composer: r.composer }]));
+}
+
 /* ------------------------------ folders ---------------------------------- */
 
 const folderRow = (f: { id: string; name: string; parentId: string | null; _count: { songs: number } }): FolderRow => ({
