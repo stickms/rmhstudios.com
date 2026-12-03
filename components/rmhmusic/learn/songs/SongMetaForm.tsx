@@ -9,6 +9,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
 import { blankScore } from '@/lib/rmhmusic/score/blank';
+import { MusicXmlError, parseMusicXml } from '@/lib/rmhmusic/score/musicxml';
+import type { ScoreDoc } from '@/lib/rmhmusic/score/schema';
 import { createSongApi } from '@/lib/rmhmusic/songbook/songbook.contract';
 import { INSTRUMENTS } from '@/lib/rmhmusic/songbook/songbook-schema';
 import { PRIMARY_BUTTON } from '../buttons';
@@ -26,8 +28,28 @@ export function SongMetaForm() {
   const [composer, setComposer] = useState('');
   const [instrument, setInstrument] = useState<(typeof INSTRUMENTS)[number]>('guitar');
   const [tags, setTags] = useState('');
+  const [imported, setImported] = useState<ScoreDoc | null>(null);
+  const [notes, setNotes] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  async function pickFile(file: File | undefined) {
+    setImported(null);
+    setNotes([]);
+    if (!file) return;
+    try {
+      const r = parseMusicXml(await file.text());
+      setImported(r.doc);
+      setNotes(r.warnings);
+      setError('');
+    } catch (err) {
+      setError(
+        err instanceof MusicXmlError
+          ? err.message
+          : t('new-import-failed', { defaultValue: "Couldn't read that file." }),
+      );
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -48,7 +70,7 @@ export function SongMetaForm() {
             .map((s) => s.trim())
             .filter(Boolean)
             .slice(0, 8),
-          score: blankScore(instrument),
+          score: imported ?? blankScore(instrument),
           source: 'editor',
         },
       });
@@ -96,6 +118,24 @@ export function SongMetaForm() {
           {t('new-field-tags', { defaultValue: 'Tags (separated by commas)' })}
           <input value={tags} onChange={(e) => setTags(e.target.value)} className={FIELD} />
         </label>
+        <label className="block space-y-1 text-sm font-medium text-app-text">
+          {t('new-import', { defaultValue: 'Start from a MusicXML file (optional)' })}
+          <input
+            type="file"
+            accept=".xml,.musicxml,application/xml,text/xml"
+            onChange={(e) => void pickFile(e.target.files?.[0])}
+            className={FIELD}
+          />
+        </label>
+        {imported && (
+          <p role="status" className="text-sm text-app-text-muted">
+            {t('new-imported', {
+              count: imported.measures.length,
+              defaultValue: 'Imported {{count}} measures. You can edit them next.',
+            })}{' '}
+            {notes.join(' ')}
+          </p>
+        )}
         <p role="alert" className="min-h-6 text-sm text-app-danger">
           {error}
         </p>
