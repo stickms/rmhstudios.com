@@ -248,6 +248,9 @@ balances.
 | Momentum | ~2 per instrument | recent returns | chases returns; creates short post-news drift |
 
 News: market makers incorporate a jump into their estimate over a per-season τ (seconds to a minute), not instantly.
+On a headline they price about 65% of the mean jump size for its scope at once; when the jump shows in their value
+feed, a share drawn per jump from 40–110% of the remaining surprise goes in at once and the rest over τ (so drift
+after news is real on average but noisy). Citadull Securities widens by 1.5× the unincorporated move (others 0.5×).
 
 ### Deliberate edges (all weak, all noisy, all re-drawn each season)
 
@@ -258,11 +261,17 @@ News: market makers incorporate a jump into their estimate over a per-season τ 
 5. Hidden regimes: trend vs reversion persistence.
 6. Volatility is forecastable; direction mostly is not.
 
-Calibration targets (checked by a headless run, round 3): 1-minute returns have excess kurtosis > 1 and
-autocorrelation of |r| at lag 1 > 0.1; lag-1 autocorrelation of 1-minute returns within ±0.1; median spread on
-blue-chip stocks within 1–10 bp during sessions; book depth never empty on either side for more than 5 s during a
-session; a reference strategy for each edge has positive mean P&L before fees over a simulated week, and none has a
-1-minute-bar Sharpe above 3 after fees.
+Calibration targets (checked by a headless run, round 3, on seeds 1-5 x 5 simulated days each). Market targets, on
+every seed: stock 1-minute traded-price returns have median excess kurtosis > 1 and autocorrelation of |r| at lag 1 >
+0.1; the lag-1 autocorrelation of 1-minute **mid-price** returns is within ±0.1 (traded-price returns carry bid-ask
+bounce, so they are reported but not targeted); median spread on blue-chip stocks within 1–10 bp during sessions; book
+depth never empty on either side for more than 5 s during a session; every firm's P&L versus holding its endowment is
+positive. Edge targets, pooled over the 25 days: for each edge at least one reasonable reference strategy (seeing only
+public data, within the member rate limit) has mean P&L before fees > 0 with a pooled t-statistic ≥ 1.0 (*real*), and
+its pooled annualised Sharpe of 1-minute P&L after fees is ≤ 8 with no single seed above 15 (*not easy*). Sharpe is
+annualised per class: a stock-only strategy over in-session minutes (390 × 252 = 98,280 a year), anything trading
+crypto over every minute (525,600 a year). Rationale: a member gets about a month per season, so an edge should be
+findable within a season (t ≈ 2 over ~30 days needs an annualised Sharpe of roughly 5–7) but not revealed by one week.
 
 ## rmx-server
 
