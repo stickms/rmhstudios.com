@@ -153,6 +153,30 @@ Each phase gets its own plan and is shippable alone.
 VexFlow version and wrapper structure; exact cap numbers per tier; prompt wording and strip-cutting
 heuristics; fingering heuristic; indexing of public songs; schema field details; how drafts autosave.
 
+## Calls made after the builder check (my calls, change any)
+
+- **Vision seam:** extending `provider.server.ts` to accept image content parts is part of phase 2. Cost is
+  taken from the token usage DeepSeek returns, so image tokens land in `AiUsage` with no schema change.
+  One "page" is one uploaded page or image, however many strips it is cut into. A "Change" re-run counts
+  as another page.
+- **Play-along derivation:** an adapter flattens ties (merged into one longer note) and turns rests into
+  gaps in the timeline. The melody is the highest-pitched single-note voice; the member can mark a different
+  voice or staff as "the melody". A part with no usable line is display-only.
+- **Built-ins removed:** the Songs tab starts empty. References to built-in ids (history `SongProgress`,
+  share and friends, `return-path`, `rmhmusic.history.songs.$songId`) are moved to database songs in phase 1,
+  and the old best scores are deleted by migration. The slice-it setlist is a separate feature; verify it
+  does not use these ids.
+- **Phase 1 scope:** the full list stays in scope but is ordered: pitches, durations, rests, ties, chords
+  and tab first; triplets, repeats and chord symbols next; lyrics and multiple voices last. MusicXML
+  round trip is best effort, and import never drops notes silently.
+- **Demucs:** stem splitting is optional; skipping it runs Basic Pitch on the whole mix. Model files are
+  self-hosted and cached. Desktop browsers are the target; phones are best effort.
+- **Moderation:** public songs are play-only for other members, with no copy or fork in v1. A report
+  threshold hides a song pending review. Unpublishing keeps the owner's private copy and everyone's
+  own best scores, which stay private to them.
+- **Access:** the whole of `/rmhmusic` is members-only, so public songs are visible to signed-in members only,
+  with search rate limited.
+
 ## Open items
 
-None blocking. Calls marked "my call" above are for the member to confirm or change.
+None blocking.
