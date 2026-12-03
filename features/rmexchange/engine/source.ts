@@ -1,0 +1,59 @@
+/**
+ * Where the trading screen gets its data. One interface, two implementations: the mock in `mock-source.ts`
+ * (dev, and until rmx-server is wired) and, in R3, a source over `/api/v1/exchange/*` and the stream.
+ * `createExchangeSource()` is the one switch.
+ *
+ * Every method returns a spec shape from `types.ts` (REST), and `subscribe` delivers
+ * `{ch, type, seq, data}` stream messages for the channels `ticker:<SYM>`, `book:<SYM>`, `trades:<SYM>`,
+ * `candles:<SYM>:<interval>` (SYM may be the `RMH20` index), `news`, and the private `orders`, `fills`,
+ * `account`.
+ */
+import { MockExchangeSource } from './mock-source';
+import type {
+  Account,
+  BookSnapshot,
+  Candle,
+  CandleInterval,
+  Fill,
+  Firm,
+  LeaderboardRow,
+  Market,
+  NewOrderRequest,
+  NewsItem,
+  Order,
+  Season,
+  StreamMessage,
+  Ticker,
+  Trade,
+} from './types';
+
+export type StreamHandler = (msg: StreamMessage) => void;
+
+export interface ExchangeSource {
+  markets(): Promise<Market[]>;
+  ticker(symbol: string): Promise<Ticker>;
+  book(symbol: string, depth?: number): Promise<BookSnapshot>;
+  trades(symbol: string, limit?: number): Promise<Trade[]>;
+  /** `GET /v1/markets/{sym}/candles`, or `/v1/index/RMH20/candles` for the index. */
+  candles(symbol: string, interval: CandleInterval, limit?: number): Promise<Candle[]>;
+  news(opts?: { symbol?: string; limit?: number }): Promise<NewsItem[]>;
+  account(): Promise<Account>;
+  orders(opts?: { status?: 'open' | 'all'; symbol?: string }): Promise<Order[]>;
+  /** Throws `ExchangeError` with the spec's error codes. */
+  placeOrder(order: NewOrderRequest): Promise<Order>;
+  cancelOrder(id: string): Promise<void>;
+  cancelAll(symbol?: string): Promise<{ cancelled: number }>;
+  fills(opts?: { symbol?: string; limit?: number }): Promise<Fill[]>;
+  leaderboard(): Promise<LeaderboardRow[]>;
+  season(): Promise<Season>;
+  firms(): Promise<Firm[]>;
+  /** Subscribe to channels; returns the unsubscribe. A `book:` channel starts with a snapshot. */
+  subscribe(channels: string[], onMessage: StreamHandler): () => void;
+}
+
+export { INDEX_SYMBOL } from './instruments';
+
+/** shortcut: always the mock until R3 adds the HTTP/WS source; swap the constructor here. */
+export function createExchangeSource(): ExchangeSource {
+  return new MockExchangeSource();
+}
