@@ -209,14 +209,40 @@ Per instrument `i`, log-value `x_i(t)` updated every 250 ms of wall time (Δt), 
   (blue-chip stock, growth stock, bank, pharma, energy, consumer, crypto, meme-crypto) using the season seed.
   `RMEME` draws from the most extreme class; `HODL` has low background activity and large rare jumps.
 
-### Agents (each runs against `Venue`; bots hold large endowments in accounts flagged `is_bot`, excluded from the
-leaderboard)
+### Market-making firms
+
+Five fictional firms (parodies of real trading firms) make markets. Each firm is ONE real exchange account
+(`is_bot`, `firm_id`) with a finite balance: at season start, 25,000,000.00 RMHUSD cash plus an inventory in each
+instrument it quotes worth 1,000,000.00 RMHUSD at the opening value. Firms pay fees like everyone else at Tier 3. Their
+cash, positions, realised and mark-to-market P&L, volume, market share and fill markouts are tracked and persisted,
+so their performance can be compared. Every instrument has at least three firms quoting it.
+
+| Firm | Quotes | Sees | Strategy |
+|---|---|---|---|
+| **RMH River Trading** | all 23 | value with ~0.5 s lag + small noise | Speed: 1 level, tightest spread (1 tick to ~5 bp), small size, requotes ~every 200 ms, strong inventory skew, pulls quotes on sharp moves. Wins on spread capture and queue position. |
+| **Citadull Securities** | all 23 | value with 3–5 s lag + more noise | Size: 5 levels, wide spread (~20–40 bp), deep size, requotes every 1–2 s; tracks the 5 s markout of its own fills and widens when fills turn toxic, decaying back. Wins on volume from large takers. |
+| **Jade Street** | 20 stocks | lagged value of the sector leader and the RMH20 basket | Relative value: updates a follower's fair value from the sector leader's move before its own value feed catches up (it trades on the lead-lag), medium spread. Wins on smarter pricing in correlated names. |
+| **Optiverse** | 3 cryptos + the 6 most volatile stocks of the season | lagged value + its own volatility forecast | Volatility: spread and size scale with a GARCH-style forecast of short-term volatility, widen around news and overnight, tighten in calm. Wins in volatile names where others get run over. |
+| **Bump Trading** | all 23 | lagged value + EMA momentum | Trend lean: skews quotes in the direction of the recent trend, holds inventory with the trend longer. Wins in trending regimes, loses in reverting ones. |
+
+Viability: with the season's drawn parameters, every firm must have positive expected P&L over a simulated week
+(checked in the round-3 calibration run), while their P&L differs by regime and instrument. Each firm has risk limits:
+a maximum inventory per instrument (beyond which it quotes one side only), and a daily loss limit after which it
+widens to double spread and halves size until the next trading day. A firm whose equity falls below 20% of its
+starting equity stops quoting until season end (members can bankrupt a firm; the other firms keep the book alive).
+
+Public firm stats (`GET /v1/firms`, and a "Street" view in the UI): name, instruments quoted, equity, P&L for the day
+and season, volume, market share, average spread. To avoid leaking the hidden value through a firm's live inventory
+or P&L, firm stats are published with a 15-minute delay (in-session) and positions are never published.
+
+### Other background traders (accounts flagged `is_bot`, excluded from the leaderboard)
+
+Noise traders are one aggregate "RMH Retail Flow" account whose cash and inventory are topped up daily (it loses money
+on purpose; it funds the spread everyone else earns). Value and momentum traders are small accounts with finite
+balances.
 
 | Agent | Per | Sees | Behaviour |
 |---|---|---|---|
-| MM-Fast | 1 per instrument | value with ~0.5 s lag + small noise | 1 level, tight spread (1 tick to ~5 bp), small size, requotes ~every 200 ms, inventory skew, pulls quotes on sharp moves |
-| MM-Deep | 1 per instrument | value with 3–5 s lag + more noise | 5 levels, wide spread (~20–40 bp), deep size, requotes every 1–2 s; tracks 5 s markout of its own fills and widens when fills turn toxic, decaying back |
-| MM-Trend | 1 per instrument | lagged value + EMA momentum tilt | medium spread, skews quotes with the trend |
 | Noise | ~4–8 per instrument | nothing | Hawkes-clustered arrivals, random side with short persistence, small market / marketable-limit orders |
 | Value | ~2 per instrument | value with large noise | trades when price deviates beyond a threshold; anchors price |
 | Momentum | ~2 per instrument | recent returns | chases returns; creates short post-news drift |
@@ -225,7 +251,7 @@ News: market makers incorporate a jump into their estimate over a per-season τ 
 
 ### Deliberate edges (all weak, all noisy, all re-drawn each season)
 
-1. Stale MM-Deep quotes can be picked off after a value move; MM-Deep widens when it is, so the edge decays as it is used.
+1. Stale Citadull Securities quotes can be picked off after a value move; Citadull widens when it is, so the edge decays as it is used.
 2. Sector lead-lag: the leader moves first.
 3. Post-news drift from gradual MM incorporation and momentum agents.
 4. Order-flow imbalance (clustered noise flow, book imbalance) predicts the next few ticks.
