@@ -9,6 +9,8 @@
  * gamification/notification side effects (those never block the core action).
  */
 
+import { QOTD_POST_KIND } from '@/lib/posts-plus/qotd-thread';
+import { afterQotdAnswer } from '@/lib/posts-plus/qotd-checkin.server';
 import { recordTombstone } from '@/lib/sync/tombstones.server';
 import { normalizeExplanation, quizAnswerOptionId } from '@/lib/feed/quiz-poll';
 import { previewTextFor } from '@/lib/feed/content-warning';
@@ -213,6 +215,7 @@ export async function createComment(args: {
       audience: true,
       communityId: true,
       deletedAt: true,
+      kind: true,
       user: { select: { handle: true } },
     },
   });
@@ -229,6 +232,9 @@ export async function createComment(args: {
       select: { commentCount: true },
     }),
   ]);
+
+  // A reply to the day's question is the day's streak check-in (lib/posts-plus/qotd-checkin.server.ts).
+  if (post.kind === QOTD_POST_KIND) void afterQotdAnswer(userId);
 
   feedEventBus.publishPostEngagement(postId, {
     type: 'rmhark.commented',

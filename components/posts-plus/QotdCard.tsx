@@ -7,8 +7,6 @@ import { SpineItem } from '@/components/ui/spine';
 import { useArrival } from '@/components/ui/arrive';
 import { api } from '@/lib/contract/client';
 import { getQotdTodayApi } from '@/lib/posts-plus/qotd.contract';
-import { useQotdAnswering } from '@/lib/posts-plus/qotd-store';
-import { HOME_COMPOSER_INPUT_ID } from '@/components/feed/home-composer-id';
 
 interface Today {
   dayKey: string;
@@ -30,14 +28,13 @@ function wasDismissed(dayKey: string): boolean {
 /**
  * X4 - the question-of-the-day card at the head of the home feed. Mounted by
  * QotdCardLazy once the page is idle, so it costs the first paint nothing. It
- * is dismissible for the day, and "Answer" tags the composer (it does not open a
- * second one): the answer is an ordinary post.
+ * is dismissible for the day, and "Answer" opens the question's own page, where an
+ * answer is an ordinary reply to the question post.
  */
 export default function QotdCard() {
   const { t } = useTranslation('f-posts-plus');
   const [today, setToday] = useState<Today | null>(null);
   const [hidden, setHidden] = useState(false);
-  const start = useQotdAnswering((s) => s.start);
   const navigate = useNavigate();
   // Steel M9: the card is fetched after idle and lands among posts already showing, so it fades in.
   const arrival = useArrival(!!today && !hidden);
@@ -69,24 +66,10 @@ export default function QotdCard() {
     }
   };
 
+  // The question is a post: answering is replying on its page.
   const answer = () => {
-    start({
-      dayKey: today.dayKey,
-      text: today.text,
-    });
-    // The home composer is a desktop row; where it is not displayed (a phone) the answer is written on the question's own page.
-    const box = document.getElementById(HOME_COMPOSER_INPUT_ID);
-    if (!box || box.offsetParent === null) {
-      void navigate({
-        to: '/qotd',
-      });
-      return;
-    }
-    box.scrollIntoView({
-      block: 'center',
-    });
-    box.focus({
-      preventScroll: true,
+    void navigate({
+      to: '/qotd',
     });
   };
 

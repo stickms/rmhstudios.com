@@ -815,8 +815,8 @@ import { route as r_lib_api_routes_promo_free_month } from '@/lib/api/routes/pro
 import { route as r_lib_push_api_push_action } from '@/lib/push/api/push.action.server';
 import { route as r_lib_push_api_push_public_key } from '@/lib/push/api/push.public-key.server';
 import { route as r_lib_push_api_push_subscribe } from '@/lib/push/api/push.subscribe.server';
-import { route as r_lib_posts_plus_api_qotd_answers } from '@/lib/posts-plus/api/qotd.answers.server';
 import { route as r_lib_posts_plus_api_qotd_archive } from '@/lib/posts-plus/api/qotd.archive.server';
+import { route as r_lib_posts_plus_api_qotd_thread } from '@/lib/posts-plus/api/qotd.thread.server';
 import { route as r_lib_posts_plus_api_qotd_today } from '@/lib/posts-plus/api/qotd.today.server';
 import { route as r_lib_battlepass_api_quests_id_claim } from '@/lib/battlepass/api/quests.$id.claim.server';
 import { route as r_lib_ranked_api_ranked } from '@/lib/ranked/api/ranked.server';
@@ -2130,8 +2130,8 @@ const API_ROUTES_P: readonly ApiRoute[] = [
 ];
 
 const API_ROUTES_Q: readonly ApiRoute[] = [
-  r_lib_posts_plus_api_qotd_answers, // /api/qotd/answers
   r_lib_posts_plus_api_qotd_archive, // /api/qotd/archive
+  r_lib_posts_plus_api_qotd_thread, // /api/qotd/thread
   r_lib_posts_plus_api_qotd_today, // /api/qotd/today
   r_lib_battlepass_api_quests_id_claim, // /api/quests/$id/claim
 ];

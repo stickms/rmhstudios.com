@@ -29,6 +29,7 @@ model RMHark {
   reposts   RMHarkRepost[]
   media     Media[]
   poll      RMHarkPoll?
+  qotdThread QotdThread?
 
   // Paid unlock: coins required to view content (null/0 = free)
   unlockPrice Int?

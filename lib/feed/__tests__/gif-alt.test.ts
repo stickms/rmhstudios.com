@@ -111,7 +111,6 @@ vi.mock('@/lib/posts-plus/compose.server', () => ({
     plan: {
       expiresAt: null,
       seriesId: null,
-      qotdDay: null,
     },
   }),
   recordPostsPlusTx: async () => {},
