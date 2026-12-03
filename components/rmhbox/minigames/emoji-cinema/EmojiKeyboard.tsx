@@ -6,7 +6,8 @@
  * The glyphs are the platform's own, which is also what a Discord Activity needs: its CSP blocks the Twemoji CDN.
  */
 
-import { lazy, Suspense } from 'react';
+import { lazy } from 'react';
+import { ArrivalSuspense } from '@/components/ui/arrive';
 import { useTranslation } from 'react-i18next';
 
 const EmojiPickerPanel = lazy(() => import('@/components/shared/EmojiPickerPanel'));
@@ -19,7 +20,7 @@ export default function EmojiKeyboard({ onSelect }: EmojiKeyboardProps) {
   const { t } = useTranslation('c-rmhbox');
   return (
     <div className="surface-field w-full overflow-hidden rounded-site" data-no-twemoji>
-      <Suspense
+      <ArrivalSuspense
         fallback={
           <p className="p-4 text-center text-sm text-site-text-muted" role="status">
             {t('emoji-keyboard-loading', { defaultValue: 'Loading emoji…' })}
@@ -27,7 +28,7 @@ export default function EmojiKeyboard({ onSelect }: EmojiKeyboardProps) {
         }
       >
         <EmojiPickerPanel unicodeOnly width="100%" height={320} onSelect={onSelect} />
-      </Suspense>
+      </ArrivalSuspense>
     </div>
   );
 }
