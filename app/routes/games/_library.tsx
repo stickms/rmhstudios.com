@@ -19,6 +19,7 @@ import {
   serializeAccessParam,
   type AccessFilter,
 } from '@/lib/games/access-filter';
+import { orFallback } from '@/lib/errors/settle';
 
 const fetchRecents = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await getRequestSession();
@@ -31,7 +32,7 @@ const fetchRecents = createServerFn({ method: 'GET' }).handler(async () => {
         listRecentGameIds(userId),
         listCollections(userId),
         listFollowedGameIds(userId),
-        getPlaytimeSettings(userId).catch(() => undefined),
+        orFallback(getPlaytimeSettings(userId), undefined, { source: 'route:games-playtime' }),
       ])
     : [[] as string[], [], [] as string[], undefined];
   return { recentIds, collections, followedIds, playtime, signedIn: !!userId };

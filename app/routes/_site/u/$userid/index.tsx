@@ -14,6 +14,7 @@ import { getProfile } from '@/lib/profile.server';
 import { listAchievements } from '@/lib/achievements.server';
 import { pickAchievementStrip } from '@/lib/achievements/strip';
 import { prefetchProfilePosts } from '@/lib/feed/profile-prefetch';
+import { orFallback } from '@/lib/errors/settle';
 
 const fetchProfileData = createServerFn({ method: 'GET' })
   .validator((id: string) => id)
@@ -22,7 +23,7 @@ const fetchProfileData = createServerFn({ method: 'GET' })
     // Resolve the session once, then fetch the complete viewer-aware profile
     // together. The same payload seeds the first paint and SEO,
     // avoiding the old duplicate user lookup + client refetch.
-    const session = await getRequestSession().catch(() => null);
+    const session = await orFallback(getRequestSession(), null, { source: 'route:profile-session' });
     const viewer = {
       id: session?.user?.id ?? null,
       isAdmin: Boolean((session?.user as { isAdmin?: boolean } | undefined)?.isAdmin),
@@ -33,7 +34,7 @@ const fetchProfileData = createServerFn({ method: 'GET' })
     // after hydration and growing the header under the reader (see
     // lib/achievements/strip.ts). A failure here just means the strip falls
     // back to its own client fetch.
-    const achievements = found ? await listAchievements(found.id).catch(() => null) : null;
+    const achievements = found ? await orFallback(listAchievements(found.id), null, { source: 'route:profile-achievements' }) : null;
     const profile = found
       ? {
           ...found,

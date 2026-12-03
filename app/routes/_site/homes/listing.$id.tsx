@@ -11,6 +11,7 @@ import { ListingDetailView } from '@/components/homes/ListingDetailView';
 import { getListing } from '@/lib/homes/listings.server';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { currentDocumentLocale, formatNumber } from '@/lib/core/format';
+import { orFallback } from '@/lib/errors/settle';
 
 /**
  * A meta-only loader. `ListingDetailView` still fetches the listing itself
@@ -23,7 +24,7 @@ import { currentDocumentLocale, formatNumber } from '@/lib/core/format';
 const fetchListingMeta = createServerFn({ method: 'GET' })
   .validator((id: string) => id)
   .handler(async ({ data: id }) => {
-    const listing = await getListing(id, null, false).catch(() => null);
+    const listing = await orFallback(getListing(id, null, false), null, { source: 'route:homes-listing' });
     if (!listing) return null;
     return {
       title: listing.title,

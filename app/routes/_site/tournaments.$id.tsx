@@ -30,6 +30,7 @@ import { prisma } from '@/lib/prisma.server';
 import { getWagerGame } from '@/lib/wager/eligible-games';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { reportTournamentMatchApi } from '@/lib/tournaments/tournaments.contract';
+import { orFallback } from '@/lib/errors/settle';
 
 /**
  * A meta-only loader.
@@ -46,8 +47,8 @@ const fetchTournamentMeta = createServerFn({ method: 'GET' })
   .handler(async ({ data: id }) => {
     // A direct select rather than `getTournament`, which pulls every entrant,
     // match and payout — none of which a `<title>` needs.
-    const t = await prisma.tournament
-      .findUnique({
+    const t = await orFallback(
+      prisma.tournament.findUnique({
         where: { id },
         select: {
           name: true,
@@ -57,8 +58,10 @@ const fetchTournamentMeta = createServerFn({ method: 'GET' })
           prizePoolCoins: true,
           _count: { select: { entrants: true } },
         },
-      })
-      .catch(() => null);
+      }),
+      null,
+      { source: 'route:tournament-meta' },
+    );
     if (!t) return null;
     return {
       name: t.name,

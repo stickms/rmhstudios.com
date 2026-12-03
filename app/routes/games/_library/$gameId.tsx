@@ -21,6 +21,7 @@ import { getTrickOfTheWeek } from '@/lib/trick-week/trick-week.server';
 import type { TrickView } from '@/lib/trick-week/trick-week';
 import { boardForGame } from '@/lib/replays.server';
 import type { BoardReplay } from '@/lib/game/replay-library';
+import { orFallback } from '@/lib/errors/settle';
 
 interface HubPayload {
   gameId: string;
@@ -73,7 +74,7 @@ const fetchHub = createServerFn({ method: 'GET' })
       kind === 'game' ? listReviews(gameId, viewerId) : [],
       kind === 'game' ? getRatingAgg(gameId) : NO_RATINGS,
       kind === 'game' ? listGuides(gameId, viewerId) : [],
-      gameId === 'nightrail' ? getTrickOfTheWeek().catch(() => null) : null,
+      gameId === 'nightrail' ? orFallback(getTrickOfTheWeek(), null, { source: 'route:game-trick' }) : null,
       getLibraryExtras(viewerId, gameId),
       getAlsoPlayed(gameId),
       hasUpdates

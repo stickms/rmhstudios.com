@@ -66,6 +66,7 @@ import { formatDateTime } from '@/lib/core/format';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { IconButton } from '@/components/ui/icon-button';
 import { Textarea } from '@/components/ui/textarea';
+import { orFallback } from '@/lib/errors/settle';
 
 // Background-build polling cadence + guards (see the generating-status effect).
 const MAX_COLLECTED_ERRORS = 3;
@@ -662,7 +663,7 @@ function VibeViewer() {
   async function handlePost() {
     let versionId = activeVersionId;
     if (!versionId) {
-      const list = versions ?? (await fetchVibeVersions({ data: slug }).catch(() => null));
+      const list = versions ?? (await orFallback(fetchVibeVersions({ data: slug }), null, { source: 'route:vibe-versions' }));
       versionId = list && list.length ? list[list.length - 1].id : null;
     }
     if (!versionId) return;
