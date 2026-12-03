@@ -77,6 +77,9 @@ func main() {
 		Socket:  config.GetString("STATUS_SOCKET_URL", hubHealthURL("socket", "SOCKET_PORT", "7001")),
 		RMHBox:  config.GetString("STATUS_RMHBOX_URL", hubHealthURL("rmhbox", "RMHBOX_PORT", "7676")),
 		RMHTube: config.GetString("STATUS_RMHTUBE_URL", hubHealthURL("rmhtube", "RMHTUBE_PORT", "7003")),
+
+		// e.g. http://exchange:7020/health once the exchange service runs in production.
+		Exchange: config.GetString("STATUS_EXCHANGE_URL", ""),
 		// No "Background workers" probe: it pointed at the Go supervisor's
 		// /health, and the supervisor is gone with its last worker (the Discord
 		// bot runs in the Node jobs worker, D3). The jobs worker has no port; its
@@ -181,6 +184,10 @@ type probeURLs struct {
 	Socket  string
 	RMHBox  string
 	RMHTube string
+
+	// Exchange is the RMexcHange engine's /health (compose service `exchange`). Empty = not probed:
+	// the service sits behind a compose profile until the deploy runs it.
+	Exchange string
 }
 
 // hubHealthURL builds a realtime hub's internal health URL from its compose
@@ -310,6 +317,16 @@ func buildTargets(u probeURLs, probeTimeout time.Duration) []status.Target {
 			FreshConn:     true,
 		},
 	)
+
+	if u.Exchange != "" {
+		targets = append(targets, status.Target{
+			Name:          "RMexcHange",
+			Description:   "Exchange engine: markets, orders and the market-data WebSocket",
+			Group:         "Realtime",
+			URL:           u.Exchange,
+			DegradedAfter: hubBudget,
+		})
+	}
 
 	return targets
 }
