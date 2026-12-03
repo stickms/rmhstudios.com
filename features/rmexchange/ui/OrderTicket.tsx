@@ -44,9 +44,11 @@ export function OrderTicket({ onSubmitted }: { onSubmitted?: () => void }) {
   const qd = market?.qtyDecimals ?? 0;
   const tick = market?.tickSize ?? '0.01';
   const qtyCheck = qty ? checkQty(qty, qd) : null;
-  const priceCheck = type === 'limit' && price ? checkPrice(price, tick) : null;
   const touch = side === 'buy' ? tk?.ask : tk?.bid;
-  const effPrice = type === 'limit' ? price : (touch ?? '');
+  // An empty limit price means the touch shown as its placeholder.
+  const limitPx = price || touch || '';
+  const priceCheck = type === 'limit' && limitPx ? checkPrice(limitPx, tick) : null;
+  const effPrice = type === 'limit' ? limitPx : (touch ?? '');
   const pxUnits = toUnits(effPrice || '0', PRICE_DECIMALS) ?? 0;
   const touchUnits = touch ? (toUnits(touch, PRICE_DECIMALS) ?? 0) : null;
   const crosses =
@@ -68,7 +70,7 @@ export function OrderTicket({ onSubmitted }: { onSubmitted?: () => void }) {
         side,
         type,
         qty,
-        ...(type === 'limit' ? { price } : {}),
+        ...(type === 'limit' ? { price: limitPx } : {}),
         tif: type === 'market' ? 'ioc' : tif,
         ...(type === 'limit' && postOnly ? { postOnly: true } : {}),
       });
@@ -90,7 +92,7 @@ export function OrderTicket({ onSubmitted }: { onSubmitted?: () => void }) {
   const sideLabel = side === 'buy' ? t('ticket.buy', { defaultValue: 'Buy' }) : t('ticket.sell', { defaultValue: 'Sell' });
   const submitLabel = valid
     ? type === 'limit'
-      ? t('ticket.submitLimit', { defaultValue: '{{side}} {{qty}} {{symbol}} @ {{price}}', side: sideLabel, qty, symbol, price: formatDec(price, 2) })
+      ? t('ticket.submitLimit', { defaultValue: '{{side}} {{qty}} {{symbol}} @ {{price}}', side: sideLabel, qty, symbol, price: formatDec(limitPx, 2) })
       : t('ticket.submitMarket', { defaultValue: '{{side}} {{qty}} {{symbol}} at market', side: sideLabel, qty, symbol })
     : t('ticket.submitIdle', { defaultValue: '{{side}} {{symbol}}', side: sideLabel, symbol });
 
