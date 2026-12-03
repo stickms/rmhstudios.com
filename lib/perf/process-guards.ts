@@ -30,7 +30,7 @@ const INSTALLED = Symbol.for('rmh.perf.processGuards');
 
 function describe(err: unknown): {
   error: string;
-  stack?: string;
+  stack?: string | undefined;
 } {
   if (err instanceof Error)
     return {

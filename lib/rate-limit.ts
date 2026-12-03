@@ -33,7 +33,7 @@ interface RateLimitOptions {
   /** Window size in milliseconds */
   windowMs: number;
   /** Key prefix to namespace different limiters */
-  prefix?: string;
+  prefix?: string | undefined;
   /** Security limits can explicitly bypass the global generosity multiplier. */
   applyMultiplier?: boolean;
 }

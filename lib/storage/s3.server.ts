@@ -268,7 +268,7 @@ export async function getObject(
  */
 export async function getObjectEncoded(
   key: string
-): Promise<{ body: Buffer; contentType: string; contentEncoding?: string } | null> {
+): Promise<{ body: Buffer; contentType: string; contentEncoding?: string | undefined } | null> {
   if (!s3Configured()) return localGet(key);
   try {
     const res = await getClient().send(

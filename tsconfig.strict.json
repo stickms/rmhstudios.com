@@ -75,7 +75,18 @@
     "lib/cleanup.server.ts",
     "lib/async-pool.ts",
     "lib/rate-limit.ts",
-    "lib/request-limits.ts"
+    "lib/request-limits.ts",
+    "lib/cached.server.ts",
+    "lib/redis.server.ts",
+    "lib/http.ts",
+    "lib/rate-limit.server.ts",
+    "lib/otel/trace.ts",
+    "lib/perf/derive.ts",
+    "lib/perf/process-guards.ts",
+    "lib/perf/process-metrics.ts",
+    "lib/storage/keys.ts",
+    "lib/storage/asset.ts",
+    "lib/storage/s3.server.ts"
   ],
   "exclude": ["node_modules", "**/__tests__/**", "**/*.test.ts"]
 }

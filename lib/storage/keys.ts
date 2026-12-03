@@ -34,7 +34,7 @@ export function parseImageDimensions(urlOrName: string): {
   width: number;
   height: number;
 } | null {
-  const path = urlOrName.split('?')[0];
+  const path = urlOrName.split('?')[0] ?? urlOrName;
   const m = DIMENSION_RE.exec(path);
   if (!m) return null;
   const width = Number(m[1]);

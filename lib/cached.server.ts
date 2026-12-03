@@ -135,7 +135,7 @@ type InflightRecord = {
   promise: Promise<unknown> | null;
   invalidated: boolean;
   /** Tags the load will be stored under, so `invalidateTag` can detach it. */
-  tags?: readonly string[];
+  tags?: readonly string[] | undefined;
 };
 
 const inflight = new Map<string, InflightRecord>();
@@ -307,7 +307,7 @@ export interface CachedOptions {
    * values that are cheap to recompute but not worth a Redis round-trip, or
    * that must never be shared across instances.
    */
-  l2?: boolean;
+  l2?: boolean | undefined;
   /**
    * Skip caching a value the loader returns (e.g. don't cache nulls/misses).
    * Return true to store, false to bypass the cache for this result.
@@ -324,7 +324,7 @@ export interface CachedOptions {
    * Invalidation tags for this key (`invalidateTag`). Tagged entries are L1-only: `l2` is ignored (see the Tags
    * section) so an invalidation is exact in every process.
    */
-  tags?: readonly string[];
+  tags?: readonly string[] | undefined;
 }
 
 /**
@@ -592,7 +592,7 @@ async function cachedManyUntimed<T>(
     const remote = await redisCacheMGet<unknown>(missing);
     const stillMissing: string[] = [];
     for (let i = 0; i < missing.length; i++) {
-      const key = missing[i];
+      const key = missing[i]!;
       const value = remote[i];
       if (value === undefined) {
         stillMissing.push(key);

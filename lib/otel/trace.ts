@@ -80,7 +80,7 @@ function randomHex(bytes: number): string {
   const buf = new Uint8Array(bytes);
   globalThis.crypto.getRandomValues(buf);
   let out = '';
-  for (const b of buf) out += HEX[b >> 4] + HEX[b & 0x0f];
+  for (const b of buf) out += HEX[b >> 4]! + HEX[b & 0x0f]!;
   return out;
 }
 
@@ -119,9 +119,9 @@ export function parseTraceparent(header: string | null | undefined): SpanContext
   if (traceId === INVALID_TRACE_ID || spanId === INVALID_SPAN_ID) return null;
 
   return {
-    traceId,
-    spanId,
-    flags: parseInt(flags, 16),
+    traceId: traceId!,
+    spanId: spanId!,
+    flags: parseInt(flags!, 16),
     remote: true,
   };
 }
