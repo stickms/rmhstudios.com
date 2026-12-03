@@ -19,8 +19,10 @@ import { SECONDARY_BUTTON } from '@/components/rmhmusic/learn/buttons';
 import { Shell } from '@/components/rmhmusic/learn/LessonScreen';
 import { describeCursor } from './editor-text';
 import { EditorToolbar } from './EditorToolbar';
+import { PlaybackControls } from './PlaybackControls';
 import { ScoreRenderer } from './ScoreRenderer';
 import { useElementWidth } from './useElementWidth';
+import { usePlayback } from './usePlayback';
 import { useScoreAutosave } from './useScoreAutosave';
 import { useScoreEditor } from './useScoreEditor';
 
@@ -28,6 +30,7 @@ export function ScoreEditor({ song }: { song: SongFull }) {
   const { t } = useTranslation('c-rmhmusic');
   const ed = useScoreEditor(song.score);
   const { state, doc, dispatch } = ed;
+  const playback = usePlayback(doc);
   const surface = useRef<HTMLDivElement>(null);
   const width = useElementWidth(surface);
   const layout = useMemo(() => (width > 0 ? layoutScore(doc, width) : null), [doc, width]);
@@ -93,8 +96,14 @@ export function ScoreEditor({ song }: { song: SongFull }) {
           e.currentTarget.focus();
         }}
       >
-        <ScoreRenderer doc={doc} width={width > 16 ? width - 16 : undefined} cursor={state.cursor} label={shownLabel} />
+        <ScoreRenderer
+          doc={doc}
+          width={width > 16 ? width - 16 : undefined}
+          cursor={playback.position ?? state.cursor}
+          label={shownLabel}
+        />
       </div>
+      <PlaybackControls playback={playback} from={state.cursor} />
       <p role="status" aria-live="polite" className="sr-only">
         {describeCursor(t, doc, state.cursor)}
       </p>
