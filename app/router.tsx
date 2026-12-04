@@ -1,9 +1,8 @@
-import { createRouter as createTanStackRouter } from '@tanstack/react-router';
+import { createRouter as createTanStackRouter, lazyRouteComponent } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { dehydrate, hydrate, type DehydratedState } from '@tanstack/react-query';
 import { makeQueryClient } from '@/lib/query/make-query-client';
 import { routeTree } from './routeTree.gen';
-import { RoutePending } from '@/components/ui/RoutePending';
 import { installNotFoundHeadGuard } from '@/lib/router/not-found-head';
 import { installStyleTierPreload } from '@/lib/style-tier';
 import { installHistoryTrail } from '@/lib/router/history-trail';
@@ -39,6 +38,12 @@ let historyTrailInstalled = false;
 let flyoverInstalled = false;
 let chromeInstalled = false;
 let routeAnnouncerInstalled = false;
+
+// The default pending page, in its own chunk: it is drawn only after a navigation has waited 400ms (below), so it never
+// needs to be in the entry every page parses before hydrating, where it and its skeleton primitives cost about 2.4 KB.
+// The chunk is requested during hydration (getRouter, below), long before any navigation can have waited that long.
+const RoutePending = lazyRouteComponent(() => import('@/components/ui/RoutePending'), 'RoutePending');
+let routePendingRequested = false;
 
 export function getRouter() {
   const nonce = cspNonce();
@@ -150,6 +155,11 @@ export function getRouter() {
       stopRecording();
       installRouteAnnouncer(router, undefined, before);
     });
+  }
+
+  if (typeof document !== 'undefined' && !routePendingRequested) {
+    routePendingRequested = true;
+    void RoutePending.preload?.();
   }
 
   // Steel 4.3: chrome reflections load at idle, on pages that have a chrome element.
