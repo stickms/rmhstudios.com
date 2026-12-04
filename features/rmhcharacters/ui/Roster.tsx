@@ -2,8 +2,10 @@
 import { useState } from 'react';
 import { AlertTriangle, Copy, Download, FileUp, LogOut, Plus, Trash2, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useArrival } from '@/components/ui/arrive';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useQuitGame } from '@/hooks/useQuitGame';
 import { toast } from '@/lib/shared/app-toast';
 import { flushRoster } from '@features/rmhcharacters/engine/store';
@@ -25,7 +27,44 @@ function summary(c: Character): string {
   return c.classId ? `Level ${c.level} · ${c.ancestryId} ${c.classId}` : '';
 }
 
-export function Roster({ onOpen, onParties }: { onOpen: (id: string) => void; onParties: () => void }) {
+/** A roster row while the characters load: the real row's rule and padding, the 48px portrait tile, three lines. */
+function RosterRowSkeleton({ i }: { i: number }) {
+  return (
+    <li aria-hidden className="flex items-center gap-3 border-b border-app-border py-3">
+      <span className="flex min-w-0 flex-1 items-center gap-3 py-1">
+        <Skeleton className="size-12 shrink-0" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="flex h-[1lh] items-center text-base">
+            <Skeleton className="h-[0.72em]" style={{ inlineSize: `${9 + ((i * 5) % 6)}rem` }} />
+          </span>
+          <span className="flex h-[1lh] items-center text-sm">
+            <Skeleton className="h-[0.72em] w-40" />
+          </span>
+          <span className="flex h-[1lh] items-center text-xs">
+            <Skeleton className="h-[0.72em] w-16" />
+          </span>
+        </span>
+      </span>
+      <Skeleton className="size-9 shrink-0" />
+      <Skeleton className="size-9 shrink-0" />
+    </li>
+  );
+}
+
+/**
+ * The roster. `loading`: the account's characters have not arrived (or the session is still resolving): the header,
+ * intro and buttons are drawn for real (the ones that write to the roster wait, disabled) and the list is skeleton
+ * rows. `onParties` is absent when parties cannot open yet (no session).
+ */
+export function Roster({
+  onOpen,
+  onParties,
+  loading = false,
+}: {
+  onOpen: (id: string) => void;
+  onParties?: () => void;
+  loading?: boolean;
+}) {
   const { t } = useTranslation('c-rmhcharacters');
   const characters = useRoster((s) => s.characters);
   const create = useRoster((s) => s.create);
@@ -46,6 +85,7 @@ export function Roster({ onOpen, onParties }: { onOpen: (id: string) => void; on
   const migrated = useRoster((s) => s.migrated);
 
   const start = (system: GameSystem) => onOpen(create(system).id);
+  const arrive = useArrival(!loading);
 
   return (
     <div className="flex flex-col gap-6">
@@ -70,14 +110,14 @@ export function Roster({ onOpen, onParties }: { onOpen: (id: string) => void; on
           })}
         </p>
         <div className="flex flex-wrap gap-2 pt-2">
-          <Button type="button" variant="primary" onClick={() => start('dnd5e')}>
+          <Button type="button" variant="primary" disabled={loading} onClick={() => start('dnd5e')}>
             <Plus aria-hidden /> {t('roster.new5e', { defaultValue: 'New D&D 5e character' })}
           </Button>
-          <Button type="button" onClick={() => start('pf2e')}>
+          <Button type="button" disabled={loading} onClick={() => start('pf2e')}>
             <Plus aria-hidden /> {t('roster.newPf2e', { defaultValue: 'New Pathfinder 2e character' })}
           </Button>
           <PartiesButton onClick={onParties} />
-          <Button type="button" variant="ghost" onClick={() => setImporting(true)}>
+          <Button type="button" variant="ghost" disabled={loading} onClick={() => setImporting(true)}>
             <FileUp aria-hidden /> {t('roster.import', { defaultValue: 'Import' })}
           </Button>
           {characters.length ? (
@@ -96,15 +136,24 @@ export function Roster({ onOpen, onParties }: { onOpen: (id: string) => void; on
       </header>
 
       {migrated ? (
-        <p role="status" className="border-l-2 border-app-accent pl-3 text-sm text-app-text">
+        <p role="status" className="border-s-2 border-app-accent ps-3 text-sm text-app-text">
           {t('roster.migrated', {
             defaultValue: 'Moved {{count}} character(s) from this browser to your account.',
             count: migrated,
           })}
         </p>
       ) : null}
-      {characters.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 py-8">
+      {loading ? (
+        <div role="status" aria-busy="true">
+          <span className="sr-only">{t('app.loading', { defaultValue: 'Loading your characters…' })}</span>
+          <ul aria-hidden className="flex flex-col">
+            {Array.from({ length: 3 }, (_, i) => (
+              <RosterRowSkeleton key={i} i={i} />
+            ))}
+          </ul>
+        </div>
+      ) : characters.length === 0 ? (
+        <div className={`flex flex-col items-start gap-2 py-8 ${arrive ?? ''}`}>
           <p className="text-base font-medium text-app-text">
             {t('roster.emptyTitle', { defaultValue: 'No characters yet' })}
           </p>
@@ -116,13 +165,13 @@ export function Roster({ onOpen, onParties }: { onOpen: (id: string) => void; on
           </p>
         </div>
       ) : (
-        <ul className="flex flex-col">
+        <ul className={`flex flex-col ${arrive ?? ''}`}>
           {characters.map((c) => (
             <li key={c.id} className="flex items-center gap-3 border-b border-app-border py-3">
               <button
                 type="button"
                 onClick={() => onOpen(c.id)}
-                className="-my-1 -ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-app py-1 pl-2 pr-3 text-left transition-[background-color] duration-100 hover:bg-app-surface-hover"
+                className="-my-1 -ms-2 flex min-w-0 flex-1 items-center gap-3 rounded-app py-1 ps-2 pe-3 text-start transition-[background-color] duration-100 hover:bg-app-surface-hover"
               >
                 {c.portrait ? (
                   <img
