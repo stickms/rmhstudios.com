@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Gamepad2 } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { games } from '@/lib/catalog';
@@ -228,7 +228,21 @@ export function GameNightBoard() { const fmt = useLocaleFormat();
   return (
     <div className="space-y-4 max-w-3xl">
       {nights === null ? (
-        <Skeleton className="h-32 rounded-site" />
+        // A night's own section: the title and its time on one line, then the "now playing" line and its game.
+        <div role="status" aria-label={t('gn-loading', { defaultValue: 'Loading game nights…' })}>
+          <Section className="flex flex-col gap-3 py-4">
+            <div className="flex h-6 items-center justify-between gap-2" aria-hidden>
+              <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-3 w-28" />
+            </div>
+            <div className="flex flex-col gap-2" aria-hidden>
+              <div className="flex h-4 items-center">
+                <Skeleton className="h-3 w-32" />
+              </div>
+              <SkeletonText variant="t-body" widths={['40%']} />
+            </div>
+          </Section>
+        </div>
       ) : nights.length === 0 ? (
         <EmptyState
           icon={Gamepad2}

@@ -9,7 +9,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Section } from '@/components/ui/rules';
 import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Hammer } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { api } from '@/lib/contract/client';
@@ -173,7 +173,22 @@ export function JamDetail({ slug }: { slug: string }) { const fmt = useLocaleFor
 
   const load = () => queryClient.invalidateQueries({ queryKey: query.queryKey });
 
-  if (jam === undefined) return <Skeleton className="h-48 rounded-site" />;
+  if (jam === undefined) {
+    // The jam's own header section: the title and phase, the description, the theme line, the dates.
+    return (
+      <div className="max-w-3xl space-y-4" role="status" aria-label={t('jam-loading-one', { defaultValue: 'Loading the jam…' })}>
+        <Section className="flex flex-col gap-3 py-4">
+          <div className="flex items-center justify-between gap-2" aria-hidden>
+            <SkeletonText variant="t-heading" widths={['40%']} className="flex-1" />
+            <Skeleton className="h-5 w-16" />
+          </div>
+          <SkeletonText lineClassName="text-sm" lines={2} widths={['92%', '58%']} />
+          <SkeletonText lineClassName="text-sm" widths={['36%']} />
+          <SkeletonText lineClassName="text-xs" widths={['52%']} />
+        </Section>
+      </div>
+    );
+  }
   if (jam === null) {
     return (
       <EmptyState

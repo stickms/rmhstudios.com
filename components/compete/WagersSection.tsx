@@ -9,13 +9,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Swords, Plus } from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
 import { useSession } from '@/components/Providers';
-import { WagerCard } from '@/components/wager/WagerCard';
+import { WagerCard, WagerCardSkeleton } from '@/components/wager/WagerCard';
 import { CreateWagerDialog } from '@/components/wager/CreateWagerDialog';
 import type { SerializedWager } from '@/lib/wager/wager.server';
 import { wagersQuery } from '@/lib/wager/wager.queries';
@@ -76,9 +75,13 @@ export function WagersSection() {
       </div>
 
       {loading ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div
+          className="grid gap-3 sm:grid-cols-2"
+          role="status"
+          aria-label={t('loading-list', { defaultValue: 'Loading wager matches…' })}
+        >
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-40 rounded-site" />
+            <WagerCardSkeleton key={i} />
           ))}
         </div>
       ) : wagers.length === 0 ? (

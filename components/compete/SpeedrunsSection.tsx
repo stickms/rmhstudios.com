@@ -27,7 +27,7 @@ import { Tabs } from '@/components/ui/tabs';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useSession } from '@/components/Providers';
 import { SpeedrunBoard, SpeedrunQueue } from '@/components/speedrun/SpeedrunBoard';
 import { SubmitRunPanel } from '@/components/speedrun/SubmitRunPanel';
@@ -174,8 +174,38 @@ export function SpeedrunsSection() {
         })}
       </p>
       {loadingCategories ? (
-        <div className="flex justify-center py-16">
-          <Spinner />
+        // The board's own frame: the two pickers (inert until there is something to pick), the category heading, then
+        // the board's rows. The spinners that stood here hid the pickers and the heading, twice over.
+        <div
+          className="flex flex-col gap-4"
+          role="status"
+          aria-label={t('speedrun-loading', { defaultValue: 'Loading the speedrun boards…' })}
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <Select
+              value=""
+              disabled
+              aria-label={t('speedrun-game-label', { defaultValue: 'Game' })}
+              containerClassName="min-w-40"
+            >
+              <option value="">{t('speedrun-game-label', { defaultValue: 'Game' })}</option>
+            </Select>
+            <Select
+              value={ALL_VERSIONS}
+              disabled
+              aria-label={t('speedrun-version-label', { defaultValue: 'Game version' })}
+              containerClassName="min-w-40"
+            >
+              <option value={ALL_VERSIONS}>
+                {t('speedrun-all-versions', { defaultValue: 'All versions (labelled)' })}
+              </option>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-2 border-b border-site-border py-4" aria-hidden>
+            <SkeletonText lineClassName="text-lg" widths={['30%']} />
+            <SkeletonText lineClassName="text-sm" lines={2} widths={['92%', '60%']} />
+          </div>
+          <SpeedrunBoardPending />
         </div>
       ) : categories.length === 0 ? (
         <EmptyState
@@ -246,8 +276,8 @@ export function SpeedrunsSection() {
           )}
 
           {loadingBoard || !board ? (
-            <div className="flex justify-center py-16">
-              <Spinner />
+            <div role="status" aria-label={t('speedrun-board-loading', { defaultValue: 'Loading the board…' })}>
+              <SpeedrunBoardPending />
             </div>
           ) : (
             <div className={cn('flex flex-col gap-4', boardArrival)}>
@@ -267,6 +297,37 @@ export function SpeedrunsSection() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** The board's rows still on their way (`SpeedrunBoard`: rank, a 28px runner avatar and name, time, badge, replay). */
+function SpeedrunBoardPending() {
+  return (
+    <div className="flex flex-col gap-2" aria-hidden>
+      <div className="flex h-5 items-center">
+        <Skeleton className="h-3.5 w-28" />
+      </div>
+      <ol className="flex flex-col gap-2">
+        {Array.from({ length: 5 }, (_, i) => (
+          <li key={i} className="px-3 py-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="flex w-7 shrink-0 justify-center">
+                <Skeleton className="h-3.5 w-4" />
+              </span>
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                <Skeleton className="size-7 shrink-0 rounded-full" />
+                <Skeleton className="h-3.5" style={{ inlineSize: i % 2 ? '40%' : '28%' }} />
+              </span>
+              <span className="ms-auto flex items-center gap-3">
+                <Skeleton className="h-3.5 w-16" />
+                <Skeleton className="h-5 w-16" />
+                <span className="size-11" />
+              </span>
+            </div>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

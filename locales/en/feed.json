@@ -709,6 +709,7 @@
   "leaderboard-friends": "Friends",
   "leaderboard-global": "Global",
   "leaderboard-level": "Lv {{n}}",
+  "leaderboard-loading": "Loading the leaderboard…",
   "leaderboard-near-you": "Around your rank",
   "leaderboard-near-you-hint": "The players just above and below your rank.",
   "leaderboard-scope-aria": "Leaderboard scope",

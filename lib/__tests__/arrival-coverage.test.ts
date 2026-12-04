@@ -56,6 +56,10 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
   'components/steam/HubPage.tsx': 'HubPending, the route pendingComponent; the router swaps it for HubPage with the same frame',
   'components/steam/CardMarketPage.tsx':
     'CardMarketPending, the route pendingComponent; the router swaps it for CardMarketPage with the same frame',
+  'components/tournaments/TournamentLoading.tsx':
+    'the tournament page while it loads; app/routes/_site/tournaments.$id.tsx swaps it (useArrival on the page body)',
+  'components/wager/WagerCard.tsx':
+    'WagerCardSkeleton, a wager row placeholder; components/compete/WagersSection.tsx and app/routes/_site/wager.$id.tsx swap it',
   'components/feed/CommunitiesSkeleton.tsx':
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
 };

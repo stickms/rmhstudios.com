@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useSession } from '@/components/Providers';
 import { Hammer } from 'lucide-react';
 import { api } from '@/lib/contract/client';
@@ -169,7 +169,23 @@ export function JamsList() { const fmt = useLocaleFormat();
         </div>
       )}
       {jams === null ? (
-        <Skeleton className="h-32 rounded-site" />
+        // The jam rows: on rules, `py-3`, a title and its phase, two lines of description, the dates.
+        <div role="status" aria-label={t('jam-loading', { defaultValue: 'Loading jams…' })}>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="border-b border-site-border py-3" aria-hidden>
+              <div className="flex flex-col gap-2">
+                <div className="flex h-6 items-center justify-between gap-2">
+                  <Skeleton className="h-4" style={{ inlineSize: i % 2 ? '36%' : '48%' }} />
+                  <Skeleton className="h-5 w-16" />
+                </div>
+                <SkeletonText lineClassName="text-sm" lines={2} widths={['94%', '62%']} />
+                <div className="flex h-4 items-center">
+                  <Skeleton className="h-3 w-56" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       ) : jams.length === 0 ? (
         <EmptyState
           icon={Hammer}

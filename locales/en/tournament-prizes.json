@@ -10,6 +10,7 @@
   "yours-entered": "Entered",
   "yours-error": "Could not load your tournaments.",
   "yours-host": "Host",
+  "yours-loading": "Loading your tournaments…",
   "yours-more": "Show more",
   "yours-place-few": "{{n}}rd of {{total}}",
   "yours-place-one": "{{n}}st of {{total}}",

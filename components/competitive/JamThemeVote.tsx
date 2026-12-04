@@ -5,7 +5,6 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { api } from '@/lib/contract/client';
 import { castJamThemeVotesApi } from '@/lib/competitive/jam-themes.contract';
@@ -14,6 +13,7 @@ import { MAX_THEME_MARKS } from '@/lib/competitive/jam-themes';
 import { cn } from '@/lib/utils';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { Checkbox } from '@/components/ui/checkbox';
+import { JamSectionPending } from './JamThemeResults';
 
 /**
  * "Vote for the theme" (before the jam starts): the shortlist as checkbox rows, at most three marks. No count and
@@ -33,7 +33,7 @@ export function JamThemeVote({ slug, signedIn }: { slug: string; signedIn: boole
   const arrival = useArrival(view !== undefined);
 
   if (isError) return null;
-  if (!view) return <Skeleton className="h-32 rounded-site" />;
+  if (!view) return <JamSectionPending title={t('vote-title', { defaultValue: 'Vote for the theme' })} rows={4} />;
   if (!view.enabled || view.candidates.length === 0) return null;
 
   const marks = draft ?? view.mine;

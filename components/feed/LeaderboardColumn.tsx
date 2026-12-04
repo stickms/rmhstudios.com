@@ -8,7 +8,7 @@ import { Trophy, Coins, Zap } from 'lucide-react';
 import { UserAvatar } from './UserAvatar';
 import { ColumnHeader } from './ColumnHeader';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { useArrival } from '@/components/ui/arrive';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
@@ -45,7 +45,8 @@ export function LeaderboardColumn({
   signedIn,
   hideHeader = false,
 }: {
-  initialData: LeaderboardData;
+  /** The global board from the server; without it the column asks for it, behind rows of its own shape. */
+  initialData?: LeaderboardData;
   signedIn: boolean;
   /** Hide the built-in ColumnHeader (e.g. when hosted under the /arcade tab bar). */
   hideHeader?: boolean;
@@ -56,7 +57,7 @@ export function LeaderboardColumn({
   const board = useQuery({
     queryKey: ['leaderboards', 'players', scope],
     queryFn: () => fetchJson<LeaderboardData>(`/api/leaderboards/players?scope=${scope}`),
-    ...(scope === 'global' ? { initialData } : {}),
+    ...(scope === 'global' && initialData ? { initialData } : {}),
     staleTime: 30_000,
   });
   const entries = board.data?.entries ?? [];
@@ -131,8 +132,23 @@ export function LeaderboardColumn({
         </p>
 
         {loading ? (
-          <div className="flex justify-center px-4 pt-4 pb-12">
-            <Spinner />
+          // The rows the board is drawn in (rank, 40px avatar, name and level line, coins), on their rules.
+          <div role="status" aria-label={t('leaderboard-loading', { defaultValue: 'Loading the leaderboard…' })}>
+            {Array.from({ length: 8 }, (_, i) => (
+              <div key={i} aria-hidden className="flex items-center gap-3 border-b border-site-border py-3">
+                <Skeleton className="mx-1 h-3.5 w-4" />
+                <Skeleton className="size-10 shrink-0 rounded-full" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex h-5 items-center">
+                    <Skeleton className="h-3.5" style={{ inlineSize: i % 2 ? '42%' : '30%' }} />
+                  </div>
+                  <div className="flex h-4 items-center">
+                    <Skeleton className="h-3 w-28" />
+                  </div>
+                </div>
+                <Skeleton className="h-3.5 w-12" />
+              </div>
+            ))}
           </div>
         ) : entries.length === 0 ? (
           <EmptyState

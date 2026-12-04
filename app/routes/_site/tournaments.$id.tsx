@@ -1,5 +1,5 @@
 import { useRefusalText } from '@/components/errors/useRefusalText';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { plural } from '@/lib/core/format';
 import { createServerFn } from '@tanstack/react-start';
 import { useCallback, useEffect, useState } from 'react';
@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Coins, Users, Play, Trophy, Medal } from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { PageLayout } from '@/components/feed/PageLayout';
@@ -20,6 +19,7 @@ import { parseBracketView, type BracketViewChoice } from '@/lib/tournaments/roun
 import { DisputesPanel } from '@/components/tournaments/DisputesPanel';
 import { CheckInPanel, EntrantCheckIn, useStartRefusal } from '@/components/tournaments/CheckInPanel';
 import { SeedingPanel } from '@/components/tournaments/SeedingPanel';
+import { TournamentLoading } from '@/components/tournaments/TournamentLoading';
 import { DeadlineSettings, YourNextMatch } from '@/components/tournaments/MatchSchedule';
 import { SwissStandings } from '@/components/competitive/SwissStandings';
 import { PickemPanel } from '@/components/competitive/PickemPanel';
@@ -100,13 +100,17 @@ export const Route = createFileRoute('/_site/tournaments/$id')({
     return view ? { view } : {};
   },
   component: TournamentDetailPage,
+  // Lazy: a pendingComponent is not split out of the route module, so a static one would ride in every page's entry.
+  pendingComponent: lazyRouteComponent(() => import('@/components/tournaments/TournamentLoading'), 'TournamentPending'),
 });
+
 
 function TournamentDetailPage() {
   const { t } = useTranslation('c-tournaments');
   const refusalText = useRefusalText();
   const startRefusal = useStartRefusal();
   const { id } = Route.useParams();
+  const meta = Route.useLoaderData();
   const { view } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: session } = useSession();
@@ -171,13 +175,7 @@ function TournamentDetailPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <PageLayout title={t('title-tournaments-id', { defaultValue: 'Tournament' })} backTo="/compete?tab=tournaments" wide>
-        <Skeleton className="h-64 rounded-site" />
-      </PageLayout>
-    );
-  }
+  if (loading) return <TournamentLoading meta={meta} />;
   if (!tourney) {
     return (
       <PageLayout title={t('title-tournaments-id', { defaultValue: 'Tournament' })} backTo="/compete?tab=tournaments" wide>

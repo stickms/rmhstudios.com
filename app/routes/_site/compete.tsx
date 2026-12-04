@@ -59,11 +59,15 @@ export const Route = createFileRoute('/_site/compete')({
   }),
   validateSearch: (search: Record<string, unknown>): { tab?: CompeteTab } =>
     COMPETE_TABS.includes(search.tab as CompeteTab) ? { tab: search.tab as CompeteTab } : {},
-  loaderDeps: ({ search }) => ({ tab: search.tab ?? 'ranked' }),
-  loader: async ({ context, deps }): Promise<CompeteLoaderData> => {
+  // `?tab=` is read from the location, not through `loaderDeps`: a dep makes every tab click a new match, and a new match
+  // shows the pending page in place of the title and the very tab strip being used. The loader seeds the tab a visit
+  // opens on; a tab clicked later keeps the page (the match stays, so this does not run again) and loads its own data.
+  loader: async ({ context, location }): Promise<CompeteLoaderData> => {
+    const requested = (location.search as { tab?: unknown }).tab;
+    const tab: CompeteTab = COMPETE_TABS.includes(requested as CompeteTab) ? (requested as CompeteTab) : 'ranked';
     // Decided here, so an excluded member's open wagers are never fetched or rendered (also with scripting off).
     const { excluded } = await fetchExclusionNotice();
-    switch (excluded && deps.tab === 'wagers' ? 'ranked' : deps.tab) {
+    switch (excluded && tab === 'wagers' ? 'ranked' : tab) {
       case 'ranked':
         return { excluded, ranked: await fetchRanked() };
       case 'tournaments':

@@ -3,12 +3,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { Swords } from 'lucide-react';
 import { useSession } from '@/components/Providers';
-import { WagerCard } from '@/components/wager/WagerCard';
+import { WagerCard, WagerCardSkeleton } from '@/components/wager/WagerCard';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { wagerQuery } from '@/lib/wager/wager.queries';
 import { ExcludedWagerPage } from '@/components/settings/ExcludedNotice';
@@ -50,7 +49,9 @@ function WagerDetailPage() {
     >
       <div className={cn('max-w-xl', arrival)}>
         {loading ? (
-          <Skeleton className="h-48 rounded-site" />
+          <div role="status" aria-label={t('loading-match', { defaultValue: 'Loading the match…' })}>
+            <WagerCardSkeleton />
+          </div>
         ) : wager ? (
           <WagerCard
             wager={wager}

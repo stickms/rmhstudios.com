@@ -15,7 +15,7 @@ import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import {
@@ -232,8 +232,6 @@ export function SeedingPanel({ tourney, canManage, onChanged }: PanelProps) {
         </p>
       )}
 
-      {listed && loading && <Skeleton className="h-24 rounded-site" />}
-
       {listed && !loading && failed && (
         <div className="space-y-2">
           <p className="t-body text-site-danger">
@@ -247,71 +245,97 @@ export function SeedingPanel({ tourney, canManage, onChanged }: PanelProps) {
         <p className="t-meta">{t('no-entrants', { defaultValue: 'No one has joined yet.' })}</p>
       )}
 
-      {listed && !loading && !failed && order.length > 0 && (
-        <div className={arrival}>
-          <table className="w-full border-collapse text-left">
+      {/* The table's head is chrome: it is drawn while the seeds load, with rows of the real rows' shape under it. */}
+      {listed && (loading || (!failed && order.length > 0)) && (
+        <div aria-busy={loading || undefined}>
+          <table className="w-full border-collapse text-start">
             <thead>
               <tr className="border-b border-site-border">
-                <th scope="col" className="t-label w-14 py-2 pr-3 text-right font-semibold">
+                <th scope="col" className="t-label w-14 py-2 pe-3 text-end font-semibold">
                   {t('col-seed', { defaultValue: 'Seed' })}
                 </th>
                 <th scope="col" className="t-label py-2 font-semibold">
                   {t('col-player', { defaultValue: 'Player' })}
                 </th>
                 {method === 'rating' && (
-                  <th scope="col" className="t-label py-2 text-right font-semibold">
+                  <th scope="col" className="t-label py-2 text-end font-semibold">
                     {t('col-rating', { defaultValue: 'Rating' })}
                   </th>
                 )}
                 {editable && (
-                  <th scope="col" className="py-2 text-right">
+                  <th scope="col" className="py-2 text-end">
                     <span className="sr-only">{t('col-move', { defaultValue: 'Move' })}</span>
                   </th>
                 )}
               </tr>
             </thead>
-            <tbody>
-              {order.map((id, index) => {
-                const rating = ratingOf.get(id) ?? null;
-                return (
-                  <tr key={id} className="border-b border-site-border">
-                    <td className="t-meta w-14 py-2 pr-3 text-right tabular-nums">{index + 1}</td>
-                    <td className="t-body max-w-0 truncate py-2">{nameOf(id)}</td>
+            {loading ? (
+              <tbody role="status" aria-label={t('loading-seeds', { defaultValue: 'Loading the seeds…' })}>
+                {[0, 1, 2, 3].map((i) => (
+                  <tr key={i} className="border-b border-site-border" aria-hidden>
+                    <td className="t-meta w-14 py-2 pe-3 text-end">
+                      <span className="inline-flex h-[1lh] items-center">
+                        <Skeleton className="h-[0.72em] w-4" />
+                      </span>
+                    </td>
+                    <td className="py-2">
+                      <SkeletonText variant="t-body" widths={[i % 2 ? '36%' : '48%']} />
+                    </td>
                     {method === 'rating' && (
-                      <td className="t-meta py-2 text-right tabular-nums">
-                        {rating ?? t('unrated', { defaultValue: 'Unrated' })}
+                      <td className="t-meta py-2 text-end">
+                        <span className="inline-flex h-[1lh] items-center">
+                          <Skeleton className="h-[0.72em] w-10" />
+                        </span>
                       </td>
                     )}
-                    {editable && (
-                      <td className="whitespace-nowrap py-1 text-right">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          data-seed-move={`${id}:up`}
-                          disabled={busy || index === 0}
-                          aria-label={t('move-up', { defaultValue: 'Move {{name}} up', name: nameOf(id) })}
-                          onClick={() => move(index, 'up')}
-                        >
-                          <ArrowUp aria-hidden />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          data-seed-move={`${id}:down`}
-                          disabled={busy || index === order.length - 1}
-                          aria-label={t('move-down', { defaultValue: 'Move {{name}} down', name: nameOf(id) })}
-                          onClick={() => move(index, 'down')}
-                        >
-                          <ArrowDown aria-hidden />
-                        </Button>
-                      </td>
-                    )}
+                    {editable && <td className="py-1" />}
                   </tr>
-                );
-              })}
-            </tbody>
+                ))}
+              </tbody>
+            ) : (
+              <tbody className={arrival}>
+                {order.map((id, index) => {
+                  const rating = ratingOf.get(id) ?? null;
+                  return (
+                    <tr key={id} className="border-b border-site-border">
+                      <td className="t-meta w-14 py-2 pe-3 text-end tabular-nums">{index + 1}</td>
+                      <td className="t-body max-w-0 truncate py-2">{nameOf(id)}</td>
+                      {method === 'rating' && (
+                        <td className="t-meta py-2 text-end tabular-nums">
+                          {rating ?? t('unrated', { defaultValue: 'Unrated' })}
+                        </td>
+                      )}
+                      {editable && (
+                        <td className="whitespace-nowrap py-1 text-end">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            data-seed-move={`${id}:up`}
+                            disabled={busy || index === 0}
+                            aria-label={t('move-up', { defaultValue: 'Move {{name}} up', name: nameOf(id) })}
+                            onClick={() => move(index, 'up')}
+                          >
+                            <ArrowUp aria-hidden />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            data-seed-move={`${id}:down`}
+                            disabled={busy || index === order.length - 1}
+                            aria-label={t('move-down', { defaultValue: 'Move {{name}} down', name: nameOf(id) })}
+                            onClick={() => move(index, 'down')}
+                          >
+                            <ArrowDown aria-hidden />
+                          </Button>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            )}
           </table>
-          {editable && (
+          {editable && !loading && (
             <div className="mt-3 flex items-center gap-3">
               <Button onClick={() => void saveOrder()} loading={busy} disabled={!dirty}>
                 {t('save-order', { defaultValue: 'Save order' })}
