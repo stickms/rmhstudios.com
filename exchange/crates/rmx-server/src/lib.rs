@@ -81,9 +81,12 @@ impl App {
                 .map_err(|e| e.to_string())?;
         }
         core.restore_driver(driver_state, now);
-        let users = db::season_members(&pool, season.id)
+        let mut users = db::season_members(&pool, season.id)
             .await
             .map_err(|e| e.to_string())?;
+        // A crash between `upsert_member` (an immediate write) and the journalled `OpenAccount` leaves a row the
+        // engine never saw. Dropping it from the cache makes the member's next request open the account again.
+        users.retain(|account, _| core.ex.engine().account(*account).is_some());
         let members: HashMap<String, (i64, u64)> = users
             .iter()
             .map(|(a, u)| (u.clone(), (season.id, *a)))

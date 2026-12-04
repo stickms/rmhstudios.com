@@ -338,3 +338,35 @@ async fn agents_make_markets_and_a_crash_restart_replays_their_orders() {
     );
     app.stop(false).await;
 }
+
+/// A crash after `upsert_member` wrote the member's row but before its `OpenAccount` reached the journal: the restart
+/// must not trust the row, so the member's next request opens the account in the engine instead of `unknown_account`.
+#[tokio::test]
+async fn a_member_row_the_journal_never_opened_is_opened_on_next_use() {
+    let Some(url) = fresh_db().await else { return };
+    let app = start(&url).await;
+    app.stop(false).await;
+
+    let pool = sqlx::PgPool::connect(&url).await.unwrap();
+    let season: i64 = sqlx::query_scalar("SELECT id FROM exchange_season WHERE status = 'active'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    rmx_server::db::upsert_member(&pool, season, "ghost", 100_000_00)
+        .await
+        .unwrap();
+
+    let app = start(&url).await;
+    let (s, v) = call(&app, "GET", "/v1/account", Some("ghost"), None).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (s, v) = call(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some("ghost"),
+        Some(order("RMHC", "buy", "limit", "0.1", Some("1.00"))),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    app.stop(false).await;
+}
