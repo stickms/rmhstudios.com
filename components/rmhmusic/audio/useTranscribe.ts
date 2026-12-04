@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/contract/client';
 import { orFallback } from '@/lib/errors/settle';
 import { notesToDraft, type HeardNote } from '@/lib/rmhmusic/audio/notes-to-score';
+import { estimateTempo } from '@/lib/rmhmusic/audio/tempo';
 import { AudioFileError, decodeAudio, selectSamples, SAMPLE_RATE, transcribe } from '@/lib/rmhmusic/audio/transcribe';
 import { blankScore } from '@/lib/rmhmusic/score/blank';
 import { createSongApi } from '@/lib/rmhmusic/songbook/songbook.contract';
@@ -18,6 +19,7 @@ export type Instrument = (typeof INSTRUMENTS)[number];
 export type Source = 'mix' | 'other' | 'vocals' | 'bass';
 export type Stage = 'download' | 'separate' | 'notes';
 export type Phase = 'idle' | 'decoding' | 'ready' | 'working' | 'done' | 'error';
+const DEFAULT_BPM = 100;
 export const LENGTHS = [30, 60, 120] as const;
 
 export function useTranscribe() {
@@ -36,7 +38,8 @@ export function useTranscribe() {
   const [stage, setStage] = useState<Stage>('notes');
   const [heard, setHeard] = useState<HeardNote[]>([]);
   const [instrument, setInstrument] = useState<Instrument>('guitar');
-  const [bpm, setBpm] = useState(100);
+  /** The tempo the member typed; until they do, the draft follows the tempo heard in the recording. */
+  const [typedBpm, setBpm] = useState<number | null>(null);
   const [beats, setBeats] = useState(4);
 
   useEffect(() => () => abort.current?.abort(), []);
@@ -57,6 +60,7 @@ export function useTranscribe() {
     samples.current = null;
     file.current = null;
     setHeard([]);
+    setBpm(null);
     setError('');
     setPhase('idle');
     if (!picked) return;
@@ -125,6 +129,9 @@ export function useTranscribe() {
 
   const cancel = useCallback(() => abort.current?.abort(), []);
 
+  const estimate = useMemo(() => estimateTempo(heard), [heard]);
+  const bpm = typedBpm ?? estimate?.bpm ?? DEFAULT_BPM;
+
   const draft = useMemo(() => {
     if (phase !== 'done') return null;
     const base = blankScore(instrument);
@@ -159,6 +166,11 @@ export function useTranscribe() {
     setInstrument,
     bpm,
     setBpm,
+    /** The tempo heard in the recording, or null when it keeps none. */
+    heardBpm: estimate?.bpm ?? null,
+    /** True while the draft uses a tempo the member typed rather than the one heard. */
+    bpmTyped: typedBpm !== null,
+    useHeardBpm: () => setBpm(null),
     beats,
     setBeats,
     draft,
