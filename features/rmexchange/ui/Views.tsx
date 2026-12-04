@@ -1,6 +1,7 @@
 /** The non-trading views: Leaderboard, Street (firms), Account, API. Each is a titled page of rows on rules. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Handle } from '@/components/ui/handle';
 import { Definition, Definitions, Section } from '@/components/ui/rules';
 import { Switch } from '@/components/ui/switch';
 import { formatCompact, formatDec } from '@features/rmexchange/engine/decimal';
@@ -50,34 +51,45 @@ export function LeaderboardView() {
       title={t('leaderboard.title', { defaultValue: 'Leaderboard' })}
       lede={
         season
-          ? t('leaderboard.lede', { defaultValue: 'Season {{id}}, {{from}} to {{to}}. Ranked by return; members with at least one trade.', id: season.id, from: date(season.startsAt), to: date(season.endsAt) })
+          ? t('leaderboard.lede', {
+              defaultValue: 'Season {{id}}, {{from}} to {{to}}. Ranked by return; members with at least one trade.',
+              id: season.id,
+              from: date(season.startsAt),
+              to: date(season.endsAt),
+            })
           : undefined
       }
     >
       <div className="overflow-x-auto">
-      <table className="w-full">
-        <thead>
-          <tr className="border-b border-site-border">
-            <th className={TH}>{t('leaderboard.rank', { defaultValue: 'Rank' })}</th>
-            <th className={TH}>{t('leaderboard.member', { defaultValue: 'Member' })}</th>
-            <th className={`${TH} text-end`}>{t('leaderboard.return', { defaultValue: 'Return' })}</th>
-            <th className={`${TH} text-end`}>{t('leaderboard.equity', { defaultValue: 'Equity' })}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(rows ?? []).map((r) => (
-            <tr key={r.userId} className="border-b border-site-border">
-              <td className={TD}>{r.rank}</td>
-              <td className={`${TD} max-w-[40vw] truncate`}>
-                {r.name ?? r.userId}
-                {r.handle && <span className="t-meta ms-2 text-site-text-muted">@{r.handle}</span>}
-              </td>
-              <td className={`${TD} text-end ${toneOf(r.returnPct)}`}><Num>{formatDec(r.returnPct, 2, { signed: true })}%</Num></td>
-              <td className={`${TD} text-end`}>{formatDec(r.equity, 2)}</td>
+        <table className="w-full">
+          <thead>
+            <tr className="border-b border-site-border">
+              <th className={TH}>{t('leaderboard.rank', { defaultValue: 'Rank' })}</th>
+              <th className={TH}>{t('leaderboard.member', { defaultValue: 'Member' })}</th>
+              <th className={`${TH} text-end`}>{t('leaderboard.return', { defaultValue: 'Return' })}</th>
+              <th className={`${TH} text-end`}>{t('leaderboard.equity', { defaultValue: 'Equity' })}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {(rows ?? []).map((r) => (
+              <tr key={r.userId} className="border-b border-site-border">
+                <td className={TD}>{r.rank}</td>
+                <td className={`${TD} max-w-[40vw] truncate`}>
+                  {r.name ?? r.userId}
+                  {r.handle && (
+                    <span className="t-meta ms-2 text-site-text-muted">
+                      <Handle handle={r.handle} />
+                    </span>
+                  )}
+                </td>
+                <td className={`${TD} text-end ${toneOf(r.returnPct)}`}>
+                  <Num>{formatDec(r.returnPct, 2, { signed: true })}%</Num>
+                </td>
+                <td className={`${TD} text-end`}>{formatDec(r.equity, 2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </Page>
   );
@@ -91,11 +103,17 @@ export function StreetView() {
   return (
     <Page
       title={t('street.title', { defaultValue: 'The Street' })}
-      lede={t('street.lede', { defaultValue: 'The five market-making firms that keep the books full. They trade with real balances and pay fees like everyone else. Stats are 15 minutes delayed during the session; positions are never published.' })}
+      lede={t('street.lede', {
+        defaultValue:
+          'The five market-making firms that keep the books full. They trade with real balances and pay fees like everyone else. Stats are 15 minutes delayed during the session; positions are never published.',
+      })}
     >
       {asOf && (
         <p className="t-meta text-site-text-muted">
-          {t('street.asOf', { defaultValue: 'As of {{time}}', time: new Date(asOf).toLocaleTimeString([], { hour12: false }) })}
+          {t('street.asOf', {
+            defaultValue: 'As of {{time}}',
+            time: new Date(asOf).toLocaleTimeString([], { hour12: false }),
+          })}
         </p>
       )}
       <div className="overflow-x-auto">
@@ -120,13 +138,15 @@ export function StreetView() {
                   {f.instruments.length}
                 </td>
                 <td className={`${TD} text-end`}>{formatCompact(f.equity)}</td>
-                <td className={`${TD} text-end ${toneOf(f.pnlDay)}`}><Num>{formatDec(f.pnlDay, 0, { signed: true })}</Num></td>
-                <td className={`${TD} text-end ${toneOf(f.pnlSeason)}`}><Num>{formatDec(f.pnlSeason, 0, { signed: true })}</Num></td>
+                <td className={`${TD} text-end ${toneOf(f.pnlDay)}`}>
+                  <Num>{formatDec(f.pnlDay, 0, { signed: true })}</Num>
+                </td>
+                <td className={`${TD} text-end ${toneOf(f.pnlSeason)}`}>
+                  <Num>{formatDec(f.pnlSeason, 0, { signed: true })}</Num>
+                </td>
                 <td className={`${TD} text-end`}>{formatCompact(f.volume)}</td>
                 <td className={`${TD} text-end`}>{f.marketSharePct}%</td>
-                <td className={`${TD} text-end`}>
-                  {t('street.bps', { defaultValue: '{{n}} bp', n: f.avgSpreadBp })}
-                </td>
+                <td className={`${TD} text-end`}>{t('street.bps', { defaultValue: '{{n}} bp', n: f.avgSpreadBp })}</td>
               </tr>
             ))}
           </tbody>
@@ -148,16 +168,28 @@ export function AccountView() {
     <Page title={t('account.title', { defaultValue: 'Account' })}>
       <Section title={t('account.balance', { defaultValue: 'Balance' })}>
         <Definitions>
-          <Definition label={t('account.equity', { defaultValue: 'Equity' })}>{formatDec(account?.equity, 2)} RMHUSD</Definition>
+          <Definition label={t('account.equity', { defaultValue: 'Equity' })}>
+            {formatDec(account?.equity, 2)} RMHUSD
+          </Definition>
           <Definition label={t('account.cash', { defaultValue: 'Cash' })}>{formatDec(account?.cash, 2)}</Definition>
-          <Definition label={t('account.reserved', { defaultValue: 'Reserved for open orders' })}>{formatDec(account?.reserved, 2)}</Definition>
+          <Definition label={t('account.reserved', { defaultValue: 'Reserved for open orders' })}>
+            {formatDec(account?.reserved, 2)}
+          </Definition>
         </Definitions>
       </Section>
       <Section title={t('account.fees', { defaultValue: 'Fee tier' })}>
         <p className="t-body">
-          {t('account.tierNow', { defaultValue: 'Tier {{tier}}. 30-day volume {{vol}} RMHUSD.', tier: account?.feeTier ?? 0, vol: formatDec(account?.volume30d, 2) })}{' '}
+          {t('account.tierNow', {
+            defaultValue: 'Tier {{tier}}. 30-day volume {{vol}} RMHUSD.',
+            tier: account?.feeTier ?? 0,
+            vol: formatDec(account?.volume30d, 2),
+          })}{' '}
           {next !== null
-            ? t('account.tierNext', { defaultValue: 'Tier {{tier}} at {{at}}.', tier: (account?.feeTier ?? 0) + 1, at: formatDec(account?.nextTierAt, 0) })
+            ? t('account.tierNext', {
+                defaultValue: 'Tier {{tier}} at {{at}}.',
+                tier: (account?.feeTier ?? 0) + 1,
+                at: formatDec(account?.nextTierAt, 0),
+              })
             : t('account.tierTop', { defaultValue: 'You are on the top tier.' })}
         </p>
         <div
@@ -171,42 +203,56 @@ export function AccountView() {
           <div className="h-full rounded-full bg-site-text" style={{ width: `${progress * 100}%` }} />
         </div>
         <div className="mt-2 overflow-x-auto">
-        <table className="w-full min-w-[520px]">
-          <thead>
-            <tr className="border-b border-site-border">
-              <th className={TH}>{t('account.tier', { defaultValue: 'Tier' })}</th>
-              <th className={TH}>{t('account.volume', { defaultValue: '30-day volume' })}</th>
-              <th className={`${TH} text-end`}>{t('account.stockRates', { defaultValue: 'Stocks maker / taker, per share' })}</th>
-              <th className={`${TH} text-end`}>{t('account.cryptoRates', { defaultValue: 'Crypto maker / taker' })}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {FEE_TIERS.map((ft) => (
-              <tr
-                key={ft.tier}
-                aria-current={ft.tier === account?.feeTier ? 'true' : undefined}
-                className={`border-b border-site-border ${ft.tier === account?.feeTier ? 'font-semibold' : ''}`}
-              >
-                <td className={TD}>{ft.tier}</td>
-                <td className={TD}>{ft.minVolume ? `≥ ${formatDec(String(ft.minVolume), 0)}` : `< ${formatDec('1000000', 0)}`}</td>
-                <td className={`${TD} text-end`}>
-                  {formatRate('stock', ft.stock.maker)} / {formatRate('stock', ft.stock.taker)}
-                </td>
-                <td className={`${TD} text-end`}>
-                  {formatRate('crypto', ft.crypto.maker)} / {formatRate('crypto', ft.crypto.taker)}
-                </td>
+          <table className="w-full min-w-[520px]">
+            <thead>
+              <tr className="border-b border-site-border">
+                <th className={TH}>{t('account.tier', { defaultValue: 'Tier' })}</th>
+                <th className={TH}>{t('account.volume', { defaultValue: '30-day volume' })}</th>
+                <th className={`${TH} text-end`}>
+                  {t('account.stockRates', { defaultValue: 'Stocks maker / taker, per share' })}
+                </th>
+                <th className={`${TH} text-end`}>
+                  {t('account.cryptoRates', { defaultValue: 'Crypto maker / taker' })}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {FEE_TIERS.map((ft) => (
+                <tr
+                  key={ft.tier}
+                  aria-current={ft.tier === account?.feeTier ? 'true' : undefined}
+                  className={`border-b border-site-border ${ft.tier === account?.feeTier ? 'font-semibold' : ''}`}
+                >
+                  <td className={TD}>{ft.tier}</td>
+                  <td className={TD}>
+                    {ft.minVolume ? `≥ ${formatDec(String(ft.minVolume), 0)}` : `< ${formatDec('1000000', 0)}`}
+                  </td>
+                  <td className={`${TD} text-end`}>
+                    {formatRate('stock', ft.stock.maker)} / {formatRate('stock', ft.stock.taker)}
+                  </td>
+                  <td className={`${TD} text-end`}>
+                    {formatRate('crypto', ft.crypto.maker)} / {formatRate('crypto', ft.crypto.taker)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </Section>
       <Section title={t('account.season', { defaultValue: 'Season and resets' })}>
         <p className="t-body">
           {account
-            ? t('account.seasonDates', { defaultValue: 'Season {{id}} runs {{from}} to {{to}}.', id: account.season.id, from: date(account.season.startsAt), to: date(account.season.endsAt) })
+            ? t('account.seasonDates', {
+                defaultValue: 'Season {{id}} runs {{from}} to {{to}}.',
+                id: account.season.id,
+                from: date(account.season.startsAt),
+                to: date(account.season.endsAt),
+              })
             : null}{' '}
-          {t('account.resetRules', { defaultValue: 'Every member starts a season with 100,000.00 RMHUSD. At season end the top 10 by return earn badges, then every account resets to 100,000.00 and the markets are redrawn. Your fee tier carries over. RMHUSD is play money: it cannot be bought, sold or turned into RMH Coins.' })}
+          {t('account.resetRules', {
+            defaultValue:
+              'Every member starts a season with 100,000.00 RMHUSD. At season end the top 10 by return earn badges, then every account resets to 100,000.00 and the markets are redrawn. Your fee tier carries over. RMHUSD is play money: it cannot be bought, sold or turned into RMH Coins.',
+          })}
         </p>
       </Section>
       <Section title={t('account.settings', { defaultValue: 'Settings' })}>
@@ -235,13 +281,25 @@ export function ApiView() {
   return (
     <Page
       title={t('api.title', { defaultValue: 'API' })}
-      lede={t('api.lede', { defaultValue: 'Trade the same markets from code with your developer API key: REST under /api/v1/exchange and a WebSocket stream.' })}
+      lede={t('api.lede', {
+        defaultValue:
+          'Trade the same markets from code with your developer API key: REST under /api/v1/exchange and a WebSocket stream.',
+      })}
     >
       <Section title={t('api.scopes', { defaultValue: 'Scopes' })}>
         <Definitions>
-          <Definition label="read:market">{t('api.scopeMarket', { defaultValue: 'Markets, tickers, books, trades, candles, news. Also open without a key at a lower rate limit.' })}</Definition>
-          <Definition label="read:account">{t('api.scopeAccount', { defaultValue: 'Your balance, positions, orders and fills.' })}</Definition>
-          <Definition label="trade:orders">{t('api.scopeTrade', { defaultValue: 'Place and cancel orders. 10 orders a second, bursts of 20.' })}</Definition>
+          <Definition label="read:market">
+            {t('api.scopeMarket', {
+              defaultValue:
+                'Markets, tickers, books, trades, candles, news. Also open without a key at a lower rate limit.',
+            })}
+          </Definition>
+          <Definition label="read:account">
+            {t('api.scopeAccount', { defaultValue: 'Your balance, positions, orders and fills.' })}
+          </Definition>
+          <Definition label="trade:orders">
+            {t('api.scopeTrade', { defaultValue: 'Place and cancel orders. 10 orders a second, bursts of 20.' })}
+          </Definition>
         </Definitions>
         <p className="t-body flex flex-wrap gap-x-4">
           <a className="underline" href="/developer">
@@ -254,7 +312,10 @@ export function ApiView() {
       </Section>
       <Section title={t('api.ws', { defaultValue: 'WebSocket quick start' })}>
         <p className="t-body text-site-text-muted">
-          {t('api.wsPrivate', { defaultValue: 'Public channels need no token. For orders, fills and account, get a 5-minute token from POST /api/v1/exchange/stream-token and send {"op":"auth","token":...} first.' })}
+          {t('api.wsPrivate', {
+            defaultValue:
+              'Public channels need no token. For orders, fills and account, get a 5-minute token from POST /api/v1/exchange/stream-token and send {"op":"auth","token":...} first.',
+          })}
         </p>
         <pre dir="ltr" className="t-meta overflow-x-auto rounded-site bg-site-bg-subtle p-3 font-mono text-site-text">
           <code>{WS_SNIPPET}</code>
