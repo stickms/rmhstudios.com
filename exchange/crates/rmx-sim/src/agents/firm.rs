@@ -309,14 +309,14 @@ impl Firm {
 
     /// One 250 ms step: update every estimate, requote where due. `headlines`: public news from the
     /// previous step as (instrument, expected signed log move). `member_touch`: per instrument,
-    /// whether a member (non-bot) order rests at the best (bid, ask).
+    /// member (non-bot) quantity resting at the best (bid, ask).
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn step(
         &mut self,
         engine: &mut Engine,
         feed: &ValueFeed,
         headlines: &[(usize, f64)],
-        member_touch: &[[bool; 2]],
+        member_touch: &[[Qty; 2]],
         n: u64,
         ts: Ts,
     ) {
@@ -350,7 +350,11 @@ impl Firm {
             s.vol_var = 0.999 * s.vol_var + 0.001 * d * d;
             s.calm_var += (d * d - s.calm_var) / 14_400.0;
             let calm = s.vol_var < s.calm_var && s.pending.abs() < 1e-5 && s.headline.abs() < 1e-5;
-            s.improve = if calm && !limited { member_touch[sym] } else { [false; 2] };
+            s.improve = if calm && !limited {
+                [member_touch[sym][0] > 0, member_touch[sym][1] > 0]
+            } else {
+                [false; 2]
+            };
             if s.improve != [false; 2] {
                 // Refresh first: answer a member at the touch this step.
                 s.next_requote = n;
@@ -361,7 +365,38 @@ impl Firm {
             s.ema_slow += (est - s.ema_slow) / 14_400.0; // ~1 h
 
             if self.id == FirmId::RmhRiver && (jumped || d * d > 25.0 * s.step_var.max(1e-12)) {
-                // Sharp move: pull and stay out for 2 s.
+                // Sharp move: take member quotes the feed has left behind, then pull for 2 s.
+                if !stopped && open {
+                    if !s.orders.is_empty() {
+                        engine.cancel_all(self.account, Some(SymbolId(sym as u16)), ts);
+                        s.orders.clear();
+                    }
+                    let (tb, ta) = engine.top(SymbolId(sym as u16));
+                    let hs = self.cfg.hs_bp * 1e-4;
+                    let stale = [
+                        tb.filter(|b| (b.0 as f64 / 100.0).ln() > raw + hs).map(|b| (Side::Sell, b.0)),
+                        ta.filter(|a| (a.0 as f64 / 100.0).ln() < raw - hs).map(|a| (Side::Buy, a.0)),
+                    ];
+                    for (i, t) in stale.into_iter().enumerate() {
+                        if let (Some((side, price)), q) = (t, member_touch[sym][i]) {
+                            if q > 0 {
+                                let _ = engine.submit(
+                                    NewOrder {
+                                        account: self.account,
+                                        symbol: SymbolId(sym as u16),
+                                        side,
+                                        ty: OrderType::Limit { price },
+                                        qty: q,
+                                        tif: TimeInForce::Ioc,
+                                        post_only: false,
+                                        client_order_id: None,
+                                    },
+                                    ts,
+                                );
+                            }
+                        }
+                    }
+                }
                 s.pulled_until = n + 8;
             }
             if stopped || !open || n < s.pulled_until {
