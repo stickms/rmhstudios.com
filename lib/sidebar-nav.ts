@@ -26,6 +26,7 @@ import {
   Rocket,
   Gamepad2,
   Newspaper,
+  ChartCandlestick,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -169,6 +170,16 @@ export const SIDEBAR_NAV: NavItem[] = [
     tKey: 'nav-predictions',
     label: 'Predictions',
     icon: TrendingUp,
+  },
+  // RMexcHange (owner, 2026-12-04): the play-money exchange, next to Predictions, its closest neighbour. It was
+  // reachable only from Games & Apps or by typing /rmexchange. The page draws full-screen outside the site shell, so the
+  // rail is not on screen there to light this pin (it lights on /rmexchange/* through isNavLeafActive as usual).
+  {
+    id: '/rmexchange',
+    href: '/rmexchange',
+    tKey: 'nav-rmexchange',
+    label: 'RMexcHange',
+    icon: ChartCandlestick,
   },
   {
     id: '/developer',

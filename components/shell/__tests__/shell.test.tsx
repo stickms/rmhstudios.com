@@ -220,7 +220,7 @@ describe('the sidebar lists the sections as words, and "You" is the account row 
     const out = html('/library');
     const nav = /<nav class="site-sidebar__more" aria-label="More places">([\s\S]*?)<\/nav>/.exec(out)![1]!;
     const hrefs = [...nav.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
-    for (const href of ['/games', '/library', '/communities', '/store']) expect(hrefs).toContain(href);
+    for (const href of ['/games', '/library', '/communities', '/store', '/rmexchange']) expect(hrefs).toContain(href);
     // Games leads the places (owner, 2026-12-02).
     expect(hrefs[0]).toBe('/games');
     // Nothing the four words already lead to, and nothing that needs an account or an admin when signed out.

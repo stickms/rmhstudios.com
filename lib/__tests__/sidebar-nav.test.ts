@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { orderNavItems, SIDEBAR_NAV, isNavGroup } from '@/lib/sidebar-nav';
-import { SIDEBAR_NAV_IDS } from '@/lib/home-widgets';
+import { orderNavItems, SIDEBAR_NAV, isNavGroup, sidebarPlaces } from '@/lib/sidebar-nav';
+import { SIDEBAR_NAV_IDS, parseSidebarPref } from '@/lib/home-widgets';
 
 const ids = (
   items: {
@@ -91,5 +91,49 @@ describe('SIDEBAR_NAV', () => {
     const live = new Set(SIDEBAR_NAV.map((i) => i.id));
     const orphans = (SIDEBAR_NAV_IDS as readonly string[]).filter((id) => !live.has(id));
     expect(orphans, 'SIDEBAR_NAV_IDS entries with no matching nav item.').toEqual([]);
+  });
+});
+
+describe('a place added after a viewer saved their arrangement (RMexcHange, 2026-12-04)', () => {
+  // A saved Layout from before /rmexchange existed: a full custom order and a hidden place.
+  const saved = parseSidebarPref({
+    order: [
+      '/store',
+      '/games',
+      '/news',
+      '/library',
+      '/communities',
+      '/predictions',
+      '/developer',
+      '/services',
+      '/ventures',
+    ],
+    hidden: ['/communities'],
+  });
+
+  it('still shows the new place, after the saved ones, without disturbing their order', () => {
+    const placed = sidebarPlaces(saved.order, saved.hidden).map((i) => i.id);
+    expect(placed).toEqual([
+      '/store',
+      '/games',
+      '/news',
+      '/library',
+      '/predictions',
+      '/developer',
+      '/services',
+      '/ventures',
+      '/rmexchange',
+      // Admin is never in a saved order and stays last; the rail drops it for non-admins.
+      '/admin',
+    ]);
+  });
+
+  it('sits next to Predictions by default, and a viewer can move or hide it', () => {
+    const fresh = sidebarPlaces([], []).map((i) => i.id);
+    expect(fresh[fresh.indexOf('/predictions') + 1]).toBe('/rmexchange');
+    const pref = parseSidebarPref({ order: ['/rmexchange', '/games'], hidden: ['/rmexchange'] });
+    expect(pref.order).toEqual(['/rmexchange', '/games']);
+    expect(pref.hidden).toEqual(['/rmexchange']);
+    expect(sidebarPlaces(pref.order, pref.hidden).map((i) => i.id)).not.toContain('/rmexchange');
   });
 });
