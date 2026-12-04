@@ -249,10 +249,15 @@ export function SongLibrary() {
       busy={active.isPending}
       aside={aside}
       action={
-        <Link to="/rmhmusic/songs/new" className={PRIMARY_BUTTON}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {t('song-new', { defaultValue: 'New song' })}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/rmhmusic/songs/import" className={SECONDARY_BUTTON}>
+            {t('song-import', { defaultValue: 'Import sheet music' })}
+          </Link>
+          <Link to="/rmhmusic/songs/new" className={PRIMARY_BUTTON}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('song-new', { defaultValue: 'New song' })}
+          </Link>
+        </div>
       }
     >
       <p className="rmm-measure text-sm leading-6 text-app-text-muted">
