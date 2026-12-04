@@ -1,15 +1,15 @@
 /** The order book ladder and the trades tape. A book level's price loads into the ticket. */
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PRICE_DECIMALS, formatDec, toUnits } from '@features/rmexchange/engine/decimal';
-import type { Level } from '@features/rmexchange/engine/types';
-import { useExchange, useMarket, useTicket } from './context';
+import { useExchange, useMarket, useTicketActions } from './context';
 
 const ROWS = 8;
 
-function LevelRow({ level, side, qd }: { level: Level; side: 'bid' | 'ask'; qd: number }) {
+/** Memoized on the level's price and size (strings): a book delta re-renders only the rows it changed. */
+const LevelRow = memo(function LevelRow({ px, qty, side, qd }: { px: string; qty: string; side: 'bid' | 'ask'; qd: number }) {
   const { t } = useTranslation('rmexchange');
-  const { setPrice } = useTicket();
-  const [px, qty] = level;
+  const { setPrice } = useTicketActions();
   return (
     <li>
       {/* ui-handrolled-ok: a ladder row is 24px dense data with a 44px touch target from pointer-coarse; ListRow is fixed at 44px for every pointer */}
@@ -24,7 +24,7 @@ function LevelRow({ level, side, qd }: { level: Level; side: 'bid' | 'ask'; qd: 
       </button>
     </li>
   );
-}
+});
 
 export function OrderBook() {
   const { t } = useTranslation('rmexchange');
@@ -48,7 +48,7 @@ export function OrderBook() {
         <>
           <ul aria-label={t('book.asks', { defaultValue: 'Asks' })}>
             {asks.map((l) => (
-              <LevelRow key={`a${l[0]}`} level={l} side="ask" qd={qd} />
+              <LevelRow key={`a${l[0]}`} px={l[0]} qty={l[1]} side="ask" qd={qd} />
             ))}
           </ul>
           <div className="t-meta flex items-center justify-between border-y border-site-border px-3 py-1 tabular-nums text-site-text-muted">
@@ -57,7 +57,7 @@ export function OrderBook() {
           </div>
           <ul aria-label={t('book.bids', { defaultValue: 'Bids' })}>
             {bids.map((l) => (
-              <LevelRow key={`b${l[0]}`} level={l} side="bid" qd={qd} />
+              <LevelRow key={`b${l[0]}`} px={l[0]} qty={l[1]} side="bid" qd={qd} />
             ))}
           </ul>
         </>

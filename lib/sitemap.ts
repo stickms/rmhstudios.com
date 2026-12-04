@@ -236,6 +236,22 @@ export const STATIC_ROUTES: SitemapEntry[] = [
     changefreq: 'daily',
     priority: 0.5,
   },
+  // RMexcHange's public pages beside the trading screen (the screen itself is a catalog route).
+  {
+    loc: '/rmexchange/leaderboard',
+    changefreq: 'daily',
+    priority: 0.4,
+  },
+  {
+    loc: '/rmexchange/street',
+    changefreq: 'weekly',
+    priority: 0.3,
+  },
+  {
+    loc: '/rmexchange/api',
+    changefreq: 'monthly',
+    priority: 0.3,
+  },
   // The question of the day and its answers (posts-plus X4): new content daily.
   {
     loc: '/qotd',
@@ -545,6 +561,7 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   '/med/lists': 'personal', // the member's private saved lists and preferences (noindex)
   '/med/lists/build': 'personal', // the signed-in AI list builder (noindex)
   '/med/stats': 'personal', // the member's private applicant stats (noindex)
+  '/rmexchange/account': 'personal', // the member's own exchange balance and settings (noindex)
   '/connections/new': 'personal', // signed-in authoring form
   '/games/trades': 'personal', // the viewer's own offers
   '/games/market': 'noindex', // card listings change by the minute and are behind sign-in to act on

@@ -1,7 +1,7 @@
 /**
  * React glue for the exchange store, plus the ticket state the book and the hotkeys write into.
  */
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { createExchangeSource } from '@features/rmexchange/engine/source';
 import { createExchangeStore, type ExchangeState, type ExchangeStore } from '@features/rmexchange/engine/store';
@@ -20,8 +20,12 @@ interface TicketState {
   focusTicket: () => void;
 }
 
+type TicketActions = Pick<TicketState, 'setSide' | 'setPrice' | 'setQty' | 'focusTicket'>;
+
 const ExchangeCtx = createContext<ExchangeStore | null>(null);
 const TicketCtx = createContext<TicketState | null>(null);
+/** The setters alone, which never change: a book row or a hotkey reads these and skips the ticket's re-renders. */
+const TicketActionsCtx = createContext<TicketActions | null>(null);
 
 /** `/rmexchange?symbol=PEAR` opens on that symbol (a shared trade card links here). */
 function symbolFromUrl(): string | undefined {
@@ -39,13 +43,19 @@ export function ExchangeProvider({ children }: { children: ReactNode }) {
     void ex.start();
     return () => ex.stop();
   }, [ex]);
+  const actions = useMemo<TicketActions>(
+    () => ({ setSide, setPrice, setQty, focusTicket: () => setFocusRev((n) => n + 1) }),
+    [],
+  );
+  const ticket = useMemo<TicketState>(
+    () => ({ side, price, qty, focusRev, ...actions }),
+    [side, price, qty, focusRev, actions],
+  );
   return (
     <ExchangeCtx value={ex}>
-      <TicketCtx
-        value={{ side, setSide, price, setPrice, qty, setQty, focusRev, focusTicket: () => setFocusRev((n) => n + 1) }}
-      >
-        {children}
-      </TicketCtx>
+      <TicketActionsCtx value={actions}>
+        <TicketCtx value={ticket}>{children}</TicketCtx>
+      </TicketActionsCtx>
     </ExchangeCtx>
   );
 }
@@ -63,6 +73,12 @@ export function useExchange<T>(selector: (s: ExchangeState) => T): T {
 export function useTicket(): TicketState {
   const t = useContext(TicketCtx);
   if (!t) throw new Error('useTicket needs <ExchangeProvider>');
+  return t;
+}
+
+export function useTicketActions(): TicketActions {
+  const t = useContext(TicketActionsCtx);
+  if (!t) throw new Error('useTicketActions needs <ExchangeProvider>');
   return t;
 }
 

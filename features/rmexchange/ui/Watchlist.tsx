@@ -1,4 +1,5 @@
 /** Watchlist: RMH20, then each sector, then crypto. A row selects the symbol. */
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ListRow } from '@/components/ui/list-row';
 import { INSTRUMENTS, SECTORS } from '@features/rmexchange/engine/instruments';
@@ -6,7 +7,8 @@ import { formatDec } from '@features/rmexchange/engine/decimal';
 import { toneOf, useExchange, useExchangeStore, Num } from './context';
 import { sectorLabel } from './labels';
 
-function Row({ symbol }: { symbol: string }) {
+/** Memoized: the index bar re-renders the list every tick; a row re-renders only for its own ticker. */
+const Row = memo(function Row({ symbol }: { symbol: string }) {
   const ex = useExchangeStore();
   const selected = useExchange((s) => s.symbol === symbol);
   const tk = useExchange((s) => s.tickers[symbol]);
@@ -27,7 +29,7 @@ function Row({ symbol }: { symbol: string }) {
       </ListRow>
     </li>
   );
-}
+});
 
 export function Watchlist() {
   const { t } = useTranslation('rmexchange');
