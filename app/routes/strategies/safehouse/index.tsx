@@ -11,6 +11,7 @@ import { api } from '@/lib/contract/client';
 import { getSafehouseContentApi } from '@features/doctrine/engine/doctrine.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { DoctrineBlock, DoctrineLoading } from '@features/doctrine/ui/loading';
 
 export const Route = createFileRoute('/strategies/safehouse/')({
   head: () => noindexHead('Safehouse'),
@@ -48,11 +49,11 @@ function SafehouseFeed() {
       </p>
 
       {isLoading && (
-        <div className="space-y-4">
+        <DoctrineLoading label={t('safehouse-loading', { defaultValue: 'Loading the safehouse…' })} className="space-y-4">
           {[1, 2, 3].map(i => (
-            <div key={i} className="h-32 rounded-lg animate-pulse" style={{ background: 'var(--doctrine-bg-secondary)' }} />
+            <DoctrineBlock key={i} className="h-32" />
           ))}
-        </div>
+        </DoctrineLoading>
       )}
 
       {data?.items?.length === 0 && (

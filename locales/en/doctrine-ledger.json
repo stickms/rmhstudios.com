@@ -25,6 +25,7 @@
   "heatmap-summary": "Active on {{active}} of the last {{total}} days",
   "history-heading": "Every change",
   "load-more": "Show more",
+  "loading": "Loading your XP breakdown…",
   "lost": "Lost",
   "retry": "Try again",
   "summary-heading": "Last 30 days",

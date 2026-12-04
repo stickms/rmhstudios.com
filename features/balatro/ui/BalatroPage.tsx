@@ -417,7 +417,9 @@ export default function BalatroPage() {
             </button>
           </div>
         )}
-        {stage.kind === 'running' && (
+        {/* Drawn while the game boots too: Quit and Fullscreen need nothing from the engine, and a multi-second download
+            used to leave no way out but the browser's back. The save tools wait for the running game. */}
+        {(stage.kind === 'running' || stage.kind === 'booting') && (
           <div className="balatro-toolbar" role="toolbar" aria-label={t('toolbar', { defaultValue: 'Game controls' })}>
             <Tooltip content={t('quit_hint', { defaultValue: 'Quit the game. Your progress is saved.' })}>
               <button type="button" onClick={leave} aria-label={t('quit', { defaultValue: 'Quit' })}>
@@ -448,6 +450,7 @@ export default function BalatroPage() {
               <button
                 type="button"
                 onClick={() => void exportSaves()}
+                disabled={stage.kind !== 'running'}
                 aria-label={t('export_saves', { defaultValue: 'Export saves' })}
               >
                 <Download className="size-4" aria-hidden />
@@ -461,12 +464,13 @@ export default function BalatroPage() {
               <button
                 type="button"
                 onClick={() => saveInput.current?.click()}
+                disabled={stage.kind !== 'running'}
                 aria-label={t('import_saves', { defaultValue: 'Import saves' })}
               >
                 <Upload className="size-4" aria-hidden />
               </button>
             </Tooltip>
-            {mp && (
+            {mp && stage.kind === 'running' && (
               <Suspense fallback={null}>
                 <MpToolbar controller={mp} container={frameRef.current} />
               </Suspense>

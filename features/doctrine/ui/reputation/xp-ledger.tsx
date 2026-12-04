@@ -11,6 +11,7 @@ import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { cn } from '@/lib/utils';
 import { labelKeyFor } from '@features/doctrine/engine/ledger';
 import { useDoctrineLedger } from '@features/doctrine/ui/hooks/useDoctrineLedger';
+import { DoctrineBlock, DoctrineLoading } from '../loading';
 
 type T = (key: string, options: { defaultValue: string }) => string;
 
@@ -70,11 +71,11 @@ export function XpLedger() {
 
   if (query.isLoading) {
     return (
-      <div className="space-y-3" aria-busy="true">
+      <DoctrineLoading label={t('loading', { defaultValue: 'Loading your XP breakdown…' })} className="space-y-3">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-10 animate-pulse" style={{ background: 'var(--doctrine-bg-secondary)' }} />
+          <DoctrineBlock key={i} className="h-10 rounded-none" />
         ))}
-      </div>
+      </DoctrineLoading>
     );
   }
 
