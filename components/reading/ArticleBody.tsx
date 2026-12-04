@@ -17,7 +17,6 @@ import { lazy, Suspense, useEffect, useMemo, useRef, type ComponentProps } from 
 import ReactMarkdown from 'react-markdown';
 import { markdownComponents, MarkdownA } from '@/components/blog/markdown-components';
 import { useIdleReady } from '@/hooks/useIdleReady';
-import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { extractFootnotes, FOOTNOTE_HREF } from '@/lib/reading/footnotes';
 import { buildGlossaryMatcher, rehypeGlossary } from '@/lib/reading/glossary';
 import { useDocBundle } from '@/lib/reading/client';
@@ -57,7 +56,6 @@ export function ArticleBody({
   const { t } = useTranslation('passage-links');
   const idle = useIdleReady();
   // Flyover (26): the article is the page's whole list, so it has ended once the page has hydrated.
-  const flyEnd = useFlyoverEnd(true);
   const ref = useRef<HTMLDivElement>(null);
   const [ruler] = useReadingRuler();
   const { body, notes } = useMemo(() => extractFootnotes(content), [content]);
@@ -151,7 +149,6 @@ export function ArticleBody({
         data-rf-doc={`${kind}:${slug}`}
         data-sidenotes="off"
         data-flyover-surface="reading"
-        data-fly-end={flyEnd}
       >
         {article}
         <FootnoteList notes={notes} />

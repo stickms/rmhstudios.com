@@ -2,7 +2,6 @@ import { lazy } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { BookMarked, Highlighter, NotebookPen, Target } from 'lucide-react';
-import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { Tabs } from '@/components/ui/tabs';
 import { ArrivalSuspense } from '@/components/ui/arrive';
 import { parseReadingTab, type ReadingTab } from '@/lib/reading/tabs';
@@ -26,14 +25,8 @@ export function MyReadingView({ tab }: { tab: ReadingTab }) {
   const { t } = useTranslation('f-reading');
   const navigate = useNavigate();
   // Flyover (26): the sections load inside the panel, the page itself has nothing more to fetch once hydrated.
-  const flyEnd = useFlyoverEnd(true);
   return (
-    <section
-      className="w-full space-y-4 pt-2 pb-12"
-      aria-labelledby="my-reading-title"
-      data-flyover-surface="reading"
-      data-fly-end={flyEnd}
-    >
+    <section className="w-full space-y-4 pt-2 pb-12" aria-labelledby="my-reading-title" data-flyover-surface="reading">
       <div>
         <h2 id="my-reading-title" className="t-heading">
           {t('my-reading', {

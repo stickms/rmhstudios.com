@@ -9,7 +9,6 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
 import { SearchHitRowSkeletons } from './SearchHitRowSkeleton';
 import { useArrival } from '@/components/ui/arrive';
-import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { SearchHitSection, useKindHeading } from '@/components/search/SearchHitRow';
 import { ExploreAsk } from './ExploreAsk';
 import {
@@ -275,13 +274,9 @@ export function ExploreColumn({
   const exploreTab: ExploreTab = (EXPLORE_TABS.has(tab) ? tab : 'top') as ExploreTab;
   // Steel M9: results that replace the skeleton fade in.
   const arrival = useArrival(!hasQuery || !(loading && !hasResults));
-  // Flyover (21): the root carries the marker in every state (recommendations, loading, results, empty). Discovery has
-  // no next page: the run-out hook is on once a search has answered, and not over the recommendations, which fill in
-  // after the page paints.
-  const flyEnd = useFlyoverEnd(hasQuery && !loading);
 
   return (
-    <div data-flyover-surface="discovery" data-fly-end={flyEnd}>
+    <div data-flyover-surface="discovery">
       {/* Tabs first, then the field — the shared page order (`PageTabs`). The
           field is an ordinary control that filters within whichever tab is
           selected, not the page's header; the title is `PageLayout`'s. */}

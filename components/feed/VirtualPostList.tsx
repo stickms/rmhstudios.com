@@ -1,13 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, memo } from'react';
+import { useEffect, useLayoutEffect, useRef, useState, memo } from'react';
 import { useWindowVirtualizer } from'@tanstack/react-virtual';
 import type { FeedItem } from'@/lib/feed-types';
 import { RMHarkCard } from'./RMHarkCard';
 import { focusPost, registerWindowedList } from'./feed-nav';
 import { useStableListMotion } from'@/hooks/useStableListMotion';
-import { useFlyoverOverscan } from'@/components/flyover/useFlyoverOverscan';
-import { emitFlyover } from'@/lib/flyover/bridge';
 import type { SurfaceKind } from'@/lib/flyover/types';
-import { flyoverRange, rowsChanged } from'./virtual-range';
 
 // useLayoutEffect warns during SSR; use useEffect on the server so the render
 // stays quiet, and keep pre-paint timing on the client (scrollMargin must be
@@ -34,7 +31,7 @@ interface VirtualPostListProps {
  items: FeedItem[];
  /** Applied to the list container (both the plain and windowed variants). */
  className?: string;
- /** Marks the list as a flyover surface of this kind (`data-flyover-surface`; no style reads it, so Off is unchanged). */
+ /** Marks the list as a flyover surface of this kind (`data-flyover-surface`): its rows tilt at the screen's edges (components/flyover/flyover.css). */
  flyover?: SurfaceKind;
 }
 
@@ -66,30 +63,14 @@ export function VirtualPostList({ items, className, flyover }: VirtualPostListPr
  setVirtualized(true);
  }, []);
 
- // Flyover (21): while it is active, rows reaching `flyoverOverscan` px above the viewport are mounted too, so the wall
- // behind the reader is never empty. 0 whenever it is off, and then the range is the library's own.
- const flyoverOverscan = useFlyoverOverscan();
- const virtualizerRef = useRef<ReturnType<typeof useWindowVirtualizer> | null>(null);
- const rangeExtractor = useCallback(
- (range: Parameters<typeof flyoverRange>[0]) =>
- flyoverRange(range, flyoverOverscan, virtualizerRef.current?.scrollOffset ?? 0, (i) => {
- const m = virtualizerRef.current?.measurementsCache[i];
- return m ? { start: m.start, end: m.end } : undefined;
- }),
- [flyoverOverscan],
- );
-
  const virtualizer = useWindowVirtualizer({
  count: items.length,
  estimateSize: () => ESTIMATED_ROW_HEIGHT,
  overscan: OVERSCAN,
- rangeExtractor,
  // Stable per-post key so measured heights survive prepends/reorders.
  getItemKey: (index) => items[index]?.id ?? index,
  scrollMargin,
  });
-
- virtualizerRef.current = virtualizer;
 
  useIsoLayoutEffect(() => {
  if (!virtualized) return;
@@ -142,21 +123,6 @@ export function VirtualPostList({ items, className, flyover }: VirtualPostListPr
  const rows = windowed
  ? virtualRows.map((row) => ({ index: row.index, key: row.key, start: row.start }))
  : items.map((item, index) => ({ index, key: item.id, start: 0 }));
-
- // V-8: a row mounting inside this fixed-height box changes no size the engine observes, so while the flyover is
- // active the list says when the mounted rows changed. Off, `flyoverOverscan` is 0 and this does nothing.
- const mountedSignature = rows.map((row) => String(row.key)).join('|');
- const reported = useRef<readonly string[] | null>(null);
- useEffect(() => {
- if (flyoverOverscan <= 0) {
- reported.current = null;
- return;
- }
- const keys = mountedSignature === '' ? [] : mountedSignature.split('|');
- if (!rowsChanged(reported.current, keys)) return;
- reported.current = keys;
- emitFlyover('invalidate');
- }, [flyoverOverscan, mountedSignature]);
 
  // The row/card structure stays the same across the SSR plain-list → windowed
  // transition. React therefore preserves visible cards instead of remounting

@@ -1,133 +1,91 @@
-/* The flyover's lazy stylesheet (Sprint 16, 01; plan §Layers, V-2 to V-4, V-18, V-19).
+/* Flyover, in CSS (docs/flyover.md). The long pages' rows tilt into the page as they arrive at the bottom of the screen and
+   lie back into it as they leave at the top, on the document's own scroll timeline. Nothing here runs a script: the
+   browser drives `transform` and `opacity` from the scroll position on the compositor, so a scroll frame costs what a
+   flat page's does.
 
-   Loaded with the boot chunk, never with the site-tier sheet (B5), so with the flyover off the site's CSS is exactly what
-   it was. Only `--site-*` tokens, `--site-theme-wash` and `--z-*` values; no @keyframes (motion is the scheduler's or
-   WAAPI's); no gradient, blur, filter, shadow or mask (B2). Everything the engine draws lives under `fly-*` class names. */
+   Readability first. A row is exactly `transform: none` and fully opaque everywhere but the two edge bands (`--fly-band`
+   px tall), so text is never drawn turned or faded where anyone reads it. The bands are lengths, not percentages of the
+   row, so a post taller than the screen does not start to turn while its first lines are being read.
 
-/* The layers. Each is positioned against the initial containing block (no ancestor of the host is positioned, so
-   `.site-shell` is neither a containing block nor a stacking context here), starts at the top of the document and is as
-   tall as it (written inline on layout). Never fixed or sticky: the iOS edge contract holds by construction. `floor` and
-   `under` are z-index auto and come before the frame in tree order, so they paint under the posed content planes;
-   `margin` and `over` have positive z-indexes and paint over them in the root stacking context, under the raised chrome
-   (z 3). The `hud` lives in the tail and sits just under the globe. */
-.fly-layer {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 0;
-  overflow: clip;
-  pointer-events: none;
-}
-.fly-layer[data-fly-layer='margin'] {
-  z-index: 1;
-}
-.fly-layer[data-fly-layer='over'] {
-  z-index: 2;
-}
-.fly-hud {
-  z-index: calc(var(--z-floating) - 1);
-}
+   Off: the setting Off, reduced motion or Globe motion Still stamp `html[data-flyover='off']` before the first paint
+   (lib/prepaint/flyover.ts), and Shift + ~ stamps `html[data-flyover-page='off']` for one page view. Browsers without
+   scroll-driven animations get the flat page. Full-screen apps (`html.app-route`) never fly. */
 
-/* A drawing plane: an element the engine poses with `planeMatrix` from its top-left corner. */
-.fly-plane {
-  position: absolute;
-  display: block;
-  transform-origin: 0 0;
-  pointer-events: none;
-}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root {
+      --fly-band: 220px;
+      --fly-depth: 1400px;
+    }
+    @media (max-width: 640px) {
+      :root {
+        --fly-band: 150px;
+      }
+    }
 
-/* A surface's own boxes (the feed's spine, a list's wrapper) stay where the document laid them out while the planes inside
-   them are posed somewhere else on the screen, so a transparent box can sit over a posed neighbour (the home feed's tabs,
-   brought down over the spine's top edge) and take its clicks. They take no pointer events while the flyover shows; the
-   planes and the boxes left flat on purpose take them as they always did (integration: `--case home-feed`, the Following tab). */
-html[data-flyover-active] [data-flyover-surface]:not([data-fly-face], [data-fly='none']) {
-  pointer-events: none;
-}
-html[data-flyover-active] [data-flyover-surface] :is([data-fly-face], [data-fly='none']) {
-  pointer-events: auto;
-}
+    /* The rows. A row is the outermost row-like element inside a surface (a spine item, a list item, an article, or an
+       element a list marks with `data-fly`), so a reply inside a post or an item inside a row never turns on its own; a
+       direct child of the surface that holds no row (a hero, a heading, a paragraph of an article) is a row too. A
+       windowed list's outer rows carry the virtualizer's inline translate, so its inner `data-fly='row'` body turns. */
+    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
+      :is(
+        [data-flyover-surface]
+          :is(.spine-item, li, article, [data-fly]):not(
+            [data-flyover-surface] :is(.spine-item, li, article, [data-fly]) *,
+            [data-fly='station']
+          ),
+        [data-flyover-surface]
+          > :not(:has(.spine-item, li, article, [data-fly], .spine-station), .spine-station, h2, h3)
+      ) {
+      animation:
+        flyover-arrive linear backwards,
+        flyover-leave linear forwards;
+      animation-timeline: view(), view();
+      animation-range:
+        cover 0px cover var(--fly-band),
+        cover calc(100% - var(--fly-band)) cover 100%;
+    }
 
-/* The one polite live region: present in the accessibility tree, invisible. */
-.fly-live {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-/* The cursors a hit region asks for (E30). The engine writes them on <html> while the pointer is over a region. */
-.fly-grab {
-  cursor: grab;
-}
-.fly-grabbing {
-  cursor: grabbing;
-}
-.fly-pointer {
-  cursor: pointer;
-}
-
-/* While the flyover is active the shell clips what the posed planes project beyond the viewport, so they add no
-   scrollbar. `clip` is not a scroll container, so the sidebar's `position: sticky` keeps working. */
-html[data-flyover-active] .site-shell {
-  overflow: clip;
-}
-
-/* The chrome above the scene, with no patch (V-4). The sidebar cell and the margin column's content boxes rise above
-   the scene (z 3, over the `margin` and `over` layers) and paint the page's own ground exactly as <body> does: the flat
-   ground and a bought theme's viewport-held wash, so the wash continues through them seamlessly and the scene passes
-   under the chrome. The margin column's boxes are flex items, so `z-index` applies without positioning them (the dock
-   and the rail are sticky and stay so). The globe and the pill are already above (--z-floating). */
-html[data-flyover-active] .site-sidebar,
-html[data-flyover-active] .site-margin > * {
-  z-index: 3;
-}
-html[data-flyover-active] .site-sidebar,
-html[data-flyover-active] .site-margin > * {
-  background-color: var(--site-bg);
-  background-image: var(--site-theme-wash, none);
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-}
-/* iOS WebKit paints the ground on <body>::before and ignores `fixed` backgrounds: no wash there. */
-html.ios-webkit[data-flyover-active] .site-sidebar,
-html.ios-webkit[data-flyover-active] .site-margin > * {
-  background-image: none;
-}
-
-/* Faces are opaque (V-18): a posed row's transparent face would show what lies behind it in projection. The band's tone
-   picks the ground; zero specificity, so a row's own fill (hover, selected, a card) wins. */
-:where(html[data-flyover-active] [data-fly-face='0']) {
-  background-color: var(--site-bg);
-}
-:where(html[data-flyover-active] [data-fly-face='1']) {
-  background-color: var(--site-bg-subtle);
-}
-
-/* The spine's own 1px line is painted by a container the planes do not pose (V-19). It is hidden while the flyover is
-   active; the ribbon family (05) redraws it on the bent sheet. The dots and the station rings are the rows' own
-   pseudo-elements and move with them. */
-html[data-flyover-active] .site-main .spine::before {
-  visibility: hidden;
-}
-
-/* Printing is not a flyover: every pose is taken off, the host and the tail go, the shell is not clipped. */
-@media print {
-  [data-flyover-host],
-  [data-flyover-tail] {
-    display: none !important;
+    /* Section headings rise into place as they arrive: a reveal of the words, finished well before the reading band. */
+    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
+      :is([data-flyover-surface] :is(.spine-station, [data-fly='station']), [data-flyover-surface] > :is(h2, h3)) {
+      animation: flyover-rise linear backwards;
+      animation-timeline: view();
+      animation-range: cover 0px cover calc(var(--fly-band) * 0.8);
+    }
   }
-  html[data-flyover-active] [data-fly-face] {
-    transform: none !important;
+}
+
+/* Every keyframe in a pair has the same list of functions, so the browser interpolates them function by function (a
+   matrix pair would be decomposed). The translations put the hinge on the edge the row shares with its neighbour that is
+   still in the reading band: the top edge on arrival, the bottom edge on leaving. */
+@keyframes flyover-arrive {
+  from {
+    transform: perspective(var(--fly-depth)) translateY(-50%) rotateX(-26deg) translateY(50%);
+    opacity: 0.55;
   }
-  html[data-flyover-active] .site-shell {
-    overflow: visible;
+  to {
+    transform: perspective(var(--fly-depth)) translateY(-50%) rotateX(0deg) translateY(50%);
+    opacity: 1;
   }
-  html[data-flyover-active] .site-main .spine::before {
-    visibility: visible;
+}
+@keyframes flyover-leave {
+  from {
+    transform: perspective(var(--fly-depth)) translateY(50%) rotateX(0deg) translateY(-50%);
+    opacity: 1;
+  }
+  to {
+    transform: perspective(var(--fly-depth)) translateY(50%) rotateX(38deg) translateY(-50%);
+    opacity: 0.5;
+  }
+}
+@keyframes flyover-rise {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
   }
 }

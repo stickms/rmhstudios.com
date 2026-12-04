@@ -445,6 +445,8 @@ const BUDGETS = {
   // `data-flyover` before the first paint, about 2.1 KB raw. The engine and every drawing family are lazy chunks loaded
   // at idle; the site CSS is byte-identical to main's. CI measured 244.2 KB (about 250,060 B) against 243.9 KB; the
   // raw lines stay under theirs. The line keeps about 0.5 KB brotli of headroom, as the lines above did.
+  // Flyover in CSS (2026-12-04): the engine, the event bridge and the drawing families were deleted; the installer now
+  // imports one small scroll-timeline stylesheet (components/flyover/flyover.css). The build measured 244.5 KB brotli.
   // Loading-state audit, full-screen apps (2026-12-04): RAISED 250,600 -> 251,200 B (OPT-01, named in the PR body) for
   // the same /med and RMHCharacters route records as the raw lines; CI measured 244.7 KB against 244.7 KB (+0.0%).
   criticalPathBrotli: 251_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body

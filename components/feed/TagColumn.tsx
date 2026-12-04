@@ -4,7 +4,6 @@ import { Hash } from'lucide-react';
 import { VirtualPostList } from'./VirtualPostList';
 import { ColumnHeader } from'./ColumnHeader';
 import { useArrival } from '@/components/ui/arrive';
-import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { Button } from'@/components/ui/button';
 import { VirtualPostListSkeleton } from './RMHarkCardSkeleton';
 import { EmptyState } from'@/components/ui/empty-state';
@@ -29,9 +28,6 @@ export function TagColumn({
  const [loadingMore, setLoadingMore] = useState(false);
  // Steel M9: posts fetched here replace their skeleton cards; the loader's first page is there on first paint.
  const arrival = useArrival(!loading);
- // Flyover (21): the root carries the marker in every state (spinner, empty, list); `data-fly-end` says the tag has no
- // more pages, after hydration only.
- const flyEnd = useFlyoverEnd(!loading && !hasMore && items.length > 0);
 
  const load = useCallback(
  async (cur?: string) => {
@@ -71,7 +67,7 @@ export function TagColumn({
  };
 
  return (
- <div data-flyover-surface="discovery" data-fly-end={flyEnd}>
+ <div data-flyover-surface="discovery">
  <ColumnHeader icon={Hash} title={tag} />
 
  {loading && <VirtualPostListSkeleton label={t('loading-posts', { defaultValue: 'Loading posts…' })} />}

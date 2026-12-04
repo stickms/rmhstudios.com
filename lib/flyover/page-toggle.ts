@@ -1,11 +1,16 @@
 /**
- * The page toggle's keyboard guard (Sprint 16, 03; REF-F02). `Shift + ~` is declared in `lib/shortcuts/registry.ts`,
- * which is on every page's critical path, so its handler only raises `toggle-page` with the keystroke; the guard lives
- * here, in the engine's lazy chunk, and the engine applies it before it toggles. The site's dispatcher has already
- * dropped typing targets, IME composition and other modifiers; this repeats those cheaply and adds the rest: a held
- * key, and a press inside a dialog, menu, listbox, combobox, `[aria-modal=true]` or `[popover]`, where the key belongs
- * to that widget. The dock button raises the event with no keystroke, which is always allowed.
+ * The flyover's page toggle (docs/flyover.md): `Shift + ~` (`lib/shortcuts/registry.ts`) and the desktop dock button
+ * switch the flyover off or on for the page being read, never the stored setting. It is one attribute,
+ * `html[data-flyover-page='off']`, which the stylesheet reads; a navigation to another page clears it
+ * (`installFlyover`, `components/flyover/install.ts`).
+ *
+ * The keystroke's guard: the site's dispatcher has already dropped typing targets, IME composition and other
+ * modifiers; this repeats those cheaply and adds a held key, and a press inside a dialog, menu, listbox, combobox,
+ * `[aria-modal=true]` or `[popover]`, where the key belongs to that widget. The dock button calls with no keystroke,
+ * which is always allowed.
  */
+const ATTR = 'data-flyover-page';
+
 const OPEN_LAYER =
   '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"], [aria-modal="true"], [popover]';
 
@@ -35,9 +40,44 @@ export function insideOpenLayer(target: unknown, doc: Document): boolean {
   }
 }
 
-/** Whether a `toggle-page` event may toggle: always for the dock button, for a keystroke only past the guard. */
+/** Whether a toggle may happen: always for the dock button, for a keystroke only past the guard. */
 export function pageToggleAllowed(detail: unknown, doc: Document): boolean {
   if (!isKeystroke(detail)) return true;
   if (detail.repeat || detail.isComposing || detail.metaKey || detail.ctrlKey || detail.altKey) return false;
   return !insideOpenLayer(detail.target, doc);
+}
+
+type Listener = (off: boolean) => void;
+const listeners = new Set<Listener>();
+
+/** True while this page view has the flyover switched off by the toggle. */
+export function flyoverPageOff(doc: Document = document): boolean {
+  return doc.documentElement.getAttribute(ATTR) === 'off';
+}
+
+/** Set this page view's override; listeners hear the change. */
+export function setFlyoverPageOff(off: boolean, doc: Document = document): void {
+  if (flyoverPageOff(doc) === off) return;
+  if (off) doc.documentElement.setAttribute(ATTR, 'off');
+  else doc.documentElement.removeAttribute(ATTR);
+  for (const fn of [...listeners]) fn(off);
+}
+
+/**
+ * Toggle this page view's flyover when the guard allows it. Returns the new state (`true` for off), or `null` when the
+ * press was refused.
+ */
+export function toggleFlyoverPage(detail?: unknown, doc: Document = document): boolean | null {
+  if (!pageToggleAllowed(detail, doc)) return null;
+  const off = !flyoverPageOff(doc);
+  setFlyoverPageOff(off, doc);
+  return off;
+}
+
+/** Hear the page override change; returns the function that stops listening. */
+export function onFlyoverPage(fn: Listener): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
 }

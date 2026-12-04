@@ -97,7 +97,6 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
   const hydrate = useFeedStore((s) => s.hydrate);
   const fetchNextPage = useFeedStore((s) => s.fetchNextPage);
   const retry = useFeedStore((s) => s.retry);
-  const hasMore = useFeedStore((s) => s.hasMore);
   const seeded = useRef(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
@@ -126,12 +125,6 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
       fetchNextPage();
     }
   }, [initial, hydrate, fetchNextPage]);
-
-  // Flyover (06, FR-6): once the store reports the last page the list root says so, for the run-out to read. Set after
-  // hydration, never in the server markup.
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
-  const flyEnd = hydrated && initialized && !hasMore ? '' : undefined;
 
   // The preloaded announcement answers the shared query (the popup reads it too), so nothing fetches it again.
   usePreloadedSitewideAnnouncement(initial.announcementState);
@@ -252,7 +245,7 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
   }
 
   return (
-    <Spine flyover="feed" data-fly-end={flyEnd}>
+    <Spine flyover="feed">
       {pinned}
       <HomeComposer />
       <ResumeRail />
