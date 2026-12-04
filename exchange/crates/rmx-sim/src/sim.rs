@@ -30,7 +30,7 @@ const RING: usize = MAX_DELAY_STEPS + 1;
 /// lifts its volatility to `CALM_BREAK_VOL` sds. No headline: resting quotes get run over.
 const CALM_BREAK_PER_DAY: f64 = 48.0;
 const CALM_BREAK_SIZE: f64 = 0.25;
-const CALM_BREAK_VOL: f64 = 1.5;
+const CALM_BREAK_VOL: f64 = 3.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct StepOutput {

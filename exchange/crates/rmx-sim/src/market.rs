@@ -770,12 +770,12 @@ mod tests {
             };
             let ts = m.ts;
             m.engine.submit(o, ts).unwrap();
-            m.advance(STEP_MS);
+            m.advance(11_000); // past COMPETE_AFTER
             let (Some((b2, _)), Some((a2, _))) = m.top(id) else {
                 panic!("one-sided")
             };
             assert!(b2 < a2, "{} crossed or locked", INSTRUMENTS[sym].symbol);
-            if b2 > b {
+            if b2 > b && m.top(id).0.unwrap().1 > 0 {
                 improved += 1;
             }
             m.engine.cancel_all(member, Some(id), m.ts);
