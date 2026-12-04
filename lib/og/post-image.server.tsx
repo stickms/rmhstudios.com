@@ -96,8 +96,14 @@ const POLL_ROW = 24 * SCALE;
 const POLL_GAP = 6 * SCALE;
 /** The quoted-post block. */
 const QUOTE_BAND = 52 * SCALE;
-/** Share of the pane the pictures take when there are any. */
+/** Share of the pane the pictures take beside the post's text. */
 const MEDIA_SHARE = 0.4;
+/**
+ * Share of the pane the pictures take when they are the whole post. With no
+ * text the left column only has to carry who posted it, so the picture gets the
+ * room instead of sitting beside a placeholder sentence.
+ */
+const MEDIA_ONLY_SHARE = 0.58;
 
 export interface PostOgQuote {
   authorName: string;
@@ -321,12 +327,14 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
   const photos = (data.images ?? []).slice(0, MAX_COLLAGE_TILES);
   const gifOnly = photos.length === 0 && data.gifUrl ? [data.gifUrl] : [];
   const sources = photos.length ? photos : gifOnly;
+  const pictureIsThePost = sources.length > 0 && !text && !question;
   const mediaBox: CollageBox = {
-    width: Math.round(paneWidth * MEDIA_SHARE),
+    width: Math.round(paneWidth * (pictureIsThePost ? MEDIA_ONLY_SHARE : MEDIA_SHARE)),
     height: paneHeight,
   };
   const tiles = sources.length ? await encodeTiles(await readImageSources(sources), mediaBox) : [];
   const hasMedia = tiles.length > 0;
+  const mediaOnly = hasMedia && pictureIsThePost;
 
   const textWidth = hasMedia ? paneWidth - mediaBox.width - COL_GAP : paneWidth;
 
@@ -334,7 +342,8 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
   // poll grid and the quote block both want the same band, and a card that
   // stacked them would have neither.
   const showPollGrid = !hasMedia && pollOptions.length > 0;
-  const showQuote = !hasMedia && !showPollGrid && Boolean(data.quote);
+  // The quote survives a picture: a quote-repost's point is usually the post it quotes.
+  const showQuote = !showPollGrid && Boolean(data.quote);
   const chips = hasMedia
     ? attachmentLine(0, false, pollOptions.length)
     : attachmentLine(photos.length, Boolean(data.gifUrl), showPollGrid ? 0 : pollOptions.length);
@@ -352,7 +361,7 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
   // A poll with no caption still has something to say — its question is the
   // body. When a post has both, the caption leads and the options carry the
   // question's job.
-  const body = truncate(text || question, hasMedia ? 190 : showPollGrid ? 150 : 260);
+  const body = truncate(text || question, hasMedia ? (showQuote ? 120 : 190) : showPollGrid ? 150 : 260);
   const bodySize = fitText(body, {
     width: textWidth,
     height: paneHeight - AVATAR - GAP - extraBand,
@@ -383,6 +392,15 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
           },
         ];
 
+  // Geist 600 averages a little over half an em; the badge and the disc come off the top.
+  const nameRoom = textWidth - (mediaOnly ? 0 : AVATAR + 14 * SCALE) - (data.authorVerified ? 26 * SCALE : 0);
+  const nameChars = Math.max(8, Math.min(32, Math.floor(nameRoom / (NAME_SIZE * 0.56))));
+  /* What a picture-only post says in place of text: what it shared, not "view this post". */
+  const sharedLine =
+    photos.length && tiles.length
+      ? `Shared ${tiles.length === 1 ? 'a photo' : `${tiles.length} photos`}`
+      : 'Shared a GIF';
+
   const date = formatDate(data.createdAt);
   const byline = [data.authorHandle ? `@${data.authorHandle}` : null, date].filter(Boolean).join('  ·  ');
 
@@ -400,7 +418,10 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
       <div
         style={{
           display: 'flex',
-          alignItems: 'center',
+          // Beside a picture-only post the column is narrow: the disc goes above the name
+          // rather than eating the width the name and the date need.
+          flexDirection: mediaOnly ? 'column' : 'row',
+          alignItems: mediaOnly ? 'flex-start' : 'center',
           gap: 14 * SCALE,
         }}
       >
@@ -429,7 +450,7 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
                 color: INK,
               }}
             >
-              {truncate(cardText(data.authorName), hasMedia ? 22 : 32)}
+              {truncate(cardText(data.authorName), nameChars)}
             </span>
             {data.authorVerified ? verifiedBadge(20 * SCALE) : null}
           </div>
@@ -446,9 +467,29 @@ async function renderPostOgImageUncached(data: PostOgData): Promise<Buffer> {
         </div>
       </div>
 
+      {mediaOnly ? (
+        <div
+          style={{
+            display: 'flex',
+            flex: 1,
+            alignItems: 'flex-end',
+          }}
+        >
+          <span
+            style={{
+              fontSize: 20 * SCALE,
+              fontWeight: 500,
+              color: MUTED,
+            }}
+          >
+            {sharedLine}
+          </span>
+        </div>
+      ) : null}
+
       <div
         style={{
-          display: 'flex',
+          display: mediaOnly ? 'none' : 'flex',
           flex: 1,
           alignItems: 'center',
           marginTop: GAP,
