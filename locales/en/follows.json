@@ -31,6 +31,7 @@
   "load-failed": "Couldn't load this list",
   "load-more": "Load more",
   "load-more-failed": "Couldn't load more.",
+  "loading-list": "Loading this list…",
   "manage": "Manage",
   "no-activity": "No activity yet",
   "not-block": "Removing a follower is not blocking. They can follow you again; to stop that, block them from their profile.",

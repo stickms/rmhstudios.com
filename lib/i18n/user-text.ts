@@ -96,7 +96,6 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   { file: 'components/search/SearchHitRow.tsx', kind: 'block' },
   { file: 'components/saves/SavesHub.tsx', kind: 'block' },
   { file: 'components/feed/MessageImages.tsx', kind: 'block' },
-  { file: 'components/feed/ComposeBoxLazy.tsx', kind: 'input' },
   { file: 'components/feed/compose/ComposeDialogs.tsx', kind: 'input' },
   { file: 'components/messages/MessageEditor.tsx', kind: 'input' },
   { file: 'components/rmhtube/party/BingoTab.tsx', kind: 'input' },

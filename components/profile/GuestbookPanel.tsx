@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { Select } from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
+import { GuestbookSkeleton } from './GuestbookSkeleton';
 import {
   ARRIVE,
   useArrival,
@@ -476,11 +476,7 @@ export default function GuestbookPanel({
   if (
     !page
   ) {
-    return (
-      <div className="flex justify-center py-12">
-        <Spinner />
-      </div>
-    );
+    return <GuestbookSkeleton />;
   }
 
   const viewerId =

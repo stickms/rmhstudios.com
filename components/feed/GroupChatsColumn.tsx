@@ -1,12 +1,13 @@
-/* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Loader2, UserPlus, Users, X } from 'lucide-react';
+import { UserPlus, Users, X } from 'lucide-react';
 import { IconButton } from '@/components/ui/icon-button';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useArrival } from '@/components/ui/arrive';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
+import { useSession } from '@/components/Providers';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { HandleInput } from './HandleInput';
@@ -22,6 +23,16 @@ import {
   type GroupRow,
 } from '@/lib/group-chat/group-chat.contract';
 
+/** Name and last-message widths for the placeholder rows: ragged, like real group names over their previews. */
+const GROUP_ROW_SKELETON_WIDTHS: [string, string][] = [
+  ['45%', '75%'],
+  ['30%', '60%'],
+  ['50%', '80%'],
+  ['35%', '55%'],
+  ['40%', '70%'],
+  ['28%', '65%'],
+];
+
 export function GroupChatsColumn({
   embedded = false,
   initialData,
@@ -34,6 +45,7 @@ export function GroupChatsColumn({
   const refusalText = useRefusalText();
   const refusedToast = useRefusedToast();
   const navigate = useNavigate();
+  const { data: session, isPending: sessionPending } = useSession();
   const seeded = useRef(initialData !== undefined && initialData !== null);
   const [groups, setGroups] = useState<GroupRow[]>(initialData?.groups ?? []);
   const [signedIn, setSignedIn] = useState(initialData?.signedIn ?? false);
@@ -48,7 +60,7 @@ export function GroupChatsColumn({
   const [folder, setFolder] = useState('all');
   const folderRef = useRef(folder);
   folderRef.current = folder;
-  // Steel M9: a list fetched here replaces the spinner; the loader's is there on first paint.
+  // Steel M9: a list fetched here replaces its skeleton rows; the loader's is there on first paint.
   const arrival = useArrival(!loading);
 
   const load = useCallback(async () => {
@@ -112,26 +124,18 @@ export function GroupChatsColumn({
     }
   }
 
-  // The loading and signed-out branches return before the main header, so they
-  // need their own — otherwise a signed-out visitor on /groups has no mobile
-  // drawer button at all. Skipped when embedded: the host page (InboxColumn)
-  // already renders a header carrying that button.
+  // The signed-out branch returns before the main header, so it needs its own — otherwise a signed-out visitor on
+  // /groups has no mobile drawer button at all. Skipped when embedded: the host page (InboxColumn) already renders a
+  // header carrying that button.
   const gateHeader = embedded ? null : (
     <ColumnHeader icon={Users} title={t('group-chats', { defaultValue: 'Group chats' })} />
   );
 
-  if (loading) {
-    return (
-      <>
-        {gateHeader}
-        <div className="flex justify-center px-4 pt-4 pb-12">
-          <Spinner />
-        </div>
-      </>
-    );
-  }
+  // A visitor the session already knows is signed out gets the sign-in prompt at once; the list request would only
+  // say the same thing after a round trip behind a placeholder.
+  const knownSignedOut = loading && !sessionPending && !session;
 
-  if (!signedIn) {
+  if (knownSignedOut || (!loading && !signedIn)) {
     return (
       <>
         {gateHeader}
@@ -152,7 +156,7 @@ export function GroupChatsColumn({
   const visibleGroups = q ? groups.filter((g) => g.name.toLowerCase().includes(q)) : groups;
 
   return (
-    <div className={arrival}>
+    <div>
       {!embedded && (
         <h1 className="t-title pb-3">{t('group-chats', { defaultValue: 'Group chats' })}</h1>
       )}
@@ -205,30 +209,41 @@ export function GroupChatsColumn({
             <div className="flex justify-end">
               <Button
                 variant="default"
-                disabled={busy || name.trim().length < 1 || !members.trim()}
+                loading={busy}
+                disabled={name.trim().length < 1 || !members.trim()}
                 onClick={create}
               >
-                {busy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  t('create-group', { defaultValue: 'Create group' })
-                )}
+                {t('create-group', { defaultValue: 'Create group' })}
               </Button>
             </div>
           </div>
         </div>
       )}
 
-      {groups.length === 0 ? (
+      {/* The search field, New group and the folder tabs above are real from the first frame (the inbox's Groups tab has
+          no loader data, so this wait is on every visit there); only the rows wait, drawn in the rows' own classes. */}
+      {loading ? (
+        <div aria-busy="true">
+          <LoadingStatus label={t('loading-groups', { defaultValue: 'Loading group chats…' })} />
+          {GROUP_ROW_SKELETON_WIDTHS.map((w, i) => (
+            <div key={i} className="rule-row py-3.5" aria-hidden>
+              <SkeletonText variant="t-body" widths={[w[0]]} />
+              <SkeletonText variant="t-body" widths={[w[1]]} />
+            </div>
+          ))}
+        </div>
+      ) : groups.length === 0 ? (
         <EmptyState
+          className={arrival}
           description={t('no-group-chats-yet', { defaultValue: 'No group chats yet.' })}
         />
       ) : visibleGroups.length === 0 ? (
         <EmptyState
+          className={arrival}
           description={t('no-groups-match', { defaultValue: 'No groups match your search.' })}
         />
       ) : (
-        <div>
+        <div className={arrival}>
           {visibleGroups.map((g) => (
             <div key={g.id} className="rule-row row-hover py-3.5">
               <Link

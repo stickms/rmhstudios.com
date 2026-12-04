@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { api } from '@/lib/contract/client';
 import { requestNewsSummaryApi } from '@/lib/news-wire/news-wire.contract';
@@ -59,12 +59,19 @@ export function NewsSummary({ slug, initial, publisher }: NewsSummaryProps) {
       </div>
 
       {state.kind === 'loading' ? (
-        <div className="space-y-2" role="status">
+        // The summary's own shape: a two-line t-prose TL;DR, then the bullet list's indent and rhythm (t-post lines,
+        // ps-5, space-y-1.5) with four points.
+        <div role="status">
           <span className="sr-only">{t('summary-loading', { defaultValue: 'Writing the summary' })}</span>
-          <Skeleton className="h-5 w-11/12" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-10/12" />
-          <Skeleton className="h-4 w-9/12" />
+          <div aria-hidden>
+            <SkeletonText variant="t-prose" lines={2} widths={['100%', '70%']} />
+            <div className="mt-3 space-y-1.5 ps-5">
+              <SkeletonText variant="t-post" widths={['92%']} />
+              <SkeletonText variant="t-post" widths={['80%']} />
+              <SkeletonText variant="t-post" widths={['88%']} />
+              <SkeletonText variant="t-post" widths={['64%']} />
+            </div>
+          </div>
         </div>
       ) : null}
 

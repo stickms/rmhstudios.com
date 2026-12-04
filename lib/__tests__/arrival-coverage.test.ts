@@ -18,7 +18,17 @@ import { describe, expect, it } from 'vitest';
 
 /** Files that only define a placeholder; the content that replaces it arrives in the named file. */
 const PLACEHOLDER_ONLY: Record<string, string> = {
-  'components/ui/skeletons/PostCardSkeleton.tsx': 'a post row placeholder; each caller owns the swap',
+  'components/ui/skeletons/UserRowSkeleton.tsx': 'a person row placeholder for dialog lists; each caller owns the swap',
+  'components/feed/SearchHitRowSkeleton.tsx': 'search result placeholders; components/feed/ExploreColumn.tsx swaps them',
+  'components/follows/FollowRowSkeleton.tsx': 'follow row placeholders; components/follows/FollowManager.tsx swaps them (useArrival there)',
+  'components/profile/GuestbookSkeleton.tsx':
+    "the guestbook's placeholder; GuestbookPanel's useArrival and the profile tab's ArrivalSuspense own the swap",
+  'components/feed/InboxRowSkeleton.tsx':
+    'inbox row placeholders; MessagesColumn and NotificationsColumn swap them (useArrival / useArrivingKeys there)',
+  'components/feed/conversation/ThreadSkeleton.tsx':
+    'message placeholders in a thread; ConversationView and GroupChatView swap them (useArrival there)',
+  'components/feed/group-chat/GroupComposerPending.tsx':
+    "the group composer's frame while the group loads; GroupChatView swaps the whole column (useArrival there)",
   'components/ui/skeleton.tsx': 'the primitive itself (SkeletonText draws Skeleton lines); each caller owns the swap',
   'components/feed/FeedRowSkeleton.tsx': 'a home-feed row placeholder; components/feed/HomeFeed.tsx swaps it',
   'components/steam/LibraryHomePage.tsx':
@@ -27,6 +37,12 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
     'the admin rule-list and table-body placeholders; each admin list that draws one owns the swap (useArrival on its list)',
   'components/admin/MDXEditorPending.tsx':
     'the blog editor frame while its chunk loads; the two blog routes draw it as an ArrivalSuspense fallback, which owns the swap',
+  'components/feed/RMHarkCardSkeleton.tsx':
+    'post card placeholders; ProfilePostsPanel, ProfilePending and the other card lists swap them (useArrival there)',
+  'components/feed/post-detail/PostSkeleton.tsx':
+    'the post and reply placeholders; components/feed/PostDetail.tsx and post-detail/ReplyList.tsx swap them',
+  'components/ui/skeletons/DirectoryItemSkeleton.tsx':
+    'directory item placeholders; components/feed/CommunitiesSkeleton.tsx draws them and CommunitiesColumn swaps them',
   'components/feed/CommunitiesSkeleton.tsx':
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
 };

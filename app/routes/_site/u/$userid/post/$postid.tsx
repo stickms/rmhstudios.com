@@ -2,10 +2,11 @@
  * Post Detail Route
  */
 
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
 import { PostDetail } from '@/components/feed/PostDetail';
+import type { PostSeed } from '@/components/feed/post-detail/PostSkeleton';
 import { prisma } from '@/lib/prisma.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogCardPath, SITE_URL } from '@/lib/seo';
@@ -94,7 +95,21 @@ const fetchPostMeta = createServerFn({ method: 'GET' })
         : `Post by ${userName} on RMH.`
       : `A post by ${userName} on RMH.`;
 
+    // What the page draws while the post's body loads (PostDetail fetches it on the client): the author for real, and the
+    // text and media reserved at about their size. Sizes only, never the words, so a restricted post gives nothing away.
+    const seed: PostSeed = {
+      author: {
+        id: user.id,
+        name: user.name ?? null,
+        image: user.image ?? null,
+        handle,
+      },
+      bodyLines: estimatePostLines(rmhark.content),
+      hasMedia: showContent && (imageCount > 0 || Boolean(rmhark.gifUrl)),
+    };
+
     return {
+      seed,
       title,
       description,
       imageAlt,
@@ -111,6 +126,17 @@ const fetchPostMeta = createServerFn({ method: 'GET' })
       indexable: isPublicFree && Boolean(handle),
     };
   });
+
+/**
+ * About how many lines of the post page's 19px text a body takes in its column (about 60 characters a line, plus its own
+ * line breaks), for the reserved text while the body loads. Clamped to 1 to 8: a long post scrolls past the fold anyway.
+ */
+function estimatePostLines(content: string | null | undefined): number {
+  const text = content?.trim() ?? '';
+  if (!text) return 1;
+  const lines = text.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 60)), 0);
+  return Math.min(8, Math.max(1, lines));
+}
 
 export const Route = createFileRoute('/_site/u/$userid/post/$postid')({
   // `PostDetail` reads the post body and comments itself; start them here, at
@@ -189,13 +215,19 @@ export const Route = createFileRoute('/_site/u/$userid/post/$postid')({
     };
   },
   component: PostPage,
+  // The post page's own frame and a post-shaped placeholder while the meta loader runs, the same shape PostDetail keeps
+  // while the body loads, so a cold open shows one loading shape instead of the generic page and then this.
+  // Lazily, from the component's own module: a route's pendingComponent is not split out of the route module, so a
+  // static one would sit in the entry chunk every page downloads. The router preloads it with the route.
+  pendingComponent: lazyRouteComponent(() => import('@/components/feed/PostDetail'), 'PostRoutePending'),
 });
 
 function PostPage() {
   const { postid } = Route.useParams();
+  const { meta } = Route.useLoaderData();
   return (
     <PageFrame>
-      <PostDetail postId={postid} />
+      <PostDetail postId={postid} seed={meta?.seed} />
     </PageFrame>
   );
 }

@@ -20,6 +20,10 @@ vi.mock('react-i18next', () => ({
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: { children: unknown; to: unknown }) => <a href={String(to)}>{children as never}</a>,
   useNavigate: () => () => {},
+  // The QOTD loading frame draws the post page's pending reply field, which reads the route's params and path.
+  useParams: (opts?: { select?: (p: object) => unknown }) => (opts?.select ? opts.select({}) : {}),
+  useLocation: (opts?: { select?: (l: { pathname: string }) => unknown }) =>
+    opts?.select ? opts.select({ pathname: '/qotd' }) : { pathname: '/qotd' },
 }));
 // The queries never resolve on the server: every list renders its pending state, as on a cold request.
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
@@ -181,11 +185,18 @@ describe('a list', () => {
 
 describe('the question of the day', () => {
   // Since main's #1963 the day's question is a real post (PostDetail, 20's thread surface); its loading box carries the
-  // same marker, so the flyover's one check of the page finds it while the post loads.
-  it('marks the loading box as a thread', async () => {
+  // same markers (the post page's frame and its spine, with the post reserved), so the flyover's one check of the page
+  // finds it while the post loads.
+  it('marks the loading frame as a thread', async () => {
     const { QotdPage } = await import('@/components/posts-plus/QotdPage');
-    const html = renderToString(<QotdPage />);
-    expect(markers(html)).toEqual(['data-flyover-surface="thread"']);
+    const html = renderToString(
+      <ConfirmProvider>
+        <QotdPage />
+      </ConfirmProvider>,
+    );
+    // The reply field is the page's own (inert while it loads), so it carries the loaded page's composer marker too.
+    expect(markers(html)).toEqual(['data-flyover-surface="thread"', 'data-flyover-surface="thread"', 'data-fly="composer"']);
+    expect(html).toContain('data-slot="post-article-skeleton"');
   });
 });
 

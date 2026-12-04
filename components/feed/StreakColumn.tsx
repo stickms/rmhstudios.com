@@ -48,11 +48,24 @@ export function StreakColumn({ hideHeader = false }: { hideHeader?: boolean } = 
  };
  }, []);
 
+ // The column's own title is there from the first frame; only its body waits.
  if (loading) {
  return (
+ <>
+ {!hideHeader && (
+ <ColumnHeader>
+ <div className="flex items-center gap-2">
+ <Flame className="h-5 w-5 text-site-warning"/>
+ <h1 className="text-lg font-semibold text-site-text">
+ {t('streak-title', { defaultValue:'Streak'})}
+ </h1>
+ </div>
+ </ColumnHeader>
+ )}
  <div className="flex justify-center px-4 pt-4 pb-12">
  <Spinner />
  </div>
+ </>
  );
  }
  if (!streak) {

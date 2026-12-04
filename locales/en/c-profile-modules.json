@@ -12,6 +12,7 @@
   "guestbook-delete-error": "Couldn't remove the entry",
   "guestbook-empty": "No entries yet",
   "guestbook-hide": "Hide entry",
+  "guestbook-loading": "Loading the guestbook…",
   "guestbook-mode-error": "Couldn't update the guestbook",
   "guestbook-mode-everyone": "Everyone",
   "guestbook-mode-following": "People I follow",

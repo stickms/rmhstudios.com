@@ -10,6 +10,7 @@ import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Award, BarChart3, CalendarDays, MessageSquare, ShieldCheck, Star, Trophy } from 'lucide-react';
+import { VirtualPostListSkeleton } from '@/components/feed/RMHarkCardSkeleton';
 import { VirtualPostList } from '@/components/feed/VirtualPostList';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
@@ -56,9 +57,12 @@ export function CommunityPlusBody({
   items,
   setItems,
   initialPinned = null,
+  initialExtras = null,
   composerLocked = false,
   initialTab,
 }: {
+  /** The extras the route loader read with the page: drawn in the first paint, with no client fetch. */
+  initialExtras?: CommunityExtrasDTO | null;
   /** s10-07: `?tab=events` opens the Events tab; anything else opens Posts. */
   initialTab?: string | undefined;
   /** s09-06: the pinned posts the loader read with the first page. */
@@ -80,7 +84,7 @@ export function CommunityPlusBody({
   const { slug } = community;
   const isMod = community.role === 'ADMIN' || community.role === 'MOD';
   const [tab, setTab] = useState(initialTab === 'events' ? 'events' : 'posts');
-  const [extras, setExtras] = useState<CommunityExtrasDTO | null>(null);
+  const [extras, setExtras] = useState<CommunityExtrasDTO | null>(initialExtras);
   const [flairFilter, setFlairFilter] = useState<string | null>(null);
   const [filtered, setFiltered] = useState<FeedItem[] | null>(null);
   const [onboardingClosed, setOnboardingClosed] = useState(false);
@@ -90,8 +94,15 @@ export function CommunityPlusBody({
     if (res.data) setExtras(res.data);
   }, [slug]);
 
-  // Re-read when membership changes (joining unlocks the onboarding questions).
+  // Re-read when membership changes (joining unlocks the onboarding questions). Extras the loader sent are for the
+  // membership the page opened with, so the first read is skipped then.
+  const extrasSeededFor = useRef<boolean | null>(initialExtras ? community.joined : null);
   useEffect(() => {
+    if (extrasSeededFor.current === community.joined) {
+      extrasSeededFor.current = null;
+      return;
+    }
+    extrasSeededFor.current = null;
     void loadExtras();
   }, [loadExtras, community.joined]);
 
@@ -216,7 +227,8 @@ export function CommunityPlusBody({
   }, [pins, pinnedItems, setItems]);
   const unpinned = useMemo(() => items.filter((i) => !pinnedIds.has(i.id)), [items, pinnedIds]);
   const posts = flairFilter ? filtered : unpinned;
-  // `/extras` lands after first paint; a flair filter swaps the list for a spinner and back.
+  // `/extras` comes with the page from the loader (and lands late only on a client refetch); a flair filter swaps the
+  // list for card skeletons and back.
   const extrasArrival = useArrival(!!extras);
   const postsArrival = useArrival(posts !== null);
   const panelFallback = (
@@ -318,7 +330,8 @@ export function CommunityPlusBody({
           )}
           {!flairFilter && <PinnedPosts items={pinnedItems} />}
           {posts === null ? (
-            panelFallback
+            // A flair filter's first page: card rows in VirtualPostList's own row padding, not a spinner.
+            <VirtualPostListSkeleton label={t('loading-posts', { defaultValue: 'Loading posts…' })} />
           ) : posts.length === 0 && (flairFilter || pinnedItems.length === 0) ? (
             <EmptyState
               className={postsArrival}

@@ -4,7 +4,6 @@ import { Link } from '@tanstack/react-router';
 import { Spine } from '@/components/ui/spine';
 import './conversation/conversation.css';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { GifPicker } from './GifPickerLazy';
@@ -15,6 +14,8 @@ import { ChatPlusHost } from '@/components/chat-plus/ChatPlusHost';
 import { useChatMeta, useChatTheme, useExpiring } from '@/components/chat-plus/hooks';
 import { GroupComposerBar } from './group-chat/GroupComposerBar';
 import { GroupHeader } from './group-chat/GroupHeader';
+import { GroupComposerPending } from './group-chat/GroupComposerPending';
+import { ConversationThreadSkeleton } from './conversation/ThreadSkeleton';
 import { GroupMessageRow } from './group-chat/GroupMessageRow';
 import { PendingMedia } from './group-chat/PendingMedia';
 import { PollComposer } from './group-chat/PollComposer';
@@ -55,7 +56,7 @@ export function GroupChatView({ id, currentUserId }: { id: string; currentUserId
     patchMessage: thread.patchMessage,
   });
   const shownMessages = useExpiring(thread.messages);
-  // Steel M9: the group replaces the spinner; a message from someone else that arrives live, or an older page, fades
+  // Steel M9: the group replaces its skeleton; a message from someone else that arrives live, or an older page, fades
   // in. Your own sends do not (they are optimistic rows).
   const arrival = useArrival(!loading);
   const isNew = useArrivingKeys(loading ? [] : shownMessages.map((m) => m.id));
@@ -75,10 +76,23 @@ export function GroupChatView({ id, currentUserId }: { id: string; currentUserId
     // Once per load of this group: later appends must not pull the viewer back.
   }, [loading, id]);
 
+  // The column's frame is there from the first frame: the header (back link and actions real, the name waiting), the
+  // fixed-height thread with message placeholders at its foot, and the composer holding its place.
   if (loading) {
     return (
-      <div className="flex justify-center py-12">
-        <Spinner />
+      <div className="conversation" style={chatTheme.rootStyle}>
+        <NoGlobe />
+        <GroupHeader
+          group={null}
+          chatRef={chatRef}
+          currentUserId={currentUserId}
+          onLeave={leave}
+          onChanged={thread.reloadGroup}
+        />
+        <div className="conversation__thread" style={chatTheme.wallpaper}>
+          <ConversationThreadSkeleton label={t('loading-messages', { defaultValue: 'Loading messages…' })} />
+        </div>
+        <GroupComposerPending />
       </div>
     );
   }

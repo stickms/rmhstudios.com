@@ -43,6 +43,9 @@ export function useProfilePosts(
   const [cursor, setCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [loadingItems, setLoadingItems] = useState(false);
+  // False until the first page has answered (or failed): before it, the list is waiting, not empty, so the panel draws
+  // its skeleton rather than "No RMHarks yet" (on the server and in the first client frame, before the fetch starts).
+  const [settled, setSettled] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const initialFetched = useRef(false);
   // Set by a pin change: the next first-page load replaces the list instead of appending to it.
@@ -54,6 +57,7 @@ export function useProfilePosts(
   const [likedCursor, setLikedCursor] = useState<string | null>(null);
   const [likedHasMore, setLikedHasMore] = useState(true);
   const [loadingLiked, setLoadingLiked] = useState(false);
+  const [likedSettled, setLikedSettled] = useState(false);
   const likedSentinelRef = useRef<HTMLDivElement>(null);
   const likedInitialFetched = useRef(false);
 
@@ -64,11 +68,13 @@ export function useProfilePosts(
     setCursor(null);
     setHasMore(true);
     setLoadingItems(false);
+    setSettled(false);
     initialFetched.current = false;
     setLikedItems([]);
     setLikedCursor(null);
     setLikedHasMore(true);
     setLoadingLiked(false);
+    setLikedSettled(false);
     likedInitialFetched.current = false;
   }, [userId]);
 
@@ -107,6 +113,7 @@ export function useProfilePosts(
       console.error('Fetch rmharks error:', error);
     } finally {
       setLoadingItems(false);
+      setSettled(true);
     }
   }, [userId, cursor, loadingItems]);
 
@@ -138,6 +145,7 @@ export function useProfilePosts(
       console.error('Fetch liked posts error:', error);
     } finally {
       setLoadingLiked(false);
+      setLikedSettled(true);
     }
   }, [userId, likedCursor, loadingLiked]);
 
@@ -213,13 +221,13 @@ export function useProfilePosts(
   return {
     rmharks: {
       items,
-      loadingItems,
+      loadingItems: loadingItems || !settled,
       hasMore,
       sentinelRef,
     },
     likes: {
       items: likedItems,
-      loadingItems: loadingLiked,
+      loadingItems: loadingLiked || !likedSettled,
       hasMore: likedHasMore,
       sentinelRef: likedSentinelRef,
     },

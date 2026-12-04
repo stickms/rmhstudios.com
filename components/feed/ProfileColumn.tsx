@@ -1,12 +1,12 @@
 import { lazy, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { Spinner } from '@/components/ui/spinner';
 import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
 import { Button } from '@/components/ui/button';
 import { Link } from '@tanstack/react-router';
 import { ProfileShowcase } from '@/components/profile/ProfileShowcase';
 import { ProfileHero } from '@/components/profile/ProfileHero';
+import { ProfileActivity, ProfileActivityFetched } from '@/components/profile/ProfileActivityHeatmapLazy';
 import { useProfileSong } from '@/hooks/useProfileSong';
 import type { ProfileData } from '@/components/profile/profile-types';
 import { useUserDisplayStore } from '@/stores/userDisplayStore';
@@ -14,6 +14,7 @@ import { useShelvesTab } from '@/components/reading/useShelvesTab';
 import { useKudosTabLabel } from '@/components/gifting/useKudosTabLabel';
 import { ProfileDialogs } from './profile-column/ProfileDialogs';
 import type { SocialModalKind } from './profile-column/ProfileDialogs';
+import { ProfilePending } from './profile-column/ProfilePending';
 import { ProfilePostsPanel } from './profile-column/ProfilePostsPanel';
 import { ProfileTabBar } from './profile-column/ProfileTabBar';
 import { ProfileTabPanels } from './profile-column/ProfileTabPanels';
@@ -24,8 +25,6 @@ import { useProfileLoader } from './profile-column/useProfileLoader';
 import { useProfilePosts } from './profile-column/useProfilePosts';
 import { useProfileTab } from './profile-column/useProfileTab';
 
-// Plan U15 — loaded when the profile is shown, split out of the main chunk.
-const ProfileActivityHeatmap = lazy(() => import('@/components/profile/ProfileActivityHeatmap'));
 // P11 gifting (G4) — the birthday chip loads only when needed.
 const BirthdayBadge = lazy(() => import('@/components/gifting/BirthdayBadge'));
 
@@ -80,7 +79,7 @@ export function ProfileColumn({
   );
 
   const actions = useProfileActions(userId, profile, setProfile);
-  // Steel M9: a profile fetched on the client replaces the spinner; one handed over by the loader does not fade.
+  // Steel M9: a profile fetched on the client replaces its skeleton; one handed over by the loader does not fade.
   const arrival = useArrival(!loading);
 
   // Set by the head's achievements badge. The scroll waits for the Achievements list to arrive: before it, a short
@@ -99,11 +98,8 @@ export function ProfileColumn({
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Spinner size={32} />
-      </div>
-    );
+    // Only without loader data (the route hands the profile over): the profile's own shape, as the route's pending page.
+    return <ProfilePending />;
   }
 
   if (notFound || !profile) {
@@ -173,11 +169,13 @@ export function ProfileColumn({
         />
       </div>
 
-      <div className="pt-4">
-        <ArrivalSuspense>
-          <ProfileActivityHeatmap userId={profile.id} />
-        </ArrivalSuspense>
-      </div>
+      {/* Above the tab bar, so it must not arrive late: the loader sends its data with the page (and a person with no
+          posts in the window gets nothing, decided on the server). Only a client refetch of the profile fetches it. */}
+      {profile.activity ? (
+        <ProfileActivity userId={profile.id} activity={profile.activity} />
+      ) : (
+        <ProfileActivityFetched userId={profile.id} />
+      )}
 
       <ProfileTabBar
         profile={profile}

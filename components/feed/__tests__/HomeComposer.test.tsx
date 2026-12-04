@@ -43,6 +43,8 @@ vi.mock('../compose/useComposeSubmit', () => ({
 
 import HomeComposerSignedIn from '../HomeComposerSignedIn';
 import { ComposeBox } from '../ComposeBox';
+import { ComposerRowPlaceholder } from '../HomeComposer';
+import { COMPOSER_FIELD_CLASS } from '../compose/ComposerRow';
 
 /** Attributes that are state, not look: the full composer's field adds its own autocomplete hints. */
 const pick = (tag: string, names: string[]) =>
@@ -83,6 +85,24 @@ describe('HomeComposer', () => {
 
   it('is drawn with the same parts as the full composer it hands over to', () => {
     expect(parts(light)).toEqual(parts(full));
+  });
+
+  it("holds the row's shape while its code loads on a client navigation", () => {
+    // The fallback is the same row from the light parts: the frame, the field's classes, the five tools and Post, so
+    // the composer is its full height from the first frame and nothing grows when the chunk lands.
+    const placeholder = renderToString(<ComposerRowPlaceholder />);
+    expect(placeholder).toContain(`class="${COMPOSER_FIELD_CLASS}"`);
+    expect(light).toContain(`class="${COMPOSER_FIELD_CLASS}"`);
+    const tools = (html: string) =>
+      [...html.matchAll(/<button[^>]*>/g)].map((m) => pick(m[0], ['class', 'data-variant', 'data-size', 'title']));
+    expect(tools(placeholder)).toEqual(tools(light));
+    const frame = (html: string) => {
+      const start = html.indexOf('home-composer__row');
+      const row = html.slice(html.lastIndexOf('<div', html.lastIndexOf('<div', start) - 1));
+      return [...row.matchAll(/<div class="([^"]*)"/g)].map((m) => m[1]).slice(0, 2);
+    };
+    expect(frame(placeholder)).toEqual(frame(light));
+    expect(placeholder).toContain('>Post<');
   });
 
   it('holds nothing but the row until a quick action is pressed', () => {

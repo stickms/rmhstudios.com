@@ -189,7 +189,7 @@ export function ResumeRail({ initial }: ResumeRailProps) {
                       {/* A still fill: nothing here responds to input, so nothing moves (R5). */}
                       <span
                         aria-hidden
-                        className="block h-full w-full origin-left bg-site-text"
+                        className="block h-full w-full origin-left bg-site-text rtl:origin-right"
                         style={{ transform: `scaleX(${clamp01(card.progress)})` }}
                       />
                     </span>

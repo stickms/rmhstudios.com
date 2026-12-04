@@ -39,7 +39,7 @@ export function HandleField({
         count={`${handle.length}/${MAX_HANDLE}`}
       />
       <div className="relative">
-        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-site-text-muted">
+        <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-sm text-site-text-muted">
           @
         </span>
         <Input
@@ -48,24 +48,24 @@ export function HandleField({
           onChange={(event) => onChange(event.target.value)}
           disabled={onCooldown}
           className={cn(
-            'pl-8 pr-10',
+            'ps-8 pe-10',
             changed && status === 'available' && 'border-site-success',
             changed && (status === 'taken' || status === 'invalid') && 'border-site-danger',
           )}
           aria-invalid={changed && (status === 'taken' || status === 'invalid')}
         />
         {changed && status === 'checking' ? (
-          <Spinner size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2" />
+          <Spinner size={16} className="absolute end-3.5 top-1/2 -translate-y-1/2" />
         ) : null}
         {changed && status === 'available' ? (
           <Check
-            className="absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-site-success"
+            className="absolute end-3.5 top-1/2 size-4 -translate-y-1/2 text-site-success"
             aria-hidden
           />
         ) : null}
         {changed && (status === 'taken' || status === 'invalid') ? (
           <X
-            className="absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-site-danger"
+            className="absolute end-3.5 top-1/2 size-4 -translate-y-1/2 text-site-danger"
             aria-hidden
           />
         ) : null}

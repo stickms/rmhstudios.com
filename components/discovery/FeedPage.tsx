@@ -10,6 +10,8 @@ import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
+import { RMHarkCardSkeletons } from '@/components/feed/RMHarkCardSkeleton';
 import { useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -34,6 +36,7 @@ export function FeedPage({ id }: { id: string }) {
   const [missing, setMissing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   // Steel M9: the feed replaces the skeleton; "Load more" appends rows that fade one by one.
   const arrival = useArrival(!!view || missing);
   const isNew = useArrivingKeys(items.map((i) => i.id));
@@ -95,10 +98,19 @@ export function FeedPage({ id }: { id: string }) {
   if (!view) {
     return (
       <PageLayout title={t('feed-title', { defaultValue: 'Feed' })} backTo="/feeds">
-        {/* The marker is on the skeleton too (V-25): the engine follows the root when the loaded list replaces it. */}
-        <div className="pb-12" data-flyover-surface="feed">
-          <Skeleton className="h-40 w-full" />
-        </div>
+        {/* The marker is on the skeleton too (V-25): the engine follows the root when the loaded list replaces it. The
+            feed's own shape: the description row (its text-sm line and an sm action, which one depends on who you are)
+            over post cards. The title is the generic one until the feed's name arrives (PageLayout's title is text). */}
+        <Spine flyover="feed" className="pb-12" aria-busy="true">
+          <LoadingStatus label={t('feed-loading', { defaultValue: 'Loading the feed…' })} />
+          <SpineItem dot={false} className="flex flex-wrap items-center gap-3" aria-hidden>
+            <div className="flex h-5 min-w-0 flex-1 items-center">
+              <Skeleton className="h-3.5 w-[60%]" />
+            </div>
+            <Skeleton className="h-9 w-28 rounded-site pointer-coarse:h-11" />
+          </SpineItem>
+          <RMHarkCardSkeletons count={4} />
+        </Spine>
       </PageLayout>
     );
   }
@@ -229,7 +241,19 @@ export function FeedPage({ id }: { id: string }) {
         )}
         {view.nextCursor && (
           <SpineItem dot={false} className="flex justify-center border-b-0">
-            <Button variant="default" size="sm" onClick={() => void load(view.nextCursor!)}>
+            <Button
+              variant="default"
+              size="sm"
+              loading={loadingMore}
+              onClick={async () => {
+                setLoadingMore(true);
+                try {
+                  await load(view.nextCursor!);
+                } finally {
+                  setLoadingMore(false);
+                }
+              }}
+            >
               {t('feed-more', { defaultValue: 'Load more' })}
             </Button>
           </SpineItem>

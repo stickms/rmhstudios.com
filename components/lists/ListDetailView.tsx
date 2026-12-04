@@ -11,7 +11,7 @@ import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { UserAvatar } from '@/components/ui/UserAvatar';
-import { PostCardSkeleton } from '@/components/ui/skeletons/PostCardSkeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import type { ListView } from '@/lib/lists/constants';
@@ -163,12 +163,19 @@ export function ListDetailView({ list, members }: { list: ListView; members: Res
       </div>
 
       {loading ? (
+        // The list's own rows: a 24px avatar beside the name, then up to three lines of text (line-clamp-3).
         <div role="status" aria-label={t('list-posts-loading', { defaultValue: 'Loading posts' })}>
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="border-b border-site-border">
-              <PostCardSkeleton />
-            </div>
-          ))}
+          <ul aria-hidden>
+            {[3, 2, 3].map((lines, i) => (
+              <li key={i} className="border-b border-site-border py-3">
+                <span className="mb-1 flex items-center gap-2">
+                  <Skeleton className="size-6 shrink-0 rounded-full" />
+                  <SkeletonText variant="t-body" widths={['8rem']} className="min-w-0 flex-1" />
+                </span>
+                <SkeletonText variant="t-body" lines={lines} />
+              </li>
+            ))}
+          </ul>
         </div>
       ) : posts.length === 0 ? (
         <EmptyState

@@ -129,11 +129,16 @@ describe("a post's page", () => {
     expect(html).toContain('class="post-page"');
   });
 
-  it('marks the loading state as the surface too, on the box it already has', () => {
+  it('marks the loading state as the surface too: the same frame, spine and reply field, with the post reserved', () => {
     ctl.loading = true;
     const html = renderToString(<PostDetail postId="p1" />);
-    expect(markers(html)).toEqual(['data-flyover-surface="thread"']);
-    expect(html).toContain('class="flex items-center justify-center px-4 pt-4 pb-12" data-flyover-surface="thread"');
+    expect(markers(html)).toEqual([
+      'data-flyover-surface="thread"',
+      'data-flyover-surface="thread"',
+      'data-fly="composer"',
+    ]);
+    expect(html).toContain('<div class="post-page" data-slot="site-main-column" data-flyover-surface="thread">');
+    expect(html).toContain('data-slot="post-article-skeleton"');
     ctl.loading = false;
   });
 });

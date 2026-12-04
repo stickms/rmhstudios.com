@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { InboxRowSkeletons } from './InboxRowSkeleton';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { NotificationRowMenu } from '@/components/feed/NotificationRowMenu';
 import { InboxAvatar } from '@/components/feed/InboxAvatar';
@@ -457,7 +457,7 @@ export function NotificationsColumn({
   };
 
   const groups = useMemo(() => groupNotifications(items), [items]);
-  // Steel M9: the list replaces the spinner when fetched here; "Load more" appends rows that fade one by one.
+  // Steel M9: the list replaces its skeleton rows when fetched here; "Load more" appends rows that fade one by one.
   const arrival = useArrival(!loading);
   const isNew = useArrivingKeys(groups.map((g) => g.key));
 
@@ -553,7 +553,7 @@ export function NotificationsColumn({
       {/* Announce the result of a filter change without moving focus off the select. */}
       <p className="sr-only" role="status" aria-live="polite">
         {loading
-          ? ''
+          ? t('loading-notifications', { defaultValue: 'Loading notifications…' })
           : tn('result-count', {
               count: items.length,
               defaultValue_one: '{{count}} notification shown',
@@ -562,9 +562,8 @@ export function NotificationsColumn({
       </p>
 
       {loading ? (
-        <div className="flex items-center justify-center px-4 pt-4 pb-12">
-          <Spinner />
-        </div>
+        // The rows in their own shape; the status line above names the wait.
+        <InboxRowSkeletons kind="notification" />
       ) : loadError ? (
         <EmptyState
           title={tn('load-error-title', { defaultValue: 'Could not load notifications' })}

@@ -90,11 +90,15 @@ export function ProgressColumn({ hideHeader = false }: { hideHeader?: boolean } 
  }
  }
 
+ // The column's own title is there from the first frame; only its body waits.
  if (loading) {
  return (
+ <>
+ {!hideHeader && <ColumnHeader icon={Zap} title={t('progress-heading', { defaultValue:'Progress'})} />}
  <div className="flex justify-center px-4 pt-4 pb-12">
  <Spinner />
  </div>
+ </>
  );
  }
  if (!data) {

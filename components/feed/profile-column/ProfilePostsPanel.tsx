@@ -1,10 +1,11 @@
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Spinner } from '@/components/ui/spinner';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import type { ProfileData } from '@/components/profile/profile-types';
 import { Spine, SpineStation } from '@/components/ui/spine';
 import { MemoRMHarkCard } from '../VirtualPostList';
+import { RMHarkCardSkeleton, RMHarkCardSkeletons, SpineStationSkeleton } from '../RMHarkCardSkeleton';
 import { cn } from '@/lib/utils';
 import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { groupPostsByPeriod } from './profile-column-state';
@@ -23,7 +24,7 @@ export function ProfilePostsPanel({
   const { t } = useTranslation('feed');
   const { items, loadingItems, hasMore, sentinelRef } = list;
   const isRMHarks = kind === 'rmharks';
-  // Steel M9: the first page replaces the spinner; later pages append rows that fade one by one.
+  // Steel M9: the first page replaces its skeleton cards; later pages append rows that fade one by one.
   const arrival = useArrival(items.length > 0 || !loadingItems);
   const isNew = useArrivingKeys(items.map((i) => i.id));
   const endArrival = useArrival(!hasMore);
@@ -32,7 +33,15 @@ export function ProfilePostsPanel({
   const flyEnd = useFlyoverEnd(!hasMore && items.length > 0);
   return (
     <div data-flyover-surface="profile" data-fly-end={flyEnd}>
-      {/* The person's history is the spine: stations by period, posts hanging under them. */}
+      {/* The person's history is the spine: stations by period, posts hanging under them. Before the first page it is
+          the same spine with a station and four cards reserved, so the posts land where their placeholders were. */}
+      {items.length === 0 && loadingItems && (
+        <Spine aria-busy="true">
+          <LoadingStatus label={t('loading-posts', { defaultValue: 'Loading posts…' })} />
+          <SpineStationSkeleton />
+          <RMHarkCardSkeletons count={4} />
+        </Spine>
+      )}
       {items.length > 0 && (
         <Spine className={arrival}>
           {groupPostsByPeriod(items).map((period) => (
@@ -57,13 +66,15 @@ export function ProfilePostsPanel({
               )}
             </Fragment>
           ))}
+          {/* The next page: two cards on the same spine, replaced by the rows as they arrive. */}
+          {loadingItems && (
+            <>
+              <LoadingStatus label={t('loading-posts', { defaultValue: 'Loading posts…' })} />
+              <RMHarkCardSkeleton lines={3} />
+              <RMHarkCardSkeleton lines={2} />
+            </>
+          )}
         </Spine>
-      )}
-
-      {loadingItems && (
-        <div className="flex items-center justify-center py-8">
-          <Spinner />
-        </div>
       )}
 
       {!loadingItems && items.length === 0 && (

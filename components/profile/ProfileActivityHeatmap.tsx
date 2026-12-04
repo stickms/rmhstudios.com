@@ -13,15 +13,24 @@ const LEVEL_MIX = [14, 30, 50, 72, 100] as const;
  * Posts-per-day grid for a profile (last 26 weeks). Decorative cells are
  * aria-hidden; the summary line carries the information for assistive tech.
  */
-export default function ProfileActivityHeatmap({ userId }: { userId: string }) {
+export default function ProfileActivityHeatmap({
+  userId,
+  initial,
+}: {
+  userId: string;
+  /** The grid's data from the profile route loader: drawn on the first paint, with no fetch. */
+  initial?: { days: Record<string, number>; total: number } | null;
+}) {
   const { t } = useTranslation('feed');
   const [data, setData] = useState<{
     days: Record<string, number>;
     total: number;
-  } | null>(null);
+  } | null>(initial ?? null);
   const arrival = useArrival(data !== null);
+  const seeded = initial != null;
 
   useEffect(() => {
+    if (seeded) return;
     let active = true;
     api(getProfileActivityApi, {
       params: {
@@ -36,7 +45,7 @@ export default function ProfileActivityHeatmap({ userId }: { userId: string }) {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, seeded]);
 
   const { weeks, streaks } = useMemo(() => {
     if (!data)

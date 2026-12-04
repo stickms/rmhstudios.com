@@ -11,13 +11,13 @@ import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
 import { MAX_SERIES_TITLE } from '@/lib/posts-plus/constants';
 import { api } from '@/lib/contract/client';
 import { createSeriesApi } from '@/lib/posts-plus/series.contract';
 import { seriesQuery } from '@/lib/posts-plus/series.queries';
 import { useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
 
 interface Summary {
   id: string;
@@ -124,19 +124,19 @@ export function SeriesIndexPage() {
         defaultValue: 'Group your posts into a numbered series, and follow other people’s.',
       })}
     >
-      <div className={cn('max-w-2xl px-4 pt-4 pb-12', arrival)}>
+      <div className="max-w-2xl px-4 pt-4 pb-12">
         {!session && !isPending ? (
-          <SignedOutPrompt
-            callbackURL="/series"
-            title={t('series-sign-in-title', {
-              defaultValue: 'Sign in to manage your series',
-            })}
-          />
-        ) : !data ? (
-          <div className="flex justify-center py-16">
-            <Spinner />
+          <div className={arrival}>
+            <SignedOutPrompt
+              callbackURL="/series"
+              title={t('series-sign-in-title', {
+                defaultValue: 'Sign in to manage your series',
+              })}
+            />
           </div>
         ) : (
+          // The create form and the "Your series" heading need nothing from the list, so they are there while it
+          // loads; only the rows wait.
           <div className="space-y-[var(--site-section-gap)]">
             <form
               className="flex gap-2 py-3"
@@ -169,8 +169,25 @@ export function SeriesIndexPage() {
                   defaultValue: 'Your series',
                 })}
               </h2>
-              {data.mine.length === 0 ? (
+              {!data ? (
+                <div aria-busy="true">
+                  <LoadingStatus label={t('series-loading', { defaultValue: 'Loading your series…' })} />
+                  <ul aria-hidden>
+                    {['45%', '30%', '38%'].map((w) => (
+                      <li key={w} className="py-3">
+                        <div className="flex h-5 items-center">
+                          <Skeleton className="h-3.5" style={{ inlineSize: w }} />
+                        </div>
+                        <div className="mt-1 flex h-4 items-center">
+                          <Skeleton className="h-3 w-20" />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : data.mine.length === 0 ? (
                 <EmptyState
+                  className={arrival}
                   icon={BookOpen}
                   title={t('series-mine-empty', {
                     defaultValue: 'No series yet',
@@ -180,12 +197,12 @@ export function SeriesIndexPage() {
                   })}
                 />
               ) : (
-                <ul>{data.mine.map(row)}</ul>
+                <ul className={arrival}>{data.mine.map(row)}</ul>
               )}
             </section>
 
-            {data.following.length > 0 && (
-              <section aria-labelledby="series-following">
+            {data && data.following.length > 0 && (
+              <section aria-labelledby="series-following" className={arrival}>
                 <h2 id="series-following" className="site-section-label mb-3">
                   {t('series-following', {
                     defaultValue: 'Following',

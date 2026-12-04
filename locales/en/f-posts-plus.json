@@ -133,6 +133,8 @@
   "series-index-desc": "Group your posts into a numbered series, and follow other people’s.",
   "series-index-title": "Series",
   "series-load-failed": "Could not load the series",
+  "series-loading": "Loading your series…",
+  "series-loading-parts": "Loading the series…",
   "series-mine": "Your series",
   "series-mine-empty": "No series yet",
   "series-mine-empty-hint": "Create one above, then add posts to it from the composer’s + menu.",
