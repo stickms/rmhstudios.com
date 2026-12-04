@@ -23,6 +23,13 @@ import { headlineFigures, type HeadlineFigure } from '../engine/headline-figures
 import { classProfilesForSchool } from './school-facts.server';
 import { slugsOf } from '../engine/mine';
 import { ARRIVAL_CYCLE_MIN, ARRIVAL_ZONE, enoughArrivals, shapeArrivals } from '../engine/arrivals';
+import {
+  RELEASE_CYCLES,
+  RELEASE_TYPES,
+  estimateReleaseTimes,
+  releaseZoneOf,
+  type ReleaseGroup,
+} from '../engine/release-times';
 import { cycleEndOn, cycleYearOf, defaultDayZero } from '../engine/cycle';
 import {
   buildFlows,
@@ -66,6 +73,7 @@ import type {
 import type {
   ActivityQuery,
   ArrivalsQuery,
+  ReleaseTimesQuery,
   FlowsQuery,
   ForecastQuery,
   HistoryQuery,
@@ -73,6 +81,7 @@ import type {
   LiveQuery,
   TodayQuery,
 } from './read-schemas';
+import type { MedReleaseTimesRes } from '../release-times.contract';
 import { buildSourceLinks } from './source-links';
 import { programLinksOf } from './program-links.server';
 
@@ -897,27 +906,27 @@ export async function getArrivals(slug: string, q: ArrivalsQuery): Promise<MedAr
   const programs = programsOf(program);
   const [groups, perCycle] = await Promise.all([
     prisma.$queryRaw<{ dow: number; hr: number; n: number }[]>`
-      SELECT EXTRACT(ISODOW FROM ("occurredAt" AT TIME ZONE ${ARRIVAL_ZONE}))::int AS dow,
-             EXTRACT(HOUR FROM ("occurredAt" AT TIME ZONE ${ARRIVAL_ZONE}))::int AS hr,
+      SELECT EXTRACT(ISODOW FROM (("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE ${ARRIVAL_ZONE}))::int AS dow,
+             EXTRACT(HOUR FROM (("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE ${ARRIVAL_ZONE}))::int AS hr,
              COUNT(*)::int AS n
       FROM "med_cycle_event"
       WHERE "schoolId" = ${school.id}
         AND "eventType" = ${eventType}::"MedEventType"
         AND "source" IN ('ADMIT'::"MedSource", 'SDN'::"MedSource")
         AND ("program" IS NULL AND ${program === 'ALL'} OR "program" = ANY(${programs}::"MedProgram"[]))
-        AND NOT ("source" IN ('ADMIT'::"MedSource", 'SDN'::"MedSource") AND ("occurredAt" AT TIME ZONE 'UTC')::time = TIME '00:00:00')
+        AND "occurredAt"::time <> TIME '00:00:00'
       GROUP BY 1, 2`,
     prisma.$queryRaw<{ cycleYear: number; n: number; firstOn: string; medianOn: string }[]>`
       SELECT "cycleYear" AS "cycleYear",
              COUNT(*)::int AS n,
-             TO_CHAR(MIN("occurredAt" AT TIME ZONE ${ARRIVAL_ZONE}), 'YYYY-MM-DD') AS "firstOn",
-             TO_CHAR((percentile_disc(0.5) WITHIN GROUP (ORDER BY "occurredAt")) AT TIME ZONE ${ARRIVAL_ZONE}, 'YYYY-MM-DD') AS "medianOn"
+             TO_CHAR(MIN(("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE ${ARRIVAL_ZONE}), 'YYYY-MM-DD') AS "firstOn",
+             TO_CHAR(((percentile_disc(0.5) WITHIN GROUP (ORDER BY "occurredAt")) AT TIME ZONE 'UTC') AT TIME ZONE ${ARRIVAL_ZONE}, 'YYYY-MM-DD') AS "medianOn"
       FROM "med_cycle_event"
       WHERE "schoolId" = ${school.id}
         AND "eventType" = ${eventType}::"MedEventType"
         AND "source" IN ('ADMIT'::"MedSource", 'SDN'::"MedSource")
         AND ("program" IS NULL AND ${program === 'ALL'} OR "program" = ANY(${programs}::"MedProgram"[]))
-        AND NOT ("source" IN ('ADMIT'::"MedSource", 'SDN'::"MedSource") AND ("occurredAt" AT TIME ZONE 'UTC')::time = TIME '00:00:00')
+        AND "occurredAt"::time <> TIME '00:00:00'
       GROUP BY "cycleYear"
       HAVING COUNT(*) >= ${ARRIVAL_CYCLE_MIN}
       ORDER BY "cycleYear" DESC
@@ -935,6 +944,53 @@ export async function getArrivals(slug: string, q: ArrivalsQuery): Promise<MedAr
     weekdays: shape.weekdays,
     hours: shape.hours,
     cycles: perCycle.map((c) => ({ cycleYear: c.cycleYear, count: c.n, firstOn: c.firstOn, medianOn: c.medianOn })),
+  };
+}
+
+/**
+ * Favourite times (owner 2026-12-04): for every release type, when in the day the school's results are usually
+ * reported, from ADMIT and SDN events with an exact time in the last `RELEASE_CYCLES` cycles. The query groups by
+ * calendar day and minute of day on the school's clock (`releaseZoneOf`); the same minute-level times are already
+ * public one by one on the live feed, and only the model's windows and counts leave this function. Day-only events
+ * (exactly 00:00 UTC, the arrivals rule) are left out.
+ */
+export async function getReleaseTimes(
+  slug: string,
+  q: ReleaseTimesQuery,
+  now: Date = new Date(),
+): Promise<MedReleaseTimesRes | null> {
+  const school = await findSchool(slug);
+  if (!school) return null;
+  const program = q.program ?? 'ALL';
+  const programs = programsOf(program);
+  const zone = releaseZoneOf(school.state, school.city);
+  const newest = await siteCycle(now);
+  const oldest = newest - (RELEASE_CYCLES - 1);
+  const rows = await prisma.$queryRaw<{ type: string; day: string; minute: number; n: number }[]>`
+    SELECT "eventType"::text AS type,
+           TO_CHAR(("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE ${zone}, 'YYYY-MM-DD') AS day,
+           (EXTRACT(HOUR FROM ("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE ${zone}) * 60
+             + EXTRACT(MINUTE FROM ("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE ${zone}))::int AS minute,
+           COUNT(*)::int AS n
+    FROM "med_cycle_event"
+    WHERE "schoolId" = ${school.id}
+      AND "eventType"::text = ANY(${[...RELEASE_TYPES]}::text[])
+      AND "source" IN ('ADMIT'::"MedSource", 'SDN'::"MedSource")
+      AND "cycleYear" BETWEEN ${oldest} AND ${newest}
+      AND ("program" IS NULL AND ${program === 'ALL'} OR "program" = ANY(${programs}::"MedProgram"[]))
+      AND "occurredAt"::time <> TIME '00:00:00'
+    GROUP BY 1, 2, 3`;
+  const byType = new Map<string, ReleaseGroup[]>();
+  for (const r of rows) {
+    const list = byType.get(r.type) ?? [];
+    list.push({ day: r.day, minute: r.minute, n: r.n });
+    byType.set(r.type, list);
+  }
+  return {
+    program,
+    zone,
+    cycles: Array.from({ length: RELEASE_CYCLES }, (_, i) => newest - i),
+    types: RELEASE_TYPES.map((eventType) => ({ eventType, ...estimateReleaseTimes(byType.get(eventType) ?? []) })),
   };
 }
 

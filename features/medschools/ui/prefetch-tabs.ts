@@ -11,6 +11,7 @@ import {
   secondariesQuery,
   sourceParamOf,
 } from '../medschools.queries';
+import { releaseTimesQuery } from '../release-times.queries';
 import type { SchoolSearch } from './school-search';
 import type { SourcePref } from '../engine/source-pref';
 
@@ -51,6 +52,7 @@ export function prefetchSchoolTabs(
     // Interviews reads this cycle's activity; History draws when results arrive.
     () => qc.prefetchQuery(activityQuery(slug, { program, cycle: undefined, ...source })),
     () => qc.prefetchQuery(arrivalsQuery(slug, { program, type })),
+    () => qc.prefetchQuery(releaseTimesQuery(slug, { program })),
     () => qc.prefetchQuery(secondariesQuery(slug, { program })),
     () => qc.prefetchQuery(schoolFactsQuery(slug)),
   ];

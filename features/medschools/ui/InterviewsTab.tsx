@@ -18,6 +18,7 @@ import { PracticePanel } from './practice/PracticePanel';
 import { SourceLinks } from './SourceLinks';
 import { InterviewTimeline } from './InterviewTimeline';
 import { FlowsSection } from './FlowsSection';
+import { ReleaseTimesSection } from './ReleaseTimesSection';
 
 type Row = { key: string; label: string; value: string };
 
@@ -47,7 +48,7 @@ export const fillOf = (reported: number, perYear: number): number =>
 
 /**
  * Interviews, in three sub-tabs (`?itab=`, an `OptionGroup`): Overview (reported invites this cycle against about as
- * many interviews a year, plus the stats that survived the k floor), Questions (searchable) and Format and feedback
+ * many interviews a year, the favourite times of day results arrive, plus the stats that survived the k floor), Questions (searchable) and Format and feedback
  * (the profiles). Each sub-tab says plainly when this school has nothing for it. A "School info" sub-tab is not in
  * this pass.
  */
@@ -235,6 +236,7 @@ function Overview({ slug, detail, search }: { slug: string; detail: MedSchoolDet
         </section>
       ) : null}
       {hasInvites ? <InterviewTimeline slug={slug} detail={detail} search={search} /> : null}
+      <ReleaseTimesSection slug={slug} program={search.program} />
       <FlowsSection slug={slug} />
       {statSources.map((src: MedSourceId) =>
         stats

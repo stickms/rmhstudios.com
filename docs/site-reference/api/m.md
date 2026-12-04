@@ -67,6 +67,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/medschools/schools/:slug/flows` | `GET` | `features/medschools/api/medschools.schools.$slug.flows.server.ts` |
 | `/api/medschools/schools/:slug/forecast` | `GET` | `features/medschools/api/medschools.schools.$slug.forecast.server.ts` |
 | `/api/medschools/schools/:slug/history` | `GET` | `features/medschools/api/medschools.schools.$slug.history.server.ts` |
+| `/api/medschools/schools/:slug/release-times` | `GET` | `features/medschools/api/medschools.schools.$slug.release-times.server.ts` |
 | `/api/medschools/schools/:slug/secondaries` | `GET` | `features/medschools/api/medschools.schools.$slug.secondaries.server.ts` |
 | `/api/medschools/today` | `GET` | `features/medschools/api/medschools.today.server.ts` |
 
