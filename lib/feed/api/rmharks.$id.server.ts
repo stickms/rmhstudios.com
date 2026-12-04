@@ -208,6 +208,7 @@ export const route = apiRoute('/api/rmharks/$id', {
       hasNote: rmhark.hasNote || undefined,
       hasEmbed: rmhark.hasEmbed || undefined,
       hasVibe: rmhark.hasVibe || undefined,
+      hasTrade: rmhark.hasTrade || undefined,
       seriesId: rmhark.seriesId ?? undefined,
       expiresAt: rmhark.expiresAt?.toISOString(),
       // The reply the author pinned to the top of the conversation (X: conversation controls).

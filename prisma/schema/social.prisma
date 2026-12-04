@@ -120,6 +120,9 @@ model RMHark {
   // RMH Vibes: true when the post embeds a vibe page (feed reads this boolean only)
   hasVibe      Boolean         @default(false)
   vibeEmbed    PostVibeEmbed?
+  // RMexcHange: true when the post carries a shared trade card (feed reads this boolean only)
+  hasTrade     Boolean             @default(false)
+  tradeShare   ExchangeTradeShare?
 
   @@index([userId])
   @@index([createdAt(sort: Desc)])

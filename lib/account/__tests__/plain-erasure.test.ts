@@ -151,9 +151,9 @@ describe('plainColumnErasureOps', () => {
     );
   });
 
-  it('deletes only chat removals and RMexcHange fee-tier volume; everything else is an update', () => {
+  it('deletes only chat removals, RMexcHange fee-tier volume and shared trade cards; everything else is an update', () => {
     const deleting = own().filter((o) => o.method === 'deleteMany');
-    expect(deleting.map((o) => o.model)).toEqual(['chatRemoval', 'exchangeVolumeDaily']);
+    expect(deleting.map((o) => o.model)).toEqual(['chatRemoval', 'exchangeVolumeDaily', 'exchangeTradeShare']);
   });
 
   it('writes only models classified erase or deidentify', () => {

@@ -947,6 +947,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/embed/replay/$id': null,
   '/replays/$id': null, // a match replay; the payload is a binary trace
   '/moments/$id': null, // short-lived, expires
+  '/rmexchange/trade/$id': null, // a shared trade card; reached from its post, the OG card does the work
   '/profile/$id': null, // legacy alias of `/u/$userid`
   '/store/$userid': null, // mirrors the profile; would duplicate it
   '/thread/$rootId': null, // canonicalised to `/u/{handle}/post/{id}`

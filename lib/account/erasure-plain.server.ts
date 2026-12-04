@@ -51,6 +51,8 @@ export function plainColumnErasureOps(userId: string) {
     // RMexcHange: the play-money account stays and names nobody; the per-day volume behind the fee tier goes.
     prisma.exchangeAccount.updateMany({ where: { userId }, data: { userId: null } }),
     prisma.exchangeVolumeDaily.deleteMany({ where: { userId } }),
+    // The member's shared trade cards (figures about their own trading); the posts stay as posts do.
+    prisma.exchangeTradeShare.deleteMany({ where: { userId } }),
   ];
 }
 

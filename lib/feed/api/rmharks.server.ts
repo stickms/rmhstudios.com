@@ -39,6 +39,13 @@ import { normalizeGifAlt } from '@/lib/feed/gif-alt';
 import { normalizeContentWarning, previewTextFor } from '@/lib/feed/content-warning';
 import { enqueuePostDiscovery } from '@/lib/discovery/jobs.server';
 import { planPostsPlus, recordPostsPlusTx, afterPostsPlus } from '@/lib/posts-plus/compose.server';
+import {
+  buildTradeSnapshot,
+  tradeRefSchema,
+  underShareCap,
+  type TradeSnapshot,
+} from '@/lib/exchange/trade-share.server';
+import { ExchangeUnavailableError } from '@/lib/exchange/client.server';
 
 /** Throttle window for the lazy scheduled-post probe on the feed read path. */
 const SCHEDULED_PROBE_TTL_MS = 60_000;
@@ -160,6 +167,7 @@ export const route = apiRoute('/api/rmharks', {
         isTake,
         codeEmbed,
         vibe,
+        trade,
         flairId,
         challengeId,
         ttl,
@@ -188,6 +196,40 @@ export const route = apiRoute('/api/rmharks', {
           return Response.json({ error: 'Vibe not available' }, { status: 400 });
         }
         vibePin = { pageId: page.id, versionId: vibe.versionId };
+      }
+
+      // RMexcHange: price the author's own trade now, from their fills, and freeze it (lib/exchange/trade-share.server).
+      let tradeSnap: (TradeSnapshot & { userId: string; showAmount: boolean }) | null = null;
+      if (trade !== undefined) {
+        const parsedTrade = tradeRefSchema.safeParse(trade);
+        if (!parsedTrade.success) {
+          return Response.json({ error: 'That trade cannot be shared.', code: 'invalid_trade' }, { status: 400 });
+        }
+        const ref = parsedTrade.data;
+        if (!(await underShareCap(session.user.id))) {
+          return Response.json(
+            { error: 'You have shared a lot of trades this hour. Try again later.' },
+            { status: 429, headers: { 'Retry-After': '600' } },
+          );
+        }
+        let built: Awaited<ReturnType<typeof buildTradeSnapshot>>;
+        try {
+          built = await buildTradeSnapshot(
+            session.user.id,
+            ref.kind === 'closed'
+              ? { kind: 'closed', symbol: ref.symbol, orderId: ref.orderId! }
+              : { kind: 'open', symbol: ref.symbol },
+          );
+        } catch (err) {
+          if (err instanceof ExchangeUnavailableError) {
+            return Response.json({ error: 'The exchange is unavailable. Try again shortly.' }, { status: 503 });
+          }
+          throw err;
+        }
+        if (!built.ok) {
+          return Response.json({ error: 'That trade cannot be shared.', code: built.code }, { status: built.status });
+        }
+        tradeSnap = { ...built.snapshot, userId: session.user.id, showAmount: ref.showAmount };
       }
 
       // Require-alt-text mode (X12): the author's own setting, enforced here
@@ -308,6 +350,8 @@ export const route = apiRoute('/api/rmharks', {
             ...(codeEmbed ? { codeEmbed: { create: codeEmbed } } : {}),
             hasVibe: !!vibePin,
             ...(vibePin ? { vibeEmbed: { create: vibePin } } : {}),
+            hasTrade: !!tradeSnap,
+            ...(tradeSnap ? { tradeShare: { create: tradeSnap } } : {}),
             // An AutoMod hold is a soft-delete marker: invisible everywhere
             // until a mod approves it (see automod.server.ts resolvePost).
             ...(held ? { deletedAt: new Date(), deletedBy: HELD_BY } : {}),
@@ -489,6 +533,7 @@ export const route = apiRoute('/api/rmharks', {
         isTake: rmhark.isTake || undefined,
         hasEmbed: rmhark.hasEmbed || undefined,
         hasVibe: rmhark.hasVibe || undefined,
+        hasTrade: rmhark.hasTrade || undefined,
         seriesId: rmhark.seriesId ?? undefined,
         expiresAt: rmhark.expiresAt?.toISOString(),
         reactions: [],

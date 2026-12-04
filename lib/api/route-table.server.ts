@@ -737,6 +737,7 @@ import { route as r_lib_og_api_og_post_id_story } from '@/lib/og/api/og.post.$id
 import { route as r_lib_og_api_og_profile_id } from '@/lib/og/api/og.profile.$id.server';
 import { route as r_lib_og_api_og_replay_id } from '@/lib/og/api/og.replay.$id.server';
 import { route as r_lib_rmh_research_api_og_research_kind_id } from '@/lib/rmh-research/api/og.research.$kind.$id.server';
+import { route as r_lib_og_api_og_rmexchange_trade_id } from '@/lib/og/api/og.rmexchange-trade.$id.server';
 import { route as r_lib_og_api_og_section_file } from '@/lib/og/api/og.section.$file.server';
 import { route as r_lib_og_api_og_sohumtracker } from '@/lib/og/api/og.sohumtracker.server';
 import { route as r_lib_og_api_og_story_slug } from '@/lib/og/api/og.story.$slug.server';
@@ -862,6 +863,7 @@ import { route as r_lib_rideshare_api_rideshare_rides_id } from '@/lib/rideshare
 import { route as r_lib_rideshare_api_rideshare_rides_id_messages } from '@/lib/rideshare/api/rideshare.rides.$id.messages.server';
 import { route as r_lib_rideshare_api_rideshare_rides_id_rate } from '@/lib/rideshare/api/rideshare.rides.$id.rate.server';
 import { route as r_lib_rideshare_api_rideshare_rides_id_sync } from '@/lib/rideshare/api/rideshare.rides.$id.sync.server';
+import { route as r_lib_exchange_api_rmexchange_share_preview } from '@/lib/exchange/api/rmexchange.share.preview.server';
 import { route as r_lib_feed_api_rmharks } from '@/lib/feed/api/rmharks.server';
 import { route as r_lib_feed_api_rmharks_id } from '@/lib/feed/api/rmharks.$id.server';
 import { route as r_lib_feed_api_rmharks_id_alt_text } from '@/lib/feed/api/rmharks.$id.alt-text.server';
@@ -887,6 +889,7 @@ import { route as r_lib_feed_api_rmharks_id_react } from '@/lib/feed/api/rmharks
 import { route as r_lib_feed_api_rmharks_id_repost } from '@/lib/feed/api/rmharks.$id.repost.server';
 import { route as r_lib_feed_api_rmharks_id_summary } from '@/lib/feed/api/rmharks.$id.summary.server';
 import { route as r_lib_feed_api_rmharks_id_take } from '@/lib/feed/api/rmharks.$id.take.server';
+import { route as r_lib_feed_api_rmharks_id_trade } from '@/lib/feed/api/rmharks.$id.trade.server';
 import { route as r_lib_ai_api_rmharks_id_translate } from '@/lib/ai/api/rmharks.$id.translate.server';
 import { route as r_lib_feed_api_rmharks_id_vibe } from '@/lib/feed/api/rmharks.$id.vibe.server';
 import { route as r_lib_feed_api_rmharks_id_vote } from '@/lib/feed/api/rmharks.$id.vote.server';
@@ -2050,6 +2053,7 @@ const API_ROUTES_O: readonly ApiRoute[] = [
   r_lib_og_api_og_profile_id, // /api/og/profile/$id
   r_lib_og_api_og_replay_id, // /api/og/replay/$id
   r_lib_rmh_research_api_og_research_kind_id, // /api/og/research/$kind/$id
+  r_lib_og_api_og_rmexchange_trade_id, // /api/og/rmexchange-trade/$id
   r_lib_og_api_og_section_file, // /api/og/section/$file
   r_lib_og_api_og_sohumtracker, // /api/og/sohumtracker
   r_lib_og_api_og_story_slug, // /api/og/story/$slug
@@ -2184,6 +2188,7 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_rideshare_api_rideshare_rides_id_messages, // /api/rideshare/rides/$id/messages
   r_lib_rideshare_api_rideshare_rides_id_rate, // /api/rideshare/rides/$id/rate
   r_lib_rideshare_api_rideshare_rides_id_sync, // /api/rideshare/rides/$id/sync
+  r_lib_exchange_api_rmexchange_share_preview, // /api/rmexchange/share/preview
   r_lib_feed_api_rmharks, // /api/rmharks
   r_lib_feed_api_rmharks_id, // /api/rmharks/$id
   r_lib_feed_api_rmharks_id_alt_text, // /api/rmharks/$id/alt-text
@@ -2209,6 +2214,7 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_feed_api_rmharks_id_repost, // /api/rmharks/$id/repost
   r_lib_feed_api_rmharks_id_summary, // /api/rmharks/$id/summary
   r_lib_feed_api_rmharks_id_take, // /api/rmharks/$id/take
+  r_lib_feed_api_rmharks_id_trade, // /api/rmharks/$id/trade
   r_lib_ai_api_rmharks_id_translate, // /api/rmharks/$id/translate
   r_lib_feed_api_rmharks_id_vibe, // /api/rmharks/$id/vibe
   r_lib_feed_api_rmharks_id_vote, // /api/rmharks/$id/vote

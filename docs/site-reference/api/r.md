@@ -116,6 +116,12 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/rideshare/rides/:id/rate` | `POST` | `lib/rideshare/api/rideshare.rides.$id.rate.server.ts` |
 | `/api/rideshare/rides/:id/sync` | `GET` | `lib/rideshare/api/rideshare.rides.$id.sync.server.ts` |
 
+## `/api/rmexchange`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/rmexchange/share/preview` | `GET` | `lib/exchange/api/rmexchange.share.preview.server.ts` |
+
 ## `/api/rmharks`
 
 | Route | Methods | Source |
@@ -146,6 +152,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/rmharks/:id/similar` | `GET` | `app/routes/api/rmharks/$id/similar.ts` |
 | `/api/rmharks/:id/summary` | `GET` | `lib/feed/api/rmharks.$id.summary.server.ts` |
 | `/api/rmharks/:id/take` | `GET` `POST` | `lib/feed/api/rmharks.$id.take.server.ts` |
+| `/api/rmharks/:id/trade` | `GET` | `lib/feed/api/rmharks.$id.trade.server.ts` |
 | `/api/rmharks/:id/translate` | `GET` | `lib/ai/api/rmharks.$id.translate.server.ts` |
 | `/api/rmharks/:id/unlock` | `POST` | `app/routes/api/rmharks/$id/unlock.ts` |
 | `/api/rmharks/:id/vibe` | `GET` | `lib/feed/api/rmharks.$id.vibe.server.ts` |

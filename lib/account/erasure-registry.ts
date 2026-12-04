@@ -1808,6 +1808,12 @@ export const PLAIN_MEMBER_COLUMNS: Record<string, PlainMemberEntry> = {
     reason:
       "RMexcHange's play-money account stays (rmx-server holds it in its engine and the season's books must balance); `userId` is optional and is nulled, so the account names nobody and drops off the leaderboard, which reads only rows with a member. rmx-server's in-memory member cache forgets it at the next restart or season rollover; until then nobody can sign in as the erased member to use it.",
   },
+  ExchangeTradeShare: {
+    decision: 'erase',
+    columns: ['userId'],
+    reason:
+      'The member\'s shared trade cards: figures about their own trading, computed from their fills, so the rows go. The posts they sat on stay under "Deleted user" as posts do, and a post whose card is gone shows no card (`readTradeCard` finds no row).',
+  },
   ExchangeVolumeDaily: {
     decision: 'erase',
     columns: ['userId'],
