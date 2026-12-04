@@ -19,6 +19,7 @@ import { instrumentName } from './SongGrid';
 
 const FIELD =
   'min-h-11 w-full rounded-app-sm border border-app-border bg-app-surface px-3 text-sm text-app-text placeholder:text-app-text-muted';
+const FILE_FIELD = `${FIELD} file:mr-3 file:cursor-pointer file:rounded-app-sm file:border-0 file:bg-app-accent file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-app-accent-fg py-1.5 leading-8`;
 
 export function SongMetaForm() {
   const { t } = useTranslation('c-rmhmusic');
@@ -124,7 +125,7 @@ export function SongMetaForm() {
             type="file"
             accept=".xml,.musicxml,application/xml,text/xml"
             onChange={(e) => void pickFile(e.target.files?.[0])}
-            className={FIELD}
+            className={FILE_FIELD}
           />
         </label>
         {imported && (

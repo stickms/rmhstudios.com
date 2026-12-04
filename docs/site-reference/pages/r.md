@@ -96,7 +96,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmhmusic/practice` | — | sign-in | `app/routes/rmhmusic/practice.tsx` |
 | `/rmhmusic/r/:token` | A shared result \| RMH Music | public | `app/routes/rmhmusic_.r.$token.tsx` |
 | `/rmhmusic/songs` | — | sign-in | `app/routes/rmhmusic/songs.index.tsx` |
-| `/rmhmusic/songs/:songId` | — | sign-in | `app/routes/rmhmusic/songs.$songId.tsx` |
+| `/rmhmusic/songs/:songId` | — | sign-in | `app/routes/rmhmusic/songs.$songId.index.tsx` |
 | `/rmhmusic/songs/:songId/edit` | — | sign-in | `app/routes/rmhmusic/songs.$songId.edit.tsx` |
 | `/rmhmusic/songs/import` | — | sign-in | `app/routes/rmhmusic/songs.import.tsx` |
 | `/rmhmusic/songs/new` | — | sign-in | `app/routes/rmhmusic/songs.new.tsx` |
