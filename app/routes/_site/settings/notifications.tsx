@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import {
@@ -27,6 +27,8 @@ export const Route = createFileRoute('/_site/settings/notifications')({
     ]);
     return undefined;
   },
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: lazyRouteComponent(() => import('@/components/settings/SettingsPending'), 'NotificationsPending'),
   component: NotificationSettingsPage,
 });
 

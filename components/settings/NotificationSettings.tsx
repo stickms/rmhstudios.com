@@ -4,7 +4,8 @@ import type { TFunction } from 'i18next';
 import { toast } from '@/lib/toast';
 
 import { Switch } from '@/components/ui/switch';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import { useArrival } from '@/components/ui/arrive';
 import { Input } from '@/components/ui/input';
 import { SettingsSection } from '@/components/settings/SettingsSection';
@@ -99,12 +100,15 @@ interface Prefs {
 
 /**
  * NotificationSettings (§16) — per-category in-app and push switches (one row
- * per category) plus quiet hours. Saves through /api/preferences/notifications.
+ * per category) plus quiet hours. Saves through /api/preferences/notifications. A failed read says so above the
+ * rows, which stay disabled, instead of leaving a spinner up for good.
  */
 export function NotificationSettings() {
   const { t } = useTranslation('settings-notifications');
   const [prefs, setPrefs] = useState<Prefs | null>(null);
-  // Each section is its own child of the settings spine, so each takes the fade.
+  const [failed, setFailed] = useState(false);
+  // The sections, the category rows and the controls are static and render from the first frame (disabled, at each
+  // category's default) while the matrix loads; only the time-zone line is new when it lands.
   const arrival = useArrival(prefs !== null);
 
   useEffect(() => {
@@ -122,7 +126,7 @@ export function NotificationSettings() {
           tz: d.tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
         });
       })
-      .catch(() => {});
+      .catch(() => setFailed(true));
   }, []);
 
   function persist(next: Prefs) {
@@ -163,14 +167,6 @@ export function NotificationSettings() {
     });
   }
 
-  if (!prefs) {
-    return (
-      <div className="flex justify-center py-12">
-        <Spinner />
-      </div>
-    );
-  }
-
   return (
     <>
       <SettingsSection
@@ -181,11 +177,22 @@ export function NotificationSettings() {
           defaultValue:
             'In-app puts it in your inbox. Push sends it to the devices where you turned on push notifications.',
         })}
-        className={arrival}
       >
-        <div>
+        {failed ? (
+          <p className="settings-row__hint py-2 text-site-danger" role="alert">
+            {t('load-error', {
+              defaultValue: "Couldn't load your notification settings. Reload the page to try again.",
+            })}
+          </p>
+        ) : null}
+        <div
+          role={prefs || failed ? undefined : 'status'}
+          aria-label={
+            prefs || failed ? undefined : t('loading', { defaultValue: 'Loading your notification settings…' })
+          }
+        >
           {GRID_CATEGORIES.map((cat) => {
-            const ch = resolveChannels(prefs.matrix, cat);
+            const ch = resolveChannels(prefs?.matrix, cat);
             const name = categoryLabel(t, cat);
             return (
               <div key={cat} className="settings-row flex-wrap">
@@ -202,6 +209,7 @@ export function NotificationSettings() {
                         </span>
                         <Switch
                           checked={ch[c]}
+                          disabled={!prefs}
                           onCheckedChange={(v) => setChannel(cat, c, v)}
                           aria-label={t('channel-switch-label', {
                             defaultValue: '{{category}}: {{channel}}',
@@ -220,7 +228,6 @@ export function NotificationSettings() {
       </SettingsSection>
 
       <SettingsSection
-        className={arrival}
         title={t('quiet-hours', {
           defaultValue: 'Quiet hours',
         })}
@@ -235,7 +242,8 @@ export function NotificationSettings() {
             })}
             <Input
               type="time"
-              value={toHHMM(prefs.quietStart)}
+              value={toHHMM(prefs?.quietStart ?? null)}
+              disabled={!prefs}
               onChange={(e) => setQuiet('quietStart', e.target.value)}
               className="w-auto"
               aria-label={t('quiet-start', {
@@ -249,7 +257,8 @@ export function NotificationSettings() {
             })}
             <Input
               type="time"
-              value={toHHMM(prefs.quietEnd)}
+              value={toHHMM(prefs?.quietEnd ?? null)}
+              disabled={!prefs}
               onChange={(e) => setQuiet('quietEnd', e.target.value)}
               className="w-auto"
               aria-label={t('quiet-end', {
@@ -258,18 +267,24 @@ export function NotificationSettings() {
             />
           </label>
         </div>
-        <p className="settings-row__hint py-2">
-          {t('quiet-tz', {
-            defaultValue: 'Times are in {{tz}}.',
-            tz: prefs.tz,
-          })}
-        </p>
+        {prefs ? (
+          <p className={cn('settings-row__hint py-2', arrival)}>
+            {t('quiet-tz', {
+              defaultValue: 'Times are in {{tz}}.',
+              tz: prefs.tz,
+            })}
+          </p>
+        ) : (
+          <SkeletonText variant="t-meta" widths={['12rem']} className="settings-row__hint py-2" />
+        )}
         <BedtimeRow
-          hasQuietHours={prefs.quietStart != null && prefs.quietEnd != null && prefs.quietStart !== prefs.quietEnd}
+          hasQuietHours={
+            !!prefs && prefs.quietStart != null && prefs.quietEnd != null && prefs.quietStart !== prefs.quietEnd
+          }
         />
       </SettingsSection>
 
-      <TabBadgeToggle className={arrival} />
+      <TabBadgeToggle />
     </>
   );
 }

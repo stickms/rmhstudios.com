@@ -1725,6 +1725,7 @@
   "signin-methods-last": "Your only way to sign in cannot be removed.",
   "signin-methods-link-failed": "Could not connect that account.",
   "signin-methods-link-taken": "That account already signs in to a different RMH account.",
+  "signin-methods-loading": "Loading your sign-in methods…",
   "signin-methods-merge-action": "Use existing account",
   "signin-methods-merge-body": "You will sign in to your other RMH account, and this sign-in will move to it. This new account is then closed. It has no posts, coins or games, so nothing is lost.",
   "signin-methods-merge-continue": "Continue",

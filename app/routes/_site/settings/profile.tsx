@@ -6,7 +6,7 @@
  * whereas the Appearance section controls the site-wide theme for this viewer.
  */
 
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent, Link } from '@tanstack/react-router';
 import { ChevronRight, Sparkles } from 'lucide-react';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { profileLinksQuery } from '@/lib/profile-links/profile-links.queries';
@@ -31,6 +31,8 @@ export const Route = createFileRoute('/_site/settings/profile')({
     meta: [{ title: 'Profile customization | RMH Studios' }],
   }),
   loader: ({ context }) => prefetchRouteQuery(context.queryClient, profileLinksQuery()),
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: lazyRouteComponent(() => import('@/components/settings/SettingsPending'), 'ProfilePending'),
   component: ProfileCustomizationPage,
 });
 

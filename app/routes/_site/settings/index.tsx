@@ -6,7 +6,7 @@
 
 import { useMemo, useState } from 'react';
 import { SendFeedback } from '@/components/feedback/SendFeedback';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent, Link } from '@tanstack/react-router';
 import { fetchOwnedThemes } from '@/lib/themes/owned-themes.functions';
 import { useTranslation } from 'react-i18next';
 import { settingsNavText } from '@/components/settings/settings-nav-labels';
@@ -25,6 +25,8 @@ export const Route = createFileRoute('/_site/settings/')({
     meta: [{ title: 'Settings | RMH Studios' }],
   }),
   loader: async () => ({ ownedThemes: await fetchOwnedThemes() }),
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: lazyRouteComponent(() => import('@/components/settings/SettingsPending'), 'SettingsIndexPending'),
   component: SettingsPage,
 });
 

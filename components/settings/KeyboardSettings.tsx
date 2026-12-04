@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { toast } from '@/lib/toast';
 import { useSession } from '@/components/Providers';
+import { cn } from '@/lib/utils';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { SettingsSelectRow } from '@/components/settings/SettingsSelectRow';
 import { KeyCaps, ShortcutCapture } from '@/components/settings/ShortcutCapture';
@@ -111,20 +112,18 @@ export function KeyboardSettings() {
     }
   };
 
-  if (!ready) {
-    return (
-      <SettingsSection title={t('title', { defaultValue: 'Keyboard' })}>
-        <div className="flex flex-col gap-3 py-3" role="status" aria-label={t('loading', { defaultValue: 'Loading' })}>
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
-        </div>
-      </SettingsSection>
-    );
-  }
+  // The sections, the shortcut names, their default keys and the game controls are static, so they render while the
+  // saved bindings load (a single "Keyboard" section with three bars used to stand in for all of it); the controls are
+  // disabled and each shortcut's current keys are a skeleton until then.
+  const pending = !ready;
 
   return (
-    <div className={arrive}>
+    <div>
+      {pending ? (
+        <span role="status" className="sr-only">
+          {t('loading', { defaultValue: 'Loading' })}
+        </span>
+      ) : null}
       <SettingsSection
         title={t('single-title', { defaultValue: 'Single-key shortcuts' })}
         description={
@@ -143,6 +142,7 @@ export function KeyboardSettings() {
           label={t('single-label', { defaultValue: 'Character-key shortcuts' })}
           hint={mode.hint}
           value={prefs.singleKeys}
+          disabled={pending}
           options={modes.map(({ value, label }) => ({ value, label }))}
           onChange={(value) => {
             const next = modes.find((m) => m.value === value);
@@ -171,7 +171,7 @@ export function KeyboardSettings() {
           defaultValue: 'Change any shortcut to a key or two-key sequence of your own.',
         })}
         action={
-          <Button disabled={!changed} onClick={() => void store().resetAll().then(saved)}>
+          <Button disabled={pending || !changed} onClick={() => void store().resetAll().then(saved)}>
             {t('reset-all', { defaultValue: 'Reset all' })}
           </Button>
         }
@@ -208,12 +208,17 @@ export function KeyboardSettings() {
                 </span>
               </span>
               <span className="flex flex-wrap items-center justify-end gap-2">
-                {current ? (
-                  <KeyCaps keys={current.keys} platform={platform} />
+                {pending ? (
+                  <Skeleton className="h-6 w-16" aria-hidden />
+                ) : current ? (
+                  <span className={cn('inline-flex', arrive)}>
+                    <KeyCaps keys={current.keys} platform={platform} />
+                  </span>
                 ) : (
-                  <span className="t-meta">{t('turned-off', { defaultValue: 'Off' })}</span>
+                  <span className={cn('t-meta', arrive)}>{t('turned-off', { defaultValue: 'Off' })}</span>
                 )}
                 <Button
+                  disabled={pending}
                   aria-label={t('change-named', { defaultValue: 'Change {{name}}', name })}
                   onClick={() => setEditing(shortcut.id)}
                 >
@@ -221,7 +226,7 @@ export function KeyboardSettings() {
                 </Button>
                 <Button
                   variant="ghost"
-                  disabled={!custom}
+                  disabled={pending || !custom}
                   aria-label={t('reset-named', { defaultValue: 'Reset {{name}}', name })}
                   onClick={() => void store().resetOverride(shortcut.id).then(saved)}
                 >

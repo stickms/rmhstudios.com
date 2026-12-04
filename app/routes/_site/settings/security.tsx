@@ -6,7 +6,7 @@
  * back in is "Forgot password?" on /login, a reset by email, which starts the economy hold (lib/recovery/hold.server).
  */
 
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { KeyRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
@@ -40,6 +40,8 @@ export const Route = createFileRoute('/_site/settings/security')({
     await prefetchRouteQuery(context.queryClient, accountStandingQuery());
     return undefined;
   },
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: lazyRouteComponent(() => import('@/components/settings/SettingsPending'), 'SecurityPending'),
   component: SecuritySettingsPage,
 });
 

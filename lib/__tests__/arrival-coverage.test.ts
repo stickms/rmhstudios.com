@@ -66,6 +66,8 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
     'the statement frame with skeleton numbers; components/wallet/StatementPanel.tsx swaps them (useArrival, passed in as `arrival`)',
   'components/wallet/DailyShopPending.tsx':
     "the store's Daily tab before its data; components/wallet/DailyShopPanel.tsx swaps it (useArrival on each row's buttons)",
+  'components/settings/SettingsPending.tsx':
+    "the settings routes' pendingComponents; the router swaps each for its page, whose frame is the same",
   'components/feed/CommunitiesSkeleton.tsx':
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
 };

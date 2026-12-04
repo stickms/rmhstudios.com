@@ -14,7 +14,7 @@ import { toast } from '@/lib/toast';
 import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useDeviceSignOut } from '@/components/settings/useDeviceSignOut';
 import { ProviderIcon } from '@/components/ui/brand-icons';
@@ -370,8 +370,32 @@ export function SignInMethodsPanel({ linkError }: { linkError?: string | undefin
       ) : null}
 
       {loading ? (
-        <div className="flex justify-center py-6">
-          <Spinner />
+        // The rows' shape while the linked accounts and this deploy's providers load: the email row (its name is
+        // static), then provider rows with an icon, two lines and a button. A short spinner used to stand in for them.
+        <div role="status" aria-label={t('signin-methods-loading', { defaultValue: 'Loading your sign-in methods…' })}>
+          <div className="settings-row" aria-hidden>
+            <div className="settings-row__text">
+              <p className="settings-row__name">
+                {t('signin-methods-email', {
+                  defaultValue: 'Email',
+                })}
+              </p>
+              <SkeletonText variant="t-meta" widths={['14rem']} className="settings-row__hint" />
+            </div>
+            <Skeleton className="h-9 w-20 shrink-0 pointer-coarse:h-11" />
+          </div>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="settings-row" aria-hidden>
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <Skeleton className="size-5 shrink-0" />
+                <div className="settings-row__text">
+                  <SkeletonText variant="t-body" widths={['6rem']} />
+                  <SkeletonText variant="t-meta" widths={['5rem']} className="settings-row__hint" />
+                </div>
+              </div>
+              <Skeleton className="h-9 w-24 shrink-0 pointer-coarse:h-11" />
+            </div>
+          ))}
         </div>
       ) : (
         <div className={cn(arrival)}>

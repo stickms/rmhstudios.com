@@ -9,7 +9,7 @@
  * redirects here.
  */
 
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
@@ -44,6 +44,8 @@ export const Route = createFileRoute('/_site/settings/themes')({
     meta: [{ title: 'Theme Studio | RMH Studios' }, { name: 'robots', content: 'noindex' }],
   }),
   loader: () => fetchStudio(),
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: lazyRouteComponent(() => import('@/components/settings/SettingsPending'), 'ThemesPending'),
   component: ThemeStudioPage,
 });
 

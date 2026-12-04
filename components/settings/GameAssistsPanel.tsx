@@ -4,13 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
-import { Skeleton } from '@/components/ui/skeleton';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { api, apiQuery } from '@/lib/contract/client';
 import { getAssistsApi, setAssistsApi, type AssistView } from '@/lib/game/assist.contract';
-import { MIN_SPEED_FLOOR, type AssistSettings } from '@/lib/game/assist';
+import { ASSIST_CAPABLE, ASSIST_DEFAULTS, MIN_SPEED_FLOOR, type AssistSettings } from '@/lib/game/assist';
 import { games } from '@/lib/catalog';
-import { useArrival } from '@/components/ui/arrive';
 
 /**
  * Settings > Game assists: the five switches every adopting game honours, saved on
@@ -30,7 +28,6 @@ export function GameAssistsPanel() {
   const [saved, setSaved] = useState(false);
   const [draftPercent, setDraftPercent] = useState<number | null>(null);
   // The settings replace the skeleton once loaded: they fade in (M9).
-  const arrival = useArrival(!isPending && !isError && !!data);
   const speedId = useId();
   const speedHintId = useId();
 
@@ -74,20 +71,7 @@ export function GameAssistsPanel() {
     },
   });
 
-  if (isPending) {
-    return (
-      <SettingsSection
-        title={t('section-title', {
-          defaultValue: 'Assists',
-        })}
-      >
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
-      </SettingsSection>
-    );
-  }
-  if (isError || !data) {
+  if (isError) {
     return (
       <SettingsSection
         title={t('section-title', {
@@ -103,14 +87,18 @@ export function GameAssistsPanel() {
     );
   }
 
-  const { assists, honouredBy } = data;
+  // Every name, hint and the list of games is static (the games are ASSIST_CAPABLE, which the server lists too), so
+  // the whole page renders while the member's settings load, at the defaults and disabled. It used to be three bars
+  // under the first heading, with the lede and the second section missing.
+  const pending = isPending || !data;
+  const assists = data?.assists ?? ASSIST_DEFAULTS;
+  const honouredBy = data?.honouredBy ?? [...ASSIST_CAPABLE].sort();
   const percent = draftPercent ?? toPercent(assists.speedFloor);
   const titles = honouredBy.map((id) => games.find((g) => g.id === id)?.title ?? id);
 
   return (
     <>
       <SettingsSection
-        className={arrival}
         title={t('section-title', {
           defaultValue: 'Assists',
         })}
@@ -128,6 +116,7 @@ export function GameAssistsPanel() {
           })}
           control={(labelId, hintId) => (
             <Switch
+              disabled={pending}
               checked={assists.calmVisuals}
               onCheckedChange={(v) =>
                 save.mutate({
@@ -149,6 +138,7 @@ export function GameAssistsPanel() {
           })}
           control={(labelId, hintId) => (
             <Switch
+              disabled={pending}
               checked={assists.colorSafe}
               onCheckedChange={(v) =>
                 save.mutate({
@@ -169,6 +159,7 @@ export function GameAssistsPanel() {
           })}
           control={(labelId, hintId) => (
             <Switch
+              disabled={pending}
               checked={assists.holdToPress}
               onCheckedChange={(v) =>
                 save.mutate({
@@ -189,6 +180,7 @@ export function GameAssistsPanel() {
           })}
           control={(labelId, hintId) => (
             <Switch
+              disabled={pending}
               checked={assists.noTimedInput}
               onCheckedChange={(v) =>
                 save.mutate({
@@ -215,6 +207,7 @@ export function GameAssistsPanel() {
           </span>
           <span className="flex w-48 shrink-0 items-center gap-3">
             <Slider
+              disabled={pending}
               min={MIN_PERCENT}
               max={100}
               step={5}
@@ -237,16 +230,19 @@ export function GameAssistsPanel() {
           </span>
         </div>
         <p className="t-meta text-site-text-muted" role="status" aria-live="polite">
-          {saved
-            ? t('saved', {
-                defaultValue: 'Saved',
+          {pending
+            ? t('loading', {
+                defaultValue: 'Loading your assists…',
               })
-            : ''}
+            : saved
+              ? t('saved', {
+                  defaultValue: 'Saved',
+                })
+              : ''}
         </p>
       </SettingsSection>
 
       <SettingsSection
-        className={arrival}
         title={t('games-title', {
           defaultValue: 'Games that honour these',
         })}
