@@ -371,3 +371,48 @@ async fn a_member_row_the_journal_never_opened_is_opened_on_next_use() {
     assert_eq!(s, StatusCode::CREATED, "{v}");
     app.stop(false).await;
 }
+
+/// Review S4: retention keeps the newest snapshots and the journal back to the oldest of them, so recovery can start
+/// from any kept snapshot, and drops the rest once it is a day old.
+#[tokio::test]
+async fn retention_keeps_recent_snapshots_and_the_journal_they_need() {
+    let Some(url) = fresh_db().await else { return };
+    let pool = sqlx::PgPool::connect(&url).await.unwrap();
+    for seq in [10i64, 20, 30, 40, 50, 60, 70] {
+        sqlx::query("INSERT INTO exchange_snapshot (seq, state) VALUES ($1, '\\x00')")
+            .bind(seq)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+    for seq in 1i64..=80 {
+        sqlx::query("INSERT INTO exchange_journal (seq, ts, event) VALUES ($1, now() - interval '2 days', '{}')")
+            .bind(seq)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+    sqlx::query("INSERT INTO exchange_journal (seq, ts, event) VALUES (5000, now(), '{}')")
+        .execute(&pool)
+        .await
+        .unwrap();
+    rmx_server::db::retention(&pool).await.unwrap();
+    let snaps: Vec<i64> = sqlx::query_scalar("SELECT seq FROM exchange_snapshot ORDER BY seq")
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(snaps, vec![30, 40, 50, 60, 70]);
+    let first: i64 = sqlx::query_scalar("SELECT min(seq) FROM exchange_journal")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        first, 31,
+        "old rows go up to and including the oldest kept snapshot"
+    );
+    let recent: i64 = sqlx::query_scalar("SELECT count(*) FROM exchange_journal WHERE seq = 5000")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(recent, 1);
+}

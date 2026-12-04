@@ -97,11 +97,23 @@ impl Drop for ConnSlot {
     }
 }
 
-/// The client address Apache appended to `X-Forwarded-For` (the last entry; earlier ones are the client's own).
+/// The client Apache appended to `X-Forwarded-For` (the last entry; earlier ones are the client's own), as the key
+/// the per-address cap counts: an IPv4 address, or an IPv6 /64, since one host is handed a whole /64. A value that is
+/// not an address counts under itself.
 fn client_ip(headers: &HeaderMap) -> Option<String> {
     let xff = headers.get("x-forwarded-for")?.to_str().ok()?;
     let ip = xff.rsplit(',').next()?.trim();
-    (!ip.is_empty()).then(|| ip.to_string())
+    if ip.is_empty() {
+        return None;
+    }
+    Some(match ip.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V6(v6)) => {
+            let s = v6.segments();
+            format!("{:x}:{:x}:{:x}:{:x}::/64", s[0], s[1], s[2], s[3])
+        }
+        Ok(v4) => v4.to_string(),
+        Err(_) => ip.to_string(),
+    })
 }
 
 fn take_slot(s: &Shared, ip: Option<String>) -> Result<ConnSlot, &'static str> {
@@ -422,4 +434,28 @@ fn subscribe(c: &mut Core, conn: crate::core::ConnId, ch: String, key: String, h
         }
     }
     c.hub.subscribe(conn, key, h);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::client_ip;
+    use axum::http::HeaderMap;
+
+    fn ip(xff: &str) -> Option<String> {
+        let mut h = HeaderMap::new();
+        h.insert("x-forwarded-for", xff.parse().unwrap());
+        client_ip(&h)
+    }
+
+    #[test]
+    fn keys_on_the_last_entry_and_groups_ipv6_by_64() {
+        assert_eq!(ip("1.1.1.1, 203.0.113.9").as_deref(), Some("203.0.113.9"));
+        assert_eq!(
+            ip("2001:db8:1:2:aaaa::1").as_deref(),
+            Some("2001:db8:1:2::/64")
+        );
+        assert_eq!(ip("2001:db8:1:2:ffff::9"), ip("2001:db8:1:2::77"));
+        assert_ne!(ip("2001:db8:1:2::1"), ip("2001:db8:1:3::1"));
+        assert_eq!(ip(" "), None);
+    }
 }

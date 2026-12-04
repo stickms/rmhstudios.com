@@ -715,12 +715,23 @@ pub async fn volume_window(
     Ok(w)
 }
 
-/// Retention (spec "Persistence"): journal and trades 7 days (never past the latest snapshot), fills of bot
-/// accounts 1 day; ended bot orders 1 day too, since agents requote many times a second.
+/// Snapshots kept. Recovery needs only the newest; the older ones are fallbacks.
+pub const SNAPSHOTS_KEPT: i64 = 5;
+
+/// Retention (spec "Persistence", cut in review S4): the newest [`SNAPSHOTS_KEPT`] snapshots; the journal for 1 day
+/// and never past the oldest kept snapshot, so recovery can start from any of them; trades 7 days. Bot orders and
+/// fills are no longer written; the bot rows below are from before that.
 pub async fn retention(pool: &PgPool) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "DELETE FROM exchange_journal WHERE ts < now() - interval '7 days'
-           AND seq <= COALESCE((SELECT MAX(seq) FROM exchange_snapshot), 0)",
+        "DELETE FROM exchange_snapshot WHERE seq < COALESCE(
+           (SELECT MIN(seq) FROM (SELECT seq FROM exchange_snapshot ORDER BY seq DESC LIMIT $1) AS kept), 0)",
+    )
+    .bind(SNAPSHOTS_KEPT)
+    .execute(pool)
+    .await?;
+    sqlx::query(
+        "DELETE FROM exchange_journal WHERE ts < now() - interval '1 day'
+           AND seq <= COALESCE((SELECT MIN(seq) FROM exchange_snapshot), 0)",
     )
     .execute(pool)
     .await?;
