@@ -18,7 +18,6 @@ import { Gamepad2 } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
 import { useArrival } from '@/components/ui/arrive';
 import { ArcadeHub } from '@/components/arcade/ArcadeHub';
 
@@ -50,14 +49,10 @@ export function ArcadeSection() {
       </div>
 
       <div className="border-t border-site-border">
-        {signedIn ? (
-          <div className={sessionArrival}>
-            <ArcadeHub initialState={null} hideHeader />
-          </div>
-        ) : isPending ? (
-          <div className="flex justify-center py-16">
-            <Spinner />
-          </div>
+        {signedIn || isPending ? (
+          // While the session resolves the board draws its frame without fetching; the same instance fetches once it
+          // knows the member is signed in (one loading state, where there were two spinners).
+          <ArcadeHub initialState={null} hideHeader enabled={signedIn} />
         ) : (
           <EmptyState
             className={sessionArrival}

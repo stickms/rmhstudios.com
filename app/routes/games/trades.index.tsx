@@ -4,6 +4,7 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { listTrades } from '@/lib/cards/trades.server';
 import { TradesPage } from '@/components/steam/TradesPage';
 import { noindexHead } from '@/lib/seo';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 const fetchTrades = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await getRequestSession();
@@ -19,6 +20,7 @@ export const Route = createFileRoute('/games/trades/')({
     return data;
   },
   component: TradesRoute,
+  pendingComponent: gamePagePending('TradesPending'),
 });
 
 function TradesRoute() {

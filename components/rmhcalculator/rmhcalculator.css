@@ -756,11 +756,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rmhcalc-saved__skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
 .rmhcalc-saved__notice {
   display: flex;
   flex-direction: column;

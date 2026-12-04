@@ -18,7 +18,7 @@ import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { HighlightRowsSkeleton } from './HighlightRowsSkeleton';
 import {
   ARRIVE,
   useArrival,
@@ -127,7 +127,9 @@ export default function MyHighlightsPanel() {
     q.isPending
   )
     return (
-      <Skeleton className="h-40 w-full" />
+      <div aria-busy="true">
+        <HighlightRowsSkeleton />
+      </div>
     );
 
   if (

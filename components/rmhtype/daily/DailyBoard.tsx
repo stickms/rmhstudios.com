@@ -51,12 +51,14 @@ export function DailyBoard({ today, refreshKey }: { today: string; refreshKey: s
   const load = boardQuery.refetch;
   const arrival = useArrival(board !== null);
 
-  // `refreshKey` changes when the member's own result lands, so the board shows it.
+  // `refreshKey` changes when the member's own result lands, so the board shows it. An empty key is the daily page still
+  // loading its state: the first real key after it is the baseline, not a change.
   const firstKey = useRef(refreshKey);
   useEffect(() => {
     if (refreshKey === firstKey.current) return;
+    const wasUnknown = firstKey.current === '';
     firstKey.current = refreshKey;
-    void load();
+    if (!wasUnknown) void load();
   }, [load, refreshKey]);
 
   const you = t('board-you', {
@@ -131,10 +133,31 @@ export function DailyBoard({ today, refreshKey }: { today: string; refreshKey: s
           </Button>
         </div>
       ) : board === null ? (
-        <div aria-busy="true" className="space-y-2">
-          <Skeleton className="h-9" />
-          <Skeleton className="h-9" />
-          <Skeleton className="h-9" />
+        // Ten rows of the board's own row (rank, name, score on a rule), a typical first page.
+        <div role="status" aria-busy="true">
+          <span className="sr-only">
+            {t('board-loading', {
+              defaultValue: 'Loading the leaderboard…',
+            })}
+          </span>
+          <ol aria-hidden>
+            {Array.from({ length: 10 }, (_, i) => (
+              <li
+                key={i}
+                className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 border-b border-app-border py-2.5 text-sm"
+              >
+                <span className="flex h-5 items-center">
+                  <Skeleton className="h-3 w-4" />
+                </span>
+                <span className="flex h-5 items-center">
+                  <Skeleton className={cn('h-3', i % 3 === 0 ? 'w-32' : i % 3 === 1 ? 'w-24' : 'w-40')} />
+                </span>
+                <span className="flex h-5 items-center">
+                  <Skeleton className="h-3 w-24" />
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
       ) : board.rows.length === 0 ? (
         <p className={cn('text-app-text-muted', arrival)}>

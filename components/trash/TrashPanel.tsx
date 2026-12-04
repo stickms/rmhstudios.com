@@ -224,10 +224,38 @@ export function TrashPanel() {
       />
 
       {query.isPending ? (
-        <div className="flex flex-col gap-3" aria-hidden>
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
+        // Ruled rows in the bin row's shape (icon and excerpt, the days-left badge and date, the two actions), with the
+        // wait announced; three gapped blocks used to stand in, silently.
+        <div>
+          <p role="status" className="sr-only">
+            {t('trash-loading', {
+              defaultValue: 'Loading the bin',
+            })}
+          </p>
+          <ul aria-hidden className="flex flex-col">
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="rule-row py-5">
+                <div className="flex flex-col gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <Skeleton className="mt-0.5 size-4 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex h-5 items-center">
+                        <Skeleton className={i % 2 ? 'h-3.5 w-1/2' : 'h-3.5 w-3/4'} />
+                      </div>
+                      <div className="mt-2 flex items-center gap-2">
+                        <Skeleton className="h-5 w-20" />
+                        <Skeleton className="h-3 w-24" />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-2 xs:flex-row xs:justify-end">
+                    <Skeleton className="h-9 w-full pointer-coarse:h-11 xs:w-24" />
+                    <Skeleton className="h-9 w-full pointer-coarse:h-11 xs:w-32" />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : query.isError ? (
         <EmptyState

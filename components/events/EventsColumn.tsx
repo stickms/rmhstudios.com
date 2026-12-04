@@ -22,7 +22,7 @@ import { ColumnHeader } from '@/components/feed/ColumnHeader';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useSession } from '@/components/Providers';
 import { EventCard } from '@/components/events/EventCard';
 import { EventComposer } from '@/components/events/EventComposer';
@@ -139,9 +139,29 @@ export function EventsColumn({ embedded = false }: { embedded?: boolean }) {
 
       <div role="tabpanel" id={`events-panel-${tab}`} aria-labelledby={`events-tab-${tab}`}>
         {loading && (
-          <div className="flex justify-center py-20">
-            <Spinner />
-          </div>
+          // Four event cards in the card's shape (badge, title, host, time and place lines, description, the RSVP row),
+          // in the list's own two-column grid, instead of a spinner.
+          <ul aria-busy="true" className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2">
+            {[0, 1, 2, 3].map((i) => (
+              <li key={i} aria-hidden className="flex flex-col gap-3 py-4">
+                <div className="min-w-0">
+                  <Skeleton className="h-5 w-20" />
+                  <div className="mt-2 flex h-6 items-center">
+                    <Skeleton className={i % 2 ? 'h-4 w-40' : 'h-4 w-56'} />
+                  </div>
+                  <SkeletonText variant="t-meta" widths={['8rem']} className="mt-1" />
+                  <div className="mt-1 flex h-5 items-center">
+                    <Skeleton className="h-3.5 w-44" />
+                  </div>
+                </div>
+                <SkeletonText variant="t-body" lines={2} widths={['100%', '60%']} />
+                <div className="mt-1 flex items-center justify-between gap-3">
+                  <Skeleton className="h-3.5 w-24" />
+                  <Skeleton className="h-9 w-24 pointer-coarse:h-11" />
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
         {!loading && (
           <div className={arrival}>

@@ -17,6 +17,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
 import { UserAvatar } from '@/components/ui/UserAvatar';
+import { useArrival } from '@/components/ui/arrive';
 import { musicSharedResultQuery } from '@/lib/rmhmusic/social/social.queries';
 import type { SharedResultView } from '@/lib/rmhmusic/social/share.contract';
 import { PRIMARY_BUTTON, TEXT_BUTTON } from '../buttons';
@@ -43,6 +44,7 @@ export function SharedResultPage({ token }: { token: string }) {
   const [reporting, setReporting] = useState(false);
   const signedIn = !!session?.user;
   const live = view?.state === 'live' && state === 'live' ? view : null;
+  const arrival = useArrival(state !== 'pending');
 
   const tryIt = (
     <Link to="/rmhmusic" className={PRIMARY_BUTTON}>
@@ -74,12 +76,38 @@ export function SharedResultPage({ token }: { token: string }) {
 
         <main className="flex-1 space-y-4 pt-3 pb-8">
           {live ? (
-            <SharedResult view={live} language={i18n.language} />
+            <div className={arrival}>
+              <SharedResult view={live} language={i18n.language} />
+            </div>
           ) : state === 'pending' ? (
-            <div className="rmm-sheet space-y-3 p-6" aria-hidden="true">
-              <div className="app-skeleton h-6 w-48" />
-              <div className="app-skeleton h-12 w-40" />
-              <div className="app-skeleton h-6 w-56" />
+            // The result card's own rows at their line heights (lead, title, subtitle, the three noteheads), then the
+            // byline row with its 32px avatar, which the placeholder used to leave out.
+            <div role="status" aria-busy="true">
+              <span className="sr-only">
+                {t('share-loading', {
+                  defaultValue: 'Loading this result…',
+                })}
+              </span>
+              <div className="rmm-sheet divide-y divide-app-border" aria-hidden="true">
+                <div className="space-y-2 p-6">
+                  <div className="flex h-6 items-center">
+                    <div className="app-skeleton h-4 w-48" />
+                  </div>
+                  <div className="flex h-12 items-center">
+                    <div className="app-skeleton h-9 w-56 max-w-full" />
+                  </div>
+                  <div className="flex h-6 items-center">
+                    <div className="app-skeleton h-4 w-40" />
+                  </div>
+                  <div className="flex h-4 items-center">
+                    <div className="app-skeleton h-4 w-20" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 px-6 py-4">
+                  <div className="app-skeleton size-8 shrink-0 rounded-full" />
+                  <div className="app-skeleton h-4 w-32" />
+                </div>
+              </div>
             </div>
           ) : state === 'error' ? (
             <div className="rmm-sheet space-y-2 p-6">

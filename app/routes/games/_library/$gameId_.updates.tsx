@@ -11,6 +11,7 @@ import type { FollowState } from '@/lib/arcade/updates.contract';
 import { SITE_URL, buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 import { breadcrumbSchema, jsonLdScript } from '@/lib/schema';
 import { GAMES_INDEX_PATH } from '@/lib/seo-catalog';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 interface UpdatesPayload {
   gameId: string;
@@ -100,6 +101,7 @@ export const Route = createFileRoute('/games/_library/$gameId_/updates')({
       data: params.gameId,
     }),
   component: UpdatesPage,
+  pendingComponent: gamePagePending('GameUpdatesPending'),
 });
 
 function UpdatesPage() {

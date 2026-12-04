@@ -29,6 +29,7 @@
   "marathon-link-open": "Open the marathon planner",
   "marathon-link-title": "Plan a marathon of your own",
   "marathon-load-failed": "Could not load your lists",
+  "marathon-loading": "Loading the marathon…",
   "marathon-min": "min",
   "marathon-missing": "This marathon link is not valid.",
   "marathon-new": "New list",

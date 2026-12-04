@@ -12,7 +12,7 @@ import { PageLayout } from '@/components/feed/PageLayout';
 import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/ui/copy-button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useRefusalText } from '@/components/errors/useRefusalText';
@@ -129,13 +129,27 @@ export function BoardPlay({ id }: { id: string }) {
 
   if (query.isPending) {
     return (
-      <PageLayout title={t('play-title', { defaultValue: 'Lights Out board' })}>
+      <PageLayout
+        title={t('play-title', { defaultValue: 'Lights Out board' })}
+        backTo="/lights-out/boards"
+        backLabel={t('back', { defaultValue: 'Boards' })}
+      >
+        {/* The loaded page's order: the board's title and byline, the board, then the "Fewest moves" heading. The board
+            block used to sit where the title lands, so the board arrived about 60px lower. */}
         <div
           role="status"
           aria-label={t('loading', { defaultValue: 'Loading the board' })}
-          className="flex flex-col gap-3"
+          className="flex flex-col gap-6 pb-6"
         >
-          <Skeleton className="mx-auto h-72 w-full max-w-sm" />
+          <div className="flex flex-col gap-1" aria-hidden>
+            <SkeletonText variant="t-heading" widths={['45%']} />
+            <SkeletonText variant="t-meta" widths={['30%']} />
+          </div>
+          <Skeleton className="mx-auto h-72 w-full max-w-sm" aria-hidden />
+          <section>
+            <h2 className="t-heading">{t('fewest-heading', { defaultValue: 'Fewest moves' })}</h2>
+            <SkeletonText variant="t-meta" widths={['9rem']} className="py-2" />
+          </section>
         </div>
       </PageLayout>
     );

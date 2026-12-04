@@ -109,6 +109,9 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
       'rmh-explorer-key',
       'account-merge:',
       'rmh-recents',
+      // Whether this member has library recents and follows anyone: the /games pending view's hints (steam/library-hints).
+      'rmh-games-has-recents',
+      'rmh-games-follows-anyone',
       'rmh-resume-hidden',
       'rmh:feed:seen-through:',
       'rmh-streak-last-checkin',

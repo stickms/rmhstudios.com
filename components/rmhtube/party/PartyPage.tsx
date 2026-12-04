@@ -13,6 +13,7 @@ import { api, apiQuery, errorField } from '@/lib/contract/client';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { UserAvatar } from '@/components/ui/UserAvatar';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import RmhTubeHeader from '@/components/rmhtube/RmhTubeHeader';
 import ReportRoomButton from '@/components/rmhtube/ReportRoomButton';
@@ -166,11 +167,31 @@ export default function PartyPage() {
       <div className="flex-1 p-4 md:p-8">
         <div className="mx-auto max-w-2xl">
           {query.isPending && (
-            <p className="py-8 text-sm text-app-text-muted" role="status">
-              {t('loading-party', {
-                defaultValue: 'Loading party',
-              })}
-            </p>
+            // The party's header in its own shape (the name, the host line, the time and
+            // how far off it is), so the page lands where it will sit instead of under a line of text.
+            <div aria-busy="true">
+              <p className="sr-only" role="status">
+                {t('loading-party', {
+                  defaultValue: 'Loading party',
+                })}
+              </p>
+              <div aria-hidden>
+                <div className="mb-1 flex h-8 items-center">
+                  <Skeleton className="h-6 w-56 max-w-full" />
+                </div>
+                <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <div className="flex h-5 items-center">
+                    <Skeleton className="h-3.5 w-32" />
+                  </div>
+                </div>
+                <div className="flex h-6 items-center">
+                  <Skeleton className="h-4 w-48" />
+                </div>
+                <div className="mb-4 flex h-5 items-center">
+                  <Skeleton className="h-3.5 w-24" />
+                </div>
+              </div>
+            </div>
           )}
           {query.isError && (
             <div className="py-8">

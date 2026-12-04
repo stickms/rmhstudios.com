@@ -99,10 +99,11 @@ export const Route = createFileRoute('/daily/')({
     DAILY_TABS.includes(search.tab as DailyTab) && search.tab !== 'puzzles'
       ? { tab: search.tab as DailyTab }
       : {},
-  loaderDeps: ({ search }) => ({ tab: search.tab ?? 'puzzles' }),
-  // The mutator's board is seeded here, as `/daily-mutator` did, so it paints with the page.
-  loader: async ({ context, deps }) => {
-    if (deps.tab === 'mutator') {
+  // The mutator's board is seeded here, as `/daily-mutator` did, so it paints with the page. `?tab=` is read from the
+  // location rather than through `loaderDeps`: a dep made every tab click a new match, and the full-screen pending page
+  // replaced the tab strip being used. A tab clicked later keeps the page; the mutator then loads its own board.
+  loader: async ({ context, location }) => {
+    if ((location.search as { tab?: unknown }).tab === 'mutator') {
       await prefetchRouteQuery(context.queryClient, dailyMutatorQuery());
     }
   },

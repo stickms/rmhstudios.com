@@ -9,6 +9,7 @@ import { api } from '@/lib/rmhtube/party-store';
 import { btn, btnPrimary, input, muted } from './ui';
 import { useArrival, useArrivingKeys, ARRIVE } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface Item {
   id: string;
@@ -121,11 +122,25 @@ export default function LaterTab() {
         </button>
       )}
       {items === null ? (
-        <p className={muted}>
-          {t('loading', {
-            defaultValue: 'Loading…',
-          })}
-        </p>
+        // Saved rows in the row's shape (title, Queue, remove), with the wait announced, not printed.
+        <div aria-busy="true">
+          <p role="status" className="sr-only">
+            {t('loading', {
+              defaultValue: 'Loading…',
+            })}
+          </p>
+          <ul aria-hidden className="space-y-1">
+            {[0, 1].map((i) => (
+              <li key={i} className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-1 items-center">
+                  <Skeleton className={i ? 'h-3.5 w-2/5' : 'h-3.5 w-3/5'} />
+                </div>
+                <Skeleton className="h-8 w-16" />
+                <Skeleton className="size-6" />
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : items.length === 0 ? (
         <p className={cn(muted, arrival)}>
           {t('later-empty', {

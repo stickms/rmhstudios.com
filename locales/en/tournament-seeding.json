@@ -11,6 +11,7 @@
   "help-random": "Seeds are drawn at random when the tournament starts.",
   "help-rating": "The highest rating for this game is seed 1. Players without a rating count as 1000.",
   "load-failed": "The seeds could not be loaded.",
+  "loading-seeds": "Loading the seeds…",
   "manual-note": "Only you see this order until the tournament starts.",
   "method-join": "By sign-up order",
   "method-manual": "Set by hand",

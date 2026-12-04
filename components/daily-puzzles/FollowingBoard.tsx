@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
 import { Tabs } from '@/components/ui/tabs';
-import { Spinner } from '@/components/ui/spinner';
 import { useArrival } from '@/components/ui/arrive';
+import { RankRowsPending } from './RankRowsPending';
 import { formatDuration } from '@/lib/globeset/game';
 import { cn } from '@/lib/utils';
 import type { FollowingBoardEntry, FollowingSummaryMode } from '@/lib/daily-puzzles/following.contract';
@@ -64,11 +64,7 @@ export function FollowingBoardList({ gameMode, entries, loading, failed }: Follo
   const arrival = useArrival(!loading);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-6">
-        <Spinner size={24} />
-      </div>
-    );
+    return <RankRowsPending label={t('loading', { defaultValue: "Loading your friends' results…" })} />;
   }
   if (failed) {
     return (

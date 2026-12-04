@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import { Trophy, Lightbulb } from 'lucide-react';
-import { Spinner } from '@/components/ui/spinner';
 import { useSession } from '@/components/Providers';
+import { RankRowsPending } from './RankRowsPending';
 import { formatDuration } from '@/lib/globeset/game';
 import { api, apiQuery } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
@@ -266,9 +266,7 @@ export function DailyPuzzleLeaderboard({
             failed={friends.isError}
           />
         ) : loading ? (
-          <div className="flex items-center justify-center py-6">
-            <Spinner size={24} />
-          </div>
+          <RankRowsPending label={t('loading-board', { defaultValue: 'Loading the leaderboard…' })} />
         ) : leaderboard.length === 0 ? (
           <p className={cn('py-3 text-center text-sm text-site-text-muted', arrival)}>
             {t('no-scores-yet', {

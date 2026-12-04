@@ -7,7 +7,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Label } from '@/components/ui/label';
 import { usePrompt } from '@/components/ui/prompt-dialog';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useArrival } from '@/components/ui/arrive';
 import { api, apiQuery, errorField } from '@/lib/contract/client';
@@ -159,10 +159,21 @@ export function DeckSuggestions({
 
   if (loading) {
     return (
-      <div className="flex flex-col gap-3" aria-busy="true">
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
-      </div>
+      // Two suggestion rows of the real row's shape: who, the front and back changes, and the action row.
+      <ul aria-busy="true">
+        {[0, 1].map((i) => (
+          <li key={i} aria-hidden className="flex flex-col gap-2 border-b border-site-border py-3">
+            <SkeletonText variant="t-meta" widths={['8rem']} />
+            <SkeletonText variant="t-body" lines={2} widths={['70%', '55%']} />
+            <SkeletonText variant="t-body" lines={2} widths={['60%', '45%']} />
+            <div className="flex flex-wrap gap-2">
+              <Skeleton className="h-9 w-20 pointer-coarse:h-11" />
+              <Skeleton className="h-9 w-36 pointer-coarse:h-11" />
+              <Skeleton className="h-9 w-20 pointer-coarse:h-11" />
+            </div>
+          </li>
+        ))}
+      </ul>
     );
   }
   if (query.isError || !rows) {

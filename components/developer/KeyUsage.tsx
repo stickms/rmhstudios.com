@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Activity, AlertTriangle } from 'lucide-react';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/contract/client';
 import { getDeveloperKeyUsageApi, type DeveloperKeyUsage } from '@/lib/developer/keys.contract';
 import { useArrival } from '@/components/ui/arrive';
@@ -56,9 +56,22 @@ export function KeyUsage({ keyId }: { keyId: string }) {
   }, [load]);
 
   if (loading) {
+    // The usage panel's frame: its heading line, the 48px bar strip and the four figures, instead of a spinner.
     return (
-      <div className="flex justify-center py-6">
-        <Spinner />
+      <div className="surface-field mt-3 rounded-site px-3 py-3" aria-busy="true">
+        <div aria-hidden className="mb-2 flex h-4 items-center gap-2">
+          <Activity className="size-3.5 text-site-accent" aria-hidden />
+          <Skeleton className="h-3 w-20" />
+        </div>
+        <Skeleton aria-hidden className="h-12 w-full" />
+        <div aria-hidden className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="space-y-1 py-0.5">
+              <Skeleton className="h-3 w-14" />
+              <Skeleton className="h-3 w-10" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -102,7 +115,7 @@ export function KeyUsage({ keyId }: { keyId: string }) {
           })}
         </span>
         {errorRate > 0.05 && (
-          <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-site-warning">
+          <span className="ms-auto inline-flex items-center gap-1 text-xs font-semibold text-site-warning">
             <AlertTriangle className="size-3" aria-hidden />
             {t('usage-errors', {
               defaultValue: '{{percent}}% errors',

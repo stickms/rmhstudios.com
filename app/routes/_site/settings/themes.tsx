@@ -18,6 +18,7 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { getUserTier } from '@/lib/entitlements';
 import { listMyThemes, listShop, listOwnedThemes } from '@/lib/themes/themes.server';
 import type { UserThemeView } from '@/lib/themes/tokens';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 interface StudioData {
   mine: UserThemeView[];
@@ -44,6 +45,8 @@ export const Route = createFileRoute('/_site/settings/themes')({
     meta: [{ title: 'Theme Studio | RMH Studios' }, { name: 'robots', content: 'noindex' }],
   }),
   loader: () => fetchStudio(),
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: settingsPending('ThemesPending'),
   component: ThemeStudioPage,
 });
 

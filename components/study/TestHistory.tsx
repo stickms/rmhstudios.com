@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { apiQuery } from '@/lib/contract/client';
 import { formatDuration } from '@/lib/study/practice-test';
@@ -17,7 +17,23 @@ export function TestHistory({ deckId }: { deckId: string }) {
   });
   const arrival = useArrival(!isPending);
 
-  if (isPending) return <Skeleton className="h-16 w-full" />;
+  // While the scores load: the section's heading and three of its rows on rules, rather than one 64px block. A deck
+  // with no tests still collapses once that is known.
+  if (isPending) {
+    return (
+      <section aria-busy="true">
+        <h2 className="t-label mb-2">{t('history-title', { defaultValue: 'Recent practice tests' })}</h2>
+        <ol aria-hidden className="border-t border-site-border">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="flex items-baseline justify-between gap-3 border-b border-site-border py-2">
+              <SkeletonText variant="t-body" widths={['7rem']} />
+              <SkeletonText variant="t-meta" widths={['9rem']} />
+            </li>
+          ))}
+        </ol>
+      </section>
+    );
+  }
   const rows = data?.results.slice(0, SHOWN) ?? [];
   if (rows.length === 0) return null;
 

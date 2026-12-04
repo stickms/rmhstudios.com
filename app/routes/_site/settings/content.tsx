@@ -13,6 +13,7 @@ import { RepostMutesSection } from '@/components/settings/RepostMutesSection';
 import { ContentWarningsSection } from '@/components/settings/ContentWarningsSection';
 import { MissingAltTextSection } from '@/components/settings/MissingAltTextSection';
 import { SettingsPageBody } from '@/components/settings/SettingsSection';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/content')({
   head: () => ({
@@ -28,6 +29,8 @@ export const Route = createFileRoute('/_site/settings/content')({
     ]);
     return undefined;
   },
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: settingsPending('ContentPending'),
   component: ContentSettingsPage,
 });
 

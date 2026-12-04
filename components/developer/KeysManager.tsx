@@ -15,7 +15,7 @@ import {
   Activity,
   Settings2,
 } from 'lucide-react';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/icon-button';
@@ -154,12 +154,7 @@ export function KeysManager() { const fmt = useLocaleFormat();
     }
   }
 
-  if (loading)
-    return (
-      <div className="flex justify-center py-20">
-        <Spinner />
-      </div>
-    );
+  if (loading) return <KeysManagerSkeleton />;
 
   if (!hasAccess) {
     return (
@@ -428,6 +423,76 @@ export function KeysManager() { const fmt = useLocaleFormat();
           </a>
         </span>
       </p>
+    </section>
+  );
+}
+
+/**
+ * The keys section before access and keys are known (and the page's placeholder while the session resolves, so the two
+ * waits are one): the heading, the create form at its size (the name field, every scope group's rows, the restriction
+ * fields, the expiry row) and three key rows. It used to be two spinners in a row.
+ */
+export function KeysManagerSkeleton() {
+  const { t } = useTranslation('f-devplatform');
+  return (
+    <section className="space-y-3" aria-busy="true">
+      <h2 className="site-section-label flex items-center gap-2">
+        <KeyRound className="size-4 text-site-accent" aria-hidden />
+        {t('keys-title', { defaultValue: 'Your API keys' })}
+      </h2>
+      <div aria-hidden className="space-y-3 py-3">
+        <Skeleton className="h-10 w-full" />
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-site-text">{t('keys-scopes', { defaultValue: 'Scopes' })}</p>
+          <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+            {scopesByGroup().map((g) => (
+              <div key={g.group}>
+                <p className="text-xs font-semibold text-site-text-muted">{g.group}</p>
+                {g.scopes.map((s) => (
+                  <div key={s.id} className="flex min-h-8 items-center gap-2">
+                    <Skeleton className="size-4 shrink-0" />
+                    <Skeleton className="h-3 w-28" />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <SkeletonText variant="t-label" widths={['8rem']} />
+            <SkeletonText variant="t-meta" widths={['16rem']} />
+            <Skeleton className="h-28 w-full" />
+          </div>
+          <div className="space-y-1.5">
+            <SkeletonText variant="t-label" widths={['8rem']} />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-9 w-40" />
+          <div className="flex-1" />
+          <Skeleton className="h-9 w-28 pointer-coarse:h-11" />
+        </div>
+      </div>
+      <div aria-hidden>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="rule-row py-3">
+            <div className="flex items-center gap-3">
+              <KeyRound className="size-4 shrink-0 text-site-text-muted" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <div className="flex h-5 items-center">
+                  <Skeleton className={i % 2 ? 'h-3.5 w-28' : 'h-3.5 w-40'} />
+                </div>
+                <div className="flex h-4 items-center">
+                  <Skeleton className="h-3 w-48" />
+                </div>
+              </div>
+              <Skeleton className="size-9 shrink-0 pointer-coarse:size-11" />
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

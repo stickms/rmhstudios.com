@@ -31,7 +31,7 @@
  * The strip is `<Tabs>`, which is the site's only sanctioned tab strip.
  */
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart3, Box, Globe2, Grid3x3, LineChart, Orbit, Table2 } from 'lucide-react';
@@ -59,6 +59,84 @@ import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { Button } from '@/components/ui/button';
 
 type TabId = 'overview' | 'composition' | 'rhythm' | 'terrain' | 'hyper' | 'globe' | 'table';
+
+/**
+ * One tab's shape while the books load: each chart's rule-set frame (heading, hint) over a plot box at that chart's
+ * own viewBox ratio, the overview's two leaderboards side by side, the 3D stages at their stage ratio and the table as
+ * rows. It used to be the same two blocks for all eight tabs.
+ */
+function PendingFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="rule-section flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5">
+        <div className="flex h-5 items-center">
+          <Skeleton className="h-3.5 w-40" />
+        </div>
+        <div className="flex h-4 items-center">
+          <Skeleton className="h-3 w-64 max-w-full" />
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function AnalyticsPending({ tab }: { tab: TabId }) {
+  const plot = (ratio: string) => <Skeleton className="w-full" style={{ aspectRatio: ratio }} />;
+  return (
+    <div aria-hidden className="flex flex-col gap-3 sm:gap-4">
+      {tab === 'overview' && (
+        <>
+          <PendingFrame>{plot('720 / 300')}</PendingFrame>
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
+            {[0, 1].map((i) => (
+              <PendingFrame key={i}>
+                <div className="flex flex-col gap-1.5">
+                  {[0, 1, 2, 3].map((row) => (
+                    <div key={row} className="flex flex-col gap-1">
+                      <div className="flex h-5 items-center gap-2">
+                        <Skeleton className="size-5 shrink-0 rounded-full" />
+                        <Skeleton className="h-3 w-28" />
+                        <Skeleton className="ms-auto h-3 w-14" />
+                      </div>
+                      <Skeleton className="h-1.5 w-full" />
+                    </div>
+                  ))}
+                </div>
+              </PendingFrame>
+            ))}
+          </div>
+        </>
+      )}
+      {tab === 'composition' && (
+        <>
+          <PendingFrame>{plot('720 / 300')}</PendingFrame>
+          <PendingFrame>{plot('720 / 360')}</PendingFrame>
+          <PendingFrame>{plot('720 / 260')}</PendingFrame>
+        </>
+      )}
+      {tab === 'rhythm' && <PendingFrame>{plot('720 / 260')}</PendingFrame>}
+      {(tab === 'terrain' || tab === 'hyper' || tab === 'globe') && (
+        <PendingFrame>
+          <Skeleton className={cn('kd-stage', tab === 'globe' && 'kd-stage--globe')} />
+        </PendingFrame>
+      )}
+      {tab === 'table' && (
+        <PendingFrame>
+          <div className="flex flex-col">
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((row) => (
+              <div key={row} className="flex h-7 items-center gap-3 border-t border-site-border">
+                <Skeleton className="h-3 w-28" />
+                <Skeleton className="ms-auto h-3 w-16" />
+                <Skeleton className="h-3 w-12" />
+              </div>
+            ))}
+          </div>
+        </PendingFrame>
+      )}
+    </div>
+  );
+}
 
 export function DebtAnalytics({ snapshot }: { snapshot: DebtSnapshot }) {
   const fmt = useLocaleFormat();
@@ -272,10 +350,7 @@ export function DebtAnalytics({ snapshot }: { snapshot: DebtSnapshot }) {
       />
 
       {query.isPending ? (
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-64 w-full rounded-site" />
-          <Skeleton className="h-24 w-full rounded-site" />
-        </div>
+        <AnalyticsPending tab={tab} />
       ) : (
         <div
           role="tabpanel"

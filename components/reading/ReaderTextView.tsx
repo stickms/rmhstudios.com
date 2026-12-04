@@ -1,4 +1,3 @@
-/* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
 /**
  * The library reader's text view (L1, L6, L8, Y2 in the reader).
  *
@@ -11,10 +10,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { buildGlossaryMatcher, findGlossaryMatches } from '@/lib/reading/glossary';
 import { useDocBundle } from '@/lib/reading/client';
 import { useReadingRuler } from '@/lib/reading/ruler';
@@ -248,10 +248,17 @@ export default function ReaderTextView({
           <GlossaryContext value={glossaryMap}>
             <div className="mx-auto max-w-2xl px-4 py-6">
               {text === null && !failed ? (
-                <p role="status" className="flex items-center gap-2 text-site-text-muted">
-                  <Loader2 className="size-4 animate-spin" aria-hidden />
-                  {t('loading-text', { defaultValue: 'Loading text…' })}
-                </p>
+                // The part's text before it lands: paragraphs of lines at the body's measure, not a spinner line.
+                <div aria-busy="true">
+                  <p role="status" className="sr-only">
+                    {t('loading-text', { defaultValue: 'Loading text…' })}
+                  </p>
+                  <div aria-hidden className="space-y-4">
+                    <SkeletonText variant="t-prose" lines={4} widths={['100%', '100%', '96%', '58%']} />
+                    <SkeletonText variant="t-prose" lines={5} widths={['100%', '98%', '100%', '94%', '36%']} />
+                    <SkeletonText variant="t-prose" lines={3} widths={['100%', '97%', '72%']} />
+                  </div>
+                </div>
               ) : null}
               {failed ? (
                 <p role="alert" className={cn('text-site-text-muted', arrival)}>

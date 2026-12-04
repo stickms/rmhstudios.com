@@ -23,7 +23,7 @@ function LessonRoute() {
   const { lessonId } = Route.useParams();
   return (
     <GameErrorBoundary gameName="RMH Music">
-      <ArrivalSuspense fallback={<GameLoadingFallback />}>
+      <ArrivalSuspense fallback={<GameLoadingFallback background="var(--app-bg)" foreground="var(--app-text)" />}>
         <LessonScreen lessonId={lessonId} />
       </ArrivalSuspense>
     </GameErrorBoundary>

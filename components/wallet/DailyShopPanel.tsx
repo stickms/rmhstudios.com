@@ -9,7 +9,7 @@
  * Single items are bought through the ordinary `/api/shop/purchase` route at
  * their normal price; only the bundle has its own route.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -19,12 +19,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
-import { CoinAmount } from '@/components/shop/CoinAmount';
-import { ItemPicture } from '@/components/shop/ItemPicture';
-import { RarityMark } from '@/components/shop/RarityMark';
 import {
   BUNDLE_DISCOUNT_PCT,
   BUNDLE_SIZE,
@@ -35,6 +31,7 @@ import {
 import { LOADOUT_MAX_PRESETS, type LoadoutView } from '@/lib/shop/loadouts';
 import { ApiError, apiJson, errorCode, newIdempotencyKey } from './api';
 import { ShopWishButton } from './ShopWishButton';
+import { DailyItemBody, DailyItemsPending, DailyShopHead, LoadoutRowsPending, LoadoutsHead } from './DailyShopPending';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 const DAILY_KEY = ['economy-plus', 'daily-shop'] as const;
@@ -157,16 +154,12 @@ export default function DailyShopPanel({ signedIn }: { signedIn: boolean }) {
   const bySelected = useMemo(() => (data ? data.items.filter((i) => selected.includes(i.id)) : []), [data, selected]);
 
   if (isLoading || !data) {
+    // Today's items are a pure function of the date (lib/shop/daily-shop.ts), so the pending section draws the real
+    // rows and chrome; the loadouts fetch on their own and mount now.
     return (
-      <div className="flex flex-col gap-3 pt-4">
-        {Array.from(
-          {
-            length: 4,
-          },
-          (_, i) => (
-            <Skeleton key={i} className="h-16 w-full" />
-          ),
-        )}
+      <div className="flex flex-col gap-10 pt-4">
+        <DailyItemsPending signedIn={signedIn} />
+        {signedIn ? <LoadoutsSection onApplied={refreshOwnership} /> : null}
       </div>
     );
   }
@@ -180,30 +173,16 @@ export default function DailyShopPanel({ signedIn }: { signedIn: boolean }) {
   }
 
   return (
-    <div className={cn('flex flex-col gap-10 pt-4', arrival)}>
+    <div className="flex flex-col gap-10 pt-4">
       <section aria-labelledby="daily-title" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-          <div className="min-w-0">
-            <h2 id="daily-title" className="t-heading">
-              {t('daily-title', {
-                defaultValue: "Today's featured items",
-              })}
-            </h2>
-            <p className="t-body mt-1 text-site-text-muted">
-              {t('daily-lead', {
-                defaultValue: 'A new set every day at midnight UTC. Each item stays in the shop at the same price.',
-              })}
-            </p>
-          </div>
-          <Countdown
-            to={data.rotatesAt}
-            onElapsed={() =>
-              void qc.invalidateQueries({
-                queryKey: DAILY_KEY,
-              })
-            }
-          />
-        </div>
+        <DailyShopHead
+          rotatesAt={data.rotatesAt}
+          onElapsed={() =>
+            void qc.invalidateQueries({
+              queryKey: DAILY_KEY,
+            })
+          }
+        />
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-y border-site-border py-3">
           <div className="min-w-0">
@@ -270,16 +249,9 @@ export default function DailyShopPanel({ signedIn }: { signedIn: boolean }) {
                 key={item.id}
                 className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-site-border py-3"
               >
-                <ItemPicture kind={item.kind} art={item.data} size="thumb" className="w-16" />
-                <div className="min-w-40 flex-1">
-                  <p className="t-body truncate font-medium text-site-text">{item.name}</p>
-                  <p className="t-meta flex items-center gap-2">
-                    <RarityMark rarity={item.rarity} />
-                    <CoinAmount amount={item.price} />
-                  </p>
-                  <p className="t-body line-clamp-2 text-site-text-muted">{item.description}</p>
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <DailyItemBody item={item} />
+                {/* The rows were already drawn from the catalog; only each row's buttons arrive. */}
+                <div className={cn('flex shrink-0 flex-wrap items-center gap-2', arrival)}>
                   {item.owned ? (
                     <p className="t-body inline-flex items-center gap-1 text-site-text">
                       <Check className="size-4" aria-hidden />
@@ -332,46 +304,6 @@ export default function DailyShopPanel({ signedIn }: { signedIn: boolean }) {
 
       {signedIn ? <LoadoutsSection onApplied={refreshOwnership} /> : null}
     </div>
-  );
-}
-
-/** Isolated so its once-a-second tick re-renders nothing but this label. */
-function Countdown({ to, onElapsed }: { to: string; onElapsed: () => void }) {
-  const { t } = useTranslation('f-economy-plus');
-  const end = new Date(to).getTime();
-  const [left, setLeft] = useState(() => Math.max(0, end - Date.now()));
-  const fired = useRef(false);
-  const elapsed = useRef(onElapsed);
-  useEffect(() => {
-    elapsed.current = onElapsed;
-  });
-
-  useEffect(() => {
-    fired.current = false;
-    const tick = () => {
-      const ms = Math.max(0, end - Date.now());
-      setLeft(ms);
-      if (ms === 0 && !fired.current) {
-        fired.current = true;
-        elapsed.current();
-      }
-    };
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, [end]);
-
-  const total = Math.floor(left / 1000);
-  const hh = String(Math.floor(total / 3600)).padStart(2, '0');
-  const mm = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
-  const ss = String(total % 60).padStart(2, '0');
-  return (
-    <p className="t-meta">
-      {t('daily-rotates', {
-        defaultValue: 'Rotates in',
-      })}{' '}
-      <time className="text-site-text" dateTime={`PT${total}S`}>{`${hh}:${mm}:${ss}`}</time>
-    </p>
   );
 }
 
@@ -481,18 +413,7 @@ function LoadoutsSection({ onApplied }: { onApplied: () => void }) {
 
   return (
     <section aria-labelledby="loadouts-title" className="flex flex-col gap-4">
-      <div>
-        <h2 id="loadouts-title" className="t-heading">
-          {t('lo-title', {
-            defaultValue: 'Your loadouts',
-          })}
-        </h2>
-        <p className="t-body mt-1 text-site-text-muted">
-          {t('lo-lead', {
-            defaultValue: 'Save the look you are wearing now, then switch back to it later.',
-          })}
-        </p>
-      </div>
+      <LoadoutsHead />
 
       <form
         className="flex flex-wrap items-center gap-2"
@@ -525,7 +446,7 @@ function LoadoutsSection({ onApplied }: { onApplied: () => void }) {
       </form>
 
       {isLoading ? (
-        <Skeleton className="h-16 w-full" />
+        <LoadoutRowsPending />
       ) : loadouts.length === 0 ? (
         <EmptyState
           className={arrival}

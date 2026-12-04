@@ -15,7 +15,7 @@ import { ScoreRenderer } from '@/components/rmhmusic/score/ScoreRenderer';
 import { SECONDARY_BUTTON } from '../buttons';
 import { Shell } from '../LessonScreen';
 import { ReportSong } from './ReportSong';
-import { SongPlayer } from './SongScreen';
+import { SongPendingBody, SongPlayer } from './SongScreen';
 
 export function SongScreen({ songId }: { songId: string }) {
   const { t } = useTranslation('c-rmhmusic');
@@ -49,8 +49,12 @@ export function SongScreen({ songId }: { songId: string }) {
   };
   if (query.isPending)
     return (
-      <Shell title="" busy back={back}>
-        <div className="app-skeleton h-24 w-full" />
+      <Shell
+        title={<span aria-hidden="true" className="app-skeleton inline-block h-9 w-64 max-w-full align-middle" />}
+        busy
+        back={back}
+      >
+        <SongPendingBody />
       </Shell>
     );
   if (found && !written)

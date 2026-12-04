@@ -5,6 +5,7 @@ import { browse } from '@/lib/listings/cosmetic.server';
 import type { MarketListingView } from '@/lib/market/market.contract';
 import { MarketplacePage } from '@/components/steam/MarketplacePage';
 import { noindexHead } from '@/lib/seo';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 const fetchMarketplace = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await getRequestSession();
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/games/marketplace')({
   head: () => noindexHead('Player marketplace'),
   loader: () => fetchMarketplace(),
   component: MarketplaceRoute,
+  pendingComponent: gamePagePending('MarketplacePending'),
 });
 
 function MarketplaceRoute() {

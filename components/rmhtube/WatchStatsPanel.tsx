@@ -10,6 +10,7 @@ import { BarChart } from '@/components/ui/bar-chart';
 import { useArrival } from '@/components/ui/arrive';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BarChartSkeleton } from '@/components/ui/chart-skeleton';
 import { api, apiQuery } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
 import { toast } from '@/lib/shared/app-toast';
@@ -124,6 +125,14 @@ export default function WatchStatsPanel() {
   );
 
   if (query.isPending) {
+    const pendingLabels = [
+      t('counter-time', { defaultValue: 'Time watched' }),
+      t('counter-videos', { defaultValue: 'Videos watched' }),
+      t('counter-created', { defaultValue: 'Rooms hosted' }),
+      t('counter-joined', { defaultValue: 'Rooms joined' }),
+      t('counter-messages', { defaultValue: 'Messages sent' }),
+      t('counter-reactions', { defaultValue: 'Reactions used' }),
+    ];
     return (
       <section
         aria-busy="true"
@@ -133,8 +142,38 @@ export default function WatchStatsPanel() {
         className="rounded-app app-glass p-6"
       >
         {heading}
-        <Skeleton className="mt-4 h-24" />
-        <Skeleton className="mt-4 h-28" />
+        {/* The loaded panel's shape: the six counters' labels on their rules with only the values waiting, the chart's
+            heading over its frame, and the two actions, disabled until the figures land. */}
+        <dl className="mt-4">
+          {pendingLabels.map((label) => (
+            <div key={label} className="flex items-baseline justify-between gap-4 border-b border-app-border py-2">
+              <dt className="text-sm text-app-text-muted">{label}</dt>
+              <dd aria-hidden className="flex h-5 items-center">
+                <Skeleton className="h-3.5 w-12" />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-4">
+          <h3 className="mb-1 text-sm font-medium text-app-text-muted">
+            {t('chart-heading', {
+              defaultValue: 'Last 30 days',
+            })}
+          </h3>
+          <BarChartSkeleton />
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="default" size="sm" disabled>
+            {t('pause', {
+              defaultValue: 'Pause recording',
+            })}
+          </Button>
+          <button type="button" className={`${BUTTON} text-app-danger`} disabled>
+            {t('clear', {
+              defaultValue: 'Clear my statistics',
+            })}
+          </button>
+        </div>
       </section>
     );
   }
@@ -290,7 +329,12 @@ export default function WatchStatsPanel() {
       )}
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button variant="default" size="sm" disabled={pauseMutation.isPending} onClick={() => pauseMutation.mutate(!stats.paused)}>
+        <Button
+          variant="default"
+          size="sm"
+          disabled={pauseMutation.isPending}
+          onClick={() => pauseMutation.mutate(!stats.paused)}
+        >
           {stats.paused
             ? t('resume', {
                 defaultValue: 'Resume recording',

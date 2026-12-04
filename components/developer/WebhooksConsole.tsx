@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useArrival } from '@/components/ui/arrive';
 import { api } from '@/lib/contract/client';
@@ -86,11 +86,26 @@ export function WebhooksConsole() {
       </div>
 
       {isPending ? (
-        <div className="space-y-3" aria-busy="true">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-16 w-full" />
-          ))}
-          <span className="sr-only">{t('console-loading', { defaultValue: 'Loading endpoints' })}</span>
+        // Endpoint rows on their rules (URL, events, health and last delivery, the switch), not gapped blocks.
+        <div aria-busy="true">
+          <span role="status" className="sr-only">
+            {t('console-loading', { defaultValue: 'Loading endpoints' })}
+          </span>
+          <ul aria-hidden className="border-t border-site-border">
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="flex items-start gap-3 border-b border-site-border py-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <SkeletonText variant="t-body" widths={[i % 2 ? '50%' : '70%']} />
+                  <SkeletonText variant="t-meta" widths={['12rem']} />
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="h-5 w-16" />
+                    <SkeletonText variant="t-meta" widths={['8rem']} />
+                  </div>
+                </div>
+                <Skeleton className="mt-1 h-4 w-11 rounded-site" />
+              </li>
+            ))}
+          </ul>
         </div>
       ) : isError ? (
         <EmptyState

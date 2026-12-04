@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { Textarea } from '@/components/ui/textarea';
 import { REFERRAL_MAX_CAPACITY } from '@/lib/rmhladder/community';
@@ -128,7 +128,40 @@ export function ReferralBoard() {
       </header>
 
       {isLoading || !data ? (
-        <Skeleton className="h-40 w-full" />
+        // The open-offers board is always there, so its heading and filter render over offer rows in the row's shape
+        // (company and roles, the referrer line, the ask button). Your own offers and requests show only if you have
+        // any, so they are not held.
+        <section aria-labelledby="rb-board" aria-busy="true" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="rb-board" className="site-section-label">
+              {t('rb-board', { defaultValue: 'Open offers' })}
+            </h2>
+            <Input
+              type="search"
+              className="max-w-xs"
+              value={q}
+              maxLength={120}
+              placeholder={t('rb-search', { defaultValue: 'Filter by company…' })}
+              aria-label={t('rb-search-label', { defaultValue: 'Filter offers by company' })}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </div>
+          <ul aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="rule-row py-5">
+                <div className="flex items-center gap-2">
+                  <SkeletonText variant="t-body" widths={[i % 2 ? '7rem' : '9rem']} />
+                  <Skeleton className="h-3.5 w-28" />
+                  <Skeleton className="h-5 w-20" />
+                </div>
+                <div className="mt-1 flex h-5 items-center">
+                  <Skeleton className="h-3.5 w-36" />
+                </div>
+                <Skeleton className="mt-3 h-9 w-32 pointer-coarse:h-11" />
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : (
         <>
           {data.mine.length > 0 && (

@@ -76,5 +76,7 @@ export const Route = createFileRoute('/_site/homes/listing/$id')({
 
 function ListingDetailRoute() {
   const { id } = Route.useParams();
-  return <ListingDetailView id={id} />;
+  // The meta loader's title, first photo, price and counts seed the page while the full listing loads.
+  const seed = Route.useLoaderData();
+  return <ListingDetailView id={id} seed={seed} />;
 }

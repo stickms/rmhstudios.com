@@ -290,6 +290,8 @@ export function SongLibrary() {
       )}
       <SongGrid
         songs={songs}
+        pending={active.isPending && !active.isError}
+        withActions={tab === 'mine'}
         empty={
           active.isError
             ? t('songs-load-failed', { defaultValue: "Couldn't load your songs." })

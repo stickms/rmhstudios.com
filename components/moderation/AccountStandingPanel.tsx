@@ -22,7 +22,7 @@ import { Notice } from '@/components/ui/rules';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { useArrival } from '@/components/ui/arrive';
@@ -112,10 +112,44 @@ export function AccountStandingPanel() {
   };
 
   if (loading) {
+    // The standing section in its own shape: the station's title (the level) and its one-line explanation wait, the
+    // three figures' labels are known so only their values wait. A centred spinner used to stand in for it.
     return (
-      <div className="flex justify-center py-16">
-        <Spinner />
-      </div>
+      <SettingsSection
+        id="account-status"
+        title={
+          <>
+            <span className="sr-only">
+              {t('standing-loading', {
+                defaultValue: 'Loading your account status',
+              })}
+            </span>
+            <SkeletonText variant="t-label" widths={['7rem']} />
+          </>
+        }
+        description={<SkeletonText variant="t-body" widths={['18rem']} className="max-w-full" />}
+      >
+        <dl aria-busy="true" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {[
+            t('standing-active-strikes', {
+              defaultValue: 'Active strikes',
+            }),
+            t('standing-total-strikes', {
+              defaultValue: 'Total on record',
+            }),
+            t('standing-appeal-window', {
+              defaultValue: 'Appeal window',
+            }),
+          ].map((label) => (
+            <div key={label} className="py-3">
+              <dt className="text-xs text-site-text-muted">{label}</dt>
+              <dd aria-hidden className="flex h-7 items-center">
+                <Skeleton className="h-4 w-12" />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </SettingsSection>
     );
   }
 

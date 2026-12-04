@@ -72,6 +72,10 @@
 .steam [data-slot='skeleton'] {
   background-color: var(--stm-raised);
 }
+/* On a row that is itself raised (a card's heading), one step up so the placeholder still reads. */
+.steam .stm-card-head [data-slot='skeleton'] {
+  background-color: var(--stm-hover);
+}
 
 .steam *,
 .steam *::before,

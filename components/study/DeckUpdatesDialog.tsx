@@ -5,7 +5,7 @@ import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { Tabs } from '@/components/ui/tabs';
 import { useArrival } from '@/components/ui/arrive';
 import { api, apiQuery } from '@/lib/contract/client';
@@ -437,15 +437,29 @@ export function DeckUpdatesDialog({ deckId, open, onOpenChange, onApplied }: Pro
 
         {loading ? (
           <div
-            className="space-y-3"
+            className="flex flex-col gap-2"
             role="status"
             aria-label={t('loading', {
               defaultValue: 'Loading updates',
             })}
           >
-            <Skeleton className="h-6 w-2/3" />
-            <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-16 w-full" />
+            {/* The tab strip's labels are static (only their counts wait); the rows wait as ruled rows. */}
+            <Tabs
+              tabs={tabs.map(({ count: _count, ...tab }) => tab)}
+              value={tab}
+              idBase={`${uid}-pending`}
+              aria-label={t('tabs-label', {
+                defaultValue: 'Kinds of update',
+              })}
+            />
+            <ul aria-hidden>
+              {[0, 1, 2].map((i) => (
+                <li key={i} className="border-b border-site-border py-3">
+                  <SkeletonText variant="t-body" widths={[i % 2 ? '60%' : '75%']} />
+                  <SkeletonText variant="t-meta" widths={['40%']} />
+                </li>
+              ))}
+            </ul>
           </div>
         ) : failed || !diff ? (
           <EmptyState

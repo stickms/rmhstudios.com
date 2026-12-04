@@ -17,7 +17,7 @@ import { StatsCalendar } from '@/components/daily-puzzles/StatsCalendar';
 import { BarChart } from '@/components/ui/bar-chart';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { apiQuery } from '@/lib/contract/client';
 import { DESK_MODES } from '@/lib/daily-puzzles/desk-modes';
@@ -77,10 +77,14 @@ export function DailyStats() {
     return (
       <PuzzlePage width="md">
         {heading}
-        <div className="space-y-4" aria-busy>
-          <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-40 w-full" />
+        {/* The "Overall" section with its real labels and skeleton figures, then the calendar's place. */}
+        <div
+          className="flex flex-col gap-8"
+          role="status"
+          aria-label={t('loading', { defaultValue: 'Loading your statistics…' })}
+        >
+          <Overall stats={null} />
+          <Skeleton className="h-40 w-full" aria-hidden />
         </div>
       </PuzzlePage>
     );
@@ -174,7 +178,8 @@ function Figures({
   items: {
     key: string;
     label: string;
-    value: string;
+    /** Null while the figures load: the label renders, the value is a skeleton of its line. */
+    value: string | null;
   }[];
 }) {
   return (
@@ -182,14 +187,16 @@ function Figures({
       {items.map((i) => (
         <div key={i.key} className="flex flex-col gap-1">
           <dt className="t-label">{i.label}</dt>
-          <dd className="t-title tabular-nums text-site-text">{i.value}</dd>
+          <dd className="t-title tabular-nums text-site-text">
+            {i.value ?? <SkeletonText variant="t-title" widths={['4ch']} />}
+          </dd>
         </div>
       ))}
     </dl>
   );
 }
 
-function Overall({ stats }: { stats: Stats }) {
+function Overall({ stats }: { stats: Stats | null }) {
   const { t, i18n } = useTranslation('daily-stats');
   const number = useMemo(() => new Intl.NumberFormat(i18n.language), [i18n.language]);
   return (
@@ -206,21 +213,21 @@ function Overall({ stats }: { stats: Stats }) {
             label: t('figure-streak', {
               defaultValue: 'Current streak',
             }),
-            value: number.format(stats.currentStreak),
+            value: stats ? number.format(stats.currentStreak) : null,
           },
           {
             key: 'longest',
             label: t('figure-longest', {
               defaultValue: 'Longest streak',
             }),
-            value: number.format(stats.longestStreak),
+            value: stats ? number.format(stats.longestStreak) : null,
           },
           {
             key: 'days',
             label: t('figure-days-played', {
               defaultValue: 'Days played',
             }),
-            value: number.format(stats.daysPlayed),
+            value: stats ? number.format(stats.daysPlayed) : null,
           },
         ]}
       />
@@ -334,14 +341,14 @@ function ModeSection({ stats, title }: { stats: ModeStats; title: string }) {
                 label: t('figure-streak', {
                   defaultValue: 'Current streak',
                 }),
-                value: number.format(stats.currentStreak),
+                value: stats ? number.format(stats.currentStreak) : null,
               },
               {
                 key: 'longest',
                 label: t('figure-longest', {
                   defaultValue: 'Longest streak',
                 }),
-                value: number.format(stats.longestStreak),
+                value: stats ? number.format(stats.longestStreak) : null,
               },
               {
                 key: 'best',

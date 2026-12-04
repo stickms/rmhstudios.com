@@ -18,7 +18,6 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { SelectionBar } from '@/components/ui/selection-bar';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
@@ -30,6 +29,7 @@ import { HIGHLIGHT_NOTE_MAX, type MyHighlightRow } from '@/lib/reading/schema';
 import { cn } from '@/lib/utils';
 import { EMPTY_FILTERS, NotebookFilters, type NotebookFilterState } from './NotebookFilters';
 import { ExportDialog } from './ExportDialog';
+import { HighlightRowsSkeleton } from './HighlightRowsSkeleton';
 import { CardDecksLine, useMakeCard } from './MakeCardKit';
 import type { CardSource } from './MakeCardDialog';
 import { MAX_HIGHLIGHT_CARD_BATCH } from '@/lib/study/highlight-cards';
@@ -381,7 +381,9 @@ export default function HighlightsNotebook() {
         </Button>
       </div>
       {query.isPending ? (
-        <Skeleton className="h-40 w-full" />
+        <div aria-busy="true">
+          <HighlightRowsSkeleton variant="notebook" />
+        </div>
       ) : query.isError ? (
         <EmptyState
           icon={Highlighter}

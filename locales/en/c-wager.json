@@ -22,6 +22,8 @@
   "empty-mine": "You haven't played any wager matches yet.",
   "empty-open": "No open challenges right now. Post one and stake some coins!",
   "game": "Game",
+  "loading-list": "Loading wager matches…",
+  "loading-match": "Loading the match…",
   "new-challenge": "New challenge",
   "not-found": "This match no longer exists.",
   "open-seat": "Open seat",

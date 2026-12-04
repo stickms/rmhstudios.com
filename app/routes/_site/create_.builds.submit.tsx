@@ -11,13 +11,11 @@ import { BuildForm } from '@/components/user-builds';
 import { Button } from '@/components/ui/button';
 import type { Build } from '@/lib/user-builds-types';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { Spinner } from '@/components/ui/spinner';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { EmptyState } from '@/components/ui/empty-state';
 import { api } from '@/lib/contract/client';
 import { getUserBuildApi } from '@/lib/user-builds.contract';
 import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/_site/create_/builds/submit')({
   // `noindex`: an authoring form, and `Disallow`ed in robots.txt.
@@ -55,21 +53,11 @@ function SubmitBuildContent() {
       .finally(() => setLoadingBuild(false));
   }, [editId, session]);
 
-  if (isPending || loadingBuild || (editId && !build && !fetchError)) {
-    return (
-      <PageLayout
-        title={t('submit-a-build', { defaultValue: 'Submit a Build' })}
-        backTo="/create/builds"
-        wide
-      >
-        <div className="flex min-h-[40dvh] items-center justify-center">
-          <Spinner />
-        </div>
-      </PageLayout>
-    );
-  }
+  // A new build needs no data, so the form renders while the session resolves; an edit renders its header and the
+  // same form disabled until the build arrives. Both used to be a spinner under the bare title.
+  const pending = isPending || loadingBuild || Boolean(editId && !build && !fetchError);
 
-  if (!session) {
+  if (!isPending && !session) {
     return (
       <PageLayout
         title={t('submit-a-build', { defaultValue: 'Submit a Build' })}
@@ -114,7 +102,7 @@ function SubmitBuildContent() {
     );
   }
 
-  const isEditing = !!build;
+  const isEditing = Boolean(editId);
 
   // `PageLayout`, like every other route under `_site`. This used to be a
   // hand-rolled `min-h-screen bg-site-bg pt-20 pb-12` root with its own `<h1>`
@@ -144,10 +132,14 @@ function SubmitBuildContent() {
       }
       wide
     >
-      <div className={cn('space-y-[var(--site-section-gap)] pt-4 pb-12', arrival)}>
-        <div className="py-5 sm:py-6">
-          <BuildForm key={build?.id} build={build ?? undefined} />
-        </div>
+      <div className="space-y-[var(--site-section-gap)] pt-4 pb-12">
+        <fieldset
+          disabled={pending}
+          aria-busy={pending || undefined}
+          className="m-0 min-w-0 border-0 p-0 py-5 sm:py-6"
+        >
+          <BuildForm key={build?.id ?? 'new'} build={build ?? undefined} />
+        </fieldset>
         {!isEditing && (
           <div className="space-y-2 py-3">
             <h2 className="site-section-label">
@@ -169,15 +161,27 @@ function SubmitBuildContent() {
   );
 }
 
+/** The Suspense fallback keeps the page's header (it used to be a spinner outside `PageLayout`, title and all). */
+function SubmitBuildFallback() {
+  const { t } = useTranslation('user-builds');
+  return (
+    <PageLayout
+      title={t('submit-a-build', { defaultValue: 'Submit a Build' })}
+      description={t('share-project-with-community', {
+        defaultValue: 'Share your project with the community.',
+      })}
+      backTo="/create/builds"
+      backLabel={t('back-to-builds', { defaultValue: 'Back to Builds' })}
+      wide
+    >
+      {null}
+    </PageLayout>
+  );
+}
+
 function SubmitBuildPage() {
   return (
-    <ArrivalSuspense
-      fallback={
-        <div className="flex min-h-[60dvh] items-center justify-center">
-          <Spinner />
-        </div>
-      }
-    >
+    <ArrivalSuspense fallback={<SubmitBuildFallback />}>
       <SubmitBuildContent />
     </ArrivalSuspense>
   );

@@ -16,7 +16,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { myScheduleQuery, scheduleQuery } from '@/lib/schedule/schedule.queries';
 import type { ScheduleGrid } from '@/lib/schedule/schedule.contract';
-import { allDayKeyToDayIso, gridDayLabel, regroupByViewerDay, viewerDayKey } from '@/lib/schedule/slots';
+import { allDayKeyToDayIso, gridDayLabel, regroupByViewerDay, startOfDay, viewerDayKey } from '@/lib/schedule/slots';
 
 /**
  * `/calendar` — what's on, and what you're coming to.
@@ -135,29 +135,34 @@ function Week({ grid }: { grid: ScheduleGrid }) {
 }
 
 /**
- * `Week` before the grid arrives: the same seven day sections, named (the next seven days are known without asking),
- * each with two ruled rows of a time and a title. It used to be three 64px boxes, so everything under it (Game night)
- * jumped by hundreds of pixels when the week landed.
+ * The week before it loads, in the week's own shape: "Next up" (on the public week, which always has one) and the
+ * seven day sections, named, each with one ruled row. The days are the server's window (seven UTC days from today),
+ * so their names are real; only the entries wait. It used to be three rounded boxes.
  */
-function WeekSkeleton({ label }: { label: string }) {
-  const { i18n } = useTranslation('site');
-  const today = new Date();
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + i));
-    return d.toISOString();
-  });
+function WeekSkeleton({ withNext }: { withNext: boolean }) {
+  const { t, i18n } = useTranslation('site');
+  const start = startOfDay(new Date()).getTime();
+  const days = Array.from({ length: 7 }, (_, i) => new Date(start + i * 86_400_000).toISOString());
   return (
-    <div role="status" aria-label={label} className="space-y-[var(--site-section-gap)]">
-      {days.map((day) => (
+    <div className="space-y-[var(--site-section-gap)]" aria-busy="true">
+      <p role="status" className="sr-only">
+        {t('schedule-loading', { defaultValue: 'Loading the week…' })}
+      </p>
+      {withNext && (
+        <section aria-hidden className="border-b border-site-border pb-4">
+          <p className="t-label">{t('schedule-next', { defaultValue: 'Next up' })}</p>
+          <SkeletonText variant="t-heading" widths={['14rem']} className="mt-1" />
+          <SkeletonText variant="t-meta" widths={['9rem']} className="mt-1" />
+        </section>
+      )}
+      {days.map((day, i) => (
         <section key={day}>
           <h2 className="t-label">{gridDayLabel(day, i18n.language)}</h2>
           <ul aria-hidden className="mt-1">
-            {[0, 1].map((i) => (
-              <li key={i} className="flex items-baseline gap-3 border-b border-site-border py-2.5">
-                <SkeletonText variant="t-meta" widths={['3rem']} className="w-16 shrink-0" />
-                <SkeletonText variant="t-body" widths={[i === 0 ? '60%' : '40%']} className="min-w-0 flex-1" />
-              </li>
-            ))}
+            <li className="flex items-center gap-3 border-b border-site-border py-2.5">
+              <SkeletonText variant="t-meta" widths={['2.5rem']} className="w-16 shrink-0" />
+              <SkeletonText variant="t-body" widths={[i % 2 ? '45%' : '65%']} className="min-w-0 flex-1" />
+            </li>
           </ul>
         </section>
       ))}
@@ -179,7 +184,7 @@ function WhatsOn() {
           {t('schedule-error', { defaultValue: 'Could not load the schedule just now.' })}
         </p>
       )}
-      {!grid && !failed && <WeekSkeleton label={t('schedule-loading', { defaultValue: 'Loading the week' })} />}
+      {!grid && !failed && <WeekSkeleton withNext />}
       {grid && (
         <div className={cn('space-y-[var(--site-section-gap)]', arrival)}>
           <Week grid={grid} />
@@ -218,7 +223,7 @@ function Yours() {
           {t('calendar-mine-error', { defaultValue: 'Could not load your calendar just now.' })}
         </p>
       )}
-      {!grid && !failed && <WeekSkeleton label={t('calendar-mine-loading', { defaultValue: 'Loading your week' })} />}
+      {!grid && !failed && <WeekSkeleton withNext={false} />}
       {grid && (
         <div className={cn('space-y-[var(--site-section-gap)]', arrival)}>
           <Week grid={grid} />

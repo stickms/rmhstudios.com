@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { propertyTypeLabel } from '@/lib/homes/format';
 import type { Watch } from '@/lib/homes/types';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/contract/client';
@@ -78,8 +78,25 @@ export function WatchManager() {
 
   if (loading) {
     return (
-      <div className="grid place-items-center py-20 text-site-text-muted">
-        <Spinner size={32} className="text-site-text-muted" />
+      // Alert rows on their rules (label, criteria, place, the pause and delete slots), not a spinner.
+      <div className="border-t border-site-border" aria-busy="true">
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            aria-hidden
+            className="flex items-center justify-between gap-3 border-b border-site-border py-3.5"
+          >
+            <div className="min-w-0 flex-1">
+              <SkeletonText variant="t-body" widths={[i % 2 ? '8rem' : '11rem']} />
+              <SkeletonText variant="t-body" widths={[i % 2 ? '14rem' : '18rem']} />
+              <SkeletonText variant="t-meta" widths={['7rem']} className="mt-0.5" />
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              <Skeleton className="size-9 pointer-coarse:size-11" />
+              <Skeleton className="size-9 pointer-coarse:size-11" />
+            </div>
+          </div>
+        ))}
       </div>
     );
   }

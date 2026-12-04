@@ -26,7 +26,7 @@ function PracticeRoute() {
   const { weak } = Route.useSearch();
   return (
     <GameErrorBoundary gameName="RMH Music">
-      <ArrivalSuspense fallback={<GameLoadingFallback />}>
+      <ArrivalSuspense fallback={<GameLoadingFallback background="var(--app-bg)" foreground="var(--app-text)" />}>
         <PracticeLesson weak={weak === true} />
       </ArrivalSuspense>
     </GameErrorBoundary>

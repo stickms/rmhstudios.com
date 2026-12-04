@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { LOCALES, LOCALE_LABELS } from '@/lib/i18n/config';
 import { fetchJson } from '@/lib/http';
@@ -158,16 +158,29 @@ export function TranslatePage() {
               </label>
             </div>
 
-            {q.isPending ? (
-              <Skeleton className="h-40 w-full" />
-            ) : !ns ? (
+            {!ns ? (
               <EmptyState
-                className={arrival}
                 icon={Languages}
                 title={t('tr-choose', {
                   defaultValue: 'Choose a section to start',
                 })}
               />
+            ) : q.isPending ? (
+              // A page of strings in their row's shape: the key, the English line, the field and its button.
+              <ul aria-hidden>
+                {[0, 1, 2, 3].map((i) => (
+                  <li key={i} className="rule-row space-y-3 py-3">
+                    <div className="flex h-4 items-center">
+                      <Skeleton className="h-3 w-28" />
+                    </div>
+                    <SkeletonText variant="t-body" widths={[i % 2 ? '55%' : '75%']} />
+                    <div className="flex gap-2">
+                      <Skeleton className="h-10 flex-1" />
+                      <Skeleton className="h-9 w-24 pointer-coarse:h-11" />
+                    </div>
+                  </li>
+                ))}
+              </ul>
             ) : !q.data?.page?.items.length ? (
               <EmptyState
                 className={arrival}

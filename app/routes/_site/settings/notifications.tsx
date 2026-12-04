@@ -14,6 +14,7 @@ import { ReadingSubscriptionsSection } from '@/components/settings/ReadingSubscr
 import { MutedConversationsSection } from '@/components/settings/MutedConversationsSection';
 import { SettingsPageBody } from '@/components/settings/SettingsSection';
 import CalendarSettings from '@/components/calendar/CalendarSettings';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/notifications')({
   head: () => ({
@@ -27,6 +28,8 @@ export const Route = createFileRoute('/_site/settings/notifications')({
     ]);
     return undefined;
   },
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: settingsPending('NotificationsPending'),
   component: NotificationSettingsPage,
 });
 

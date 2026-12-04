@@ -21,7 +21,7 @@ export const Route = createFileRoute('/rmhmusic/songs/new')({
 function NewSongRoute() {
   return (
     <GameErrorBoundary gameName="RMH Music">
-      <ArrivalSuspense fallback={<GameLoadingFallback />}>
+      <ArrivalSuspense fallback={<GameLoadingFallback background="var(--app-bg)" foreground="var(--app-text)" />}>
         <SongMetaForm />
       </ArrivalSuspense>
     </GameErrorBoundary>

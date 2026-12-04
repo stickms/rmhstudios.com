@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { BookMarked, Highlighter, NotebookPen, Target } from 'lucide-react';
 import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { Tabs } from '@/components/ui/tabs';
-import { Skeleton } from '@/components/ui/skeleton';
 import { ArrivalSuspense } from '@/components/ui/arrive';
 import { parseReadingTab, type ReadingTab } from '@/lib/reading/tabs';
+import { ReadingTimeSkeleton } from './ReadingTimeSkeleton';
+import { HighlightRowsSkeleton } from './HighlightRowsSkeleton';
 
 const MyHighlightsPanel = lazy(() => import('./MyHighlightsPanel'));
 const HighlightsNotebook = lazy(() => import('./HighlightsNotebook'));
@@ -45,7 +46,7 @@ export function MyReadingView({ tab }: { tab: ReadingTab }) {
           })}
         </p>
       </div>
-      <ArrivalSuspense fallback={<Skeleton className="h-32 w-full" />}>
+      <ArrivalSuspense fallback={<ReadingTimeSkeleton />}>
         <ReadingTimeSection />
       </ArrivalSuspense>
       <Tabs
@@ -97,7 +98,8 @@ export function MyReadingView({ tab }: { tab: ReadingTab }) {
         ]}
       />
       <div>
-        <ArrivalSuspense fallback={<Skeleton className="h-40 w-full" />}>
+        {/* While a tab's chunk loads: rows of the tab's own row shape, not one 160px block. */}
+        <ArrivalSuspense fallback={<HighlightRowsSkeleton variant={tab === 'notebook' ? 'notebook' : 'list'} />}>
           {tab === 'highlights' ? <MyHighlightsPanel /> : null}
           {tab === 'notebook' ? <HighlightsNotebook /> : null}
           {tab === 'shelves' ? <ShelvesPanel /> : null}

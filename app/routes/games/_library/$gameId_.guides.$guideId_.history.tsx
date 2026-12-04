@@ -6,6 +6,7 @@ import { GuideHistory } from '@/components/games/GuideHistory';
 import { requireSessionServerFn } from '@/lib/auth/server-fn-guards.server';
 import { games } from '@/lib/catalog';
 import { getGuideForHistory } from '@/lib/games/guide-history.server';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 interface GuideHistoryPayload {
   gameId: string;
@@ -36,6 +37,7 @@ export const Route = createFileRoute('/games/_library/$gameId_/guides/$guideId_/
   }),
   loader: ({ params }) => fetchGuideHistory({ data: { gameId: params.gameId, guideId: params.guideId } }),
   component: GuideHistoryPage,
+  pendingComponent: gamePagePending('GuideHistoryPending'),
 });
 
 function GuideHistoryPage() {

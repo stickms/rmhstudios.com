@@ -28,6 +28,7 @@ import { ArrowRight, Info } from 'lucide-react';
 import { IMAGE_VARIANTS, variantUrl } from '@/lib/images/variants.gen';
 import { DeferOnNavigate } from '@/components/ui/defer-on-navigate';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import '@/components/create/storefront.css';
@@ -378,6 +379,44 @@ function StoreRows({
   );
 }
 
+/**
+ * The storefront before its first page: the hero's frame (when the view is featured) and rows of the row's own shape
+ * (meta, title, description, the picture at the end), on the same rules. An empty state that said "Loading…" used to
+ * stand in for all of it, so the toolbar sat over a short centred line until a full mosaic replaced it.
+ */
+function StorefrontSkeleton({ featured }: { featured: boolean }) {
+  const { t } = useTranslation('feed');
+  const count = 6;
+  return (
+    <div aria-busy="true">
+      <p role="status" className="sr-only">
+        {t('store-loading', { defaultValue: 'Loading…' })}
+      </p>
+      {featured && (
+        <div className="store-hero" aria-hidden>
+          <Skeleton className="min-h-[280px] w-full rounded-site min-[720px]:min-h-[340px]" />
+        </div>
+      )}
+      <div className="store-rows-wrap" aria-hidden>
+        <ul className="store-rows">
+          {Array.from({ length: count }, (_, i) => (
+            <li key={i} className="store-row" data-col={i % 2} data-last={i >= count - 2 ? '' : undefined}>
+              <div className="store-row__link">
+                <div className="store-row__text">
+                  <SkeletonText variant="t-meta" widths={['5rem']} />
+                  <SkeletonText variant="t-heading" widths={[i % 3 ? '60%' : '75%']} />
+                  <SkeletonText variant="t-body" lines={2} widths={['100%', '55%']} />
+                </div>
+                <div className="store-art store-row__art" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 // ── Storefront ────────────────────────────────────────────────────────────────
 
 export function Storefront({
@@ -386,6 +425,7 @@ export function Storefront({
   spotlightCount = 4,
   toolbar,
   emptyLabel,
+  loading = false,
 }: {
   /** In display order. The storefront does not sort or shuffle. */
   items: StoreItem[];
@@ -395,6 +435,8 @@ export function Storefront({
   /** Optional controls (search/sort/submit) rendered above the storefront. */
   toolbar?: ReactNode;
   emptyLabel?: ReactNode;
+  /** The first page (or a refetch from empty) is on its way: draw the storefront's shape, not the empty state. */
+  loading?: boolean;
 }) {
   const { hero, spotlight, mosaic } = useMemo(() => {
     if (!featured || items.length < 5) {
@@ -421,7 +463,9 @@ export function Storefront({
     <div className="store">
       {toolbar}
 
-      {items.length === 0 ? (
+      {items.length === 0 && loading ? (
+        <StorefrontSkeleton featured={featured} />
+      ) : items.length === 0 ? (
         <EmptyState
           description={
             emptyLabel ??

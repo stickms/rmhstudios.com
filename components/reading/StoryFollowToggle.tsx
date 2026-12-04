@@ -31,8 +31,20 @@ export function StoryFollowToggle({ slug, className }: { slug: string; className
   });
   const [busy, setBusy] = useState(false);
 
-  // Signed out (401) or still loading: nothing to press.
-  if (!signedIn || state.isPending || (state.error instanceof HttpError && state.error.status === 401)) return null;
+  // Signed out (401): nothing to press.
+  if (!signedIn || (state.error instanceof HttpError && state.error.status === 401)) return null;
+  // Signed in and the state on its way: the button is there, disabled, so the line beside it does not shift when it
+  // lands. Most members follow nothing, so "Follow" is the likely label.
+  if (state.isPending) {
+    return (
+      <Button type="button" size="sm" className={className} aria-busy="true" disabled>
+        <Bell aria-hidden />
+        {t('follow', {
+          defaultValue: 'Follow',
+        })}
+      </Button>
+    );
+  }
   if (state.isError) return null;
   const following = state.data.following;
 

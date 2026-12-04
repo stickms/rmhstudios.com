@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { YoursList } from '@/components/compete/YoursList';
 import { cn } from '@/lib/utils';
@@ -28,11 +28,22 @@ export function YoursPanel() {
 
   if (list.isPending) {
     return (
-      <div className="flex flex-col gap-3" aria-busy="true">
+      // `YoursList`'s rows: on rules, `py-3`, the name, the game and status, the place and prize.
+      <ul
+        className="flex flex-col"
+        role="status"
+        aria-label={t('yours-loading', { defaultValue: 'Loading your tournaments…' })}
+      >
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-16 rounded-site" />
+          <li key={i} className="rule-row" aria-hidden>
+            <div className="flex flex-col gap-1 py-3">
+              <SkeletonText variant="t-body" widths={[i % 2 ? '44%' : '58%']} />
+              <SkeletonText variant="t-meta" widths={['36%']} />
+              <SkeletonText variant="t-meta" widths={['24%']} />
+            </div>
+          </li>
         ))}
-      </div>
+      </ul>
     );
   }
   if (list.isError) {

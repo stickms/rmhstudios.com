@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { Bookmark } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useArrival } from '@/components/ui/arrive';
 import { apiQuery } from '@/lib/contract/client';
@@ -19,6 +19,7 @@ import { compareIdsParam, MAX_COMPARE } from '@/lib/homes/compare';
 import { cn } from '@/lib/utils';
 import { FavoriteNote } from './FavoriteNote';
 import { ListingCard } from './ListingCard';
+import { RowSkeleton } from './ListingGrid';
 import { Checkbox } from '@/components/ui/checkbox';
 
 export function SavedShelf() {
@@ -43,15 +44,27 @@ export function SavedShelf() {
 
   if (query.isPending) {
     return (
-      <div aria-busy="true">
+      // The compare bar is static, so it renders; each row is a listing row plus its Compare tick and note line.
+      <div className="w-full" aria-busy="true">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-site-border pb-3">
+          <p className="t-meta min-w-0 flex-1">
+            {t('compare-hint', {
+              defaultValue: 'Tick two to {{max}} homes to compare them side by side.',
+              max: MAX_COMPARE,
+            })}
+          </p>
+          <Button disabled>{t('compare-go', { defaultValue: 'Compare' })}</Button>
+        </div>
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="flex gap-3 border-b border-site-border py-3.5">
-            <Skeleton className="aspect-[4/3] w-32 shrink-0 rounded-site" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-5 w-24" />
-              <Skeleton className="h-4 w-40" />
+          <RowSkeleton key={i}>
+            <div className="mt-2 flex flex-col gap-2">
+              <div className="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11">
+                <Skeleton className="size-4 shrink-0" />
+                <SkeletonText variant="t-body" widths={['4rem']} />
+              </div>
+              <Skeleton className="h-9 w-28 pointer-coarse:h-11" />
             </div>
-          </div>
+          </RowSkeleton>
         ))}
       </div>
     );

@@ -18,6 +18,7 @@ import { BarChart } from '@/components/ui/bar-chart';
 import { DayHeatmap } from '@/components/ui/day-heatmap';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BarChartSkeleton, DayHeatmapSkeleton } from '@/components/ui/chart-skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/contract/client';
@@ -198,25 +199,16 @@ export function PracticeHistory() {
     );
   }
 
-  if (!data) {
-    return (
-      <Shell title={title} busy>
-        <div className="space-y-6" aria-busy>
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      </Shell>
-    );
-  }
-
-  const week = data.week;
-  const weekTotal = week.days.reduce((a, d) => a + d.minutes, 0);
-  const weekMax = Math.max(0, ...week.days.map((d) => d.minutes));
+  // Until the summary lands the page is already itself: the headings, the week picker, the recent-activity list (it
+  // loads on its own) and Clear history are drawn, and only the figures and the two charts wait, at their size. It used
+  // to be three short blocks, a third of the page's height, with every heading and control behind them.
+  const week = data?.week;
+  const weekTotal = week ? week.days.reduce((a, d) => a + d.minutes, 0) : 0;
+  const weekMax = week ? Math.max(0, ...week.days.map((d) => d.minutes)) : 0;
   const weekLabel = t('week-chart-label', {
     defaultValue: 'Minutes of practice per day',
   });
-  const year = heatDays(data.year, data.today, HEATMAP_DAYS);
+  const year = data ? heatDays(data.year, data.today, HEATMAP_DAYS) : [];
   const yearBest = year.reduce<{
     date: string;
     count: number;
@@ -225,11 +217,17 @@ export function PracticeHistory() {
   const yearLabel = t('year-label', {
     defaultValue: 'Practice per day, last 365 days',
   });
-  const empty = data.totalEntries === 0;
+  const empty = data?.totalEntries === 0;
+  const figure = (value: () => React.ReactNode) =>
+    data ? (
+      <span className={arrival}>{value()}</span>
+    ) : (
+      <Skeleton aria-hidden className="inline-block h-5 w-24 align-middle" />
+    );
 
   return (
-    <Shell title={title}>
-      <div className={`space-y-8 ${arrival ?? ''}`} style={CHART_INK}>
+    <Shell title={title} busy={!data}>
+      <div className="space-y-8" style={CHART_INK} aria-busy={!data || undefined}>
         {empty ? (
           <p className="text-app-text-muted">
             {t('empty-description', {
@@ -251,37 +249,45 @@ export function PracticeHistory() {
                 defaultValue: 'This week',
               })}
             >
-              {minutes(data.thisWeekMinutes)}
+              {figure(() => minutes(data!.thisWeekMinutes))}
             </Figure>
             <Figure
               label={t('last-week', {
                 defaultValue: 'Last week',
               })}
             >
-              {minutes(data.lastWeekMinutes)}
+              {figure(() => minutes(data!.lastWeekMinutes))}
             </Figure>
             <Figure
               label={t('goal-days-label', {
                 defaultValue: 'Daily goal',
               })}
             >
-              {t('goal-days', {
-                defaultValue: '{{met}} of {{count}} days with your goal met',
-                defaultValue_one: '{{met}} of {{count}} day with your goal met',
-                count: data.goalDays.elapsed,
-                met: number.format(data.goalDays.met),
-              })}
+              {figure(() =>
+                t('goal-days', {
+                  defaultValue: '{{met}} of {{count}} days with your goal met',
+                  defaultValue_one: '{{met}} of {{count}} day with your goal met',
+                  count: data!.goalDays.elapsed,
+                  met: number.format(data!.goalDays.met),
+                }),
+              )}
             </Figure>
           </dl>
-          <p className="mt-3 text-xs text-app-text-muted">
-            {t('goal-note', {
-              defaultValue:
-                'A day meets your goal with {{count}} finished activities: lessons, songs, sprints or card reviews.',
-              defaultValue_one:
-                'A day meets your goal with {{count}} finished activity: a lesson, a song, a sprint or a card review.',
-              count: data.dailyGoal,
-            })}
-          </p>
+          {data ? (
+            <p className={`mt-3 text-xs text-app-text-muted ${arrival ?? ''}`}>
+              {t('goal-note', {
+                defaultValue:
+                  'A day meets your goal with {{count}} finished activities: lessons, songs, sprints or card reviews.',
+                defaultValue_one:
+                  'A day meets your goal with {{count}} finished activity: a lesson, a song, a sprint or a card review.',
+                count: data.dailyGoal,
+              })}
+            </p>
+          ) : (
+            <div aria-hidden className="mt-3 flex h-4 items-center">
+              <Skeleton className="h-2.5 w-80 max-w-full" />
+            </div>
+          )}
         </section>
 
         <section className="space-y-3" aria-labelledby="rmm-history-week">
@@ -314,30 +320,36 @@ export function PracticeHistory() {
               ))}
             </Select>
           </div>
-          <BarChart
-            label={weekLabel}
-            summary={t('week-summary', {
-              defaultValue: '{{label}}, {{start}} to {{end}}: {{total}} in total, up to {{max}} in one day.',
-              label: weekLabel,
-              start: dateFormats.long(week.start),
-              end: dateFormats.long(week.days[6]?.date ?? week.start),
-              total: minutes(weekTotal),
-              max: minutes(weekMax),
-            })}
-            columns={{
-              label: t('table-day', {
-                defaultValue: 'Day',
-              }),
-              value: t('table-minutes', {
-                defaultValue: 'Practice time',
-              }),
-            }}
-            bars={week.days.map((d) => ({
-              label: dateFormats.day(d.date),
-              value: d.minutes,
-            }))}
-            format={minutes}
-          />
+          {week ? (
+            <div className={arrival}>
+              <BarChart
+                label={weekLabel}
+                summary={t('week-summary', {
+                  defaultValue: '{{label}}, {{start}} to {{end}}: {{total}} in total, up to {{max}} in one day.',
+                  label: weekLabel,
+                  start: dateFormats.long(week.start),
+                  end: dateFormats.long(week.days[6]?.date ?? week.start),
+                  total: minutes(weekTotal),
+                  max: minutes(weekMax),
+                })}
+                columns={{
+                  label: t('table-day', {
+                    defaultValue: 'Day',
+                  }),
+                  value: t('table-minutes', {
+                    defaultValue: 'Practice time',
+                  }),
+                }}
+                bars={week.days.map((d) => ({
+                  label: dateFormats.day(d.date),
+                  value: d.minutes,
+                }))}
+                format={minutes}
+              />
+            </div>
+          ) : (
+            <BarChartSkeleton />
+          )}
         </section>
 
         <section className="space-y-3" aria-labelledby="rmm-history-year">
@@ -346,33 +358,39 @@ export function PracticeHistory() {
               defaultValue: 'Last year',
             })}
           </h2>
-          <DayHeatmap
-            days={year}
-            label={yearLabel}
-            summary={
-              yearBest && yearBest.count > 0
-                ? t('year-summary', {
-                    count: Number(number.format(yearActive)),
-                    defaultValue_one: '{{label}}: practised on {{days}} day. Busiest day {{date}}.',
-                    defaultValue: '{{label}}: practised on {{days}} days. Busiest day {{date}}.',
-                    label: yearLabel,
-                    days: number.format(yearActive),
-                    date: dateFormats.long(yearBest.date),
-                  })
-                : t('year-summary-empty', {
-                    defaultValue: '{{label}}: no practice yet.',
-                    label: yearLabel,
-                  })
-            }
-            columns={{
-              date: t('table-day', {
-                defaultValue: 'Day',
-              }),
-              count: t('table-heat', {
-                defaultValue: 'Minutes, or activities when no time is known',
-              }),
-            }}
-          />
+          {data ? (
+            <div className={arrival}>
+              <DayHeatmap
+                days={year}
+                label={yearLabel}
+                summary={
+                  yearBest && yearBest.count > 0
+                    ? t('year-summary', {
+                        count: Number(number.format(yearActive)),
+                        defaultValue_one: '{{label}}: practised on {{days}} day. Busiest day {{date}}.',
+                        defaultValue: '{{label}}: practised on {{days}} days. Busiest day {{date}}.',
+                        label: yearLabel,
+                        days: number.format(yearActive),
+                        date: dateFormats.long(yearBest.date),
+                      })
+                    : t('year-summary-empty', {
+                        defaultValue: '{{label}}: no practice yet.',
+                        label: yearLabel,
+                      })
+                }
+                columns={{
+                  date: t('table-day', {
+                    defaultValue: 'Day',
+                  }),
+                  count: t('table-heat', {
+                    defaultValue: 'Minutes, or activities when no time is known',
+                  }),
+                }}
+              />
+            </div>
+          ) : (
+            <DayHeatmapSkeleton />
+          )}
         </section>
 
         <PracticeList />
@@ -380,7 +398,7 @@ export function PracticeHistory() {
         <div>
           <button
             type="button"
-            disabled={clearing || empty}
+            disabled={clearing || !data || empty}
             onClick={() => void clear()}
             className={`${SECONDARY_BUTTON} text-app-danger`}
           >

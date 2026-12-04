@@ -12,6 +12,7 @@
   "hold-name": "Hold to press",
   "lede": "Assisted runs are kept off the public boards but still count for progress, quests and coins. A run is assisted from the moment it starts, so switching these off mid-run does not put it on a board.",
   "load-failed": "Could not load your assists. Reload the page to try again.",
+  "loading": "Loading your assists…",
   "not-ranked": "Not ranked: assists were on.",
   "page-description": "Settings that supporting games honour: calmer visuals, a slower clock and no timed input.",
   "page-title": "Game assists",

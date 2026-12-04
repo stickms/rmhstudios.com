@@ -7,8 +7,8 @@ import { useRefusalText } from '@/components/errors/useRefusalText';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
+import { JamSectionPending } from './JamThemeResults';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/contract/client';
 import { toast } from '@/lib/toast';
@@ -52,7 +52,7 @@ export function JamSuggestions({ slug, signedIn }: { slug: string; signedIn: boo
       </p>
     );
   }
-  if (!view) return <Skeleton className="h-24 rounded-site" />;
+  if (!view) return <JamSectionPending title={t('title', { defaultValue: 'Suggest a theme' })} rows={1} />;
   // Closed, and nothing of yours to show: the section has nothing to say.
   if (!view.open && view.mine.length === 0) return null;
 

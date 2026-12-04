@@ -38,6 +38,7 @@ import { cn } from '@/lib/utils';
 import { LessonsEntry } from '@/components/rmhtype/lessons/LessonsEntry';
 import { ProgressEntry } from '@/components/rmhtype/progress/ProgressEntry';
 import { DailyEntry } from '@/components/rmhtype/daily/DailyEntry';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface LeaderboardEntry {
   rank: number;
@@ -81,19 +82,103 @@ function LeaderboardTable({
     useArrival(
       !loading,
     );
-  if (
-    loading
-  ) {
+  // The column headings are static: they render while the board loads, over ten rows of the loaded row's height
+  // (a 20px avatar line in `py-2.5`), instead of one "Loading..." line where a table will be.
+  const head = (
+        <thead>
+          <tr className="text-app-text-muted border-b border-app-border">
+            <th className="text-start py-2 pe-3 font-medium">
+              {t(
+                'col-rank',
+                {
+                  defaultValue:
+                    '#',
+                },
+              )}
+            </th>
+            <th className="text-start py-2 pe-3 font-medium">
+              {t(
+                'col-player',
+                {
+                  defaultValue:
+                    'Player',
+                },
+              )}
+            </th>
+            <th className="text-end py-2 pe-3 font-medium">
+              {t(
+                'col-score',
+                {
+                  defaultValue:
+                    'Score',
+                },
+              )}
+            </th>
+            <th className="text-end py-2 pe-3 font-medium">
+              {t(
+                'col-best-wpm',
+                {
+                  defaultValue:
+                    'Best WPM',
+                },
+              )}
+            </th>
+            <th className="text-end py-2 pe-3 font-medium">
+              {t(
+                'col-accuracy',
+                {
+                  defaultValue:
+                    'Accuracy',
+                },
+              )}
+            </th>
+            <th className="text-end py-2 font-medium">
+              {t(
+                'col-games',
+                {
+                  defaultValue:
+                    'Games',
+                },
+              )}
+            </th>
+          </tr>
+        </thead>
+  );
+  if (loading) {
     return (
-      <p className="text-sm text-app-text-muted text-center py-4">
-        {t(
-          'loading',
-          {
-            defaultValue:
-              'Loading...',
-          },
-        )}
-      </p>
+      <div
+        className="overflow-x-auto"
+        role="status"
+        aria-label={t('loading', { defaultValue: 'Loading...' })}
+      >
+        <table className="w-full text-sm">
+          {head}
+          <tbody aria-hidden>
+            {Array.from({ length: 10 }, (_, i) => (
+              <tr key={i} className="border-b border-app-border/50 last:border-b-0">
+                <td className="py-2.5 pe-3">
+                  <span className="flex h-5 items-center">
+                    <Skeleton className="h-3 w-5" />
+                  </span>
+                </td>
+                <td className="py-2.5 pe-3">
+                  <span className="flex h-5 items-center gap-2">
+                    <Skeleton className="size-5 rounded-full" />
+                    <Skeleton className={i % 2 ? 'h-3 w-20' : 'h-3 w-28'} />
+                  </span>
+                </td>
+                {[0, 1, 2, 3].map((c) => (
+                  <td key={c} className={c < 3 ? 'py-2.5 pe-3' : 'py-2.5'}>
+                    <span className="flex h-5 items-center justify-end">
+                      <Skeleton className="h-3 w-10" />
+                    </span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     );
   }
   if (
@@ -125,64 +210,7 @@ function LeaderboardTable({
       )}
     >
       <table className="w-full text-sm">
-        <thead>
-          <tr className="text-app-text-muted border-b border-app-border">
-            <th className="text-left py-2 pr-3 font-medium">
-              {t(
-                'col-rank',
-                {
-                  defaultValue:
-                    '#',
-                },
-              )}
-            </th>
-            <th className="text-left py-2 pr-3 font-medium">
-              {t(
-                'col-player',
-                {
-                  defaultValue:
-                    'Player',
-                },
-              )}
-            </th>
-            <th className="text-right py-2 pr-3 font-medium">
-              {t(
-                'col-score',
-                {
-                  defaultValue:
-                    'Score',
-                },
-              )}
-            </th>
-            <th className="text-right py-2 pr-3 font-medium">
-              {t(
-                'col-best-wpm',
-                {
-                  defaultValue:
-                    'Best WPM',
-                },
-              )}
-            </th>
-            <th className="text-right py-2 pr-3 font-medium">
-              {t(
-                'col-accuracy',
-                {
-                  defaultValue:
-                    'Accuracy',
-                },
-              )}
-            </th>
-            <th className="text-right py-2 font-medium">
-              {t(
-                'col-games',
-                {
-                  defaultValue:
-                    'Games',
-                },
-              )}
-            </th>
-          </tr>
-        </thead>
+        {head}
         <tbody>
           {entries.map(
             (
@@ -194,7 +222,7 @@ function LeaderboardTable({
                 }
                 className="border-b border-app-border/50 last:border-b-0"
               >
-                <td className="py-2.5 pr-3 font-mono text-app-text-muted">
+                <td className="py-2.5 pe-3 font-mono text-app-text-muted">
                   {entry.rank <=
                   3
                     ? [
@@ -207,7 +235,7 @@ function LeaderboardTable({
                       ]
                     : entry.rank}
                 </td>
-                <td className="py-2.5 pr-3 flex items-center gap-2">
+                <td className="py-2.5 pe-3 flex items-center gap-2">
                   {entry.avatarUrl ? (
                     <img
                       src={
@@ -225,23 +253,23 @@ function LeaderboardTable({
                     }
                   </span>
                 </td>
-                <td className="py-2.5 pr-3 text-right font-mono font-semibold text-app-accent">
+                <td className="py-2.5 pe-3 text-end font-mono font-semibold text-app-accent">
                   {entry.leaderboardScore.toFixed(
                     1,
                   )}
                 </td>
-                <td className="py-2.5 pr-3 text-right font-mono text-app-text-muted">
+                <td className="py-2.5 pe-3 text-end font-mono text-app-text-muted">
                   {entry.bestWpm.toFixed(
                     1,
                   )}
                 </td>
-                <td className="py-2.5 pr-3 text-right font-mono text-app-text-muted">
+                <td className="py-2.5 pe-3 text-end font-mono text-app-text-muted">
                   {entry.bestWpmAccuracy.toFixed(
                     1,
                   )}
                   %
                 </td>
-                <td className="py-2.5 text-right font-mono text-app-text-muted">
+                <td className="py-2.5 text-end font-mono text-app-text-muted">
                   {
                     entry.totalGamesPlayed
                   }

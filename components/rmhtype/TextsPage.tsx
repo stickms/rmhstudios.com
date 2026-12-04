@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { LineChart } from '@/components/ui/line-chart';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -321,7 +321,18 @@ function SelectedText({ textId }: { textId: string }) {
         role="status"
         aria-label={t('detail-loading', { defaultValue: 'Loading this text' })}
       >
-        <Skeleton className="h-40 w-full" />
+        {/* The detail's shape: its heading, a few lines of the body (capped at 160px when loaded), then the runs. */}
+        <div aria-hidden>
+          <SkeletonText variant="t-heading" widths={['14rem']} />
+          <div className="mt-2 space-y-1">
+            {['100%', '94%', '88%', '60%'].map((w) => (
+              <div key={w} className="flex h-5 items-center">
+                <Skeleton className="h-3" style={{ inlineSize: w }} />
+              </div>
+            ))}
+          </div>
+          <Skeleton className="mt-6 h-28 w-full" />
+        </div>
       </div>
     );
   }
@@ -494,11 +505,34 @@ export default function TextsPage() {
               </button>
             </div>
           ) : list.data === undefined ? (
-            <div className="space-y-3" role="status" aria-label={t('loading', { defaultValue: 'Loading your texts' })}>
-              <Skeleton className="h-14 w-full" />
-              <Skeleton className="h-14 w-full" />
-              <Skeleton className="h-14 w-full" />
-            </div>
+            // The list's own rows: a title and its figures line, the three actions at their button size, on rules.
+            <ul
+              className="border-t border-app-border"
+              role="status"
+              aria-label={t('loading', { defaultValue: 'Loading your texts' })}
+            >
+              {['w-48', 'w-36', 'w-56'].map((w) => (
+                <li
+                  key={w}
+                  aria-hidden
+                  className="flex flex-wrap items-center justify-between gap-3 border-b border-app-border py-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex h-6 items-center">
+                      <Skeleton className={`h-4 ${w}`} />
+                    </div>
+                    <div className="flex h-4 items-center">
+                      <Skeleton className="h-2.5 w-52" />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Skeleton className="h-9 w-20 pointer-coarse:h-11" />
+                    <Skeleton className="h-9 w-12 pointer-coarse:h-11" />
+                    <Skeleton className="h-9 w-14 pointer-coarse:h-11" />
+                  </div>
+                </li>
+              ))}
+            </ul>
           ) : (
             <div className={arrival}>
               <TextsList

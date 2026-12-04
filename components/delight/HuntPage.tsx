@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { fetchJson } from '@/lib/http';
@@ -118,7 +118,43 @@ export function HuntPage() {
             callbackURL="/hunt"
           />
         ) : q.isPending ? (
-          <Skeleton className="h-40 w-full" />
+          // The running hunt's shape: its title, progress and hint lines, the answer field and button, then the board's
+          // heading over three rows.
+          <div aria-busy="true" className="space-y-6">
+            <section aria-hidden className="space-y-3 py-5">
+              <div className="flex h-7 items-center">
+                <Skeleton className="h-4 w-48" />
+              </div>
+              <div className="flex h-5 items-center">
+                <Skeleton className="h-3.5 w-36" />
+              </div>
+              <SkeletonText variant="t-body" widths={['80%']} />
+              <div className="flex gap-2">
+                <Skeleton className="h-10 flex-1" />
+                <Skeleton className="h-9 w-20 pointer-coarse:h-11" />
+              </div>
+            </section>
+            <section>
+              <h2 className="site-section-label mb-3 flex items-center gap-2">
+                <Trophy className="size-4" aria-hidden />
+                {t('hunt-board', {
+                  defaultValue: 'Fastest finishers',
+                })}
+              </h2>
+              <ol aria-hidden>
+                {[0, 1, 2].map((i) => (
+                  <li key={i} className="rule-row flex items-center gap-3 py-3">
+                    <span className="w-6 text-sm text-site-text-muted">{i + 1}</span>
+                    <Skeleton className="size-7 shrink-0 rounded-full" />
+                    <span className="min-w-0 flex-1">
+                      <Skeleton className="h-3.5 w-32" />
+                    </span>
+                    <Skeleton className="h-3.5 w-12" />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </div>
         ) : !s ? (
           <EmptyState
             className={arrival}

@@ -23,7 +23,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/lib/toast';
 import { Target, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { cn } from '@/lib/utils';
 import type { GeneratedTest } from '@/lib/rmhtype/custom-test';
@@ -166,13 +166,41 @@ export function TypingStatsView({
       </div>
 
       {status === 'loading' ? (
+        // The loaded parts at their size: four figures, the keyboard itself (its keys are the layout's, not data; they
+        // draw untested until the timings land) and the worst-keys rows on rules.
         <div
-          className="space-y-3"
+          className="flex flex-col gap-4"
           role="status"
           aria-label={t('loading', { defaultValue: 'Loading your key statistics' })}
         >
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-40 w-full" />
+          <div aria-hidden className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i}>
+                <div className="flex h-4 items-center">
+                  <Skeleton className="h-2.5 w-20" />
+                </div>
+                <div className="flex h-7 items-center">
+                  <Skeleton className="h-4 w-12" />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div aria-hidden>
+            <KeyHeatmap keys={[]} layout={layout} />
+          </div>
+          <div aria-hidden className="flex flex-col gap-2">
+            <SkeletonText variant="t-label" widths={['6rem']} />
+            <ul>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <li key={i} className="flex items-center justify-between gap-4 border-b border-app-border py-2">
+                  <span className="flex h-6 items-center">
+                    <Skeleton className="h-4 w-4" />
+                  </span>
+                  <Skeleton className="h-2.5 w-40" />
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       ) : status === 'error' ? (
         <div>

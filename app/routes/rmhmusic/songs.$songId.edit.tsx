@@ -22,7 +22,7 @@ function EditSongRoute() {
   const { songId } = Route.useParams();
   return (
     <GameErrorBoundary gameName="RMH Music">
-      <ArrivalSuspense fallback={<GameLoadingFallback />}>
+      <ArrivalSuspense fallback={<GameLoadingFallback background="var(--app-bg)" foreground="var(--app-text)" />}>
         <EditorLoader songId={songId} />
       </ArrivalSuspense>
     </GameErrorBoundary>

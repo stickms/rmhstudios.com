@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
+import { StoryRowsSkeleton } from './AdminListSkeleton';
 import { apiJson } from '@/lib/reading/client';
 import type { AdminStory, StorySuggestion as Suggestion } from '@/lib/reading/schema';
 import { cn } from '@/lib/utils';
@@ -127,7 +128,9 @@ export default function AdminStories() {
       </form>
 
       {isPending ? (
-        <Skeleton className="h-32 w-full" />
+        <div aria-busy="true">
+          <StoryRowsSkeleton />
+        </div>
       ) : stories.length === 0 ? (
         <EmptyState
           className={arrival}

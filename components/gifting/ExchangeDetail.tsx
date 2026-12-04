@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { apiJson, errorCode } from '@/components/wallet/api';
@@ -80,7 +80,26 @@ export default function ExchangeDetail({ id }: { id: string }) {
     onError: (err) => toast.error(errorCode(err)),
   });
 
-  if (isLoading) return <Skeleton className="mx-4 mt-4 h-64" />;
+  // The header's shape in the page's own paddings: title and badge, the meta line, the organiser line, an action.
+  if (isLoading) {
+    return (
+      <div
+        className="space-y-4 px-4 pt-4 pb-12"
+        role="status"
+        aria-label={t('detail-loading', { defaultValue: 'Loading the exchange…' })}
+      >
+        <div className="space-y-3 p-4" aria-hidden>
+          <div className="flex flex-wrap items-center gap-2">
+            <SkeletonText variant="t-heading" widths={['12rem']} lineClassName="text-lg" />
+            <Skeleton className="h-5 w-12 rounded-full" />
+          </div>
+          <SkeletonText variant="t-body" widths={['80%']} lineClassName="text-sm" />
+          <SkeletonText variant="t-meta" widths={['10rem']} lineClassName="text-xs" />
+          <Skeleton className="h-9 w-36 pointer-coarse:h-11" />
+        </div>
+      </div>
+    );
+  }
   if (isError || !ex) {
     return (
       <EmptyState

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { SendFeedback } from '@/components/feedback/SendFeedback';
 import { useFeedbackLabels } from '@/components/feedback/feedback-labels';
@@ -27,10 +27,16 @@ export function MyFeedbackList() {
 
   if (isPending) {
     return (
-      <div className="space-y-3" aria-busy="true">
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
-      </div>
+      // Ruled rows in the row's shape: category and date, the message, the status line.
+      <ul aria-busy="true">
+        {[0, 1].map((i) => (
+          <li key={i} aria-hidden className="border-b border-site-border py-3">
+            <SkeletonText variant="t-label" widths={['9rem']} />
+            <SkeletonText variant="t-body" widths={[i ? '60%' : '85%']} className="mt-1" />
+            <SkeletonText variant="t-meta" widths={['7rem']} className="mt-1" />
+          </li>
+        ))}
+      </ul>
     );
   }
   if (isError) {

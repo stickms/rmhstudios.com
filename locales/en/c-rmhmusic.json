@@ -634,6 +634,7 @@
   "share-gone-title": "This result is no longer shared",
   "share-link-song": "{{song}}, {{mode}}",
   "share-load-failed": "Couldn't load this result.",
+  "share-loading": "Loading this result…",
   "share-play-today": "Play today's challenge",
   "share-points": "{{score}} points",
   "share-points_one": "{{score}} point",

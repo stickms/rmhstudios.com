@@ -135,6 +135,14 @@ export function ConnectionsMine() {
 export function YourGridsLink() {
   const { t } = useTranslation('connections-maker');
   const session = useSession();
+  // While the session resolves the link holds its place, disabled, beside "Make a grid".
+  if (session.isPending) {
+    return (
+      <Button variant="ghost" size="sm" disabled>
+        {t('your-grids-link', { defaultValue: 'Your grids' })}
+      </Button>
+    );
+  }
   if (!session.data?.user) return null;
   return (
     <Button asChild variant="ghost" size="sm">

@@ -89,7 +89,7 @@ export function LocationSearch({
   return (
     <div ref={boxRef} className="relative w-full">
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-site-text-muted" />
+        <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-site-text-muted" />
         <Input
           aria-label={placeholder}
           type="text"
@@ -105,13 +105,23 @@ export function LocationSearch({
             }
           }}
           placeholder={placeholder}
-          className="h-11 pl-9 pr-9"
+          className="h-11 ps-9 pe-9"
         />
         {loading ? (
-          <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-site-text-muted" />
+          <Loader2 className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-site-text-muted" />
         ) : (
           value && (
-            <IconButton icon={X} label="Clear location" size="icon-sm" className="absolute right-2.5 top-1/2" onClick={() => { onQueryChange(''); setResults([]); setOpen(false); }} />
+            <IconButton
+              icon={X}
+              label="Clear location"
+              size="icon-sm"
+              className="absolute end-2.5 top-1/2"
+              onClick={() => {
+                onQueryChange('');
+                setResults([]);
+                setOpen(false);
+              }}
+            />
           )
         )}
       </div>
@@ -138,7 +148,15 @@ export function LocationSearch({
         className="w-[var(--anchored-menu-anchor-w)] max-h-72"
       >
         {results.map((r, i) => (
-          <ListRow className="items-start gap-2.5" key={`${r.lat},${r.lng},${i}`} role="option" aria-selected={false} onClick={() => choose(r)} data-evert="" data-row-glow="">
+          <ListRow
+            className="items-start gap-2.5"
+            key={`${r.lat},${r.lng},${i}`}
+            role="option"
+            aria-selected={false}
+            onClick={() => choose(r)}
+            data-evert=""
+            data-row-glow=""
+          >
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-site-text-muted" aria-hidden />
             <span className="line-clamp-2">{r.label}</span>
           </ListRow>

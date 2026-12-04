@@ -1,6 +1,6 @@
 import { lazy } from 'react';
-import { Skeleton } from '@/components/ui/skeleton';
 import { ArrivalSuspense } from '@/components/ui/arrive';
+import { DailyShopPending } from './DailyShopPending';
 
 // The daily shop, bundles and loadouts are a separate chunk, fetched only when
 // the store's Daily tab opens. The split lives here rather than in the route
@@ -9,15 +9,10 @@ import { ArrivalSuspense } from '@/components/ui/arrive';
 const DailyShopPanel = lazy(() => import('./DailyShopPanel'));
 
 export function DailyTab({ signedIn }: { signedIn: boolean }) {
+  // The fallback is the panel's own loading view (today's real rows and chrome), so the panel does not fade in over
+  // it as a whole (wrap={false}); it fades in only each row's buttons when the daily-shop answer lands.
   return (
-    <ArrivalSuspense
-      fallback={
-        <div className="flex flex-col gap-3 pt-4">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-        </div>
-      }
-    >
+    <ArrivalSuspense wrap={false} fallback={<DailyShopPending signedIn={signedIn} />}>
       <DailyShopPanel signedIn={signedIn} />
     </ArrivalSuspense>
   );

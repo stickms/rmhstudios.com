@@ -7,7 +7,7 @@ import { Pause, Play, Trash2, Workflow } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   MAX_RECIPES,
   type RecipeTrigger,
@@ -208,7 +208,25 @@ export function RecipesManager() {
       </div>
 
       {recipes === null ? (
-        <Spinner />
+        <ul aria-hidden>
+          {[0, 1].map((i) => (
+            <li key={i} className="rule-row flex items-center gap-3 py-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex h-5 items-center">
+                  <Skeleton className={i ? 'h-3.5 w-32' : 'h-3.5 w-44'} />
+                </div>
+                <div className="flex h-4 items-center">
+                  <Skeleton className="h-3 w-40" />
+                </div>
+                <div className="flex h-4 items-center">
+                  <Skeleton className="h-3 w-24" />
+                </div>
+              </div>
+              <Skeleton className="size-9 shrink-0 pointer-coarse:size-11" />
+              <Skeleton className="size-9 shrink-0 pointer-coarse:size-11" />
+            </li>
+          ))}
+        </ul>
       ) : (
         <ul className={arrival}>
           {recipes.map((r) => (

@@ -10,17 +10,24 @@ import { useArrival } from '@/components/ui/arrive';
 import { api, apiQuery } from '@/lib/contract/client';
 import { clearPersonalBestsApi, getPersonalBestsApi } from '@/lib/game/personal-bests.contract';
 import { changeOf, formatBest, formatChange, improvementOver, stepSeries } from '@/lib/game/personal-bests';
+import type { z } from 'zod';
+import type { personalBestsSchema } from '@/lib/game/personal-bests-schema';
 import { toast } from '@/lib/toast';
 
 const RECENT = 10;
 const WINDOW_DAYS = 30;
 
+/** The player's record history in one game, as the API (and the hub's loader) answers it. */
+export type PersonalBestsData = z.infer<typeof personalBestsSchema>;
+
 /**
- * "Your bests" on a game's page: how the signed-in player's best moved over time. Nothing is
- * rendered while loading beyond a still skeleton, on an error, or when the player has no records;
- * the history is private to the player, so a signed-out viewer never reaches this component.
+ * "Your bests" on a game's page: how the signed-in player's best moved over time. The hub's loader
+ * reads the history with the page and passes it as `initial`, and the page draws this card only when
+ * there are records, so it is drawn once, whole. Without `initial` (that read failed) it asks for
+ * itself behind a skeleton of its own shape, and shows nothing on an error or when there are no
+ * records. The history is private to the player, so a signed-out viewer never reaches this component.
  */
-export function PersonalBests({ gameId }: { gameId: string }) {
+export function PersonalBests({ gameId, initial }: { gameId: string; initial?: PersonalBestsData }) {
   const { t, i18n } = useTranslation('personal-bests');
   const confirm = useConfirm();
   const queryClient = useQueryClient();
@@ -34,6 +41,7 @@ export function PersonalBests({ gameId }: { gameId: string }) {
   const query = useQuery({
     ...apiQuery(getPersonalBestsApi, input),
     retry: false,
+    ...(initial ? { initialData: initial } : {}),
   });
   const rows = useMemo(() => query.data?.rows ?? [], [query.data]);
   const lowerIsBetter = query.data?.lowerIsBetter ?? false;
@@ -103,10 +111,35 @@ export function PersonalBests({ gameId }: { gameId: string }) {
             defaultValue: 'Your bests',
           })}
         </h2>
-        <div className="stm-pb">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="mt-3 h-40 w-full" />
+        {/* The card's own geometry: the best line, the chart's caption row and its 640:260 plot, the recent rows on
+            their rules, the actions row. */}
+        <div className="stm-pb" aria-hidden>
+          <div className="stm-pb-head">
+            <span className="stm-pb-best flex h-[1lh] items-center">
+              <Skeleton className="h-[0.8em] w-48" />
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <Skeleton className="h-3.5 w-32" />
+            <Skeleton className="h-7 w-24" />
+          </div>
+          <Skeleton className="mt-2 aspect-[640/260] w-full" />
+          <ol className="stm-pb-rows">
+            {Array.from({ length: RECENT }, (_, i) => (
+              <li key={i} className="stm-pb-row items-center">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-3.5 w-14" />
+                <Skeleton className="h-3 w-12" />
+              </li>
+            ))}
+          </ol>
+          <div className="stm-pb-actions">
+            <Skeleton className="h-8 w-20" />
+          </div>
         </div>
+        <span role="status" className="stm-sr">
+          {t('loading', { defaultValue: 'Loading your bests…' })}
+        </span>
       </section>
     );
   }

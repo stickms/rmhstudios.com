@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Landmark } from 'lucide-react';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { fetchJson } from '@/lib/http';
@@ -41,7 +41,19 @@ export function MuseumPage() {
     >
       <div className="pt-4 pb-12">
         {q.isPending ? (
-          <Skeleton className="h-48 w-full" />
+          // Three eras on the timeline's rail: date label, title, a screenshot's frame and the body's lines.
+          <ol aria-hidden className="max-w-2xl border-s border-site-border ps-4">
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="rule-row space-y-3 py-3">
+                <Skeleton className="h-3 w-24" />
+                <div className="flex h-7 items-center">
+                  <Skeleton className={i % 2 ? 'h-4 w-40' : 'h-4 w-56'} />
+                </div>
+                <Skeleton className="aspect-video w-full rounded-site" />
+                <SkeletonText variant="t-body" lines={2} widths={['100%', '70%']} />
+              </li>
+            ))}
+          </ol>
         ) : !q.data?.eras.length ? (
           <EmptyState
             className={arrival}

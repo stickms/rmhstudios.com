@@ -31,6 +31,13 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
     "the group composer's frame while the group loads; GroupChatView swaps the whole column (useArrival there)",
   'components/ui/skeleton.tsx': 'the primitive itself (SkeletonText draws Skeleton lines); each caller owns the swap',
   'components/feed/FeedRowSkeleton.tsx': 'a home-feed row placeholder; components/feed/HomeFeed.tsx swaps it',
+  'components/ui/chart-skeleton.tsx': 'the bar chart and day heatmap placeholders; each caller owns the swap',
+  'components/reading/admin/AdminListSkeleton.tsx':
+    'reading admin list placeholders; the panels and their Suspense own the swap',
+  'components/reading/HighlightRowsSkeleton.tsx':
+    'highlight row placeholders; the panels and their Suspense own the swap',
+  'components/reading/ReadingTimeSkeleton.tsx':
+    'the reading time section placeholder; the section and its Suspense own the swap',
   'components/steam/LibraryHomePage.tsx':
     'the recents shelf placeholder, drawn only by the library pending page (components/steam/LibraryPending.tsx), which is the real page: nothing else in it arrives',
   'components/admin/AdminRowsSkeleton.tsx':
@@ -43,6 +50,26 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
     'the post and reply placeholders; components/feed/PostDetail.tsx and post-detail/ReplyList.tsx swap them',
   'components/ui/skeletons/DirectoryItemSkeleton.tsx':
     'directory item placeholders; components/feed/CommunitiesSkeleton.tsx draws them and CommunitiesColumn swaps them',
+  'components/steam/GamePagePending.tsx':
+    'the library and Steam web pages pending views (route pendingComponents); the router swaps each for its page, whose hero and frame are the same',
+  'components/steam/StorePage.tsx': 'StorePending, the route pendingComponent; the router swaps it for StorePage with the same frame',
+  'components/steam/HubPage.tsx': 'HubPending, the route pendingComponent; the router swaps it for HubPage with the same frame',
+  'components/steam/CardMarketPage.tsx':
+    'CardMarketPending, the route pendingComponent; the router swaps it for CardMarketPage with the same frame',
+  'components/tournaments/TournamentLoading.tsx':
+    'the tournament page while it loads; app/routes/_site/tournaments.$id.tsx swaps it (useArrival on the page body)',
+  'components/wager/WagerCard.tsx':
+    'WagerCardSkeleton, a wager row placeholder; components/compete/WagersSection.tsx and app/routes/_site/wager.$id.tsx swap it',
+  'components/wallet/WalletPanelPending.tsx':
+    "the wallet tabs' loading views; each panel (components/wallet/*Panel.tsx, DailyWheel, StakingCard) swaps its own with useArrival",
+  'components/wallet/StatementFigures.tsx':
+    'the statement frame with skeleton numbers; components/wallet/StatementPanel.tsx swaps them (useArrival, passed in as `arrival`)',
+  'components/wallet/DailyShopPending.tsx':
+    "the store's Daily tab before its data; components/wallet/DailyShopPanel.tsx swaps it (useArrival on each row's buttons)",
+  'components/settings/SettingsPending.tsx':
+    "the settings routes' pendingComponents; the router swaps each for its page, whose frame is the same",
+  'components/daily-puzzles/PuzzleLoading.tsx':
+    'a puzzle header and board placeholder; each *Game.tsx swaps it (an arrive-group wrapper)',
   'components/feed/CommunitiesSkeleton.tsx':
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
 };

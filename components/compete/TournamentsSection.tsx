@@ -76,10 +76,29 @@ export function TournamentsSection() {
       {yours ? (
         <YoursPanel />
       ) : loading ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-32 rounded-site" />
-          ))}
+        // The cells the brackets are drawn in (unfilled, on the same inset rules, split at the same container width):
+        // a name, the game and format, the prize and players.
+        <div role="status" aria-label={t('loading-list', { defaultValue: 'Loading tournaments…' })}>
+          <Cells columns={2}>
+            {[0, 1, 2, 3].map((i) => (
+              <li key={i}>
+                <div className="flex h-full flex-col gap-3" aria-hidden>
+                  <div className="min-w-0">
+                    <div className="flex h-6 items-center">
+                      <Skeleton className="h-4" style={{ inlineSize: i % 2 ? '55%' : '68%' }} />
+                    </div>
+                    <div className="flex h-5 items-center">
+                      <Skeleton className="h-3.5 w-2/5" />
+                    </div>
+                  </div>
+                  <div className="flex h-5 items-center gap-4">
+                    <Skeleton className="h-3.5 w-20" />
+                    <Skeleton className="h-3.5 w-10" />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </Cells>
         </div>
       ) : items.length === 0 ? (
         <EmptyState

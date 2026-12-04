@@ -596,9 +596,6 @@
   "components/wallet/GiftSubDialog.tsx": {
     "button": 2
   },
-  "components/wallet/StakingCard.tsx": {
-    "input": 1
-  },
   "components/wallet/TipDialog.tsx": {
     "button": 1
   },

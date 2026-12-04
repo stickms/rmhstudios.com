@@ -12,6 +12,7 @@
   "line-removed": "Removed line",
   "line-unchanged": "Unchanged line",
   "load-failed": "Could not load the history",
+  "loading": "Loading the history…",
   "no-note": "No note",
   "page-title": "History of {{title}}",
   "restore": "Restore this version",

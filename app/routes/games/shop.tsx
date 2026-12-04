@@ -4,6 +4,7 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { getShopData } from '@/lib/shop/list.server';
 import { ShopPage } from '@/components/steam/ShopPage';
 import { noindexHead } from '@/lib/seo';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 const fetchShop = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await getRequestSession();
@@ -15,6 +16,7 @@ export const Route = createFileRoute('/games/shop')({
   head: () => noindexHead('Points shop'),
   loader: () => fetchShop(),
   component: ShopRoute,
+  pendingComponent: gamePagePending('ShopPending'),
 });
 
 function ShopRoute() {

@@ -23,6 +23,7 @@ import { RemovalsPanel } from '@/components/moderation/RemovalsPanel';
 import { useSession } from '@/components/Providers';
 import { SettingsPageBody } from '@/components/settings/SettingsSection';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 interface SecuritySearch {
   /** Set by Better Auth when connecting a sign-in method failed (`error` code). */
@@ -40,6 +41,8 @@ export const Route = createFileRoute('/_site/settings/security')({
     await prefetchRouteQuery(context.queryClient, accountStandingQuery());
     return undefined;
   },
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: settingsPending('SecurityPending'),
   component: SecuritySettingsPage,
 });
 

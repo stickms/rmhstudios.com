@@ -9,6 +9,7 @@ import { getGuide } from '@/lib/games/meta.server';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 import { articleSchema, breadcrumbSchema, jsonLdScript } from '@/lib/schema';
 import { GAMES_INDEX_PATH } from '@/lib/seo-catalog';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 interface GuidePayload {
   gameId: string;
@@ -106,6 +107,7 @@ export const Route = createFileRoute('/games/_library/$gameId_/guides/$guideId')
   },
   loader: ({ params }) => fetchGuide({ data: { gameId: params.gameId, guideId: params.guideId } }),
   component: GuidePage,
+  pendingComponent: gamePagePending('GuidePending'),
 });
 
 function GuidePage() {

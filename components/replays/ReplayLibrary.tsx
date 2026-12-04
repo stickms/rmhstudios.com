@@ -15,7 +15,7 @@ import { ReplayOwnerActions, useReplayName } from '@/components/replays/ReplayOw
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival, useArrivingKeys, ARRIVE } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 
@@ -130,9 +130,18 @@ export function ReplayLibrary() {
     >
       {query.isPending ? (
         <div role="status" aria-label={t('loading', { defaultValue: 'Loading your replays' })}>
+          {/* ReplayRow's shape: the game and its meta line, then the owner actions (stacked on a phone). */}
           {[0, 1, 2].map((n) => (
-            <div key={n} className="flex items-center gap-3 border-b border-site-border py-3">
-              <Skeleton className="h-4 w-1/2" />
+            <div
+              key={n}
+              aria-hidden
+              className="flex flex-col gap-3 border-b border-site-border py-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0 flex-1">
+                <SkeletonText variant="t-body" widths={[n % 2 ? '35%' : '28%']} />
+                <SkeletonText variant="t-meta" widths={['60%']} className="mt-1" />
+              </div>
+              <Skeleton className="h-9 w-44 shrink-0 pointer-coarse:h-11" />
             </div>
           ))}
         </div>

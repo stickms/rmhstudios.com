@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { SafeLink } from '@/components/safety/SafeLink';
 import { api, apiQuery } from '@/lib/contract/client';
@@ -114,7 +114,15 @@ export function EventUpdates({
           )}
         </div>
       )}
-      {updates === null && !failed && <Skeleton className="h-10 w-full" />}
+      {updates === null && !failed && (
+        // The latest update in the row's shape: its text, then the author and time line.
+        <ul aria-busy="true">
+          <li aria-hidden className="flex flex-col gap-1 border-b border-site-border py-2">
+            <SkeletonText variant="t-body" widths={['85%']} />
+            <SkeletonText variant="t-meta" widths={['10rem']} />
+          </li>
+        </ul>
+      )}
       {failed && (
         <p role="alert" className="t-meta">
           {t('error-load', { defaultValue: 'Updates could not be loaded.' })}

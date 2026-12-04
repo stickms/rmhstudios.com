@@ -6,6 +6,7 @@ import { userDisplaySelect, resolveUserDisplay } from '@/lib/user-display';
 import { getTradeInventories, TradeError } from '@/lib/cards/trades.server';
 import { TradeComposer } from '@/components/steam/TradeComposer';
 import { noindexHead } from '@/lib/seo';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 const fetchComposer = createServerFn({ method: 'GET' })
   .validator((id: string) => id)
@@ -44,6 +45,7 @@ export const Route = createFileRoute('/games/trades/new/$id')({
     return data;
   },
   component: ComposerRoute,
+  pendingComponent: gamePagePending('CommunityPending'),
 });
 
 function ComposerRoute() {

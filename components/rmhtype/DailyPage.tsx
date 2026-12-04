@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RMHTYPE_DAILY_KEY, finishDailyRun, rmhTypeDailyQuery, startDailyRun } from '@/lib/rmhtype/rmhtype.queries';
 import { HttpError } from '@/lib/http';
-import { DAILY_WINDOW_MS, isoDay, type DailyState } from '@/lib/rmhtype/daily';
+import { DAILY_WINDOW_MS, dayKey, isoDay, type DailyState } from '@/lib/rmhtype/daily';
 import { formatDailyResult } from '@/lib/rmhtype/result-text';
 import type { TypingRunResult } from '@/lib/rmhtype/typing-run';
 import RmhTypeHeader from '@/components/rmhtype/RmhTypeHeader';
@@ -157,15 +157,23 @@ export default function DailyPage() {
   );
 
   if (phase !== 'ready' || !state) {
+    // The same tree as the loaded page (title block, body, board), so the board keeps its place and its query when the
+    // state lands: the leaderboard, its two tab strips and the date need nothing from today's state, only the day,
+    // which is the UTC date (`dayKey`). Only the date-and-streak line and the body wait.
     return (
       <div className="app-page">
         {header}
-        <div className="mx-auto w-full max-w-3xl flex-1 space-y-4 p-4 md:p-8">
-          <h1 className="text-xl font-semibold">
-            {t('title', {
-              defaultValue: 'Daily challenge',
-            })}
-          </h1>
+        <div className="mx-auto w-full max-w-3xl flex-1 space-y-8 p-4 md:p-8">
+          <div className="space-y-2">
+            <h1 className="text-xl font-semibold">
+              {t('title', {
+                defaultValue: 'Daily challenge',
+              })}
+            </h1>
+            <div aria-hidden className="flex h-5 items-center">
+              {phase === 'error' ? null : <Skeleton className="h-3 w-48" />}
+            </div>
+          </div>
           {phase === 'error' ? (
             <div role="alert" className="space-y-2">
               <p className="text-app-danger">
@@ -186,10 +194,10 @@ export default function DailyPage() {
                   defaultValue: 'Loading today’s challenge...',
                 })}
               </p>
-              <Skeleton className="h-6 w-1/2" />
-              <Skeleton className="h-32" />
+              <Skeleton aria-hidden className="h-32" />
             </div>
           )}
+          <DailyBoard today={dayKey(new Date())} refreshKey="" />
         </div>
       </div>
     );
@@ -383,18 +391,18 @@ export default function DailyPage() {
   return (
     <div className="app-page">
       {header}
-      <div className={`mx-auto w-full max-w-3xl flex-1 space-y-8 p-4 md:p-8 ${arrival ?? ''}`}>
+      <div className="mx-auto w-full max-w-3xl flex-1 space-y-8 p-4 md:p-8">
         <div className="space-y-2">
           <h1 className="text-xl font-semibold">
             {t('title', {
               defaultValue: 'Daily challenge',
             })}
           </h1>
-          <p className="font-mono text-sm text-app-text-muted">
+          <p className={`font-mono text-sm text-app-text-muted ${arrival ?? ''}`}>
             {isoDay(state.day)} · {streakText}
           </p>
         </div>
-        {body}
+        <div className={arrival}>{body}</div>
         <DailyBoard
           today={state.day}
           refreshKey={state.status === 'done' ? (state.result ? String(state.result.rank) : 'done') : state.status}

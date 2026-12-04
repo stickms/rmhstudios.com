@@ -19,7 +19,6 @@ import type { WhenSearch } from '@/lib/calendar/search';
 import { api, viewerTimeZone } from './api';
 import { PersonPicker } from './PersonPicker';
 import { useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
 
 function todayString(): string {
   const d = new Date();
@@ -41,8 +40,9 @@ export default function PollsHome({ attach }: { attach: WhenSearch }) {
     void api<{ polls: PollListItem[] }>('/api/when').then((r) => setPolls(r.data?.polls ?? []));
   }, [isPending, signedIn]);
 
-  if (isPending) return <Skeleton className="m-4 h-40" />;
-  if (!signedIn) {
+  // While the session resolves the page is drawn as for a member (intro, a disabled "New poll", the list heading over
+  // row placeholders): it used to be one 160px block in place of all of it.
+  if (!isPending && !signedIn) {
     return (
       <SignedOutPrompt
         icon={CalendarCheck}
@@ -57,7 +57,7 @@ export default function PollsHome({ attach }: { attach: WhenSearch }) {
   }
 
   return (
-    <div className={cn('space-y-[var(--site-section-gap)] px-4 pt-4 pb-12', sessionArrival)}>
+    <div className="space-y-[var(--site-section-gap)] px-4 pt-4 pb-12">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-site-text-muted">
           {t('home-intro', {
@@ -66,7 +66,7 @@ export default function PollsHome({ attach }: { attach: WhenSearch }) {
           })}
         </p>
         {!creating && (
-          <Button variant="default" size="sm" onClick={() => setCreating(true)}>
+          <Button variant="default" size="sm" disabled={isPending} onClick={() => setCreating(true)}>
             <Plus /> {t('home-new', { defaultValue: 'New poll' })}
           </Button>
         )}
@@ -79,7 +79,20 @@ export default function PollsHome({ attach }: { attach: WhenSearch }) {
           {t('home-list', { defaultValue: 'Your polls' })}
         </h2>
         {polls === null ? (
-          <Skeleton className="h-20" />
+          <ul aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="rule-row">
+                <div className="py-3">
+                  <div className="flex h-5 items-center">
+                    <Skeleton className={i % 2 ? 'h-3.5 w-36' : 'h-3.5 w-52'} />
+                  </div>
+                  <div className="flex h-4 items-center">
+                    <Skeleton className="h-3 w-40" />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
         ) : polls.length === 0 ? (
           <EmptyState
             icon={CalendarCheck}

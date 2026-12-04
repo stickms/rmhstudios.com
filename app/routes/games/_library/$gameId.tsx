@@ -22,6 +22,10 @@ import type { TrickView } from '@/lib/trick-week/trick-week';
 import { boardForGame } from '@/lib/replays.server';
 import type { BoardReplay } from '@/lib/game/replay-library';
 import { orFallback } from '@/lib/errors/settle';
+import { listPersonalBests } from '@/lib/game/personal-bests.server';
+import { getGameScoreRules, scoredGameIds } from '@/lib/game/registry';
+import type { PersonalBestsData } from '@/components/steam/GamePage';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 interface HubPayload {
   gameId: string;
@@ -53,6 +57,12 @@ interface HubPayload {
   updates: { notes: PatchNoteItem[]; follow: FollowState } | null;
   /** The game's top public replays; null when the title records no replays (no Replays section). */
   replays: BoardReplay[] | null;
+  /**
+   * The signed-in player's record history in a scored game, so "Your bests" is decided on the server (drawn with its
+   * rows, or not at all) instead of a client skeleton that then vanished for a player with no records. Null when it
+   * does not apply or the read failed; the card then asks for itself.
+   */
+  personalBests: PersonalBestsData | null;
 }
 
 const NO_RATINGS: RatingAgg = { average: 0, count: 0 };
@@ -70,7 +80,9 @@ const fetchHub = createServerFn({ method: 'GET' })
     const session = await getRequestSession();
     const viewerId = session?.user.id ?? null;
     const hasUpdates = kind === 'game' && !!updatesGame(gameId);
-    const [reviews, agg, guides, trickOfTheWeek, extras, alsoPlayed, updates, replays] = await Promise.all([
+    const scoreRules =
+      viewerId && kind === 'game' && scoredGameIds().includes(gameId) ? getGameScoreRules(gameId) : undefined;
+    const [reviews, agg, guides, trickOfTheWeek, extras, alsoPlayed, updates, replays, personalBests] = await Promise.all([
       kind === 'game' ? listReviews(gameId, viewerId) : [],
       kind === 'game' ? getRatingAgg(gameId) : NO_RATINGS,
       kind === 'game' ? listGuides(gameId, viewerId) : [],
@@ -84,6 +96,16 @@ const fetchHub = createServerFn({ method: 'GET' })
           }))
         : null,
       kind === 'game' ? boardForGame(gameId, viewerId) : null,
+      viewerId && scoreRules
+        ? orFallback(
+            listPersonalBests(viewerId, scoreRules.id).then((rows) => ({
+              lowerIsBetter: scoreRules.direction === 'lower-is-better',
+              rows,
+            })),
+            null,
+            { source: 'route:game-personal-bests' },
+          )
+        : null,
     ]);
     return {
       gameId,
@@ -107,6 +129,7 @@ const fetchHub = createServerFn({ method: 'GET' })
       alsoPlayed,
       updates,
       replays,
+      personalBests,
     };
   });
 
@@ -171,6 +194,8 @@ export const Route = createFileRoute('/games/_library/$gameId')({
         },
   loader: ({ params }) => fetchHub({ data: params.gameId }),
   component: GameHubPage,
+  // The hero, Play button, hub links and About card are catalog data: they draw while the hub's data loads.
+  pendingComponent: gamePagePending('GamePagePending'),
 });
 
 function GameHubPage() {

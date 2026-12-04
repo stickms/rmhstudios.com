@@ -11,7 +11,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { usePrompt } from '@/components/ui/prompt-dialog';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { isolateText } from '@/lib/i18n/user-text';
@@ -97,10 +97,19 @@ export function SavedGraphs({ activeId, onOpen, onDeleted }: SavedGraphsProps) {
       </h2>
 
       {list.isPending ? (
-        <div className="rmhcalc-saved__skeleton" aria-hidden="true">
-          <Skeleton className="h-9" />
-          <Skeleton className="h-9" />
-        </div>
+        // Two rows in the saved row's shape (title and functions lines, the rename and delete buttons) on its rule.
+        <ul className="rmhcalc-saved__list" aria-hidden="true">
+          {[0, 1].map((i) => (
+            <li key={i} className="rmhcalc-saved__row">
+              <div className="rmhcalc-saved__open">
+                <SkeletonText variant="t-body" widths={[i ? '6rem' : '8rem']} />
+                <SkeletonText variant="t-meta" widths={['10rem']} />
+              </div>
+              <Skeleton className="size-9 pointer-coarse:size-11" />
+              <Skeleton className="size-9 pointer-coarse:size-11" />
+            </li>
+          ))}
+        </ul>
       ) : list.isError ? (
         <div className="rmhcalc-saved__notice" role="alert">
           <p className="t-body">{t('load-failed', { defaultValue: 'Could not load your saved graphs.' })}</p>

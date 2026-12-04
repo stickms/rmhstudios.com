@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiQuery } from '@/lib/contract/client';
 import { getHomeListingPricesApi } from '@/lib/homes/prices.contract';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 
@@ -40,8 +40,23 @@ export function PriceHistory({ listingId }: { listingId: string }) {
   const changes = query.data?.changes ?? [];
   const arrival = useArrival(!query.isPending);
 
+  const heading = (
+    <h2 id="price-history-heading" className="mb-2 site-section-label">
+      {t('history-title', { defaultValue: 'Price history' })}
+    </h2>
+  );
+  // Most listings never change price, so the section always stands with at least one line: while it loads, one row's
+  // placeholder; with no changes, a line that says so. It used to be a 64px block that then vanished, pulling
+  // everything below it up.
   if (query.isPending) {
-    return <Skeleton className="mt-4 h-16 w-full" aria-hidden />;
+    return (
+      <section className="mt-4" aria-labelledby="price-history-heading" aria-busy="true">
+        {heading}
+        <div aria-hidden className="border-y border-site-border py-2">
+          <SkeletonText variant="t-body" widths={['14rem']} />
+        </div>
+      </section>
+    );
   }
   if (query.isError) {
     return (
@@ -50,14 +65,21 @@ export function PriceHistory({ listingId }: { listingId: string }) {
       </p>
     );
   }
-  if (changes.length === 0) return null;
+  if (changes.length === 0) {
+    return (
+      <section className={cn('mt-4', arrival)} aria-labelledby="price-history-heading">
+        {heading}
+        <p className="t-body border-y border-site-border py-2 text-site-text-muted">
+          {t('history-none', { defaultValue: 'No price changes since it was listed.' })}
+        </p>
+      </section>
+    );
+  }
 
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
   return (
     <section className={cn('mt-4', arrival)} aria-labelledby="price-history-heading">
-      <h2 id="price-history-heading" className="mb-2 site-section-label">
-        {t('history-title', { defaultValue: 'Price history' })}
-      </h2>
+      {heading}
       <ul className="border-t border-site-border">
         {changes.map((c) => (
           <li key={c.id} className="t-body flex flex-wrap items-baseline gap-x-3 border-b border-site-border py-2">

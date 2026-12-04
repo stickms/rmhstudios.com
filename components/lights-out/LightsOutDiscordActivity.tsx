@@ -542,7 +542,7 @@ function LeaderboardModal({
 
                 <div className="px-6 pb-6">
                     {loading ? (
-                        <div className="text-center text-[#b5bac1] text-sm py-6 animate-pulse">{t("loading", { defaultValue: "Loading..." })}</div>
+                        <div className="text-center text-[#b5bac1] text-sm py-6" role="status">{t("loading", { defaultValue: "Loading..." })}</div>
                     ) : ranked.length === 0 ? (
                         <div className={cn('text-center text-[#949ba4] text-sm py-6', arrival)}>{t("leaderboard-empty", { defaultValue: "No one has played yet today." })}</div>
                     ) : (
@@ -854,7 +854,7 @@ function DailyGame({ discord, onBack }: { discord: DiscordContext; onBack: () =>
     if (!grid) {
         return (
             <div className="min-h-dvh bg-[#313338] flex items-center justify-center">
-                <div className="animate-pulse text-[#b5bac1]">{t("loading", { defaultValue: "Loading..." })}</div>
+                <div role="status" className="text-[#b5bac1]">{t("loading", { defaultValue: "Loading..." })}</div>
             </div>
         );
     }
@@ -1106,7 +1106,7 @@ function RaceGame({ discord, onBack }: { discord: DiscordContext; onBack: () => 
     if (!lobby || lobby.phase === 'empty') {
         return (
             <div className="h-dvh bg-[#313338] flex items-center justify-center">
-                <div className="animate-pulse text-[#b5bac1]">{t("joining-lobby", { defaultValue: "Joining lobby..." })}</div>
+                <div role="status" className="text-[#b5bac1]">{t("joining-lobby", { defaultValue: "Joining lobby..." })}</div>
             </div>
         );
     }
@@ -1379,7 +1379,7 @@ function RaceGameplay({
     if (!grid) {
         return (
             <div className="h-dvh bg-[#313338] flex items-center justify-center">
-                <div className="animate-pulse text-[#b5bac1]">{t("loading", { defaultValue: "Loading..." })}</div>
+                <div role="status" className="text-[#b5bac1]">{t("loading", { defaultValue: "Loading..." })}</div>
             </div>
         );
     }

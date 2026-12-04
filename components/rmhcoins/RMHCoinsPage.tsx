@@ -5,6 +5,7 @@ import { TrendingUp, Gamepad2 } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { toast } from '@/lib/toast';
 import { useTranslation } from 'react-i18next';
@@ -99,13 +100,9 @@ export function RMHCoinsPage() {
     }
   };
 
-  if (isPending || loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Spinner />
-      </div>
-    );
-  }
+  // Only the balance waits for the balance. The tabs and the markets (public, and the reason most people come) used to
+  // wait behind a page-wide spinner for this one number.
+  const balancePending = isPending || loading;
 
   const tabs: TabItem[] = [
     {
@@ -126,12 +123,21 @@ export function RMHCoinsPage() {
   ];
 
   return (
-    <div className={cn('flex w-full flex-col gap-4', arrival)}>
+    <div className="flex w-full flex-col gap-4">
       {/* Balance bar — a balance once you have one, the offer of one before. */}
       <div className="flex items-center justify-between gap-3 py-3">
-        {signedIn ? (
+        {balancePending ? (
+          <div
+            className="flex h-8 items-center gap-2"
+            role="status"
+            aria-label={t('balance-loading', { defaultValue: 'Loading your balance…' })}
+          >
+            <CoinIcon className="size-6" />
+            <Skeleton className="h-6 w-14" aria-hidden />
+          </div>
+        ) : signedIn ? (
           <>
-            <div className="flex items-center gap-2">
+            <div className={cn('flex items-center gap-2', arrival)}>
               <CoinIcon className="size-6" />
               <span className="font-semibold text-2xl text-site-warning">{coins}</span>
               <span className="text-sm text-site-text-muted">

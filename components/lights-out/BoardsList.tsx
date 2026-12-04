@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { Tabs } from '@/components/ui/tabs';
 import { useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { useSession } from '@/components/Providers';
@@ -85,14 +85,14 @@ export function BoardsList() {
           aria-label={t('tabs-label', { defaultValue: 'Which boards' })}
         />
         {query.isPending ? (
-          <div
-            role="status"
-            aria-label={t('boards-loading', { defaultValue: 'Loading boards' })}
-            className="flex flex-col gap-3"
-          >
-            <Skeleton className="h-14 w-full" />
-            <Skeleton className="h-14 w-full" />
-            <Skeleton className="h-14 w-full" />
+          <div role="status" aria-label={t('boards-loading', { defaultValue: 'Loading boards' })}>
+            {/* Row's shape: a ruled row with the board's title and its meta line. */}
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex flex-col gap-1 border-b border-site-border py-3" aria-hidden>
+                <SkeletonText variant="t-body" widths={[i % 2 ? '45%' : '35%']} />
+                <SkeletonText variant="t-meta" widths={['70%']} />
+              </div>
+            ))}
           </div>
         ) : query.isError ? (
           <p role="alert" className="t-body text-site-text-muted">

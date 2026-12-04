@@ -19,12 +19,15 @@ import { useSession } from '@/components/Providers';
 import { SearchField } from '@/components/ui/search-field';
 import { LOCALES } from '@/lib/i18n/config';
 import { SETTINGS_DESTINATIONS, filterSettings, type SettingsGroup } from '@/lib/settings-nav';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/')({
   head: () => ({
     meta: [{ title: 'Settings | RMH Studios' }],
   }),
   loader: async () => ({ ownedThemes: await fetchOwnedThemes() }),
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: settingsPending('SettingsIndexPending'),
   component: SettingsPage,
 });
 

@@ -42,6 +42,7 @@ import { PRIMARY_BUTTON, SECONDARY_BUTTON, TEXT_BUTTON } from './buttons';
 import { FlashcardSession, type Answered } from './FlashcardLesson';
 import { InputSetup } from './InputSetup';
 import { FlashcardSkeleton, Shell } from './LessonScreen';
+import { useLearnerShape } from './useLearnerShape';
 import { beginActivity } from '@/lib/rmhmusic/learn/activity-clock';
 import { useInputRelease } from './useLearnInput';
 import { useArrival } from '@/components/ui/arrive';
@@ -116,6 +117,7 @@ export function PracticeLesson({ weak = false }: { weak?: boolean }) {
   const cardsStatus = useLearnStore((s) => s.cardsStatus);
   const [setupOpen, setSetupOpen] = useState(false);
   const setupButton = useRef<HTMLButtonElement>(null);
+  const shape = useLearnerShape();
   useInputRelease();
 
   // Dealt once (see the header). Until then null; an empty deal means nothing is due or new.
@@ -242,11 +244,17 @@ export function PracticeLesson({ weak = false }: { weak?: boolean }) {
     );
   } else {
     loading = true;
-    body = <FlashcardSkeleton />;
+    // The low card's height for an alto, read from the layout route's look at the profile before the store loads
+    // (as a lesson's placeholder does), so the card does not grow when the session is dealt.
+    body = (
+      <FlashcardSkeleton
+        low={shape.instrument === 'voice' && shape.voiceRange !== null && staffCardRange(shape.voiceRange) === 'low'}
+      />
+    );
   }
   const arrival = useArrival(!loading);
 
-  const ready = session !== null && session.length > 0;
+  const inputHidden = session !== null ? session.length === 0 : !loading;
   return (
     <Shell
       title={
@@ -260,9 +268,9 @@ export function PracticeLesson({ weak = false }: { weak?: boolean }) {
       }
       busy={session === null && status !== 'error' && cardsStatus !== 'load_failed'}
       action={
-        // As in a lesson: always in the header so nothing moves, hidden (and inert) until the
-        // session is on screen. Icon-only under 400px.
-        <div className={ready ? undefined : 'invisible'} inert={!ready || undefined}>
+        // As in a lesson: always in the header so nothing moves, and usable while the cards load; hidden (and inert)
+        // only when there is nothing to practise or the cards failed to load. Icon-only under 400px.
+        <div className={inputHidden ? 'invisible' : undefined} inert={inputHidden || undefined}>
           <button
             ref={setupButton}
             type="button"

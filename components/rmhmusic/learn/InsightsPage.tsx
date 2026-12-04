@@ -5,8 +5,8 @@
  * held up longest; a "Drill my weak spots" button into Practice; and the two settings on how cards are
  * scheduled (`PracticeSettings`).
  *
- * The numbers are `srs/insights.ts`; this file only lays them out. Each section has a fixed-height
- * skeleton while the cards load, so nothing moves when they arrive, and a new learner with nothing
+ * The numbers are `srs/insights.ts`; this file only lays them out. While the cards load the headings, the family rows,
+ * the settings and the link are already there and only the figures and lists wait at their size, and a new learner with nothing
  * answered yet gets one honest sentence instead of empty lists.
  */
 import { useMemo } from 'react';
@@ -53,20 +53,39 @@ function labelOf(t: T, cardId: string): string {
   return label === null ? cardId : itemName(t, label);
 }
 
-/** The placeholder: the same three sheets, each as tall as its loaded content's minimum. */
-function InsightsSkeleton() {
+/** One line of placeholder text in a row, at the row's `text-sm` line height. */
+function LineSkeleton({ width }: { width: string }) {
   return (
-    <div aria-hidden="true" className="space-y-6">
-      <div className="rmm-sheet h-52 p-4">
-        <div className="app-skeleton h-6 w-24" />
+    <span aria-hidden="true" className="flex h-5 items-center">
+      <span className={`app-skeleton h-3.5 ${width}`} />
+    </span>
+  );
+}
+
+/**
+ * The weak and strong lists before the cards land: a sheet with a family label and three rows, at the loaded rows'
+ * size. Their headings are placeholders too, since a learner with nothing answered gets neither section.
+ */
+function StrengthSkeleton() {
+  return (
+    <section aria-hidden="true" className="space-y-2">
+      <div className="flex h-8 items-center">
+        <span className="app-skeleton h-6 w-36" />
       </div>
-      <div className="rmm-sheet h-40 p-4">
-        <div className="app-skeleton h-6 w-32" />
+      <div className="rmm-sheet">
+        <div className="px-4 pt-3">
+          <LineSkeleton width="w-28" />
+        </div>
+        <ul className="divide-y divide-app-border">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className={ROW}>
+              <span className="app-skeleton h-4 w-20" />
+              <LineSkeleton width={i % 2 ? 'w-40' : 'w-48'} />
+            </li>
+          ))}
+        </ul>
       </div>
-      <div className="rmm-sheet h-44 p-4">
-        <div className="app-skeleton h-6 w-40" />
-      </div>
-    </div>
+    </section>
   );
 }
 
@@ -83,7 +102,12 @@ function StrengthList({ t, items, detail }: { t: T; items: readonly Strength[]; 
   );
 }
 
-function Loaded({ insights }: { insights: Insights }) {
+/**
+ * The page. `insights` is null while the cards load: the section headings, the four family rows of "Due", the settings
+ * and the link are static and render for real; only the counts and the weak and strong lists wait, each held at its
+ * loaded size. (It used to be three boxes with the headings drawn inside them.)
+ */
+function Loaded({ insights, arrival }: { insights: Insights | null; arrival?: string }) {
   const { t } = useTranslation('c-rmhmusic');
   const recall = (s: Strength) =>
     t('insights-recall', { value: recallPercent(s.recall), defaultValue: '{{value}}% likely to recall now' });
@@ -98,12 +122,30 @@ function Loaded({ insights }: { insights: Insights }) {
           defaultValue: 'holds for about {{days}} days',
         });
   };
-  const hasWeak = FAMILIES.some((f) => insights.weakest[f].length > 0);
-  const hasStrong = FAMILIES.some((f) => insights.strongest[f].length > 0);
+  const hasWeak = insights !== null && FAMILIES.some((f) => insights.weakest[f].length > 0);
+  const hasStrong = insights !== null && FAMILIES.some((f) => insights.strongest[f].length > 0);
   return (
     <div className="space-y-6">
-      {insights.reviewed === 0 ? (
-        <section className="rmm-sheet space-y-3 p-5">
+      {insights === null ? (
+        <>
+          <section aria-labelledby="insights-due" className="space-y-2">
+            <h2 id="insights-due" className={HEADING}>
+              {t('insights-due', { defaultValue: 'Due' })}
+            </h2>
+            <ul className="rmm-sheet divide-y divide-app-border">
+              {FAMILIES.map((f, i) => (
+                <li key={f} className={ROW}>
+                  <span className="text-app-text">{familyName(t, f)}</span>
+                  <LineSkeleton width={i % 2 ? 'w-44' : 'w-56'} />
+                </li>
+              ))}
+            </ul>
+          </section>
+          <StrengthSkeleton />
+          <StrengthSkeleton />
+        </>
+      ) : insights.reviewed === 0 ? (
+        <section className={`rmm-sheet space-y-3 p-5 ${arrival ?? ''}`}>
           <p className="text-app-text-muted">
             {t('insights-empty', {
               defaultValue:
@@ -120,7 +162,7 @@ function Loaded({ insights }: { insights: Insights }) {
             <h2 id="insights-due" className={HEADING}>
               {t('insights-due', { defaultValue: 'Due' })}
             </h2>
-            <ul className="rmm-sheet divide-y divide-app-border">
+            <ul className={`rmm-sheet divide-y divide-app-border ${arrival ?? ''}`}>
               {FAMILIES.map((f) => {
                 const c = insights.families[f];
                 return (
@@ -143,7 +185,7 @@ function Loaded({ insights }: { insights: Insights }) {
           </section>
 
           {hasWeak ? (
-            <section aria-labelledby="insights-weak" className="space-y-2">
+            <section aria-labelledby="insights-weak" className={`space-y-2 ${arrival ?? ''}`}>
               <h2 id="insights-weak" className={HEADING}>
                 {t('insights-weak', { defaultValue: 'Weak spots' })}
               </h2>
@@ -166,7 +208,7 @@ function Loaded({ insights }: { insights: Insights }) {
           ) : null}
 
           {hasStrong ? (
-            <section aria-labelledby="insights-strong" className="space-y-2">
+            <section aria-labelledby="insights-strong" className={`space-y-2 ${arrival ?? ''}`}>
               <h2 id="insights-strong" className={HEADING}>
                 {t('insights-strong', { defaultValue: 'Going strong' })}
               </h2>
@@ -210,12 +252,7 @@ export function InsightsPage() {
   return (
     <Shell title={t('insights-title', { defaultValue: 'Insights' })} busy={gate === 'loading'}>
       <CardsGateNotice state={gate} returnTo="/rmhmusic/insights" />
-      {gate === 'loading' ? <InsightsSkeleton /> : null}
-      {insights ? (
-        <div className={arrival}>
-          <Loaded insights={insights} />
-        </div>
-      ) : null}
+      {gate === 'loading' || insights ? <Loaded insights={insights} arrival={arrival} /> : null}
     </Shell>
   );
 }

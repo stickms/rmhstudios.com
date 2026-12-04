@@ -23,10 +23,36 @@ import { GraphingCalculator } from '@/components/rmhcalculator/GraphingCalculato
 import { useNotebookTab } from '@/components/rmhcalculator/useNotebookTab';
 import { useBackOrFallback } from '@/hooks/useBackOrFallback';
 import { ArrivalSuspense } from '@/components/ui/arrive';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const MODEL_STORAGE_KEY = 'rmhcalc:model';
 type Mode = 'scientific' | 'graphing' | 'notebook';
 const NotebookTab = lazy(() => import('@/components/rmhcalculator/NotebookTab'));
+
+/**
+ * The notebook while its chunk loads: the toolbar's controls at their sizes (picker, title, New, Save) over the
+ * editor and results columns at the editor's twelve-line height, so the panel is not blank when the tab is chosen
+ * and the notebook lands in the frame it fills.
+ */
+function NotebookFallback() {
+  return (
+    <section aria-hidden className="space-y-3 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Skeleton className="h-9 w-40" />
+        <Skeleton className="h-9 min-w-0 flex-1" />
+        <Skeleton className="h-9 w-20 pointer-coarse:h-11" />
+        <Skeleton className="h-9 w-20 pointer-coarse:h-11" />
+      </div>
+      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] overflow-hidden rounded-site">
+        <div className="space-y-3 p-3">
+          <Skeleton className="h-3.5 w-1/2" />
+          <Skeleton className="h-3.5 w-2/5" />
+        </div>
+        <div className="box-content h-72 border-l border-site-border bg-site-surface p-3" />
+      </div>
+    </section>
+  );
+}
 
 function isCalcModel(v: unknown): v is CalcModel {
   return typeof v === 'string' && (CALC_MODELS as readonly string[]).includes(v);
@@ -162,7 +188,7 @@ export function RmhCalculatorApp() {
         hidden={mode !== 'notebook'}
       >
         {mode === 'notebook' && (
-          <ArrivalSuspense fallback={null}>
+          <ArrivalSuspense fallback={<NotebookFallback />}>
             <NotebookTab />
           </ArrivalSuspense>
         )}

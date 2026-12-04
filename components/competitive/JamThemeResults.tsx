@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { jamThemeVoteQuery } from '@/lib/competitive/jam-themes.queries';
 import { cn } from '@/lib/utils';
@@ -13,7 +13,7 @@ export function JamThemeResults({ slug }: { slug: string }) {
   const arrival = useArrival(view !== undefined);
 
   if (isError) return null;
-  if (!view) return <Skeleton className="h-24 rounded-site" />;
+  if (!view) return <JamSectionPending title={t('results-title', { defaultValue: 'The theme vote' })} rows={3} />;
   if (!view.enabled || view.phase !== 'closed' || view.candidates.length === 0) return null;
 
   return (
@@ -43,6 +43,30 @@ export function JamThemeResults({ slug }: { slug: string }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/**
+ * A jam theme section while its view loads: the section's real heading, a meta line, then rows on rules (`py-2`) the
+ * height of the shortlist's rows. The filled rounded block that stood here was neither the height nor the shape.
+ */
+export function JamSectionPending({ title, rows, meta = true }: { title: string; rows: number; meta?: boolean }) {
+  const { t } = useTranslation('c-ui');
+  return (
+    <section className="space-y-2" aria-busy="true" aria-label={title}>
+      <h2 className="t-heading">{title}</h2>
+      {meta ? <SkeletonText variant="t-meta" widths={['48%']} /> : null}
+      <ul aria-hidden>
+        {Array.from({ length: rows }, (_, i) => (
+          <li key={i} className="flex min-h-9 items-center border-b border-site-border py-2 pointer-coarse:min-h-11">
+            <SkeletonText variant="t-body" widths={[i % 2 ? '34%' : '46%']} className="flex-1" />
+          </li>
+        ))}
+      </ul>
+      <span role="status" className="sr-only">
+        {t('loading', { defaultValue: 'Loading…' })}
+      </span>
     </section>
   );
 }

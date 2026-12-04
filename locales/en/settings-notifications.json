@@ -26,6 +26,8 @@
   "email-title": "Email",
   "error": "Something went wrong",
   "from": "From",
+  "load-error": "Couldn't load your notification settings. Reload the page to try again.",
+  "loading": "Loading your notification settings…",
   "off": "Off",
   "quiet-desc": "Push notifications are held during these hours.",
   "quiet-end": "Quiet hours end",

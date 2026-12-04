@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { LineChart } from '@/components/ui/line-chart';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LineChartSkeleton } from '@/components/ui/chart-skeleton';
 import { Tabs } from '@/components/ui/tabs';
 import { useArrival } from '@/components/ui/arrive';
 import { api } from '@/lib/contract/client';
@@ -175,9 +176,26 @@ export function SongProgress({ songId }: { songId: string }) {
               )}
             </div>
           ) : query.isPending ? (
-            <div aria-busy className="space-y-2">
-              <Skeleton className="h-40 w-full" />
-              <Skeleton className="h-12 w-full" />
+            // The loaded shape: the summary line, the score chart at its own aspect, and three attempt rows on rules.
+            <div aria-busy="true" className="space-y-6">
+              <div aria-hidden className="flex h-5 items-center">
+                <Skeleton className="h-3 w-56" />
+              </div>
+              <LineChartSkeleton label={chartLabel} />
+              <ul aria-hidden>
+                {[0, 1, 2].map((i) => (
+                  <li key={i} className="flex justify-between gap-x-4 border-b border-app-border py-3">
+                    <div className="min-w-0">
+                      <div className="flex h-6 items-center">
+                        <Skeleton className="h-4 w-24" />
+                      </div>
+                      <div className="flex h-5 items-center">
+                        <Skeleton className="h-3 w-32" />
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : attempts.length === 0 ? (
             <p className="text-sm text-app-text-muted">

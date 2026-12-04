@@ -8,6 +8,7 @@ import { formatDuration } from '@/lib/rmhtube/utils';
 import { btn, btnPrimary, input, muted } from './ui';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface TrackRow {
   id: string;
@@ -82,7 +83,20 @@ export default function TrackTab() {
           {t('track-play', { defaultValue: 'Play alongside' })}
         </h4>
         {tracks === null ? (
-          <p className={muted}>{t('loading', { defaultValue: 'Loading…' })}</p>
+          // A track row in the row's shape (title and author, Load), with the wait announced, not printed.
+          <div aria-busy="true">
+            <p role="status" className="sr-only">
+              {t('loading', { defaultValue: 'Loading…' })}
+            </p>
+            <ul aria-hidden className="space-y-1">
+              <li className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-1 items-center">
+                  <Skeleton className="h-3.5 w-1/2" />
+                </div>
+                <Skeleton className="h-8 w-14" />
+              </li>
+            </ul>
+          </div>
         ) : tracks.length === 0 ? (
           <p className={cn(muted, arrival)}>
             {t('track-empty', { defaultValue: 'No commentary for this video yet.' })}

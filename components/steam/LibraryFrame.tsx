@@ -14,6 +14,7 @@ export function LibraryFrame({
   collections,
   signedIn,
   playtime,
+  playtimePending = false,
   kind,
   onKindChange,
   following,
@@ -28,6 +29,8 @@ export function LibraryFrame({
   signedIn: boolean;
   /** The member's playtime settings from the server, so the notice needs no fetch. */
   playtime?: PlaytimeSettings;
+  /** Drawn by the pending page: the settings are on their way with the loader, so the notice neither shows nor asks. */
+  playtimePending?: boolean;
   kind: LibraryKind;
   /** Show only the games the member follows. */
   following: boolean;
@@ -62,7 +65,7 @@ export function LibraryFrame({
         onIndex={onIndex}
       />
       <main className="stm-main">
-        <PlaytimeNotice initial={playtime} />
+        {playtimePending ? null : <PlaytimeNotice initial={playtime} />}
         {/* Keyed by page so a different game remounts the pane and fades up (`.stm-enter`);
             the list beside it stays mounted, so it keeps its scroll and selection. */}
         <div key={pathname} className="stm-enter">

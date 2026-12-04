@@ -10,7 +10,7 @@ import { Section } from '@/components/ui/rules';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useSession } from '@/components/Providers';
@@ -41,6 +41,25 @@ import { ConnectionsPractice, GROUP_BANDS as BAND } from '@/components/party/Con
 const ReportDialog = lazy(() =>
   import('@/components/moderation/ReportDialog').then((m) => ({ default: m.ReportDialog })),
 );
+
+/** Grid rows before the lists load: the title and meta lines and the rating's slot, on the row's rule. */
+function GridRowsSkeleton({ count }: { count: number }) {
+  return (
+    <div aria-hidden>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="flex items-center justify-between gap-3 border-b border-site-border py-3">
+          <div className="min-w-0 flex-1">
+            <SkeletonText variant="t-body" widths={[i % 2 ? '9rem' : '13rem']} />
+            <div className="flex h-4 items-center">
+              <Skeleton className="h-3 w-48 max-w-full" />
+            </div>
+          </div>
+          <Skeleton className="h-3.5 w-8 shrink-0" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function GridRow({ g, tag }: { g: GridSummary; tag?: string }) {
   const { t } = useTranslation('f-party');
@@ -124,8 +143,27 @@ export function ConnectionsSection() {
       </div>
       <div className={cn('space-y-[var(--site-section-gap)]', listArrival)}>
         {!data ? (
-          <div className="flex justify-center py-20">
-            <Spinner />
+          // Today's grid, then the two lists, each under its heading with ruled rows in the row's shape. (A spinner
+          // used to stand in for the headings too.)
+          <div aria-busy="true" className="space-y-[var(--site-section-gap)]">
+            <p role="status" className="sr-only">
+              {t('grids-loading', { defaultValue: 'Loading grids…' })}
+            </p>
+            <section className="space-y-3">
+              <h2 className="site-section-label flex items-center gap-2">
+                <CalendarCheck className="size-4 text-site-accent" aria-hidden />
+                {t('todays-grid', { defaultValue: 'Today’s grid' })}
+              </h2>
+              <GridRowsSkeleton count={1} />
+            </section>
+            <section className="space-y-3">
+              <h2 className="site-section-label">{t('top-rated', { defaultValue: 'Top rated' })}</h2>
+              <GridRowsSkeleton count={3} />
+            </section>
+            <section className="space-y-3">
+              <h2 className="site-section-label">{t('newest', { defaultValue: 'Newest' })}</h2>
+              <GridRowsSkeleton count={3} />
+            </section>
           </div>
         ) : (
           <>
@@ -222,10 +260,20 @@ export function ConnectionsPlay({ id }: { id: string }) {
     );
   }
   if (!grid) {
+    // The grid's own page before it loads: the header's title and byline lines are held (a no-break space each, so
+    // the header keeps its height and nothing below moves when the grid's title lands, where it used to swap in from
+    // "Connections grids"), then the 4 x 4 board.
     return (
-      <PageLayout title={t('conn-title', { defaultValue: 'Connections grids' })}>
-        <div className="flex justify-center py-20">
-          <Spinner />
+      <PageLayout title={'\u00a0'} description={'\u00a0'} backTo="/daily?tab=connections">
+        <div className="mx-auto max-w-2xl space-y-[var(--site-section-gap)] px-4 pt-4 pb-12" aria-busy="true">
+          <p role="status" className="sr-only">
+            {t('grid-loading', { defaultValue: 'Loading the grid…' })}
+          </p>
+          <div aria-hidden className="grid grid-cols-4 gap-2">
+            {Array.from({ length: 16 }, (_, i) => (
+              <Skeleton key={i} className="min-h-14 rounded-site" />
+            ))}
+          </div>
         </div>
       </PageLayout>
     );

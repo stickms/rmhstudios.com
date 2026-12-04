@@ -573,21 +573,81 @@ function RunFrame({
   );
 }
 
-function RunSkeleton({ song }: { song: Song }) {
+/**
+ * The run before the learner's settings (or the song) land: the score window and the input region held at their size,
+ * and the run's own buttons drawn for real, disabled, rather than a bar where they will be.
+ */
+function RunSkeleton({ song }: { song?: Song }) {
+  const { t } = useTranslation('c-rmhmusic');
   return (
-    <div aria-hidden="true">
-      <RunFrame
-        score={
-          <div className="rmm-score" data-song={song.id}>
-            <div className="app-skeleton h-full w-full" />
-          </div>
-        }
-        line=""
-        sub=""
-        controls={<div className="app-skeleton h-11 w-48" />}
-        answers={<div className="app-skeleton h-full w-full" />}
-        said=""
+    <RunFrame
+      score={
+        <div aria-hidden="true" className="rmm-score" data-song={song?.id}>
+          <div className="app-skeleton h-full w-full" />
+        </div>
+      }
+      line=""
+      sub=""
+      controls={
+        <>
+          <button type="button" disabled className={`${PRIMARY_BUTTON} min-w-24`}>
+            {t('sprint-start', {
+              defaultValue: 'Start',
+            })}
+          </button>
+          <button type="button" disabled className={SECONDARY_BUTTON}>
+            {t('song-hear', {
+              defaultValue: 'Hear it',
+            })}
+          </button>
+          <button type="button" disabled className={TEXT_BUTTON}>
+            {t('song-slower', {
+              defaultValue: 'Slower',
+            })}
+          </button>
+        </>
+      }
+      answers={<div aria-hidden="true" className="app-skeleton h-full w-full" />}
+      said=""
+    />
+  );
+}
+
+/**
+ * A song page while the song itself loads (`SongLoader`): the composer line held, the two ways to play drawn for real
+ * (disabled), and the run's frame. The title is the one thing that waits, as a bar in the heading's line.
+ */
+export function SongPendingBody() {
+  const { t } = useTranslation('c-rmhmusic');
+  return (
+    <div className="space-y-4">
+      <p aria-hidden="true" className="flex min-h-6 items-center">
+        <span className="app-skeleton h-3.5 w-40" />
+      </p>
+      <Tabs
+        dense
+        tabs={[
+          {
+            id: 'wait',
+            label: t('song-mode-wait', {
+              defaultValue: 'Wait for me',
+            }),
+            disabled: true,
+          },
+          {
+            id: 'play',
+            label: t('song-mode-play', {
+              defaultValue: 'Play along',
+            }),
+            disabled: true,
+          },
+        ]}
+        value="wait"
+        aria-label={t('song-modes', {
+          defaultValue: 'How to play',
+        })}
       />
+      <RunSkeleton />
     </div>
   );
 }
