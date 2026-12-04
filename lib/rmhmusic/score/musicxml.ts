@@ -4,6 +4,7 @@
  * expand or exhaust anything. Only the first part is read; anything the score model cannot hold is reported in
  * `warnings`, never dropped silently. Compressed `.mxl` is out of scope.
  */
+import { tiePairs } from './ties';
 import {
   MAX_EVENTS_PER_MEASURE,
   MAX_HEADS,
@@ -270,6 +271,12 @@ export function toMusicXml(doc: ScoreDoc, info: { title: string; composer: strin
     '<part-list><score-part id="P1"><part-name>Part</part-name></score-part></part-list>',
     '<part id="P1">',
   ];
+  const tieStarts = new Set<string>();
+  const tieStops = new Set<string>();
+  for (const t of tiePairs(doc)) {
+    tieStarts.add(`${t.from.measure}:${t.from.event}:${t.from.head}`);
+    tieStops.add(`${t.to.measure}:${t.to.event}:${t.to.head}`);
+  }
   doc.measures.forEach((m, i) => {
     out.push(`<measure number="${i + 1}">`);
     if (i === 0) {
@@ -290,21 +297,23 @@ export function toMusicXml(doc: ScoreDoc, info: { title: string; composer: strin
         `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${meta.bpm}</per-minute></metronome></direction-type><sound tempo="${meta.bpm}"/></direction>`,
       );
     }
-    for (const e of m.events) {
+    for (const [ei, e] of m.events.entries()) {
+      const mi = i;
       const beats =
         DIV_BEATS[e.dur] *
         (e.dots === 0 ? 1 : e.dots === 1 ? 1.5 : 1.75) *
         (e.tuplet ? e.tuplet.normal / e.tuplet.actual : 1);
       const duration = Math.max(1, Math.round(beats * DIVISIONS));
-      const tail =
-        `<duration>${duration}</duration>` +
+      // MusicXML order inside a note: pitch, duration, tie, type, dot, time-modification, notations.
+      const typed =
         `<type>${TYPE_NAMES[e.dur]}</type>` +
         '<dot/>'.repeat(e.dots) +
         (e.tuplet
           ? `<time-modification><actual-notes>${e.tuplet.actual}</actual-notes><normal-notes>${e.tuplet.normal}</normal-notes></time-modification>`
           : '');
+      const tail = `<duration>${duration}</duration>`;
       if (e.kind === 'rest') {
-        out.push(`<note><rest/>${tail}</note>`);
+        out.push(`<note><rest/>${tail}${typed}</note>`);
         continue;
       }
       if (e.chord)
@@ -312,11 +321,17 @@ export function toMusicXml(doc: ScoreDoc, info: { title: string; composer: strin
           `<harmony><root><root-step>${esc(e.chord[0] ?? 'C')}</root-step>${e.chord[1] === '#' ? '<root-alter>1</root-alter>' : e.chord[1] === 'b' ? '<root-alter>-1</root-alter>' : ''}</root><kind text="${esc(e.chord.slice(/^[A-G][#b]?/.exec(e.chord)?.[0].length ?? 1))}">other</kind></harmony>`,
         );
       e.heads.forEach((h, k) => {
+        // A tie is a start on the first head and a stop on the one it lands on, even over a barline.
+        const at = `${mi}:${ei}:${k}`;
+        const stop = tieStops.has(at);
+        const start = tieStarts.has(at);
         out.push(
           `<note>${k > 0 ? '<chord/>' : ''}<pitch><step>${h.pitch.letter}</step>${h.pitch.alter ? `<alter>${h.pitch.alter}</alter>` : ''}<octave>${h.pitch.octave}</octave></pitch>${tail}` +
-            (h.tieNext ? '<tie type="start"/>' : '') +
-            (h.tieNext || h.tab
-              ? `<notations>${h.tieNext ? '<tied type="start"/>' : ''}${h.tab ? `<technical><string>${h.tab.string}</string><fret>${h.tab.fret}</fret></technical>` : ''}</notations>`
+            (stop ? '<tie type="stop"/>' : '') +
+            (start ? '<tie type="start"/>' : '') +
+            typed +
+            (stop || start || h.tab
+              ? `<notations>${stop ? '<tied type="stop"/>' : ''}${start ? '<tied type="start"/>' : ''}${h.tab ? `<technical><string>${h.tab.string}</string><fret>${h.tab.fret}</fret></technical>` : ''}</notations>`
               : '') +
             '</note>',
         );

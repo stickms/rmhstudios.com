@@ -14,7 +14,12 @@ const META: ScoreDoc['meta'] = {
   clef: 'treble',
   display: 'staff',
 };
-const N = (letter: 'C' | 'D' | 'E' | 'G', octave: number, dur: Duration, extra: { tie?: boolean; dots?: 0 | 1 } = {}): ScoreEvent => ({
+const N = (
+  letter: 'C' | 'D' | 'E' | 'G',
+  octave: number,
+  dur: Duration,
+  extra: { tie?: boolean; dots?: 0 | 1 } = {},
+): ScoreEvent => ({
   kind: 'note',
   heads: [{ pitch: { letter, alter: 0, octave }, ...(extra.tie ? { tieNext: true } : {}) }],
   dur,
@@ -35,7 +40,10 @@ describe('eventBeats', () => {
 
 describe('scoreToSong', () => {
   it('joins tied notes, also across a barline', () => {
-    const song = scoreToSong(doc([N('C', 4, 'h'), N('E', 4, 'h', { tie: true })], [N('E', 4, 'h'), N('G', 4, 'h')]), info)!;
+    const song = scoreToSong(
+      doc([N('C', 4, 'h'), N('E', 4, 'h', { tie: true })], [N('E', 4, 'h'), N('G', 4, 'h')]),
+      info,
+    )!;
     const notes = notesOf(song);
     expect(notes.map((n) => n.beats)).toEqual([2, 4, 2]);
     expect(notes.map((n) => n.onset)).toEqual([0, 2, 6]);

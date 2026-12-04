@@ -17,7 +17,12 @@ const doc = (over: Partial<ScoreDoc> = {}): unknown => ({
   measures: [
     {
       events: [
-        { kind: 'note', heads: [{ pitch: { letter: 'E', alter: 0, octave: 4 }, tab: { string: 1, fret: 0 } }], dur: 'q', dots: 0 },
+        {
+          kind: 'note',
+          heads: [{ pitch: { letter: 'E', alter: 0, octave: 4 }, tab: { string: 1, fret: 0 } }],
+          dur: 'q',
+          dots: 0,
+        },
         { kind: 'rest', dur: 'h', dots: 1 },
       ],
     },
@@ -41,7 +46,8 @@ describe('scoreDocSchema', () => {
     const bad = doc() as ScoreDoc;
     const head = { pitch: { letter: 'E', alter: 0, octave: 4 }, tab: { string: 1, fret: 31 } } as const;
     expect(
-      scoreDocSchema.safeParse({ ...bad, measures: [{ events: [{ kind: 'note', heads: [head], dur: 'q', dots: 0 }] }] }).success,
+      scoreDocSchema.safeParse({ ...bad, measures: [{ events: [{ kind: 'note', heads: [head], dur: 'q', dots: 0 }] }] })
+        .success,
     ).toBe(false);
     expect(
       scoreDocSchema.safeParse({ ...bad, measures: [{ events: [{ kind: 'rest', dur: '128', dots: 0 }] }] }).success,

@@ -92,4 +92,38 @@ describe('MusicXML', () => {
     const e = parseMusicXml(xml).doc.measures[0]!.events[0]!;
     expect([e.dur, e.dots]).toEqual(['q', 1]);
   });
+
+  describe('ties', () => {
+    const note = (letter: 'C' | 'D', tieNext?: boolean) =>
+      ({
+        kind: 'note',
+        heads: [{ pitch: { letter, alter: 0, octave: 4 }, ...(tieNext ? { tieNext: true } : {}) }],
+        dur: 'w',
+        dots: 0,
+      }) as const;
+    const meta = { ...doc.meta, beats: 4, beatType: 4 };
+    const xmlOf = (events: (typeof doc.measures)[number]['events'][]) =>
+      toMusicXml({ ...doc, meta, measures: events.map((e) => ({ events: e })) }, { title: 't', composer: 'c' });
+
+    it('writes a stop on the note a tie lands on, over the barline, and round-trips it', () => {
+      const xml = xmlOf([[note('C', true)], [note('C', true)], [note('C')]]);
+      expect(xml.match(/<tie type="start"\/>/g)).toHaveLength(2);
+      expect(xml.match(/<tie type="stop"\/>/g)).toHaveLength(2);
+      expect(xml.match(/<tied type="stop"\/>/g)).toHaveLength(2);
+      // The middle note stops the first tie and starts the next, stop first, straight after its duration.
+      expect(xml).toContain('<duration>64</duration><tie type="stop"/><tie type="start"/><type>whole</type>');
+      const back = parseMusicXml(xml).doc;
+      expect(back.measures.map((m) => m.events[0]!.kind === 'note' && !!m.events[0]!.heads[0]!.tieNext)).toEqual([
+        true,
+        true,
+        false,
+      ]);
+    });
+
+    it('writes no tie that has nothing to land on', () => {
+      const xml = xmlOf([[note('C', true)], [note('D')]]);
+      expect(xml).not.toContain('type="start"/><type');
+      expect(xml).not.toMatch(/<tie |<tied /);
+    });
+  });
 });
