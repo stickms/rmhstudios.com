@@ -124,3 +124,10 @@ Once confirmed, they belong in `deploy/systemd/` beside the backup timer.
   the file was installed on the host.
 - **The status vhost is separate.** It serves a different subdomain and needs
   none of the main site's permissions; leave its header alone.
+- **The Demucs model is served from disk, not by the app.** `deploy.sh` (Step 5c, `deploy/ensure-demucs-model.sh`)
+  downloads the pinned 180 MB `htdemucs.<sha12>.onnx` into `/home/rmhstudios/models/demucs/` when it is missing, and
+  the vhost's `Alias /vendor/demucs/` + `ProxyPass /vendor/demucs/ !` serve it. That block only takes effect after the
+  operator syncs the vhost (needs `mod_headers`, already enabled). Apache's user must be able to traverse
+  `/home/rmhstudios` (`chmod o+x /home/rmhstudios`; the model dir itself is 755 and the file 644). `deploy.sh` curls
+  the file through the local Apache after downloading and logs a WARNING when it does not answer 200, which is the
+  signal that the vhost was not synced. A missing model only disables stem separation in the browser.

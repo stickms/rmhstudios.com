@@ -253,6 +253,9 @@ export function SongLibrary() {
           <Link to="/rmhmusic/songs/import" className={SECONDARY_BUTTON}>
             {t('song-import', { defaultValue: 'Import sheet music' })}
           </Link>
+          <Link to="/rmhmusic/songs/transcribe" className={SECONDARY_BUTTON}>
+            {t('song-transcribe', { defaultValue: 'Transcribe a recording' })}
+          </Link>
           <Link to="/rmhmusic/songs/new" className={PRIMARY_BUTTON}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t('song-new', { defaultValue: 'New song' })}

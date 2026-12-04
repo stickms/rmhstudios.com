@@ -1448,7 +1448,35 @@ if [ "$ENVIRONMENT" = "production" ]; then
     } 2>/dev/null || log "WARNING: the wiki step failed; the site deploy is unaffected."
 fi
 
-# ── Step 5c: RMexcHange engine (best-effort, production) ────────────────────
+# ── Step 5c: Demucs model (best-effort, production) ─────────────────────────
+# RMH Music's in-browser stem separation fetches a 180 MB ONNX model from /vendor/demucs/ on our own origin.
+# It lives on the VPS (not in git, the image or R2): deploy/ensure-demucs-model.sh downloads the pinned file
+# when it is missing, verifies its sha256 and size, and installs it atomically. A failed download only turns
+# the feature off in the browser and is retried by the next deploy; it never fails or rolls back the site.
+# Apache must serve the directory (an Alias in deploy/apache/rmhstudios.conf), and the sandboxed deploy cannot
+# edit the vhost, so this also says so once when the live origin does not serve the file yet.
+if [ "$ENVIRONMENT" = "production" ]; then
+    {
+        step_start "Checking the Demucs model (best-effort)..."
+        if [ -f "$REPO_DIR/deploy/ensure-demucs-model.sh" ]; then
+            . "$REPO_DIR/deploy/ensure-demucs-model.sh"
+            ensure_demucs_model
+            _demucs_file=$(demucs_model_file)
+            if [ -e "${DEMUCS_MODEL_DIR:-/home/rmhstudios/models/demucs}/$_demucs_file" ]; then
+                _demucs_code=$(curl -s -o /dev/null -w '%{http_code}' -I --max-time 8 -H 'Host: rmhstudios.com' \
+                    "http://127.0.0.1/vendor/demucs/$_demucs_file" 2>/dev/null || echo 000)
+                if [ "$_demucs_code" != "200" ]; then
+                    log "WARNING: the Demucs model is on disk but the live Apache answers $_demucs_code for /vendor/demucs/$_demucs_file."
+                    log "Sync deploy/apache/rmhstudios.conf to the host vhost (the /vendor/demucs/ Alias), make sure the model"
+                    log "directory and its parents are world-readable, then validate and reload Apache (deploy/apache/README.md)."
+                fi
+            fi
+        fi
+        step_done
+    } 2>/dev/null || log "WARNING: the Demucs model step failed; the site deploy is unaffected."
+fi
+
+# ── Step 5d: RMexcHange engine (best-effort, production) ────────────────────
 # rmx-server sits behind the `exchange` compose profile, so the `dc up` above never touches it. With
 # RMX_INTERNAL_SECRET in the env file it is started here and rolled onto the image this deploy tagged (`up -d`
 # recreates it only when :latest moved), after the site is healthy. It recovers from its latest snapshot and the

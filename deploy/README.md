@@ -250,7 +250,7 @@ The exchange has one switch: a non-empty `RMX_INTERNAL_SECRET=<a long random str
 rmx-server share it. While it is empty, every `/api/v1/exchange/*` route answers 503, the page shows "Exchange
 offline", and deploy.sh leaves the `exchange` compose service alone (a failed exchange image pull only warns).
 
-Once it is set, every production deploy (deploy.sh step 5c, after the site is healthy):
+Once it is set, every production deploy (deploy.sh step 5d, after the site is healthy):
 
 1. pulls the exchange image by its release digest with web and full. A failed pull now fails the deploy, as theirs do;
 2. runs `docker compose --profile exchange up -d --no-build exchange`. That starts the service the first time and

@@ -566,6 +566,7 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   '/rmhmusic/songs': 'personal', // the songs library: the learner's songs and folders and a search of public songs, behind sign-in
   '/rmhmusic/songs/new': 'personal', // the new-song form, behind sign-in
   '/rmhmusic/songs/import': 'personal', // sheet-music import, behind sign-in
+  '/rmhmusic/songs/transcribe': 'personal', // audio to score, behind sign-in
   '/rmhmusic/history': 'personal', // the learner's own practice log and song attempts, behind sign-in
   '/rmhmusic/insights': 'personal', // the learner's own due counts, weak and strong spots and practice settings, behind sign-in
   '/rmhmusic/today': 'personal', // what the learner's own cards have due across the drills, behind sign-in
