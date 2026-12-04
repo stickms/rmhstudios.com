@@ -28,8 +28,8 @@ const RING: usize = MAX_DELAY_STEPS + 1;
 /// Calm breaks: while a name's own volatility is below its median, an unannounced jump arrives at
 /// this rate (per day of calm time), sized as a share of the name's daily idiosyncratic vol, and
 /// lifts its volatility to `CALM_BREAK_VOL` sds. No headline: resting quotes get run over.
-const CALM_BREAK_PER_DAY: f64 = 72.0;
-const CALM_BREAK_SIZE: f64 = 0.3;
+const CALM_BREAK_PER_DAY: f64 = 48.0;
+const CALM_BREAK_SIZE: f64 = 0.25;
 const CALM_BREAK_VOL: f64 = 1.5;
 
 #[derive(Clone, Debug, PartialEq)]

@@ -710,6 +710,39 @@ mod tests {
     }
 
     #[test]
+    fn firms_step_inside_a_member_at_the_touch_but_keep_a_spread() {
+        let mut m = Market::new(5, OPEN);
+        m.advance(30 * 60_000);
+        let member: AccountId = 9_000_001;
+        m.engine.open_account(member, 1_000_000_000, false);
+        let mut improved = 0;
+        for sym in 0..20 {
+            let id = SymbolId(sym as u16);
+            let (Some((b, _)), Some(_)) = m.top(id) else { continue };
+            let o = NewOrder {
+                account: member,
+                symbol: id,
+                side: Side::Buy,
+                ty: rmx_core::OrderType::Limit { price: b },
+                qty: 1,
+                tif: rmx_core::TimeInForce::Gtc,
+                post_only: true,
+                client_order_id: None,
+            };
+            let ts = m.ts;
+            m.engine.submit(o, ts).unwrap();
+            m.advance(STEP_MS);
+            let (Some((b2, _)), Some((a2, _))) = m.top(id) else { panic!("one-sided") };
+            assert!(b2 < a2, "{} crossed or locked", INSTRUMENTS[sym].symbol);
+            if b2 > b {
+                improved += 1;
+            }
+            m.engine.cancel_all(member, Some(id), m.ts);
+        }
+        assert!(improved >= 3, "firms improved on only {improved} of 20 names");
+    }
+
+    #[test]
     fn same_seed_same_market() {
         let run = || {
             let mut m = Market::new(42, OPEN);
