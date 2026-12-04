@@ -9,6 +9,7 @@
 
 import { createFileRoute, useNavigate, useParams } from '@tanstack/react-router';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
 
 export const REFERRAL_CODE_KEY = 'rmh-ref';
@@ -27,6 +28,7 @@ function ReferralLanding() {
   const { code } = useParams({ from: '/ref/$code' });
   const navigate = useNavigate();
   const { data: session, isPending } = useSession();
+  const { t } = useTranslation('site');
 
   useEffect(() => {
     if (isPending) return;
@@ -45,5 +47,12 @@ function ReferralLanding() {
     }
   }, [code, isPending, session, navigate]);
 
-  return null;
+  // A blank page used to stand here while the session resolved; it is a moment, but it should say what it is doing.
+  return (
+    <div className="grid min-h-dvh place-items-center bg-site-bg">
+      <p role="status" className="t-meta text-site-text-muted">
+        {t('ref-redirecting', { defaultValue: 'Taking you to RMH Studios…' })}
+      </p>
+    </div>
+  );
 }
