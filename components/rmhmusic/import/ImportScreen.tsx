@@ -16,7 +16,8 @@ import { useSheetImport, type PageError, type PageState } from './useSheetImport
 
 const FIELD =
   'min-h-11 w-full rounded-app-sm border border-app-border bg-app-surface px-3 text-sm text-app-text placeholder:text-app-text-muted';
-const FILE_FIELD = `${FIELD} file:mr-3 file:cursor-pointer file:rounded-app-sm file:border-0 file:bg-app-accent file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-app-accent-fg py-1.5 leading-8`;
+// The button sits 6px from the field's edge on every side; `px-3` from FIELD would push it further from the left.
+const FILE_FIELD = `${FIELD.replace(' px-3', '')} file:mr-3 file:cursor-pointer file:rounded-app-sm file:border-0 file:bg-app-accent file:h-7 file:px-3 file:text-sm file:font-medium file:text-app-accent-fg p-1.5`;
 
 export function ImportScreen() {
   const { t } = useTranslation('c-rmhmusic');
