@@ -67,4 +67,16 @@ describe('notesToDraft', () => {
     expect(d.meta).toMatchObject({ beats: 3, display: 'both', bpm: 120 });
     expect(sum(d.measures[0]!.events)).toBe(3);
   });
+
+  it('writes guitar an octave above where it sounds, under a treble8 clef', () => {
+    const guitar = notesToDraft([note(0, 0.5, 48)], { ...O, instrument: 'guitar' });
+    expect(guitar.meta.clef).toBe('treble8');
+    const head = guitar.measures[0]!.events[0];
+    expect(head?.kind === 'note' && head.heads[0]!.pitch).toMatchObject({ letter: 'C', octave: 4 });
+    // Other instruments are written where they sound.
+    const piano = notesToDraft([note(0, 0.5, 48)], O);
+    const p = piano.measures[0]!.events[0];
+    expect(piano.meta.clef).toBe('treble');
+    expect(p?.kind === 'note' && p.heads[0]!.pitch).toMatchObject({ letter: 'C', octave: 3 });
+  });
 });
