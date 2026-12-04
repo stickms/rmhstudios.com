@@ -30,6 +30,8 @@ function fixture(
     fakeDisk?: boolean;
     /** Extra lines for `.env.production`. */
     env?: string;
+    /** The host's Apache vhost: 'same' as the release, 'differs', or 'differs' with the root sync unit installed. */
+    apache?: 'same' | 'differs' | 'unit';
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), 'rmh-deploy-orchestration-'));
@@ -38,6 +40,29 @@ function fixture(
   mkdirSync(join(dir, 'bin'));
   copyFileSync(resolve('deploy.sh'), join(dir, 'deploy.sh'));
   copyFileSync(resolve('deploy/release-state.mjs'), join(dir, 'deploy/release-state.mjs'));
+  mkdirSync(join(dir, 'deploy/apache'));
+  writeFileSync(join(dir, 'deploy/apache/rmhstudios.conf'), 'ServerName release\n');
+  mkdirSync(join(dir, 'sites'));
+  if (options.apache)
+    writeFileSync(
+      join(dir, 'sites/rmhstudios.conf'),
+      options.apache === 'same' ? 'ServerName release\n' : 'ServerName live\n',
+    );
+  // The root path unit, played by systemctl: enabled, it answers the deploy's request as sync-vhost.sh would.
+  if (options.apache === 'unit')
+    writeFileSync(
+      join(dir, 'bin/systemctl'),
+      `#!/bin/bash
+[ "$1" = is-enabled ] || exit 1
+( for _ in $(seq 1 200); do
+    if [ -f "$MOCK_ROOT/.deploy-run/apache-request" ]; then
+      echo "$(cat "$MOCK_ROOT/.deploy-run/apache-request") \${MOCK_APACHE_RESULT:-synced}" > "$MOCK_ROOT/.deploy-run/apache-done"; exit 0
+    fi; sleep 0.05
+  done ) > /dev/null 2>&1 &
+exit 0
+`,
+      { mode: 0o755 },
+    );
   writeFileSync(
     join(dir, '.env.production'),
     'DATABASE_URL=postgresql://fixture:fixture@db:5432/rmh\n' + (options.env ?? ''),
@@ -52,6 +77,7 @@ if [ "\${MOCK_LATE_FAILURE:-0}" = 1 ]; then
 fi
 echo swap >> "$MOCK_ROOT/swaps"
 echo ::deploy-event::traffic-moved
+exit "\${MOCK_SWAP_EXIT:-0}"
 `,
   );
   writeFileSync(
@@ -85,6 +111,7 @@ esac
     join(dir, 'bin/docker'),
     `#!/bin/bash
 printf '%s\\n' "$*" >> "$MOCK_ROOT/docker.log"
+[ -z "\${STATUS_EXCHANGE_URL:-}" ] || echo "$STATUS_EXCHANGE_URL" >> "$MOCK_ROOT/status-exchange-url"
 if [ "$1" = pull ]; then
   # no-space: fails until the deploy has reclaimed (builder prune -af), or always
   if [ "\${MOCK_PULL_NOSPACE:-}" = always ] || { [ "\${MOCK_PULL_NOSPACE:-}" = 1 ] && [ ! -f "$MOCK_ROOT/reclaimed" ]; }; then
@@ -126,13 +153,9 @@ esac
       mode: 0o755,
     },
   );
-  writeFileSync(
-    join(dir, 'bin/curl'),
-    '#!/bin/bash\nexit 0\n',
-    {
-      mode: 0o755,
-    },
-  );
+  writeFileSync(join(dir, 'bin/curl'), '#!/bin/bash\nexit 0\n', {
+    mode: 0o755,
+  });
   // These cases enter with the deployment lock acquired. The stale observer
   // must still check serving identity inside that critical section.
   if (!options.realFlock)
@@ -180,6 +203,9 @@ case "$*" in *--output=size*) printf 'Size\\n100G\\n' ;; *) printf 'Avail\\n%sG\
     WORKER_SETTLE_SECONDS: '0',
     POST_DEPLOY_GUARD: '0',
     GUARD_LOG: posix(join(dir, 'guard.log')),
+    APACHE_SITES_DIR: posix(join(dir, 'sites')),
+    SYSTEMCTL_BIN: posix(join(dir, 'bin/systemctl')),
+    DEPLOY_APACHE_SYNC_WAIT_SECONDS: '3',
     ...extra,
   };
   const command = `PATH=${quote(posix(join(dir, 'bin')))}:${quote(posix(dirname(process.execPath)))}:"$PATH"; export PATH; exec bash ${quote(posix(join(dir, 'deploy.sh')))} production ${shaB}`;
@@ -300,8 +326,9 @@ describe('production deploy orchestration', () => {
     expect(docker).toMatch(/builder prune -f --filter until=72h/);
     expect(docker).not.toContain('builder prune -af');
   }, 25_000);
-  // RMexcHange (deploy/README.md "Enabling RMexcHange"): with its secret in the env file the engine is started and
-  // rolled after the site is healthy. It is best-effort: nothing about it may fail or roll back a release.
+  // RMexcHange (deploy/README.md "Enabling RMexcHange"): with its secret in the env file the engine is started in the
+  // services stage with the rest of the fleet, then checked for health after the site is healthy. It is best-effort:
+  // nothing about it may fail or roll back a release.
   const exchangeLines = (docker: string) => docker.split('\n').filter((line) => line.includes('--profile exchange'));
   const ON = { env: 'RMX_INTERNAL_SECRET=s3cret\n' };
   it('leaves the exchange alone while it has no secret', () => {
@@ -309,17 +336,36 @@ describe('production deploy orchestration', () => {
     expect(result.status, result.stdout + result.stderr).toBe(0);
     expect(exchangeLines(docker)).toEqual([]);
   }, 25_000);
-  it('rolls the exchange after the site is healthy when its secret is set', () => {
+  it('starts the exchange in the services stage, before the swap, and checks it after', () => {
     const { result, docker, stateDir } = fixture({}, ON);
     expect(result.status, result.stdout + result.stderr).toBe(0);
     const lines = docker.split('\n');
     const siteUp = lines.findIndex((l) => l.includes(' up -d ') && !l.includes('--profile'));
-    const exchangeUp = lines.findIndex((l) => l.includes('--profile exchange up -d --no-build exchange'));
+    const exchangeUps = lines.flatMap((l, i) =>
+      l.includes('--profile exchange up -d --no-build exchange') ? [i] : [],
+    );
     expect(siteUp).toBeGreaterThanOrEqual(0);
-    expect(exchangeUp).toBeGreaterThan(siteUp);
-    expect(result.stdout).toContain('Exchange engine is up');
+    expect(exchangeUps).toHaveLength(2);
+    expect(exchangeUps[0]).toBe(siteUp + 1);
+    const out = result.stdout;
+    expect(out.indexOf('Starting the exchange engine')).toBeGreaterThan(-1);
+    expect(out.indexOf('Starting the exchange engine')).toBeLessThan(out.indexOf('Hotswapping web container'));
+    expect(out).toContain('Exchange engine is up');
     expect(readState(stateDir, 'live')?.sha).toBe(shaB);
   }, 25_000);
+  // 2026-12-04: the deploy of 6fba84308 died during the bake and the exchange, then started only at the tail, was
+  // never created.
+  it('has created the exchange even when the swap fails', () => {
+    const { result, docker } = fixture({ MOCK_SWAP_EXIT: '1' }, ON);
+    expect(result.status).not.toBe(0);
+    expect(docker).toContain('--profile exchange up -d --no-build exchange');
+  }, 25_000);
+  it('points the status page at the exchange only while the exchange is on', () => {
+    const on = fixture({}, ON);
+    expect(readFileSync(join(on.dir, 'status-exchange-url'), 'utf8')).toContain('http://exchange:7020/health');
+    const off = fixture();
+    expect(existsSync(join(off.dir, 'status-exchange-url'))).toBe(false);
+  }, 40_000);
   it('keeps a release whose exchange does not come up healthy, and says so', () => {
     const { result, stateDir } = fixture({ MOCK_EXCHANGE_HEALTH: 'unhealthy', DEPLOY_EXCHANGE_WAIT_SECONDS: '5' }, ON);
     expect(result.stdout).toContain("WARNING: the exchange container is 'unhealthy' after 5s");
@@ -332,15 +378,54 @@ describe('production deploy orchestration', () => {
       { MOCK_EXCHANGE_HEALTH: 'starting', MOCK_EXCHANGE_STATE: 'restarting 3', DEPLOY_EXCHANGE_WAIT_SECONDS: '60' },
       ON,
     );
-    expect(result.stdout).toContain("WARNING: the exchange container is 'crash-looping (restarting, 3 restarts)' after 0s");
+    expect(result.stdout).toContain(
+      "WARNING: the exchange container is 'crash-looping (restarting, 3 restarts)' after 0s",
+    );
     expect(result.status, result.stdout + result.stderr).toBe(0);
   }, 25_000);
   it('keeps a release whose exchange will not start, and says so', () => {
     const { result, stateDir } = fixture({ MOCK_EXCHANGE_UP_FAIL: '1' }, ON);
+    expect(result.stdout).toContain('WARNING: the exchange did not start in the services stage');
     expect(result.stdout).toContain('WARNING: the exchange did not start; the site deploy is unaffected.');
     expect(result.status, result.stdout + result.stderr).toBe(0);
     expect(readState(stateDir, 'live')?.sha).toBe(shaB);
   }, 25_000);
+  // The release's vhost reaches the host through the root rmh-apache-sync.path unit (deploy/apache/README.md).
+  // Nothing about it may fail a release.
+  describe('Apache vhost sync', () => {
+    const request = (dir: string) => existsSync(join(dir, '.deploy-run/apache-request'));
+    it('does nothing when the live vhost matches the release', () => {
+      const { result, dir } = fixture({}, { apache: 'same' });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain('Apache vhost is in sync with this release');
+      expect(request(dir)).toBe(false);
+    }, 25_000);
+    it('warns loudly, and keeps the release, when the sync unit is not installed', () => {
+      const { result, stateDir } = fixture({}, { apache: 'differs' });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain('rmh-apache-sync.path is not installed, so it was NOT synced');
+      expect(result.stdout).toContain('sudo systemctl enable --now rmh-apache-sync.path');
+      expect(readState(stateDir, 'live')?.sha).toBe(shaB);
+    }, 25_000);
+    it('asks root to sync and logs the answer', () => {
+      const { result } = fixture({}, { apache: 'unit' });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain('Apache vhost synced from this release and Apache reloaded');
+    }, 25_000);
+    it('keeps the release when root restored the old vhost', () => {
+      const { result, stateDir } = fixture({ MOCK_APACHE_RESULT: 'configtest-failed-restored' }, { apache: 'unit' });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain(
+        "WARNING: ⚠ the Apache vhost sync did not install this release's vhost: configtest-failed-restored.",
+      );
+      expect(readState(stateDir, 'live')?.sha).toBe(shaB);
+    }, 25_000);
+    it('warns when there is no live vhost to sync', () => {
+      const { result } = fixture();
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain('WARNING: no live Apache vhost');
+    }, 25_000);
+  });
   // The wiki (docs/wiki.md) is built on the host and started after the site is
   // healthy. It is best-effort: nothing about it may fail or roll back a release.
   const wikiLines = (docker: string) => docker.split('\n').filter((line) => line.includes('--profile wiki'));
