@@ -52,7 +52,7 @@ export function isRmharkAIConfigured(): boolean {
   return Boolean(process.env.DEEPSEEK_API_KEY);
 }
 
-async function chat(
+export async function chat(
   messages: { role: 'system' | 'user'; content: string }[],
   opts: { maxTokens: number; temperature?: number; model?: string },
 ): Promise<string> {

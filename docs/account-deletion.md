@@ -353,6 +353,7 @@ Kept for a stated reason: a ledger, an audit trail, another member's record, or 
 | `EmailCampaign` | keep | Rule 4: an admin's campaign record. |
 | `EmailDelivery` | keep | Rule 4: delivery audit for mail already sent. |
 | `EmojiPack` | keep | Rule 3: published content others use stays under "Deleted user". |
+| `ExchangeBotTrader` | keep | Rows of a bot persona (botId): its RMexcHange strategy and pacing, not a member's data; bots are never deleted through member deletion (the row cascades if the bot user is ever deleted). |
 | `Event` | keep | Rules 2 and 3: published or shared content that other members see stays under "Deleted user" (as posts do); another member's record on it is not ours to remove. |
 | `FeatureRequest` | keep | Rules 2 and 3: published or shared content that other members see stays under "Deleted user" (as posts do); another member's record on it is not ours to remove. |
 | `FeatureRequestVote` | keep | Rule 2: the member's interaction with someone else's thing, shown to others only as an aggregate (counts go through quiet counts); the row is needed for the aggregate's integrity. |

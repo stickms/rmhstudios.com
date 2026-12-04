@@ -56,6 +56,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/admin/blog/:slug/revisions/:id` | `GET` | `lib/admin/api/admin.blog.$slug.revisions.$id.server.ts` |
 | `/api/admin/blog/media` | `POST` | `lib/admin/api/admin.blog.media.server.ts` |
 | `/api/admin/bots` | `GET` `PUT` | `lib/admin/api/admin.bots.server.ts` |
+| `/api/admin/bots/traders` | `GET` `PUT` | `lib/admin/api/admin.bots.traders.server.ts` |
 | `/api/admin/canvas` | `GET` `POST` | `lib/canvas/api/admin.canvas.server.ts` |
 | `/api/admin/canvas/:id` | `DELETE` | `lib/canvas/api/admin.canvas.$id.server.ts` |
 | `/api/admin/census` | `GET` `POST` | `lib/admin/api/admin.census.server.ts` |

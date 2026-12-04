@@ -22,6 +22,8 @@ import type { qotdAddSchema } from '@/lib/posts-plus/schema';
 import type { BotWorkerSettingsInput } from '@/lib/rmhark-ai/bot-stats';
 import type { BotActivityStats, BotWorkerSettingsView } from '@/lib/rmhark-ai/bot-settings.server';
 import type { DmReportView } from '@/lib/messages/dm-report';
+import type { TraderSettings } from '@/lib/exchange-bots/config';
+import type { TraderAdminData } from '@/lib/exchange-bots/admin.server';
 
 /* ------------------------------ moderation ------------------------------ */
 
@@ -399,6 +401,16 @@ export const saveAdminBotsApi = endpoint<{
   body: BotWorkerSettingsInput;
   res: AdminBotsData;
 }>()({ method: 'PUT', path: '/api/admin/bots' });
+
+/** RMexcHange trader bots (lib/exchange-bots): their settings and every trading bot. */
+export const getAdminBotTradersApi = endpoint<{ res: TraderAdminData }>()({
+  method: 'GET',
+  path: '/api/admin/bots/traders',
+});
+export const saveAdminBotTradersApi = endpoint<{
+  body: TraderSettings;
+  res: TraderAdminData;
+}>()({ method: 'PUT', path: '/api/admin/bots/traders' });
 
 export const createForecastSeasonApi = endpoint<{
   body: z.infer<typeof createSeasonSchema>;

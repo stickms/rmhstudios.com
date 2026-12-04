@@ -233,6 +233,21 @@ model BotWorkerSettings {
   createIntervalMin  Int      @default(120) // minutes between top-up passes
   postRateMultiplier Float    @default(1) // scales every bot's posts/day; 0 pauses posting
   maxPostsPerTick    Int      @default(5) // cap on posts per 5-minute tick
+  // RMexcHange trader bots (lib/exchange-bots/config.ts): off until an admin turns them on.
+  tradersEnabled           Boolean @default(false)
+  traderSharePct           Int     @default(35) // % of the bot pool enrolled as traders
+  traderPersonas           Int     @default(5) // new trader personas on top of the pool share
+  traderPosters            Int     @default(3) // traders who post about their trades
+  traderTierSloppyPct      Int     @default(50)
+  traderTierAveragePct     Int     @default(35)
+  traderTierSkilledPct     Int     @default(15)
+  traderBotOrdersPerMin    Int     @default(4)
+  traderMaxOpenOrders      Int     @default(6)
+  traderMaxPositionPct     Int     @default(25)
+  traderGlobalOrdersPerMin Int     @default(120)
+  traderLlmCallsPerDay     Int     @default(0) // 0 = 2 per trader bot
+  traderLlmDay             String? @db.VarChar(10) // UTC day the counter below belongs to
+  traderLlmCalls           Int     @default(0) // LLM calls spent on traderLlmDay
   updatedById        String?
   updatedAt          DateTime @updatedAt
 
@@ -256,6 +271,39 @@ model BotReaction {
   @@index([kind, refKey])
   @@index([createdAt])
   @@map("bot_reaction")
+}
+
+/// A bot user that trades on RMexcHange as an ordinary member account (lib/exchange-bots). The account itself lives
+/// in rmx-server under the bot's user id; this row is the bot's strategy and pacing, written only by the jobs worker.
+model ExchangeBotTrader {
+  botId        String    @id
+  /// `sloppy`, `average` or `skilled` (from the admin tier mix).
+  tier         String    @db.VarChar(8)
+  /// Must rest limit orders (the liquidity share).
+  liquidity    Boolean   @default(false)
+  /// Posts about its own trades.
+  poster       Boolean   @default(false)
+  /// Minted as a trader persona rather than enrolled from the pool.
+  persona      Boolean   @default(false)
+  /// The validated strategy JSON (lib/exchange-bots/strategy.ts); null until the first design.
+  strategy     Json?
+  strategyKind String?   @db.VarChar(16)
+  /// UTC day of the last design or revision: at most one a day.
+  strategyDay  String?   @db.VarChar(10)
+  strategyAt   DateTime?
+  /// Runner state: position open times and headlines already acted on.
+  state        Json      @default("{}")
+  nextLookAt   DateTime?
+  ordersDay    String?   @db.VarChar(10)
+  ordersToday  Int       @default(0)
+  /// Last equity read from the account, a decimal string, for /admin/bots.
+  equity       String?   @db.VarChar(32)
+  lastPostAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  bot User @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@map("exchange_bot_trader")
 }
 
 /// An ordinary RMHark bot post written ahead in DeepSeek's off-peak hours
