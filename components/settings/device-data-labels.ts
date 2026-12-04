@@ -147,5 +147,12 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
         defaultValue: 'The place you entered to measure distance to when comparing saved homes',
       }),
     },
+    'rmexchange-drawings': {
+      label: t('store-rmexchange-drawings', { ns: 'device-data', defaultValue: 'RMexcHange chart drawings' }),
+      hint: t('store-rmexchange-drawings-hint', {
+        ns: 'device-data',
+        defaultValue: 'The lines, shapes and notes you drew on each symbol’s chart',
+      }),
+    },
   };
 }
