@@ -56,7 +56,7 @@ import {
   statChips,
   type Stat,
 } from '@/lib/og/chrome.server';
-import { loadOgImage, readImageSources } from '@/lib/og/media.server';
+import { encodeOgImage, loadOgImage, readImageSources } from '@/lib/og/media.server';
 import { MAX_COLLAGE_TILES, type CollageBox } from '@/lib/og/collage';
 import { collage, encodeTiles } from '@/lib/og/collage-render.server';
 
@@ -112,6 +112,12 @@ export interface PageCardData {
    * read: a card without the art is the same card, a card with a hole is not.
    */
   art?: string | null;
+  /**
+   * A picture the caller drew itself (a trade card's chart, as SVG), handed over as bytes so it never goes through
+   * the source resolver. Takes the place of `art`; landscape only. It is not in the render key: the caller's
+   * `cacheKey` must name it.
+   */
+  artBytes?: Buffer;
   /**
    * Several pictures beside the text instead of one: up to four, laid out as the post card lays out a post's photos
    * (`lib/og/collage`). Takes the place of `art` when both are given; same sources, same rules (landscape only,
@@ -172,11 +178,17 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
   const art =
     centred || tiles.length > 0
       ? null
-      : await loadOgImage(data.art, {
-          width: Math.round(paneWidth * ART_SHARE),
-          height: paneHeight,
-          fit: 'cover',
-        });
+      : data.artBytes
+        ? await encodeOgImage(data.artBytes, {
+            width: Math.round(paneWidth * ART_SHARE),
+            height: paneHeight,
+            fit: 'cover',
+          })
+        : await loadOgImage(data.art, {
+            width: Math.round(paneWidth * ART_SHARE),
+            height: paneHeight,
+            fit: 'cover',
+          });
   const artWidth = tiles.length > 0 ? galleryBox.width : (art?.width ?? 0);
   const hasArt = artWidth > 0;
   const inner = hasArt ? paneWidth - artWidth - ART_GAP : paneWidth;

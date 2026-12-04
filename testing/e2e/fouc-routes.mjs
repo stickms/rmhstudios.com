@@ -298,6 +298,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Not-found branch of the replay viewer.',
   },
+  '/rmexchange/trade/$id': {
+    path: '/rmexchange/trade/fouc-audit',
+    fidelity: 'shell',
+    why: 'Not-found branch of a shared trade card: the loader 404s for an unknown share id.',
+  },
   '/rmh-internal-affairs/$page': {
     path: null,
     fidelity: 'shell',

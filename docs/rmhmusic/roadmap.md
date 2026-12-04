@@ -719,6 +719,28 @@ reporters. Dismissing or withdrawing the last open report, or resolving without 
 still sees a hidden song (`canSee`). Not built: telling the owner their song was hidden, and a threshold that scales with
 a song's reach.
 
+### 6.6 What a page import costs — an estimate, to be checked against the bill
+
+`PAGE_CAPS` (`lib/rmhmusic/import/import.server.ts`: free 3, starter 15, pro 60, enterprise 200 pages a month) was set
+before a real call was made, and nothing here has called DeepSeek with a real page (no key in the dev sandbox). From the
+repo's own numbers: `music-import` runs `deepseek-chat` (Flash: $0.30 per million input, $1.20 per million output, peak
+rate, `COST_PER_MTOK`), at most 8 strips per page at 1600 px wide, `maxTokens` 8,000, no retry on the network but one
+re-ask when the reply is not valid score JSON.
+
+| Case | Input | Output | Cost per page |
+| --- | --- | --- | --- |
+| Typical (4 strips, about 2.5k image tokens, 1k prompt, 3k reply) | 3.5k | 3k | about $0.005 |
+| Worst case (8 strips, 12k input, a full 8k reply) | 12k | 8k | about $0.013 |
+| Worst case with the re-ask | 24k | 16k | about $0.026 |
+
+So a full month at each cap costs at most about $0.08 (free), $0.20 (starter), $0.78 (pro) and $2.60 (enterprise) at the
+worst case, or a fifth of that typically, and the caps are not the constraint: they are an abuse limit. The unknown is
+how many tokens DeepSeek counts for an image strip; the table assumes a patch-based count of about 600 per strip. To
+replace the estimate, import a few real pages and read the average `costMicros` of `task = 'music-import'` rows in the AI
+usage ledger (`importQuota` already counts them by `promptId`), or the admin DeepSeek history. If a typical page costs more
+than about $0.02, lower the strip count or width before touching the caps. A retry is logged as `music-import-retry`, so
+it costs the member's budget (`assertAiBudget`) but not a page.
+
 ### 6.4 Audio to score: Basic Pitch and optional Demucs stems — implemented
 
 `/rmhmusic/songs/transcribe` finds notes in a recording on the device (no upload, no limit). Basic Pitch is

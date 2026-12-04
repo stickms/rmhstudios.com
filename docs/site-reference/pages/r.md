@@ -20,6 +20,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/rideshare/ride` | Request a ride — RMH Rideshare | public | `app/routes/_site/rideshare/ride.tsx` |
 | `/rings` | Webrings | public | `app/routes/_site/rings/index.tsx` |
 | `/rings/:slug` | Webring | public | `app/routes/_site/rings/$slug.tsx` |
+| `/rmexchange/trade/:id` | — | public | `app/routes/_site/rmexchange.trade.$id.tsx` |
 | `/rmh-datacenter` | — | public | `app/routes/_site/rmh-datacenter/index.tsx` |
 | `/rmh-datacenter/contact` | — | public | `app/routes/_site/rmh-datacenter/contact.tsx` |
 | `/rmh-datacenter/facilities` | — | public | `app/routes/_site/rmh-datacenter/facilities.tsx` |

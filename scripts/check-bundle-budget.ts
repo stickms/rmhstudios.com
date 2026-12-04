@@ -400,7 +400,11 @@ const BUDGETS = {
   // and catalog rows (OPT-01, named in the PR body). CI measured 931.6 KB (953,960 B).
   // Toolbox web tools (2026-12-02): critical path RAISED 955,000 -> 960,200 B raw for the same route records and catalog
   // rows (OPT-01, named in the PR body). CI measured 936.6 KB (959,100 B).
-  criticalPathRaw: 960_200,
+  // RMexcHange trade cards (2026-12-04): critical path RAISED 960,200 -> 960,400 B raw (OPT-01, named in the PR body),
+  // the minimum that passes. The feature that bought the bytes is the new public /rmexchange/trade/$id route: its route
+  // record and server-function stub in the entry, plus the feed's lazy stub. The card, its chart and its fetch are a
+  // lazy chunk, and the page's head is built on the server. CI measured 937.8 KB; entry and brotli lines unchanged.
+  criticalPathRaw: 960_400,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,

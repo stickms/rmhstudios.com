@@ -44,7 +44,8 @@ export function ogCardPath(
     | 'story'
     | 'album'
     | 'music'
-    | 'med-school',
+    | 'med-school'
+    | 'rmexchange-trade',
   id: string,
 ): string {
   return `/api/og/${kind}/${encodeURIComponent(id)}?v=${cardVersionFor(kind === 'section' ? id : kind)}`;

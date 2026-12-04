@@ -6,6 +6,7 @@ import { useStore } from 'zustand';
 import { createExchangeSource } from '@features/rmexchange/engine/source';
 import { createExchangeStore, type ExchangeState, type ExchangeStore } from '@features/rmexchange/engine/store';
 import type { Market, Side } from '@features/rmexchange/engine/types';
+import { INSTRUMENTS } from '@features/rmexchange/engine/instruments';
 
 interface TicketState {
   side: Side;
@@ -20,8 +21,14 @@ interface TicketState {
 const ExchangeCtx = createContext<ExchangeStore | null>(null);
 const TicketCtx = createContext<TicketState | null>(null);
 
+/** `/rmexchange?symbol=PEAR` opens on that symbol (a shared trade card links here). */
+function symbolFromUrl(): string | undefined {
+  const s = new URLSearchParams(window.location.search).get('symbol');
+  return s && INSTRUMENTS.some((i) => i.symbol === s) ? s : undefined;
+}
+
 export function ExchangeProvider({ children }: { children: ReactNode }) {
-  const [ex] = useState(() => createExchangeStore(createExchangeSource()));
+  const [ex] = useState(() => createExchangeStore(createExchangeSource(), symbolFromUrl()));
   const [side, setSide] = useState<Side>('buy');
   const [price, setPrice] = useState('');
   const [focusRev, setFocusRev] = useState(0);
