@@ -100,6 +100,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmhmusic/songs/:songId/edit` | — | sign-in | `app/routes/rmhmusic/songs.$songId.edit.tsx` |
 | `/rmhmusic/songs/import` | — | sign-in | `app/routes/rmhmusic/songs.import.tsx` |
 | `/rmhmusic/songs/new` | — | sign-in | `app/routes/rmhmusic/songs.new.tsx` |
+| `/rmhmusic/songs/transcribe` | — | sign-in | `app/routes/rmhmusic/songs.transcribe.tsx` |
 | `/rmhmusic/sprint` | — | sign-in | `app/routes/rmhmusic/sprint.tsx` |
 | `/rmhmusic/today` | — | sign-in | `app/routes/rmhmusic/today.tsx` |
 | `/rmhmusic/tuner` | — | sign-in | `app/routes/rmhmusic/tuner.tsx` |
