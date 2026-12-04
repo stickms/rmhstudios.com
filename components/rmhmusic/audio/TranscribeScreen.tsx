@@ -150,17 +150,44 @@ export function TranscribeScreen() {
                 </label>
               )}
               <div className="grid grid-cols-2 gap-4">
-                <label className="block space-y-1 text-sm font-medium text-app-text">
-                  {t('tr-tempo', { defaultValue: 'Tempo (bpm)' })}
-                  <input
-                    type="number"
-                    min={40}
-                    max={240}
-                    value={tr.bpm}
-                    onChange={(e) => tr.setBpm(Math.max(40, Math.min(240, Number(e.target.value) || 100)))}
-                    className={FIELD}
-                  />
-                </label>
+                <div className="space-y-1">
+                  <label className="block space-y-1 text-sm font-medium text-app-text">
+                    {t('tr-tempo', { defaultValue: 'Tempo (bpm)' })}
+                    <input
+                      type="number"
+                      min={40}
+                      max={240}
+                      value={tr.bpm}
+                      onChange={(e) => tr.setBpm(Math.max(40, Math.min(240, Number(e.target.value) || 100)))}
+                      className={FIELD}
+                      aria-describedby="tr-tempo-hint"
+                    />
+                    <span id="tr-tempo-hint" className="block text-xs font-normal text-app-text-muted">
+                      {tr.heardBpm === null
+                        ? t('tr-tempo-none', {
+                            defaultValue: 'Set it to the tempo you hear. It is found from the notes once they are in.',
+                          })
+                        : tr.bpmTyped
+                          ? t('tr-tempo-typed', {
+                              bpm: tr.heardBpm,
+                              defaultValue: 'You set this. The recording sounds like {{bpm}} bpm.',
+                            })
+                          : t('tr-tempo-heard', {
+                              defaultValue:
+                                'Heard in the recording. Change it if it sounds off, or double or halve it.',
+                            })}
+                    </span>
+                  </label>
+                  {tr.bpmTyped && tr.heardBpm !== null && (
+                    <button
+                      type="button"
+                      onClick={tr.useHeardBpm}
+                      className="text-xs font-normal text-app-accent underline"
+                    >
+                      {t('tr-tempo-use-heard', { bpm: tr.heardBpm, defaultValue: 'Use {{bpm}} bpm' })}
+                    </button>
+                  )}
+                </div>
                 <label className="block space-y-1 text-sm font-medium text-app-text">
                   {t('tr-beats', { defaultValue: 'Beats per bar' })}
                   <select value={tr.beats} onChange={(e) => tr.setBeats(Number(e.target.value))} className={FIELD}>
