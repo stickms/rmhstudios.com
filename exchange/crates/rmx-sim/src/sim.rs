@@ -29,10 +29,10 @@ const RING: usize = MAX_DELAY_STEPS + 1;
 /// this rate (per day of calm time), sized as a share of the name's daily idiosyncratic vol, and
 /// lifts its volatility to `CALM_BREAK_VOL` sds. Half lands at once, the rest follows over about a
 /// minute. No headline: resting quotes get run over.
-const CALM_BREAK_PER_DAY: f64 = 48.0;
-const CALM_BREAK_SIZE: f64 = 0.3;
+const CALM_BREAK_PER_DAY: f64 = 72.0;
+const CALM_BREAK_SIZE: f64 = 0.2;
 const CALM_BREAK_VOL: f64 = 3.0;
-const CALM_BREAK_STEPS: f64 = 240.0;
+const CALM_BREAK_STEPS: f64 = 60.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct StepOutput {
