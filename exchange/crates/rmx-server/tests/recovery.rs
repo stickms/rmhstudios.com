@@ -234,6 +234,7 @@ async fn a_corrupt_journal_refuses_to_start() {
         season_seed: None,
         ticking: false,
         ws: Default::default(),
+        archive_dir: None,
     })
     .await;
     assert!(
@@ -373,7 +374,8 @@ async fn a_member_row_the_journal_never_opened_is_opened_on_next_use() {
 }
 
 /// Review S4: retention keeps the newest snapshots, the journal back to the oldest of them plus a 2-hour margin (in
-/// batches, so a large backlog takes several statements), and the trade tape for 7 days.
+/// batches, so a large backlog takes several statements), and the trade tape for 7 days and then until its UTC day
+/// has a verified archive object (spec "Research archive").
 #[tokio::test]
 async fn retention_keeps_recent_snapshots_the_journal_they_need_and_a_week_of_trades() {
     let Some(url) = fresh_db().await else { return };
@@ -395,7 +397,9 @@ async fn retention_keeps_recent_snapshots_the_journal_they_need_and_a_week_of_tr
         .execute(&pool)
         .await
         .unwrap();
-    for (id, age) in [(1i64, "8 days"), (2, "6 days")] {
+    // 1: past the week and archived (goes); 3: past the week, its day not archived (stays); 2: inside the week, its
+    // day archived (stays).
+    for (id, age) in [(1i64, "9 days"), (3, "8 days"), (2, "6 days")] {
         sqlx::query(&format!(
             "INSERT INTO exchange_trade (id, seq, symbol, price, qty, aggressor, maker_order_id, taker_order_id, ts)
              VALUES ($1, $1, 'RMHC', 100, 1, 'buy', 1, 2, now() - interval '{age}')"
@@ -405,6 +409,23 @@ async fn retention_keeps_recent_snapshots_the_journal_they_need_and_a_week_of_tr
         .await
         .unwrap();
     }
+    for age in ["9 days", "6 days"] {
+        sqlx::query(&format!(
+            "INSERT INTO exchange_archive (dataset, day, key, bytes, md5, rows)
+             VALUES ('trades', ((now() - interval '{age}') AT TIME ZONE 'UTC')::date, 'k', 1, 'm', 1)"
+        ))
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    // Another dataset's row for trade 3's day does not release it.
+    sqlx::query(
+        "INSERT INTO exchange_archive (dataset, day, key, bytes, md5, rows)
+         VALUES ('news', ((now() - interval '8 days') AT TIME ZONE 'UTC')::date, 'k', 1, 'm', 1)",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
     rmx_server::db::retention(&pool).await.unwrap();
 
     let snaps: Vec<i64> = sqlx::query_scalar("SELECT seq FROM exchange_snapshot ORDER BY seq")
@@ -416,7 +437,10 @@ async fn retention_keeps_recent_snapshots_the_journal_they_need_and_a_week_of_tr
         .fetch_one(&pool)
         .await
         .unwrap();
-    assert_eq!(below, 5, "only the rows inside the 2-hour margin stay below the oldest kept snapshot");
+    assert_eq!(
+        below, 5,
+        "only the rows inside the 2-hour margin stay below the oldest kept snapshot"
+    );
     let above: i64 = sqlx::query_scalar("SELECT count(*) FROM exchange_journal WHERE seq > 30020")
         .fetch_one(&pool)
         .await
@@ -426,5 +450,14 @@ async fn retention_keeps_recent_snapshots_the_journal_they_need_and_a_week_of_tr
         .fetch_all(&pool)
         .await
         .unwrap();
-    assert_eq!(trades, vec![2], "the tape keeps 7 days");
+    assert_eq!(
+        trades,
+        vec![2, 3],
+        "the tape keeps 7 days, and an unarchived day until it is archived"
+    );
+    let days = rmx_server::db::archived_days(&pool, &["news", "bbo"])
+        .await
+        .unwrap();
+    assert_eq!(days.len(), 1);
+    assert!(days.iter().all(|(d, day)| d == "news" && day.len() == 10));
 }

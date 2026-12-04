@@ -21,10 +21,13 @@ FROM deps AS build
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 RUN cargo build --release --locked -p rmx-server
+# Mount point of the research-archive volume (compose `exchange-archive`); a new volume takes its nonroot ownership.
+RUN mkdir -p /out/archive
 
 # Small runtime: glibc + libgcc only (sqlx talks plain Postgres inside the Docker network; no TLS).
 FROM gcr.io/distroless/cc-debian12:nonroot
 COPY --from=build /src/target/release/rmx-server /usr/local/bin/rmx-server
+COPY --from=build --chown=65532:65532 /out/archive /var/lib/rmx/archive
 ENV RMX_PORT=7020 \
     RMX_BIND=0.0.0.0
 EXPOSE 7020

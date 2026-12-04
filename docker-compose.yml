@@ -451,6 +451,13 @@ services:
       RMX_INTERNAL_SECRET: ${RMX_INTERNAL_SECRET:-}
       RMX_PORT: ${PORT_EXCHANGE:-7020}
       RMX_BIND: 0.0.0.0
+      RMX_ARCHIVE_DIR: /var/lib/rmx/archive
+    # Research-archive segments (spec "Research archive"): hourly gzip files of the public top-of-book and depth feed,
+    # a few MB an hour, written off the engine thread. A named volume, so they survive restarts despite read_only; the
+    # image creates the mount point owned by nonroot, which a new volume inherits. The jobs worker mounts it
+    # read-only, uploads each finished day to R2 (exchange.archive) and rmx-server deletes a day once it is verified.
+    volumes:
+      - exchange-archive:/var/lib/rmx/archive
     # SIGTERM writes a final snapshot after the journal flushes.
     stop_grace_period: 30s
     healthcheck:
@@ -592,6 +599,11 @@ services:
       - SOCKET_INTERNAL_URL=http://socket:${PORT_SOCKET:-7001}
       - RMHBOX_INTERNAL_URL=http://rmhbox:${PORT_RMHBOX:-7676}
       - RMHTUBE_INTERNAL_URL=http://rmhtube:${PORT_RMHTUBE:-7003}
+      # RMexcHange research archive: the exchange's book segments, read-only here (lib/exchange/archive.server.ts).
+      - EXCHANGE_ARCHIVE_DIR=/var/lib/rmx/archive
+    volumes:
+      - ${STORAGE_PATH:-./db}:/app/db
+      - exchange-archive:/var/lib/rmx/archive:ro
     command: ['node', 'dist-server/server/jobs/index.cjs']
 
   # ─── Status Page (status.rmhstudios.com) ───────────────────────────────────
@@ -945,3 +957,7 @@ services:
       echo 'bucket ready';
       "
     restart: 'no'
+
+volumes:
+  # RMexcHange research-archive segments (exchange writes, jobs reads); see the exchange service.
+  exchange-archive:

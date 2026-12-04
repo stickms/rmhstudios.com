@@ -35,6 +35,8 @@ pub struct AppState {
     pub colo_buckets: Mutex<HashMap<AccountId, Bucket>>,
     /// How far the persister is behind; past its limits member orders are refused and `/health` fails.
     pub lag: Arc<crate::db::PersistLag>,
+    /// Archive rows dropped because the writer was behind; None when archiving is off.
+    pub archive_dropped: Option<Arc<std::sync::atomic::AtomicU64>>,
     pub ws_limits: crate::ws::WsLimits,
     pub ws_conns: Mutex<crate::ws::WsConns>,
 }
@@ -201,7 +203,13 @@ async fn health(State(s): State<Shared>) -> Response {
             .into_response();
     }
     match s.actor.call(|c| c.state.last_seq).await {
-        Ok(seq) => Json(json!({ "ok": true, "seq": seq })).into_response(),
+        Ok(seq) => {
+            let dropped = s
+                .archive_dropped
+                .as_ref()
+                .map(|d| d.load(std::sync::atomic::Ordering::Relaxed));
+            Json(json!({ "ok": true, "seq": seq, "archiveDropped": dropped })).into_response()
+        }
         Err(_) => (
             StatusCode::SERVICE_UNAVAILABLE,
             Json(json!({ "ok": false })),

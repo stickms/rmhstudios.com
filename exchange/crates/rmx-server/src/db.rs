@@ -728,7 +728,7 @@ pub const JOURNAL_MARGIN: &str = "2 hours";
 /// - the newest [`SNAPSHOTS_KEPT`] snapshots (one a minute);
 /// - the journal back to the oldest kept snapshot, so recovery can start from any of them, plus [`JOURNAL_MARGIN`].
 ///   It is internal recovery data;
-/// - the public trade tape for 7 days;
+/// - the public trade tape for 7 days, and past that until its day is archived to R2;
 /// - candles and members' orders and fills forever (members' history).
 ///
 /// Bot orders and fills are no longer written; the bot rows deleted below are from before that.
@@ -749,7 +749,9 @@ pub async fn retention(pool: &PgPool) -> Result<(), sqlx::Error> {
         None,
     )
     .await?;
-    delete_in_batches(pool, "exchange_trade", "ts < now() - interval '7 days'", None).await?;
+    // A day of the tape goes only once its R2 archive object is verified (spec "Research archive"): the
+    // site's exchange.archive job writes the `exchange_archive` row after checking the upload.
+    delete_in_batches(pool, "exchange_trade", TRADE_RETENTION, None).await?;
     let bot = "(account_id >= $1 OR account_id IN (SELECT id FROM exchange_account WHERE is_bot))";
     delete_in_batches(
         pool,
@@ -766,6 +768,29 @@ pub async fn retention(pool: &PgPool) -> Result<(), sqlx::Error> {
     )
     .await?;
     Ok(())
+}
+
+/// Trades older than 7 days whose UTC day has a verified archive object.
+pub const TRADE_RETENTION: &str =
+    "ts < now() - interval '7 days' AND EXISTS (SELECT 1 FROM exchange_archive a \
+     WHERE a.dataset = 'trades' AND a.day = (exchange_trade.ts AT TIME ZONE 'UTC')::date)";
+
+/// `(dataset, YYYY-MM-DD)` of every verified archive object among `datasets`.
+pub async fn archived_days(
+    pool: &PgPool,
+    datasets: &[&str],
+) -> Result<std::collections::HashSet<(String, String)>, sqlx::Error> {
+    let ds: Vec<String> = datasets.iter().map(|d| d.to_string()).collect();
+    let rows = sqlx::query(
+        "SELECT dataset, to_char(day, 'YYYY-MM-DD') AS day FROM exchange_archive WHERE dataset = ANY($1)",
+    )
+    .bind(ds)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .iter()
+        .map(|r| (r.get::<String, _>("dataset"), r.get::<String, _>("day")))
+        .collect())
 }
 
 /// `DELETE FROM table WHERE cond` in statements of at most [`RETENTION_BATCH`] rows. `cond` may use `$1` (`bind`).
