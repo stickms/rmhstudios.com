@@ -261,6 +261,8 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
       'rmexchange.escConfirm',
       // RMexcHange: the chart interval last picked on this device (Tick, 1s ... 1D).
       'rmexchange.chartInterval',
+      // RMexcHange: the chart's indicator settings.
+      'rmexchange.indicators',
     ],
     personal: false,
   },
@@ -333,6 +335,13 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
     id: 'homes-compare-place',
     kind: 'localstorage-prefix',
     names: ['rmh:homes:compare-place'],
+    personal: true,
+  },
+  // RMexcHange: the lines and notes drawn on each symbol's chart (one key per symbol). The member's own work.
+  {
+    id: 'rmexchange-drawings',
+    kind: 'localstorage-prefix',
+    names: ['rmexchange.drawings.'],
     personal: true,
   },
 ];
