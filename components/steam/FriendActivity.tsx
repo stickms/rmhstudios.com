@@ -1,5 +1,5 @@
 import { deviceTimeZoneOrUtc } from '@/lib/core/zoned-time';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -11,8 +11,10 @@ import { groupEventsByDay } from '@/lib/games/activity';
 import type { ActivityEvent, FriendActivity as FriendActivityData } from '@/lib/games/activity-types';
 import { formatPlaytime } from '@/lib/games/format-playtime';
 import { PersonAvatar } from './SteamPeople';
+import { expectFriends, rememberFollowsAnyone } from './library-hints';
 
 const STALE_MS = 60_000;
+const noSubscribe = () => () => undefined;
 
 /** The Friends section of the library home: who the viewer follows is playing now, then what they did lately. */
 export function FriendActivity({
@@ -33,7 +35,15 @@ export function FriendActivity({
     retry: false,
     ...(initial ? { initialData: initial, initialDataUpdatedAt: initialAt } : {}),
   });
+  const followed = query.data?.followed;
+  useEffect(() => {
+    if (followed !== undefined) rememberFollowsAnyone(followed > 0);
+  }, [followed]);
+  // A member who followed nobody the last time this device asked gets no placeholder: it would draw and then vanish.
+  // (The server's render, and hydration, assume a placeholder; the device's answer applies right after.)
+  const expect = useSyncExternalStore(noSubscribe, expectFriends, () => true);
   if (!signedIn) return null;
+  if (query.isPending && !expect) return null;
   return <FriendActivityView data={query.data} loading={query.isPending} failed={query.isError} />;
 }
 

@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent, redirect } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { listTrades } from '@/lib/cards/trades.server';
@@ -19,6 +19,7 @@ export const Route = createFileRoute('/games/trades/')({
     return data;
   },
   component: TradesRoute,
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'TradesPending'),
 });
 
 function TradesRoute() {

@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Link, useRouter } from '@tanstack/react-router';
+import { Link, useParams, useRouter, useSearch } from '@tanstack/react-router';
 import { toast } from '@/lib/toast';
 import { Coins } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Skeleton } from '@/components/ui/skeleton';
+import { getCuratedBuild } from '@/lib/builds/curated';
 import { cardName } from '@/lib/cards/cards';
 import { CARD_MAX_PRICE, CARD_MIN_PRICE } from '@/lib/cards/market-rules';
 import type { CardMarketData } from '@/lib/cards/market-types';
@@ -375,6 +377,125 @@ export function CardMarketPage({ data }: { data: CardMarketData }) {
             </div>
           </section>
         ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Market rows still on their way (`.stm-market-row`: a price, a seller line, an action). */
+function MarketRowsPending({ rows }: { rows: number }) {
+  return (
+    <ul className="stm-market-list" aria-hidden>
+      {Array.from({ length: rows }, (_, i) => (
+        <li key={i} className="stm-market-row">
+          <Skeleton className="h-4 w-16" />
+          <span className="stm-person-body">
+            <Skeleton className="h-3 w-28 max-w-full" />
+          </span>
+          <Skeleton className="h-8 w-16" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * One card's market page while its loader runs. The card's art, name and game are known from the URL and the static
+ * catalog, and every section's heading is static, so they are drawn for real; the prices, the chart and the order book
+ * wait in their own shape (the chart at its own 640:180).
+ */
+export function CardMarketPending() {
+  const { t } = useTranslation('games-hub');
+  const { gameId = '', cardIndex: rawIndex = '0' } = useParams({ strict: false }) as {
+    gameId?: string;
+    cardIndex?: string;
+  };
+  const { foil } = useSearch({ strict: false }) as { foil?: boolean };
+  const cardIndex = Number(rawIndex);
+  const title = getCuratedBuild(gameId);
+
+  return (
+    <div className="stm-web" aria-busy="true" data-route-pending="">
+      <CommunityNav />
+      <div className="stm-web-single">
+        <span role="status" className="stm-sr">
+          {t('steam-cm-loading', { defaultValue: 'Loading this card’s market…' })}
+        </span>
+        <p>
+          <Link to="/games/market" className="stm-link">
+            {t('steam-market-back', { defaultValue: 'Back to the Community Market' })}
+          </Link>
+        </p>
+        <header className="stm-cardhead">
+          {title && Number.isInteger(cardIndex) ? (
+            <CardArt
+              gameId={gameId}
+              title={title.title}
+              hue={title.hue}
+              cardIndex={cardIndex}
+              foil={!!foil}
+              width={140}
+            />
+          ) : (
+            <Skeleton className="aspect-[5/7] w-[140px]" aria-hidden />
+          )}
+          <div>
+            {title && Number.isInteger(cardIndex) ? (
+              <>
+                <h1 className="stm-web-title">
+                  {cardName(gameId, cardIndex)}
+                  {foil ? ` (${t('steam-market-foil', { defaultValue: 'foil' })})` : ''}
+                </h1>
+                <p className="stm-muted">
+                  <Link to="/games/$gameId" params={{ gameId }} className="stm-link">
+                    {title.title}
+                  </Link>
+                </p>
+              </>
+            ) : (
+              <Skeleton className="h-7 w-48" aria-hidden />
+            )}
+            <dl className="stm-stats" aria-hidden>
+              {[
+                t('steam-price-median', { defaultValue: 'Median' }),
+                t('steam-price-low', { defaultValue: 'Low' }),
+                t('steam-price-high', { defaultValue: 'High' }),
+                t('steam-price-volume', { defaultValue: 'Sold (30 days)' }),
+              ].map((label) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd className="flex h-[1lh] items-center">
+                    <Skeleton className="h-3.5 w-10" />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </header>
+
+        <section className="stm-web-card" aria-labelledby="stm-cm-history">
+          <h2 id="stm-cm-history" className="stm-web-head">
+            {t('steam-price-history', { defaultValue: 'Price history' })}
+          </h2>
+          <div className="px-3.5 py-2" aria-hidden>
+            <Skeleton className="aspect-[640/180] w-full" />
+          </div>
+        </section>
+
+        <div className="stm-cm-cols">
+          <section className="stm-web-card" aria-labelledby="stm-cm-listings">
+            <h2 id="stm-cm-listings" className="stm-web-head">
+              {t('steam-market-for-sale', { defaultValue: 'For sale' })}
+            </h2>
+            <MarketRowsPending rows={3} />
+          </section>
+          <section className="stm-web-card" aria-labelledby="stm-cm-orders">
+            <h2 id="stm-cm-orders" className="stm-web-head">
+              {t('steam-cm-orders', { defaultValue: 'Buy orders' })}
+            </h2>
+            <MarketRowsPending rows={3} />
+          </section>
+        </div>
       </div>
     </div>
   );

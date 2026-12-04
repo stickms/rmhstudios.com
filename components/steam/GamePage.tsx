@@ -24,7 +24,9 @@ import { SteamReviews } from './SteamReviews';
 import { ReplayBoard } from '@/components/replays/ReplayBoard';
 import type { BoardReplay } from '@/lib/game/replay-library';
 import { TitleArt } from './TitleArt';
-import { PersonalBests } from './PersonalBests';
+import { PersonalBests, type PersonalBestsData } from './PersonalBests';
+
+export type { PersonalBestsData };
 import { PlayingThisGame } from './PlayingThisGame';
 import { capabilitiesFor } from '@/lib/game-capabilities';
 import { scoredGameIds } from '@/lib/game/registry';
@@ -52,6 +54,8 @@ export type GamePageData = {
   updates: { notes: PatchNoteItem[]; follow: FollowState } | null;
   /** Top public replays; null when the title records none. */
   replays: BoardReplay[] | null;
+  /** The viewer's record history (scored games, signed in); null when it does not apply or could not be read. */
+  personalBests: PersonalBestsData | null;
 };
 
 /**
@@ -166,8 +170,16 @@ export function GamePage({ data }: { data: GamePageData }) {
           {extras.cards ? (
             <SteamCards gameId={data.gameId} title={data.title} hue={data.hue} cards={extras.cards} />
           ) : null}
+          {/* Drawn only when there are records to show: the server read them with the page. When that read failed, the
+              card asks for itself. */}
           {isGame && data.signedIn && scoredGameIds().includes(data.gameId) ? (
-            <PersonalBests gameId={data.gameId} />
+            data.personalBests ? (
+              data.personalBests.rows.length > 0 ? (
+                <PersonalBests gameId={data.gameId} initial={data.personalBests} />
+              ) : null
+            ) : (
+              <PersonalBests gameId={data.gameId} />
+            )
           ) : null}
           {data.gameId === 'nightrail' ? (
             <div className="stm-legacy">

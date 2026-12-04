@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getStore } from '@/lib/games/store.server';
 import { StorePage } from '@/components/steam/StorePage';
@@ -24,6 +24,8 @@ export const Route = createFileRoute('/games/store')({
   }),
   loader: ({ deps }) => fetchStore({ data: deps }),
   component: StoreRoute,
+  // A search or a tag reloads this route: its pending page keeps the nav, the search box and the tags in place.
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/StorePage'), 'StorePending'),
 });
 
 function StoreRoute() {

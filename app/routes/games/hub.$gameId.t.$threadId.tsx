@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getThreadPage } from '@/lib/games/hub.server';
@@ -20,6 +20,7 @@ export const Route = createFileRoute('/games/hub/$gameId/t/$threadId')({
     noindexHead(loaderData ? loaderData.thread.title : 'Discussion'),
   loader: ({ params }) => fetchThread({ data: params }),
   component: ThreadRoute,
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'CommunityPending'),
 });
 
 function ThreadRoute() {

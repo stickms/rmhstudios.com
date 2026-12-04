@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getShopData } from '@/lib/shop/list.server';
@@ -15,6 +15,7 @@ export const Route = createFileRoute('/games/shop')({
   head: () => noindexHead('Points shop'),
   loader: () => fetchShop(),
   component: ShopRoute,
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'ShopPending'),
 });
 
 function ShopRoute() {

@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 
 
@@ -72,6 +72,7 @@ export const Route = createFileRoute('/games/_library/slice-it')({
   }),
   loader: () => fetchHub(),
   component: SliceItHubPage,
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'SliceItPending'),
 });
 
 function SliceItHubPage() {

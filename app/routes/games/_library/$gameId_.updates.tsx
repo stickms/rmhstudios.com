@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { useTranslation } from 'react-i18next';
 import { RssLink } from '@/components/feed/RssLink';
@@ -100,6 +100,7 @@ export const Route = createFileRoute('/games/_library/$gameId_/updates')({
       data: params.gameId,
     }),
   component: UpdatesPage,
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'GameUpdatesPending'),
 });
 
 function UpdatesPage() {

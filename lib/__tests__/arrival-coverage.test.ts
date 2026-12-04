@@ -50,6 +50,12 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
     'the post and reply placeholders; components/feed/PostDetail.tsx and post-detail/ReplyList.tsx swap them',
   'components/ui/skeletons/DirectoryItemSkeleton.tsx':
     'directory item placeholders; components/feed/CommunitiesSkeleton.tsx draws them and CommunitiesColumn swaps them',
+  'components/steam/GamePagePending.tsx':
+    'the library and Steam web pages pending views (route pendingComponents); the router swaps each for its page, whose hero and frame are the same',
+  'components/steam/StorePage.tsx': 'StorePending, the route pendingComponent; the router swaps it for StorePage with the same frame',
+  'components/steam/HubPage.tsx': 'HubPending, the route pendingComponent; the router swaps it for HubPage with the same frame',
+  'components/steam/CardMarketPage.tsx':
+    'CardMarketPending, the route pendingComponent; the router swaps it for CardMarketPage with the same frame',
   'components/feed/CommunitiesSkeleton.tsx':
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
 };

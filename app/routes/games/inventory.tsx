@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent, redirect } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getInventory } from '@/lib/cards/inventory.server';
@@ -20,6 +20,7 @@ export const Route = createFileRoute('/games/inventory')({
     return data;
   },
   component: InventoryRoute,
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'InventoryPending'),
 });
 
 function InventoryRoute() {

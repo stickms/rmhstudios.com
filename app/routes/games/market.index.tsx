@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getMarket } from '@/lib/listings/card.server';
@@ -14,6 +14,7 @@ export const Route = createFileRoute('/games/market/')({
   head: () => noindexHead('Community Market'),
   loader: () => fetchMarket(),
   component: MarketRoute,
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'MarketPending'),
 });
 
 function MarketRoute() {

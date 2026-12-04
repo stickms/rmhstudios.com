@@ -4,9 +4,11 @@
  * the viewer's recents, so the list survives navigation between titles.
  */
 
+import { useEffect } from 'react';
 import { createFileRoute, lazyRouteComponent, Outlet, useNavigate } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { LibraryFrame } from '@/components/steam/LibraryFrame';
+import { rememberHasRecents } from '@/components/steam/library-hints';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getPlaytimeSettings, listRecentGameIds } from '@/lib/playtime/playtime.server';
 import { listCollections } from '@/lib/games/collections.server';
@@ -67,6 +69,10 @@ function LibraryLayout() {
   const { recentIds, collections, followedIds, playtime, signedIn } = Route.useLoaderData();
   const { kind = 'all', following = false, play, access } = Route.useSearch();
   const navigate = useNavigate();
+  // The next pending library page reserves the Recent Games shelf only if this member has one.
+  useEffect(() => {
+    if (signedIn) rememberHasRecents(recentIds.length > 0);
+  }, [signedIn, recentIds.length]);
 
   return (
     <LibraryFrame

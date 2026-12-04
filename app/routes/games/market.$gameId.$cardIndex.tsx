@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getCardMarket } from '@/lib/listings/card.server';
@@ -24,6 +24,7 @@ export const Route = createFileRoute('/games/market/$gameId/$cardIndex')({
   loader: ({ params, deps }) =>
     fetchCard({ data: { gameId: params.gameId, cardIndex: Number(params.cardIndex), foil: deps.foil } }),
   component: CardRoute,
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/CardMarketPage'), 'CardMarketPending'),
 });
 
 function CardRoute() {

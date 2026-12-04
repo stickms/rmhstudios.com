@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getSteamProfile } from '@/lib/games/profile.server';
@@ -20,6 +20,7 @@ export const Route = createFileRoute('/games/profile/$id')({
     noindexHead(loaderData ? `${loaderData.profile.name}'s profile` : 'Profile'),
   loader: ({ params }) => fetchProfile({ data: params.id }),
   component: ProfileRoute,
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'CommunityPending'),
 });
 
 function ProfileRoute() {

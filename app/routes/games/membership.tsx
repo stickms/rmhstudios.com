@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getUserTier, type Tier } from '@/lib/entitlements';
@@ -15,6 +15,7 @@ export const Route = createFileRoute('/games/membership')({
   head: () => noindexHead('Membership'),
   loader: () => fetchTier(),
   component: MembershipRoute,
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'MembershipPending'),
 });
 
 function MembershipRoute() {

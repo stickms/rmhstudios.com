@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { useTranslation } from 'react-i18next';
 import { SteamPane } from '@/components/steam/SteamPane';
@@ -36,6 +36,7 @@ export const Route = createFileRoute('/games/_library/$gameId_/guides/$guideId_/
   }),
   loader: ({ params }) => fetchGuideHistory({ data: { gameId: params.gameId, guideId: params.guideId } }),
   component: GuideHistoryPage,
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'GuideHistoryPending'),
 });
 
 function GuideHistoryPage() {
