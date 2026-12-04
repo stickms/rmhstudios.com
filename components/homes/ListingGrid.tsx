@@ -14,7 +14,7 @@ import { Home, SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Listing } from '@/lib/homes/types';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { ListingCard } from './ListingCard';
@@ -37,28 +37,40 @@ interface ListingGridProps {
 
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-x-4 gap-y-6';
 
-function CardSkeleton() {
+/**
+ * A card's text column before it loads, line for line: the price on its heading line, the title (two lines, it clamps
+ * at two), the facts line and the location meta. Each line is its type's 1lh box, so the placeholder is the card's
+ * height (the three bars it replaced were about half of it).
+ */
+function CardLines({ row }: { row: boolean }) {
   return (
-    <div>
-      <Skeleton className="aspect-[3/2] w-full rounded-site" />
-      <div className="space-y-2 pt-2.5">
-        <Skeleton className="h-5 w-24" />
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-4 w-32" />
-      </div>
+    <div className={cn('min-w-0 flex-1', !row && 'pt-2.5')}>
+      <SkeletonText variant="t-heading" widths={['6rem']} />
+      <SkeletonText variant="t-body" lines={2} widths={['100%', '55%']} className="mt-1" />
+      <SkeletonText variant="t-body" widths={['10rem']} className="mt-1" />
+      <SkeletonText variant="t-meta" widths={['8rem']} className="mt-1.5" />
     </div>
   );
 }
 
-function RowSkeleton() {
+function CardSkeleton() {
   return (
-    <div className="flex gap-3 border-b border-site-border py-3.5">
-      <Skeleton className="aspect-[4/3] w-32 shrink-0 rounded-site" />
-      <div className="flex-1 space-y-2">
-        <Skeleton className="h-5 w-24" />
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-4 w-32" />
+    <div aria-hidden>
+      <Skeleton className="aspect-[3/2] w-full rounded-site border border-site-border" />
+      <CardLines row={false} />
+    </div>
+  );
+}
+
+/** Exported for the saved shelf, whose rows are this row plus a note. */
+export function RowSkeleton({ children }: { children?: ReactNode }) {
+  return (
+    <div aria-hidden className="border-b border-site-border py-3.5">
+      <div className="flex items-start gap-3 pe-12">
+        <Skeleton className="aspect-[4/3] w-32 shrink-0 rounded-site border border-site-border" />
+        <CardLines row />
       </div>
+      {children}
     </div>
   );
 }

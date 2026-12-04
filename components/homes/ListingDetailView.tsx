@@ -39,7 +39,7 @@ import { FavoriteNote } from '@/components/homes/FavoriteNote';
 import { PriceHistory } from '@/components/homes/PriceHistory';
 import { RentSplitPanel } from '@/components/homes/RentSplitPanel';
 import { RoommateMatch } from '@/components/homes/RoommateMatch';
-import type { Listing, ListingStatus } from '@/lib/homes/types';
+import type { Listing, ListingStatus, ListingType } from '@/lib/homes/types';
 import {
   formatAvailable,
   formatBaths,
@@ -53,7 +53,7 @@ import {
   statusLabel,
 } from '@/lib/homes/format';
 import { useBackOrFallback } from '@/hooks/useBackOrFallback';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/contract/client';
@@ -70,7 +70,17 @@ const ReportDialog = lazy(() =>
   import('@/components/moderation/ReportDialog').then((m) => ({ default: m.ReportDialog })),
 );
 
-export function ListingDetailView({ id }: { id: string }) {
+/** What the route's meta loader already knows about the listing, so the page can draw it before the full fetch. */
+export type ListingSeed = {
+  title: string;
+  price: number;
+  beds: number;
+  baths: number;
+  listingType: ListingType;
+  image: string | null;
+};
+
+export function ListingDetailView({ id, seed = null }: { id: string; seed?: ListingSeed | null }) {
   const goBack = useBackOrFallback();
   const { data: session } = useSession();
   const confirm = useConfirm();
@@ -170,15 +180,7 @@ export function ListingDetailView({ id }: { id: string }) {
     }
   }, [listing, navigate, confirm]);
 
-  if (loading) {
-    return (
-      <PageLayout title="Listing" backTo="/homes" wide>
-        <div className="grid place-items-center py-24 text-site-text-muted">
-          <Spinner size={32} className="text-site-text-muted" />
-        </div>
-      </PageLayout>
-    );
-  }
+  if (loading) return <ListingPending seed={seed} />;
 
   if (notFound || !listing) {
     return (
@@ -410,6 +412,95 @@ export function ListingDetailView({ id }: { id: string }) {
         </Suspense>
       )}
     </PageLayout>
+  );
+}
+
+/**
+ * The listing before the full fetch lands (and what SSR renders): the route's meta loader already has the title, the
+ * first photo, the price and the bed and bath counts, so those are real, in the loaded page's places. Only the address,
+ * size, type, the meta line, the poster and the description wait, as lines of their size. It used to be the title
+ * "Listing" and a spinner, so the title, the back label and the whole page swapped in after.
+ */
+function ListingPending({ seed }: { seed: ListingSeed | null }) {
+  const { t } = useTranslation('homes-compare');
+  const line = (width: string) => <SkeletonText variant="t-body" widths={[width]} />;
+  return (
+    <PageLayout title={seed?.title ?? 'Listing'} backTo="/homes" backLabel="Back to browse" wide>
+      <div data-slot="homes-detail" className="w-full max-w-4xl" aria-busy="true">
+        <p role="status" className="sr-only">
+          {t('listing-loading', { defaultValue: 'Loading the listing…' })}
+        </p>
+        {seed?.image ? (
+          <div className="mb-4">
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-site border border-site-border bg-site-bg-subtle">
+              <img src={seed.image} alt="" className="h-full w-full object-cover" />
+            </div>
+          </div>
+        ) : null}
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            {seed ? (
+              <>
+                <span className="t-heading whitespace-nowrap">{formatPrice(seed.price, seed.listingType)}</span>
+                <span className="t-meta whitespace-nowrap">{listingTypeLabel(seed.listingType)}</span>
+              </>
+            ) : (
+              <SkeletonText variant="t-heading" widths={['8rem']} />
+            )}
+          </div>
+          <div aria-hidden className="mt-1 flex items-center gap-1.5">
+            <MapPin className="size-4 shrink-0 text-site-text-muted" aria-hidden />
+            {line('14rem')}
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-x-4 border-y border-site-border sm:grid-cols-4">
+          {seed ? (
+            <>
+              <Spec icon={BedDouble} label={formatBeds(seed.beds)} sub="Bedrooms" />
+              <Spec icon={Bath} label={formatBaths(seed.baths)} sub="Bathrooms" />
+            </>
+          ) : (
+            <>
+              <SpecPending icon={BedDouble} sub="Bedrooms" />
+              <SpecPending icon={Bath} sub="Bathrooms" />
+            </>
+          )}
+          <SpecPending icon={Ruler} sub="Size" />
+          <SpecPending icon={Home} sub="Type" />
+        </div>
+        <div aria-hidden className="mt-3">
+          {line('16rem')}
+        </div>
+        <div aria-hidden className="mt-4 flex items-center gap-3 border-y border-site-border py-3.5">
+          <Skeleton className="size-11 shrink-0 rounded-full" />
+          <div className="min-w-0">
+            <div className="text-xs text-site-text-muted">Posted by</div>
+            {line('8rem')}
+          </div>
+        </div>
+        <div className="mt-4">
+          <h2 className="mb-2 site-section-label">About this place</h2>
+          <SkeletonText
+            variant="t-prose"
+            lines={4}
+            widths={['100%', '100%', '94%', '60%']}
+            className="max-w-[640px]"
+          />
+        </div>
+      </div>
+    </PageLayout>
+  );
+}
+
+function SpecPending({ icon: Icon, sub }: { icon: typeof Home; sub: string }) {
+  return (
+    <div className="flex items-center gap-2.5 py-3">
+      <Icon className="size-5 shrink-0 text-site-text-muted" aria-hidden />
+      <div className="min-w-0">
+        <SkeletonText variant="t-body" widths={['4rem']} />
+        <div className="t-meta">{sub}</div>
+      </div>
+    </div>
   );
 }
 

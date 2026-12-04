@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useSession } from '@/components/Providers';
 import type { ContinueBook } from '@/lib/library/reader-sync.contract';
@@ -69,10 +69,14 @@ export function ContinueReading() {
         })}
       </h2>
       {load.status === 'loading' ? (
-        <ul className="mt-3 flex gap-4" aria-hidden="true">
+        // A book's whole tile: the bordered cover, then its title and percent lines, so the row keeps its height
+        // when the covers land (the covers alone were about 40px short).
+        <ul className="mt-3 flex gap-4 pb-1" aria-hidden="true">
           {[0, 1, 2].map((i) => (
             <li key={i} className="w-28 shrink-0">
-              <Skeleton className="aspect-[3/4] w-full rounded-site" />
+              <Skeleton className="aspect-[3/4] w-full rounded-site border border-site-border" />
+              <SkeletonText variant="t-label" widths={[i % 2 ? '70%' : '90%']} className="mt-2" />
+              <SkeletonText variant="t-meta" widths={['3.5rem']} />
             </li>
           ))}
         </ul>
