@@ -14,6 +14,7 @@ import { LibraryHomePage } from '@/components/steam/LibraryHomePage';
 // it comes from the UI-free module, not ArcadeSection.
 import { ARCADE_SUB_TABS, type ArcadeSubTab } from '@/components/arcade/arcade-tabs';
 import { definePage } from '@/lib/route/define-page';
+import { orFallback } from '@/lib/errors/settle';
 import { breadcrumbSchema } from '@/lib/schema';
 import { catalogItemListSchema } from '@/lib/seo-catalog';
 import { getRequestSession } from '@/lib/auth-session.server';
@@ -69,7 +70,7 @@ export const Route = createFileRoute('/games/_library/')({
       typeof window === 'undefined'
         ? await fetchFriends()
         : await Promise.race([
-            fetchFriends().catch(() => undefined),
+            orFallback(fetchFriends(), undefined, { source: 'route:library-friends' }),
             new Promise<undefined>((resolve) => setTimeout(resolve, CLIENT_FRIENDS_WAIT_MS)),
           ]),
     friendsAt: Date.now(),

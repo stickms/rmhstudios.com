@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, type ComponentProps } from 'react';
 import { useIdleReady } from '@/hooks/useIdleReady';
 import { preloadable } from '@/components/ui/preloadable';
+import type { ComposeModal } from './ComposeModal';
 
 /**
  * The composer dialog, shared by every place that opens it (the margin's and the phone's "Write a post", the command
@@ -12,7 +13,7 @@ import { preloadable } from '@/components/ui/preloadable';
  * for a signed-in viewer (`useWarmComposeModal`), and again on intent (pointer over, focus, touch start). Once warm it
  * renders without suspending (`preloadable`), so the press opens it at once.
  */
-export const LazyComposeModal = preloadable(() => import('./ComposeModal').then((m) => ({ default: m.ComposeModal })));
+export const LazyComposeModal = preloadable<ComponentProps<typeof ComposeModal>>(() => import('./ComposeModal').then((m) => ({ default: m.ComposeModal })));
 
 export const preloadComposeModal = LazyComposeModal.preload;
 

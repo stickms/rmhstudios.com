@@ -4,10 +4,9 @@
  * the viewer's recents, so the list survives navigation between titles.
  */
 
-import { createFileRoute, Outlet, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent, Outlet, useNavigate } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { LibraryFrame } from '@/components/steam/LibraryFrame';
-import { LibraryPending } from '@/components/steam/LibraryPending';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getPlaytimeSettings, listRecentGameIds } from '@/lib/playtime/playtime.server';
 import { listCollections } from '@/lib/games/collections.server';
@@ -59,8 +58,9 @@ export const Route = createFileRoute('/games/_library')({
   head: () => ({ meta: [{ title: 'Library | RMH Studios' }] }),
   loader: () => fetchRecents(),
   component: LibraryLayout,
-  // The frame, the list and the catalog grid are local: they draw while only the member's own shelves wait.
-  pendingComponent: LibraryPending,
+  // The frame, the list and the catalog grid are local: they draw while only the member's own shelves wait. Lazy, so
+  // it stays off the entry chunk (see games.tsx); the router preloads it with the route.
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/LibraryPending'), 'LibraryPending'),
 });
 
 function LibraryLayout() {
