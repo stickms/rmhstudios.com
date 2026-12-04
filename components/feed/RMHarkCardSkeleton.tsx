@@ -1,0 +1,55 @@
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
+import { SpineItem } from '@/components/ui/spine';
+
+/**
+ * One `RMHarkCard` (the post row on the profile, tag, community, series and saved pages) before it arrives, built from
+ * the card's own classes: a spine item, the 40px avatar (`UserAvatar size md`) beside a column holding one `t-body`
+ * header line (name, handle, time), the text in `t-post mt-1`, and the action row in the card's own `.feed-actions`.
+ * Change the card's rhythm and change this with it.
+ */
+export function RMHarkCardSkeleton({ lines = 3, media = false }: { lines?: number; media?: boolean }) {
+  return (
+    <SpineItem aria-hidden data-slot="rmhark-card-skeleton">
+      <div className="flex gap-3">
+        <Skeleton className="size-10 shrink-0 rounded-full" />
+        <div className="min-w-0 flex-1">
+          <SkeletonText variant="t-body" widths={['14rem']} />
+          <SkeletonText variant="t-post" lines={lines} className="mt-1" />
+          {media ? <Skeleton className="mt-3 aspect-video w-full rounded-site" /> : null}
+          <div className="feed-actions">
+            {/* Like, repost, reply: an icon and a count each. */}
+            <Skeleton className="h-4 w-9" />
+            <Skeleton className="h-4 w-9" />
+            <Skeleton className="h-4 w-9" />
+          </div>
+        </div>
+      </div>
+    </SpineItem>
+  );
+}
+
+/** Line counts for a run of placeholder cards, so a column of them has a ragged rhythm like real posts. */
+const RUN_LINES = [3, 2, 4, 2, 3, 1];
+
+/**
+ * A run of card placeholders for a list that is waiting for its first page. Fragment: the caller owns the `Spine` the
+ * items hang on and the `LoadingStatus` that names the wait. Four is roughly one viewport of cards.
+ */
+export function RMHarkCardSkeletons({ count = 4 }: { count?: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => (
+        <RMHarkCardSkeleton key={i} lines={RUN_LINES[i % RUN_LINES.length]} media={i === 1} />
+      ))}
+    </>
+  );
+}
+
+/** A spine station (`SpineStation`, a `t-label` heading with a hollow dot) whose words are still on their way. */
+export function SpineStationSkeleton({ width = '5rem' }: { width?: string }) {
+  return (
+    <div className="spine-station t-label" aria-hidden data-slot="spine-station-skeleton">
+      <SkeletonText variant="t-label" widths={[width]} />
+    </div>
+  );
+}

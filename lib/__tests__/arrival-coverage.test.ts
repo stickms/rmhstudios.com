@@ -27,6 +27,12 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
     'the admin rule-list and table-body placeholders; each admin list that draws one owns the swap (useArrival on its list)',
   'components/admin/MDXEditorPending.tsx':
     'the blog editor frame while its chunk loads; the two blog routes draw it as an ArrivalSuspense fallback, which owns the swap',
+  'components/feed/RMHarkCardSkeleton.tsx':
+    'post card placeholders; ProfilePostsPanel, ProfilePending and the other card lists swap them (useArrival there)',
+  'components/feed/post-detail/PostSkeleton.tsx':
+    'the post and reply placeholders; components/feed/PostDetail.tsx and post-detail/ReplyList.tsx swap them',
+  'components/feed/profile-column/ProfilePending.tsx':
+    "the profile's pending page; the route marks the arrival (markRouteArrival) and ProfileColumn's useArrival covers the client fetch",
   'components/feed/CommunitiesSkeleton.tsx':
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
 };

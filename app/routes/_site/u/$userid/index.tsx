@@ -3,15 +3,20 @@
  * Accepts a handle or id (with optional legacy @ prefix) and renders the profile.
  */
 
+import { useLayoutEffect } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
+import { markRouteArrival } from '@/components/ui/arrive';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
 import { ProfileColumn } from '@/components/feed/ProfileColumn';
+import { ProfilePending } from '@/components/feed/profile-column/ProfilePending';
+import { preloadProfileActivityHeatmap } from '@/components/profile/ProfileActivityHeatmapLazy';
 import { personSchema, jsonLdScript } from '@/lib/schema';
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogCardPath, SITE_URL } from '@/lib/seo';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getProfile } from '@/lib/profile.server';
 import { listAchievements } from '@/lib/achievements.server';
+import { getProfileActivity } from '@/lib/profile/activity.server';
 import { pickAchievementStrip } from '@/lib/achievements/strip';
 import { prefetchProfilePosts } from '@/lib/feed/profile-prefetch';
 import { orFallback } from '@/lib/errors/settle';
@@ -34,11 +39,19 @@ const fetchProfileData = createServerFn({ method: 'GET' })
     // after hydration and growing the header under the reader (see
     // lib/achievements/strip.ts). A failure here just means the strip falls
     // back to its own client fetch.
-    const achievements = found ? await orFallback(listAchievements(found.id), null, { source: 'route:profile-achievements' }) : null;
+    // The activity heatmap rides with it for the same reason: fetched after paint, it was ~180px inserted above the tab
+    // bar, pushing the tabs and the posts down. A failure falls back to the heatmap's own client fetch.
+    const [achievements, activity] = found
+      ? await Promise.all([
+          orFallback(listAchievements(found.id), null, { source: 'route:profile-achievements' }),
+          orFallback(getProfileActivity(found.id, viewer.id), null, { source: 'route:profile-activity' }),
+        ])
+      : [null, null];
     const profile = found
       ? {
           ...found,
           achievementStrip: achievements ? pickAchievementStrip(achievements) : undefined,
+          activity: activity ? { days: activity.days, total: activity.total } : undefined,
         }
       : null;
 
@@ -81,7 +94,10 @@ export const Route = createFileRoute('/_site/u/$userid/')({
   // The post list is requested by `ProfileColumn` after it mounts; start it at
   // the navigation so it runs alongside this loader (lib/feed/profile-prefetch).
   // Not on a preload — speculation stays code + loader only.
+  // The heatmap's code is warmed with the navigation too (code only, so a hover preload may start it), so the grid the
+  // loader's data describes draws without waiting on its chunk.
   beforeLoad: ({ params, preload }) => {
+    if (typeof window !== 'undefined') preloadProfileActivityHeatmap();
     if (!preload) prefetchProfilePosts(params.userid.replace(/^@/, ''));
   },
   loader: ({ params }) => fetchProfileData({ data: params.userid }),
@@ -142,7 +158,20 @@ export const Route = createFileRoute('/_site/u/$userid/')({
       : [],
   }),
   component: ProfilePage,
+  // The profile's own shape while the loader runs (hero, tab bar, posts), the same one ProfileColumn draws, instead of
+  // the generic page.
+  pendingComponent: ProfilePagePending,
 });
+
+function ProfilePagePending() {
+  // Steel M9: the profile that replaces this pending page fades in, as after the router's generic one.
+  useLayoutEffect(() => () => markRouteArrival('site'), []);
+  return (
+    <PageFrame>
+      <ProfilePending />
+    </PageFrame>
+  );
+}
 
 function ProfilePage() {
   const { profile } = Route.useLoaderData();

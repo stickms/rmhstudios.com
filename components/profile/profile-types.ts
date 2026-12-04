@@ -17,6 +17,11 @@ export interface ProfileData {
    * its own.
    */
   achievementStrip?: AchievementStripData;
+  /**
+   * Posts per day for the activity heatmap, when the server sent it with the page (profile route loader), so the grid
+   * is in the first paint instead of arriving above the tab bar. Absent on client refetches; the heatmap fetches it.
+   */
+  activity?: { days: Record<string, number>; total: number } | null;
   name: string | null;
   username: string | null;
   handle: string | null;

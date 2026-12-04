@@ -2,7 +2,11 @@ interface RadialLoaderProps {
   /** Pixel size of the loader box (default 24). */
   size?: number;
   className?: string;
-  /** Accessible label; omit only when a parent already announces the wait. */
+  /**
+   * Accessible label, translated by the caller (on the site tier use `Spinner`, which passes `t('loading')` from
+   * `c-ui`). The English fallback is only for the game islands, which load this file without react-i18next
+   * (`GameLoadingFallback`); omit the label only when a parent already announces the wait.
+   */
   label?: string;
   /** Drop `role="status"` when an ancestor already owns the live region. */
   decorative?: boolean;

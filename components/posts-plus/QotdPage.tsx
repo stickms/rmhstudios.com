@@ -3,10 +3,9 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { qotdArchiveQuery } from '@/lib/posts-plus/qotd.queries';
 import { PageFrame } from '@/components/feed/PageLayout';
-import { PostDetail } from '@/components/feed/PostDetail';
+import { PostDetail, PostPagePending } from '@/components/feed/PostDetail';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/contract/client';
 import { getQotdThreadApi } from '@/lib/posts-plus/qotd.contract';
@@ -44,10 +43,10 @@ export function QotdPage({ day }: { day?: string }) {
     <PageFrame>
       <h1 className="sr-only">{t('qotd-page-title', { defaultValue: 'Question of the day' })}</h1>
       {threadQ.isPending ? (
-        // The flyover checks the page once, maybe while it is still loading (V-25): the day's post is 20's thread surface.
-        <div className="flex justify-center px-4 pt-4 pb-12" data-flyover-surface="thread">
-          <Spinner size={32} />
-        </div>
+        // The post page's own frame with the post reserved, the same shape PostDetail keeps while the post's body loads,
+        // so the wait for the day's thread and the wait for its post are one loading shape. Its root is 20's thread
+        // surface, which the flyover may check while this is still showing (V-25).
+        <PostPagePending />
       ) : thread ? (
         <PostDetail key={thread.postId} postId={thread.postId} />
       ) : (

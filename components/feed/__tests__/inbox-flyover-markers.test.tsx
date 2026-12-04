@@ -181,11 +181,13 @@ describe('a list', () => {
 
 describe('the question of the day', () => {
   // Since main's #1963 the day's question is a real post (PostDetail, 20's thread surface); its loading box carries the
-  // same marker, so the flyover's one check of the page finds it while the post loads.
-  it('marks the loading box as a thread', async () => {
+  // same markers (the post page's frame and its spine, with the post reserved), so the flyover's one check of the page
+  // finds it while the post loads.
+  it('marks the loading frame as a thread', async () => {
     const { QotdPage } = await import('@/components/posts-plus/QotdPage');
     const html = renderToString(<QotdPage />);
-    expect(markers(html)).toEqual(['data-flyover-surface="thread"']);
+    expect(markers(html)).toEqual(['data-flyover-surface="thread"', 'data-flyover-surface="thread"']);
+    expect(html).toContain('data-slot="post-article-skeleton"');
   });
 });
 

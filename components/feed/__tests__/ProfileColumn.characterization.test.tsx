@@ -127,15 +127,18 @@ const S = {
   cursor: 10,
   hasMore: 11,
   loadingItems: 12,
+  // False until the first page answers: the panel draws its skeleton, not the empty state, before then.
+  settled: 13,
   // s05-19 profile-pins: bumped to refetch the first page after a pin change.
-  reloadKey: 13,
-  likedItems: 14,
-  likedCursor: 15,
-  likedHasMore: 16,
-  loadingLiked: 17,
-  membershipBusy: 18,
-  messageSending: 19,
-  messageError: 20,
+  reloadKey: 14,
+  likedItems: 15,
+  likedCursor: 16,
+  likedHasMore: 17,
+  loadingLiked: 18,
+  likedSettled: 19,
+  membershipBusy: 20,
+  messageSending: 21,
+  messageError: 22,
 } as const;
 
 const base = {
@@ -198,7 +201,8 @@ function render(seed: Seed = {}, initialProfile: unknown = OTHER) {
     '<template data-msg="…"></template>',
   );
 }
-const withProfile = (p: unknown, extra: Seed = {}): Seed => ({ profile: p, ...extra });
+// A profile whose first pages have answered (pass `settled: false` for the wait before them).
+const withProfile = (p: unknown, extra: Seed = {}): Seed => ({ profile: p, settled: true, likedSettled: true, ...extra });
 
 describe('ProfileColumn characterization', () => {
   it('loading (no loader data)', () => {
@@ -230,6 +234,10 @@ describe('ProfileColumn characterization', () => {
       render(withProfile(OTHER, { items: [post('a')], loadingItems: true })),
     ).toMatchSnapshot();
     expect(render(withProfile(OTHER, { loadingItems: true }))).toMatchSnapshot();
+    // Before the first page has answered (the server render, the first frame): the skeleton, never "No RMHarks yet".
+    const waiting = render(withProfile(OTHER, { settled: false }));
+    expect(waiting).toContain('data-slot="rmhark-card-skeleton"');
+    expect(waiting).not.toContain('No RMHarks yet');
   });
   it('likes tab: empty (own and other), list, loading, end', () => {
     expect(render(withProfile(OWN, { tab: 'likes' }), OWN)).toMatchSnapshot();
