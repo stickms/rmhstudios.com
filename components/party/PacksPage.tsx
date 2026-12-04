@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { CopyButton } from '@/components/ui/copy-button';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useSession } from '@/components/Providers';
 import { PACK_GAMES, type PackView } from '@/lib/party/packs';
 import { isPackGame, parsePackText, type LineError, type PackGame } from '@/lib/party/pack-games';
@@ -503,8 +503,35 @@ export function PacksPage() {
           </p>
         ) : null}
         {!lists ? (
-          <div className="flex justify-center py-10">
-            <Spinner />
+          // The shelves' headings are known (yours for a member, featured, community), so they render over pack cards
+          // in the card's shape: title and meta lines, a line of text, the code chip and its copy button.
+          <div aria-busy="true" className="space-y-6">
+            {[
+              ...(signedIn ? [t('mine', { defaultValue: 'Your packs' })] : []),
+              t('featured-shelf', { defaultValue: 'Featured packs' }),
+              t('community', { defaultValue: 'Community packs' }),
+            ].map((title) => (
+              <section key={title} className="space-y-3">
+                <h2 className="site-section-label">{title}</h2>
+                <Cells columns={2}>
+                  {[0, 1].map((i) => (
+                    <li key={i} aria-hidden className="flex flex-col gap-3">
+                      <div>
+                        <SkeletonText variant="t-body" widths={[i ? '8rem' : '11rem']} />
+                        <div className="flex h-4 items-center">
+                          <Skeleton className="h-3 w-32" />
+                        </div>
+                      </div>
+                      <SkeletonText variant="t-meta" widths={['80%']} />
+                      <div className="flex items-center gap-2">
+                        <Skeleton className="h-9 w-24" />
+                        <Skeleton className="size-9 pointer-coarse:size-11" />
+                      </div>
+                    </li>
+                  ))}
+                </Cells>
+              </section>
+            ))}
           </div>
         ) : (
           <>

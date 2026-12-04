@@ -6,9 +6,8 @@ import { developerKeysQuery, recipesQuery } from '@/lib/developer/developer.quer
 import { Terminal, BookOpen, ExternalLink, FlaskConical, Webhook, Wrench } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
-import { KeysManager } from '@/components/developer/KeysManager';
+import { KeysManager, KeysManagerSkeleton } from '@/components/developer/KeysManager';
 import { RecipesManager } from '@/components/developer/RecipesManager';
 import { BadgeSnippets } from '@/components/developer/BadgeSnippets';
 import { AiPracticesLink } from '@/components/developer/AiPracticesLink';
@@ -91,9 +90,7 @@ function DeveloperHome() {
         <AiPracticesLink />
 
         {isPending ? (
-          <div className="flex justify-center py-20">
-            <Spinner />
-          </div>
+          <KeysManagerSkeleton />
         ) : !session ? (
           <SignedOutPrompt
             className={arrival}

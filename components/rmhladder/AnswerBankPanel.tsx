@@ -38,8 +38,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Spinner } from '@/components/ui/spinner';
-import { useArrival } from '@/components/ui/arrive';
+import { SkeletonText } from '@/components/ui/skeleton';
 
 const EMPTY_ESSAY: EssayAnswer = {
   question: '',
@@ -85,7 +84,6 @@ export function AnswerBankPanel({ onSaved }: AnswerBankPanelProps) {
   const [bank, setBank] = useState<AnswerBank>(EMPTY_ANSWER_BANK);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const arrival = useArrival(!loading);
 
   useEffect(() => {
     let cancelled = false;
@@ -148,162 +146,201 @@ export function AnswerBankPanel({ onSaved }: AnswerBankPanelProps) {
     }
   }, [bank, onSaved, t]);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-32 items-center justify-center">
-        <Spinner
-          size={20}
-          className="text-site-text-muted"
-          label={t('ladder.answersLoading', {
+  // The form renders from the first frame, disabled until the member's answers land: every label, the notes and the
+  // two list headings are static, so only the values (and the filled-in count) wait. A spinner in a 128px box used to
+  // stand in for a form many times that height.
+  return (
+    <fieldset disabled={loading} aria-busy={loading || undefined} className="m-0 min-w-0 border-0 p-0">
+      {loading ? (
+        <p role="status" className="sr-only">
+          {t('ladder.answersLoading', {
             defaultValue: 'Loading…',
           })}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <Section className={arrival} labelledBy="ladder-answers-heading">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 id="ladder-answers-heading" className="site-section-label">
-          {t('ladder.answersTitle', {
-            defaultValue: 'Answer bank',
-          })}
-        </h2>
-        <span className="text-xs text-site-text-muted">
-          {t('ladder.answersProgress', {
-            defaultValue: '{{filled}} of {{total}} filled in',
-            filled: completeness.filled,
-            total: completeness.total,
-          })}
-        </span>
-        <Button type="button" size="sm" onClick={save} loading={saving} className="ml-auto min-h-11">
-          <Save className="size-4" aria-hidden />
-          {t('ladder.answersSave', {
-            defaultValue: 'Save',
-          })}
-        </Button>
-      </div>
-
-      <p className="mt-2 text-xs text-site-text-muted">
-        {t('ladder.answersIntro', {
-          defaultValue:
-            'Entered once, reused on every application. RMHLadder never submits anything for you — you copy these into the employer’s form and press the button yourself.',
-        })}
-      </p>
-
-      {/* Scalars */}
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        {SCALAR_FIELDS.map((field) => {
-          const id = `ladder-answer-${field.key}`;
-          const value = bank[field.key];
-          return (
-            <div key={field.key}>
-              <Label htmlFor={id} className="flex items-center gap-2">
-                {field.label}
-                {field.sensitive && (
-                  <ShieldAlert
-                    className="size-3 text-site-warning"
-                    aria-label={t('ladder.answersSensitive', {
-                      defaultValue: 'Sensitive personal data',
-                    })}
-                  />
-                )}
-              </Label>
-              {field.kind === 'boolean' ? (
-                <Select
-                  id={id}
-                  containerClassName="mt-2"
-                  value={value === null ? '' : value ? 'yes' : 'no'}
-                  onChange={(e) => setScalar(field.key, e.target.value === '' ? null : e.target.value === 'yes')}
-                >
-                  <option value="">
-                    {t('ladder.answersUnset', {
-                      defaultValue: 'Not answered',
-                    })}
-                  </option>
-                  <option value="yes">
-                    {t('ladder.answersYes', {
-                      defaultValue: 'Yes',
-                    })}
-                  </option>
-                  <option value="no">
-                    {t('ladder.answersNo', {
-                      defaultValue: 'No',
-                    })}
-                  </option>
-                </Select>
-              ) : (
-                <Input
-                  id={id}
-                  className="mt-2"
-                  type={field.kind === 'url' ? 'url' : 'text'}
-                  inputMode={field.kind === 'url' ? 'url' : 'text'}
-                  placeholder={field.placeholder}
-                  value={typeof value === 'string' ? value : ''}
-                  onChange={(e) => setScalar(field.key, e.target.value)}
-                />
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <p className="mt-3 flex items-start gap-2 text-xs text-site-text-muted">
-        <ShieldAlert className="mt-px size-3 shrink-0 text-site-warning" aria-hidden />
-        <span>
-          {t('ladder.answersSensitiveNote', {
-            defaultValue:
-              'Marked fields are sensitive personal data. They are included in your account data export and erased when you delete your account.',
-          })}
-        </span>
-      </p>
-
-      {/* Essays */}
-      <div className="mt-6 border-t border-site-border pt-4">
+        </p>
+      ) : null}
+      <Section labelledBy="ladder-answers-heading">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="site-section-label">
-            {t('ladder.answersEssays', {
-              defaultValue: 'Repeated essay questions',
+          <h2 id="ladder-answers-heading" className="site-section-label">
+            {t('ladder.answersTitle', {
+              defaultValue: 'Answer bank',
             })}
-          </h3>
-          <Button
-            type="button"
-            size="sm"
-            variant="default"
-            className="ml-auto min-h-11"
-            disabled={bank.essays.length >= MAX_ESSAYS}
-            onClick={() =>
-              setBank((p) => ({
-                ...p,
-                essays: [
-                  ...p.essays,
-                  {
-                    ...EMPTY_ESSAY,
-                  },
-                ],
-              }))
-            }
-          >
-            <Plus className="size-4" aria-hidden />
-            {t('ladder.answersAddEssay', {
-              defaultValue: 'Add',
+          </h2>
+          {loading ? (
+            <SkeletonText variant="t-meta" widths={['6rem']} />
+          ) : (
+            <span className="text-xs text-site-text-muted">
+              {t('ladder.answersProgress', {
+                defaultValue: '{{filled}} of {{total}} filled in',
+                filled: completeness.filled,
+                total: completeness.total,
+              })}
+            </span>
+          )}
+          <Button type="button" size="sm" onClick={save} loading={saving} className="ms-auto min-h-11">
+            <Save className="size-4" aria-hidden />
+            {t('ladder.answersSave', {
+              defaultValue: 'Save',
             })}
           </Button>
         </div>
 
-        <div className="mt-3">
-          {bank.essays.map((essay, i) => (
-            <div key={`essay-${i}`} className="border-b border-site-border py-3 last:border-b-0">
-              <div className="flex items-start gap-2">
-                <Input
-                  aria-label={t('ladder.answersEssayQuestion', {
-                    defaultValue: 'Question',
+        <p className="mt-2 text-xs text-site-text-muted">
+          {t('ladder.answersIntro', {
+            defaultValue:
+              'Entered once, reused on every application. RMHLadder never submits anything for you — you copy these into the employer’s form and press the button yourself.',
+          })}
+        </p>
+
+        {/* Scalars */}
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          {SCALAR_FIELDS.map((field) => {
+            const id = `ladder-answer-${field.key}`;
+            const value = bank[field.key];
+            return (
+              <div key={field.key}>
+                <Label htmlFor={id} className="flex items-center gap-2">
+                  {field.label}
+                  {field.sensitive && (
+                    <ShieldAlert
+                      className="size-3 text-site-warning"
+                      aria-label={t('ladder.answersSensitive', {
+                        defaultValue: 'Sensitive personal data',
+                      })}
+                    />
+                  )}
+                </Label>
+                {field.kind === 'boolean' ? (
+                  <Select
+                    id={id}
+                    containerClassName="mt-2"
+                    value={value === null ? '' : value ? 'yes' : 'no'}
+                    onChange={(e) => setScalar(field.key, e.target.value === '' ? null : e.target.value === 'yes')}
+                  >
+                    <option value="">
+                      {t('ladder.answersUnset', {
+                        defaultValue: 'Not answered',
+                      })}
+                    </option>
+                    <option value="yes">
+                      {t('ladder.answersYes', {
+                        defaultValue: 'Yes',
+                      })}
+                    </option>
+                    <option value="no">
+                      {t('ladder.answersNo', {
+                        defaultValue: 'No',
+                      })}
+                    </option>
+                  </Select>
+                ) : (
+                  <Input
+                    id={id}
+                    className="mt-2"
+                    type={field.kind === 'url' ? 'url' : 'text'}
+                    inputMode={field.kind === 'url' ? 'url' : 'text'}
+                    placeholder={field.placeholder}
+                    value={typeof value === 'string' ? value : ''}
+                    onChange={(e) => setScalar(field.key, e.target.value)}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="mt-3 flex items-start gap-2 text-xs text-site-text-muted">
+          <ShieldAlert className="mt-px size-3 shrink-0 text-site-warning" aria-hidden />
+          <span>
+            {t('ladder.answersSensitiveNote', {
+              defaultValue:
+                'Marked fields are sensitive personal data. They are included in your account data export and erased when you delete your account.',
+            })}
+          </span>
+        </p>
+
+        {/* Essays */}
+        <div className="mt-6 border-t border-site-border pt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="site-section-label">
+              {t('ladder.answersEssays', {
+                defaultValue: 'Repeated essay questions',
+              })}
+            </h3>
+            <Button
+              type="button"
+              size="sm"
+              variant="default"
+              className="ms-auto min-h-11"
+              disabled={bank.essays.length >= MAX_ESSAYS}
+              onClick={() =>
+                setBank((p) => ({
+                  ...p,
+                  essays: [
+                    ...p.essays,
+                    {
+                      ...EMPTY_ESSAY,
+                    },
+                  ],
+                }))
+              }
+            >
+              <Plus className="size-4" aria-hidden />
+              {t('ladder.answersAddEssay', {
+                defaultValue: 'Add',
+              })}
+            </Button>
+          </div>
+
+          <div className="mt-3">
+            {bank.essays.map((essay, i) => (
+              <div key={`essay-${i}`} className="border-b border-site-border py-3 last:border-b-0">
+                <div className="flex items-start gap-2">
+                  <Input
+                    aria-label={t('ladder.answersEssayQuestion', {
+                      defaultValue: 'Question',
+                    })}
+                    placeholder={t('ladder.answersEssayQuestionHint', {
+                      defaultValue: 'Why do you want to work here?',
+                    })}
+                    value={essay.question}
+                    onChange={(e) =>
+                      setBank((p) => ({
+                        ...p,
+                        essays: p.essays.map((x, j) =>
+                          j === i
+                            ? {
+                                ...x,
+                                question: e.target.value,
+                              }
+                            : x,
+                        ),
+                      }))
+                    }
+                  />
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    onClick={() =>
+                      setBank((p) => ({
+                        ...p,
+                        essays: p.essays.filter((_, j) => j !== i),
+                      }))
+                    }
+                    aria-label={t('ladder.answersRemoveEssay', {
+                      defaultValue: 'Remove essay',
+                    })}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                  </Button>
+                </div>
+                <Textarea
+                  className="mt-2"
+                  rows={4}
+                  aria-label={t('ladder.answersEssayAnswer', {
+                    defaultValue: 'Answer',
                   })}
-                  placeholder={t('ladder.answersEssayQuestionHint', {
-                    defaultValue: 'Why do you want to work here?',
-                  })}
-                  value={essay.question}
+                  value={essay.answer}
                   onChange={(e) =>
                     setBank((p) => ({
                       ...p,
@@ -311,152 +348,75 @@ export function AnswerBankPanel({ onSaved }: AnswerBankPanelProps) {
                         j === i
                           ? {
                               ...x,
-                              question: e.target.value,
+                              answer: e.target.value,
                             }
                           : x,
                       ),
                     }))
                   }
                 />
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  onClick={() =>
-                    setBank((p) => ({
-                      ...p,
-                      essays: p.essays.filter((_, j) => j !== i),
-                    }))
-                  }
-                  aria-label={t('ladder.answersRemoveEssay', {
-                    defaultValue: 'Remove essay',
-                  })}
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                </Button>
               </div>
-              <Textarea
-                className="mt-2"
-                rows={4}
-                aria-label={t('ladder.answersEssayAnswer', {
-                  defaultValue: 'Answer',
+            ))}
+            {bank.essays.length === 0 && (
+              <p className="text-sm text-site-text-muted">
+                {t('ladder.answersNoEssays', {
+                  defaultValue: 'No essays yet. Add the answers you keep retyping.',
                 })}
-                value={essay.answer}
-                onChange={(e) =>
-                  setBank((p) => ({
-                    ...p,
-                    essays: p.essays.map((x, j) =>
-                      j === i
-                        ? {
-                            ...x,
-                            answer: e.target.value,
-                          }
-                        : x,
-                    ),
-                  }))
-                }
-              />
-            </div>
-          ))}
-          {bank.essays.length === 0 && (
-            <p className="text-sm text-site-text-muted">
-              {t('ladder.answersNoEssays', {
-                defaultValue: 'No essays yet. Add the answers you keep retyping.',
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* STAR stories */}
+        <div className="mt-6 border-t border-site-border pt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="site-section-label">
+              {t('ladder.answersStories', {
+                defaultValue: 'STAR stories',
               })}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* STAR stories */}
-      <div className="mt-6 border-t border-site-border pt-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="site-section-label">
-            {t('ladder.answersStories', {
-              defaultValue: 'STAR stories',
+            </h3>
+            <Button
+              type="button"
+              size="sm"
+              variant="default"
+              className="ms-auto min-h-11"
+              disabled={bank.stories.length >= MAX_STORIES}
+              onClick={() =>
+                setBank((p) => ({
+                  ...p,
+                  stories: [
+                    ...p.stories,
+                    {
+                      ...EMPTY_STORY,
+                    },
+                  ],
+                }))
+              }
+            >
+              <Plus className="size-4" aria-hidden />
+              {t('ladder.answersAddStory', {
+                defaultValue: 'Add',
+              })}
+            </Button>
+          </div>
+          <p className="mt-2 text-xs text-site-text-muted">
+            {t('ladder.answersStoriesHint', {
+              defaultValue: 'These are what the interview prep sheet matches against a posting.',
             })}
-          </h3>
-          <Button
-            type="button"
-            size="sm"
-            variant="default"
-            className="ml-auto min-h-11"
-            disabled={bank.stories.length >= MAX_STORIES}
-            onClick={() =>
-              setBank((p) => ({
-                ...p,
-                stories: [
-                  ...p.stories,
-                  {
-                    ...EMPTY_STORY,
-                  },
-                ],
-              }))
-            }
-          >
-            <Plus className="size-4" aria-hidden />
-            {t('ladder.answersAddStory', {
-              defaultValue: 'Add',
-            })}
-          </Button>
-        </div>
-        <p className="mt-2 text-xs text-site-text-muted">
-          {t('ladder.answersStoriesHint', {
-            defaultValue: 'These are what the interview prep sheet matches against a posting.',
-          })}
-        </p>
+          </p>
 
-        <div className="mt-3">
-          {bank.stories.map((story, i) => (
-            <div key={`story-${i}`} className="border-b border-site-border py-3 last:border-b-0">
-              <div className="flex items-start gap-2">
-                <Input
-                  aria-label={t('ladder.answersStoryTitle', {
-                    defaultValue: 'Story title',
-                  })}
-                  placeholder={t('ladder.answersStoryTitleHint', {
-                    defaultValue: 'Shipping the billing migration',
-                  })}
-                  value={story.title}
-                  onChange={(e) =>
-                    setBank((p) => ({
-                      ...p,
-                      stories: p.stories.map((x, j) =>
-                        j === i
-                          ? {
-                              ...x,
-                              title: e.target.value,
-                            }
-                          : x,
-                      ),
-                    }))
-                  }
-                />
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  onClick={() =>
-                    setBank((p) => ({
-                      ...p,
-                      stories: p.stories.filter((_, j) => j !== i),
-                    }))
-                  }
-                  aria-label={t('ladder.answersRemoveStory', {
-                    defaultValue: 'Remove story',
-                  })}
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                </Button>
-              </div>
-              <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                {STORY_PARTS.map((part) => (
-                  <Textarea
-                    key={part.key}
-                    rows={3}
-                    aria-label={part.label}
-                    placeholder={part.label}
-                    value={story[part.key]}
+          <div className="mt-3">
+            {bank.stories.map((story, i) => (
+              <div key={`story-${i}`} className="border-b border-site-border py-3 last:border-b-0">
+                <div className="flex items-start gap-2">
+                  <Input
+                    aria-label={t('ladder.answersStoryTitle', {
+                      defaultValue: 'Story title',
+                    })}
+                    placeholder={t('ladder.answersStoryTitleHint', {
+                      defaultValue: 'Shipping the billing migration',
+                    })}
+                    value={story.title}
                     onChange={(e) =>
                       setBank((p) => ({
                         ...p,
@@ -464,26 +424,66 @@ export function AnswerBankPanel({ onSaved }: AnswerBankPanelProps) {
                           j === i
                             ? {
                                 ...x,
-                                [part.key]: e.target.value,
+                                title: e.target.value,
                               }
                             : x,
                         ),
                       }))
                     }
                   />
-                ))}
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    onClick={() =>
+                      setBank((p) => ({
+                        ...p,
+                        stories: p.stories.filter((_, j) => j !== i),
+                      }))
+                    }
+                    aria-label={t('ladder.answersRemoveStory', {
+                      defaultValue: 'Remove story',
+                    })}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                  </Button>
+                </div>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {STORY_PARTS.map((part) => (
+                    <Textarea
+                      key={part.key}
+                      rows={3}
+                      aria-label={part.label}
+                      placeholder={part.label}
+                      value={story[part.key]}
+                      onChange={(e) =>
+                        setBank((p) => ({
+                          ...p,
+                          stories: p.stories.map((x, j) =>
+                            j === i
+                              ? {
+                                  ...x,
+                                  [part.key]: e.target.value,
+                                }
+                              : x,
+                          ),
+                        }))
+                      }
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
-          {bank.stories.length === 0 && (
-            <p className="text-sm text-site-text-muted">
-              {t('ladder.answersNoStories', {
-                defaultValue: 'No stories yet. Three or four good ones cover most interviews.',
-              })}
-            </p>
-          )}
+            ))}
+            {bank.stories.length === 0 && (
+              <p className="text-sm text-site-text-muted">
+                {t('ladder.answersNoStories', {
+                  defaultValue: 'No stories yet. Three or four good ones cover most interviews.',
+                })}
+              </p>
+            )}
+          </div>
         </div>
-      </div>
-    </Section>
+      </Section>
+    </fieldset>
   );
 }

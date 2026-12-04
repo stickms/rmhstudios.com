@@ -7,7 +7,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tabs } from '@/components/ui/tabs';
 import { useArrival } from '@/components/ui/arrive';
@@ -194,10 +194,25 @@ export function WebhookDetail({ id, onBack }: { id: string; onBack: () => void }
       {back}
 
       {!endpoint ? (
+        // The header's lines (URL, events, health) and its action row, at their sizes.
         <div className="space-y-3" aria-busy="true">
-          <Skeleton className="h-6 w-2/3" />
-          <Skeleton className="h-9 w-full" />
-          <span className="sr-only">{t('detail-loading', { defaultValue: 'Loading endpoint' })}</span>
+          <span role="status" className="sr-only">
+            {t('detail-loading', { defaultValue: 'Loading endpoint' })}
+          </span>
+          <div aria-hidden className="space-y-1">
+            <SkeletonText variant="t-heading" widths={['66%']} />
+            <SkeletonText variant="t-meta" widths={['14rem']} />
+            <div className="flex items-center gap-3">
+              <Skeleton className="h-5 w-16" />
+              <SkeletonText variant="t-meta" widths={['8rem']} />
+            </div>
+          </div>
+          <div aria-hidden className="flex flex-wrap items-center gap-2">
+            <Skeleton className="h-10 w-44" />
+            {['w-36', 'w-16', 'w-32', 'w-20'].map((w) => (
+              <Skeleton key={w} className={`h-9 pointer-coarse:h-11 ${w}`} />
+            ))}
+          </div>
         </div>
       ) : (
         <header className={cn('space-y-3', arrival)}>
@@ -348,11 +363,16 @@ export function WebhookDetail({ id, onBack }: { id: string; onBack: () => void }
         </div>
 
         {deliveries.isPending ? (
-          <div className="space-y-2" aria-busy="true">
+          <ul aria-hidden className="border-t border-site-border">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-11 w-full" />
+              <li key={i} className="flex min-h-11 items-center gap-3 border-b border-site-border">
+                <Skeleton className="size-4 shrink-0" />
+                <SkeletonText variant="t-body" widths={['9rem']} />
+                <SkeletonText variant="t-meta" widths={['3rem']} />
+                <SkeletonText variant="t-meta" widths={['5rem']} className="ms-auto" />
+              </li>
             ))}
-          </div>
+          </ul>
         ) : rows.length === 0 ? (
           <EmptyState
             className={arrival}

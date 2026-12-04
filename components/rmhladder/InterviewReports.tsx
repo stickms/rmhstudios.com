@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
@@ -166,7 +166,23 @@ export function InterviewReports({
       )}
 
       {isLoading ? (
-        <Skeleton className="mt-3 h-16 w-full" />
+        // Two report cards in the card's shape (role, outcome and meta line, the question-type chips, a line of notes).
+        <ul aria-hidden className="mt-3 space-y-3">
+          {[0, 1].map((i) => (
+            <li key={i} className="rounded-site-sm p-3">
+              <div className="flex items-center gap-2">
+                <SkeletonText variant="t-body" widths={[i ? '7rem' : '10rem']} />
+                <Skeleton className="h-5 w-16" />
+                <Skeleton className="h-3 w-32" />
+              </div>
+              <div className="mt-2 flex gap-1">
+                <Skeleton className="h-5 w-20" />
+                <Skeleton className="h-5 w-16" />
+              </div>
+              <SkeletonText variant="t-body" widths={['80%']} className="mt-2" />
+            </li>
+          ))}
+        </ul>
       ) : data && data.reports.length > 0 ? (
         <ul className={cn('mt-3 space-y-3', arrival)}>
           {data.reports.map((r) => (

@@ -34,7 +34,7 @@ import { EMPTY_ANSWER_BANK, type AnswerBank } from '@/lib/rmhladder/answer-bank'
 import { safeHref } from '@/lib/url-safety';
 import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/ui/copy-button';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { Section } from '@/components/ui/rules';
 
@@ -119,16 +119,54 @@ export function ApplicationPacket({
   const href = safeHref(applyUrl);
 
   if (loading) {
+    // The packet before the answer bank lands: its heading (the platform is known), the intro, and the fields an
+    // empty bank yields, labelled, with only their values waiting. A spinner in a 128px box used to stand in for it.
+    const pendingFields = buildApplicationPacket({ bank: EMPTY_ANSWER_BANK, applicant, application, platform });
     return (
-      <div className="flex min-h-32 items-center justify-center">
-        <Spinner
-          size={20}
-          className="text-site-text-muted"
-          label={t('ladder.packetLoading', {
+      <Section labelledBy="ladder-packet-heading">
+        <p role="status" className="sr-only">
+          {t('ladder.packetLoading', {
             defaultValue: 'Loading…',
           })}
-        />
-      </div>
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <ClipboardList className="size-4 text-site-accent" aria-hidden />
+          <h2 id="ladder-packet-heading" className="site-section-label">
+            {t('ladder.packetTitle', {
+              defaultValue: 'Application packet — {{ats}} order',
+              ats: atsPlatformLabel(platform),
+            })}
+          </h2>
+          <div className="ms-auto flex flex-wrap items-center gap-2">
+            <Button size="sm" className="min-h-11" disabled>
+              {t('ladder.packetCopyAll', {
+                defaultValue: 'Copy all',
+              })}
+            </Button>
+          </div>
+        </div>
+        <p className="mt-2 text-xs text-site-text-muted">
+          {t('ladder.packetIntro', {
+            defaultValue: 'Ordered to match this employer’s form, top to bottom. Copy each field as you reach it.',
+          })}
+        </p>
+        <ol aria-hidden className="mt-4">
+          {pendingFields.map((field, index) => (
+            <li
+              key={field.id}
+              className="flex flex-wrap items-start gap-2 border-b border-site-border py-3 last:border-b-0"
+            >
+              <span className="mt-0.5 w-6 shrink-0 font-mono text-xs text-site-text-muted">{index + 1}</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium text-site-text-muted">{field.label}</p>
+                <div className="mt-1 flex h-5 items-center">
+                  <Skeleton className="h-3.5 w-40 max-w-full" />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Section>
     );
   }
 
@@ -142,7 +180,7 @@ export function ApplicationPacket({
             ats: atsPlatformLabel(platform),
           })}
         </h2>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ms-auto flex flex-wrap items-center gap-2">
           <CopyButton value={packetAsText(fields)} variant="default" size="sm" className="min-h-11" toastOnCopy>
             {t('ladder.packetCopyAll', {
               defaultValue: 'Copy all',
