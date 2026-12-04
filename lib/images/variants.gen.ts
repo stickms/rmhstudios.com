@@ -141,6 +141,7 @@ export const IMAGE_VARIANTS: Readonly<Record<string, ImageVariant>> = {
   "/images/games/neon_driftway.webp": r('f1a07012', 6),
   "/images/games/nightrail.webp": r('57deaaf1', 6),
   "/images/games/portal.webp": r('d3da3785', 6),
+  "/images/games/rmexchange.webp": r('cfe3c832', 6),
   "/images/games/rmh-tf2-hud.webp": r('869f811b', 6),
   "/images/games/rmhbox.webp": r('7d6b4a10', 3),
   "/images/games/rmhcalculator.webp": r('76b90e8a', 6),

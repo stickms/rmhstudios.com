@@ -15,8 +15,11 @@ const entry: AppInfo = {
   iconName: 'ChartCandlestick',
   color: 'from-emerald-600/20 to-rose-600/20 hover:border-emerald-600/50',
   tags: ['Trading', 'Simulation', 'API', 'Beta'],
+  // Art: scripts/game-art/rmexchange.mjs (card and icon; the banner and logo were made with the feature).
+  imagePath: '/images/games/rmexchange.webp',
   bannerPath: '/images/games/banners/rmexchange.webp',
   logoPath: '/images/games/logos/rmexchange.webp',
+  iconPath: '/images/games/icons/rmexchange.webp',
   authGate: false,
   // Full-screen top-level route drawn in the --site-* tokens (Steel), so keep the site theme class applied.
   usesSiteTheme: true,

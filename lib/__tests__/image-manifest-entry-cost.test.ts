@@ -61,7 +61,8 @@ const MANIFEST_BYTE_BUDGET = 11_800;
  */
 const FOLDER_ROW_CAP = 40;
 const GRANDFATHERED_FOLDERS: Record<string, number> = {
-  games: 120,
+  // 121: RMexcHange's library card (2026-12-04), a catalog card like the rest.
+  games: 121,
 };
 
 /** Folders excluded from the manifest because their rows would cost every page. */

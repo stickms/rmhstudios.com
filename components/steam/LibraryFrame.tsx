@@ -10,21 +10,16 @@ import { PlaytimeNotice, type PlaytimeSettings } from './PlaytimeNotice';
  * list is the page at `/games` and a title replaces it (Steam Mobile's model).
  */
 export function LibraryFrame({
-  recentIds,
   collections,
   signedIn,
   playtime,
   playtimePending = false,
   kind,
   onKindChange,
-  following,
-  followedIds,
-  onFollowingChange,
   accessFilter,
   onAccessChange,
   children,
 }: {
-  recentIds: string[];
   collections: Collection[];
   signedIn: boolean;
   /** The member's playtime settings from the server, so the notice needs no fetch. */
@@ -32,10 +27,6 @@ export function LibraryFrame({
   /** Drawn by the pending page: the settings are on their way with the loader, so the notice neither shows nor asks. */
   playtimePending?: boolean;
   kind: LibraryKind;
-  /** Show only the games the member follows. */
-  following: boolean;
-  followedIds: string[];
-  onFollowingChange: (on: boolean) => void;
   /** The "Can be played with" and "Accessibility" selection, kept in the URL by the route. */
   accessFilter: AccessFilter;
   onAccessChange: (next: AccessFilter) => void;
@@ -53,12 +44,8 @@ export function LibraryFrame({
       <LibraryList
         kind={kind}
         onKindChange={onKindChange}
-        following={following}
-        followedIds={followedIds}
-        onFollowingChange={onFollowingChange}
         accessFilter={accessFilter}
         onAccessChange={onAccessChange}
-        recentIds={recentIds}
         collections={collections}
         signedIn={signedIn}
         activeId={activeId}
