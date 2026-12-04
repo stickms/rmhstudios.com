@@ -308,6 +308,7 @@ export function indexQuery(
 export type LiveSearch = {
   type?: LiveFilters['type'];
   school?: string;
+  q?: string;
   states?: readonly string[];
   programs: readonly ProgramKey[];
   /** "My cycle" / "My lists" as the public `schools=` value (`schoolsParam`: sorted, capped). */
@@ -319,13 +320,19 @@ export type LiveSearch = {
  * (the URL, else this device's saved filters), which the page resolves; the loader passes the URL's.
  */
 export function liveSearchOf(
-  search: { type?: LiveFilters['type']; school?: string | undefined; states?: readonly string[] | undefined },
+  search: {
+    type?: LiveFilters['type'];
+    school?: string | undefined;
+    q?: string | undefined;
+    states?: readonly string[] | undefined;
+  },
   view: { programs: readonly ProgramKey[] },
   schools?: string | undefined,
 ): LiveSearch {
   return {
     ...(search.type ? { type: search.type } : {}),
     ...(search.school ? { school: search.school } : {}),
+    ...(search.q ? { q: search.q } : {}),
     ...(search.states?.length ? { states: search.states } : {}),
     programs: view.programs,
     ...(schools ? { schools } : {}),
@@ -343,6 +350,7 @@ export function resolveLiveFilters(search: LiveSearch, schoolDegree: MedDegreeId
   return {
     ...(search.type ? { type: search.type } : {}),
     ...(search.school ? { school: search.school } : {}),
+    ...(search.q ? { q: search.q } : {}),
     ...(search.states?.length ? { state: search.states.join(',') } : {}),
     ...(search.schools ? { schools: search.schools } : {}),
     ...(programs ? { programs } : {}),

@@ -11,11 +11,11 @@ import { schoolsParam, type MineChoice } from '../../engine/mine';
 import { parsePrograms, programsQueryValue, type ProgramKey } from '../../engine/programs';
 import { Q_MAX } from '../../engine/search';
 import type { LiveFilters } from '../../medschools.queries';
-import { EventTypeMultiSelect, LIVE_EVENT_TYPES, ProgramMultiSelect } from '../ProgramMultiSelect';
-import { MineSelect } from '../MineSelect';
+import { LIVE_EVENT_TYPES } from '../ProgramMultiSelect';
 import { useEffectiveView } from '../useEffectiveView';
 import { useMineFilter } from '../useMineFilter';
 import { saveFilters, useSavedFilters } from '../useSavedFilters';
+import { RailFilters } from './RailFilters';
 import { RailSkeleton } from './RailSkeleton';
 
 // The list and its live query are their own chunk, fetched only where the rail is displayed (>= 1280px).
@@ -25,11 +25,11 @@ const PAGE = 15;
 
 /**
  * The live activity rail: a paper panel in the app frame's right column on every /med page (>= 1280px). The frame
- * (heading, the open-live link, the search and the two filters) and a static skeleton list are in the server HTML on
+ * (heading, the open-live link, the search and its Filter button) and a static skeleton list are in the server HTML on
  * every width, and CSS hides the column below 1280px, so the page's layout is right from the first paint (owner
  * 2026-11-24). Only at 1280px and up does the client load the list's chunk and start the live query. The
- * newest reported events, a search over school and state, the event types and the programs as two compact
- * multi-selects on one line, the 60 s head refetch with the M9 fade for new rows, and older pages loaded as the end of
+ * newest reported events, a search over school, city and state, the event types, programs and "My schools" behind one
+ * Filter button beside it (`RailFilters`), the 60 s head refetch with the M9 fade for new rows, and older pages loaded as the end of
  * the list scrolls into view (one `IntersectionObserver`, on the sentinel only: it loads data, it decorates nothing).
  * The heading and the filters stay at the top of the rail while the list scrolls under them. The filters here are the
  * rail's own; the programs start from the page's `programs` or the viewer's preferences.
@@ -83,45 +83,35 @@ export default function ActivityRail() {
             <SquareArrowOutUpRight aria-hidden="true" size={18} />
           </Link>
         </div>
-        <MedSearch
-          aria-label={t('rail-search-label', { defaultValue: 'Search activity' })}
-          placeholder={t('rail-search-placeholder', { defaultValue: 'School or state' })}
-          maxLength={Q_MAX}
-          value={text}
-          onValueChange={(v) => {
-            setText(v);
-            push(v);
-          }}
-        />
-        <div className="medapp-rail-filters">
-          <EventTypeMultiSelect
-            compact
-            value={types}
-            onChange={(next) => {
+        <div className="medapp-rail-search">
+          <MedSearch
+            containerClassName="medapp-rail-search__field"
+            aria-label={t('rail-search-label', { defaultValue: 'Search activity' })}
+            placeholder={t('rail-search-hint', { defaultValue: 'School, city or state' })}
+            maxLength={Q_MAX}
+            value={text}
+            onValueChange={(v) => {
+              setText(v);
+              push(v);
+            }}
+          />
+          <RailFilters
+            types={types}
+            onTypes={(next) => {
               setPicked(next);
               saveFilters('rail', { types: next });
             }}
-          />
-          <ProgramMultiSelect
-            compact
-            value={set}
-            onChange={(next) => {
+            programs={set}
+            onPrograms={(next) => {
               setPrograms(next);
               saveFilters('rail', { programs: next });
             }}
+            mine={mine}
+            onMine={(next) => {
+              setMineChoice(next);
+              saveFilters('rail', { mine: next });
+            }}
           />
-          {mine.signedIn ? (
-            <MineSelect
-              compact
-              containerClassName="medapp-rail-filters__wide"
-              value={mine.choice}
-              lists={mine.lists}
-              onChange={(next) => {
-                setMineChoice(next);
-                saveFilters('rail', { mine: next });
-              }}
-            />
-          ) : null}
         </div>
       </div>
       {shown && noSchools ? (

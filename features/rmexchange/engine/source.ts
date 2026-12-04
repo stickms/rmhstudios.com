@@ -8,6 +8,7 @@
  * `candles:<SYM>:<interval>` (SYM may be the `RMH20` index), `news`, and the private `orders`, `fills`,
  * `account`.
  */
+import { frameBatched } from './frame-batch';
 import { HttpExchangeSource } from './http-source';
 import { MockExchangeSource } from './mock-source';
 import type {
@@ -34,7 +35,8 @@ export interface ExchangeSource {
   markets(): Promise<Market[]>;
   ticker(symbol: string): Promise<Ticker>;
   book(symbol: string, depth?: number): Promise<BookSnapshot>;
-  trades(symbol: string, limit?: number): Promise<Trade[]>;
+  /** Newest first; `before` pages back (trades with a lower id). */
+  trades(symbol: string, limit?: number, before?: string): Promise<Trade[]>;
   /** `GET /v1/markets/{sym}/candles`, or `/v1/index/RMH20/candles` for the index. */
   candles(symbol: string, interval: CandleInterval, limit?: number): Promise<Candle[]>;
   news(opts?: { symbol?: string; limit?: number }): Promise<NewsItem[]>;
@@ -58,9 +60,9 @@ export { INDEX_SYMBOL } from './instruments';
 
 /**
  * The real exchange, unless `VITE_RMEXCHANGE_SOURCE=mock` (dev without rmx-server running) or under Vitest,
- * where the mock keeps tests hermetic.
+ * where the mock keeps tests hermetic. Its stream is delivered once per frame (`frame-batch.ts`).
  */
 export function createExchangeSource(): ExchangeSource {
   const mock = import.meta.env.VITE_RMEXCHANGE_SOURCE === 'mock' || import.meta.env.MODE === 'test';
-  return mock ? new MockExchangeSource() : new HttpExchangeSource();
+  return frameBatched(mock ? new MockExchangeSource() : new HttpExchangeSource());
 }

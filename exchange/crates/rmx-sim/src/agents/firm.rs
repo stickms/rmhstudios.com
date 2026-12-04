@@ -232,6 +232,8 @@ pub(crate) struct Firm {
     rng: ChaCha8Rng,
     /// Per-step decay of an unincorporated jump.
     jump_decay: f64,
+    /// Quote size multiplier: depth keeps pace with the background flow level (retail sizes).
+    pub(crate) size_mult: f64,
 }
 
 /// Which instruments each firm quotes. Optiverse: the 3 cryptos and the 6 stocks with the highest
@@ -316,6 +318,7 @@ impl Firm {
             status: FirmStatus::Active,
             rng,
             jump_decay: (-0.25 / tau_s).exp(),
+            size_mult: 1.0,
         }
     }
 
@@ -465,7 +468,7 @@ impl Firm {
             hs *= 1.0 + s.toxic;
         }
         hs += c.news_widen * (s.pending.abs() + s.headline.abs());
-        let mut size = c.size_usd;
+        let mut size = c.size_usd * self.size_mult * super::LIQUIDITY[sym].sqrt();
         if self.id == FirmId::Optiverse {
             size *= (8e-4 / hs).clamp(0.3, 2.0);
         }

@@ -76,8 +76,9 @@ longer govern this feature**; the admin page does not move with it (`components/
   (`/med/stats`, phase D). On those pages the button is the ink fill and the item is `aria-current`. Signed out it is a
   link to `/login?callbackURL=<this page>`. The index's old link row (`Places`) is gone; the school page's member links
   moved into the same menu. **The rail** is in the server HTML at every width (frame, the open-live icon link
-  `SquareArrowOutUpRight`, the search, the two filters and `RailSkeleton`'s eight static rows) and CSS shows the column
-  from 1280px, so nothing shifts when it fills; it starts level with the top bar. Its list (`rail/RailFeed.tsx`) is a
+  `SquareArrowOutUpRight`, the search with its Filter button and panel, and `RailSkeleton`'s eight static rows) and CSS shows the column
+  from 1280px (340 to 400px wide, `clamp(340px, 24vw, 400px)`; the frame is at most 1560px, gutter 32px from 1440px,
+  owner 2026-12-04), so nothing shifts when it fills; it starts level with the top bar. Its list (`rail/RailFeed.tsx`) is a
   lazy chunk loaded and queried only at 1280px and up (`useMediaQuery`), replaces the skeleton with the M9 fade and
   keeps its rows, dimmed, on a refetch. The Steel shell's overlays (command palette, "/" shortcut, what's-new) are not
   here, as in the other apps; the margin takeover entry is gone and `ActivityRail` is mounted by `MedApp`.
@@ -129,11 +130,11 @@ longer govern this feature**; the admin page does not move with it (`components/
   uses these, `MedEmpty` and `MedSignedOut`, never the site's `Button`, `Select`, `SearchField`, `Switch`, `Textarea`,
   `PageLayout` or `SignedOutPrompt` (the rules test fails on the import).
 - **Status (`ui/status/`).** `status.ts` maps the public `MedEventType` and the tracker milestones onto eight keys:
-  acceptance green, rejection red, hold dark purple, secondary orange, waitlist yellow, matriculation rose, interview
+  acceptance green, rejection red, hold dark purple, secondary light grey, waitlist yellow, matriculation rose, interview
   light blue, withdrawn neutral. `StatusIcon` is the round swatch and stroke icon in the status ink (`aria-hidden`
   beside its words), `StatusText` the words in the same hue; colour is never the only cue, the label always prints. The
   public feed's `SECONDARY` is "secondary **received**" (the school sent one), so it reads "Secondary"; only the private
-  `SECONDARY_SUBMITTED` milestone reads "Secondary submitted", in the same orange. `status.test.tsx` reads
+  `SECONDARY_SUBMITTED` milestone reads "Secondary submitted", in the same grey (light grey since 2026-12-04: orange read too close to rejection red for a minor step). `status.test.tsx` reads
   `medschools.css` and holds text at 4.5:1 and icon ink at 3:1 on the paper, the ground and (ink) its own swatch, light
   and dark; none of the mockup's values needed darkening.
 - **Matriculating.** `MATRICULATED` is a private tracker milestone, added after `ACCEPTANCE` by the additive migration
@@ -215,13 +216,19 @@ few borders, no wall of identical cards, no pill soup, no panels in panels.
   joins `me/lists` + `me/tracker` (which schools) with the public list's `latest` (what happened) in the browser
   (`rail/your-schools.ts`). The frame and a skeleton are server-rendered; the summary is a lazy chunk and every query it
   owns is `enabled` only from 1280px, so a phone makes no request for it, an invalidation included.
-- **The rail:** its heading, search and the two multi-selects (event types, programs) are sticky inside the rail panel
-  (`.medapp-rail-top`) while the list scrolls under them.
+- **The rail:** its heading and search are sticky inside the rail panel (`.medapp-rail-top`) while the list scrolls
+  under them. Its filters (event types, programs, "My schools" signed in) are behind one Filter button to the right of
+  the search (`rail/RailFilters.tsx`, owner 2026-12-04): a round icon button that turns into the ink fill with the count
+  while a filter narrows the feed ("Filters, 2 on"), opening a non-modal dialog under the search row (absolute, in the
+  HTML while closed) of checkboxes (at least one type and one program stay on) and the "My schools" select, with
+  "Show everything" and Done. Focus moves to its first box; Escape, Done and a press outside close it (focus back on
+  the button for the first two); a press or Escape inside the select's portalled list belongs to the list.
 - **Live rows (`LiveRow`, owner 2026-11-24):** one component for the live page and the rail (`compact`), so they cannot
   drift: the school's crest (initials without one) with the decision as a 20px status badge on its top-right corner
   (ringed in the paper, `aria-hidden`: the status is written out), the name, the status in its colour, and the time at
-  the row's end on its centre line. The live page adds one muted line, program · city, state · source; the rail has
-  none. On a phone the live page's time moves under the words.
+  the row's end on its centre line, with an "MD-PhD" / "DO-PhD" tag (K9's shape, pale yellow `--app-med-phd-tag-*`) under the time
+  for a PHD event (owner 2026-12-04). The live page adds one muted line, program · city, state · source; the rail has
+  none. On a phone the live page's time and tag move under the words, side by side.
 - **The live signal (SSE, owner 2026-11-24):** the pages refresh when new reports land instead of waiting for a poll.
   Signal only, never data: (1) **publish** — after the worker COMMITS new Admit or SDN events (`commitAdmitEvents`'s
   `newestCreated`, read by `run-admit-live`, `run-admit-history` and, after its transaction, `run-admit-forums`; the SDN
@@ -365,7 +372,7 @@ ink-only style for these pages; Steel §18 D13 carries the note, and D10 stays o
 - **Colour (O7.1; status colours, owner 2026-11-24).** A category draws in its STATUS colour: `CATEGORY_COLOR` in
   `ui/charts/chartColors.ts` is `var(--app-med-<stem>-text)` (the stem from `ui/status/status.ts`), the token the row's
   status words use, and its bar body is `var(--app-med-<stem>-fill)` (`fillOf`), so a category's line, bar and legend
-  swatch match its row icon everywhere (acceptance green, rejection red, hold dark purple, secondary orange, waitlist
+  swatch match its row icon everywhere (acceptance green, rejection red, hold dark purple, secondary light grey, waitlist
   yellow, interview light blue, matriculation rose, withdrawn neutral). Sources (per-type charts: CycleTrack 1, Admit 2,
   SDN 3, RMH 4, MDApplicants 5) and History cycles (newest first 1..5) are a different concept and keep the slots
   `--app-med-chart-1`..`-5`. `charts.test.tsx` holds both from `medschools.css`: every slot and every category colour at
@@ -1359,8 +1366,18 @@ while open, so "Add to list" is its one ink primary. Endpoints `POST me/lists/im
 - **Activity rail.** `ui/shell/MedApp.tsx` mounts the lazy rail beside the page (>= 1280px only; neither rendered nor
   fetched below; it used to be the Steel shell's margin takeover). `ui/rail/ActivityRail.tsx` uses `useLiveFeed` (60 s
   head refetch, M9 fade) and one `IntersectionObserver` on the sentinel through `useSentinel` to load older pages: data
-  loading only, so B3's no-decorative-observer rule is untouched. Server side it is the live endpoint with `q` (name,
-  short name or an exact state code), `state` and `types`.
+  loading only, so B3's no-decorative-observer rule is untouched. Server side it is the live endpoint with `q` (see
+  "Search" below), `state` and `types`.
+- **Search (owner 2026-12-04).** The index, the live page (`?q=`, a box first in its toolbar, 250 ms debounce) and the
+  rail share one matcher, `engine/school-search.ts` (pure, client-safe): every word typed must match a word or the start
+  of one in any name the school goes by (registry, alias keys, the curated `SEARCH_TERMS`: Pritzker, Geffen, WashU,
+  UTSW ...), its city, state code or name or degree; or its initials ("UCLA", "HMS", "TUSM" with the school suffixes);
+  or "U" plus a name word ("UPenn"); or a word with one typo from five letters, two from eight. Generic words
+  ("university", "school", "of") are skipped; one or two letters match only a whole word, a code or initials.
+  `searchSchools` keeps only the best tier reached (exact, prefix, loose), so a typo widens only when nothing matches as
+  typed. The live reader resolves `q` to school ids with it (`schoolIdsMatching`). The list import keeps the stricter
+  `schoolMatches` (`engine/school-names.ts`), which must name one school. Tests: `engine/school-search.test.ts` runs the
+  real registry.
 - **When results arrive.** `GET /schools/$slug/arrivals`: weekday and Eastern-hour counts and per-cycle first and median
   report days, aggregated in SQL from ADMIT and SDN events with an exact time (SDN midnights are day-only and excluded).
   Aggregates only; a cycle needs 3 events; the arrays are empty (and the section hidden) under 10 events.

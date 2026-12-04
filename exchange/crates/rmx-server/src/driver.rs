@@ -63,8 +63,28 @@ pub trait MarketDriver: Send {
     fn snapshot(&self) -> serde_json::Value;
 
     /// Restore after a restart. `engine` is already recovered (snapshot + journal), so it may be newer
-    /// than `state`: reconcile resting orders against it.
-    fn restore(&mut self, state: serde_json::Value, engine: &mut Engine, seed: u64, now: Ts);
+    /// than `state`: reconcile resting orders against it. `season_start` lets the driver continue the
+    /// season's value path (and its news) instead of starting it over.
+    fn restore(
+        &mut self,
+        state: serde_json::Value,
+        engine: &mut Engine,
+        seed: u64,
+        season_start: Ts,
+        now: Ts,
+    );
+}
+
+/// `RMX_FLOW_MULT`: background (retail) flow level, 1 = the original calibration; default
+/// [`rmx_sim::DEFAULT_FLOW_MULT`], clamped to 0.5-10 by the market.
+fn flow_mult() -> f64 {
+    match std::env::var("RMX_FLOW_MULT") {
+        Ok(v) if !v.is_empty() => v.parse().unwrap_or_else(|_| {
+            eprintln!("rmx-server: RMX_FLOW_MULT={v:?} is not a number; using the default");
+            rmx_sim::DEFAULT_FLOW_MULT
+        }),
+        _ => rmx_sim::DEFAULT_FLOW_MULT,
+    }
 }
 
 /// Longest stretch of simulated time one tick runs; a longer stall (a suspended host) catches up over
@@ -82,8 +102,20 @@ pub struct SimMarket {
 
 impl SimMarket {
     pub fn new(seed: u64, now: Ts) -> Self {
-        let mut m = Market::new(seed, now);
+        Self::wrap(Market::new(seed, now), now)
+    }
+
+    /// The season's market after a restart: its value path continues from `season_start`, and the
+    /// headlines already published are not published again.
+    pub fn resume(seed: u64, season_start: Ts, now: Ts) -> Self {
+        Self::wrap(Market::resume(seed, season_start, now), now)
+    }
+
+    fn wrap(mut m: Market, now: Ts) -> Self {
         m.set_record_events(true);
+        // Bot orders are journaled like members', so replay never re-runs the agents and the flow
+        // level may change between runs without breaking it.
+        m.set_flow_mult(flow_mult());
         // shortcut: rmx-sim exposes no list of its bot accounts; they sit in a small range above
         // BOT_ACCOUNT_BASE (firms, retail, value and momentum traders). Upgrade when Market lists them.
         let bots = (BOT_ACCOUNT_BASE..BOT_ACCOUNT_BASE + 10_000)
@@ -205,15 +237,22 @@ impl MarketDriver for SimMarket {
     }
 
     fn snapshot(&self) -> serde_json::Value {
-        // shortcut: rmx-sim's Market (value path, agents' state, firm books) is not serializable, so a
-        // restart re-creates it from the season seed: the hidden value restarts at the season's opening
-        // values and firm volume/realised P&L counters restart; balances are the engine's and survive.
+        // shortcut: rmx-sim's Market (agents' state, firm books) is not serializable, so a restart
+        // re-creates it from the season seed and replays the value path from season start (no state
+        // to version); firm volume/realised P&L counters restart; balances are the engine's and survive.
         // Upgrade when rmx-sim offers a resumable Market.
         serde_json::Value::Null
     }
 
-    fn restore(&mut self, _state: serde_json::Value, engine: &mut Engine, seed: u64, now: Ts) {
-        *self = SimMarket::new(seed, now);
+    fn restore(
+        &mut self,
+        _state: serde_json::Value,
+        engine: &mut Engine,
+        seed: u64,
+        season_start: Ts,
+        now: Ts,
+    ) {
+        *self = SimMarket::resume(seed, season_start, now);
         let genesis = self.bots.iter().any(|id| engine.account(*id).is_none());
         self.seat(engine, now, genesis);
     }

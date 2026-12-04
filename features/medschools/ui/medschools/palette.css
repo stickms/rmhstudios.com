@@ -47,12 +47,16 @@
   --app-med-matric-swatch: #f5d5e3;
   --app-med-matric-ink: #9a3466;
   --app-med-matric-text: #9a3466;
-  --app-med-secondary-swatch: #fde1cc;
-  --app-med-secondary-ink: #b14408;
-  --app-med-secondary-text: #b14408;
+  --app-med-secondary-swatch: #e9eaed;
+  --app-med-secondary-ink: #696c73;
+  --app-med-secondary-text: #696c73;
   --app-med-withdrawn-swatch: #e7e1d6;
   --app-med-withdrawn-ink: #5f5a68;
   --app-med-withdrawn-text: #5f5a68;
+  /* The MD-PhD / DO-PhD tag on a live row: a pale yellow, lighter than the waitlist pair so it never reads as a status. */
+  --app-med-phd-tag-bg: #fbf3d5;
+  --app-med-phd-tag-border: #e8d48a;
+  --app-med-phd-tag-text: #6b540e;
   /* MD-PhD timeline phases: the status palette's pastels for the fill and its ink for the edge (aliases, so the dark
      blocks below need no copy: each resolves against that mode's status pair). Preclinical is the neutral pair. */
   --app-med-phase-preclinical: var(--app-med-withdrawn-swatch);
@@ -64,7 +68,7 @@
   --app-med-chart-1: #2f6795;
   --app-med-interview-fill: #8db9de;
   --app-med-chart-2: #9a4e22;
-  --app-med-secondary-fill: #f29a55;
+  --app-med-secondary-fill: #b8bbc2;
   --app-med-chart-3: #3e7a4c;
   --app-med-accept-fill: #6fa67a;
   --app-med-chart-4: #b4483e;
@@ -133,16 +137,19 @@
     --app-med-matric-swatch: #6b3350;
     --app-med-matric-ink: #f7d5e6;
     --app-med-matric-text: #eda6c8;
-    --app-med-secondary-swatch: #6b3416;
-    --app-med-secondary-ink: #fed7b5;
-    --app-med-secondary-text: #fb9a52;
+    --app-med-secondary-swatch: #3c3e44;
+    --app-med-secondary-ink: #d9dbe0;
+    --app-med-secondary-text: #aeb1b8;
     --app-med-withdrawn-swatch: #3a3f52;
     --app-med-withdrawn-ink: #d6d1e0;
     --app-med-withdrawn-text: #b9b3c6;
+    --app-med-phd-tag-bg: #3a3320;
+    --app-med-phd-tag-border: #6b5a26;
+    --app-med-phd-tag-text: #ebd38a;
     --app-med-chart-1: #9ccbee;
     --app-med-interview-fill: #4f86b3;
     --app-med-chart-2: #f0b48c;
-    --app-med-secondary-fill: #d06a24;
+    --app-med-secondary-fill: #80838b;
     --app-med-chart-3: #9fd6ab;
     --app-med-accept-fill: #4e8a5d;
     --app-med-chart-4: #f0a79d;
@@ -200,16 +207,19 @@
   --app-med-matric-swatch: #6b3350;
   --app-med-matric-ink: #f7d5e6;
   --app-med-matric-text: #eda6c8;
-  --app-med-secondary-swatch: #6b3416;
-  --app-med-secondary-ink: #fed7b5;
-  --app-med-secondary-text: #fb9a52;
+  --app-med-secondary-swatch: #3c3e44;
+  --app-med-secondary-ink: #d9dbe0;
+  --app-med-secondary-text: #aeb1b8;
   --app-med-withdrawn-swatch: #3a3f52;
   --app-med-withdrawn-ink: #d6d1e0;
   --app-med-withdrawn-text: #b9b3c6;
+  --app-med-phd-tag-bg: #3a3320;
+  --app-med-phd-tag-border: #6b5a26;
+  --app-med-phd-tag-text: #ebd38a;
   --app-med-chart-1: #9ccbee;
   --app-med-interview-fill: #4f86b3;
   --app-med-chart-2: #f0b48c;
-  --app-med-secondary-fill: #d06a24;
+  --app-med-secondary-fill: #80838b;
   --app-med-chart-3: #9fd6ab;
   --app-med-accept-fill: #4e8a5d;
   --app-med-chart-4: #f0a79d;
@@ -281,6 +291,11 @@
     --app-med-section-gap: 32px;
     --app-med-panel-pad: 20px;
     --app-med-text-title: 32px;
+  }
+}
+@media (min-width: 1440px) {
+  .medapp-theme {
+    --app-med-gutter: 32px;
   }
 }
 @media (min-width: 768px) and (pointer: fine) {

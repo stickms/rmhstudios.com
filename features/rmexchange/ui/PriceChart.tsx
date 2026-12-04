@@ -1,18 +1,20 @@
 /**
  * The chart: TradingView's open-source lightweight-charts (Apache-2.0). Its attribution logo stays on
  * (`attributionLogo`), as its licence's NOTICE asks. `ChartEngine` owns the chart, its series, the indicators and
- * the drawings; this component picks the interval, holds the settings and hands it data. Candles arrive at most
+ * the drawings; this component picks the interval and holds the settings, and `ChartFeed` hands it data (so a
+ * candle re-renders that leaf, not the toolbar). Candles arrive at most
  * every 250 ms per channel; each trade for the tick line is a `series.update()`, which lightweight-charts paints
  * once per frame however many arrive.
  *
  * Drawings are saved per symbol and the indicator settings once, both in this device's storage (chart/storage.ts).
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
   CHART_INTERVALS,
   SHORT_HISTORY_INTERVALS,
+  TICK_INTERVALS,
   type CandleInterval,
   type ChartInterval,
   type Trade,
@@ -46,17 +48,45 @@ function typing(e: KeyboardEvent) {
   return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 }
 
+/**
+ * The live data, read here and nowhere else: each candle or trade re-renders this leaf (which draws nothing) and
+ * not the toolbar around the chart. The mode is set before the data, in one component, so a remount onto a store
+ * that already holds candles (back from another page) draws them in the right mode at once.
+ */
+function ChartFeed({ engine }: { engine: ChartEngine }) {
+  const interval = useExchange((s) => s.interval);
+  const candles = useExchange((s) => s.candles);
+  // Only the tick chart reads every trade.
+  const ticks = useExchange((s) => (s.interval === 'tick' ? s.ticks : NO_TICKS));
+  const tick = interval === 'tick';
+
+  useEffect(() => {
+    const bars = (TICK_INTERVALS as readonly string[]).includes(interval);
+    const mode = tick ? 'tick' : bars ? 'tickbars' : SHORT_HISTORY_INTERVALS.includes(interval as CandleInterval) ? 'seconds' : 'candles';
+    engine.setMode(mode, tick || bars ? 1_000 : STEP_MS[interval as CandleInterval]);
+  }, [engine, interval, tick]);
+
+  useEffect(() => {
+    engine.setCandles(candles);
+  }, [engine, candles]);
+
+  useEffect(() => {
+    if (tick) engine.setTicks(ticks);
+  }, [engine, ticks, tick]);
+
+  return null;
+}
+
 export function PriceChart() {
   const { t } = useTranslation('rmexchange');
   const ex = useExchangeStore();
   const interval = useExchange((s) => s.interval);
-  const candles = useExchange((s) => s.candles);
-  // Only the tick chart re-renders on every trade.
-  const ticks = useExchange((s) => (s.interval === 'tick' ? s.ticks : NO_TICKS));
   const symbol = useExchange((s) => s.symbol);
   const [indicators, setIndicators] = useState<IndicatorPrefs>(loadIndicators);
   const [draw, setDraw] = useState<DrawingState>(IDLE);
   const box = useRef<HTMLDivElement>(null);
+  // State, not only a ref: <ChartFeed> mounts once the engine exists.
+  const [chart, setChart] = useState<ChartEngine | null>(null);
   const engine = useRef<ChartEngine | null>(null);
   const symbolRef = useRef(symbol);
   symbolRef.current = symbol;
@@ -68,33 +98,22 @@ export function PriceChart() {
       onDrawingsChanged: (d) => saveDrawings(symbolRef.current, d),
     });
     engine.current = e;
+    setChart(e);
     return () => {
       e.destroy();
       engine.current = null;
+      setChart(null);
     };
   }, []);
 
   useEffect(() => {
-    engine.current?.drawing.setDrawings(loadDrawings(symbol));
-  }, [symbol]);
+    chart?.drawing.setDrawings(loadDrawings(symbol));
+  }, [chart, symbol]);
 
   useEffect(() => {
-    const mode = tick ? 'tick' : SHORT_HISTORY_INTERVALS.includes(interval) ? 'seconds' : 'candles';
-    engine.current?.setMode(mode, tick ? 1_000 : STEP_MS[interval as CandleInterval]);
-  }, [interval, tick]);
-
-  useEffect(() => {
-    engine.current?.setCandles(candles);
-  }, [candles]);
-
-  useEffect(() => {
-    engine.current?.setIndicators(indicators);
+    chart?.setIndicators(indicators);
     saveIndicators(indicators);
-  }, [indicators]);
-
-  useEffect(() => {
-    if (tick) engine.current?.setTicks(ticks);
-  }, [ticks, tick]);
+  }, [chart, indicators]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -121,8 +140,12 @@ export function PriceChart() {
     [],
   );
 
+  const onText = useCallback((id: string, text: string) => engine.current?.drawing.setText(id, text), []);
+
   const note = tick
     ? t('chart.historyTick', { defaultValue: 'Live trades: the last 1,000' })
+    : (TICK_INTERVALS as readonly string[]).includes(interval)
+      ? t('chart.historyTickBars', { defaultValue: '{{n}} trades per bar, from recent trade history', n: Number.parseInt(interval, 10) })
     : interval === '1s'
       ? t('chart.history1s', { defaultValue: '1s history: last 2 hours' })
       : interval === '5s'
@@ -167,7 +190,8 @@ export function PriceChart() {
         </div>
         {note && <p className="text-xs text-site-text-muted">{note}</p>}
       </div>
-      <DrawStatus state={draw} actions={actions} onText={(id, text) => engine.current?.drawing.setText(id, text)} />
+      {chart && <ChartFeed engine={chart} />}
+      <DrawStatus state={draw} actions={actions} onText={onText} />
       <div className="flex min-h-64 min-w-0 flex-1">
         <DrawRail state={draw} actions={actions} disabled={tick} />
         <div ref={box} className="min-w-0 flex-1" />

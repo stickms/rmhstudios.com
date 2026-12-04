@@ -11,6 +11,14 @@ pub(crate) const DT_S: f64 = 0.25;
 pub(crate) const STEPS_PER_DAY: f64 = 86_400.0 / DT_S;
 const STEPS_PER_HOUR: f64 = 3_600.0 / DT_S;
 const STEPS_PER_MIN: f64 = 60.0 / DT_S;
+/// Steps in one 6.5-hour stock session.
+pub(crate) const SESSION_STEPS: f64 = 6.5 * STEPS_PER_HOUR;
+/// Share of minor headlines that move the name at all.
+pub(crate) const MINOR_P_MOVE: f64 = 0.6;
+/// Mean minor move as a share of the name's daily idiosyncratic vol.
+const MINOR_SIZE: f64 = 0.15;
+/// Minor headlines per stock per session.
+const STOCK_MINOR_PER_SESSION: f64 = 1.1;
 /// Largest follower delay in steps (8 s).
 pub(crate) const MAX_DELAY_STEPS: usize = 32;
 const MIN_DELAY_STEPS: usize = 8;
@@ -161,6 +169,15 @@ impl VolParams {
     }
 }
 
+/// Minor headlines: arrivals per eligible step (stocks: in-session steps; coins: every step) and
+/// mean absolute log move when one moves the name.
+#[derive(Clone, Copy, PartialEq)]
+#[cfg_attr(any(test, feature = "debug-params"), derive(Debug))]
+pub(crate) struct MinorParams {
+    pub rate: f64,
+    pub mean: f64,
+}
+
 /// Kou jump process: arrival rate and double-exponential sizes.
 #[derive(Clone, Copy, PartialEq)]
 #[cfg_attr(any(test, feature = "debug-params"), derive(Debug))]
@@ -185,6 +202,7 @@ pub(crate) struct InstrumentParams {
     pub to_revert: f64, // regime switch rates per step
     pub to_trend: f64,
     pub jump: JumpParams,
+    pub minor: MinorParams,
     pub vol_proc: VolParams,
     /// Steps by which this name sees its sector factor; 0 for the sector leader.
     pub delay: usize,
@@ -279,7 +297,20 @@ impl SeasonParams {
                     jump_mean *= 3.0;
                 }
                 let skew = u(rng, (0.8, 1.25));
-                InstrumentParams {
+                // Minor headlines per calendar day (stocks trade 5 of 7) and their mean move.
+                let (minor_per_day, minor_rate) = match class {
+                    Class::MemeCrypto => (5.0, 5.0 / STEPS_PER_DAY),
+                    Class::Crypto => {
+                        let d = if low_activity { 1.5 } else { 3.0 };
+                        (d, d / STEPS_PER_DAY)
+                    }
+                    _ => (
+                        STOCK_MINOR_PER_SESSION * 5.0 / 7.0,
+                        STOCK_MINOR_PER_SESSION / SESSION_STEPS,
+                    ),
+                };
+                let minor_mean = MINOR_SIZE * vol;
+                let mut p = InstrumentParams {
                     class,
                     base_price: base * u(rng, (-0.2, 0.2)).exp(),
                     vol: per_step_vol(vol),
@@ -296,9 +327,23 @@ impl SeasonParams {
                         mean_up: jump_mean * skew,
                         mean_down: jump_mean / skew,
                     },
+                    minor: MinorParams {
+                        rate: minor_rate,
+                        mean: minor_mean,
+                    },
                     vol_proc: VolParams::draw(rng, d.vol_of_vol, d.vol_t_min),
                     delay: 0,
-                }
+                };
+                // Shrink the big jumps so jump + minor variance per day stays as drawn.
+                let j = &mut p.jump;
+                let jump_var = 2.0
+                    * rate
+                    * (j.p_up * j.mean_up.powi(2) + (1.0 - j.p_up) * j.mean_down.powi(2));
+                let minor_var = 2.0 * minor_per_day * MINOR_P_MOVE * minor_mean * minor_mean;
+                let shrink = (1.0 - minor_var / jump_var).max(0.5).sqrt();
+                j.mean_up *= shrink;
+                j.mean_down *= shrink;
+                p
             })
             .collect();
 

@@ -93,7 +93,8 @@ prisma/schema/exchange.prisma  exchange_* tables
 lib/exchange/                  TS: upstream client, contracts (zod), stream-token
 app/routes/api/v1/exchange/    thin public routes (or apiRoute modules per lib/api conventions)
 features/rmexchange/           manifest, catalog card, ui/ (full-screen app tier), engine/ (client store)
-app/routes/rmexchange.tsx      route (thin); /exchange is taken by gift exchanges
+app/routes/rmexchange/        layout route.tsx (owns the store) + index, leaderboard, street, account, api pages;
+                               /exchange is taken by gift exchanges
 ```
 
 ## Instruments
@@ -246,6 +247,13 @@ Per instrument `i`, log-value `x_i(t)` updated every 250 ms of wall time (Δt), 
 - **Volatility clustering**: `σ_i(t)` follows a GARCH(1,1)-style recursion on the instrument's own shocks, bounded.
 - **Jumps**: Poisson arrivals at rate `λ_i`, double-exponential (Kou) sizes; each jump emits a news item
   (template headline by sector and sign, e.g. "Pfizzle drug trial fails"). Rare sector-wide and market-wide jumps.
+- **Minor news**: analyst notes, guidance, launches, rumours, exec quotes, crypto community drama (about 1.1 per stock
+  per session, in session only; 1.5-5 per coin per day) and market-wide macro blurbs (about 3 per session). 60% move
+  the name by an exponential with mean 0.15 of its daily idiosyncratic vol; the rest move nothing; macro blurbs never
+  move. Big-jump sizes are shrunk so jump plus minor variance per day stays as drawn. About 50 headlines per weekday in
+  all. Headlines fill slotted templates (products per name, analysts, execs, places) from their own random stream and
+  never repeat within a UTC day; items carry a public `minor` flag (firms price a minor headline at its small expected
+  move).
 - **Calm breaks**: while a name's own volatility sits below its median, an unannounced jump (no headline) arrives at
   about 72 per day of calm time, exponential in size with mean 0.2 of the name's daily idiosyncratic vol, and lifts
   its volatility to its cap. Half the move lands at once, the rest follows over about 25 s (an instant-only break left
@@ -300,7 +308,7 @@ balances.
 
 | Agent | Per | Sees | Behaviour |
 |---|---|---|---|
-| Noise | ~4–8 per instrument | nothing | Hawkes-clustered arrivals, random side with short persistence, small market / marketable-limit orders |
+| Noise | ~4–8 per instrument | public headlines | Hawkes-clustered arrivals, random side with short persistence, small market / marketable-limit orders; a U-shape over the stock session, and a burst 5–30 s after a headline (leaning its way after a jump headline). Arrivals, order sizes and firm quote sizes each scale with the square root of the name's liquidity weight and of the flow level `RMX_FLOW_MULT` (1 = the round-5 calibration, default 4, clamped 0.5–10). At 4, seed 1's traded-price \|r\| autocorrelation is 0.076, below the 0.1 target (more flow, more bid-ask bounce); its mid-price \|r\| autocorrelation is 0.109 (round-6 run) |
 | Value | ~2 per instrument | value with large noise | trades when price deviates beyond a threshold; anchors price |
 | Momentum | ~2 per instrument | recent returns | chases returns; creates short post-news drift |
 
@@ -344,7 +352,8 @@ and take them on sharp moves), so those two need a different reference or retuni
   keeps the last 2 h, 6 h and 12 h of them in memory (about 1 MB per symbol at most) and rebuilds them from
   `exchange_trade` on start (stored trades up to the snapshot, then the journal replay on top). Bot orders and fills are not written (the journal and the trade
   tape cover them). A snapshot is written every minute. On restart the engine rebuilds from the latest snapshot plus
-  the journal. If writes fall behind (over 1,200 queued batches, or failing for 15 s) member orders get 503
+  the journal; the value model is replayed silently from season start to now (it is a pure function of the seed), so
+  its path continues and no headline is published twice. Agents restart fresh. If writes fall behind (over 1,200 queued batches, or failing for 15 s) member orders get 503
   `exchange_unavailable` and `/health` answers 503 until they catch up.
 - **Retention** (hourly; every DELETE is batched at 10k rows per statement in a loop, so none holds locks for long;
   autovacuum reclaims the space, never VACUUM FULL):
@@ -358,7 +367,8 @@ and take them on sharp moves), so those two need a different reference or retuni
   journal about 65-95 MB (2-3 h depending on where the hourly run falls), snapshots under 1 MB, trades about 0.9 GB
   (7 days), so about 1 GB in total, plus candles and member rows growing by roughly 10 MB/day.
 - **Env**: `DATABASE_URL`, `RMX_INTERNAL_SECRET`, `RMX_PORT` (7020), `RMX_SEASON_SEED` (optional override),
-  `RMX_ARCHIVE_DIR` (optional; the research archive's segment directory, see below).
+  `RMX_ARCHIVE_DIR` (optional; the research archive's segment directory, see below), `RMX_FLOW_MULT` (optional;
+  background flow level, default 4, clamped 0.5–10, read at start).
 - `GET /health` for the Go status dashboard.
 
 ### Research archive
@@ -492,9 +502,12 @@ Desktop (≥1280px):
 - Click a book level to load its price into the ticket. Hotkeys: `B` / `S` focus buy/sell, `Enter` submit,
   `Esc` cancel all open orders in this symbol (with an undo-free confirm toggle in settings).
 - Phone: symbol header, chart, then a tab bar (Book · Ticket · Positions · News); the ticket is a bottom sheet.
-- Other views: Leaderboard (season, rank, return %), Account (balance, season, reset rules), API (link to developer
-  keys, scopes, OpenAPI, a WebSocket quick-start).
-- Live data arrives over the WebSocket; the chart and book update only on data (no idle animation).
+- Other pages, each its own route under one layout that keeps the store and stream alive across them:
+  `/rmexchange/leaderboard` (season, rank, return %; virtualized), `/rmexchange/street` (the firms),
+  `/rmexchange/account` (balance, season, reset rules; noindex), `/rmexchange/api` (link to developer keys, scopes,
+  OpenAPI, a WebSocket quick-start; readable while the exchange is offline).
+- Live data arrives over the WebSocket; the chart and book update only on data (no idle animation). The client
+  delivers the stream once per frame (`engine/frame-batch.ts`), so a tick's messages are one React commit.
 - i18n: one namespace `rmexchange`, literal `t()` keys per repo rules.
 
 ## Seasons

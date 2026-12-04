@@ -24,7 +24,7 @@ fn sample(
     for n in 1..=steps {
         let out = sim.step();
         check(&out);
-        news += out.news.len();
+        news += out.news.iter().filter(|n| !n.minor).count();
         if n % every == 0 {
             for (s, v) in series.iter_mut().zip(&out.values) {
                 s.push(v.ln());
@@ -308,7 +308,7 @@ fn month_positive_finite_vol_ranking_and_jumps() {
     // Jumps: counts match the Poisson rates, and each jump made exactly one news item.
     let (inst, market, sectors) = sim.jump_counts();
     let total = inst.iter().sum::<u64>() + market + sectors.iter().sum::<u64>();
-    assert_eq!(news as u64, total, "one news item per jump");
+    assert_eq!(news as u64, total, "one (non-minor) news item per jump");
     let mut expected_total = 0.0;
     for (i, &k) in inst.iter().enumerate() {
         let expected = p.instruments[i].jump.rate * steps as f64;
@@ -386,4 +386,51 @@ fn news_names_affected_symbols_and_direction() {
         }
     }
     assert!(seen > 10, "{seen} news items in 2 days");
+}
+
+/// Monday 2026-12-07 00:00 New York.
+const MONDAY: i64 = 1_796_619_600_000;
+
+#[test]
+fn fast_forward_continues_the_path_without_its_news() {
+    let mut a = Simulator::new(SEED, MONDAY);
+    let mut b = Simulator::new(SEED, MONDAY);
+    let resume = MONDAY + 86_400_000 + 123;
+    let mut earlier = Vec::new();
+    while a.ts() + 250 <= resume {
+        earlier.extend(a.step().news);
+    }
+    assert!(!earlier.is_empty());
+    let last = b.fast_forward(resume).expect("stepped");
+    assert_eq!(last.ts, a.ts());
+    for _ in 0..DAY / 4 {
+        let (x, y) = (a.step(), b.step());
+        assert_eq!(x, y, "a resumed simulator continues the same path and news");
+        for n in &y.news {
+            assert!(n.ts > resume);
+        }
+    }
+}
+
+#[test]
+fn news_is_plentiful_varied_and_never_repeats_within_a_day() {
+    let mut sim = Simulator::new(SEED, MONDAY);
+    let mut per_day: std::collections::BTreeMap<i64, (usize, usize)> = Default::default();
+    let mut seen = HashSet::new();
+    for _ in 0..7 * DAY {
+        for n in sim.step().news {
+            let day = n.ts.div_euclid(86_400_000);
+            assert!(!n.headline.contains('{'), "unfilled template: {}", n.headline);
+            assert!(seen.insert((day, n.headline.clone())), "repeat today: {}", n.headline);
+            let e = per_day.entry(day).or_default();
+            e.0 += 1;
+            e.1 += usize::from(n.minor);
+        }
+    }
+    eprintln!("news per UTC day (total, minor): {per_day:?}");
+    // Weekdays (UTC days 1-5 of the run: each holds one full New York session).
+    let weekdays: Vec<usize> = per_day.values().skip(1).take(4).map(|e| e.0).collect();
+    let mean = weekdays.iter().sum::<usize>() as f64 / weekdays.len() as f64;
+    assert!((30.0..=60.0).contains(&mean), "weekday news per day {mean}");
+    assert!(per_day.values().all(|e| e.1 > 0), "minor news every day");
 }

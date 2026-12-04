@@ -106,8 +106,8 @@ export class HttpExchangeSource implements ExchangeSource {
   book(symbol: string, depth?: number) {
     return call<BookSnapshot>('GET', `/markets/${symbol}/book${qs({ depth })}`);
   }
-  trades(symbol: string, limit?: number) {
-    return call<Trade[]>('GET', `/markets/${symbol}/trades${qs({ limit })}`);
+  trades(symbol: string, limit?: number, before?: string) {
+    return call<Trade[]>('GET', `/markets/${symbol}/trades${qs({ limit, before })}`);
   }
   candles(symbol: string, interval: CandleInterval, limit?: number) {
     const base = symbol === INDEX_SYMBOL ? `/index/${symbol}` : `/markets/${symbol}`;

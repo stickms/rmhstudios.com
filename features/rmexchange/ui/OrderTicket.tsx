@@ -16,6 +16,7 @@ import { PRICE_DECIMALS, checkPrice, checkQty, formatDec, fromUnits, toUnits } f
 import { FEE_TIERS, estimateFee, formatRate, type Liquidity } from '@features/rmexchange/engine/fees';
 import { shortPreview } from '@features/rmexchange/engine/margin';
 import { ExchangeError, type OrderKind, type TimeInForce } from '@features/rmexchange/engine/types';
+import { selectEquity, selectShortValue } from '@features/rmexchange/engine/live-account';
 import { useExchange, useExchangeStore, useMarket, useTicket, Num } from './context';
 import { errorMessage } from './errors';
 import { MarginBanner } from './Margin';
@@ -28,6 +29,8 @@ export function OrderTicket({ onSubmitted }: { onSubmitted?: () => void }) {
   const tk = useExchange((s) => s.tickers[symbol]);
   const tier = useExchange((s) => s.account?.feeTier ?? 0);
   const account = useExchange((s) => s.account);
+  const liveEq = useExchange(selectEquity);
+  const liveShorts = useExchange(selectShortValue);
   const held = useExchange((s) => s.account?.positions.find((p) => p.symbol === symbol)?.qty ?? '0');
   const { side, setSide, price, setPrice, qty, setQty, focusRev } = useTicket();
   const [type, setType] = useState<OrderKind>('limit');
@@ -77,7 +80,14 @@ export function OrderTicket({ onSubmitted }: { onSubmitted?: () => void }) {
   const marginPx = type === 'limit' ? Math.max(pxUnits, bidUnits) : bidUnits;
   const short =
     side === 'sell' && qtyUnits > 0
-      ? shortPreview({ qtyUnits, priceCents: marginPx, heldUnits, qtyDecimals: qd, account })
+      ? shortPreview({
+          qtyUnits,
+          priceCents: marginPx,
+          heldUnits,
+          qtyDecimals: qd,
+          // At live prices: the snapshot's equity and shorts' value are as of the member's last trade.
+          account: account && { ...account, equity: liveEq ?? account.equity, shortValue: liveShorts ?? account.shortValue },
+        })
       : null;
   const opensShort = Boolean(short && short.shortUnits > 0);
   const noMargin = opensShort && !short!.enough;

@@ -10,6 +10,7 @@ import {
   parseTrackerSearch,
   parseStates,
   MAX_STATES,
+  Q_MAX,
   showParam,
   validateIndexSearch,
   validateLiveSearch,
@@ -120,6 +121,12 @@ describe('parseIndexSearch', () => {
   });
   it('caps q length', () => {
     expect(parseIndexSearch({ q: 'a'.repeat(10_000) }).q?.length).toBeLessThanOrEqual(100);
+  });
+  it('the live page takes q too: trimmed, capped at Q_MAX, absent when blank, written back by the validator', () => {
+    expect(parseLiveSearch({ q: '  duke ' }).q).toBe('duke');
+    expect(parseLiveSearch({ q: 'a'.repeat(10_000) }).q).toHaveLength(Q_MAX);
+    expect('q' in parseLiveSearch({ q: '   ' })).toBe(false);
+    expect(validateLiveSearch({ q: 'NC', state: 'NC' })).toEqual({ q: 'NC', state: 'NC' });
   });
 });
 

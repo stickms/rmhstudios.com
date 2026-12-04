@@ -1,31 +1,29 @@
 /**
- * RMexcHange: the full-screen trading app. Desktop (>= 1280px) is the spec's three columns: watchlist,
- * chart over the account tabs, and book + tape over the ticket. Below that it is the phone layout: symbol
- * header, chart, then Book · Ticket · Positions · News, with the ticket in a bottom sheet.
+ * RMexcHange's trading screen (`/rmexchange`; the shell and the store live in `RmExchangeLayout`). Desktop
+ * (>= 1280px) is the spec's three columns: watchlist, chart over the account tabs, and book + tape over the
+ * ticket. Below that it is the phone layout: symbol header, chart, then Book · Ticket · Positions · News, with
+ * the ticket in a bottom sheet.
  *
  * Hotkeys on the trade view: B / S pick a side and focus the quantity, Enter submits the ticket, Esc
  * cancels every open order in the symbol (asking first unless that is switched off in Account).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/empty-state';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Tabs } from '@/components/ui/tabs';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { Fills, News, OpenOrders, Positions } from './BottomPanel';
-import { ExchangeProvider, useExchange, useExchangeStore, useTicket } from './context';
+import { useExchange, useExchangeStore, useTicketActions } from './context';
 import { Header } from './Header';
 import { OrderBook, TradesTape } from './OrderBook';
 import { OrderTicket } from './OrderTicket';
 import { PriceChart } from './PriceChart';
-import { AccountView, ApiView, LeaderboardView, StreetView } from './Views';
 import { Watchlist } from './Watchlist';
 import { useEscConfirm } from './settings';
 
-type View = 'trade' | 'leaderboard' | 'street' | 'account' | 'api';
 type BottomTab = 'positions' | 'orders' | 'fills' | 'news';
 type PhoneTab = 'book' | 'ticket' | 'positions' | 'news';
 
@@ -37,7 +35,7 @@ function isTyping(el: EventTarget | null) {
 function useHotkeys(enabled: boolean, openTicket: () => void) {
   const { t } = useTranslation('rmexchange');
   const ex = useExchangeStore();
-  const { setSide, focusTicket } = useTicket();
+  const { setSide, focusTicket } = useTicketActions();
   const confirm = useConfirm();
   const [escConfirm] = useEscConfirm();
   const symbol = useExchange((s) => s.symbol);
@@ -89,6 +87,13 @@ function useHotkeys(enabled: boolean, openTicket: () => void) {
   }, [enabled, ex, confirm, focusTicket, openTicket, setSide, t]);
 }
 
+/** The hotkeys as a leaf: their store reads (symbol, open orders) re-render nothing else. */
+function Hotkeys({ enabled, openTicket }: { enabled: boolean; openTicket: () => void }) {
+  useHotkeys(enabled, openTicket);
+  return null;
+}
+const noop = () => undefined;
+
 function BottomTabs() {
   const { t } = useTranslation('rmexchange');
   const [tab, setTab] = useState<BottomTab>('positions');
@@ -116,9 +121,9 @@ function BottomTabs() {
 }
 
 function DesktopTrade() {
-  useHotkeys(true, () => undefined);
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[220px_minmax(0,1fr)_360px]">
+      <Hotkeys enabled openTicket={noop} />
       <aside className="flex min-h-0 flex-col border-e border-site-border">
         <Watchlist />
       </aside>
@@ -149,15 +154,17 @@ function PhoneTrade() {
   const { t } = useTranslation('rmexchange');
   const [tab, setTab] = useState<Exclude<PhoneTab, 'ticket'>>('book');
   const [ticketOpen, setTicketOpen] = useState(false);
-  const { setSide } = useTicket();
-  useHotkeys(!ticketOpen, () => setTicketOpen(true));
+  const { setSide } = useTicketActions();
+  const openSheet = useCallback(() => setTicketOpen(true), []);
   const open = (side: 'buy' | 'sell') => {
     setSide(side);
     setTicketOpen(true);
   };
   return (
     <div className="flex flex-col">
-      <div className="h-80">
+      <Hotkeys enabled={!ticketOpen} openTicket={openSheet} />
+      {/* Grows past 320px when the touch toolbar wraps, so the chart never covers the Buy and Sell buttons. */}
+      <div className="flex min-h-80 flex-col">
         <PriceChart />
       </div>
       <div className="grid grid-cols-2 gap-2 border-y border-site-border px-3 py-2">
@@ -212,75 +219,15 @@ function PhoneTrade() {
   );
 }
 
-/** The page ships before the engine runs: a 503 or a dead stream shows this instead of empty panels. */
-export function ExchangeOffline() {
-  const { t } = useTranslation('rmexchange');
-  return (
-    <div role="status" className="flex flex-1 items-center justify-center px-3 py-16">
-      <EmptyState
-        title={t('offline.title', { defaultValue: 'Exchange offline — opening soon' })}
-        description={t('offline.body', {
-          defaultValue: 'The markets are not trading yet. This page reconnects by itself when the exchange opens.',
-        })}
-      />
-    </div>
-  );
-}
-
-function Shell() {
-  const { t } = useTranslation('rmexchange');
-  const [view, setView] = useState<View>('trade');
+/** `/rmexchange`: the symbol header over the desktop columns or the phone stack. */
+export default function TradeScreen() {
   const desktop = useMediaQuery('(min-width: 1280px)');
-  // The API view is documentation and stays readable while the exchange is down.
-  const offline = useExchange((s) => s.status === 'offline') && view !== 'api';
   return (
-    <div className={`flex flex-col overflow-x-clip bg-site-bg text-site-text ${desktop && view === 'trade' && !offline ? 'h-dvh' : 'min-h-dvh'}`}>
-      <div className="surface-chrome flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-site-border px-3 pt-[env(safe-area-inset-top)]">
-        <span className="t-heading py-2">RMexcHange</span>
-        <Tabs
-          sheet={false}
-          size="sm"
-          idBase="rmx-view"
-          aria-label={t('nav.label', { defaultValue: 'RMexcHange views' })}
-          value={view}
-          onChange={(v) => setView(v as View)}
-          tabs={[
-            { id: 'trade', label: t('nav.trade', { defaultValue: 'Trade' }) },
-            { id: 'leaderboard', label: t('nav.leaderboard', { defaultValue: 'Leaderboard' }) },
-            { id: 'street', label: t('nav.street', { defaultValue: 'Street' }) },
-            { id: 'account', label: t('nav.account', { defaultValue: 'Account' }) },
-            { id: 'api', label: t('nav.api', { defaultValue: 'API' }) },
-          ]}
-        />
+    <>
+      <div className="border-b border-site-border px-3">
+        <Header compact={!desktop} />
       </div>
-      <main id="main" role="tabpanel" aria-labelledby={`rmx-view-tab-${view}`} className="flex min-h-0 flex-1 flex-col">
-        {offline ? (
-          <ExchangeOffline />
-        ) : view === 'trade' ? (
-          <>
-            <div className="border-b border-site-border px-3">
-              <Header compact={!desktop} />
-            </div>
-            {desktop ? <DesktopTrade /> : <PhoneTrade />}
-          </>
-        ) : view === 'leaderboard' ? (
-          <LeaderboardView />
-        ) : view === 'street' ? (
-          <StreetView />
-        ) : view === 'account' ? (
-          <AccountView />
-        ) : (
-          <ApiView />
-        )}
-      </main>
-    </div>
-  );
-}
-
-export default function RmExchangeApp() {
-  return (
-    <ExchangeProvider>
-      <Shell />
-    </ExchangeProvider>
+      {desktop ? <DesktopTrade /> : <PhoneTrade />}
+    </>
   );
 }

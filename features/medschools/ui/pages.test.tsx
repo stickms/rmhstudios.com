@@ -493,6 +493,22 @@ describe('LivePage', () => {
     const html = withClient(seedLive([ev('w1', { wave: true }), ev('w2', { wave: false })]), <LivePage />);
     expect(html.match(/Part of a wave/g)).toHaveLength(1);
   });
+  it('tags an MD-PhD or DO-PhD event under its time; a regular or unreported program has no tag', () => {
+    h.search = {};
+    const html = withClient(
+      seedLive([
+        ev('p1', { program: 'PHD' }),
+        ev('p2', { program: 'PHD', school: { ...ev('x').school, slug: 'kcu', name: 'KCU', degree: 'DO' } }),
+        ev('p3'),
+        ev('p4', { program: null }),
+      ]),
+      <LivePage />,
+    );
+    const tags = [...html.matchAll(/<span class="medapp-progbadge">([^<]*)<\/span>/g)].map((m) => m[1]);
+    expect(tags).toEqual(['MD-PhD', 'DO-PhD']);
+    // The tag sits after the time, inside the row's end column.
+    expect(html).toMatch(/<div class="medapp-liverow__end">.*?<\/time>.*?<span class="medapp-progbadge">MD-PhD/);
+  });
   it('has the four program toggles', () => {
     h.search = {};
     const html = withClient(seedLive([ev('a1')]), <LivePage />);
@@ -526,6 +542,16 @@ describe('LivePage', () => {
       type: 'HOLD',
       programs: 'md,do',
     });
+    // The search reaches the API as its own `q`, beside every other filter.
+    expect(resolveLiveFilters({ q: 'duke', programs: [...all] }, undefined)).toEqual({ q: 'duke' });
+  });
+  it('has a search box holding the URL\'s q, and the feed is the query for that q', () => {
+    h.search = { q: 'duke' };
+    const html = withClient(seedLive([ev('s1')], [school('duke')], { q: 'duke' }), <LivePage />);
+    expect(html).toMatch(/<input[^>]*aria-label="Search events"[^>]*>/);
+    expect(html).toMatch(/<input[^>]*value="duke"/);
+    // Seeded under the q key only: a row on the page proves the feed asked for `q=duke`.
+    expect(html).toContain('href="/med/duke"');
   });
   it('uses mergeLiveHead, refetches on the live signal and polls (60 s, 5 min while the stream is up)', () => {
     const src = root('./useLiveFeed.ts');
