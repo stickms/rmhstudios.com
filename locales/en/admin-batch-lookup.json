@@ -11,6 +11,7 @@
   "item-count_one": "{{count}} item",
   "item-count_other": "{{count}} items",
   "item-failed": "This item could not be looked up",
+  "loading": "Looking up",
   "result-count_one": "{{count}} item looked up",
   "result-count_other": "{{count}} items looked up",
   "submit": "Look up",

@@ -4,7 +4,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SearchField } from '@/components/ui/search-field';
 import { Tabs } from '@/components/ui/tabs';
@@ -337,17 +337,17 @@ export function ApiKeysTable() {
       ) : null}
 
       {list.isPending ? (
-        <div
-          className="space-y-3"
-          aria-busy="true"
-          aria-label={t('loading', {
+        <AdminRowsSkeleton
+          label={t('loading', {
             defaultValue: 'Loading keys',
           })}
-        >
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-        </div>
+          rows={3}
+          lines={['t-heading', 't-meta', 't-meta']}
+          widths={['45%', '60%', '50%']}
+          actions={2}
+          listClassName="divide-y divide-site-border border-y border-site-border"
+          rowClassName="space-y-2 py-3"
+        />
       ) : list.isError ? (
         <div role="alert" className="space-y-3 border-b border-site-border py-4">
           <p className="t-body text-site-danger">

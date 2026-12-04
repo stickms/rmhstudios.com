@@ -22,6 +22,7 @@
   "group-times": "First report {{first}}, latest {{last}}",
   "group-total_one": "{{count}} group",
   "group-total_other": "{{count}} groups",
+  "groups-loading": "Loading the queue",
   "hide-reports": "Hide reports",
   "load-failed": "The queue could not be loaded.",
   "load-more": "Load more groups",

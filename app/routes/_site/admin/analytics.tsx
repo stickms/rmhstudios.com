@@ -2,7 +2,6 @@ import { createFileRoute } from '@tanstack/react-router';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { useQuery } from '@tanstack/react-query';
 import { Users, FileText, Flag, Coins, BarChart3 } from 'lucide-react';
-import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { StatGrid, StatTile } from '@/components/admin/StatTile';
@@ -11,6 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { adminAnalyticsQuery } from '@/lib/admin/admin-ops.queries';
 import { useArrival } from '@/components/ui/arrive';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/_site/admin/analytics')({
   head: () => ({ meta: [{ title: 'Analytics | RMH Studios' }] }),
@@ -27,13 +28,15 @@ function AnalyticsPage() {
 
   return (
     <PageLayout title={t('analytics', { defaultValue: 'Analytics' })} wide backTo="/admin">
-      <AdminBody className={arrival}>
+      <AdminBody>
         {loading ? (
-          <div className="flex justify-center py-20">
-            <Spinner />
-          </div>
-        ) : !data ? (
+          <p role="status" className="sr-only">
+            {t('analytics-loading', { defaultValue: 'Loading analytics' })}
+          </p>
+        ) : null}
+        {!loading && !data ? (
           <EmptyState
+            className={arrival}
             icon={BarChart3}
             title={t('analytics-load-error', { defaultValue: 'Could not load analytics.' })}
           />
@@ -43,59 +46,77 @@ function AnalyticsPage() {
               <StatTile
                 icon={Users}
                 label={t('stat-users', { defaultValue: 'Users' })}
-                value={data.users.total}
-                hint={t('stat-new-this-week', {
-                  count: data.users.new7,
-                  defaultValue: '+{{count}} this week',
-                })}
+                loading={!data}
+                value={data?.users.total}
+                hintLoading
+                hint={
+                  data
+                    ? t('stat-new-this-week', {
+                        count: data.users.new7,
+                        defaultValue: '+{{count}} this week',
+                      })
+                    : undefined
+                }
               />
               <StatTile
                 icon={Users}
                 label={t('stat-active-7d', { defaultValue: 'Active (7d)' })}
-                value={data.users.active7}
+                loading={!data}
+                value={data?.users.active7}
                 hint={t('stat-posted-recently', { defaultValue: 'posted recently' })}
               />
               <StatTile
                 icon={FileText}
                 label={t('stat-posts', { defaultValue: 'Posts' })}
-                value={data.content.posts}
-                hint={t('stat-new-this-week', {
-                  count: data.content.posts7,
-                  defaultValue: '+{{count}} this week',
-                })}
+                loading={!data}
+                value={data?.content.posts}
+                hintLoading
+                hint={
+                  data
+                    ? t('stat-new-this-week', {
+                        count: data.content.posts7,
+                        defaultValue: '+{{count}} this week',
+                      })
+                    : undefined
+                }
               />
               <StatTile
                 icon={FileText}
                 label={t('stat-comments', { defaultValue: 'Comments' })}
-                value={data.content.comments}
+                loading={!data}
+                value={data?.content.comments}
               />
               <StatTile
                 icon={FileText}
                 label={t('stat-builds', { defaultValue: 'Builds' })}
-                value={data.content.builds}
+                loading={!data}
+                value={data?.content.builds}
               />
               <StatTile
                 icon={Users}
                 label={t('stat-new-30d', { defaultValue: 'New (30d)' })}
-                value={data.users.new30}
+                loading={!data}
+                value={data?.users.new30}
               />
               <StatTile
                 icon={Flag}
                 label={t('stat-open-reports', { defaultValue: 'Open reports' })}
-                value={data.moderation.pendingReports}
+                loading={!data}
+                value={data?.moderation.pendingReports}
               />
               <StatTile
                 icon={Coins}
                 label={t('stat-coins-in-circulation', { defaultValue: 'Coins in circulation' })}
-                value={data.economy.coinsInCirculation}
+                loading={!data}
+                value={data?.economy.coinsInCirculation}
               />
             </StatGrid>
 
             <AdminSection
               title={t('posts-per-day-14d', { defaultValue: 'Posts per day (14 days)' })}
             >
-              <div className="flex h-40 items-end gap-1 border-b border-site-border">
-                {data.postsPerDay.map((d) => (
+              <div className={cn('flex h-40 items-end gap-1 border-b border-site-border', arrival)}>
+                {(data?.postsPerDay ?? []).map((d) => (
                   <div
                     key={d.day}
                     className="flex h-full flex-1 flex-col justify-end"
@@ -111,10 +132,17 @@ function AnalyticsPage() {
                   </div>
                 ))}
               </div>
-              <div className="t-meta flex justify-between">
-                <span>{data.postsPerDay[0]?.day.slice(5)}</span>
-                <span>{data.postsPerDay[data.postsPerDay.length - 1]?.day.slice(5)}</span>
-              </div>
+              {data ? (
+                <div className="t-meta flex justify-between">
+                  <span>{data.postsPerDay[0]?.day.slice(5)}</span>
+                  <span>{data.postsPerDay[data.postsPerDay.length - 1]?.day.slice(5)}</span>
+                </div>
+              ) : (
+                <div aria-hidden className="flex justify-between">
+                  <SkeletonText variant="t-meta" widths={['5ch']} />
+                  <SkeletonText variant="t-meta" widths={['5ch']} />
+                </div>
+              )}
             </AdminSection>
           </>
         )}

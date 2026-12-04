@@ -19,7 +19,7 @@ import {
   adminQuotaRequestsApi,
 } from '@/lib/library/admin-library.contract';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
@@ -108,9 +108,16 @@ export function QuotaAppealsPanel() { const fmt = useLocaleFormat();
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <Spinner />
-      </div>
+      <AdminRowsSkeleton
+        label={t('quota-loading', { defaultValue: 'Loading upload appeals' })}
+        rows={3}
+        lines={['t-heading', 't-body', 't-body']}
+        widths={['8rem', '18rem', '6rem']}
+        lineClassName="mt-1"
+        trailing
+        listClassName="divide-y divide-site-border"
+        rowClassName="py-4 first:pt-0 last:pb-0"
+      />
     );
   }
 

@@ -5,7 +5,9 @@ import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs } from '@/components/ui/tabs';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
+import { useArrival } from '@/components/ui/arrive';
+import { cn } from '@/lib/utils';
 import { toast } from '@/lib/toast';
 import { AI_TIMEOUT_MS, api } from '@/lib/contract/client';
 import { adminEmailAiDesign, adminEmailDesignModels, adminEmailRender } from '@/lib/admin/email.contract';
@@ -215,6 +217,7 @@ export function EmailPreview({ draft, design }: { draft: Draft; design: EmailDes
     html: string;
   } | null>(null);
   const [loading, setLoading] = useState(false);
+  const arrival = useArrival(rendered !== null);
   const key = `${sourceKey(draft)}\u0000${draft.category}\u0000${JSON.stringify(design)}`;
 
   useEffect(() => {
@@ -282,7 +285,7 @@ export function EmailPreview({ draft, design }: { draft: Draft; design: EmailDes
         />
       </div>
       {rendered ? (
-        <>
+        <div className={cn('space-y-3', arrival)}>
           <p className="t-meta">
             {t('email-preview-subject', {
               subject: rendered.subject,
@@ -302,9 +305,22 @@ export function EmailPreview({ draft, design }: { draft: Draft; design: EmailDes
               }}
             />
           </div>
-        </>
+        </div>
       ) : loading ? (
-        <Spinner />
+        // The preview's own frame at its own size, so the panel does not grow by 640px when the render lands.
+        <div
+          role="status"
+          aria-label={t('email-preview-loading', { defaultValue: 'Rendering the preview' })}
+          className="space-y-3"
+        >
+          <SkeletonText variant="t-meta" widths={['14rem']} />
+          <div aria-hidden className="flex justify-center rounded-site border border-site-border bg-site-bg-subtle p-2">
+            <Skeleton
+              className="h-[640px] max-w-full rounded-site-sm"
+              style={{ width: width === 'desktop' ? 640 : 375 }}
+            />
+          </div>
+        </div>
       ) : (
         <p className="t-body text-site-text-muted">
           {t('email-preview-empty', {

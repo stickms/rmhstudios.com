@@ -14,7 +14,7 @@ import { api } from '@/lib/contract/client';
 import { adminStorageHealthApi } from '@/lib/library/admin-library.contract';
 import { StatGrid, StatTile } from '@/components/admin/StatTile';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
@@ -62,15 +62,21 @@ export function StorageHealthPanel({
   }, [load, reloadToken]);
 
   if (loading && !health) {
-    // Skeleton mirrors the final layout so nothing pops in out of order.
+    // The real ledger: the four tiles' labels on their rules, the values waiting, then the bucket line. (The
+    // durability notice and the missing-files list only appear when there is something wrong, so they hold no place.)
     return (
-      <div className="flex flex-col gap-6">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-16 rounded-site" />
-          ))}
-        </div>
-        <Skeleton className="h-40 rounded-site" />
+      <div
+        className="flex flex-col gap-6"
+        role="status"
+        aria-label={t('storage-health-loading', { defaultValue: 'Loading storage health' })}
+      >
+        <StatGrid>
+          <StatTile loading label={t('stat-durability', { defaultValue: 'Durability' })} />
+          <StatTile loading label={t('stat-backend', { defaultValue: 'Backend' })} />
+          <StatTile loading label={t('stat-books', { defaultValue: 'Books' })} />
+          <StatTile loading label={t('stat-missing', { defaultValue: 'Missing files' })} />
+        </StatGrid>
+        <SkeletonText variant="t-body" widths={['14rem']} />
       </div>
     );
   }

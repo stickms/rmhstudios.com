@@ -920,7 +920,8 @@
   text-decoration-thickness: 2px;
 }
 .el-skel {
-  background: repeating-linear-gradient(90deg, var(--el-paper-2) 0 12px, var(--el-paper) 12px 24px);
+  /* A still block in the page's second paper: the striped texture read as a pattern, not as content on its way. */
+  background: var(--el-paper-2);
   min-height: 120px;
 }
 .el-sr {

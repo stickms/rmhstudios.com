@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { Tabs } from '@/components/ui/tabs';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useArrival } from '@/components/ui/arrive';
@@ -150,13 +150,7 @@ export function DailyPuzzlesAdmin() {
         aria-label={t('modes-label', { defaultValue: 'Puzzle modes' })}
       />
 
-      {list.isPending ? (
-        <div className="space-y-3" aria-busy="true" aria-label={t('loading', { defaultValue: 'Loading puzzles' })}>
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      ) : list.isError ? (
+      {list.isError ? (
         <div role="alert" className="space-y-3 border-b border-site-border py-4">
           <p className="t-body text-site-danger">{t('load-failed', { defaultValue: 'The puzzles did not load.' })}</p>
           <Button variant="default" onClick={() => void list.refetch()}>
@@ -170,7 +164,30 @@ export function DailyPuzzlesAdmin() {
           aria-labelledby={`daily-puzzles-tab-${mode}`}
           className={arrival}
         >
-          {list.data.days.length === 0 ? (
+          {list.isPending ? (
+            // The tab panel exists while loading, so the tabs' aria-controls point at it. Three days in the real
+            // section's shape: the date heading and source line, then the puzzle and answer columns.
+            <div role="status" aria-label={t('loading', { defaultValue: 'Loading puzzles' })}>
+              {[0, 1, 2].map((i) => (
+                <section key={i} aria-hidden className="space-y-3 border-b border-site-border py-5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <SkeletonText variant="t-heading" widths={['9rem']} />
+                    <SkeletonText variant="t-meta" widths={['10rem']} />
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-1">
+                      <SkeletonText variant="t-label" widths={['4rem']} />
+                      <SkeletonText variant="t-body" lines={2} widths={['90%', '60%']} />
+                    </div>
+                    <div className="space-y-1">
+                      <SkeletonText variant="t-label" widths={['4rem']} />
+                      <SkeletonText variant="t-body" widths={['50%']} />
+                    </div>
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : list.data.days.length === 0 ? (
             <EmptyState
               title={t('empty-title', { defaultValue: 'No days to show' })}
               description={t('empty-description', { defaultValue: 'There are no puzzle days for this mode.' })}

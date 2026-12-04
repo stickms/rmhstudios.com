@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { NoteBody } from '@/components/devplatform/NoteBody';
 import type { ReleaseNoteView } from '@/lib/developer/release-notes';
 import { api } from '@/lib/contract/client';
@@ -32,8 +32,18 @@ export function ChangelogList({ limit }: { limit?: number }) {
 
   if (notes === null) {
     return (
-      <div className="flex justify-center py-12">
-        <Spinner />
+      <div role="status" aria-label={t('changelog-loading', { defaultValue: 'Loading release notes' })}>
+        <ol aria-hidden className="border-t border-site-border">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="border-b border-site-border py-4">
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <SkeletonText variant="t-heading" widths={['14rem']} />
+                <SkeletonText variant="t-meta" widths={['5rem']} />
+              </div>
+              <SkeletonText variant="t-body" lines={2} widths={['90%', '60%']} />
+            </li>
+          ))}
+        </ol>
       </div>
     );
   }

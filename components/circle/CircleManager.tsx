@@ -16,7 +16,7 @@ import { SearchField } from '@/components/ui/search-field';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { ResolvedUser } from '@/lib/user-display';
 import { useArrival } from '@/components/ui/arrive';
 
@@ -232,22 +232,10 @@ export function CircleManager() {
     }
   }
 
-  if (
-    loading
-  ) {
-    return (
-      <div className="flex justify-center py-16">
-        <Spinner />
-      </div>
-    );
-  }
 
   return (
     <SettingsSection
       id="close-friends"
-      className={
-        arrival
-      }
       title={t(
         'title',
         {
@@ -286,9 +274,25 @@ export function CircleManager() {
         )}
       />
 
-      {filtered.length ===
-      0 ? (
+      {loading ? (
+        // The section's title, intro and search are chrome; the people wait, as rows of their real shape.
+        <div role="status" aria-label={t('loading', { defaultValue: 'Loading people you follow' })}>
+          <ul aria-hidden className="divide-y divide-site-border">
+            {Array.from({ length: 5 }, (_, i) => (
+              <li key={i} className="flex min-h-11 items-center gap-3 py-2">
+                <Skeleton className="size-10 shrink-0 rounded-full" />
+                <span className="min-w-0 flex-1">
+                  <Skeleton className="my-[0.2rem] h-[0.875rem] w-32" />
+                  <Skeleton className="my-[0.15rem] h-[0.75rem] w-20" />
+                </span>
+                <Skeleton className="size-6 shrink-0 rounded-full" />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : filtered.length === 0 ? (
         <EmptyState
+          className={arrival}
           icon={
             Star
           }
@@ -308,7 +312,7 @@ export function CircleManager() {
           )}
         />
       ) : (
-        <ul className="divide-y divide-site-border">
+        <ul className={cn('divide-y divide-site-border', arrival)}>
           {filtered.map(
             (
               u,
@@ -399,12 +403,9 @@ export function CircleManager() {
         </span>
         <Button
           variant="default"
-          onClick={
-            save
-          }
-          loading={
-            saving
-          }
+          onClick={save}
+          loading={saving}
+          disabled={loading}
         >
           {t(
             'save',

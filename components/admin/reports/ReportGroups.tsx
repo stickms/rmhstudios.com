@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SelectionBar } from '@/components/ui/selection-bar';
 import { QueueError } from '@/components/admin/reports/QueueError';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useArrival } from '@/components/ui/arrive';
@@ -254,8 +255,17 @@ export function ReportGroups({
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <Spinner />
+      <div>
+        <SkeletonText variant="t-meta" widths={['5rem']} className="pb-2" />
+        <AdminRowsSkeleton
+          label={t('groups-loading', { defaultValue: 'Loading the queue' })}
+          rows={4}
+          lines={['t-heading', 't-body', 't-meta']}
+          widths={['40%', '70%', '30%']}
+          lineClassName="mt-2"
+          listClassName="divide-y divide-site-border border-y border-site-border"
+          rowClassName="py-4"
+        />
       </div>
     );
   }

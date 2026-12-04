@@ -33,7 +33,10 @@
   "runs-description": "Runs started from this page. The scheduled runs are in the jobs log, as counts only.",
   "runs-empty-description": "A run started here is listed once it is done.",
   "runs-empty-title": "No runs yet",
+  "runs-loading": "Loading runs",
   "runs-title": "Last runs",
   "schedule-description": "The uploads sweep runs nightly and the clip sweep weekly, once the media-sweep flag is on.",
-  "schedule-title": "Scheduled sweeps"
+  "schedule-title": "Scheduled sweeps",
+  "state-loading": "Loading the sweep state",
+  "summary-loading": "Counting files"
 }

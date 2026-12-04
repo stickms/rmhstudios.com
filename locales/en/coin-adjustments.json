@@ -22,6 +22,7 @@
   "history-empty-hint": "Adjustments appear here with who made them and why.",
   "ledger-differs": "Ledger differs by {{amount}}: balance predates the ledger",
   "ledger-matches": "Ledger matches balance",
+  "loading-balance": "Loading coins",
   "note": "Note (optional)",
   "note-count_one": "{{count}} of {{max}}",
   "note-count_other": "{{count}} of {{max}}",

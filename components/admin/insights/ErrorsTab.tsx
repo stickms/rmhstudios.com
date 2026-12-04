@@ -3,7 +3,7 @@ import { toast } from '@/lib/toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { send, useInsight } from './api';
@@ -46,7 +46,17 @@ export function ErrorsTab() {
     await reload();
   };
 
-  if (loading) return <Spinner />;
+  if (loading)
+    return (
+      <AdminRowsSkeleton
+        label={t('errors-loading', { defaultValue: 'Loading errors' })}
+        rows={5}
+        lines={['t-meta', 't-body', 't-meta', 't-body']}
+        widths={['6rem', '70%', '50%', '40%']}
+        lineClassName="mt-2"
+        rowClassName="border-b border-site-border py-3"
+      />
+    );
   const groups = data?.groups ?? [];
   if (groups.length === 0)
     return (

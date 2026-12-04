@@ -16,6 +16,7 @@ import { CompareTable } from '@/components/achievements/CompareTable';
 import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { useArrival } from '@/components/ui/arrive';
@@ -128,10 +129,84 @@ function Comparison({ handle }: { handle: string }) {
   const counts = useMemo(() => (rows ? countBuckets(rows) : null), [rows]);
   const shown = useMemo(() => (rows ? filterCompareRows(rows, filter, category) : []), [rows, filter, category]);
 
+  const labels: Record<CompareFilter, string> = {
+    all: t('filter-all', { defaultValue: 'All' }),
+    both: t('filter-both', { defaultValue: 'Both' }),
+    you: t('filter-you', { defaultValue: 'Only you' }),
+    them: t('filter-them', { defaultValue: 'Only them' }),
+    neither: t('filter-neither', { defaultValue: 'Neither' }),
+  };
+  const categorySelect = (disabled: boolean) => (
+    <Select
+      aria-label={t('category-label', { defaultValue: 'Category' })}
+      controlSize="sm"
+      containerClassName="w-44 max-w-full"
+      value={category}
+      disabled={disabled}
+      onChange={(e) => setCategory(e.target.value as AchievementCategory | 'all')}
+    >
+      <option value="all">{t('category-all', { defaultValue: 'All categories' })}</option>
+      {CATEGORY_ORDER.map((id) => (
+        <option key={id} value={id}>
+          {CATEGORY_LABELS[id]}
+        </option>
+      ))}
+    </Select>
+  );
+
   if (query.isPending) {
+    // The comparison's own page with the numbers waiting: the two member lines and the three counts as blocks of their
+    // size, the filter Tabs without their counts, the category Select (disabled until there is something to filter),
+    // and table rows of an achievement beside two state cells.
     return (
-      <div className="flex min-h-[40dvh] items-center justify-center">
-        <Spinner size={32} />
+      <div role="status" aria-label={t('loading', { defaultValue: 'Loading the comparison' })}>
+        <div aria-hidden>
+          <div className="grid gap-4 border-b border-site-border pb-4 sm:grid-cols-2">
+            {[0, 1].map((i) => (
+              <div key={i} className="flex min-w-0 items-center gap-3">
+                <Skeleton className="size-10 shrink-0 rounded-full" />
+                <div className="min-w-0 flex-1">
+                  <SkeletonText variant="t-heading" widths={['9rem']} />
+                  <SkeletonText variant="t-meta" widths={['5rem']} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-3 border-b border-site-border">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className={`flex flex-col-reverse gap-1 py-4 ${i === 0 ? 'pe-4' : 'border-s border-site-border px-4'}`}
+              >
+                <SkeletonText variant="t-label" widths={['5rem']} />
+                <SkeletonText variant="t-title" widths={['3ch']} />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-end justify-between gap-3 pt-6">
+          <Tabs
+            tabs={COMPARE_FILTERS.map((id) => ({ id, label: labels[id] }))}
+            value={filter}
+            onChange={(id) => setFilter(id as CompareFilter)}
+            idBase="compare"
+            aria-label={t('filter-label', { defaultValue: 'Show' })}
+          />
+          {categorySelect(true)}
+        </div>
+        <ul aria-hidden className="pt-2 pb-12">
+          {Array.from({ length: 6 }, (_, i) => (
+            <li key={i} className="flex items-start gap-3 border-b border-site-border py-3">
+              <Skeleton className="mt-0.5 size-5 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <SkeletonText variant="t-body" widths={['12rem']} />
+                <SkeletonText variant="t-meta" widths={['70%']} />
+              </div>
+              <SkeletonText variant="t-body" widths={['4rem']} className="w-24 px-2 sm:w-36 sm:px-3" />
+              <SkeletonText variant="t-body" widths={['4rem']} className="w-24 px-2 sm:w-36 sm:px-3" />
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }
@@ -148,13 +223,6 @@ function Comparison({ handle }: { handle: string }) {
 
   const { you, them } = query.data;
   const themName = them.name || them.handle || t('them-fallback', { defaultValue: 'Them' });
-  const labels: Record<CompareFilter, string> = {
-    all: t('filter-all', { defaultValue: 'All' }),
-    both: t('filter-both', { defaultValue: 'Both' }),
-    you: t('filter-you', { defaultValue: 'Only you' }),
-    them: t('filter-them', { defaultValue: 'Only them' }),
-    neither: t('filter-neither', { defaultValue: 'Neither' }),
-  };
   const tabs: TabItem[] = COMPARE_FILTERS.map((id) => ({
     id,
     label: labels[id],
@@ -172,20 +240,7 @@ function Comparison({ handle }: { handle: string }) {
           idBase="compare"
           aria-label={t('filter-label', { defaultValue: 'Show' })}
         />
-        <Select
-          aria-label={t('category-label', { defaultValue: 'Category' })}
-          controlSize="sm"
-          containerClassName="w-44 max-w-full"
-          value={category}
-          onChange={(e) => setCategory(e.target.value as AchievementCategory | 'all')}
-        >
-          <option value="all">{t('category-all', { defaultValue: 'All categories' })}</option>
-          {CATEGORY_ORDER.map((id) => (
-            <option key={id} value={id}>
-              {CATEGORY_LABELS[id]}
-            </option>
-          ))}
-        </Select>
+        {categorySelect(false)}
       </div>
       <div
         role="tabpanel"

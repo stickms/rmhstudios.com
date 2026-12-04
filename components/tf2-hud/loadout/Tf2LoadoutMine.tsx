@@ -226,9 +226,16 @@ export default function Tf2LoadoutMine() {
                   (_, i) => (
                     <li
                       key={`sk${i}`}
-                      className="h-48 animate-pulse rounded-app border border-app-border bg-app-bg-subtle"
+                      className="flex h-48 flex-col gap-2 rounded-app border border-app-border bg-app-bg-subtle p-4"
                       aria-hidden
-                    />
+                    >
+                      {/* The card's own lines, still: title, author, two lines of description, the counts at the foot. */}
+                      <span className="block h-5 w-2/3 rounded-app bg-app-border" />
+                      <span className="block h-3 w-1/3 rounded-app bg-app-border" />
+                      <span className="block h-3.5 w-full rounded-app bg-app-border" />
+                      <span className="block h-3.5 w-4/5 rounded-app bg-app-border" />
+                      <span className="mt-auto block h-3 w-24 rounded-app bg-app-border" />
+                    </li>
                   ),
                 )
               : null}

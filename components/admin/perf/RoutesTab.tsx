@@ -13,7 +13,8 @@ const CHATTY_QUERIES = 15;
 
 const errPct = (r: RouteRow) => (r.count ? (r.errors5xx / r.count) * 100 : 0);
 
-export function RoutesTab({ routes }: { routes: RouteRow[] }) {
+/** `loading`: the first payload has not arrived; the filter, the note and the table header draw for real. */
+export function RoutesTab({ routes, loading = false }: { routes: RouteRow[]; loading?: boolean }) {
   const { t } = useTranslation('f-perf');
   const [filter, setFilter] = useState('');
 
@@ -167,6 +168,11 @@ export function RoutesTab({ routes }: { routes: RouteRow[] }) {
         rows={visible}
         columns={columns}
         rowKey={(r) => `${r.method} ${r.route}`}
+        loading={loading}
+        skeletonRows={8}
+        loadingLabel={t('routes-loading', {
+          defaultValue: 'Loading routes',
+        })}
         initialSort={{
           id: 'count',
           dir: 'desc',

@@ -46,7 +46,7 @@ import { PageTabs } from '@/components/feed/PageTabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 
 import { api } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
@@ -172,10 +172,16 @@ function AdminSliceItRankingPage() {
       />
       <AdminBody width="wide">
         {loading ? (
-          <div className="flex flex-col items-center gap-3 py-16 text-site-text-muted">
-            <Spinner />
-            <span>{t('admin-rank-loading', { defaultValue: 'Reading the pool…' })}</span>
-          </div>
+          <AdminRowsSkeleton
+            label={t('admin-rank-loading', { defaultValue: 'Reading the pool…' })}
+            rows={4}
+            lines={['t-heading', 't-body']}
+            widths={['40%', '60%']}
+            lineClassName="mt-1"
+            actions={2}
+            listClassName="divide-y divide-site-border"
+            rowClassName="py-4 first:pt-0 last:pb-0"
+          />
         ) : rows.length === 0 ? (
           <EmptyState
             className={arrival}

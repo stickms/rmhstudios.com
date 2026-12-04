@@ -11,7 +11,7 @@ import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { UserAvatar } from '@/components/ui/UserAvatar';
-import { Spinner } from '@/components/ui/spinner';
+import { PostCardSkeleton } from '@/components/ui/skeletons/PostCardSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import type { ListView } from '@/lib/lists/constants';
@@ -163,8 +163,12 @@ export function ListDetailView({ list, members }: { list: ListView; members: Res
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <Spinner />
+        <div role="status" aria-label={t('list-posts-loading', { defaultValue: 'Loading posts' })}>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="border-b border-site-border">
+              <PostCardSkeleton />
+            </div>
+          ))}
         </div>
       ) : posts.length === 0 ? (
         <EmptyState

@@ -16,6 +16,7 @@
   "filter-them": "Only them",
   "filter-you": "Only you",
   "load-failed": "Could not load the comparison.",
+  "loading": "Loading the comparison",
   "no-matches": "No achievements match these filters.",
   "no-one-description": "Choose a member from Compare with… on the achievements tab, or check the handle.",
   "no-one-title": "No one to compare with",

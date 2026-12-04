@@ -10,18 +10,18 @@
 
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Coins, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import type { TabItem } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/feed/PageTabs';
-import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { StatGrid, StatTile } from '@/components/admin/StatTile';
 import { AdminScroll, AdminSection } from '@/components/admin/AdminRows';
+import { TableSkeletonRows } from '@/components/admin/AdminRowsSkeleton';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { adminEconomyQuery } from '@/lib/admin/admin-ops.queries';
 import { useArrival } from '@/components/ui/arrive';
@@ -64,8 +64,13 @@ function AdminEconomyPage() {
   const nf = { format: useLocaleFormat().number };
   const { t } = useTranslation('admin');
   const [days, setDays] = useState<string>('30');
-  // The response is `{ snapshot, flows, shape }`; the page reads the snapshot.
-  const { data: res, isPending: loading } = useQuery(adminEconomyQuery(days));
+  // The response is `{ snapshot, flows, shape }`; the page reads the snapshot. Switching the window keeps the last
+  // window's numbers on screen (dimmed) until the new ones land, so the page never collapses to a placeholder.
+  const {
+    data: res,
+    isPending: loading,
+    isPlaceholderData: switching,
+  } = useQuery({ ...adminEconomyQuery(days), placeholderData: keepPreviousData });
   const data: Snapshot | null = res?.snapshot ?? null;
   const arrival = useArrival(!loading);
 
@@ -97,19 +102,26 @@ function AdminEconomyPage() {
       />
       <AdminBody>
 
-        {loading ? (
-          <div className="flex justify-center py-20">
-            <Spinner />
-          </div>
-        ) : !data ? (
+        {!loading && !data ? (
           <EmptyState
             className={arrival}
             icon={Coins}
             title={t('economy-unavailable', { defaultValue: 'Could not load economy data.' })}
           />
         ) : (
-          <div className={cn('space-y-[var(--site-section-gap)]', arrival)}>
-            {data.negativeBalances > 0 && (
+          <div
+            className={cn(
+              'space-y-[var(--site-section-gap)] transition-opacity duration-site-fast',
+              switching && 'opacity-60',
+            )}
+            aria-busy={loading || switching}
+          >
+            {loading ? (
+              <p role="status" className="sr-only">
+                {t('economy-loading', { defaultValue: 'Loading the coin economy' })}
+              </p>
+            ) : null}
+            {data && data.negativeBalances > 0 && (
               <div
                 role="alert"
                 className="flex items-start gap-3 border-y border-site-danger py-3"
@@ -135,46 +147,54 @@ function AdminEconomyPage() {
             <StatGrid>
               <StatTile
                 label={t('economy-faucet', { defaultValue: 'Created' })}
-                value={nf.format(data.faucet)}
+                loading={!data}
+                value={data && nf.format(data.faucet)}
                 hint={t('economy-faucet-hint', { defaultValue: 'rewards, payouts, refunds' })}
               />
               <StatTile
                 label={t('economy-sink', { defaultValue: 'Destroyed' })}
-                value={nf.format(data.sink)}
+                loading={!data}
+                value={data && nf.format(data.sink)}
                 hint={t('economy-sink-hint', { defaultValue: 'purchases, unlocks, fees' })}
               />
               <StatTile
                 label={t('economy-net', { defaultValue: 'Net issuance' })}
-                value={`${data.netIssuance >= 0 ? '+' : ''}${nf.format(data.netIssuance)}`}
-                tone={data.netIssuance > 0 ? 'bad' : 'good'}
+                loading={!data}
+                value={data && `${data.netIssuance >= 0 ? '+' : ''}${nf.format(data.netIssuance)}`}
+                tone={data ? (data.netIssuance > 0 ? 'bad' : 'good') : undefined}
                 hint={t('economy-net-hint', { defaultValue: 'positive = supply growing' })}
               />
               <StatTile
                 label={t('economy-ratio', { defaultValue: 'Sink ratio' })}
+                loading={!data}
                 value={`${Math.round(ratio * 100)}%`}
                 tone={ratioTone}
                 hint={t('economy-ratio-hint', { defaultValue: 'destroyed ÷ created' })}
               />
               <StatTile
                 label={t('economy-float', { defaultValue: 'Total float' })}
-                value={nf.format(data.totalFloat)}
+                loading={!data}
+                value={data && nf.format(data.totalFloat)}
               />
               <StatTile
                 label={t('economy-holders', { defaultValue: 'Holders' })}
-                value={nf.format(data.holders)}
+                loading={!data}
+                value={data && nf.format(data.holders)}
               />
               <StatTile
                 label={t('economy-mean', { defaultValue: 'Mean balance' })}
-                value={nf.format(data.meanBalance)}
+                loading={!data}
+                value={data && nf.format(data.meanBalance)}
               />
               <StatTile
                 label={t('economy-top1', { defaultValue: 'Top 1% share' })}
-                value={`${Math.round(data.top1PctShare * 100)}%`}
+                loading={!data}
+                value={data && `${Math.round(data.top1PctShare * 100)}%`}
               />
             </StatGrid>
 
             <AdminSection title={t('economy-by-type', { defaultValue: 'Flow by transaction type' })}>
-              {data.byType.length === 0 ? (
+              {data && data.byType.length === 0 ? (
                 <p className="t-body text-site-text-muted">
                   {t('economy-no-flow', { defaultValue: 'No coin movement in this window.' })}
                 </p>
@@ -197,8 +217,9 @@ function AdminEconomyPage() {
                         </th>
                       </tr>
                     </thead>
-                    <tbody>
-                      {data.byType.map((row) => (
+                    <tbody className={arrival}>
+                      {!data ? <TableSkeletonRows columns={4} rows={6} /> : null}
+                      {(data?.byType ?? []).map((row) => (
                         <tr key={row.type} className="border-t border-site-border">
                           <td className="py-3">
                             <Badge variant="default">
@@ -208,7 +229,7 @@ function AdminEconomyPage() {
                           <td className="py-3 text-end tabular-nums text-site-text">
                             {row.faucet > 0 && (
                               <TrendingUp
-                                className="mr-1 inline size-3 text-site-warning"
+                                className="me-1 inline size-3 text-site-warning"
                                 aria-hidden
                               />
                             )}
@@ -217,7 +238,7 @@ function AdminEconomyPage() {
                           <td className="py-3 text-end tabular-nums text-site-text">
                             {row.sink > 0 && (
                               <TrendingDown
-                                className="mr-1 inline size-3 text-site-success"
+                                className="me-1 inline size-3 text-site-success"
                                 aria-hidden
                               />
                             )}

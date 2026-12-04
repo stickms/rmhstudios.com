@@ -4,7 +4,7 @@ import { AdminBody } from '@/components/admin/AdminBody';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { useEffect, useState, useCallback } from 'react';
 import { Coins, Store } from 'lucide-react';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -115,9 +115,15 @@ function AdminMarketPage() { const fmt = useLocaleFormat();
     >
       <AdminBody width="narrow">
         {loading ? (
-          <div className="flex justify-center py-16">
-            <Spinner />
-          </div>
+          <AdminRowsSkeleton
+            label={t('market-loading', { defaultValue: 'Loading listings' })}
+            rows={4}
+            lines={['t-heading', 't-body', 't-body']}
+            widths={['40%', '55%', '70%']}
+            actions={1}
+            listClassName="divide-y divide-site-border"
+            rowClassName="space-y-3 py-4 first:pt-0 last:pb-0"
+          />
         ) : rows.length === 0 ? (
           <EmptyState
             className={arrival}

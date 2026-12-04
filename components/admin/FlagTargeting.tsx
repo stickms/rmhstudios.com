@@ -14,7 +14,7 @@ import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
@@ -138,15 +138,10 @@ function TargetingLists({ flagKey }: { flagKey: string }) {
       </div>
     );
   }
-  if (!data) {
-    return (
-      <div className="flex justify-center py-6">
-        <Spinner />
-      </div>
-    );
-  }
+  // The two lists and their titles are chrome; until the members arrive each list shows rows of its shape and the
+  // add field waits (busy), so the column does not grow from a spinner into two sections.
   return (
-    <div className={cn('grid gap-x-6 sm:grid-cols-2', arrival)}>
+    <div className="grid gap-x-6 sm:grid-cols-2">
       <MemberList
         list="allow"
         title={t('allow-title', {
@@ -155,8 +150,9 @@ function TargetingLists({ flagKey }: { flagKey: string }) {
         empty={t('allow-empty', {
           defaultValue: 'Nobody is named. The rollout decides.',
         })}
-        members={data.allow}
-        busy={busy}
+        members={data?.allow ?? null}
+        arrival={arrival}
+        busy={busy || !data}
         onEdit={edit}
       />
       <MemberList
@@ -167,8 +163,9 @@ function TargetingLists({ flagKey }: { flagKey: string }) {
         empty={t('deny-empty', {
           defaultValue: 'Nobody is named.',
         })}
-        members={data.deny}
-        busy={busy}
+        members={data?.deny ?? null}
+        arrival={arrival}
+        busy={busy || !data}
         onEdit={edit}
       />
     </div>
@@ -180,13 +177,16 @@ function MemberList({
   title,
   empty,
   members,
+  arrival,
   busy,
   onEdit,
 }: {
   list: TargetList;
   title: string;
   empty: string;
-  members: TargetMember[];
+  /** `null` while the lists load. */
+  members: TargetMember[] | null;
+  arrival: string | undefined;
   busy: boolean;
   onEdit: (
     list: TargetList,
@@ -203,10 +203,24 @@ function MemberList({
       <h3 id={headingId} className="t-label">
         {title}
       </h3>
-      {members.length === 0 ? (
-        <p className="t-body mt-2 text-site-text-muted">{empty}</p>
+      {members === null ? (
+        <AdminRowsSkeleton
+          label={t('list-loading', { defaultValue: 'Loading {{list}}', list: title })}
+          rows={2}
+          lines={['t-body', 't-meta']}
+          widths={['8rem', '5rem']}
+          avatar={28}
+          className="mt-2"
+          listClassName="divide-y divide-site-border border-y border-site-border"
+          rowClassName="py-2"
+        />
+      ) : members.length === 0 ? (
+        <p className={cn('t-body mt-2 text-site-text-muted', arrival)}>{empty}</p>
       ) : (
-        <ul aria-labelledby={headingId} className="mt-2 divide-y divide-site-border border-y border-site-border">
+        <ul
+          aria-labelledby={headingId}
+          className={cn('mt-2 divide-y divide-site-border border-y border-site-border', arrival)}
+        >
           {members.map((m) => (
             <li key={m.id} className="flex items-center gap-3 py-2">
               <UserAvatar src={m.image} alt="" size={28} fallbackName={memberName(m)} />
@@ -238,7 +252,7 @@ function MemberList({
       )}
       <AddMember
         list={list}
-        members={members}
+        members={members ?? []}
         busy={busy}
         onAdd={(handle) =>
           onEdit(list, {
@@ -540,9 +554,15 @@ function History({ flagKey }: { flagKey: string }) {
           </Button>
         </div>
       ) : list.data === undefined ? (
-        <div className="flex justify-center py-6">
-          <Spinner />
-        </div>
+        <AdminRowsSkeleton
+          label={t('history-loading', { defaultValue: 'Loading the history' })}
+          rows={3}
+          lines={['t-body', 't-meta']}
+          widths={['60%', '30%']}
+          className="mt-2"
+          listClassName="divide-y divide-site-border border-y border-site-border"
+          rowClassName="py-2"
+        />
       ) : items.length === 0 ? (
         <p className={cn('t-body mt-2 text-site-text-muted', arrival)}>
           {t('history-empty', {

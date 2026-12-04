@@ -115,7 +115,36 @@ export function BallotMeasures({ cycle, live }: { cycle: string; live: boolean }
     return mine && follow.states.length ? f.filter((m) => follow.states.includes(m.state)) : f;
   }, [all, scope, state, q, mine, follow.states]);
 
-  if (isLoading) return <div className="el-box el-skel" aria-busy />;
+  if (isLoading) {
+    // The six tallies with their labels (only the numbers wait), then measure cards in the list's own grid.
+    const labels = [
+      t('measures.sTotal', { defaultValue: 'measures on ballots' }),
+      t('measures.sSplit', { defaultValue: 'statewide / local' }),
+      t('measures.sStates', { defaultValue: 'states' }),
+      t('measures.sCalled', { defaultValue: 'passed – failed (called)' }),
+      t('measures.sNow', { defaultValue: 'passing – failing now' }),
+      t('measures.sSuper', { defaultValue: 'need a supermajority' }),
+    ];
+    return (
+      <div className="el-stack" role="status" aria-label={t('measures.loading', { defaultValue: 'Loading ballot measures' })}>
+        <div className="el-measure__stats">
+          {labels.map((label) => (
+            <div key={label} className="el-box el-proj el-measure__stat" style={{ margin: 0 }}>
+              <span className="el-stat__n" style={{ fontSize: 40 }} aria-hidden>
+                {'\u00a0'}
+              </span>
+              <span className="el-stat__l">{label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="el-measure__grid" aria-hidden>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="el-box el-skel" style={{ margin: 0 }} />
+          ))}
+        </div>
+      </div>
+    );
+  }
   if (isError || !all.length) {
     return (
       <p className={cn('el-eyebrow', arrival)}>

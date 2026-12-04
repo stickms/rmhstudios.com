@@ -7,7 +7,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { UserAvatar } from '@/components/ui/UserAvatar';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { api } from '@/lib/contract/client';
@@ -15,13 +15,34 @@ import { reportClaimsApi } from '@/lib/admin/reports-claims.contract';
 import type { ImpersonationComparisonSide } from '@/lib/handles/impersonation';
 import { getImpersonationComparisonApi } from '@/lib/handles/impersonation.contract';
 
-function Side({ heading, side }: { heading: string; side: ImpersonationComparisonSide | null }) {
+function Side({
+  heading,
+  side,
+  loading = false,
+}: {
+  heading: string;
+  side: ImpersonationComparisonSide | null;
+  loading?: boolean;
+}) {
   const { t } = useTranslation('profile-reports');
   const fmt = useLocaleFormat();
   return (
     <div className="min-w-0 space-y-2">
       <p className="t-label">{heading}</p>
-      {side === null ? (
+      {loading ? (
+        // The account's shape: a 32px avatar beside the name and handle, then its facts.
+        <div aria-hidden className="space-y-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <Skeleton className="size-8 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <SkeletonText variant="t-body" widths={['9rem']} />
+              <SkeletonText variant="t-meta" widths={['6rem']} />
+            </div>
+          </div>
+          <SkeletonText variant="t-meta" widths={['10rem']} />
+          <SkeletonText variant="t-meta" widths={['14rem']} />
+        </div>
+      ) : side === null ? (
         <p className="t-body text-site-text-muted">
           {t('comparison-gone', { defaultValue: 'This account no longer exists.' })}
         </p>
@@ -93,10 +114,16 @@ export function ImpersonationComparison({ reportId }: { reportId: string }) {
   const arrival = useArrival(!query.isPending);
 
   if (query.isPending) {
+    // Both columns and their headings are chrome; only the two accounts wait.
     return (
-      <div className="flex justify-center py-4">
-        <Spinner />
-      </div>
+      <section role="status" aria-label={t('comparison-loading', { defaultValue: 'Loading the two accounts' })}>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Side loading side={null} heading={t('comparison-accused', { defaultValue: 'Reported account' })} />
+          <div className="min-w-0 lg:border-s lg:border-site-border lg:ps-6">
+            <Side loading side={null} heading={t('comparison-impersonated', { defaultValue: 'Said to be copied' })} />
+          </div>
+        </div>
+      </section>
     );
   }
   if (query.isError) {
@@ -160,9 +187,13 @@ export function ImpersonationClaims({ userId }: { userId: string }) {
 
   if (query.isPending) {
     return (
-      <div className="flex justify-center py-4">
-        <Spinner />
-      </div>
+      <section role="status" aria-label={t('claims-loading', { defaultValue: 'Loading the claimed websites' })}>
+        <p className="t-label">{t('claims-heading', { defaultValue: 'Other accounts claiming the same websites' })}</p>
+        <div aria-hidden className="divide-y divide-site-border border-y border-site-border">
+          <SkeletonText variant="t-body" widths={['40%']} className="py-2" />
+          <SkeletonText variant="t-body" widths={['55%']} className="py-2" />
+        </div>
+      </section>
     );
   }
   if (query.isError) {

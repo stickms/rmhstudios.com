@@ -11,6 +11,7 @@ import { toast } from '@/lib/toast';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { Search, CheckCircle, Shield, ShieldAlert, Pencil, Check, X, Crown, Coins, Bot, User as UserIcon, Users } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { SearchField } from '@/components/ui/search-field';
 import { Badge } from '@/components/ui/badge';
@@ -246,9 +247,35 @@ function AdminUsersPage() { const fmt = useLocaleFormat();
           </div>
 
           {loading && users.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-16 text-site-text-muted">
-              <Spinner />
-              <span>{t("loading-users", { defaultValue: "Loading users..." })}</span>
+            // The row's own shape, in the row's own classes: a 40px avatar beside the name and email lines, the activity
+            // lines, the verify button and the four action buttons, so nothing moves when the members land.
+            <div role="status" aria-label={t("loading-users", { defaultValue: "Loading users..." })} className="divide-y divide-site-border">
+              {Array.from({ length: 8 }, (_, i) => (
+                <div key={i} aria-hidden className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                  <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-0">
+                    <Skeleton className="size-10 shrink-0 rounded-full" />
+                    <div className="min-w-0 flex-1">
+                      <SkeletonText variant="t-body" widths={['9rem']} />
+                      <SkeletonText variant="t-body" widths={['13rem']} />
+                    </div>
+                  </div>
+                  {/* Builds, posts, coins, strikes: a wrapping line on a phone, a column under "Activity" from sm. */}
+                  <div className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1 sm:order-last sm:w-24 sm:flex-none sm:flex-col sm:items-end">
+                    {['3.5rem', '3rem', '2rem', '3.5rem'].map((w, j) => (
+                      <SkeletonText key={j} variant="t-meta" widths={[w]} />
+                    ))}
+                  </div>
+                  <div className="flex shrink-0 justify-center sm:w-20">
+                    <Skeleton className="size-9 pointer-coarse:size-11" />
+                  </div>
+                  {/* Moderation, coins, membership, admin: four small icon buttons. */}
+                  <div className="flex shrink-0 justify-center gap-2 sm:w-44">
+                    {Array.from({ length: 4 }, (_, j) => (
+                      <Skeleton key={j} className="size-9 pointer-coarse:size-11" />
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           ) : !loading && users.length === 0 ? (
             <EmptyState className={arrival} icon={Search} title={t("no-users-found", { defaultValue: "No users found matching your search." })} />

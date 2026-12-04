@@ -15,8 +15,7 @@ import { useRefusalText } from '@/components/errors/useRefusalText';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { useArrival } from '@/components/ui/arrive';
 import { CompareTable } from '@/components/homes/CompareTable';
@@ -128,12 +127,81 @@ function HomesComparePage() {
     backLabel: t('back-to-saved', { defaultValue: 'Back to saved homes' }),
   } as const;
 
+  const unitTabs: TabItem[] = [
+    { id: 'mi', label: t('unit-mi', { defaultValue: 'Miles' }) },
+    { id: 'km', label: t('unit-km', { defaultValue: 'Kilometres' }) },
+  ];
+  // The place field and the unit tabs need no data, so they render from the first frame, session pending included.
+  const toolbar = (
+    <div className="mb-4 flex flex-col gap-3 border-b border-site-border pb-4 sm:flex-row sm:items-end">
+      <div className="min-w-0 flex-1">
+        <p className="t-label mb-1.5">{t('place-label', { defaultValue: 'Measure distance to' })}</p>
+        <LocationSearch
+          value={placeQuery}
+          onQueryChange={(q) => {
+            setPlaceQuery(q);
+            if (q === '' && prefs.place) clearPlace();
+          }}
+          onSelect={choosePlace}
+          placeholder={t('place-placeholder', { defaultValue: 'Work, school or an address' })}
+        />
+        <p className="t-meta mt-1">
+          {t('place-hint', {
+            defaultValue: 'Straight-line distance, not travel time. The place stays on this device.',
+          })}
+        </p>
+      </div>
+      {/* The strip sizes to its two tabs, so the place field keeps the rest of the row on wide screens. */}
+      <div className="shrink-0">
+        <Tabs
+          tabs={unitTabs}
+          value={prefs.unit}
+          onChange={chooseUnit}
+          size="sm"
+          aria-label={t('unit-label', { defaultValue: 'Distance unit' })}
+        />
+      </div>
+    </div>
+  );
+  // CompareTable's shape: one column per id asked for (the count is in the URL), a fact column, and ruled rows of a
+  // label beside one value per home. It used to be a 288px block that grew or shrank on arrival.
+  const tableSkeleton = (
+    <div role="status" aria-label={t('table-loading', { defaultValue: 'Loading your comparison' })} className="w-full overflow-x-hidden">
+      <table aria-hidden className="t-body w-full min-w-max border-collapse text-start">
+        <thead>
+          <tr className="border-b border-site-border">
+            <th className="min-w-32 px-3 py-2.5" />
+            {Array.from({ length: Math.max(1, Math.min(parsed.ids.length, MAX_COMPARE)) }, (_, i) => (
+              <th key={i} className="min-w-48 max-w-64 border-s border-site-border px-3 py-2.5 align-top font-normal">
+                <SkeletonText variant="t-heading" widths={['9rem']} />
+                <SkeletonText variant="t-meta" widths={['6rem']} className="mt-0.5" />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: 8 }, (_, row) => (
+            <tr key={row} className="border-b border-site-border">
+              <th className="min-w-32 max-w-40 px-3 py-2.5 align-top">
+                <SkeletonText variant="t-label" widths={['5rem']} />
+              </th>
+              {Array.from({ length: Math.max(1, Math.min(parsed.ids.length, MAX_COMPARE)) }, (_, i) => (
+                <td key={i} className="border-s border-site-border px-3 py-2.5 align-top">
+                  <SkeletonText variant="t-body" widths={[row % 2 ? '5rem' : '7rem']} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
   if (isPending) {
     return (
       <PageLayout title={title} wide {...back}>
-        <div className="grid place-items-center py-24 text-site-text-muted">
-          <Spinner />
-        </div>
+        {toolbar}
+        {parsed.ids.length > 0 && tableSkeleton}
       </PageLayout>
     );
   }
@@ -149,10 +217,6 @@ function HomesComparePage() {
     );
   }
 
-  const unitTabs: TabItem[] = [
-    { id: 'mi', label: t('unit-mi', { defaultValue: 'Miles' }) },
-    { id: 'km', label: t('unit-km', { defaultValue: 'Kilometres' }) },
-  ];
 
   const toSaved = (
     <Button asChild>
@@ -176,7 +240,7 @@ function HomesComparePage() {
       />
     );
   } else if (query.isPending) {
-    body = <Skeleton className="h-72 w-full" aria-busy="true" />;
+    body = tableSkeleton;
   } else if (query.isError) {
     body = (
       <EmptyState
@@ -228,35 +292,7 @@ function HomesComparePage() {
 
   return (
     <PageLayout title={title} wide {...back}>
-      <div className="mb-4 flex flex-col gap-3 border-b border-site-border pb-4 sm:flex-row sm:items-end">
-        <div className="min-w-0 flex-1">
-          <p className="t-label mb-1.5">{t('place-label', { defaultValue: 'Measure distance to' })}</p>
-          <LocationSearch
-            value={placeQuery}
-            onQueryChange={(q) => {
-              setPlaceQuery(q);
-              if (q === '' && prefs.place) clearPlace();
-            }}
-            onSelect={choosePlace}
-            placeholder={t('place-placeholder', { defaultValue: 'Work, school or an address' })}
-          />
-          <p className="t-meta mt-1">
-            {t('place-hint', {
-              defaultValue: 'Straight-line distance, not travel time. The place stays on this device.',
-            })}
-          </p>
-        </div>
-        {/* The strip sizes to its two tabs, so the place field keeps the rest of the row on wide screens. */}
-        <div className="shrink-0">
-          <Tabs
-            tabs={unitTabs}
-            value={prefs.unit}
-            onChange={chooseUnit}
-            size="sm"
-            aria-label={t('unit-label', { defaultValue: 'Distance unit' })}
-          />
-        </div>
-      </div>
+      {toolbar}
       {body}
     </PageLayout>
   );

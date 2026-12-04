@@ -1,9 +1,8 @@
 {
   "app/globals/loader-print-access.css": 1,
   "app/globals/page-motion.css": 1,
-  "app/routes/_site/admin/blog/$slug/edit.tsx": 1,
-  "app/routes/_site/admin/blog/new.tsx": 1,
   "components/admin/MDXEditor.tsx": 2,
+  "components/admin/MDXEditorPending.tsx": 1,
   "components/calendar/PollGrid.tsx": 2,
   "components/feed/PostImageGrid.tsx": 1,
   "components/feed/ProfileEditModal.tsx": 2,

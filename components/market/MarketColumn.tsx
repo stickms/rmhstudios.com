@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useRouter } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useSession } from '@/components/Providers';
 import { getShopItem } from '@/lib/shop/catalog';
@@ -237,8 +237,21 @@ export function MarketColumn({
       ) : null}
 
       {loading ? (
-        <div className="flex justify-center py-20">
-          <Spinner />
+        // ProductTile's shape in the same grid: the 4:3 picture box, the name, the rarity and price line, the seller.
+        <div role="status" aria-label={t('market-loading', { defaultValue: 'Loading listings' })} className={PRODUCT_GRID}>
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} aria-hidden className="flex min-w-0 flex-col gap-2">
+              <div className="aspect-[4/3] w-full rounded-site border border-site-border bg-site-bg-subtle" />
+              <div className="flex min-w-0 flex-col gap-1">
+                <SkeletonText variant="t-body" widths={['70%']} />
+                <div className="flex items-center justify-between gap-2">
+                  <SkeletonText variant="t-meta" widths={['3.5rem']} />
+                  <SkeletonText variant="t-meta" widths={['2.5rem']} />
+                </div>
+                <SkeletonText variant="t-meta" widths={['55%']} />
+              </div>
+            </div>
+          ))}
         </div>
       ) : listings.length === 0 ? (
         <EmptyState

@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { BanDialog } from '@/components/admin/BanDialog';
 import { usePrompt } from '@/components/ui/prompt-dialog';
 import { QueueError } from '@/components/admin/reports/QueueError';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Button } from '@/components/ui/button';
@@ -199,9 +199,16 @@ export function ReportList({
         onSubmit={banUser}
       />
       {loading ? (
-        <div className="flex justify-center py-16">
-          <Spinner />
-        </div>
+        <AdminRowsSkeleton
+          label={t('queue-loading', { defaultValue: 'Loading reports' })}
+          rows={4}
+          lines={['t-meta', 't-body', 't-body']}
+          widths={['40%', '85%', '50%']}
+          lineClassName="mt-3"
+          actions={3}
+          listClassName="divide-y divide-site-border"
+          rowClassName="py-4 first:pt-0 last:pb-0"
+        />
       ) : failed ? (
         <QueueError onRetry={() => load(status)} />
       ) : reports.length === 0 ? (

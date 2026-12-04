@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { JsonBlock } from '@/components/admin/JsonBlock';
@@ -51,51 +51,52 @@ export function OutboxEventDialog({
             {event ? `${event.topic} · ${event.id}` : id}
           </DialogDescription>
         </DialogHeader>
-        {isPending ? (
-          <div className="space-y-2" aria-busy="true">
-            <Skeleton className="h-5 w-1/3" />
-            <Skeleton className="h-32 w-full" />
-          </div>
-        ) : isError || !event ? (
+        {!isPending && (isError || !event) ? (
           <p role="alert" className="t-body text-site-danger">
             {t('detail-error', {
               defaultValue: 'This event could not be loaded. It may have been discarded.',
             })}
           </p>
         ) : (
-          <div className={cn('max-h-[70vh] space-y-4 overflow-y-auto', arrival)}>
+          // The facts' labels are chrome: they draw while the item loads, with placeholder values beside them.
+          <div className="max-h-[70vh] space-y-4 overflow-y-auto" aria-busy={isPending}>
             <dl className="t-meta grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
               <dt>
                 {t('detail-created', {
                   defaultValue: 'Created',
                 })}
               </dt>
-              <dd className="text-site-text">{time(event.createdAt)}</dd>
+              <dd className="text-site-text">{event ? <span className={arrival}>{time(event.createdAt)}</span> : <SkeletonText variant="t-meta" widths={['8rem']} />}</dd>
               <dt>
                 {t('detail-attempts', {
                   defaultValue: 'Attempts',
                 })}
               </dt>
-              <dd className="text-site-text">{event.attempts}</dd>
+              <dd className="text-site-text">{event ? <span className={arrival}>{event.attempts}</span> : <SkeletonText variant="t-meta" widths={['8rem']} />}</dd>
               <dt>
                 {t('detail-next-attempt', {
                   defaultValue: 'Next attempt',
                 })}
               </dt>
-              <dd className="text-site-text">{time(event.nextAttempt)}</dd>
+              <dd className="text-site-text">{event ? <span className={arrival}>{time(event.nextAttempt)}</span> : <SkeletonText variant="t-meta" widths={['8rem']} />}</dd>
               <dt>
                 {t('detail-dead', {
                   defaultValue: 'Gave up',
                 })}
               </dt>
-              <dd className="text-site-text">{time(event.deadAt)}</dd>
+              <dd className="text-site-text">{event ? <span className={arrival}>{time(event.deadAt)}</span> : <SkeletonText variant="t-meta" widths={['8rem']} />}</dd>
               <dt>
                 {t('detail-delivered', {
                   defaultValue: 'Delivered',
                 })}
               </dt>
-              <dd className="text-site-text">{time(event.deliveredAt)}</dd>
+              <dd className="text-site-text">{event ? <span className={arrival}>{time(event.deliveredAt)}</span> : <SkeletonText variant="t-meta" widths={['8rem']} />}</dd>
             </dl>
+            {!event ? (
+              // JsonBlock's frame for the payload.
+              <Skeleton aria-hidden className="h-32 w-full" />
+            ) : (
+              <div className={cn('space-y-4', arrival)}>
             {event.lastError ? (
               <JsonBlock
                 label={t('detail-error-label', {
@@ -137,6 +138,8 @@ export function OutboxEventDialog({
                 </Button>
               </div>
             ) : null}
+              </div>
+            )}
           </div>
         )}
       </DialogContent>

@@ -5,7 +5,7 @@ import type { TFunction } from 'i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { toast } from '@/lib/toast';
 import { api } from '@/lib/contract/client';
@@ -97,9 +97,14 @@ export function CampaignHistory({ refreshKey }: { refreshKey: number }) {
         })}
       </h2>
       {rows === null ? (
-        <div className="flex justify-center py-8">
-          <Spinner />
-        </div>
+        <AdminRowsSkeleton
+          label={t('email-history-loading', { defaultValue: 'Loading sent emails' })}
+          rows={3}
+          lines={['t-label', 't-body', 't-meta', 't-meta']}
+          widths={['8rem', '60%', '45%', '30%']}
+          lineClassName="mt-1"
+          rowClassName="py-3"
+        />
       ) : rows.length === 0 ? (
         <EmptyState
           className={arrival}

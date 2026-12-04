@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { formatRelativeTime } from '@/lib/i18n/relative-time';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { AdminBody } from '@/components/admin/AdminBody';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Button } from '@/components/ui/button';
@@ -127,9 +127,15 @@ function AdminEmojiPacksPage() {
     >
       <AdminBody width="narrow">
         {loading ? (
-          <div className="flex justify-center py-16">
-            <Spinner />
-          </div>
+          <AdminRowsSkeleton
+            label={t('emoji-packs-loading', { defaultValue: 'Loading emoji packs' })}
+            rows={4}
+            lines={['t-heading', 't-body', 't-body']}
+            widths={['35%', '50%', '75%']}
+            actions={2}
+            listClassName="divide-y divide-site-border"
+            rowClassName="space-y-3 py-4 first:pt-0 last:pb-0"
+          />
         ) : rows.length === 0 ? (
           <EmptyState
             className={arrival}

@@ -26,6 +26,7 @@
   "new-note": "New note",
   "no-link": "No link",
   "no-matches": "No notes match.",
+  "notes-loading": "Loading notes",
   "pin": "Pin note (up to {{max}})",
   "pinned": "Pinned",
   "queue-count_one": "{{count}} note",

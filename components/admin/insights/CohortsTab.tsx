@@ -4,9 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
 import {
   send,
   useInsight,
@@ -94,19 +93,8 @@ export function CohortsTab() { const fmt = useLocaleFormat();
       await reload();
     };
 
-  if (
-    loading
-  )
-    return (
-      <Spinner />
-    );
   return (
-    <section
-      className={cn(
-        'space-y-3',
-        arrival,
-      )}
-    >
+    <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="t-body text-site-text-muted">
           {t(
@@ -117,7 +105,7 @@ export function CohortsTab() { const fmt = useLocaleFormat();
             },
           )}
           {data?.computedAt && (
-            <span className="ml-1 text-site-text-muted">
+            <span className="ms-1 text-site-text-muted">
               {t(
                 'cohorts-computed',
                 {
@@ -154,11 +142,7 @@ export function CohortsTab() { const fmt = useLocaleFormat();
           )}
         </Button>
       </div>
-      {!data ||
-      data
-        .cohorts
-        .length ===
-        0 ? (
+      {!loading && (!data || data.cohorts.length === 0) ? (
         <EmptyState
           description={t(
             'cohorts-empty',
@@ -169,7 +153,11 @@ export function CohortsTab() { const fmt = useLocaleFormat();
           )}
         />
       ) : (
-        <div className="overflow-x-auto py-4">
+        <div
+          className="overflow-x-auto py-4"
+          role={loading ? 'status' : undefined}
+          aria-label={loading ? t('cohorts-loading', { defaultValue: 'Loading cohorts' }) : undefined}
+        >
           <table className="w-full min-w-[40rem] border-separate border-spacing-1 text-center t-meta">
             <thead>
               <tr className="text-site-text-muted">
@@ -221,8 +209,29 @@ export function CohortsTab() { const fmt = useLocaleFormat();
                 )}
               </tr>
             </thead>
-            <tbody>
-              {data.cohorts.map(
+            <tbody className={arrival}>
+              {loading
+                ? Array.from({ length: 8 }, (_, i) => (
+                    <tr key={i} aria-hidden>
+                      <th scope="row" className="px-2 text-start font-normal">
+                        <SkeletonText variant="t-meta" widths={['9ch']} />
+                      </th>
+                      <td>
+                        <SkeletonText variant="t-meta" widths={['3ch']} lineClassName="justify-center" />
+                      </td>
+                      {WEEKS.map((w) =>
+                        w < 13 - i ? (
+                          <td key={w} className="px-1 py-1.5">
+                            <SkeletonText variant="t-meta" widths={['3ch']} lineClassName="justify-center" />
+                          </td>
+                        ) : (
+                          <td key={w} />
+                        ),
+                      )}
+                    </tr>
+                  ))
+                : null}
+              {(data?.cohorts ?? []).map(
                 (
                   c,
                 ) => (

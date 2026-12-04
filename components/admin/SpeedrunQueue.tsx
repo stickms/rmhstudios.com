@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { usePrompt } from '@/components/ui/prompt-dialog';
 import { useArrival } from '@/components/ui/arrive';
@@ -140,10 +140,14 @@ export function SpeedrunQueue({ initial }: { initial: SpeedrunQueueRow[] }) {
       />
 
       {list.isPending ? (
-        <div className="space-y-3" aria-busy="true">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-        </div>
+        <AdminRowsSkeleton
+          label={t('loading', { defaultValue: 'Loading runs' })}
+          rows={3}
+          lines={['t-heading', 't-meta']}
+          widths={['45%', '70%']}
+          lineClassName="mt-1"
+          actions={view === 'pending' ? 3 : 2}
+        />
       ) : list.isError ? (
         <p role="alert" className="t-body text-site-danger">
           {t('load-error', { defaultValue: 'The runs could not be loaded.' })}

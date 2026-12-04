@@ -5,7 +5,8 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SearchField } from '@/components/ui/search-field';
 import { Tabs } from '@/components/ui/tabs';
@@ -157,11 +158,15 @@ export function CommunitiesAdmin({
       </form>
 
       {list.isPending ? (
-        <div className="space-y-3" aria-busy="true" aria-label={t('loading', { defaultValue: 'Loading communities' })}>
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-        </div>
+        <AdminRowsSkeleton
+          label={t('loading', { defaultValue: 'Loading communities' })}
+          rows={3}
+          lines={['t-heading', 't-meta', 't-meta']}
+          widths={['40%', '60%', '45%']}
+          actions={2}
+          listClassName="divide-y divide-site-border border-y border-site-border"
+          rowClassName="space-y-2 py-3"
+        />
       ) : list.isError ? (
         <div role="alert" className="space-y-3 border-b border-site-border py-4">
           <p className="t-body text-site-danger">
@@ -274,7 +279,28 @@ function Detail({ slug }: { slug: string }) {
   });
   const arrival = useArrival(!detail.isPending);
   if (detail.isPending)
-    return <Skeleton className="h-12 w-full" aria-label={t('detail-loading', { defaultValue: 'Loading detail' })} />;
+    // The three section labels are chrome; two placeholder lines under each.
+    return (
+      <div
+        role="status"
+        aria-label={t('detail-loading', { defaultValue: 'Loading detail' })}
+        className="space-y-4 border-t border-site-border pt-3"
+      >
+        {[
+          t('moderators-heading', { defaultValue: 'Moderators' }),
+          t('reports-heading', { defaultValue: 'Open reports' }),
+          t('log-heading', { defaultValue: 'Moderation log' }),
+        ].map((heading) => (
+          <section key={heading}>
+            <h3 className="t-label">{heading}</h3>
+            <div aria-hidden className="divide-y divide-site-border">
+              <SkeletonText variant="t-meta" widths={['70%']} className="py-1.5" />
+              <SkeletonText variant="t-meta" widths={['55%']} className="py-1.5" />
+            </div>
+          </section>
+        ))}
+      </div>
+    );
   if (detail.isError)
     return (
       <p role="alert" className="t-meta text-site-danger">

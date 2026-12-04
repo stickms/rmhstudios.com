@@ -6,7 +6,7 @@ import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { apiQuery } from '@/lib/contract/client';
@@ -149,16 +149,13 @@ export function JobsConsole({ queue }: { queue: string | undefined }) {
       </div>
       {list.data?.leased ? <LeasedJobs leased={list.data.leased} /> : null}
       {list.isPending ? (
-        <div className="space-y-2" aria-busy="true">
-          {Array.from(
-            {
-              length: 5,
-            },
-            (_, i) => (
-              <Skeleton key={i} className="h-16 w-full" />
-            ),
-          )}
-        </div>
+        <AdminRowsSkeleton
+          label={t('queues-loading', { defaultValue: 'Loading queues' })}
+          rows={5}
+          lines={['t-body', 't-meta']}
+          widths={['35%', '60%']}
+          lineClassName="mt-1"
+        />
       ) : list.isError ? (
         <EmptyState
           title={t('queues-error-title', {

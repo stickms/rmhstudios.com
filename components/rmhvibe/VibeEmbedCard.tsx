@@ -10,6 +10,7 @@ import type { ResOf } from '@/lib/contract/endpoint';
 import type { postVibeApi } from '@/lib/feed/rmhark-actions.contract';
 import type { vibePageApi } from '@/lib/rmhvibe/vibe-page.contract';
 import { cn } from '@/lib/utils';
+import { VibeEmbedPlaceholder } from './VibeEmbedCardLazy';
 
 // The frame, the bridge and vibe.css come only with the first Run.
 const VibeEmbedRunner = lazy(() => import('@/components/rmhvibe/VibeEmbedRunner'));
@@ -29,6 +30,8 @@ export function VibeEmbedCard({ postId }: { postId: string }) {
   const [run, setRun] = useState<Runnable | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  // A page or version that is gone (the fetch refuses) renders nothing; until we know, the frame holds its place.
+  const [gone, setGone] = useState(false);
   const arrival = useArrival(vibe !== null);
 
   useEffect(() => {
@@ -38,7 +41,9 @@ export function VibeEmbedCard({ postId }: { postId: string }) {
       (v) => {
         if (!cancelled) setVibe(v);
       },
-      () => {},
+      () => {
+        if (!cancelled) setGone(true);
+      },
     );
     return () => {
       cancelled = true;
@@ -63,6 +68,14 @@ export function VibeEmbedCard({ postId }: { postId: string }) {
     t('vibe-untitled', {
       defaultValue: 'Vibe',
     });
+
+  if (!vibe && !gone) {
+    return (
+      <div ref={ref}>
+        <VibeEmbedPlaceholder />
+      </div>
+    );
+  }
 
   return (
     <div ref={ref} className={cn(vibe && 'mt-3 flex flex-col gap-2', arrival)}>
@@ -117,20 +130,16 @@ export function VibeEmbedCard({ postId }: { postId: string }) {
                 <Button
                   size="xs"
                   variant="default"
-                  disabled={loading}
+                  loading={loading}
                   onClick={(e) => {
                     e.stopPropagation();
                     void start();
                   }}
                 >
                   <Play />
-                  {loading
-                    ? t('vibe-loading', {
-                        defaultValue: 'Loading…',
-                      })
-                    : t('vibe-run', {
-                        defaultValue: 'Run',
-                      })}
+                  {t('vibe-run', {
+                    defaultValue: 'Run',
+                  })}
                 </Button>
               )}
               <Link

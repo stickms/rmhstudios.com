@@ -1,5 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
+import { useArrival } from '@/components/ui/arrive';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
 export interface Column<T> {
@@ -27,6 +29,15 @@ interface DataTableProps<T> {
   empty: string;
   /** Already-translated names for the sort buttons' accessible label. */
   sortLabel: (header: string) => string;
+  /**
+   * The rows have not arrived. The header row draws for real (it is chrome) and the body holds `skeletonRows` rows on
+   * the real rows' rules and padding, so the table is its loaded shape from the first frame.
+   */
+  loading?: boolean;
+  /** Placeholder rows while loading: a typical first screen of this table. */
+  skeletonRows?: number;
+  /** Already translated: the accessible name of the loading table ("Loading slow queries"). */
+  loadingLabel?: string;
 }
 
 /**
@@ -34,8 +45,21 @@ interface DataTableProps<T> {
  * phone instead of widening the page. Headers of sortable columns are buttons
  * carrying `aria-sort` on the `<th>`.
  */
-export function DataTable<T>({ rows, columns, rowKey, initialSort, limit = 200, empty, sortLabel }: DataTableProps<T>) {
+export function DataTable<T>({
+  rows,
+  columns,
+  rowKey,
+  initialSort,
+  limit = 200,
+  empty,
+  sortLabel,
+  loading = false,
+  skeletonRows = 5,
+  loadingLabel,
+}: DataTableProps<T>) {
   const [sort, setSort] = useState(initialSort ?? null);
+  // The rows replace the placeholder rows the reader saw: they fade in (M9); the header never moved.
+  const arrival = useArrival(!loading);
 
   const sorted = useMemo(() => {
     if (!sort) return rows;
@@ -50,12 +74,16 @@ export function DataTable<T>({ rows, columns, rowKey, initialSort, limit = 200, 
     });
   }, [rows, columns, sort]);
 
-  if (rows.length === 0) {
+  if (!loading && rows.length === 0) {
     return <p className="t-body py-4 text-site-text-muted">{empty}</p>;
   }
 
   return (
-    <div className="-mx-[var(--site-page-gutter)] overflow-x-auto px-[var(--site-page-gutter)]">
+    <div
+      className="-mx-[var(--site-page-gutter)] overflow-x-auto px-[var(--site-page-gutter)]"
+      role={loading ? 'status' : undefined}
+      aria-label={loading ? loadingLabel : undefined}
+    >
       <table className="t-body w-full min-w-max">
         <thead>
           <tr>
@@ -68,7 +96,7 @@ export function DataTable<T>({ rows, columns, rowKey, initialSort, limit = 200, 
                   aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                   className={cn('py-2 pe-4 last:pe-0 t-label', c.align === 'right' ? 'text-end' : 'text-start')}
                 >
-                  {c.sortValue ? (
+                  {c.sortValue && !loading ? (
                     <button
                       type="button"
                       aria-label={sortLabel(c.header)}
@@ -106,8 +134,23 @@ export function DataTable<T>({ rows, columns, rowKey, initialSort, limit = 200, 
             })}
           </tr>
         </thead>
-        <tbody>
-          {sorted.slice(0, limit).map((row) => (
+        <tbody className={arrival}>
+          {loading
+            ? Array.from({ length: skeletonRows }, (_, i) => (
+                <tr key={i} aria-hidden className="border-t border-site-border">
+                  {columns.map((c, j) => (
+                    <td key={c.id} className="py-2 pe-4 last:pe-0">
+                      <SkeletonText
+                        variant="t-body"
+                        widths={[j === 0 ? '12ch' : '6ch']}
+                        lineClassName={c.align === 'right' ? 'justify-end' : undefined}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            : null}
+          {sorted.slice(0, loading ? 0 : limit).map((row) => (
             <tr key={rowKey(row)} className="border-t border-site-border">
               {columns.map((c) => (
                 <td

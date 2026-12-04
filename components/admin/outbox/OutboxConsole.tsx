@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Tabs } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { toast } from '@/lib/toast';
@@ -293,16 +293,14 @@ function TopicEvents({ topic, deadCount }: { topic: string; deadCount: number })
         />
       </div>
       {list.isPending ? (
-        <div className="space-y-2" aria-busy="true">
-          {Array.from(
-            {
-              length: 4,
-            },
-            (_, i) => (
-              <Skeleton key={i} className="h-12 w-full" />
-            ),
-          )}
-        </div>
+        <AdminRowsSkeleton
+          label={t('events-loading', { defaultValue: 'Loading events' })}
+          rows={4}
+          lines={['button', 't-meta']}
+          widths={['', '65%']}
+          lineClassName="mt-1"
+          listClassName=""
+        />
       ) : list.isError ? (
         <EmptyState
           title={t('events-error-title', {
@@ -427,16 +425,13 @@ export function OutboxConsole({ topic }: { topic: string | undefined }) {
         />
       </div>
       {summary.isPending ? (
-        <div className="space-y-2" aria-busy="true">
-          {Array.from(
-            {
-              length: 5,
-            },
-            (_, i) => (
-              <Skeleton key={i} className="h-16 w-full" />
-            ),
-          )}
-        </div>
+        <AdminRowsSkeleton
+          label={t('topics-loading', { defaultValue: 'Loading topics' })}
+          rows={5}
+          lines={['t-body', 't-meta']}
+          widths={['35%', '60%']}
+          lineClassName="mt-1"
+        />
       ) : summary.isError ? (
         <EmptyState
           title={t('topics-error-title', {

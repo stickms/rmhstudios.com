@@ -3,7 +3,9 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { useArrival } from '@/components/ui/arrive';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { api, apiQuery } from '@/lib/contract/client';
 import { getMedPersonProfileApi, listMedPersonProfilesApi } from '@features/medschools/medschools.contract';
 
@@ -30,22 +32,9 @@ export function PersonProfilesPanel() {
     gcTime: 0,
   });
 
-  if (list.isPending) {
-    return (
-      <div className="flex justify-center py-16">
-        <Spinner />
-      </div>
-    );
-  }
-  if (list.isError) {
-    return (
-      <EmptyState
-        title={t('profiles-load-failed', { defaultValue: 'Could not load the profiles' })}
-        action={<Button onClick={() => void list.refetch()}>{t('retry', { defaultValue: 'Try again' })}</Button>}
-      />
-    );
-  }
-  const rows = list.data.pages.flatMap((p) => p.rows);
+  const arrival = useArrival(!list.isPending);
+  const detailArrival = useArrival(!detail.isPending);
+  const rows = list.data?.pages.flatMap((p) => p.rows) ?? [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -59,12 +48,28 @@ export function PersonProfilesPanel() {
         <h2 id="profiles-list" className="t-heading m-0">
           {t('profiles-heading', { defaultValue: 'Captured profiles' })}
         </h2>
-        {rows.length === 0 ? (
-          <p className="t-body m-0 text-site-text-muted">
+        {/* The note and the heading are chrome; only the rows wait. */}
+        {list.isPending ? (
+          <AdminRowsSkeleton
+            label={t('profiles-loading', { defaultValue: 'Loading profiles' })}
+            rows={4}
+            lines={['t-heading', 't-meta']}
+            widths={['8ch', '70%']}
+            lineClassName="mt-1"
+            trailing
+          />
+        ) : list.isError ? (
+          <EmptyState
+            className={arrival}
+            title={t('profiles-load-failed', { defaultValue: 'Could not load the profiles' })}
+            action={<Button onClick={() => void list.refetch()}>{t('retry', { defaultValue: 'Try again' })}</Button>}
+          />
+        ) : rows.length === 0 ? (
+          <p className={`t-body m-0 text-site-text-muted ${arrival ?? ''}`}>
             {t('profiles-none', { defaultValue: 'No profiles captured yet.' })}
           </p>
         ) : (
-          <ul className="m-0 list-none border-t border-site-border p-0">
+          <ul className={`m-0 list-none border-t border-site-border p-0 ${arrival ?? ''}`}>
             {rows.map((r) => (
               <li
                 key={r.hashPrefix}
@@ -103,13 +108,29 @@ export function PersonProfilesPanel() {
             {open}
           </h2>
           {detail.isPending ? (
-            <Spinner />
+            // The facts' labels are chrome: they draw while the profile is read.
+            <div role="status" aria-label={t('profiles-detail-loading', { defaultValue: 'Opening the profile' })}>
+              <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
+                <dt className="t-meta">{t('profiles-gpa', { defaultValue: 'GPA' })}</dt>
+                <dd className="m-0">
+                  <SkeletonText variant="t-body" widths={['4ch']} />
+                </dd>
+                <dt className="t-meta">{t('profiles-mcat', { defaultValue: 'MCAT' })}</dt>
+                <dd className="m-0">
+                  <SkeletonText variant="t-body" widths={['4ch']} />
+                </dd>
+                <dt className="t-meta">{t('profiles-fetched', { defaultValue: 'Fetched' })}</dt>
+                <dd className="m-0">
+                  <SkeletonText variant="t-body" widths={['10ch']} />
+                </dd>
+              </dl>
+            </div>
           ) : detail.isError ? (
             <p className="t-body m-0 text-site-text-muted">
               {t('profiles-detail-failed', { defaultValue: 'Could not open this profile.' })}
             </p>
           ) : (
-            <>
+            <div className={`flex flex-col gap-3 ${detailArrival ?? ''}`}>
               <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
                 <dt className="t-meta">{t('profiles-gpa', { defaultValue: 'GPA' })}</dt>
                 <dd className="t-body m-0">{detail.data.gpa ?? '-'}</dd>
@@ -136,7 +157,7 @@ export function PersonProfilesPanel() {
               <pre className="t-meta m-0 overflow-x-auto whitespace-pre-wrap break-words">
                 {JSON.stringify(detail.data.profile, null, 2)}
               </pre>
-            </>
+            </div>
           )}
         </section>
       ) : null}

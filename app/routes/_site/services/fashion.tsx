@@ -44,12 +44,39 @@ function Showcase() {
       backLabel={t('nav-services', { ns: 'feed', defaultValue: 'Services' })}
     >
       <div className="px-4 pt-4 pb-12">
-        {/* Holds the showcase's height while its chunk loads, so the page does
-            not collapse to the title and shove back down when it lands. */}
-        <ArrivalSuspense fallback={<div className="min-h-[70dvh]" aria-hidden />}>
+        {/* While the chunk loads: the studio's own lede and stage frame (its 3:4, 4:5 from sm, portrait), with the
+            line the stage itself shows while it prepares, so the page holds its height and says what it is doing.
+            The stage's sheet comes with the chunk, so the frame is drawn with tokens here. */}
+        <ArrivalSuspense fallback={<FashionPending />}>
           <FashionStudio />
         </ArrivalSuspense>
       </div>
     </PageLayout>
+  );
+}
+
+function FashionPending() {
+  const { t } = useTranslation('c-rmhfashion');
+  return (
+    <div className="flex min-h-[70dvh] flex-col gap-6">
+      <p className="max-w-prose text-site-text-muted">
+        {t('lede', {
+          defaultValue:
+            'A wardrobe built around the person wearing it. Nothing here has a shape of its own — every garment is the part of the body it covers, plus its own thickness, so change the figure and the clothes change with it. Dress it, dye it, turn it, and poke it to send a wave across the whole outfit.',
+        })}
+      </p>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+        <div
+          role="status"
+          className="flex aspect-[3/4] w-full items-center justify-center rounded-site bg-site-bg-subtle sm:aspect-[4/5]"
+        >
+          <p className="px-6 text-center text-xs text-site-text-muted">
+            {t('loading', {
+              defaultValue: 'Preparing the fitting room…',
+            })}
+          </p>
+        </div>
+      </div>
+    </div>
   );
 }

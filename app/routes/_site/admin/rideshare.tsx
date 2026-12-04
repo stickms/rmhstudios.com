@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Car, Check, X, MapPin, Route as RouteIcon } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { useTranslation } from 'react-i18next';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { Button } from '@/components/ui/button';
 import { SearchField } from '@/components/ui/search-field';
 import { Badge } from '@/components/ui/badge';
@@ -242,7 +242,16 @@ function AdminRidesharePage() { const fmt = useLocaleFormat();
         />
 
         {loading ? (
-          <div className="flex justify-center py-16"><Spinner /></div>
+          <AdminRowsSkeleton
+            label={t('applications-loading', { defaultValue: 'Loading applications' })}
+            rows={3}
+            lines={['t-body', 't-body', 't-label', 't-body', 't-body']}
+            widths={['10rem', '8rem', '5rem', '60%', '50%']}
+            avatar={40}
+            actions={2}
+            listClassName="divide-y divide-site-border"
+            rowClassName="py-4 first:pt-0 last:pb-0"
+          />
         ) : items.length === 0 ? (
           <EmptyState
             className={arrival}
@@ -392,7 +401,15 @@ function RideHistory({
       />
 
       {loading ? (
-        <div className="flex justify-center py-16"><Spinner /></div>
+        <AdminRowsSkeleton
+          label={t('rides-loading', { defaultValue: 'Loading rides' })}
+          rows={4}
+          lines={['t-body', 't-body', 't-body']}
+          widths={['10rem', '8rem', '70%']}
+          avatar={36}
+          listClassName="divide-y divide-site-border"
+          rowClassName="py-4 first:pt-0 last:pb-0"
+        />
       ) : rides.length === 0 ? (
         <EmptyState className={arrival} icon={MapPin} title={t('no-rides-found', { defaultValue: 'No rides found.' })} />
       ) : (

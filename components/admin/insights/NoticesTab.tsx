@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
@@ -180,7 +180,14 @@ export function NoticesTab() {
       </form>
 
       {loading ? (
-        <Spinner />
+        <AdminRowsSkeleton
+          label={t('notices-loading', { defaultValue: 'Loading notices' })}
+          rows={3}
+          lines={['t-body', 't-meta']}
+          widths={['55%', '35%']}
+          lineClassName="mt-1"
+          trailing
+        />
       ) : (
         <ul className={cn('divide-y divide-site-border border-t border-site-border', arrival)}>
           {(data?.notices ?? []).map((n) => (

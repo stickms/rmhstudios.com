@@ -28,6 +28,7 @@
   "kind-replies": "Replies",
   "link-sweep": "Sweep content",
   "load-error": "The sweeps could not be loaded.",
+  "loading": "Loading sweeps",
   "page-description": "Posts and replies removed in one step, with who removed them and why. Start a sweep from a member's admin view or from the lookup.",
   "page-title": "Spam sweeps",
   "preview-action": "Preview",

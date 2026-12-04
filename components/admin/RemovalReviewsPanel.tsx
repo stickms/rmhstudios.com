@@ -18,7 +18,7 @@ import { reportKindLabel } from '@/components/feed/report-kind-label';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { RelativeTime } from '@/components/ui/RelativeTime';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { relativeTimeShort } from '@/lib/utils';
 
@@ -62,15 +62,20 @@ export function RemovalReviewsPanel() {
 
   return (
     <div className="space-y-8">
-      <section aria-labelledby="removal-reviews-waiting" className={arrival}>
+      <section aria-labelledby="removal-reviews-waiting">
         <h2 id="removal-reviews-waiting" className="t-heading text-site-text">
           {t('admin-waiting', { defaultValue: 'Waiting for a decision' })}
         </h2>
         {pending.isPending ? (
-          <div className="space-y-3 pt-3" role="status" aria-label={t('admin-loading', { defaultValue: 'Loading' })}>
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
+          <AdminRowsSkeleton
+            label={t('admin-loading', { defaultValue: 'Loading' })}
+            rows={2}
+            lines={['t-body', 't-meta']}
+            widths={['55%', '70%']}
+            actions={2}
+            listClassName="divide-y divide-site-border"
+            rowClassName="space-y-2 py-4"
+          />
         ) : pending.isError ? (
           <EmptyState
             title={t('admin-error', { defaultValue: 'Could not load the reviews.' })}
@@ -81,9 +86,9 @@ export function RemovalReviewsPanel() {
             }
           />
         ) : pending.data.items.length === 0 ? (
-          <EmptyState title={t('admin-empty', { defaultValue: 'No second looks are waiting.' })} />
+          <EmptyState className={arrival} title={t('admin-empty', { defaultValue: 'No second looks are waiting.' })} />
         ) : (
-          <ul className="divide-y divide-site-border">
+          <ul className={`divide-y divide-site-border ${arrival ?? ''}`}>
             {pending.data.items.map((r) => (
               <li key={r.id} className="space-y-2 py-4">
                 <p className="t-body break-words text-site-text">

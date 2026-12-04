@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { AdminSection } from '@/components/admin/AdminRows';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useArrival } from '@/components/ui/arrive';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
@@ -159,7 +160,14 @@ function SweepSection({ kind }: { kind: SweepKind }) {
         </div>
       }
     >
-      {busy ? <Skeleton className="h-16 w-full" aria-busy="true" /> : null}
+      {busy ? (
+        // SummaryLines' shape: a few t-meta lines.
+        <div role="status" aria-label={t('summary-loading', { defaultValue: 'Counting files' })} className="space-y-1">
+          <SkeletonText variant="t-meta" widths={['40%']} />
+          <SkeletonText variant="t-meta" widths={['55%']} />
+          <SkeletonText variant="t-meta" widths={['35%']} />
+        </div>
+      ) : null}
       {result && !busy ? <SummaryLines summary={result} /> : null}
     </AdminSection>
   );
@@ -180,7 +188,9 @@ export function MediaSweepPanel() {
         })}
       >
         {state.isPending ? (
-          <Skeleton className="h-5 w-64" aria-busy="true" />
+          <div role="status" aria-label={t('state-loading', { defaultValue: 'Loading the sweep state' })}>
+            <SkeletonText variant="t-body" widths={['16rem']} />
+          </div>
         ) : state.isError ? (
           <p role="alert" className="t-body text-site-danger">
             {t('load-error', { defaultValue: 'The sweep state could not be loaded.' })}
@@ -207,7 +217,13 @@ export function MediaSweepPanel() {
         })}
       >
         {state.isPending ? (
-          <Skeleton className="h-16 w-full" aria-busy="true" />
+          <AdminRowsSkeleton
+            label={t('runs-loading', { defaultValue: 'Loading runs' })}
+            rows={3}
+            lines={['t-heading', 't-meta']}
+            widths={['20%', '55%']}
+            lineClassName="mt-1"
+          />
         ) : state.isError ? null : state.data.runs.length === 0 ? (
           <EmptyState
             title={t('runs-empty-title', { defaultValue: 'No runs yet' })}
