@@ -416,17 +416,6 @@ function AdminDashboardPage() {
             })}
           />
 
-          {/* s12-15 admin-homes */}
-          <AdminHubCard
-            to="/admin/homes"
-            title={t('card-title', { ns: 'admin-homes', defaultValue: 'Homes feeds' })}
-            description={t('card-description', {
-              ns: 'admin-homes',
-              defaultValue:
-                'Every RMHHomes feed with its status and last error, the latest runs, and controls to pause a feed, add one or run a scrape.',
-            })}
-          />
-
           {/* s14-06 puzzle-reports */}
           <AdminHubCard
             to="/admin/daily-puzzles"

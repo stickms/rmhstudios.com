@@ -60,7 +60,6 @@ export const NAMESPACES = [
   "admin-batch-lookup",
   "admin-communities",
   "admin-deletions",
-  "admin-homes",
   "admin-jobs",
   "admin-lookup",
   "admin-outbox",

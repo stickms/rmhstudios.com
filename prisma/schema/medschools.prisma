@@ -356,7 +356,7 @@ model MedSdnThread {
   @@map("med_sdn_thread")
 }
 
-/// Observability for the med schools worker's jobs, like `HomeScrapeRun`.
+/// Observability for the med schools worker's jobs.
 model MedSourceRun {
   id         String        @id @default(cuid())
   source     MedSource

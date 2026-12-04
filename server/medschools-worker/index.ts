@@ -40,7 +40,7 @@
  * The two Admit jobs share their own host (`createPoliteHost(SOURCES.ADMIT)`), independent of CycleTrack.
  * SDN has two hosts (forums for live and backfill, www for interviews), separate from both.
  *
- * Runs as a separate Docker service or dev process, alongside the ladder-worker and homes-worker.
+ * Runs as a separate Docker service or dev process, alongside the ladder-worker.
  */
 
 import '@/server/shared/load-env';
@@ -182,7 +182,7 @@ function createPrisma(): PrismaClient {
 
 const prisma =
   createPrisma();
-// Structural cast, same idiom as the ladder-worker and homes-worker: MedPrisma narrows the generated
+// Structural cast, same idiom as the ladder-worker: MedPrisma narrows the generated
 // Prisma signatures to the shapes the pipeline actually uses.
 const medPrisma =
   prisma as unknown as MedPrisma;

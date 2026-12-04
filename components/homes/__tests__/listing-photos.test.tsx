@@ -29,7 +29,6 @@ import type { Listing } from '@/lib/homes/types';
 function listing(over: Partial<Listing>): Listing {
   return {
     id: 'l1',
-    source: 'COMMUNITY',
     status: 'ACTIVE',
     listingType: 'RENT',
     propertyType: 'APARTMENT',
@@ -55,8 +54,6 @@ function listing(over: Partial<Listing>): Listing {
     createdAt: new Date(0).toISOString(),
     updatedAt: new Date(0).toISOString(),
     author: null,
-    externalUrl: null,
-    sourceName: null,
     favorited: false,
     isOwner: false,
     ...over,
@@ -108,8 +105,8 @@ describe('the card', () => {
     expect(imgs(html)[0]?.alt).toBe('Kitchen with a gas hob and a window over the sink');
   });
 
-  it('uses the title when the cover has no description, and for an external listing', () => {
-    for (const l of [listing({ imageAlts: ['', 'x'] }), listing({ source: 'EXTERNAL', imageAlts: [] })]) {
+  it('uses the title when the cover has no description', () => {
+    for (const l of [listing({ imageAlts: ['', 'x'] }), listing({ imageAlts: [] })]) {
       const found = imgs(renderToStaticMarkup(<ListingCard listing={l} />));
       expect(found[0]?.alt).toBe('Sunny two-bed near the park');
     }

@@ -1,7 +1,7 @@
 /**
  * A pg-boss cron whose handler runs in its OWN worker process (redesign D4: one scheduler).
  *
- * The ladder pipeline and the homes scraper stay in their own containers (their own small Prisma
+ * The ladder pipeline and the med schools ingest stay in their own containers (their own small Prisma
  * pools, memory and failure domain; the pipeline runs for minutes and calls out to many hosts), but
  * they no longer run a private node-cron. They register their queue and schedule here and consume
  * it; the `jobs` worker is the only process that runs pg-boss maintenance and the timekeeper that

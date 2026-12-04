@@ -1,6 +1,6 @@
 /**
  * Redesign D4 "one scheduler": background application work is a pg-boss job in the `jobs` worker
- * (or, for the ladder pipeline and the homes scraper, a pg-boss queue consumed by their own
+ * (or, for the ladder pipeline, a pg-boss queue consumed by its own
  * process). There is no `node-cron` left, and a server-side `setInterval` is only legitimate as
  * per-process housekeeping.
  *
@@ -140,10 +140,6 @@ const ALLOWED: Readonly<
   'server/ladder-worker/index.ts': {
     count: 2,
     reason: 'DB lease heartbeat for the run in flight, and the shutdown drain poll',
-  },
-  'server/homes-worker/index.ts': {
-    count: 1,
-    reason: 'shutdown drain poll',
   },
   // ── Discord bot (in the jobs worker, D3) ────────────────────────────────
   'server/discord-bot/chat.ts': {

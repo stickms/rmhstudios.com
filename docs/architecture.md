@@ -17,7 +17,7 @@
  web:7005   socket:7001  rmhbox:7676  rmhtube:7003     │   ← Node containers
  (Nitro SSR) (Socket.IO) (Socket.IO)  (Socket.IO)      │
    │                                                   │
-   │  ladder-worker · homes-worker · medschools · jobs │
+   │  ladder-worker · medschools · jobs │
    │     (Node crons + pg-boss backbone, no port)      │
    │                                                   │
    │    (jobs also holds the Discord bot's gateway)    │
@@ -99,7 +99,6 @@ flowchart LR
       TUBE["rmhtube :7003<br/>watch-together"]
       JOBS["jobs<br/>pg-boss queues<br/>+ Discord bot gateway"]
       LAD["ladder-worker<br/>pg-boss consumer"]
-      HOM["homes-worker<br/>pg-boss consumer"]
       MED["medschools-worker<br/>pg-boss consumer<br/>CycleTrack · Admit · SDN"]
     end
 
@@ -149,7 +148,6 @@ flowchart LR
   TUBE --> PG
   JOBS --> PG
   LAD --> PG
-  HOM --> PG
   MED --> PG
   ASSET --> R2
   WEB --> R2
@@ -213,7 +211,7 @@ The root `Dockerfile` builds both production images; `vite build` runs once:
 
 | Image                   | Target        | Contents                                                                                                                                          | Runs                                                            |
 | ----------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `rmhstudios-app` (slim) | `runner`      | Node app: `.output/` (Nitro) + `dist-server/*.cjs` bundles                                                                                        | web, socket, rmhbox, rmhtube, ladder-worker, homes-worker, jobs |
+| `rmhstudios-app` (slim) | `runner`      | Node app: `.output/` (Nitro) + `dist-server/*.cjs` bundles                                                                                        | web, socket, rmhbox, rmhtube, ladder-worker, jobs |
 | `rmhstudios-app-full`   | `runner-full` | shared runtime base + Go binaries in `/app/bin/` (built by the Dockerfile's `go-builder` stage — plain `go build`, not Bazel); no Node app layers | status, assets                                                  |
 
 ## 3. Deploy pipeline (push → production)
@@ -296,7 +294,7 @@ changed-file subset of all three. Test suites and what gates them: [`testing.md`
 | 6379      | redis (LRU cache) · redis-state (durable, dormant) | infra   | internal                                                                                                                                                                                            |
 | 9000/9001 | MinIO                                              | infra   | internal                                                                                                                                                                                            |
 
-(The `ladder-worker`, `homes-worker`, `medschools-worker`, and `jobs` Node workers bind no port. The old Go
+(The `ladder-worker`, `medschools-worker`, and `jobs` Node workers bind no port. The old Go
 `gateway`/`gamehub`/`rmhmusic`:7002 hubs were removed with the Go realtime topology.)
 
 ## 6. Auth across tiers

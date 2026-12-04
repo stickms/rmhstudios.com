@@ -116,7 +116,6 @@ describe('the listing read', () => {
   it('carries descriptions matching the photos, for an old row with none', async () => {
     h.row = {
       id: 'l1',
-      source: 'COMMUNITY',
       status: 'ACTIVE',
       listingType: 'RENT',
       propertyType: 'APARTMENT',
@@ -143,8 +142,6 @@ describe('the listing read', () => {
       updatedAt: new Date(0),
       author: null,
       authorId: 'u9',
-      externalUrl: null,
-      sourceName: null,
       favorites: [],
       priceDroppedAt: null,
     };

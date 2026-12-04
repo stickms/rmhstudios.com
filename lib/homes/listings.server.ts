@@ -49,7 +49,6 @@ function myFavorite(row: ListingRow, viewerId: string) {
 function toDTO(row: ListingRow, viewerId: string | null, reducedBy: number | null = null): Listing {
   return {
     id: row.id,
-    source: row.source,
     status: row.status,
     listingType: row.listingType,
     propertyType: row.propertyType,
@@ -82,8 +81,6 @@ function toDTO(row: ListingRow, viewerId: string | null, reducedBy: number | nul
           image: row.author.image,
         }
       : null,
-    externalUrl: row.externalUrl,
-    sourceName: row.sourceName,
     favorited: viewerId ? row.favorites.some((f) => f.userId === viewerId) : false,
     isOwner: viewerId != null && viewerId === row.authorId,
     // s12-16: only the author is told a moderator removed it (everyone else gets a 404 before this runs).
@@ -138,8 +135,6 @@ export async function browseListings(
   // s12-16 member-reports: a listing a moderator removed is never browsed (its status is REMOVED too).
   const where: Prisma.HomeListingWhereInput = { status: 'ACTIVE', moderatedAt: null };
   if (filters.listingType !== 'any') where.listingType = filters.listingType;
-  if (filters.source === 'community') where.source = 'COMMUNITY';
-  else if (filters.source === 'external') where.source = 'EXTERNAL';
   if (filters.propertyTypes.length) where.propertyType = { in: filters.propertyTypes };
   if (filters.minPrice != null || filters.maxPrice != null) {
     const pc: Prisma.IntFilter = {};
@@ -348,28 +343,28 @@ export async function setListingStatus(
 
 // s12-16 member-reports
 /**
- * A moderator's takedown of a reported community listing: status REMOVED and `moderatedAt` stamped, so the author
- * cannot reactivate it. A scraped listing has no member author and is not touched. Idempotent. Returns whether this
+ * A moderator's takedown of a reported listing: status REMOVED and `moderatedAt` stamped, so the author
+ * cannot reactivate it. Idempotent. Returns whether this
  * call did it.
  */
 export async function moderateListing(listingId: string, now: Date = new Date()): Promise<boolean> {
   const done = await prisma.homeListing.updateMany({
-    where: { id: listingId, source: 'COMMUNITY', moderatedAt: null },
+    where: { id: listingId, moderatedAt: null },
     data: { moderatedAt: now, status: 'REMOVED' },
   });
   return done.count === 1;
 }
 
 /**
- * The author of a listing a member may report: a community listing with an author that has not already been taken
- * down. A scraped listing (no member author) and anything else is `null`.
+ * The author of a listing a member may report: a listing with an author that has not already been taken
+ * down. Anything else is `null`.
  */
 export async function listingReportAuthor(listingId: string): Promise<string | null> {
   const row = await prisma.homeListing.findUnique({
     where: { id: listingId },
-    select: { authorId: true, source: true, moderatedAt: true },
+    select: { authorId: true, moderatedAt: true },
   });
-  return row && row.source === 'COMMUNITY' && !row.moderatedAt ? row.authorId : null;
+  return row && !row.moderatedAt ? row.authorId : null;
 }
 
 /** Listing titles, for an admin reading a report (whatever the listing's state). */

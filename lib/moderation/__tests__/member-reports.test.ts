@@ -11,7 +11,7 @@ import {
 /**
  * s12-16: a Connections grid, a public flashcard deck, a public AI persona and a community home listing go through the
  * report flow as `connections-grid`, `study-deck`, `persona` and `home-listing`. Each resolves the member who made it,
- * is refused for its own author, for a private or already removed item and for a scraped listing, and each takedown
+ * is refused for its own author, for a private or already removed item and for a listing with no author, and each takedown
  * leaves the item non-public. The route and the takedown run against a small in-memory database.
  */
 
@@ -74,8 +74,8 @@ beforeEach(() => {
   ];
   h.personas = [{ id: 'p1', ownerId: 'u1', isPublic: true, moderatedAt: null, name: 'Persona' }];
   h.listings = [
-    { id: 'l1', authorId: 'u1', source: 'COMMUNITY', status: 'ACTIVE', moderatedAt: null, title: 'Listing' },
-    { id: 'l2', authorId: null, source: 'EXTERNAL', status: 'ACTIVE', moderatedAt: null, title: 'Scraped' },
+    { id: 'l1', authorId: 'u1', status: 'ACTIVE', moderatedAt: null, title: 'Listing' },
+    { id: 'l2', authorId: null, status: 'ACTIVE', moderatedAt: null, title: 'Authorless' },
   ];
   h.reports = [];
 });
@@ -121,7 +121,7 @@ describe('filing a report', () => {
     expect(h.reports).toHaveLength(0);
   });
 
-  it('a scraped listing has no member author and is refused', async () => {
+  it('a listing with no author is refused', async () => {
     expect((await report('reporter', 'home-listing', 'l2')).status).toBe(404);
     expect(h.reports).toHaveLength(0);
   });
@@ -167,12 +167,10 @@ describe('the takedown', () => {
     expect(h.personas[0]).toMatchObject({ isPublic: false, moderatedAt: expect.any(Date) });
   });
 
-  it('removes a community listing and stamps it, and leaves a scraped one alone', async () => {
+  it('removes a listing and stamps it', async () => {
     const { moderateListing } = await import('@/lib/homes/listings.server');
     expect(await moderateListing('l1')).toBe(true);
     expect(h.listings[0]).toMatchObject({ status: 'REMOVED', moderatedAt: expect.any(Date) });
-    expect(await moderateListing('l2')).toBe(false);
-    expect(h.listings[1]).toMatchObject({ status: 'ACTIVE', moderatedAt: null });
   });
 });
 

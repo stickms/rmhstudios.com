@@ -118,7 +118,7 @@ COPY data/medschools/schools.json data/medschools/cycles.json data/medschools/ad
 COPY data/medschools/sdn-aliases.json data/medschools/sdn-forums.json data/medschools/school-pages.json data/medschools/msar-reports.json data/medschools/mdphd-programs.json data/medschools/mstp-t32.json data/medschools/class-profiles.json ./data/medschools/
 
 # Only the Node services still served by compose (socket/rmhbox/rmhtube +
-# ladder-worker + homes-worker + medschools-worker + jobs) are bundled here.
+# ladder-worker + medschools-worker + jobs) are bundled here.
 # status is the Go status binary (built in the go-builder stage); recap, doctrine, the
 # streak-saver, the bot-worker, the vibe thumbnail worker and the Discord bot live in the jobs
 # bundle (D3).
@@ -127,7 +127,6 @@ RUN pnpm exec esbuild \
     server/rmhbox/index.ts \
     server/rmhtube/index.ts \
     server/ladder-worker/index.ts \
-    server/homes-worker/index.ts \
     server/medschools-worker/index.ts \
     server/jobs/index.ts \
     --bundle --platform=node --target=node26 \
@@ -139,7 +138,6 @@ RUN test -f dist-server/server/socket-server/index.cjs && \
     test -f dist-server/server/rmhbox/index.cjs && \
     test -f dist-server/server/rmhtube/index.cjs && \
     test -f dist-server/server/ladder-worker/index.cjs && \
-    test -f dist-server/server/homes-worker/index.cjs && \
     test -f dist-server/server/medschools-worker/index.cjs && \
     test -f dist-server/server/jobs/index.cjs
 

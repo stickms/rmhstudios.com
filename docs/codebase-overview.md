@@ -52,7 +52,7 @@ components/          React components by feature (~860 files); ui/ holds shared 
 lib/                Utilities, schemas, server helpers (~950 files); seo.ts, schema.ts, rum.ts,
                     client-errors.ts, rate-limit.ts, auth.ts, prisma.server.ts, i18n/
 server/             Node service tier (socket-server, rmhbox, rmhtube, ladder-worker,
-                    homes-worker, medschools-worker, jobs, nitro/ plugins, shared/) — see §3
+                    medschools-worker, jobs, nitro/ plugins, shared/) — see §3
 go-services/        Go services: status + assets (Bazel + gazelle) — see §4
 stores/             Zustand stores (theme, locale, feed, …)
 hooks/              Custom hooks (useReducedMotion, useCelebration, useIsMobile, …)
@@ -79,7 +79,6 @@ locales/            en only (the reference); other locales come from the i18n/ca
 | rmhtube           | 7003 | Watch-together                                                                |
 | rmhbox            | 7676 | Party-game hub                                                                |
 | ladder-worker     | —    | RMHLadder job-discovery cron (`lib/rmhladder` pipeline)                       |
-| homes-worker      | —    | RMHHomes listings-scraper cron (`lib/homes`)                                  |
 | medschools-worker | —    | RMH Med Schools CycleTrack + Admit ingest (`features/medschools`)             |
 | jobs              | —    | Durable async backbone (pg-boss): progression, event reminders, weekly digest |
 
@@ -153,7 +152,7 @@ pnpm build              # Vite/Nitro build + esbuild bundles the WS servers
 ```
 
 - **Web tier:** production is **Docker Compose** on a VPS (not PM2 — that claim is stale). Node runs web SSR + the
-  realtime hubs + the ladder/homes/jobs workers; a blue/green `deploy/hotswap-web.sh` swaps the web container with a
+  realtime hubs + the ladder/medschools/jobs workers; a blue/green `deploy/hotswap-web.sh` swaps the web container with a
   health-gated Apache port flip (7005 ⇄ 7015). Apache (behind Cloudflare TLS) is the only front door and sets security
   headers; a Nitro `security-headers` plugin adds defense-in-depth response headers. (The Helm/Traefik path was removed
   in the rewrite.)

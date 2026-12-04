@@ -87,9 +87,6 @@ import { route as r_lib_admin_api_admin_flags_key_history } from '@/lib/admin/ap
 import { route as r_lib_admin_api_admin_flags_key_targeting } from '@/lib/admin/api/admin.flags.$key.targeting.server';
 import { route as r_lib_admin_api_admin_forecasting_seasons } from '@/lib/admin/api/admin.forecasting.seasons.server';
 import { route as r_lib_gifting_api_admin_gift_exchanges_id_verify } from '@/lib/gifting/api/admin.gift-exchanges.$id.verify.server';
-import { route as r_lib_admin_api_admin_homes } from '@/lib/admin/api/admin.homes.server';
-import { route as r_lib_admin_api_admin_homes_scrape } from '@/lib/admin/api/admin.homes.scrape.server';
-import { route as r_lib_admin_api_admin_homes_sources_id_status } from '@/lib/admin/api/admin.homes.sources.$id.status.server';
 import { route as r_lib_ops_api_admin_insights_cohorts } from '@/lib/ops/api/admin.insights.cohorts.server';
 import { route as r_lib_ops_api_admin_insights_errors } from '@/lib/ops/api/admin.insights.errors.server';
 import { route as r_lib_ops_api_admin_insights_experiments } from '@/lib/ops/api/admin.insights.experiments.server';
@@ -1361,9 +1358,6 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_admin_api_admin_flags_key_targeting, // /api/admin/flags/$key/targeting
   r_lib_admin_api_admin_forecasting_seasons, // /api/admin/forecasting/seasons
   r_lib_gifting_api_admin_gift_exchanges_id_verify, // /api/admin/gift-exchanges/$id/verify
-  r_lib_admin_api_admin_homes, // /api/admin/homes
-  r_lib_admin_api_admin_homes_scrape, // /api/admin/homes/scrape
-  r_lib_admin_api_admin_homes_sources_id_status, // /api/admin/homes/sources/$id/status
   r_lib_ops_api_admin_insights_cohorts, // /api/admin/insights/cohorts
   r_lib_ops_api_admin_insights_errors, // /api/admin/insights/errors
   r_lib_ops_api_admin_insights_experiments, // /api/admin/insights/experiments

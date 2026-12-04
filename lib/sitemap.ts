@@ -683,10 +683,6 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   // (/admin/deletions, 'admin')
   '/admin/deletions': 'admin',
 
-  // s12-15 admin-homes
-  // (/admin/homes, 'admin')
-  '/admin/homes': 'admin',
-
   // Sprint 13 (docs/autonomous/sprint-13/plan.md §Anchors)
   // s13-11 lists-on
   '/settings/lists': 'personal',

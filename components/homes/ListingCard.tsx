@@ -17,7 +17,7 @@
  */
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Globe, ImageOff, Sparkles } from 'lucide-react';
+import { ImageOff, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Listing } from '@/lib/homes/types';
 import { coverAlt } from '@/lib/homes/photos';
@@ -108,20 +108,6 @@ export function ListingCard({
             <span className="absolute start-2 bottom-2 inline-flex items-center gap-1 rounded-site-sm bg-site-media-scrim-strong px-1.5 py-0.5 text-micro font-medium text-site-media-ink">
               <Sparkles className="size-3" aria-hidden />
               {t('homes-ai-image', { defaultValue: 'AI' })}
-            </span>
-          )}
-          {listing.source === 'EXTERNAL' && !row && (
-            <span
-              className="absolute end-2 bottom-2 inline-flex max-w-[70%] items-center gap-1 rounded-site-sm bg-site-media-scrim-strong px-1.5 py-0.5 text-micro font-medium text-site-media-ink"
-              title={
-                listing.sourceName ??
-                t('homes-source-aggregated', { defaultValue: 'Aggregated listing' })
-              }
-            >
-              <Globe className="size-3 shrink-0" aria-hidden />
-              <span className="truncate">
-                {listing.sourceName ?? t('homes-source-web', { defaultValue: 'Web' })}
-              </span>
             </span>
           )}
         </div>

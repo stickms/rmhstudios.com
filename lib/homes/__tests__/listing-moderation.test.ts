@@ -26,7 +26,6 @@ const matches = (row: Row, where: Row): boolean =>
 const listing = (over: Row): Row => ({
   id: 'l1',
   authorId: 'owner',
-  source: 'COMMUNITY',
   status: 'ACTIVE',
   listingType: 'RENT',
   propertyType: 'APARTMENT',
@@ -49,8 +48,6 @@ const listing = (over: Row): Row => ({
   aiImages: [],
   imageAlts: [],
   viewsCount: 0,
-  externalUrl: null,
-  sourceName: null,
   priceDroppedAt: null,
   moderatedAt: null,
   createdAt: new Date('2026-12-01'),
@@ -186,13 +183,5 @@ describe('everyone else', () => {
       { listingId: 'l1', authorId: 'owner', title: 't', city: 'c', state: 's', oldCents: 200, newCents: 100 },
     );
     expect(h.dropWhere).toMatchObject({ listing: { status: 'ACTIVE', moderatedAt: null } });
-  });
-});
-
-describe('a scraped listing', () => {
-  it('is not removed by the member-report takedown', async () => {
-    h.listings = [listing({ id: 'x1', source: 'EXTERNAL', authorId: null, author: null })];
-    expect(await moderateListing('x1')).toBe(false);
-    expect(h.listings[0]).toMatchObject({ status: 'ACTIVE', moderatedAt: null });
   });
 });

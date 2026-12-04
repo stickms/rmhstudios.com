@@ -16,7 +16,6 @@ import type { Listing } from '../types';
 function listing(over: Partial<Listing> = {}): Listing {
   return {
     id: 'a',
-    source: 'COMMUNITY',
     status: 'ACTIVE',
     listingType: 'RENT',
     propertyType: 'APARTMENT',
@@ -42,8 +41,6 @@ function listing(over: Partial<Listing> = {}): Listing {
     createdAt: '2026-11-01T00:00:00.000Z',
     updatedAt: '2026-11-01T00:00:00.000Z',
     author: null,
-    externalUrl: null,
-    sourceName: null,
     favorited: true,
     isOwner: false,
     ...over,
