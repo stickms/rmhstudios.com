@@ -12,6 +12,11 @@
  * Tick mode: the horizontal scale needs strictly rising times and trades share seconds, so each trade gets the
  * next integer as its time and the formatters map it back to the trade's clock time. Indicators and drawings are
  * off there.
+ *
+ * Tick-count candles (`tickbars`, 10T/100T/1000T) are candles whose open times are irregular and can share a
+ * second, so they take the same treatment: bar i is drawn at time i + 1 and the formatters map it back to the bar's
+ * first trade. Indicators run on the bars in order; drawings keep clock-time anchors and the drawing layer maps them
+ * onto the bars by timestamp, so a line drawn on 1m lands on the same moment here.
  */
 import {
   CandlestickSeries,
@@ -31,8 +36,8 @@ import type { Drawing } from './chart/drawings';
 import { IndicatorSet } from './chart/indicator-set';
 import type { IndicatorPrefs } from './chart/storage';
 
-/** `seconds`: sub-minute candles, whose axis shows seconds. */
-export type ChartMode = 'candles' | 'seconds' | 'tick';
+/** `seconds`: sub-minute candles, whose axis shows seconds. `tickbars`: tick-count candles (10T/100T/1000T). */
+export type ChartMode = 'candles' | 'seconds' | 'tickbars' | 'tick';
 
 export interface ChartHooks {
   /** The drawing tool, magnet or selection changed. */
@@ -73,7 +78,10 @@ export class ChartEngine {
   readonly drawing: DrawingController;
   private mode: ChartMode = 'candles';
   private stepMs = 60_000;
+  /** The candles as drawn (tick-count bars re-timed to their index). */
   private candles: Candle[] = [];
+  /** Tick-count bars: each bar's clock time (ms), by index. */
+  private barTimes: number[] = [];
   private shown = { first: 0, len: 0 };
   /** Tick mode: integer time -> trade time (ms), the id of the newest point drawn, and the next integer time. */
   private tickTimes = new Map<number, number>();
@@ -149,16 +157,21 @@ export class ChartEngine {
     const last = candles[candles.length - 1];
     const incremental =
       prev.len > 0 && first === prev.first && candles.length >= prev.len && candles.length - prev.len <= 1;
-    this.candles = candles;
+    const indexed = this.mode === 'tickbars';
+    const drawn = indexed ? candles.map((c, i) => ({ ...c, t: (i + 1) * 1000 })) : candles;
+    this.barTimes = indexed ? candles.map((c) => c.t) : [];
+    this.candles = drawn;
     if (incremental && last) {
-      this.series.candle.update(bar(last));
+      this.series.candle.update(bar(drawn[drawn.length - 1]));
     } else {
-      this.series.candle.setData(candles.map(bar));
+      this.series.candle.setData(drawn.map(bar));
       if (candles.length) this.chart.timeScale().scrollToRealTime();
     }
     this.shown = { first, len: candles.length };
-    this.indicators.draw(candles, incremental);
-    this.layer.setBars(candles, this.stepMs);
+    this.indicators.draw(drawn, incremental);
+    // Drawings anchor in clock time; past either end a tick bar counts as the average bar's length.
+    const step = indexed && candles.length > 1 ? Math.max(1, (candles[candles.length - 1].t - first) / (candles.length - 1)) : this.stepMs;
+    this.layer.setBars(candles, step);
   }
 
   /** The current symbol's trades, oldest first. New trades after the last one drawn are updates. */
@@ -191,7 +204,9 @@ export class ChartEngine {
   /** Clock time (ms) of a horizontal-scale time in the current mode. */
   private clock(time: Time): number {
     const n = time as number;
-    return this.mode === 'tick' ? (this.tickTimes.get(n) ?? 0) : n * 1000;
+    if (this.mode === 'tick') return this.tickTimes.get(n) ?? 0;
+    if (this.mode === 'tickbars') return this.barTimes[n - 1] ?? 0;
+    return n * 1000;
   }
 
   private style() {

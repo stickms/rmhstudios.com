@@ -134,6 +134,12 @@ image now. Three things make that safe:
    thing satori will not — that every tile is inside the box — and tiles are laid out from both edges so integer
    rounding widens the gutter rather than overhanging the pane.
 
+A post that is only a picture or a GIF has nothing for the left column to say but who posted it, so the picture takes
+the wider share (`MEDIA_ONLY_SHARE`), the author stacks above the name, and the column ends in "Shared a photo" (or
+"Shared 3 photos", "Shared a GIF") instead of a "view this post" placeholder. A quote-repost keeps its quote under the
+text beside the picture: the quoted post is usually the point. The post card carries its own `?v=`
+(`POST_CARD_VERSION`), so redrawing it moves only post URLs.
+
 The count is still drawn when the pictures can't be: an attachment that has been swept from storage re-lays the grid for
 the survivors, and a post whose images all fail falls back to the "2 photos" line it used to show unconditionally.
 

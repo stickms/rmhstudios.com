@@ -46,6 +46,10 @@ input.medapp-field[type='date'] {
 .medapp-search .medapp-field {
   padding-inline: 42px 44px;
 }
+/* The clear button's room is held only once there is text to clear, so the hint fits a narrow field (the rail's). */
+.medapp-search .medapp-field:placeholder-shown {
+  padding-inline-end: 14px;
+}
 .medapp-search__icon {
   position: absolute;
   inset-inline-start: 14px;

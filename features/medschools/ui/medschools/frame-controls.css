@@ -20,7 +20,8 @@
 .medapp-frame {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1240px;
+  /* Wide enough that a 1920px screen is not mostly margin (owner 2026-12-04), still a readable measure. */
+  max-width: 1560px;
   margin-inline: auto;
   padding-block: var(--app-med-space-3) var(--app-med-space-7);
   padding-inline-start: calc(var(--app-med-gutter) + var(--app-safe-left));
@@ -132,7 +133,8 @@
 }
 @media (min-width: 1280px) {
   .medapp-grid {
-    grid-template-columns: minmax(0, 1fr) 320px;
+    /* The rail grows with the screen, 340 to 400px (owner 2026-12-04: long school names wrapped to four lines). */
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 24vw, 400px);
   }
   .medapp-rail {
     display: block;
@@ -395,7 +397,7 @@
   opacity: 0.55;
   cursor: default;
 }
-/* The rail's compact options (a 320px desktop column, a fine pointer). */
+/* The rail's compact options (a 340-400px desktop column, a fine pointer). */
 .medapp-chips--xs {
   min-block-size: 36px;
 }
