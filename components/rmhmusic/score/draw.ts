@@ -32,6 +32,7 @@ import {
 import { keyOfFifths } from '@/lib/rmhmusic/score/melody';
 import { deriveTab, STAFF_LINE_GAP, type ScoreLayout, type SystemLayout } from '@/lib/rmhmusic/score/layout';
 import type { ScoreDoc, ScoreEvent } from '@/lib/rmhmusic/score/schema';
+import { tiePairs, type TiePair } from '@/lib/rmhmusic/score/ties';
 
 const ACCIDENTAL = { '-1': 'b', '0': '', '1': '#' } as const;
 
@@ -92,22 +93,6 @@ function tupletGroups(events: readonly ScoreEvent[], notes: readonly Note[]): No
   return groups;
 }
 
-/** Event index -> the next note event's index when this one's head at the same pitch is tied. */
-function ties(events: readonly ScoreEvent[]): { from: number; to: number; head: number; toHead: number }[] {
-  const out: { from: number; to: number; head: number; toHead: number }[] = [];
-  events.forEach((e, i) => {
-    if (e.kind !== 'note') return;
-    const next = events[i + 1];
-    if (!next || next.kind !== 'note') return;
-    e.heads.forEach((h, hi) => {
-      if (!h.tieNext) return;
-      const toHead = next.heads.findIndex((n) => vexKey(n) === vexKey(h));
-      if (toHead >= 0) out.push({ from: i, to: i + 1, head: hi, toHead });
-    });
-  });
-  return out;
-}
-
 export function drawScore(el: HTMLElement, doc: ScoreDoc, layout: ScoreLayout): void {
   el.replaceChildren();
   const renderer = new Renderer(el as HTMLDivElement, Renderer.Backends.SVG);
@@ -121,9 +106,10 @@ export function drawScore(el: HTMLElement, doc: ScoreDoc, layout: ScoreLayout): 
   const showStaff = doc.meta.display !== 'tab';
   const showTab = doc.meta.display !== 'staff';
   const strings = doc.meta.tuning.length;
+  const allTies = tiePairs(doc);
 
   for (const system of layout.systems) {
-    drawSystem(ctx, doc, layout, system, { keySpec, clef, showStaff, showTab, strings });
+    drawSystem(ctx, doc, layout, system, allTies, { keySpec, clef, showStaff, showTab, strings });
   }
 }
 
@@ -134,12 +120,15 @@ function drawSystem(
   doc: ScoreDoc,
   layout: ScoreLayout,
   system: SystemLayout,
+  ties: readonly TiePair[],
   o: { keySpec: string; clef: string; showStaff: boolean; showTab: boolean; strings: number },
 ): void {
   let firstStaff: Stave | null = null;
   let firstTab: Stave | null = null;
   let lastStaff: Stave | null = null;
   let lastTab: Stave | null = null;
+  // The staff notes drawn in this system, by measure, so a tie can reach across a barline.
+  const staffNotes = new Map<number, StaveNote[]>();
   system.measures.forEach((ml, i) => {
     const events = doc.measures[ml.index]?.events ?? [];
     const boxes = layout.eventBoxes.filter((b) => b.measure === ml.index);
@@ -192,20 +181,24 @@ function drawSystem(
       voice.draw(ctx, stave);
       beams.forEach((b) => b.setContext(ctx).draw());
       tuplets.forEach((t) => t.setContext(ctx).draw());
-      if (kind === 'staff') {
-        for (const t of ties(events)) {
-          new StaveTie({
-            firstNote: notes[t.from]! as StaveNote,
-            lastNote: notes[t.to]! as StaveNote,
-            firstIndexes: [t.head],
-            lastIndexes: [t.toHead],
-          })
-            .setContext(ctx)
-            .draw();
-        }
-      }
+      if (kind === 'staff') staffNotes.set(ml.index, notes as StaveNote[]);
     }
   });
+
+  // A tie whose far end is in the next (or previous) system is drawn as a half tie running to the edge.
+  for (const pair of ties) {
+    const first = staffNotes.get(pair.from.measure)?.[pair.from.event];
+    const last = staffNotes.get(pair.to.measure)?.[pair.to.event];
+    if (!first && !last) continue;
+    new StaveTie({
+      firstNote: first ?? null,
+      lastNote: last ?? null,
+      firstIndexes: [pair.from.head],
+      lastIndexes: [pair.to.head],
+    })
+      .setContext(ctx)
+      .draw();
+  }
 
   if (firstStaff && firstTab) {
     new StaveConnector(firstStaff, firstTab).setType('singleLeft').setContext(ctx).draw();
