@@ -370,8 +370,9 @@ impl Market {
         #[cfg(test)]
         self.probe.push((self.feed.lagged(0, 0), out.values[0]));
         // Agents act on the feed as of the previous step; this step's values go in afterwards.
+        let touch = self.member_touch();
         for f in &mut self.firms {
-            f.step(&mut self.engine, &self.feed, &self.headlines, n, ts);
+            f.step(&mut self.engine, &self.feed, &self.headlines, &touch, n, ts);
         }
         self.pump();
         self.retail.step(&mut self.engine, &mut self.rng, ts);
@@ -417,6 +418,34 @@ impl Market {
         if n % STEPS_PER_MIN == 0 {
             self.risk_checks();
         }
+    }
+
+    /// Per instrument, whether a member order rests at the best (bid, ask). Background agents
+    /// never rest orders, so anything at the touch beyond the firms' own quantity is a member's.
+    fn member_touch(&self) -> Vec<[bool; 2]> {
+        let mut firm_qty = vec![[0 as Qty; 2]; INSTRUMENTS.len()];
+        let tops: Vec<_> = (0..INSTRUMENTS.len())
+            .map(|sym| self.engine.top(SymbolId(sym as u16)))
+            .collect();
+        for f in &self.firms {
+            for s in &f.slots {
+                for &(id, side, price) in s.orders() {
+                    let i = usize::from(side == Side::Sell);
+                    let top = if i == 0 { tops[s.sym].0 } else { tops[s.sym].1 };
+                    if top.is_some_and(|t| t.0 == price) {
+                        if let Some(o) = self.engine.order(id) {
+                            firm_qty[s.sym][i] += o.remaining;
+                        }
+                    }
+                }
+            }
+        }
+        tops.iter()
+            .zip(&firm_qty)
+            .map(|(&(b, a), fq)| {
+                [b.is_some_and(|b| b.1 > fq[0]), a.is_some_and(|a| a.1 > fq[1])]
+            })
+            .collect()
     }
 
     /// Drains engine events: firm accounting, markouts, fees, last trades.

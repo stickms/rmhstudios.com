@@ -25,6 +25,12 @@ pub const STEP_MS: i64 = 250;
 pub const RMH20_BASE: f64 = 1000.0;
 
 const RING: usize = MAX_DELAY_STEPS + 1;
+/// Calm breaks: while a name's own volatility is below its median, an unannounced jump arrives at
+/// this rate (per day of calm time), sized as a share of the name's daily idiosyncratic vol, and
+/// lifts its volatility to `CALM_BREAK_VOL` sds. No headline: resting quotes get run over.
+const CALM_BREAK_PER_DAY: f64 = 24.0;
+const CALM_BREAK_SIZE: f64 = 0.15;
+const CALM_BREAK_VOL: f64 = 1.5;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct StepOutput {
@@ -90,6 +96,7 @@ struct NameState {
     vol: Vol,
     next_jump: u64,
     jumps: u64,
+    calm_breaks: u64,
 }
 
 pub struct Simulator {
@@ -100,6 +107,8 @@ pub struct Simulator {
     /// Recent sector factor values, a ring indexed by step, for delayed followers.
     history: Vec<[f64; RING]>,
     names: Vec<NameState>,
+    /// Calm breaks draw from their own stream so the rest of the value path is unchanged by them.
+    calm_rng: ChaCha8Rng,
     step: u64,
     ts: i64,
 }
@@ -111,6 +120,7 @@ impl Simulator {
         let mut param_rng = ChaCha8Rng::seed_from_u64(season_seed);
         let params = SeasonParams::draw(&mut param_rng);
         let mut rng = ChaCha8Rng::seed_from_u64(param_rng.next_u64());
+        let calm_rng = ChaCha8Rng::seed_from_u64(param_rng.next_u64());
 
         let factor = |rng: &mut ChaCha8Rng, rate: f64| FactorState {
             x: 0.0,
@@ -142,6 +152,7 @@ impl Simulator {
                     vol: Vol { l: 0.0 },
                     next_jump: wait(&mut rng, p.jump.rate),
                     jumps: 0,
+                    calm_breaks: 0,
                 }
             })
             .collect();
@@ -153,6 +164,7 @@ impl Simulator {
             market,
             sectors,
             names,
+            calm_rng,
             step: 0,
             ts: start_ts,
         }
@@ -257,6 +269,18 @@ impl Simulator {
                     headline: company_headline(rng, inst.sector, inst.name, j > 0.0),
                     up: j > 0.0,
                 });
+            }
+
+            if s.vol.l < 0.0
+                && self
+                    .calm_rng
+                    .random_bool(CALM_BREAK_PER_DAY / crate::params::STEPS_PER_DAY)
+            {
+                let e: f64 = self.calm_rng.sample(Exp1);
+                let sign = if self.calm_rng.random_bool(0.5) { 1.0 } else { -1.0 };
+                s.y += sign * e * CALM_BREAK_SIZE * p.vol * crate::params::STEPS_PER_DAY.sqrt();
+                s.vol.l = CALM_BREAK_VOL * p.vol_proc.sd;
+                s.calm_breaks += 1;
             }
 
             let k = inst.sector.index();

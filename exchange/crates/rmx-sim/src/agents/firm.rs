@@ -93,6 +93,10 @@ const JADE_CAP: f64 = 0.003;
 /// Extra fair-value shift at full inventory deviation, on top of `skew` half-spreads: inventory
 /// pressure moves prices so price-sensitive traders (value traders, members) take the other side.
 const INVENTORY_SHIFT: f64 = 10e-4;
+/// Competing back: in a calm market, when a member's order rests at the touch, a firm quotes one
+/// tick inside it, but never closer to its own centre than this share of its half-spread, so a
+/// queue-jumping war stops well short of a zero spread.
+const COMPETE_FLOOR: f64 = 0.5;
 
 struct Cfg {
     lag: (usize, usize),
@@ -201,6 +205,10 @@ pub(crate) struct Slot {
     ema_fast: f64,
     ema_slow: f64,
     vol_var: f64,
+    /// ~1 h variance of feed steps: the yardstick for "calm" (`vol_var` below it).
+    calm_var: f64,
+    /// Member order at the touch this step, (bid, ask): improve on that side.
+    improve: [bool; 2],
     /// Log move expected from public headlines not yet seen in the feed; decays over a minute.
     headline: f64,
     /// Citadull: extra spread multiplier from toxic 5 s markouts; decays back to 0.
@@ -240,6 +248,12 @@ pub(crate) fn quoted(id: FirmId, idio_vol: &[f64]) -> Vec<usize> {
     }
 }
 
+impl Slot {
+    pub(crate) fn orders(&self) -> &[(OrderId, Side, Price)] {
+        &self.orders
+    }
+}
+
 impl Firm {
     /// `tau_s`: the season's news incorporation time constant, seconds.
     pub(crate) fn new(
@@ -273,6 +287,8 @@ impl Firm {
                     ema_fast: x,
                     ema_slow: x,
                     vol_var: 1e-9,
+                    calm_var: 1e-9,
+                    improve: [false; 2],
                     toxic: 0.0,
                     headline: 0.0,
                     open_steps: 0,
@@ -292,16 +308,20 @@ impl Firm {
     }
 
     /// One 250 ms step: update every estimate, requote where due. `headlines`: public news from the
-    /// previous step as (instrument, expected signed log move).
+    /// previous step as (instrument, expected signed log move). `member_touch`: per instrument,
+    /// whether a member (non-bot) order rests at the best (bid, ask).
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn step(
         &mut self,
         engine: &mut Engine,
         feed: &ValueFeed,
         headlines: &[(usize, f64)],
+        member_touch: &[[bool; 2]],
         n: u64,
         ts: Ts,
     ) {
         let stopped = self.status == FirmStatus::Stopped;
+        let limited = self.status == FirmStatus::DailyLimited;
         for k in 0..self.slots.len() {
             let sym = self.slots[k].sym;
             let open = engine.session_open(SymbolId(sym as u16));
@@ -328,6 +348,13 @@ impl Firm {
             s.pending *= self.jump_decay;
             s.headline *= HEADLINE_DECAY;
             s.vol_var = 0.999 * s.vol_var + 0.001 * d * d;
+            s.calm_var += (d * d - s.calm_var) / 14_400.0;
+            let calm = s.vol_var < s.calm_var && s.pending.abs() < 1e-5 && s.headline.abs() < 1e-5;
+            s.improve = if calm && !limited { member_touch[sym] } else { [false; 2] };
+            if s.improve != [false; 2] {
+                // Refresh first: answer a member at the touch this step.
+                s.next_requote = n;
+            }
             s.toxic *= 0.9995;
             let est = raw - s.pending + s.headline + s.noise.step(&mut self.rng);
             s.ema_fast += (est - s.ema_fast) / 1_200.0; // ~5 min
@@ -427,6 +454,27 @@ impl Firm {
                 want.push((Side::Sell, ask, q));
             }
         }
+        // Compete back: one tick inside a member at the touch, down to the floor.
+        let (top_bid, top_ask) = engine.top(SymbolId(sym as u16));
+        if let (Some((b, _)), Some((a, _))) = (top_bid, top_ask) {
+            let floor = COMPETE_FLOOR * hs;
+            if s.improve[0] && b + 1 < a {
+                let lim = ((center - floor).exp() * 100.0).floor() as Price;
+                if let Some(w) = want.iter_mut().find(|w| w.0 == Side::Buy && w.1 <= b) {
+                    if b < lim {
+                        w.1 = b + 1;
+                    }
+                }
+            }
+            if s.improve[1] && a - 1 > b {
+                let lim = ((center + floor).exp() * 100.0).ceil() as Price;
+                if let Some(w) = want.iter_mut().find(|w| w.0 == Side::Sell && w.1 >= a) {
+                    if a > lim {
+                        w.1 = a - 1;
+                    }
+                }
+            }
+        }
         let best_bid = want.iter().filter(|w| w.0 == Side::Buy).map(|w| w.1).max();
         let best_ask = want.iter().filter(|w| w.0 == Side::Sell).map(|w| w.1).min();
         let spread_bp = match (best_bid, best_ask) {
@@ -452,7 +500,6 @@ impl Firm {
         }
         // A quote that would cross someone else's (stale) quote is moved to one tick inside it
         // rather than rejected, so a side never goes empty behind one mispriced order.
-        let (top_bid, top_ask) = engine.top(SymbolId(sym as u16));
         for (side, mut price, qty) in want {
             match (side, top_bid, top_ask) {
                 (Side::Buy, _, Some((a, _))) if price >= a => price = a - 1,
