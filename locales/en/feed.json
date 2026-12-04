@@ -1793,6 +1793,7 @@
   "store-details": "Details",
   "store-empty": "Nothing here yet.",
   "store-featured": "Featured",
+  "store-loading": "Loading…",
   "storefront": "Storefront",
   "storefront-bought": "Bought {{title}}",
   "storefront-buy-confirm": "Buy for {{price}} coins",

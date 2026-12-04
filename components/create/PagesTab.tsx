@@ -250,9 +250,14 @@ export function PagesTab({
                 />
                 <ModelSelect value={model} onChange={setModel} />
               </div>
-              <IconButton icon={ArrowRight} label={t('generate-aria-label', {
+              <IconButton
+                icon={ArrowRight}
+                label={t('generate-aria-label', {
                   defaultValue: 'Generate',
-                })} size="icon-sm" onClick={submit} />
+                })}
+                size="icon-sm"
+                onClick={submit}
+              />
             </div>
           </div>
         </div>
@@ -264,6 +269,7 @@ export function PagesTab({
           items={storeItems}
           featured={!query.trim() && sort === DEFAULT_CREATION_SORT}
           toolbar={toolbar}
+          loading={loading}
           emptyLabel={
             query.trim()
               ? t('no-results', {

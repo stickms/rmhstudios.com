@@ -10,13 +10,13 @@
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSession } from '@/components/Providers';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Bot, Plus, MessageSquare, X, Globe, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Spinner } from '@/components/ui/spinner';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { Storefront, layoutRows, type StoreItem } from '@/components/create/storefront';
@@ -49,6 +49,7 @@ export function PersonasTab() { const fmt = useLocaleFormat().number;
   const [mine, setMine] = useState<Persona[]>([]);
   const [signedIn, setSignedIn] = useState(false);
   const [loading, setLoading] = useState(true);
+  const { data: session } = useSession();
   const arrival = useArrival(!loading);
   const [sort, setSort] = useState<CreationSort>(DEFAULT_CREATION_SORT);
   const sortOptions = useCreationSortOptions();
@@ -159,23 +160,20 @@ export function PersonasTab() { const fmt = useLocaleFormat().number;
     [personas, t, personaMeta],
   );
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-20">
-        <Spinner />
-      </div>
-    );
-  }
+  // The tab renders while the gallery loads: the Create bar (for a session that is signed in), the sort toolbar and
+  // the storefront's own skeleton. It used to be a spinner in place of all three.
+  const showBar = loading ? Boolean(session) : signedIn;
 
   const validForm = form.name.trim().length >= 2 && form.systemPrompt.trim().length >= 10;
 
   return (
-    <div className={cn('store-personas', arrival)}>
-      {signedIn && (
+    <div className="store-personas">
+      {showBar && (
         <div className="store-personas__bar">
           <Button
             size="sm"
             variant="default"
+            disabled={loading}
             aria-expanded={showForm}
             onClick={() => setShowForm((v) => !v)}
           >
@@ -279,7 +277,7 @@ export function PersonasTab() { const fmt = useLocaleFormat().number;
       )}
 
       {mine.length > 0 && (
-        <Section title={t('your-personas', { defaultValue: 'Your personas' })} className="mb-6">
+        <Section title={t('your-personas', { defaultValue: 'Your personas' })} className={cn('mb-6', arrival)}>
           <div className="store-rows-wrap">
             <ul className="store-rows">
               {layoutRows(
@@ -338,6 +336,7 @@ export function PersonasTab() { const fmt = useLocaleFormat().number;
 
       <Storefront
         items={items}
+        loading={loading}
         featured={sort === DEFAULT_CREATION_SORT}
         toolbar={
           <div data-slot="page-controls" className="builds-toolbar">

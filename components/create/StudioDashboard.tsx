@@ -4,6 +4,8 @@ import { Coins, Users, Sparkles } from 'lucide-react';
 import { studioOverviewQuery } from '@/lib/creator/earnings.queries';
 import { Cells, Section } from '@/components/ui/rules';
 import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
+import { useSession } from '@/components/Providers';
 import { useArrival } from '@/components/ui/arrive';
 import { cn, relativeTimeShort } from '@/lib/utils';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -21,16 +23,14 @@ import { Handle } from '@/components/ui/handle';
  */
 export function StudioDashboard() {
   const { data, isPending: loading } = useQuery(studioOverviewQuery());
+  const { data: session, isPending: sessionPending } = useSession();
   const overview = data?.overview ?? null;
   const arrival = useArrival(!loading);
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-20">
-        <Spinner />
-      </div>
-    );
-  }
+  // A signed-out visitor never gets a dashboard, so nothing is held for them; a member sees the dashboard's own shape
+  // (it used to be a ~100px spinner, then a page several times taller).
+  if (!sessionPending && !session) return null;
+  if (loading) return <StudioDashboardSkeleton />;
 
   // Signed-out / unavailable: hide the dashboard rather than spin forever. The
   // redemption form (EarningsTab) rendered below still shows its own state, and
@@ -42,6 +42,65 @@ export function StudioDashboard() {
       <OverviewSection overview={overview} />
       <div className="max-w-2xl">
         <TierEditor initialTiers={overview?.tiers ?? []} />
+      </div>
+    </div>
+  );
+}
+
+/** The dashboard before the overview lands: every label and heading real, the figures and month bars as placeholders. */
+function StudioDashboardSkeleton() {
+  const { t } = useTranslation('site');
+  const tile = (label: string) => (
+    <li>
+      <div className="text-xs font-medium text-site-text-muted">{label}</div>
+      <div className="flex h-8 items-center">
+        <Skeleton className="h-6 w-16" />
+      </div>
+    </li>
+  );
+  return (
+    <div className="space-y-[var(--site-section-gap)]" aria-busy="true">
+      <p role="status" className="sr-only">
+        {t('studio-loading', { defaultValue: 'Loading your earnings…' })}
+      </p>
+      <Cells columns={4} className="mt-4">
+        {tile(t('supporters', { defaultValue: 'Supporters' }))}
+        {tile(t('redeemable', { defaultValue: 'Redeemable' }))}
+        {tile(t('lifetime-earned', { defaultValue: 'Lifetime earned' }))}
+        {tile(t('coin-balance', { defaultValue: 'Coin balance' }))}
+      </Cells>
+      <Section className="space-y-4">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="site-section-label">{t('earnings-by-source', { defaultValue: 'Earnings by source' })}</h2>
+          <span className="text-xs font-medium text-site-text-muted">
+            {t('last-6-months', { defaultValue: 'Last 6 months' })}
+          </span>
+        </div>
+        <Cells columns={3}>
+          {[t('tips', { defaultValue: 'Tips' }), t('memberships', { defaultValue: 'Memberships' }), t('sales', { defaultValue: 'Sales' })].map(
+            (label) => (
+              <li key={label}>
+                <div className="text-xs text-site-text-muted">{label}</div>
+                <div className="mt-1 flex h-7 items-center">
+                  <Skeleton className="h-5 w-14" />
+                </div>
+              </li>
+            ),
+          )}
+        </Cells>
+        <div aria-hidden className="space-y-2 pt-1">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="flex h-4 items-center gap-3">
+              <Skeleton className="h-3 w-9 shrink-0" />
+              <Skeleton className="h-3 flex-1 rounded-full" />
+              <Skeleton className="h-3 w-14 shrink-0" />
+            </div>
+          ))}
+        </div>
+      </Section>
+      <div className="space-y-3">
+        <h2 className="site-section-label">{t('recent-tips', { defaultValue: 'Recent tips' })}</h2>
+        <SkeletonText variant="t-body" widths={['16rem']} />
       </div>
     </div>
   );
@@ -175,7 +234,7 @@ function OverviewSection({ overview }: { overview: StudioOverview | null }) { co
                       )}
                     </div>
                   </div>
-                  <span className="w-14 shrink-0 text-right text-xs tabular-nums text-site-text-muted">
+                  <span className="w-14 shrink-0 text-end text-xs tabular-nums text-site-text-muted">
                     {fmt.number(m.total)}
                   </span>
                 </div>

@@ -9,7 +9,8 @@ import { UserAvatar } from '@/components/feed/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LineChart, type LineChartLabels } from '@/components/ui/line-chart';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { BarChartSkeleton, LineChartSkeleton } from '@/components/ui/chart-skeleton';
 import { Tabs } from '@/components/ui/tabs';
 import { useArrival } from '@/components/ui/arrive';
 import { apiQuery } from '@/lib/contract/client';
@@ -108,12 +109,52 @@ export function AudienceInsights() {
   }
   if (!data) {
     return (
-      <section aria-busy>
-        {heading}
-        <div className="mt-4 space-y-4">
-          <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-40 w-full" />
-          <Skeleton className="h-28 w-full" />
+      // The loaded section's shape: the range tabs (live: a pick before the first answer just asks for that range), the
+      // four figures with their labels, the chart with its caption, the weekly bars and the new-followers heading.
+      <section aria-busy="true" className="space-y-[var(--site-section-gap)]">
+        <div className="space-y-3">
+          {heading}
+          <Tabs
+            aria-label={t('range-label', {
+              defaultValue: 'Time range',
+            })}
+            idBase="audience-range"
+            value={String(range)}
+            onChange={(id) => setRange(Number(id) as AudienceRange)}
+            tabs={RANGES.map((r) => ({
+              id: String(r),
+              label:
+                r === 30
+                  ? t('range-30', { defaultValue: 'Last 30 days' })
+                  : r === 90
+                    ? t('range-90', { defaultValue: 'Last 90 days' })
+                    : t('range-365', { defaultValue: 'Last 365 days' }),
+            }))}
+          />
+        </div>
+        <dl className="m-0 grid grid-cols-2 gap-x-4 sm:grid-cols-4">
+          {[
+            t('followers', { defaultValue: 'Followers' }),
+            t('gained', { defaultValue: 'Gained' }),
+            t('lost', { defaultValue: 'Lost' }),
+            t('net', { defaultValue: 'Net' }),
+          ].map((label) => (
+            <div key={label} className="border-b border-site-border py-3">
+              <dt className="t-label">{label}</dt>
+              <dd className="m-0">
+                <SkeletonText variant="t-title" widths={['3rem']} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <LineChartSkeleton label={t('chart-followers', { defaultValue: 'Followers per day' })} />
+        <div className="space-y-2">
+          <h3 className="t-label">{t('weekly-title', { defaultValue: 'Net change per week' })}</h3>
+          <BarChartSkeleton />
+        </div>
+        <div>
+          <h3 className="t-label mb-2">{t('new-title', { defaultValue: 'New followers' })}</h3>
+          <SkeletonText variant="t-body" widths={['14rem']} />
         </div>
       </section>
     );
