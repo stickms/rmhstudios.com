@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { definePage } from '@/lib/route/define-page';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { listsQuery, prefsQuery } from '@features/medschools/medschools.queries';
@@ -24,4 +24,8 @@ export const Route = createFileRoute('/med/lists')({
     return undefined;
   },
   component: ListsPage,
+  // While the loader runs past the router's pending delay, the page itself in its loading state (the app's own
+  // head and skeletons, inside the med frame), not the generic full-screen ring. Lazy, from the module `component`
+  // already splits into, so nothing joins the entry chunk and the router preloads it with the route.
+  pendingComponent: lazyRouteComponent(() => import('@features/medschools/ui/lists/ListsPage'), 'ListsPage'),
 });

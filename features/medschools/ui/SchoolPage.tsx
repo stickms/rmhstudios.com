@@ -3,6 +3,8 @@ import { holdScroll } from './hold-scroll';
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/components/session/session-context';
+import { useArrival } from '@/components/ui/arrive';
+import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { CHARTED_TYPES, SCHOOL_TABS, type SchoolTab } from '../engine/public-read';
 import { patchSearch, type ViewPatch } from '../engine/prefs';
@@ -28,7 +30,7 @@ import { Curriculum } from './facts/Curriculum';
 import { EnteringClass } from './facts/EnteringClass';
 import { MdPhdProgram } from './facts/MdPhdProgram';
 import { PageHead } from './shell/PageHead';
-import { SkeletonSwap } from './skeletons';
+import { ChartSkeleton, FactsSkeleton, ListSkeleton, SchoolTilesSkeleton, SkeletonLine } from './skeletons';
 import type { SchoolSearch, SchoolSearchPatch } from './school-search';
 
 /** /med/$slug. A tab is an entry in `SCHOOL_TABS`, a label below and a branch of the switch at the end. */
@@ -66,6 +68,7 @@ export function SchoolPage() {
   // switch renders from the cache. Not keyed on the tab: switching tabs neither restarts nor cancels it.
   const qc = useQueryClient();
   const ready = !!detail;
+  const arrival = useArrival(ready);
   const pref = useSourcePref().value;
   useEffect(
     () => (ready ? prefetchSchoolTabs(qc, slug, search, pref) : undefined),
@@ -130,57 +133,99 @@ export function SchoolPage() {
     );
   }
 
+  // While the school loads (a client navigation with nothing cached: the loader seeds it otherwise) the page's chrome is
+  // real: the head keeps the crest's, the place line's and the save button's room, and the section links (they need
+  // only the slug) are drawn and work. Only the school's own figures and the section's body are placeholders, in their
+  // shapes. It used to be the generic list skeleton for the whole body, so the links and tiles arrived around it.
+  const tabSkeleton =
+    search.tab === 'facts' ? (
+      <>
+        <FactsSkeleton rows={6} />
+        <FactsSkeleton rows={4} />
+      </>
+    ) : search.tab === 'secondaries' ? (
+      <ListSkeleton rows={5} />
+    ) : (
+      <>
+        <span aria-hidden="true" className="medapp-skeleton block h-[var(--app-med-control)] w-48 max-w-full" />
+        <ChartSkeleton />
+      </>
+    );
+
   return (
     <>
       <PageHead
         title={detail?.school.name ?? t('school-title-fallback', { defaultValue: 'Med school' })}
-        crest={detail ? <SchoolCrest slug={slug} name={detail.school.name} size={76} /> : undefined}
+        crest={
+          detail ? (
+            <SchoolCrest slug={slug} name={detail.school.name} size={76} />
+          ) : (
+            <span aria-hidden="true" className="medapp-skeleton medapp-crest medapp-crest--76" />
+          )
+        }
         sub={
-          detail
-            ? t('school-place', {
-                defaultValue: '{{degree}} · {{city}}, {{state}}',
-                degree: detail.school.degree,
-                city: detail.school.city,
-                state: detail.school.state,
-              })
-            : undefined
+          detail ? (
+            t('school-place', {
+              defaultValue: '{{degree}} · {{city}}, {{state}}',
+              degree: detail.school.degree,
+              city: detail.school.city,
+              state: detail.school.state,
+            })
+          ) : (
+            <SkeletonLine width="11rem" />
+          )
         }
         actions={
-          detail ? <SaveToList school={{ slug, name: detail.school.name }} program={search.program} /> : undefined
+          detail ? (
+            <SaveToList school={{ slug, name: detail.school.name }} program={search.program} />
+          ) : (
+            <span aria-hidden="true" className="medapp-skeleton medapp-round" />
+          )
         }
       />
-      <SkeletonSwap ready={!!detail}>
+      <div className="medapp-school-body">
         {detail ? (
-          <div className="medapp-school-body">
+          <div className={cn(arrival, 'medapp-tab')}>
             <PrefsNote fromPrefs={view.fromPrefs} />
             <SchoolFacts school={detail.school} />
-            {/* Links to the same page with another `tab`, so a nav with `aria-current`, not a tablist (as the shared
-                `Tabs` renders its link mode). */}
-            <nav
-              ref={showCurrentPill}
-              className="medapp-pills"
-              aria-label={t('school-tabs-label', { defaultValue: 'School sections' })}
+          </div>
+        ) : (
+          <SchoolTilesSkeleton />
+        )}
+        {/* Links to the same page with another `tab`, so a nav with `aria-current`, not a tablist (as the shared
+            `Tabs` renders its link mode). */}
+        <nav
+          ref={showCurrentPill}
+          className="medapp-pills"
+          aria-label={t('school-tabs-label', { defaultValue: 'School sections' })}
+        >
+          {SCHOOL_TABS.map((id) => (
+            <Link
+              key={id}
+              to="/med/$slug"
+              params={{ slug }}
+              search={((prev: Record<string, unknown>) => ({ ...prev, tab: id })) as never}
+              replace
+              resetScroll={false}
+              activeOptions={{ exact: true, includeSearch: true }}
+              onClick={holdScroll}
+              aria-current={search.tab === id ? 'page' : undefined}
+              className="medapp-pill"
             >
-              {SCHOOL_TABS.map((id) => (
-                <Link
-                  key={id}
-                  to="/med/$slug"
-                  params={{ slug }}
-                  search={((prev: Record<string, unknown>) => ({ ...prev, tab: id })) as never}
-                  replace
-                  resetScroll={false}
-                  activeOptions={{ exact: true, includeSearch: true }}
-                  onClick={holdScroll}
-                  aria-current={search.tab === id ? 'page' : undefined}
-                  className="medapp-pill"
-                >
-                  {tabLabel(id)}
-                </Link>
-              ))}
-            </nav>
-            {/* At least a screen tall: switching to a shorter section, or one still loading, never shortens the page
-                under the reader and pulls the scroll back up. */}
-            <div className="medapp-tabbody">
+              {tabLabel(id)}
+            </Link>
+          ))}
+        </nav>
+        {/* At least a screen tall: switching to a shorter section, or one still loading, never shortens the page
+            under the reader and pulls the scroll back up. */}
+        <div className="medapp-tabbody">
+          {!detail ? (
+            <div className="medapp-tab" role="status" aria-busy="true">
+              <span className="sr-only">{t('school-loading', { defaultValue: 'Loading this school…' })}</span>
+              {tabSkeleton}
+            </div>
+          ) : (
+            <div className={cn(arrival, 'medapp-tab')}>
               {search.tab === 'history' ? (
                 <HistoryTab
                   slug={slug}
@@ -217,14 +262,14 @@ export function SchoolPage() {
                 </>
               )}
             </div>
-            {session ? (
-              <div className="medapp-panel medapp-panel--padded">
-                <AskPanel slug={slug} schoolName={detail.school.name} heading="section" />
-              </div>
-            ) : null}
+          )}
+        </div>
+        {session && detail ? (
+          <div className="medapp-panel medapp-panel--padded">
+            <AskPanel slug={slug} schoolName={detail.school.name} heading="section" />
           </div>
         ) : null}
-      </SkeletonSwap>
+      </div>
     </>
   );
 }

@@ -17,7 +17,7 @@ import { ProgramMultiSelect, StateMultiSelect } from './ProgramMultiSelect';
 import { useLiveFeed } from './useLiveFeed';
 import { PrefsNote } from './PrefsNote';
 import { useSchoolListFilters } from './useSchoolListFilters';
-import { SkeletonSwap } from './skeletons';
+import { LiveRowsSkeleton, SkeletonSwap } from './skeletons';
 import { LiveRow } from './LiveRow';
 import { useMedLabels } from './labels';
 import { PageHead } from './shell/PageHead';
@@ -126,7 +126,7 @@ function LiveList({ filters }: { filters: LiveFilters }) {
     );
   }
   return (
-    <SkeletonSwap ready={!!data} stale={stale}>
+    <SkeletonSwap ready={!!data} stale={stale} skeleton={<LiveRowsSkeleton />}>
       {rows.length === 0 ? (
         <MedEmpty title={t('live-empty', { defaultValue: 'Nothing reported yet.' })} />
       ) : (

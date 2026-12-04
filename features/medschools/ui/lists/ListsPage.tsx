@@ -31,7 +31,7 @@ import { ME_KEY, listsQuery, prefsQuery } from '../../medschools.queries';
 import { MedEmpty } from '../MedEmpty';
 import { MedSignedOut } from '../MedSignedOut';
 import { PageHead } from '../shell/PageHead';
-import { SkeletonSwap } from '../skeletons';
+import { ListPanelSkeleton, SkeletonSwap } from '../skeletons';
 import { ListSection } from './ListSection';
 import { PrefsSection, type PrefsDraft } from './PrefsSection';
 
@@ -41,6 +41,38 @@ const ListImport = lazy(() => import('./import/ListImport'));
 /** The lists in the order the viewer is dragging them, until the server has answered. */
 const inOrder = (lists: MedListDto[], ids: string[] | null): MedListDto[] =>
   ids ? ids.flatMap((id) => lists.filter((l) => l.id === id)) : lists;
+
+/**
+ * The page's actions: Build with AI, Import a new list and New list. Drawn while the session loads too (they are the
+ * page's chrome, not its data), with the two that write waiting until the lists are known.
+ */
+function ListsActions({ onImport, onNew }: { onImport?: (() => void) | undefined; onNew?: (() => void) | undefined }) {
+  const { t } = useTranslation('medschools');
+  return (
+    <>
+      <Link to="/med/lists/build" className={medButtonClass('secondary')}>
+        <Sparkles aria-hidden="true" className="size-4" />
+        {t('lists-build', { defaultValue: 'Build with AI' })}
+      </Link>
+      <MedButton variant="secondary" disabled={!onImport} onClick={onImport}>
+        <FileUp aria-hidden="true" className="size-4" />
+        {t('lists-import-new', { defaultValue: 'Import a new list' })}
+      </MedButton>
+      <MedButton variant="primary" disabled={!onNew} onClick={onNew}>
+        <Plus aria-hidden="true" className="size-4" />
+        {t('lists-new', { defaultValue: 'New list' })}
+      </MedButton>
+    </>
+  );
+}
+
+/** The lists while they load: two list panels. */
+const listsSkeleton = (
+  <div className="medapp-sections">
+    <ListPanelSkeleton rows={3} />
+    <ListPanelSkeleton rows={2} />
+  </div>
+);
 
 /**
  * /med/lists: the member's saved lists and, below them, their preferences. Signed out: the sign-in prompt and
@@ -70,8 +102,10 @@ export function ListsPage() {
   if (!signedIn && isPending) {
     return (
       <>
-        {head}
-        <SkeletonSwap ready={false}>{null}</SkeletonSwap>
+        <PageHead title={t('lists-title', { defaultValue: 'My lists' })} actions={<ListsActions />} />
+        <SkeletonSwap ready={false} skeleton={listsSkeleton}>
+          {null}
+        </SkeletonSwap>
       </>
     );
   }
@@ -213,24 +247,14 @@ export function ListsPage() {
       <PageHead
         title={t('lists-title', { defaultValue: 'My lists' })}
         actions={
-          <>
-            <Link to="/med/lists/build" className={medButtonClass('secondary')}>
-              <Sparkles aria-hidden="true" className="size-4" />
-              {t('lists-build', { defaultValue: 'Build with AI' })}
-            </Link>
-            <MedButton variant="secondary" disabled={atListCap} onClick={() => setImporting({ list: null })}>
-              <FileUp aria-hidden="true" className="size-4" />
-              {t('lists-import-new', { defaultValue: 'Import a new list' })}
-            </MedButton>
-            <MedButton variant="primary" disabled={atListCap} onClick={() => void newList()}>
-              <Plus aria-hidden="true" className="size-4" />
-              {t('lists-new', { defaultValue: 'New list' })}
-            </MedButton>
-          </>
+          <ListsActions
+            onImport={lists.data && !atListCap ? () => setImporting({ list: null }) : undefined}
+            onNew={lists.data && !atListCap ? () => void newList() : undefined}
+          />
         }
       />
       <OnboardingNote signedIn={signedIn} />
-      <SkeletonSwap ready={!!lists.data}>
+      <SkeletonSwap ready={!!lists.data} skeleton={listsSkeleton}>
         {stale ? (
           <p className="medapp-meta mb-4" role="status">
             {t('lists-stale', { defaultValue: 'Your lists changed in another tab. Showing the current order.' })}
