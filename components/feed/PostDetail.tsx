@@ -42,7 +42,8 @@ export function PostPageFrame({
   children,
 }: {
   title: string;
-  flyEnd?: boolean;
+  /** `useFlyoverEnd`'s attribute value: present (empty) once the thread has nothing more to load. */
+  flyEnd?: '' | undefined;
   className?: string;
   children: ReactNode;
 }) {
