@@ -624,15 +624,14 @@ export function LessonScreen({ lessonId }: { lessonId: string }) {
       );
   }
 
-  const ready = status === 'ready';
   return (
     <Shell
       title={lesson.title}
       busy={status !== 'ready' && status !== 'error'}
       action={
-        // Always in the header so nothing moves when the lesson loads; hidden (and inert) until
-        // then. Icon-only under 400px, where the label would crowd the header.
-        <div className={ready ? undefined : 'invisible'} inert={!ready || undefined}>
+        // Always in the header, and usable while the lesson loads (it only opens the input dialog, which reads the store
+        // itself); hidden only when the lesson failed to load. Icon-only under 400px, where the label would crowd the header.
+        <div className={status === 'error' ? 'invisible' : undefined} inert={status === 'error' || undefined}>
           <button
             ref={setupButton}
             type="button"

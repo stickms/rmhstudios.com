@@ -22,7 +22,7 @@ export const Route = createFileRoute('/rmhmusic/')({
 function RmhMusicRoute() {
   return (
     <GameErrorBoundary gameName="RMH Music">
-      <ArrivalSuspense fallback={<GameLoadingFallback />}>
+      <ArrivalSuspense fallback={<GameLoadingFallback background="var(--app-bg)" foreground="var(--app-text)" />}>
         <LearnHome />
       </ArrivalSuspense>
     </GameErrorBoundary>

@@ -4,9 +4,10 @@
  * lessons). A document
  * (`.app-page`), so the page scrolls and mobile Safari's bars collapse.
  *
- * No layout shift between loading and loaded: the header, hero, heading and every row keep the
- * same boxes in both states (the skeleton is built from the same rows, `HomeSkeleton`), and the
- * lines whose text arrives later reserve their height.
+ * No layout shift between loading and loaded, and nothing static waits: the header, hero, heading, the instrument tabs,
+ * the input buttons and the whole learning path (the static catalogue from `pathFor`, for the instrument the layout
+ * route read with its auth check) render from the first frame. Only what the learner's progress decides waits: the
+ * input line, stars and noteheads, and the Today link, each in a slot reserved at its size.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -15,7 +16,7 @@ import { ArrowLeft, Guitar, MicVocal, Piano } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tabs } from '@/components/ui/tabs';
 import { useBackOrFallback } from '@/hooks/useBackOrFallback';
-import { pathFor, type Unit } from '@/lib/rmhmusic/learn/content/path';
+import { pathFor } from '@/lib/rmhmusic/learn/content/path';
 import { practiceAvailable } from '@/lib/rmhmusic/learn/content/practice';
 import { buildToday } from '@/lib/rmhmusic/learn/content/today';
 import { DEFAULT_NEW_PER_DAY } from '@/lib/rmhmusic/learn/srs/practice-settings';
@@ -53,35 +54,6 @@ import { cn } from '@/lib/utils';
 const INPUT_TEXT = 'flex min-h-10 min-w-0 items-end';
 const INPUT_BUTTON = 'max-w-full min-w-0 py-2 text-start';
 const INPUT_ROW = 'flex min-h-11 min-w-0 items-center gap-4';
-
-/**
- * Loading placeholder, built from the learner's path (`pathFor` the instrument the layout route
- * read with its auth check) so it is as tall as the loaded page for a singer as for a pianist.
- */
-function HomeSkeleton({ path }: { path: readonly Unit[] }) {
-  return (
-    <div aria-hidden="true" className="space-y-4">
-      {/* The tab strip: a tab (2.5rem, 2.75rem on touch) in its p-1 frame and 1px border. */}
-      <div className="app-skeleton h-[calc(3rem+2px)] w-full pointer-coarse:h-[calc(3.25rem+2px)]" />
-      <div>
-        <div className={INPUT_TEXT}>
-          <span className="app-skeleton h-5 w-48 max-w-full" />
-        </div>
-        <div className={INPUT_ROW}>
-          <span className="app-skeleton h-5 w-28 max-w-full" />
-        </div>
-      </div>
-      <div className="rmm-sheet">
-        {path.map((unit) => (
-          <PathUnit key={unit.id} unit={unit} progress={new Map()} placeholder />
-        ))}
-      </div>
-      <div className={INPUT_ROW}>
-        <span className="app-skeleton h-5 w-28 max-w-full" />
-      </div>
-    </div>
-  );
-}
 
 export function LearnHome() {
   const { t } = useTranslation('c-rmhmusic');
@@ -142,7 +114,9 @@ export function LearnHome() {
   const loading = !ready && status !== 'error';
   const arrival = useArrival(!loading);
 
-  const instrument = profile?.instrument ?? 'piano';
+  // Until the profile lands, the instrument is the one the layout route read with its auth check, so the tabs, heading
+  // and path are the learner's own from the first frame.
+  const instrument = profile?.instrument ?? shape.instrument;
   const path = pathFor(instrument);
   // The tabs activate on arrow keys, so choosing an instrument never opens a dialog: a singer with
   // no range yet gets a "Choose your voice" link in the input row instead (it opens "Set up input",
@@ -229,23 +203,26 @@ export function LearnHome() {
         )}
       </div>
     );
-  } else if (!ready) {
-    body = <HomeSkeleton path={pathFor(shape.instrument)} />;
   } else {
     body = (
-      <div className={cn('space-y-4', arrival)}>
+      <div className="space-y-4">
         <Tabs
           dense
           tabs={tabs}
           value={instrument}
-          onChange={(id) => chooseInstrument(id as Instrument)}
+          // Controlled: until the profile lands a press changes nothing (there is no profile to save it to yet).
+          onChange={ready ? (id) => chooseInstrument(id as Instrument) : undefined}
           aria-label={t('instrument-label', {
             defaultValue: 'Instrument',
           })}
         />
         <div>
           <div className={INPUT_TEXT}>
-            <p className="min-w-0 text-sm leading-5 break-words text-app-text-muted">{inputLine}</p>
+            {ready ? (
+              <p className={cn('min-w-0 text-sm leading-5 break-words text-app-text-muted', arrival)}>{inputLine}</p>
+            ) : (
+              <span aria-hidden="true" className="app-skeleton h-5 w-48 max-w-full" />
+            )}
           </div>
           <div className={INPUT_ROW}>
             <button
@@ -260,7 +237,7 @@ export function LearnHome() {
                 })}
               </span>
             </button>
-            {needsRange && (
+            {ready && needsRange && (
               <button type="button" onClick={() => onSetupChange(true)} className={`${TEXT_BUTTON} ${INPUT_BUTTON}`}>
                 <span>
                   {t('voice-choose-link', {
@@ -285,7 +262,7 @@ export function LearnHome() {
                 })}
               </span>
             </button>
-            {practiceDue && (
+            {ready && practiceDue && (
               <Link to="/rmhmusic/today" className={`${TEXT_BUTTON} ms-auto shrink-0`}>
                 {today.due > 0
                   ? t('today-link-due', {
@@ -308,7 +285,7 @@ export function LearnHome() {
         )}
         <div className="rmm-sheet">
           {path.map((unit) => (
-            <PathUnit key={unit.id} unit={unit} progress={rows} onOpenLesson={onOpenLesson} />
+            <PathUnit key={unit.id} unit={unit} progress={rows} onOpenLesson={onOpenLesson} pending={!ready} />
           ))}
         </div>
         <div className={`${INPUT_ROW} flex-wrap`}>
@@ -319,7 +296,7 @@ export function LearnHome() {
           </Link>
         </div>
         {/* Last on the page, so its arrival moves nothing (Phase 6, plan 1.5). */}
-        <HomeFriends />
+        {ready && <HomeFriends />}
       </div>
     );
   }
@@ -360,21 +337,17 @@ export function LearnHome() {
           )}
           <HomeHero />
           <h1 className="rmm-display text-[2.5rem] leading-[3rem] text-app-text sm:text-5xl sm:leading-[3.5rem]">
-            {ready
-              ? instrument === 'voice'
-                ? t('heading-voice', {
-                    defaultValue: 'Learn to sing',
+            {instrument === 'voice'
+              ? t('heading-voice', {
+                  defaultValue: 'Learn to sing',
+                })
+              : instrument === 'guitar'
+                ? t('heading-guitar', {
+                    defaultValue: 'Learn guitar',
                   })
-                : instrument === 'guitar'
-                  ? t('heading-guitar', {
-                      defaultValue: 'Learn guitar',
-                    })
-                  : t('heading-piano', {
-                      defaultValue: 'Learn piano',
-                    })
-              : t('heading-default', {
-                  defaultValue: 'Learn music',
-                })}
+                : t('heading-piano', {
+                    defaultValue: 'Learn piano',
+                  })}
           </h1>
           <ToolCards />
           {body}

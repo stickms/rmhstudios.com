@@ -25,11 +25,11 @@ interface PathUnitProps {
   progress: ReadonlyMap<string, LessonProgressRow>;
   onOpenLesson?: (lessonId: string) => void;
   /**
-   * Loading placeholder: the same section and rows with their content hidden (`invisible` keeps
-   * its size) and one skeleton block laid over each row, so the placeholder is exactly as tall as
-   * the loaded unit and cannot drift from it.
+   * Progress is still loading: the unit's title, every lesson's title and summary and its Start button are the static
+   * catalogue and render for real; only what progress decides (filled noteheads, stars, the state in words) waits. The
+   * star slots are reserved either way, so nothing moves when progress lands.
    */
-  placeholder?: boolean;
+  pending?: boolean;
 }
 
 function marker(lesson: Lesson, row: LessonProgressRow | undefined): NoteheadKind {
@@ -37,26 +37,21 @@ function marker(lesson: Lesson, row: LessonProgressRow | undefined): NoteheadKin
   return row && row.stars > 0 ? 'filled' : 'open';
 }
 
-export function PathUnit({ unit, progress, onOpenLesson, placeholder = false }: PathUnitProps) {
+export function PathUnit({ unit, progress, onOpenLesson, pending = false }: PathUnitProps) {
   const { t } = useTranslation('c-rmhmusic');
   const headingId = useId();
-  const hidden = placeholder ? ' invisible' : '';
 
   return (
-    <section
-      aria-labelledby={placeholder ? undefined : headingId}
-      aria-hidden={placeholder || undefined}
-      className="rmm-unit"
-    >
+    <section aria-labelledby={headingId} className="rmm-unit">
       <div className="rmm-unit__head">
         {/* Unit and lesson titles are English catalogue strings for now; they are localised in a later phase.
             At every width the title box is two lines tall whatever it holds (72px at 36px leading,
             80px at 40px), the words sitting on the staff: a title that fits one line in Fell may
             need two in the fallback face, or the other way round, and the swap must not move the
-            page. The placeholder renders this same box. */}
+            page. */}
         <h2
           id={headingId}
-          className={`rmm-display flex min-h-18 items-end text-[1.75rem] leading-9 text-app-text sm:min-h-20 sm:text-[2rem] sm:leading-10${hidden}`}
+          className={`rmm-display flex min-h-18 items-end text-[1.75rem] leading-9 text-app-text sm:min-h-20 sm:text-[2rem] sm:leading-10`}
         >
           {unit.title}
         </h2>
@@ -64,7 +59,7 @@ export function PathUnit({ unit, progress, onOpenLesson, placeholder = false }: 
       </div>
       <ul className="rmm-ruled">
         {unit.lessons.map((lesson) => {
-          const row = progress.get(lesson.id);
+          const row = pending ? undefined : progress.get(lesson.id);
           const stars = Math.min(row?.stars ?? 0, MAX_STARS);
           // The state in words, for screen readers (the eye reads the notehead and the button).
           const state = !lesson.available
@@ -85,8 +80,7 @@ export function PathUnit({ unit, progress, onOpenLesson, placeholder = false }: 
                     defaultValue: 'Not started',
                   });
           return (
-            <li key={lesson.id} className={`relative flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-8${hidden}`}>
-              {placeholder && <span className="app-skeleton visible absolute inset-x-4 inset-y-3 sm:inset-x-8" />}
+            <li key={lesson.id} className="relative flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-8">
               <Notehead
                 kind={marker(lesson, row)}
                 className={`self-start mt-1.5 ${lesson.available ? 'text-app-accent' : 'text-app-text-dim'}`}
@@ -112,7 +106,7 @@ export function PathUnit({ unit, progress, onOpenLesson, placeholder = false }: 
                       )}
                     </span>
                   )}
-                  <span className="sr-only">{`, ${state}`}</span>
+                  {!pending && <span className="sr-only">{`, ${state}`}</span>}
                 </p>
                 <p className={`text-sm ${lesson.available ? 'text-app-text-muted' : 'text-app-text-dim'}`}>
                   {lesson.summary}

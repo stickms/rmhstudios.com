@@ -64,7 +64,7 @@ const PROGRESS = new Map([
 
 const render = (
   props: {
-    placeholder?: boolean;
+    pending?: boolean;
   } = {},
 ) =>
   renderToStaticMarkup(
@@ -148,14 +148,15 @@ describe('PathUnit: structure', () => {
     expect(html).toContain(`<h2 id="${id}"`);
   });
 
-  it('the placeholder keeps the same rows but hides them from everyone', () => {
+  it('while progress loads, the titles, rows and Start buttons are real and only the state waits', () => {
     const loaded = render();
-    const placeholder = render({
-      placeholder: true,
+    const pending = render({
+      pending: true,
     });
-    expect(placeholder).toContain('aria-hidden="true" class="rmm-unit"');
-    expect(placeholder).not.toContain('aria-labelledby');
-    expect(placeholder.match(/<li /g)).toHaveLength(loaded.match(/<li /g)!.length);
-    expect(placeholder.match(/app-skeleton/g)).toHaveLength(UNIT.lessons.length);
+    expect(pending).toContain('aria-labelledby');
+    expect(pending.match(/<li /g)).toHaveLength(loaded.match(/<li /g)!.length);
+    for (const lesson of UNIT.lessons) expect(pending).toContain(`${lesson.title}<`);
+    expect(pending).not.toContain('class="sr-only"');
+    expect(pending.match(/<button /g)).toHaveLength(loaded.match(/<button /g)!.length);
   });
 });

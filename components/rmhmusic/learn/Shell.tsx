@@ -23,7 +23,8 @@ export function Shell({
   wide = false,
   children,
 }: {
-  title: string;
+  /** The screen's heading. A loading screen whose title is data passes a placeholder bar in the heading's line. */
+  title: ReactNode;
   action?: ReactNode;
   /** Where the back link goes instead of the learn home (a song goes back to the songbook). */
   back?: {

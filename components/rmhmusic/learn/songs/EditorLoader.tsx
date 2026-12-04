@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/contract/client';
 import { getSongApi } from '@/lib/rmhmusic/songbook/songbook.contract';
 import { ScoreEditor } from '@/components/rmhmusic/score/ScoreEditor';
+import { SECONDARY_BUTTON } from '../buttons';
 import { Shell } from '../LessonScreen';
 
 export function EditorLoader({ songId }: { songId: string }) {
@@ -22,8 +23,28 @@ export function EditorLoader({ songId }: { songId: string }) {
   const back = { to: '/rmhmusic/songs' as const, label: t('song-back', { defaultValue: 'All songs' }) };
   if (query.isPending)
     return (
-      <Shell title="" busy back={back}>
-        <div className="app-skeleton h-24 w-full" />
+      // The editor's own frame (its two actions, drawn disabled; the toolbar beside the score; the score's sheet) with
+      // the title, the toolbar and the score as placeholders.
+      <Shell
+        title={<span aria-hidden="true" className="app-skeleton inline-block h-9 w-64 max-w-full align-middle" />}
+        busy
+        wide
+        back={back}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled className={SECONDARY_BUTTON}>
+              {t('ed-export', { defaultValue: 'Export MusicXML' })}
+            </button>
+            <button type="button" disabled className={SECONDARY_BUTTON}>
+              {t('ed-play', { defaultValue: 'Play it' })}
+            </button>
+          </div>
+        }
+        aside={<div aria-hidden="true" className="app-skeleton h-72 w-full" />}
+      >
+        <div aria-hidden="true" className="rmm-sheet min-h-40 p-2">
+          <div className="app-skeleton h-36 w-full" />
+        </div>
       </Shell>
     );
   if (!query.data?.mine)

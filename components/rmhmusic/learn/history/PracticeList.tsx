@@ -144,11 +144,28 @@ export function PracticeList() {
             )}
           </div>
         ) : query.isPending ? (
-          <div aria-busy className="space-y-2">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-          </div>
+          // The loaded rows' own box (a name line, a meta line, the score at the end, on a rule), three of them.
+          <ul aria-busy="true">
+            {['w-40', 'w-56', 'w-32'].map((w) => (
+              <li
+                key={w}
+                aria-hidden
+                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-app-border py-3"
+              >
+                <div className="min-w-0">
+                  <div className="flex h-6 items-center">
+                    <Skeleton className={`h-4 ${w}`} />
+                  </div>
+                  <div className="flex h-5 items-center">
+                    <Skeleton className="h-3 w-28" />
+                  </div>
+                </div>
+                <div className="flex h-5 items-center">
+                  <Skeleton className="h-3 w-20" />
+                </div>
+              </li>
+            ))}
+          </ul>
         ) : rows.length === 0 ? (
           <p className="py-4 text-sm text-app-text-muted">
             {filter === 'all'

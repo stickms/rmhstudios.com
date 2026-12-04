@@ -391,6 +391,13 @@
   background-color: var(--app-surface-hover);
 }
 
+/* A site loading placeholder (components/ui/skeleton.tsx) on the paper: the paper's own raised colour. The site's
+   `--site-bg-subtle` is not remapped here (this root is not `[data-tier='app']`), so it resolved to the Day value and
+   drew a pale block on the dark paper. */
+.rmhmusic-theme [data-slot='skeleton'] {
+  background-color: var(--app-surface-hover);
+}
+
 /* ── The learning path (PathUnit)─────────────────────────────────────────────
    One sheet of manuscript paper for the whole path. Each unit is a section of the score: its
    title written large above a five-line staff, the staff closed by a double bar line (a final

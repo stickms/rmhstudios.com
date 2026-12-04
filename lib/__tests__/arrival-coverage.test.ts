@@ -31,6 +31,7 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
     "the group composer's frame while the group loads; GroupChatView swaps the whole column (useArrival there)",
   'components/ui/skeleton.tsx': 'the primitive itself (SkeletonText draws Skeleton lines); each caller owns the swap',
   'components/feed/FeedRowSkeleton.tsx': 'a home-feed row placeholder; components/feed/HomeFeed.tsx swaps it',
+  'components/ui/chart-skeleton.tsx': 'the bar chart and day heatmap placeholders; each caller owns the swap',
   'components/steam/LibraryHomePage.tsx':
     'the recents shelf placeholder, drawn only by the library pending page (components/steam/LibraryPending.tsx), which is the real page: nothing else in it arrives',
   'components/admin/AdminRowsSkeleton.tsx':

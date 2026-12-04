@@ -21,7 +21,7 @@ export const Route = createFileRoute('/rmhmusic/songs/import')({
 function ImportSongRoute() {
   return (
     <GameErrorBoundary gameName="RMH Music">
-      <ArrivalSuspense fallback={<GameLoadingFallback />}>
+      <ArrivalSuspense fallback={<GameLoadingFallback background="var(--app-bg)" foreground="var(--app-text)" />}>
         <ImportScreen />
       </ArrivalSuspense>
     </GameErrorBoundary>

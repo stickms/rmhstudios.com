@@ -21,7 +21,7 @@ export const Route = createFileRoute('/rmhmusic/songs/transcribe')({
 function TranscribeSongRoute() {
   return (
     <GameErrorBoundary gameName="RMH Music">
-      <ArrivalSuspense fallback={<GameLoadingFallback />}>
+      <ArrivalSuspense fallback={<GameLoadingFallback background="var(--app-bg)" foreground="var(--app-text)" />}>
         <TranscribeScreen />
       </ArrivalSuspense>
     </GameErrorBoundary>

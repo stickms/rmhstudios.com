@@ -137,13 +137,34 @@ function ActionLink({ action, primary }: { action: RowAction; primary: boolean }
   );
 }
 
-function TodaySkeleton() {
+/**
+ * The rows before the cards land: the same sheet and the same four rows with their real names (they are static), and
+ * the lines that count what is due held at their size (a row usually says two things). It used to be one short box,
+ * 120px or more shorter than the list it stood for, with the names and the footer links hidden behind it.
+ */
+function TodaySkeletonRows({ t }: { t: T }) {
+  const names = [
+    t('insights-family-staff', { defaultValue: 'Reading notes' }),
+    t('insights-family-interval', { defaultValue: 'Reading intervals' }),
+    t('insights-family-ear', { defaultValue: 'Ear training' }),
+    t('insights-family-sprint', { defaultValue: 'Sprint' }),
+  ];
   return (
-    <div aria-hidden="true" className="space-y-4">
-      <div className="rmm-sheet h-60 p-4">
-        <div className="app-skeleton h-6 w-32" />
-      </div>
-    </div>
+    <ul className="rmm-sheet divide-y divide-app-border">
+      {names.map((name, i) => (
+        <li key={name} className={ROW}>
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-app-text">{name}</p>
+            <div aria-hidden="true" className="flex h-5 items-center">
+              <span className={`app-skeleton h-3.5 ${i % 2 ? 'w-24' : 'w-32'}`} />
+            </div>
+            <div aria-hidden="true" className="flex h-5 items-center">
+              <span className={`app-skeleton h-3.5 ${i % 2 ? 'w-40' : 'w-28'}`} />
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -172,25 +193,28 @@ export function TodayPage() {
   return (
     <Shell title={t('today-title', { defaultValue: 'Today' })} busy={gate === 'loading'}>
       <CardsGateNotice state={gate} returnTo="/rmhmusic/today" />
-      {gate === 'loading' ? <TodaySkeleton /> : null}
-      {view ? (
-        <div className={`${arrival ?? ''} space-y-4`}>
-          <ul className="rmm-sheet divide-y divide-app-border">
-            {list.map((r) => (
-              <li key={r.family} className={ROW}>
-                <div className="min-w-0 space-y-0.5">
-                  <p className="text-app-text">{r.name}</p>
-                  {r.lines.map((line) => (
-                    <p key={line} className="text-sm text-app-text-muted">
-                      {line}
-                    </p>
-                  ))}
-                </div>
-                {r.action ? <ActionLink action={r.action} primary={r.family === primaryFamily} /> : null}
-              </li>
-            ))}
-          </ul>
-          {primaryFamily === undefined ? (
+      {gate === 'loading' || view ? (
+        <div className="space-y-4">
+          {view ? (
+            <ul className={`${arrival ?? ''} rmm-sheet divide-y divide-app-border`}>
+              {list.map((r) => (
+                <li key={r.family} className={ROW}>
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-app-text">{r.name}</p>
+                    {r.lines.map((line) => (
+                      <p key={line} className="text-sm text-app-text-muted">
+                        {line}
+                      </p>
+                    ))}
+                  </div>
+                  {r.action ? <ActionLink action={r.action} primary={r.family === primaryFamily} /> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <TodaySkeletonRows t={t} />
+          )}
+          {view && primaryFamily === undefined ? (
             <p className="text-app-text-muted">
               {t('today-all-done', { defaultValue: 'Nothing is waiting. Come back when a card is due.' })}
             </p>
