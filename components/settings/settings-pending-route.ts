@@ -8,4 +8,7 @@ import type * as SettingsPendingModule from './SettingsPending';
  */
 const load = () => import('./SettingsPending');
 
-export const settingsPending = (name: keyof typeof SettingsPendingModule) => lazyRouteComponent(load, name);
+/** Generic in the export, so each route's pendingComponent keeps that export's own props type. */
+export function settingsPending<K extends keyof typeof SettingsPendingModule>(name: K) {
+  return lazyRouteComponent(load, name);
+}

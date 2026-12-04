@@ -8,4 +8,7 @@ import type * as GamePagePendingModule from './GamePagePending';
  */
 const load = () => import('./GamePagePending');
 
-export const gamePagePending = (name: keyof typeof GamePagePendingModule) => lazyRouteComponent(load, name);
+/** Generic in the export, so each route's pendingComponent keeps that export's own props type. */
+export function gamePagePending<K extends keyof typeof GamePagePendingModule>(name: K) {
+  return lazyRouteComponent(load, name);
+}
