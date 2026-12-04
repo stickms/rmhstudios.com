@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import {
   CHART_INTERVALS,
   SHORT_HISTORY_INTERVALS,
+  TICK_INTERVALS,
   type CandleInterval,
   type ChartInterval,
   type Trade,
@@ -60,8 +61,9 @@ function ChartFeed({ engine }: { engine: ChartEngine }) {
   const tick = interval === 'tick';
 
   useEffect(() => {
-    const mode = tick ? 'tick' : SHORT_HISTORY_INTERVALS.includes(interval) ? 'seconds' : 'candles';
-    engine.setMode(mode, tick ? 1_000 : STEP_MS[interval as CandleInterval]);
+    const bars = (TICK_INTERVALS as readonly string[]).includes(interval);
+    const mode = tick ? 'tick' : bars ? 'tickbars' : SHORT_HISTORY_INTERVALS.includes(interval as CandleInterval) ? 'seconds' : 'candles';
+    engine.setMode(mode, tick || bars ? 1_000 : STEP_MS[interval as CandleInterval]);
   }, [engine, interval, tick]);
 
   useEffect(() => {
@@ -142,6 +144,8 @@ export function PriceChart() {
 
   const note = tick
     ? t('chart.historyTick', { defaultValue: 'Live trades: the last 1,000' })
+    : (TICK_INTERVALS as readonly string[]).includes(interval)
+      ? t('chart.historyTickBars', { defaultValue: '{{n}} trades per bar, from recent trade history', n: Number.parseInt(interval, 10) })
     : interval === '1s'
       ? t('chart.history1s', { defaultValue: '1s history: last 2 hours' })
       : interval === '5s'

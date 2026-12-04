@@ -54,6 +54,7 @@
   "chart.history1s": "1s history: last 2 hours",
   "chart.history5s": "5s history: last 6 hours",
   "chart.historyTick": "Live trades: the last 1,000",
+  "chart.historyTickBars": "{{n}} trades per bar, from recent trade history",
   "chart.ind.bb": "Bollinger Bands (20, 2)",
   "chart.ind.ema": "Exponential MA",
   "chart.ind.ma": "Moving average",

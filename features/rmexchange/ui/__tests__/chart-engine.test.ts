@@ -154,6 +154,31 @@ describe('ChartEngine candles', () => {
   });
 });
 
+describe('ChartEngine tick-count candles', () => {
+  it('draws the bars on rising index times, labels them with their own clock time, and maps drawings by timestamp', () => {
+    const f = fakeChart();
+    const e = new ChartEngine(el(), {}, f.create);
+    const { candle } = f.named();
+    e.setMode('tickbars');
+    // Two bars open in the same second, the third a minute later.
+    const bars = [c(1_000, 1), c(1_400, 2), c(61_000, 3)];
+    e.setCandles(bars);
+    expect(candle.calls.at(-1)).toEqual([
+      'setData',
+      [1, 2, 3].map((time, i) => ({ time, open: 1, high: 2, low: 0.5, close: i + 1 })),
+    ]);
+    // The open bar takes a trade: one update at its index time.
+    e.setCandles([...bars.slice(0, 2), c(61_000, 4)]);
+    expect(candle.calls.at(-1)).toEqual(['update', { time: 3, open: 1, high: 2, low: 0.5, close: 4 }]);
+    const fmt = (f.options().localization as { timeFormatter: (t: number) => string }).timeFormatter;
+    expect(fmt(2)).toBe(fmt(1));
+    expect(fmt(3)).not.toBe(fmt(1));
+    // A drawing anchored at a clock time lands between the bars around it: 31 s is halfway from bar 1 to bar 2.
+    expect(e.layer.logical(1_400)).toBe(1);
+    expect(e.layer.logical(31_200)).toBeCloseTo(1.5);
+  });
+});
+
 describe('ChartEngine tick mode', () => {
   it('backfills, then appends each new trade as an update on rising integer times', () => {
     const f = fakeChart();
