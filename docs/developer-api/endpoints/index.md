@@ -5,7 +5,7 @@
 
 # Endpoint reference
 
-Every endpoint in the public `v1` API — 134 across 25 groups. Paths are relative to `https://rmhstudios.com`. The same registry generates the [OpenAPI 3.1 document](https://rmhstudios.com/api/v1/openapi.json), so the two never disagree.
+Every endpoint in the public `v1` API — 151 across 26 groups. Paths are relative to `https://rmhstudios.com`. The same registry generates the [OpenAPI 3.1 document](https://rmhstudios.com/api/v1/openapi.json), so the two never disagree.
 
 | Group | Endpoints | Covers |
 | ----- | --------- | ------ |
@@ -34,6 +34,7 @@ Every endpoint in the public `v1` API — 134 across 25 groups. Paths are relati
 | [RMHLadder](./rmhladder.md) | 4 | `read:ladder`, `write:ladder` |
 | [RMH Homes](./rmh-homes.md) | 4 | `read:homes`, `write:homes` |
 | [Slice It](./slice-it.md) | 5 | `read:slice-it`, `read:slice-it-runs` |
+| [RMexcHange](./rmexchange.md) | 17 | `read:market`, `read:account`, `trade:orders` |
 
 ```{toctree}
 :maxdepth: 2
@@ -64,4 +65,5 @@ rmhcharacters
 rmhladder
 rmh-homes
 slice-it
+rmexchange
 ```

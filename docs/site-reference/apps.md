@@ -25,6 +25,7 @@ Generated from `lib/catalog`, the single source of truth every card on the site 
 | **RMHHomes** | [`/homes`](https://rmhstudios.com/homes) | Beta | required | `Housing` `Search` `Maps` `Beta` |
 | **Dunesday** | [`/dunesday`](https://rmhstudios.com/dunesday) | New | — | `Planner` `Movies` `AI` |
 | **RMHCharacters** | [`/rmhcharacters`](https://rmhstudios.com/rmhcharacters) | Beta | required | `Tabletop` `D&D` `Pathfinder` `AI` `Beta` |
+| **RMexcHange** | [`/rmexchange`](https://rmhstudios.com/rmexchange) | Beta | — | `Trading` `Simulation` `API` `Beta` |
 
 ## Unlisted
 
@@ -114,6 +115,12 @@ Every MCU film and series plus Dune, scheduled night by night before 18 Dec 2026
 RMHCharacters is a character creator and sheet for Dungeons & Dragons Fifth Edition (the 2024 rules) and Pathfinder Second Edition (Remaster). It computes every number from the rules, walks you through species or ancestry, background, class, abilities, feats and spells, tracks hit points, slots and conditions at the table, and levels you up with a preview of what each level grants. Ask the advisor what to take next. Characters import from and export to Foundry VTT, Pathbuilder 2e, D&D Beyond and Markdown, and print as a PDF sheet.
 
 **Route:** `/rmhcharacters` · **Catalog id:** `rmhcharacters` · **Status:** Beta · **Sign-in:** required
+
+### RMexcHange
+
+RMexcHange is a simulated stock and crypto exchange in play money. Twenty parody stocks and three RMH cryptos trade against a real limit order book kept liquid by five competing market-making firms. Trade from a TradingView-style screen or from code through the REST and WebSocket API, and climb the monthly leaderboard by return. RMHUSD cannot be bought, sold or turned into RMH Coins.
+
+**Route:** `/rmexchange` · **Catalog id:** `rmexchange` · **Status:** Beta · **Sign-in:** not required
 
 ### RMHdle
 

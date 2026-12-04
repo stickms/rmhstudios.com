@@ -30,15 +30,20 @@ Non-2xx responses use a stable envelope:
 | `canceled` | `conflict_error` | `409` |
 | `confirm_on_site` | `conflict_error` | `409` |
 | `conflict` | `conflict_error` | `409` |
+| `exchange_unavailable` | `api_error` | `503` |
 | `feature_not_available` | `authorization_error` | `403` |
 | `feature_restricted` | `authorization_error` | `403` |
 | `forbidden` | `authorization_error` | `403` |
 | `idempotency_conflict` | `conflict_error` | `409` |
+| `insufficient_funds` | `invalid_request_error` | `422` |
+| `insufficient_position` | `invalid_request_error` | `422` |
 | `insufficient_scope` | `authorization_error` | `403` |
 | `internal_error` | `api_error` | `500` |
 | `invalid_dates` | `invalid_request_error` | `400` |
 | `invalid_key` | `authentication_error` | `401` |
 | `invalid_media` | `invalid_request_error` | `400` |
+| `invalid_price` | `invalid_request_error` | `400` |
+| `invalid_qty` | `invalid_request_error` | `400` |
 | `invalid_recurrence` | `invalid_request_error` | `400` |
 | `invalid_request` | `invalid_request_error` | `400` |
 | `invalid_venue_url` | `invalid_request_error` | `400` |
@@ -47,6 +52,7 @@ Non-2xx responses use a stable envelope:
 | `key_expired` | `authentication_error` | `401` |
 | `key_suspended` | `authorization_error` | `403` |
 | `list_private` | `authorization_error` | `403` |
+| `market_closed` | `conflict_error` | `409` |
 | `method_not_allowed` | `invalid_request_error` | `405` |
 | `missing_key` | `authentication_error` | `401` |
 | `not_a_timeline` | `conflict_error` | `409` |
@@ -55,12 +61,14 @@ Non-2xx responses use a stable envelope:
 | `not_moderator` | `authorization_error` | `403` |
 | `party_closed` | `conflict_error` | `409` |
 | `payload_too_large` | `invalid_request_error` | `413` |
+| `post_only_would_cross` | `conflict_error` | `409` |
 | `quota_exceeded` | `rate_limit_error` | `429` |
 | `rate_limited` | `rate_limit_error` | `429` |
 | `rule_not_found` | `invalid_request_error` | `400` |
 | `sanction_refused` | `conflict_error` | `409` |
 | `subscription_required` | `authorization_error` | `403` |
 | `sync_window_expired` | `invalid_request_error` | `410` |
+| `unknown_symbol` | `not_found_error` | `404` |
 | `unprocessable` | `invalid_request_error` | `422` |
 
 <!-- END GENERATED: errors -->
