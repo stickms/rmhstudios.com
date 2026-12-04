@@ -59,7 +59,6 @@ import type {
   MedChartedTypeId,
   MedDegreeId,
   MedArrivalsRes,
-  MedReleaseTimesRes,
   MedSchoolFlowsRes,
   MedLiveRes,
   MedSourceId,
@@ -82,6 +81,7 @@ import type {
   LiveQuery,
   TodayQuery,
 } from './read-schemas';
+import type { MedReleaseTimesRes } from '../release-times.contract';
 import { buildSourceLinks } from './source-links';
 import { programLinksOf } from './program-links.server';
 

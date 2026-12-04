@@ -7,11 +7,11 @@ import {
   arrivalsQuery,
   forecastQuery,
   historyQuery,
-  releaseTimesQuery,
   schoolFactsQuery,
   secondariesQuery,
   sourceParamOf,
 } from '../medschools.queries';
+import { releaseTimesQuery } from '../release-times.queries';
 import type { SchoolSearch } from './school-search';
 import type { SourcePref } from '../engine/source-pref';
 

@@ -3,9 +3,9 @@
  * reader's own clock. Pure and client-safe; the caller passes the zones (the server never knows the reader's, so the
  * page renders the school's clock first and the reader's after hydration).
  */
-import { getZonedParts, zonedTimeToUtc } from '@/lib/core/zoned-time';
+import { deviceTimeZoneOrUtc, getZonedParts, zonedDateKey, zonedTimeToUtc } from '@/lib/core/zoned-time';
 import { forward } from '../engine/release-times';
-import type { MedReleaseWindowDto } from '../medschools.contract';
+import type { MedReleaseWindowDto } from '../release-times.contract';
 
 /** Times are shown to the nearest 5 minutes: reports are noisy, a minute would claim more than they know. */
 export const SHOWN_STEP = 5;
@@ -48,8 +48,8 @@ export function formatClock(instant: Date, locale: string, timeZone?: string): s
 /** A window as the reader's clock shows it: "2:00 – 2:40 PM"; across midnight "11:30 PM – 12:20 AM". */
 export function formatClockRange(from: Date, to: Date, locale: string, timeZone?: string): string {
   const fmt = clock(locale, timeZone);
-  const day = (d: Date) =>
-    new Intl.DateTimeFormat('en-CA', { dateStyle: 'short', ...(timeZone ? { timeZone } : {}) }).format(d);
+  const zone = timeZone ?? deviceTimeZoneOrUtc();
+  const day = (d: Date) => zonedDateKey(d, zone);
   // `formatRange` prints the dates when the two ends fall on different days; a time of day never needs them.
   return day(from) === day(to) && typeof fmt.formatRange === 'function'
     ? fmt.formatRange(from, to)

@@ -1,6 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
-import { getMedSchoolReleaseTimesApi } from '@features/medschools/medschools.contract';
+import { getMedSchoolReleaseTimesApi } from '@features/medschools/release-times.contract';
 import { releaseTimesQuery } from './read-schemas';
 import { getReleaseTimes } from './read.server';
 

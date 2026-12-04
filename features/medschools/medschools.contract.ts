@@ -334,38 +334,6 @@ export interface MedArrivalsRes {
   cycles: { cycleYear: number; count: number; firstOn: string; medianOn: string }[];
 }
 
-/** One favourite time: minutes of the day in the response's `zone` (`end` below `start` wraps past midnight). */
-export interface MedReleaseWindowDto {
-  start: number;
-  end: number;
-  /** Where reports peak inside the window. */
-  peak: number;
-  /** Reports inside the window, and on how many different days. */
-  reports: number;
-  days: number;
-  /** `reports` over every timed report of the type, 0 to 1. */
-  share: number;
-}
-
-/** A result type's favourite times; `verdict` is `windows`, `spread` (no cluster) or `thin` (too few reports). */
-export interface MedReleaseTypeDto {
-  eventType: 'INTERVIEW' | 'SECONDARY' | 'ACCEPTANCE' | 'WAITLIST' | 'REJECTION' | 'HOLD';
-  reports: number;
-  days: number;
-  verdict: 'windows' | 'spread' | 'thin';
-  windows: MedReleaseWindowDto[];
-}
-
-export interface MedReleaseTimesRes {
-  program: MedProgramFilter;
-  /** The school's clock (IANA zone) the minutes are in; the page shows them in the reader's own zone. */
-  zone: string;
-  /** The cycles pooled, newest first. */
-  cycles: number[];
-  /** Every release type, always, in a fixed order. */
-  types: MedReleaseTypeDto[];
-}
-
 export interface MedLiveRes {
   events: LiveEventDto[];
   nextCursor: string | null;
@@ -457,11 +425,6 @@ export const getMedSchoolArrivalsApi = endpoint<{
   query: { program?: MedProgramFilter | undefined; type?: MedChartedTypeId | undefined };
   res: MedArrivalsRes;
 }>()({ method: 'GET', path: '/api/medschools/schools/$slug/arrivals' });
-
-export const getMedSchoolReleaseTimesApi = endpoint<{
-  query: { program?: MedProgramFilter | undefined };
-  res: MedReleaseTimesRes;
-}>()({ method: 'GET', path: '/api/medschools/schools/$slug/release-times' });
 
 /** The signals the nearest-members group was ranked on (names only, never members). */
 export type MedCohortBasis = 'schools' | 'program' | 'timing' | 'stats';

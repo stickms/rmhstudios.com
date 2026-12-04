@@ -15,7 +15,6 @@ import {
   getMedSchoolActivityApi,
   getMedSchoolApi,
   getMedSchoolArrivalsApi,
-  getMedSchoolReleaseTimesApi,
   getMedCohortApi,
   getMedSchoolFlowsApi,
   getMedSchoolForecastApi,
@@ -55,9 +54,9 @@ const keeping = <O extends object, P>(options: O, placeholderData: P) => ({ ...o
  * tabs stay fresh for 5 minutes and in memory for 30: going back to a school or a tab, or a tab the page fetched in the
  * background (`ui/prefetch-tabs.ts`), renders straight from the cache (owner 2026-11-24). The live feed keeps its own.
  */
-const SCHOOL_STALE = 5 * 60_000;
+export const SCHOOL_STALE = 5 * 60_000;
 const SCHOOL_GC = 30 * 60_000;
-const schoolScoped = <O extends object>(options: O, slug: string) => ({
+export const schoolScoped = <O extends object>(options: O, slug: string) => ({
   ...options,
   gcTime: SCHOOL_GC,
   placeholderData: keepWithinSchool(slug),
@@ -152,18 +151,6 @@ export const arrivalsQuery = (slug: string, q: { program: MedProgramFilter; type
     contractQuery(
       ['medschools', 'arrivals', slug, q],
       getMedSchoolArrivalsApi,
-      { params: { slug }, query: q },
-      { staleTime: SCHOOL_STALE },
-    ),
-    slug,
-  );
-
-/** Favourite times of day for every release type (Interviews overview); public and user-independent. */
-export const releaseTimesQuery = (slug: string, q: { program: MedProgramFilter }) =>
-  schoolScoped(
-    contractQuery(
-      ['medschools', 'release-times', slug, q],
-      getMedSchoolReleaseTimesApi,
       { params: { slug }, query: q },
       { staleTime: SCHOOL_STALE },
     ),
