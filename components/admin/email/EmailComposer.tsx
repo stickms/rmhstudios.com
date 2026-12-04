@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { toast } from '@/lib/toast';
@@ -473,7 +473,13 @@ export function EmailComposer() {
             })}
           </p>
         ) : previewing && !preview ? (
-          <Spinner />
+          // The count line's shape; the live region around it announces the words, not a nested status.
+          <div>
+            <span className="sr-only">
+              {t('email-preview-counting', { defaultValue: 'Counting who will receive this…' })}
+            </span>
+            <SkeletonText variant="t-body" widths={['16rem']} />
+          </div>
         ) : preview ? (
           <>
             <p className="t-body text-site-text">

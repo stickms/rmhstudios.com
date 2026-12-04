@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { api } from '@/lib/contract/client';
 import {
   adminAlbumDelete,
@@ -181,23 +181,7 @@ function ManageAlbumPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <PageLayout
-        title={t('manage-album', { defaultValue: 'Manage Album' })}
-        backTo="/admin/albums"
-        backLabel={t('back-to-albums', { defaultValue: 'All albums' })}
-        wide
-      >
-        <AdminBody width="narrow">
-          <div className="flex justify-center py-12">
-            <Spinner />
-          </div>
-        </AdminBody>
-      </PageLayout>
-    );
-  }
-  if (!album) {
+  if (!loading && !album) {
     return (
       <PageLayout
         title={t('manage-album', { defaultValue: 'Manage Album' })}
@@ -212,14 +196,16 @@ function ManageAlbumPage() {
     );
   }
 
+  // While the album loads the form is its real self, disabled: the fields, the uploader (the album id is in the URL)
+  // and the delete action. Only the slug and the slides wait.
   return (
     <PageLayout
-      title={album.title}
+      title={album?.title ?? t('manage-album', { defaultValue: 'Manage Album' })}
       backTo="/admin/albums"
       backLabel={t('back-to-albums', { defaultValue: 'All albums' })}
       wide
     >
-      <AdminBody width="narrow" className={arrival}>
+      <AdminBody width="narrow">
         {/* Album details: fields on the page gutter. */}
         <div className="relative flex flex-col gap-3">
           <Input aria-label={t('album-title-label', { defaultValue: 'Album title' })}
@@ -227,6 +213,7 @@ function ManageAlbumPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={120}
+            disabled={!album}
             placeholder={t('album-title-label', { defaultValue: 'Album title' })}
             className="font-semibold"
           />
@@ -238,6 +225,7 @@ function ManageAlbumPage() {
             })}
             rows={2}
             maxLength={2000}
+            disabled={!album}
           />
           <div className="flex flex-wrap items-center gap-3">
             <Button
@@ -248,11 +236,30 @@ function ManageAlbumPage() {
             >
               {t('save-details', { defaultValue: 'Save details' })}
             </Button>
-            <span className="t-meta min-w-0 break-all">/library/albums/{album.slug}</span>
+            {album ? (
+              <span className={`t-meta min-w-0 break-all ${arrival ?? ''}`}>/library/albums/{album.slug}</span>
+            ) : (
+              <SkeletonText variant="t-meta" widths={['12rem']} />
+            )}
           </div>
         </div>
 
-        <AlbumUploader albumId={album.id} onUploaded={onUploaded} />
+        <AlbumUploader albumId={album?.id ?? id} onUploaded={onUploaded} />
+
+        {!album ? (
+          <div
+            className="flex flex-col gap-3"
+            role="status"
+            aria-label={t('album-loading', { defaultValue: 'Loading the album' })}
+          >
+            <SkeletonText variant="t-body" widths={['12rem']} />
+            <div aria-hidden className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+              {Array.from({ length: 10 }, (_, i) => (
+                <Skeleton key={i} className="aspect-square w-full" />
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         {slides.length > 0 && (
           <div className="flex flex-col gap-3">
@@ -263,7 +270,7 @@ function ManageAlbumPage() {
                 defaultValue: '{{count}} items · drag to reorder',
               })}
             </p>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+            <div className={`grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 ${arrival ?? ''}`}>
               {slides.map((slide, index) => (
                 <div
                   key={slide.id}
@@ -309,7 +316,7 @@ function ManageAlbumPage() {
 
         {/* Danger zone */}
         <div className="flex justify-end border-t border-site-border pt-4 first:border-t-0 first:pt-0">
-          <Button variant="danger" onClick={deleteAlbum}>
+          <Button variant="danger" onClick={deleteAlbum} disabled={!album}>
             <Trash2 aria-hidden="true" /> {t('delete-album', { defaultValue: 'Delete album' })}
           </Button>
         </div>

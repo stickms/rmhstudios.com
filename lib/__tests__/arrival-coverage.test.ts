@@ -25,6 +25,8 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
     'the recents shelf placeholder, drawn only by the library pending page (components/steam/LibraryPending.tsx), which is the real page: nothing else in it arrives',
   'components/admin/AdminRowsSkeleton.tsx':
     'the admin rule-list and table-body placeholders; each admin list that draws one owns the swap (useArrival on its list)',
+  'components/admin/MDXEditorPending.tsx':
+    'the blog editor frame while its chunk loads; the two blog routes draw it as an ArrivalSuspense fallback, which owns the swap',
   'components/feed/CommunitiesSkeleton.tsx':
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
 };

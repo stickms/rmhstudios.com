@@ -118,7 +118,7 @@ export function MetricChart({
               </span>{' '}
               {fmtTime(cur.t, withDate)}
               {curDeploy && (
-                <span className="ml-2 text-site-text">
+                <span className="ms-2 text-site-text">
                   {t('chart-after-deploy', {
                     defaultValue: 'after deploy {{sha}} ({{status}})',
                     sha: curDeploy.sha,

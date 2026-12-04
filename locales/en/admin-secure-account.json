@@ -18,6 +18,7 @@
   "help": "Cuts off whoever else may be using this account without banning the member. Passkeys, linked sign-in accounts and the password stay. A signed-out browser can still read pages for up to 5 minutes, and an open live connection stays until it reconnects.",
   "include-legend": "Include",
   "load-failed": "Could not load this account.",
+  "loading": "Loading this account",
   "methods-heading": "Sign-in methods kept",
   "methods-none": "No passkeys or linked accounts.",
   "notice-body": "RMH Studios staff secured your account after a report that it may have been accessed by someone else. What changed: {{list}}. Change your password and remove any passkeys or linked sign-in accounts you do not recognise.",

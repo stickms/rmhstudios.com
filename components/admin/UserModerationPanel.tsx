@@ -13,7 +13,9 @@ import { Button } from '@/components/ui/button';
 import { AdminOwnedCommunities } from '@/components/communities/AdminOwnedCommunities';
 import { Textarea } from '@/components/ui/textarea';
 import { Select } from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
+import { useArrival } from '@/components/ui/arrive';
 import { toast } from '@/lib/toast';
 import { api } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
@@ -82,6 +84,7 @@ export function UserModerationPanel({
     staleTime: 0,
   });
   const data: AdminUserModeration | undefined = query.data;
+  const arrival = useArrival(!query.isPending);
 
   /** Re-read the record after an action and hand the table its new counts. */
   const load = async () => {
@@ -216,14 +219,9 @@ export function UserModerationPanel({
     }
   };
 
-  if (query.isPending) {
-    return (
-      <div className="order-last flex basis-full justify-center py-4 text-site-text-muted">
-        <Spinner />
-      </div>
-    );
-  }
-  if (!data) {
+  // While the record loads the panel is its real self: the action row (only the suspend slot waits to know which
+  // way it goes), the section labels and the sections that load on their own. The counts and strikes wait.
+  if (!data && !query.isPending) {
     return (
       <p className="t-body order-last basis-full text-site-danger">
         {t('mod-load-failed', {
@@ -233,11 +231,16 @@ export function UserModerationPanel({
     );
   }
 
-  const activeRestrictions = data.restrictions.filter((r) => r.active).length;
+  const activeRestrictions = data ? data.restrictions.filter((r) => r.active).length : 0;
 
   return (
     <div className="order-last basis-full space-y-4 border-t border-site-border pt-3">
-      <p className="t-meta">
+      {!data ? (
+        <div role="status" aria-label={t('mod-loading', { defaultValue: 'Loading this member’s record' })}>
+          <SkeletonText variant="t-meta" widths={['16rem']} />
+        </div>
+      ) : (
+      <p className={cn('t-meta', arrival)}>
         {t('mod-summary', {
           strikes: data.activeStrikes,
           timeouts: activeRestrictions,
@@ -255,6 +258,7 @@ export function UserModerationPanel({
           </>
         )}
       </p>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="default" aria-expanded={form === 'strike'} onClick={() => openForm('strike')}>
@@ -278,7 +282,13 @@ export function UserModerationPanel({
           </Button>
         )}
         {!isAdminUser &&
-          (data.bannedUntil ? (
+          (!data ? (
+            <Button size="sm" variant="danger" disabled>
+              {t('mod-ban', {
+                defaultValue: 'Suspend account',
+              })}
+            </Button>
+          ) : data.bannedUntil ? (
             <Button size="sm" variant="default" disabled={busy} onClick={unban}>
               {t('mod-unban', {
                 defaultValue: 'Lift suspension',
@@ -385,7 +395,7 @@ export function UserModerationPanel({
         </div>
       )}
 
-      {data.restrictions.length > 0 && (
+      {data && data.restrictions.length > 0 && (
         <section className="space-y-2">
           <h3 className="t-label">
             {t('mod-timeouts-heading', {
@@ -404,14 +414,24 @@ export function UserModerationPanel({
             defaultValue: 'Strikes',
           })}
         </h3>
-        {data.strikes.length === 0 ? (
+        {!data ? (
+          <AdminRowsSkeleton
+            label={t('mod-strikes-loading', { defaultValue: 'Loading strikes' })}
+            rows={2}
+            lines={['t-body', 't-meta']}
+            widths={['60%', '35%']}
+            lineClassName="mt-1"
+            listClassName="divide-y divide-site-border border-y border-site-border"
+            rowClassName="py-3"
+          />
+        ) : data.strikes.length === 0 ? (
           <p className="t-body text-site-text-muted">
             {t('mod-no-strikes', {
               defaultValue: 'No strikes.',
             })}
           </p>
         ) : (
-          <ul className="divide-y divide-site-border border-y border-site-border">
+          <ul className={cn('divide-y divide-site-border border-y border-site-border', arrival)}>
             {data.strikes.map((s) => (
               <li key={s.id} className={cn('py-3', !s.active && 'opacity-60')}>
                 <p className={cn('t-body text-site-text', s.appealStatus === 'OVERTURNED' && 'line-through')}>

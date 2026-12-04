@@ -15,7 +15,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select } from '@/components/ui/select';
 import { SearchField } from '@/components/ui/search-field';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useArrival } from '@/components/ui/arrive';
 import { toast } from '@/lib/toast';
@@ -364,9 +364,15 @@ export function ModeratorNotes({
       />
 
       {query.isPending ? (
-        <div className="flex justify-center py-3 text-site-text-muted">
-          <Spinner />
-        </div>
+        <AdminRowsSkeleton
+          label={t('notes-loading', { defaultValue: 'Loading notes' })}
+          rows={2}
+          lines={['t-meta', 't-body', 't-body']}
+          widths={['12rem', '85%', '55%']}
+          lineClassName="mt-2"
+          listClassName="divide-y divide-site-border border-y border-site-border"
+          rowClassName="py-3"
+        />
       ) : query.isError ? (
         <p className="t-body text-site-danger">
           {t('load-failed', {
@@ -554,15 +560,11 @@ export function ModeratorNotes({
             size="sm"
             variant="ghost"
             onClick={() => void query.fetchNextPage()}
-            disabled={query.isFetchingNextPage}
+            loading={query.isFetchingNextPage}
           >
-            {query.isFetchingNextPage ? (
-              <Spinner />
-            ) : (
-              t('load-more', {
-                defaultValue: 'Load more',
-              })
-            )}
+            {t('load-more', {
+              defaultValue: 'Load more',
+            })}
           </Button>
         </div>
       )}

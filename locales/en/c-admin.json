@@ -20,6 +20,7 @@
   "description-label": "Description",
   "description-placeholder": "A short summary of the post...",
   "editing-title": "Editing: {{title}}",
+  "editor-loading": "Opening the editor",
   "failed-to-create-post": "Failed to create post",
   "field-content-file": "Content file",
   "generate-initial-preview": "Generate Initial Preview",

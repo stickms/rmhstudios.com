@@ -10,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useArrival } from '@/components/ui/arrive';
 import { toast } from '@/lib/toast';
@@ -178,7 +178,28 @@ export function SecureAccountSection({
       </p>
 
       {query.isPending ? (
-        <Spinner />
+        // The five counted things are chrome: their names draw for real, the counts wait.
+        <ul
+          className="border-y border-site-border"
+          role="status"
+          aria-label={t('loading', { defaultValue: 'Loading this account' })}
+        >
+          {[
+            t('count-sessions', { defaultValue: 'Signed-in sessions' }),
+            t('count-api-keys', { defaultValue: 'API keys' }),
+            t('count-rmhcode', { defaultValue: 'RMHCode sign-ins' }),
+            t('count-webhooks', { defaultValue: 'Enabled webhooks' }),
+            t('count-calendar', { defaultValue: 'Calendar link' }),
+          ].map((label, i) => (
+            <li
+              key={label}
+              className={`t-body flex justify-between py-2 ${i < 4 ? 'border-b border-site-border' : ''}`}
+            >
+              <span>{label}</span>
+              <SkeletonText variant="t-meta" widths={['3ch']} lineClassName="justify-end" className="w-10" />
+            </li>
+          ))}
+        </ul>
       ) : query.isError || !preview ? (
         <p className="t-body text-site-danger" role="alert">
           {t('load-failed', {

@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { send, useInsight } from './api';
@@ -147,7 +147,13 @@ export function ExperimentsTab() {
       </form>
 
       {loading ? (
-        <Spinner />
+        <AdminRowsSkeleton
+          label={t('experiments-loading', { defaultValue: 'Loading experiments' })}
+          rows={3}
+          lines={['t-heading', 't-meta', 't-body']}
+          widths={['35%', '50%', '70%']}
+          lineClassName="mt-2"
+        />
       ) : (
         <ul className={cn('divide-y divide-site-border border-t border-site-border', arrival)}>
           {(data?.experiments ?? []).map((x) => (

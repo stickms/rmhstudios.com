@@ -14,7 +14,7 @@ import { PageLayout } from '@/components/feed/PageLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/contract/client';
@@ -116,9 +116,21 @@ function AdminAlbumsPage() {
         </form>
 
         {loading ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="aspect-4/3 rounded-site" />
+          // Six cards (whole rows at two and three columns), each the real card's cover and its three caption lines.
+          <div
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+            role="status"
+            aria-label={t('albums-loading', { defaultValue: 'Loading albums' })}
+          >
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} aria-hidden className="flex min-w-0 flex-col">
+                <Skeleton className="aspect-4/3 w-full rounded-site" />
+                <div className="flex flex-col gap-1 py-2">
+                  <SkeletonText variant="t-body" widths={['70%']} />
+                  <SkeletonText variant="t-meta" widths={['85%']} />
+                  <SkeletonText variant="t-meta" widths={['40%']} />
+                </div>
+              </div>
             ))}
           </div>
         ) : albums.length === 0 ? (
