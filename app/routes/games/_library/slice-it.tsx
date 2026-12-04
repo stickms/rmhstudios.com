@@ -1,4 +1,4 @@
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 
 
@@ -17,6 +17,7 @@ import { sliceItHub, type HubPayload } from '@features/slice-it/engine/hub.serve
 // page for the fallback (docs/archive/2026/fouc-audit-2026-10-06.md §13).
 import { SliceItHub } from '@features/slice-it/ui/SliceItHub';
 import { ArrivalSuspense } from '@/components/ui/arrive';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 /**
  * V12 — Slice It!'s own indexable surface.
@@ -72,7 +73,7 @@ export const Route = createFileRoute('/games/_library/slice-it')({
   }),
   loader: () => fetchHub(),
   component: SliceItHubPage,
-  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'SliceItPending'),
+  pendingComponent: gamePagePending('SliceItPending'),
 });
 
 function SliceItHubPage() {

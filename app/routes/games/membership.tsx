@@ -1,9 +1,10 @@
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getUserTier, type Tier } from '@/lib/entitlements';
 import { MembershipPage } from '@/components/steam/MembershipPage';
 import { noindexHead } from '@/lib/seo';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 const fetchTier = createServerFn({ method: 'GET' }).handler(async (): Promise<{ tier: Tier | null }> => {
   const session = await getRequestSession();
@@ -15,7 +16,7 @@ export const Route = createFileRoute('/games/membership')({
   head: () => noindexHead('Membership'),
   loader: () => fetchTier(),
   component: MembershipRoute,
-  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'MembershipPending'),
+  pendingComponent: gamePagePending('MembershipPending'),
 });
 
 function MembershipRoute() {

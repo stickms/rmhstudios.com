@@ -6,7 +6,7 @@
 
 import { useMemo, useState } from 'react';
 import { SendFeedback } from '@/components/feedback/SendFeedback';
-import { createFileRoute, lazyRouteComponent, Link } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { fetchOwnedThemes } from '@/lib/themes/owned-themes.functions';
 import { useTranslation } from 'react-i18next';
 import { settingsNavText } from '@/components/settings/settings-nav-labels';
@@ -19,6 +19,7 @@ import { useSession } from '@/components/Providers';
 import { SearchField } from '@/components/ui/search-field';
 import { LOCALES } from '@/lib/i18n/config';
 import { SETTINGS_DESTINATIONS, filterSettings, type SettingsGroup } from '@/lib/settings-nav';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/')({
   head: () => ({
@@ -26,7 +27,7 @@ export const Route = createFileRoute('/_site/settings/')({
   }),
   loader: async () => ({ ownedThemes: await fetchOwnedThemes() }),
   // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
-  pendingComponent: lazyRouteComponent(() => import('@/components/settings/SettingsPending'), 'SettingsIndexPending'),
+  pendingComponent: settingsPending('SettingsIndexPending'),
   component: SettingsPage,
 });
 

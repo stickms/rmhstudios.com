@@ -6,7 +6,7 @@
  * whereas the Appearance section controls the site-wide theme for this viewer.
  */
 
-import { createFileRoute, lazyRouteComponent, Link } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { ChevronRight, Sparkles } from 'lucide-react';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { profileLinksQuery } from '@/lib/profile-links/profile-links.queries';
@@ -25,6 +25,7 @@ import ProfilePlusSettings from '@/components/profile/plus/ProfilePlusSettings';
 import BirthdaySettings from '@/components/gifting/BirthdaySettings';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/profile')({
   head: () => ({
@@ -32,7 +33,7 @@ export const Route = createFileRoute('/_site/settings/profile')({
   }),
   loader: ({ context }) => prefetchRouteQuery(context.queryClient, profileLinksQuery()),
   // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
-  pendingComponent: lazyRouteComponent(() => import('@/components/settings/SettingsPending'), 'ProfilePending'),
+  pendingComponent: settingsPending('ProfilePending'),
   component: ProfileCustomizationPage,
 });
 

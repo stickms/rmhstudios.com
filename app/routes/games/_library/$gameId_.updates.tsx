@@ -1,4 +1,4 @@
-import { createFileRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
+import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { useTranslation } from 'react-i18next';
 import { RssLink } from '@/components/feed/RssLink';
@@ -11,6 +11,7 @@ import type { FollowState } from '@/lib/arcade/updates.contract';
 import { SITE_URL, buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 import { breadcrumbSchema, jsonLdScript } from '@/lib/schema';
 import { GAMES_INDEX_PATH } from '@/lib/seo-catalog';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 interface UpdatesPayload {
   gameId: string;
@@ -100,7 +101,7 @@ export const Route = createFileRoute('/games/_library/$gameId_/updates')({
       data: params.gameId,
     }),
   component: UpdatesPage,
-  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'GameUpdatesPending'),
+  pendingComponent: gamePagePending('GameUpdatesPending'),
 });
 
 function UpdatesPage() {

@@ -1,4 +1,4 @@
-import { createFileRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
+import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { games, apps } from '@/lib/catalog';
@@ -25,6 +25,7 @@ import { orFallback } from '@/lib/errors/settle';
 import { listPersonalBests } from '@/lib/game/personal-bests.server';
 import { getGameScoreRules, scoredGameIds } from '@/lib/game/registry';
 import type { PersonalBestsData } from '@/components/steam/GamePage';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 interface HubPayload {
   gameId: string;
@@ -194,7 +195,7 @@ export const Route = createFileRoute('/games/_library/$gameId')({
   loader: ({ params }) => fetchHub({ data: params.gameId }),
   component: GameHubPage,
   // The hero, Play button, hub links and About card are catalog data: they draw while the hub's data loads.
-  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'GamePagePending'),
+  pendingComponent: gamePagePending('GamePagePending'),
 });
 
 function GameHubPage() {

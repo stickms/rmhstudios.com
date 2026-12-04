@@ -1,9 +1,10 @@
-import { createFileRoute, lazyRouteComponent, redirect } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getInventory } from '@/lib/cards/inventory.server';
 import { InventoryPage } from '@/components/steam/InventoryPage';
 import { noindexHead } from '@/lib/seo';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 const fetchInventory = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await getRequestSession();
@@ -20,7 +21,7 @@ export const Route = createFileRoute('/games/inventory')({
     return data;
   },
   component: InventoryRoute,
-  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'InventoryPending'),
+  pendingComponent: gamePagePending('InventoryPending'),
 });
 
 function InventoryRoute() {

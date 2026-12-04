@@ -1,10 +1,11 @@
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { AppearancePanel } from '@/components/settings/AppearancePanel';
 import { AccessPrefsPanel } from '@/components/access/AccessPrefsPanel';
 import { SettingsPageBody } from '@/components/settings/SettingsSection';
 import { fetchOwnedThemes } from '@/lib/themes/owned-themes.functions';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/appearance')({
   head: () => ({
@@ -12,7 +13,7 @@ export const Route = createFileRoute('/_site/settings/appearance')({
   }),
   loader: async () => ({ ownedThemes: await fetchOwnedThemes() }),
   // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
-  pendingComponent: lazyRouteComponent(() => import('@/components/settings/SettingsPending'), 'AppearancePending'),
+  pendingComponent: settingsPending('AppearancePending'),
   component: AppearanceSettingsPage,
 });
 

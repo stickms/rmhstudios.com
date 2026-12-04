@@ -1,4 +1,4 @@
-import { createFileRoute, lazyRouteComponent, notFound, redirect } from '@tanstack/react-router';
+import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { prisma } from '@/lib/prisma.server';
@@ -6,6 +6,7 @@ import { userDisplaySelect, resolveUserDisplay } from '@/lib/user-display';
 import { getTradeInventories, TradeError } from '@/lib/cards/trades.server';
 import { TradeComposer } from '@/components/steam/TradeComposer';
 import { noindexHead } from '@/lib/seo';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 const fetchComposer = createServerFn({ method: 'GET' })
   .validator((id: string) => id)
@@ -44,7 +45,7 @@ export const Route = createFileRoute('/games/trades/new/$id')({
     return data;
   },
   component: ComposerRoute,
-  pendingComponent: lazyRouteComponent(() => import('@/components/steam/GamePagePending'), 'CommunityPending'),
+  pendingComponent: gamePagePending('CommunityPending'),
 });
 
 function ComposerRoute() {

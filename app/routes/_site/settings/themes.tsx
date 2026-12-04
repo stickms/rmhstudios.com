@@ -9,7 +9,7 @@
  * redirects here.
  */
 
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
@@ -18,6 +18,7 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { getUserTier } from '@/lib/entitlements';
 import { listMyThemes, listShop, listOwnedThemes } from '@/lib/themes/themes.server';
 import type { UserThemeView } from '@/lib/themes/tokens';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 interface StudioData {
   mine: UserThemeView[];
@@ -45,7 +46,7 @@ export const Route = createFileRoute('/_site/settings/themes')({
   }),
   loader: () => fetchStudio(),
   // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
-  pendingComponent: lazyRouteComponent(() => import('@/components/settings/SettingsPending'), 'ThemesPending'),
+  pendingComponent: settingsPending('ThemesPending'),
   component: ThemeStudioPage,
 });
 

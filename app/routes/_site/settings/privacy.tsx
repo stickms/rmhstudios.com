@@ -3,7 +3,7 @@
  * for the signed-in user.
  */
 
-import { createFileRoute, lazyRouteComponent, Link } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
@@ -32,6 +32,7 @@ import { CookieConsentControls } from '@/components/site/CookieConsentControls';
 import { useSession } from '@/components/Providers';
 import { SettingsPageBody } from '@/components/settings/SettingsSection';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/privacy')({
   head: () => ({
@@ -50,7 +51,7 @@ export const Route = createFileRoute('/_site/settings/privacy')({
     return undefined;
   },
   // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
-  pendingComponent: lazyRouteComponent(() => import('@/components/settings/SettingsPending'), 'PrivacyPending'),
+  pendingComponent: settingsPending('PrivacyPending'),
   component: PrivacySettingsPage,
 });
 
