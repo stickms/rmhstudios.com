@@ -246,6 +246,8 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
       'rmh-medschool-ask-think',
       // The login painting shown on the last visit, so the next visit picks a different one.
       'rmh-login-art',
+      // RMexcHange: whether Esc asks before cancelling every open order in the symbol.
+      'rmexchange.escConfirm',
     ],
     personal: false,
   },

@@ -57,7 +57,9 @@ export function Positions() {
             <td className={`${TD} text-end`}>{formatDec(p.qty, qdOf(p.symbol, markets))}</td>
             <td className={`${TD} text-end`}>{formatDec(p.avgPx, 2)}</td>
             <td className={`${TD} hidden text-end sm:table-cell`}>{formatDec(p.last, 2)}</td>
-            <td className={`${TD} text-end ${toneOf(p.unrealizedPnl)}`}><Num>{formatDec(p.unrealizedPnl, 2, { signed: true })}</Num></td>
+            <td className={`${TD} text-end ${toneOf(p.unrealizedPnl)}`}>
+              <Num>{formatDec(p.unrealizedPnl, 2, { signed: true })}</Num>
+            </td>
             <td className={`${TD} text-end`}>
               <Button size="xs" onClick={() => close(p)}>
                 {t('positions.close', { defaultValue: 'Close' })}
@@ -97,15 +99,28 @@ export function OpenOrders() {
             <tr key={o.id} className="border-b border-site-border">
               <td className={TD}>{o.symbol}</td>
               <td className={`${TD} ${o.side === 'buy' ? 'text-site-success' : 'text-site-danger'}`}>
-                {o.side === 'buy' ? t('ticket.buy', { defaultValue: 'Buy' }) : t('ticket.sell', { defaultValue: 'Sell' })}
+                {o.side === 'buy'
+                  ? t('ticket.buy', { defaultValue: 'Buy' })
+                  : t('ticket.sell', { defaultValue: 'Sell' })}
               </td>
-              <td className={`${TD} text-end`}>{o.price ? formatDec(o.price, 2) : t('ticket.market', { defaultValue: 'Market' })}</td>
+              <td className={`${TD} text-end`}>
+                {o.price ? formatDec(o.price, 2) : t('ticket.market', { defaultValue: 'Market' })}
+              </td>
               <td className={`${TD} text-end`}>
                 {formatDec(o.filledQty ?? '0', qd)} / {formatDec(o.qty, qd)}
               </td>
               <td className={`${TD} uppercase`}>{o.tif}</td>
               <td className={`${TD} text-end`}>
-                <Button size="xs" onClick={() => void ex.source.cancelOrder(o.id).catch(() => undefined)}>
+                <Button
+                  size="xs"
+                  onClick={() =>
+                    void ex.source
+                      .cancelOrder(o.id)
+                      .catch((err: unknown) =>
+                        toast.error(errorMessage(t, err instanceof ExchangeError ? err.code : 'exchange_unavailable')),
+                      )
+                  }
+                >
                   {t('orders.cancel', { defaultValue: 'Cancel' })}
                 </Button>
               </td>
@@ -147,7 +162,9 @@ export function Fills() {
             <td className={`${TD} text-end`}>{formatDec(f.qty, qdOf(f.symbol, markets))}</td>
             <td className={`${TD} text-end`}>{formatDec(f.fee, 2)}</td>
             <td className={TD}>
-              {f.liquidity === 'maker' ? t('ticket.maker', { defaultValue: 'maker' }) : t('ticket.taker', { defaultValue: 'taker' })}
+              {f.liquidity === 'maker'
+                ? t('ticket.maker', { defaultValue: 'maker' })
+                : t('ticket.taker', { defaultValue: 'taker' })}
             </td>
           </tr>
         ))}

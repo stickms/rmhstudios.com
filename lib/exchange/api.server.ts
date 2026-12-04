@@ -16,6 +16,7 @@
 import { randomBytes } from 'node:crypto';
 import { auth } from '@/lib/auth';
 import { hasSessionCookie } from '@/lib/session-cookie';
+import { orFallback } from '@/lib/errors/settle';
 import { CORS_HEADERS } from '@/lib/api/developer-auth.server';
 import { withDeveloperApi } from '@/lib/api/with-developer-api.server';
 import { hasScope } from '@/lib/api/scopes';
@@ -134,7 +135,9 @@ async function viaSession(
   let userId: string | null = null;
   try {
     if (hasSessionCookie(request.headers)) {
-      const session = await auth.api.getSession({ headers: request.headers }).catch(() => null);
+      const session = await orFallback(auth.api.getSession({ headers: request.headers }), null, {
+        source: 'exchange:session',
+      });
       userId = session?.user?.id ?? null;
     }
     if (!userId && access !== 'market') return res.error('missing_key', 'Sign in or send an API key.', 401);
@@ -169,9 +172,14 @@ async function withSiteIdempotency(
 ): Promise<Response> {
   const path = new URL(request.url).pathname;
   const claim = await claimIdempotency(userId, key, request.method, path, hashBody(await request.clone().text()));
-  if (claim.kind === 'invalid') return res.error('invalid_request', 'Idempotency-Key must be at most 255 characters.', 400);
+  if (claim.kind === 'invalid')
+    return res.error('invalid_request', 'Idempotency-Key must be at most 255 characters.', 400);
   if (claim.kind === 'conflict')
-    return res.error('idempotency_conflict', 'This Idempotency-Key was already used with a different request body.', 409);
+    return res.error(
+      'idempotency_conflict',
+      'This Idempotency-Key was already used with a different request body.',
+      409,
+    );
   if (claim.kind === 'in-flight')
     return res.error('idempotency_conflict', 'This request is already being processed.', 409, { 'Retry-After': '1' });
   if (claim.kind === 'replay')
