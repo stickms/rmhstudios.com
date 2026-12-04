@@ -707,6 +707,18 @@ The sketch that was here is now code; read the files: `lib/rmhmusic/learn/tuner/
 presets beyond guitar standard (drop D, ukulele, violin), a "tune by ear" mode (reading while the
 reference tone sounds, which the mute now prevents; it would need echo cancellation), and a calibration offset (A4 = 442 Hz).
 
+### 6.5 Reported songs hide themselves — implemented
+
+A public song reported by 3 distinct trusted members (`SONG_AUTOHIDE_REPORTS`; trusted is the RMHBox pack rule,
+`countsTowardAutoHide`: an account a week old with a verified address or linked sign-in, not banned) is hidden at once
+and waits for a moderator: `lib/rmhmusic/songbook/song-moderation.server.ts` (`fileSongReport`, one advisory lock per
+song so a race hides it once). `MusicSong.autoHiddenAt` says the reports hid it; `reportCount` is the distinct open
+reporters. Dismissing or withdrawing the last open report, or resolving without a takedown, brings it back
+(`restoreReportedSong`, called from `triage.server.ts` and `my-reports.server.ts`). "Resolve & remove content" clears
+`autoHiddenAt`, so a removal is never undone by a later dismissal, and a song a moderator hid by hand has none. The owner
+still sees a hidden song (`canSee`). Not built: telling the owner their song was hidden, and a threshold that scales with
+a song's reach.
+
 ### 6.4 Audio to score: Basic Pitch and optional Demucs stems — implemented
 
 `/rmhmusic/songs/transcribe` finds notes in a recording on the device (no upload, no limit). Basic Pitch is

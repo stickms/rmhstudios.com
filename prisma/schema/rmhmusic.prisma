@@ -227,6 +227,11 @@ model MusicSong {
   bytes      Int
   source     String   @default("editor") @db.VarChar(8)
   hidden     Boolean  @default(false)
+  /// Set when enough distinct trusted members reported the song and it was hidden for review; cleared by a
+  /// moderator's removal. A song a moderator hid by hand has none, so dismissing reports never brings it back.
+  autoHiddenAt DateTime?
+  /// Distinct open reporters, kept for the moderation queue.
+  reportCount  Int      @default(0)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 

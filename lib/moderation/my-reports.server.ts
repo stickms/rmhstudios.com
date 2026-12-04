@@ -507,6 +507,8 @@ export async function withdrawReport(userId: string, reportId: string): Promise<
       });
       if (row?.entityType === 'rmhbox-pack') {
         await (await import('@/lib/party/pack-moderation.server')).restoreReportedPack(row.entityId);
+      } else if (row?.entityType === 'music-song') {
+        await (await import('@/lib/rmhmusic/songbook/song-moderation.server')).restoreReportedSong(row.entityId);
       }
     } catch (e) {
       console.error('Pack restore failed:', e);

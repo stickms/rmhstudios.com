@@ -27,10 +27,10 @@ export const PACK_REPORT_TYPE = 'rmhbox-pack';
 /** How many prompts a moderator reads in the queue. */
 export const PACK_PREVIEW_PROMPTS = 20;
 
-const OPEN = ['PENDING', 'REVIEWING'] as const;
+export const OPEN = ['PENDING', 'REVIEWING'] as const;
 
 /** What the trust gate reads about a reporter: one query joins it to each open report. */
-const reporterTrustSelect = {
+export const reporterTrustSelect = {
   createdAt: true,
   emailVerified: true,
   bannedUntil: true,
@@ -60,7 +60,7 @@ export function countsTowardAutoHide(u: ReporterTrustFacts, now: Date): boolean 
 }
 
 /** Distinct open reporters of a pack, and how many of them count toward the auto-hide. */
-function tallyReporters(
+export function tallyReporters(
   open: ReadonlyArray<{ reporterId: string; reporter: ReporterTrustFacts | null }>,
   now: Date,
 ): { distinct: number; counted: number } {

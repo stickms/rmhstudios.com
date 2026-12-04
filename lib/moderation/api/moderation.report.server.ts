@@ -322,6 +322,22 @@ export const route = apiRoute('/api/moderation/report', {
         return Response.json({ success: true });
       }
 
+      // RMH Music songs: filed with the auto-hide count in one transaction, like a pack. Only a public, visible song, and
+      // never the reporter's own: the same answer for a missing, a private and a hidden song.
+      if (entityType === 'music-song') {
+        const filed = await (
+          await import('@/lib/rmhmusic/songbook/song-moderation.server')
+        ).fileSongReport({ reporterId: session.user.id, songId: entityId, reason, details: details?.trim() || null });
+        if (!filed.ok) {
+          return Response.json(refusalBody(filed.reason === 'own-song' ? 'FORBIDDEN' : 'NOT_FOUND'), {
+            status: filed.reason === 'own-song' ? 403 : 404,
+          });
+        }
+        if (filed.duplicate) return Response.json({ success: true, alreadyReported: true });
+        void notifyAdminsOfReview({ notice: notice('admin-review-report', { kind: entityType }), kind: 'reports' });
+        return Response.json({ success: true });
+      }
+
       // s13-17 dm-reports
       // Only a member of the message's conversation (direct or group), and never its sender, may report it. Unknown,
       // unsent, expired, a system line and not-yours all give the same answer, so message ids cannot be probed.
