@@ -151,10 +151,9 @@ export interface Fill {
   ts: number;
 }
 
-/** rmx-server's row plus the display name and handle the edge joins in. */
+/** A ranked member as the edge serves it: display name and handle, never the account id. */
 export interface LeaderboardRow {
   rank: number;
-  userId: string;
   returnPct: Dec;
   equity: Dec;
   name: string | null;

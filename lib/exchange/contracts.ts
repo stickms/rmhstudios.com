@@ -174,11 +174,12 @@ export const fillsResponse = z.array(
   }),
 );
 
-/** What rmx-server answers; the edge adds `name` and `handle` (spec: "TS joins display names"). */
+/** What rmx-server answers; the edge swaps `userId` for `name` and `handle` (spec: "TS joins display names"). */
 export const leaderboardUpstream = z.array(
   z.object({ rank: z.number().int().positive(), userId: z.string(), returnPct: ratio, equity: decimal }),
 );
-export type LeaderboardRow = z.infer<typeof leaderboardUpstream>[number] & {
+/** What the edge serves: the member's display name and handle, never their account id. */
+export type LeaderboardRow = Omit<z.infer<typeof leaderboardUpstream>[number], 'userId'> & {
   name: string | null;
   handle: string | null;
 };

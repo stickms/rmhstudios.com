@@ -1603,7 +1603,7 @@ export interface GetExchangeLeaderboardArgs {
   season?: string;
 }
 
-export type GetExchangeLeaderboardResponse = { rank: number; userId: string; name: string; handle: string; returnPct: string; equity: string }[];
+export type GetExchangeLeaderboardResponse = { rank: number; name: string; handle: string; returnPct: string; equity: string }[];
 
 export type GetExchangeSeasonResponse = { id: string; startsAt: number; endsAt: number };
 

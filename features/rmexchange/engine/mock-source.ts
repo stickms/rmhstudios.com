@@ -236,7 +236,6 @@ export class MockExchangeSource implements ExchangeSource {
       const ret = 18 - k * 1.1 - r() * 0.9;
       return {
         rank: k + 1,
-        userId: `u${1000 + k}`,
         returnPct: ret.toFixed(2),
         equity: fromUnits(Math.round(100_000_00 * (1 + ret / 100)), PRICE_DECIMALS),
         name: handle.charAt(0).toUpperCase() + handle.slice(1),

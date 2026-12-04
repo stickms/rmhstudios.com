@@ -72,10 +72,10 @@ export function LeaderboardView() {
           </thead>
           <tbody>
             {(rows ?? []).map((r) => (
-              <tr key={r.userId} className="border-b border-site-border">
+              <tr key={r.rank} className="border-b border-site-border">
                 <td className={TD}>{r.rank}</td>
                 <td className={`${TD} max-w-[40vw] truncate`}>
-                  {r.name ?? r.userId}
+                  {r.name ?? t('leaderboard.unnamed', { defaultValue: 'Member' })}
                   {r.handle && (
                     <span className="t-meta ms-2 text-site-text-muted">
                       <Handle handle={r.handle} />

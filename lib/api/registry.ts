@@ -5042,9 +5042,9 @@ export const ENDPOINTS: ApiEndpoint[] = [
     group: 'RMexcHange',
     scope: 'read:market',
     summary: 'Get the leaderboard',
-    description: `Members ranked by percentage return in a season (members with at least one trade; bots never appear). \`returnPct\` and \`equity\` are decimal strings. ${EXCHANGE_NOTE}`,
+    description: `Members ranked by percentage return in a season (members with at least one trade; bots never appear). Members are shown by display name and handle, never by account id, and members who turned leaderboards off are left out. \`returnPct\` and \`equity\` are decimal strings. ${EXCHANGE_NOTE}`,
     params: [{ name: 'season', in: 'query', type: 'string', description: 'A season id (default: the current season).' }],
-    responseExample: [{ rank: 1, userId: 'ck_user123', name: 'Ada', handle: 'ada', returnPct: '4.22', equity: '104220.18' }],
+    responseExample: [{ rank: 1, name: 'Ada', handle: 'ada', returnPct: '4.22', equity: '104220.18' }],
   },
   {
     method: 'GET',

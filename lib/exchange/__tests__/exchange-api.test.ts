@@ -341,8 +341,8 @@ describe('upstream answers', () => {
       ]);
     const board = await (await call(leaderboard.GET, req('/leaderboard'))).json();
     expect(board).toEqual([
-      { rank: 1, userId: 'u-ada', name: 'Ada', handle: 'ada', returnPct: '4.2', equity: '104200.00' },
-      { rank: 2, userId: 'u-gone', name: null, handle: null, returnPct: 1, equity: '1.00' },
+      { rank: 1, name: 'Ada', handle: 'ada', returnPct: '4.2', equity: '104200.00' },
+      { rank: 2, name: null, handle: null, returnPct: 1, equity: '1.00' },
     ]);
   });
 });
