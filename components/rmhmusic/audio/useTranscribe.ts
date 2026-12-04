@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/contract/client';
+import { orFallback } from '@/lib/errors/settle';
 import { notesToDraft, type HeardNote } from '@/lib/rmhmusic/audio/notes-to-score';
 import { AudioFileError, decodeAudio, selectSamples, SAMPLE_RATE, transcribe } from '@/lib/rmhmusic/audio/transcribe';
 import { blankScore } from '@/lib/rmhmusic/score/blank';
@@ -103,7 +104,7 @@ export function useTranscribe() {
           const stems = await separate(stretch, net.run, { onProgress: setProgress, signal: controller.signal });
           heardSamples = toTranscribeRate(stems[stem]);
         } finally {
-          await net.dispose().catch(() => {});
+          await orFallback(net.dispose(), undefined, { source: 'rmhmusic:demucs-dispose' });
         }
         failure = 'transcribe-failed';
       }

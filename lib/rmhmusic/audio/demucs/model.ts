@@ -4,6 +4,7 @@
  * check its sha256, and run it with onnxruntime-web (WebGPU when the browser has it, else WASM). Client only.
  * `separate.ts` does everything around the network; this file only feeds it a `SegmentRunner`.
  */
+import { orFallback } from '@/lib/errors/settle';
 import { DEMUCS, type SegmentRunner } from './separate';
 
 /** Pinned with `deploy/ensure-demucs-model.sh`: the file name carries the first 12 hex digits of the checksum. */
@@ -66,9 +67,12 @@ export async function fetchModel(opts: { onProgress?: (fraction: number) => void
   ) {
     throw new Error('model-corrupt');
   }
-  await cache
-    .put(DEMUCS_MODEL.url, new Response(blob, { headers: { 'content-type': 'application/octet-stream' } }))
-    .catch(() => {});
+  // A full quota only means it downloads again next time.
+  await orFallback(
+    cache.put(DEMUCS_MODEL.url, new Response(blob, { headers: { 'content-type': 'application/octet-stream' } })),
+    undefined,
+    { source: 'rmhmusic:demucs-cache' },
+  );
   return new Uint8Array(bytes);
 }
 

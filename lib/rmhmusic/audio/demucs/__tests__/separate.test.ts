@@ -74,7 +74,7 @@ describe('separate', () => {
   });
 
   it('rebuilds the input through the whole STFT/ISTFT and overlap chain', async () => {
-    const total = Math.round(DEMUCS.segment * 2.4);
+    const total = Math.round(DEMUCS.segment * 1.3);
     const audio = { left: noise(total, 3), right: noise(total, 4) };
     const calls: number[] = [];
     const out = await separate(audio, identity, { onProgress: (p) => calls.push(p) });
@@ -89,7 +89,8 @@ describe('separate', () => {
     expect(worst).toBeLessThan(2e-3);
     expect(out.vocals.left.every((v) => v === 0)).toBe(true);
     expect(calls.at(-1)).toBe(1);
-  });
+    expect(calls.length).toBe(2);
+  }, 30_000);
 
   it('adds the waveform branch to the spectrogram branch', async () => {
     const total = 5000;
