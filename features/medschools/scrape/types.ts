@@ -1,7 +1,7 @@
 /**
  * Shared contracts for the med schools pipelines.
  *
- * `MedPrisma` is structural, like `RunPrisma` in `lib/homes/scrape/run.ts`: it
+ * `MedPrisma` is structural, like the ladder worker's prisma narrowing: it
  * narrows the generated client to the calls the pipelines make so tests drive
  * them with an in-memory fake. The real client is assigned with
  * `prisma as unknown as MedPrisma`.

@@ -40,7 +40,6 @@ interface FiltersBarProps {
 
 const BED_OPTIONS = [0, 1, 2, 3, 4];
 const SORT_ORDERS: SortOrder[] = ['newest', 'price_asc', 'price_desc'];
-const SOURCES: SearchFilters['source'][] = ['any', 'community', 'external'];
 
 export function FiltersBar({ filters, onChange, search }: FiltersBarProps) {
   const { t } = useTranslation('site');
@@ -51,13 +50,7 @@ export function FiltersBar({ filters, onChange, search }: FiltersBarProps) {
     price_asc: t('homes-sort-price-asc', { defaultValue: 'Price: low to high' }),
     price_desc: t('homes-sort-price-desc', { defaultValue: 'Price: high to low' }),
   };
-  const sourceLabels: Record<SearchFilters['source'], string> = {
-    any: t('homes-source-any', { defaultValue: 'All sources' }),
-    community: t('homes-source-community', { defaultValue: 'Member posts' }),
-    external: t('homes-source-external', { defaultValue: 'Aggregated' }),
-  };
   const bedsLabel = t('homes-filter-beds', { defaultValue: 'Bedrooms' });
-  const sourceLabel = t('homes-filter-source', { defaultValue: 'Source' });
   const sortLabel = t('homes-filter-sort', { defaultValue: 'Sort' });
 
   function togglePropertyType(type: PropertyType) {
@@ -107,20 +100,6 @@ export function FiltersBar({ filters, onChange, search }: FiltersBarProps) {
               {b === 0
                 ? t('homes-beds-studio', { defaultValue: 'Studio+' })
                 : t('homes-beds-min', { defaultValue: '{{n}}+ beds', n: b })}
-            </option>
-          ))}
-        </Select>
-
-        <Select
-          controlSize="sm"
-          value={filters.source}
-          onChange={(e) => onChange({ source: e.target.value as SearchFilters['source'] })}
-          aria-label={sourceLabel}
-          containerClassName="min-w-0 sm:w-40"
-        >
-          {SOURCES.map((source) => (
-            <option key={source} value={source}>
-              {sourceLabels[source]}
             </option>
           ))}
         </Select>

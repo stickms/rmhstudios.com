@@ -1272,22 +1272,6 @@ export const ERROR_CODES = {
     text: "This account's deletion is already running",
   },
 
-  // s12-15 admin-homes
-  HOME_SOURCE_URL_UNSAFE: {
-    http: 400,
-    i18n: 'errors:homeSourceUrlUnsafe',
-    text: 'Use a public https address for the feed',
-  },
-  HOME_SOURCE_EXISTS: {
-    http: 409,
-    i18n: 'errors:homeSourceExists',
-    text: 'That feed is already a source',
-  },
-  HOME_SCRAPE_QUEUED: {
-    http: 409,
-    i18n: 'errors:homeScrapeQueued',
-    text: 'A scrape is already queued',
-  },
 
   // s12-16 member-reports
   CONTENT_REMOVED_BY_MODERATOR: {

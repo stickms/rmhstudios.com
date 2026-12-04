@@ -59,7 +59,6 @@ bot); **Go** runs the status dashboard and the asset streamer. All container por
 | `rmhbox` | 7676 | Party-game lobby hub (Socket.IO) |
 | `rmhtube` | 7003 | Watch-together hub (Socket.IO) |
 | `ladder-worker` | — | RMHLadder job-discovery cron (pg-boss queue `ladder.pipeline`) |
-| `homes-worker` | — | RMHHomes listings-scraper cron (pg-boss queue `homes.scrape`) |
 | `medschools-worker` | — | RMH Med Schools CycleTrack ingest (pg-boss queues `medschools.cycletrack`, `medschools.backfill`) |
 | `jobs` | — | Durable async backbone (pg-boss): progression, event reminders, weekly digest, the ported Go workers and the Discord bot |
 
@@ -158,7 +157,7 @@ SOCKET_CORS_ORIGIN=http://localhost:7005
     pnpm run db:push
     ```
 
-3.  Run the development server (runs Vite plus the socket/rmhbox/rmhtube hubs and the ladder/homes/jobs workers concurrently):
+3.  Run the development server (runs Vite plus the socket/rmhbox/rmhtube hubs and the ladder/medschools/jobs workers concurrently):
     ```bash
     pnpm dev
     ```

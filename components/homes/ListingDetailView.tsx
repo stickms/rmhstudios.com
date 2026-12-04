@@ -14,10 +14,8 @@ import {
   Bath,
   BedDouble,
   CalendarClock,
-  ExternalLink,
   Eye,
   Flag,
-  Globe,
   Home,
   MapPin,
   MessageCircle,
@@ -205,7 +203,6 @@ export function ListingDetailView({ id }: { id: string }) {
   const sqft = formatSqft(listing.sqft);
   const posted = formatPostedAt(listing.createdAt, Date.now());
   const available = formatAvailable(listing.availableFrom);
-  const isExternal = listing.source === 'EXTERNAL';
   const authorName = listing.author?.name || listing.author?.handle || 'RMH member';
 
   return (
@@ -271,7 +268,7 @@ export function ListingDetailView({ id }: { id: string }) {
               <span className="min-w-0 break-words">{listing.address || location}</span>
             </div>
           </div>
-          {session && !listing.isOwner && !isExternal && (
+          {session && !listing.isOwner && (
             <Button variant="ghost" size="sm" onClick={() => setReporting(true)}>
               <Flag className="h-4 w-4" aria-hidden />
               {t('report-listing', { ns: 'member-reports', defaultValue: 'Report this listing' })}
@@ -333,33 +330,7 @@ export function ListingDetailView({ id }: { id: string }) {
           )}
         </div>
 
-        {/* Poster / source card */}
-        {isExternal ? (
-          <div className="mt-4 flex flex-wrap items-center gap-3 border-y border-site-border py-3.5">
-            <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-site-border bg-site-bg-subtle text-site-text">
-              <Globe className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <div className="text-xs text-site-text-muted">Aggregated from</div>
-              <div className="truncate font-medium text-site-text">
-                {listing.sourceName ?? 'the web'}
-              </div>
-            </div>
-            {listing.externalUrl && (
-              <a
-                href={listing.externalUrl}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                className="ms-auto"
-              >
-                <Button>
-                  <ExternalLink className="h-4 w-4" />
-                  View original
-                </Button>
-              </a>
-            )}
-          </div>
-        ) : (
+        {/* Poster card */}
           <div className="mt-4 flex flex-wrap items-center gap-3 border-y border-site-border py-3.5">
             <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-site-border bg-site-bg-subtle text-site-text">
               {listing.author?.image ? (
@@ -386,16 +357,6 @@ export function ListingDetailView({ id }: { id: string }) {
               </Button>
             )}
           </div>
-        )}
-
-        {/* Aggregation disclaimer for third-party listings */}
-        {isExternal && (
-          <p className="mt-3 text-xs text-site-text-muted">
-            This is a third-party listing aggregated from {listing.sourceName ?? 'a public feed'}.
-            Details may be out of date — always confirm on the original posting. RMHHomes isn’t
-            affiliated with the source and can’t verify it.
-          </p>
-        )}
 
         {/* Description */}
         <div className="mt-4">
@@ -422,8 +383,7 @@ export function ListingDetailView({ id }: { id: string }) {
         {/* Roommate-wanted rooms: lifestyle match with the poster (F9). */}
         {listing.listingType === 'RENT' &&
           listing.propertyType === 'ROOM' &&
-          !listing.isOwner &&
-          !isExternal && (
+          !listing.isOwner && (
             <RoommateMatch listingId={listing.id} isSignedIn={Boolean(session?.user)} />
           )}
 

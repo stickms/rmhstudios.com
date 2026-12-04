@@ -32,7 +32,6 @@ const h = vi.hoisted(() => ({
 }));
 
 const LISTING = {
-  source: 'COMMUNITY',
   status: 'ACTIVE',
   listingType: 'RENT',
   propertyType: 'APARTMENT',
@@ -57,8 +56,6 @@ const LISTING = {
   viewsCount: 0,
   createdAt: new Date('2026-11-01T00:00:00Z'),
   updatedAt: new Date('2026-11-01T00:00:00Z'),
-  externalUrl: null,
-  sourceName: null,
   authorId: 'owner-1',
   priceDroppedAt: null,
 };

@@ -50,8 +50,8 @@ describe('Homes: the filter bar', () => {
     const selects = filters.slice(0, filters.indexOf('{advanced && (')).match(/<Select\b/g) ?? [];
     const sized =
       filters.slice(0, filters.indexOf('{advanced && (')).match(/controlSize="sm"/g) ?? [];
-    expect(selects).toHaveLength(3);
-    expect(sized).toHaveLength(3);
+    expect(selects).toHaveLength(2);
+    expect(sized).toHaveLength(2);
     expect(filters).not.toContain('w-auto min-w-');
   });
 });

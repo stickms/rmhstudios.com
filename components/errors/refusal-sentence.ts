@@ -807,26 +807,6 @@ function sentence(t: Translate, code: ErrorCode, p: Record<string, string | numb
         ...p,
       });
 
-    // s12-15 admin-homes
-    case 'HOME_SOURCE_URL_UNSAFE':
-      return t('homeSourceUrlUnsafe', {
-        ns: 'errors',
-        defaultValue: 'Use a public https address for the feed',
-        ...p,
-      });
-    case 'HOME_SOURCE_EXISTS':
-      return t('homeSourceExists', {
-        ns: 'errors',
-        defaultValue: 'That feed is already a source',
-        ...p,
-      });
-    case 'HOME_SCRAPE_QUEUED':
-      return t('homeScrapeQueued', {
-        ns: 'errors',
-        defaultValue: 'A scrape is already queued',
-        ...p,
-      });
-
     // s12-16 member-reports
     case 'CONTENT_REMOVED_BY_MODERATOR':
       return t('contentRemovedByModerator', {

@@ -19,7 +19,6 @@ Current production (Docker Compose on the VPS):
 | `rmhbox` (party games)                         | **Node** | 7676                          | `dist-server/server/rmhbox/index.cjs`                  |
 | `rmhtube` (watch together)                     | **Node** | 7003                          | `dist-server/server/rmhtube/index.cjs`                 |
 | `ladder-worker` (job cron)                     | **Node** | —                             | `dist-server/server/ladder-worker/index.cjs`           |
-| `homes-worker` (listings cron)                 | **Node** | —                             | `dist-server/server/homes-worker/index.cjs`            |
 | `medschools-worker` (CycleTrack + Admit + SDN) | **Node** | —                             | `dist-server/server/medschools-worker/index.cjs`       |
 | `jobs` (pg-boss async backbone)                | **Node** | —                             | `dist-server/server/jobs/index.cjs`                    |
 | `status`                                       | **Go**   | 7008                          | `/app/bin/status`                                      |
@@ -166,17 +165,12 @@ Consequences:
   Self-bootstraps an empty DB on startup (seed → probe sources → queue a run if empty/stale). Manual triggers:
   `pnpm ladder:seed | ladder:probe | ladder:run`. The daily data-lifecycle cleanup that used to live here is the
   `ops.data-cleanup` cron in `jobs` (`lib/cleanup-job.server.ts`).
-- **`homes-worker/`** — RMHHomes listings-scraper consumer. No port. pg-boss cron (queue `homes.scrape`, `exclusive`,
-  UTC, `HOMES_CRON_SCHEDULE`, default every 6h), same `scheduled-consumer` pattern as the ladder worker. Aggregates
-  configured public RSS housing feeds into `EXTERNAL` `HomeListing` rows and notifies watchers. Bootstraps a first run
-  on startup when RSS sources exist and no external listings have been fetched yet. Built by `pnpm build` and run as its
-  own compose service.
 - **`medschools-worker/`** — RMH Med Schools CycleTrack ingest consumer. No port. **Live signal:** after committing
   new Admit or SDN events the jobs publish a bare `{ at }` on the realtime bus (`rt:medschools:live`, coalesced to one
   per 5 s, never throwing; `features/medschools/live-signal.server.ts`), which web's `/api/medschools/live/stream`
   relays to open `/med` pages; the service gets web's `REDIS_URL` in `docker-compose.yml` for it. Two pg-boss crons (queues
   `medschools.cycletrack`, hourly at :20, `MEDSCHOOLS_CYCLETRACK_CRON`; and `medschools.backfill`, a yearly no-op safety
-  net because a cron is mandatory), both `exclusive`, UTC, same `scheduled-consumer` pattern as the homes worker. Both
+  net because a cron is mandatory), both `exclusive`, UTC, same `scheduled-consumer` pattern as the ladder worker. Both
   jobs share one `createPoliteHost(SOURCES.CYCLETRACK)`, so they never overlap on CycleTrack. Bootstraps by seeding the
   registry and cycles from `data/medschools/*.json` (inlined by esbuild), then queues the cycletrack run only; the end
   of every hourly tick queues the resumable backfill while one is owed (`needsBackfill`), so a halted backfill resumes
@@ -383,7 +377,7 @@ Consequences:
   beside pg-boss's 30 s; `stop_grace_period` is 90 s) and closes the tracker's open sessions. `guard.ts` holds the
   live-test limits (`DISCORD_BOT_GUILD_ALLOWLIST`, `DISCORD_BOT_CHANNEL_ALLOWLIST`): never set them in production. Owns
   pg-boss queue maintenance/scheduling (the web tier is send-only). **It is the only scheduler (D4):** background work
-  is a pg-boss cron here, or a queue its own worker consumes (ladder, homes); `lib/__tests__/scheduler-ratchet.test.ts`
+  is a pg-boss cron here, or a queue its own worker consumes (ladder, medschools); `lib/__tests__/scheduler-ratchet.test.ts`
   allowlists the per-process `setInterval`s that remain (SSE keepalives, cache GC, hub game ticks) and fails on a new
   one. Degrades safely: with no `DATABASE_URL` it exits and the web tier runs the work inline. Logic lives in
   `lib/jobs/` + `lib/social/engagement-effects.server.ts`. `jobs/index.ts` is a boot sequence plus one `REGISTRATIONS`
@@ -425,14 +419,14 @@ the old Node source from git history if a rollback ever needs it.
 
 - **Dev:** `pnpm dev`
   =
-  concurrently Vite (7005) + socket-server + rmhbox + rmhtube + ladder-worker + homes-worker +
+  concurrently Vite (7005) + socket-server + rmhbox + rmhtube + ladder-worker +
   medschools-worker + jobs, each under `tsx watch`. The Go `status` does not run in dev; the Discord bot starts in
   `jobs` only with a token AND `DISCORD_BOT_GUILD_ALLOWLIST` (dev is not `NODE_ENV=production`). The recap, doctrine and
   bot-worker crons run in `jobs` (D3), so they do (the bot-worker idles without `DEEPSEEK_API_KEY`).
 - **Build order is load-bearing:** `pnpm build`
   =
   build-vibe-packages → `vite build` → esbuild bundles exactly **7 entrypoints** (socket-server, rmhbox, rmhtube,
-  ladder-worker, homes-worker, medschools-worker, jobs) into `dist-server/**/*.cjs` with
+  ladder-worker, medschools-worker, jobs) into `dist-server/**/*.cjs` with
   `--packages=external` (deps, including the generated Prisma client, resolve at runtime — `prisma generate` must have
   run).
 - **Adding a new Node service** requires editing the `build` and `start` scripts in `package.json` AND
@@ -479,7 +473,7 @@ the old Node source from git history if a rollback ever needs it.
 4. Leaderboard/match writes are fire-and-forget — never block gameplay on DB success.
 5. Per-socket rate limits reset on reconnect; the rule maps in each `config.ts` are the de-facto event allowlists.
 6. `tsconfig.server.json` includes more than gets bundled — esbuild's 7 entrypoints (socket-server, rmhbox, rmhtube,
-   ladder-worker, homes-worker, medschools-worker, jobs) are the truth.
+   ladder-worker, medschools-worker, jobs) are the truth.
 7. **Server code imports `lib/` RELATIVELY, never through `@/`.** esbuild does apply the `paths` map in
    `tsconfig.server.json`, so `@/lib/x` resolves — right up until the file isn't in the image's build context (gotcha
    8). Then the map misses, the specifier falls back to looking like a package name, and `--packages=external` emits a
