@@ -42,6 +42,7 @@ vi.mock('@/lib/entitlements', async (orig) => ({
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: async () => h.session } } }));
 vi.mock('@/lib/redis.server', () => ({ redisRateLimit: async () => null, redisIncrBy: async () => null }));
 vi.mock('@/lib/api/usage.server', () => ({ recordUsage: vi.fn() }));
+vi.mock('@/lib/game/leaderboard-privacy.server', () => ({ leaderboardHiddenUserIds: async () => new Set(['u-hidden']) }));
 vi.mock('@/lib/rate-limit.server', async (orig) => ({
   ...(await orig<typeof import('@/lib/rate-limit.server')>()),
   checkRateLimit: async (identity: string, o: { limit: number; windowMs: number; prefix?: string }) => {
@@ -326,12 +327,18 @@ describe('upstream answers', () => {
     expect(body).toMatchObject({ feeTier: 0, volume30d: '0.00', nextTierAt: '1000000.00', season: { id: '3' } });
   });
 
-  it('passes 204 cancels through and joins leaderboard names', async () => {
+  it('passes 204 cancels through, hides opted-out members and joins leaderboard names', async () => {
     reply = () => new Response(null, { status: 204 });
     expect((await call(orderById.DELETE, req('/orders/41', { method: 'DELETE', headers: KEY }), { id: '41' })).status).toBe(204);
     expect(calls[0]!.url.pathname).toBe('/v1/orders/41');
     expect(calls[0]!.method).toBe('DELETE');
-    reply = () => json([{ rank: 1, userId: 'u-ada', returnPct: '4.2', equity: '104200.00' }, { rank: 2, userId: 'u-gone', returnPct: 1, equity: '1.00' }]);
+    // A member who turned leaderboards off is left out and the next one moves up.
+    reply = () =>
+      json([
+        { rank: 1, userId: 'u-hidden', returnPct: '9.9', equity: '109900.00' },
+        { rank: 2, userId: 'u-ada', returnPct: '4.2', equity: '104200.00' },
+        { rank: 3, userId: 'u-gone', returnPct: 1, equity: '1.00' },
+      ]);
     const board = await (await call(leaderboard.GET, req('/leaderboard'))).json();
     expect(board).toEqual([
       { rank: 1, userId: 'u-ada', name: 'Ada', handle: 'ada', returnPct: '4.2', equity: '104200.00' },
