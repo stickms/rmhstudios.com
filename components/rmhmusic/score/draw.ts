@@ -27,6 +27,7 @@ import {
   TabStave,
   Tuplet,
   Voice,
+  VexFlow,
   type Note,
 } from 'vexflow';
 import { keyOfFifths } from '@/lib/rmhmusic/score/melody';
@@ -91,6 +92,17 @@ function tupletGroups(events: readonly ScoreEvent[], notes: readonly Note[]): No
   });
   flush();
   return groups;
+}
+
+let fontsReady: Promise<void> | null = null;
+/**
+ * Resolves once VexFlow's music fonts are loaded. Drawing before that makes VexFlow measure glyphs with fallback
+ * metrics and keep them: stems land a note's width away from their heads, flags at the wrong end, and a redraw
+ * does not recover. `ScoreRenderer` waits for this before its first draw.
+ */
+export function scoreFontsReady(): Promise<void> {
+  fontsReady ??= VexFlow.loadFonts('Bravura', 'Academico').then(() => VexFlow.setFonts('Bravura', 'Academico'));
+  return fontsReady;
 }
 
 export function drawScore(el: HTMLElement, doc: ScoreDoc, layout: ScoreLayout): void {
