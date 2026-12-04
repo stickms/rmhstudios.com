@@ -161,14 +161,23 @@ export function layoutScore(doc: ScoreDoc, width: number): ScoreLayout {
   return { width: total, height: Math.max(0, y - SYSTEM_GAP), systems, eventBoxes: boxes };
 }
 
-/** The lowest fret on any string that sounds the head's pitch, or null when the tuning cannot reach it. */
+/** Semitones from a head's written pitch to the pitch that sounds: a `treble8` clef (guitar) sounds an octave lower. */
+export function soundingShift(clef: ScoreDoc['meta']['clef']): number {
+  return clef === 'treble8' ? -12 : 0;
+}
+
+/**
+ * The lowest fret on any string that sounds the head's pitch, or null when the tuning cannot reach it. `shift` is
+ * `soundingShift(clef)`: the head holds the written pitch, the strings are tuned to the sounding one.
+ */
 export function deriveTab(
   head: NoteHead,
   tuning: readonly number[],
   capo: number,
+  shift = 0,
 ): { string: number; fret: number } | null {
   if (head.tab) return head.tab;
-  const midi = headMidi(head);
+  const midi = headMidi(head) + shift;
   let best: { string: number; fret: number } | null = null;
   tuning.forEach((open, i) => {
     const fret = midi - (open + capo);

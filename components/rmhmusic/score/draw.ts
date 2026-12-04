@@ -31,7 +31,13 @@ import {
   type Note,
 } from 'vexflow';
 import { keyOfFifths } from '@/lib/rmhmusic/score/melody';
-import { deriveTab, STAFF_LINE_GAP, type ScoreLayout, type SystemLayout } from '@/lib/rmhmusic/score/layout';
+import {
+  deriveTab,
+  soundingShift,
+  STAFF_LINE_GAP,
+  type ScoreLayout,
+  type SystemLayout,
+} from '@/lib/rmhmusic/score/layout';
 import type { ScoreDoc, ScoreEvent } from '@/lib/rmhmusic/score/schema';
 import { tiePairs, type TiePair } from '@/lib/rmhmusic/score/ties';
 
@@ -62,7 +68,7 @@ function tabNote(e: ScoreEvent, doc: ScoreDoc): TabNote | GhostNote {
   const positions =
     e.kind === 'note'
       ? e.heads.flatMap((h) => {
-          const t = deriveTab(h, doc.meta.tuning, doc.meta.capo);
+          const t = deriveTab(h, doc.meta.tuning, doc.meta.capo, soundingShift(doc.meta.clef));
           return t ? [{ str: t.string, fret: t.fret }] : [];
         })
       : [];
@@ -151,7 +157,9 @@ function drawSystem(
     if (o.showStaff && system.staffTop !== null) {
       // A Stave's y is its top edge: VexFlow keeps four line gaps of space above the first line.
       const stave = new Stave(ml.x, system.staffTop - STAFF_LINE_GAP * 4, ml.width);
-      if (isFirst) stave.addClef(o.clef).addKeySignature(o.keySpec);
+      // Guitar is written an octave above where it sounds: the clef carries a small 8 below.
+      if (isFirst)
+        stave.addClef(o.clef, undefined, doc.meta.clef === 'treble8' ? '8vb' : undefined).addKeySignature(o.keySpec);
       if (ml.index === 0) stave.addTimeSignature(`${doc.meta.beats}/${doc.meta.beatType}`);
       if (isLast) stave.setEndBarType(ml.index === doc.measures.length - 1 ? 3 : 1);
       stave.setContext(ctx).draw();
