@@ -1,6 +1,7 @@
 //! rmx-server binary. Env: `DATABASE_URL`, `RMX_INTERNAL_SECRET`, `RMX_PORT` (7020), `RMX_BIND`
 //! (127.0.0.1; the Docker image sets 0.0.0.0 inside its private network), `RMX_SEASON_SEED` (optional),
-//! `RMX_ARCHIVE_DIR` (optional: record the research archive's book segments there).
+//! `RMX_ARCHIVE_DIR` (optional: record the research archive's book segments there), `RMX_FLOW_MULT`
+//! (optional: background flow level, 1 = original calibration, default 4, clamped to 0.5-10).
 //! `rmx-server health` probes a running server's `/health` on `RMX_PORT` (the distroless image has no
 //! curl for the compose healthcheck) and exits 0 when it answers 200.
 

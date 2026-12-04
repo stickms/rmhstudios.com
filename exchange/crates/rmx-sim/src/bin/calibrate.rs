@@ -387,7 +387,13 @@ fn main() {
     let days = arg("--days", 5);
     let seed = arg("--seed", 1);
     let t0 = std::time::Instant::now();
+    let flow_mult: f64 = std::env::args()
+        .skip_while(|a| a != "--flow")
+        .nth(1)
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(rmx_sim::DEFAULT_FLOW_MULT);
     let mut m = Market::new(seed, START_TS);
+    m.set_flow_mult(flow_mult);
     let n_sym = INSTRUMENTS.len();
     let leaders = m.debug_leaders();
 
@@ -430,6 +436,8 @@ fn main() {
     let mut vol_s = vec![0.0f64; n_sym];
     let mut vol_l = vec![0.0f64; n_sym];
     let mut news_count = 0usize;
+    let mut headlines = std::collections::HashSet::new();
+    let mut trades = 0u64;
     // Public trade prints: per symbol, (step, signed aggressor notional USD) over the last 30 s.
     let mut flow: Vec<VecDeque<(u64, f64)>> = vec![VecDeque::new(); n_sym];
     let mut mid_prev: Vec<Option<f64>> = vec![None; n_sym];
@@ -546,6 +554,7 @@ fn main() {
                 ..
             } = ev
             {
+                trades += 1;
                 let sym = symbol.0 as usize;
                 let usd = price as f64 * q as f64 / unit(sym) / 100.0;
                 flow[sym].push_back((n, if aggressor == Side::Buy { usd } else { -usd }));
@@ -558,6 +567,9 @@ fn main() {
         }
         let news = m.drain_news();
         news_count += news.len();
+        for item in &news {
+            headlines.insert((item.ts / 86_400_000, item.headline.clone()));
+        }
         study.step(&m, n);
         for &l in &leaders {
             let q = &mids[l];
@@ -657,8 +669,8 @@ fn main() {
                 EdgeKind::StalePickoff | EdgeKind::NewsDrift => {
                     let stale = e.kind == EdgeKind::StalePickoff;
                     for item in &news {
-                        if item.symbols.len() > 6 {
-                            continue; // market-wide
+                        if item.symbols.len() > 6 || item.minor {
+                            continue; // market-wide, or a minor headline (no or a small move)
                         }
                         for s in &item.symbols {
                             let sym = INSTRUMENTS.iter().position(|i| i.symbol == *s).unwrap();
@@ -814,8 +826,9 @@ fn main() {
         }
     }
 
+    let distinct = headlines.len();
     println!(
-        "seed {seed}, {days} simulated days, {news_count} news items, {:.0}s wall",
+        "seed {seed}, {days} simulated days, flow x{flow_mult}, {news_count} news items ({distinct} distinct), {trades} trades, {:.0}s wall",
         t0.elapsed().as_secs_f64()
     );
     println!();
@@ -891,6 +904,24 @@ fn main() {
         median(&mcol(|s| s.0)),
         median(&mcol(|s| s.1)),
         median(&mcol(|s| s.2))
+    );
+    // Realised daily vol from 1-minute mid returns: stocks over a 390-minute session, coins 24 h.
+    let dvol = |s: usize| {
+        let r = &mid_rets[s];
+        let ss = r.iter().map(|x| x * x).sum::<f64>() / r.len().max(1) as f64;
+        (ss * if is_stock(s) { 390.0 } else { 1440.0 }).sqrt()
+    };
+    let sv: Vec<f64> = (0..20).map(dvol).collect();
+    println!();
+    println!(
+        "realised daily vol (1-min mid): stocks median {:.4} min {:.4} max {:.4}; {}",
+        median(&sv),
+        sv.iter().copied().fold(f64::INFINITY, f64::min),
+        sv.iter().copied().fold(0.0, f64::max),
+        (20..n_sym)
+            .map(|s| format!("{} {:.4}", INSTRUMENTS[s].symbol, dvol(s)))
+            .collect::<Vec<_>>()
+            .join(", ")
     );
     println!();
     study.print();

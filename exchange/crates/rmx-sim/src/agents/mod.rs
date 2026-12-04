@@ -10,6 +10,18 @@ use rmx_core::{Price, Qty};
 
 use crate::instruments::{Kind, INSTRUMENTS};
 
+/// Relative liquidity per instrument, in [`INSTRUMENTS`] order (stocks average ~1): retail arrivals,
+/// retail order sizes and firm quote sizes scale with its square root, so notional follows it.
+pub(crate) const LIQUIDITY: [f64; 23] = [
+    1.6, 1.5, 1.3, 1.3, 1.5, 1.1, // PEAR MHRD ABIT AMZM NVY BETA
+    0.8, 0.6, 0.6, 0.7, // GSAX WCGO MSBY BOAM
+    0.6, 0.6, 0.7, // PFZL MDRN JNJS
+    0.8, 0.6, // XMB SHLF
+    0.7, 0.8, 0.7, // KOKA WALL MCDG
+    1.4, 0.9, // TSLO CHIL
+    1.5, 1.2, 0.5, // RMHC RMEME HODL
+];
+
 /// Units of the instrument's quantity per whole unit (`10^qty_decimals`).
 pub(crate) fn unit(sym: usize) -> f64 {
     match INSTRUMENTS[sym].kind {

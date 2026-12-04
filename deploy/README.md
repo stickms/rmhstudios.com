@@ -271,5 +271,11 @@ rmx-server recovers from its latest snapshot plus the journal.
 engine: writes failing for over 15 s, or more than 1,200 batches queued. Member orders are refused with
 `exchange_unavailable` and the market's agents pause until the backlog is written.
 
+`RMX_FLOW_MULT` in `.env.production` (optional) sets how busy the background traders are: 1 is the original
+calibration, empty means the default (4), and values are clamped to 0.5-10. Busier flow means more trade rows and a
+larger journal. It is read when rmx-server starts, so recreate the container to apply it:
+`docker compose -p rmhstudios-prod --env-file .env.production --profile exchange up -d --no-build --force-recreate exchange`.
+Replay stays exact at any level: bot orders are journaled like members' and replay never re-runs the agents.
+
 To turn it off again, empty `RMX_INTERNAL_SECRET` and run
 `docker compose -p rmhstudios-prod --env-file .env.production --profile exchange stop exchange`.
