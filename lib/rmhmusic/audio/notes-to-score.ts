@@ -97,6 +97,9 @@ export function notesToDraft(notes: readonly HeardNote[], o: DraftOptions): Scor
   const unitSec = 60 / o.bpm / 4;
   const bar = Math.max(1, Math.round((o.beats * 16) / o.beatType));
   const slots = toSlots(notes, unitSec);
+  // A guitar is written an octave above where it sounds (treble8), so a heard C3 is drawn, and stored, as C4.
+  const guitar = o.instrument === 'guitar';
+  const written = guitar ? 12 : 0;
 
   // The timeline as a flat list of events with their grid positions, then dealt into measures.
   const flat: { at: number; units: number; event: ScoreEvent }[] = [];
@@ -115,7 +118,7 @@ export function notesToDraft(notes: readonly HeardNote[], o: DraftOptions): Scor
     const end = Math.max(slot.e, slot.s + 1);
     push(slot.s, end, (last) => ({
       kind: 'note',
-      heads: slot.midis.map((m) => ({ pitch: spellMidi(m, 0), ...(last ? {} : { tieNext: true }) })),
+      heads: slot.midis.map((m) => ({ pitch: spellMidi(m + written, 0), ...(last ? {} : { tieNext: true }) })),
     }));
     cursor = end;
   }
@@ -141,7 +144,7 @@ export function notesToDraft(notes: readonly HeardNote[], o: DraftOptions): Scor
       pickup: 0,
       tuning: o.tuning,
       capo: 0,
-      clef: o.instrument === 'bass' ? 'bass' : 'treble',
+      clef: guitar ? 'treble8' : o.instrument === 'bass' ? 'bass' : 'treble',
       display: stringed ? 'both' : 'staff',
     },
     measures: measures.slice(0, MAX_MEASURES),

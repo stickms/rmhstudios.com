@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cursorRect, deriveTab, eventAt, layoutScore, STAFF_BLOCK_H } from '../layout';
+import { cursorRect, deriveTab, eventAt, layoutScore, soundingShift, STAFF_BLOCK_H } from '../layout';
 import type { Duration, ScoreDoc, ScoreEvent } from '../schema';
 
 const META: ScoreDoc['meta'] = {
@@ -140,6 +140,12 @@ describe('deriveTab', () => {
 
   it('finds the lowest fret: the open low E is string 6 fret 0', () => {
     expect(deriveTab(head('E', 2), META.tuning, 0)).toEqual({ string: 6, fret: 0 });
+  });
+
+  it('reads a treble8 head as written an octave above the strings: written E3 is the open low E', () => {
+    expect(soundingShift('treble8')).toBe(-12);
+    expect(soundingShift('treble')).toBe(0);
+    expect(deriveTab(head('E', 3), META.tuning, 0, soundingShift('treble8'))).toEqual({ string: 6, fret: 0 });
   });
 
   it('counts the capo', () => {
