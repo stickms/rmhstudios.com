@@ -3,6 +3,7 @@
 //! the journal, the derived tables and the snapshot never disagree after a crash.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use rmx_core::{AccountId, Cents, Seq, Side, Ts, VolumeWindow};
@@ -16,6 +17,50 @@ use crate::driver::BOT_ACCOUNT_BASE;
 use crate::state::{side_str, tif_str, Candle, DbOp, OrderMeta, DAY_MS};
 
 pub const BATCH_MS: u64 = 250;
+
+/// Write batches the engine may have queued and not yet committed before it stops taking member orders. The engine
+/// sends a few a second, so this is minutes of backlog: Postgres is slow, not just one batch behind.
+pub const MAX_QUEUED_BATCHES: usize = 1_200;
+/// How long writes may keep failing before the engine stops taking member orders.
+pub const MAX_FAILING_MS: Ts = 15_000;
+
+/// How far the persister is behind the engine (review S2). The engine counts what it sends, the persister what it
+/// commits and when a write first failed. Past either limit the exchange is `lagging`: member order entry answers
+/// `exchange_unavailable`, `/health` answers 503 and the market's agents pause, so the queue stops growing.
+#[derive(Debug, Default)]
+pub struct PersistLag {
+    queued: AtomicUsize,
+    /// When the current run of failed writes began (epoch ms); 0 while writes succeed.
+    failing_since: AtomicI64,
+}
+
+impl PersistLag {
+    pub fn sent(&self) {
+        self.queued.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn written(&self, batches: usize) {
+        self.queued
+            .fetch_sub(batches.min(self.queued()), Ordering::Relaxed);
+        self.failing_since.store(0, Ordering::Relaxed);
+    }
+
+    /// Records a failed write; true on the first failure of a run.
+    pub fn failed(&self, now: Ts) -> bool {
+        self.failing_since
+            .compare_exchange(0, now.max(1), Ordering::Relaxed, Ordering::Relaxed)
+            .is_ok()
+    }
+
+    pub fn queued(&self) -> usize {
+        self.queued.load(Ordering::Relaxed)
+    }
+
+    pub fn lagging(&self, now: Ts) -> bool {
+        let since = self.failing_since.load(Ordering::Relaxed);
+        self.queued() > MAX_QUEUED_BATCHES || (since != 0 && now - since > MAX_FAILING_MS)
+    }
+}
 
 pub enum PersistMsg {
     Ops(Vec<DbOp>),
@@ -108,13 +153,21 @@ impl Batch {
 
 /// Runs until the channel closes. A failed batch is retried (never dropped): the engine keeps running and
 /// the batch grows until Postgres is back.
-pub async fn persister(pool: PgPool, mut rx: mpsc::UnboundedReceiver<PersistMsg>) {
+pub async fn persister(
+    pool: PgPool,
+    mut rx: mpsc::UnboundedReceiver<PersistMsg>,
+    lag: std::sync::Arc<PersistLag>,
+) {
     let mut batch = Batch::default();
+    let mut taken = 0usize;
     let mut waiters: Vec<oneshot::Sender<()>> = Vec::new();
     loop {
         // Wait for the first message of a batch, then gather for up to BATCH_MS.
         match rx.recv().await {
-            Some(PersistMsg::Ops(ops)) => ops.into_iter().for_each(|o| batch.add(o)),
+            Some(PersistMsg::Ops(ops)) => {
+                taken += 1;
+                ops.into_iter().for_each(|o| batch.add(o))
+            }
             Some(PersistMsg::Flush(w)) => waiters.push(w),
             None => {}
         }
@@ -122,7 +175,10 @@ pub async fn persister(pool: PgPool, mut rx: mpsc::UnboundedReceiver<PersistMsg>
         let mut closed = false;
         while waiters.is_empty() {
             match tokio::time::timeout_at(deadline, rx.recv()).await {
-                Ok(Some(PersistMsg::Ops(ops))) => ops.into_iter().for_each(|o| batch.add(o)),
+                Ok(Some(PersistMsg::Ops(ops))) => {
+                    taken += 1;
+                    ops.into_iter().for_each(|o| batch.add(o))
+                }
                 Ok(Some(PersistMsg::Flush(w))) => waiters.push(w),
                 Ok(None) => {
                     closed = true;
@@ -134,7 +190,10 @@ pub async fn persister(pool: PgPool, mut rx: mpsc::UnboundedReceiver<PersistMsg>
         // Take whatever is already queued too, so a flush covers everything sent before it.
         while let Ok(m) = rx.try_recv() {
             match m {
-                PersistMsg::Ops(ops) => ops.into_iter().for_each(|o| batch.add(o)),
+                PersistMsg::Ops(ops) => {
+                    taken += 1;
+                    ops.into_iter().for_each(|o| batch.add(o))
+                }
                 PersistMsg::Flush(w) => waiters.push(w),
             }
         }
@@ -145,13 +204,20 @@ pub async fn persister(pool: PgPool, mut rx: mpsc::UnboundedReceiver<PersistMsg>
                 match write_batch(&pool, &b).await {
                     Ok(()) => break,
                     Err(e) => {
-                        eprintln!("rmx-server: persisting a batch failed, retrying: {e}");
+                        if lag.failed(crate::core::now_ms()) {
+                            eprintln!(
+                                "rmx-server: ERROR: persisting a batch failed; retrying, and refusing member orders if it keeps failing: {e}"
+                            );
+                        } else {
+                            eprintln!("rmx-server: persisting a batch failed, retrying: {e}");
+                        }
                         tokio::time::sleep(Duration::from_millis(delay)).await;
                         delay = (delay * 2).min(5_000);
                     }
                 }
             }
         }
+        lag.written(std::mem::take(&mut taken));
         for w in waiters.drain(..) {
             let _ = w.send(());
         }

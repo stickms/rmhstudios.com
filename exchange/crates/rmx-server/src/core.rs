@@ -166,6 +166,8 @@ pub struct Core {
     /// Set while a season is being settled: member orders are refused.
     pub season_closed: bool,
     persist: Option<PersistTx>,
+    /// The persister's backlog (shared with it and the HTTP layer).
+    pub lag: Arc<crate::db::PersistLag>,
     /// Orders that ended during the last command (replies need their final state).
     pub ended: HashMap<rmx_core::OrderId, OrderMeta>,
     last_snapshot: Ts,
@@ -206,6 +208,7 @@ impl Core {
             season,
             season_closed: false,
             persist,
+            lag: Arc::default(),
             ended: HashMap::new(),
             last_snapshot: now,
             last_firm_sample: 0,
@@ -319,8 +322,8 @@ impl Core {
             self.ended.insert(m.id, m);
         }
         if let Some(p) = &self.persist {
-            if !out.db.is_empty() {
-                let _ = p.send(crate::db::PersistMsg::Ops(out.db));
+            if !out.db.is_empty() && p.send(crate::db::PersistMsg::Ops(out.db)).is_ok() {
+                self.lag.sent();
             }
         }
         for (ch, msg) in out.msgs {
@@ -419,6 +422,11 @@ impl Core {
 
     /// The timer step: driver (simulation + agents), session clock, firm samples, snapshots.
     pub fn tick(&mut self, now: Ts) {
+        // While Postgres is behind, the agents wait too: every tick of theirs is more for the queue to hold. The
+        // catch-up after the pause is capped per tick by the driver.
+        if self.lag.lagging(now) {
+            return;
+        }
         let driver = &mut self.driver;
         let news = self.ex.lend(|e| driver.advance(e, now));
         let _ = self.ex.apply(Cmd::Advance { now });
