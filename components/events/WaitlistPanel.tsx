@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useArrival } from '@/components/ui/arrive';
 import { removeFromWaitlist, waitlistQuery } from '@/lib/events/waitlist.queries';
@@ -55,10 +55,22 @@ export function WaitlistPanel({ eventId, onChange }: { eventId: string; onChange
   }
   if (!view) {
     return (
-      <div aria-busy="true" className="flex flex-col gap-2">
-        <Skeleton className="h-9 w-full" />
-        <Skeleton className="h-9 w-full" />
-      </div>
+      // Two waitlist rows in the row's shape (position, avatar, name and joined lines, the Remove action).
+      <ol aria-busy="true">
+        {[0, 1].map((i) => (
+          <li key={i} aria-hidden className="flex items-center gap-3 border-b border-site-border py-2">
+            <span className="w-6 shrink-0" />
+            <Skeleton className="size-6 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <SkeletonText variant="t-body" widths={[i ? '7rem' : '9rem']} />
+              <SkeletonText variant="t-meta" widths={['8rem']} />
+            </div>
+            <div className="flex h-9 shrink-0 items-center pointer-coarse:h-11">
+              <Skeleton className="h-3.5 w-14" />
+            </div>
+          </li>
+        ))}
+      </ol>
     );
   }
 

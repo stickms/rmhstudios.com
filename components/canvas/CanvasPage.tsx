@@ -119,7 +119,24 @@ export function CanvasPage() {
     >
       <div className={cn('space-y-[var(--site-section-gap)] px-4 pt-4 pb-12', arrival)}>
         {q.isPending ? (
-          <Skeleton className="h-[60vh] w-full" />
+          // The event's own shape: the title and its opens/closes line, the board at its height and floor, and the
+          // palette's swatches (a canvas is usually live when someone opens it), not one tall block.
+          <>
+            <div aria-hidden className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex h-7 items-center">
+                <Skeleton className="h-5 w-48" />
+              </div>
+              <div className="flex h-5 items-center">
+                <Skeleton className="h-3.5 w-32" />
+              </div>
+            </div>
+            <Skeleton className="h-[60vh] min-h-72 w-full" />
+            <div aria-hidden className="flex flex-wrap gap-2 py-3">
+              {CANVAS_PALETTE.map((hex) => (
+                <Skeleton key={hex} className="size-8 rounded-site-sm pointer-coarse:size-11" />
+              ))}
+            </div>
+          </>
         ) : !event ? (
           <EmptyState
             icon={Grid2x2}
@@ -152,7 +169,7 @@ export function CanvasPage() {
             </div>
             {event.phase !== 'upcoming' && (
               // A sibling under space-y: CanvasBoard fades itself, so no wrapper.
-              <ArrivalSuspense fallback={<Skeleton className="h-[60vh] w-full" />} wrap={false}>
+              <ArrivalSuspense fallback={<Skeleton className="h-[60vh] min-h-72 w-full" />} wrap={false}>
                 <CanvasBoard event={event} selected={selected} onSelect={setSelected} paintRef={paintRef} />
               </ArrivalSuspense>
             )}

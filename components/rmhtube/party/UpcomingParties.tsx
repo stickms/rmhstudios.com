@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { CalendarClock, Users } from 'lucide-react';
 import { apiQuery } from '@/lib/contract/client';
 import { listPartiesApi, type PartyDTO } from '@/lib/rmhtube/parties.contract';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import SubscribeButton from './SubscribeButton';
 import { formatPartyTime, formatRelativeStart } from './party-format';
@@ -79,11 +80,31 @@ export default function UpcomingParties() {
         })}
       </h2>
       {query.isPending && (
-        <p className="py-4 text-sm text-app-text-muted" role="status">
-          {t('loading', {
-            defaultValue: 'Loading parties',
-          })}
-        </p>
+        // Party rows in the row's shape (name, time line, host line) under the heading, not a line of text.
+        <div aria-busy="true">
+          <p className="sr-only" role="status">
+            {t('loading', {
+              defaultValue: 'Loading parties',
+            })}
+          </p>
+          <ul aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="border-b border-app-border last:border-b-0">
+                <div className="py-3">
+                  <div className="flex h-5 items-center">
+                    <Skeleton className={i % 2 ? 'h-3.5 w-32' : 'h-3.5 w-44'} />
+                  </div>
+                  <div className="flex h-4 items-center">
+                    <Skeleton className="h-3 w-40" />
+                  </div>
+                </div>
+                <div className="flex h-4 items-center pb-3 box-content">
+                  <Skeleton className="h-3 w-28" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {query.isError && (
         <p className="py-4 text-sm text-app-text-muted" role="alert">

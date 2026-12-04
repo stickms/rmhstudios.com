@@ -10,7 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useArrival } from '@/components/ui/arrive';
@@ -197,9 +197,19 @@ export function CohostsPanel({ eventId, viewerId, hostId, role, onRole, onEntrie
           {t('load-error', { defaultValue: 'Could not load the co-hosts.' })}
         </p>
       ) : !entries ? (
-        <div aria-busy="true" className="flex flex-col gap-2">
-          <Skeleton className="h-9 w-full" />
-        </div>
+        // One co-host row in the row's shape (avatar, name and status lines, the Remove action).
+        <ul aria-busy="true">
+          <li aria-hidden className="flex items-center gap-3 border-b border-site-border py-2">
+            <Skeleton className="size-6 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <SkeletonText variant="t-body" widths={['9rem']} />
+              <SkeletonText variant="t-meta" widths={['5rem']} />
+            </div>
+            <div className="flex h-9 shrink-0 items-center pointer-coarse:h-11">
+              <Skeleton className="h-3.5 w-14" />
+            </div>
+          </li>
+        </ul>
       ) : (
         <div className={arrival}>
           {entries.length === 0 ? (

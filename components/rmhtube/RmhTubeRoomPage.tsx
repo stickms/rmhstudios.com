@@ -411,16 +411,32 @@ export default function RmhTubeRoomPage() {
             onCopyCode={handleCopyCode}
           />
         </div>
-        <div className="flex-1 flex items-center justify-center">
-          <p className="text-app-text-muted">
-            {connectionStatus === 'connecting'
-              ? t('connecting', {
-                  defaultValue: 'Connecting...',
-                })
-              : t('joining-room', {
-                  defaultValue: 'Joining room...',
-                })}
-          </p>
+        {/* The room's frame while it joins: the player's 16:9 frame (the empty player's own surface) carries the
+            status, and on a desktop the members / chat column stands beside it on its rule, so the room lands into
+            the space it will fill instead of replacing a centred line. */}
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <div className={cn('h-full', isDesktop && 'grid grid-cols-[1fr_320px]')}>
+            <div className={cn('min-h-0', isDesktop ? 'border-r border-app-border p-4 pb-2' : 'p-3 pb-0')}>
+              <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-app bg-app-surface">
+                <p role="status" className="text-app-text-muted">
+                  {connectionStatus === 'connecting'
+                    ? t('connecting', {
+                        defaultValue: 'Connecting...',
+                      })
+                    : t('joining-room', {
+                        defaultValue: 'Joining room...',
+                      })}
+                </p>
+              </div>
+            </div>
+            {isDesktop ? (
+              <div aria-hidden className="flex min-h-0 flex-col">
+                <div className="h-24 shrink-0 border-b border-app-border" />
+                <div className="flex-1" />
+                <div className="h-10 shrink-0 border-t border-app-border" />
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
     );

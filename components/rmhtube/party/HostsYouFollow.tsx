@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/shared/app-toast';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import type { TubeHostDTO } from '@/lib/rmhtube/subscriptions.contract';
@@ -45,11 +46,27 @@ export default function HostsYouFollow() {
         })}
       </h2>
       {query.isPending && (
-        <p className="py-4 text-sm text-app-text-muted" role="status">
-          {t('hosts-loading', {
-            defaultValue: 'Loading hosts',
-          })}
-        </p>
+        // Host rows in the row's shape (the name, the Unsubscribe button) under the heading.
+        <div aria-busy="true">
+          <p className="sr-only" role="status">
+            {t('hosts-loading', {
+              defaultValue: 'Loading hosts',
+            })}
+          </p>
+          <ul aria-hidden>
+            {[0, 1].map((i) => (
+              <li
+                key={i}
+                className="flex items-center justify-between gap-3 border-b border-app-border py-3 last:border-b-0"
+              >
+                <div className="flex h-5 items-center">
+                  <Skeleton className={i ? 'h-3.5 w-24' : 'h-3.5 w-32'} />
+                </div>
+                <Skeleton className="h-7 w-24 pointer-coarse:h-11" />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {query.isError && (
         <p className="py-4 text-sm text-app-text-muted" role="alert">
