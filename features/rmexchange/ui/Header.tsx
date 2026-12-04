@@ -77,7 +77,11 @@ function Equity() {
   return <span className="text-site-text">{formatDec(equity, 2)}</span>;
 }
 
-export function Header({ compact = false }: { compact?: boolean }) {
+/**
+ * `compact` drops the H/L/Vol and equity cells (the phone layout). `'responsive'` keeps them and lets CSS hide them below
+ * the desktop breakpoint, for the server-drawn frame, which cannot know the width.
+ */
+export function Header({ compact = false }: { compact?: boolean | 'responsive' }) {
   const { t } = useTranslation('rmexchange');
   const symbol = useExchange((s) => s.symbol);
   const tk = useExchange((s) => s.tickers[symbol]);
@@ -93,8 +97,8 @@ export function Header({ compact = false }: { compact?: boolean }) {
           <Num>{tk?.changePct ? `${formatDec(tk.changePct, 2, { signed: true })}%` : '–'}</Num>
         </span>
       </div>
-      {!compact && (
-        <dl className="t-meta flex gap-4 tabular-nums text-site-text-muted">
+      {compact !== true && (
+        <dl className={`t-meta gap-4 tabular-nums text-site-text-muted ${compact ? 'hidden xl:flex' : 'flex'}`}>
           <div className="flex gap-1">
             <dt>{t('header.high', { defaultValue: 'H' })}</dt>
             <dd className="text-site-text">{formatDec(tk?.high, 2)}</dd>
@@ -110,8 +114,10 @@ export function Header({ compact = false }: { compact?: boolean }) {
         </dl>
       )}
       <SessionStatus symbol={symbol} />
-      {!compact && (
-        <span className="t-meta ms-auto whitespace-nowrap tabular-nums text-site-text-muted">
+      {compact !== true && (
+        <span
+          className={`t-meta ms-auto whitespace-nowrap tabular-nums text-site-text-muted ${compact ? 'hidden xl:inline' : ''}`}
+        >
           {t('header.equity', { defaultValue: 'Equity' })}{' '}
           <Equity />
         </span>

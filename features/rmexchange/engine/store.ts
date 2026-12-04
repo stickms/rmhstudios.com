@@ -58,7 +58,24 @@ export interface ExchangeState {
   index: Candle | null;
   /** How many book resubscribes a seq gap has caused (shown nowhere; tests and debugging). */
   resubscribes: number;
+  /**
+   * Which lists have had their first snapshot. Until then a list is LOADING, not empty: the panels draw skeleton
+   * rows instead of "No positions yet". `trades` resets with the symbol and `candles` with the symbol or interval; `account` is true once the account answered
+   * or was refused (signed out), so a signed-out screen still reaches its empty states.
+   */
+  loaded: Record<LoadedList, boolean>;
 }
+
+export type LoadedList = 'trades' | 'candles' | 'news' | 'orders' | 'fills' | 'account';
+
+const NOTHING_LOADED: Record<LoadedList, boolean> = {
+  trades: false,
+  candles: false,
+  news: false,
+  orders: false,
+  fills: false,
+  account: false,
+};
 
 const BOOK_DEPTH = 12;
 /** How often an offline screen asks again. */
@@ -93,9 +110,13 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
     fills: [],
     index: null,
     resubscribes: 0,
+    loaded: NOTHING_LOADED,
   }));
   const set = store.setState;
   const get = store.getState;
+  const markLoaded = (list: LoadedList, on = true) => {
+    if (get().loaded[list] !== on) set({ loaded: { ...get().loaded, [list]: on } });
+  };
 
   let global: (() => void) | null = null;
   let bookSub: (() => void) | null = null;
@@ -156,12 +177,14 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
       case 'news': {
         const items = msg.data as NewsItem[];
         set({ news: msg.type === 'snapshot' ? items : [...items, ...get().news].slice(0, 100) });
+        if (msg.type === 'snapshot') markLoaded('news');
         break;
       }
       case 'orders': {
         const items = msg.data as Order[];
         if (msg.type === 'snapshot') {
           set({ orders: items });
+          markLoaded('orders');
         } else {
           const byId = new Map(get().orders.map((o) => [o.id, o]));
           for (const o of items) {
@@ -175,10 +198,13 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
       case 'fills': {
         const items = msg.data as Fill[];
         set({ fills: msg.type === 'snapshot' ? items : [...items, ...get().fills].slice(0, 200) });
+        if (msg.type === 'snapshot') markLoaded('fills');
         break;
       }
       case 'account':
-        set({ account: msg.data as Account });
+        // `null` is the source saying the account is not available (signed out): loaded, and nothing to show.
+        set({ account: (msg.data as Account | null) ?? get().account });
+        markLoaded('account');
         break;
       case 'candles':
         if (sym === INDEX_SYMBOL) {
@@ -194,12 +220,14 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
     tradesSub?.();
     const ch = `trades:${symbol}`;
     set({ trades: [], ticks: [] });
+    markLoaded('trades', false);
     tradesSub = source.subscribe([ch], (msg) => {
       if (msg.ch !== ch) return;
       // Newest first, as the stream and REST deliver them.
       const items = msg.data as Trade[];
       if (msg.type === 'snapshot') {
         set({ trades: items.slice(0, TRADES_KEPT), ticks: [...items].reverse().slice(-TICKS_KEPT) });
+        markLoaded('trades');
         return;
       }
       feedTickBars([...items].reverse());
@@ -220,6 +248,7 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
     tickBuild = null;
     tickBars = EMPTY_TICK_BARS;
     set({ candles: [] });
+    markLoaded('candles', false);
     // The tick chart draws the trades channel, which is always subscribed.
     if (interval === 'tick') return;
     if (isTickInterval(interval)) {
@@ -232,6 +261,7 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
         tickBars = foldTrades(foldTrades(EMPTY_TICK_BARS, history, build.n), build.pending ?? [], build.n);
         build.pending = null;
         set({ candles: tickBars.bars, candleRev: get().candleRev + 1 });
+        markLoaded('candles');
       };
       loadTickHistory((before) => source.trades(symbol, BACKFILL_PAGE, before), backfillTrades(interval)).then(
         done,
@@ -248,6 +278,7 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
       if (msg.ch !== ch) return;
       if (msg.type === 'snapshot') {
         set({ candles: msg.data as Candle[], candleRev: get().candleRev + 1 });
+        markLoaded('candles');
         return;
       }
       const bar = msg.data as Candle;

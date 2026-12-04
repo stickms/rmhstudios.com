@@ -239,7 +239,9 @@ export class HttpExchangeSource implements ExchangeSource {
   /** Builds the snapshot message the store expects, folding in updates that arrived during the load. */
   private listSnapshot(ch: string, rest: unknown[], queued: unknown[]): StreamMessage | null {
     const kind = ch.split(':')[0];
-    if (kind === 'account') return rest[0] ? { ch, type: 'update', seq: 0, data: rest[0] } : null;
+    // No account (signed out, or the call failed): `data: null` tells the store the account answered with nothing, so
+    // the positions panel can stop loading; the store keeps any account it already had.
+    if (kind === 'account') return { ch, type: 'update', seq: 0, data: rest[0] ?? null };
     if (kind === 'candles') {
       const bars = [...(rest as Candle[])].sort((a, b) => a.t - b.t);
       for (const bar of queued as Candle[]) {

@@ -10,7 +10,9 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useArrival } from '@/components/ui/arrive';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   CHART_INTERVALS,
   SHORT_HISTORY_INTERVALS,
@@ -23,7 +25,7 @@ import { ChartEngine } from './chart-engine';
 import { DrawMenu, DrawRail, DrawStatus, IndicatorsMenu, type DrawActions } from './ChartTools';
 import type { DrawingState } from './chart/drawing-controller';
 import { loadDrawings, loadIndicators, saveDrawings, saveIndicators, type IndicatorPrefs } from './chart/storage';
-import { useExchange, useExchangeStore } from './context';
+import { useExchange, useExchangeLive, useExchangeStore } from './context';
 
 const NO_TICKS: Trade[] = [];
 const STEP_MS: Record<CandleInterval, number> = {
@@ -91,8 +93,14 @@ export function PriceChart() {
   const symbolRef = useRef(symbol);
   symbolRef.current = symbol;
   const tick = interval === 'tick';
+  // The tick chart draws the trades channel; the others wait for their candles' first snapshot.
+  const loaded = useExchange((s) => (s.interval === 'tick' ? s.loaded.trades : s.loaded.candles));
+  // The server-drawn frame (a store that never starts) has no chart: only its loading block.
+  const live = useExchangeLive();
+  const arrive = useArrival(loaded);
 
   useEffect(() => {
+    if (!live) return;
     const e = new ChartEngine(box.current!, {
       onDrawingState: setDraw,
       onDrawingsChanged: (d) => saveDrawings(symbolRef.current, d),
@@ -104,7 +112,7 @@ export function PriceChart() {
       engine.current = null;
       setChart(null);
     };
-  }, []);
+  }, [live]);
 
   useEffect(() => {
     chart?.drawing.setDrawings(loadDrawings(symbol));
@@ -194,7 +202,17 @@ export function PriceChart() {
       <DrawStatus state={draw} actions={actions} onText={onText} />
       <div className="flex min-h-64 min-w-0 flex-1">
         <DrawRail state={draw} actions={actions} disabled={tick} />
-        <div ref={box} className="min-w-0 flex-1" />
+        <div className="relative flex min-w-0 flex-1">
+          <div ref={box} className={`min-w-0 flex-1 ${arrive ?? ''}`} />
+          {/* Until the first candles (or trades, on the tick chart) land, a still block where the bars will be. Above the
+              chart's canvases, which stack with z-index. */}
+          {!loaded && (
+            <div role="status" aria-busy="true" className="absolute inset-0 z-10 bg-site-bg px-3 pb-3">
+              <span className="sr-only">{t('chart.loading', { defaultValue: 'Loading the chart…' })}</span>
+              <Skeleton aria-hidden className="size-full" />
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

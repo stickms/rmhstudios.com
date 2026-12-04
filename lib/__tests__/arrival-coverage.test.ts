@@ -74,6 +74,8 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
   'components/rmhcode/TokenSkeletons.tsx':
     "RMHCode's token panel placeholders; app/routes/rmhcode/index.tsx (ArrivalSuspense) and TokenGenerator (useArrival) swap them",
+  'features/rmexchange/ui/skeletons.tsx':
+    'the exchange data-cell placeholders; OrderBook, BottomPanel and Views swap them (useArrival)',
 };
 
 /**
