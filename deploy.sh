@@ -1139,6 +1139,11 @@ retire_supervisor() {
         return 1
     fi
 }
+# The status page probes the exchange whenever the exchange is on: compose DNS from the status container (both sit
+# on the project's default network). An explicit STATUS_EXCHANGE_URL in the env file or the environment wins.
+if exchange_enabled && [ -z "${STATUS_EXCHANGE_URL:-}" ] && [ -z "$(env_file_value STATUS_EXCHANGE_URL)" ]; then
+    export STATUS_EXCHANGE_URL="http://exchange:$(env_file_value PORT_EXCHANGE | grep . || echo 7020)/health"
+fi
 step_start "Starting containers (all services except web)..."
 if ! retire_supervisor; then
     log "ERROR: could not remove the old supervisor container; starting jobs now would run two Discord bots."
@@ -1151,6 +1156,22 @@ if ! dc up -d --no-build --remove-orphans --scale web=0; then
     exit 1
 fi
 step_done
+
+# RMexcHange starts here with the rest of the fleet, not only after the bake: on 2026-12-04 the deploy of 6fba84308
+# died during "Smoke test + bake", and the exchange, then started only at the tail, was never created. `up -d` creates
+# the container when it is missing and recreates it only when its image moved. BEST-EFFORT: a failure is logged, the
+# tail (step 5d) tries again and waits for health, and nothing here fails the web release.
+if exchange_enabled; then
+    step_start "Starting the exchange engine (best-effort)..."
+    _ex_log=$(mktemp /tmp/deploy-exchange.XXXXXX)
+    if ! timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+        --profile exchange up -d --no-build exchange > "$_ex_log" 2>&1; then
+        log "WARNING: the exchange did not start in the services stage; the deploy tries again after the swap. Last lines:"
+        tail -n 30 "$_ex_log" | sed 's/^/    /' || true
+    fi
+    rm -f "$_ex_log"
+    step_done
+fi
 
 # HTTP /health on each hub + status (a listening port alone said nothing about a
 # hub that accepted connections but could not serve them).
@@ -1476,15 +1497,66 @@ if [ "$ENVIRONMENT" = "production" ]; then
     } 2>/dev/null || log "WARNING: the Demucs model step failed; the site deploy is unaffected."
 fi
 
+# ── Step 5c2: Apache vhost sync (best-effort, production) ────────────────────
+# deploy/apache/rmhstudios.conf used to reach the host only by hand. This sandbox cannot write /etc or reload Apache,
+# so when the release's vhost differs from the live one it asks root, through rmh-apache-sync.path (request/answer
+# files in .deploy-run, as for the disk cleanup), to back up, copy, configtest, reload, and restore on failure
+# (deploy/apache/sync-vhost.sh). NEVER fails the release: every outcome but "synced"/"in-sync" is a loud warning.
+# APACHE_SITES_DIR and SYSTEMCTL_BIN are test seams; DEPLOY_APACHE_SYNC_WAIT_SECONDS bounds the wait (default 60).
+if [ "$ENVIRONMENT" = "production" ]; then
+    {
+        _ap_sites="${APACHE_SITES_DIR:-/etc/apache2/sites-available}"
+        _ap_live=""
+        for _ap_name in rmhstudios.conf rmhstudios.com.conf; do
+            if [ -f "$_ap_sites/$_ap_name" ]; then _ap_live="$_ap_sites/$_ap_name"; break; fi
+        done
+        if [ -z "$_ap_live" ]; then
+            log "WARNING: no live Apache vhost at $_ap_sites/rmhstudios.conf or rmhstudios.com.conf; the vhost was not synced."
+        elif cmp -s "$REPO_DIR/deploy/apache/rmhstudios.conf" "$_ap_live"; then
+            log "Apache vhost is in sync with this release ($_ap_live)."
+        elif ! "${SYSTEMCTL_BIN:-systemctl}" is-enabled rmh-apache-sync.path > /dev/null 2>&1; then
+            log "WARNING: ⚠ the live Apache vhost ($_ap_live) differs from deploy/apache/rmhstudios.conf and"
+            log "WARNING: ⚠ rmh-apache-sync.path is not installed, so it was NOT synced. Install it once (deploy/apache/README.md):"
+            log "    sudo install -o root -g root -m 0755 deploy/apache/sync-vhost.sh /usr/local/sbin/rmh-apache-sync && sudo cp deploy/systemd/rmh-apache-sync.{path,service} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now rmh-apache-sync.path"
+        else
+            step_start "Syncing the Apache vhost (best-effort)..."
+            _ap_dir="${DEPLOY_RUN_DIR:-$REPO_DIR/.deploy-run}"
+            mkdir -p "$_ap_dir"
+            _ap_nonce=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
+            rm -f "$_ap_dir/apache-done"
+            # Written beside the request and renamed into place so the path unit never sees half a file.
+            printf '%s\n' "$_ap_nonce" > "$_ap_dir/.apache-request.$_ap_nonce"
+            mv -f "$_ap_dir/.apache-request.$_ap_nonce" "$_ap_dir/apache-request"
+            _ap_result="no answer within ${DEPLOY_APACHE_SYNC_WAIT_SECONDS:-60}s"
+            for _ in $(seq 1 "${DEPLOY_APACHE_SYNC_WAIT_SECONDS:-60}"); do
+                if [ -r "$_ap_dir/apache-done" ]; then
+                    read -r _ap_got _ap_out < "$_ap_dir/apache-done" || true
+                    if [ "${_ap_got:-}" = "$_ap_nonce" ]; then _ap_result="${_ap_out:-?}"; break; fi
+                fi
+                sleep 1
+            done
+            rm -f "$_ap_dir/apache-request"
+            case "$_ap_result" in
+                synced) log "Apache vhost synced from this release and Apache reloaded ($_ap_live)." ;;
+                in-sync) log "Apache vhost is in sync with this release ($_ap_live)." ;;
+                *)
+                    log "WARNING: ⚠ the Apache vhost sync did not install this release's vhost: ${_ap_result}."
+                    log "WARNING: ⚠ the live vhost is unchanged or was restored; see journalctl -u rmh-apache-sync.service." ;;
+            esac
+            step_done
+        fi
+    } 2>/dev/null || log "WARNING: the Apache vhost sync step failed; the site deploy is unaffected."
+fi
+
 # ── Step 5d: RMexcHange engine (best-effort, production) ────────────────────
-# rmx-server sits behind the `exchange` compose profile, so the `dc up` above never touches it. With
-# RMX_INTERNAL_SECRET in the env file it is started here and rolled onto the image this deploy tagged (`up -d`
-# recreates it only when :latest moved), after the site is healthy. It recovers from its latest snapshot and the
+# rmx-server sits behind the `exchange` compose profile, so the fleet `dc up` never touches it; the services stage
+# starts it right after (step 4). Here, after the site is healthy, `up -d` runs again: a no-op when the services
+# stage got it up, and it creates the container if that start failed. Then the deploy waits for its health. It recovers from its latest snapshot and the
 # journal. BEST-EFFORT: an exchange that does not come up healthy is logged and never fails or rolls back the site;
 # the site answers "Exchange offline" until it does. DEPLOY_EXCHANGE_WAIT_SECONDS bounds the wait (default 120).
 if [ "$ENVIRONMENT" = "production" ] && exchange_enabled; then
     {
-        step_start "Rolling the exchange engine (best-effort)..."
+        step_start "Checking the exchange engine (best-effort)..."
         _ex_log=$(mktemp /tmp/deploy-exchange.XXXXXX)
         if timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
             --profile exchange up -d --no-build exchange > "$_ex_log" 2>&1; then

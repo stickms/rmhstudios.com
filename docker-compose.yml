@@ -627,8 +627,8 @@ services:
       # The three realtime hubs are probed on their OWN /health over compose DNS,
       # not at the public /socket/health · /rmhbox-ws/health · /rmhtube-ws/health
       # paths. Those exist only as rewrites in deploy/apache/rmhstudios.conf — a
-      # file the deploy never installs (it is hand-copied to /etc/apache2 on the
-      # VPS) — so probing them reported a permanent 404 outage for three hubs that
+      # file that was then hand-copied to /etc/apache2 (deploy/apache/README.md
+      # now syncs it) — so probing them reported a permanent 404 outage for three hubs that
       # were serving traffic fine. The edge is still covered by the four public
       # probes above, which traverse exactly the same path. These ports must match
       # the socket / rmhbox / rmhtube services above; STATUS_SOCKET_URL,
@@ -637,8 +637,9 @@ services:
       - SOCKET_PORT=${PORT_SOCKET:-7001}
       - RMHBOX_PORT=${PORT_RMHBOX:-7676}
       - RMHTUBE_PORT=${PORT_RMHTUBE:-7003}
-      # RMexcHange's engine (service `exchange`, behind its compose profile). Unset = no tile; set it to
-      # http://exchange:${PORT_EXCHANGE:-7020}/health where the exchange runs.
+      # RMexcHange's engine (service `exchange`, behind its compose profile). Unset = no tile. deploy.sh sets it to
+      # http://exchange:${PORT_EXCHANGE:-7020}/health whenever the exchange is on (RMX_INTERNAL_SECRET in the env file);
+      # an explicit value in the env file wins.
       - STATUS_EXCHANGE_URL=${STATUS_EXCHANGE_URL:-}
       # Gateway, RMHmusic and the Go `assets` origin are not probed: the first two
       # were deleted with the Go realtime topology, and the media `assets` was

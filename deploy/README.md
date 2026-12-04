@@ -42,6 +42,12 @@ Terraform DNS config.
    The listener is **one self-contained file** (no imports beside it): the host runs it from the home directory,
    outside the checkout, and `deploy.sh`'s `git reset --hard` does not update it. After a change to
    `webhook-server.cjs`, copy it over and restart its unit; the `release-status` workflow proves the new one is live.
+   **Restart it only between deploys.** The listener spawns `deploy.sh` detached (its own process group) and
+   `unref()`s it, so the deploy outlives the node process, but it stays in the listener unit's cgroup: with systemd's
+   default `KillMode=control-group`, restarting or stopping the unit kills a running deploy. The unit file lives only on
+   the host; `KillMode=process` in its `[Service]` section lets a deploy survive a listener restart. Nothing in
+   `deploy.sh` restarts the listener. Since the exchange now starts in the services stage, a deploy cut short after that
+   no longer leaves it uncreated.
 3. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord): `git reset --hard <sha>` → **pull** the two GHCR
    images →
    `prisma migrate deploy` in a throwaway container → `docker compose up -d

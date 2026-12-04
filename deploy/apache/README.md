@@ -6,7 +6,7 @@ Node web container and the realtime hubs.
 
 | File | What it is | Who installs it |
 | ---- | ---------- | --------------- |
-| `rmhstudios.conf` | The main vhost — security headers, CSP, and every `ProxyPass` (web, `/socket/`, `/rmhbox-ws/`, `/rmhtube-ws/`). | **A human, by hand.** Nothing in the deploy copies it. |
+| `rmhstudios.conf` | The main vhost — security headers, CSP, and every `ProxyPass` (web, `/socket/`, `/rmhbox-ws/`, `/rmhtube-ws/`, `/exchange-ws/`). | **The deploy**, through the root `rmh-apache-sync.path` unit, once that unit is installed (below). |
 | `status.rmhstudios.com.conf` | The status subdomain's vhost (the Go `status` service on 7008). | A human, by hand. |
 | `wiki.rmhstudios.com.conf` | The wiki subdomain's vhost (the MediaWiki `mediawiki` service on 7010; `docs/wiki.md`). | A human, by hand. |
 | `mpm_event.conf` | Worker/connection tuning. Paired with the Postgres tuning — see `deploy/postgres/`. | A human, by hand. |
@@ -14,9 +14,51 @@ Node web container and the realtime hubs.
 
 ## The one thing to know
 
-**A deploy never touches `rmhstudios.conf`.**
+**A deploy installs `rmhstudios.conf` only through `rmh-apache-sync.path`.**
 
-`deploy.sh` → `deploy/hotswap-web.sh` writes exactly one Apache file:
+The deploy webhook is sandboxed (`ProtectSystem=strict`, `NoNewPrivileges`), so `deploy.sh` can neither write
+`/etc` nor `sudo` (sudo is setuid, and `NoNewPrivileges` disables setuid). When this release's
+`deploy/apache/rmhstudios.conf` differs from the live vhost, `deploy.sh` (step 5c2) writes a request into
+`.deploy-run/` in the checkout, and a root-owned path unit does the install:
+
+```
+deploy.sh
+  └─ writes /home/rmhstudios/rmhstudios.com/.deploy-run/apache-request   ("<nonce>")
+       └─ rmh-apache-sync.path  (root)
+            └─ rmh-apache-sync.service → /usr/local/sbin/rmh-apache-sync  (a root-owned copy of sync-vhost.sh)
+                 1. read deploy/apache/rmhstudios.conf once, refusing a symlink, into a root-private copy
+                 2. refuse a vhost that runs programs, loads code or includes other files
+                 3. back up the live vhost to <live>.bak-deploy
+                 4. copy, then `apache2ctl configtest`
+                 5. pass → `systemctl reload apache2`; fail → restore the backup and reload
+                 6. answer "<nonce> <result>" in .deploy-run/apache-done
+```
+
+The live vhost is `/etc/apache2/sites-available/rmhstudios.conf`, or `rmhstudios.com.conf` when that is the one on
+the host. The script never creates a site, and refuses a symlink on either side. `deploy.sh` waits up to
+`DEPLOY_APACHE_SYNC_WAIT_SECONDS` (60) for the answer and logs it. **It never fails the web release**: anything
+but `synced` / `in-sync` is a `WARNING: ⚠` line in `webhook.log`, and an uninstalled unit prints the install line
+below on every deploy whose vhost differs. Details: `journalctl -u rmh-apache-sync.service`.
+
+### Install once (as root, from the checkout)
+
+```bash
+sudo install -o root -g root -m 0755 deploy/apache/sync-vhost.sh /usr/local/sbin/rmh-apache-sync
+sudo cp deploy/systemd/rmh-apache-sync.{path,service} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now rmh-apache-sync.path
+```
+
+Re-run the first line whenever `deploy/apache/sync-vhost.sh` changes. The unit runs that installed copy, never the
+checkout's: the deploy user can rewrite the checkout, and a root unit that executed it would hand that user root.
+
+**Trust note.** The vhost itself still comes from the deploy-writable checkout, so the content guard in step 2 is
+defense in depth, not a sandbox. The deploy user can already reach the root Apache config today: the vhost
+`IncludeOptional`s `/home/rmhstudios/rmhstudios-web-active.conf`, which the deploy writes on every blue/green flip.
+
+### The blue/green include
+
+`deploy.sh` → `deploy/hotswap-web.sh` also writes one Apache file:
 `/home/rmhstudios/rmhstudios-web-active.conf`, which contains a single line —
 
 ```apache
@@ -27,15 +69,13 @@ Define WEB_UPSTREAM_PORT 7015
 The vhost picks it up through `IncludeOptional` with a 7005 fallback, so a
 missing file degrades to the non-hotswap layout rather than failing.
 
-So **any edit to the vhost itself — a header, a CSP directive, a new
-`ProxyPass` — is inert until somebody installs it on the host.** Merging the
-change to `main` does nothing. This has bitten at least once: a
-`Permissions-Policy` line denying `microphone` and `geolocation` to every
-origin including our own sat in production breaking voice messages, voice
-calls, Massive March squad chat and rideshare location, and the fix living in
-this directory did not change that by itself.
+Until `rmh-apache-sync.path` is installed, **any edit to the vhost itself — a header, a CSP directive, a new
+`ProxyPass` — is inert until somebody installs it by hand** (below). This has bitten more than once: a
+`Permissions-Policy` line denying `microphone` and `geolocation` to every origin including our own sat in production
+breaking voice messages, voice calls, Massive March squad chat and rideshare location, and on 2026-12-04 the
+`/exchange-ws/` `ProxyPass` was merged but not live.
 
-## Installing a vhost change
+## Installing a vhost change by hand
 
 ```bash
 # On the VPS, from the repo checkout (deploy.sh leaves it at the deployed SHA):
