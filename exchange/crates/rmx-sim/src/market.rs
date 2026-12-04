@@ -11,7 +11,9 @@ use rmx_core::{
     Seq, Side, SymbolId, Ts, Venue,
 };
 
-use crate::agents::background::{mid, Momentum, Retail, ValueTrader, SMALL_CASH, SMALL_INVENTORY_USD};
+use crate::agents::background::{
+    mid, Momentum, Retail, ValueTrader, SMALL_CASH, SMALL_INVENTORY_USD,
+};
 use crate::agents::feed::ValueFeed;
 use crate::agents::firm::{
     quoted, Firm, FirmId, FirmStatus, DAILY_LOSS_LIMIT, FIRM_START_CASH, STOP_EQUITY_FRACTION,
@@ -135,14 +137,17 @@ impl Market {
         let sim = Simulator::new(season_seed, start_ts);
         let mut rng = ChaCha8Rng::seed_from_u64(season_seed ^ 0xA6E7_5EED_0000_0001);
         let opening = sim.opening_values();
-        let idio: Vec<f64> = (0..INSTRUMENTS.len()).map(|i| sim.idio_daily_vol(i)).collect();
+        let idio: Vec<f64> = (0..INSTRUMENTS.len())
+            .map(|i| sim.idio_daily_vol(i))
+            .collect();
         let leaders: Vec<Option<usize>> = (0..INSTRUMENTS.len())
             .map(|i| {
                 let sector = INSTRUMENTS[i].sector;
                 if sector == Sector::Crypto || sim.is_leader(i) {
                     return None;
                 }
-                (0..INSTRUMENTS.len()).find(|&j| INSTRUMENTS[j].sector == sector && sim.is_leader(j))
+                (0..INSTRUMENTS.len())
+                    .find(|&j| INSTRUMENTS[j].sector == sector && sim.is_leader(j))
             })
             .collect();
         let mut engine = Engine::new(FeeSchedule::default(), start_ts);
@@ -173,7 +178,9 @@ impl Market {
             };
             let mut equity = FIRM_START_CASH as f64;
             for s in &firm.slots {
-                engine.set_position(account, SymbolId(s.sym as u16), s.target).unwrap();
+                engine
+                    .set_position(account, SymbolId(s.sym as u16), s.target)
+                    .unwrap();
                 book.start_qty[s.sym] = s.target;
                 book.pos[s.sym] = s.target;
                 equity += notional((opening[s.sym] * 100.0).round() as Price, s.target, s.sym);
@@ -380,14 +387,23 @@ impl Market {
             v.step(&mut self.engine, &self.feed, &mut self.rng, n, ts);
         }
         for m in &mut self.momentum {
-            m.step(&mut self.engine, &self.mid_hist[m.sym], &mut self.rng, n, ts);
+            m.step(
+                &mut self.engine,
+                &self.mid_hist[m.sym],
+                &mut self.rng,
+                n,
+                ts,
+            );
         }
         self.pump();
         self.feed.push(&out.values);
         self.headlines.clear();
         for item in &out.news {
             for sym in &item.symbols {
-                let i = INSTRUMENTS.iter().position(|x| x.symbol == *sym).expect("listed");
+                let i = INSTRUMENTS
+                    .iter()
+                    .position(|x| x.symbol == *sym)
+                    .expect("listed");
                 let e = HEADLINE_PRIOR * self.sim.mean_jump(i, item.symbols.len(), item.up);
                 self.headlines.push((i, e));
             }
@@ -442,9 +458,7 @@ impl Market {
         }
         tops.iter()
             .zip(&firm_qty)
-            .map(|(&(b, a), fq)| {
-                [b.map_or(0, |b| b.1 - fq[0]), a.map_or(0, |a| a.1 - fq[1])]
-            })
+            .map(|(&(b, a), fq)| [b.map_or(0, |b| b.1 - fq[0]), a.map_or(0, |a| a.1 - fq[1])])
             .collect()
     }
 
@@ -489,7 +503,8 @@ impl Market {
                 match side {
                     Side::Buy => {
                         let p0 = notional(1, b.pos[sym], sym);
-                        b.avg_cost[sym] = (b.avg_cost[sym] * p0 + price as f64 * units) / (p0 + units);
+                        b.avg_cost[sym] =
+                            (b.avg_cost[sym] * p0 + price as f64 * units) / (p0 + units);
                         b.pos[sym] += qty;
                     }
                     Side::Sell => {
@@ -555,7 +570,9 @@ impl Market {
     }
 
     fn new_day(&mut self) {
-        self.day_end = self.engine.next_change(SymbolId((INSTRUMENTS.len() - 1) as u16));
+        self.day_end = self
+            .engine
+            .next_change(SymbolId((INSTRUMENTS.len() - 1) as u16));
         let marks: Vec<f64> = self.marks.iter().map(|m| m / 100.0).collect();
         self.retail.top_up(&mut self.engine, &marks);
         for k in 0..self.firms.len() {
@@ -639,9 +656,14 @@ mod tests {
     #[test]
     fn every_instrument_is_quoted_by_three_firms_and_starts_above_one_dollar() {
         let m = Market::new(3, OPEN);
-        let idio: Vec<f64> = (0..INSTRUMENTS.len()).map(|i| m.sim.idio_daily_vol(i)).collect();
+        let idio: Vec<f64> = (0..INSTRUMENTS.len())
+            .map(|i| m.sim.idio_daily_vol(i))
+            .collect();
         for sym in 0..INSTRUMENTS.len() {
-            let n = FirmId::ALL.iter().filter(|&&f| quoted(f, &idio).contains(&sym)).count();
+            let n = FirmId::ALL
+                .iter()
+                .filter(|&&f| quoted(f, &idio).contains(&sym))
+                .count();
             assert!(n >= 3, "{} quoted by {n}", INSTRUMENTS[sym].symbol);
         }
         assert_eq!(quoted(FirmId::Optiverse, &idio).len(), 9);
@@ -660,18 +682,33 @@ mod tests {
             m.engine.check_invariants().unwrap();
             for &id in &bots {
                 let a = m.engine.account(id).unwrap();
-                assert!(a.cash >= 0 && a.reserved >= 0 && a.reserved <= a.cash, "cash of {id}");
-                assert!(a.positions.iter().all(|p| p.qty >= 0 && p.reserved <= p.qty), "position of {id}");
+                assert!(
+                    a.cash >= 0 && a.reserved >= 0 && a.reserved <= a.cash,
+                    "cash of {id}"
+                );
+                assert!(
+                    a.positions
+                        .iter()
+                        .all(|p| p.qty >= 0 && p.reserved <= p.qty),
+                    "position of {id}"
+                );
             }
             if minute > 0 {
                 for sym in 0..INSTRUMENTS.len() {
                     let (b, a) = m.top(SymbolId(sym as u16));
-                    assert!(b.is_some() && a.is_some(), "{} one-sided", INSTRUMENTS[sym].symbol);
+                    assert!(
+                        b.is_some() && a.is_some(),
+                        "{} one-sided",
+                        INSTRUMENTS[sym].symbol
+                    );
                 }
             }
         }
         let stats = m.firm_stats();
-        assert!(stats.iter().all(|f| f.volume > 0 && f.fees == 0), "{stats:?}");
+        assert!(
+            stats.iter().all(|f| f.volume > 0 && f.fees == 0),
+            "{stats:?}"
+        );
     }
 
     #[test]
@@ -718,7 +755,9 @@ mod tests {
         let mut improved = 0;
         for sym in 0..20 {
             let id = SymbolId(sym as u16);
-            let (Some((b, _)), Some(_)) = m.top(id) else { continue };
+            let (Some((b, _)), Some(_)) = m.top(id) else {
+                continue;
+            };
             let o = NewOrder {
                 account: member,
                 symbol: id,
@@ -732,14 +771,19 @@ mod tests {
             let ts = m.ts;
             m.engine.submit(o, ts).unwrap();
             m.advance(STEP_MS);
-            let (Some((b2, _)), Some((a2, _))) = m.top(id) else { panic!("one-sided") };
+            let (Some((b2, _)), Some((a2, _))) = m.top(id) else {
+                panic!("one-sided")
+            };
             assert!(b2 < a2, "{} crossed or locked", INSTRUMENTS[sym].symbol);
             if b2 > b {
                 improved += 1;
             }
             m.engine.cancel_all(member, Some(id), m.ts);
         }
-        assert!(improved >= 3, "firms improved on only {improved} of 20 names");
+        assert!(
+            improved >= 3,
+            "firms improved on only {improved} of 20 names"
+        );
     }
 
     #[test]

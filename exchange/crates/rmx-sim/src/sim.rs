@@ -96,7 +96,6 @@ struct NameState {
     vol: Vol,
     next_jump: u64,
     jumps: u64,
-    calm_breaks: u64,
 }
 
 pub struct Simulator {
@@ -152,7 +151,6 @@ impl Simulator {
                     vol: Vol { l: 0.0 },
                     next_jump: wait(&mut rng, p.jump.rate),
                     jumps: 0,
-                    calm_breaks: 0,
                 }
             })
             .collect();
@@ -277,10 +275,13 @@ impl Simulator {
                     .random_bool(CALM_BREAK_PER_DAY / crate::params::STEPS_PER_DAY)
             {
                 let e: f64 = self.calm_rng.sample(Exp1);
-                let sign = if self.calm_rng.random_bool(0.5) { 1.0 } else { -1.0 };
+                let sign = if self.calm_rng.random_bool(0.5) {
+                    1.0
+                } else {
+                    -1.0
+                };
                 s.y += sign * e * CALM_BREAK_SIZE * p.vol * crate::params::STEPS_PER_DAY.sqrt();
                 s.vol.l = CALM_BREAK_VOL * p.vol_proc.sd;
-                s.calm_breaks += 1;
             }
 
             let k = inst.sector.index();
@@ -320,7 +321,11 @@ impl Simulator {
 
     /// Season opening value of each instrument (RMHUSD), before the first step.
     pub(crate) fn opening_values(&self) -> Vec<f64> {
-        self.params.instruments.iter().map(|p| p.base_price).collect()
+        self.params
+            .instruments
+            .iter()
+            .map(|p| p.base_price)
+            .collect()
     }
 
     /// Whether instrument `i` is its sector's hidden leader (receives sector shocks with no delay).

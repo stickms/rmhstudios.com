@@ -4,7 +4,10 @@
 
 use rand::Rng;
 use rand_chacha::ChaCha8Rng;
-use rmx_core::{AccountId, Engine, NewOrder, OrderId, OrderType, Price, Qty, Side, SymbolId, TimeInForce, Ts, Venue};
+use rmx_core::{
+    AccountId, Engine, NewOrder, OrderId, OrderType, Price, Qty, Side, SymbolId, TimeInForce, Ts,
+    Venue,
+};
 
 use super::feed::{Noise, ValueFeed};
 use super::qty_for;
@@ -237,10 +240,13 @@ pub(crate) fn quoted(id: FirmId, idio_vol: &[f64]) -> Vec<usize> {
     let n = INSTRUMENTS.len();
     match id {
         FirmId::RmhRiver | FirmId::Citadull | FirmId::Bump => (0..n).collect(),
-        FirmId::JadeStreet => (0..n).filter(|&i| INSTRUMENTS[i].kind == Kind::Stock).collect(),
+        FirmId::JadeStreet => (0..n)
+            .filter(|&i| INSTRUMENTS[i].kind == Kind::Stock)
+            .collect(),
         FirmId::Optiverse => {
-            let mut stocks: Vec<usize> =
-                (0..n).filter(|&i| INSTRUMENTS[i].kind == Kind::Stock).collect();
+            let mut stocks: Vec<usize> = (0..n)
+                .filter(|&i| INSTRUMENTS[i].kind == Kind::Stock)
+                .collect();
             stocks.sort_by(|&a, &b| idio_vol[b].total_cmp(&idio_vol[a]).then(a.cmp(&b)));
             let mut v: Vec<usize> = stocks.into_iter().take(6).collect();
             v.extend((0..n).filter(|&i| INSTRUMENTS[i].kind == Kind::Crypto));
@@ -285,7 +291,11 @@ impl Firm {
                     next_requote: 0,
                     pulled_until: 0,
                     orders: Vec::new(),
-                    leader: if id == FirmId::JadeStreet { leaders[sym] } else { None },
+                    leader: if id == FirmId::JadeStreet {
+                        leaders[sym]
+                    } else {
+                        None
+                    },
                     ema_fast: x,
                     ema_slow: x,
                     vol_var: 1e-9,
@@ -376,8 +386,10 @@ impl Firm {
                     let (tb, ta) = engine.top(SymbolId(sym as u16));
                     let hs = self.cfg.hs_bp * 1e-4;
                     let stale = [
-                        tb.filter(|b| (b.0 as f64 / 100.0).ln() > raw + hs).map(|b| (Side::Sell, b.0)),
-                        ta.filter(|a| (a.0 as f64 / 100.0).ln() < raw - hs).map(|a| (Side::Buy, a.0)),
+                        tb.filter(|b| (b.0 as f64 / 100.0).ln() > raw + hs)
+                            .map(|b| (Side::Sell, b.0)),
+                        ta.filter(|a| (a.0 as f64 / 100.0).ln() < raw - hs)
+                            .map(|a| (Side::Buy, a.0)),
                     ];
                     for (i, t) in stale.into_iter().enumerate() {
                         if let (Some((side, price)), q) = (t, member_touch[sym][i]) {
@@ -416,10 +428,13 @@ impl Firm {
             if n < s.next_requote {
                 continue;
             }
-            s.next_requote = n + self.rng.random_range(self.cfg.requote.0..=self.cfg.requote.1);
+            s.next_requote = n + self
+                .rng
+                .random_range(self.cfg.requote.0..=self.cfg.requote.1);
             let fair = match s.leader {
                 Some(l) => {
-                    let lead = feed.lagged(l, s.lag).ln() - feed.lagged(l, s.lag + JADE_WINDOW).ln();
+                    let lead =
+                        feed.lagged(l, s.lag).ln() - feed.lagged(l, s.lag + JADE_WINDOW).ln();
                     est + JADE_BETA * lead.clamp(-JADE_CAP, JADE_CAP)
                 }
                 None => est,
@@ -545,7 +560,11 @@ impl Firm {
                 (Side::Sell, Some((b, _)), _) if price <= b => price = b + 1,
                 _ => {}
             }
-            if price < 1 || keep.iter().any(|k: &(OrderId, Side, Price)| k.1 == side && k.2 == price) {
+            if price < 1
+                || keep
+                    .iter()
+                    .any(|k: &(OrderId, Side, Price)| k.1 == side && k.2 == price)
+            {
                 continue;
             }
             let o = NewOrder {
