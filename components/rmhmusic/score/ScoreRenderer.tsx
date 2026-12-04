@@ -49,9 +49,11 @@ export function ScoreRenderer({
     const el = svg.current;
     if (!el || !layout) return;
     // VexFlow and its fonts are large: fetched when a score is first drawn, not with the page. The box
-    // already has the layout's height, so nothing moves when the notation arrives.
+    // already has the layout's height, so nothing moves when the notation arrives. The fonts are awaited first:
+    // VexFlow measures with fallback glyph metrics, for good, if it draws before they load.
     let live = true;
-    void import('./draw').then((m) => {
+    void import('./draw').then(async (m) => {
+      await m.scoreFontsReady();
       if (live) m.drawScore(el, doc, layout);
     });
     return () => {
