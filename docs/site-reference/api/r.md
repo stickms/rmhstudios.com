@@ -254,6 +254,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/rmhmusic/social` | `GET` `PUT` | `lib/rmhmusic/api/rmhmusic.social.server.ts` |
 | `/api/rmhmusic/songbook` | `GET` `POST` | `lib/rmhmusic/api/rmhmusic.songbook.server.ts` |
 | `/api/rmhmusic/songbook/:id` | `DELETE` `GET` `PATCH` | `lib/rmhmusic/api/rmhmusic.songbook.$id.server.ts` |
+| `/api/rmhmusic/songbook/import` | `GET` `POST` | `lib/rmhmusic/api/rmhmusic.songbook.import.server.ts` |
 | `/api/rmhmusic/songbook/search` | `GET` | `lib/rmhmusic/api/rmhmusic.songbook.search.server.ts` |
 | `/api/rmhmusic/songs` | `GET` | `lib/rmhmusic/api/rmhmusic.songs.server.ts` |
 | `/api/rmhmusic/songs/best` | `POST` | `lib/rmhmusic/api/rmhmusic.songs.best.server.ts` |

@@ -67,6 +67,8 @@ export type AiTask =
   | 'medschools-qa'
   /** RMH Med Schools tracker import: one structured read of a member's file, a member is waiting. */
   | 'medschools-import'
+  /** RMH Music sheet-music import: page strips (images) in, one score as JSON out, a member is waiting. */
+  | 'music-import'
   /** Conversational, may carry a tool contract. */
   | 'concierge'
   /** Long-form generation (recaps, narrative Wrapped). */
@@ -141,6 +143,14 @@ const ROUTES: Record<AiTask, Route> = {
     provider: 'deepseek',
     model: DEEPSEEK_CHAT,
     maxTokens: 6_000,
+    temperature: 0,
+  },
+  // Interactive, one call per page, no fallback (the member can run it again, which counts as another use). Reading
+  // notation is transcription, not writing: temperature 0. A page of dense tab as compact JSON fits in 8k tokens.
+  'music-import': {
+    provider: 'deepseek',
+    model: DEEPSEEK_CHAT,
+    maxTokens: 8_000,
     temperature: 0,
   },
   concierge: {
@@ -307,6 +317,11 @@ export interface RunOptions {
    * `reasoning_content` is dropped here and never returned, metered or logged. JSON mode still applies.
    */
   thinking?: boolean;
+  /**
+   * Images to read with the user turn, as `data:image/...;base64,` URLs (the vision tasks; `music-import`). The
+   * images are sent to the model and never stored or logged; the ledger row carries their token cost.
+   */
+  images?: readonly string[];
   /** Per-request HTTP timeout override; a thinking call outlives the client's 45 s. */
   timeoutMs?: number;
   /**
@@ -416,6 +431,18 @@ function callProfile(opts: RunOptions): DeepseekProfile | null {
   return opts.profile ?? (opts.thinking ? DEEPSEEK_REASONING : null);
 }
 
+/** The user turn: plain text, or text plus images for a vision task. */
+function userContent(
+  text: string,
+  images: readonly string[] | undefined,
+): string | OpenAI.Chat.Completions.ChatCompletionContentPart[] {
+  if (!images?.length) return text;
+  return [
+    { type: 'text', text },
+    ...images.map((url) => ({ type: 'image_url' as const, image_url: { url } })),
+  ];
+}
+
 async function invoke(
   route: Omit<Route, 'fallback'>,
   task: AiTask,
@@ -431,7 +458,7 @@ async function invoke(
     model,
     messages: [
       { role: 'system', content: system },
-      { role: 'user', content: user },
+      { role: 'user', content: userContent(user, opts.images) },
     ],
     max_tokens: opts.maxTokens ?? route.maxTokens,
     ...(thinkingOn ? {} : { temperature: opts.temperature ?? route.temperature }),

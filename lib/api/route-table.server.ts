@@ -958,6 +958,7 @@ import { route as r_lib_rmhmusic_api_rmhmusic_share_id } from '@/lib/rmhmusic/ap
 import { route as r_lib_rmhmusic_api_rmhmusic_social } from '@/lib/rmhmusic/api/rmhmusic.social.server';
 import { route as r_lib_rmhmusic_api_rmhmusic_songbook } from '@/lib/rmhmusic/api/rmhmusic.songbook.server';
 import { route as r_lib_rmhmusic_api_rmhmusic_songbook_id } from '@/lib/rmhmusic/api/rmhmusic.songbook.$id.server';
+import { route as r_lib_rmhmusic_api_rmhmusic_songbook_import } from '@/lib/rmhmusic/api/rmhmusic.songbook.import.server';
 import { route as r_lib_rmhmusic_api_rmhmusic_songbook_search } from '@/lib/rmhmusic/api/rmhmusic.songbook.search.server';
 import { route as r_lib_rmhmusic_api_rmhmusic_songs } from '@/lib/rmhmusic/api/rmhmusic.songs.server';
 import { route as r_lib_rmhmusic_api_rmhmusic_songs_best } from '@/lib/rmhmusic/api/rmhmusic.songs.best.server';
@@ -2282,6 +2283,7 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_rmhmusic_api_rmhmusic_social, // /api/rmhmusic/social
   r_lib_rmhmusic_api_rmhmusic_songbook, // /api/rmhmusic/songbook
   r_lib_rmhmusic_api_rmhmusic_songbook_id, // /api/rmhmusic/songbook/$id
+  r_lib_rmhmusic_api_rmhmusic_songbook_import, // /api/rmhmusic/songbook/import
   r_lib_rmhmusic_api_rmhmusic_songbook_search, // /api/rmhmusic/songbook/search
   r_lib_rmhmusic_api_rmhmusic_songs, // /api/rmhmusic/songs
   r_lib_rmhmusic_api_rmhmusic_songs_best, // /api/rmhmusic/songs/best
