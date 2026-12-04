@@ -353,7 +353,7 @@ async fn a_member_row_the_journal_never_opened_is_opened_on_next_use() {
         .fetch_one(&pool)
         .await
         .unwrap();
-    rmx_server::db::upsert_member(&pool, season, "ghost", 100_000_00)
+    rmx_server::db::upsert_member(&pool, season, "ghost", 10_000_000)
         .await
         .unwrap();
 
