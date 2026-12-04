@@ -207,8 +207,23 @@ export default function PollPage({ id }: { id: string }) {
 
   if (isPending || (signedIn && state === 'loading')) {
     return (
-      <div className="space-y-3 px-4 pt-4 pb-12" aria-busy>
-        <Skeleton className="h-8 w-2/3" />
+      // The poll's header in its lines (title, description, organiser, and the timezone note, which is the viewer's
+      // own and so real), then the grid's frame.
+      <div className="space-y-[var(--site-section-gap)] px-4 pt-4 pb-12" aria-busy="true">
+        <div className="space-y-1">
+          <div className="flex h-7 items-center">
+            <Skeleton className="h-5 w-2/3" />
+          </div>
+          <div className="flex h-5 items-center">
+            <Skeleton className="h-3.5 w-1/2" />
+          </div>
+          <div className="flex h-4 items-center">
+            <Skeleton className="h-3 w-40" />
+          </div>
+          <p className="text-xs text-site-text-muted">
+            {t('poll-tz', { defaultValue: 'Times are shown in your timezone ({{tz}}).', tz })}
+          </p>
+        </div>
         <Skeleton className="h-96 w-full" />
       </div>
     );

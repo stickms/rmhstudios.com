@@ -78,7 +78,43 @@ export default function OfficeHoursBook({ hostId }: { hostId: string }) {
     return [...groups.entries()];
   }, [view, dayFmt]);
 
-  if (state === 'loading') return <Skeleton className="m-4 h-64" />;
+  // The host's header (avatar, title, "with" line, the sessions note) and "Open times" with two days of slot buttons,
+  // instead of one 256px block.
+  if (state === 'loading') {
+    return (
+      <div className="space-y-[var(--site-section-gap)] px-4 pt-4 pb-12" aria-busy="true">
+        <div aria-hidden className="flex items-start gap-3">
+          <Skeleton className="size-12 shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1">
+            <div className="flex h-7 items-center">
+              <Skeleton className="h-5 w-48" />
+            </div>
+            <div className="flex h-5 items-center">
+              <Skeleton className="h-3.5 w-28" />
+            </div>
+            <div className="mt-1 flex h-4 items-center">
+              <Skeleton className="h-3 w-72 max-w-full" />
+            </div>
+          </div>
+        </div>
+        <section className="space-y-4">
+          <h3 className="site-section-label">{t('oh-open-slots', { defaultValue: 'Open times' })}</h3>
+          {[4, 3].map((n, d) => (
+            <div key={d} aria-hidden className="space-y-2">
+              <div className="flex h-4 items-center">
+                <Skeleton className="h-3 w-32" />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {Array.from({ length: n }, (_, i) => (
+                  <Skeleton key={i} className="h-9 w-20 pointer-coarse:h-11" />
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      </div>
+    );
+  }
   if (state === 'missing' || !view) {
     return (
       <EmptyState

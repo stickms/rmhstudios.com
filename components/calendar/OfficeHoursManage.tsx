@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -82,7 +82,7 @@ export default function OfficeHoursManage() {
       new Date(Date.UTC(2026, 9, 11 + d)),
     );
 
-  if (isPending || (userId && !draft)) return <Skeleton className="m-4 h-64" />;
+  if (isPending || (userId && !draft)) return <OfficeHoursManageSkeleton />;
   if (!userId || !draft) {
     return (
       <SignedOutPrompt
@@ -346,6 +346,90 @@ export default function OfficeHoursManage() {
             ))}
           </ul>
         )}
+      </section>
+    </div>
+  );
+}
+
+/**
+ * The settings page before the member's draft arrives: the form's heading, every label and the legend are static, so
+ * they render; the switch, fields, one weekly window and the two booking lists wait at their controls' sizes. It used to
+ * be one 256px block in place of a form about three times that height.
+ */
+function OfficeHoursManageSkeleton() {
+  const { t } = useTranslation('f-calendar');
+  const field = <Skeleton className="h-10 w-full" />;
+  return (
+    <div className="space-y-[var(--site-section-gap)] px-4 pt-4 pb-12" aria-busy="true">
+      <div className="space-y-4 py-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-medium text-site-text">
+            {t('oh-manage-title', { defaultValue: 'Your office hours' })}
+          </h2>
+          <span className="flex items-center gap-2 text-sm text-site-text-muted">
+            <Skeleton className="h-4 w-11 rounded-site" />
+            {t('oh-enabled', { defaultValue: 'Accepting bookings' })}
+          </span>
+        </div>
+        <div className="space-y-1 text-sm text-site-text">
+          <p>{t('oh-title-label', { defaultValue: 'Title' })}</p>
+          {field}
+        </div>
+        <div className="space-y-1 text-sm text-site-text">
+          <p>{t('oh-blurb-label', { defaultValue: 'What can people book you for?' })}</p>
+          <Skeleton className="h-28 w-full" />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1 text-sm text-site-text">
+            <p>{t('oh-slot-label', { defaultValue: 'Session length' })}</p>
+            {field}
+          </div>
+          <div className="space-y-1 text-sm text-site-text">
+            <p>{t('oh-max-label', { defaultValue: 'Max bookings per week' })}</p>
+            {field}
+          </div>
+        </div>
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-site-text">{t('oh-windows', { defaultValue: 'Weekly windows' })}</p>
+          <div className="flex h-4 items-center">
+            <Skeleton className="h-3 w-64 max-w-full" />
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            {[t('oh-day', { defaultValue: 'Day' }), t('oh-from', { defaultValue: 'From' }), t('oh-to', { defaultValue: 'To' })].map(
+              (label) => (
+                <div key={label} className="space-y-1 text-xs text-site-text-muted">
+                  <p>{label}</p>
+                  <Skeleton className="h-10 w-32" />
+                </div>
+              ),
+            )}
+            <Skeleton className="size-9 pointer-coarse:size-11" />
+          </div>
+          <Button type="button" variant="default" size="sm" disabled>
+            <Plus /> {t('oh-add-window', { defaultValue: 'Add a window' })}
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Button type="button" variant="default" size="sm" disabled>
+            {t('oh-copy-link', { defaultValue: 'Copy booking link' })}
+          </Button>
+          <div className="flex gap-2">
+            <Button type="button" variant="default" disabled>
+              {t('oh-preview', { defaultValue: 'View page' })}
+            </Button>
+            <Button type="button" variant="default" disabled>
+              {t('oh-save', { defaultValue: 'Save' })}
+            </Button>
+          </div>
+        </div>
+      </div>
+      <section className="space-y-3">
+        <h2 className="site-section-label">{t('oh-upcoming-host', { defaultValue: 'Upcoming bookings' })}</h2>
+        <SkeletonText variant="t-body" widths={['12rem']} />
+      </section>
+      <section className="space-y-3">
+        <h2 className="site-section-label">{t('oh-upcoming-mine', { defaultValue: 'Your bookings' })}</h2>
+        <SkeletonText variant="t-body" widths={['12rem']} />
       </section>
     </div>
   );
