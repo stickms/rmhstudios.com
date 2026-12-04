@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
 import { markRouteArrival, useArrival } from '@/components/ui/arrive';
 import { PageFrame } from './PageLayout';
-import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Spine, SpineItem } from '@/components/ui/spine';
@@ -37,13 +36,10 @@ interface PostDetailProps {
  */
 export function PostPageFrame({
   title,
-  flyEnd,
   className,
   children,
 }: {
   title: string;
-  /** `useFlyoverEnd`'s attribute value: present (empty) once the thread has nothing more to load. */
-  flyEnd?: '' | undefined;
   className?: string;
   children: ReactNode;
 }) {
@@ -57,7 +53,7 @@ export function PostPageFrame({
           <span>{t('back', { defaultValue: 'Back' })}</span>
         </button>
       </div>
-      <Spine flyover="thread" data-fly-end={flyEnd}>
+      <Spine flyover="thread">
         {children}
       </Spine>
     </div>
@@ -142,7 +138,6 @@ export function PostDetail({ postId, seed }: PostDetailProps) {
   // Steel M9: on a cold open the post replaces its skeleton and fades in; a warm open (seeded from the feed card) does not.
   const arrival = useArrival(!loading);
   // Flyover (20): the replies arrive as one list, so the thread has nothing more to load once they have.
-  const flyEnd = useFlyoverEnd(!loading && !loadingComments && !notFound);
 
   if (!loading && (notFound || !post)) {
     return (
@@ -199,7 +194,6 @@ export function PostDetail({ postId, seed }: PostDetailProps) {
           ? t('post-by', { defaultValue: 'Post by {{name}}', name: authorName })
           : t('post-page-title', { defaultValue: 'Post' })
       }
-      flyEnd={flyEnd}
     >
       {post ? (
         arrival ? (

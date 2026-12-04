@@ -18,8 +18,8 @@ import './spine.css';
  * </Spine>
  * ```
  *
- * `flyover` marks the spine as a flyover surface (Sprint 16, plan §How a surface opts in): it renders only the
- * `data-flyover-surface` attribute, which no site style reads, so the flat page is unchanged.
+ * `flyover` marks the spine as a flyover surface (docs/flyover.md): it renders the `data-flyover-surface` attribute, and
+ * `components/flyover/flyover.css` tilts the spine's rows at the edges of the screen from the scroll position alone.
  */
 export function Spine({
   children,

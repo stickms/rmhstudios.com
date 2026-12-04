@@ -32,9 +32,6 @@ const BASELINE: Record<string, number> = {
   'features/balatro/ui/balatro.css': 2,
   'components/rmhcalculator/rmhcalculator.css': 1,
   'components/tf2-hud/tf2-hud.css': 1,
-  // Print (sprint 16): the flyover writes every pose as an inline transform or a running animation; the print sheet
-  // takes them off and hides the host and tail, which only !important can do over inline styles.
-  'components/flyover/flyover.css': 2,
 };
 
 function counts(): Record<string, number> {

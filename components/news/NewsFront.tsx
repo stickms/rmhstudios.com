@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { PageTabs } from '@/components/feed/PageTabs';
-import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SearchField } from '@/components/ui/search-field';
@@ -39,7 +38,6 @@ const BESIDE_LEAD = 4;
 export function NewsFront({ data, search }: { data: NewsFrontData; search: NewsFrontSearch }) {
   const { t } = useTranslation('c-news');
   // Flyover (26): pages are links, so the list has ended once the page has hydrated.
-  const flyEnd = useFlyoverEnd(true);
   const navigate = useNavigate();
   const [query, setQuery] = useState(search.q ?? '');
   useEffect(() => setQuery(search.q ?? ''), [search.q]);
@@ -130,7 +128,6 @@ export function NewsFront({ data, search }: { data: NewsFrontData; search: NewsF
           aria-label={t('top-stories-label', { defaultValue: 'Top stories' })}
           className="@container"
           data-flyover-surface="reading"
-          data-fly-end={flyEnd}
         >
           <div className="border-b border-site-border pb-6 @3xl:grid @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @3xl:gap-6">
             <Link to="/news/$slug" params={{ slug: lead.slug }} className="group block space-y-3 pt-4 pb-6 @3xl:pb-0">
@@ -153,7 +150,6 @@ export function NewsFront({ data, search }: { data: NewsFrontData; search: NewsF
           aria-labelledby={lead ? 'news-latest' : undefined}
           className={lead ? 'pt-6' : undefined}
           data-flyover-surface="reading"
-          data-fly-end={flyEnd}
         >
           {lead ? (
             <h2 id="news-latest" className="t-heading">

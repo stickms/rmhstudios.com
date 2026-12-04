@@ -1,7 +1,7 @@
 /**
- * The posts family in the flyover (Sprint 16, 20): what the server renders. The only new markup is the surface marker on
- * every state of a post's page, a thread, a custom feed and a series (the skeleton's included, V-25) and `data-fly="composer"`
- * on the reply field, signed in and out. `data-fly-end` is set after hydration only, never in the server markup. Rendered with
+ * The posts family in the flyover (docs/flyover.md): what the server renders. The only flyover markup is the surface
+ * marker on every state of a post's page, a thread, a custom feed and a series (the skeleton's included) and
+ * `data-fly="composer"` on the reply field, signed in and out. Rendered with
  * `react-dom/server`; no jsdom.
  */
 import { readFileSync } from 'node:fs';
@@ -122,7 +122,6 @@ describe("a post's page", () => {
       'data-fly="composer"',
     ]);
     expect(html).toContain('<div class="post-page" data-slot="site-main-column" data-flyover-surface="thread">');
-    expect(html).not.toContain('data-fly-end');
     // FR-4: the opened post stands at the top of the spine, ahead of the reply field, so it is the first plane.
     expect(html.indexOf('data-stub="post"')).toBeGreaterThan(0);
     expect(html.indexOf('data-stub="post"')).toBeLessThan(html.indexOf('data-fly="composer"'));
@@ -156,7 +155,7 @@ describe('the reply field', () => {
 });
 
 describe('a thread', () => {
-  it('marks the spine as a thread surface and leaves data-fly-end to the client', () => {
+  it('marks the spine as a thread surface', () => {
     const html = renderToString(<ThreadView items={[{ id: 'a' }, { id: 'b' }] as never} />);
     expect(html).toContain('data-feed-post="a"');
     expect(markers(html)).toEqual(['data-flyover-surface="thread"']);
@@ -180,14 +179,12 @@ describe('a series', () => {
 describe('the loaded custom feed and series (held by their source: both load after mount)', () => {
   const src = (p: string) => readFileSync(join(__dirname, '../../..', p), 'utf8');
 
-  it('mark their spines with no wrapper element, and end after hydration only', () => {
+  it('mark their spines with no wrapper element', () => {
     const feed = src('components/discovery/FeedPage.tsx');
     expect(feed).not.toContain('FlyoverSurface');
-    expect(feed).toContain('<Spine flyover="feed" data-fly-end={flyEnd}');
-    expect(feed).toContain('useFlyoverEnd(!!view && !view.nextCursor)');
+    expect(feed).toContain('<Spine flyover="feed"');
     const series = src('components/posts-plus/SeriesPage.tsx');
     expect(series).not.toContain('FlyoverSurface');
-    expect(series).toContain('<Spine flyover="thread" data-fly-end={flyEnd}');
-    expect(series).toContain('useFlyoverEnd(!!view)');
+    expect(series).toContain('<Spine flyover="thread"');
   });
 });

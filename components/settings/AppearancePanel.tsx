@@ -84,9 +84,6 @@ export function AppearancePanel({ ownedThemes = [] }: { ownedThemes?: UserThemeV
 
   function setFlyover(value: FlyoverSetting) {
     store.setFlyover(value);
-    // 23: turning it off is counted once, anonymously; lazy, so this page's chunk does not carry the telemetry (Do Not Track
-    // is honoured inside).
-    if (value === 'off') void import('@/lib/flyover/telemetry').then((m) => m.reportSettingOff());
     void persistIfSynced({ flyover: value });
   }
 

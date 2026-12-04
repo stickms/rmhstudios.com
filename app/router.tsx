@@ -168,8 +168,8 @@ export function getRouter() {
     installChrome(router);
   }
 
-  // Sprint 16: the flyover loads at idle or on the first scroll, and only on a page with a flyover surface
-  // (components/flyover/install.ts, under 700 B; the engine is a lazy chunk).
+  // The flyover is a stylesheet (components/flyover/install.ts brings it in and clears the one-page toggle on a
+  // navigation to another page); no script runs while the page scrolls.
   if (typeof document !== 'undefined' && !flyoverInstalled) {
     flyoverInstalled = true;
     installFlyover(router);

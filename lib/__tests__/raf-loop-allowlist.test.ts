@@ -13,13 +13,10 @@ import { join, posix } from 'node:path';
  *
  * Two standards:
  *   - IDLE-AT-REST — everything (Steel R5).
- *   - IDLE-WHEN-UNSEEN — exactly TWO exceptions. The first is the chrome globe's idle drift (`lib/globe/view.ts`):
+ *   - IDLE-WHEN-UNSEEN — exactly ONE exception: the chrome globe's idle drift (`lib/globe/view.ts`):
  *     a 15 Hz tick (7 on handhelds) that stops when the tab is hidden or unfocused, the globe is off screen, or
- *     motion is Still or reduced (Steel G5a, bounded by `testing/e2e/steel-rest.mjs`). The second, owner-sanctioned
- *     (Sprint 16, O-16-4), is the flyover scheduler's ambient clock (`lib/flyover/scheduler.ts`): ambient frames at
- *     30 Hz (15 on handhelds) only while the flyover is active, the tab visible, the scene on screen, the globe
- *     closed and the reader's last input under 20 s old; past that it eases out over a second and nothing is
- *     pending. It is bounded by the same script's flyover pass. This test
+ *     motion is Still or reduced (Steel G5a, bounded by `testing/e2e/steel-rest.mjs`). The flyover requests no
+ *     frame at all: it is a stylesheet on the scroll timeline (`components/flyover/flyover.css`). This test
  * enumerates every source that calls `requestAnimationFrame` and asserts the set
  * exactly matches {@link ALLOW}. When it fails:
  *   - a NEW file appears → prove it has a settle/stop condition (idle-at-rest for
@@ -164,18 +161,6 @@ const ALLOW = new Set<string>([
   // and not at all while the tab is hidden or unfocused, the ball is off screen, or motion is Still / reduced.
   // Rest is proven in lib/globe/__tests__/engine.test.ts.
   'lib/globe/view.ts',
-  // The flyover's one clock (Sprint 16, owner O-16-4: the second IDLE-WHEN-UNSEEN exception, with the globe's drift).
-  // Every flyover frame comes from this callback (lib/flyover/__tests__/one-clock.test.ts holds that it is the only
-  // caller under lib/flyover and components/flyover). It runs only while a channel is dirty (scroll, layout, pointer,
-  // physics, transition) or ambient motion is permitted: engine active, tab visible, scene on screen, globe closed, a
-  // family wants it, the tier allows it, and the reader's last input was within AMBIENT_IDLE_MS (20 s). Ambient ticks are
-  // spaced by a timer at AMBIENT_HZ (30, 15 on handhelds), one frame each; past the idle timeout the ambient clock eases
-  // out over one second and then NOTHING is pending (no frame, no timer) until the next input. A hidden tab, an
-  // off-screen scene, an open globe and a paused engine cancel the pending frame at once. Settle proven in
-  // lib/flyover/__tests__/scheduler.test.ts ("requests no frame at rest", "stops ambient after AMBIENT_IDLE_MS",
-  // "stops within one tick on hidden, offscreen, globe-open, paused") and in the browser by testing/e2e/steel-rest.mjs's
-  // flyover pass.
-  'lib/flyover/scheduler.ts',
   // The TF2 HUD editor's preview canvas. Not a loop: it requests ONE frame per
   // change (scene, zoom, selection) to coalesce redraws, and the effect's cleanup
   // cancels any pending frame on re-run and on unmount. Nothing is scheduled at rest.
@@ -494,8 +479,7 @@ describe('§17.3 requestAnimationFrame loop allowlist', () => {
         `motion tier, or an unmount cancelAnimationFrame for a game/app), then add ` +
         `it to ALLOW in lib/__tests__/raf-loop-allowlist.test.ts. Idle-when-unseen ` +
         `(a loop that keeps ticking while visible) is reserved for the chrome globe's ` +
-        `idle drift (lib/globe/view.ts) and, owner-sanctioned in Sprint 16 (O-16-4), the ` +
-        `flyover scheduler's ambient clock (lib/flyover/scheduler.ts).\n`,
+        `idle drift (lib/globe/view.ts).\n`,
     ).toEqual([]);
   });
 

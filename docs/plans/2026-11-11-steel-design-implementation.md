@@ -683,33 +683,27 @@ Each recipe says what the spine means on that page and what the one primary is.
   for reserving space. One class carries it (`.arrive`, set by `components/ui/arrive.tsx`);
   `lib/__tests__/arrival-coverage.test.ts` holds it. Added by the owner, 2026-11-14.
 
-## Flyover (owner, 2026-12-01)
+## Flyover (owner, 2026-12-01; CSS since 2026-12-04)
 
 The owner's amendments for the flyover (Sprint 16, decisions O-16-1 to O-16-9 in
 [`docs/autonomous/sprint-16/README.md`](../autonomous/sprint-16/README.md); the reference page is
-[`docs/flyover.md`](../flyover.md)). **Scope:** code under `lib/flyover/**` and `components/flyover/**`, and only while
-`html[data-flyover-active]` is set. With the flyover off, absent or unsupported, every rule in this plan holds unchanged
-and every gate passes as before.
+[`docs/flyover.md`](../flyover.md)). **Scope:** `components/flyover/flyover.css` and the rows it turns, while `html` has
+neither `data-flyover='off'` nor `data-flyover-page='off'`. With the flyover off or unsupported, every rule in this plan
+holds unchanged and every gate passes as before.
 
-- FA1 (R5, M6). Ambient motion (grid pulses, turning solids, live formulas, tumbling cubes, graph trails, turntables) is
-  allowed while the flyover is active and visible. It idles when the tab is hidden, the scene is off screen, the globe
-  is open, Globe motion is Still, or nobody has scrolled, pointed or typed for 20 s (`AMBIENT_IDLE_MS`).
-- FA2 (the 360 ms cap, M5). The lift and set-down run to the reference's timings: 800 ms, with a 240 ms fade in and a
-  320 ms fade out. Route changes still swap with no transition (M8).
-- FA3 (B3). One `requestAnimationFrame` loop (`lib/flyover/scheduler.ts`) exists while active and requests nothing when
-  nothing changes; one `ResizeObserver` (the surface root and `main`) and one `IntersectionObserver` (the scene against
-  the viewport), both scoped to the flyover. No worker, no `MutationObserver`, and no WebGL or WebGPU context: the
-  globe's renderer stays the site's one context (O-16-5).
-- FA4 (R1). Shadows and lighting on slabs are permitted only if needed for depth. They are not used: depth is engraved
-  (hatched walls and footprints, SVG `<pattern>` lines), and B2 holds throughout (no gradient, blur, filter, mask or
-  blend). Everything the flyover draws is `--site-*` ink.
-- FA5 (M7). OS `prefers-reduced-motion: reduce` and Globe motion Still turn the flyover off entirely, live (O-16-3). The
+- FA1 (R5, M5). Rows tilt and fade as they scroll through the top and bottom edge bands. This is scroll-linked, not
+  timed: it moves only while the page scrolls and is still at rest, so the 360 ms cap does not apply. Nothing moves
+  ambiently.
+- FA2 (B3). No `requestAnimationFrame`, observer, worker or canvas. The browser runs the CSS scroll timelines on the
+  compositor (`transform` and `opacity` only).
+- FA3 (R1, B2). No shadow, gradient, blur, filter, mask or blend. The rows keep their own `--site-*` ink.
+- FA4 (M7). OS `prefers-reduced-motion: reduce` and Globe motion Still turn the flyover off entirely, live (O-16-3). The
   Appearance row "Flyover: On / Off" (default On) is a feature setting: it switches this one presentation, nothing
   else reads it, and it is not the retired reduce-motion setting, whose column stays retired.
-- FA6 (B5). The site-tier CSS does not grow: the flyover's stylesheets ship with its lazy chunk. The critical path grows
-  only by the idle installer (under 700 B) and the pre-paint flag (under 300 B), recorded in the section 17 ledger.
-- FA7 (L1, G1). The globe is never hidden, covered or replaced; opening it pauses the flyover. Nothing the flyover adds
-  is fixed or sticky, so the iOS edge contract holds unchanged.
+- FA5 (B5). The stylesheet is about 4 KB unminified (mostly comments) and ships with the router chunk. The critical path also gains the pre-paint
+  flag (under 300 B).
+- FA6 (L1, G1). The globe and the chrome never turn. Nothing the flyover adds is fixed or sticky, so the iOS edge
+  contract holds unchanged.
 
 ## 12. Accessibility
 

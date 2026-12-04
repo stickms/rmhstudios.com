@@ -4,7 +4,9 @@ import { ArrowUp, PenLine } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
 import { scrollPageToTop } from '@/components/ui/back-to-top';
-import { onFlyover } from '@/lib/flyover/bridge';
+import { flyoverOffBeforePaint } from '@/lib/appearance/prefs';
+import { onFlyoverPage } from '@/lib/flyover/page-toggle';
+import { useThemeStore } from '@/stores/themeStore';
 import { WRITE_HREF } from './sections';
 import { LazyComposeModal, composeIntentProps, useWarmComposeModal } from '@/components/feed/compose-modal-chunk';
 
@@ -12,34 +14,49 @@ import { LazyComposeModal, composeIntentProps, useWarmComposeModal } from '@/com
 const ComposeModal = LazyComposeModal;
 
 /**
- * The flyover's page toggle, in its own chunk with its own sheet (Sprint 16, 03): only a page with a flyover surface
- * ever downloads it, so the site sheet and the critical path do not grow.
+ * The flyover's page toggle, in its own chunk with its own sheet: only a page with a flyover surface ever downloads it,
+ * so the site sheet and the critical path do not grow.
  */
 const FlyoverDockButton = lazy(() => import('@/components/flyover/FlyoverDockButton'));
 
 /**
  * True on a page with a flyover surface where the flyover is not off before paint (the setting Off, the device asking
- * for reduced motion or Globe motion Still all stamp `html[data-flyover='off']`, and then the engine never loads, so a
- * toggle would do nothing). Read on the client after each navigation and whenever the setting changes.
+ * for reduced motion or Globe motion Still, which also stamp `html[data-flyover='off']`; a toggle would do nothing
+ * there). Read from the store, so a change in the Appearance panel is heard in the same render, and again after each
+ * navigation, when the new page's surface marker is in the document.
  */
 function useFlyoverSurfaceHere(): boolean {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const setting = useThemeStore((s) => s.flyover);
+  const still = useThemeStore((s) => s.jellyMotion) === 'still';
   const [here, setHere] = useState(false);
   useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const check = () =>
       setHere(
         document.querySelector('[data-flyover-surface]') !== null &&
-          document.documentElement.getAttribute('data-flyover') !== 'off',
+          !flyoverOffBeforePaint({ setting, reducedMotion: !!mq?.matches, still }),
       );
     check();
-    const offSetting = onFlyover('setting', check);
-    const offState = onFlyover('state', check);
-    return () => {
-      offSetting();
-      offState();
-    };
-  }, [pathname]);
+    mq?.addEventListener('change', check);
+    return () => mq?.removeEventListener('change', check);
+  }, [pathname, setting, still]);
   return here;
+}
+
+/**
+ * Say what the flyover's page toggle did (Shift + ~ or the dock button), as a toast a screen reader also hears. The
+ * margin is in every `_site` page's shell at every width (shown from 1280 px), so it is the one listener; the announcer
+ * and its strings load on the first toggle.
+ */
+function useFlyoverPageAnnouncer(): void {
+  useEffect(
+    () =>
+      onFlyoverPage((off) => {
+        void import('@/components/flyover/announce').then((m) => m.announceFlyoverPage(off));
+      }),
+    [],
+  );
 }
 
 /**
@@ -65,6 +82,7 @@ export function MarginActions({ past }: { past: boolean }) {
   const { t: tUi } = useTranslation('c-ui');
   const { data: session } = useSession();
   const flyable = useFlyoverSurfaceHere();
+  useFlyoverPageAnnouncer();
   const [composeOpen, setComposeOpen] = useState(false);
   // The dialog opens in the press's own frame: its chunk is warm before anyone reaches for it (./compose-modal-chunk).
   useWarmComposeModal(Boolean(session));

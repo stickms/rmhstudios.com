@@ -1,4 +1,3 @@
-import { flyoverTime, useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { lazy, Suspense, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -461,10 +460,9 @@ export function NotificationsColumn({
   const arrival = useArrival(!loading);
   const isNew = useArrivingKeys(groups.map((g) => g.key));
 
-  const flyoverEnd = useFlyoverEnd(!nextCursor && !loading);
 
   return (
-    <div data-flyover-surface="inbox" data-fly-end={flyoverEnd}>
+    <div data-flyover-surface="inbox">
       {!embedded && (
         <h1 className="t-title pb-3">
           {t('notifications-heading', { defaultValue: 'Notifications' })}
@@ -641,7 +639,7 @@ export function NotificationsColumn({
               <div
                 key={g.key}
                 className={cn('rule-row row-hover py-3.5', isNew(g.key) && ARRIVE)}
-                data-fly-time={flyoverTime(n.createdAt)}
+               
               >
                 <SwipeRow
                   trailing={{

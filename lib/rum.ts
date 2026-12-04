@@ -213,7 +213,7 @@ export interface RumSample {
 
 /**
  * The flyover's own sample (Sprint 16, 23): what ran, why not, at which tier. Whole numbers and short enums only; the
- * sample's `value` is the p95 frame cost in whole milliseconds (`lib/flyover/telemetry.ts` builds it).
+ * sample's `value` is the p95 frame cost in whole milliseconds (built by the retired script engine; nothing sends it now, and the server still accepts it from pages loaded before).
  */
 export interface RumFlyover {
   event: 'active' | 'off' | 'fallback' | 'tier';

@@ -1,4 +1,3 @@
-import { flyoverTime, useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { useEffect, useState, useCallback, useRef } from'react';
 import { useTranslation } from'react-i18next';
 import {
@@ -128,7 +127,6 @@ export function DraftsColumn({
  }
  }
 
- const flyoverEnd = useFlyoverEnd(!loading);
 
  // The column's own title is there from the first frame; only its body waits.
  if (loading) {
@@ -148,7 +146,7 @@ export function DraftsColumn({
  const empty = drafts.length === 0 && scheduled.length === 0;
 
  return (
- <div className={arrival} data-flyover-surface="collection" data-fly-end={flyoverEnd}>
+ <div className={arrival} data-flyover-surface="collection">
  <ColumnHeader
  icon={FileText}
  title={t('drafts-and-scheduled', { defaultValue:'Drafts & Scheduled'})}
@@ -229,7 +227,7 @@ function Section({
  <div
  key={r.id}
  className={`rule-row py-3`}
- data-fly-time={flyoverTime(r.createdAt)}
+
  >
  <p className="whitespace-pre-wrap break-words text-sm text-site-text">
  {r.content || (

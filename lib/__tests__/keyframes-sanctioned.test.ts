@@ -74,9 +74,12 @@ export const SANCTIONED: Record<string, string> = {
   'rmhtype-blink': 'RMHType caret blink',
   'rmhtube-reaction-float': 'RMHTube floating reaction',
 
-  // --- Sprint 16 flyover (O-16-4) ---
-  // Empty by plan: flyover motion is the scheduler's (lib/flyover/scheduler.ts) or WAAPI's, so no sheet under
-  // components/flyover declares @keyframes. A feature that proves a need adds its line here, with the reason.
+  // --- the flyover (docs/flyover.md) ---
+  // Scroll-driven, not timed: each runs on `animation-timeline: view()`, so its progress IS the scroll position and it
+  // cannot run at rest. A transition cannot be driven by a scroll timeline, so these must be keyframes.
+  'flyover-arrive': 'flyover: a row tilts up into the page as it arrives at the bottom edge (scroll timeline)',
+  'flyover-leave': 'flyover: a row lies back into the page as it leaves at the top edge (scroll timeline)',
+  'flyover-rise': 'flyover: a section heading rises into place as it arrives (scroll timeline)',
 };
 
 const FILES = siteAppCssFiles();

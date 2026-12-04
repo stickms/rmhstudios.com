@@ -1,4 +1,3 @@
-import { flyoverTime, useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listFeedQuery } from '@/lib/lists/list-feed.queries';
@@ -110,10 +109,8 @@ export function ListDetailView({ list, members }: { list: ListView; members: Res
     });
   }
 
-  const flyoverEnd = useFlyoverEnd(!cursor && !loading);
-
   return (
-    <div className="px-4 pt-4 pb-12" data-flyover-surface="collection" data-fly-end={flyoverEnd}>
+    <div className="px-4 pt-4 pb-12" data-flyover-surface="collection">
       <div className="mb-4">
         {list.isOwner ? (
           <div className="mb-3 flex items-center justify-end gap-2">
@@ -190,11 +187,7 @@ export function ListDetailView({ list, members }: { list: ListView; members: Res
       ) : (
         <ul className={arrival}>
           {posts.map((p) => (
-            <li
-              key={p.id}
-              className={cn('row-hover border-b border-site-border py-3', isNew(p.id) && ARRIVE)}
-              data-fly-time={flyoverTime(p.createdAt)}
-            >
+            <li key={p.id} className={cn('row-hover border-b border-site-border py-3', isNew(p.id) && ARRIVE)}>
               <div>
                 <Link
                   to="/thread/$rootId"

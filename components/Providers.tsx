@@ -55,7 +55,6 @@ import {
   applyFlyover,
   flyoverOffBeforePaint,
 } from '@/lib/appearance/prefs';
-import { emitFlyover } from '@/lib/flyover/bridge';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 import { APPEARANCE_SYNC_COOKIE, APPEARANCE_SYNC_KEY, FONT_KEYS, isFontFor } from '@/lib/appearance/fonts';
@@ -495,8 +494,6 @@ export function Providers({
     // pages that own their light/dark, which have to repaint on a toggle without
     // waiting for this effect — it does not re-run on every pathname change.
     paintDocumentGround(bg, ground ? ground.dark : null);
-    // The flyover re-reads its ink (the bridge's `theme` event): the edition, a bought theme or the colour-vision mode changed.
-    emitFlyover('theme');
     // `pathname` is read but deliberately not a dependency: crossing INTO or OUT
     // OF the app tier is the only navigation that can change the ground, and
     // `isAppRoute` already flips on exactly that — so the effect re-runs, in the
@@ -521,7 +518,7 @@ export function Providers({
   // ── Flyover (Sprint 16, 03) ──────────────────────────────────────────────
   // `html[data-flyover='off']` is "off before paint": the setting is Off, the OS asks for reduced motion, or Globe
   // motion is Still. The pre-paint step stamped it already; this keeps it live (a `change` of the OS signal, the
-  // Appearance row) and tells the flyover engine, which turns off at once with no transition. The key holds the
+  // Appearance row), and the flyover's stylesheet follows the attribute at once. The key holds the
   // setting only, never a reduced-motion or Still state, so turning those back restores the member's own choice.
   // Nothing runs before the hydration effect has read storage (the store holds the defaults until then).
   useEffect(() => {
@@ -533,7 +530,6 @@ export function Providers({
         html,
         flyoverOffBeforePaint({ setting: flyover, reducedMotion: !!mq?.matches, still: jellyMotion === 'still' }),
       );
-      emitFlyover('setting');
     };
     if (flyover !== DEFAULT_FLYOVER) writeString(FLYOVER_KEY, flyover);
     else removeKey(FLYOVER_KEY);

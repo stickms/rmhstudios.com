@@ -1,8 +1,8 @@
 /**
- * The people and discovery surfaces in the flyover (Sprint 16, 21): what the server renders. The only new markup is the
- * `data-flyover-surface` marker, in every state each surface renders (V-25: a cold load may be checked while a spinner or
- * skeleton shows), `data-fly="row"` on a windowed list's inner box, and `data-fly-end`, which is never in the server
- * HTML. Rendered with `react-dom/server`; no jsdom.
+ * The people and discovery surfaces in the flyover (docs/flyover.md): what the server renders. The only flyover markup
+ * is the `data-flyover-surface` marker, in every state each surface renders (a spinner or skeleton included), and
+ * `data-fly="row"` on a windowed list's inner box, the element the stylesheet turns (its outer row carries the
+ * virtualizer's inline translate). Rendered with `react-dom/server`; no jsdom.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,7 +48,6 @@ describe('VirtualPostList', () => {
     const html = renderToString(<VirtualPostList items={[item('a'), item('b')]} />);
     expect(markers(html)).toEqual(['data-fly="row"', 'data-fly="row"']);
     expect(html).not.toContain('data-flyover-surface');
-    expect(html).not.toContain('data-fly-end');
   });
 
   it('renders the flyover prop as data-flyover-surface on its root', () => {
@@ -72,7 +71,6 @@ describe('TagColumn', () => {
     const full = { items: [item('a'), item('b')], nextCursor: null, hasMore: false };
     const html = renderToString(<TagColumn tag="rust" initialData={full} />);
     expect(markers(html)).toEqual(['data-flyover-surface="discovery"', 'data-fly="row"', 'data-fly="row"']);
-    expect(html).not.toContain('data-fly-end');
   });
 });
 
@@ -85,7 +83,6 @@ describe('ProfilePostsPanel', () => {
     for (const over of [{ loadingItems: true, hasMore: true }, {}, { items: [item('a'), item('b')] }]) {
       const html = renderToString(<ProfilePostsPanel kind="rmharks" profile={profile} list={list(over)} />);
       expect(markers(html)).toEqual(['data-flyover-surface="profile"']);
-      expect(html).not.toContain('data-fly-end');
     }
   });
 });
@@ -114,7 +111,6 @@ describe('FollowManager', () => {
       </QueryClientProvider>,
     );
     expect(markers(html)).toEqual(['data-flyover-surface="profile"']);
-    expect(html).not.toContain('data-fly-end');
   });
 });
 

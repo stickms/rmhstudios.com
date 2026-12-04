@@ -13,7 +13,6 @@ import { useSectionLabels } from './use-section-labels';
 import { useInboxCount } from './use-inbox-count';
 import { useGlobeView } from './use-globe-view';
 import { useIsBareDocument } from '@/lib/static-document';
-import { emitFlyover } from '@/lib/flyover/bridge';
 import './globe-nav.css';
 
 /** The open globe's diameter and the docked one's, px, phone and desktop (globe-nav.css holds the same numbers). */
@@ -123,9 +122,6 @@ export function GlobeNav() {
   );
   useEffect(() => {
     globe.current?.setOpen(open, centreIndex);
-    // The flyover pauses while the globe is open and resumes when it closes; it listens whether or not it has loaded
-    // (lib/flyover/bridge.ts). Said again on the other dependencies, which changes nothing: the engine knows the state.
-    emitFlyover('globe', open);
   }, [open, live, centreIndex, globe]);
 
   const announce = useCallback(() => {

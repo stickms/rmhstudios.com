@@ -1,9 +1,0 @@
-/* The tumbling cubes in the margins (Sprint 16, 17; plan §Layers).
-
-   Lazy, with the boot chunk (never the site-tier sheet, B5). A patch is one canvas tile that lies on the sheet; its ink
-   is the engine's, read from the `--site-*` tokens and re-read on a theme change, so there is nothing here to colour.
-   The tile never takes the pointer (the engine's hit region does), and its own box is the clip. */
-.fly-cubes {
-  contain: layout paint;
-  pointer-events: none;
-}

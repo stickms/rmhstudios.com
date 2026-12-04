@@ -1,8 +1,7 @@
 /**
- * The home feed in the flyover (Sprint 16, 06): what the server renders. The only new markup on `/` is Wave 0's
- * `data-flyover-surface="feed"` on both spines (the skeleton's too: on a cold load the installer may check while the
- * skeleton shows, V-25) and `data-fly="composer"` on the composer's row. `data-fly-end` is set after hydration only, and
- * the hidden `h1` stays a plain heading the engine skips by its painted box. Rendered with `react-dom/server`; no jsdom.
+ * The home feed in the flyover (docs/flyover.md): what the server renders. The only flyover markup on `/` is
+ * `data-flyover-surface="feed"` on both spines (the skeleton's too, so the rows tilt from the first paint) and
+ * `data-fly="composer"` on the composer's row, which the stylesheet treats as one row. Rendered with `react-dom/server`; no jsdom.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
@@ -47,16 +46,14 @@ describe('the home feed markup', () => {
     session.current = null;
     const html = renderToString(<HomeFeed initialFeed={null} />);
     expect(markers(html)).toEqual(['data-flyover-surface="feed"', 'data-fly="composer"']);
-    expect(html).not.toContain('data-fly-end');
   });
 
-  it('marks the loaded feed too (the streamed page, as the server renders it) and leaves data-fly-end to the client', () => {
+  it('marks the loaded feed too (the streamed page, as the server renders it)', () => {
     session.current = null;
     const streamed = { items: [{ id: 'p1' }, { id: 'p2' }], nextCursor: null, hasMore: false };
     const html = renderToString(<HomeFeed initialFeed={streamed as never} />);
     expect(html).toContain('data-feed-post="p1"');
     expect(markers(html)).toEqual(['data-flyover-surface="feed"', 'data-fly="composer"']);
-    expect(html).not.toContain('data-fly-end');
   });
 
   it('keeps the hidden h1 an ordinary heading: lg:sr-only, which the engine skips by its empty painted box', () => {

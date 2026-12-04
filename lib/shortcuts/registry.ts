@@ -19,7 +19,7 @@
  * Ctrl elsewhere), `alt+` or `shift+`.
  */
 
-import { emitFlyover } from '@/lib/flyover/bridge';
+import { toggleFlyoverPage } from '@/lib/flyover/page-toggle';
 
 export type ShortcutScope = 'global' | 'feed' | 'app' | `game:${string}`;
 
@@ -125,12 +125,12 @@ export function flyoverPageToggleLive(): boolean {
 }
 
 /**
- * `Shift + ~`: switch the flyover on or off for this page view (never the stored setting). The keystroke goes with the
- * event: the engine checks it (a held key, a press inside a dialog, menu or popover; `lib/flyover/page-toggle.ts`) in
- * its own lazy chunk, so the guard costs the critical path nothing.
+ * `Shift + ~`: switch the flyover on or off for this page view (never the stored setting). The guard (a held key, a
+ * press inside a dialog, menu or popover) is `lib/flyover/page-toggle.ts`; the shell's margin hears the change and says
+ * what happened (`MarginActions`).
  */
 export function runFlyoverPageToggle(event: KeyboardEvent): void {
-  emitFlyover('toggle-page', event);
+  toggleFlyoverPage(event);
 }
 
 /* ------------------------------------------------------------------ */
@@ -210,7 +210,7 @@ export const SITE_SHORTCUTS: readonly Shortcut[] = Object.freeze([
   },
   // The flyover's page toggle (Sprint 16, 03). `global` so the guard, not the scope, decides: it is inert and unlisted
   // wherever there is no flyover surface (games, full-screen apps), V-28. The label's key is declared in
-  // `components/flyover/labels-setting.ts`, where the extractor can see it.
+  // `components/flyover/announce.ts`, where the extractor can see it.
   {
     id: 'site.flyover-page',
     keys: ['~'],

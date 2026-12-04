@@ -261,14 +261,21 @@ describe('the flyover page toggle (Sprint 16, 03; Shift + ~)', () => {
   const realDocument = (globalThis as { document?: unknown }).document;
   const realElement = (globalThis as { Element?: unknown }).Element;
   function page(opts: { surface?: boolean; appRoute?: boolean; modalOpen?: boolean }) {
+    const attrs = new Map<string, string>();
     (globalThis as Record<string, unknown>).Element = FakeNode;
     (globalThis as Record<string, unknown>).document = {
       querySelector: (sel: string) => {
         if (sel === '[data-flyover-surface]') return opts.surface ? {} : null;
         return opts.modalOpen ? {} : null;
       },
-      documentElement: { classList: { contains: (c: string) => c === 'app-route' && !!opts.appRoute } },
+      documentElement: {
+        classList: { contains: (c: string) => c === 'app-route' && !!opts.appRoute },
+        getAttribute: (k: string) => attrs.get(k) ?? null,
+        setAttribute: (k: string, v: string) => void attrs.set(k, v),
+        removeAttribute: (k: string) => void attrs.delete(k),
+      },
     };
+    return attrs;
   }
   afterEach(() => {
     (globalThis as Record<string, unknown>).document = realDocument;
@@ -297,30 +304,27 @@ describe('the flyover page toggle (Sprint 16, 03; Shift + ~)', () => {
       ...over,
     }) as unknown as KeyboardEvent;
 
-  // What the engine does with the event: the guard in lib/flyover/page-toggle.ts, applied before it toggles.
+  // The guard in lib/flyover/page-toggle.ts decides; a toggle is heard through `onFlyoverPage`.
   async function raised(event: KeyboardEvent): Promise<number> {
-    const { onFlyover } = await import('@/lib/flyover/bridge');
-    const { pageToggleAllowed } = await import('@/lib/flyover/page-toggle');
+    const { onFlyoverPage } = await import('@/lib/flyover/page-toggle');
     let n = 0;
-    const off = onFlyover('toggle-page', (detail) => {
-      if (pageToggleAllowed(detail, document as unknown as Document)) n += 1;
+    const off = onFlyoverPage(() => {
+      n += 1;
     });
     entry().run!(event);
     off();
     return n;
   }
 
-  it('hands the keystroke to the engine with the event (the guard is off the critical path)', async () => {
-    const { onFlyover } = await import('@/lib/flyover/bridge');
-    const seen: unknown[] = [];
-    const off = onFlyover('toggle-page', (detail) => void seen.push(detail));
-    const ev = press();
-    entry().run!(ev);
-    off();
-    expect(seen).toEqual([ev]);
+  it('flips html[data-flyover-page] for this page view, never the stored setting', () => {
+    const attrs = page({ surface: true });
+    entry().run!(press());
+    expect(attrs.get('data-flyover-page')).toBe('off');
+    entry().run!(press());
+    expect(attrs.has('data-flyover-page')).toBe(false);
   });
 
-  it('raises toggle-page on a plain press, and is ignored on repeat, in IME composition, with other modifiers', async () => {
+  it('toggles on a plain press, and is ignored on repeat, in IME composition, with other modifiers', async () => {
     page({ surface: true });
     expect(await raised(press())).toBe(1);
     expect(await raised(press({ repeat: true }))).toBe(0);
