@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Select } from '@/components/ui/select';
 import { SearchField } from '@/components/ui/search-field';
 import { SelectionBar } from '@/components/ui/selection-bar';
-import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
 import { Tabs } from '@/components/ui/tabs';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
@@ -32,6 +32,7 @@ import {
 } from '@/lib/social/follow-filters';
 import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { FollowRow } from './FollowRow';
+import { FollowRowSkeletons } from './FollowRowSkeleton';
 import { Checkbox } from '@/components/ui/checkbox';
 
 interface FollowManagerProps {
@@ -385,10 +386,16 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
         </div>
 
         {loading ? (
-          <div className="flex flex-col gap-3" aria-hidden>
-            {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-14 w-full" />
-            ))}
+          // The list's own frame: the select-all row (inert until there is something to select) over rows on rules.
+          <div aria-busy="true">
+            <LoadingStatus label={t('loading-list', { defaultValue: 'Loading this list…' })} />
+            <label className="t-label mb-1 flex items-center gap-3 border-b border-site-border pb-2">
+              <Checkbox checked={false} disabled onChange={() => {}} className="shrink-0" />
+              {t('select-page', { defaultValue: 'Select all on this page' })}
+            </label>
+            <ul>
+              <FollowRowSkeletons count={6} />
+            </ul>
           </div>
         ) : failed && rows.length === 0 ? (
           <EmptyState

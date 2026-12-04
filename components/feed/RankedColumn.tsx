@@ -210,11 +210,15 @@ export function RankedColumn({
 
  const nameOf = (id: string) => games.find((g) => g.id === id)?.name ?? id;
 
+ // The column's own title is there from the first frame; only its body waits.
  if (loading) {
  return (
+ <>
+ {!hideHeader && <ColumnHeader icon={Swords} title={t('ranked', { defaultValue:'Ranked'})} />}
  <div className="flex justify-center px-4 pt-4 pb-12">
  <Spinner />
  </div>
+ </>
  );
  }
 

@@ -267,7 +267,7 @@ export function NotificationsPopover({
                   length: Math.max(1, reserved),
                 },
                 (_, i) => (
-                  <div key={i} aria-hidden className="flex w-full items-start gap-2.5 px-3 py-2.5">
+                  <div key={i} aria-hidden className="flex min-h-11 w-full items-start gap-2.5 px-3 py-2">
                     <Skeleton className="size-8 shrink-0 rounded-full" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm">
@@ -310,7 +310,7 @@ export function NotificationsPopover({
                       });
                 return (
                   <li key={n.id}>
-                    <ListRow className="items-start gap-2.5" role="menuitem" {...{ [MENU_ITEM_ATTR]: '', }} onClick={() => onItemClick(n)}>
+                    <ListRow className="items-start gap-2.5 px-3" role="menuitem" {...{ [MENU_ITEM_ATTR]: '', }} onClick={() => onItemClick(n)}>
                       <UserAvatar
                         src={n.actor?.image}
                         alt={n.type === 'SYSTEM' ? 'RMH Studios' : actorName}

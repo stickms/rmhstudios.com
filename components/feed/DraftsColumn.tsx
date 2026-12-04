@@ -130,10 +130,17 @@ export function DraftsColumn({
 
  const flyoverEnd = useFlyoverEnd(!loading);
 
+ // The column's own title is there from the first frame; only its body waits.
  if (loading) {
  return (
- <div className="flex justify-center px-4 pt-4 pb-12" data-flyover-surface="collection">
+ <div data-flyover-surface="collection">
+ <ColumnHeader
+ icon={FileText}
+ title={t('drafts-and-scheduled', { defaultValue:'Drafts & Scheduled'})}
+ />
+ <div className="flex justify-center px-4 pt-4 pb-12">
  <Spinner />
+ </div>
  </div>
  );
  }

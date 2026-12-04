@@ -15,6 +15,8 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
+import { RMHarkCardSkeleton, SpineStationSkeleton } from '@/components/feed/RMHarkCardSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -147,11 +149,24 @@ export function SeriesPage({ id }: { id: string }) {
           defaultValue: 'Series',
         })}
       >
-        {/* The marker is on the skeleton too (V-25): the engine follows the root when the loaded list replaces it. */}
-        <div className="space-y-3" data-flyover-surface="thread">
-          <Skeleton className="h-20 w-full rounded-site" />
-          <Skeleton className="h-32 w-full rounded-site" />
-        </div>
+        {/* The marker is on the skeleton too (V-25): the engine follows the root when the loaded list replaces it. The
+            series' own shape on its spine: the byline row (a text-sm line and an sm action) over numbered parts, each a
+            station and a post card. Rows on rules, not boxes. */}
+        <Spine flyover="thread" className="pb-12" aria-busy="true">
+          <LoadingStatus label={t('series-loading-parts', { defaultValue: 'Loading the series…' })} />
+          <SpineItem dot={false} className="flex flex-wrap items-center gap-3" aria-hidden>
+            <div className="flex h-5 min-w-0 flex-1 items-center">
+              <Skeleton className="h-3.5 w-[55%]" />
+            </div>
+            <Skeleton className="h-9 w-28 rounded-site pointer-coarse:h-11" />
+          </SpineItem>
+          {[3, 2, 4].map((lines, i) => (
+            <div key={i} aria-hidden>
+              <SpineStationSkeleton width="3.5rem" />
+              <RMHarkCardSkeleton lines={lines} />
+            </div>
+          ))}
+        </Spine>
       </PageLayout>
     );
   }

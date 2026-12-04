@@ -120,11 +120,17 @@ export function AchievementsColumn({
  // Steel M9: achievements fetched here replace the spinner; the loader's seed is there on first paint.
  const arrival = useArrival(!loading);
 
+ // The column's own title is there from the first frame; only its body waits.
  if (loading) {
  return (
+ <>
+ {!hideHeader && (
+ <ColumnHeader icon={Trophy} title={t('achievements-header', { defaultValue:'Achievements'})} />
+ )}
  <div className="flex justify-center px-4 pt-4 pb-12">
  <Spinner />
  </div>
+ </>
  );
  }
  if (!data) {

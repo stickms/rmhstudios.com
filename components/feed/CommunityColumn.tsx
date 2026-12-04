@@ -27,6 +27,8 @@ import { getRulesApi } from'@/lib/communities/rules.contract';
 import type { CommunityRuleDTO } from'@/lib/communities/rules';
 import { VoiceRoomBanner } from'@/components/groupcall/VoiceRoomBanner';
 import { Spinner } from'@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
 import { EmptyState } from'@/components/ui/empty-state';
 import { Button } from'@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from'@/components/ui/dialog';
@@ -649,8 +651,25 @@ function MembersDialog({
  <DialogTitle>{t('members-title', { defaultValue:'Members'})}</DialogTitle>
  </DialogHeader>
  {loading ? (
- <div className="flex justify-center py-10">
- <Spinner size={20} />
+ // The member rows in their own classes: a divided list of py-2.5 rows, a 32px avatar beside a text-sm name
+ // and a text-xs role.
+ <div aria-busy="true">
+ <LoadingStatus label={t('members-loading', { defaultValue:'Loading members…'})} />
+ <ul className="divide-y divide-site-border" aria-hidden>
+ {['45%','30%','55%','38%','50%'].map((w) => (
+ <li key={w} className="flex items-center gap-3 py-2.5">
+ <Skeleton className="size-8 shrink-0 rounded-full" />
+ <div className="min-w-0 flex-1">
+ <div className="flex h-5 items-center">
+ <Skeleton className="h-3.5" style={{ inlineSize: w }} />
+ </div>
+ <div className="flex h-4 items-center">
+ <Skeleton className="h-3 w-14" />
+ </div>
+ </div>
+ </li>
+ ))}
+ </ul>
  </div>
  ) : (
  <ul

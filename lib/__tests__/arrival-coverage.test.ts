@@ -20,6 +20,9 @@ import { describe, expect, it } from 'vitest';
 const PLACEHOLDER_ONLY: Record<string, string> = {
   'components/ui/skeletons/UserRowSkeleton.tsx': 'a person row placeholder for dialog lists; each caller owns the swap',
   'components/feed/SearchHitRowSkeleton.tsx': 'search result placeholders; components/feed/ExploreColumn.tsx swaps them',
+  'components/follows/FollowRowSkeleton.tsx': 'follow row placeholders; components/follows/FollowManager.tsx swaps them (useArrival there)',
+  'components/profile/GuestbookSkeleton.tsx':
+    "the guestbook's placeholder; GuestbookPanel's useArrival and the profile tab's ArrivalSuspense own the swap",
   'components/feed/InboxRowSkeleton.tsx':
     'inbox row placeholders; MessagesColumn and NotificationsColumn swap them (useArrival / useArrivingKeys there)',
   'components/feed/conversation/ThreadSkeleton.tsx':

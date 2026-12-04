@@ -802,6 +802,7 @@
   "member-count_other": "{{count}} members",
   "member-fallback": "Member",
   "members-button": "Members",
+  "members-loading": "Loading members…",
   "members-placeholder": "Members by @handle, comma-separated",
   "members-stat_one": "{{formatted}} members",
   "members-stat_other": "{{formatted}} members",

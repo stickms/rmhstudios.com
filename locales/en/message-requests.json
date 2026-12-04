@@ -24,6 +24,7 @@
   "load-failed-description": "Check your connection and try again.",
   "load-failed-title": "Could not load message requests",
   "load-more": "Load more",
+  "loading": "Loading message requests…",
   "page-description": "First messages from people who cannot message you directly. Declining does not tell them.",
   "page-title": "Message requests",
   "retry": "Try again",

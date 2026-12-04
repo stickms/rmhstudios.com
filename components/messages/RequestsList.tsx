@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { UserAvatar } from '@/components/ui/UserAvatar';
@@ -70,9 +71,32 @@ export function RequestsList() {
   }
 
   if (list.isPending) {
+    // The request rows in their own classes: the 40px avatar beside a t-body name (the time at its end) over the t-body
+    // message, then the three decisions indented under the text.
     return (
-      <div className="flex items-center justify-center py-12">
-        <Spinner size={24} />
+      <div aria-busy="true">
+        <LoadingStatus label={t('loading', { defaultValue: 'Loading message requests…' })} />
+        <ul aria-hidden>
+          {[['70%'], ['85%', '45%'], ['60%']].map((lines, i) => (
+            <li key={i} className="flex flex-col gap-3 border-b border-site-border py-4">
+              <div className="flex items-start gap-3">
+                <Skeleton className="size-10 shrink-0 rounded-full" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <SkeletonText variant="t-body" widths={['8rem']} />
+                    <SkeletonText variant="t-meta" widths={['2.5rem']} className="shrink-0" />
+                  </div>
+                  <SkeletonText variant="t-body" lines={lines.length} widths={lines} className="mt-1" />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 ps-13">
+                <Skeleton className="h-9 w-20 rounded-site pointer-coarse:h-11" />
+                <Skeleton className="h-9 w-20 rounded-site pointer-coarse:h-11" />
+                <Skeleton className="h-9 w-16 rounded-site pointer-coarse:h-11" />
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }
@@ -194,7 +218,7 @@ export function RequestsList() {
       </ul>
       {list.hasNextPage && (
         <div className="py-4">
-          <Button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+          <Button onClick={() => void list.fetchNextPage()} loading={list.isFetchingNextPage}>
             {t('load-more', { defaultValue: 'Load more' })}
           </Button>
         </div>
