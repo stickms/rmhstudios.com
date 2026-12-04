@@ -1,11 +1,8 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
+import { LazyComposeModal } from '@/components/feed/compose-modal-chunk';
 
 // The composer loads only when a signed-in viewer presses Post.
-const ComposeModal = lazy(() =>
-  import('@/components/feed/ComposeModal').then((m) => ({
-    default: m.ComposeModal,
-  })),
-);
+const ComposeModal = LazyComposeModal;
 
 /** The feed composer with a vibe already attached (pinned to a version). Mount it to open it. */
 export function VibePostComposer({

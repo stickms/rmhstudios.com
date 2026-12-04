@@ -19,6 +19,10 @@ import { describe, expect, it } from 'vitest';
 /** Files that only define a placeholder; the content that replaces it arrives in the named file. */
 const PLACEHOLDER_ONLY: Record<string, string> = {
   'components/ui/skeletons/PostCardSkeleton.tsx': 'a post row placeholder; each caller owns the swap',
+  'components/ui/skeleton.tsx': 'the primitive itself (SkeletonText draws Skeleton lines); each caller owns the swap',
+  'components/feed/FeedRowSkeleton.tsx': 'a home-feed row placeholder; components/feed/HomeFeed.tsx swaps it',
+  'components/steam/LibraryHomePage.tsx':
+    'the recents shelf placeholder, drawn only by the library pending page (components/steam/LibraryPending.tsx), which is the real page: nothing else in it arrives',
   'components/feed/CommunitiesSkeleton.tsx':
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
 };

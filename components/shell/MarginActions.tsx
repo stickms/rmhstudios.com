@@ -6,13 +6,10 @@ import { useSession } from '@/components/Providers';
 import { scrollPageToTop } from '@/components/ui/back-to-top';
 import { onFlyover } from '@/lib/flyover/bridge';
 import { WRITE_HREF } from './sections';
+import { LazyComposeModal, composeIntentProps, useWarmComposeModal } from '@/components/feed/compose-modal-chunk';
 
 /** The composer, in its own chunk: only needed once "Write a post" is pressed. */
-const ComposeModal = lazy(() =>
-  import('@/components/feed/ComposeModal').then((m) => ({
-    default: m.ComposeModal,
-  })),
-);
+const ComposeModal = LazyComposeModal;
 
 /**
  * The flyover's page toggle, in its own chunk with its own sheet (Sprint 16, 03): only a page with a flyover surface
@@ -69,6 +66,8 @@ export function MarginActions({ past }: { past: boolean }) {
   const { data: session } = useSession();
   const flyable = useFlyoverSurfaceHere();
   const [composeOpen, setComposeOpen] = useState(false);
+  // The dialog opens in the press's own frame: its chunk is warm before anyone reaches for it (./compose-modal-chunk).
+  useWarmComposeModal(Boolean(session));
   const writeLabel = t('shell-write-post', {
     defaultValue: 'Write a post',
   });
@@ -81,6 +80,7 @@ export function MarginActions({ past }: { past: boolean }) {
       {session && (
         <Link
           to={WRITE_HREF}
+          {...composeIntentProps}
           aria-label={writeLabel}
           title={writeLabel}
           onClick={(e) => {

@@ -8,7 +8,7 @@ import { useSession } from '@/components/Providers';
 import { usePreloadedSitewideAnnouncement } from '@/hooks/useSitewideAnnouncement';
 import { ArrivalSuspense, useArrival, useArrivingKeys, useSuspenseArrival } from '@/components/ui/arrive';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { FeedRowSkeleton } from './FeedRowSkeleton';
 import { Spine, SpineItem } from '@/components/ui/spine';
 import { Tabs } from '@/components/ui/tabs';
 import { useDeferOnNavigate } from '@/components/ui/defer-on-navigate';
@@ -278,20 +278,9 @@ function FeedSkeleton() {
 function FeedSkeletonRows() {
   const { t } = useTranslation('feed');
   return (
-    <div aria-busy="true" aria-label={t('loading-feed', { defaultValue: 'Loading feed' })} className="contents">
-      {[0, 1, 2].map((i) => (
-        <SpineItem key={i} aria-hidden>
-          <div className="flex items-center gap-2.5">
-            <Skeleton className="size-7 shrink-0 rounded-full" />
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <Skeleton className="h-3.5 w-1/3" />
-              <Skeleton className="h-3 w-1/4" />
-            </div>
-          </div>
-          <Skeleton className="mt-3 h-3.5 w-full" />
-          <Skeleton className="mt-2 h-3.5 w-11/12" />
-          <Skeleton className="mt-2 h-3.5 w-2/3" />
-        </SpineItem>
+    <div role="status" aria-busy="true" aria-label={t('loading-feed', { defaultValue: 'Loading feed' })} className="contents">
+      {[0, 1, 2, 3].map((i) => (
+        <FeedRowSkeleton key={i} lines={i % 2 ? 2 : 3} />
       ))}
     </div>
   );

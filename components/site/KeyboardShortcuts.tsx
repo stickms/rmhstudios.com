@@ -35,12 +35,9 @@ import { eventMatchesKeystroke, isModifierKey, keyLabel, type KeyPlatform } from
 import { useKeyboardPrefsStore } from '@/stores/keyboardPrefsStore';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
+import { LazyComposeModal } from '@/components/feed/compose-modal-chunk';
 
-const ComposeModal = lazy(() =>
-  import('@/components/feed/ComposeModal').then((m) => ({
-    default: m.ComposeModal,
-  })),
-);
+const ComposeModal = LazyComposeModal;
 
 /** Open the help overlay from anywhere (e.g. the command palette). */
 export const SHORTCUTS_HELP_EVENT = 'rmh:shortcuts-help';

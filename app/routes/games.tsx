@@ -7,7 +7,7 @@
  * Native-material route: see `lib/native-material-routes.ts`.
  */
 
-import { createFileRoute, Link, Outlet } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent, Link, Outlet } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { countPendingTrades } from '@/lib/cards/trades.server';
@@ -26,6 +26,10 @@ export const Route = createFileRoute('/games')({
   loader: () => fetchShellState(),
   staleTime: 30_000,
   component: GamesShell,
+  // The Steam frame draws without the offer count; a generic pending page here dropped the whole frame. Lazy: a route's
+  // pendingComponent is not split out of the route module, and this one draws the whole catalog list, so a static
+  // import put it on every page's critical path. The router preloads it with the route's own chunks.
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/LibraryPending'), 'SteamShellPending'),
   notFoundComponent: SteamNotFound,
   errorComponent: SteamError,
 });

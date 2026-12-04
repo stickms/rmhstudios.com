@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowUp, PenLine } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -8,13 +8,10 @@ import { cn } from '@/lib/utils';
 import { WRITE_HREF } from './sections';
 import { usePathname } from './shell-router-state';
 import { useIsBareDocument } from '@/lib/static-document';
+import { LazyComposeModal, composeIntentProps, useWarmComposeModal } from '@/components/feed/compose-modal-chunk';
 
 /** The composer dialog, in its own chunk: only needed once the button is pressed (the sidebar loads it the same way). */
-const ComposeModal = lazy(() =>
-  import('@/components/feed/ComposeModal').then((m) => ({
-    default: m.ComposeModal,
-  })),
-);
+const ComposeModal = LazyComposeModal;
 
 const SCROLL_THRESHOLD = 600;
 
@@ -56,6 +53,8 @@ function FabLanePill() {
 
   const showCompose = Boolean(session) && pathname === '/';
   const shown = showCompose || past;
+  // The dialog opens in the press's own frame: its chunk is warm before anyone reaches for it (./compose-modal-chunk).
+  useWarmComposeModal(showCompose);
   const writeLabel = t('shell-write-post', {
     defaultValue: 'Write a post',
   });
@@ -97,6 +96,7 @@ function FabLanePill() {
         {showCompose && (
           <Link
             to={WRITE_HREF}
+          {...composeIntentProps}
             aria-label={writeLabel}
             title={writeLabel}
             onClick={(e) => {
