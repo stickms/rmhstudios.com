@@ -123,9 +123,6 @@
     "button": 1,
     "textarea": 1
   },
-  "components/feed/ComposeBoxLazy.tsx": {
-    "textarea": 1
-  },
   "components/feed/ComposeModal.tsx": {
     "input": 2,
     "textarea": 1

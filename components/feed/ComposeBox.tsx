@@ -92,7 +92,7 @@ const ThreadPostPanel = lazy(() => import('./ThreadPostPanel'));
 /**
  * The full composer. It has two looks over one set of state:
  *
- * - `box` (the default; community pages through `ComposeBoxLazy`): a bordered text well with the AI chips, the counter
+ * - `box` (the default; community pages through `CommunityComposer`): a bordered text well with the AI chips, the counter
  *   and the (+) menu under it.
  * - `row`: the home feed's composer, drawn with the same parts as the light row `HomeComposer` shows before this chunk
  *   is fetched (`compose/ComposerRow`), so the swap from one to the other is not visible. Its options are popovers
