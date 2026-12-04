@@ -26,6 +26,8 @@ import { Spine } from '@/components/ui/spine';
 import { SearchField } from '@/components/ui/search-field';
 import { IconButton } from '@/components/ui/icon-button';
 import { SurpriseButton } from '@/components/discovery/SurpriseButton';
+import { ExploreIndex } from '@/components/explore/ExploreIndex';
+import type { ExploreIndexModel } from '@/lib/explore-index';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
   SEARCH_TAB_KINDS,
@@ -121,6 +123,7 @@ export function ExploreColumn({
   officialBuilds = [],
   userBuilds = [],
   blogPosts = [],
+  index,
 }: {
   initialQuery?: string;
   initialTab?: ExploreTabId;
@@ -129,6 +132,8 @@ export function ExploreColumn({
   officialBuilds?: DiscoveryOfficialBuild[];
   userBuilds?: DiscoveryUserBuild[];
   blogPosts?: DiscoveryBlogPost[];
+  /** The map of the site the landing view opens with (Top tab, nothing typed), laid out by the loader. */
+  index?: ExploreIndexModel | null;
 }) {
   const { t } = useTranslation(['feed', 'site']);
   const { data: session } = useSession();
@@ -276,7 +281,7 @@ export function ExploreColumn({
   const arrival = useArrival(!hasQuery || !(loading && !hasResults));
 
   return (
-    <div data-flyover-surface="discovery">
+    <div className="explore-column" data-flyover-surface="discovery">
       {/* Tabs first, then the field — the shared page order (`PageTabs`). The
           field is an ordinary control that filters within whichever tab is
           selected, not the page's header; the title is `PageLayout`'s. */}
@@ -347,6 +352,8 @@ export function ExploreColumn({
           </Button>
         </div>
       )}
+
+      {!hasQuery && tab === 'top' && index && <ExploreIndex model={index} />}
 
       {!hasQuery ? (
         <ExploreRecommendations

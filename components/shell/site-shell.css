@@ -119,6 +119,12 @@
     border-inline-start: 1px solid var(--site-border);
   }
 
+  /* A page that is a drawing needing the width (`FullFrame`, Explore's index) widens the frame to 1680px, so a wide
+     screen is not two empty bands around a 1240px strip. */
+  .site-shell__frame:has([data-shell-frame='full']) {
+    max-inline-size: 1680px;
+  }
+
   /* L5: reading content is capped at 640px. A page that fills its column says so with `wide`. */
   .site-main [data-slot='site-main-column']:not([data-wide]) {
     max-inline-size: 640px;

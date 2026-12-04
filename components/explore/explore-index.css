@@ -1,0 +1,267 @@
+/* Explore's index (components/explore/ExploreIndex.tsx): a node graph of the site in its own ink, laid out on the
+   server and drawn here. No script. Positions arrive as unitless numbers in the layout's space (1000 wide by --h tall;
+   lib/explore-index.ts), wide on a desktop and tall on a phone; the map has the same aspect ratio, so a link at
+   (--x, --y) sits exactly on the end of its line.
+
+   Interaction is CSS only: pointing at or focusing anything in a cluster (or its row in the index) lights the cluster's
+   lines and labels and dims the other clusters. Opacity and colour only, under 200 ms, and nothing moves at rest (R5). */
+
+/* Explore's column fills the wide frame for the index; the rest (the AI slot, results, recommendations) keeps a
+   measure that reads as rows, not lines across the screen. */
+.explore-column > :not(.xi, [data-slot='page-controls']) {
+  max-inline-size: 880px;
+}
+
+.xi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-block: 4px 28px;
+}
+
+/* The index: the hubs as a numbered list in mono, like a table of contents. */
+.xi-index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--site-font-mono);
+  font-size: 13px;
+  line-height: 1.2;
+}
+.xi-index__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  align-items: center;
+  border-block-end: 1px solid var(--site-border);
+  color: var(--site-text);
+  text-decoration: none;
+}
+.xi-index__row:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.xi-index__num {
+  color: var(--site-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The map. */
+.xi-map {
+  --h: 1500;
+  position: relative;
+  aspect-ratio: 1000 / 1500;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-sm);
+  overflow: hidden;
+  contain: layout paint;
+  /* Nodes grow with the map (cqi), so a wide screen gets a bigger drawing, not a sparser one. */
+  container-type: inline-size;
+  /* A drawing: its positions are physical, the same in Arabic. */
+  direction: ltr;
+}
+.xi-lines,
+.xi-ties {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+}
+.xi-lines--wide {
+  display: none;
+}
+.xi-lines path {
+  stroke: var(--site-text-muted);
+  stroke-width: 1;
+  stroke-opacity: 0.45;
+  vector-effect: non-scaling-stroke;
+  transition: stroke-opacity 160ms ease-out;
+}
+.xi-ties path {
+  stroke: var(--site-border);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.xi-cluster {
+  transition: opacity 160ms ease-out;
+}
+
+.xi-node {
+  position: absolute;
+  left: calc(var(--tx) / 1000 * 100%);
+  top: calc(var(--ty) / var(--h) * 100%);
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  /* A 32px target around a small mark (the K6 floor is met by the index rows, which name every hub). */
+  min-width: 32px;
+  min-height: 32px;
+  color: var(--site-text);
+  text-decoration: none;
+  outline-offset: 2px;
+}
+
+.xi-hub {
+  z-index: 2;
+}
+.xi-hub__mark {
+  width: clamp(8px, 0.9cqi, 12px);
+  height: clamp(8px, 0.9cqi, 12px);
+  background: var(--site-text);
+}
+.xi-hub__label {
+  position: absolute;
+  left: calc(50% + 10px);
+  bottom: calc(50% + 4px);
+  white-space: nowrap;
+  font-family: var(--site-font-mono);
+  font-size: clamp(12px, 1.15cqi, 15px);
+  line-height: 1;
+  padding: 2px 3px;
+  background: var(--site-bg);
+}
+.xi-hub__count {
+  margin-inline-start: 4px;
+  font-size: 10px;
+  vertical-align: super;
+  color: var(--site-text-muted);
+}
+
+.xi-leaf {
+  z-index: 1;
+}
+.xi-leaf:is(:hover, :focus-visible) {
+  z-index: 3;
+}
+.xi-leaf__dot {
+  width: clamp(5px, 0.6cqi, 8px);
+  height: clamp(5px, 0.6cqi, 8px);
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--site-text-muted);
+}
+.xi-leaf__pic {
+  display: block;
+  width: clamp(22px, 2.9cqi, 40px);
+  height: clamp(22px, 2.9cqi, 40px);
+  object-fit: cover;
+  border: 1px solid var(--site-border);
+  background: var(--site-bg-subtle);
+}
+.xi-leaf__pic--round {
+  border-radius: 50%;
+  corner-shape: round;
+}
+.xi-leaf:hover :is(.xi-leaf__pic, .xi-leaf__dot) {
+  outline: 1px solid var(--site-text);
+  outline-offset: 2px;
+}
+/* A leaf's name shows where it is pointed at or focused; it is always in the accessibility tree. */
+.xi-leaf__label {
+  position: absolute;
+  left: calc(50% + clamp(14px, 1.8cqi, 24px));
+  top: 50%;
+  translate: 0 -50%;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.3;
+  padding: 3px 6px;
+  color: var(--site-inverse-text);
+  background: var(--site-inverse-bg);
+  border-radius: var(--site-radius-sm);
+  direction: auto;
+  unicode-bidi: plaintext;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+.xi-leaf:is(:hover, :focus-visible) .xi-leaf__label {
+  opacity: 1;
+}
+/* Leaves on the right of the map put their names on their left, so a name never leaves the map. */
+.xi-leaf[data-flip-tall] .xi-leaf__label {
+  left: auto;
+  right: calc(50% + clamp(14px, 1.8cqi, 24px));
+}
+
+/* One cluster lit, the rest dimmed: from the map, and from the index. */
+.xi-map:has(.xi-cluster :is(a:hover, a:focus-visible)) .xi-cluster:not(:has(a:hover, a:focus-visible)) {
+  opacity: 0.3;
+}
+.xi-cluster:has(a:hover, a:focus-visible) .xi-lines path {
+  stroke: var(--site-text);
+  stroke-opacity: 1;
+}
+.xi:has(.xi-index [data-hub='games'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='games']),
+.xi:has(.xi-index [data-hub='apps'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='apps']),
+.xi:has(.xi-index [data-hub='people'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='people']),
+.xi:has(.xi-index [data-hub='communities'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='communities']),
+.xi:has(.xi-index [data-hub='tags'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='tags']),
+.xi:has(.xi-index [data-hub='library'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='library']),
+.xi:has(.xi-index [data-hub='writing'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='writing']),
+.xi:has(.xi-index [data-hub='posts'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='posts']) {
+  opacity: 0.3;
+}
+.xi:has(.xi-index [data-hub='games'] a:is(:hover, :focus-visible)) [data-hub='games'] .xi-lines path,
+.xi:has(.xi-index [data-hub='apps'] a:is(:hover, :focus-visible)) [data-hub='apps'] .xi-lines path,
+.xi:has(.xi-index [data-hub='people'] a:is(:hover, :focus-visible)) [data-hub='people'] .xi-lines path,
+.xi:has(.xi-index [data-hub='communities'] a:is(:hover, :focus-visible)) [data-hub='communities'] .xi-lines path,
+.xi:has(.xi-index [data-hub='tags'] a:is(:hover, :focus-visible)) [data-hub='tags'] .xi-lines path,
+.xi:has(.xi-index [data-hub='library'] a:is(:hover, :focus-visible)) [data-hub='library'] .xi-lines path,
+.xi:has(.xi-index [data-hub='writing'] a:is(:hover, :focus-visible)) [data-hub='writing'] .xi-lines path,
+.xi:has(.xi-index [data-hub='posts'] a:is(:hover, :focus-visible)) [data-hub='posts'] .xi-lines path {
+  stroke: var(--site-text);
+  stroke-opacity: 1;
+}
+
+/* Desktop: the index beside a wide map. */
+@media (min-width: 720px) {
+  .xi {
+    grid-template-columns: 176px minmax(0, 1fr);
+    align-items: start;
+  }
+  .xi-index {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .xi-map {
+    --h: 700;
+    aspect-ratio: 1000 / 700;
+  }
+  .xi-lines--wide {
+    display: block;
+  }
+  .xi-lines--tall {
+    display: none;
+  }
+  .xi-node {
+    left: calc(var(--x) / 1000 * 100%);
+    top: calc(var(--y) / var(--h) * 100%);
+  }
+  .xi-leaf[data-flip-tall] .xi-leaf__label {
+    left: calc(50% + clamp(14px, 1.8cqi, 24px));
+    right: auto;
+  }
+  .xi-leaf[data-flip-wide] .xi-leaf__label {
+    left: auto;
+    right: calc(50% + clamp(14px, 1.8cqi, 24px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xi-cluster,
+  .xi-lines path,
+  .xi-leaf__label {
+    transition: none;
+  }
+}
