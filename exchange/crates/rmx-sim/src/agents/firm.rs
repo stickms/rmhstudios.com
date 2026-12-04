@@ -104,7 +104,7 @@ const COMPETE_FLOOR: f64 = 0.2;
 const COMPETE_SIZE: Qty = 3;
 /// Firms compete back only against a member that has rested at the touch this many steps (2 s):
 /// a standing passive quote, not a short entry or exit.
-const COMPETE_AFTER: u64 = 8;
+const COMPETE_AFTER: u64 = 0;
 
 struct Cfg {
     lag: (usize, usize),
