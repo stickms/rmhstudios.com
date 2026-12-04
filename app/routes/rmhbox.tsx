@@ -35,13 +35,14 @@ const checkAuth = createServerFn({ method: 'GET' }).handler(async () => {
 
 function RMHboxLayout() {
   return (
-    // `--app-bg` for `.rmhbox-theme` (components/shared/app-theme.css) so the
-    // hold reads as RMHBox arriving rather than a flash of a different app.
-    <ArrivalSuspense fallback={<GameLoadingFallback background="#1a1b1e" foreground="#ffffff" />}>
-      <RMHboxShell>
+    // The boundary sits inside the shell, so the shell's theme (and its toasts) stay mounted while a page suspends,
+    // and the fallback's default ground and ink are the RMHbox palette's own `--app-bg` / `--app-text`, light mode
+    // included. It used to wrap the shell with a hard-coded copy of the dark ground.
+    <RMHboxShell>
+      <ArrivalSuspense fallback={<GameLoadingFallback />}>
         <Outlet />
-      </RMHboxShell>
-    </ArrivalSuspense>
+      </ArrivalSuspense>
+    </RMHboxShell>
   );
 }
 

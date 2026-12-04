@@ -630,16 +630,6 @@
   }
 }
 
-@keyframes app-skeleton-pulse {
-  0%,
-  100% {
-    opacity: 0.4;
-  }
-  50% {
-    opacity: 0.8;
-  }
-}
-
 @keyframes app-spin {
   to {
     transform: rotate(360deg);
@@ -861,10 +851,11 @@
   background: var(--app-scrim);
 }
 
+/* A still well (Steel M6: nothing moves at rest). It used to pulse its opacity forever, the one placeholder in the app
+   tier that did. */
 .app-skeleton {
   background: var(--app-surface-hover);
   border-radius: var(--app-radius-sm);
-  animation: app-skeleton-pulse 1.5s ease-in-out infinite;
 }
 
 

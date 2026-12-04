@@ -72,6 +72,8 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
     'a puzzle header and board placeholder; each *Game.tsx swaps it (an arrive-group wrapper)',
   'components/feed/CommunitiesSkeleton.tsx':
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
+  'components/rmhcode/TokenSkeletons.tsx':
+    "RMHCode's token panel placeholders; app/routes/rmhcode/index.tsx (ArrivalSuspense) and TokenGenerator (useArrival) swap them",
 };
 
 /**

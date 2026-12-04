@@ -66,7 +66,6 @@ export const SANCTIONED: Record<string, string> = {
   'app-fade-in': 'app tier fade-in',
   'app-slide-up': 'app tier slide-up',
   'app-sheet-up': 'app tier bottom sheet enter',
-  'app-skeleton-pulse': 'app tier skeleton pulse',
   'app-spin': 'app tier <Spinner>',
   'vibe-rise': 'RMHVibe rise',
   'vibe-rise-soft': 'RMHVibe soft rise',

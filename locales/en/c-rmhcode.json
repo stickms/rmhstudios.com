@@ -13,6 +13,7 @@
   "token-auth-instruction-pre": "Run",
   "token-generated-notice": "Token generated! Copy it now - it won't be shown again.",
   "token-name-placeholder": "Token name (optional)",
+  "tokens-loading": "Loading your CLI tokens…",
   "unnamed-token": "Unnamed token",
   "your-tokens": "Your Tokens"
 }

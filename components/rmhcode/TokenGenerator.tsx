@@ -17,6 +17,7 @@ import {
 import { useArrival, useArrivingKeys, ARRIVE } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { IconButton } from '@/components/ui/icon-button';
+import { TokenRowsSkeleton } from './TokenSkeletons';
 
 interface Token {
   id: string;
@@ -156,10 +157,9 @@ export default function TokenGenerator() {
       <div>
         <h3 className="text-sm font-medium text-site-text mb-3">{t("your-tokens", { defaultValue: "Your Tokens" })}</h3>
         {loading ? (
-          <div className="space-y-2">
-            {[1, 2].map((i) => (
-              <div key={i} className="h-16 bg-site-surface-hover rounded-site-sm animate-pulse" />
-            ))}
+          <div role="status" aria-busy="true">
+            <span className="sr-only">{t('tokens-loading', { defaultValue: 'Loading your CLI tokens…' })}</span>
+            <TokenRowsSkeleton />
           </div>
         ) : tokens.length === 0 ? (
           <p className={cn('text-sm text-site-text-muted py-4 text-center border border-dashed border-site-border rounded-site-sm', arrival)}>
