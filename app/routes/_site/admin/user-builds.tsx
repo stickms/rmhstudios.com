@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { Search, Edit, ExternalLink, Lock, Award } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { SearchField } from '@/components/ui/search-field';
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/icon-button';
@@ -116,10 +117,16 @@ function AdminUserBuildsPage() {
 
         <div>
           {loading && builds.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-16 text-site-text-muted">
-              <Spinner />
-              <span>{t("loading-builds", { defaultValue: "Loading builds..." })}</span>
-            </div>
+            <AdminRowsSkeleton
+              label={t("loading-builds", { defaultValue: "Loading builds..." })}
+              rows={6}
+              lines={['t-heading', 't-body']}
+              widths={['45%', '35%']}
+              lineClassName="mt-1"
+              trailing
+              listClassName="divide-y divide-site-border"
+              rowClassName="py-3"
+            />
           ) : !loading && builds.length === 0 ? (
             <EmptyState className={arrival} icon={Search} title={t("no-builds-found", { defaultValue: "No builds found matching your search." })} />
           ) : (

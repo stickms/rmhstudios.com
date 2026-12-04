@@ -16,7 +16,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { Switch } from '@/components/ui/switch';
 import { clampRollout, isValidFlagKey } from '@/lib/flags/key';
 import { useArrival } from '@/components/ui/arrive';
@@ -163,9 +163,16 @@ function FlagsPage() {
         </div>
 
         {flags === null ? (
-          <div className="flex justify-center py-20">
-            <Spinner />
-          </div>
+          <AdminRowsSkeleton
+            label={t('flags-loading', { defaultValue: 'Loading flags' })}
+            rows={6}
+            lines={['t-body', 't-body']}
+            widths={['30%', '60%']}
+            lineClassName="mt-1"
+            trailing
+            listClassName="divide-y divide-site-border border-t border-site-border"
+            rowClassName="py-3"
+          />
         ) : flags.length === 0 ? (
           <EmptyState
             className={arrival}

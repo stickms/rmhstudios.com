@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
+import { RadialLoader } from '@/components/ui/radial-loader';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import type { ProfileResponse } from '@/lib/perf/admin-types';
@@ -471,11 +471,7 @@ export function ProfilerTab() {
             className="flex items-center gap-2 t-body text-site-text-muted"
             role="status"
           >
-            <Spinner
-              size={
-                18
-              }
-            />
+            <RadialLoader size={18} decorative className="text-site-accent" />
             {t(
               'profile-running',
               {

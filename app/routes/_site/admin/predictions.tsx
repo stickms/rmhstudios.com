@@ -12,7 +12,7 @@ import { toast } from '@/lib/toast';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { api } from '@/lib/contract/client';
 import {
@@ -97,6 +97,20 @@ function AdminPredictionsPage() { const fmt = useLocaleFormat();
     }
   }
 
+  // A market row: title, a detail line, a meta line, and the two decision buttons.
+  const marketRowsSkeleton = (
+    <AdminRowsSkeleton
+      label={t('predictions-loading', { defaultValue: 'Loading markets' })}
+      rows={2}
+      lines={['t-heading', 't-body', 't-body']}
+      widths={['50%', '75%', '40%']}
+      lineClassName="mt-1"
+      actions={2}
+      listClassName=""
+      rowClassName="border-t border-site-border py-4"
+    />
+  );
+
   return (
     <PageLayout
       title={t('predictions-title', { defaultValue: 'Prediction Markets' })}
@@ -105,21 +119,21 @@ function AdminPredictionsPage() { const fmt = useLocaleFormat();
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
     >
       <AdminBody>
-        {loading ? (
-          <div className="flex justify-center py-16">
-            <Spinner size={28} />
-          </div>
-        ) : (
-          <>
+        {/* Both sections and their headings draw from the first frame; the counts and rows wait. */}
+        <>
             {/* Pending approval */}
-            <section className={arrival}>
+            <section>
               <h2 className="t-heading pb-3 text-site-text">
-                {t('pending-approval', { defaultValue: 'Pending approval' })} ({pending.length})
+                {t('pending-approval', { defaultValue: 'Pending approval' })}
+                {loading ? null : ` (${pending.length})`}
               </h2>
-              {pending.length === 0 ? (
-                <EmptyState title={t('none-pending', { defaultValue: 'Nothing waiting for review.' })} />
+              {loading ? (
+                marketRowsSkeleton
+              ) : pending.length === 0 ? (
+                <EmptyState className={arrival} title={t('none-pending', { defaultValue: 'Nothing waiting for review.' })} />
               ) : (
-                pending.map((m) => (
+                <div className={arrival}>
+                {pending.map((m) => (
                   <div key={m.id} className="flex flex-col gap-3 border-t border-site-border py-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
                       <h3 className="t-heading text-site-text">{m.title}</h3>
@@ -138,19 +152,24 @@ function AdminPredictionsPage() { const fmt = useLocaleFormat();
                       </Button>
                     </div>
                   </div>
-                ))
+                ))}
+                </div>
               )}
             </section>
 
             {/* Open markets — resolve */}
-            <section className={arrival}>
+            <section>
               <h2 className="t-heading pb-3 text-site-text">
-                {t('open-markets', { defaultValue: 'Open markets' })} ({open.length})
+                {t('open-markets', { defaultValue: 'Open markets' })}
+                {loading ? null : ` (${open.length})`}
               </h2>
-              {open.length === 0 ? (
-                <EmptyState title={t('none-open', { defaultValue: 'No open markets.' })} />
+              {loading ? (
+                marketRowsSkeleton
+              ) : open.length === 0 ? (
+                <EmptyState className={arrival} title={t('none-open', { defaultValue: 'No open markets.' })} />
               ) : (
-                open.map((m) => (
+                <div className={arrival}>
+                {open.map((m) => (
                   <div key={m.id} className="flex flex-col gap-3 border-t border-site-border py-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
                       <h3 className="flex items-center gap-2 t-heading text-site-text">
@@ -171,11 +190,11 @@ function AdminPredictionsPage() { const fmt = useLocaleFormat();
                       </Button>
                     </div>
                   </div>
-                ))
+                ))}
+                </div>
               )}
             </section>
-          </>
-        )}
+        </>
       </AdminBody>
     </PageLayout>
   );

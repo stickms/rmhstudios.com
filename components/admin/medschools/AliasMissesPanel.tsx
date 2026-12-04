@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { Select } from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { api, apiQuery, errorField } from '@/lib/contract/client';
 import { formatRelativeTime } from '@/lib/i18n/relative-time';
@@ -32,9 +32,37 @@ export function AliasMissesPanel() {
   return (
     <>
       {query.isPending ? (
-        <div className="flex justify-center py-16">
-          <Spinner />
-        </div>
+        // The description is chrome; the rows are MissRow's shape: three lines beside a school picker and two buttons.
+        <>
+          <p className="t-body m-0 max-w-prose text-site-text-muted">
+            {t('description', {
+              defaultValue: 'Names a source reported that match no school yet. Map each to a school, or ignore it.',
+            })}
+          </p>
+          <div role="status" aria-label={t('misses-loading', { defaultValue: 'Loading alias misses' })}>
+            <ul aria-hidden className="border-t border-site-border">
+              {[0, 1, 2].map((i) => (
+                <li
+                  key={i}
+                  className="flex min-w-0 flex-col gap-3 border-b border-site-border py-3 sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0 flex-1">
+                    <SkeletonText variant="t-meta" widths={['6rem']} />
+                    <SkeletonText variant="t-body" widths={['55%']} />
+                    <SkeletonText variant="t-meta" widths={['9rem']} />
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-2 sm:w-64">
+                    <Skeleton className="h-9 w-full pointer-coarse:h-11" />
+                    <div className="flex gap-2">
+                      <Skeleton className="h-9 w-16 pointer-coarse:h-11" />
+                      <Skeleton className="h-9 w-16 pointer-coarse:h-11" />
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
       ) : query.isError ? (
         <EmptyState
           title={t('load-failed', {

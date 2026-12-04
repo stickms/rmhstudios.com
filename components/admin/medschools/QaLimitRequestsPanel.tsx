@@ -5,7 +5,7 @@ import { useRefusalText } from '@/components/errors/useRefusalText';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { usePrompt } from '@/components/ui/prompt-dialog';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { api, apiQuery } from '@/lib/contract/client';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
@@ -75,13 +75,6 @@ export function QaLimitRequestsPanel() {
     decide.mutate({ id: row.id, action, adminNote: note.trim() });
   };
 
-  if (query.isPending) {
-    return (
-      <div className="flex justify-center py-16">
-        <Spinner />
-      </div>
-    );
-  }
   if (query.isError) {
     return (
       <EmptyState
@@ -92,21 +85,36 @@ export function QaLimitRequestsPanel() {
   }
 
   const who = (r: MedQaLimitRequestRowDto) => (r.user.handle ? `@${r.user.handle}` : (r.user.name ?? r.user.id));
-  const { pending, active, recent } = query.data;
+  // While the first answer is on its way the three headings draw for real; each section holds placeholder rows.
+  const loading = query.isPending;
+  const { pending, active, recent } = query.data ?? { pending: [], active: [], recent: [] };
+  const rowsSkeleton = (rows: number, actions: boolean) => (
+    <AdminRowsSkeleton
+      label={t('limits-loading', { defaultValue: 'Loading limit requests' })}
+      rows={rows}
+      lines={['t-heading', 't-meta']}
+      widths={['10rem', '6rem']}
+      lineClassName="mt-1"
+      trailing={actions}
+      listClassName="m-0 list-none border-t border-site-border p-0"
+    />
+  );
   const busy = decide.isPending;
 
   return (
-    <div className={cn('flex flex-col gap-6', arrival)}>
+    <div className="flex flex-col gap-6">
       <section aria-labelledby="qa-limits-pending" className="flex flex-col gap-2">
         <h2 id="qa-limits-pending" className="t-heading m-0">
           {t('limits-pending-heading', { defaultValue: 'Waiting for review' })}
         </h2>
-        {pending.length === 0 ? (
-          <p className="t-body m-0 text-site-text-muted">
+        {loading ? (
+          rowsSkeleton(2, true)
+        ) : pending.length === 0 ? (
+          <p className={cn('t-body m-0 text-site-text-muted', arrival)}>
             {t('limits-none', { defaultValue: 'No pending limit requests.' })}
           </p>
         ) : (
-          <ul className="m-0 list-none border-t border-site-border p-0">
+          <ul className={cn('m-0 list-none border-t border-site-border p-0', arrival)}>
             {pending.map((r) => (
               <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 border-b border-site-border py-3">
                 <div className="min-w-0">
@@ -131,12 +139,14 @@ export function QaLimitRequestsPanel() {
         <h2 id="qa-limits-active" className="t-heading m-0">
           {t('limits-active-heading', { defaultValue: 'Active approvals' })}
         </h2>
-        {active.length === 0 ? (
-          <p className="t-body m-0 text-site-text-muted">
+        {loading ? (
+          rowsSkeleton(2, true)
+        ) : active.length === 0 ? (
+          <p className={cn('t-body m-0 text-site-text-muted', arrival)}>
             {t('limits-active-none', { defaultValue: 'No approvals in force.' })}
           </p>
         ) : (
-          <ul className="m-0 list-none border-t border-site-border p-0">
+          <ul className={cn('m-0 list-none border-t border-site-border p-0', arrival)}>
             {active.map((r) => (
               <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 border-b border-site-border py-3">
                 <div className="min-w-0">
@@ -161,10 +171,12 @@ export function QaLimitRequestsPanel() {
         <h2 id="qa-limits-recent" className="t-heading m-0">
           {t('limits-recent-heading', { defaultValue: 'Recent decisions' })}
         </h2>
-        {recent.length === 0 ? (
-          <p className="t-body m-0 text-site-text-muted">{t('limits-recent-none', { defaultValue: 'Nothing decided yet.' })}</p>
+        {loading ? (
+          rowsSkeleton(3, false)
+        ) : recent.length === 0 ? (
+          <p className={cn('t-body m-0 text-site-text-muted', arrival)}>{t('limits-recent-none', { defaultValue: 'Nothing decided yet.' })}</p>
         ) : (
-          <ul className="m-0 list-none border-t border-site-border p-0">
+          <ul className={cn('m-0 list-none border-t border-site-border p-0', arrival)}>
             {recent.map((r) => (
               <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 border-b border-site-border py-3">
                 <div className="min-w-0">

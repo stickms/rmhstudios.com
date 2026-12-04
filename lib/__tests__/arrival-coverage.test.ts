@@ -23,6 +23,8 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
   'components/feed/FeedRowSkeleton.tsx': 'a home-feed row placeholder; components/feed/HomeFeed.tsx swaps it',
   'components/steam/LibraryHomePage.tsx':
     'the recents shelf placeholder, drawn only by the library pending page (components/steam/LibraryPending.tsx), which is the real page: nothing else in it arrives',
+  'components/admin/AdminRowsSkeleton.tsx':
+    'the admin rule-list and table-body placeholders; each admin list that draws one owns the swap (useArrival on its list)',
   'components/feed/CommunitiesSkeleton.tsx':
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
 };

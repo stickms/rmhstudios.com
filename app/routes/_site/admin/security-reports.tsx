@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { ShieldAlert, Trash2 } from 'lucide-react';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -149,9 +149,15 @@ function AdminSecurityReportsPage() {
 
       <AdminBody>
         {loading ? (
-          <div className="flex justify-center py-16">
-            <Spinner />
-          </div>
+          <AdminRowsSkeleton
+            label={t('security-reports-loading', { defaultValue: 'Loading security reports' })}
+            rows={4}
+            lines={['t-meta', 't-heading', 't-body']}
+            widths={['30%', '50%', '85%']}
+            actions={2}
+            listClassName="divide-y divide-site-border"
+            rowClassName="space-y-3 py-4 first:pt-0 last:pb-0"
+          />
         ) : items.length === 0 ? (
           <EmptyState
             className={arrival}

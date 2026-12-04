@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useCopyFallback } from '@/components/ui/copy-fallback';
 import { LookupResultsTable, resultsToText } from '@/components/admin/LookupResultsTable';
@@ -153,9 +153,31 @@ export function LookupBatch({
       </form>
 
       {active === null ? null : lookup.isPending ? (
-        <div className="mt-4 space-y-3" aria-busy="true">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
+        // The results header is chrome (its count is the number of items sent); one placeholder row per item, in
+        // LookupResultsTable's shape: the pasted input, then what it resolved to.
+        <div className="mt-4">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p className="t-label">
+              {t('result-count', {
+                count: active.length,
+                defaultValue_one: '{{count}} item looked up',
+                defaultValue_other: '{{count}} items looked up',
+              })}
+            </p>
+            <Button type="button" disabled>
+              {t('copy-results', {
+                defaultValue: 'Copy results',
+              })}
+            </Button>
+          </div>
+          <p className="t-meta min-h-4" />
+          <AdminRowsSkeleton
+            label={t('loading', { defaultValue: 'Looking up' })}
+            rows={Math.min(active.length, 8)}
+            lines={['t-meta', 't-body']}
+            widths={['30%', '55%']}
+            lineClassName="mt-1"
+          />
         </div>
       ) : lookup.isError ? (
         <div className="mt-4">

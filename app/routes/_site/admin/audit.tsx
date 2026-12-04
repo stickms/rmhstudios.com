@@ -5,7 +5,7 @@ import { Download } from 'lucide-react';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useTranslation } from 'react-i18next';
@@ -133,9 +133,16 @@ function AuditLogPage() { const fmt = useLocaleFormat();
           ) : null}
         </div>
         {loading ? (
-          <div className="flex justify-center py-20">
-            <Spinner />
-          </div>
+          <AdminRowsSkeleton
+            label={t('audit-loading', { defaultValue: 'Loading the audit log' })}
+            rows={8}
+            lines={['t-body', 't-body']}
+            widths={['50%', '75%']}
+            lineClassName="mt-1"
+            avatar={28}
+            listClassName="divide-y divide-site-border border-t border-site-border"
+            rowClassName="py-3"
+          />
         ) : items.length === 0 ? (
           <EmptyState
             className={arrival}

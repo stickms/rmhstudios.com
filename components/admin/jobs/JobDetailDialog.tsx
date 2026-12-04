@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/ui/copy-button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { JsonBlock } from '@/components/admin/JsonBlock';
@@ -55,71 +55,70 @@ export function JobDetailDialog({
             {queue} · {id}
           </DialogDescription>
         </DialogHeader>
-        {isPending ? (
-          <div className="space-y-2" aria-busy="true">
-            <Skeleton className="h-5 w-1/3" />
-            <Skeleton className="h-32 w-full" />
-          </div>
-        ) : isError || !job ? (
+        {!isPending && (isError || !job) ? (
           <p role="alert" className="t-body text-site-danger">
             {t('detail-error', {
               defaultValue: 'This job could not be loaded. It may have been deleted.',
             })}
           </p>
         ) : (
-          <div className={cn('max-h-[70vh] space-y-4 overflow-y-auto', arrival)}>
+          // The facts' labels are chrome: they draw while the item loads, with placeholder values beside them.
+          <div className="max-h-[70vh] space-y-4 overflow-y-auto" aria-busy={isPending}>
             <dl className="t-meta grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
               <dt>
                 {t('detail-state', {
                   defaultValue: 'State',
                 })}
               </dt>
-              <dd className="text-site-text">{job.state}</dd>
+              <dd className="text-site-text">{job ? <span className={arrival}>{job.state}</span> : <SkeletonText variant="t-meta" widths={['8rem']} />}</dd>
               <dt>
                 {t('detail-created', {
                   defaultValue: 'Created',
                 })}
               </dt>
-              <dd className="text-site-text">{time(job.createdOn)}</dd>
+              <dd className="text-site-text">{job ? <span className={arrival}>{time(job.createdOn)}</span> : <SkeletonText variant="t-meta" widths={['8rem']} />}</dd>
               <dt>
                 {t('detail-start-after', {
                   defaultValue: 'Runs after',
                 })}
               </dt>
-              <dd className="text-site-text">{time(job.startAfter)}</dd>
+              <dd className="text-site-text">{job ? <span className={arrival}>{time(job.startAfter)}</span> : <SkeletonText variant="t-meta" widths={['8rem']} />}</dd>
               <dt>
                 {t('detail-started', {
                   defaultValue: 'Started',
                 })}
               </dt>
-              <dd className="text-site-text">{time(job.startedOn)}</dd>
+              <dd className="text-site-text">{job ? <span className={arrival}>{time(job.startedOn)}</span> : <SkeletonText variant="t-meta" widths={['8rem']} />}</dd>
               <dt>
                 {t('detail-finished', {
                   defaultValue: 'Finished',
                 })}
               </dt>
-              <dd className="text-site-text">{time(job.completedOn)}</dd>
+              <dd className="text-site-text">{job ? <span className={arrival}>{time(job.completedOn)}</span> : <SkeletonText variant="t-meta" widths={['8rem']} />}</dd>
               <dt>
                 {t('detail-retries', {
                   defaultValue: 'Retries',
                 })}
               </dt>
-              <dd className="text-site-text">
-                {job.retryCount} / {job.retryLimit}
-              </dd>
+              <dd className="text-site-text">{job ? <span className={arrival}>{job.retryCount} / {job.retryLimit}</span> : <SkeletonText variant="t-meta" widths={['8rem']} />}</dd>
               <dt>
                 {t('detail-singleton', {
                   defaultValue: 'Singleton key',
                 })}
               </dt>
-              <dd className="break-all text-site-text">{job.singletonKey ?? none}</dd>
+              <dd className="break-all text-site-text">{job ? <span className={arrival}>{job.singletonKey ?? none}</span> : <SkeletonText variant="t-meta" widths={['8rem']} />}</dd>
               <dt>
                 {t('detail-dead-letter', {
                   defaultValue: 'Dead-letter queue',
                 })}
               </dt>
-              <dd className="break-all text-site-text">{job.deadLetter ?? none}</dd>
+              <dd className="break-all text-site-text">{job ? <span className={arrival}>{job.deadLetter ?? none}</span> : <SkeletonText variant="t-meta" widths={['8rem']} />}</dd>
             </dl>
+            {!job ? (
+              // JsonBlock's frame for the payload.
+              <Skeleton aria-hidden className="h-32 w-full" />
+            ) : (
+              <div className={cn('space-y-4', arrival)}>
             {job.output ? (
               <JsonBlock
                 label={t('detail-output', {
@@ -180,6 +179,8 @@ export function JobDetailDialog({
                 </Button>
               ))}
             </div>
+              </div>
+            )}
           </div>
         )}
       </DialogContent>

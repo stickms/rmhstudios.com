@@ -15,6 +15,7 @@
   "empty-pending-description": "Runs that automation cannot settle appear here, oldest first.",
   "empty-pending-title": "Nothing is waiting",
   "load-error": "The runs could not be loaded.",
+  "loading": "Loading runs",
   "page-description": "Runs waiting for a human verdict, oldest first. Watch the replay, then verify or reject with a reason.",
   "page-title": "Speedrun review",
   "reason-required": "Write a reason.",

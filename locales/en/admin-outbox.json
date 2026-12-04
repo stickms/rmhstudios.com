@@ -32,6 +32,7 @@
   "events-empty-pending": "No pending events in this topic.",
   "events-error": "The request failed. Refresh to try again.",
   "events-error-title": "Events could not be loaded",
+  "events-loading": "Loading events",
   "load-more": "Load more",
   "oldest-pending": "Oldest pending {{age}}",
   "page-description": "Events that gave up delivering, why, and a way to send them again or discard them.",
@@ -53,5 +54,6 @@
   "toast-requeue": "Requeued {{affected}} of {{requested}}.",
   "topics-empty": "The outbox is empty.",
   "topics-error": "The request failed. Refresh to try again.",
-  "topics-error-title": "Topics could not be loaded"
+  "topics-error-title": "Topics could not be loaded",
+  "topics-loading": "Loading topics"
 }

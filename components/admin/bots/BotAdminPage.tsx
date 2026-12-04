@@ -9,7 +9,7 @@ import { PageLayout } from '@/components/feed/PageLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { cn, relativeTimeShort } from '@/lib/utils';
@@ -242,11 +242,7 @@ export function BotAdminPage() {
       backTo="/admin"
     >
       <AdminBody>
-        {loading ? (
-          <div className="flex justify-center py-20">
-            <Spinner />
-          </div>
-        ) : failed || !stats || !settings || !draft ? (
+        {!loading && (failed || !stats || !settings || !draft) ? (
           <EmptyState
             className={arrival}
             icon={Bot}
@@ -255,81 +251,118 @@ export function BotAdminPage() {
             })}
           />
         ) : (
-          <div className={cn('space-y-[var(--site-section-gap)]', arrival)}>
+          // While loading, the page is its real self: tile labels, section headings, the form's labels, hints and
+          // buttons. Only the numbers and the field values wait.
+          <div className="space-y-[var(--site-section-gap)]">
+            {loading ? (
+              <p role="status" className="sr-only">
+                {t('bots-loading', { defaultValue: 'Loading bot settings' })}
+              </p>
+            ) : null}
             <div className="grid grid-cols-2 gap-x-4 sm:gap-x-6 md:grid-cols-4">
               <StatTile
                 icon={Users}
                 label={t('bots-stat-bots', {
                   defaultValue: 'Bots',
                 })}
-                value={fmt(stats.totalBots)}
-                hint={t('bots-stat-bots-sub', {
-                  defaultValue: '+{{added}} in 24h · target {{target}}',
-                  added: stats.botsCreated24h,
-                  target: settings.targetBotCount,
-                })}
+                loading={!stats}
+                value={stats && fmt(stats.totalBots)}
+                hintLoading
+                hint={
+                  stats && settings
+                    ? t('bots-stat-bots-sub', {
+                        defaultValue: '+{{added}} in 24h · target {{target}}',
+                        added: stats.botsCreated24h,
+                        target: settings.targetBotCount,
+                      })
+                    : undefined
+                }
               />
               <StatTile
                 icon={FileText}
                 label={t('bots-stat-posts-24h', {
                   defaultValue: 'Bot posts · 24h',
                 })}
-                value={fmt(stats.botPosts24h)}
-                hint={t('bots-stat-posts-share', {
-                  defaultValue: '{{pct}}% of all posts',
-                  pct: Math.round((100 * stats.botPosts24h) / Math.max(1, stats.botPosts24h + stats.humanPosts24h)),
-                })}
+                loading={!stats}
+                value={stats && fmt(stats.botPosts24h)}
+                hintLoading
+                hint={
+                  stats
+                    ? t('bots-stat-posts-share', {
+                        defaultValue: '{{pct}}% of all posts',
+                        pct: Math.round(
+                          (100 * stats.botPosts24h) / Math.max(1, stats.botPosts24h + stats.humanPosts24h),
+                        ),
+                      })
+                    : undefined
+                }
               />
               <StatTile
                 icon={FileText}
                 label={t('bots-stat-posts-7d', {
                   defaultValue: 'Bot posts · 7d',
                 })}
-                value={fmt(stats.botPosts7d)}
-                hint={t('bots-stat-posts-total', {
-                  defaultValue: '{{total}} all time',
-                  total: lfmt.number(stats.botPostsTotal),
-                })}
+                loading={!stats}
+                value={stats && fmt(stats.botPosts7d)}
+                hintLoading
+                hint={
+                  stats
+                    ? t('bots-stat-posts-total', {
+                        defaultValue: '{{total}} all time',
+                        total: lfmt.number(stats.botPostsTotal),
+                      })
+                    : undefined
+                }
               />
               <StatTile
                 icon={FileText}
                 label={t('bots-stat-human-24h', {
                   defaultValue: 'Human posts · 24h',
                 })}
-                value={fmt(stats.humanPosts24h)}
+                loading={!stats}
+                value={stats && fmt(stats.humanPosts24h)}
               />
               <StatTile
                 icon={MessageCircle}
                 label={t('bots-stat-comments-24h', {
                   defaultValue: 'Bot replies · 24h',
                 })}
-                value={fmt(stats.botComments24h)}
+                loading={!stats}
+                value={stats && fmt(stats.botComments24h)}
               />
               <StatTile
                 icon={Mail}
                 label={t('bots-stat-dms-24h', {
                   defaultValue: 'Bot DMs · 24h',
                 })}
-                value={fmt(stats.botDms24h)}
+                loading={!stats}
+                value={stats && fmt(stats.botDms24h)}
               />
               <StatTile
                 icon={Gauge}
                 label={t('bots-stat-expected', {
                   defaultValue: 'Expected posts/day',
                 })}
-                value={fmt(stats.estimate.expectedPerDay)}
-                hint={t('bots-stat-capacity', {
-                  defaultValue: 'cap {{cap}}/day',
-                  cap: fmt(stats.estimate.capacityPerDay),
-                })}
+                loading={!stats}
+                value={stats && fmt(stats.estimate.expectedPerDay)}
+                hintLoading
+                hint={
+                  stats
+                    ? t('bots-stat-capacity', {
+                        defaultValue: 'cap {{cap}}/day',
+                        cap: fmt(stats.estimate.capacityPerDay),
+                      })
+                    : undefined
+                }
               />
               <StatTile
                 icon={Bot}
                 label={t('bots-stat-last-post', {
                   defaultValue: 'Last bot post',
                 })}
+                loading={!stats}
                 value={
-                  stats.lastBotPostAt ? (
+                  !stats ? null : stats.lastBotPostAt ? (
                     <RelativeTime date={stats.lastBotPostAt} format={ago} />
                   ) : (
                     t('bots-never', {
@@ -350,7 +383,13 @@ export function BotAdminPage() {
                 {HABITS.map((h) => (
                   <li key={h} className="flex items-baseline justify-between gap-2 border-t border-site-border py-2">
                     <span className="text-site-text-muted">{habitLabel[h]}</span>
-                    <span className="font-semibold tabular-nums text-site-text">{stats.habitMix[h] ?? 0}</span>
+                    {stats ? (
+                      <span className={cn('font-semibold tabular-nums text-site-text', arrival)}>
+                        {stats.habitMix[h] ?? 0}
+                      </span>
+                    ) : (
+                      <SkeletonText variant="t-body" widths={['3ch']} lineClassName="justify-end" className="w-8" />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -369,7 +408,10 @@ export function BotAdminPage() {
                     defaultValue: 'Worker settings',
                   })}
                 </h2>
-                <p className="mt-1 t-body text-site-text-muted">
+                {!settings ? (
+                  <SkeletonText variant="t-body" widths={['14rem']} className="mt-1" />
+                ) : (
+                <p className={cn('mt-1 t-body text-site-text-muted', arrival)}>
                   {settings.saved && settings.updatedAt ? (
                     <>
                       {t('bots-last-saved', {
@@ -384,6 +426,7 @@ export function BotAdminPage() {
                     })
                   )}
                 </p>
+                )}
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
@@ -400,8 +443,10 @@ export function BotAdminPage() {
                         min={min}
                         max={max}
                         step={fieldMeta[f].step}
-                        value={draft[f]}
+                        value={draft?.[f] ?? ''}
+                        disabled={!draft}
                         onChange={(e) =>
+                          draft &&
                           setDraft({
                             ...draft,
                             [f]: e.target.value,
@@ -422,8 +467,15 @@ export function BotAdminPage() {
                 })}
               </div>
 
-              {preview ? (
-                <div className="t-body space-y-2 border-s-2 border-site-border ps-3 text-site-text-muted">
+              {!draft || !stats ? (
+                <div aria-hidden className="space-y-2 border-s-2 border-site-border ps-3">
+                  <SkeletonText variant="t-body" widths={['70%']} />
+                  <SkeletonText variant="t-body" widths={['74%']} />
+                  <SkeletonText variant="t-body" widths={['80%']} />
+                  <SkeletonText variant="t-body" lines={2} widths={['100%', '55%']} />
+                </div>
+              ) : preview ? (
+                <div className={cn('t-body space-y-2 border-s-2 border-site-border ps-3 text-site-text-muted', arrival)}>
                   <p>
                     {t('bots-preview-now', {
                       defaultValue: 'With the current {{bots}} bots: ≈ {{posts}} posts/day.',
@@ -478,14 +530,14 @@ export function BotAdminPage() {
                 <Button
                   type="button"
                   variant="ghost"
-                  disabled={!dirty || saving}
-                  onClick={() => setDraft(toDraft(settings))}
+                  disabled={!dirty || saving || !settings}
+                  onClick={() => settings && setDraft(toDraft(settings))}
                 >
                   {t('bots-reset', {
                     defaultValue: 'Reset',
                   })}
                 </Button>
-                <Button type="submit" loading={saving} disabled={!parsed || (!dirty && settings.saved)}>
+                <Button type="submit" loading={saving} disabled={!parsed || (!dirty && !!settings?.saved)}>
                   {t('bots-save', {
                     defaultValue: 'Save settings',
                   })}

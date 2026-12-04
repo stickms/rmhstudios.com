@@ -5,6 +5,7 @@
   "acked-detail-2": "{{who}}, {{when}}",
   "action-failed": "That did not go through. Try again, or use the buttons in Discord.",
   "alarms-filter": "Which alarms to show",
+  "alarms-loading": "Loading alarms",
   "alarms-none": "No alarms in the last 14 days.",
   "alarms-none-match": "No alarms match that search.",
   "alarms-none-resolved": "Nothing resolved in the last 14 days.",

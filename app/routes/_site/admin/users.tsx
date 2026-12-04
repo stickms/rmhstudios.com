@@ -11,6 +11,7 @@ import { toast } from '@/lib/toast';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { Search, CheckCircle, Shield, ShieldAlert, Pencil, Check, X, Crown, Coins, Bot, User as UserIcon, Users } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { SearchField } from '@/components/ui/search-field';
 import { Badge } from '@/components/ui/badge';
@@ -246,9 +247,23 @@ function AdminUsersPage() { const fmt = useLocaleFormat();
           </div>
 
           {loading && users.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-16 text-site-text-muted">
-              <Spinner />
-              <span>{t("loading-users", { defaultValue: "Loading users..." })}</span>
+            // The row's own shape: a 40px avatar beside the name and email lines, then (from sm) the three columns
+            // under the header above, so nothing moves when the members land.
+            <div role="status" aria-label={t("loading-users", { defaultValue: "Loading users..." })} className="divide-y divide-site-border">
+              {Array.from({ length: 8 }, (_, i) => (
+                <div key={i} aria-hidden className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                  <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-0">
+                    <Skeleton className="size-10 shrink-0 rounded-full" />
+                    <div className="min-w-0 flex-1">
+                      <SkeletonText variant="t-body" widths={['9rem']} />
+                      <SkeletonText variant="t-body" widths={['13rem']} />
+                    </div>
+                  </div>
+                  <Skeleton className="h-5 w-20" />
+                  <Skeleton className="h-9 w-44 pointer-coarse:h-11" />
+                  <SkeletonText variant="t-meta" widths={['4rem']} className="w-24" lineClassName="justify-end" />
+                </div>
+              ))}
             </div>
           ) : !loading && users.length === 0 ? (
             <EmptyState className={arrival} icon={Search} title={t("no-users-found", { defaultValue: "No users found matching your search." })} />

@@ -16,7 +16,7 @@ import { PageLayout } from '@/components/feed/PageLayout';
 import { Button } from '@/components/ui/button';
 import { PageTabs } from '@/components/feed/PageTabs';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { Switch } from '@/components/ui/switch';
 import { usePerfOverview } from '@/components/admin/perf/api';
 import { fmtClock } from '@/components/admin/perf/format';
@@ -95,7 +95,22 @@ function PerformancePage() {
         {tab === 'profiler' ? (
           <ProfilerTab />
         ) : loading && !data ? (
-          <Spinner />
+          // The first payload is on its way. The overview and routes tabs draw their real frame (headings, KPI
+          // labels, the table header) with only the numbers waiting; the deeper tabs hold their rows.
+          tab === 'overview' ? (
+            <OverviewTab overview={null} />
+          ) : tab === 'routes' ? (
+            <RoutesTab routes={[]} loading />
+          ) : (
+            <AdminRowsSkeleton
+              label={t('loading-data', { defaultValue: 'Loading performance data' })}
+              rows={6}
+              lines={['t-body']}
+              widths={['70%']}
+              listClassName=""
+              rowClassName="border-t border-site-border py-2"
+            />
+          )
         ) : !data ? (
           <div className={cn('rounded-site', arrival)}>
             <EmptyState

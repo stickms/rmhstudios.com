@@ -23,7 +23,7 @@ import {
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { Tabs } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -183,9 +183,9 @@ function CoinAdjustDialog({ userId, userName, open, onOpenChange, onBalanceChang
         </DialogHeader>
 
         {summary.isLoading ? (
-          <div className="space-y-2" aria-busy="true">
-            <Skeleton className="h-6 w-40" />
-            <Skeleton className="h-4 w-64" />
+          <div className="space-y-1" role="status" aria-label={t('loading-balance', { defaultValue: 'Loading coins' })}>
+            <SkeletonText variant="t-heading" widths={['14ch']} />
+            <SkeletonText variant="t-meta" widths={['16rem']} />
           </div>
         ) : summary.isError || !data ? (
           <p role="alert" className="t-body text-site-danger">

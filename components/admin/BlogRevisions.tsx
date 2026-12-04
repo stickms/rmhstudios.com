@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { api } from '@/lib/contract/client';
 import { getBlogRevisionApi, listBlogRevisionsApi } from '@/lib/admin/blog-revisions.contract';
@@ -81,15 +81,19 @@ export function BlogRevisions({ slug, current, onRestore }: Props) {
 
       {list.isPending ? (
         <div
-          className="mt-3 space-y-2"
+          className="mt-3"
           role="status"
           aria-label={t('revisions-loading', {
             defaultValue: 'Loading revisions',
           })}
         >
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
+          {/* ListRow's 44px rows on their rules: a date and editor, a word count at the end. */}
+          {[0, 1, 2].map((i) => (
+            <div key={i} aria-hidden className="flex min-h-11 items-center justify-between gap-3 border-b border-site-border py-2">
+              <SkeletonText variant="t-body" widths={['14rem']} />
+              <SkeletonText variant="t-meta" widths={['5rem']} />
+            </div>
+          ))}
         </div>
       ) : list.isError ? (
         <div className="mt-3 flex flex-wrap items-center gap-3" role="alert">
@@ -168,7 +172,13 @@ function RevisionDetailView({
   const { t } = useTranslation('log-drafts');
   const arrive = useArrival(!loading);
 
-  if (loading) return <Skeleton className="mb-3 h-24 w-full" />;
+  if (loading)
+    return (
+      <div aria-hidden className="mb-3 space-y-3">
+        <SkeletonText variant="t-meta" widths={['60%']} />
+        <Skeleton className="h-16 w-full" />
+      </div>
+    );
   if (failed || !revision) {
     return (
       <p role="alert" className="t-body mb-3 text-site-danger">

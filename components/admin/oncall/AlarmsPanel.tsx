@@ -7,7 +7,8 @@ import { Tabs } from '@/components/ui/tabs';
 import { toast } from '@/lib/toast';
 import { AlarmCard } from './AlarmCard';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { Kpi } from '@/components/admin/perf/Kpi';
 import { AlarmRules } from './AlarmRules';
@@ -68,9 +69,9 @@ export function AlarmsPanel({ focusKey }: { focusKey?: string }) {
   const [query, setQuery] = useState('');
   const arrival = useArrival(data !== null);
 
-  if (!data) return <Spinner />;
-
-  if (!data.ok) {
+  // Until the first answer the panel is its real self (refresh, KPI labels, headings, filter tabs, search); only the
+  // numbers and the rows wait.
+  if (data && !data.ok) {
     return (
       <section className={cn('min-w-0', arrival)}>
         <h2 className="t-heading text-site-text">
@@ -103,14 +104,17 @@ export function AlarmsPanel({ focusKey }: { focusKey?: string }) {
     );
   }
 
-  const open = data.alarms.filter((a) => a.state === 'firing');
-  const resolved = data.alarms.filter((a) => a.state === 'resolved');
-  const resolved24h = resolved.filter((a) => data.now - (a.resolvedAt ?? 0) < DAY_MS);
+  const alarms = data?.alarms ?? [];
+  const now = data?.now ?? 0;
+  const open = alarms.filter((a) => a.state === 'firing');
+  const resolved = alarms.filter((a) => a.state === 'resolved');
+  const resolved24h = resolved.filter((a) => now - (a.resolvedAt ?? 0) < DAY_MS);
   const paging = open.filter((a) => phaseOf(a) === 'paging').length;
+  const lateCheckIns = data ? data.heartbeats.filter((h) => heartbeatHealth(h, now) === 'late').length : 0;
   // A link from Discord to a resolved alarm must show it: default to All when the target is not open.
-  const focused = focusKey ? data.alarms.find((a) => a.key === focusKey) : undefined;
+  const focused = focusKey ? alarms.find((a) => a.key === focusKey) : undefined;
   const activeFilter: AlarmFilter = filter ?? (focused && focused.state === 'resolved' ? 'all' : 'open');
-  const shown = filterAlarms(data.alarms, activeFilter, query);
+  const shown = filterAlarms(alarms, activeFilter, query);
 
   const report = async (call: Promise<{ ok: true; message: string } | { ok: false; error: string }>) => {
     try {
@@ -132,14 +136,18 @@ export function AlarmsPanel({ focusKey }: { focusKey?: string }) {
     report(api(remediateAdminOncallApi, { body: { key: alarm.key, action } }));
 
   return (
-    <div className={cn('space-y-[var(--site-section-gap)]', arrival)}>
+    <div className="space-y-[var(--site-section-gap)]">
       <div className="flex items-center justify-between gap-4">
-        <p className="min-w-0 t-body text-site-text-muted">
-          {t('refreshed', {
-            defaultValue: 'Updated {{when}} · refreshes every 30s',
-            when: formatRelativeTime(data.now),
-          })}
-        </p>
+        {data ? (
+          <p className={cn('min-w-0 t-body text-site-text-muted', arrival)}>
+            {t('refreshed', {
+              defaultValue: 'Updated {{when}} · refreshes every 30s',
+              when: formatRelativeTime(data.now),
+            })}
+          </p>
+        ) : (
+          <SkeletonText variant="t-body" widths={['16rem']} className="min-w-0 flex-1" />
+        )}
         <Button variant="default" size="sm" onClick={() => void reload()} disabled={loading} className="shrink-0">
           <RefreshCw className="size-4" aria-hidden />
           {t('refresh', { defaultValue: 'Refresh' })}
@@ -151,6 +159,7 @@ export function AlarmsPanel({ focusKey }: { focusKey?: string }) {
           label={t('kpi-paging', {
             defaultValue: 'Paging (unacked)',
           })}
+          loading={!data}
           value={String(paging)}
           tone={paging ? 'danger' : 'ok'}
         />
@@ -158,6 +167,7 @@ export function AlarmsPanel({ focusKey }: { focusKey?: string }) {
           label={t('kpi-open', {
             defaultValue: 'Open alarms',
           })}
+          loading={!data}
           value={String(open.length)}
           tone={open.length ? 'warn' : 'ok'}
         />
@@ -165,14 +175,16 @@ export function AlarmsPanel({ focusKey }: { focusKey?: string }) {
           label={t('kpi-resolved', {
             defaultValue: 'Resolved (24h)',
           })}
+          loading={!data}
           value={String(resolved24h.length)}
         />
         <Kpi
           label={t('kpi-heartbeats', {
             defaultValue: 'Check-ins late',
           })}
-          value={String(data.heartbeats.filter((h) => heartbeatHealth(h, data.now) === 'late').length)}
-          tone={data.heartbeats.some((h) => heartbeatHealth(h, data.now) === 'late') ? 'danger' : 'ok'}
+          loading={!data}
+          value={String(lateCheckIns)}
+          tone={lateCheckIns ? 'danger' : 'ok'}
         />
       </div>
 
@@ -186,8 +198,12 @@ export function AlarmsPanel({ focusKey }: { focusKey?: string }) {
             value={activeFilter}
             onChange={(id) => setFilter(id as AlarmFilter)}
             tabs={[
-              { id: 'open', label: t('filter-open', { defaultValue: 'Open' }), count: open.length },
-              { id: 'resolved', label: t('filter-resolved', { defaultValue: 'Resolved' }), count: resolved.length },
+              { id: 'open', label: t('filter-open', { defaultValue: 'Open' }), count: data ? open.length : undefined },
+              {
+                id: 'resolved',
+                label: t('filter-resolved', { defaultValue: 'Resolved' }),
+                count: data ? resolved.length : undefined,
+              },
               { id: 'all', label: t('filter-all', { defaultValue: 'All' }) },
             ]}
           />
@@ -199,8 +215,21 @@ export function AlarmsPanel({ focusKey }: { focusKey?: string }) {
             containerClassName="sm:w-64"
           />
         </div>
-        {shown.length ? (
-          <ul className="mt-3 divide-y divide-site-border border-y border-site-border">
+        {!data ? (
+          // AlarmCard's shape: badges and key, the title, a detail line, the facts grid, the action row.
+          <AdminRowsSkeleton
+            label={t('alarms-loading', { defaultValue: 'Loading alarms' })}
+            rows={2}
+            lines={['t-meta', 't-body', 't-body', 't-meta', 't-meta']}
+            widths={['30%', '55%', '80%', '70%', '60%']}
+            lineClassName="mt-2"
+            actions={3}
+            className="mt-3"
+            listClassName="divide-y divide-site-border border-y border-site-border"
+            rowClassName="py-4"
+          />
+        ) : shown.length ? (
+          <ul className={cn('mt-3 divide-y divide-site-border border-y border-site-border', arrival)}>
             {shown.map((a) => (
               <AlarmCard
                 key={a.key}
@@ -239,7 +268,17 @@ export function AlarmsPanel({ focusKey }: { focusKey?: string }) {
         </p>
         {/* Two columns at most: this sits in the centre column between the sidebar and
             the right rail, where four cards left no room for the status badge. */}
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        {!data ? (
+          <ul aria-hidden className="mt-4 grid gap-3 sm:grid-cols-2">
+            {[0, 1].map((i) => (
+              <li key={i} className="min-w-0 py-3">
+                <SkeletonText variant="t-body" widths={['9rem']} />
+                <SkeletonText variant="t-body" widths={['85%']} className="mt-1" />
+              </li>
+            ))}
+          </ul>
+        ) : (
+        <ul className={cn('mt-4 grid gap-3 sm:grid-cols-2', arrival)}>
           {data.heartbeats.map((h) => {
             const health = heartbeatHealth(h, data.now);
             return (
@@ -278,6 +317,7 @@ export function AlarmsPanel({ focusKey }: { focusKey?: string }) {
             );
           })}
         </ul>
+        )}
       </section>
 
       <MetricsSection />

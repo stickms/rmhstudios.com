@@ -3,7 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
+import { TableSkeletonRows } from '@/components/admin/AdminRowsSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { BarChart } from '@/components/ui/bar-chart';
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -95,14 +96,6 @@ export function DeletionsAdmin() {
     }
   };
 
-  if (list.isPending)
-    return (
-      <div className="space-y-3" aria-busy="true" aria-label={t('loading', { defaultValue: 'Loading deletions' })}>
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-16 w-full" />
-      </div>
-    );
   if (list.isError)
     return (
       <div role="alert" className="space-y-3 border-b border-site-border py-4">
@@ -113,8 +106,14 @@ export function DeletionsAdmin() {
       </div>
     );
 
-  const data = list.data;
+  // Before the lists arrive the three sections, their headings and both table headers are real; the totals, rows and
+  // chart hold their places.
+  const data = list.data ?? null;
   const th = 't-label py-2 pe-3 text-start';
+  const totalSkeleton = <SkeletonText variant="t-meta" widths={['16rem']} />;
+  const bodySkeleton = (columns: number) => (
+    <TableSkeletonRows columns={columns} rows={3} rowClassName="border-b border-site-border align-top" />
+  );
 
   const waitingRows = (rows: WaitingDeletionRow[]) =>
     rows.map((r) => (
@@ -128,12 +127,18 @@ export function DeletionsAdmin() {
     ));
 
   return (
-    <div className={`space-y-8 ${arrival ?? ''}`}>
+    <div className="space-y-8" aria-busy={!data}>
+      {!data ? (
+        <p role="status" className="sr-only">
+          {t('loading', { defaultValue: 'Loading deletions' })}
+        </p>
+      ) : null}
       <section aria-labelledby="deletions-waiting-heading" className="space-y-3">
         <h2 id="deletions-waiting-heading" className="t-heading text-site-text">
           {t('waiting-heading', { defaultValue: 'Waiting' })}
         </h2>
-        <p className="t-meta text-site-text-muted">
+        {!data ? totalSkeleton : (
+        <p className={`t-meta text-site-text-muted ${arrival ?? ''}`}>
           {t('waiting-total', {
             defaultValue_one: '{{n}} account in its grace period',
             defaultValue: '{{n}} accounts in their grace period',
@@ -141,7 +146,8 @@ export function DeletionsAdmin() {
             n: fmt.number(data.waitingTotal),
           })}
         </p>
-        {data.waiting.length === 0 ? (
+        )}
+        {data && data.waiting.length === 0 ? (
           <EmptyState
             title={t('waiting-empty-title', { defaultValue: 'No deletions waiting' })}
             description={t('waiting-empty-description', {
@@ -171,7 +177,7 @@ export function DeletionsAdmin() {
                   </th>
                 </tr>
               </thead>
-              <tbody>{waitingRows(data.waiting)}</tbody>
+              <tbody className={arrival}>{data ? waitingRows(data.waiting) : bodySkeleton(5)}</tbody>
             </table>
           </div>
         )}
@@ -181,7 +187,8 @@ export function DeletionsAdmin() {
         <h2 id="deletions-overdue-heading" className="t-heading text-site-text">
           {t('overdue-heading', { defaultValue: 'Overdue' })}
         </h2>
-        <p className="t-meta text-site-text-muted">
+        {!data ? totalSkeleton : (
+        <p className={`t-meta text-site-text-muted ${arrival ?? ''}`}>
           {t('overdue-total', {
             defaultValue_one: '{{n}} account due more than 24 hours ago and not erased',
             defaultValue: '{{n}} accounts due more than 24 hours ago and not erased',
@@ -189,7 +196,8 @@ export function DeletionsAdmin() {
             n: fmt.number(data.overdueTotal),
           })}
         </p>
-        {data.overdue.length === 0 ? (
+        )}
+        {data && data.overdue.length === 0 ? (
           <EmptyState
             title={t('overdue-empty-title', { defaultValue: 'Nothing overdue' })}
             description={t('overdue-empty-description', { defaultValue: 'Every due deletion has been carried out.' })}
@@ -220,8 +228,9 @@ export function DeletionsAdmin() {
                   </th>
                 </tr>
               </thead>
-              <tbody>
-                {data.overdue.map((r) => (
+              <tbody className={arrival}>
+                {!data ? bodySkeleton(6) : null}
+                {(data?.overdue ?? []).map((r) => (
                   <tr key={r.userId} className="border-b border-site-border align-top">
                     <td className="py-3 pe-3">{member(r)}</td>
                     <td className="t-meta py-3 pe-3 text-site-text">{fmt.date(r.dueAt)}</td>
@@ -252,7 +261,8 @@ export function DeletionsAdmin() {
         <h2 id="deletions-finished-heading" className="t-heading text-site-text">
           {t('finished-heading', { defaultValue: 'Finished' })}
         </h2>
-        <p className="t-meta text-site-text-muted">
+        {!data ? totalSkeleton : (
+        <p className={`t-meta text-site-text-muted ${arrival ?? ''}`}>
           {t('finished-total', {
             defaultValue_one: '{{n}} erasure in the last 30 days',
             defaultValue: '{{n}} erasures in the last 30 days',
@@ -260,7 +270,14 @@ export function DeletionsAdmin() {
             n: fmt.number(data.finishedTotal),
           })}
         </p>
-        {data.finishedTotal === 0 ? (
+        )}
+        {!data ? (
+          // BarChart's plot (h-28 on its baseline rule) and its axis line.
+          <div aria-hidden>
+            <Skeleton className="h-28 w-full rounded-none" />
+            <SkeletonText variant="t-meta" widths={['100%']} className="mt-1" />
+          </div>
+        ) : data.finishedTotal === 0 ? (
           <EmptyState
             title={t('finished-empty-title', { defaultValue: 'No erasures finished' })}
             description={t('finished-empty-description', {
@@ -268,6 +285,7 @@ export function DeletionsAdmin() {
             })}
           />
         ) : (
+          <div className={arrival}>
           <BarChart
             bars={data.finished.map((d) => ({ label: d.day, value: d.count }))}
             label={t('finished-chart-label', { defaultValue: 'Erasures finished per day' })}
@@ -282,6 +300,7 @@ export function DeletionsAdmin() {
               value: t('finished-col-count', { defaultValue: 'Erasures' }),
             }}
           />
+          </div>
         )}
       </section>
     </div>

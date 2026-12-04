@@ -1,4 +1,3 @@
-/* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
 import { useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +5,7 @@ import { toast } from '@/lib/toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { DataTable, type Column } from '@/components/admin/perf/DataTable';
@@ -45,7 +44,8 @@ export function DeepseekPanel() {
   const hours = WINDOWS.find((w) => w.id === win)!.hours;
   const history = useDeepseekHistory(hours, nonce);
   const arrival = useArrival(!(loading && !state));
-  const historyArrival = useArrival(!(history.loading && !history.series));
+  const historyLoading = history.loading && !history.series;
+  const historyArrival = useArrival(!historyLoading);
 
   const errorText = (code: string): string => {
     if (code === 'timeout')
@@ -119,7 +119,9 @@ export function DeepseekPanel() {
     />
   );
 
-  if (loading && !state) return <Spinner />;
+  // The first balance has not arrived. The page is still its real self (status row, refresh, window tabs, KPI
+  // labels, table header); only the balance figures and history wait.
+  const booting = loading && !state;
 
   if (state?.error === 'not_configured') {
     return (
@@ -166,9 +168,16 @@ export function DeepseekPanel() {
       }));
 
   return (
-    <div className={cn('space-y-[var(--site-section-gap)]', arrival)}>
+    <div className="space-y-[var(--site-section-gap)]">
+      {booting ? (
+        <p role="status" className="sr-only">
+          {t('loading-balance', { defaultValue: 'Loading the DeepSeek balance' })}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3">
-        {live ? (
+        {booting ? (
+          <Skeleton aria-hidden className="h-5 w-24" />
+        ) : live ? (
           <Badge variant={live.isAvailable ? 'success' : 'danger'}>
             {live.isAvailable
               ? t('available', {
@@ -185,8 +194,8 @@ export function DeepseekPanel() {
             })}
           </Badge>
         )}
-        <Button size="xs" variant="default" onClick={() => void onRefresh()} disabled={refreshing}>
-          <RefreshCw aria-hidden className={refreshing ? 'animate-spin' : undefined} />
+        <Button size="xs" variant="default" onClick={() => void onRefresh()} loading={refreshing} disabled={booting}>
+          <RefreshCw aria-hidden />
           {t('refresh-now', {
             defaultValue: 'Refresh now',
           })}
@@ -209,7 +218,8 @@ export function DeepseekPanel() {
         </p>
       )}
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className={cn('grid gap-3 md:grid-cols-2', arrival)}>
+        {booting ? <BalanceSkeleton /> : null}
         {cardsFor.map((b) => (
           <section key={b.currency} className="min-w-0">
             <h2 className="t-meta">
@@ -258,34 +268,40 @@ export function DeepseekPanel() {
         )}
       </div>
 
-      {history.loading && !history.series ? (
-        <Spinner />
-      ) : history.failed && !history.series ? (
+      {history.failed && !history.series ? (
         <p className={cn('py-4 t-body text-site-text-muted', historyArrival)}>
           {t('history-failed', {
             defaultValue: 'Could not load balance history.',
           })}
         </p>
       ) : (
-        <div className={cn('space-y-[var(--site-section-gap)]', historyArrival)}>
+        <div className="space-y-[var(--site-section-gap)]">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Kpi
+              loading={historyLoading}
               label={t('burn-hour', {
                 defaultValue: 'Spend per hour',
               })}
               value={fmtMoney(summary?.perHour, currency, 4)}
-              hint={t('burn-hint', {
-                defaultValue: 'Top-ups excluded; over {{hours}} h of samples',
-                hours: summary?.spanHours ?? 0,
-              })}
+              hintLoading
+              hint={
+                historyLoading
+                  ? undefined
+                  : t('burn-hint', {
+                      defaultValue: 'Top-ups excluded; over {{hours}} h of samples',
+                      hours: summary?.spanHours ?? 0,
+                    })
+              }
             />
             <Kpi
+              loading={historyLoading}
               label={t('burn-day', {
                 defaultValue: 'Spend per day',
               })}
               value={fmtMoney(summary?.perDay, currency)}
             />
             <Kpi
+              loading={historyLoading}
               label={t('remaining', {
                 defaultValue: 'Projected time left',
               })}
@@ -295,6 +311,7 @@ export function DeepseekPanel() {
               })}
             />
             <Kpi
+              loading={historyLoading}
               label={t('spent-window', {
                 defaultValue: 'Spent in window',
               })}
@@ -310,16 +327,34 @@ export function DeepseekPanel() {
             />
           </div>
 
-          <BalanceChart points={series?.points ?? []} currency={currency} />
+          {historyLoading ? (
+            // BalanceChart's caption row (min-h-5, mb-2) above its h-56 plot.
+            <div aria-hidden className="min-w-0">
+              <SkeletonText variant="t-meta" widths={['10rem']} className="mb-2 min-h-5" />
+              <Skeleton className="h-56 w-full" />
+            </div>
+          ) : (
+            <div className={historyArrival}>
+              <BalanceChart points={series?.points ?? []} currency={currency} />
+            </div>
+          )}
 
-          <HistoryTable points={series?.points ?? []} currency={currency} />
+          <HistoryTable points={series?.points ?? []} currency={currency} loading={historyLoading} />
         </div>
       )}
     </div>
   );
 }
 
-function HistoryTable({ points, currency }: { points: HourlyPoint[]; currency: string }) {
+function HistoryTable({
+  points,
+  currency,
+  loading = false,
+}: {
+  points: HourlyPoint[];
+  currency: string;
+  loading?: boolean;
+}) {
   const { t } = useTranslation('f-deepseek');
   const rows = useMemo(() => [...points].reverse(), [points]);
   const columns: Column<HourlyPoint>[] = [
@@ -371,6 +406,11 @@ function HistoryTable({ points, currency }: { points: HourlyPoint[]; currency: s
       rows={rows}
       columns={columns}
       rowKey={(r) => r.hour}
+      loading={loading}
+      skeletonRows={8}
+      loadingLabel={t('history-loading', {
+        defaultValue: 'Loading balance history',
+      })}
       initialSort={{
         id: 'hour',
         dir: 'desc',
@@ -386,5 +426,38 @@ function HistoryTable({ points, currency }: { points: HourlyPoint[]; currency: s
         })
       }
     />
+  );
+}
+
+/** One balance section before the first balance lands: its real `dt` labels, placeholder figures. */
+function BalanceSkeleton() {
+  const { t } = useTranslation('f-deepseek');
+  return (
+    <section aria-hidden className="min-w-0">
+      <SkeletonText variant="t-meta" widths={['7rem']} />
+      <SkeletonText variant="t-heading" widths={['8ch']} className="mt-1" />
+      <dl className="mt-3 grid grid-cols-2 gap-3 t-body">
+        <div>
+          <dt className="t-meta">
+            {t('granted', {
+              defaultValue: 'Granted',
+            })}
+          </dt>
+          <dd>
+            <SkeletonText variant="t-body" widths={['6ch']} />
+          </dd>
+        </div>
+        <div>
+          <dt className="t-meta">
+            {t('topped-up', {
+              defaultValue: 'Topped up',
+            })}
+          </dt>
+          <dd>
+            <SkeletonText variant="t-body" widths={['6ch']} />
+          </dd>
+        </div>
+      </dl>
+    </section>
   );
 }

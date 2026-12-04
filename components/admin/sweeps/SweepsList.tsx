@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useArrival } from '@/components/ui/arrive';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
@@ -62,10 +62,13 @@ export function SweepsList() {
 
   if (list.isPending) {
     return (
-      <div className="space-y-3" aria-busy="true">
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-16 w-full" />
-      </div>
+      <AdminRowsSkeleton
+        label={t('loading', { defaultValue: 'Loading sweeps' })}
+        rows={3}
+        lines={['t-heading', 't-meta', 't-meta', 't-body']}
+        widths={['40%', '50%', '70%', '85%']}
+        lineClassName="mt-1"
+      />
     );
   }
   if (list.isError) {

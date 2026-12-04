@@ -1,7 +1,7 @@
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import type { DbDiagnostics, PerfOverview, Row } from '@/lib/perf/admin-types';
@@ -9,7 +9,7 @@ import type { OpRow, SlowQuery } from '@/lib/perf/process-metrics';
 import { useLazyJson } from './api';
 import { DataTable, type Column } from './DataTable';
 import { fmtBytes, fmtClock, fmtInt, fmtMs, fmtNum, fmtPct } from './format';
-import { Kpi } from './Kpi';
+import { Kpi, KpiSkeleton } from './Kpi';
 
 const num = (v: unknown) => (typeof v === 'number' ? v : Number(v ?? 0));
 const str = (v: unknown) => (v === null || v === undefined ? '—' : String(v));
@@ -86,9 +86,24 @@ function DiagnosticsSection() {
 
   if (loading && !data) {
     return (
-      <section className="space-y-3">
+      <section className="space-y-4">
         {header}
-        <Spinner />
+        {/* The eight headline tiles on their rules, then the first table's rows. */}
+        <div role="status" aria-label={t('diag-loading', { defaultValue: 'Loading Postgres diagnostics' })}>
+          <div className="grid grid-cols-2 gap-x-4 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
+            {Array.from({ length: 8 }, (_, i) => (
+              <KpiSkeleton key={i} />
+            ))}
+          </div>
+          <SkeletonText variant="t-heading" widths={['12rem']} className="mt-4" />
+          <div aria-hidden className="mt-3">
+            {Array.from({ length: 5 }, (_, i) => (
+              <div key={i} className="border-t border-site-border py-2">
+                <SkeletonText variant="t-body" widths={[i % 2 ? '70%' : '82%']} />
+              </div>
+            ))}
+          </div>
+        </div>
       </section>
     );
   }

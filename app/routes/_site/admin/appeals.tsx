@@ -17,7 +17,7 @@ import { PageLayout } from '@/components/feed/PageLayout';
 import type { TabItem } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/feed/PageTabs';
 import { AdminBody } from '@/components/admin/AdminBody';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Button } from '@/components/ui/button';
@@ -168,9 +168,16 @@ function AdminAppealsPage() { const fmt = useLocaleFormat();
         {tab === 'REMOVALS' ? (
           <RemovalReviewsPanel />
         ) : loading ? (
-          <div className="flex justify-center py-20">
-            <Spinner />
-          </div>
+          <AdminRowsSkeleton
+            label={t('appeals-loading', { defaultValue: 'Loading appeals' })}
+            rows={4}
+            lines={['t-meta', 't-body', 't-body']}
+            widths={['30%', '85%', '45%']}
+            lineClassName="mt-2"
+            actions={2}
+            listClassName="divide-y divide-site-border"
+            rowClassName="py-4 first:pt-0 last:pb-0"
+          />
         ) : items.length === 0 ? (
           <EmptyState
             className={arrival}
