@@ -35,7 +35,8 @@ export interface ExchangeSource {
   markets(): Promise<Market[]>;
   ticker(symbol: string): Promise<Ticker>;
   book(symbol: string, depth?: number): Promise<BookSnapshot>;
-  trades(symbol: string, limit?: number): Promise<Trade[]>;
+  /** Newest first; `before` pages back (trades with a lower id). */
+  trades(symbol: string, limit?: number, before?: string): Promise<Trade[]>;
   /** `GET /v1/markets/{sym}/candles`, or `/v1/index/RMH20/candles` for the index. */
   candles(symbol: string, interval: CandleInterval, limit?: number): Promise<Candle[]>;
   news(opts?: { symbol?: string; limit?: number }): Promise<NewsItem[]>;

@@ -210,8 +210,9 @@ export class MockExchangeSource implements ExchangeSource {
     return this.snapshotOf(this.sym(symbol), depth);
   }
 
-  async trades(symbol: string, limit = 100): Promise<Trade[]> {
-    return this.sym(symbol).trades.slice(0, limit);
+  async trades(symbol: string, limit = 100, before?: string): Promise<Trade[]> {
+    const all = this.sym(symbol).trades;
+    return (before ? all.filter((t) => Number(t.id) < Number(before)) : all).slice(0, limit);
   }
 
   async candles(symbol: string, interval: CandleInterval, limit = HISTORY): Promise<Candle[]> {

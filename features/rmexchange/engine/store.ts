@@ -7,6 +7,16 @@ import { BookFeed } from './book';
 import { INDEX_SYMBOL } from './instruments';
 import type { ExchangeSource } from './source';
 import { savedInterval, saveInterval } from './saved-interval';
+import {
+  BACKFILL_PAGE,
+  backfillTrades,
+  EMPTY_TICK_BARS,
+  foldTrades,
+  isTickInterval,
+  loadTickHistory,
+  ticksPerBar,
+  type TickBars,
+} from './tick-bars';
 import { ExchangeError } from './types';
 import type {
   Account,
@@ -32,7 +42,7 @@ export interface ExchangeState {
   symbol: string;
   /** The chart's interval; `tick` charts `ticks` instead of candles. */
   interval: ChartInterval;
-  /** Candles of the selected symbol and interval (empty in tick mode). */
+  /** Candles of the selected symbol and interval (empty in tick mode); for 10T/100T/1000T, built from trades. */
   candles: Candle[];
   /** Bumped on every candle message, so the chart can apply just the newest bar. */
   candleRev: number;
@@ -95,6 +105,22 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
   let connection: (() => void) | null = null;
   let retry: ReturnType<typeof setTimeout> | null = null;
   let stopped = false;
+  /** Tick-count candles being built: trades per bar, and the live trades held while the backfill loads. */
+  let tickBuild: { n: number; pending: Trade[] | null } | null = null;
+  let tickBars: TickBars = EMPTY_TICK_BARS;
+
+  /** Live trades (oldest first) into the tick-count candles, on the same path as the backfill. */
+  const feedTickBars = (trades: Trade[]) => {
+    if (!tickBuild) return;
+    if (tickBuild.pending) {
+      tickBuild.pending.push(...trades);
+      return;
+    }
+    const next = foldTrades(tickBars, trades, tickBuild.n);
+    if (next === tickBars) return;
+    tickBars = next;
+    set({ candles: next.bars, candleRev: get().candleRev + 1 });
+  };
 
   const publishBook = () => {
     const b = feed?.book;
@@ -176,6 +202,7 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
         set({ trades: items.slice(0, TRADES_KEPT), ticks: [...items].reverse().slice(-TICKS_KEPT) });
         return;
       }
+      feedTickBars([...items].reverse());
       const ticks = get().ticks;
       const lastTs = ticks[ticks.length - 1]?.ts ?? -Infinity;
       const fresh = [...items].reverse().filter((t) => t.ts >= lastTs);
@@ -190,9 +217,32 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
   const subscribeCandles = (symbol: string, interval: ChartInterval) => {
     candleSub?.();
     candleSub = null;
+    tickBuild = null;
+    tickBars = EMPTY_TICK_BARS;
     set({ candles: [] });
     // The tick chart draws the trades channel, which is always subscribed.
     if (interval === 'tick') return;
+    if (isTickInterval(interval)) {
+      // Tick-count candles: the trade history, then live trades from the trades channel. Trades that arrive while
+      // the history loads wait in `pending`; folding drops any the history already had (by id).
+      const build = { n: ticksPerBar(interval), pending: [] as Trade[] | null };
+      tickBuild = build;
+      const done = (history: Trade[]) => {
+        if (tickBuild !== build) return;
+        tickBars = foldTrades(foldTrades(EMPTY_TICK_BARS, history, build.n), build.pending ?? [], build.n);
+        build.pending = null;
+        set({ candles: tickBars.bars, candleRev: get().candleRev + 1 });
+      };
+      loadTickHistory((before) => source.trades(symbol, BACKFILL_PAGE, before), backfillTrades(interval)).then(
+        done,
+        (e) => {
+          // No history (offline, or signed-out errors): the bars start from the live trades.
+          if (!(e instanceof ExchangeError)) console.error('[rmexchange] trade history failed', e);
+          done([]);
+        },
+      );
+      return;
+    }
     const ch = `candles:${symbol}:${interval}`;
     candleSub = source.subscribe([ch], (msg) => {
       if (msg.ch !== ch) return;
@@ -250,6 +300,7 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
       for (const u of [global, bookSub, tradesSub, candleSub, connection]) u?.();
       global = bookSub = tradesSub = candleSub = connection = null;
       feed = null;
+      tickBuild = null;
     },
     selectSymbol(symbol) {
       if (symbol === get().symbol) return;

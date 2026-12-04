@@ -14,9 +14,12 @@ export type CandleInterval = '1s' | '5s' | '15s' | '1m' | '5m' | '15m' | '1h' | 
 export const CANDLE_INTERVALS: readonly CandleInterval[] = ['1s', '5s', '15s', '1m', '5m', '15m', '1h', '1d'];
 /** Sub-minute intervals: the server keeps only the last 2 h / 6 h / 12 h of them. */
 export const SHORT_HISTORY_INTERVALS: readonly CandleInterval[] = ['1s', '5s', '15s'];
-/** What the chart shows: candles of an interval, or `tick`, a line of every trade. */
-export type ChartInterval = 'tick' | CandleInterval;
-export const CHART_INTERVALS: readonly ChartInterval[] = ['tick', ...CANDLE_INTERVALS];
+/** Tick-count candles: N trades to a bar, built by the client (`tick-bars.ts`). */
+export type TickInterval = '10T' | '100T' | '1000T';
+export const TICK_INTERVALS: readonly TickInterval[] = ['10T', '100T', '1000T'];
+/** What the chart shows: candles of an interval, tick-count candles, or `tick`, a line of every trade. */
+export type ChartInterval = 'tick' | TickInterval | CandleInterval;
+export const CHART_INTERVALS: readonly ChartInterval[] = ['tick', ...TICK_INTERVALS, ...CANDLE_INTERVALS];
 
 /** A decimal string such as "182.44" or "0.2500". */
 export type Dec = string;
