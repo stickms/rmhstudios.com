@@ -1803,16 +1803,16 @@ export const PLAIN_MEMBER_COLUMNS: Record<string, PlainMemberEntry> = {
   },
   CommunityCensus: { decision: 'deidentify', columns: ['createdById'], reason: STAFF_CONTENT_TOMBSTONE },
   ExchangeAccount: {
-    decision: 'keep',
+    decision: 'deidentify',
     columns: ['userId'],
     reason:
-      "RMexcHange's play-money account (cash and positions, no personal data). rmx-server owns these rows and holds them in its engine, so deleting them under it would corrupt the season; the column points at the anonymised account, which names nobody, and the leaderboard shows it as a deleted member.",
+      "RMexcHange's play-money account stays (rmx-server holds it in its engine and the season's books must balance); `userId` is optional and is nulled, so the account names nobody and drops off the leaderboard, which reads only rows with a member. rmx-server's in-memory member cache forgets it at the next restart or season rollover; until then nobody can sign in as the erased member to use it.",
   },
   ExchangeVolumeDaily: {
-    decision: 'keep',
+    decision: 'erase',
     columns: ['userId'],
     reason:
-      "RMexcHange's per-day traded volume behind the fee tier: numbers only, written by rmx-server. The column points at the anonymised account, which names nobody.",
+      "RMexcHange's per-day traded volume behind the member's fee tier: numbers about the member only, so the rows go (`userId` is part of the key).",
   },
   CommunityChallenge: { decision: 'deidentify', columns: ['createdById'], reason: STAFF_CONTENT_TOMBSTONE },
   CommunityGoal: { decision: 'deidentify', columns: ['createdById'], reason: STAFF_CONTENT_TOMBSTONE },
