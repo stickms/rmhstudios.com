@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { PageLayout } from './PageLayout';
 import { RMHarkCard } from './RMHarkCard';
 import { Spine } from '@/components/ui/spine';
+import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import type { FeedItem } from '@/lib/feed-types';
 
 /**
@@ -10,6 +11,8 @@ import type { FeedItem } from '@/lib/feed-types';
  */
 export function ThreadView({ items }: { items: FeedItem[] }) {
   const { t } = useTranslation('feed');
+  // Flyover (20): a thread arrives whole from the loader, so it has nothing more to load.
+  const flyEnd = useFlyoverEnd(true);
   return (
     <PageLayout
       title={t('thread-title', { defaultValue: 'Thread' })}
@@ -21,7 +24,7 @@ export function ThreadView({ items }: { items: FeedItem[] }) {
         </span>
       }
     >
-      <Spine>
+      <Spine flyover="thread" data-fly-end={flyEnd}>
         {items.map((item) => (
           <RMHarkCard key={item.id} item={item} />
         ))}

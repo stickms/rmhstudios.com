@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
+import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import type { FeedItem } from '@/lib/feed-types';
 import { MAX_SERIES_TITLE } from '@/lib/posts-plus/constants';
@@ -73,6 +74,8 @@ export function SeriesPage({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   // Steel M9: a series fetched here replaces the skeleton; one seeded by the loader is there on first paint.
   const arrival = useArrival(!!view || missing);
+  // Flyover (20): a series arrives whole, so it has nothing more to load once it has.
+  const flyEnd = useFlyoverEnd(!!view);
 
   // Refetch after a mutation; a failed first load keeps the old toast.
   const load = useCallback(async () => {
@@ -144,7 +147,8 @@ export function SeriesPage({ id }: { id: string }) {
           defaultValue: 'Series',
         })}
       >
-        <div className="space-y-3">
+        {/* The marker is on the skeleton too (V-25): the engine follows the root when the loaded list replaces it. */}
+        <div className="space-y-3" data-flyover-surface="thread">
           <Skeleton className="h-20 w-full rounded-site" />
           <Skeleton className="h-32 w-full rounded-site" />
         </div>
@@ -265,7 +269,7 @@ export function SeriesPage({ id }: { id: string }) {
       backTo={owner ? '/series' : undefined}
       description={series.description ?? undefined}
     >
-      <Spine className={cn('pb-12', arrival)}>
+      <Spine flyover="thread" data-fly-end={flyEnd} className={cn('pb-12', arrival)}>
         <SpineItem dot={false} className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-sm text-site-text-muted">
             {t('series-by', {

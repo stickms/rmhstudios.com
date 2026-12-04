@@ -74,6 +74,10 @@ export const SANCTIONED: Record<string, string> = {
   'vibe-pulse': 'RMHVibe pulse',
   'rmhtype-blink': 'RMHType caret blink',
   'rmhtube-reaction-float': 'RMHTube floating reaction',
+
+  // --- Sprint 16 flyover (O-16-4) ---
+  // Empty by plan: flyover motion is the scheduler's (lib/flyover/scheduler.ts) or WAAPI's, so no sheet under
+  // components/flyover declares @keyframes. A feature that proves a need adds its line here, with the reason.
 };
 
 const FILES = siteAppCssFiles();

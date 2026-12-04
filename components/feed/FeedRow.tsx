@@ -133,7 +133,7 @@ export const FeedRow = memo(function FeedRow({ item }: { item: FeedItem }) {
         />
         <div className="min-w-0">
           <span className="t-body flex items-center gap-1 font-semibold text-site-text">
-            <bdi className="truncate" style={nameStyle}>
+            <bdi className="truncate" style={nameStyle} data-slot="author-name">
               {displayName}
             </bdi>
             <BadgeMark

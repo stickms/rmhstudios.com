@@ -17,6 +17,8 @@ interface FollowRowProps {
   busy: boolean;
   /** Extra class on the row root (the arrival fade for rows that join a list already showing). */
   className?: string | undefined;
+  /** Flyover (21): the row's alphabet letter, when the list is sorted by name (the floor's bands read it). */
+  flyLetter?: string | undefined;
   onSelect: (id: string, selected: boolean) => void;
   onUnfollow: (row: FollowRowData) => void;
   onFollowBack: (row: FollowRowData) => void;
@@ -30,6 +32,7 @@ export const FollowRow = memo(function FollowRow({
   selected,
   busy,
   className,
+  flyLetter,
   onSelect,
   onUnfollow,
   onFollowBack,
@@ -40,7 +43,10 @@ export const FollowRow = memo(function FollowRow({
   const href = `/u/${row.handle || row.id}`;
 
   return (
-    <li className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-site-border py-3', className)}>
+    <li
+      data-fly-letter={flyLetter}
+      className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-site-border py-3', className)}
+    >
       <Checkbox
         checked={selected}
         onChange={(e) => onSelect(row.id, e.target.checked)}

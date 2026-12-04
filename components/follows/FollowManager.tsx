@@ -30,6 +30,7 @@ import {
   type FollowSort,
   type FollowTab,
 } from '@/lib/social/follow-filters';
+import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { FollowRow } from './FollowRow';
 import { Checkbox } from '@/components/ui/checkbox';
 
@@ -279,6 +280,8 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
   const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
   const isNew = useArrivingKeys(rows.map((r) => r.id));
   const arrival = useArrival(!loading);
+  // Flyover (21): the list root is the surface in every state; `data-fly-end` says there is no next page (client only).
+  const flyEnd = useFlyoverEnd(!loading && rows.length > 0 && !cursor);
 
   const tabs = useMemo(
     () => [
@@ -321,7 +324,7 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
   const filtered = filter !== 'all' || q !== '';
 
   return (
-    <div className="flex flex-col gap-4">
+    <div data-flyover-surface="profile" data-fly-end={flyEnd} className="flex flex-col gap-4">
       <p className="t-meta">
         {t('not-block', {
           defaultValue:
@@ -428,6 +431,7 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
                   selected={selected.has(row.id)}
                   busy={busy.has(row.id) || bulkBusy}
                   className={isNew(row.id) ? ARRIVE : undefined}
+                  flyLetter={sort === 'name' ? letterOf(displayName(row)) : undefined}
                   onSelect={onSelect}
                   onUnfollow={unfollowOne}
                   onFollowBack={followBack}
@@ -471,6 +475,12 @@ export function FollowManager({ query, onQueryChange }: FollowManagerProps) {
       </div>
     </div>
   );
+}
+
+/** The alphabet letter a name files under (the first letter, upper-cased in the page's locale), or `#` for anything else. */
+function letterOf(name: string): string {
+  const first = Array.from(name.trim())[0] ?? '';
+  return /\p{L}/u.test(first) ? first.toLocaleUpperCase() : '#';
 }
 
 function displayName(row: FollowRowData): string {

@@ -17,6 +17,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, History, Play, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { Spine, SpineItem, SpineStation } from '@/components/ui/spine';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { CDN_BASE } from '@/lib/storage/asset';
@@ -76,6 +77,8 @@ function monthsBetween(a: string, b: string): number {
 export function SiteHistoryTimeline() {
   const { t, i18n } = useTranslation('site-history');
   const [filter, setFilter] = useState<Filter>('all');
+  // Flyover (26): the history is static, so the list has ended once the page has hydrated.
+  const flyEnd = useFlyoverEnd(true);
   const entries = useMemo(() => historyEntries(t), [t]);
 
   const kindLabel: Record<HistoryKind, string> = {
@@ -177,7 +180,7 @@ export function SiteHistoryTimeline() {
         id={`site-history-filter-panel-${filter}`}
         aria-labelledby={`site-history-filter-tab-${filter}`}
       >
-        <Spine>
+        <Spine flyover="reading" data-fly-end={flyEnd}>
           {months.map(({ month, items }, i) => {
             const prev = months[i - 1];
             const gap = prev ? monthsBetween(prev.month, month) - 1 : 0;

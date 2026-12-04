@@ -5,6 +5,7 @@ import { Hash, Loader2 } from'lucide-react';
 import { VirtualPostList } from'./VirtualPostList';
 import { ColumnHeader } from'./ColumnHeader';
 import { useArrival } from '@/components/ui/arrive';
+import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { Button } from'@/components/ui/button';
 import { Spinner } from'@/components/ui/spinner';
 import { EmptyState } from'@/components/ui/empty-state';
@@ -29,6 +30,9 @@ export function TagColumn({
  const [loadingMore, setLoadingMore] = useState(false);
  // Steel M9: posts fetched here replace the spinner; the loader's first page is there on first paint.
  const arrival = useArrival(!loading);
+ // Flyover (21): the root carries the marker in every state (spinner, empty, list); `data-fly-end` says the tag has no
+ // more pages, after hydration only.
+ const flyEnd = useFlyoverEnd(!loading && !hasMore && items.length > 0);
 
  const load = useCallback(
  async (cur?: string) => {
@@ -68,7 +72,7 @@ export function TagColumn({
  };
 
  return (
- <div>
+ <div data-flyover-surface="discovery" data-fly-end={flyEnd}>
  <ColumnHeader icon={Hash} title={tag} />
 
  {loading && (

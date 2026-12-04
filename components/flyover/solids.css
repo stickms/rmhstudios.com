@@ -1,0 +1,43 @@
+/* The wireframe solids' sheet marks (Sprint 16, 16; plan §Layers, E15).
+
+   Lazy, with the boot chunk (never the site-tier sheet, B5). A solid's edges are drawn on a canvas in the engine's ink;
+   what lies on the sheet is here: the footprint (a hatched ellipse in place of a shadow: hatching is lines, depth is
+   engraved and never shaded), the leader and the two label lines. Ink is `--site-*` tokens only; hairlines are 1px and
+   non-scaling; the type follows the `t-meta` metrics (mono 12/1.3 400). No gradient, blur, shadow or translucency. */
+
+/* The sheet plane's own box is the clip. */
+.fly-so {
+  overflow: hidden;
+}
+
+.fly-so-foot {
+  stroke: var(--site-border);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.fly-so-hatch {
+  stroke: var(--site-border);
+  stroke-width: 1px;
+  fill: none;
+}
+.fly-so-leader {
+  stroke: var(--site-text-muted);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The name is ink; the dimensions are the muted mono reading. The dimensions are symbols and numerals: left to right. */
+.fly-so-name,
+.fly-so-dim {
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.fly-so-name {
+  fill: var(--site-text);
+}
+.fly-so-dim {
+  fill: var(--site-text-muted);
+  direction: ltr;
+}

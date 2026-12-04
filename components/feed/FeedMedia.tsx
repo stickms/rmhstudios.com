@@ -74,6 +74,7 @@ export const FeedMedia = memo(function FeedMedia({
   if (sensitive) {
     return (
       <div
+        data-fly="media"
         className={`${FRAME} mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-site-text`}
         style={{ aspectRatio: ratio ?? FALLBACK_RATIO } as CSSProperties}
       >
@@ -84,7 +85,7 @@ export const FeedMedia = memo(function FeedMedia({
   }
 
   return (
-    <div className="mt-3">
+    <div className="mt-3" data-fly="media">
       {gifUrl && <GifEmbed url={gifUrl} gifAlt={gifAlt ?? null} linked={false} />}
       {tiles.length > 0 && (
         <div

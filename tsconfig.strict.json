@@ -90,7 +90,8 @@
     "lib/storage/keys.ts",
     "lib/storage/asset.ts",
     "lib/storage/s3.server.ts",
-    "lib/ssrf-guard.server.ts"
+    "lib/ssrf-guard.server.ts",
+    "lib/flyover/**/*.ts"
   ],
   "exclude": ["node_modules", "**/__tests__/**", "**/*.test.ts"]
 }

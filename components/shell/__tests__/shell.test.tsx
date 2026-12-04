@@ -89,6 +89,20 @@ describe('SiteShell renders complete without client hooks (B1, L1, L2)', () => {
     expect(out).toContain('data-chrome="ball"');
   });
 
+  // Sprint 16 (plan §Layers, V-2/V-3), updated deliberately for the flyover: two empty, hidden markers. The host comes
+  // after the skip link (which stays the first focusable element, A5) and before the frame; the tail after the frame.
+  // Neither is aria-hidden or inert, because a descendant could not undo either (the live region, the game's buttons).
+  it('renders the flyover host before the frame and the tail after it, both empty and hidden', () => {
+    const out = html();
+    const host = out.indexOf('<div data-flyover-host="" hidden=""></div>');
+    const tail = out.indexOf('<div data-flyover-tail="" hidden=""></div>');
+    expect(host).toBeGreaterThan(out.indexOf('class="site-skip"'));
+    expect(host).toBeLessThan(out.indexOf('class="site-shell__frame"'));
+    expect(tail).toBeGreaterThan(out.indexOf('</main>'));
+    expect(out.match(/data-flyover-(host|tail)/g)).toHaveLength(2);
+    expect(out).not.toMatch(/data-flyover-(host|tail)[^>]*(aria-hidden|inert)/);
+  });
+
   it('has the words RMH Studios as the link home, room for the globe in the sidebar, and a search field in the margin', () => {
     const out = html();
     expect(out).toMatch(/site-sidebar__brand"><a [^>]*href="\/"[^>]*>RMH Studios<\/a>/);

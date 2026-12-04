@@ -25,6 +25,8 @@ export interface PrepaintRun {
   now?: Date;
   /** Omit the config block from the document entirely. */
   noConfigBlock?: boolean;
+  /** `prefers-reduced-motion: reduce` answer (the flyover step). */
+  reducedMotion?: boolean;
   /** Make localStorage unusable (every access throws). */
   brokenStorage?: boolean;
 }
@@ -59,6 +61,7 @@ export function runPrepaint(opts: PrepaintRun = {}) {
       contains: (v: string) => classes.has(v),
     },
     setAttribute: (k: string, v: string) => attrs.set(k, v),
+    getAttribute: (k: string) => attrs.get(k) ?? null,
   };
   const body = {
     style: {
@@ -130,9 +133,9 @@ export function runPrepaint(opts: PrepaintRun = {}) {
     },
     window: {} as Record<string, unknown>,
   };
-  if (opts.prefersDark !== undefined) {
-    sandbox.window.matchMedia = () => ({
-      matches: opts.prefersDark,
+  if (opts.prefersDark !== undefined || opts.reducedMotion !== undefined) {
+    sandbox.window.matchMedia = (q: string) => ({
+      matches: q.includes('prefers-reduced-motion') ? !!opts.reducedMotion : opts.prefersDark,
     });
   }
   runInNewContext(PREPAINT_CODE, sandbox);

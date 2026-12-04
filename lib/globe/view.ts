@@ -13,6 +13,7 @@
  * LAYOUT IS READ ON INPUT, NEVER PER FRAME: the stage's box is read once per press. Pins are placed from a fixed
  * radius the caller gives (the open globe's), so a frame writes transforms and reads nothing.
  */
+import { onFlyover } from '@/lib/flyover/bridge';
 import { vibrate } from '@/lib/shared/platform';
 import { DOUGH_N } from '@/lib/dough';
 import { smoothstep } from '@/lib/fluid';
@@ -135,6 +136,23 @@ export class GlobeView {
       this.wake();
     });
     this.wake();
+  }
+
+  /**
+   * The flyover moved the world (the lift began or ended, a glide began): the docked globe feels it as it feels a page
+   * scroll. The disturbance is the scroll handler's (`engine.scroll(dy)` then wake), so a kick is ignored exactly where
+   * a scroll is (while open or off screen) and also while the visitor asked for stillness: Globe motion Still or
+   * reduced motion. The view hears the flyover's `globe-kick` itself (see `listen`), so the shell carries nothing for it.
+   */
+  kick(dy: number): void {
+    if (this.disposed || this.open || dy === 0 || !this.onScreen || this.stillRequested()) return;
+    this.engine.scroll(dy);
+    this.wake();
+  }
+
+  private stillRequested(): boolean {
+    if (document.documentElement.getAttribute('data-jelly-motion') === 'still') return true;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
   /** The menu opened or closed. Open: destination `centre` glides to face the viewer and the drift stops. */
@@ -281,6 +299,14 @@ export class GlobeView {
         this.wake();
       },
       { passive: true },
+    );
+
+    // The flyover's world moved (its lift began or ended): feel it as a page scroll. Heard only while this view lives, so
+    // there is no handle to a mounted view anywhere else, and the shell carries nothing for it.
+    this.off.push(
+      onFlyover('globe-kick', (dy) => {
+        if (typeof dy === 'number') this.kick(dy);
+      }),
     );
 
     const wake = () => this.wake();

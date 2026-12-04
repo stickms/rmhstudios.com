@@ -1,4 +1,5 @@
 import type { ComponentPropsWithoutRef, ComponentPropsWithRef, ElementType, ReactNode } from 'react';
+import type { SurfaceKind } from '@/lib/flyover/types';
 import { cn } from '@/lib/utils';
 import './spine.css';
 
@@ -16,17 +17,22 @@ import './spine.css';
  *   <SpineItem dot={false}>…a form…</SpineItem>
  * </Spine>
  * ```
+ *
+ * `flyover` marks the spine as a flyover surface (Sprint 16, plan §How a surface opts in): it renders only the
+ * `data-flyover-surface` attribute, which no site style reads, so the flat page is unchanged.
  */
 export function Spine({
   children,
   className,
+  flyover,
   ...props
 }: {
   children: ReactNode;
   className?: string;
+  flyover?: SurfaceKind;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'className'>) {
   return (
-    <div className={cn('spine', className)} {...props}>
+    <div className={cn('spine', className)} data-flyover-surface={flyover} {...props}>
       {children}
     </div>
   );

@@ -13,7 +13,9 @@ import {
   JELLY_MOTION_LEVELS,
   isJellyMotion,
   type JellyMotion,
+  type FlyoverSetting,
 } from '@/lib/appearance/prefs';
+import { FlyoverRow } from '@/components/settings/FlyoverRow';
 import { colorVisionText } from '@/components/settings/color-vision-labels';
 import { TiltEffectsRow } from '@/components/settings/TiltEffectsRow';
 import { SettingsSection } from '@/components/settings/SettingsSection';
@@ -78,6 +80,14 @@ export function AppearancePanel({ ownedThemes = [] }: { ownedThemes?: UserThemeV
   function setJellyMotion(value: JellyMotion) {
     store.setJellyMotion(value);
     void persistIfSynced({ jellyMotion: value });
+  }
+
+  function setFlyover(value: FlyoverSetting) {
+    store.setFlyover(value);
+    // 23: turning it off is counted once, anonymously; lazy, so this page's chunk does not carry the telemetry (Do Not Track
+    // is honoured inside).
+    if (value === 'off') void import('@/lib/flyover/telemetry').then((m) => m.reportSettingOff());
+    void persistIfSynced({ flyover: value });
   }
 
   const colorVision = colorVisionText(t);
@@ -186,6 +196,7 @@ export function AppearancePanel({ ownedThemes = [] }: { ownedThemes?: UserThemeV
           }}
           options={JELLY_MOTION_LEVELS.map((id) => ({ value: id, label: globeMotionLabels[id] }))}
         />
+        <FlyoverRow value={store.flyover} still={store.jellyMotion === 'still'} onChange={setFlyover} />
         {/* Tilt effects (§5.5x C.3): only renders where iOS gates device orientation behind a prompt. */}
         <TiltEffectsRow />
       </Section>

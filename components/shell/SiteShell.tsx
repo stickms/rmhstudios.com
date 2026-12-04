@@ -28,6 +28,12 @@ interface SiteShellProps {
  * globe's open state) are children, each of which renders its complete resting state on the server.
  *
  * `children` and `overlays` are unchanged from the old shell, so `_site.tsx` and the router's pending fallback keep working.
+ *
+ * The two empty `hidden` markers are the flyover's (Sprint 16, plan §Layers, V-2/V-3): the host before the frame holds
+ * its drawing layers, so they paint under the posed content without a negative z-index and without making the shell a
+ * stacking context; the tail after the fab lane holds its hud, its one live region and the run-out spacer. Neither is
+ * `aria-hidden` or `inert` (a descendant could not undo either). With the flyover absent or off they stay empty and
+ * hidden, so the page is unchanged.
  */
 export function SiteShell({ children, overlays }: SiteShellProps) {
   return (
@@ -35,6 +41,7 @@ export function SiteShell({ children, overlays }: SiteShellProps) {
       <MarginSlotProvider>
         <div className="vibe-app site-shell">
           <SkipLink />
+          <div data-flyover-host="" hidden />
           <div className="site-shell__frame">
             <Sidebar />
             <main id="main-content" tabIndex={-1} className="site-main page-root">
@@ -46,6 +53,7 @@ export function SiteShell({ children, overlays }: SiteShellProps) {
           </div>
           <ShellEffects />
           <FabLane />
+          <div data-flyover-tail="" hidden />
           {overlays}
         </div>
       </MarginSlotProvider>

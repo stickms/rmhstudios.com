@@ -1,0 +1,104 @@
+/* The run-out (Sprint 16, 19; plan §Layers, reference E26): the spacer at the end of an ended list and the platform
+   drawn on the sheet below it.
+
+   Lazy, with the boot chunk (never the site-tier sheet, B5). Ink is `--site-*` tokens only, so the drawing follows Day,
+   Night and a bought theme with nothing to re-read; hairlines are 1px and non-scaling; the label uses the `t-meta`
+   metrics. No gradient, blur, shadow or translucency (R1, B2): depth is told by walls and hatching in ink, a fade is an
+   opacity written by the family. Nothing here moves at rest (R5). */
+
+/* The spacer in the tail: real scroll height, in flow after the frame. Its height is written inline, in px. */
+.fly-runout {
+  display: block;
+  pointer-events: none;
+}
+
+/* The dimension line, its ticks and its label. */
+.fly-ro-dim {
+  overflow: visible;
+}
+.fly-ro-dim-line {
+  fill: none;
+  stroke: var(--site-text-muted);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.fly-ro-label {
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  fill: var(--site-text-muted);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* The wings: flat, hatched ramps from the pad's sides to the strip's edges. */
+.fly-ro-wings {
+  overflow: visible;
+}
+.fly-ro-wing {
+  stroke: var(--site-text-muted);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: miter;
+}
+.fly-ro-hatch-line {
+  stroke: var(--site-border);
+  stroke-width: 1px;
+}
+
+/* The pad: a slab. Its plane is the 3D context its walls and ring stand in; its top face is the ring at the lift. */
+.fly-ro-pad {
+  transform-style: preserve-3d;
+}
+.fly-ro-wall {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  transform-origin: 0 0;
+  backface-visibility: hidden;
+  background-color: var(--site-bg);
+  border-inline: 1px solid var(--site-text-muted);
+  pointer-events: none;
+}
+.fly-ro-wall-hatch {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.fly-ro-ring {
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-start: -1px;
+  box-sizing: border-box;
+  transform-origin: 0 0;
+  border: 1px solid var(--site-text);
+  pointer-events: none;
+}
+/* The pad's top face and the hud posed with it carry no ink of their own (feature 22 draws on and over them). */
+.fly-ro-top,
+.fly-ro-hud {
+  pointer-events: none;
+}
+
+/* The bead: an ink node with satellites on hairlines. */
+.fly-ro-bead {
+  overflow: visible;
+}
+.fly-ro-core {
+  fill: var(--site-text);
+}
+.fly-ro-sat {
+  fill: var(--site-bg);
+  stroke: var(--site-text);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.fly-ro-spoke {
+  stroke: var(--site-text-muted);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}

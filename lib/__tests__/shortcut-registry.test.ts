@@ -238,3 +238,119 @@ describe('shortcuts never fire in editable fields', () => {
     expect(isTypingTarget(null)).toBe(false);
   });
 });
+
+describe('the flyover page toggle (Sprint 16, 03; Shift + ~)', () => {
+  const entry = () => SITE_SHORTCUTS.find((s) => s.id === 'site.flyover-page')!;
+
+  it('is declared once, as ~, with a guard and a handler, and conflicts with nothing', () => {
+    expect(entry().keys).toEqual(['~']);
+    expect(entry().scope).toBe('global');
+    expect(entry().ns).toBe('flyover-settings');
+    expect(entry().when).toBeTypeOf('function');
+    expect(entry().run).toBeTypeOf('function');
+    expect(findShortcutConflicts()).toEqual([]);
+  });
+
+  // The suite runs in node: a page is an object that answers `querySelector` and carries the root's class list.
+  class FakeNode {
+    constructor(private readonly inLayer = false) {}
+    closest() {
+      return this.inLayer ? this : null;
+    }
+  }
+  const realDocument = (globalThis as { document?: unknown }).document;
+  const realElement = (globalThis as { Element?: unknown }).Element;
+  function page(opts: { surface?: boolean; appRoute?: boolean; modalOpen?: boolean }) {
+    (globalThis as Record<string, unknown>).Element = FakeNode;
+    (globalThis as Record<string, unknown>).document = {
+      querySelector: (sel: string) => {
+        if (sel === '[data-flyover-surface]') return opts.surface ? {} : null;
+        return opts.modalOpen ? {} : null;
+      },
+      documentElement: { classList: { contains: (c: string) => c === 'app-route' && !!opts.appRoute } },
+    };
+  }
+  afterEach(() => {
+    (globalThis as Record<string, unknown>).document = realDocument;
+    (globalThis as Record<string, unknown>).Element = realElement;
+  });
+
+  it('is live only on a flyover surface and never in a full-screen app', () => {
+    page({ surface: true });
+    expect(entry().when!()).toBe(true);
+    page({ surface: false });
+    expect(entry().when!()).toBe(false);
+    page({ surface: true, appRoute: true });
+    expect(entry().when!()).toBe(false);
+  });
+
+  const press = (over: Partial<Omit<KeyboardEvent, 'target'>> & { target?: unknown } = {}) =>
+    ({
+      key: '~',
+      shiftKey: true,
+      repeat: false,
+      isComposing: false,
+      metaKey: false,
+      ctrlKey: false,
+      altKey: false,
+      target: new FakeNode(),
+      ...over,
+    }) as unknown as KeyboardEvent;
+
+  // What the engine does with the event: the guard in lib/flyover/page-toggle.ts, applied before it toggles.
+  async function raised(event: KeyboardEvent): Promise<number> {
+    const { onFlyover } = await import('@/lib/flyover/bridge');
+    const { pageToggleAllowed } = await import('@/lib/flyover/page-toggle');
+    let n = 0;
+    const off = onFlyover('toggle-page', (detail) => {
+      if (pageToggleAllowed(detail, document as unknown as Document)) n += 1;
+    });
+    entry().run!(event);
+    off();
+    return n;
+  }
+
+  it('hands the keystroke to the engine with the event (the guard is off the critical path)', async () => {
+    const { onFlyover } = await import('@/lib/flyover/bridge');
+    const seen: unknown[] = [];
+    const off = onFlyover('toggle-page', (detail) => void seen.push(detail));
+    const ev = press();
+    entry().run!(ev);
+    off();
+    expect(seen).toEqual([ev]);
+  });
+
+  it('raises toggle-page on a plain press, and is ignored on repeat, in IME composition, with other modifiers', async () => {
+    page({ surface: true });
+    expect(await raised(press())).toBe(1);
+    expect(await raised(press({ repeat: true }))).toBe(0);
+    expect(await raised(press({ isComposing: true }))).toBe(0);
+    expect(await raised(press({ ctrlKey: true }))).toBe(0);
+    expect(await raised(press({ metaKey: true }))).toBe(0);
+    expect(await raised(press({ altKey: true }))).toBe(0);
+  });
+
+  it('is ignored inside a dialog, menu, listbox, combobox, aria-modal or popover, and while a modal is open', async () => {
+    page({ surface: true });
+    expect(await raised(press({ target: new FakeNode(true) }))).toBe(0);
+    page({ surface: true, modalOpen: true });
+    expect(await raised(press())).toBe(0);
+  });
+
+  it('the dock button (no keystroke) is always allowed', async () => {
+    const { pageToggleAllowed } = await import('@/lib/flyover/page-toggle');
+    page({ surface: true, modalOpen: true });
+    expect(pageToggleAllowed(undefined, document as unknown as Document)).toBe(true);
+  });
+
+  it('typing targets are filtered by the dispatcher before the handler (isTypingTarget)', () => {
+    class Field {
+      isContentEditable = false;
+      constructor(public tagName: string) {}
+    }
+    vi.stubGlobal('HTMLElement', Field);
+    expect(isTypingTarget(new Field('TEXTAREA') as unknown as EventTarget)).toBe(true);
+    expect(isTypingTarget(new Field('INPUT') as unknown as EventTarget)).toBe(true);
+    vi.unstubAllGlobals();
+  });
+});

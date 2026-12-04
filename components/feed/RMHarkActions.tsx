@@ -183,7 +183,7 @@ export function RMHarkActions({ item, onUpdate, className, onReply }: RMHarkActi
   // hidden, and the hover title). "On" is ink, a filled heart or a heavier stroke, and the count at weight 600 (A2),
   // never a colour. No counter animation. Each keeps a 44px hit area (A3) through the stylesheet's ::after.
   return (
-    <div className={cn('feed-actions', className)}>
+    <div className={cn('feed-actions', className)} data-fly="key">
       <FeedAction
         icon={Heart}
         fill

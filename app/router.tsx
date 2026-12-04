@@ -8,6 +8,7 @@ import { installNotFoundHeadGuard } from '@/lib/router/not-found-head';
 import { installStyleTierPreload } from '@/lib/style-tier';
 import { installHistoryTrail } from '@/lib/router/history-trail';
 import { installChrome } from '@/lib/chrome/install';
+import { installFlyover } from '@/components/flyover/install';
 import appTierCss from '@/app/app-tier.css?url';
 import { mintRequestCspNonce } from '@/lib/csp/nonce.server';
 
@@ -35,6 +36,7 @@ const cspNonce = createIsomorphicFn()
 // installed here behind a latch rather than from a component effect.
 let styleTierPreloadInstalled = false;
 let historyTrailInstalled = false;
+let flyoverInstalled = false;
 let chromeInstalled = false;
 let routeAnnouncerInstalled = false;
 
@@ -154,6 +156,13 @@ export function getRouter() {
   if (typeof document !== 'undefined' && !chromeInstalled) {
     chromeInstalled = true;
     installChrome(router);
+  }
+
+  // Sprint 16: the flyover loads at idle or on the first scroll, and only on a page with a flyover surface
+  // (components/flyover/install.ts, under 700 B; the engine is a lazy chunk).
+  if (typeof document !== 'undefined' && !flyoverInstalled) {
+    flyoverInstalled = true;
+    installFlyover(router);
   }
 
   return router;

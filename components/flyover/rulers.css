@@ -1,0 +1,61 @@
+/* The margin marks: rulers, callouts and the scroll hint (Sprint 16, 08; plan §Layers, O-16-6).
+
+   Lazy, with the boot chunk (never the site-tier sheet, B5). Ink is `--site-*` tokens only, so the marks follow Day,
+   Night and a bought theme with nothing to re-read; hairlines are 1px and non-scaling; text uses the `t-meta` and
+   `t-label` metrics through the same custom properties the type utilities read. No gradient, blur, shadow or
+   translucency: labels pass 4.5:1 on the page ground because they are the muted and text inks themselves. */
+
+/* A mark plane draws outside nothing: its own box is the clip. */
+.fly-rl,
+.fly-co,
+.fly-sh {
+  overflow: hidden;
+}
+
+.fly-rl-tick,
+.fly-co-line,
+.fly-sh-chevron {
+  fill: none;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.fly-rl-tick {
+  stroke: var(--site-border);
+}
+.fly-co-line {
+  stroke: var(--site-text-muted);
+}
+.fly-co-ring {
+  fill: none;
+  stroke: var(--site-text);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.fly-sh-chevron {
+  stroke: var(--site-text-muted);
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+/* t-meta: mono 12/1.3 400 muted. A reading is numerals: always left to right. */
+.fly-rl-num,
+.fly-co-time {
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  fill: var(--site-text-muted);
+}
+.fly-rl-num {
+  direction: ltr;
+}
+
+/* t-label: sans 13/1.3 600. A band's name on a ruler is ink; a callout's name is ink too. */
+.fly-rl-band,
+.fly-co-name {
+  font-family: var(--site-font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  fill: var(--site-text);
+}

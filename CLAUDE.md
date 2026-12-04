@@ -38,6 +38,8 @@ For other large guides, use `rg -n '^##' <guide>` to find the relevant section.
 - Before a UI commit read [design.md](design.md), [the UI definition of done](docs/design-language.md#0-definition-of-done-for-a-ui-commit)
   and [page consistency](docs/page-consistency.md). Steel's exact values, exceptions and rule IDs live in the
   [implementation plan](docs/plans/2026-11-11-steel-design-implementation.md). Ask before resolving an open §18 decision.
+  The flyover's owner amendments (ambient motion, its 800 ms lift, its one frame loop and two observers) apply only to
+  `lib/flyover/**` and `components/flyover/**` while `html[data-flyover-active]`; see the plan's "Flyover" section.
   Use the site primitives and tokens on the site tier and the app theme on full-screen routes. Check Day and Night at
   390px and 1280px, plus Arabic. For changes affecting Safari's bars use the [iOS screenshot workflow](docs/ios-safari-screenshots.md).
 - Each public page has its own title, description, canonical URL and card. Use `buildMeta`, `buildCanonical` and the

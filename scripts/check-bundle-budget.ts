@@ -411,7 +411,14 @@ const BUDGETS = {
   // tool route records and catalog rows added over the last batches; CI measured 242.7 KB against 242.6 KB (+0.0%).
   // Toolbox web tools (2026-12-02): critical path brotli RAISED 249,000 -> 249,800 B for the same eight routes (OPT-01,
   // named in the PR body).
-  criticalPathBrotli: 249_800, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Flyover (Sprint 16, 2026-12-04): critical path brotli RAISED 249,800 -> 250,600 B (OPT-01, named in the PR body).
+  // The feature that bought the bytes is Flyover, the 3D drawing the feed and long pages lie on, on by default: its
+  // 655 B installer (components/flyover/install.ts), the event bridge it and Providers share (lib/flyover/bridge.ts),
+  // the setting's effect in Providers, its prefs helpers and storage key, and the pre-paint step that stamps
+  // `data-flyover` before the first paint, about 2.1 KB raw. The engine and every drawing family are lazy chunks loaded
+  // at idle; the site CSS is byte-identical to main's. CI measured 244.2 KB (about 250,060 B) against 243.9 KB; the
+  // raw lines stay under theirs. The line keeps about 0.5 KB brotli of headroom, as the lines above did.
+  criticalPathBrotli: 250_600, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

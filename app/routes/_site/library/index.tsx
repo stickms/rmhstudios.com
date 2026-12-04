@@ -50,6 +50,7 @@ import { LibraryRevealProvider, useReveal } from '@/components/library/LibraryRe
 import { PageLayout } from '@/components/feed/PageLayout';
 import { AdSlot } from '@/components/ads/AdSlot';
 import { useSession } from '@/components/Providers';
+import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { suppressNextScrollReset } from '@/hooks/useScrollRestoration';
 import { UploadModal } from '@/components/library/UploadModal';
@@ -178,6 +179,8 @@ function Library() {
   const [view, setActiveView] = useState<LibraryView>(routeView);
   const [hasFiltered, setHasFiltered] = useState(false);
   const reducedMotion = useReducedMotion();
+  // Flyover (26): the shelves arrive with the loader's data, so the page has ended once it has hydrated.
+  const flyEnd = useFlyoverEnd(true);
 
   useEffect(() => setActiveView(routeView), [routeView]);
 
@@ -449,7 +452,11 @@ function Library() {
           ) : undefined
         }
       >
-        <div className="vibe-screen lib lib--glass-playground">
+        <div
+          className="vibe-screen lib lib--glass-playground"
+          data-flyover-surface="reading"
+          data-fly-end={flyEnd}
+        >
           {/* The strip sits OUTSIDE `.lib-playground`. The playground is the 3D
               stage for the shelf — it owns the perspective, the orbit handlers and
               its own `--lib-gutter` inset — and page chrome inside it inherited

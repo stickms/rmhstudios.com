@@ -1,3 +1,4 @@
+import { flyoverTime, useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
@@ -161,8 +162,10 @@ export function SavesHub({ initial }: { initial: HubData }) {
     },
   ];
 
+  const flyoverEnd = useFlyoverEnd(filter !== REMINDERS && !cursor && !loading);
+
   return (
-    <div className="px-4 pt-4 pb-12">
+    <div className="px-4 pt-4 pb-12" data-flyover-surface="collection" data-fly-end={flyoverEnd}>
       {/* Folder filter — mutually exclusive, so it is a tab strip (Tabs
           scrolls with an edge fade when the folders outgrow the row). */}
       <div className="mb-4 flex items-center gap-2">
@@ -229,7 +232,11 @@ export function SavesHub({ initial }: { initial: HubData }) {
       ) : (
         <ul className="space-y-3">
           {items.map((save) => (
-            <li key={save.id} className={isNew(save.id) ? ARRIVE : undefined}>
+            <li
+              key={save.id}
+              className={isNew(save.id) ? ARRIVE : undefined}
+              data-fly-time={flyoverTime(save.createdAt)}
+            >
               <SavedRow save={save} onRemove={() => removeItem(save)} />
             </li>
           ))}
