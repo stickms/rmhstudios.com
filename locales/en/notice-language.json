@@ -140,6 +140,8 @@
   "notice-moderation-removed": "Your {{noun}}{{named}} was removed by site moderation. Reason: {{reason}}",
   "notice-moderation-removed-strike": "Your {{noun}}{{named}} was removed by site moderation. Reason: {{reason}} A strike was added to your account; you can review or appeal it in Settings → Account status.",
   "notice-moderation-restored": "Your {{noun}}{{named}} was restored by site moderation.",
+  "notice-music-song-hidden": "Your song \"{{title}}\" is hidden while a moderator reviews reports about it.",
+  "notice-music-song-restored": "Your song \"{{title}}\" is visible again after a moderator reviewed the reports.",
   "notice-news-story-article": "{{story}}: {{title}}",
   "notice-office-hours-booked": "{{name}} booked your office hours for {{startsAt}}.",
   "notice-office-hours-cancelled": "{{name}} cancelled the office-hours booking for {{startsAt}}.",

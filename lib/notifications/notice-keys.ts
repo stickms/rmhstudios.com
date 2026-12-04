@@ -311,6 +311,10 @@ export const NOTICE_TEMPLATES = {
   'content-removed-after-report-message': 'Your {{kind}} was removed after a report: {{message}}',
   'removal-review-restored': 'A moderator looked again at your {{kind}} and restored it.',
   'removal-review-upheld': 'A moderator looked again at your {{kind}}. The removal stands.',
+
+  // rmhmusic song reports
+  'music-song-hidden': 'Your song "{{title}}" is hidden while a moderator reviews reports about it.',
+  'music-song-restored': 'Your song "{{title}}" is visible again after a moderator reviewed the reports.',
 } as const;
 
 export type NoticeKey = keyof typeof NOTICE_TEMPLATES;
@@ -626,6 +630,10 @@ export interface NoticeParamTypes {
   'content-removed-after-report-message': { kind: string | number; message: string | number };
   'removal-review-restored': { kind: string | number };
   'removal-review-upheld': { kind: string | number };
+
+  // rmhmusic song reports
+  'music-song-hidden': { title: string | number };
+  'music-song-restored': { title: string | number };
 }
 
 export type NoticeParamValue = string | number;

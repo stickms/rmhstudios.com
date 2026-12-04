@@ -1551,6 +1551,20 @@ export function noticeText(
         ...values,
         kind: isolate(reportKindLabel(t, given.kind)),
       });
+    case 'music-song-hidden':
+      return t('notice-music-song-hidden', {
+        ns: 'notice-language',
+        defaultValue: 'Your song "{{title}}" is hidden while a moderator reviews reports about it.',
+        ...values,
+        title: isolate(String(given.title)),
+      });
+    case 'music-song-restored':
+      return t('notice-music-song-restored', {
+        ns: 'notice-language',
+        defaultValue: 'Your song "{{title}}" is visible again after a moderator reviewed the reports.',
+        ...values,
+        title: isolate(String(given.title)),
+      });
     case 'removal-review-restored':
       return t('notice-removal-review-restored', {
         ns: 'notice-language',
