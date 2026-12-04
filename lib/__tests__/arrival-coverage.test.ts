@@ -72,6 +72,8 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
     'a puzzle header and board placeholder; each *Game.tsx swaps it (an arrive-group wrapper)',
   'components/feed/CommunitiesSkeleton.tsx':
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
+  'components/rmhcode/TokenSkeletons.tsx':
+    "RMHCode's token panel placeholders; app/routes/rmhcode/index.tsx (ArrivalSuspense) and TokenGenerator (useArrival) swap them",
 };
 
 /**
@@ -90,6 +92,8 @@ const SCENE_GRAPH_SUSPENSE: Record<string, string> = {
  */
 const FALLBACK_IS_THE_CONTENT: Record<string, string> = {
   'components/feed/HomeComposer.tsx': 'the fallback is the server-drawn composer row itself',
+  'app/routes/slice-it/edit.$songId.tsx':
+    "the fallback is EditorFrame, which ChartEditor itself draws while the song loads; the editor fades in after that (ChartEditor's useArrival)",
 };
 
 const ARRIVAL_TOOLS =

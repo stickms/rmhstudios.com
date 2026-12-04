@@ -155,8 +155,13 @@ html:has(.balatro-page) body {
   border-radius: var(--app-radius-sm);
   color: var(--app-text);
 }
-.balatro-toolbar button:hover {
+.balatro-toolbar button:hover:not(:disabled) {
   background: var(--app-surface-hover);
+}
+/* The save tools while the game boots: drawn in place, waiting for the running game. */
+.balatro-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 @media (pointer: coarse) {
   .balatro-toolbar {

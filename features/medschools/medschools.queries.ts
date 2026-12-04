@@ -421,6 +421,11 @@ export async function loadSchoolHead(
       queryClient,
       forecastQuery(slug, { program: program === 'PHD' ? 'PHD' : 'REG', type, ...sourceParamOf(deps.source) }),
     );
+  } else if (deps.tab === 'interviews') {
+    // The overview's "when invites go out" chart (`InterviewTimeline`) reads the interview history and draws nothing
+    // when no earlier cycle qualifies: fetched here, that is decided in the server HTML instead of a chart-sized
+    // skeleton that collapses after hydration.
+    tab = prefetchRouteQuery(queryClient, historyQuery(slug, { program, type: 'INTERVIEW' }));
   } else if (deps.tab === 'secondaries') {
     tab = prefetchRouteQuery(queryClient, secondariesQuery(slug, { program }));
   } else if (deps.tab === 'facts') {

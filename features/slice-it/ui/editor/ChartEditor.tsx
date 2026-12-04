@@ -20,7 +20,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
-import { ArrowLeft, Keyboard, Loader2 } from 'lucide-react';
+import { ArrowLeft, Keyboard } from 'lucide-react';
 import { DIFFICULTIES } from '@features/slice-it/engine/constants';
 import { loadArtefacts } from '@features/slice-it/engine/editor/artefacts';
 import { loadEditorDocument, saveChart } from '@features/slice-it/engine/editor/api-client';
@@ -34,6 +34,7 @@ import type { Difficulty, EditorNote, SliceType, SnapDivision } from '@features/
 import { useLintRunner } from '@features/slice-it/engine/editor/useLint';
 import { DensityMinimap } from './DensityMinimap';
 import { DifficultyTabs } from './DifficultyTabs';
+import { EditorFrame } from './EditorFrame';
 import { GeneratePanel } from './GeneratePanel';
 import { LintPanel } from './LintPanel';
 import { NoteInspector } from './NoteInspector';
@@ -527,15 +528,12 @@ export function ChartEditor({ songId }: { songId: string }) {
   }
 
   if (loadState !== 'ready' || !song) {
+    // The same frame the route drew while this chunk loaded: the wait for the song continues it, not a spinner.
     return (
-      <div className="flex min-h-dvh items-center justify-center gap-3 p-8">
-        <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-        <span className="text-sm opacity-80">
-          {t('editor-loading', {
-            defaultValue: 'Opening the chart…',
-          })}
-        </span>
-      </div>
+      <>
+        <EditorFrame onShortcuts={() => setShowShortcuts(true)} />
+        <ShortcutSheet open={showShortcuts} onOpenChange={setShowShortcuts} />
+      </>
     );
   }
 
@@ -555,7 +553,7 @@ export function ChartEditor({ songId }: { songId: string }) {
           <h1 className="truncate text-base font-semibold">{song.title}</h1>
           <p className="truncate text-xs opacity-70">{song.artist}</p>
         </div>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ms-auto flex items-center gap-3">
           <span className="text-xs opacity-70">
             {lastSavedAt
               ? t('editor-last-saved', {

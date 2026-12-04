@@ -62,15 +62,40 @@ export function JoinParty({
     </Button>
   );
 
+  // Static: what joining shares does not depend on the party.
+  const sees = (
+    <section className="flex flex-col gap-2 border-b border-app-border pb-5">
+      <h2 className="text-lg font-semibold text-app-text">
+        {t('join.sees', { defaultValue: 'What the party sees' })}
+      </h2>
+      <p className="max-w-2xl text-sm text-app-text-muted">
+        {t('join.seesBody', {
+          defaultValue:
+            'Everyone in the party sees your character’s name, class and level, armor class, hit points, conditions, Perception, speed and initiative bonus. They never see your portrait, notes, backstory, inventory or money. You can leave at any time.',
+        })}
+      </p>
+    </section>
+  );
+
+  // The invitation's own page while it opens: the way back and the static section are real, the party's name and
+  // game master are lines, and the character picker is one block.
   if (preview.isPending)
     return (
-      <div
-        className="flex flex-col gap-4"
-        role="status"
-        aria-label={t('join.loading', { defaultValue: 'Opening the invitation…' })}
-      >
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-32 w-full" />
+      <div className="flex flex-col gap-6" aria-busy="true">
+        <p role="status" className="sr-only">
+          {t('join.loading', { defaultValue: 'Opening the invitation…' })}
+        </p>
+        <div>{cancel}</div>
+        <header aria-hidden className="flex flex-col gap-1 border-b border-app-border pb-4">
+          <span className="flex h-[1lh] items-center text-2xl">
+            <Skeleton className="h-[0.72em] w-64 max-w-full" />
+          </span>
+          <span className="flex h-[1lh] items-center text-sm">
+            <Skeleton className="h-[0.72em] w-48" />
+          </span>
+        </header>
+        {sees}
+        <Skeleton aria-hidden className="h-32 w-full" />
       </div>
     );
   if (preview.isError || !party)
@@ -98,17 +123,7 @@ export function JoinParty({
         </p>
       </header>
 
-      <section className="flex flex-col gap-2 border-b border-app-border pb-5">
-        <h2 className="text-lg font-semibold text-app-text">
-          {t('join.sees', { defaultValue: 'What the party sees' })}
-        </h2>
-        <p className="max-w-2xl text-sm text-app-text-muted">
-          {t('join.seesBody', {
-            defaultValue:
-              'Everyone in the party sees your character’s name, class and level, armor class, hit points, conditions, Perception, speed and initiative bonus. They never see your portrait, notes, backstory, inventory or money. You can leave at any time.',
-          })}
-        </p>
-      </section>
+      {sees}
 
       <section className="flex flex-col gap-3 border-b border-app-border pb-5">
         <h2 className="text-lg font-semibold text-app-text">{t('join.bring', { defaultValue: 'Your character' })}</h2>

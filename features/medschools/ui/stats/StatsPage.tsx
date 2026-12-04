@@ -15,7 +15,7 @@ import { MedButton, medButtonClass } from '../controls/MedButton';
 import { MedEmpty } from '../MedEmpty';
 import { MedSignedOut } from '../MedSignedOut';
 import { PageHead } from '../shell/PageHead';
-import { SkeletonSwap } from '../skeletons';
+import { FormPanelSkeleton, SkeletonSwap } from '../skeletons';
 import { bodyOf, draftOf, type DraftProblem, type StatsDraft } from './draft';
 import {
   AboutSection,
@@ -82,8 +82,10 @@ export function StatsPage() {
   if (!signedIn && isPending) {
     return (
       <>
-        <PageHead title={title} />
-        <SkeletonSwap ready={false}>{null}</SkeletonSwap>
+        <PageHead title={title} sub={sub} />
+        <SkeletonSwap ready={false} skeleton={<FormPanelSkeleton fields={4} />}>
+          {null}
+        </SkeletonSwap>
       </>
     );
   }
@@ -178,7 +180,7 @@ export function StatsPage() {
   return (
     <>
       <PageHead title={title} sub={sub} />
-      <SkeletonSwap ready={!!draft}>
+      <SkeletonSwap ready={!!draft} skeleton={<FormPanelSkeleton fields={4} />}>
         {welcome && finished ? (
           <MedEmpty
             title={

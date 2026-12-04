@@ -16,7 +16,7 @@ import { useMedLabels } from './labels';
 import { MedEmpty } from './MedEmpty';
 import { OptionGroup } from './OptionGroup';
 import type { SchoolSearch, SetSchoolSearch } from './school-search';
-import { ChartSkeleton, SkeletonSwap } from './skeletons';
+import { ChartSkeleton, SkeletonLine, SkeletonSwap } from './skeletons';
 import { SourceLinks } from './SourceLinks';
 import { StatusIcon } from './status/StatusIcon';
 import { StatusText } from './status/StatusText';
@@ -87,8 +87,12 @@ export function ActivityTab({
     <SkeletonSwap
       ready={!!data}
       stale={query.isPlaceholderData}
+      label={t('school-activity-loading', { defaultValue: 'Loading the activity…' })}
       skeleton={
         <div className="medapp-tab">
+          <h2 aria-hidden="true" className="medapp-h2">
+            <SkeletonLine width="9rem" />
+          </h2>
           <ChartSkeleton />
           <ChartSkeleton />
         </div>

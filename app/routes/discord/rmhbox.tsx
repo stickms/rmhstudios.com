@@ -48,7 +48,7 @@ function DiscordRMHboxPage() {
         <ArrivalSuspense
             fallback={
                 <div className="min-h-dvh bg-[#1a1a2e] flex items-center justify-center">
-                    <div className="animate-pulse text-[#b5bac1]">{t("loading-rmhbox", { defaultValue: "Loading RMHBox..." })}</div>
+                    <div role="status" className="text-[#b5bac1]">{t("loading-rmhbox", { defaultValue: "Loading RMHBox..." })}</div>
                 </div>
             }
         >

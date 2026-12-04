@@ -390,8 +390,9 @@ function LeaderboardModal({ onClose }: { onClose: () => void }) {
           )}
 
           {!error && loading && (
-            <div className="flex justify-center py-8">
-              <div className="animate-spin w-6 h-6 border-2 border-t-transparent rounded-full border-(--altair-accent)" style={{ borderTopColor: 'transparent' }} />
+            <div role="status" className="flex justify-center py-8">
+              <div aria-hidden className="animate-spin w-6 h-6 border-2 border-t-transparent rounded-full border-(--altair-accent)" style={{ borderTopColor: 'transparent' }} />
+              <span className="sr-only">{t('runs-loading', { defaultValue: 'Loading…' })}</span>
             </div>
           )}
 

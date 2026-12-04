@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { MedButton } from '../controls/MedButton';
 import { SCHOOL_SEARCH_DEFAULTS } from '../../engine/search';
 import { overlapQuery } from '../../medschools.queries';
-import { SkeletonSwap } from '../skeletons';
+import { ListSkeleton, SkeletonSwap } from '../skeletons';
 import { useSecondaryLabels } from './labels';
 import { OverlapView } from './OverlapView';
 
@@ -44,7 +44,7 @@ export function OverlapSection({
               </MedButton>
             </p>
           ) : (
-            <SkeletonSwap ready={!!data}>
+            <SkeletonSwap ready={!!data} skeleton={<ListSkeleton rows={3} />}>
               {data ? (
                 <OverlapView
                   data={data}

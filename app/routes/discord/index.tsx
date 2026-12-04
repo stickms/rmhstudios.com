@@ -248,7 +248,7 @@ function DiscordGatewayPage() {
       <div className="min-h-dvh bg-[#1a1a2e] flex items-center justify-center">
         <div className="text-center">
           <div aria-hidden="true" className="w-8 h-8 border-2 border-[#5865f2] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-[#b5bac1] text-sm">
+          <p role="status" className="text-[#b5bac1] text-sm">
             {t('connecting-to-discord', { defaultValue: 'Connecting to Discord...' })}
           </p>
         </div>
@@ -300,7 +300,7 @@ function DiscordGatewayPage() {
     <ArrivalSuspense
       fallback={
         <div className="min-h-dvh bg-[#1a1a2e] flex items-center justify-center">
-          <div className="animate-pulse text-[#b5bac1]">
+          <div role="status" className="text-[#b5bac1]">
             {t('loading-game', { defaultValue: 'Loading game...' })}
           </div>
         </div>

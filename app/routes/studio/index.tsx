@@ -26,7 +26,7 @@ function StudioPage() {
         <div className="app-viewport items-center justify-center bg-app-bg">
           <div className="flex flex-col items-center gap-4">
             <Spinner size={32} label={t("loading", { defaultValue: "Loading RMH Studio..." })} />
-            <p className="text-sm text-app-text-muted">{t("loading", { defaultValue: "Loading RMH Studio..." })}</p>
+            <p aria-hidden className="text-sm text-app-text-muted">{t("loading", { defaultValue: "Loading RMH Studio..." })}</p>
           </div>
         </div>
       }

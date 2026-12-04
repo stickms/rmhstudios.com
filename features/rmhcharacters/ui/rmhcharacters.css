@@ -51,6 +51,32 @@
   --app-info: #1f4f86;
 }
 
+/* The server renders `.app-light` (it cannot see the system setting; RmhCharactersShell switches after hydration).
+   Under a dark system preference that class is only ever the server's guess, so the dark palette wins over it here,
+   from the first paint: no light flash before hydration. Same values as `.rmhc-app` above. */
+@media (prefers-color-scheme: dark) {
+  .rmhc-app.app-light {
+    color-scheme: dark;
+    --app-bg: #15130f;
+    --app-bg-subtle: #1c1914;
+    --app-surface: #24201a;
+    --app-surface-hover: #2c2820;
+    --app-surface-active: #353027;
+    --app-border: #3a342a;
+    --app-border-bright: #544b3c;
+    --app-text: #ede6d8;
+    --app-text-muted: #b3a892;
+    --app-text-dim: #8c8270;
+    --app-accent: #e0806a;
+    --app-accent-fg: #1a0c08;
+    --app-accent-hover: #ea9381;
+    --app-success: #8fcf9a;
+    --app-danger: #f08a7e;
+    --app-warning: #e6c06b;
+    --app-info: #8fb8e8;
+  }
+}
+
 /* The shared primitives (Button, Select, Dialog) read --site-*; inside the app they wear the app palette. */
 .rmhc-app {
   --site-bg: var(--app-bg);
@@ -67,6 +93,12 @@
   --site-success: var(--app-success);
   background: var(--app-bg);
   color: var(--app-text);
+}
+
+/* The shared Skeleton reads --site-bg-subtle (mapped above) and --site-radius-sm, which the app tier sets to 24px: a
+   32-48px block drew as a pill. It takes the app's own small radius. */
+.rmhc-app [data-slot='skeleton'] {
+  border-radius: var(--app-radius-sm);
 }
 
 .rmhc-app .rmhc-page {

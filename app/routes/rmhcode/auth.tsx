@@ -83,7 +83,7 @@ function AuthContent() {
     }
   }
 
-  if (isPending) return <div className="app-ground bg-site-bg flex items-center justify-center"><Spinner size={32} /></div>;
+  if (isPending) return <AuthPending />;
 
   if (!session) {
     const loginUrl = `/login?redirect=${encodeURIComponent(`/rmhcode/auth?callback=${encodeURIComponent(callback || '')}&session=${sessionId || ''}`)}`;
@@ -166,9 +166,23 @@ function AuthContent() {
   );
 }
 
+/**
+ * While the session (or this page's chunk) loads. A spinner, not a card skeleton: what comes next is one of three
+ * different cards (sign in, a bad request, or the approval), so no one shape would be true. Its name is translated (the
+ * Spinner's own default is a fixed English "Loading").
+ */
+function AuthPending() {
+  const { t } = useTranslation('r-rmhcode');
+  return (
+    <div className="app-ground bg-site-bg flex items-center justify-center">
+      <Spinner size={32} label={t('auth-loading', { defaultValue: 'Checking your sign-in…' })} />
+    </div>
+  );
+}
+
 function RmhCodeAuthPage() {
   return (
-    <ArrivalSuspense fallback={<div className="app-ground bg-site-bg flex items-center justify-center"><Spinner size={32} /></div>}>
+    <ArrivalSuspense fallback={<AuthPending />}>
       <AuthContent />
     </ArrivalSuspense>
   );

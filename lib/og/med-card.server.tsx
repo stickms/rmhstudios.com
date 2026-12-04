@@ -52,7 +52,7 @@ export const MED_STATUS_COLORS: Record<string, { swatch: string; ink: string; te
   interview: { swatch: '#d6e9f7', ink: '#2f6795', text: '#2f6795' },
   waitlist: { swatch: '#f6e7b4', ink: '#7d5f0e', text: '#7d5f0e' },
   matric: { swatch: '#f5d5e3', ink: '#9a3466', text: '#9a3466' },
-  secondary: { swatch: '#fde1cc', ink: '#b14408', text: '#b14408' },
+  secondary: { swatch: '#e9eaed', ink: '#696c73', text: '#696c73' },
   withdrawn: { swatch: '#e7e1d6', ink: '#5f5a68', text: '#5f5a68' },
 };
 

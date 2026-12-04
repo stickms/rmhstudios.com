@@ -10,6 +10,7 @@ import { api } from '@/lib/contract/client';
 import { getSafehouseDisclosuresApi } from '@features/doctrine/engine/doctrine.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { DoctrineBlock, DoctrineLoading } from '@features/doctrine/ui/loading';
 
 export const Route = createFileRoute('/strategies/safehouse/drops')({
   head: () => noindexHead('Safehouse Drops'),
@@ -39,11 +40,11 @@ function DropsPage() {
       </div>
 
       {isLoading && (
-        <div className="space-y-3">
+        <DoctrineLoading label={t('drops-loading', { defaultValue: 'Loading drops…' })} className="space-y-3">
           {[1, 2, 3].map(i => (
-            <div key={i} className="h-24 rounded-lg animate-pulse" style={{ background: 'var(--doctrine-bg-secondary)' }} />
+            <DoctrineBlock key={i} className="h-24" />
           ))}
-        </div>
+        </DoctrineLoading>
       )}
 
       <div className={cn('space-y-3', arrival)}>

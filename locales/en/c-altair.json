@@ -166,6 +166,7 @@
   "room-code": "Room Code",
   "run-label_one": "run",
   "run-label_other": "runs",
+  "runs-loading": "Loading…",
   "runs-played": "Runs played: {{totalRuns}}",
   "screen-shake": "Screen Shake",
   "select-a-class": "Select a class...",

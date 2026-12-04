@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { DoctrineBlock, DoctrineLoading } from '@features/doctrine/ui/loading';
 
 export const Route = createFileRoute('/strategies/profile/')({
   head: () => noindexHead('Strategies Profile'),
@@ -40,11 +41,16 @@ function ProfilePage() { const fmt = useLocaleFormat();
       </div>
 
       {isLoading ? (
-        <div className="space-y-4">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="h-24 rounded-lg animate-pulse" style={{ background: 'var(--doctrine-bg-secondary)' }} />
-          ))}
-        </div>
+        // The profile's own sections as wells: the rank card, the three stat cards, the activity panel.
+        <DoctrineLoading label={t('profile-loading', { defaultValue: 'Loading your profile…' })} className="space-y-6">
+          <DoctrineBlock className="h-36 rounded-xl" />
+          <div className="grid grid-cols-3 gap-2 md:gap-3">
+            {[1, 2, 3].map(i => (
+              <DoctrineBlock key={i} className="h-16" />
+            ))}
+          </div>
+          <DoctrineBlock className="h-40" />
+        </DoctrineLoading>
       ) : rep && (
         <div className={cn('space-y-6', arrival)}>
           {/* Rank + XP */}

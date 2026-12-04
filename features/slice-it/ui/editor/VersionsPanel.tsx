@@ -178,7 +178,8 @@ export function VersionsPanel({ open, onOpenChange, onSaveVersion, onPreview }: 
               description={t('no-chart-description', { defaultValue: 'This difficulty has not been saved yet.' })}
             />
           ) : versions.isPending ? (
-            <div className="flex flex-col gap-3 py-3" aria-busy="true">
+            <div className="flex flex-col gap-3 py-3" role="status" aria-busy="true">
+              <span className="sr-only">{t('versions-loading', { defaultValue: 'Loading versions…' })}</span>
               <Skeleton className="h-10" />
               <Skeleton className="h-10" />
               <Skeleton className="h-10" />

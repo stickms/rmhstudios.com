@@ -290,7 +290,12 @@ export default function TrackerImport({
             </p>
           ) : null}
           {tracker.isPending ? (
-            <PreviewSkeleton />
+            <div role="status" aria-busy="true">
+              <PreviewSkeleton />
+              <span className="sr-only">
+                {t('import-tracker-loading', { defaultValue: 'Checking your tracker for dates already there…' })}
+              </span>
+            </div>
           ) : tracker.isError ? (
             <div className="py-4">
               <p className="medapp-text" role="alert">

@@ -14,7 +14,7 @@ import { Tabs } from '@/components/ui/tabs';
 import { Cells } from '@/components/ui/rules';
 import { CopyButton } from '@/components/ui/copy-button';
 import { GameErrorBoundary } from '@/components/shared/GameErrorBoundary';
-import { GameLoadingFallback } from '@/components/shared/GameLoadingFallback';
+import { TokenGeneratorSkeleton } from '@/components/rmhcode/TokenSkeletons';
 import { useBackOrFallback } from '@/hooks/useBackOrFallback';
 import { transition } from '@/lib/motion';
 import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
@@ -226,7 +226,9 @@ function RmhCodePage() {
           <div>
             <h2 className="text-lg font-semibold text-site-text mb-2 flex items-center gap-2"><Key className="w-5 h-5 text-site-accent" />{t("cli-auth-title", { defaultValue: "CLI Authentication" })}</h2>
             <p className="text-sm text-site-text-muted mb-6">{t("cli-auth-desc", { defaultValue: "Generate a token to link rmhcode with your RMH account, or use the browser login flow." })}</p>
-            {isPending ? (<div className="h-12 w-full bg-site-surface-hover rounded-site-sm animate-pulse" />) : session ? (<ArrivalSuspense fallback={<GameLoadingFallback />}><TokenGenerator /></ArrivalSuspense>) : (
+            {/* One placeholder for both waits (the session, then the generator's chunk): the token panel's own shape. It
+                used to be a pulsing bar, then the full-viewport black game sheet inside this column. */}
+            {isPending ? (<TokenGeneratorSkeleton />) : session ? (<ArrivalSuspense fallback={<TokenGeneratorSkeleton />}><TokenGenerator /></ArrivalSuspense>) : (
               <div className={cn('text-center py-8 border border-dashed border-site-border rounded-site-sm', arrival)}>
                 <p className="text-site-text-muted mb-4">{t("sign-in-to-generate", { defaultValue: "Sign in to generate a CLI token" })}</p>
                 <Link to="/login" search={{ callbackURL: undefined }}><Button variant="default">{t("sign-in", { defaultValue: "Sign In" })}</Button></Link>

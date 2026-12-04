@@ -21,6 +21,7 @@ import {
 } from '@features/synapse-storm/engine/persistence';
 import { SynapseStormGame } from './SynapseStormGame';
 import { useArrival } from '@/components/ui/arrive';
+import { useTranslation } from 'react-i18next';
 
 export function SynapseStormGate() {
   const session = useSession();
@@ -50,14 +51,21 @@ export function SynapseStormGate() {
   };
 
   if (session.isPending || loading) {
-    return (
-      <div className="app-ground w-full flex items-center justify-center bg-[#0a0a1a]">
-        <Loader2 className="w-12 h-12 text-cyan-500 animate-spin" />
-      </div>
-    );
+    return <GateLoading />;
   }
 
   const game = <SynapseStormGame onSaveScore={handleSaveScore} currentUserId={session.data?.user?.id} />;
   // The game replaces the spinner: it fades in through a box-less wrapper (M9).
   return arrival ? <div className="arrive-group">{game}</div> : game;
+}
+
+/** While the session and the best score load: the game's ground and a spinner with a name. */
+function GateLoading() {
+  const { t } = useTranslation('c-synapse-storm');
+  return (
+    <div role="status" className="app-ground w-full flex items-center justify-center bg-[#0a0a1a]">
+      <Loader2 className="w-12 h-12 text-cyan-500 animate-spin" aria-hidden />
+      <span className="sr-only">{t('gate-loading', { defaultValue: 'Loading Synapse Storm…' })}</span>
+    </div>
+  );
 }
