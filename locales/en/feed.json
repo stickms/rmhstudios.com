@@ -1777,6 +1777,7 @@
   "standing-good-desc": "No active strikes on your account. Nothing is limited.",
   "standing-history": "Moderation history",
   "standing-history-desc": "Every strike issued against your account, and what happened to any appeal you filed.",
+  "standing-loading": "Loading your account status",
   "standing-restricted": "Restricted",
   "standing-restricted-desc": "Your account is currently suspended.",
   "standing-restrictions": "Feature restrictions",

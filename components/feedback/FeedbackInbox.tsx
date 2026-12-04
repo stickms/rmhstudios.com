@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Label } from '@/components/ui/label';
 import { SearchField } from '@/components/ui/search-field';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { Tabs } from '@/components/ui/tabs';
 import { useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { api } from '@/lib/contract/client';
@@ -145,11 +145,15 @@ export function FeedbackInbox() {
       ) : null}
 
       {list.isPending ? (
-        <div className="space-y-2" aria-busy="true">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
-        </div>
+        // Ruled rows in the inbox row's shape: the first line, then the sender, category and time.
+        <ul aria-busy="true">
+          {[0, 1, 2].map((i) => (
+            <li key={i} aria-hidden className="border-b border-site-border py-2">
+              <SkeletonText variant="t-body" widths={[i % 2 ? '55%' : '75%']} />
+              <SkeletonText variant="t-meta" widths={['12rem']} className="mt-1" />
+            </li>
+          ))}
+        </ul>
       ) : list.isError ? (
         <p role="alert" className="t-body text-site-danger">
           {t('list-error', {

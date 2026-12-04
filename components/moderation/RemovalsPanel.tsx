@@ -21,7 +21,7 @@ import { SettingsSection } from '@/components/settings/SettingsSection';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { RelativeTime } from '@/components/ui/RelativeTime';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { relativeTimeShort } from '@/lib/utils';
@@ -29,7 +29,7 @@ import { relativeTimeShort } from '@/lib/utils';
 const QUERY_KEY = ['account', 'removals'] as const;
 
 export function RemovalsPanel() {
-  const { data: session } = useSession();
+  const { data: session, isPending: sessionPending } = useSession();
   const qc = useQueryClient();
   const refusalText = useRefusalText();
   const { t } = useTranslation('removal-appeals');
@@ -40,7 +40,9 @@ export function RemovalsPanel() {
     queryFn: () => api(listMyRemovalsApi),
   });
 
-  if (!session?.user) return null;
+  // While the session resolves the section renders with its rows waiting (the query is idle until then, so it reads
+  // as pending); it used to be absent and pop in. Signed out, there is nothing to show.
+  if (!session?.user && !sessionPending) return null;
 
   const ask = async (id: string, note: string): Promise<boolean> => {
     try {
@@ -95,9 +97,19 @@ export function RemovalsView({
       })}
     >
       {loading ? (
-        <div className="space-y-3" role="status" aria-label={t('loading', { defaultValue: 'Loading your removals' })}>
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
+        // Rows in the removal row's shape (what and when, the state), on the list's rules.
+        <div role="status" aria-label={t('loading', { defaultValue: 'Loading your removals' })}>
+          <ul aria-hidden className="divide-y divide-site-border">
+            {[0, 1].map((i) => (
+              <li key={i} className="flex flex-wrap items-start gap-x-4 gap-y-2 py-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <SkeletonText variant="t-body" widths={[i ? '10rem' : '14rem']} />
+                  <SkeletonText variant="t-meta" widths={['8rem']} />
+                </div>
+                <SkeletonText variant="t-label" widths={['6rem']} />
+              </li>
+            ))}
+          </ul>
         </div>
       ) : failed ? (
         <EmptyState

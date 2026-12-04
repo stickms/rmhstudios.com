@@ -58,6 +58,7 @@
   "trash-filter-posts": "Posts",
   "trash-heading": "Recently deleted",
   "trash-load-more": "Load more",
+  "trash-loading": "Loading the bin",
   "trash-media-reclaimed": "The images on this post have probably been cleared already — the text will come back without them.",
   "trash-no-text": "(no text — media or poll only)",
   "trash-page-description": "Restore something you deleted, or clear out a lot of it at once.",
