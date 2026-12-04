@@ -168,20 +168,45 @@
   .medapp-liverow:not(.medapp-row--compact) > .medapp-crestbadge {
     grid-row: span 2;
   }
-  .medapp-liverow:not(.medapp-row--compact) > .medapp-when {
+  .medapp-liverow:not(.medapp-row--compact) > .medapp-liverow__end {
     grid-column: 2;
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    gap: var(--app-med-space-2);
     justify-self: start;
     margin-block-start: 2px;
   }
-  .medapp-liverow:not(.medapp-row--compact) > .medapp-when .medapp-when__tip {
+  .medapp-liverow:not(.medapp-row--compact) > .medapp-liverow__end .medapp-when__tip {
     inset-inline-start: 0;
     inset-inline-end: auto;
   }
+}
+/* The row's end: the time, and a PhD tag 6px under it, centred together on the row's centre line, so on a two-line row
+   the time sits level with the name and the tag with the status words. */
+.medapp-liverow__end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
 }
 .medapp-liverow__when {
   font-size: var(--app-med-text-meta);
   color: var(--app-text-muted);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* A combined-degree event's program ("MD-PhD", "DO-PhD") as a tag (K9's shape) under the time, in a pale yellow
+   (owner 2026-12-04). */
+.medapp-progbadge {
+  padding: 1px 6px;
+  border: 1px solid var(--app-med-phd-tag-border);
+  border-radius: 4px;
+  background-color: var(--app-med-phd-tag-bg);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--app-med-phd-tag-text);
   white-space: nowrap;
 }
 /* The crest with the decision as a small badge on its top-right corner, ringed in the paper so it reads on any crest. */

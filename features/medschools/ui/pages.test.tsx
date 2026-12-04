@@ -493,6 +493,22 @@ describe('LivePage', () => {
     const html = withClient(seedLive([ev('w1', { wave: true }), ev('w2', { wave: false })]), <LivePage />);
     expect(html.match(/Part of a wave/g)).toHaveLength(1);
   });
+  it('tags an MD-PhD or DO-PhD event under its time; a regular or unreported program has no tag', () => {
+    h.search = {};
+    const html = withClient(
+      seedLive([
+        ev('p1', { program: 'PHD' }),
+        ev('p2', { program: 'PHD', school: { ...ev('x').school, slug: 'kcu', name: 'KCU', degree: 'DO' } }),
+        ev('p3'),
+        ev('p4', { program: null }),
+      ]),
+      <LivePage />,
+    );
+    const tags = [...html.matchAll(/<span class="medapp-progbadge">([^<]*)<\/span>/g)].map((m) => m[1]);
+    expect(tags).toEqual(['MD-PhD', 'DO-PhD']);
+    // The tag sits after the time, inside the row's end column.
+    expect(html).toMatch(/<div class="medapp-liverow__end">.*?<\/time>.*?<span class="medapp-progbadge">MD-PhD/);
+  });
   it('has the four program toggles', () => {
     h.search = {};
     const html = withClient(seedLive([ev('a1')]), <LivePage />);

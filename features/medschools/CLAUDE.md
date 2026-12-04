@@ -76,7 +76,8 @@ longer govern this feature**; the admin page does not move with it (`components/
   link to `/login?callbackURL=<this page>`. The index's old link row (`Places`) is gone; the school page's member links
   moved into the same menu. **The rail** is in the server HTML at every width (frame, the open-live icon link
   `SquareArrowOutUpRight`, the search, the two filters and `RailSkeleton`'s eight static rows) and CSS shows the column
-  from 1280px, so nothing shifts when it fills; it starts level with the top bar. Its list (`rail/RailFeed.tsx`) is a
+  from 1280px (340 to 400px wide, `clamp(340px, 24vw, 400px)`; the frame is at most 1560px, gutter 32px from 1440px,
+  owner 2026-12-04), so nothing shifts when it fills; it starts level with the top bar. Its list (`rail/RailFeed.tsx`) is a
   lazy chunk loaded and queried only at 1280px and up (`useMediaQuery`), replaces the skeleton with the M9 fade and
   keeps its rows, dimmed, on a refetch. The Steel shell's overlays (command palette, "/" shortcut, what's-new) are not
   here, as in the other apps; the margin takeover entry is gone and `ActivityRail` is mounted by `MedApp`.
@@ -128,11 +129,11 @@ longer govern this feature**; the admin page does not move with it (`components/
   uses these, `MedEmpty` and `MedSignedOut`, never the site's `Button`, `Select`, `SearchField`, `Switch`, `Textarea`,
   `PageLayout` or `SignedOutPrompt` (the rules test fails on the import).
 - **Status (`ui/status/`).** `status.ts` maps the public `MedEventType` and the tracker milestones onto eight keys:
-  acceptance green, rejection red, hold dark purple, secondary orange, waitlist yellow, matriculation rose, interview
+  acceptance green, rejection red, hold dark purple, secondary light grey, waitlist yellow, matriculation rose, interview
   light blue, withdrawn neutral. `StatusIcon` is the round swatch and stroke icon in the status ink (`aria-hidden`
   beside its words), `StatusText` the words in the same hue; colour is never the only cue, the label always prints. The
   public feed's `SECONDARY` is "secondary **received**" (the school sent one), so it reads "Secondary"; only the private
-  `SECONDARY_SUBMITTED` milestone reads "Secondary submitted", in the same orange. `status.test.tsx` reads
+  `SECONDARY_SUBMITTED` milestone reads "Secondary submitted", in the same grey (light grey since 2026-12-04: orange read too close to rejection red for a minor step). `status.test.tsx` reads
   `medschools.css` and holds text at 4.5:1 and icon ink at 3:1 on the paper, the ground and (ink) its own swatch, light
   and dark; none of the mockup's values needed darkening.
 - **Matriculating.** `MATRICULATED` is a private tracker milestone, added after `ACCEPTANCE` by the additive migration
@@ -219,8 +220,9 @@ few borders, no wall of identical cards, no pill soup, no panels in panels.
 - **Live rows (`LiveRow`, owner 2026-11-24):** one component for the live page and the rail (`compact`), so they cannot
   drift: the school's crest (initials without one) with the decision as a 20px status badge on its top-right corner
   (ringed in the paper, `aria-hidden`: the status is written out), the name, the status in its colour, and the time at
-  the row's end on its centre line. The live page adds one muted line, program · city, state · source; the rail has
-  none. On a phone the live page's time moves under the words.
+  the row's end on its centre line, with an "MD-PhD" / "DO-PhD" tag (K9's shape, pale yellow `--app-med-phd-tag-*`) under the time
+  for a PHD event (owner 2026-12-04). The live page adds one muted line, program · city, state · source; the rail has
+  none. On a phone the live page's time and tag move under the words, side by side.
 - **The live signal (SSE, owner 2026-11-24):** the pages refresh when new reports land instead of waiting for a poll.
   Signal only, never data: (1) **publish** — after the worker COMMITS new Admit or SDN events (`commitAdmitEvents`'s
   `newestCreated`, read by `run-admit-live`, `run-admit-history` and, after its transaction, `run-admit-forums`; the SDN
@@ -364,7 +366,7 @@ ink-only style for these pages; Steel §18 D13 carries the note, and D10 stays o
 - **Colour (O7.1; status colours, owner 2026-11-24).** A category draws in its STATUS colour: `CATEGORY_COLOR` in
   `ui/charts/chartColors.ts` is `var(--app-med-<stem>-text)` (the stem from `ui/status/status.ts`), the token the row's
   status words use, and its bar body is `var(--app-med-<stem>-fill)` (`fillOf`), so a category's line, bar and legend
-  swatch match its row icon everywhere (acceptance green, rejection red, hold dark purple, secondary orange, waitlist
+  swatch match its row icon everywhere (acceptance green, rejection red, hold dark purple, secondary light grey, waitlist
   yellow, interview light blue, matriculation rose, withdrawn neutral). Sources (per-type charts: CycleTrack 1, Admit 2,
   SDN 3, RMH 4, MDApplicants 5) and History cycles (newest first 1..5) are a different concept and keep the slots
   `--app-med-chart-1`..`-5`. `charts.test.tsx` holds both from `medschools.css`: every slot and every category colour at

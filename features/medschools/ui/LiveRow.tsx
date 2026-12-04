@@ -16,8 +16,9 @@ import { statusOfEvent } from './status/status';
  * for the live page and the rail (owner 2026-11-24), so the two cannot drift: one grid, the school's crest (initials
  * when it has none) with the decision as a small status badge on its top-right corner (`aria-hidden`: the status is
  * written out), the school's name, the status in its colour, and the time at the row's end (`EventTime`: the exact
- * local time on hover, focus or tap). The live page adds one muted line of program, place and source; the rail
- * (`compact`) leaves it out (it is 320px wide and the page names its sources).
+ * local time on hover, focus or tap), with an "MD-PhD" or "DO-PhD" tag under it for a combined-degree event. The live
+ * page adds one muted line of program, place and source; the rail (`compact`) leaves it out (it is 340-400px wide and the
+ * page names its sources), so the tag is the rail's only mention of the program.
  */
 export function LiveRow({
   event,
@@ -34,6 +35,8 @@ export function LiveRow({
   const status = statusOfEvent(event.eventType);
   // ADMIT and SDN events with a day only are stored at UTC midnight: a relative time would be a lie.
   const dayOnly = isDayOnlyEvent(event.source, event.occurredAt);
+  // A combined-degree event carries its program as a tag under the time: "MD-PhD" or "DO-PhD".
+  const phd = event.program === 'PHD' ? programLabel('PHD', event.school.degree) : null;
   return (
     <li className={cn('medapp-row medapp-liverow', compact && 'medapp-row--compact', className)}>
       <span className="medapp-crestbadge">
@@ -63,7 +66,10 @@ export function LiveRow({
           </p>
         )}
       </div>
-      <EventTime iso={event.occurredAt} dayOnly={dayOnly} relative align="end" className="medapp-liverow__when" />
+      <div className="medapp-liverow__end">
+        <EventTime iso={event.occurredAt} dayOnly={dayOnly} relative align="end" className="medapp-liverow__when" />
+        {phd ? <span className="medapp-progbadge">{phd}</span> : null}
+      </div>
     </li>
   );
 }
