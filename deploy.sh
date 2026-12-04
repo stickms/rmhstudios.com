@@ -876,22 +876,23 @@ if [ -n "${RELEASE_EXPECT_WEB_DIGEST:-}" ] || [ -n "${RELEASE_EXPECT_FULL_DIGEST
     WEB_PULL_REF="${GHCR_IMAGE}@${RELEASE_EXPECT_WEB_DIGEST}"
     FULL_PULL_REF="${GHCR_IMAGE_FULL}@${RELEASE_EXPECT_FULL_DIGEST}"
 fi
-# The exchange image is pulled by its approved digest, never by a mutable tag. A release without one (a manual
-# deploy, or a rollback to a release built before rmx-server joined the bake) normally skips it: the service is
-# profile-gated, so the host keeps whatever exchange image it already has. The exception is a host with NO exchange
-# image yet while the exchange is on (RMX_INTERNAL_SECRET set): skipping would leave compose to look for
-# `${EXCHANGE_IMAGE_NAME}:latest` on Docker Hub ("pull access denied") and the exchange never starts. Then pull the
-# per-commit tag the bake pushed (immutable per release, like web/full's default ref). That fallback is best-effort:
-# EXCHANGE_PULL_OPTIONAL=1 makes a failed pull (a commit built before the exchange joined the bake) a warning.
+# The exchange image is pulled by its approved digest when the release carries one. A release without one (a manual
+# deploy, a rollback to a release built before rmx-server joined the bake, or a host whose webhook listener predates
+# RELEASE_EXPECT_EXCHANGE_DIGEST) pulls the per-commit tag the bake pushed instead (immutable per release, like
+# web/full's default ref) whenever the exchange is on (RMX_INTERNAL_SECRET set). It used to pull only when the host
+# had no exchange image at all, so after the first image every digest-less deploy kept the stale engine forever
+# (2026-12-04: #2007's web asked for 1s candles the old rmx-server rejected). That fallback is best-effort:
+# EXCHANGE_PULL_OPTIONAL=1 makes a failed pull (a commit built before the exchange joined the bake) a warning, and
+# the host keeps the exchange image it has.
 EXCHANGE_PULL_REF=""
 EXCHANGE_PULL_OPTIONAL=0
 if [ -n "${RELEASE_EXPECT_EXCHANGE_DIGEST:-}" ]; then
     [[ "$RELEASE_EXPECT_EXCHANGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
     EXCHANGE_PULL_REF="${GHCR_IMAGE_EXCHANGE}@${RELEASE_EXPECT_EXCHANGE_DIGEST}"
-elif exchange_enabled && ! "$DOCKER_BIN" image inspect "${EXCHANGE_IMAGE_NAME}:latest" >/dev/null 2>&1; then
+elif exchange_enabled; then
     EXCHANGE_PULL_REF="${GHCR_IMAGE_EXCHANGE}:${GIT_SHA_FULL}"
     EXCHANGE_PULL_OPTIONAL=1
-    log "No ${EXCHANGE_IMAGE_NAME}:latest on this host and no approved exchange digest; pulling ${EXCHANGE_PULL_REF} (best-effort)."
+    log "WARNING: this release carries no approved exchange digest (RELEASE_EXPECT_EXCHANGE_DIGEST is empty). CI sends one with every build, so the host's webhook listener (webhook-server.cjs) is probably stale: restart it from this checkout. Pulling ${EXCHANGE_PULL_REF} instead (best-effort)."
 fi
 # Sets web_pull_ok / full_pull_ok (0 = pulled) and PULL_NO_SPACE (1 = a pull died
 # because the disk filled, which reclaiming space can fix; anything else cannot).
@@ -949,7 +950,7 @@ if [ "$exchange_pull_ok" -ne 0 ]; then
         exit 1
     fi
     if [ "$EXCHANGE_PULL_OPTIONAL" = 1 ]; then
-        log "WARNING: failed to pull ${EXCHANGE_PULL_REF} (best-effort fallback: no approved digest, no local image); the deploy goes on without it."
+        log "WARNING: failed to pull ${EXCHANGE_PULL_REF} (best-effort fallback: no approved digest); the deploy goes on with the exchange image this host already has, if any."
     else
         log "WARNING: failed to pull ${EXCHANGE_PULL_REF}; the exchange is off (no RMX_INTERNAL_SECRET), so the deploy goes on without it."
     fi
