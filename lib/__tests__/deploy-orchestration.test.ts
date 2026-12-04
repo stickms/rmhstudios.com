@@ -123,6 +123,8 @@ if [ "$1" = pull ]; then
   esac
 fi
 case "$*" in
+  *'image inspect'*-exchange:latest*)
+    [ "\${MOCK_NO_EXCHANGE_IMAGE:-0}" != 1 ] || exit 1 ;;
   *'builder prune -af'*) touch "$MOCK_ROOT/reclaimed" ;;
   *'migrate status'*)
     if [ "\${MOCK_MIGRATION_FAIL:-0}" = 1 ]; then echo 'Pending migration'; exit 1; fi ;;
@@ -285,6 +287,30 @@ describe('production deploy orchestration', () => {
     expect(result.stdout).toContain('Running database migrations');
     expect(docker).not.toContain(`tag ghcr.io/stickms/rmhstudios-exchange@${digest}`);
     expect(result.status, result.stdout + result.stderr).toBe(0);
+  }, 25_000);
+  // A host that never received the exchange image (a deploy without a digest) must not be left to a Docker Hub lookup.
+  it('pulls the exchange by commit tag when the exchange is on, no digest was approved and the host has no image', () => {
+    const { result, docker } = fixture(
+      { MOCK_NO_EXCHANGE_IMAGE: '1' },
+      { env: 'RMX_INTERNAL_SECRET="s3cret"\n' },
+    );
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(docker).toContain(`pull ghcr.io/stickms/rmhstudios-exchange:${shaB}`);
+    expect(docker).toContain(`tag ghcr.io/stickms/rmhstudios-exchange:${shaB} rmhstudios-prod-exchange:latest`);
+  }, 25_000);
+  it('does not fail the release when that best-effort commit-tag pull fails', () => {
+    const { result } = fixture(
+      { MOCK_NO_EXCHANGE_IMAGE: '1', MOCK_PULL_FAIL_EXCHANGE: '1' },
+      { env: 'RMX_INTERNAL_SECRET="s3cret"\n' },
+    );
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout).toContain('best-effort fallback');
+    expect(result.stdout).not.toContain('ERROR: failed to pull ghcr.io/stickms/rmhstudios-exchange');
+  }, 25_000);
+  it('leaves an exchange image the host already has alone when no digest was approved', () => {
+    const { result, docker } = fixture({}, { env: 'RMX_INTERNAL_SECRET="s3cret"\n' });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(docker).not.toContain('pull ghcr.io/stickms/rmhstudios-exchange');
   }, 25_000);
   it('fails the release when the exchange pull fails and the exchange is on', () => {
     const { result, stateDir } = fixture(
