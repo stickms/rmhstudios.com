@@ -49,6 +49,7 @@ const ALL_TASKS = [
   'medschools-extract',
   'medschools-qa',
   'medschools-import',
+  'music-import',
   'concierge',
   'narrative',
   'document',
@@ -171,5 +172,15 @@ describe('runTask profile pinning', () => {
       model: AI_ROUTES.summarize.model,
       thinking: { type: 'disabled' },
     });
+  });
+});
+
+describe('music-import route', () => {
+  it('is a deterministic, single-attempt route with room for a page of notation', () => {
+    const route = AI_ROUTES['music-import'];
+    expect(route.provider).toBe('deepseek');
+    expect(route.temperature).toBe(0);
+    expect(route.fallback).toBeUndefined();
+    expect(route.maxTokens).toBeLessThanOrEqual(8_000);
   });
 });
