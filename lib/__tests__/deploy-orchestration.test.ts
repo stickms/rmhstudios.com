@@ -102,6 +102,11 @@ case "$*" in
   *'migrate deploy'*)
     if [ "\${MOCK_MIGRATION_FAIL:-0}" = 1 ]; then echo 'The \x60unsafe_migration\x60 migration started at 2026-10-23 failed'; echo P3009; exit 1; fi ;;
   *'{{.DockerRootDir}}'*) echo "$MOCK_ROOT" ;;
+  *' ps -q exchange'*) echo fixture-exchange ;;
+  *'{{.State.Health.Status}} fixture-exchange'*) echo "\${MOCK_EXCHANGE_HEALTH:-healthy}" ;;
+  *'{{.State.Status}} {{.RestartCount}} fixture-exchange'*) echo "\${MOCK_EXCHANGE_STATE:-running 0}" ;;
+  *'--profile exchange up'*)
+    if [ "\${MOCK_EXCHANGE_UP_FAIL:-0}" = 1 ]; then echo 'no such image: rmhstudios-prod-exchange:latest' >&2; exit 1; fi ;;
   *'{{.State.Running}} {{.RestartCount}}'*)
     if [ -f "$MOCK_ROOT/late-failure" ] && [ ! -f "$MOCK_ROOT/restored" ]; then
       n=$(cat "$MOCK_ROOT/late-failure"); echo "true $n"
@@ -249,19 +254,19 @@ describe('production deploy orchestration', () => {
       RELEASE_EXPECT_EXCHANGE_DIGEST: digest,
       MOCK_PULL_FAIL_EXCHANGE: '1',
     });
-    expect(result.stdout).toContain('the exchange profile is off, so the deploy goes on without it');
+    expect(result.stdout).toContain('the exchange is off (no RMX_INTERNAL_SECRET), so the deploy goes on without it');
     expect(result.stdout).not.toContain('ERROR: failed to pull ghcr.io/stickms/rmhstudios-exchange');
     expect(result.stdout).toContain('Running database migrations');
     expect(docker).not.toContain(`tag ghcr.io/stickms/rmhstudios-exchange@${digest}`);
     expect(result.status, result.stdout + result.stderr).toBe(0);
   }, 25_000);
-  it('fails the release when the exchange pull fails and the exchange profile is on', () => {
+  it('fails the release when the exchange pull fails and the exchange is on', () => {
     const { result, stateDir } = fixture(
       {
         RELEASE_EXPECT_EXCHANGE_DIGEST: `sha256:${'e'.repeat(64)}`,
         MOCK_PULL_FAIL_EXCHANGE: '1',
       },
-      { env: 'COMPOSE_PROFILES="wiki,exchange"\n' },
+      { env: 'RMX_INTERNAL_SECRET="s3cret"\n' },
     );
     expect(result.status, result.stdout + result.stderr).not.toBe(0);
     expect(result.stdout).toContain('ERROR: failed to pull ghcr.io/stickms/rmhstudios-exchange');
@@ -294,6 +299,44 @@ describe('production deploy orchestration', () => {
     expect(result.status, result.stdout + result.stderr).toBe(0);
     expect(docker).toMatch(/builder prune -f --filter until=72h/);
     expect(docker).not.toContain('builder prune -af');
+  }, 25_000);
+  // RMexcHange (deploy/README.md "Enabling RMexcHange"): with its secret in the env file the engine is started and
+  // rolled after the site is healthy. It is best-effort: nothing about it may fail or roll back a release.
+  const exchangeLines = (docker: string) => docker.split('\n').filter((line) => line.includes('--profile exchange'));
+  const ON = { env: 'RMX_INTERNAL_SECRET=s3cret\n' };
+  it('leaves the exchange alone while it has no secret', () => {
+    const { result, docker } = fixture();
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(exchangeLines(docker)).toEqual([]);
+  }, 25_000);
+  it('rolls the exchange after the site is healthy when its secret is set', () => {
+    const { result, docker, stateDir } = fixture({}, ON);
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    const lines = docker.split('\n');
+    const siteUp = lines.findIndex((l) => l.includes(' up -d ') && !l.includes('--profile'));
+    const exchangeUp = lines.findIndex((l) => l.includes('--profile exchange up -d --no-build exchange'));
+    expect(siteUp).toBeGreaterThanOrEqual(0);
+    expect(exchangeUp).toBeGreaterThan(siteUp);
+    expect(result.stdout).toContain('Exchange engine is up');
+    expect(readState(stateDir, 'live')?.sha).toBe(shaB);
+  }, 25_000);
+  it('keeps a release whose exchange does not come up healthy, and says so', () => {
+    const { result, stateDir } = fixture({ MOCK_EXCHANGE_HEALTH: 'unhealthy', DEPLOY_EXCHANGE_WAIT_SECONDS: '5' }, ON);
+    expect(result.stdout).toContain("WARNING: the exchange container is 'unhealthy' after 5s");
+    expect(result.stdout).toContain('the site deploy is unaffected');
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(readState(stateDir, 'live')?.sha).toBe(shaB);
+  }, 25_000);
+  it('does not wait out an exchange that keeps restarting', () => {
+    const { result } = fixture({ MOCK_EXCHANGE_STATE: 'restarting 3', DEPLOY_EXCHANGE_WAIT_SECONDS: '60' }, ON);
+    expect(result.stdout).toContain("WARNING: the exchange container is 'crash-looping (restarting, 3 restarts)' after 0s");
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+  }, 25_000);
+  it('keeps a release whose exchange will not start, and says so', () => {
+    const { result, stateDir } = fixture({ MOCK_EXCHANGE_UP_FAIL: '1' }, ON);
+    expect(result.stdout).toContain('WARNING: the exchange did not start; the site deploy is unaffected.');
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(readState(stateDir, 'live')?.sha).toBe(shaB);
   }, 25_000);
   // The wiki (docs/wiki.md) is built on the host and started after the site is
   // healthy. It is best-effort: nothing about it may fail or roll back a release.
