@@ -14,7 +14,7 @@ import { GameLoadingFallback } from '@/components/shared/GameLoadingFallback';
 import { SongScreen } from '@/components/rmhmusic/learn/songs/SongLoader';
 import { ArrivalSuspense } from '@/components/ui/arrive';
 
-export const Route = createFileRoute('/rmhmusic/songs/$songId')({
+export const Route = createFileRoute('/rmhmusic/songs/$songId/')({
   head: () => noindexHead('RMHMusic Song'),
   component: SongRoute,
 });

@@ -16,6 +16,7 @@ import { LENGTHS, useTranscribe } from './useTranscribe';
 
 const FIELD =
   'min-h-11 w-full rounded-app-sm border border-app-border bg-app-surface px-3 text-sm text-app-text placeholder:text-app-text-muted';
+const FILE_FIELD = `${FIELD} file:mr-3 file:cursor-pointer file:rounded-app-sm file:border-0 file:bg-app-accent file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-app-accent-fg py-1.5 leading-8`;
 
 export function TranscribeScreen() {
   const { t } = useTranslation('c-rmhmusic');
@@ -60,7 +61,12 @@ export function TranscribeScreen() {
         </p>
         <label className="block space-y-1 text-sm font-medium text-app-text">
           {t('tr-file', { defaultValue: 'Audio file' })}
-          <input type="file" accept="audio/*" onChange={(e) => void tr.open(e.target.files?.[0])} className={FIELD} />
+          <input
+            type="file"
+            accept="audio/*"
+            onChange={(e) => void tr.open(e.target.files?.[0])}
+            className={FILE_FIELD}
+          />
         </label>
         {tr.phase === 'decoding' && (
           <p role="status" className="text-sm text-app-text-muted">
