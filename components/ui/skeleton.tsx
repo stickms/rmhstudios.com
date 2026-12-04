@@ -11,7 +11,11 @@ import { cn } from '@/lib/utils';
  * only the part that is waiting.
  */
 function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="skeleton" className={cn('rounded-site-sm bg-site-bg-subtle', className)} {...props} />;
+  // The default radius only when the caller names none. `cn()` does not know `rounded-site-sm` is a radius (it is a
+  // theme token, not one of tailwind-merge's sizes), so `rounded-full` beside it kept both and the stylesheet's order
+  // won: every round placeholder (an avatar, a disc) drew as a rounded square.
+  const radius = className && /(^|\s)rounded(-|\s|$)/.test(className) ? undefined : 'rounded-site-sm';
+  return <div data-slot="skeleton" className={cn(radius, 'bg-site-bg-subtle', className)} {...props} />;
 }
 
 /** The Steel type roles a line of placeholder text can stand in for (app/styles/steel-type.css). */

@@ -186,7 +186,7 @@ function MemberList({
   empty: string;
   /** `null` while the lists load. */
   members: TargetMember[] | null;
-  arrival: string;
+  arrival: string | undefined;
   busy: boolean;
   onEdit: (
     list: TargetList,
