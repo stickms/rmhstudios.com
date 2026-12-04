@@ -102,9 +102,6 @@ const INVENTORY_SHIFT: f64 = 10e-4;
 const COMPETE_FLOOR: f64 = 0.2;
 /// Size multiple a competing firm shows at the touch, so a member behind it fills only on sweeps.
 const COMPETE_SIZE: Qty = 3;
-/// Firms compete back only against a member that has rested at the touch this many steps (2 s):
-/// a standing passive quote, not a short entry or exit.
-const COMPETE_AFTER: u64 = 0;
 
 struct Cfg {
     lag: (usize, usize),
@@ -217,8 +214,6 @@ pub(crate) struct Slot {
     calm_var: f64,
     /// Member order at the touch this step, (bid, ask): improve on that side.
     improve: [bool; 2],
-    /// Step since which a member has rested at the touch, per side (`u64::MAX` when none).
-    member_since: [u64; 2],
     /// Log move expected from public headlines not yet seen in the feed; decays over a minute.
     headline: f64,
     /// Citadull: extra spread multiplier from toxic 5 s markouts; decays back to 0.
@@ -306,7 +301,6 @@ impl Firm {
                     vol_var: 1e-9,
                     calm_var: 1e-9,
                     improve: [false; 2],
-                    member_since: [u64::MAX; 2],
                     toxic: 0.0,
                     headline: 0.0,
                     open_steps: 0,
@@ -368,17 +362,11 @@ impl Firm {
             s.vol_var = 0.999 * s.vol_var + 0.001 * d * d;
             s.calm_var += (d * d - s.calm_var) / 14_400.0;
             let calm = s.vol_var < s.calm_var && s.pending.abs() < 1e-5 && s.headline.abs() < 1e-5;
-            for i in 0..2 {
-                if member_touch[sym][i] == 0 {
-                    s.member_since[i] = u64::MAX;
-                } else if s.member_since[i] == u64::MAX {
-                    s.member_since[i] = n;
-                }
-                s.improve[i] = calm
-                    && !limited
-                    && s.member_since[i] != u64::MAX
-                    && n - s.member_since[i] >= COMPETE_AFTER;
-            }
+            s.improve = if calm && !limited {
+                [member_touch[sym][0] > 0, member_touch[sym][1] > 0]
+            } else {
+                [false; 2]
+            };
             if s.improve != [false; 2] {
                 // Refresh first: answer a member at the touch this step.
                 s.next_requote = n;
