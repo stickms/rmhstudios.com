@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MAX_LEAVES,
+  TALL_H,
+  WIDE_H,
+  layoutExploreIndex,
+  spokePath,
+  tiePath,
+  type IndexHubInput,
+} from '@/lib/explore-index';
+
+const leaves = (n: number, prefix = 'x') =>
+  Array.from({ length: n }, (_, i) => ({ key: `${prefix}${i}`, title: `${prefix} ${i}`, href: `/${prefix}/${i}` }));
+
+const input: IndexHubInput[] = [
+  { id: 'games', href: '/games', leaves: leaves(20, 'g') },
+  { id: 'people', href: '/explore?tab=people', leaves: leaves(5, 'p') },
+  { id: 'tags', href: '/explore?tab=posts', leaves: [] },
+];
+
+describe('the explore index layout', () => {
+  it('drops empty hubs, caps leaves and counts what each hub holds', () => {
+    const model = layoutExploreIndex(input);
+    expect(model.hubs.map((h) => h.id)).toEqual(['games', 'people']);
+    expect(model.hubs[0]!.leaves).toHaveLength(MAX_LEAVES);
+    expect(model.hubs[0]!.count).toBe(20);
+  });
+
+  it('is deterministic, so the server and every browser draw the same graph', () => {
+    expect(layoutExploreIndex(input)).toEqual(layoutExploreIndex(input));
+  });
+
+  it('keeps every point inside both spaces', () => {
+    for (const hub of layoutExploreIndex(input).hubs) {
+      for (const p of [hub.wide, ...hub.leaves.map((l) => l.wide)]) {
+        expect(p.x).toBeGreaterThanOrEqual(0);
+        expect(p.x).toBeLessThanOrEqual(1000);
+        expect(p.y).toBeGreaterThanOrEqual(0);
+        expect(p.y).toBeLessThanOrEqual(WIDE_H);
+      }
+      for (const p of [hub.tall, ...hub.leaves.map((l) => l.tall)]) {
+        expect(p.y).toBeLessThanOrEqual(TALL_H);
+      }
+    }
+  });
+
+  it('draws one spoke per leaf and ties only hubs that are present', () => {
+    const model = layoutExploreIndex(input);
+    expect(spokePath(model.hubs[1]!, 'wide').match(/M/g)).toHaveLength(5);
+    expect(model.ties).toEqual([[0, 1]]);
+    expect(tiePath(model, 'tall').startsWith('M')).toBe(true);
+  });
+});

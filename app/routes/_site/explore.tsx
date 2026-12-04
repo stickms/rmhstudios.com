@@ -7,6 +7,9 @@ import { SavedSearches } from '@/components/search/SavedSearches';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { listExplore } from '@/lib/explore.server';
+import { buildExploreIndex } from '@/lib/explore-index.server';
+import { NoMargin } from '@/components/shell/NoMargin';
+import { FullFrame } from '@/components/shell/FullFrame';
 import { getSidebarData } from '@/lib/sidebar-data';
 import { isExploreTab, type ExploreTabId } from '@/components/feed/explore-tabs';
 
@@ -31,7 +34,9 @@ const fetchExplore = createServerFn({ method: 'GET' }).handler(async () => {
     listExplore(session?.user?.id ?? null),
     getSidebarData(),
   ]);
-  return { discovery, sidebar };
+  // The landing view's map of the site, laid out once here so the catalog never reaches the client bundle.
+  const index = buildExploreIndex(discovery, sidebar.blogPosts);
+  return { discovery, sidebar, index };
 });
 
 export const Route = createFileRoute('/_site/explore')({
@@ -66,7 +71,7 @@ export const Route = createFileRoute('/_site/explore')({
 function ExplorePage() {
   const { t } = useTranslation('site');
   const { q, tab } = Route.useSearch();
-  const { discovery, sidebar } = Route.useLoaderData();
+  const { discovery, sidebar, index } = Route.useLoaderData();
   const { officialBuilds, userBuilds, blogPosts } = sidebar;
 
   // No `rightSidebar`. `PageLayout` portals one into the shell's live rail
@@ -80,13 +85,20 @@ function ExplorePage() {
   // discovery page belongs in the column; the rail's ambient half stands alone.
   return (
     <PageLayout
+      wide
       title={t('explore-title', { defaultValue: 'Explore' })}
       description={t('explore-subtitle', {
         defaultValue: 'Search people, posts, builds and writing across RMH Studios.',
       })}
     >
+      {/* The index needs the width, as Shopify's does: no margin column, the column fills the frame (wide), and the
+          frame widens to 1680px. Search results keep a reading measure (explore-index.css). The margin's Trending and
+          "Who to follow" are drawn in the index itself. */}
+      <NoMargin />
+      <FullFrame />
       <SavedSearches currentQuery={q} />
       <ExploreColumn
+        index={index}
         initialQuery={q}
         initialTab={tab}
         discovery={discovery}
