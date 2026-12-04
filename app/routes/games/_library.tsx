@@ -7,6 +7,7 @@
 import { createFileRoute, Outlet, useNavigate } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { LibraryFrame } from '@/components/steam/LibraryFrame';
+import { LibraryPending } from '@/components/steam/LibraryPending';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getPlaytimeSettings, listRecentGameIds } from '@/lib/playtime/playtime.server';
 import { listCollections } from '@/lib/games/collections.server';
@@ -58,6 +59,8 @@ export const Route = createFileRoute('/games/_library')({
   head: () => ({ meta: [{ title: 'Library | RMH Studios' }] }),
   loader: () => fetchRecents(),
   component: LibraryLayout,
+  // The frame, the list and the catalog grid are local: they draw while only the member's own shelves wait.
+  pendingComponent: LibraryPending,
 });
 
 function LibraryLayout() {

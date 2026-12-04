@@ -73,11 +73,21 @@ export function FriendActivityView({
         {t('friends-title', { defaultValue: 'Friends' })}
       </h2>
       {loading ? (
-        <div className="stm-card-note" data-testid="friends-loading">
-          <Skeleton className="mb-2 h-11 w-full" />
-          <Skeleton className="mb-2 h-11 w-full" />
-          <Skeleton className="h-11 w-full" />
-        </div>
+        // The rows the answer is drawn in (`.stm-people` > `.stm-person`: a 32px avatar, a name, a line under it), so
+        // the people land where their placeholders were.
+        <ul className="stm-people" data-testid="friends-loading" aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <li key={i}>
+              <div className="stm-person">
+                <Skeleton className="size-8 shrink-0 rounded-full" />
+                <span className="stm-person-body flex-1 gap-1.5 py-0.5">
+                  <Skeleton className="h-3 w-32 max-w-full" />
+                  <Skeleton className="h-2.5 w-48 max-w-full" />
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
       ) : failed || !data ? (
         <p className="stm-muted stm-card-note">
           {t('friends-error', { defaultValue: 'Could not load what the people you follow are playing.' })}

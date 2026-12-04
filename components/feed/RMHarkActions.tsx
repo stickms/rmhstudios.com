@@ -8,9 +8,7 @@ import type { FeedItem } from '@/lib/feed-types';
 
 // Quote-compose modal — only opens on the"quote"repost action, so it's
 // code-split out of the initial feed chunk and imported on first open.
-const ComposeModal = lazy(() =>
-  import('./ComposeModal').then((m) => ({ default: m.ComposeModal })),
-);
+const ComposeModal = LazyComposeModal;
 // The repost menu (./RepostMenu): mounted the first time it opens, fetched on intent.
 const loadRepostMenu = () => import('./RepostMenu');
 const RepostMenu = lazy(loadRepostMenu);
@@ -29,6 +27,7 @@ import { bookmarkPostApi, likePostApi, repostPostApi } from '@/lib/feed/rmhark-a
 import { api } from '@/lib/contract/client';
 import { usePostAction } from './feed-nav';
 import { toast } from '@/lib/toast';
+import { LazyComposeModal } from './compose-modal-chunk';
 
 interface RMHarkActionsProps {
   item: FeedItem;

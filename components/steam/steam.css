@@ -67,6 +67,12 @@
   scrollbar-color: var(--stm-scroll) transparent;
 }
 
+/* A loading placeholder (components/ui/skeleton.tsx) on Steam's panes: a raised block in Steam's palette, not the site's
+   Day `--site-bg-subtle`, which painted light bars on the dark pane. */
+.steam [data-slot='skeleton'] {
+  background-color: var(--stm-raised);
+}
+
 .steam *,
 .steam *::before,
 .steam *::after {

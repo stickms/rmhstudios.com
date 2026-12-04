@@ -277,7 +277,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  )}
  >
  {/* Header */}
- <div className="flex items-center justify-between border-b border-site-border py-3 pl-4 pr-3">
+ <div className="flex items-center justify-between border-b border-site-border py-3 ps-4 pe-3">
  <DialogTitle className="text-sm font-semibold">
  {t('palette-new-post', { defaultValue:'New post'})}
  </DialogTitle>
@@ -327,7 +327,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  data-state={menuState}
  role="menu"
  aria-label={t('compose-post-options', { defaultValue: 'Post options' })}
- className="absolute top-full right-0 mt-1 w-52 origin-top-right surface-overlay overflow-hidden py-1.5 z-50"
+ className="absolute top-full end-0 mt-1 w-52 origin-top-right rtl:origin-top-left surface-overlay overflow-hidden py-1.5 z-50"
  >
  <MenuItem
  icon={GifIcon}
@@ -572,7 +572,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  defaultValue:'Describe this image for screen readers',
  })
  }
- className={`absolute bottom-1 left-1 rounded-full px-1.5 py-0.5 text-micro font-bold uppercase leading-none transition-colors ${
+ className={`absolute bottom-1 start-1 rounded-full px-1.5 py-0.5 text-micro font-bold uppercase leading-none transition-colors ${
  hasAlt
  ?'bg-site-accent text-site-accent-fg'
  :'bg-site-media-scrim-strong text-site-media-ink/90 hover:bg-site-media-scrim-hover'
@@ -589,7 +589,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  setImageUrls((prev) => prev.filter((_, j) => j !== i));
  setImageAlts((prev) => prev.filter((_, j) => j !== i));
  }}
- className="absolute top-1 right-1 rounded-full bg-site-media-scrim-strong text-site-media-ink hover:bg-site-media-scrim-hover sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+ className="absolute top-1 end-1 rounded-full bg-site-media-scrim-strong text-site-media-ink hover:bg-site-media-scrim-hover sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
  />
  </div>
  );
@@ -629,7 +629,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  <Dialog open={altEditIndex !== null && !!imageUrls[altEditIndex]} onOpenChange={(o) => !o && setAltEditIndex(null)}>
  {altEditIndex !== null && imageUrls[altEditIndex] && (
  <DialogContent aria-describedby="compose-alt-help" className="max-w-md gap-0 p-4 sm:p-4">
- <DialogTitle className="mb-2 pr-11 font-sans text-sm font-semibold text-site-text">
+ <DialogTitle className="mb-2 pe-11 font-sans text-sm font-semibold text-site-text">
  {t('alt-text-heading', { defaultValue:'Describe this image'})}
  </DialogTitle>
  <p id="compose-alt-help" className="mb-3 text-xs text-site-text-muted">

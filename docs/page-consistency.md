@@ -147,6 +147,17 @@ Work through this for every new or edited page.
 
 - [ ] Loading: `<Skeleton>` blocks (a still `--site-bg-subtle` block, never a shimmer, M6) or `<Spinner>` (router-level
       pending is handled by `RoutePending`). Buttons that trigger async work use `<Button loading={...}>`.
+- [ ] **A skeleton stands in for content only.** The page title, tab strips, toolbars, filters, table headings, form
+      controls and a dialog's frame need no data: render them for real from the first frame and put the skeleton only
+      where the data goes. A loading branch that returns early (`if (loading) return <Spinner />`) hides all of that and
+      is a bug.
+- [ ] **The skeleton is the content's shape.** Text placeholders are `<SkeletonText variant="t-post" lines={3} />`
+      (each line is one line box of the real type role, so it is exactly as tall as the text), rows are built from the
+      real row's own classes (`FeedRowSkeleton` is the model), and counts match a typical first page. A route whose
+      layout is known gives itself a `pendingComponent` that draws its real chrome (`components/steam/LibraryPending.tsx`).
+- [ ] **UI opened by a press opens at once.** A lazily loaded dialog or panel uses `preloadable()`
+      (`components/ui/preloadable.tsx`) and is warmed on idle and on intent, so it renders in the press's frame instead
+      of suspending (React holds a suspended reveal for 300 ms).
 - [ ] Arrival: what replaces a loading state fades in (M9): `useArrival(ready)` on its root, `<ArrivalSuspense>` for a
       Suspense, `useArrivingKeys` for rows appended to a list (`components/ui/arrive.tsx`). The placeholder holds the
       content's shape so nothing shifts.

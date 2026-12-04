@@ -21,6 +21,8 @@ import { getFriendActivity } from '@/lib/games/activity.server';
 
 /** How long the document waits for the Friends section before sending the page without it (the client then asks). */
 const FRIENDS_WAIT_MS = 150;
+/** How long a client navigation to `/games` waits for the same answer (it holds the page the visitor is leaving). */
+const CLIENT_FRIENDS_WAIT_MS = 300;
 
 /**
  * The Friends section's data for the first server render, so the section is drawn once, in its final state. Without it
@@ -59,10 +61,17 @@ export const Route = createFileRoute('/games/_library/')({
       breadcrumbSchema([{ name: 'Games', path: '/games' }]),
     ],
   }),
-  // Server render only: the loader does not run again on hydration, and a client navigation keeps asking from the
-  // component (it already has the session and the query cache), so it never waits on this.
+  // The server render waits up to FRIENDS_WAIT_MS for the answer. A client navigation asks too, for a moment: the
+  // answer is usually back within it, and then the section draws once, in its final state, instead of drawing three
+  // placeholder rows and (for a member who follows nobody) removing them again. Past the wait the component asks.
   loader: async () => ({
-    friends: typeof window === 'undefined' ? await fetchFriends() : undefined,
+    friends:
+      typeof window === 'undefined'
+        ? await fetchFriends()
+        : await Promise.race([
+            fetchFriends().catch(() => undefined),
+            new Promise<undefined>((resolve) => setTimeout(resolve, CLIENT_FRIENDS_WAIT_MS)),
+          ]),
     friendsAt: Date.now(),
   }),
   component: LibraryHomePage,

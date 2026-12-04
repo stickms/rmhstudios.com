@@ -13,6 +13,7 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { countPendingTrades } from '@/lib/cards/trades.server';
 import { useTranslation } from 'react-i18next';
 import { SteamShell } from '@/components/steam/SteamShell';
+import { SteamShellPending } from '@/components/steam/LibraryPending';
 import steamCss from '@/components/steam/steam.css?url';
 
 /** What the Steam frame shows about the viewer on every page: offers waiting for them. */
@@ -26,6 +27,8 @@ export const Route = createFileRoute('/games')({
   loader: () => fetchShellState(),
   staleTime: 30_000,
   component: GamesShell,
+  // The Steam frame draws without the offer count; a generic pending page here dropped the whole frame.
+  pendingComponent: SteamShellPending,
   notFoundComponent: SteamNotFound,
   errorComponent: SteamError,
 });

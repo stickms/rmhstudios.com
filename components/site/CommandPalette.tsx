@@ -76,14 +76,6 @@ import { useSession } from '@/components/Providers';
 import { cn } from '@/lib/utils';
 import { CURRENT_RELEASE, isUnseen, WHATS_NEW_OPEN_EVENT } from '@/lib/whats-new';
 
-// Loaded on demand so the palette (mounted on every route, including games)
-// doesn't pull the compose stack into the initial bundle.
-const ComposeModal = lazy(() =>
-  import('@/components/feed/ComposeModal').then((m) => ({
-    default: m.ComposeModal,
-  })),
-);
-
 // The open event + opener live in a dependency-free module so callers can trigger
 // the palette without importing the games+apps registries and scorer this file
 // pulls in: import them from './command-palette-bus', never from here.
@@ -93,6 +85,11 @@ import { eventMatchesKeystroke, isCharacterKeyBinding } from '@/lib/shortcuts/bi
 import { isTypingTarget } from '@/lib/shortcuts/registry';
 import { OverlaySignal } from '@/components/ui/overlay-signal';
 import { useDeviceSignOut } from '@/components/settings/useDeviceSignOut';
+import { LazyComposeModal } from '@/components/feed/compose-modal-chunk';
+
+// Loaded on demand so the palette (mounted on every route, including games)
+// doesn't pull the compose stack into the initial bundle.
+const ComposeModal = LazyComposeModal;
 
 type Section = 'pages' | 'games' | 'apps' | 'actions' | 'themes' | 'people' | 'posts';
 
