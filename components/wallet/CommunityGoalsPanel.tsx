@@ -20,7 +20,6 @@ import {
 } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
@@ -33,6 +32,7 @@ import {
 } from '@/lib/economy/community-goal';
 import { ApiError, apiJson, errorCode, newIdempotencyKey } from './api';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { CommunityIntro, CommunityPanelPending } from './WalletPanelPending';
 
 const KEY = ['economy-plus', 'community-goals'] as const;
 
@@ -53,13 +53,8 @@ export default function CommunityGoalsPanel() {
   });
   const arrival = useArrival(!isLoading && !!data);
 
-  if (isLoading || !data) {
-    return (
-      <div className="space-y-3 px-3 pb-12">
-        <Skeleton className="h-44 w-full" />
-      </div>
-    );
-  }
+  // The intro is static and stays put; GoalCard-shaped rows hold the list (WalletPanelPending.tsx).
+  if (isLoading || !data) return <CommunityPanelPending />;
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: KEY });
@@ -67,16 +62,11 @@ export default function CommunityGoalsPanel() {
   };
 
   return (
-    <div className={cn('space-y-3 px-3 pb-12', arrival)}>
-      <p className="px-1 text-sm text-site-text-muted">
-        {t('cg-intro', {
-          defaultValue:
-            'Pool coins with everyone toward something for the whole site. All or nothing: if a goal misses its deadline, every pledge is refunded in full.',
-        })}
-      </p>
+    <div className="space-y-3 px-3 pb-12">
+      <CommunityIntro />
 
       {data.viewerIsAdmin ? (
-        <div>
+        <div className={arrival}>
           <Button variant="default" size="sm" onClick={() => setCreating(true)}>
             <Plus /> {t('cg-new', { defaultValue: 'New community goal' })}
           </Button>
@@ -85,6 +75,7 @@ export default function CommunityGoalsPanel() {
 
       {data.goals.length === 0 ? (
         <EmptyState
+          className={arrival}
           icon={Flag}
           title={t('cg-empty-title', { defaultValue: 'No community goals right now' })}
           description={t('cg-empty-desc', {
@@ -92,7 +83,7 @@ export default function CommunityGoalsPanel() {
           })}
         />
       ) : (
-        <ul className="space-y-3">
+        <ul className={cn('space-y-3', arrival)}>
           {data.goals.map((g) => (
             <GoalCard key={g.id} goal={g} isAdmin={data.viewerIsAdmin} onChanged={refresh} />
           ))}

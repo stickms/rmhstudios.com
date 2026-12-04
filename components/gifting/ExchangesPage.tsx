@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Tabs } from '@/components/ui/tabs';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { apiJson, errorCode } from '@/components/wallet/api';
 import type { ExchangeKind, ExchangeSummary } from '@/lib/gifting/exchange';
@@ -202,7 +202,19 @@ export default function ExchangesPage() {
           })}
         </h2>
         {isLoading ? (
-          <Skeleton className="h-16 w-full" />
+          <ul role="status" aria-label={t('list-loading', { defaultValue: 'Loading your exchanges…' })}>
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="rule-row" aria-hidden>
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                    <Skeleton className="size-4 shrink-0" />
+                    <SkeletonText variant="t-body" widths={['45%']} className="flex-1" lineClassName="text-sm" />
+                  </span>
+                  <Skeleton className="h-5 w-28" />
+                </div>
+              </li>
+            ))}
+          </ul>
         ) : !data || data.exchanges.length === 0 ? (
           <EmptyState
             className={arrival}

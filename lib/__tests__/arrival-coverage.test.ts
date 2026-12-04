@@ -60,6 +60,12 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
     'the tournament page while it loads; app/routes/_site/tournaments.$id.tsx swaps it (useArrival on the page body)',
   'components/wager/WagerCard.tsx':
     'WagerCardSkeleton, a wager row placeholder; components/compete/WagersSection.tsx and app/routes/_site/wager.$id.tsx swap it',
+  'components/wallet/WalletPanelPending.tsx':
+    "the wallet tabs' loading views; each panel (components/wallet/*Panel.tsx, DailyWheel, StakingCard) swaps its own with useArrival",
+  'components/wallet/StatementFigures.tsx':
+    'the statement frame with skeleton numbers; components/wallet/StatementPanel.tsx swaps them (useArrival, passed in as `arrival`)',
+  'components/wallet/DailyShopPending.tsx':
+    "the store's Daily tab before its data; components/wallet/DailyShopPanel.tsx swaps it (useArrival on each row's buttons)",
   'components/feed/CommunitiesSkeleton.tsx':
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
 };

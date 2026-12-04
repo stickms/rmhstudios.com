@@ -3,12 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Check, Gift, Lock } from 'lucide-react';
 import { toast } from '@/lib/toast';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { CoinIcon } from '@/components/ui/CoinIcon';
 import { apiJson, errorCode } from '@/components/wallet/api';
-import { ADVENT_DOORS, type AdventState } from '@/lib/gifting/advent';
+import { ADVENT_COINS, ADVENT_DOORS, adventDoorFor, type AdventState } from '@/lib/gifting/advent';
 
 const KEY = ['advent'] as const;
 
@@ -60,21 +60,14 @@ export default function AdventCalendar() {
     },
   });
 
-  if (isLoading || !data) return <Skeleton className="h-64 w-full" />;
+  // The calendar is a fixed grid of 24 doors and today's door is the UTC date, so all of it renders before the
+  // request: only which doors this member has opened (each door's mark, and the tally) waits for it.
+  if (isLoading || !data) return <AdventPending />;
   const opened = new Set(data.opened);
 
   return (
-    <div className={cn('space-y-4', arrival)}>
-      <p className="text-sm text-site-text-muted">
-        {data.today === null
-          ? t('advent-closed', {
-              defaultValue: 'The calendar opens on December 1. One door a day until the 24th.',
-            })
-          : t('advent-intro', {
-              defaultValue: "Open today's door for {{coins}} coins. One door a day, and a missed door stays shut.",
-              coins: data.coins,
-            })}
-      </p>
+    <div className="space-y-4">
+      <AdventIntro today={data.today} coins={data.coins} />
       <ol className="grid grid-cols-4 gap-2 sm:grid-cols-6">
         {Array.from(
           {
@@ -116,19 +109,21 @@ export default function AdventCalendar() {
                 } ${past && !done ? 'opacity-60' : ''}`}
               >
                 {door}
-                {done ? (
-                  <Check className="size-4" aria-hidden />
-                ) : isToday ? (
-                  <Gift className="size-4" aria-hidden />
-                ) : (
-                  <Lock className="size-3.5" aria-hidden />
-                )}
+                <span className={cn('flex size-4 items-center justify-center', arrival)}>
+                  {done ? (
+                    <Check className="size-4" aria-hidden />
+                  ) : isToday ? (
+                    <Gift className="size-4" aria-hidden />
+                  ) : (
+                    <Lock className="size-3.5" aria-hidden />
+                  )}
+                </span>
               </button>
             </li>
           );
         })}
       </ol>
-      <p className="flex items-center gap-2 text-xs text-site-text-muted">
+      <p className={cn('flex items-center gap-2 text-xs text-site-text-muted', arrival)}>
         <CoinIcon className="size-3.5" aria-hidden />
         {t('advent-tally', {
           defaultValue: '{{count}} of {{total}} doors opened this year',
@@ -136,6 +131,57 @@ export default function AdventCalendar() {
           total: ADVENT_DOORS,
         })}
       </p>
+    </div>
+  );
+}
+
+function AdventIntro({ today, coins }: { today: number | null; coins: number }) {
+  const { t } = useTranslation('f-gifting');
+  return (
+    <p className="text-sm text-site-text-muted">
+      {today === null
+        ? t('advent-closed', {
+            defaultValue: 'The calendar opens on December 1. One door a day until the 24th.',
+          })
+        : t('advent-intro', {
+            defaultValue: "Open today's door for {{coins}} coins. One door a day, and a missed door stays shut.",
+            coins,
+          })}
+    </p>
+  );
+}
+
+/** The calendar before the member's opened doors are known: the real intro and 24 doors, each mark a skeleton. */
+function AdventPending() {
+  const { t } = useTranslation('f-gifting');
+  const today = adventDoorFor(new Date());
+  return (
+    <div className="space-y-4">
+      <AdventIntro today={today} coins={ADVENT_COINS} />
+      <ol
+        className="grid grid-cols-4 gap-2 sm:grid-cols-6"
+        role="status"
+        aria-label={t('advent-loading', { defaultValue: 'Loading the calendar…' })}
+      >
+        {Array.from({ length: ADVENT_DOORS }, (_, i) => i + 1).map((door) => (
+          <li key={door} aria-hidden>
+            <div
+              className={cn(
+                'flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-site-sm text-lg font-semibold',
+                door === today ? 'text-site-accent' : 'text-site-text-muted',
+                today !== null && door < today && 'opacity-60',
+              )}
+            >
+              {door}
+              <Skeleton className="size-4" />
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="flex items-center gap-2" aria-hidden>
+        <CoinIcon className="size-3.5" />
+        <SkeletonText variant="t-meta" widths={['12rem']} className="flex-1" />
+      </div>
     </div>
   );
 }

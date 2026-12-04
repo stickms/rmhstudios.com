@@ -13,7 +13,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
@@ -30,6 +29,7 @@ import BirthdayGiftButton from '@/components/gifting/BirthdayGiftButton';
 import { ApiError, apiJson, errorCode, newIdempotencyKey } from './api';
 import { ItemPicker, type PickedItem } from './ItemPicker';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { GiftRowsPending } from './WalletPanelPending';
 
 const KEY = ['economy-plus', 'scheduled-gifts'] as const;
 
@@ -42,26 +42,23 @@ export default function ScheduledGiftsPanel() {
   });
   const arrival = useArrival(!isLoading && !!data);
 
-  if (isLoading || !data) {
-    return (
-      <div className="space-y-3 px-3 pb-12">
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-48 w-full" />
-      </div>
-    );
-  }
-
-  const waiting = data.received.filter((g) => !g.unwrapped);
-  const opened = data.received.filter((g) => g.unwrapped);
+  const waiting = data?.received.filter((g) => !g.unwrapped) ?? [];
+  const opened = data?.received.filter((g) => g.unwrapped) ?? [];
+  // Only the two lists wait for the request: both headings, the send form and the links render from the first frame,
+  // with gift-shaped rows under each heading (WalletPanelPending.tsx) where a whole-tab block used to be.
+  const loadingLabel = t('gifts-loading', { defaultValue: 'Loading your gifts…' });
 
   return (
-    <div className={cn('space-y-4 px-3 pb-12', arrival)}>
+    <div className="space-y-4 px-3 pb-12">
       <section aria-labelledby="gifts-for-you" className="space-y-3">
         <h2 id="gifts-for-you" className="site-section-label px-1">
           {t('gifts-for-you', { defaultValue: 'Gifts for you' })}
         </h2>
-        {waiting.length === 0 && opened.length === 0 ? (
+        {isLoading || !data ? (
+          <GiftRowsPending label={loadingLabel} />
+        ) : waiting.length === 0 && opened.length === 0 ? (
           <EmptyState
+            className={arrival}
             icon={Gift}
             title={t('gifts-none-title', { defaultValue: 'Nothing waiting for you' })}
             description={t('gifts-none-desc', {
@@ -69,7 +66,7 @@ export default function ScheduledGiftsPanel() {
             })}
           />
         ) : (
-          <ul className="space-y-3">
+          <ul className={cn('space-y-3', arrival)}>
             {waiting.map((g) => (
               <WrappedGift key={g.id} gift={g} />
             ))}
@@ -96,12 +93,14 @@ export default function ScheduledGiftsPanel() {
         <h2 id="gifts-sent" className="site-section-label px-1">
           {t('gifts-sent', { defaultValue: 'Gifts you scheduled' })}
         </h2>
-        {data.sent.length === 0 ? (
-          <p className="px-1 text-sm text-site-text-muted">
+        {isLoading || !data ? (
+          <GiftRowsPending label={loadingLabel} />
+        ) : data.sent.length === 0 ? (
+          <p className={cn('px-1 text-sm text-site-text-muted', arrival)}>
             {t('gifts-sent-none', { defaultValue: 'You have not scheduled any gifts yet.' })}
           </p>
         ) : (
-          <ul className="space-y-3">
+          <ul className={cn('space-y-3', arrival)}>
             {data.sent.map((g) => (
               <SentRow key={g.id} gift={g} />
             ))}
