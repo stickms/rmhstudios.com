@@ -2,45 +2,68 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
+import { useArrival } from '@/components/ui/arrive';
 import { Handle } from '@/components/ui/handle';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { Definition, Definitions, Section } from '@/components/ui/rules';
 import { Switch } from '@/components/ui/switch';
 import { formatCompact, formatDec } from '@features/rmexchange/engine/decimal';
 import { FEE_TIERS, formatRate } from '@features/rmexchange/engine/fees';
 import type { Firm, LeaderboardRow, Season } from '@features/rmexchange/engine/types';
 import { selectEquity } from '@features/rmexchange/engine/live-account';
-import { toneOf, useExchange, useExchangeStore, Num } from './context';
+import { toneOf, useExchange, useExchangeLive, useExchangeStore, Num } from './context';
 import { MarginBanner, MarginSection } from './Margin';
 import { useEscConfirm } from './settings';
+import { TableRowsSkeleton } from './skeletons';
 
 const TH = 't-meta px-3 py-1 text-start font-normal text-site-text-muted';
 const TD = 't-body px-3 py-2 tabular-nums';
 /** A leaderboard row's height before it is measured (one line of body text, its padding and its rule). */
 const LEADER_ROW_PX = 41;
 
-function Page({ title, lede, children }: { title: string; lede?: string; children: ReactNode }) {
+function Page({
+  title,
+  lede,
+  ledePending = false,
+  children,
+}: {
+  title: string;
+  lede?: string;
+  /** The lede is data that has not loaded yet: hold its line. */
+  ledePending?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6">
       <header className="flex flex-col gap-1">
         <h1 className="t-title">{title}</h1>
-        {lede && <p className="t-body text-site-text-muted">{lede}</p>}
+        {lede ? (
+          <p className="t-body text-site-text-muted">{lede}</p>
+        ) : ledePending ? (
+          <SkeletonText variant="t-body" widths={['72%']} />
+        ) : null}
       </header>
       {children}
     </div>
   );
 }
 
-/** Load once from the source (these views have no stream channel). */
+/**
+ * Load once from the source (these views have no stream channel). Not in the server-drawn frame, whose store never
+ * starts: the live layout that replaces it loads.
+ */
 function useLoad<T>(load: () => Promise<T>): T | null {
   const [v, setV] = useState<T | null>(null);
+  const on = useExchangeLive();
   useEffect(() => {
+    if (!on) return;
     let live = true;
     void load().then((x) => live && setV(x));
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [on]);
   return v;
 }
 
@@ -65,9 +88,11 @@ export function LeaderboardView() {
   const items = virtualizer.getVirtualItems();
   const padTop = items.length ? items[0].start - margin : 0;
   const padBottom = items.length ? virtualizer.getTotalSize() - (items[items.length - 1].end - margin) : 0;
+  const arrive = useArrival(rows !== null);
   return (
     <Page
       title={t('leaderboard.title', { defaultValue: 'Leaderboard' })}
+      ledePending={!season}
       lede={
         season
           ? t('leaderboard.lede', {
@@ -80,7 +105,7 @@ export function LeaderboardView() {
       }
     >
       <div className="overflow-x-auto">
-        <table className="w-full">
+        <table className="w-full" aria-busy={rows === null || undefined}>
           <thead>
             <tr className="border-b border-site-border">
               <th className={TH}>{t('leaderboard.rank', { defaultValue: 'Rank' })}</th>
@@ -89,12 +114,20 @@ export function LeaderboardView() {
               <th className={`${TH} text-end`}>{t('leaderboard.equity', { defaultValue: 'Equity' })}</th>
             </tr>
           </thead>
-          <tbody ref={body}>
-            {padTop > 0 && <tr aria-hidden="true" style={{ height: padTop }} />}
-            {items.map(({ index }) => {
-              const r = list[index];
-              return (
-                <tr key={r.rank} data-index={index} ref={virtualizer.measureElement} className="border-b border-site-border">
+          {rows === null ? (
+            <TableRowsSkeleton cols={['', '', 'text-end', 'text-end']} rows={10} pad="px-3 py-2" />
+          ) : (
+            <tbody ref={body} className={arrive}>
+              {padTop > 0 && <tr aria-hidden="true" style={{ height: padTop }} />}
+              {items.map(({ index }) => {
+                const r = list[index];
+                return (
+                  <tr
+                    key={r.rank}
+                    data-index={index}
+                    ref={virtualizer.measureElement}
+                    className="border-b border-site-border"
+                  >
                   <td className={TD}>{r.rank}</td>
                   <td className={`${TD} max-w-[40vw] truncate`}>
                     {r.name ?? t('leaderboard.unnamed', { defaultValue: 'Member' })}
@@ -109,10 +142,11 @@ export function LeaderboardView() {
                   </td>
                   <td className={`${TD} text-end`}>{formatDec(r.equity, 2)}</td>
                 </tr>
-              );
-            })}
-            {padBottom > 0 && <tr aria-hidden="true" style={{ height: padBottom }} />}
-          </tbody>
+                );
+              })}
+              {padBottom > 0 && <tr aria-hidden="true" style={{ height: padBottom }} />}
+            </tbody>
+          )}
         </table>
       </div>
     </Page>
@@ -124,6 +158,7 @@ export function StreetView() {
   const ex = useExchangeStore();
   const firms = useLoad<Firm[]>(() => ex.source.firms());
   const asOf = firms?.[0]?.asOf;
+  const arrive = useArrival(firms !== null);
   return (
     <Page
       title={t('street.title', { defaultValue: 'The Street' })}
@@ -141,7 +176,7 @@ export function StreetView() {
         </p>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px]">
+        <table className="w-full min-w-[640px]" aria-busy={firms === null || undefined}>
           <thead>
             <tr className="border-b border-site-border">
               <th className={TH}>{t('street.firm', { defaultValue: 'Firm' })}</th>
@@ -154,26 +189,32 @@ export function StreetView() {
               <th className={`${TH} text-end`}>{t('street.spread', { defaultValue: 'Avg spread' })}</th>
             </tr>
           </thead>
-          <tbody>
-            {(firms ?? []).map((f) => (
-              <tr key={f.id} className="border-b border-site-border">
-                <td className={TD}>{f.name}</td>
-                <td className={`${TD} text-end`} title={f.instruments.join(', ')}>
-                  {f.instruments.length}
-                </td>
-                <td className={`${TD} text-end`}>{formatCompact(f.equity)}</td>
-                <td className={`${TD} text-end ${toneOf(f.pnlDay)}`}>
-                  <Num>{formatDec(f.pnlDay, 0, { signed: true })}</Num>
-                </td>
-                <td className={`${TD} text-end ${toneOf(f.pnlSeason)}`}>
-                  <Num>{formatDec(f.pnlSeason, 0, { signed: true })}</Num>
-                </td>
-                <td className={`${TD} text-end`}>{formatCompact(f.volume)}</td>
-                <td className={`${TD} text-end`}>{f.marketSharePct}%</td>
-                <td className={`${TD} text-end`}>{t('street.bps', { defaultValue: '{{n}} bp', n: f.avgSpreadBp })}</td>
-              </tr>
-            ))}
-          </tbody>
+          {firms === null ? (
+            <TableRowsSkeleton cols={['', '', '', '', '', '', '', '']} rows={5} pad="px-3 py-2" />
+          ) : (
+            <tbody className={arrive}>
+              {firms.map((f) => (
+                <tr key={f.id} className="border-b border-site-border">
+                  <td className={TD}>{f.name}</td>
+                  <td className={`${TD} text-end`} title={f.instruments.join(', ')}>
+                    {f.instruments.length}
+                  </td>
+                  <td className={`${TD} text-end`}>{formatCompact(f.equity)}</td>
+                  <td className={`${TD} text-end ${toneOf(f.pnlDay)}`}>
+                    <Num>{formatDec(f.pnlDay, 0, { signed: true })}</Num>
+                  </td>
+                  <td className={`${TD} text-end ${toneOf(f.pnlSeason)}`}>
+                    <Num>{formatDec(f.pnlSeason, 0, { signed: true })}</Num>
+                  </td>
+                  <td className={`${TD} text-end`}>{formatCompact(f.volume)}</td>
+                  <td className={`${TD} text-end`}>{f.marketSharePct}%</td>
+                  <td className={`${TD} text-end`}>
+                    {t('street.bps', { defaultValue: '{{n}} bp', n: f.avgSpreadBp })}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          )}
         </table>
       </div>
     </Page>

@@ -9,7 +9,7 @@ import { Link, useLocation } from '@tanstack/react-router';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs } from '@/components/ui/tabs';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { ExchangeProvider, useExchange } from './context';
+import { ExchangeProvider, useExchange, useExchangeLive } from './context';
 
 /** The pages, in nav order. `/rmexchange` itself is the trading screen. */
 export const RMX_PAGES = ['/rmexchange', '/rmexchange/leaderboard', '/rmexchange/street', '/rmexchange/account', '/rmexchange/api'] as const;
@@ -43,8 +43,11 @@ function Shell({ children }: { children: ReactNode }) {
   // The API page is documentation and stays readable while the exchange is down.
   const offline = useExchange((s) => s.status === 'offline') && page !== '/rmexchange/api';
   const trade = page === '/rmexchange';
+  // The server-drawn frame does not know the width: the trading screen takes the viewport's height from 1280px up.
+  const frame = !useExchangeLive();
+  const height = trade && frame ? 'min-h-dvh xl:h-dvh' : desktop && trade && !offline ? 'h-dvh' : 'min-h-dvh';
   return (
-    <div className={`flex flex-col overflow-x-clip bg-site-bg text-site-text ${desktop && trade && !offline ? 'h-dvh' : 'min-h-dvh'}`}>
+    <div className={`flex flex-col overflow-x-clip bg-site-bg text-site-text ${height}`}>
       <div className="surface-chrome flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-site-border px-3 pt-[env(safe-area-inset-top)]">
         <span className="t-heading py-2">RMexcHange</span>
         <Tabs
@@ -74,16 +77,26 @@ function Shell({ children }: { children: ReactNode }) {
           )}
         />
       </div>
-      <main id="main" className="flex min-h-0 flex-1 flex-col">
+      <main id="main" aria-busy={frame || undefined} className="flex min-h-0 flex-1 flex-col">
+        {frame && (
+          <span role="status" className="sr-only">
+            {t('frame.loading', { defaultValue: 'Loading the exchange…' })}
+          </span>
+        )}
         {offline ? <ExchangeOffline /> : children}
       </main>
     </div>
   );
 }
 
-export default function RmExchangeLayout({ children }: { children: ReactNode }) {
+/**
+ * `live={false}` is the server-drawn first paint, shown until the app hydrates: the same shell and page over a store
+ * that never starts, so every data cell is its loading skeleton. The live layout then mounts over it with the same
+ * cells still loading, so nothing moves.
+ */
+export default function RmExchangeLayout({ children, live = true }: { children: ReactNode; live?: boolean }) {
   return (
-    <ExchangeProvider>
+    <ExchangeProvider live={live}>
       <Shell>{children}</Shell>
     </ExchangeProvider>
   );

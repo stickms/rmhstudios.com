@@ -1,6 +1,7 @@
 /** Positions | Open orders | Fills | News, under the chart (desktop) or as phone tabs. */
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useArrival } from '@/components/ui/arrive';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -17,6 +18,7 @@ import { toneOf, useExchange, useExchangeStore, Num } from './context';
 import { errorMessage } from './errors';
 import { ShareTradeDialog } from './ShareTradeDialog';
 import type { TradeRef } from '@/lib/exchange/trade-share-client';
+import { NewsRowsSkeleton, TableRowsSkeleton } from './skeletons';
 
 const NO_POSITIONS: Position[] = [];
 
@@ -100,6 +102,22 @@ const PositionRow = memo(function PositionRow({
   );
 });
 
+/**
+ * A panel whose first snapshot has not come yet: the table's real head over three placeholder rows. Until then the
+ * list is unknown, not empty, so it never says "No positions yet" (or orders, fills, news) before the account answers.
+ */
+function LoadingTable({ label, head, cols }: { label: string; head: ReactNode; cols: readonly string[] }) {
+  return (
+    <div role="status" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      <table className="w-full" aria-hidden>
+        <thead>{head}</thead>
+        <TableRowsSkeleton cols={cols} />
+      </table>
+    </div>
+  );
+}
+
 export function Positions() {
   const { t } = useTranslation('rmexchange');
   const ex = useExchangeStore();
@@ -126,24 +144,36 @@ export function Positions() {
     },
     [ex, markets, t],
   );
-  if (!positions.length) return <EmptyState title={t('positions.empty', { defaultValue: 'No positions yet' })} />;
+  const loading = useExchange((s) => !s.loaded.account && !s.account);
+  const arrive = useArrival(!loading);
+  const head = (
+    <tr className="border-b border-site-border">
+      <th className={TH}>{t('col.symbol', { defaultValue: 'Symbol' })}</th>
+      <th className={`${TH} text-end`}>{t('col.qty', { defaultValue: 'Qty' })}</th>
+      <th className={`${TH} text-end`}>{t('col.avg', { defaultValue: 'Avg' })}</th>
+      <th className={`${TH} hidden text-end sm:table-cell`}>{t('col.last', { defaultValue: 'Last' })}</th>
+      <th className={`${TH} hidden text-end lg:table-cell`}>{t('col.value', { defaultValue: 'Value' })}</th>
+      <th className={`${TH} text-end`}>{t('col.pnl', { defaultValue: 'P&L' })}</th>
+      <th className={TH}>
+        <span className="sr-only">{t('col.actions', { defaultValue: 'Actions' })}</span>
+      </th>
+    </tr>
+  );
+  if (loading)
+    return (
+      <LoadingTable
+        label={t('positions.loading', { defaultValue: 'Loading positions…' })}
+        head={head}
+        cols={['', '', '', 'hidden sm:table-cell', 'hidden lg:table-cell', '', '']}
+      />
+    );
+  if (!positions.length)
+    return <EmptyState className={arrive} title={t('positions.empty', { defaultValue: 'No positions yet' })} />;
   return (
     <>
       <ShareTradeDialog target={share} onClose={() => setShare(null)} />
-      <table className="w-full">
-        <thead>
-          <tr className="border-b border-site-border">
-            <th className={TH}>{t('col.symbol', { defaultValue: 'Symbol' })}</th>
-            <th className={`${TH} text-end`}>{t('col.qty', { defaultValue: 'Qty' })}</th>
-            <th className={`${TH} text-end`}>{t('col.avg', { defaultValue: 'Avg' })}</th>
-            <th className={`${TH} hidden text-end sm:table-cell`}>{t('col.last', { defaultValue: 'Last' })}</th>
-            <th className={`${TH} hidden text-end lg:table-cell`}>{t('col.value', { defaultValue: 'Value' })}</th>
-            <th className={`${TH} text-end`}>{t('col.pnl', { defaultValue: 'P&L' })}</th>
-            <th className={TH}>
-              <span className="sr-only">{t('col.actions', { defaultValue: 'Actions' })}</span>
-            </th>
-          </tr>
-        </thead>
+      <table className={`w-full ${arrive ?? ''}`}>
+        <thead>{head}</thead>
         <tbody>
           {positions.map((p) => (
             <PositionRow key={p.symbol} p={p} qd={qdOf(p.symbol, markets)} onShare={onShare} onClose={close} />
@@ -159,21 +189,32 @@ export function OpenOrders() {
   const ex = useExchangeStore();
   const orders = useExchange((s) => s.orders);
   const markets = useExchange((s) => s.markets);
-  if (!orders.length) return <EmptyState title={t('orders.empty', { defaultValue: 'No open orders' })} />;
+  const loading = useExchange((s) => !s.loaded.orders);
+  const arrive = useArrival(!loading);
+  const head = (
+    <tr className="border-b border-site-border">
+      <th className={TH}>{t('col.symbol', { defaultValue: 'Symbol' })}</th>
+      <th className={TH}>{t('col.side', { defaultValue: 'Side' })}</th>
+      <th className={`${TH} text-end`}>{t('col.price', { defaultValue: 'Price' })}</th>
+      <th className={`${TH} text-end`}>{t('col.filled', { defaultValue: 'Filled / qty' })}</th>
+      <th className={TH}>{t('col.tif', { defaultValue: 'TIF' })}</th>
+      <th className={TH}>
+        <span className="sr-only">{t('col.actions', { defaultValue: 'Actions' })}</span>
+      </th>
+    </tr>
+  );
+  if (loading && !orders.length)
+    return (
+      <LoadingTable
+        label={t('orders.loading', { defaultValue: 'Loading open orders…' })}
+        head={head}
+        cols={['', '', '', '', '', '']}
+      />
+    );
+  if (!orders.length) return <EmptyState className={arrive} title={t('orders.empty', { defaultValue: 'No open orders' })} />;
   return (
-    <table className="w-full">
-      <thead>
-        <tr className="border-b border-site-border">
-          <th className={TH}>{t('col.symbol', { defaultValue: 'Symbol' })}</th>
-          <th className={TH}>{t('col.side', { defaultValue: 'Side' })}</th>
-          <th className={`${TH} text-end`}>{t('col.price', { defaultValue: 'Price' })}</th>
-          <th className={`${TH} text-end`}>{t('col.filled', { defaultValue: 'Filled / qty' })}</th>
-          <th className={TH}>{t('col.tif', { defaultValue: 'TIF' })}</th>
-          <th className={TH}>
-            <span className="sr-only">{t('col.actions', { defaultValue: 'Actions' })}</span>
-          </th>
-        </tr>
-      </thead>
+    <table className={`w-full ${arrive ?? ''}`}>
+      <thead>{head}</thead>
       <tbody>
         {orders.map((o) => {
           const qd = qdOf(o.symbol, markets);
@@ -219,7 +260,31 @@ export function Fills() {
   const fills = useExchange((s) => s.fills);
   const markets = useExchange((s) => s.markets);
   const [share, setShare] = useState<TradeRef | null>(null);
-  if (!fills.length) return <EmptyState title={t('fills.empty', { defaultValue: 'No fills yet' })} />;
+  const loading = useExchange((s) => !s.loaded.fills);
+  const arrive = useArrival(!loading);
+  const head = (
+    <tr className="border-b border-site-border">
+      <th className={TH}>{t('col.time', { defaultValue: 'Time' })}</th>
+      <th className={TH}>{t('col.symbol', { defaultValue: 'Symbol' })}</th>
+      <th className={TH}>{t('col.side', { defaultValue: 'Side' })}</th>
+      <th className={`${TH} text-end`}>{t('col.price', { defaultValue: 'Price' })}</th>
+      <th className={`${TH} text-end`}>{t('col.qty', { defaultValue: 'Qty' })}</th>
+      <th className={`${TH} text-end`}>{t('col.fee', { defaultValue: 'Fee' })}</th>
+      <th className={TH}>{t('col.liquidity', { defaultValue: 'Liquidity' })}</th>
+      <th className={TH}>
+        <span className="sr-only">{t('col.actions', { defaultValue: 'Actions' })}</span>
+      </th>
+    </tr>
+  );
+  if (loading && !fills.length)
+    return (
+      <LoadingTable
+        label={t('fills.loading', { defaultValue: 'Loading fills…' })}
+        head={head}
+        cols={['', '', '', '', '', '', '', '']}
+      />
+    );
+  if (!fills.length) return <EmptyState className={arrive} title={t('fills.empty', { defaultValue: 'No fills yet' })} />;
   // A sell order closes a round trip: one Share per sell order, on its newest fill.
   const shareRow = new Set<string>();
   const seenOrders = new Set<string>();
@@ -231,21 +296,8 @@ export function Fills() {
   return (
     <>
       <ShareTradeDialog target={share} onClose={() => setShare(null)} />
-      <table className="w-full">
-        <thead>
-          <tr className="border-b border-site-border">
-            <th className={TH}>{t('col.time', { defaultValue: 'Time' })}</th>
-            <th className={TH}>{t('col.symbol', { defaultValue: 'Symbol' })}</th>
-            <th className={TH}>{t('col.side', { defaultValue: 'Side' })}</th>
-            <th className={`${TH} text-end`}>{t('col.price', { defaultValue: 'Price' })}</th>
-            <th className={`${TH} text-end`}>{t('col.qty', { defaultValue: 'Qty' })}</th>
-            <th className={`${TH} text-end`}>{t('col.fee', { defaultValue: 'Fee' })}</th>
-            <th className={TH}>{t('col.liquidity', { defaultValue: 'Liquidity' })}</th>
-            <th className={TH}>
-              <span className="sr-only">{t('col.actions', { defaultValue: 'Actions' })}</span>
-            </th>
-          </tr>
-        </thead>
+      <table className={`w-full ${arrive ?? ''}`}>
+        <thead>{head}</thead>
         <tbody>
           {fills.slice(0, 50).map((f) => (
             <tr key={f.id} className="border-b border-site-border">
@@ -287,9 +339,18 @@ export function News() {
   const { t } = useTranslation('rmexchange');
   const ex = useExchangeStore();
   const news = useExchange((s) => s.news);
-  if (!news.length) return <EmptyState title={t('news.empty', { defaultValue: 'No news yet' })} />;
+  const loading = useExchange((s) => !s.loaded.news);
+  const arrive = useArrival(!loading);
+  if (loading && !news.length)
+    return (
+      <div role="status" aria-busy="true">
+        <span className="sr-only">{t('news.loading', { defaultValue: 'Loading news…' })}</span>
+        <NewsRowsSkeleton />
+      </div>
+    );
+  if (!news.length) return <EmptyState className={arrive} title={t('news.empty', { defaultValue: 'No news yet' })} />;
   return (
-    <ul>
+    <ul className={arrive}>
       {news.slice(0, 40).map((n) => (
         <li key={n.id} className="flex items-baseline gap-3 border-b border-site-border px-3 py-1.5">
           <span className="t-meta tabular-nums text-site-text-muted">{time(n.ts)}</span>

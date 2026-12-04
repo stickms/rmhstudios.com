@@ -49,6 +49,8 @@ const state = {
   tickers: { PEAR: TICKER } as Record<string, Ticker>,
   account: null as Account | null,
   orders: [],
+  // Every list has had its first snapshot: these tests are about the loaded panels, not their loading state.
+  loaded: { trades: true, candles: true, news: true, orders: true, fills: true, account: true },
 };
 const ticket = { side: 'sell' as Side, qty: '', price: '100.00' };
 

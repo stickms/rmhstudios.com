@@ -16,7 +16,7 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Tabs } from '@/components/ui/tabs';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { Fills, News, OpenOrders, Positions } from './BottomPanel';
-import { useExchange, useExchangeStore, useTicketActions } from './context';
+import { useExchange, useExchangeLive, useExchangeStore, useTicketActions } from './context';
 import { Header } from './Header';
 import { OrderBook, TradesTape } from './OrderBook';
 import { OrderTicket } from './OrderTicket';
@@ -42,9 +42,10 @@ function useHotkeys(enabled: boolean, openTicket: () => void) {
   const openCount = useExchange((s) => s.orders.filter((o) => o.symbol === s.symbol).length);
   const state = useRef({ symbol, openCount, escConfirm });
   state.current = { symbol, openCount, escConfirm };
+  const live = useExchangeLive();
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !live) return;
     const onKey = async (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
       if (document.querySelector('[role="dialog"]')) return;
@@ -71,7 +72,11 @@ function useHotkeys(enabled: boolean, openTicket: () => void) {
         if (
           ask &&
           !(await confirm({
-            title: t('hotkey.cancelAllTitle', { defaultValue: 'Cancel all {{n}} open {{symbol}} orders?', n, symbol: sym }),
+            title: t('hotkey.cancelAllTitle', {
+              defaultValue: 'Cancel all {{n}} open {{symbol}} orders?',
+              n,
+              symbol: sym,
+            }),
             confirmLabel: t('hotkey.cancelAllConfirm', { defaultValue: 'Cancel all' }),
             cancelLabel: t('hotkey.keep', { defaultValue: 'Keep them' }),
             danger: true,
@@ -84,7 +89,7 @@ function useHotkeys(enabled: boolean, openTicket: () => void) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [enabled, ex, confirm, focusTicket, openTicket, setSide, t]);
+  }, [enabled, live, ex, confirm, focusTicket, openTicket, setSide, t]);
 }
 
 /** The hotkeys as a leaf: their store reads (symbol, open orders) re-render nothing else. */
@@ -113,8 +118,21 @@ function BottomTabs() {
           { id: 'news', label: t('bottom.news', { defaultValue: 'News' }) },
         ]}
       />
-      <div role="tabpanel" id={`rmx-bottom-panel-${tab}`} aria-labelledby={`rmx-bottom-tab-${tab}`} className="min-h-0 flex-1 overflow-y-auto">
-        {tab === 'positions' ? <Positions /> : tab === 'orders' ? <OpenOrders /> : tab === 'fills' ? <Fills /> : <News />}
+      <div
+        role="tabpanel"
+        id={`rmx-bottom-panel-${tab}`}
+        aria-labelledby={`rmx-bottom-tab-${tab}`}
+        className="min-h-0 flex-1 overflow-y-auto"
+      >
+        {tab === 'positions' ? (
+          <Positions />
+        ) : tab === 'orders' ? (
+          <OpenOrders />
+        ) : tab === 'fills' ? (
+          <Fills />
+        ) : (
+          <News />
+        )}
       </div>
     </div>
   );
@@ -189,7 +207,12 @@ function PhoneTrade() {
           { id: 'news', label: t('bottom.news', { defaultValue: 'News' }) },
         ]}
       />
-      <div role="tabpanel" id={`rmx-phone-panel-${tab}`} aria-labelledby={`rmx-phone-tab-${tab}`} className="pb-[env(safe-area-inset-bottom)]">
+      <div
+        role="tabpanel"
+        id={`rmx-phone-panel-${tab}`}
+        aria-labelledby={`rmx-phone-tab-${tab}`}
+        className="pb-[env(safe-area-inset-bottom)]"
+      >
         {tab === 'book' ? (
           <div className="grid grid-cols-2">
             <div className="border-e border-site-border">
@@ -200,7 +223,9 @@ function PhoneTrade() {
         ) : tab === 'positions' ? (
           <div className="overflow-x-auto">
             <Positions />
-            <h2 className="t-label px-3 pb-1 pt-4 text-site-text-muted">{t('bottom.orders', { defaultValue: 'Open orders' })}</h2>
+            <h2 className="t-label px-3 pb-1 pt-4 text-site-text-muted">
+              {t('bottom.orders', { defaultValue: 'Open orders' })}
+            </h2>
             <OpenOrders />
           </div>
         ) : (
@@ -219,15 +244,33 @@ function PhoneTrade() {
   );
 }
 
-/** `/rmexchange`: the symbol header over the desktop columns or the phone stack. */
+/**
+ * `/rmexchange`: the symbol header over the desktop columns or the phone stack. In the server-drawn frame (the store is
+ * not live) the width is unknown, so both layouts are emitted and CSS shows one at the same 1280px breakpoint
+ * `useMediaQuery` uses once the app runs.
+ */
 export default function TradeScreen() {
   const desktop = useMediaQuery('(min-width: 1280px)');
+  const frame = !useExchangeLive();
   return (
     <>
       <div className="border-b border-site-border px-3">
-        <Header compact={!desktop} />
+        <Header compact={frame ? 'responsive' : !desktop} />
       </div>
-      {desktop ? <DesktopTrade /> : <PhoneTrade />}
+      {frame ? (
+        <>
+          <div className="hidden min-h-0 flex-1 flex-col xl:flex">
+            <DesktopTrade />
+          </div>
+          <div className="xl:hidden">
+            <PhoneTrade />
+          </div>
+        </>
+      ) : desktop ? (
+        <DesktopTrade />
+      ) : (
+        <PhoneTrade />
+      )}
     </>
   );
 }

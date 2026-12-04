@@ -26,23 +26,31 @@ const ExchangeCtx = createContext<ExchangeStore | null>(null);
 const TicketCtx = createContext<TicketState | null>(null);
 /** The setters alone, which never change: a book row or a hotkey reads these and skips the ticket's re-renders. */
 const TicketActionsCtx = createContext<TicketActions | null>(null);
+const LiveCtx = createContext(true);
 
 /** `/rmexchange?symbol=PEAR` opens on that symbol (a shared trade card links here). */
 function symbolFromUrl(): string | undefined {
+  // The server-drawn frame has no URL to read; its store never starts, so the default symbol is only its label.
+  if (typeof window === 'undefined') return undefined;
   const s = new URLSearchParams(window.location.search).get('symbol');
   return s && INSTRUMENTS.some((i) => i.symbol === s) ? s : undefined;
 }
 
-export function ExchangeProvider({ children }: { children: ReactNode }) {
+/**
+ * `live={false}` is the server-drawn frame (`RmExchangeFrame`): the same screen over a store that never starts, so it
+ * renders the chrome with every list still loading, opens no connection and draws no chart.
+ */
+export function ExchangeProvider({ children, live = true }: { children: ReactNode; live?: boolean }) {
   const [ex] = useState(() => createExchangeStore(createExchangeSource(), symbolFromUrl()));
   const [side, setSide] = useState<Side>('buy');
   const [price, setPrice] = useState('');
   const [qty, setQty] = useState('');
   const [focusRev, setFocusRev] = useState(0);
   useEffect(() => {
+    if (!live) return;
     void ex.start();
     return () => ex.stop();
-  }, [ex]);
+  }, [ex, live]);
   const actions = useMemo<TicketActions>(
     () => ({ setSide, setPrice, setQty, focusTicket: () => setFocusRev((n) => n + 1) }),
     [],
@@ -52,12 +60,19 @@ export function ExchangeProvider({ children }: { children: ReactNode }) {
     [side, price, qty, focusRev, actions],
   );
   return (
-    <ExchangeCtx value={ex}>
-      <TicketActionsCtx value={actions}>
-        <TicketCtx value={ticket}>{children}</TicketCtx>
-      </TicketActionsCtx>
-    </ExchangeCtx>
+    <LiveCtx value={live}>
+      <ExchangeCtx value={ex}>
+        <TicketActionsCtx value={actions}>
+          <TicketCtx value={ticket}>{children}</TicketCtx>
+        </TicketActionsCtx>
+      </ExchangeCtx>
+    </LiveCtx>
   );
+}
+
+/** False inside the static frame: no chart, no hotkeys, no stream. */
+export function useExchangeLive(): boolean {
+  return useContext(LiveCtx);
 }
 
 export function useExchangeStore(): ExchangeStore {

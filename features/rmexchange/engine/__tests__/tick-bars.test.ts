@@ -89,9 +89,12 @@ describe('tick-count bars in the store', () => {
     // Trades 13..16 stream in while the history (1..14, newest first) is loading; 13 and 14 are in both.
     live(run(13, 16));
     expect(ex.store.getState().candles).toEqual([]);
+    // Still loading (the chart draws its loading block) until the history lands.
+    expect(ex.store.getState().loaded.candles).toBe(false);
     release(run(1, 14).reverse());
     await Promise.resolve();
     await Promise.resolve();
+    expect(ex.store.getState().loaded.candles).toBe(true);
     const bars = ex.store.getState().candles;
     expect(bars.map((b) => [b.o, b.c, b.v])).toEqual([
       ['1.00', '10.00', '10'],
