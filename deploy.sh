@@ -921,9 +921,18 @@ if [ "$full_pull_ok" -ne 0 ]; then
     exit 1
 fi
 if [ "$exchange_pull_ok" -ne 0 ]; then
-    log "ERROR: failed to pull ${EXCHANGE_PULL_REF}."
-    update_deploy_status fail "image pull failed (exchange)"
-    exit 1
+    # The exchange runs only when the env file turns its compose profile on (COMPOSE_PROFILES=...exchange...). Until
+    # then a failed pull must not hold up the site: warn and leave the host's exchange image as it is.
+    _profiles=$(grep -E '^COMPOSE_PROFILES=' "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d "\"' " || true)
+    case ",${_profiles}," in
+        *,exchange,*)
+            log "ERROR: failed to pull ${EXCHANGE_PULL_REF}."
+            update_deploy_status fail "image pull failed (exchange)"
+            exit 1
+            ;;
+    esac
+    log "WARNING: failed to pull ${EXCHANGE_PULL_REF}; the exchange profile is off, so the deploy goes on without it."
+    EXCHANGE_PULL_REF=""
 fi
 
 "$DOCKER_BIN" tag "$WEB_PULL_REF" "${GHCR_IMAGE}:${GIT_SHA_FULL}"
