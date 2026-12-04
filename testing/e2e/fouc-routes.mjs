@@ -333,7 +333,7 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'A token of the wrong shape renders the "no longer shared" page in the same notebook shell, signed out; a live link needs a seeded share.',
   },
-  '/rmhmusic/songs/$songId': {
+  '/rmhmusic/songs/$songId/': {
     path: '/rmhmusic/songs/fouc-audit',
     fidelity: 'shell',
     why: 'A song id that is not in the songbook: the app shell paints with the loading skeleton, then the not-found notice; a real song needs a seeded account.',
