@@ -338,9 +338,14 @@ html.ios-webkit .steam {
   border-radius: var(--stm-radius);
   color: var(--stm-muted);
 }
-.stm-search:focus-within {
+/* The box is the field: it draws the one ring, and the bare input inside draws none (`.steam :focus-visible` would
+   otherwise put a second ring round the text, which Firefox shows on every focus). */
+.stm-search:has(input:focus-visible) {
   outline: 2px solid var(--stm-blue);
-  outline-offset: 0;
+  outline-offset: -1px;
+}
+.stm-search input:focus-visible {
+  outline: none;
 }
 .stm-search svg {
   width: 16px;

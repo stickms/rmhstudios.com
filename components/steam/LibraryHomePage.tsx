@@ -4,7 +4,6 @@ import {
   getRouteApi,
 } from '@tanstack/react-router';
 import { ChevronDown } from 'lucide-react';
-import { FollowingEmpty, FollowingLabel, UnfollowButton } from './FollowingFilter';
 import { useTranslation } from 'react-i18next';
 import { listCuratedBuilds } from '@/lib/builds/curated';
 import {
@@ -29,16 +28,14 @@ const SHELF_SIZE = 8;
  * Games" as a grid of the whole catalog.
  */
 export function LibraryHomePage() {
-  const { recentIds, followedIds, signedIn } = layoutApi.useLoaderData();
-  const { kind = 'all', following = false } = layoutApi.useSearch();
+  const { recentIds, signedIn } = layoutApi.useLoaderData();
+  const { kind = 'all' } = layoutApi.useSearch();
   const { friends, friendsAt } = indexApi.useLoaderData();
   return (
     <LibraryHomeView
       recentIds={recentIds}
-      followedIds={followedIds}
       signedIn={signedIn}
       kind={kind}
-      following={following}
       friends={friends}
       friendsAt={friendsAt}
     />
@@ -51,19 +48,15 @@ export function LibraryHomePage() {
  */
 export function LibraryHomeView({
   recentIds,
-  followedIds,
   signedIn,
   kind,
-  following,
   friends,
   friendsAt,
   recentsPending = false,
 }: {
   recentIds: string[];
-  followedIds: string[];
   signedIn: boolean;
   kind: 'all' | 'game' | 'app';
-  following: boolean;
   friends?: React.ComponentProps<typeof FriendActivity>['initial'];
   friendsAt?: number;
   /** The member's recents are still on their way: hold the "Recent Games" shelf's place with still capsules. */
@@ -90,16 +83,13 @@ export function LibraryHomeView({
               '',
           },
         );
-      const items = following
-        ? filtered.filter((b) => followedIds.includes(b.id))
-        : filtered;
       const {
         recent:
           r,
         rest,
       } =
         groupRail(
-          items,
+          filtered,
           recentIds,
         );
       return {
@@ -123,8 +113,6 @@ export function LibraryHomeView({
       };
     }, [
       kind,
-      following,
-      followedIds,
       recentIds,
     ]);
 
@@ -140,9 +128,7 @@ export function LibraryHomeView({
         )}
       </h1>
 
-      <FriendActivity signedIn={signedIn} initial={friends} initialAt={friendsAt} />
-
-      {recentsPending && !following ? (
+      {recentsPending ? (
         <section aria-labelledby="stm-recent" aria-busy="true">
           <h2 id="stm-recent" className="stm-shelf-head">
             {t('steam-recent-games', { defaultValue: 'Recent Games' })}
@@ -151,7 +137,7 @@ export function LibraryHomeView({
           <CapsulesSkeleton count={SHELF_SIZE} />
         </section>
       ) : recent.length >
-      0 && !following ? (
+      0 ? (
         <section aria-labelledby="stm-recent">
           <h2
             id="stm-recent"
@@ -179,14 +165,14 @@ export function LibraryHomeView({
         </section>
       ) : null}
 
+      <FriendActivity signedIn={signedIn} initial={friends} initialAt={friendsAt} />
+
       <section aria-labelledby="stm-all">
         <h2
           id="stm-all"
           className="stm-shelf-head"
         >
-          {following
-            ? <FollowingLabel />
-            : kind ===
+          {kind ===
           'app'
             ? t(
                 'steam-all-apps',
@@ -234,16 +220,10 @@ export function LibraryHomeView({
             )}
           </span>
         </h2>
-        {following && all.length === 0 ? (
-          <p className="stm-muted stm-card-note">
-            <FollowingEmpty />
-          </p>
-        ) : null}
         <Capsules
           items={
             all
           }
-          unfollowable={following}
         />
       </section>
     </div>
@@ -271,13 +251,10 @@ function CapsulesSkeleton({ count }: { count: number }) {
 
 function Capsules({
   items,
-  unfollowable = false,
 }: {
   items: ReturnType<
     typeof listCuratedBuilds
   >;
-  /** Set on the Following filter: each capsule then carries an Unfollow button. */
-  unfollowable?: boolean;
 }) {
   return (
     <ul className="stm-capsules">
@@ -316,7 +293,6 @@ function Capsules({
                 }
               </span>
             </Link>
-            {unfollowable ? <UnfollowButton gameId={b.id} title={b.title} /> : null}
           </li>
         ),
       )}

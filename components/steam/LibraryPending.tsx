@@ -21,25 +21,19 @@ export function LibraryPending() {
   const pathname = useLocation({ select: (l) => l.pathname });
   const search = useSearch({ strict: false }) as {
     kind?: 'game' | 'app';
-    following?: true;
     play?: string;
     access?: string;
   };
   const signedIn = !!session;
   const kind = search.kind ?? 'all';
-  const following = search.following === true;
   const onIndex = pathname === '/games' || pathname === '/games/';
   return (
     <>
       <SteamStylesheet />
       <LibraryFrame
-        recentIds={[]}
         collections={[]}
         signedIn={signedIn}
         kind={kind}
-        following={following}
-        followedIds={[]}
-        onFollowingChange={noop}
         accessFilter={{
           play: parseAccessParam(search.play, PLAY_OPTIONS),
           access: parseAccessParam(search.access, ACCESS_OPTIONS),
@@ -51,10 +45,8 @@ export function LibraryPending() {
         {onIndex ? (
           <LibraryHomeView
             recentIds={[]}
-            followedIds={[]}
             signedIn={signedIn}
             kind={kind}
-            following={following}
             recentsPending={signedIn && expectRecents()}
           />
         ) : (
