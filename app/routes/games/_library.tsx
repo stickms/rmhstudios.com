@@ -70,7 +70,6 @@ function LibraryLayout() {
 
   return (
     <LibraryFrame
-      recentIds={recentIds}
       collections={collections}
       signedIn={signedIn}
       playtime={playtime}
