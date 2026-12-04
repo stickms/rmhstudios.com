@@ -60,14 +60,12 @@ const h = vi.hoisted(() => {
           const r = songs.get(where.id);
           return r && r.visibility === where.visibility && r.hidden === where.hidden ? r : null;
         }),
-        updateMany: vi.fn(
-          async ({ where, data }: { where: { id: string; hidden: boolean }; data: { hidden: boolean } }) => {
-            const r = songs.get(where.id);
-            if (!r || r.hidden !== where.hidden) return { count: 0 };
-            r.hidden = data.hidden;
-            return { count: 1 };
-          },
-        ),
+        updateMany: vi.fn(async ({ where, data }: { where: { id: string }; data: { hidden: boolean } }) => {
+          const r = songs.get(where.id);
+          if (!r) return { count: 0 };
+          r.hidden = data.hidden;
+          return { count: 1 };
+        }),
       },
     },
   };

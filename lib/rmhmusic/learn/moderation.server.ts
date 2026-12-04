@@ -74,12 +74,8 @@ export async function hideMusicContent(entityType: string, entityId: string, now
     return;
   }
   if (entityType === 'music-song') {
-    await prisma.musicSong.updateMany({ where: { id: entityId, hidden: false }, data: { hidden: true } });
-    // A removal is the moderator's call: clear the reports' stamp so a later dismissal never brings it back.
-    await prisma.musicSong.updateMany({
-      where: { id: entityId, autoHiddenAt: { not: null } },
-      data: { autoHiddenAt: null },
-    });
+    // One write: hidden, and the reports' stamp cleared, so a later dismissal never brings the song back.
+    await prisma.musicSong.updateMany({ where: { id: entityId }, data: { hidden: true, autoHiddenAt: null } });
     return;
   }
   if (entityType !== 'music-score') return;
