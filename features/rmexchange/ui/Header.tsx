@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Select } from '@/components/ui/select';
 import { INSTRUMENTS, SECTORS } from '@features/rmexchange/engine/instruments';
 import { formatCompact, formatDec } from '@features/rmexchange/engine/decimal';
+import { selectEquity } from '@features/rmexchange/engine/live-account';
 import { toneOf, useExchange, useExchangeStore, useMarket, Num } from './context';
 import { sectorLabel } from './labels';
 
@@ -70,11 +71,16 @@ export function SymbolPicker() {
   );
 }
 
+/** Equity at live prices: its own leaf, so a tick in another symbol re-renders this figure and not the header. */
+function Equity() {
+  const equity = useExchange(selectEquity);
+  return <span className="text-site-text">{formatDec(equity, 2)}</span>;
+}
+
 export function Header({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation('rmexchange');
   const symbol = useExchange((s) => s.symbol);
   const tk = useExchange((s) => s.tickers[symbol]);
-  const equity = useExchange((s) => s.account?.equity);
   const tone = toneOf(tk?.change);
   const glyph = Number(tk?.change ?? 0) > 0 ? '▲' : Number(tk?.change ?? 0) < 0 ? '▼' : '';
   return (
@@ -107,7 +113,7 @@ export function Header({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <span className="t-meta ms-auto whitespace-nowrap tabular-nums text-site-text-muted">
           {t('header.equity', { defaultValue: 'Equity' })}{' '}
-          <span className="text-site-text">{formatDec(equity, 2)}</span>
+          <Equity />
         </span>
       )}
     </div>

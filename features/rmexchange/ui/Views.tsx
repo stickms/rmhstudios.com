@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { formatCompact, formatDec } from '@features/rmexchange/engine/decimal';
 import { FEE_TIERS, formatRate } from '@features/rmexchange/engine/fees';
 import type { Firm, LeaderboardRow, Season } from '@features/rmexchange/engine/types';
+import { selectEquity } from '@features/rmexchange/engine/live-account';
 import { toneOf, useExchange, useExchangeStore, Num } from './context';
 import { MarginBanner, MarginSection } from './Margin';
 import { useEscConfirm } from './settings';
@@ -182,6 +183,8 @@ export function StreetView() {
 export function AccountView() {
   const { t } = useTranslation('rmexchange');
   const account = useExchange((s) => s.account);
+  // At live prices; the snapshot's equity is as of the member's last trade.
+  const equity = useExchange(selectEquity);
   const [escConfirm, setEscConfirm] = useEscConfirm();
   const vol = Number(account?.volume30d ?? 0);
   const next = account?.nextTierAt ? Number(account.nextTierAt) : null;
@@ -193,7 +196,7 @@ export function AccountView() {
       <Section title={t('account.balance', { defaultValue: 'Balance' })}>
         <Definitions>
           <Definition label={t('account.equity', { defaultValue: 'Equity' })}>
-            {formatDec(account?.equity, 2)} RMHUSD
+            {formatDec(equity, 2)} RMHUSD
           </Definition>
           <Definition label={t('account.cash', { defaultValue: 'Cash' })}>{formatDec(account?.cash, 2)}</Definition>
           <Definition label={t('account.reserved', { defaultValue: 'Reserved for open orders' })}>

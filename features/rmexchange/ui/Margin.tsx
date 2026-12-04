@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next';
 import { Definition, Definitions, Section } from '@/components/ui/rules';
 import { formatDec } from '@features/rmexchange/engine/decimal';
+import { selectMaintenance, selectMarginStatus, selectShortValue } from '@features/rmexchange/engine/live-account';
 import { useExchange, Num } from './context';
 
 const DAY_MS = 86_400_000;
@@ -9,7 +10,7 @@ const DAY_MS = 86_400_000;
 /** A warning when equity nears (or fell under) maintenance, and a notice of a buy-in in the last day. */
 export function MarginBanner() {
   const { t } = useTranslation('rmexchange');
-  const status = useExchange((s) => s.account?.marginStatus);
+  const status = useExchange(selectMarginStatus);
   const buyIn = useExchange((s) => s.account?.lastBuyIn);
   const recent = buyIn && Date.now() - buyIn.ts < DAY_MS ? buyIn : null;
   if (status !== 'warning' && status !== 'buy_in' && !recent) return null;
@@ -40,8 +41,11 @@ export function MarginBanner() {
 export function MarginSection() {
   const { t } = useTranslation('rmexchange');
   const account = useExchange((s) => s.account);
+  // At live prices; the rest of the section changes only with the account itself.
+  const shortValue = useExchange(selectShortValue);
+  const maintenance = useExchange(selectMaintenance);
+  const status = useExchange(selectMarginStatus) ?? 'none';
   if (!account || account.marginUsed === undefined) return null;
-  const status = account.marginStatus ?? 'none';
   const statusLabel = {
     none: t('margin.statusNone', { defaultValue: 'No shorts' }),
     ok: t('margin.statusOk', { defaultValue: 'OK' }),
@@ -58,10 +62,10 @@ export function MarginSection() {
           <Num>{formatDec(account.available, 2)}</Num>
         </Definition>
         <Definition label={t('margin.shortValue', { defaultValue: 'Shorts’ market value' })}>
-          <Num>{formatDec(account.shortValue, 2)}</Num>
+          <Num>{formatDec(shortValue, 2)}</Num>
         </Definition>
         <Definition label={t('margin.maintenance', { defaultValue: 'Maintenance (equity needed)' })}>
-          <Num>{formatDec(account.maintenance, 2)}</Num>
+          <Num>{formatDec(maintenance, 2)}</Num>
         </Definition>
         <Definition label={t('margin.status', { defaultValue: 'Status' })}>
           <span data-rmx-margin-status={status} className={status === 'warning' || status === 'buy_in' ? 'text-site-danger' : undefined}>
