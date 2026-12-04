@@ -733,3 +733,88 @@ async fn a_burst_inside_one_window_arrives_as_one_merged_batch() {
     );
     app.stop(false).await;
 }
+
+async fn connect_from(url: &str, xff: &str) -> Result<Ws, u16> {
+    use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+    let mut req = url.into_client_request().unwrap();
+    req.headers_mut()
+        .insert("X-Forwarded-For", xff.parse().unwrap());
+    match tokio_tungstenite::connect_async(req).await {
+        Ok((ws, _)) => Ok(ws),
+        Err(tokio_tungstenite::tungstenite::Error::Http(res)) => Err(res.status().as_u16()),
+        Err(e) => panic!("{e}"),
+    }
+}
+
+/// Review S5: per-address and total socket caps, keyed on the address Apache appends to X-Forwarded-For.
+#[tokio::test]
+async fn caps_sockets_per_address_and_in_total() {
+    let Some(db) = fresh_db().await else { return };
+    let limits = rmx_server::ws::WsLimits {
+        max_total: 3,
+        max_per_ip: 2,
+        idle_ms: 60_000,
+    };
+    let app = start_with(&db, limits).await;
+    let url = serve(&app).await;
+    // The client's own XFF entries come first; only the last one (Apache's) counts.
+    let a1 = connect_from(&url, "6.6.6.6, 10.0.0.1").await.unwrap();
+    let _a2 = connect_from(&url, "7.7.7.7, 10.0.0.1").await.unwrap();
+    assert_eq!(
+        connect_from(&url, "8.8.8.8, 10.0.0.1").await.err(),
+        Some(429)
+    );
+    // Another address still gets in, up to the total.
+    let _b1 = connect_from(&url, "10.0.0.2").await.unwrap();
+    assert_eq!(connect_from(&url, "10.0.0.3").await.err(), Some(429));
+    // A closed socket gives its slot back.
+    drop(a1);
+    let mut again = None;
+    for _ in 0..50 {
+        if let Ok(ws) = connect_from(&url, "10.0.0.1").await {
+            again = Some(ws);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(again.is_some(), "the slot was not released");
+    app.stop(false).await;
+}
+
+/// Review S5: a socket with no subscriptions that sends nothing is closed; a subscribed one stays.
+#[tokio::test]
+async fn closes_idle_sockets_with_no_subscriptions() {
+    let Some(db) = fresh_db().await else { return };
+    let limits = rmx_server::ws::WsLimits {
+        idle_ms: 300,
+        ..Default::default()
+    };
+    let app = start_with(&db, limits).await;
+    let url = serve(&app).await;
+    let mut idle = connect(&url).await;
+    let mut busy = connect(&url).await;
+    send(
+        &mut busy,
+        json!({ "op": "subscribe", "channels": ["news"] }),
+    )
+    .await;
+    let m = next(&mut idle).await;
+    assert_eq!(m["error"]["code"], "idle_timeout", "{m}");
+    let end = tokio::time::timeout(Duration::from_secs(5), idle.next())
+        .await
+        .expect("closed in time");
+    assert!(
+        matches!(end, None | Some(Err(_)) | Some(Ok(Message::Close(_)))),
+        "{end:?}"
+    );
+    // The subscribed socket is still served after the idle window.
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    send(
+        &mut busy,
+        json!({ "op": "subscribe", "channels": ["ticker:RMHC"] }),
+    )
+    .await;
+    let m = next(&mut busy).await;
+    assert!(m.get("error").is_none(), "{m}");
+    app.stop(false).await;
+}

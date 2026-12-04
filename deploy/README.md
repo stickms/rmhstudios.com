@@ -246,15 +246,24 @@ backplane first — see the scalability audit in
 
 ## Enabling RMexcHange (rmx-server)
 
-The `exchange` compose service is off until both of these are in `.env.production`:
+The exchange has one switch: a non-empty `RMX_INTERNAL_SECRET=<a long random string>` in `.env.production`. Web and
+rmx-server share it. While it is empty, every `/api/v1/exchange/*` route answers 503, the page shows "Exchange
+offline", and deploy.sh leaves the `exchange` compose service alone (a failed exchange image pull only warns).
 
-1. `RMX_INTERNAL_SECRET=<a long random string>`: web and rmx-server share it. While it is empty, every
-   `/api/v1/exchange/*` route answers 503 and the page shows "Exchange offline".
-2. `COMPOSE_PROFILES=exchange` (comma-separated with any other profile). From then on, a failed exchange image pull fails
-   the deploy. While the profile is off, deploy.sh only warns and the site deploy goes on.
+Once it is set, every production deploy (deploy.sh step 5d, after the site is healthy):
 
-Start it the first time with `docker compose -p rmhstudios-prod --env-file .env.production --profile exchange up -d exchange`.
-Each deploy retags `rmhstudios-prod-exchange:latest`, then runs `dc up -d` with no service list. Compose picks the
-`exchange` service up only if it reads `COMPOSE_PROFILES` from `--env-file`. This has not been checked on the VPS's
-Compose version. After the first enabled deploy, check that `docker ps` shows the exchange on the new image. If it
-does not, run the command above after each deploy. The engine recovers from its latest snapshot and the journal.
+1. pulls the exchange image by its release digest with web and full. A failed pull now fails the deploy, as theirs do;
+2. runs `docker compose --profile exchange up -d --no-build exchange`. That starts the service the first time and
+   recreates it when `rmhstudios-prod-exchange:latest` moved; an unchanged image is left running;
+3. waits up to `DEPLOY_EXCHANGE_WAIT_SECONDS` (120) for its healthcheck, and stops waiting early on a crash loop.
+
+That step is best-effort: an exchange that does not start or stay healthy is logged with its last 30 log lines. The
+site release is kept either way, and the page shows "Exchange offline" until the engine is healthy. On restart
+rmx-server recovers from its latest snapshot plus the journal.
+
+`/health` (also `https://rmhstudios.com/exchange-ws/health`) answers 503 while Postgres has fallen behind the
+engine: writes failing for over 15 s, or more than 1,200 batches queued. Member orders are refused with
+`exchange_unavailable` and the market's agents pause until the backlog is written.
+
+To turn it off again, empty `RMX_INTERNAL_SECRET` and run
+`docker compose -p rmhstudios-prod --env-file .env.production --profile exchange stop exchange`.

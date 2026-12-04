@@ -28,6 +28,8 @@ pub struct Config {
     pub season_seed: Option<u64>,
     /// Run the 250 ms timer (driver, sessions, snapshots). Tests turn it off for determinism.
     pub ticking: bool,
+    /// WebSocket connection caps and idle timeout.
+    pub ws: ws::WsLimits,
 }
 
 pub struct App {
@@ -97,7 +99,9 @@ impl App {
             .next_news_id
             .max(db::max_news_id(&pool).await.map_err(|e| e.to_string())? + 1);
 
-        let persister = tokio::spawn(db::persister(pool.clone(), prx));
+        let lag = Arc::new(db::PersistLag::default());
+        core.lag = lag.clone();
+        let persister = tokio::spawn(db::persister(pool.clone(), prx, lag.clone()));
         let (actor, engine) = Actor::spawn(core, cfg.ticking);
         let state: Shared = Arc::new(AppState {
             actor,
@@ -105,6 +109,9 @@ impl App {
             secret: cfg.secret,
             members: Mutex::new(members),
             colo_buckets: Mutex::new(HashMap::new()),
+            lag,
+            ws_limits: cfg.ws,
+            ws_conns: Mutex::new(ws::WsConns::default()),
         });
         let mut tasks = vec![persister];
         if cfg.ticking {

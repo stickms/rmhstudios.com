@@ -521,3 +521,53 @@ async fn season_rollover_settles_and_resets() {
     assert_eq!(lb, json!([]), "nobody has traded in the new season yet");
     app.stop(false).await;
 }
+
+/// Review S2: when Postgres stops taking the engine's writes, the exchange stops acknowledging member orders it could
+/// not keep and reports itself unhealthy, then takes orders again once the backlog is written.
+#[tokio::test]
+async fn a_failing_database_stops_member_orders_and_fails_health_until_it_recovers() {
+    let Some(url) = fresh_db().await else { return };
+    let app = start(&url).await;
+    let pool = sqlx::PgPool::connect(&url).await.unwrap();
+    let buy = || order("RMHC", "buy", "limit", "0.1", Some("1.00"));
+    let (s, v) = call(&app, "POST", "/v1/orders", Some("ada"), Some(buy())).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    flush(&app).await;
+
+    // Every journal write now fails.
+    sqlx::query("ALTER TABLE exchange_journal RENAME TO exchange_journal_away")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (s, v) = call(&app, "POST", "/v1/orders", Some("ada"), Some(buy())).await;
+    assert_eq!(s, StatusCode::CREATED, "a short blip is absorbed: {v}");
+    tokio::time::sleep(std::time::Duration::from_millis(
+        rmx_server::db::MAX_FAILING_MS as u64 + 1_500,
+    ))
+    .await;
+    let (s, v) = call(&app, "POST", "/v1/orders", Some("ada"), Some(buy())).await;
+    assert_eq!(
+        (s, v["error"]["code"].as_str()),
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Some("exchange_unavailable")
+        )
+    );
+    let (s, body) = call_with(&app, "GET", "/health", None, None, None).await;
+    assert_eq!(
+        (s, body["ok"].as_bool()),
+        (StatusCode::SERVICE_UNAVAILABLE, Some(false))
+    );
+
+    // Postgres is back: the retried batch lands and orders are taken again.
+    sqlx::query("ALTER TABLE exchange_journal_away RENAME TO exchange_journal")
+        .execute(&pool)
+        .await
+        .unwrap();
+    flush(&app).await;
+    let (s, body) = call_with(&app, "GET", "/health", None, None, None).await;
+    assert_eq!((s, body["ok"].as_bool()), (StatusCode::OK, Some(true)));
+    let (s, v) = call(&app, "POST", "/v1/orders", Some("ada"), Some(buy())).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    app.stop(false).await;
+}

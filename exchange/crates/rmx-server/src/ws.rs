@@ -16,13 +16,22 @@
 //! data is the order (`{cancelled}` for cancel_all) or `{error:{code,message}}`. Same validation and fees as
 //! REST, 10/s burst 20 per account; without the claim every op is rejected with `colo_not_entitled`, and once
 //! the token's `exp` passes with `unauthorized` until the client sends `auth` with a fresh token.
+//!
+//! Limits (review S5): at most [`WsLimits::max_total`] sockets, and [`WsLimits::max_per_ip`] per client address,
+//! refused with 429 at the upgrade. The address is the last `X-Forwarded-For` entry, the one Apache appends after
+//! mod_remoteip has taken it from Cloudflare; a request without the header comes from inside the compose network and
+//! only counts toward the total. A socket with no subscriptions that sends nothing for [`WsLimits::idle_ms`] gets an
+//! `idle_timeout` error and is closed.
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::extract::ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade};
 use axum::extract::State;
-use axum::response::Response;
+use axum::http::HeaderMap;
+use axum::response::{IntoResponse, Response};
 use futures_util::{SinkExt, StreamExt};
 use rmx_core::{symbol_id, AccountId};
 use serde_json::{json, Value};
@@ -38,12 +47,113 @@ use axum::http::StatusCode;
 pub const OUTBOX: usize = 512;
 const MAX_CHANNELS: usize = 200;
 pub const SLOW_CLOSE_CODE: u16 = 4001;
+pub const IDLE_CLOSE_CODE: u16 = 4002;
 
 static NEXT_CONN: AtomicU64 = AtomicU64::new(1);
 
-pub async fn upgrade(State(s): State<Shared>, ws: WebSocketUpgrade) -> Response {
+/// Connection limits for `/v1/stream`.
+#[derive(Debug, Clone, Copy)]
+pub struct WsLimits {
+    pub max_total: usize,
+    pub max_per_ip: usize,
+    pub idle_ms: u64,
+}
+
+impl Default for WsLimits {
+    fn default() -> Self {
+        WsLimits {
+            max_total: 2_000,
+            max_per_ip: 16,
+            idle_ms: 60_000,
+        }
+    }
+}
+
+/// Open sockets, in total and per client address.
+#[derive(Debug, Default)]
+pub struct WsConns {
+    total: usize,
+    per_ip: HashMap<String, usize>,
+}
+
+/// One counted socket; dropping it (the connection ended, or the upgrade never completed) gives the slot back.
+struct ConnSlot {
+    s: Shared,
+    ip: Option<String>,
+}
+
+impl Drop for ConnSlot {
+    fn drop(&mut self) {
+        let mut c = self.s.ws_conns.lock().expect("lock");
+        c.total = c.total.saturating_sub(1);
+        if let Some(ip) = &self.ip {
+            if let Some(n) = c.per_ip.get_mut(ip) {
+                *n -= 1;
+                if *n == 0 {
+                    c.per_ip.remove(ip);
+                }
+            }
+        }
+    }
+}
+
+/// The client Apache appended to `X-Forwarded-For` (the last entry; earlier ones are the client's own), as the key
+/// the per-address cap counts: an IPv4 address, or an IPv6 /64, since one host is handed a whole /64. A value that is
+/// not an address counts under itself.
+fn client_ip(headers: &HeaderMap) -> Option<String> {
+    let xff = headers.get("x-forwarded-for")?.to_str().ok()?;
+    let ip = xff.rsplit(',').next()?.trim();
+    if ip.is_empty() {
+        return None;
+    }
+    Some(match ip.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V6(v6)) => {
+            let s = v6.segments();
+            format!("{:x}:{:x}:{:x}:{:x}::/64", s[0], s[1], s[2], s[3])
+        }
+        Ok(v4) => v4.to_string(),
+        Err(_) => ip.to_string(),
+    })
+}
+
+fn take_slot(s: &Shared, ip: Option<String>) -> Result<ConnSlot, &'static str> {
+    let lim = s.ws_limits;
+    let mut c = s.ws_conns.lock().expect("lock");
+    if c.total >= lim.max_total {
+        return Err("The exchange stream is full; try again shortly.");
+    }
+    if let Some(ip) = &ip {
+        let n = c.per_ip.entry(ip.clone()).or_default();
+        if *n >= lim.max_per_ip {
+            return Err("Too many stream connections from this address.");
+        }
+        *n += 1;
+    }
+    c.total += 1;
+    drop(c);
+    Ok(ConnSlot { s: s.clone(), ip })
+}
+
+pub async fn upgrade(
+    State(s): State<Shared>,
+    headers: HeaderMap,
+    ws: WebSocketUpgrade,
+) -> Response {
+    let slot = match take_slot(&s, client_ip(&headers)) {
+        Ok(slot) => slot,
+        Err(message) => {
+            return (
+                StatusCode::TOO_MANY_REQUESTS,
+                axum::Json(err("too_many_connections", message)),
+            )
+                .into_response()
+        }
+    };
     ws.max_message_size(16 * 1024)
-        .on_upgrade(move |socket| serve(s, socket))
+        .on_upgrade(move |socket| async move {
+            let _slot = slot;
+            serve(s, socket).await
+        })
 }
 
 fn err(code: &str, message: &str) -> Value {
@@ -81,7 +191,7 @@ async fn serve(s: Shared, socket: WebSocket) {
     let (mut sink, mut stream) = socket.split();
 
     let mut writer_kill = kill.subscribe();
-    let writer = tokio::spawn(async move {
+    let mut writer = tokio::spawn(async move {
         loop {
             tokio::select! {
                 biased;
@@ -91,7 +201,11 @@ async fn serve(s: Shared, socket: WebSocket) {
                 }
                 m = rx.recv() => match m {
                     Some(text) => if sink.send(Message::Text(text.as_ref().into())).await.is_err() { return },
-                    None => return,
+                    // Every sender is gone only when the reader closed an idle socket: say why.
+                    None => {
+                        let _ = sink.send(Message::Close(Some(CloseFrame { code: IDLE_CLOSE_CODE, reason: "idle_timeout".into() }))).await;
+                        return;
+                    }
                 },
             }
         }
@@ -102,9 +216,19 @@ async fn serve(s: Shared, socket: WebSocket) {
     let mut colo_until: i64 = 0;
     let mut channels = 0usize;
     let mut reader_kill = kill.subscribe();
+    let idle = Duration::from_millis(s.ws_limits.idle_ms);
+    let mut idle_closed = false;
     while let Some(Ok(msg)) = tokio::select! {
         m = stream.next() => m,
         _ = killed(&mut reader_kill) => None,
+        // A socket that subscribes to nothing and says nothing holds a slot for no one.
+        _ = tokio::time::sleep(idle), if channels == 0 => {
+            let _ = handle.tx.try_send(Arc::from(
+                err("idle_timeout", "Closed: no subscriptions and no messages.").to_string(),
+            ));
+            idle_closed = true;
+            None
+        }
     } {
         let text = match msg {
             Message::Text(t) => t,
@@ -197,8 +321,16 @@ async fn serve(s: Shared, socket: WebSocket) {
         }
     }
     s.actor.cast(move |c| c.hub.drop_conn(conn, None));
-    // Let the writer finish a slow-consumer close; otherwise end it.
-    if !*kill.borrow() {
+    // Let the writer finish a slow-consumer or idle close; otherwise end it.
+    if idle_closed {
+        drop(handle);
+        if tokio::time::timeout(Duration::from_secs(2), &mut writer)
+            .await
+            .is_err()
+        {
+            writer.abort();
+        }
+    } else if !*kill.borrow() {
         writer.abort();
     } else {
         let _ = writer.await;
@@ -302,4 +434,28 @@ fn subscribe(c: &mut Core, conn: crate::core::ConnId, ch: String, key: String, h
         }
     }
     c.hub.subscribe(conn, key, h);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::client_ip;
+    use axum::http::HeaderMap;
+
+    fn ip(xff: &str) -> Option<String> {
+        let mut h = HeaderMap::new();
+        h.insert("x-forwarded-for", xff.parse().unwrap());
+        client_ip(&h)
+    }
+
+    #[test]
+    fn keys_on_the_last_entry_and_groups_ipv6_by_64() {
+        assert_eq!(ip("1.1.1.1, 203.0.113.9").as_deref(), Some("203.0.113.9"));
+        assert_eq!(
+            ip("2001:db8:1:2:aaaa::1").as_deref(),
+            Some("2001:db8:1:2::/64")
+        );
+        assert_eq!(ip("2001:db8:1:2:ffff::9"), ip("2001:db8:1:2::77"));
+        assert_ne!(ip("2001:db8:1:2::1"), ip("2001:db8:1:3::1"));
+        assert_eq!(ip(" "), None);
+    }
 }

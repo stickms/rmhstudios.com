@@ -355,6 +355,17 @@ dc() {
     "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" "$@"
 }
 
+# The value of KEY in the env file (the last assignment wins, quotes stripped); empty when unset.
+env_file_value() {
+    grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//" || true
+}
+
+# RMexcHange runs when the env file carries its secret: web uses it to reach rmx-server, and rmx-server refuses to
+# start without it. One switch for the pull, the start and the roll below.
+exchange_enabled() {
+    [ -n "$(env_file_value RMX_INTERNAL_SECRET)" ]
+}
+
 # ── Helper: prune stale SHA-tagged rollback images ──────────────────────────
 # Each deploy tags ${IMAGE_NAME}:${GIT_SHA} for instant rollback. These images
 # are large (full node_modules + .output + Chromium on the slim image, multiple GB each) and
@@ -921,17 +932,14 @@ if [ "$full_pull_ok" -ne 0 ]; then
     exit 1
 fi
 if [ "$exchange_pull_ok" -ne 0 ]; then
-    # The exchange runs only when the env file turns its compose profile on (COMPOSE_PROFILES=...exchange...). Until
+    # Once the exchange is on (RMX_INTERNAL_SECRET set), its image is part of the release like web and full. Until
     # then a failed pull must not hold up the site: warn and leave the host's exchange image as it is.
-    _profiles=$(grep -E '^COMPOSE_PROFILES=' "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d "\"' " || true)
-    case ",${_profiles}," in
-        *,exchange,*)
-            log "ERROR: failed to pull ${EXCHANGE_PULL_REF}."
-            update_deploy_status fail "image pull failed (exchange)"
-            exit 1
-            ;;
-    esac
-    log "WARNING: failed to pull ${EXCHANGE_PULL_REF}; the exchange profile is off, so the deploy goes on without it."
+    if exchange_enabled; then
+        log "ERROR: failed to pull ${EXCHANGE_PULL_REF}."
+        update_deploy_status fail "image pull failed (exchange)"
+        exit 1
+    fi
+    log "WARNING: failed to pull ${EXCHANGE_PULL_REF}; the exchange is off (no RMX_INTERNAL_SECRET), so the deploy goes on without it."
     EXCHANGE_PULL_REF=""
 fi
 
@@ -1466,6 +1474,52 @@ if [ "$ENVIRONMENT" = "production" ]; then
         fi
         step_done
     } 2>/dev/null || log "WARNING: the Demucs model step failed; the site deploy is unaffected."
+fi
+
+# ── Step 5d: RMexcHange engine (best-effort, production) ────────────────────
+# rmx-server sits behind the `exchange` compose profile, so the `dc up` above never touches it. With
+# RMX_INTERNAL_SECRET in the env file it is started here and rolled onto the image this deploy tagged (`up -d`
+# recreates it only when :latest moved), after the site is healthy. It recovers from its latest snapshot and the
+# journal. BEST-EFFORT: an exchange that does not come up healthy is logged and never fails or rolls back the site;
+# the site answers "Exchange offline" until it does. DEPLOY_EXCHANGE_WAIT_SECONDS bounds the wait (default 120).
+if [ "$ENVIRONMENT" = "production" ] && exchange_enabled; then
+    {
+        step_start "Rolling the exchange engine (best-effort)..."
+        _ex_log=$(mktemp /tmp/deploy-exchange.XXXXXX)
+        if timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+            --profile exchange up -d --no-build exchange > "$_ex_log" 2>&1; then
+            _ex_id=$("$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+                --profile exchange ps -q exchange 2>/dev/null | head -n1)
+            _ex_health=missing
+            _ex_waited=0
+            _ex_restarts0=$("$DOCKER_BIN" inspect -f '{{.RestartCount}}' "$_ex_id" 2>/dev/null || echo 0)
+            for _ in $(seq 1 $(( ${DEPLOY_EXCHANGE_WAIT_SECONDS:-120} / 5 ))); do
+                [ -n "$_ex_id" ] || break
+                _ex_health=$("$DOCKER_BIN" inspect -f '{{.State.Health.Status}}' "$_ex_id" 2>/dev/null || echo missing)
+                [ "$_ex_health" = "healthy" ] && break
+                # A server that cannot start (no database, a journal it cannot replay) exits and is restarted:
+                # waiting longer cannot fix that.
+                read -r _ex_state _ex_restarts < <("$DOCKER_BIN" inspect -f '{{.State.Status}} {{.RestartCount}}' "$_ex_id" 2>/dev/null || echo 'missing 0')
+                if [ "$_ex_state" != "running" ] || [ $(( ${_ex_restarts:-0} - ${_ex_restarts0:-0} )) -ge 2 ]; then
+                    _ex_health="crash-looping (${_ex_state}, $(( ${_ex_restarts:-0} - ${_ex_restarts0:-0} )) restarts)"
+                    break
+                fi
+                sleep 5
+                _ex_waited=$(( _ex_waited + 5 ))
+            done
+            if [ "$_ex_health" = "healthy" ]; then
+                log "Exchange engine is up (rmx-server, loopback port ${PORT_EXCHANGE:-7020})."
+            else
+                log "WARNING: the exchange container is '${_ex_health}' after ${_ex_waited}s (waits at most ${DEPLOY_EXCHANGE_WAIT_SECONDS:-120}s); the site deploy is unaffected. Its log:"
+                "$DOCKER_BIN" logs --tail=30 "$_ex_id" 2>&1 | sed 's/^/    /' || true
+            fi
+        else
+            log "WARNING: the exchange did not start; the site deploy is unaffected. Last lines:"
+            tail -n 30 "$_ex_log" | sed 's/^/    /' || true
+        fi
+        rm -f "$_ex_log"
+        step_done
+    } 2>/dev/null || log "WARNING: the exchange step failed; the site deploy is unaffected."
 fi
 
 # ── Step 6: Prune stale images ───────────────────────────────────────────────

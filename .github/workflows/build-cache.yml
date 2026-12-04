@@ -32,4 +32,4 @@ jobs:
         # The same compression as the image build, so the cached layers need no conversion when they are exported.
         env:
           IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}
-        run: docker buildx bake -f docker-bake.hcl cache-deps cache-prisma cache-prod cache-media cache-vibe cache-go
+        run: docker buildx bake -f docker-bake.hcl cache-deps cache-prisma cache-prod cache-media cache-vibe cache-go cache-exchange

@@ -1,6 +1,23 @@
 # rmx-server: build context is this directory (`docker build -f exchange/Dockerfile exchange`).
-FROM rust:1-bookworm AS build
+#
+# Dependencies build in their own stage (cargo-chef), keyed on the manifests and Cargo.lock only, so a source edit
+# rebuilds the workspace crates and nothing else. CI keeps that stage in the registry cache `cache-deps`
+# (docker-bake.hcl `cache-exchange`, published by build-cache.yml), because an inline cache holds only the final
+# image's layers.
+FROM rust:1-bookworm AS chef
+RUN cargo install cargo-chef --locked --version ^0.1
 WORKDIR /src
+
+FROM chef AS planner
+COPY Cargo.toml Cargo.lock ./
+COPY crates ./crates
+RUN cargo chef prepare --recipe-path recipe.json
+
+FROM chef AS deps
+COPY --from=planner /src/recipe.json recipe.json
+RUN cargo chef cook --release --recipe-path recipe.json
+
+FROM deps AS build
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 RUN cargo build --release --locked -p rmx-server

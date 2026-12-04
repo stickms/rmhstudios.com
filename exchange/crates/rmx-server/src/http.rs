@@ -33,6 +33,10 @@ pub struct AppState {
     pub members: Mutex<HashMap<String, (i64, AccountId)>>,
     /// Colocated order-entry token buckets per account (REST is limited at the TS edge).
     pub colo_buckets: Mutex<HashMap<AccountId, Bucket>>,
+    /// How far the persister is behind; past its limits member orders are refused and `/health` fails.
+    pub lag: Arc<crate::db::PersistLag>,
+    pub ws_limits: crate::ws::WsLimits,
+    pub ws_conns: Mutex<crate::ws::WsConns>,
 }
 
 /// Token bucket: `rate` per second, up to `burst`.
@@ -188,6 +192,14 @@ async fn internal_auth(State(s): State<Shared>, req: Request, next: Next) -> Res
 }
 
 async fn health(State(s): State<Shared>) -> Response {
+    if s.lag.lagging(now_ms()) {
+        // Unhealthy, so compose and the status page see a database that has fallen behind.
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({ "ok": false, "persistBacklog": s.lag.queued() })),
+        )
+            .into_response();
+    }
     match s.actor.call(|c| c.state.last_seq).await {
         Ok(seq) => Json(json!({ "ok": true, "seq": seq })).into_response(),
         Err(_) => (
@@ -569,6 +581,14 @@ async fn place_order(
 /// Validates and submits an order for `id` (REST and colocated entry share this path).
 pub async fn submit_order(s: &Shared, id: AccountId, b: OrderBody) -> Result<Value, ApiError> {
     let order = parse_order(b, id)?;
+    if s.lag.lagging(now_ms()) {
+        // Acknowledging an order Postgres cannot keep would lose it on the next restart.
+        return Err(ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "exchange_unavailable",
+            "The exchange is catching up; try again shortly.",
+        ));
+    }
     s.actor
         .call(move |c: &mut Core| {
             // A rollover between `resolve` and here would leave `id` in the settled season.

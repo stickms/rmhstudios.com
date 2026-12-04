@@ -3,6 +3,7 @@
 //! the journal, the derived tables and the snapshot never disagree after a crash.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use rmx_core::{AccountId, Cents, Seq, Side, Ts, VolumeWindow};
@@ -16,6 +17,50 @@ use crate::driver::BOT_ACCOUNT_BASE;
 use crate::state::{side_str, tif_str, Candle, DbOp, OrderMeta, DAY_MS};
 
 pub const BATCH_MS: u64 = 250;
+
+/// Write batches the engine may have queued and not yet committed before it stops taking member orders. The engine
+/// sends a few a second, so this is minutes of backlog: Postgres is slow, not just one batch behind.
+pub const MAX_QUEUED_BATCHES: usize = 1_200;
+/// How long writes may keep failing before the engine stops taking member orders.
+pub const MAX_FAILING_MS: Ts = 15_000;
+
+/// How far the persister is behind the engine (review S2). The engine counts what it sends, the persister what it
+/// commits and when a write first failed. Past either limit the exchange is `lagging`: member order entry answers
+/// `exchange_unavailable`, `/health` answers 503 and the market's agents pause, so the queue stops growing.
+#[derive(Debug, Default)]
+pub struct PersistLag {
+    queued: AtomicUsize,
+    /// When the current run of failed writes began (epoch ms); 0 while writes succeed.
+    failing_since: AtomicI64,
+}
+
+impl PersistLag {
+    pub fn sent(&self) {
+        self.queued.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn written(&self, batches: usize) {
+        self.queued
+            .fetch_sub(batches.min(self.queued()), Ordering::Relaxed);
+        self.failing_since.store(0, Ordering::Relaxed);
+    }
+
+    /// Records a failed write; true on the first failure of a run.
+    pub fn failed(&self, now: Ts) -> bool {
+        self.failing_since
+            .compare_exchange(0, now.max(1), Ordering::Relaxed, Ordering::Relaxed)
+            .is_ok()
+    }
+
+    pub fn queued(&self) -> usize {
+        self.queued.load(Ordering::Relaxed)
+    }
+
+    pub fn lagging(&self, now: Ts) -> bool {
+        let since = self.failing_since.load(Ordering::Relaxed);
+        self.queued() > MAX_QUEUED_BATCHES || (since != 0 && now - since > MAX_FAILING_MS)
+    }
+}
 
 pub enum PersistMsg {
     Ops(Vec<DbOp>),
@@ -108,13 +153,21 @@ impl Batch {
 
 /// Runs until the channel closes. A failed batch is retried (never dropped): the engine keeps running and
 /// the batch grows until Postgres is back.
-pub async fn persister(pool: PgPool, mut rx: mpsc::UnboundedReceiver<PersistMsg>) {
+pub async fn persister(
+    pool: PgPool,
+    mut rx: mpsc::UnboundedReceiver<PersistMsg>,
+    lag: std::sync::Arc<PersistLag>,
+) {
     let mut batch = Batch::default();
+    let mut taken = 0usize;
     let mut waiters: Vec<oneshot::Sender<()>> = Vec::new();
     loop {
         // Wait for the first message of a batch, then gather for up to BATCH_MS.
         match rx.recv().await {
-            Some(PersistMsg::Ops(ops)) => ops.into_iter().for_each(|o| batch.add(o)),
+            Some(PersistMsg::Ops(ops)) => {
+                taken += 1;
+                ops.into_iter().for_each(|o| batch.add(o))
+            }
             Some(PersistMsg::Flush(w)) => waiters.push(w),
             None => {}
         }
@@ -122,7 +175,10 @@ pub async fn persister(pool: PgPool, mut rx: mpsc::UnboundedReceiver<PersistMsg>
         let mut closed = false;
         while waiters.is_empty() {
             match tokio::time::timeout_at(deadline, rx.recv()).await {
-                Ok(Some(PersistMsg::Ops(ops))) => ops.into_iter().for_each(|o| batch.add(o)),
+                Ok(Some(PersistMsg::Ops(ops))) => {
+                    taken += 1;
+                    ops.into_iter().for_each(|o| batch.add(o))
+                }
                 Ok(Some(PersistMsg::Flush(w))) => waiters.push(w),
                 Ok(None) => {
                     closed = true;
@@ -134,7 +190,10 @@ pub async fn persister(pool: PgPool, mut rx: mpsc::UnboundedReceiver<PersistMsg>
         // Take whatever is already queued too, so a flush covers everything sent before it.
         while let Ok(m) = rx.try_recv() {
             match m {
-                PersistMsg::Ops(ops) => ops.into_iter().for_each(|o| batch.add(o)),
+                PersistMsg::Ops(ops) => {
+                    taken += 1;
+                    ops.into_iter().for_each(|o| batch.add(o))
+                }
                 PersistMsg::Flush(w) => waiters.push(w),
             }
         }
@@ -145,13 +204,20 @@ pub async fn persister(pool: PgPool, mut rx: mpsc::UnboundedReceiver<PersistMsg>
                 match write_batch(&pool, &b).await {
                     Ok(()) => break,
                     Err(e) => {
-                        eprintln!("rmx-server: persisting a batch failed, retrying: {e}");
+                        if lag.failed(crate::core::now_ms()) {
+                            eprintln!(
+                                "rmx-server: ERROR: persisting a batch failed; retrying, and refusing member orders if it keeps failing: {e}"
+                            );
+                        } else {
+                            eprintln!("rmx-server: persisting a batch failed, retrying: {e}");
+                        }
                         tokio::time::sleep(Duration::from_millis(delay)).await;
                         delay = (delay * 2).min(5_000);
                     }
                 }
             }
         }
+        lag.written(std::mem::take(&mut taken));
         for w in waiters.drain(..) {
             let _ = w.send(());
         }
@@ -649,32 +715,81 @@ pub async fn volume_window(
     Ok(w)
 }
 
-/// Retention (spec "Persistence"): journal and trades 7 days (never past the latest snapshot), fills of bot
-/// accounts 1 day; ended bot orders 1 day too, since agents requote many times a second.
+/// Snapshots kept. Recovery needs only the newest; the older ones are fallbacks.
+pub const SNAPSHOTS_KEPT: i64 = 5;
+
+/// Rows one retention DELETE removes at most, so no statement holds its locks for long; each table is deleted in a
+/// loop of these until nothing matches. Autovacuum reclaims the space; nothing runs VACUUM FULL.
+pub const RETENTION_BATCH: u64 = 10_000;
+/// Journal rows older than the oldest kept snapshot are kept this much longer, for debugging a recent incident.
+pub const JOURNAL_MARGIN: &str = "2 hours";
+
+/// Retention, run hourly (spec "Persistence"):
+/// - the newest [`SNAPSHOTS_KEPT`] snapshots (one a minute);
+/// - the journal back to the oldest kept snapshot, so recovery can start from any of them, plus [`JOURNAL_MARGIN`].
+///   It is internal recovery data;
+/// - the public trade tape for 7 days;
+/// - candles and members' orders and fills forever (members' history).
+///
+/// Bot orders and fills are no longer written; the bot rows deleted below are from before that.
 pub async fn retention(pool: &PgPool) -> Result<(), sqlx::Error> {
-    sqlx::query(
-        "DELETE FROM exchange_journal WHERE ts < now() - interval '7 days'
-           AND seq <= COALESCE((SELECT MAX(seq) FROM exchange_snapshot), 0)",
+    delete_in_batches(
+        pool,
+        "exchange_snapshot",
+        "seq < COALESCE((SELECT MIN(seq) FROM (SELECT seq FROM exchange_snapshot ORDER BY seq DESC LIMIT $1) AS kept), 0)",
+        Some(SNAPSHOTS_KEPT),
     )
-    .execute(pool)
     .await?;
-    sqlx::query("DELETE FROM exchange_trade WHERE ts < now() - interval '7 days'")
-        .execute(pool)
-        .await?;
+    delete_in_batches(
+        pool,
+        "exchange_journal",
+        &format!(
+            "ts < now() - interval '{JOURNAL_MARGIN}' AND seq <= COALESCE((SELECT MIN(seq) FROM exchange_snapshot), 0)"
+        ),
+        None,
+    )
+    .await?;
+    delete_in_batches(pool, "exchange_trade", "ts < now() - interval '7 days'", None).await?;
     let bot = "(account_id >= $1 OR account_id IN (SELECT id FROM exchange_account WHERE is_bot))";
-    sqlx::query(&format!(
-        "DELETE FROM exchange_fill WHERE ts < now() - interval '1 day' AND {bot}"
-    ))
-    .bind(BOT_ACCOUNT_BASE as i64)
-    .execute(pool)
+    delete_in_batches(
+        pool,
+        "exchange_fill",
+        &format!("ts < now() - interval '1 day' AND {bot}"),
+        Some(BOT_ACCOUNT_BASE as i64),
+    )
     .await?;
-    sqlx::query(&format!(
-        "DELETE FROM exchange_order WHERE status <> 'open' AND updated_at < now() - interval '1 day' AND {bot}"
-    ))
-    .bind(BOT_ACCOUNT_BASE as i64)
-    .execute(pool)
+    delete_in_batches(
+        pool,
+        "exchange_order",
+        &format!("status <> 'open' AND updated_at < now() - interval '1 day' AND {bot}"),
+        Some(BOT_ACCOUNT_BASE as i64),
+    )
     .await?;
     Ok(())
+}
+
+/// `DELETE FROM table WHERE cond` in statements of at most [`RETENTION_BATCH`] rows. `cond` may use `$1` (`bind`).
+async fn delete_in_batches(
+    pool: &PgPool,
+    table: &str,
+    cond: &str,
+    bind: Option<i64>,
+) -> Result<u64, sqlx::Error> {
+    let sql = format!(
+        "DELETE FROM {table} WHERE ctid IN (SELECT ctid FROM {table} WHERE {cond} LIMIT {RETENTION_BATCH})"
+    );
+    let mut total = 0;
+    loop {
+        let mut q = sqlx::query(&sql);
+        if let Some(b) = bind {
+            q = q.bind(b);
+        }
+        let n = q.execute(pool).await?.rows_affected();
+        total += n;
+        if n < RETENTION_BATCH {
+            return Ok(total);
+        }
+    }
 }
 
 // ─── Reads (history the engine does not keep) ────────────────────────────

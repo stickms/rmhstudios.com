@@ -156,7 +156,7 @@ target "exchange" {
   output = [
     "type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true",
   ]
-  cache-from = ["type=registry,ref=${IMAGE_EXCHANGE}:latest"]
+  cache-from = ["type=registry,ref=${IMAGE_EXCHANGE}:cache-deps", "type=registry,ref=${IMAGE_EXCHANGE}:latest"]
   cache-to   = ["type=inline"]
 }
 
@@ -202,6 +202,17 @@ target "cache-vibe" {
   inherits = ["_cache"]
   target = "vibe-builder"
   cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-vibe,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
+}
+# rmx-server's cargo dependencies (exchange/Dockerfile stage `deps`), so an image build after a source-only change
+# compiles the workspace crates and nothing else.
+target "cache-exchange" {
+  context    = "./exchange"
+  dockerfile = "Dockerfile"
+  platforms  = ["linux/arm64"]
+  target     = "deps"
+  cache-from = ["type=registry,ref=${IMAGE_EXCHANGE}:cache-deps"]
+  output     = ["type=cacheonly"]
+  cache-to   = ["type=registry,ref=${IMAGE_EXCHANGE}:cache-deps,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
 }
 target "cache-go" {
   inherits = ["_cache"]

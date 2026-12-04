@@ -25,6 +25,14 @@ pub const STEP_MS: i64 = 250;
 pub const RMH20_BASE: f64 = 1000.0;
 
 const RING: usize = MAX_DELAY_STEPS + 1;
+/// Calm breaks: while a name's own volatility is below its median, an unannounced jump arrives at
+/// this rate (per day of calm time), sized as a share of the name's daily idiosyncratic vol, and
+/// lifts its volatility to `CALM_BREAK_VOL` sds. Half lands at once, the rest follows over about
+/// 25 s. No headline: resting quotes get run over.
+const CALM_BREAK_PER_DAY: f64 = 72.0;
+const CALM_BREAK_SIZE: f64 = 0.2;
+const CALM_BREAK_VOL: f64 = 3.0;
+const CALM_BREAK_STEPS: f64 = 100.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct StepOutput {
@@ -90,6 +98,8 @@ struct NameState {
     vol: Vol,
     next_jump: u64,
     jumps: u64,
+    /// Remainder of a calm break still to arrive; a 1/`CALM_BREAK_STEPS` share lands each step.
+    break_rest: f64,
 }
 
 pub struct Simulator {
@@ -100,6 +110,8 @@ pub struct Simulator {
     /// Recent sector factor values, a ring indexed by step, for delayed followers.
     history: Vec<[f64; RING]>,
     names: Vec<NameState>,
+    /// Calm breaks draw from their own stream so the rest of the value path is unchanged by them.
+    calm_rng: ChaCha8Rng,
     step: u64,
     ts: i64,
 }
@@ -111,6 +123,7 @@ impl Simulator {
         let mut param_rng = ChaCha8Rng::seed_from_u64(season_seed);
         let params = SeasonParams::draw(&mut param_rng);
         let mut rng = ChaCha8Rng::seed_from_u64(param_rng.next_u64());
+        let calm_rng = ChaCha8Rng::seed_from_u64(param_rng.next_u64());
 
         let factor = |rng: &mut ChaCha8Rng, rate: f64| FactorState {
             x: 0.0,
@@ -142,6 +155,7 @@ impl Simulator {
                     vol: Vol { l: 0.0 },
                     next_jump: wait(&mut rng, p.jump.rate),
                     jumps: 0,
+                    break_rest: 0.0,
                 }
             })
             .collect();
@@ -153,6 +167,7 @@ impl Simulator {
             market,
             sectors,
             names,
+            calm_rng,
             step: 0,
             ts: start_ts,
         }
@@ -259,6 +274,26 @@ impl Simulator {
                 });
             }
 
+            let follow = s.break_rest / CALM_BREAK_STEPS;
+            s.y += follow;
+            s.break_rest -= follow;
+            if s.vol.l < 0.0
+                && self
+                    .calm_rng
+                    .random_bool(CALM_BREAK_PER_DAY / crate::params::STEPS_PER_DAY)
+            {
+                let e: f64 = self.calm_rng.sample(Exp1);
+                let sign = if self.calm_rng.random_bool(0.5) {
+                    1.0
+                } else {
+                    -1.0
+                };
+                let j = sign * e * CALM_BREAK_SIZE * p.vol * crate::params::STEPS_PER_DAY.sqrt();
+                s.y += 0.5 * j;
+                s.break_rest += 0.5 * j;
+                s.vol.l = CALM_BREAK_VOL * p.vol_proc.sd;
+            }
+
             let k = inst.sector.index();
             let sector_x = self.history[k][(n as usize + RING - p.delay) % RING];
             let x = p.beta_m * self.market.x + p.beta_s * sector_x + s.y;
@@ -296,7 +331,11 @@ impl Simulator {
 
     /// Season opening value of each instrument (RMHUSD), before the first step.
     pub(crate) fn opening_values(&self) -> Vec<f64> {
-        self.params.instruments.iter().map(|p| p.base_price).collect()
+        self.params
+            .instruments
+            .iter()
+            .map(|p| p.base_price)
+            .collect()
     }
 
     /// Whether instrument `i` is its sector's hidden leader (receives sector shocks with no delay).
