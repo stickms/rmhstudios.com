@@ -93,6 +93,7 @@
   "col.symbol": "Symbol",
   "col.tif": "TIF",
   "col.time": "Time",
+  "col.value": "Value",
   "error.insufficientFunds": "Not enough cash for this order.",
   "error.insufficientMargin": "Not enough free cash for the short: it needs 50% of its value on top of the proceeds.",
   "error.insufficientPosition": "Not enough of this holding free to sell.",

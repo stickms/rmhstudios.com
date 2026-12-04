@@ -1,11 +1,18 @@
 /** Positions | Open orders | Fills | News, under the chart (desktop) or as phone tabs. */
-import { useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatDec } from '@features/rmexchange/engine/decimal';
-import { ExchangeError, type Position } from '@features/rmexchange/engine/types';
+import {
+  selectPositionBuyIn,
+  selectPositionLast,
+  selectPositionPnl,
+  selectPositionPnlPct,
+  selectPositionValue,
+} from '@features/rmexchange/engine/live-account';
+import { ExchangeError, type Dec, type Position } from '@features/rmexchange/engine/types';
 import { toneOf, useExchange, useExchangeStore, Num } from './context';
 import { errorMessage } from './errors';
 import { ShareTradeDialog } from './ShareTradeDialog';
@@ -25,28 +32,100 @@ const time = (ts: number) => new Date(ts).toLocaleTimeString([], { hour12: false
 const TH = 't-meta px-3 py-1 text-start font-normal text-site-text-muted';
 const TD = 't-body px-3 py-1.5 tabular-nums';
 
+/**
+ * One position, at live prices: last, market value, P&L ($ and %) and a short's buy-in price follow the symbol's
+ * ticker (engine/live-account.ts). Memoized on the snapshot's position, so a tick re-renders only its own row.
+ */
+const PositionRow = memo(function PositionRow({
+  p,
+  qd,
+  onShare,
+  onClose,
+}: {
+  p: Position;
+  qd: number;
+  onShare: (symbol: string) => void;
+  onClose: (p: Position, last: Dec | null) => void;
+}) {
+  const { t } = useTranslation('rmexchange');
+  const last = useExchange(useMemo(() => selectPositionLast(p.symbol), [p.symbol]));
+  const value = useExchange(useMemo(() => selectPositionValue(p.symbol), [p.symbol]));
+  const pnl = useExchange(useMemo(() => selectPositionPnl(p.symbol), [p.symbol])) ?? p.unrealizedPnl;
+  const pct = useExchange(useMemo(() => selectPositionPnlPct(p.symbol), [p.symbol]));
+  const buyInPx = useExchange(useMemo(() => selectPositionBuyIn(p.symbol), [p.symbol]));
+  const short = isShort(p);
+  return (
+    <tr
+      data-rmx-position={short ? 'short' : 'long'}
+      className={`border-b border-site-border ${short ? 'bg-site-danger/5' : ''}`}
+    >
+      <td className={TD}>
+        <span className="inline-flex items-center gap-1.5">
+          {p.symbol}
+          {short && (
+            <span className="t-meta rounded-site-sm border border-site-danger/50 px-1 leading-4 text-site-danger max-sm:sr-only">
+              {t('positions.short', { defaultValue: 'Short' })}
+            </span>
+          )}
+        </span>
+        {short && buyInPx && (
+          <span className="t-meta hidden text-site-text-muted sm:block">
+            {t('positions.buyInAt', { defaultValue: 'Buy-in near {{px}}', px: formatDec(buyInPx, 2) })}
+          </span>
+        )}
+      </td>
+      <td className={`${TD} text-end ${short ? 'text-site-danger' : ''}`}>{formatDec(p.qty, qd)}</td>
+      <td className={`${TD} text-end`}>{formatDec(p.avgPx, 2)}</td>
+      <td className={`${TD} hidden text-end sm:table-cell`}>{formatDec(last, 2)}</td>
+      <td className={`${TD} hidden text-end lg:table-cell`}>
+        <Num>{formatDec(value, 2)}</Num>
+      </td>
+      <td className={`${TD} text-end ${toneOf(pnl)}`}>
+        <Num>{formatDec(pnl, 2, { signed: true })}</Num>
+        {pct !== null && (
+          <span className="t-meta ms-1.5 max-sm:block max-sm:ms-0">
+            <Num>({formatDec(pct, 2, { signed: true })}%)</Num>
+          </span>
+        )}
+      </td>
+      <td className={`${TD} whitespace-nowrap text-end`}>
+        <Button size="xs" variant="ghost" onClick={() => onShare(p.symbol)}>
+          {t('share.action', { defaultValue: 'Share' })}
+        </Button>{' '}
+        <Button size="xs" onClick={() => onClose(p, last)}>
+          {short ? t('positions.cover', { defaultValue: 'Cover' }) : t('positions.close', { defaultValue: 'Close' })}
+        </Button>
+      </td>
+    </tr>
+  );
+});
+
 export function Positions() {
   const { t } = useTranslation('rmexchange');
   const ex = useExchangeStore();
   const positions = useExchange((s) => s.account?.positions ?? NO_POSITIONS);
   const markets = useExchange((s) => s.markets);
   const [share, setShare] = useState<TradeRef | null>(null);
+  const onShare = useCallback((symbol: string) => setShare({ kind: 'open', symbol }), []);
   // Close sells a long; Cover buys a short back. At market while the session is open, else a limit at the last.
-  const close = async (p: Position) => {
-    const m = markets.find((x) => x.symbol === p.symbol);
-    const short = isShort(p);
-    const side = short ? 'buy' : 'sell';
-    const qty = short ? p.qty.replace(/^-/, '') : p.qty;
-    try {
-      await ex.source.placeOrder(
-        m?.status === 'open'
-          ? { symbol: p.symbol, side, type: 'market', qty, tif: 'ioc' }
-          : { symbol: p.symbol, side, type: 'limit', qty, price: p.last ?? p.avgPx, tif: 'gtc' },
-      );
-    } catch (err) {
-      toast.error(errorMessage(t, err instanceof ExchangeError ? err.code : 'exchange_unavailable'));
-    }
-  };
+  const close = useCallback(
+    async (p: Position, last: Dec | null) => {
+      const m = markets.find((x) => x.symbol === p.symbol);
+      const short = isShort(p);
+      const side = short ? 'buy' : 'sell';
+      const qty = short ? p.qty.replace(/^-/, '') : p.qty;
+      try {
+        await ex.source.placeOrder(
+          m?.status === 'open'
+            ? { symbol: p.symbol, side, type: 'market', qty, tif: 'ioc' }
+            : { symbol: p.symbol, side, type: 'limit', qty, price: last ?? p.avgPx, tif: 'gtc' },
+        );
+      } catch (err) {
+        toast.error(errorMessage(t, err instanceof ExchangeError ? err.code : 'exchange_unavailable'));
+      }
+    },
+    [ex, markets, t],
+  );
   if (!positions.length) return <EmptyState title={t('positions.empty', { defaultValue: 'No positions yet' })} />;
   return (
     <>
@@ -58,6 +137,7 @@ export function Positions() {
             <th className={`${TH} text-end`}>{t('col.qty', { defaultValue: 'Qty' })}</th>
             <th className={`${TH} text-end`}>{t('col.avg', { defaultValue: 'Avg' })}</th>
             <th className={`${TH} hidden text-end sm:table-cell`}>{t('col.last', { defaultValue: 'Last' })}</th>
+            <th className={`${TH} hidden text-end lg:table-cell`}>{t('col.value', { defaultValue: 'Value' })}</th>
             <th className={`${TH} text-end`}>{t('col.pnl', { defaultValue: 'P&L' })}</th>
             <th className={TH}>
               <span className="sr-only">{t('col.actions', { defaultValue: 'Actions' })}</span>
@@ -66,45 +146,7 @@ export function Positions() {
         </thead>
         <tbody>
           {positions.map((p) => (
-            <tr
-              key={p.symbol}
-              data-rmx-position={isShort(p) ? 'short' : 'long'}
-              className={`border-b border-site-border ${isShort(p) ? 'bg-site-danger/5' : ''}`}
-            >
-              <td className={TD}>
-                <span className="inline-flex items-center gap-1.5">
-                  {p.symbol}
-                  {isShort(p) && (
-                    <span className="t-meta rounded-site-sm border border-site-danger/50 px-1 leading-4 text-site-danger max-sm:sr-only">
-                      {t('positions.short', { defaultValue: 'Short' })}
-                    </span>
-                  )}
-                </span>
-                {isShort(p) && p.buyInPx && (
-                  <span className="t-meta hidden text-site-text-muted sm:block">
-                    {t('positions.buyInAt', { defaultValue: 'Buy-in near {{px}}', px: formatDec(p.buyInPx, 2) })}
-                  </span>
-                )}
-              </td>
-              <td className={`${TD} text-end ${isShort(p) ? 'text-site-danger' : ''}`}>
-                {formatDec(p.qty, qdOf(p.symbol, markets))}
-              </td>
-              <td className={`${TD} text-end`}>{formatDec(p.avgPx, 2)}</td>
-              <td className={`${TD} hidden text-end sm:table-cell`}>{formatDec(p.last, 2)}</td>
-              <td className={`${TD} text-end ${toneOf(p.unrealizedPnl)}`}>
-                <Num>{formatDec(p.unrealizedPnl, 2, { signed: true })}</Num>
-              </td>
-              <td className={`${TD} whitespace-nowrap text-end`}>
-                <Button size="xs" variant="ghost" onClick={() => setShare({ kind: 'open', symbol: p.symbol })}>
-                  {t('share.action', { defaultValue: 'Share' })}
-                </Button>{' '}
-                <Button size="xs" onClick={() => close(p)}>
-                  {isShort(p)
-                    ? t('positions.cover', { defaultValue: 'Cover' })
-                    : t('positions.close', { defaultValue: 'Close' })}
-                </Button>
-              </td>
-            </tr>
+            <PositionRow key={p.symbol} p={p} qd={qdOf(p.symbol, markets)} onShare={onShare} onClose={close} />
           ))}
         </tbody>
       </table>

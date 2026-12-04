@@ -128,7 +128,9 @@ describe('positions', () => {
     expect(html).toContain('data-rmx-position="short"');
     expect(html).toContain('data-rmx-position="long"');
     expect(html).toContain('>Short<');
-    expect(html).toContain('Buy-in near 153.84');
+    // PEAR has a live ticker (last 100.00), so the buy-in follows it rather than the snapshot's 153.84:
+    // equity 2,000 - 500 + 902 = 2,402, maintenance 150, so 100 + (2,402 - 150) / (1.3 x 5) = 446.46.
+    expect(html).toContain('Buy-in near 446.46');
     expect(html).toContain('>Cover<');
     expect(html).toContain('>Close<');
   });
