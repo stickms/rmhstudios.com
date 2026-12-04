@@ -9,6 +9,7 @@ type Song = {
   hidden: boolean;
   autoHiddenAt: Date | null;
   reportCount: number;
+  title: string;
 };
 type Report = {
   id: string;
@@ -21,7 +22,17 @@ type Report = {
   targetUserId: string | null;
 };
 
-const h = vi.hoisted(() => ({ songs: [] as Song[], reports: [] as Report[], log: [] as string[] }));
+const h = vi.hoisted(() => ({
+  songs: [] as Song[],
+  reports: [] as Report[],
+  log: [] as string[],
+  notes: [] as { userId: string; preview: { key: string } }[],
+}));
+vi.mock('@/lib/notifications.server', () => ({
+  createNotification: async (n: { userId: string; preview: { key: string } }) => {
+    h.notes.push(n);
+  },
+}));
 
 const matches = (row: Record<string, unknown>, where: Record<string, unknown>): boolean =>
   Object.entries(where).every(([k, v]) => {
@@ -102,6 +113,7 @@ const song = (over: Partial<Song> = {}): Song => ({
   hidden: false,
   autoHiddenAt: null,
   reportCount: 0,
+  title: 'Blue',
   ...over,
 });
 const file = (reporterId: string, songId = 's1') =>
@@ -111,6 +123,7 @@ beforeEach(() => {
   h.songs = [song()];
   h.reports = [];
   h.log = [];
+  h.notes = [];
 });
 
 describe('reporting a song', () => {
@@ -183,5 +196,26 @@ describe('after the reports are decided', () => {
     for (const r of h.reports) r.status = 'DISMISSED';
     expect(await restoreReportedSong('s1')).toBe(false);
     expect(h.songs[0]?.hidden).toBe(true);
+  });
+});
+
+describe('telling the owner', () => {
+  it('sends one notice when the reports hide the song, none before', async () => {
+    await file('a');
+    await file('b');
+    expect(h.notes).toHaveLength(0);
+    await file('c');
+    expect(h.notes).toHaveLength(1);
+    expect(h.notes[0]!.userId).toBe('owner');
+    expect(h.notes[0]!.preview.key).toBe('music-song-hidden');
+  });
+
+  it('sends a restore notice only when a restore actually happens', async () => {
+    h.songs = [song({ hidden: true, autoHiddenAt: new Date() })];
+    expect(await restoreReportedSong('s1')).toBe(true);
+    expect(h.notes).toHaveLength(1);
+    expect(h.notes[0]!.preview.key).toBe('music-song-restored');
+    expect(await restoreReportedSong('s1')).toBe(false);
+    expect(h.notes).toHaveLength(1);
   });
 });
