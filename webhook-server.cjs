@@ -225,6 +225,12 @@ http
         res.writeHead(400);
         return res.end('Approved candidate image digests are required');
       }
+      // The exchange digest is optional (releases from before rmx-server joined the bake have none) but, when sent,
+      // must be well formed: a bad one is refused, never dropped into a by-tag pull.
+      if (images.exchange !== undefined && !/^sha256:[0-9a-f]{64}$/.test(images.exchange || '')) {
+        res.writeHead(400);
+        return res.end('Malformed exchange image digest');
+      }
       const deployArgs = [DEPLOY_SCRIPT, environment, sha];
       try {
         const previousRequest = readState(
@@ -278,6 +284,8 @@ http
           DEPLOY_REQUESTED_AT: String(Math.floor(Date.now() / 1000)),
           RELEASE_EXPECT_WEB_DIGEST: images.web,
           RELEASE_EXPECT_FULL_DIGEST: images.full,
+          // Optional: a release built before rmx-server joined the bake has none, and deploy.sh then pulls by SHA tag.
+          RELEASE_EXPECT_EXCHANGE_DIGEST: images.exchange || '',
         },
       });
       fs.closeSync(logFd);

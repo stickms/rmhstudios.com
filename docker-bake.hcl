@@ -6,6 +6,9 @@ variable "IMAGE_WEB" {
 variable "IMAGE_FULL" {
   default = "ghcr.io/stickms/rmhstudios-app-full"
 }
+variable "IMAGE_EXCHANGE" {
+  default = "ghcr.io/stickms/rmhstudios-exchange"
+}
 
 variable "GIT_SHA" {
   default = "dev"
@@ -135,6 +138,25 @@ target "full" {
     "type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true",
   ]
   cache-from = ["type=registry,ref=${IMAGE_FULL}:latest", "type=registry,ref=${IMAGE_FULL}:cache-go"]
+  cache-to   = ["type=inline"]
+}
+
+# RMexcHange's rmx-server (exchange/): its own Rust workspace and Dockerfile, so it shares no stage with web/full.
+# Not in the default group: deploy.yml and candidate-image.yml name it. Cached like `full`: the previous image
+# carries its layers inline (the cargo build is one layer, keyed on Cargo.lock + crates/).
+target "exchange" {
+  context    = "./exchange"
+  dockerfile = "Dockerfile"
+  platforms  = ["linux/arm64"]
+  provenance = false
+  tags = [
+    "${IMAGE_EXCHANGE}:${GIT_SHA}",
+    "${IMAGE_EXCHANGE}:latest",
+  ]
+  output = [
+    "type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true",
+  ]
+  cache-from = ["type=registry,ref=${IMAGE_EXCHANGE}:latest"]
   cache-to   = ["type=inline"]
 }
 

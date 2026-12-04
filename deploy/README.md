@@ -243,3 +243,18 @@ single-instance. `web` runs multiple Nitro cluster workers in one container; the
 Horizontal scaling of the realtime hubs would need sticky sessions plus a shared
 backplane first — see the scalability audit in
 [`../docs/archive/2026/scalability-audit-2026-07-17.md`](../docs/archive/2026/scalability-audit-2026-07-17.md).
+
+## Enabling RMexcHange (rmx-server)
+
+The `exchange` compose service is off until both of these are in `.env.production`:
+
+1. `RMX_INTERNAL_SECRET=<a long random string>`: web and rmx-server share it. While it is empty, every
+   `/api/v1/exchange/*` route answers 503 and the page shows "Exchange offline".
+2. `COMPOSE_PROFILES=exchange` (comma-separated with any other profile). From then on, a failed exchange image pull fails
+   the deploy. While the profile is off, deploy.sh only warns and the site deploy goes on.
+
+Start it the first time with `docker compose -p rmhstudios-prod --env-file .env.production --profile exchange up -d exchange`.
+Each deploy retags `rmhstudios-prod-exchange:latest`, then runs `dc up -d` with no service list. Compose picks the
+`exchange` service up only if it reads `COMPOSE_PROFILES` from `--env-file`. This has not been checked on the VPS's
+Compose version. After the first enabled deploy, check that `docker ps` shows the exchange on the new image. If it
+does not, run the command above after each deploy. The engine recovers from its latest snapshot and the journal.

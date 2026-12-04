@@ -1,0 +1,24 @@
+[package]
+name = "rmx-server"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+description = "RMexcHange server: engine actor, internal HTTP API, WebSocket stream, Postgres persistence."
+
+[dependencies]
+rmx-core = { path = "../rmx-core" }
+rmx-sim = { path = "../rmx-sim" }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio", "ws"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hmac = "0.12"
+sha2 = "0.10"
+base64 = "0.22"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+tokio-tungstenite = "0.29"

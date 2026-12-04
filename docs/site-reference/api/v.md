@@ -29,6 +29,21 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/v1/events/:id/cancel` | `OPTIONS` `POST` | `app/routes/api/v1/events/$id/cancel.ts` |
 | `/api/v1/events/:id/rsvp` | `DELETE` `OPTIONS` `PUT` | `app/routes/api/v1/events/$id/rsvp.ts` |
 | `/api/v1/events/:id/updates` | `GET` `OPTIONS` `POST` | `app/routes/api/v1/events/$id/updates.ts` |
+| `/api/v1/exchange/:sym/candles` | `GET` `OPTIONS` | `app/routes/api/v1/exchange/index/$sym/candles.ts` |
+| `/api/v1/exchange/account` | `GET` `OPTIONS` | `app/routes/api/v1/exchange/account.ts` |
+| `/api/v1/exchange/fills` | `GET` `OPTIONS` | `app/routes/api/v1/exchange/fills.ts` |
+| `/api/v1/exchange/firms` | `GET` `OPTIONS` | `app/routes/api/v1/exchange/firms.ts` |
+| `/api/v1/exchange/leaderboard` | `GET` `OPTIONS` | `app/routes/api/v1/exchange/leaderboard.ts` |
+| `/api/v1/exchange/markets` | `GET` `OPTIONS` | `app/routes/api/v1/exchange/markets.ts` |
+| `/api/v1/exchange/markets/:sym/book` | `GET` `OPTIONS` | `app/routes/api/v1/exchange/markets/$sym/book.ts` |
+| `/api/v1/exchange/markets/:sym/candles` | `GET` `OPTIONS` | `app/routes/api/v1/exchange/markets/$sym/candles.ts` |
+| `/api/v1/exchange/markets/:sym/ticker` | `GET` `OPTIONS` | `app/routes/api/v1/exchange/markets/$sym/ticker.ts` |
+| `/api/v1/exchange/markets/:sym/trades` | `GET` `OPTIONS` | `app/routes/api/v1/exchange/markets/$sym/trades.ts` |
+| `/api/v1/exchange/news` | `GET` `OPTIONS` | `app/routes/api/v1/exchange/news.ts` |
+| `/api/v1/exchange/orders` | `DELETE` `GET` `OPTIONS` `POST` | `app/routes/api/v1/exchange/orders.ts` |
+| `/api/v1/exchange/orders/:id` | `DELETE` `OPTIONS` | `app/routes/api/v1/exchange/orders/$id.ts` |
+| `/api/v1/exchange/seasons/current` | `GET` `OPTIONS` | `app/routes/api/v1/exchange/seasons/current.ts` |
+| `/api/v1/exchange/stream-token` | `OPTIONS` `POST` | `app/routes/api/v1/exchange/stream-token.ts` |
 | `/api/v1/feed` | `GET` `OPTIONS` | `app/routes/api/v1/feed.ts` |
 | `/api/v1/feeds/:id/posts` | `GET` `OPTIONS` | `app/routes/api/v1/feeds/$id/posts.ts` |
 | `/api/v1/games` | `GET` `OPTIONS` | `app/routes/api/v1/games.ts` |

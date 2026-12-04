@@ -17,6 +17,7 @@ permissions:
 env:
   IMAGE_WEB: ghcr.io/stickms/rmhstudios-app
   IMAGE_FULL: ghcr.io/stickms/rmhstudios-app-full
+  IMAGE_EXCHANGE: ghcr.io/stickms/rmhstudios-exchange
 
 jobs:
   # Docs-only and test-only pushes cannot change either image. classify-change.mjs is the same proof web-ci and
@@ -75,6 +76,7 @@ jobs:
       discord_msg_id: ${{ steps.discord_out.outputs.id }}
       web_digest: ${{ steps.images.outputs.web }}
       full_digest: ${{ steps.images.outputs.full }}
+      exchange_digest: ${{ steps.images.outputs.exchange }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -171,7 +173,7 @@ jobs:
           GIT_SHA: ${{ github.sha }}
         run: nohup bash scripts/ci/candidate-smoke.sh prepare > "$RUNNER_TEMP/candidate-pg.log" 2>&1 &
 
-      - name: Build + push both images (bake, single graph)
+      - name: Build + push the images (bake, single graph; exchange is rmx-server)
         id: images
         env:
           GIT_SHA: ${{ github.sha }}
@@ -190,9 +192,9 @@ jobs:
           set -euo pipefail
           export STATIC_ASSET_VERSIONS=$(node scripts/static-asset-versions.mjs)
           # --progress=plain + tee: the log feeds the per-step timing summary below (pipefail keeps bake's exit code).
-          docker buildx bake -f docker-bake.hcl --progress=plain --metadata-file "$RUNNER_TEMP/images.json" --push web full 2>&1 | tee "$RUNNER_TEMP/bake.log"
-          jq '{web: .web["containerimage.digest"], full: .full["containerimage.digest"]}' "$RUNNER_TEMP/images.json" > "$RUNNER_TEMP/release-images.json"
-          jq -er '"web=" + .web, "full=" + .full' "$RUNNER_TEMP/release-images.json" >> "$GITHUB_OUTPUT"
+          docker buildx bake -f docker-bake.hcl --progress=plain --metadata-file "$RUNNER_TEMP/images.json" --push web full exchange 2>&1 | tee "$RUNNER_TEMP/bake.log"
+          jq '{web: .web["containerimage.digest"], full: .full["containerimage.digest"], exchange: .exchange["containerimage.digest"]}' "$RUNNER_TEMP/images.json" > "$RUNNER_TEMP/release-images.json"
+          jq -er '"web=" + .web, "full=" + .full, "exchange=" + .exchange' "$RUNNER_TEMP/release-images.json" >> "$GITHUB_OUTPUT"
 
       - name: Summarize image build timing
         if: always()
@@ -444,6 +446,7 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
           WEB_DIGEST: ${{ needs.build.outputs.web_digest }}
           FULL_DIGEST: ${{ needs.build.outputs.full_digest }}
+          EXCHANGE_DIGEST: ${{ needs.build.outputs.exchange_digest }}
           DISCORD_MSG_ID: ${{ needs.build.outputs.discord_msg_id }}
         run: node .github/scripts/release-webhook.mjs trigger
 

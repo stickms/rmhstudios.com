@@ -1528,6 +1528,154 @@ export interface MarkMyNotificationsReadArgs {
 
 export type MarkMyNotificationsReadResponse = { updated: number };
 
+export type ListExchangeMarketsResponse = { symbol: string; name: string; kind: string; sector: string; tickSize: string; qtyDecimals: number; status: string; nextChange: number }[];
+
+export interface GetExchangeTickerArgs {
+  /** The symbol, e.g. `PEAR`. */
+  sym: string;
+}
+
+export type GetExchangeTickerResponse = { symbol: string; last: string; bid: string; ask: string; bidSize: string; askSize: string; sessionOpen: boolean; high: string; low: string; volume: string; change: string; changePct: string; ts: number };
+
+export interface GetExchangeBookArgs {
+  /** The symbol, e.g. `PEAR`. */
+  sym: string;
+  /** Levels per side, 1-100 (default 20). */
+  depth?: number;
+}
+
+export type GetExchangeBookResponse = { seq: number; ts: number; bids: string[][]; asks: string[][] };
+
+export interface ListExchangeTradesArgs {
+  /** The symbol, e.g. `PEAR`. */
+  sym: string;
+  /** At most this many, 1-1000 (default 100). */
+  limit?: number;
+  /** Only trades with a lower id than this. */
+  before?: string;
+}
+
+export type ListExchangeTradesResponse = { id: string; px: string; qty: string; aggressor: string; ts: number }[];
+
+export interface ListExchangeCandlesArgs {
+  /** The symbol, e.g. `PEAR`. */
+  sym: string;
+  /** `1m`, `5m`, `15m`, `1h` or `1d`. */
+  interval: string;
+  /** Bars opening at or after this time (epoch ms or ISO 8601). */
+  from?: string;
+  /** Bars opening before this time (epoch ms or ISO 8601). */
+  to?: string;
+  /** At most this many bars, 1-1000. */
+  limit?: number;
+}
+
+export type ListExchangeCandlesResponse = { t: number; o: string; h: string; l: string; c: string; v: string }[];
+
+export interface ListExchangeIndexCandlesArgs {
+  /** The index, `RMH20`. */
+  sym: string;
+  /** `1m`, `5m`, `15m`, `1h` or `1d`. */
+  interval: string;
+  /** Bars opening at or after this time (epoch ms or ISO 8601). */
+  from?: string;
+  /** Bars opening before this time (epoch ms or ISO 8601). */
+  to?: string;
+  /** At most this many bars, 1-1000. */
+  limit?: number;
+}
+
+export type ListExchangeIndexCandlesResponse = { t: number; o: string; h: string; l: string; c: string; v: string }[];
+
+export interface ListExchangeNewsArgs {
+  /** Only news about this symbol. */
+  symbol?: string;
+  /** At most this many, 1-200. */
+  limit?: number;
+  /** Only items with a lower id than this. */
+  before?: string;
+}
+
+export type ListExchangeNewsResponse = { id: string; ts: number; symbols: string[]; headline: string }[];
+
+export interface GetExchangeLeaderboardArgs {
+  /** A season id (default: the current season). */
+  season?: string;
+}
+
+export type GetExchangeLeaderboardResponse = { rank: number; name: string; handle: string; returnPct: string; equity: string }[];
+
+export type GetExchangeSeasonResponse = { id: string; startsAt: number; endsAt: number };
+
+export type ListExchangeFirmsResponse = { id: string; name: string; instruments: string[]; equity: string; pnlDay: string; pnlSeason: string; volume: string; marketSharePct: string; avgSpreadBp: string; asOf: number }[];
+
+export type GetExchangeAccountResponse = { cash: string; reserved: string; equity: string; positions: { symbol: string; qty: string; avgPx: string; last: string; unrealizedPnl: string }[]; season: { id: string; startsAt: number; endsAt: number }; feeTier: number; volume30d: string; nextTierAt: string };
+
+export interface ListExchangeOrdersArgs {
+  /** `open` (default) or `all`. */
+  status?: string;
+  /** Only orders in this symbol. */
+  symbol?: string;
+  /** At most this many, 1-500. */
+  limit?: number;
+}
+
+export type ListExchangeOrdersResponse = { id: string; clientOrderId: unknown; symbol: string; side: string; type: string; price: string; qty: string; filledQty: string; tif: string; postOnly: boolean; status: string; createdAt: number; updatedAt: number }[];
+
+export interface PlaceExchangeOrderBody {
+  /** e.g. `PEAR`. */
+  symbol?: string;
+  /** `buy` or `sell`. */
+  side?: string;
+  /** `limit` or `market`. */
+  type?: string;
+  /** Decimal string, up to the market’s `qtyDecimals`. */
+  qty?: string;
+  /** Decimal string; required for `limit`, refused for `market`. */
+  price?: string;
+  /** `gtc`, `ioc` or `day`. */
+  tif?: string;
+  /** Refuse the order if it would take liquidity. */
+  postOnly?: boolean;
+  /** Your own id for the order, up to 64 characters. */
+  clientOrderId?: string;
+}
+
+export interface PlaceExchangeOrderArgs {
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: PlaceExchangeOrderBody;
+}
+
+export type PlaceExchangeOrderResponse = { id: string; clientOrderId: unknown; symbol: string; side: string; type: string; price: string; qty: string; filledQty: string; tif: string; postOnly: boolean; status: string; createdAt: number; updatedAt: number };
+
+export interface CancelAllExchangeOrdersArgs {
+  /** Only orders in this symbol. */
+  symbol?: string;
+}
+
+export type CancelAllExchangeOrdersResponse = { cancelled: number };
+
+export interface CancelExchangeOrderArgs {
+  /** The order id. */
+  id: string;
+}
+
+export type CancelExchangeOrderResponse = { id: string; clientOrderId: unknown; symbol: string; side: string; type: string; price: string; qty: string; filledQty: string; tif: string; postOnly: boolean; status: string; createdAt: number; updatedAt: number };
+
+export interface ListExchangeFillsArgs {
+  /** Only fills in this symbol. */
+  symbol?: string;
+  /** At most this many, 1-500. */
+  limit?: number;
+  /** Only fills with a lower id than this. */
+  before?: string;
+}
+
+export type ListExchangeFillsResponse = { id: string; orderId: string; symbol: string; side: string; px: string; qty: string; fee: string; liquidity: string; ts: number }[];
+
+export type CreateExchangeStreamTokenResponse = { token: string; exp: number };
+
 export class RmhClient {
   private apiKey: string;
   private baseUrl: string;
@@ -2232,5 +2380,90 @@ export class RmhClient {
   /** Mark your notifications read (scope: write:notifications) */
   markMyNotificationsRead(args: MarkMyNotificationsReadArgs): Promise<MarkMyNotificationsReadResponse> {
     return this.request<MarkMyNotificationsReadResponse>("POST", { path: "/api/v1/me/notifications/read", body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List markets (scope: read:market) */
+  listExchangeMarkets(): Promise<ListExchangeMarketsResponse> {
+    return this.request<ListExchangeMarketsResponse>("GET", { path: "/api/v1/exchange/markets" });
+  }
+
+  /** Get a ticker (scope: read:market) */
+  getExchangeTicker(args: GetExchangeTickerArgs): Promise<GetExchangeTickerResponse> {
+    return this.request<GetExchangeTickerResponse>("GET", { path: "/api/v1/exchange/markets/{sym}/ticker", pathParams: { sym: args.sym } });
+  }
+
+  /** Get the order book (scope: read:market) */
+  getExchangeBook(args: GetExchangeBookArgs): Promise<GetExchangeBookResponse> {
+    return this.request<GetExchangeBookResponse>("GET", { path: "/api/v1/exchange/markets/{sym}/book", pathParams: { sym: args.sym }, query: { depth: args.depth } });
+  }
+
+  /** List recent trades (scope: read:market) */
+  listExchangeTrades(args: ListExchangeTradesArgs): Promise<ListExchangeTradesResponse> {
+    return this.request<ListExchangeTradesResponse>("GET", { path: "/api/v1/exchange/markets/{sym}/trades", pathParams: { sym: args.sym }, query: { limit: args.limit, before: args.before } });
+  }
+
+  /** List candles (scope: read:market) */
+  listExchangeCandles(args: ListExchangeCandlesArgs): Promise<ListExchangeCandlesResponse> {
+    return this.request<ListExchangeCandlesResponse>("GET", { path: "/api/v1/exchange/markets/{sym}/candles", pathParams: { sym: args.sym }, query: { interval: args.interval, from: args.from, to: args.to, limit: args.limit } });
+  }
+
+  /** List index candles (scope: read:market) */
+  listExchangeIndexCandles(args: ListExchangeIndexCandlesArgs): Promise<ListExchangeIndexCandlesResponse> {
+    return this.request<ListExchangeIndexCandlesResponse>("GET", { path: "/api/v1/exchange/index/{sym}/candles", pathParams: { sym: args.sym }, query: { interval: args.interval, from: args.from, to: args.to, limit: args.limit } });
+  }
+
+  /** List market news (scope: read:market) */
+  listExchangeNews(args: ListExchangeNewsArgs = {}): Promise<ListExchangeNewsResponse> {
+    return this.request<ListExchangeNewsResponse>("GET", { path: "/api/v1/exchange/news", query: { symbol: args.symbol, limit: args.limit, before: args.before } });
+  }
+
+  /** Get the leaderboard (scope: read:market) */
+  getExchangeLeaderboard(args: GetExchangeLeaderboardArgs = {}): Promise<GetExchangeLeaderboardResponse> {
+    return this.request<GetExchangeLeaderboardResponse>("GET", { path: "/api/v1/exchange/leaderboard", query: { season: args.season } });
+  }
+
+  /** Get the current season (scope: read:market) */
+  getExchangeSeason(): Promise<GetExchangeSeasonResponse> {
+    return this.request<GetExchangeSeasonResponse>("GET", { path: "/api/v1/exchange/seasons/current" });
+  }
+
+  /** List the market-making firms (scope: read:market) */
+  listExchangeFirms(): Promise<ListExchangeFirmsResponse> {
+    return this.request<ListExchangeFirmsResponse>("GET", { path: "/api/v1/exchange/firms" });
+  }
+
+  /** Get your exchange account (scope: read:account) */
+  getExchangeAccount(): Promise<GetExchangeAccountResponse> {
+    return this.request<GetExchangeAccountResponse>("GET", { path: "/api/v1/exchange/account" });
+  }
+
+  /** List your orders (scope: read:account) */
+  listExchangeOrders(args: ListExchangeOrdersArgs = {}): Promise<ListExchangeOrdersResponse> {
+    return this.request<ListExchangeOrdersResponse>("GET", { path: "/api/v1/exchange/orders", query: { status: args.status, symbol: args.symbol, limit: args.limit } });
+  }
+
+  /** Place an order (scope: trade:orders) */
+  placeExchangeOrder(args: PlaceExchangeOrderArgs): Promise<PlaceExchangeOrderResponse> {
+    return this.request<PlaceExchangeOrderResponse>("POST", { path: "/api/v1/exchange/orders", body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Cancel all your orders (scope: trade:orders) */
+  cancelAllExchangeOrders(args: CancelAllExchangeOrdersArgs = {}): Promise<CancelAllExchangeOrdersResponse> {
+    return this.request<CancelAllExchangeOrdersResponse>("DELETE", { path: "/api/v1/exchange/orders", query: { symbol: args.symbol } });
+  }
+
+  /** Cancel an order (scope: trade:orders) */
+  cancelExchangeOrder(args: CancelExchangeOrderArgs): Promise<CancelExchangeOrderResponse> {
+    return this.request<CancelExchangeOrderResponse>("DELETE", { path: "/api/v1/exchange/orders/{id}", pathParams: { id: args.id } });
+  }
+
+  /** List your fills (scope: read:account) */
+  listExchangeFills(args: ListExchangeFillsArgs = {}): Promise<ListExchangeFillsResponse> {
+    return this.request<ListExchangeFillsResponse>("GET", { path: "/api/v1/exchange/fills", query: { symbol: args.symbol, limit: args.limit, before: args.before } });
+  }
+
+  /** Get a stream token (scope: read:account) */
+  createExchangeStreamToken(): Promise<CreateExchangeStreamTokenResponse> {
+    return this.request<CreateExchangeStreamTokenResponse>("POST", { path: "/api/v1/exchange/stream-token" });
   }
 }

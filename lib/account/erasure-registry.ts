@@ -1802,6 +1802,18 @@ export const PLAIN_MEMBER_COLUMNS: Record<string, PlainMemberEntry> = {
       'The member\'s own "removed from this chat" marks. They exist only to stop an invite link bringing the member back; an erased account cannot be brought back.',
   },
   CommunityCensus: { decision: 'deidentify', columns: ['createdById'], reason: STAFF_CONTENT_TOMBSTONE },
+  ExchangeAccount: {
+    decision: 'deidentify',
+    columns: ['userId'],
+    reason:
+      "RMexcHange's play-money account stays (rmx-server holds it in its engine and the season's books must balance); `userId` is optional and is nulled, so the account names nobody and drops off the leaderboard, which reads only rows with a member. rmx-server's in-memory member cache forgets it at the next restart or season rollover; until then nobody can sign in as the erased member to use it.",
+  },
+  ExchangeVolumeDaily: {
+    decision: 'erase',
+    columns: ['userId'],
+    reason:
+      "RMexcHange's per-day traded volume behind the member's fee tier: numbers about the member only, so the rows go (`userId` is part of the key).",
+  },
   CommunityChallenge: { decision: 'deidentify', columns: ['createdById'], reason: STAFF_CONTENT_TOMBSTONE },
   CommunityGoal: { decision: 'deidentify', columns: ['createdById'], reason: STAFF_CONTENT_TOMBSTONE },
   CommunityMemberEvent: {

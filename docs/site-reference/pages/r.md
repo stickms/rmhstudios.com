@@ -50,6 +50,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/ref/:code` | Join RMH Studios | public | `app/routes/ref.$code.tsx` |
 | `/replays/:id` | — | public | `app/routes/replays.$id.tsx` |
 | `/reset-password` | Reset password | public | `app/routes/reset-password.tsx` |
+| `/rmexchange` | — | public | `app/routes/rmexchange.tsx` |
 | `/rmh-capital` | — | public | `app/routes/rmh-capital/index.tsx` |
 | `/rmh-capital/businesses` | — | public | `app/routes/rmh-capital/businesses.tsx` |
 | `/rmh-capital/careers` | — | public | `app/routes/rmh-capital/careers.tsx` |

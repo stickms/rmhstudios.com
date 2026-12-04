@@ -138,6 +138,9 @@ export const BOARD_PRIVACY_READ_PATHS = [
 
   // s15-09 dream-rift-coop
   'features/dream-rift/engine/coop-runs.server.ts',
+
+  // RMexcHange: the season board ranked by rmx-server, named here
+  'lib/exchange/leaderboard.server.ts',
 ] as const;
 
 /**
@@ -162,6 +165,10 @@ export const BOARD_PRIVACY_EXEMPT: Readonly<Record<string, BoardPrivacyExemption
   'features/altair/api/altair.coop-place.server.ts': {
     reason: 'The HTTP shape of the co-op own place only: the count and the hidden-member filter are in coop-record.',
     via: 'features/altair/engine/coop-record.server.ts',
+  },
+  'app/routes/api/v1/exchange/leaderboard.ts': {
+    reason: 'The HTTP shape of the RMexcHange season board: rmx-server ranks it and lib/exchange drops hidden members.',
+    via: 'lib/exchange/leaderboard.server.ts',
   },
   'lib/game/api/games.$id.leaderboard.server.ts': {
     reason: 'The HTTP shape only: every row comes from the game adapters.',

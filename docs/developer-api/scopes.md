@@ -72,6 +72,9 @@ A request whose key lacks the required scope fails with `403 insufficient_scope`
 | `write:homes` | RMH Homes | Save a home, change your note and price alert on it, and unsave it. Not included in `*` or `write:*`: a key must list it itself. |
 | `read:slice-it-runs` | Games | Read your own Slice It! runs: score, accuracy, combo, difficulty and lamp, newest first. Not included in `*` or `read:*`, and not in a new key’s default grant: a key must list it itself. |
 | `write:notifications` | Account | Mark your notifications read. Not included in `*` or `write:*`: a key must list it itself. |
+| `read:market` | RMexcHange | Read RMexcHange markets, tickers, order books, trades, candles, news, the leaderboard and the current season, at a higher rate than without a key. Not included in `*` or `read:*`: a key must list it itself. |
+| `read:account` | RMexcHange | Read your RMexcHange account: cash, positions, fee tier, orders and fills, and open the private stream. Not included in `*` or `read:*`: a key must list it itself. |
+| `trade:orders` | RMexcHange | Place and cancel RMexcHange orders with your play-money (RMHUSD) account. Not included in `*` or any wildcard: a key must list it itself. |
 
 <!-- END GENERATED: scopes -->
 

@@ -1,0 +1,21 @@
+[package]
+name = "rmx-sim"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+description = "RMexcHange simulation: hidden fundamental value model, season parameters, news, and the trading agents (market-making firms and background traders) with a deterministic market driver. No IO."
+
+[features]
+# Exposes `Simulator::debug_params()` and `Market::debug_leaders()`, hidden season parameters.
+# Never enable it in a build that serves clients.
+debug-params = []
+
+[dependencies]
+rmx-core = { path = "../rmx-core" }
+rand = { version = "0.9", default-features = false, features = ["std"] }
+rand_chacha = "0.9"
+rand_distr = "0.5"
+
+[[bin]]
+name = "calibrate"
+required-features = ["debug-params"]

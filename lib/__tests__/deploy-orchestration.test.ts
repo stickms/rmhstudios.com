@@ -28,6 +28,8 @@ function fixture(
   options: {
     realFlock?: boolean;
     fakeDisk?: boolean;
+    /** Extra lines for `.env.production`. */
+    env?: string;
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), 'rmh-deploy-orchestration-'));
@@ -36,7 +38,10 @@ function fixture(
   mkdirSync(join(dir, 'bin'));
   copyFileSync(resolve('deploy.sh'), join(dir, 'deploy.sh'));
   copyFileSync(resolve('deploy/release-state.mjs'), join(dir, 'deploy/release-state.mjs'));
-  writeFileSync(join(dir, '.env.production'), 'DATABASE_URL=postgresql://fixture:fixture@db:5432/rmh\n');
+  writeFileSync(
+    join(dir, '.env.production'),
+    'DATABASE_URL=postgresql://fixture:fixture@db:5432/rmh\n' + (options.env ?? ''),
+  );
   writeFileSync(join(dir, 'head'), shaA);
   writeFileSync(
     join(dir, 'deploy/hotswap-web.sh'),
@@ -86,6 +91,9 @@ if [ "$1" = pull ]; then
     echo 'write /var/lib/docker/tmp/layer: no space left on device' >&2; exit 1
   fi
   if [ "\${MOCK_PULL_FAIL:-0}" = 1 ]; then echo 'manifest unknown' >&2; exit 1; fi
+  case "$2" in *rmhstudios-exchange*)
+    if [ "\${MOCK_PULL_FAIL_EXCHANGE:-0}" = 1 ]; then echo 'manifest unknown' >&2; exit 1; fi ;;
+  esac
 fi
 case "$*" in
   *'builder prune -af'*) touch "$MOCK_ROOT/reclaimed" ;;
@@ -219,6 +227,45 @@ describe('production deploy orchestration', () => {
     });
     expect(result.status, result.stdout + result.stderr).not.toBe(0);
     expect(pulls(docker)).toHaveLength(4);
+    expect(readState(stateDir, 'live')?.sha).toBe(shaA);
+  }, 25_000);
+  // rmx-server rides along only when the release names its digest, and then only by that digest, never by tag.
+  it('pulls the exchange image by its digest, and fails the release when that pull fails', () => {
+    const digest = `sha256:${'e'.repeat(64)}`;
+    const { result, docker, stateDir } = fixture({
+      RELEASE_EXPECT_EXCHANGE_DIGEST: digest,
+      MOCK_PULL_NOSPACE: 'always',
+    });
+    expect(result.status, result.stdout + result.stderr).not.toBe(0);
+    expect(pulls(docker)).toHaveLength(6);
+    expect(pulls(docker)).toContain(`pull ghcr.io/stickms/rmhstudios-exchange@${digest}`);
+    expect(docker).not.toContain('pull ghcr.io/stickms/rmhstudios-exchange:');
+    expect(readState(stateDir, 'live')?.sha).toBe(shaA);
+  }, 25_000);
+  // The exchange is optional until its compose profile is on: its pull must not hold up a site deploy before then.
+  it('goes on without the exchange image when its pull fails and the exchange profile is off', () => {
+    const digest = `sha256:${'e'.repeat(64)}`;
+    const { result, docker } = fixture({
+      RELEASE_EXPECT_EXCHANGE_DIGEST: digest,
+      MOCK_PULL_FAIL_EXCHANGE: '1',
+    });
+    expect(result.stdout).toContain('the exchange profile is off, so the deploy goes on without it');
+    expect(result.stdout).not.toContain('ERROR: failed to pull ghcr.io/stickms/rmhstudios-exchange');
+    expect(result.stdout).toContain('Running database migrations');
+    expect(docker).not.toContain(`tag ghcr.io/stickms/rmhstudios-exchange@${digest}`);
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+  }, 25_000);
+  it('fails the release when the exchange pull fails and the exchange profile is on', () => {
+    const { result, stateDir } = fixture(
+      {
+        RELEASE_EXPECT_EXCHANGE_DIGEST: `sha256:${'e'.repeat(64)}`,
+        MOCK_PULL_FAIL_EXCHANGE: '1',
+      },
+      { env: 'COMPOSE_PROFILES="wiki,exchange"\n' },
+    );
+    expect(result.status, result.stdout + result.stderr).not.toBe(0);
+    expect(result.stdout).toContain('ERROR: failed to pull ghcr.io/stickms/rmhstudios-exchange');
+    expect(result.stdout).not.toContain('Running database migrations');
     expect(readState(stateDir, 'live')?.sha).toBe(shaA);
   }, 25_000);
   it('does not reclaim or retry when a pull fails for another reason', () => {

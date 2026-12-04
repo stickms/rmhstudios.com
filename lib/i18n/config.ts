@@ -355,6 +355,7 @@ export const NAMESPACES = [
   "repost-mutes",
   "rideshare",
   "rideshare-safety",
+  "rmexchange",
   "rmhbox-presets",
   "rmhbox-stats",
   "rmhstudy-focus",
