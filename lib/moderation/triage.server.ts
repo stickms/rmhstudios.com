@@ -407,11 +407,14 @@ export async function decideReports(ids: readonly string[], decision: Decision):
   if (decision.action === 'dismiss' || (decision.action === 'resolve' && !decision.deleteContent)) {
     for (const reports of byTarget.values()) {
       const first = reports[0];
-      if (first?.entityType !== 'rmhbox-pack') continue;
       try {
-        await (await import('@/lib/party/pack-moderation.server')).restoreReportedPack(first.entityId);
+        if (first?.entityType === 'rmhbox-pack') {
+          await (await import('@/lib/party/pack-moderation.server')).restoreReportedPack(first.entityId);
+        } else if (first?.entityType === 'music-song') {
+          await (await import('@/lib/rmhmusic/songbook/song-moderation.server')).restoreReportedSong(first.entityId);
+        }
       } catch (e) {
-        console.error('Pack restore failed:', e);
+        console.error('Reported content restore failed:', e);
       }
     }
   }
