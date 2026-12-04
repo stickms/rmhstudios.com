@@ -102,9 +102,9 @@ const INVENTORY_SHIFT: f64 = 10e-4;
 const COMPETE_FLOOR: f64 = 0.2;
 /// Size multiple a competing firm shows at the touch, so a member behind it fills only on sweeps.
 const COMPETE_SIZE: Qty = 3;
-/// Firms compete back only against a member that has rested at the touch this many steps (10 s):
+/// Firms compete back only against a member that has rested at the touch this many steps (2 s):
 /// a standing passive quote, not a short entry or exit.
-const COMPETE_AFTER: u64 = 40;
+const COMPETE_AFTER: u64 = 8;
 
 struct Cfg {
     lag: (usize, usize),

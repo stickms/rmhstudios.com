@@ -770,7 +770,7 @@ mod tests {
             };
             let ts = m.ts;
             m.engine.submit(o, ts).unwrap();
-            m.advance(11_000); // past COMPETE_AFTER
+            m.advance(3_000); // past COMPETE_AFTER
             let (Some((b2, _)), Some((a2, _))) = m.top(id) else {
                 panic!("one-sided")
             };

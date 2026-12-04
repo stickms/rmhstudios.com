@@ -27,10 +27,12 @@ pub const RMH20_BASE: f64 = 1000.0;
 const RING: usize = MAX_DELAY_STEPS + 1;
 /// Calm breaks: while a name's own volatility is below its median, an unannounced jump arrives at
 /// this rate (per day of calm time), sized as a share of the name's daily idiosyncratic vol, and
-/// lifts its volatility to `CALM_BREAK_VOL` sds. No headline: resting quotes get run over.
+/// lifts its volatility to `CALM_BREAK_VOL` sds. Half lands at once, the rest follows over about a
+/// minute. No headline: resting quotes get run over.
 const CALM_BREAK_PER_DAY: f64 = 48.0;
 const CALM_BREAK_SIZE: f64 = 0.25;
 const CALM_BREAK_VOL: f64 = 3.0;
+const CALM_BREAK_STEPS: f64 = 240.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct StepOutput {
@@ -96,6 +98,8 @@ struct NameState {
     vol: Vol,
     next_jump: u64,
     jumps: u64,
+    /// Remainder of a calm break still to arrive; a 1/`CALM_BREAK_STEPS` share lands each step.
+    break_rest: f64,
 }
 
 pub struct Simulator {
@@ -151,6 +155,7 @@ impl Simulator {
                     vol: Vol { l: 0.0 },
                     next_jump: wait(&mut rng, p.jump.rate),
                     jumps: 0,
+                    break_rest: 0.0,
                 }
             })
             .collect();
@@ -269,6 +274,9 @@ impl Simulator {
                 });
             }
 
+            let follow = s.break_rest / CALM_BREAK_STEPS;
+            s.y += follow;
+            s.break_rest -= follow;
             if s.vol.l < 0.0
                 && self
                     .calm_rng
@@ -280,7 +288,9 @@ impl Simulator {
                 } else {
                     -1.0
                 };
-                s.y += sign * e * CALM_BREAK_SIZE * p.vol * crate::params::STEPS_PER_DAY.sqrt();
+                let j = sign * e * CALM_BREAK_SIZE * p.vol * crate::params::STEPS_PER_DAY.sqrt();
+                s.y += 0.5 * j;
+                s.break_rest += 0.5 * j;
                 s.vol.l = CALM_BREAK_VOL * p.vol_proc.sd;
             }
 
