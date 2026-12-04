@@ -24,7 +24,7 @@ pub const TICK_MS: u64 = 250;
 /// Book batch window (spec "Feed pacing").
 pub const PACE_MS: u64 = 50;
 const TICKER_MS: u64 = 250;
-const CANDLE_MS: u64 = 1_000;
+const CANDLE_MS: u64 = 250;
 /// Archive depth rows (spec "Research archive").
 const DEPTH_MS: u64 = 1_000;
 const SNAPSHOT_EVERY_MS: Ts = 60_000;
@@ -358,7 +358,7 @@ impl Core {
         }
         for (ch, msg) in out.msgs {
             if ch.starts_with("candles:") {
-                // Live candle: only the latest value per channel goes out, at most every second.
+                // Live candle: only the latest value per channel goes out, at most every 250 ms.
                 self.pending_candles.insert(ch, msg);
             } else {
                 self.hub.publish(&ch, &msg);
@@ -739,7 +739,7 @@ impl Actor {
         let handle = std::thread::Builder::new()
             .name("rmx-engine".into())
             .spawn(move || {
-                // Pacing clock: book batches every 50 ms, tickers every 250 ms, live candles every 1 s,
+                // Pacing clock: book batches every 50 ms, tickers and live candles every 250 ms,
                 // and the driver tick every 250 ms when `ticking`.
                 let pace = Duration::from_millis(PACE_MS);
                 let mut next = std::time::Instant::now() + pace;

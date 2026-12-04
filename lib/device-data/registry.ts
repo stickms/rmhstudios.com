@@ -259,6 +259,8 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
       'rmh-login-art',
       // RMexcHange: whether Esc asks before cancelling every open order in the symbol.
       'rmexchange.escConfirm',
+      // RMexcHange: the chart interval last picked on this device (Tick, 1s ... 1D).
+      'rmexchange.chartInterval',
     ],
     personal: false,
   },

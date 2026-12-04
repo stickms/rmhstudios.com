@@ -27,8 +27,18 @@ pub const INDEX_SYMBOL: &str = "RMH20";
 const INDEX_BASE: i64 = 100_000;
 pub const DAY_MS: Ts = 86_400_000;
 
+/// Bar length of a stored ([`INTERVALS`]) or sub-minute ([`crate::fine::FINE_INTERVALS`]) interval.
 pub fn interval_ms(iv: &str) -> Option<Ts> {
-    INTERVALS.iter().find(|(n, _)| *n == iv).map(|(_, ms)| *ms)
+    INTERVALS
+        .iter()
+        .find(|(n, _)| *n == iv)
+        .map(|(_, ms)| *ms)
+        .or_else(|| {
+            crate::fine::FINE_INTERVALS
+                .iter()
+                .find(|f| f.0 == iv)
+                .map(|f| f.1)
+        })
 }
 
 pub fn side_str(s: Side) -> &'static str {
@@ -227,9 +237,28 @@ pub struct MarketState {
     pub next_news_id: i64,
     /// (taken at, stats), oldest first.
     pub firm_samples: Vec<(Ts, Vec<FirmStats>)>,
+    /// Sub-minute bars: memory only, rebuilt from trades on start, so not part of the snapshot.
+    #[serde(skip)]
+    pub fine: crate::fine::FineCandles,
     /// Member accounts of the current season -> user id. Loaded from the database, not snapshotted.
     #[serde(skip)]
     pub users: HashMap<AccountId, String>,
+}
+
+/// Equal-weighted RMH20 over stocks with both a base and a last price, hundredths.
+pub fn index_of(last: &[Option<Price>], base: &[Option<Price>]) -> Option<i64> {
+    let mut sum = 0i128;
+    let mut n = 0i128;
+    for (i, inst) in INSTRUMENTS.iter().enumerate() {
+        if inst.kind != Kind::Stock {
+            continue;
+        }
+        if let (Some(b), Some(l)) = (base[i], last[i]) {
+            sum += INDEX_BASE as i128 * l as i128 / b as i128;
+            n += 1;
+        }
+    }
+    (n > 0).then(|| (sum / n) as i64)
 }
 
 fn candle_key(sym: &str, iv: &str) -> String {
@@ -260,6 +289,9 @@ impl MarketState {
     }
 
     pub fn candle(&self, sym: &str, iv: &str) -> Option<&Candle> {
+        if crate::fine::is_fine(iv) {
+            return self.fine.last(sym, iv);
+        }
         self.candles.get(&candle_key(sym, iv))
     }
 
@@ -548,18 +580,7 @@ impl MarketState {
 
     /// Equal-weighted RMH20 over stocks that have traded this season, hundredths.
     pub fn index_value(&self) -> Option<i64> {
-        let mut sum = 0i128;
-        let mut n = 0i128;
-        for (i, inst) in INSTRUMENTS.iter().enumerate() {
-            if inst.kind != Kind::Stock {
-                continue;
-            }
-            if let (Some(b), Some(l)) = (self.index_base[i], self.last[i]) {
-                sum += INDEX_BASE as i128 * l as i128 / b as i128;
-                n += 1;
-            }
-        }
-        (n > 0).then(|| (sum / n) as i64)
+        index_of(&self.last, &self.index_base)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -607,6 +628,10 @@ impl MarketState {
                 interval: iv,
                 candle: c,
             });
+            out.msgs
+                .push(update(format!("candles:{sym}:{iv}"), seq, c.json(d)));
+        }
+        for (iv, c) in self.fine.trade(sym, ts, px, qty) {
             out.msgs
                 .push(update(format!("candles:{sym}:{iv}"), seq, c.json(d)));
         }

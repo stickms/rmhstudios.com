@@ -6,7 +6,8 @@
 //! `{bids: [[px, qty]], asks: [[px, qty]]}` where each touched level appears once with its absolute quantity
 //! ("0" = removed). `seq` rises by exactly one per update; a gap means resubscribe. Updates are absolute, so
 //! one that overlaps the snapshot re-applies harmlessly. Feed pacing (spec): trades, private channels and
-//! news immediately; tickers at most every 250 ms; the live candle at most every 1 s.
+//! news immediately; tickers and the live candle at most every 250 ms. `candles:SYM:IV` takes 1s, 5s and 15s
+//! too (memory-only bars, see [`crate::fine`]).
 //! Private after `auth`: `orders`, `fills`, `account`. Each connection's outbox is bounded; a client that
 //! falls [`OUTBOX`] messages behind is closed with code 4001 `slow_consumer`.
 //!

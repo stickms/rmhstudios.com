@@ -1,58 +1,25 @@
 /**
  * The chart: TradingView's open-source lightweight-charts (Apache-2.0). Its attribution logo stays on
- * (`attributionLogo`), as its licence's NOTICE asks. Colours come from the `--site-*` tokens of the current
- * edition, so Day and Night both read. The chart redraws only when a candle message arrives.
+ * (`attributionLogo`), as its licence's NOTICE asks. `ChartEngine` owns the chart and its series; this component
+ * only picks the interval and hands it data. Candles arrive at most every 250 ms per channel; each trade for the tick
+ * line is a `series.update()`, which lightweight-charts paints once per frame however many arrive.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  CandlestickSeries,
-  ColorType,
-  HistogramSeries,
-  LineSeries,
-  createChart,
-  type IChartApi,
-  type ISeriesApi,
-  type Time,
-  type UTCTimestamp,
-} from 'lightweight-charts';
 import { Button } from '@/components/ui/button';
-import { currentDocumentLocale, formatDate, formatDateTime, formatTime } from '@/lib/core/format';
-import { ema, sma, vwap, type Point } from '@features/rmexchange/engine/indicators';
-import { CANDLE_INTERVALS, type Candle, type CandleInterval } from '@features/rmexchange/engine/types';
+import {
+  CHART_INTERVALS,
+  SHORT_HISTORY_INTERVALS,
+  type ChartInterval,
+  type Trade,
+} from '@features/rmexchange/engine/types';
+import { ChartEngine, type Overlay, type Overlays } from './chart-engine';
 import { useExchange, useExchangeStore } from './context';
 
-type Overlay = 'sma' | 'ema' | 'vwap';
-const PERIOD = 20;
+const NO_TICKS: Trade[] = [];
 
-function tokens(el: HTMLElement) {
-  const cs = getComputedStyle(el);
-  const v = (n: string) => cs.getPropertyValue(n).trim();
-  return {
-    bg: v('--site-bg'),
-    text: v('--site-text-muted'),
-    border: v('--site-border'),
-    ink: v('--site-text'),
-    up: v('--site-success'),
-    down: v('--site-danger'),
-    font: v('--site-font-body'),
-  };
-}
-
-const ts = (t: number) => Math.floor(t / 1000) as UTCTimestamp;
-const bar = (c: Candle) => ({ time: ts(c.t), open: +c.o, high: +c.h, low: +c.l, close: +c.c });
-const line = (p: Point) => ({ time: ts(p.t), value: p.value });
-
-/** Axis labels in the reader's local time (the library's default is UTC). */
-function localTick(time: UTCTimestamp): string {
-  const d = new Date(time * 1000);
-  return d.getHours() === 0 && d.getMinutes() === 0
-    ? formatDate(d, currentDocumentLocale(), { month: 'short', day: 'numeric' })
-    : formatTime(d, currentDocumentLocale(), { hour: '2-digit', minute: '2-digit', hour12: false });
-}
-
-function intervalLabel(iv: CandleInterval) {
-  return iv === '1d' ? '1D' : iv;
+function intervalLabel(iv: ChartInterval, tick: string) {
+  return iv === 'tick' ? tick : iv === '1d' ? '1D' : iv;
 }
 
 export function PriceChart() {
@@ -60,98 +27,62 @@ export function PriceChart() {
   const ex = useExchangeStore();
   const interval = useExchange((s) => s.interval);
   const candles = useExchange((s) => s.candles);
+  // Only the tick chart re-renders on every trade.
+  const ticks = useExchange((s) => (s.interval === 'tick' ? s.ticks : NO_TICKS));
   const symbol = useExchange((s) => s.symbol);
-  const [overlays, setOverlays] = useState<Record<Overlay, boolean>>({ sma: false, ema: false, vwap: false });
+  const [overlays, setOverlays] = useState<Overlays>({ sma: false, ema: false, vwap: false });
   const box = useRef<HTMLDivElement>(null);
-  const chart = useRef<IChartApi | null>(null);
-  const series = useRef<{
-    candle: ISeriesApi<'Candlestick'>;
-    volume: ISeriesApi<'Histogram'>;
-    sma: ISeriesApi<'Line'>;
-    ema: ISeriesApi<'Line'>;
-    vwap: ISeriesApi<'Line'>;
-  } | null>(null);
-  const shown = useRef<{ first: number; len: number }>({ first: 0, len: 0 });
+  const engine = useRef<ChartEngine | null>(null);
 
-  // Create once; restyle when the edition changes (the html class flips between Day and Night).
   useEffect(() => {
-    const el = box.current!;
-    const c = createChart(el, { autoSize: true });
-    const s = {
-      candle: c.addSeries(CandlestickSeries, { borderVisible: false }),
-      volume: c.addSeries(HistogramSeries, { priceFormat: { type: 'volume' }, priceScaleId: '' }),
-      sma: c.addSeries(LineSeries, { lineWidth: 1, priceLineVisible: false, lastValueVisible: false }),
-      ema: c.addSeries(LineSeries, { lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false }),
-      vwap: c.addSeries(LineSeries, { lineWidth: 1, lineStyle: 1, priceLineVisible: false, lastValueVisible: false }),
-    };
-    s.volume.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-    const style = () => {
-      const k = tokens(el);
-      c.applyOptions({
-        layout: {
-          background: { type: ColorType.Solid, color: k.bg },
-          textColor: k.text,
-          fontFamily: k.font || undefined,
-          attributionLogo: true,
-        },
-        grid: { vertLines: { color: k.border }, horzLines: { color: k.border } },
-        rightPriceScale: { borderColor: k.border },
-        timeScale: {
-          borderColor: k.border,
-          timeVisible: true,
-          secondsVisible: false,
-          tickMarkFormatter: (time: Time) => localTick(time as UTCTimestamp),
-        },
-        localization: { timeFormatter: (time: Time) => formatDateTime((time as number) * 1000, currentDocumentLocale()) },
-        crosshair: { vertLine: { color: k.text }, horzLine: { color: k.text } },
-      });
-      s.candle.applyOptions({ upColor: k.up, downColor: k.down, wickUpColor: k.up, wickDownColor: k.down });
-      s.volume.applyOptions({ color: k.border });
-      s.sma.applyOptions({ color: k.ink });
-      s.ema.applyOptions({ color: k.ink });
-      s.vwap.applyOptions({ color: k.text });
-    };
-    style();
-    const mo = new MutationObserver(style);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    chart.current = c;
-    series.current = s;
+    const e = new ChartEngine(box.current!);
+    engine.current = e;
     return () => {
-      mo.disconnect();
-      c.remove();
-      chart.current = null;
-      series.current = null;
+      e.destroy();
+      engine.current = null;
     };
   }, []);
 
   useEffect(() => {
-    const s = series.current;
-    if (!s) return;
-    const first = candles[0]?.t ?? 0;
-    const prev = shown.current;
-    const incremental = prev.len > 0 && first === prev.first && candles.length - prev.len <= 1 && candles.length >= prev.len;
-    const last = candles[candles.length - 1];
-    if (incremental && last) {
-      s.candle.update(bar(last));
-      s.volume.update({ time: ts(last.t), value: +last.v });
-    } else {
-      s.candle.setData(candles.map(bar));
-      s.volume.setData(candles.map((c) => ({ time: ts(c.t), value: +c.v })));
-      if (candles.length) chart.current?.timeScale().scrollToRealTime();
-    }
-    shown.current = { first, len: candles.length };
-    s.sma.setData(overlays.sma ? sma(candles, PERIOD).map(line) : []);
-    s.ema.setData(overlays.ema ? ema(candles, PERIOD).map(line) : []);
-    s.vwap.setData(overlays.vwap ? vwap(candles).map(line) : []);
-  }, [candles, overlays]);
+    engine.current?.setMode(interval === 'tick' ? 'tick' : SHORT_HISTORY_INTERVALS.includes(interval) ? 'seconds' : 'candles');
+  }, [interval]);
+
+  useEffect(() => {
+    engine.current?.setCandles(candles);
+  }, [candles]);
+
+  useEffect(() => {
+    engine.current?.setOverlays(overlays);
+  }, [overlays]);
+
+  useEffect(() => {
+    if (interval === 'tick') engine.current?.setTicks(ticks);
+  }, [ticks, interval]);
 
   const toggle = (o: Overlay) => setOverlays((v) => ({ ...v, [o]: !v[o] }));
+  const note =
+    interval === 'tick'
+      ? t('chart.historyTick', { defaultValue: 'Live trades: the last 1,000' })
+      : interval === '1s'
+        ? t('chart.history1s', { defaultValue: '1s history: last 2 hours' })
+        : interval === '5s'
+          ? t('chart.history5s', { defaultValue: '5s history: last 6 hours' })
+          : interval === '15s'
+            ? t('chart.history15s', { defaultValue: '15s history: last 12 hours' })
+            : null;
 
   return (
-    <section aria-label={t('chart.title', { defaultValue: '{{symbol}} chart', symbol })} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5">
-        <div role="group" aria-label={t('chart.interval', { defaultValue: 'Interval' })} className="flex gap-1">
-          {CANDLE_INTERVALS.map((iv) => (
+    <section aria-label={t('chart.title', { defaultValue: '{{symbol}} chart', symbol })} className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {/* On touch each chip's 44px target overhangs its 16px label, so wrapped rows sit 16px apart: closer, the next
+          row's targets cover this row's labels. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 pointer-coarse:gap-y-4 pointer-coarse:py-3">
+        {/* On a phone the chips scroll sideways inside their row; the page itself never does. */}
+        <div
+          role="group"
+          aria-label={t('chart.interval', { defaultValue: 'Interval' })}
+          className="-mx-1 flex max-w-full min-w-0 gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {CHART_INTERVALS.map((iv) => (
             <Button
               key={iv}
               size="xs"
@@ -159,9 +90,9 @@ export function PriceChart() {
               data-affordance="none"
               aria-pressed={interval === iv}
               onClick={() => ex.setInterval(iv)}
-              className={`px-2 no-underline ${interval === iv ? 'font-semibold text-site-text' : 'text-site-text-muted'}`}
+              className={`shrink-0 px-2 no-underline ${interval === iv ? 'font-semibold text-site-text' : 'text-site-text-muted'}`}
             >
-              {intervalLabel(iv)}
+              {intervalLabel(iv, t('chart.tick', { defaultValue: 'Tick' }))}
             </Button>
           ))}
         </div>
@@ -173,6 +104,7 @@ export function PriceChart() {
               variant="ghost"
               data-affordance="none"
               aria-pressed={overlays[o]}
+              disabled={interval === 'tick'}
               onClick={() => toggle(o)}
               className={`px-2 no-underline ${overlays[o] ? 'font-semibold text-site-text' : 'text-site-text-muted'}`}
             >
@@ -184,6 +116,7 @@ export function PriceChart() {
             </Button>
           ))}
         </div>
+        {note && <p className="text-xs text-site-text-muted">{note}</p>}
       </div>
       <div ref={box} className="min-h-64 flex-1" />
     </section>

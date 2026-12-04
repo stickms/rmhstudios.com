@@ -10,8 +10,13 @@ export type Side = 'buy' | 'sell';
 export type OrderKind = 'limit' | 'market';
 export type TimeInForce = 'gtc' | 'ioc' | 'day';
 export type InstrumentKind = 'stock' | 'crypto';
-export type CandleInterval = '1m' | '5m' | '15m' | '1h' | '1d';
-export const CANDLE_INTERVALS: readonly CandleInterval[] = ['1m', '5m', '15m', '1h', '1d'];
+export type CandleInterval = '1s' | '5s' | '15s' | '1m' | '5m' | '15m' | '1h' | '1d';
+export const CANDLE_INTERVALS: readonly CandleInterval[] = ['1s', '5s', '15s', '1m', '5m', '15m', '1h', '1d'];
+/** Sub-minute intervals: the server keeps only the last 2 h / 6 h / 12 h of them. */
+export const SHORT_HISTORY_INTERVALS: readonly CandleInterval[] = ['1s', '5s', '15s'];
+/** What the chart shows: candles of an interval, or `tick`, a line of every trade. */
+export type ChartInterval = 'tick' | CandleInterval;
+export const CHART_INTERVALS: readonly ChartInterval[] = ['tick', ...CANDLE_INTERVALS];
 
 /** A decimal string such as "182.44" or "0.2500". */
 export type Dec = string;

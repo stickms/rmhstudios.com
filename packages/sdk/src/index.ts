@@ -1560,7 +1560,7 @@ export type ListExchangeTradesResponse = { id: string; px: string; qty: string; 
 export interface ListExchangeCandlesArgs {
   /** The symbol, e.g. `PEAR`. */
   sym: string;
-  /** `1m`, `5m`, `15m`, `1h` or `1d`. */
+  /** `1s`, `5s`, `15s`, `1m`, `5m`, `15m`, `1h` or `1d`. Sub-minute bars are not stored: they reach back only 2 hours (`1s`), 6 hours (`5s`) or 12 hours (`15s`), and an interval with no trade has no bar. */
   interval: string;
   /** Bars opening at or after this time (epoch ms or ISO 8601). */
   from?: string;
@@ -1575,7 +1575,7 @@ export type ListExchangeCandlesResponse = { t: number; o: string; h: string; l: 
 export interface ListExchangeIndexCandlesArgs {
   /** The index, `RMH20`. */
   sym: string;
-  /** `1m`, `5m`, `15m`, `1h` or `1d`. */
+  /** `1s`, `5s`, `15s`, `1m`, `5m`, `15m`, `1h` or `1d`. Sub-minute bars are not stored: they reach back only 2 hours (`1s`), 6 hours (`5s`) or 12 hours (`15s`), and an interval with no trade has no bar. */
   interval: string;
   /** Bars opening at or after this time (epoch ms or ISO 8601). */
   from?: string;

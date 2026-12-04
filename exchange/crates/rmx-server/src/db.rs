@@ -845,6 +845,52 @@ pub async fn trades(
         .await
 }
 
+/// Each stock's close in the last stored 1m bar before `before` (minute-aligned): its last price then, the seed
+/// of the index for [`crate::fine::FineRebuild`]. One indexed lookup per stock.
+pub async fn index_seed(
+    pool: &PgPool,
+    before: Ts,
+) -> Result<Vec<Option<rmx_core::Price>>, sqlx::Error> {
+    let mut seed = vec![None; rmx_core::INSTRUMENTS.len()];
+    for (i, inst) in rmx_core::INSTRUMENTS.iter().enumerate() {
+        if inst.kind != rmx_core::Kind::Stock {
+            continue;
+        }
+        seed[i] = sqlx::query_scalar(
+            "SELECT c FROM exchange_candle WHERE symbol = $1 AND interval = '1m' AND t < to_timestamp($2)
+             ORDER BY t DESC LIMIT 1",
+        )
+        .bind(inst.symbol)
+        .bind(ms_to_s(before))
+        .fetch_optional(pool)
+        .await?;
+    }
+    Ok(seed)
+}
+
+/// Streams the trades at or after `from` with `id <= upto` in sequence order into `f(symbol index, ts, px, qty)`.
+/// Streamed, not collected: 12 hours of trades can be a million rows.
+pub async fn each_trade_since(
+    pool: &PgPool,
+    from: Ts,
+    upto: i64,
+    mut f: impl FnMut(usize, Ts, i64, i64),
+) -> Result<(), sqlx::Error> {
+    use futures_util::TryStreamExt;
+    let q = format!(
+        "SELECT symbol, price, qty, {} AS ts FROM exchange_trade WHERE ts >= to_timestamp($1) AND id <= $2 ORDER BY id",
+        ms("ts")
+    );
+    let mut rows = sqlx::query(&q).bind(ms_to_s(from)).bind(upto).fetch(pool);
+    while let Some(r) = rows.try_next().await? {
+        let sym: String = r.get("symbol");
+        if let Some(id) = rmx_core::symbol_id(&sym) {
+            f(id.0 as usize, r.get("ts"), r.get("price"), r.get("qty"));
+        }
+    }
+    Ok(())
+}
+
 pub async fn candles(
     pool: &PgPool,
     symbol: &str,

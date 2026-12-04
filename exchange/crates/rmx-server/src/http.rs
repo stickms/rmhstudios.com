@@ -432,12 +432,21 @@ async fn candle_rows(s: &Shared, symbol: &str, d: u32, q: CandleQ) -> ApiResult 
     if interval_ms(iv).is_none() {
         return Err(ApiError::bad(
             "invalid_request",
-            "interval must be one of 1m, 5m, 15m, 1h, 1d",
+            "interval must be one of 1s, 5s, 15s, 1m, 5m, 15m, 1h, 1d",
         ));
     }
     let limit = int_param(&q.limit, "limit", 1, 1000, 500)?;
     let (from, to) = (time_param(&q.from, "from")?, time_param(&q.to, "to")?);
-    let rows = crate::db::candles(&s.pool, symbol, iv, from, to, limit).await?;
+    let rows = if crate::fine::is_fine(iv) {
+        // Sub-minute bars live in the engine's memory only (last 2 h of 1s, 6 h of 5s, 12 h of 15s).
+        let (sym, iv) = (symbol.to_string(), iv.to_string());
+        let (from, to) = (from.unwrap_or(0), to.unwrap_or(i64::MAX));
+        s.actor
+            .call(move |c| c.state.fine.range(&sym, &iv, from, to, limit as usize))
+            .await?
+    } else {
+        crate::db::candles(&s.pool, symbol, iv, from, to, limit).await?
+    };
     Ok(Json(Value::Array(rows.iter().map(|c| c.json(d)).collect())))
 }
 

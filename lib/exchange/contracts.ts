@@ -24,7 +24,8 @@ const intParam = (min: number, max: number) => z.coerce.number().int().min(min).
 const idParam = z.string().regex(/^\d{1,20}$/, 'Expected a numeric id');
 const timeParam = z.string().regex(/^(\d{1,15}|\d{4}-\d{2}-\d{2}T[\d:.]+Z?)$/, 'Expected epoch ms or an ISO time');
 
-export const CANDLE_INTERVALS = ['1m', '5m', '15m', '1h', '1d'] as const;
+/** 1s, 5s and 15s are kept in the engine's memory only: the last 2 h, 6 h and 12 h respectively. */
+export const CANDLE_INTERVALS = ['1s', '5s', '15s', '1m', '5m', '15m', '1h', '1d'] as const;
 
 // ─── Requests ────────────────────────────────────────────────────────────
 
