@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MusicXmlError, parseMusicXml, toMusicXml } from '../musicxml';
-import { scoreDocSchema, type ScoreDoc } from '../schema';
+import { scoreDocSchema, type ScoreDoc, type ScoreEvent } from '../schema';
 
 const doc: ScoreDoc = {
   v: 1,
@@ -94,15 +94,14 @@ describe('MusicXML', () => {
   });
 
   describe('ties', () => {
-    const note = (letter: 'C' | 'D', tieNext?: boolean) =>
-      ({
-        kind: 'note',
-        heads: [{ pitch: { letter, alter: 0, octave: 4 }, ...(tieNext ? { tieNext: true } : {}) }],
-        dur: 'w',
-        dots: 0,
-      }) as const;
-    const meta = { ...doc.meta, beats: 4, beatType: 4 };
-    const xmlOf = (events: (typeof doc.measures)[number]['events'][]) =>
+    const note = (letter: 'C' | 'D', tieNext?: boolean): ScoreEvent => ({
+      kind: 'note',
+      heads: [{ pitch: { letter, alter: 0, octave: 4 }, ...(tieNext ? { tieNext: true } : {}) }],
+      dur: 'w',
+      dots: 0,
+    });
+    const meta: ScoreDoc['meta'] = { ...doc.meta, beats: 4, beatType: 4 };
+    const xmlOf = (events: ScoreEvent[][]) =>
       toMusicXml({ ...doc, meta, measures: events.map((e) => ({ events: e })) }, { title: 't', composer: 'c' });
 
     it('writes a stop on the note a tie lands on, over the barline, and round-trips it', () => {
