@@ -1,5 +1,7 @@
 import { useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useParams } from '@tanstack/react-router';
+import { useSession } from '@/components/Providers';
 import { markRouteArrival } from '@/components/ui/arrive';
 import { PageFrame } from '../PageLayout';
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
@@ -8,6 +10,7 @@ import { Tabs } from '@/components/ui/tabs';
 import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
 import { useKudosTabLabel } from '@/components/gifting/useKudosTabLabel';
 import { RMHarkCardSkeletons, SpineStationSkeleton } from '../RMHarkCardSkeleton';
+import { ProfileActivityHeatmapSkeleton } from '@/components/profile/ProfileActivityHeatmapLazy';
 import '@/components/profile/profile.css';
 
 /**
@@ -16,8 +19,16 @@ import '@/components/profile/profile.css';
  * has; Likes and Guestbook depend on the person and join when it lands) and the posts panel's own skeleton. One loading
  * shape from the click to the posts, instead of the generic page, then a spinner, then the profile.
  */
+const EMPTY_ACTIVITY = { days: {}, total: 0 };
+
 export function ProfilePending() {
   const { t } = useTranslation('feed');
+  const { data: session } = useSession();
+  const userid = useParams({ strict: false, select: (p) => (p as { userid?: string }).userid });
+  const viewer = session?.user as { id?: string; handle?: string | null } | undefined;
+  const key = userid?.replace(/^@/, '').toLowerCase();
+  // The row is on every profile but the viewer's own (signed out included), as in ProfileHero.
+  const ownProfile = !!viewer && key !== undefined && (key === viewer.id?.toLowerCase() || key === viewer.handle?.toLowerCase());
   const kudosTabLabel = useKudosTabLabel();
   return (
     <div className="flex flex-col" aria-busy="true">
@@ -49,7 +60,21 @@ export function ProfilePending() {
           <SkeletonText variant="t-body" widths={['5rem']} />
         </div>
         <SkeletonText variant="t-meta" widths={['9rem']} className="mt-3" />
+        {/* The achievement strip's slot (empty until it has badges), then, on someone else's profile, "Notify me about
+            builds" and "Add to list". */}
+        <div className="mt-3" />
+        {ownProfile ? null : (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Skeleton className="h-9 w-52 rounded-site pointer-coarse:h-11" />
+            <Skeleton className="h-9 w-28 rounded-site pointer-coarse:h-11" />
+          </div>
+        )}
       </header>
+      {/* The posting heatmap sits above the tab bar, so its box is held too: most profiles people open have posted in
+          its 26-week window, and without it the tabs and posts dropped about 180px when the profile landed. */}
+      <div aria-hidden className="pt-4">
+        <ProfileActivityHeatmapSkeleton activity={EMPTY_ACTIVITY} />
+      </div>
       <div className="scroll-mt-4 py-3">
         <Tabs
           tabs={[

@@ -23,7 +23,7 @@ if (typeof window !== 'undefined') {
  * streak line when the data has one, the grid with one still cell per day in the grid's own columns, and the legend
  * line. Built from the same data the heatmap will draw, so the box is exact and the tab bar below never moves.
  */
-function ProfileActivityHeatmapSkeleton({ activity }: { activity: Activity }) {
+export function ProfileActivityHeatmapSkeleton({ activity }: { activity: Activity }) {
   const { t } = useTranslation('feed');
   const { weeks, streak } = useMemo(() => {
     const days = windowDays(activity.days, new Date());

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Spine, SpineItem } from '@/components/ui/spine';
 import { useResolvedUser, useSession } from '@/components/Providers';
 import { useFreshUser } from '@/stores/userDisplayStore';
-import { Link, useLocation, useNavigate } from '@tanstack/react-router';
+import { Link, useLocation, useNavigate, useParams } from '@tanstack/react-router';
 import { RelatedPosts } from './RelatedPosts';
 import { AdminModerateButton } from '@/components/moderation/moderation-ui';
 import { PostArticle } from './post-detail/PostArticle';
@@ -75,8 +75,36 @@ export function PostPagePending() {
         {t('loading-post', { defaultValue: 'Loading post…' })}
       </span>
       <PostArticleSkeleton />
-      <ReplyListSkeleton count={3} />
+      <PendingReplyComposer />
+      <ReplyListSkeleton count={2} />
     </PostPageFrame>
+  );
+}
+
+const noop = () => undefined;
+
+/**
+ * The reply field itself while the page loads: it needs no post, and the loaded page draws it in this same place, so the
+ * replies below it no longer start where a composer is about to be. Inert, so nothing typed into it is lost when the page
+ * that owns the real one replaces this.
+ */
+function PendingReplyComposer() {
+  const postId = useParams({ strict: false, select: (p) => (p as { postid?: string }).postid ?? '' });
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const { data: session } = useSession();
+  const { resolved: resolvedUser } = useResolvedUser();
+  const composer = useReplyComposer(postId, noop, noop, noop);
+  return (
+    <div inert className="contents">
+      <ReplyComposer
+        post={null}
+        postId={postId}
+        sessionUser={session?.user ?? null}
+        resolvedUser={resolvedUser}
+        composer={composer}
+        pathname={pathname}
+      />
+    </div>
   );
 }
 
