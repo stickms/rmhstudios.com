@@ -666,6 +666,7 @@ import { route as r_features_medschools_api_medschools_schools_slug_facts } from
 import { route as r_features_medschools_api_medschools_schools_slug_flows } from '@/features/medschools/api/medschools.schools.$slug.flows.server';
 import { route as r_features_medschools_api_medschools_schools_slug_forecast } from '@/features/medschools/api/medschools.schools.$slug.forecast.server';
 import { route as r_features_medschools_api_medschools_schools_slug_history } from '@/features/medschools/api/medschools.schools.$slug.history.server';
+import { route as r_features_medschools_api_medschools_schools_slug_release_times } from '@/features/medschools/api/medschools.schools.$slug.release-times.server';
 import { route as r_features_medschools_api_medschools_schools_slug_secondaries } from '@/features/medschools/api/medschools.schools.$slug.secondaries.server';
 import { route as r_features_medschools_api_medschools_today } from '@/features/medschools/api/medschools.today.server';
 import { route as r_lib_ai_api_memory } from '@/lib/ai/api/memory.server';
@@ -1977,6 +1978,7 @@ const API_ROUTES_M: readonly ApiRoute[] = [
   r_features_medschools_api_medschools_schools_slug_flows, // /api/medschools/schools/$slug/flows
   r_features_medschools_api_medschools_schools_slug_forecast, // /api/medschools/schools/$slug/forecast
   r_features_medschools_api_medschools_schools_slug_history, // /api/medschools/schools/$slug/history
+  r_features_medschools_api_medschools_schools_slug_release_times, // /api/medschools/schools/$slug/release-times
   r_features_medschools_api_medschools_schools_slug_secondaries, // /api/medschools/schools/$slug/secondaries
   r_features_medschools_api_medschools_today, // /api/medschools/today
   r_lib_ai_api_memory, // /api/memory

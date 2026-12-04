@@ -330,6 +330,45 @@
   margin-block-start: var(--app-med-space-1);
 }
 
+/* Favourite times (ReleaseTimesSection): each result type on its own row on the list's rule, its windows under it on a
+   phone and beside it from 640px. A window's time is the row's figure (600, tabular); its share and days are meta. */
+.medapp-release > li.medapp-release__row {
+  display: grid;
+  gap: var(--app-med-space-2) var(--app-med-space-5);
+}
+@media (min-width: 640px) {
+  .medapp-release > li.medapp-release__row {
+    grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+.medapp-release__type {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-med-space-2);
+  font-size: var(--app-med-text-body);
+  font-weight: 600;
+}
+.medapp-release__windows {
+  display: grid;
+  gap: var(--app-med-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.medapp-release__windows > li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.medapp-release__time {
+  font-size: var(--app-med-text-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-text);
+}
+
 /* Interview flows (FlowsSection): one figure, two forms. From 600px the Sankey; under it the ranked rows, which are the
    same numbers in words. The other-schools list is a bounded card that scrolls inside itself. */
 .medapp-flowsection {

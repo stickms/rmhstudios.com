@@ -7,6 +7,7 @@ import {
   arrivalsQuery,
   forecastQuery,
   historyQuery,
+  releaseTimesQuery,
   schoolFactsQuery,
   secondariesQuery,
   sourceParamOf,
@@ -51,6 +52,7 @@ export function prefetchSchoolTabs(
     // Interviews reads this cycle's activity; History draws when results arrive.
     () => qc.prefetchQuery(activityQuery(slug, { program, cycle: undefined, ...source })),
     () => qc.prefetchQuery(arrivalsQuery(slug, { program, type })),
+    () => qc.prefetchQuery(releaseTimesQuery(slug, { program })),
     () => qc.prefetchQuery(secondariesQuery(slug, { program })),
     () => qc.prefetchQuery(schoolFactsQuery(slug)),
   ];

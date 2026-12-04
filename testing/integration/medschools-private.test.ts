@@ -639,6 +639,32 @@ describe('the public arrivals and live endpoints', () => {
     expect((await anon.get(`/api/medschools/schools/does-not-exist/arrivals`)).status).toBe(404);
   });
 
+  it('pins the release-times key set (windows and counts only, no time of one event)', async () => {
+    await seedMedSchoolsFixture();
+    const res = await anon.get(freshPath(`/api/medschools/schools/${MEDSCHOOL_FIXTURE_SLUG}/release-times`));
+    expect(res.status).toBe(200);
+    expect(Object.keys(res.body).sort()).toEqual(['cycles', 'program', 'types', 'zone']);
+    expect(res.body.types.map((x: { eventType: string }) => x.eventType)).toEqual([
+      'INTERVIEW',
+      'SECONDARY',
+      'ACCEPTANCE',
+      'WAITLIST',
+      'REJECTION',
+      'HOLD',
+    ]);
+    for (const x of res.body.types) {
+      expect(Object.keys(x).sort()).toEqual(['days', 'eventType', 'reports', 'verdict', 'windows']);
+      for (const w of x.windows)
+        expect(Object.keys(w).sort()).toEqual(['days', 'end', 'peak', 'reports', 'share', 'start']);
+    }
+    const text = JSON.stringify(res.body);
+    for (const f of ['dedupeHash', 'ingestedAt', 'occurredAt', 'contributors', 'RMH']) expect(text).not.toContain(f);
+    expect((await anon.get(`/api/medschools/schools/does-not-exist/release-times`)).status).toBe(404);
+    expect(
+      (await anon.get(`/api/medschools/schools/${MEDSCHOOL_FIXTURE_SLUG}/release-times?program=NOPE`)).status,
+    ).toBe(400);
+  });
+
   it('pins the live key set with q, state, types and programs', async () => {
     for (const query of [
       'q=fixture',

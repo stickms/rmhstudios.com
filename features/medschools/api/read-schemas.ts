@@ -64,6 +64,9 @@ export const forecastQuery = historyQuery.extend({ source: sourcePref.optional()
 
 export const arrivalsQuery = historyQuery;
 
+/** Favourite times: every release type at once, so only the program narrows it. */
+export const releaseTimesQuery = z.object({ program: program.optional() });
+
 /** The flows read: one cycle (the site's current one when absent). */
 export const flowsQuery = z.object({ cycle: z.coerce.number().int().min(2000).max(2100).optional() });
 
@@ -114,6 +117,7 @@ export type ActivityQuery = z.infer<typeof activityQuery>;
 export type HistoryQuery = z.infer<typeof historyQuery>;
 export type ForecastQuery = z.infer<typeof forecastQuery>;
 export type ArrivalsQuery = z.infer<typeof arrivalsQuery>;
+export type ReleaseTimesQuery = z.infer<typeof releaseTimesQuery>;
 export type FlowsQuery = z.infer<typeof flowsQuery>;
 /** The admin profile list's cursor: the last row's 16-character hash prefix. */
 export const profileCursorQuery = z

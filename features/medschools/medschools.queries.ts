@@ -15,6 +15,7 @@ import {
   getMedSchoolActivityApi,
   getMedSchoolApi,
   getMedSchoolArrivalsApi,
+  getMedSchoolReleaseTimesApi,
   getMedCohortApi,
   getMedSchoolFlowsApi,
   getMedSchoolForecastApi,
@@ -151,6 +152,18 @@ export const arrivalsQuery = (slug: string, q: { program: MedProgramFilter; type
     contractQuery(
       ['medschools', 'arrivals', slug, q],
       getMedSchoolArrivalsApi,
+      { params: { slug }, query: q },
+      { staleTime: SCHOOL_STALE },
+    ),
+    slug,
+  );
+
+/** Favourite times of day for every release type (Interviews overview); public and user-independent. */
+export const releaseTimesQuery = (slug: string, q: { program: MedProgramFilter }) =>
+  schoolScoped(
+    contractQuery(
+      ['medschools', 'release-times', slug, q],
+      getMedSchoolReleaseTimesApi,
       { params: { slug }, query: q },
       { staleTime: SCHOOL_STALE },
     ),

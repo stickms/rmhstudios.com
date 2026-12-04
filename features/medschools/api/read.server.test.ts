@@ -31,6 +31,7 @@ type Delegate = typeof m.medSchool;
 import {
   getActivity,
   getArrivals,
+  getReleaseTimes,
   getSchoolFlows,
   getCardData,
   getForecast,
@@ -872,9 +873,11 @@ describe('getArrivals (when results arrive)', () => {
     for (const i of [0, 1]) {
       const q = sql(i);
       expect(q).toContain('IN (\'ADMIT\'::"MedSource", \'SDN\'::"MedSource")');
-      expect(q).toContain('AT TIME ZONE');
-      expect(q).toContain('NOT ("source" IN (\'ADMIT\'::"MedSource", \'SDN\'::"MedSource") AND');
-      expect(q).toContain("TIME '00:00:00'");
+      // `occurredAt` is a zone-less timestamp holding UTC: read it as UTC first, then on the Eastern clock. A single
+      // AT TIME ZONE would read the UTC value as Eastern wall time and put every hour 8 to 10 hours late.
+      expect(q).toContain('("occurredAt" AT TIME ZONE \'UTC\') AT TIME ZONE');
+      expect(q).not.toMatch(/\("occurredAt" AT TIME ZONE \?\)/);
+      expect(q).toContain('"occurredAt"::time <> TIME \'00:00:00\'');
       expect(q).not.toMatch(/SELECT\s+"occurredAt"/);
     }
     expect(sql(0)).toContain('GROUP BY 1, 2');
@@ -898,6 +901,59 @@ describe('getArrivals (when results arrive)', () => {
     expect(many.hours[9]).toBe(8);
     expect(many.cycles).toEqual([{ cycleYear: 2026, count: 12, firstOn: '2025-11-03', medianOn: '2025-12-02' }]);
     expect(Object.keys(many).sort()).toEqual(['cycles', 'eventType', 'hours', 'program', 'total', 'weekdays', 'zone']);
+  });
+});
+
+describe('getReleaseTimes (favorite times)', () => {
+  const sql = () => (m.$queryRaw.mock.calls[0]![0] as string[]).join('?');
+
+  it('is a 404 for an unknown school', async () => {
+    m.medSchool.findFirst.mockResolvedValue(null);
+    expect(await getReleaseTimes('nope', {}, NOW)).toBeNull();
+    expect(m.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('groups ADMIT and SDN timed events by day and minute on the school clock, never selecting one timestamp', async () => {
+    m.medSchool.findFirst.mockResolvedValue({ ...school, state: 'AZ' });
+    const res = (await getReleaseTimes('duke', { program: 'REG' }, NOW))!;
+    const q = sql();
+    expect(q).toContain('IN (\'ADMIT\'::"MedSource", \'SDN\'::"MedSource")');
+    expect(q).toContain('("occurredAt" AT TIME ZONE \'UTC\') AT TIME ZONE');
+    expect(q).toContain('"occurredAt"::time <> TIME \'00:00:00\'');
+    expect(q).toContain('"cycleYear" BETWEEN');
+    expect(q).toContain('GROUP BY 1, 2, 3');
+    expect(q).not.toMatch(/SELECT\s+"occurredAt"/);
+    const params = m.$queryRaw.mock.calls[0]!.slice(1);
+    expect(params).toContain('America/Phoenix');
+    expect(res.zone).toBe('America/Phoenix');
+    expect(res.program).toBe('REG');
+    expect(res.cycles).toHaveLength(3);
+    expect(res.cycles[0]! - res.cycles[2]!).toBe(2);
+  });
+
+  it('answers every release type in order, with windows from the model and nothing per event', async () => {
+    m.medSchool.findFirst.mockResolvedValue(school);
+    const rows: { type: string; day: string; minute: number; n: number }[] = [];
+    for (let d = 1; d <= 8; d++)
+      for (const minute of [840, 845, 850, 860]) rows.push({ type: 'INTERVIEW', day: `2027-10-0${d}`, minute, n: 1 });
+    rows.push({ type: 'ACCEPTANCE', day: '2027-10-01', minute: 600, n: 2 });
+    m.$queryRaw.mockResolvedValueOnce(rows);
+    const res = (await getReleaseTimes('duke', {}, NOW))!;
+    expect(res.types.map((x) => x.eventType)).toEqual([
+      'INTERVIEW',
+      'SECONDARY',
+      'ACCEPTANCE',
+      'WAITLIST',
+      'REJECTION',
+      'HOLD',
+    ]);
+    const interview = res.types[0]!;
+    expect(interview).toMatchObject({ reports: 32, days: 8, verdict: 'windows' });
+    expect(interview.windows[0]!.start).toBeGreaterThanOrEqual(835);
+    expect(interview.windows[0]!.end).toBeLessThanOrEqual(865);
+    expect(res.types[2]).toMatchObject({ reports: 2, verdict: 'thin', windows: [] });
+    expect(Object.keys(res).sort()).toEqual(['cycles', 'program', 'types', 'zone']);
+    expect(JSON.stringify(res)).not.toContain('2027-10-0');
   });
 });
 

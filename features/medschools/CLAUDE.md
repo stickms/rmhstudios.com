@@ -17,6 +17,7 @@ public pages (phase 3) read it.
 | Index and live page filters | `ui/useSchoolListFilters.ts` applies state and “My schools” changes to the URL and device. Storage compatibility is in `engine/saved-filters.ts`. | `pnpm test features/medschools/ui/pages.test.tsx` |
 | Interview flows (Sankey, floor, person rows) | `engine/flows.ts`, `getSchoolFlows` in `api/read.server.ts`, `scrape/person-events.ts`, `ui/FlowsSection.tsx`. See "Interview flows". | `pnpm test features/medschools/engine/flows.test.ts features/medschools/api/flows-privacy.server.test.ts` |
 | People like you (nearest members, profile capture, admin viewer) | `engine/similarity.ts`, `api/cohort.server.ts`, `scrape/adapters/admit/profile-fields.ts`, `scrape/person-profiles.ts`, `api/person-profiles-admin.server.ts`, `ui/FlowsSection.tsx`. See "Cohort timelines". | `pnpm test features/medschools/engine/similarity.test.ts features/medschools/api/cohort.server.test.ts features/medschools/api/flows-privacy.server.test.ts` |
+| Favorite times (Interviews overview) | `engine/release-times.ts` (the model), `getReleaseTimes` in `api/read.server.ts`, `ui/release-times.ts` (the reader's clock), `ui/ReleaseTimesSection.tsx`. See "Favorite times". | `pnpm test features/medschools/engine/release-times.test.ts features/medschools/ui/release-times.test.ts` |
 | School list row field | `MedSchoolListItemDto` in `medschools.contract.ts`, `listSchools` in `api/read.server.ts`, then `ui/IndexPage.tsx`. The index and Today rail tests build rows with `ui/school-list-item.fixture.ts`. | `pnpm test features/medschools/api/read.server.test.ts -t listSchools`, then `pnpm typecheck` for callers |
 
 ## What is public (phase 3)
@@ -29,9 +30,9 @@ Signed-out readable, in the full-screen app frame of the redesign (see "Design")
 | `/med/live`  | Live feed of recent reported events, refreshed by the live signal (SSE), "show older" paging          |
 | `/med/$slug` | One school: Activity, History, Forecast, Interviews, Secondaries, Facts tabs (`?tab=`, `?program=` …) |
 
-Twelve anonymous `GET` endpoints (`api/medschools.*.server.ts`, registered `apiRoute` modules, `auth: 'optional'`, read
+Thirteen anonymous `GET` endpoints (`api/medschools.*.server.ts`, registered `apiRoute` modules, `auth: 'optional'`, read
 rate limit, public cache): `schools`, `schools/$slug`, `schools/$slug/activity`, `schools/$slug/history`,
-`schools/$slug/arrivals`, `schools/$slug/flows`, `schools/$slug/forecast` (phase 5), `schools/$slug/secondaries`, `schools/$slug/facts` (phase
+`schools/$slug/arrivals`, `schools/$slug/release-times`, `schools/$slug/flows`, `schools/$slug/forecast` (phase 5), `schools/$slug/secondaries`, `schools/$slug/facts` (phase
 C), `live`, `live/summary`, `today`. One more is a route file, not a registered module, because it is a stream:
 `GET /api/medschools/live/stream` (the live signal, see "The live signal" below). Contracts live in
 `medschools.contract.ts`; loaders in `api/read.server.ts`; query factories in `medschools.queries.ts` (no
@@ -1363,6 +1364,29 @@ while open, so "Add to list" is its one ink primary. Endpoints `POST me/lists/im
 - **When results arrive.** `GET /schools/$slug/arrivals`: weekday and Eastern-hour counts and per-cycle first and median
   report days, aggregated in SQL from ADMIT and SDN events with an exact time (SDN midnights are day-only and excluded).
   Aggregates only; a cycle needs 3 events; the arrays are empty (and the section hidden) under 10 events.
+  `occurredAt` is a `timestamp` without zone that holds UTC, so a zone conversion is
+  `("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE <zone>`; a single `AT TIME ZONE <zone>` reads the UTC value as that
+  zone's wall clock (until 2026-12-04 the hour chart and the typical dates were 8 to 10 hours late because of it).
+- **Favorite times (owner 2026-12-04).** The Interviews overview's "Favorite times" (`ui/ReleaseTimesSection.tsx`, under
+  the interview card and timeline): for each result type (interview invite first, then secondary, acceptance, waitlist,
+  rejection, hold; never withdrawn, the applicant's own act), the time of day reports usually arrive, as one time
+  ("Around 2:05 PM") or a range ("2:00 – 2:40 PM", "most around 2:20 PM"), with its share of reports and the number of
+  days it was seen on; "No favorite time" when the reports are spread through the day; a type with too few is left
+  out, and the section is hidden when every type is. `GET /schools/$slug/release-times?program=` (`getReleaseTimes`):
+  ADMIT and SDN events with an exact time, the current cycle and the two before (`RELEASE_CYCLES`), grouped by day and
+  minute on the school's clock (`releaseZoneOf`: the state's main zone; only daylight saving matters, since the page
+  converts), then `estimateReleaseTimes` (`engine/release-times.ts`, pure). **The model, for noisy self-reports:** each
+  report weighs `1/sqrt(reports that day)` (one wave day cannot outvote a habit); a wrapped Gaussian KDE on the
+  1440-minute circle (bandwidth `60 * n_eff^(-1/5)` clamped to 10-30 min); its 50% highest-density region marks the
+  bulk (longer than 6 hours: `spread`); each region stretch is grown while the density is at least a quarter of its own
+  peak (so an hour-long release is not read as its middle half), and the window is the shortest interval holding 80% of
+  the reports inside (the shorth). A window needs 3 reports (`K_FLOOR`) on 2 days and 10% of the type's reports; at most
+  3 per type; 10 timed reports on 2 days before anything is estimated (`thin`). The response is windows and counts only
+  (minutes of the day in `zone`), never one report's time; the same minute-level times are public one by one on the
+  live feed anyway. **Local time:** the server and the hydrating render print the school's clock with its zone named;
+  after hydration every time is converted on today's date (so daylight saving is today's) to the reader's own zone
+  (`ui/release-times.ts`: `instantOfMinute`, `formatRange` without dates across midnight, times to the nearest 5
+  minutes).
 - **Interviews** has `?itab=overview|questions|format`; Overview compares reported invites with Admit's yearly interview
   count (labelled "Source: Admit.org", hidden when unknown) and keeps the floored stats.
 
