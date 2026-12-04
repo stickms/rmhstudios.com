@@ -1,4 +1,7 @@
+import { useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { markRouteArrival } from '@/components/ui/arrive';
+import { PageFrame } from '../PageLayout';
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Spine } from '@/components/ui/spine';
 import { Tabs } from '@/components/ui/tabs';
@@ -63,5 +66,19 @@ export function ProfilePending() {
         <RMHarkCardSkeletons count={4} />
       </Spine>
     </div>
+  );
+}
+
+/**
+ * The profile route's `pendingComponent` (loaded lazily by the route: a pending component is not split out of the route
+ * module, so a static one would sit in the entry chunk). The profile's shape inside the page frame; the profile that
+ * replaces it fades in, as after the router's generic pending page (Steel M9).
+ */
+export function ProfileRoutePending() {
+  useLayoutEffect(() => () => markRouteArrival('site'), []);
+  return (
+    <PageFrame>
+      <ProfilePending />
+    </PageFrame>
   );
 }

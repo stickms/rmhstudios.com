@@ -2,12 +2,10 @@
  * Post Detail Route
  */
 
-import { useLayoutEffect } from 'react';
-import { createFileRoute } from '@tanstack/react-router';
-import { markRouteArrival } from '@/components/ui/arrive';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
-import { PostDetail, PostPagePending } from '@/components/feed/PostDetail';
+import { PostDetail } from '@/components/feed/PostDetail';
 import type { PostSeed } from '@/components/feed/post-detail/PostSkeleton';
 import { prisma } from '@/lib/prisma.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
@@ -219,7 +217,9 @@ export const Route = createFileRoute('/_site/u/$userid/post/$postid')({
   component: PostPage,
   // The post page's own frame and a post-shaped placeholder while the meta loader runs, the same shape PostDetail keeps
   // while the body loads, so a cold open shows one loading shape instead of the generic page and then this.
-  pendingComponent: PostPending,
+  // Lazily, from the component's own module: a route's pendingComponent is not split out of the route module, so a
+  // static one would sit in the entry chunk every page downloads. The router preloads it with the route.
+  pendingComponent: lazyRouteComponent(() => import('@/components/feed/PostDetail'), 'PostRoutePending'),
 });
 
 function PostPage() {
@@ -228,16 +228,6 @@ function PostPage() {
   return (
     <PageFrame>
       <PostDetail postId={postid} seed={meta?.seed} />
-    </PageFrame>
-  );
-}
-
-function PostPending() {
-  // Steel M9: the page that replaces this pending page fades in, as after the router's generic one.
-  useLayoutEffect(() => () => markRouteArrival('site'), []);
-  return (
-    <PageFrame>
-      <PostPagePending />
     </PageFrame>
   );
 }

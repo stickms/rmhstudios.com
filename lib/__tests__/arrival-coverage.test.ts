@@ -31,8 +31,6 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
     'post card placeholders; ProfilePostsPanel, ProfilePending and the other card lists swap them (useArrival there)',
   'components/feed/post-detail/PostSkeleton.tsx':
     'the post and reply placeholders; components/feed/PostDetail.tsx and post-detail/ReplyList.tsx swap them',
-  'components/feed/profile-column/ProfilePending.tsx':
-    "the profile's pending page; the route marks the arrival (markRouteArrival) and ProfileColumn's useArrival covers the client fetch",
   'components/feed/CommunitiesSkeleton.tsx':
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
 };

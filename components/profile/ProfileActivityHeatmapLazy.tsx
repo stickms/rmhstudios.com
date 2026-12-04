@@ -3,18 +3,20 @@ import { useTranslation } from 'react-i18next';
 import { ArrivalSuspense } from '@/components/ui/arrive';
 import { preloadable } from '@/components/ui/preloadable';
 import { Skeleton } from '@/components/ui/skeleton';
+import { orFallback } from '@/lib/errors/settle';
 import { postingStreaks, windowDays } from '@/lib/profile/activity';
 
 type Activity = { days: Record<string, number>; total: number };
 
 /**
- * Plan U15: the heatmap's code is its own chunk. The profile route warms it at the navigation (`preload()` in its
- * `beforeLoad`), so on a client navigation it is usually there by the time the page renders and draws with no
- * suspension at all.
+ * Plan U15: the heatmap's code is its own chunk. It is requested as soon as the profile's own code has loaded (this
+ * module is part of it, which the router fetches alongside the route's loader), so by the time the page renders it is
+ * usually there and `preloadable` draws it with no suspension at all; until then the fallback holds its exact box.
  */
 const ProfileActivityHeatmap = preloadable(() => import('./ProfileActivityHeatmap'));
-
-export const preloadProfileActivityHeatmap = () => void ProfileActivityHeatmap.preload().catch(() => {});
+if (typeof window !== 'undefined') {
+  void orFallback(ProfileActivityHeatmap.preload(), null, { source: 'profile-heatmap-chunk' });
+}
 
 /**
  * The heatmap's box while its chunk loads, at its real size: the section's rule and padding, the summary line and the

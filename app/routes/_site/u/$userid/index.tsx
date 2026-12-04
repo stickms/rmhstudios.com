@@ -3,14 +3,10 @@
  * Accepts a handle or id (with optional legacy @ prefix) and renders the profile.
  */
 
-import { useLayoutEffect } from 'react';
-import { createFileRoute } from '@tanstack/react-router';
-import { markRouteArrival } from '@/components/ui/arrive';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
 import { ProfileColumn } from '@/components/feed/ProfileColumn';
-import { ProfilePending } from '@/components/feed/profile-column/ProfilePending';
-import { preloadProfileActivityHeatmap } from '@/components/profile/ProfileActivityHeatmapLazy';
 import { personSchema, jsonLdScript } from '@/lib/schema';
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogCardPath, SITE_URL } from '@/lib/seo';
 import { getRequestSession } from '@/lib/auth-session.server';
@@ -94,10 +90,7 @@ export const Route = createFileRoute('/_site/u/$userid/')({
   // The post list is requested by `ProfileColumn` after it mounts; start it at
   // the navigation so it runs alongside this loader (lib/feed/profile-prefetch).
   // Not on a preload — speculation stays code + loader only.
-  // The heatmap's code is warmed with the navigation too (code only, so a hover preload may start it), so the grid the
-  // loader's data describes draws without waiting on its chunk.
   beforeLoad: ({ params, preload }) => {
-    if (typeof window !== 'undefined') preloadProfileActivityHeatmap();
     if (!preload) prefetchProfilePosts(params.userid.replace(/^@/, ''));
   },
   loader: ({ params }) => fetchProfileData({ data: params.userid }),
@@ -160,18 +153,13 @@ export const Route = createFileRoute('/_site/u/$userid/')({
   component: ProfilePage,
   // The profile's own shape while the loader runs (hero, tab bar, posts), the same one ProfileColumn draws, instead of
   // the generic page.
-  pendingComponent: ProfilePagePending,
+  // Lazily, from its own module: a route's pendingComponent is not split out of the route module, so a static one would
+  // sit in the entry chunk every page downloads. The router preloads it with the route.
+  pendingComponent: lazyRouteComponent(
+    () => import('@/components/feed/profile-column/ProfilePending'),
+    'ProfileRoutePending',
+  ),
 });
-
-function ProfilePagePending() {
-  // Steel M9: the profile that replaces this pending page fades in, as after the router's generic one.
-  useLayoutEffect(() => () => markRouteArrival('site'), []);
-  return (
-    <PageFrame>
-      <ProfilePending />
-    </PageFrame>
-  );
-}
 
 function ProfilePage() {
   const { profile } = Route.useLoaderData();

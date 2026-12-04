@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
-import { useArrival } from '@/components/ui/arrive';
+import { markRouteArrival, useArrival } from '@/components/ui/arrive';
+import { PageFrame } from './PageLayout';
 import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -76,6 +77,20 @@ export function PostPagePending() {
       <PostArticleSkeleton />
       <ReplyListSkeleton count={3} />
     </PostPageFrame>
+  );
+}
+
+/**
+ * The post route's `pendingComponent` (loaded lazily by the route: a pending component is not split out of the route
+ * module, so a static one would sit in the entry chunk). The post page's shape inside the page frame; the page that
+ * replaces it fades in, as after the router's generic pending page (Steel M9).
+ */
+export function PostRoutePending() {
+  useLayoutEffect(() => () => markRouteArrival('site'), []);
+  return (
+    <PageFrame>
+      <PostPagePending />
+    </PageFrame>
   );
 }
 
