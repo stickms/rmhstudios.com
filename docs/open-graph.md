@@ -103,7 +103,10 @@ expired or hidden, so stopping a link takes its card down; every answer is `X-Ro
 link's card never lands in image search) · `med-school` (an RMH Med Schools page, in the app's design: the school's
 crest or initials, name, degree and place, the newest entering class's MCAT and GPA exactly as the Facts tab prints
 them, the reported interview invites only when the k floor lets the public page show them, and the newest public event
-the index row shows; absent facts are left out; a 404 for an unknown or inactive slug)
+the index row shows; absent facts are left out; a 404 for an unknown or inactive slug) · `rmexchange-trade` (a shared
+RMexcHange trade, `lib/og/trade-card.server.ts`: the generic page card with the trade's mini chart drawn as SVG art in
+the gain or loss colour; read as nobody, so a 404 unless the post is public, live and carries no content warning;
+ten minutes, not immutable, so deleting the post takes the card down)
 
 Reference them through **`ogCardPath(kind, id)`** rather than by writing the path — that keeps the set of pages with a
 real card greppable, and stops a route pointing at an endpoint that no longer exists.

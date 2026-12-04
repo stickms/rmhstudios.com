@@ -43,6 +43,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/og/profile/:id` | `GET` | `lib/og/api/og.profile.$id.server.ts` |
 | `/api/og/replay/:id` | `GET` | `lib/og/api/og.replay.$id.server.ts` |
 | `/api/og/research/:kind/:id` | `GET` | `lib/rmh-research/api/og.research.$kind.$id.server.ts` |
+| `/api/og/rmexchange-trade/:id` | `GET` | `lib/og/api/og.rmexchange-trade.$id.server.ts` |
 | `/api/og/section/:file` | `GET` | `lib/og/api/og.section.$file.server.ts` |
 | `/api/og/sohumtracker` | `GET` | `lib/og/api/og.sohumtracker.server.ts` |
 | `/api/og/story/:slug` | `GET` | `lib/og/api/og.story.$slug.server.ts` |

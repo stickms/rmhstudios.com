@@ -138,6 +138,9 @@ export const createRMHarkSchema = z
         versionId: z.string().max(40),
       })
       .optional(),
+    // RMexcHange: share one of the author's own trades as a card. Checked on the server by `tradeRefSchema`
+    // (lib/exchange/trade-share.server.ts), which keeps its schema out of the client bundle; never a number from here.
+    trade: z.unknown().optional(),
     // P06 communities-plus: flair (N1) and challenge entry (N5); community posts only.
     flairId: z.string().max(64).optional(),
     challengeId: z.string().max(64).optional(),
@@ -152,6 +155,7 @@ export const createRMHarkSchema = z
       (data.imageUrls?.length ?? 0) > 0 ||
       !!data.codeEmbed ||
       !!data.vibe ||
+      !!data.trade ||
       !!data.originalId,
     {
       message: 'Post must have text, a poll, an image/GIF, or be a quote',

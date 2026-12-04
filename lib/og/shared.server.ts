@@ -119,6 +119,8 @@ export const MUTED = '#606873'; // --site-text-muted
 export const DIM = MUTED;
 export const HAIRLINE = '#e3e6e9'; // --site-border: every rule and control border
 export const WELL = '#f0f2f4'; // --site-bg-subtle: picture placeholder, quoted fragment
+export const SUCCESS = '#167d3a'; // --site-success: a gain (RMexcHange trade cards)
+export const DANGER = '#c40016'; // --site-danger: a loss
 
 /**
  * Everything geometric on a card is a site token times this.

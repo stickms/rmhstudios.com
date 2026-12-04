@@ -232,3 +232,40 @@ model ExchangeArchive {
   @@id([dataset, day])
   @@map("exchange_archive")
 }
+
+/// A trade a member shared to the feed (R10): a snapshot frozen at share time, computed by the site from the member's
+/// own fills (rmx-server `/v1/fills`), never from numbers a client sent. Immutable: nothing updates a row, and it goes
+/// with its post (`onDelete: Cascade`). Unlike the tables above, the site writes this one; rmx-server never reads it.
+/// Prices and P&L in cents; `qty` in units of 10^-qtyDecimals.
+model ExchangeTradeShare {
+  id            String   @id @default(cuid())
+  postId        String   @unique @map("post_id")
+  /// The member who shared it (the post's author). Plain column, erased with the account.
+  userId        String   @map("user_id")
+  seasonId      BigInt   @map("season_id")
+  symbol        String   @db.VarChar(8)
+  /// `closed` (a FIFO round trip) or `open` (unrealized at the mid when shared).
+  status        String   @db.VarChar(8)
+  qty           BigInt
+  qtyDecimals   Int      @map("qty_decimals")
+  entryPx       BigInt   @map("entry_px")
+  /// The average exit price, or the mid when an open position was shared.
+  exitPx        BigInt   @map("exit_px")
+  entryAt       DateTime @map("entry_at") @db.Timestamptz(3)
+  exitAt        DateTime @map("exit_at") @db.Timestamptz(3)
+  pnl           BigInt
+  /// P&L over cost basis in basis points; shown on every card.
+  pnlBp         Int      @map("pnl_bp")
+  /// Whether the card shows the RMHUSD amount as well as the percentage.
+  showAmount    Boolean  @map("show_amount")
+  /// `1m`, `5m` or `1h`.
+  chartInterval String   @map("chart_interval") @db.VarChar(3)
+  /// `[[t ms, close cents], ...]`, at most 120 points.
+  chart         Json
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  post RMHark @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("exchange_trade_share")
+}

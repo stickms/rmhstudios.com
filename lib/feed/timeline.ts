@@ -383,6 +383,7 @@ function mapOwn(
     hasNote: r.hasNote || undefined,
     hasEmbed: r.hasEmbed || undefined,
     hasVibe: r.hasVibe || undefined,
+    hasTrade: r.hasTrade || undefined,
     seriesId: r.seriesId ?? undefined,
     expiresAt: r.expiresAt?.toISOString(),
     reactions: [], // filled in by loadReactionSummaries after the query
@@ -429,6 +430,7 @@ function mapRepost(
     hasNote: r.hasNote || undefined,
     hasEmbed: r.hasEmbed || undefined,
     hasVibe: r.hasVibe || undefined,
+    hasTrade: r.hasTrade || undefined,
     seriesId: r.seriesId ?? undefined,
     expiresAt: r.expiresAt?.toISOString(),
     reactions: [], // filled in by loadReactionSummaries after the query
