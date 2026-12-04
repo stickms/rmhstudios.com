@@ -5,6 +5,11 @@ version.workspace = true
 publish.workspace = true
 description = "RMexcHange server: engine actor, internal HTTP API, WebSocket stream, Postgres persistence."
 
+[features]
+# Load measurement only: `RMX_CLOCK_OFFSET_MS` shifts the server's clock so a run outside market hours can measure
+# in-session volume. Never enabled in the image.
+clock-offset = []
+
 [dependencies]
 rmx-core = { path = "../rmx-core" }
 rmx-sim = { path = "../rmx-sim" }

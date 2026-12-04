@@ -233,6 +233,7 @@ async fn a_corrupt_journal_refuses_to_start() {
         secret: SECRET.into(),
         season_seed: None,
         ticking: false,
+        ws: Default::default(),
     })
     .await;
     assert!(

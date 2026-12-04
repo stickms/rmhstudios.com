@@ -11,7 +11,7 @@ use rmx_core::{
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::driver::{FirmStats, News};
+use crate::driver::{FirmStats, News, BOT_ACCOUNT_BASE};
 use crate::exchange::JEvent;
 use crate::fmt::{cents, dec};
 
@@ -115,6 +115,13 @@ impl Candle {
             "v": dec(self.v as i128, qty_decimals),
         })
     }
+}
+
+/// Market makers and background agents. Their orders and fills get no rows: nothing reads them (member history and
+/// the leaderboard read member accounts only), and at several hundred a second they were most of the write volume.
+/// The engine still has them, and the journal replays them.
+pub fn is_bot(account: AccountId) -> bool {
+    account >= BOT_ACCOUNT_BASE
 }
 
 /// Writes for the persister. Upserts carry full rows, so later ones for the same key win.
@@ -269,17 +276,9 @@ impl MarketState {
         self.users.clear();
     }
 
+    /// Applies one event to the derived state. The journal row is written per pump by `Core::pump`, not here.
     pub fn apply(&mut self, je: &JEvent, out: &mut Out) {
         self.last_seq = je.seq;
-        let mut journal = json!({ "e": je.event });
-        if !je.cmds.is_empty() {
-            journal["cmds"] = serde_json::to_value(&je.cmds).expect("serializable");
-        }
-        out.db.push(DbOp::Journal {
-            seq: je.seq,
-            ts: je.ts,
-            event: journal.to_string(),
-        });
         let seq = je.seq;
         match &je.event {
             Event::OrderAccepted {
@@ -312,7 +311,9 @@ impl MarketState {
                     created: *ts,
                     updated: *ts,
                 };
-                out.db.push(DbOp::Order(meta.clone()));
+                if !is_bot(*account) {
+                    out.db.push(DbOp::Order(meta.clone()));
+                }
                 out.msgs
                     .push(update(private_key("orders", *account), seq, meta.json()));
                 self.orders.insert(*order_id, meta);
@@ -394,19 +395,21 @@ impl MarketState {
                         *aggressor
                     };
                     let fill_id = id * 2 + i64::from(!maker);
-                    out.db.push(DbOp::Fill {
-                        id: fill_id,
-                        order_id: order,
-                        account,
-                        trade_id: id,
-                        symbol: sym.into(),
-                        side,
-                        price: *price,
-                        qty: *qty,
-                        fee,
-                        maker,
-                        ts: *ts,
-                    });
+                    if !is_bot(account) {
+                        out.db.push(DbOp::Fill {
+                            id: fill_id,
+                            order_id: order,
+                            account,
+                            trade_id: id,
+                            symbol: sym.into(),
+                            side,
+                            price: *price,
+                            qty: *qty,
+                            fee,
+                            maker,
+                            ts: *ts,
+                        });
+                    }
                     out.msgs.push(update(
                         private_key("fills", account),
                         seq,
@@ -511,7 +514,9 @@ impl MarketState {
     }
 
     fn order_changed(&mut self, m: OrderMeta, seq: Seq, out: &mut Out) {
-        out.db.push(DbOp::Order(m.clone()));
+        if !is_bot(m.account) {
+            out.db.push(DbOp::Order(m.clone()));
+        }
         out.msgs
             .push(update(private_key("orders", m.account), seq, m.json()));
         if m.status == "open" {

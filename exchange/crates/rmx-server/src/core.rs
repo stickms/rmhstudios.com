@@ -30,10 +30,22 @@ const FIRM_SAMPLE_EVERY_MS: Ts = 60_000;
 pub const FIRM_DELAY_MS: Ts = 15 * 60_000;
 
 pub fn now_ms() -> Ts {
-    std::time::SystemTime::now()
+    let t = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .expect("clock after 1970")
-        .as_millis() as Ts
+        .as_millis() as Ts;
+    #[cfg(feature = "clock-offset")]
+    {
+        static OFFSET: std::sync::OnceLock<Ts> = std::sync::OnceLock::new();
+        t + *OFFSET.get_or_init(|| {
+            std::env::var("RMX_CLOCK_OFFSET_MS")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(0)
+        })
+    }
+    #[cfg(not(feature = "clock-offset"))]
+    t
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -262,7 +274,9 @@ impl Core {
                 core.ex.replay(inputs);
                 produced.extend(core.pump_discard());
             }
-            expected.push(seq);
+            // A row covers the events `from..=seq` (one row per pump); a row without `from` covers just its own.
+            let from_seq = row.get("from").and_then(Value::as_u64).unwrap_or(seq);
+            expected.extend(from_seq..=seq);
         }
         if produced != expected {
             let at = produced
@@ -307,10 +321,18 @@ impl Core {
     /// Journals, persists and publishes everything the exchange produced since the last pump.
     pub fn pump(&mut self) {
         let evs = self.ex.take_out();
-        if evs.is_empty() {
+        let (Some(first), Some(last)) = (evs.first(), evs.last()) else {
             return;
-        }
+        };
+        // One journal row per pump, not per event (review S4): the inputs that produced events `from..=seq`.
+        // Recovery replays the inputs and checks it gets exactly that range; the events themselves are derived.
+        let cmds: Vec<&rmx_core::Input> = evs.iter().flat_map(|je| &je.cmds).collect();
         let mut out = Out::default();
+        out.db.push(DbOp::Journal {
+            seq: last.seq,
+            ts: last.ts,
+            event: json!({ "from": first.seq, "cmds": cmds }).to_string(),
+        });
         for je in &evs {
             self.state.apply(je, &mut out);
         }
