@@ -247,8 +247,8 @@ function AdminUsersPage() { const fmt = useLocaleFormat();
           </div>
 
           {loading && users.length === 0 ? (
-            // The row's own shape: a 40px avatar beside the name and email lines, then (from sm) the three columns
-            // under the header above, so nothing moves when the members land.
+            // The row's own shape, in the row's own classes: a 40px avatar beside the name and email lines, the activity
+            // lines, the verify button and the four action buttons, so nothing moves when the members land.
             <div role="status" aria-label={t("loading-users", { defaultValue: "Loading users..." })} className="divide-y divide-site-border">
               {Array.from({ length: 8 }, (_, i) => (
                 <div key={i} aria-hidden className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
@@ -259,9 +259,21 @@ function AdminUsersPage() { const fmt = useLocaleFormat();
                       <SkeletonText variant="t-body" widths={['13rem']} />
                     </div>
                   </div>
-                  <Skeleton className="h-5 w-20" />
-                  <Skeleton className="h-9 w-44 pointer-coarse:h-11" />
-                  <SkeletonText variant="t-meta" widths={['4rem']} className="w-24" lineClassName="justify-end" />
+                  {/* Builds, posts, coins, strikes: a wrapping line on a phone, a column under "Activity" from sm. */}
+                  <div className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1 sm:order-last sm:w-24 sm:flex-none sm:flex-col sm:items-end">
+                    {['3.5rem', '3rem', '2rem', '3.5rem'].map((w, j) => (
+                      <SkeletonText key={j} variant="t-meta" widths={[w]} />
+                    ))}
+                  </div>
+                  <div className="flex shrink-0 justify-center sm:w-20">
+                    <Skeleton className="size-9 pointer-coarse:size-11" />
+                  </div>
+                  {/* Moderation, coins, membership, admin: four small icon buttons. */}
+                  <div className="flex shrink-0 justify-center gap-2 sm:w-44">
+                    {Array.from({ length: 4 }, (_, j) => (
+                      <Skeleton key={j} className="size-9 pointer-coarse:size-11" />
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>
