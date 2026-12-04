@@ -230,8 +230,18 @@ pub struct MarketState {
     pub prev_close: HashMap<String, i64>,
     /// Live orders.
     pub orders: HashMap<OrderId, OrderMeta>,
-    /// (position qty, Σ price·qty cost) per account and symbol, for average price.
+    /// (position qty, Σ price·qty cost) per account and symbol, for average price. Both negative for a short
+    /// (the cost is what it was sold for).
     pub cost: HashMap<AccountId, HashMap<u16, (Qty, i128)>>,
+    /// Season realized P&L (before fees), unscaled cents x 10^qty_decimals, per account and symbol.
+    #[serde(default)]
+    pub realized: HashMap<AccountId, HashMap<u16, i128>>,
+    /// Season borrow fees paid per account, cents.
+    #[serde(default)]
+    pub borrow_fees: HashMap<AccountId, Cents>,
+    /// The latest buy-in per account (symbol, qty, mark, ts), shown to the member.
+    #[serde(default)]
+    pub last_buy_in: HashMap<AccountId, (SymbolId, Qty, Price, Ts)>,
     /// First traded price of each stock this season (RMH20 base).
     pub index_base: Vec<Option<Price>>,
     pub next_news_id: i64,
@@ -297,15 +307,29 @@ impl MarketState {
 
     pub fn avg_px(&self, account: AccountId, sym: SymbolId) -> Price {
         match self.cost.get(&account).and_then(|m| m.get(&sym.0)) {
-            Some(&(q, c)) if q > 0 => (c / q as i128) as Price,
+            Some(&(q, c)) if q != 0 => (c / q as i128) as Price,
             _ => 0,
         }
+    }
+
+    /// Season realized P&L (before fees) of one holding, cents.
+    pub fn realized_pnl(&self, account: AccountId, sym: SymbolId) -> Cents {
+        let r = self
+            .realized
+            .get(&account)
+            .and_then(|m| m.get(&sym.0))
+            .copied()
+            .unwrap_or(0);
+        (r / 10i128.pow(INSTRUMENTS[sym.0 as usize].qty_decimals)) as Cents
     }
 
     /// Season start: the index rebases.
     pub fn new_season(&mut self) {
         self.index_base = vec![None; INSTRUMENTS.len()];
         self.users.clear();
+        self.realized.clear();
+        self.borrow_fees.clear();
+        self.last_buy_in.clear();
     }
 
     /// Applies one event to the derived state. The journal row is written per pump by `Core::pump`, not here.
@@ -493,6 +517,7 @@ impl MarketState {
                 account,
                 cash,
                 reserved,
+                margin,
             } => {
                 out.db.push(DbOp::Balance {
                     account: *account,
@@ -502,7 +527,7 @@ impl MarketState {
                 out.msgs.push(update(
                     private_key("account", *account),
                     seq,
-                    json!({ "cash": cents(*cash), "reserved": cents(*reserved) }),
+                    json!({ "cash": cents(*cash), "reserved": cents(*reserved), "margin": cents(*margin) }),
                 ));
             }
             Event::Position {
@@ -510,6 +535,7 @@ impl MarketState {
                 symbol,
                 qty,
                 reserved,
+                locked,
             } => {
                 let e = self
                     .cost
@@ -520,7 +546,7 @@ impl MarketState {
                 if e.0 != *qty {
                     // Set directly (season settle, bot endowment): value the change at the last price.
                     let px = self.last[symbol.0 as usize].unwrap_or(0) as i128;
-                    *e = if *qty <= 0 {
+                    *e = if *qty == 0 {
                         (0, 0)
                     } else {
                         (*qty, e.1 + (*qty - e.0) as i128 * px)
@@ -539,8 +565,30 @@ impl MarketState {
                     private_key("account", *account),
                     seq,
                     json!({ "symbol": sym_name(*symbol), "qty": dec(*qty as i128, d),
-                            "reserved": dec(*reserved as i128, d), "avgPx": cents(avg_px) }),
+                            "reserved": dec(*reserved as i128, d), "avgPx": cents(avg_px),
+                            "locked": cents(*locked) }),
                 ));
+            }
+            Event::BuyIn {
+                account,
+                symbol,
+                qty,
+                mark,
+                ts,
+                ..
+            } => {
+                self.last_buy_in
+                    .insert(*account, (*symbol, *qty, *mark, *ts));
+                let d = INSTRUMENTS[symbol.0 as usize].qty_decimals;
+                out.msgs.push(update(
+                    private_key("account", *account),
+                    seq,
+                    json!({ "buyIn": { "symbol": sym_name(*symbol), "qty": dec(*qty as i128, d),
+                                       "mark": cents(*mark), "ts": ts } }),
+                ));
+            }
+            Event::BorrowFee { account, fee, .. } => {
+                *self.borrow_fees.entry(*account).or_default() += *fee;
             }
         }
     }
@@ -565,16 +613,35 @@ impl MarketState {
             .or_default()
             .entry(sym.0)
             .or_insert((0, 0));
-        match side {
-            Side::Buy => *e = (e.0 + qty, e.1 + price as i128 * qty as i128),
-            Side::Sell => {
-                let left = e.0 - qty;
-                *e = if left <= 0 {
-                    (0, 0)
-                } else {
-                    (left, e.1 * left as i128 / e.0 as i128)
-                };
-            }
+        let d = match side {
+            Side::Buy => qty,
+            Side::Sell => -qty,
+        };
+        // Closing (part of) the holding books realized P&L at its average price; any rest opens the
+        // other way at this price (a flip).
+        let close = if e.0 != 0 && (e.0 > 0) != (d > 0) {
+            d.abs().min(e.0.abs())
+        } else {
+            0
+        };
+        if close > 0 {
+            let basis = e.1 * close as i128 / e.0.abs() as i128; // signed like the holding
+            let sign = e.0.signum() as i128;
+            let pnl = price as i128 * close as i128 * sign - basis;
+            *self
+                .realized
+                .entry(account)
+                .or_default()
+                .entry(sym.0)
+                .or_default() += pnl;
+            *e = (e.0 + d.signum() * close, e.1 - basis);
+        }
+        let open = d - d.signum() * close;
+        if open != 0 {
+            *e = (e.0 + open, e.1 + price as i128 * open as i128);
+        }
+        if e.0 == 0 {
+            e.1 = 0;
         }
     }
 

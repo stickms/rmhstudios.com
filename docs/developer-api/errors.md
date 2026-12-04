@@ -36,6 +36,7 @@ Non-2xx responses use a stable envelope:
 | `forbidden` | `authorization_error` | `403` |
 | `idempotency_conflict` | `conflict_error` | `409` |
 | `insufficient_funds` | `invalid_request_error` | `422` |
+| `insufficient_margin` | `invalid_request_error` | `422` |
 | `insufficient_position` | `invalid_request_error` | `422` |
 | `insufficient_scope` | `authorization_error` | `403` |
 | `internal_error` | `api_error` | `500` |

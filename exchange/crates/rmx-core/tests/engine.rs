@@ -476,6 +476,7 @@ fn custom_schedule_is_config() {
             crypto_maker: 0,
             crypto_taker: 0,
         }],
+        borrow_rate: 0,
     };
     let mut e = Engine::new(zero, T0);
     e.open_account(1, 0, false);

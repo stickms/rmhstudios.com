@@ -50,6 +50,8 @@ struct Setup {
     pear: [Qty; 4],
     rmhc: [Qty; 4],
     bot: usize,
+    /// Members may short (sells beyond holdings open shorts under margin).
+    shorting: bool,
 }
 
 fn setup() -> impl Strategy<Value = Setup> {
@@ -59,13 +61,15 @@ fn setup() -> impl Strategy<Value = Setup> {
         prop::array::uniform4(0..60i64),
         prop::array::uniform4(0..400_000i64),
         0..5usize,
+        prop::bool::weighted(0.6),
     )
-        .prop_map(|(start, cash, pear, rmhc, bot)| Setup {
+        .prop_map(|(start, cash, pear, rmhc, bot, shorting)| Setup {
             start,
             cash,
             pear,
             rmhc,
             bot,
+            shorting,
         })
 }
 
@@ -73,6 +77,7 @@ const ACCTS: [AccountId; 4] = [1, 2, 3, 4];
 
 fn build(s: &Setup) -> Engine {
     let mut e = Engine::new(FeeSchedule::default(), s.start);
+    e.set_shorting(s.shorting);
     for (i, a) in ACCTS.iter().enumerate() {
         e.open_account(*a, s.cash[i], i == s.bot);
         e.set_position(*a, sym("PEAR"), s.pear[i]).unwrap();

@@ -12,6 +12,24 @@
 //!   uncovered, so no account ever goes negative.
 //!   shortcut: the waiver only bites when per-fill rounding exceeds the up-front fee reservation and the
 //!   account has no free cash; reserve a per-fill rounding margin if that ever matters.
+//!
+//! Shorting (members only, once [`Engine::set_shorting`] is on; bots keep the old "sell what you hold"):
+//! - A sell beyond the free long position sells the long part first and shorts the rest. The short part
+//!   needs initial margin of 150% of its value: its proceeds (100%) plus 50% from free cash, which the
+//!   order reserves up front at `max(limit, best bid)` (`margin_reserved`). As the short part fills, its
+//!   proceeds and that 50% are locked as the position's collateral (`PositionState::locked`, summed in
+//!   `Account::margin`). Free cash = cash - reserved - margin.
+//! - A buy that covers a short may use the short's collateral: at submit it borrows the covered share's
+//!   collateral (pro rata over the shares no other open buy has pledged) into its own hold (`lent`), and
+//!   any of it left unspent goes back to the collateral if the position is still short when the order ends.
+//! - Maintenance: account equity (cash + sum of qty x risk mark) must stay at or above 30% of its shorts'
+//!   value at the risk marks. The risk mark ([`Engine::risk_mark`]) is the book mid (the last trade when
+//!   the book is one-sided), clamped to 5% either side of the symbol's VWAP over the last 5 minutes, so
+//!   an off-market print between colluding accounts does not move it. Margin is sampled on every
+//!   [`Engine::advance`] (the server's 250 ms tick); an account below maintenance on 2 samples in a row
+//!   has its open orders cancelled and every short bought back at market (`Event::BuyIn`).
+//! - Borrow fee: once a day per short at its symbol's day boundary (stock close, crypto midnight New
+//!   York), `FeeSchedule::borrow_rate` of its market value, from free cash, then its collateral.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
@@ -28,19 +46,41 @@ use serde::{Deserialize, Serialize};
 pub const MAX_PRICE: Price = 1_000_000_000;
 /// Largest accepted order quantity, in instrument units.
 pub const MAX_QTY: Qty = 1_000_000_000_000_000;
+/// Initial margin on a short, % of its value (the proceeds are 100 of it).
+pub const INITIAL_MARGIN_PCT: i128 = 150;
+/// Maintenance: equity must stay at or above this % of the shorts' market value.
+pub const MAINTENANCE_PCT: i128 = 30;
+/// The risk mark stays within this % of the symbol's recent VWAP.
+pub const MARK_BAND_PCT: i128 = 5;
+/// Window of trades behind that VWAP, ms.
+pub const VWAP_WINDOW_MS: Ts = 5 * 60_000;
+/// Margin samples in a row an account must be below maintenance before it is bought in.
+pub const BREACH_SAMPLES: u8 = 2;
+/// Client order id of the engine's forced cover.
+pub const BUY_IN_CLIENT_ID: &str = "buy-in";
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PositionState {
+    /// Negative = short.
     pub qty: Qty,
-    /// Held for open sell orders.
+    /// Long quantity held for open sell orders.
     pub reserved: Qty,
+    /// Shorts: cash collateral (proceeds + extra initial margin), part of `Account::margin`.
+    #[serde(default)]
+    pub locked: Cents,
+    /// Shorts: quantity open buy orders have pledged to cover (they borrowed its collateral).
+    #[serde(default)]
+    pub cover_pending: Qty,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Account {
     pub cash: Cents,
-    /// Held for open buy orders (notional and fees).
+    /// Held for open orders: buys' notional and fees, shorts' extra initial margin.
     pub reserved: Cents,
+    /// Collateral locked for open shorts (sum of `PositionState::locked`).
+    #[serde(default)]
+    pub margin: Cents,
     /// Indexed by `SymbolId`.
     pub positions: Vec<PositionState>,
     /// Bots always pay the last (cheapest) fee tier.
@@ -50,8 +90,13 @@ pub struct Account {
 }
 
 impl Account {
+    /// Free cash: what is neither held for open orders nor locked as short collateral.
     pub fn available_cash(&self) -> Cents {
-        self.cash - self.reserved
+        self.cash - self.reserved - self.margin
+    }
+
+    fn has_short(&self) -> bool {
+        self.positions.iter().any(|p| p.qty < 0)
     }
 
     pub fn position(&self, symbol: SymbolId) -> PositionState {
@@ -82,6 +127,19 @@ pub struct Order {
     pub notional_reserved: Cents,
     /// Buys: cash still held for fees.
     pub fee_reserved: Cents,
+    /// Sells: unfilled quantity that opens a short (the rest is backed by the long position).
+    #[serde(default)]
+    pub short_left: Qty,
+    /// Sells: free cash still held for the short part's extra initial margin.
+    #[serde(default)]
+    pub margin_reserved: Cents,
+    /// Buys: unfilled quantity pledged to cover a short.
+    #[serde(default)]
+    pub cover_left: Qty,
+    /// Buys: collateral borrowed from the short into this order's hold for the pledged shares not yet
+    /// covered (the hold is at least this much).
+    #[serde(default)]
+    pub lent: Cents,
     /// Σ price·qty over this order's fills, unscaled.
     pq: i128,
     resting: bool,
@@ -138,6 +196,61 @@ fn crosses(side: Side, limit: Price, best: Price) -> bool {
     }
 }
 
+fn no_marks() -> Vec<Option<Price>> {
+    vec![None; INSTRUMENTS.len()]
+}
+
+/// One symbol's trades within [`VWAP_WINDOW_MS`], with running sums for the VWAP.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+struct Tape {
+    trades: VecDeque<(Ts, Price, Qty)>,
+    pq: i128,
+    q: i128,
+}
+
+impl Tape {
+    fn push(&mut self, ts: Ts, price: Price, qty: Qty) {
+        self.trades.push_back((ts, price, qty));
+        self.pq += i128::from(price) * i128::from(qty);
+        self.q += i128::from(qty);
+    }
+
+    /// Drops trades older than `cutoff`.
+    fn prune(&mut self, cutoff: Ts) {
+        while let Some(&(ts, price, qty)) = self.trades.front() {
+            if ts >= cutoff {
+                break;
+            }
+            self.trades.pop_front();
+            self.pq -= i128::from(price) * i128::from(qty);
+            self.q -= i128::from(qty);
+        }
+    }
+}
+
+fn no_tape() -> Vec<Tape> {
+    vec![Tape::default(); INSTRUMENTS.len()]
+}
+
+/// What `validate` sized for an order.
+#[derive(Default)]
+struct Plan {
+    /// Buys: cash held for notional (market buys: the whole hold).
+    notional: Cents,
+    /// Buys: cash held for fees.
+    fee: Cents,
+    /// Market orders: the 5% collar price.
+    collar: Option<Price>,
+    /// Sells: quantity that opens a short.
+    short: Qty,
+    /// Sells: free cash held for the short part's extra initial margin.
+    margin: Cents,
+    /// Buys: quantity that covers a short (pledged).
+    cover: Qty,
+    /// Buys: collateral borrowed from the short into the hold.
+    lend: Cents,
+}
+
 fn scale(inst: &Instrument) -> i128 {
     10i128.pow(inst.qty_decimals)
 }
@@ -158,6 +271,25 @@ pub struct Engine {
     fees_collected: Cents,
     rounding_collected: Cents,
     next_boundary: Ts,
+    /// Members may sell beyond their holdings (see the module docs). Off until the server turns it on, so
+    /// journals written before shorting existed replay exactly as they ran.
+    #[serde(default)]
+    shorting: bool,
+    /// Last trade price per symbol; `None` before the first trade.
+    #[serde(default = "no_marks")]
+    marks: Vec<Option<Price>>,
+    /// Member accounts that may hold a short (pruned lazily); ordered, so checks run in a fixed order.
+    #[serde(default)]
+    short_accounts: BTreeSet<AccountId>,
+    /// Trades (ts, price, qty) per symbol within [`VWAP_WINDOW_MS`], for the risk mark's reference VWAP.
+    #[serde(default = "no_tape")]
+    tape: Vec<Tape>,
+    /// Accounts below maintenance at the last margin sample, with how many samples in a row.
+    #[serde(default)]
+    breaches: BTreeMap<AccountId, u8>,
+    /// While a buy-in order is placed: the most it may pay (caps its market collar).
+    #[serde(skip)]
+    buy_in_cap: Option<Price>,
     /// Input log for journaling (see [`Engine::record_inputs`]); never part of a snapshot.
     #[serde(skip)]
     inputs: Option<Vec<(Seq, Input)>>,
@@ -204,6 +336,24 @@ pub enum Input {
         account: AccountId,
         volume: VolumeWindow,
     },
+    SetShorting {
+        on: bool,
+    },
+}
+
+/// An account's margin picture at the current marks.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MarginInfo {
+    /// cash + sum of qty x mark (unmarked holdings count 0).
+    pub equity: Cents,
+    /// Sum of |qty| x mark over shorts.
+    pub short_value: Cents,
+    /// Equity the shorts need to stay clear of a buy-in (30% of `short_value`).
+    pub maintenance: Cents,
+    /// Collateral locked for shorts.
+    pub margin: Cents,
+    /// Free cash.
+    pub available: Cents,
 }
 
 impl Engine {
@@ -241,6 +391,12 @@ impl Engine {
             fees_collected: 0,
             rounding_collected: 0,
             next_boundary,
+            shorting: false,
+            marks: vec![None; INSTRUMENTS.len()],
+            short_accounts: BTreeSet::new(),
+            tape: no_tape(),
+            breaches: BTreeMap::new(),
+            buy_in_cap: None,
             inputs: None,
         }
     }
@@ -301,6 +457,10 @@ impl Engine {
                 qty,
             } => self.set_position(account, symbol, qty).map(|_| None),
             Input::SetVolume { account, volume } => self.set_volume(account, volume).map(|_| None),
+            Input::SetShorting { on } => {
+                self.set_shorting(on);
+                Ok(None)
+            }
         }
     }
 
@@ -321,6 +481,7 @@ impl Engine {
             Account {
                 cash,
                 reserved: 0,
+                margin: 0,
                 positions: vec![PositionState::default(); INSTRUMENTS.len()],
                 is_bot,
                 volume: VolumeWindow::default(),
@@ -335,7 +496,7 @@ impl Engine {
     pub fn set_cash(&mut self, id: AccountId, cash: Cents) -> Result<(), Reject> {
         self.log(|| Input::SetCash { account: id, cash });
         let a = self.accounts.get_mut(&id).ok_or(Reject::UnknownAccount)?;
-        if cash < a.reserved {
+        if cash < a.reserved + a.margin {
             return Err(Reject::InsufficientFunds);
         }
         a.cash = cash;
@@ -343,7 +504,8 @@ impl Engine {
         Ok(())
     }
 
-    /// Sets an account's holding (bot endowment, restore). Must stay at or above what is reserved.
+    /// Sets an account's holding (bot endowment, restore, season settle). Must stay at or above what is
+    /// reserved; setting a short to flat or long releases its collateral.
     pub fn set_position(
         &mut self,
         id: AccountId,
@@ -360,10 +522,15 @@ impl Engine {
         }
         let a = self.accounts.get_mut(&id).ok_or(Reject::UnknownAccount)?;
         let p = &mut a.positions[symbol.0 as usize];
-        if qty < p.reserved {
+        if qty < p.reserved || (qty < 0 && p.qty >= 0) {
             return Err(Reject::InsufficientPosition);
         }
         p.qty = qty;
+        if qty >= 0 && p.locked > 0 {
+            a.margin -= p.locked;
+            p.locked = 0;
+            self.emit_balance(id);
+        }
         self.emit_position(id, symbol);
         Ok(())
     }
@@ -381,6 +548,77 @@ impl Engine {
 
     pub fn account(&self, id: AccountId) -> Option<&Account> {
         self.accounts.get(&id)
+    }
+
+    /// Turns member shorting on or off (journaled; see the `shorting` field).
+    pub fn set_shorting(&mut self, on: bool) {
+        self.log(|| Input::SetShorting { on });
+        self.shorting = on;
+    }
+
+    pub fn shorting(&self) -> bool {
+        self.shorting
+    }
+
+    /// The last trade price of a symbol.
+    pub fn mark(&self, symbol: SymbolId) -> Option<Price> {
+        self.marks.get(symbol.0 as usize).copied().flatten()
+    }
+
+    /// The price margin is measured at: the book mid (the last trade when the book is one-sided),
+    /// clamped to [`MARK_BAND_PCT`] either side of the VWAP of the last [`VWAP_WINDOW_MS`] of trades (the
+    /// last trade when there were none). `None` before the first trade.
+    ///
+    /// shortcut: an off-market print or a quote outside the book moves it by at most the band; wash volume
+    /// big enough to outweigh 5 minutes of real volume can still drag the band. Upgrade (minimum window
+    /// volume, per-trade weight caps or a longer reference) if that shows up.
+    pub fn risk_mark(&self, symbol: SymbolId) -> Option<Price> {
+        let i = symbol.0 as usize;
+        let last = self.mark(symbol)?;
+        let book = &self.books[i];
+        let raw = match (book.best(Side::Buy), book.best(Side::Sell)) {
+            (Some((b, _)), Some((a, _))) => (b + a) / 2,
+            _ => last,
+        };
+        let t = &self.tape[i]; // pruned to the window as the clock moves
+        let reference = if t.q > 0 { (t.pq / t.q) as Price } else { last };
+        let band = (i128::from(reference) * MARK_BAND_PCT / 100) as Price;
+        Some(raw.clamp(reference - band, reference + band))
+    }
+
+    /// Seeds marks from a snapshot written before the engine kept them (snapshot v1 -> v2).
+    pub fn migrate_marks(&mut self, last: &[Option<Price>]) {
+        self.marks = (0..INSTRUMENTS.len())
+            .map(|i| last.get(i).copied().flatten())
+            .collect();
+    }
+
+    /// Equity, shorts' value, maintenance requirement, collateral and free cash at the risk marks.
+    pub fn margin(&self, id: AccountId) -> Option<MarginInfo> {
+        let a = self.accounts.get(&id)?;
+        let mut equity = i128::from(a.cash);
+        let mut short_value = 0i128;
+        for (i, p) in a.positions.iter().enumerate() {
+            let Some(m) = self.risk_mark(SymbolId(i as u16)) else {
+                continue;
+            };
+            let s = scale(&INSTRUMENTS[i]);
+            let v = i128::from(m) * i128::from(p.qty);
+            if p.qty > 0 {
+                equity += v / s;
+            } else if p.qty < 0 {
+                let sv = ceil_div(-v, s);
+                equity -= sv;
+                short_value += sv;
+            }
+        }
+        Some(MarginInfo {
+            equity: to_cents(equity),
+            short_value: to_cents(short_value),
+            maintenance: to_cents(ceil_div(short_value * MAINTENANCE_PCT, 100)),
+            margin: a.margin,
+            available: a.available_cash(),
+        })
     }
 
     /// The account's current fee tier and 30-day volume (cents) as of the engine clock.
@@ -437,6 +675,7 @@ impl Engine {
     pub fn advance(&mut self, now: Ts) {
         self.log(|| Input::Advance { now });
         self.advance_to(now);
+        self.check_margins();
     }
 
     fn advance_to(&mut self, now: Ts) {
@@ -467,6 +706,7 @@ impl Engine {
                 self.uncross(sym);
             } else {
                 self.expire_day_orders(sym);
+                self.charge_borrow(sym);
             }
             let (nc, no) = session::next_change(kind, t);
             self.books[i].next_change = nc;
@@ -479,6 +719,128 @@ impl Engine {
                 .unwrap_or(Ts::MAX);
         }
         self.now = self.clock;
+        let cutoff = self.clock - VWAP_WINDOW_MS;
+        for t in &mut self.tape {
+            t.prune(cutoff);
+        }
+    }
+
+    /// The day's borrow fee on every short in `sym`: from free cash, then the short's collateral; any
+    /// rest is waived (no account goes negative).
+    fn charge_borrow(&mut self, sym: SymbolId) {
+        let Some(mark) = self.risk_mark(sym) else {
+            return;
+        };
+        let i = sym.0 as usize;
+        let ids: Vec<AccountId> = self.short_accounts.iter().copied().collect();
+        for id in ids {
+            let qty = -self.accounts[&id].positions[i].qty;
+            if qty <= 0 {
+                continue;
+            }
+            let full = self.schedule.borrow_fee(sym.instrument(), mark, qty);
+            let a = self.accounts.get_mut(&id).expect("account");
+            let p = &mut a.positions[i];
+            let from_free = full.min(a.cash - a.reserved - a.margin).max(0);
+            let from_lock = (full - from_free).min(p.locked);
+            p.locked -= from_lock;
+            a.margin -= from_lock;
+            let fee = from_free + from_lock;
+            a.cash -= fee;
+            self.fees_collected += fee;
+            let ts = self.now;
+            self.emit(Event::BorrowFee {
+                account: id,
+                symbol: sym,
+                qty,
+                mark,
+                fee,
+                ts,
+            });
+            self.emit_balance(id);
+            if from_lock > 0 {
+                self.emit_position(id, sym);
+            }
+        }
+    }
+
+    /// One margin sample: buys in every member account below maintenance on [`BREACH_SAMPLES`] samples
+    /// in a row.
+    fn check_margins(&mut self) {
+        if !self.shorting {
+            return;
+        }
+        let ids: Vec<AccountId> = self.short_accounts.iter().copied().collect();
+        for id in ids {
+            if !self.accounts[&id].has_short() {
+                self.short_accounts.remove(&id);
+                self.breaches.remove(&id);
+                continue;
+            }
+            let m = self.margin(id).expect("account");
+            if m.equity >= m.maintenance {
+                self.breaches.remove(&id);
+                continue;
+            }
+            let n = self.breaches.entry(id).or_default();
+            *n += 1;
+            if *n >= BREACH_SAMPLES {
+                self.breaches.remove(&id);
+                self.buy_in(id, m);
+            }
+        }
+    }
+
+    /// Cancels the account's open orders, then buys back every short whose market is open, at market but
+    /// paying at most [`MARK_BAND_PCT`] over the risk mark.
+    /// shortcut: covers the whole position, not just enough to restore margin; a short whose session is
+    /// closed, or with no offer within the cap, waits for later samples.
+    fn buy_in(&mut self, id: AccountId, m: MarginInfo) {
+        let open: Vec<OrderId> = self.accounts[&id].open_orders.iter().copied().collect();
+        for oid in open {
+            self.cancel_order(oid, CancelReason::BuyIn);
+        }
+        for i in 0..INSTRUMENTS.len() {
+            let sym = SymbolId(i as u16);
+            let a = &self.accounts[&id];
+            let (q, locked) = (a.positions[i].qty, a.positions[i].locked);
+            let funds = a.available_cash() + locked;
+            let book = &self.books[i];
+            if q >= 0 || !book.open || funds <= 0 {
+                continue;
+            }
+            let Some(mark) = self.risk_mark(sym) else {
+                continue;
+            };
+            // Pay at most the band above the risk mark, so a lone offer far above it (say a colluder's, on an
+            // empty ask side) is not taken; with no offer in reach the short waits for the next samples.
+            let cap = to_cents(ceil_div(i128::from(mark) * (100 + MARK_BAND_PCT), 100));
+            if book.best(Side::Sell).is_none_or(|(ask, _)| ask > cap) {
+                continue;
+            }
+            let ts = self.now;
+            self.emit(Event::BuyIn {
+                account: id,
+                symbol: sym,
+                qty: -q,
+                mark,
+                equity: m.equity,
+                short_value: m.short_value,
+                ts,
+            });
+            self.buy_in_cap = Some(cap);
+            let _ = self.submit_inner(NewOrder {
+                account: id,
+                symbol: sym,
+                side: Side::Buy,
+                ty: OrderType::Market,
+                qty: -q,
+                tif: TimeInForce::Ioc,
+                post_only: false,
+                client_order_id: Some(BUY_IN_CLIENT_ID.into()),
+            });
+            self.buy_in_cap = None;
+        }
     }
 
     fn expire_day_orders(&mut self, sym: SymbolId) {
@@ -537,8 +899,8 @@ impl Engine {
         self.tier(bot, vol)
     }
 
-    /// Checks an order and sizes its reservation: (notional, fee, collar price for market orders).
-    fn validate(&mut self, o: &NewOrder) -> Result<(Cents, Cents, Option<Price>), Reject> {
+    /// Checks an order and sizes its reservations.
+    fn validate(&mut self, o: &NewOrder) -> Result<Plan, Reject> {
         if o.symbol.0 as usize >= INSTRUMENTS.len() {
             return Err(Reject::UnknownSymbol);
         }
@@ -568,8 +930,9 @@ impl Engine {
                 if !book.open {
                     return Err(Reject::MarketClosed);
                 }
+                let cap = self.buy_in_cap.unwrap_or(Price::MAX);
                 let collar = opp.map(|b| match o.side {
-                    Side::Buy => to_cents(ceil_div(i128::from(b) * 105, 100)),
+                    Side::Buy => to_cents(ceil_div(i128::from(b) * 105, 100)).min(cap),
                     Side::Sell => b * 95 / 100,
                 });
                 (None, collar)
@@ -577,25 +940,63 @@ impl Engine {
         };
         let tier = self.tier_of(o.account);
         let a = &self.accounts[&o.account];
+        let p = a.position(o.symbol);
         match o.side {
             Side::Sell => {
-                let p = a.position(o.symbol);
-                if p.qty - p.reserved < o.qty {
+                let short = (o.qty - (p.qty - p.reserved).max(0)).max(0);
+                if short == 0 {
+                    return Ok(Plan {
+                        collar,
+                        ..Plan::default()
+                    });
+                }
+                if !self.shorting || a.is_bot {
                     return Err(Reject::InsufficientPosition);
                 }
-                Ok((0, 0, collar))
+                // The short part can fill no higher than the better of its limit and today's best bid.
+                let px = match limit {
+                    Some(l) => opp.map_or(l, |b| b.max(l)),
+                    None => opp.unwrap_or(0),
+                };
+                let margin = to_cents(ceil_div(
+                    i128::from(px) * i128::from(short) * (INITIAL_MARGIN_PCT - 100),
+                    100 * scale(inst),
+                ));
+                if margin > a.available_cash() {
+                    return Err(Reject::InsufficientMargin);
+                }
+                Ok(Plan {
+                    collar,
+                    short,
+                    margin,
+                    ..Plan::default()
+                })
             }
             Side::Buy => {
-                let avail = i128::from(a.available_cash());
+                // A cover may spend the collateral of the shares it covers (those no other buy pledged).
+                let (cover, lendable) = if p.qty < 0 {
+                    let open = (-p.qty - p.cover_pending).max(0);
+                    let c = o.qty.min(open);
+                    let lend = if open > 0 {
+                        i128::from(p.locked) * i128::from(c) / i128::from(open)
+                    } else {
+                        0
+                    };
+                    (c, lend)
+                } else {
+                    (0, 0)
+                };
+                let avail = i128::from(a.available_cash()) + lendable;
                 let q = i128::from(o.qty);
-                match (limit, collar) {
+                let (notional, fee) = match (limit, collar) {
                     (Some(l), _) => {
                         let n = ceil_div(i128::from(l) * q, scale(inst));
                         let f = self.schedule.max_fee(tier, inst, l, o.qty);
                         if n + f > avail {
                             return Err(Reject::InsufficientFunds);
                         }
-                        Ok((to_cents(n), to_cents(f), None))
+                        // Hold at least the borrowed collateral, so a cancel can give all of it back.
+                        (to_cents(n.max(lendable - f)), to_cents(f))
                     }
                     (None, c) => {
                         if avail <= 0 {
@@ -607,9 +1008,17 @@ impl Engine {
                             let f = self.schedule.fee(tier, inst, Liquidity::Taker, c, o.qty);
                             to_cents((n + i128::from(f)).min(avail))
                         });
-                        Ok((hold, 0, c))
+                        (hold.max(to_cents(lendable)), 0)
                     }
-                }
+                };
+                Ok(Plan {
+                    notional,
+                    fee,
+                    collar,
+                    cover,
+                    lend: to_cents(lendable),
+                    ..Plan::default()
+                })
             }
         }
     }
@@ -620,7 +1029,12 @@ impl Engine {
             now,
         });
         self.advance_to(now);
-        let (notional_reserved, fee_reserved, collar) = match self.validate(&o) {
+        self.submit_inner(o)
+    }
+
+    /// Validates, accepts and matches an order (no input logging: buy-ins come through here too).
+    fn submit_inner(&mut self, o: NewOrder) -> Result<OrderId, Reject> {
+        let plan = match self.validate(&o) {
             Ok(v) => v,
             Err(reason) => {
                 self.emit(Event::OrderRejected {
@@ -653,13 +1067,24 @@ impl Engine {
             ts: self.now,
         });
         let a = self.accounts.get_mut(&o.account).expect("validated");
+        let p = &mut a.positions[o.symbol.0 as usize];
         match o.side {
             Side::Buy => {
-                a.reserved += notional_reserved + fee_reserved;
+                a.reserved += plan.notional + plan.fee;
+                a.margin -= plan.lend;
+                p.locked -= plan.lend;
+                p.cover_pending += plan.cover;
                 self.emit_balance(o.account);
+                if plan.cover > 0 {
+                    self.emit_position(o.account, o.symbol);
+                }
             }
             Side::Sell => {
-                a.positions[o.symbol.0 as usize].reserved += o.qty;
+                p.reserved += o.qty - plan.short;
+                a.reserved += plan.margin;
+                if plan.margin > 0 {
+                    self.emit_balance(o.account);
+                }
                 self.emit_position(o.account, o.symbol);
             }
         }
@@ -676,14 +1101,18 @@ impl Engine {
                 tif: o.tif,
                 post_only: o.post_only,
                 client_order_id: o.client_order_id,
-                notional_reserved,
-                fee_reserved,
+                notional_reserved: plan.notional,
+                fee_reserved: plan.fee,
+                short_left: plan.short,
+                margin_reserved: plan.margin,
+                cover_left: plan.cover,
+                lent: plan.lend,
                 pq: 0,
                 resting: false,
             },
         );
         if self.books[o.symbol.0 as usize].open {
-            self.match_incoming(id, limit.or(collar));
+            self.match_incoming(id, limit.or(plan.collar));
         }
         match self.orders.get(&id) {
             None => {} // fully filled
@@ -810,7 +1239,33 @@ impl Engine {
         let buy_fee = f1 + f2 + f3;
         a.cash -= notional + buy_fee;
         a.reserved -= res_used;
-        a.positions[sym.0 as usize].qty += qty;
+        let p = &mut a.positions[sym.0 as usize];
+        let before = p.qty;
+        p.qty += qty;
+        if before < 0 {
+            // Covering: shares this order pledged already took their collateral; others release theirs.
+            let covered = qty.min(-before);
+            let pledged = covered.min(o.cover_left);
+            let unpledged = (-before - p.cover_pending).max(0);
+            if pledged > 0 {
+                // The collateral these shares lent is now plain hold, spendable or released at the end.
+                let freed = i128::from(o.lent) * i128::from(pledged) / i128::from(o.cover_left);
+                o.lent -= to_cents(freed);
+            }
+            o.cover_left -= pledged;
+            p.cover_pending -= pledged;
+            let other = (covered - pledged).min(unpledged);
+            if other > 0 {
+                let rel =
+                    to_cents(i128::from(p.locked) * i128::from(other) / i128::from(unpledged));
+                p.locked -= rel;
+                a.margin -= rel;
+            }
+            if p.qty >= 0 {
+                a.margin -= p.locked;
+                p.locked = 0;
+            }
+        }
         o.remaining -= qty;
         let buy_remaining = o.remaining;
 
@@ -822,16 +1277,48 @@ impl Engine {
         let old = o.pq;
         o.pq += pq;
         let credit = to_cents(o.pq / s - old / s);
-        let sell_fee = sell_fee_full.min(credit + a.available_cash().max(0));
+        // The order's long-backed part fills first. Collateral is locked for the short this fill actually
+        // opens: its proceeds, plus 50% from the order's margin hold, then free cash. A short part that
+        // sells shares another sell reserved moves that reservation (and its margin) over, see below.
+        let long_part = qty.min(o.remaining - o.short_left);
+        o.short_left -= qty - long_part;
+        let p = &mut a.positions[sym.0 as usize];
+        let short_part = (qty - p.qty.max(0)).clamp(0, qty);
+        let short_credit = to_cents(i128::from(price) * i128::from(short_part) / s);
+        let sell_fee = sell_fee_full.min(credit - short_credit + a.available_cash().max(0));
         a.cash += credit - sell_fee;
         let p = &mut a.positions[sym.0 as usize];
         p.qty -= qty;
-        p.reserved -= qty;
+        p.reserved -= long_part;
+        if short_part > 0 {
+            let extra = to_cents(ceil_div(
+                i128::from(short_credit) * (INITIAL_MARGIN_PCT - 100),
+                100,
+            ));
+            let from_hold = extra.min(o.margin_reserved);
+            o.margin_reserved -= from_hold;
+            a.reserved -= from_hold;
+            p.locked += short_credit + from_hold;
+            a.margin += short_credit + from_hold;
+            // Filled above the price the hold was sized at (uncross): top up from free cash if any.
+            let top_up = (extra - from_hold).min((a.cash - a.reserved - a.margin).max(0));
+            a.positions[sym.0 as usize].locked += top_up;
+            a.margin += top_up;
+        }
         o.remaining -= qty;
         let sell_remaining = o.remaining;
+        if short_part > 0 && !a.is_bot {
+            self.short_accounts.insert(seller);
+        }
+        self.shift_reservation(seller, sell_id, sym);
 
         self.fees_collected += buy_fee + sell_fee;
         self.rounding_collected += notional - credit;
+        self.marks[sym.0 as usize] = Some(price);
+        let now = self.now;
+        let tape = &mut self.tape[sym.0 as usize];
+        tape.push(now, price, qty);
+        tape.prune(self.clock - VWAP_WINDOW_MS);
         let volume = to_cents(pq / s);
         for acct in [buyer, seller] {
             let now = self.now;
@@ -882,6 +1369,54 @@ impl Engine {
         for id in [maker, taker] {
             if self.orders[&id].remaining == 0 {
                 self.remove_order(id);
+            }
+        }
+    }
+
+    /// After `from`'s short part sold shares other open sells had reserved, those sells will open the short
+    /// instead: their reserved shares become short shares, and `from`'s margin hold (then free cash) moves
+    /// to them, so `reserved` never exceeds the long and no short opens without its margin held.
+    fn shift_reservation(&mut self, acct: AccountId, from: OrderId, sym: SymbolId) {
+        let i = sym.0 as usize;
+        let p = self.accounts[&acct].positions[i];
+        let mut excess = p.reserved - p.qty.max(0);
+        if excess <= 0 {
+            return;
+        }
+        let s = scale(sym.instrument());
+        let ids: Vec<OrderId> = self.accounts[&acct]
+            .open_orders
+            .iter()
+            .rev()
+            .copied()
+            .filter(|id| {
+                *id != from && self.orders[id].symbol == sym && self.orders[id].side == Side::Sell
+            })
+            .collect();
+        for id in ids {
+            let x = &self.orders[&id];
+            let k = (x.remaining - x.short_left).min(excess);
+            if k == 0 {
+                continue;
+            }
+            let px = x.limit.expect("resting orders have a limit");
+            let need = to_cents(ceil_div(
+                i128::from(px) * i128::from(k) * (INITIAL_MARGIN_PCT - 100),
+                100 * s,
+            ));
+            let src = self.orders.get_mut(&from).expect("live");
+            let moved = need.min(src.margin_reserved);
+            src.margin_reserved -= moved;
+            let a = self.accounts.get_mut(&acct).expect("account");
+            let more = (need - moved).min(a.available_cash().max(0));
+            a.reserved += more;
+            a.positions[i].reserved -= k;
+            let x = self.orders.get_mut(&id).expect("live");
+            x.short_left += k;
+            x.margin_reserved += moved + more;
+            excess -= k;
+            if excess == 0 {
+                break;
             }
         }
     }
@@ -982,18 +1517,32 @@ impl Engine {
         }
         let a = self.accounts.get_mut(&o.account).expect("account");
         a.open_orders.remove(&id);
+        let p = &mut a.positions[o.symbol.0 as usize];
         match o.side {
             Side::Buy => {
                 let held = o.notional_reserved + o.fee_reserved;
+                p.cover_pending -= o.cover_left;
+                // Unspent borrowed collateral goes back to a short that is still open.
+                let back = if p.qty < 0 { o.lent.min(held) } else { 0 };
+                p.locked += back;
+                a.margin += back;
                 if held > 0 {
                     a.reserved -= held;
                     self.emit_balance(o.account);
                 }
+                if o.cover_left > 0 || back > 0 {
+                    self.emit_position(o.account, o.symbol);
+                }
             }
             Side::Sell => {
-                if o.remaining > 0 {
-                    a.positions[o.symbol.0 as usize].reserved -= o.remaining;
+                let long_left = o.remaining - o.short_left;
+                p.reserved -= long_left;
+                a.reserved -= o.margin_reserved;
+                if long_left > 0 {
                     self.emit_position(o.account, o.symbol);
+                }
+                if o.margin_reserved > 0 {
+                    self.emit_balance(o.account);
                 }
             }
         }
@@ -1012,6 +1561,7 @@ impl Engine {
             account: id,
             cash: a.cash,
             reserved: a.reserved,
+            margin: a.margin,
         };
         self.emit(e);
     }
@@ -1023,6 +1573,7 @@ impl Engine {
             symbol,
             qty: p.qty,
             reserved: p.reserved,
+            locked: p.locked,
         });
     }
 
@@ -1030,8 +1581,30 @@ impl Engine {
 
     /// Verifies every engine invariant; returns the first violation found.
     pub fn check_invariants(&self) -> Result<(), String> {
+        for (i, t) in self.tape.iter().enumerate() {
+            let pq: i128 = t
+                .trades
+                .iter()
+                .map(|&(_, p, q)| i128::from(p) * i128::from(q))
+                .sum();
+            let q: i128 = t.trades.iter().map(|&(_, _, q)| i128::from(q)).sum();
+            if (pq, q) != (t.pq, t.q) {
+                return Err(format!(
+                    "sym {i} tape sums {:?} != {:?}",
+                    (t.pq, t.q),
+                    (pq, q)
+                ));
+            }
+            if t.trades
+                .front()
+                .is_some_and(|f| f.0 < self.clock - VWAP_WINDOW_MS)
+            {
+                return Err(format!("sym {i} tape holds a trade older than the window"));
+            }
+        }
         let mut held: HashMap<AccountId, Cents> = HashMap::new();
         let mut pos_held: HashMap<(AccountId, u16), Qty> = HashMap::new();
+        let mut pledged: HashMap<(AccountId, u16), Qty> = HashMap::new();
         for o in self.orders.values() {
             if !o.resting {
                 return Err(format!("order {} live but not resting", o.id));
@@ -1055,14 +1628,24 @@ impl Engine {
                         ));
                     }
                 }
-                Side::Sell => *pos_held.entry((o.account, o.symbol.0)).or_default() += o.remaining,
+                Side::Sell => {
+                    *pos_held.entry((o.account, o.symbol.0)).or_default() +=
+                        o.remaining - o.short_left;
+                    *held.entry(o.account).or_default() += o.margin_reserved;
+                    if o.short_left < 0 || o.short_left > o.remaining || o.margin_reserved < 0 {
+                        return Err(format!("sell {} short_left {}", o.id, o.short_left));
+                    }
+                }
+            }
+            if o.side == Side::Buy {
+                *pledged.entry((o.account, o.symbol.0)).or_default() += o.cover_left;
             }
             if !self.accounts[&o.account].open_orders.contains(&o.id) {
                 return Err(format!("order {} missing from account", o.id));
             }
         }
         for (id, a) in &self.accounts {
-            if a.cash < 0 || a.reserved < 0 || a.reserved > a.cash {
+            if a.cash < 0 || a.reserved < 0 || a.margin < 0 || a.reserved + a.margin > a.cash {
                 return Err(format!(
                     "account {id} cash {} reserved {}",
                     a.cash, a.reserved
@@ -1074,8 +1657,18 @@ impl Engine {
                     a.reserved
                 ));
             }
+            if a.positions.iter().map(|p| p.locked).sum::<Cents>() != a.margin {
+                return Err(format!("account {id} margin {} != sum of locked", a.margin));
+            }
+            if a.is_bot && a.has_short() {
+                return Err(format!("bot account {id} is short"));
+            }
             for (s, p) in a.positions.iter().enumerate() {
-                if p.qty < 0 || p.reserved < 0 || p.reserved > p.qty {
+                if p.reserved < 0
+                    || p.reserved > p.qty.max(0)
+                    || p.locked < 0
+                    || (p.qty >= 0 && p.locked != 0)
+                {
                     return Err(format!(
                         "account {id} sym {s} qty {} reserved {}",
                         p.qty, p.reserved
@@ -1083,6 +1676,9 @@ impl Engine {
                 }
                 if pos_held.get(&(*id, s as u16)).copied().unwrap_or(0) != p.reserved {
                     return Err(format!("account {id} sym {s} reserved != sell orders"));
+                }
+                if pledged.get(&(*id, s as u16)).copied().unwrap_or(0) != p.cover_pending {
+                    return Err(format!("account {id} sym {s} cover_pending != buy pledges"));
                 }
             }
             if a.open_orders.iter().any(|o| !self.orders.contains_key(o)) {

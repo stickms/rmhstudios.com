@@ -8,6 +8,7 @@ import { formatCompact, formatDec } from '@features/rmexchange/engine/decimal';
 import { FEE_TIERS, formatRate } from '@features/rmexchange/engine/fees';
 import type { Firm, LeaderboardRow, Season } from '@features/rmexchange/engine/types';
 import { toneOf, useExchange, useExchangeStore, Num } from './context';
+import { MarginBanner, MarginSection } from './Margin';
 import { useEscConfirm } from './settings';
 
 const TH = 't-meta px-3 py-1 text-start font-normal text-site-text-muted';
@@ -166,6 +167,7 @@ export function AccountView() {
   const progress = next ? Math.min(1, (vol - floor) / (next - floor)) : 1;
   return (
     <Page title={t('account.title', { defaultValue: 'Account' })}>
+      <MarginBanner />
       <Section title={t('account.balance', { defaultValue: 'Balance' })}>
         <Definitions>
           <Definition label={t('account.equity', { defaultValue: 'Equity' })}>
@@ -175,8 +177,14 @@ export function AccountView() {
           <Definition label={t('account.reserved', { defaultValue: 'Reserved for open orders' })}>
             {formatDec(account?.reserved, 2)}
           </Definition>
+          {account?.realizedPnl !== undefined && (
+            <Definition label={t('account.realized', { defaultValue: 'Realized P&L this season' })}>
+              <Num className={toneOf(account.realizedPnl)}>{formatDec(account.realizedPnl, 2, { signed: true })}</Num>
+            </Definition>
+          )}
         </Definitions>
       </Section>
+      <MarginSection />
       <Section title={t('account.fees', { defaultValue: 'Fee tier' })}>
         <p className="t-body">
           {t('account.tierNow', {

@@ -58,6 +58,7 @@ export const ERROR_TYPES: Record<string, ApiErrorType> = {
   // RMexcHange: rmx-server's own refusals, passed through unchanged.
   insufficient_funds: 'invalid_request_error',
   insufficient_position: 'invalid_request_error',
+  insufficient_margin: 'invalid_request_error',
   market_closed: 'conflict_error',
   post_only_would_cross: 'conflict_error',
   unknown_symbol: 'not_found_error',
@@ -108,6 +109,7 @@ export const DEFAULT_STATUS: Record<string, number> = {
   party_closed: 409,
   insufficient_funds: 422,
   insufficient_position: 422,
+  insufficient_margin: 422,
   market_closed: 409,
   post_only_would_cross: 409,
   unknown_symbol: 404,

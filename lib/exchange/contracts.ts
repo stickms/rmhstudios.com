@@ -133,6 +133,11 @@ export const accountResponse = z.object({
       avgPx: decimal,
       last: decimal.nullable(),
       unrealizedPnl: decimal,
+      // Shorting fields: optional, so an exchange from before shorting still parses.
+      side: z.enum(['long', 'short']).optional(),
+      realizedPnl: decimal.optional(),
+      locked: decimal.optional(),
+      buyInPx: decimal.nullable().optional(),
     }),
   ),
   season: seasonResponse,
@@ -141,6 +146,18 @@ export const accountResponse = z.object({
   volume30d: decimal,
   /** The 30-day volume that reaches the next tier; null at Tier 3. */
   nextTierAt: decimal.nullable(),
+  /** Margin (spec "Shorting and margin"): collateral locked for shorts, free cash, the shorts' value, and the
+   * equity they need (30% of their value) before a buy-in. */
+  marginUsed: decimal.optional(),
+  available: decimal.optional(),
+  shortValue: decimal.optional(),
+  maintenance: decimal.optional(),
+  marginStatus: z.enum(['none', 'ok', 'warning', 'buy_in']).optional(),
+  realizedPnl: decimal.optional(),
+  borrowFees: decimal.optional(),
+  /** Daily borrow fee on a short's value, percent. */
+  borrowRatePct: decimal.optional(),
+  lastBuyIn: z.object({ symbol: z.string(), qty: decimal, mark: decimal, ts }).nullable().optional(),
 });
 
 export const order = z.object({
@@ -215,6 +232,7 @@ export const upstreamError = z.object({
 export const EXCHANGE_ERROR_CODES = [
   'insufficient_funds',
   'insufficient_position',
+  'insufficient_margin',
   'market_closed',
   'post_only_would_cross',
   'unknown_symbol',

@@ -263,6 +263,7 @@ describe('upstream answers', () => {
   it.each([
     ['insufficient_funds', 422, 'invalid_request_error'],
     ['insufficient_position', 422, 'invalid_request_error'],
+    ['insufficient_margin', 422, 'invalid_request_error'],
     ['market_closed', 409, 'conflict_error'],
     ['post_only_would_cross', 409, 'conflict_error'],
     ['unknown_symbol', 404, 'not_found_error'],
