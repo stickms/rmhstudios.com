@@ -1,15 +1,13 @@
-import { useCallback, useLayoutEffect } from 'react';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useCallback } from 'react';
+import { createFileRoute, lazyRouteComponent, useNavigate } from '@tanstack/react-router';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { createServerFn } from '@tanstack/react-start';
 import { useTranslation } from 'react-i18next';
 import { Users, CalendarDays, Radio } from 'lucide-react';
-import { PageLayout } from '@/components/feed/PageLayout';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/feed/PageTabs';
 import { CommunitiesColumn } from '@/components/feed/CommunitiesColumn';
-import { CommunitiesSkeleton } from '@/components/feed/CommunitiesSkeleton';
-import { markRouteArrival } from '@/components/ui/arrive';
+import { CommunitiesShell } from '@/components/feed/CommunitiesPending';
 import { EventsColumn } from '@/components/events/EventsColumn';
 import { SpacesColumn } from '@/components/spaces/SpacesColumn';
 import { getRequestSession } from '@/lib/auth-session.server';
@@ -49,24 +47,10 @@ export const Route = createFileRoute('/_site/communities')({
   loader: async () => await fetchCommunities(),
   // Cold navigations (loader not yet prefetched) show a layout-matched skeleton
   // rather than the generic route fallback, so the real page swaps in without a
-  // shift.
-  pendingComponent: CommunitiesPending,
+  // shift. Lazy, so it stays off the entry chunk; the router preloads it with the route.
+  pendingComponent: lazyRouteComponent(() => import('@/components/feed/CommunitiesPending'), 'CommunitiesPending'),
   component: CommunitiesPage,
 });
-
-function CommunitiesShell({ children }: { children: React.ReactNode }) {
-  const { t } = useTranslation('site');
-  return (
-    <PageLayout
-      title={t('communities-title', { defaultValue: 'Communities' })}
-      description={t('communities-subtitle', {
-        defaultValue: 'Groups to join, events to RSVP to, and live rooms to drop into.',
-      })}
-    >
-      {children}
-    </PageLayout>
-  );
-}
 
 /**
  * Top-of-page section switcher between the three surfaces. §16.2: this is the
@@ -141,16 +125,6 @@ function CommunitiesPage() {
           <SpacesColumn />
         </div>
       )}
-    </CommunitiesShell>
-  );
-}
-
-function CommunitiesPending() {
-  // Steel M9: as RoutePending does, fade the page in when this skeleton gives way to it.
-  useLayoutEffect(() => () => markRouteArrival('site'), []);
-  return (
-    <CommunitiesShell>
-      <CommunitiesSkeleton />
     </CommunitiesShell>
   );
 }
