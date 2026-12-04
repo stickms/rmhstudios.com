@@ -13,10 +13,10 @@ use rand::{Rng, RngCore, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use rand_distr::{Exp1, StandardNormal};
 
-use crate::instruments::{Sector, INSTRUMENTS, STOCK_COUNT};
-use crate::news::{company_headline, market_headline, sector_headline, NewsItem};
+use crate::instruments::{Kind, Sector, INSTRUMENTS, STOCK_COUNT};
+use crate::news::{Headlines, NewsItem};
 use crate::params::{
-    FactorParams, JumpParams, SeasonParams, VolParams, MAX_DELAY_STEPS, MEAN_ABS_Z,
+    FactorParams, JumpParams, SeasonParams, VolParams, MAX_DELAY_STEPS, MEAN_ABS_Z, MINOR_P_MOVE,
 };
 
 /// Wall-clock length of one [`Simulator::step`], in milliseconds.
@@ -33,6 +33,8 @@ const CALM_BREAK_PER_DAY: f64 = 72.0;
 const CALM_BREAK_SIZE: f64 = 0.2;
 const CALM_BREAK_VOL: f64 = 3.0;
 const CALM_BREAK_STEPS: f64 = 100.0;
+/// Market-wide macro blurbs (no move): about 3 per stock session.
+const MACRO_PER_SESSION_STEP: f64 = 3.0 / crate::params::SESSION_STEPS;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct StepOutput {
@@ -100,6 +102,8 @@ struct NameState {
     jumps: u64,
     /// Remainder of a calm break still to arrive; a 1/`CALM_BREAK_STEPS` share lands each step.
     break_rest: f64,
+    /// Eligible steps (stocks: in session) until the next minor headline.
+    minor_left: u64,
 }
 
 pub struct Simulator {
@@ -112,6 +116,11 @@ pub struct Simulator {
     names: Vec<NameState>,
     /// Calm breaks draw from their own stream so the rest of the value path is unchanged by them.
     calm_rng: ChaCha8Rng,
+    /// Headline wording and minor news draw from their own stream too.
+    news_rng: ChaCha8Rng,
+    headlines: Headlines,
+    /// In-session steps until the next macro blurb.
+    macro_left: u64,
     step: u64,
     ts: i64,
 }
@@ -124,6 +133,7 @@ impl Simulator {
         let params = SeasonParams::draw(&mut param_rng);
         let mut rng = ChaCha8Rng::seed_from_u64(param_rng.next_u64());
         let calm_rng = ChaCha8Rng::seed_from_u64(param_rng.next_u64());
+        let mut news_rng = ChaCha8Rng::seed_from_u64(param_rng.next_u64());
 
         let factor = |rng: &mut ChaCha8Rng, rate: f64| FactorState {
             x: 0.0,
@@ -156,6 +166,7 @@ impl Simulator {
                     next_jump: wait(&mut rng, p.jump.rate),
                     jumps: 0,
                     break_rest: 0.0,
+                    minor_left: wait(&mut news_rng, p.minor.rate),
                 }
             })
             .collect();
@@ -168,6 +179,9 @@ impl Simulator {
             sectors,
             names,
             calm_rng,
+            macro_left: wait(&mut news_rng, MACRO_PER_SESSION_STEP),
+            news_rng,
+            headlines: Headlines::new(),
             step: 0,
             ts: start_ts,
         }
@@ -190,8 +204,9 @@ impl Simulator {
             news.push(NewsItem {
                 ts,
                 symbols,
-                headline: market_headline(rng, up),
+                headline: self.headlines.market(ts, &mut self.news_rng, up),
                 up,
+                minor: false,
             });
         }
         let market_var = self.market.vol.var(self.params.market.vol_proc);
@@ -217,11 +232,28 @@ impl Simulator {
                 news.push(NewsItem {
                     ts,
                     symbols,
-                    headline: sector_headline(rng, sector, up),
+                    headline: self.headlines.sector(ts, &mut self.news_rng, sector, up),
                     up,
+                    minor: false,
                 });
             }
             self.history[k][slot] = state.x;
+        }
+
+        let stock_open = rmx_core::session::is_open(rmx_core::Kind::Stock, ts);
+        if stock_open {
+            self.macro_left -= 1;
+            if self.macro_left == 0 {
+                self.macro_left = wait(&mut self.news_rng, MACRO_PER_SESSION_STEP);
+                let up = self.news_rng.random_bool(0.5);
+                news.push(NewsItem {
+                    ts,
+                    symbols: INSTRUMENTS[..STOCK_COUNT].iter().map(|i| i.symbol).collect(),
+                    headline: self.headlines.macro_blurb(ts, &mut self.news_rng, up),
+                    up,
+                    minor: true,
+                });
+            }
         }
 
         let c = Sector::Crypto.index();
@@ -269,9 +301,31 @@ impl Simulator {
                 news.push(NewsItem {
                     ts,
                     symbols: vec![inst.symbol],
-                    headline: company_headline(rng, inst.sector, inst.name, j > 0.0),
+                    headline: self.headlines.company(ts, &mut self.news_rng, i, j > 0.0),
                     up: j > 0.0,
+                    minor: false,
                 });
+            }
+
+            // Minor headlines: stocks only in session, coins any time. Most move the name a little.
+            if inst.kind == Kind::Crypto || stock_open {
+                s.minor_left -= 1;
+                if s.minor_left == 0 {
+                    let nr = &mut self.news_rng;
+                    s.minor_left = wait(nr, p.minor.rate);
+                    let up = nr.random_bool(0.5);
+                    if nr.random_bool(MINOR_P_MOVE) {
+                        let e: f64 = nr.sample(Exp1);
+                        s.y += if up { e } else { -e } * p.minor.mean;
+                    }
+                    news.push(NewsItem {
+                        ts,
+                        symbols: vec![inst.symbol],
+                        headline: self.headlines.minor(ts, nr, i, up),
+                        up,
+                        minor: true,
+                    });
+                }
             }
 
             let follow = s.break_rest / CALM_BREAK_STEPS;
@@ -311,6 +365,16 @@ impl Simulator {
             rmh20,
             news,
         }
+    }
+
+    /// Steps silently while a whole step fits before `until` (unix ms), dropping the news; returns
+    /// the last step's output, if any step ran. A restart continues the season's path this way.
+    pub fn fast_forward(&mut self, until: i64) -> Option<StepOutput> {
+        let mut last = None;
+        while self.ts + STEP_MS <= until {
+            last = Some(self.step());
+        }
+        last
     }
 
     /// Unix ms of the last step (or `start_ts` before the first).
@@ -360,6 +424,16 @@ impl Simulator {
         } else {
             pick(&self.params.market.jump) * p.beta_m
         };
+        if up {
+            m
+        } else {
+            -m
+        }
+    }
+
+    /// Expected signed log move of instrument `i` on a minor headline (most move it a little).
+    pub(crate) fn mean_minor(&self, i: usize, up: bool) -> f64 {
+        let m = crate::params::MINOR_P_MOVE * self.params.instruments[i].minor.mean;
         if up {
             m
         } else {

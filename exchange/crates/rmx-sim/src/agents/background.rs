@@ -8,7 +8,7 @@ use rand_chacha::ChaCha8Rng;
 use rmx_core::{AccountId, Engine, NewOrder, OrderType, Price, Qty, Side, SymbolId, TimeInForce, Ts, Venue};
 
 use super::feed::{Noise, ValueFeed};
-use super::qty_for;
+use super::{qty_for, LIQUIDITY};
 use crate::instruments::{Kind, INSTRUMENTS};
 
 /// Takes liquidity with a marketable limit IOC order: up to `TAKE_LIMIT` past the opposite best.
@@ -64,7 +64,7 @@ pub(crate) const RETAIL_CASH: i64 = 5_000_000_000 * 100;
 pub(crate) const RETAIL_INVENTORY_USD: f64 = 100_000_000.0;
 
 struct RetailSym {
-    /// Baseline arrivals per step.
+    /// Baseline arrivals per step at flow multiplier 1 (before the intraday shape).
     mu: f64,
     /// Self-excited part of the intensity.
     excite: f64,
@@ -79,6 +79,11 @@ pub(crate) struct Retail {
     syms: Vec<RetailSym>,
     decay: f64,
     alpha: f64,
+    /// Flow level; 1 is the original calibration's. Arrivals, bursts and order sizes each scale with
+    /// its square root (sizes also with the name's liquidity), so notional scales with it.
+    mult: f64,
+    /// Headline bursts waiting to start: (step due, symbol, side to lean, excitation).
+    bursts: Vec<(u64, usize, Option<Side>, f64)>,
 }
 
 /// Retail order sizes: Pareto with this minimum (RMHUSD) and tail index, capped.
@@ -89,6 +94,29 @@ const RETAIL_CAP_USD: f64 = 50_000.0;
 const RETAIL_NET_SCALE: f64 = 1_000_000.0;
 /// Probability the next retail order keeps the previous side (short persistence).
 const RETAIL_PERSIST: f64 = 0.65;
+/// Headline bursts: added Hawkes excitation (each unit is ~40 expected extra orders over its 10 s
+/// decay) for a jump headline and a minor one, at flow multiplier 1.
+const BURST_JUMP: f64 = 0.25;
+const BURST_MINOR: f64 = 0.08;
+/// Retail reads the news late: a burst starts 5-30 s after its headline.
+const BURST_DELAY_STEPS: (u64, u64) = (20, 120);
+/// Flow multiplier bounds.
+pub(crate) const FLOW_MULT_RANGE: (f64, f64) = (0.5, 10.0);
+
+/// Stock intraday U-shape: busier at the open and the close, quieter at midday; averages 1 over the
+/// session. Coins: flat.
+fn intraday(kind: Kind, ts: Ts) -> f64 {
+    if kind == Kind::Crypto {
+        return 1.0;
+    }
+    let (close, open_after) = rmx_core::session::next_change(rmx_core::Kind::Stock, ts);
+    if open_after {
+        return 1.0; // closed; no stock orders go out anyway
+    }
+    let x = 1.0 - (close - ts) as f64 / (390.0 * 60_000.0);
+    let d = 2.0 * x.clamp(0.0, 1.0) - 1.0;
+    0.6 + 1.2 * d * d
+}
 
 impl Retail {
     pub(crate) fn new(account: AccountId, rng: &mut ChaCha8Rng) -> Self {
@@ -98,7 +126,8 @@ impl Retail {
         let alpha = branching * (1.0 - decay);
         let syms = INSTRUMENTS
             .iter()
-            .map(|inst| {
+            .enumerate()
+            .map(|(i, inst)| {
                 let traders = rng.random_range(4..=8) as f64;
                 // Mean arrivals per second at 6 traders: stocks 0.3, crypto 0.12.
                 let per_s = match inst.kind {
@@ -107,7 +136,8 @@ impl Retail {
                 } * traders
                     / 6.0;
                 RetailSym {
-                    mu: per_s * 0.25 * (1.0 - branching),
+                    // Busier with the name's liquidity (square root: the other half goes into size).
+                    mu: per_s * 0.25 * (1.0 - branching) * LIQUIDITY[i].sqrt(),
                     excite: 0.0,
                     side: Side::Buy,
                     net_usd: 0.0,
@@ -119,29 +149,69 @@ impl Retail {
             syms,
             decay,
             alpha,
+            mult: 1.0,
+            bursts: Vec::new(),
         }
     }
 
-    pub(crate) fn step(&mut self, engine: &mut Engine, rng: &mut ChaCha8Rng, ts: Ts) {
+    /// Sets the flow multiplier (clamped to [`FLOW_MULT_RANGE`]).
+    pub(crate) fn set_mult(&mut self, mult: f64) {
+        self.mult = mult.clamp(FLOW_MULT_RANGE.0, FLOW_MULT_RANGE.1);
+    }
+
+    pub(crate) fn mult(&self) -> f64 {
+        self.mult
+    }
+
+    /// A public headline on `sym` at step `n`: a burst of retail orders a few seconds later, leaning
+    /// the headline's way after a jump headline (minor ones only stir activity).
+    pub(crate) fn on_headline(&mut self, rng: &mut ChaCha8Rng, n: u64, sym: usize, up: bool, minor: bool) {
+        let due = n + rng.random_range(BURST_DELAY_STEPS.0..=BURST_DELAY_STEPS.1);
+        let (lean, size) = if minor {
+            (None, BURST_MINOR)
+        } else {
+            (Some(if up { Side::Buy } else { Side::Sell }), BURST_JUMP)
+        };
+        self.bursts.push((due, sym, lean, size * self.mult.sqrt()));
+    }
+
+    pub(crate) fn step(&mut self, engine: &mut Engine, rng: &mut ChaCha8Rng, n: u64, ts: Ts) {
+        let syms = &mut self.syms;
+        self.bursts.retain(|&(due, sym, lean, size)| {
+            if due > n {
+                return true;
+            }
+            syms[sym].excite += size;
+            if let Some(side) = lean {
+                syms[sym].side = side;
+            }
+            false
+        });
+        let stock_shape = intraday(Kind::Stock, ts);
         for (sym, s) in self.syms.iter_mut().enumerate() {
             s.excite *= self.decay;
             if !engine.session_open(SymbolId(sym as u16)) {
                 continue;
             }
-            let p = (s.mu + s.excite).min(1.0);
-            if rng.random::<f64>() >= p {
+            let shape = if INSTRUMENTS[sym].kind == Kind::Stock { stock_shape } else { 1.0 };
+            // Expected arrivals this step: whole ones always, the fraction by a coin flip.
+            let lam = s.mu * self.mult.sqrt() * shape + s.excite;
+            let arrivals = lam.floor() as u32 + u32::from(rng.random::<f64>() < lam.fract());
+            if arrivals == 0 {
                 continue;
             }
-            s.excite += self.alpha;
-            if !rng.random_bool(RETAIL_PERSIST) {
-                let p_buy = 0.5 - 0.4 * (s.net_usd / RETAIL_NET_SCALE).clamp(-1.0, 1.0);
-                s.side = if rng.random_bool(p_buy) { Side::Buy } else { Side::Sell };
-            }
             let Some(m) = mid(engine, sym) else { continue };
-            let u: f64 = rng.random::<f64>().max(1e-12);
-            let usd = (RETAIL_MIN_USD * u.powf(-1.0 / RETAIL_TAIL)).min(RETAIL_CAP_USD);
-            s.net_usd += if s.side == Side::Buy { usd } else { -usd };
-            take(engine, self.account, sym, s.side, qty_for(usd, m, sym), ts);
+            for _ in 0..arrivals {
+                s.excite += self.alpha;
+                if !rng.random_bool(RETAIL_PERSIST) {
+                    let p_buy = 0.5 - 0.4 * (s.net_usd / RETAIL_NET_SCALE).clamp(-1.0, 1.0);
+                    s.side = if rng.random_bool(p_buy) { Side::Buy } else { Side::Sell };
+                }
+                let u: f64 = rng.random::<f64>().max(1e-12);
+                let usd = self.mult.sqrt() * LIQUIDITY[sym].sqrt() * (RETAIL_MIN_USD * u.powf(-1.0 / RETAIL_TAIL)).min(RETAIL_CAP_USD);
+                s.net_usd += if s.side == Side::Buy { usd } else { -usd };
+                take(engine, self.account, sym, s.side, qty_for(usd, m, sym), ts);
+            }
         }
     }
 

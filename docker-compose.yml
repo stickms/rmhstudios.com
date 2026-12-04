@@ -452,6 +452,8 @@ services:
       RMX_PORT: ${PORT_EXCHANGE:-7020}
       RMX_BIND: 0.0.0.0
       RMX_ARCHIVE_DIR: /var/lib/rmx/archive
+      # Background flow level (empty = the built-in default); read at engine start.
+      RMX_FLOW_MULT: ${RMX_FLOW_MULT:-}
     # Research-archive segments (spec "Research archive"): hourly gzip files of the public top-of-book and depth feed,
     # a few MB an hour, written off the engine thread. A named volume, so they survive restarts despite read_only; the
     # image creates the mount point owned by nonroot, which a new volume inherits. The jobs worker mounts it

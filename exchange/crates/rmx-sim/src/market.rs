@@ -23,6 +23,9 @@ use crate::instruments::{Sector, INSTRUMENTS};
 use crate::news::NewsItem;
 use crate::sim::{Simulator, STEP_MS};
 
+/// Default background flow level (see [`Market::set_flow_mult`]): about 3.6x the firm volume of level 1.
+pub const DEFAULT_FLOW_MULT: f64 = 4.0;
+
 /// Bot account ids live at and above this (members are below).
 pub const BOT_ACCOUNT_BASE: AccountId = 9_000_000_000;
 const RETAIL_ACCOUNT: AccountId = BOT_ACCOUNT_BASE + 100;
@@ -215,7 +218,7 @@ impl Market {
         engine.drain_events();
         let day_end = engine.next_change(SymbolId((INSTRUMENTS.len() - 1) as u16));
 
-        Market {
+        let mut m = Market {
             feed: ValueFeed::new(&opening),
             engine,
             sim,
@@ -242,6 +245,33 @@ impl Market {
             headlines: Vec::new(),
             #[cfg(test)]
             probe: Vec::new(),
+        };
+        m.set_flow_mult(DEFAULT_FLOW_MULT);
+        m
+    }
+
+    /// The season's market after a restart at `now`: the value model is stepped silently from
+    /// `season_start` to `now`, so it continues the season's path and never re-publishes headlines
+    /// it already published. Agents start fresh, seeing the current values.
+    pub fn resume(season_seed: u64, season_start: Ts, now: Ts) -> Self {
+        let mut m = Market::new(season_seed, season_start);
+        if let Some(out) = m.sim.fast_forward(now) {
+            m.feed = ValueFeed::new(&out.values);
+            m.ts = out.ts;
+            m.day_end = rmx_core::session::next_change(rmx_core::Kind::Crypto, out.ts).0;
+        }
+        m
+    }
+
+    /// Background flow level, clamped to 0.5-10: retail arrivals and sizes and firm quote sizes scale
+    /// with its square root.
+    /// 1 is the original calibration's level; [`DEFAULT_FLOW_MULT`] is the tuned default.
+    pub fn set_flow_mult(&mut self, mult: f64) {
+        self.retail.set_mult(mult);
+        let m = self.retail.mult();
+        for f in &mut self.firms {
+            // Notional scales with the flow level, half as arrivals and half as size.
+            f.size_mult = m.sqrt();
         }
     }
 
@@ -382,7 +412,7 @@ impl Market {
             f.step(&mut self.engine, &self.feed, &self.headlines, &touch, n, ts);
         }
         self.pump();
-        self.retail.step(&mut self.engine, &mut self.rng, ts);
+        self.retail.step(&mut self.engine, &mut self.rng, n, ts);
         for v in &mut self.value {
             v.step(&mut self.engine, &self.feed, &mut self.rng, n, ts);
         }
@@ -399,13 +429,23 @@ impl Market {
         self.feed.push(&out.values);
         self.headlines.clear();
         for item in &out.news {
+            // Macro blurbs move nothing.
+            if item.minor && item.symbols.len() > 1 {
+                continue;
+            }
             for sym in &item.symbols {
                 let i = INSTRUMENTS
                     .iter()
                     .position(|x| x.symbol == *sym)
                     .expect("listed");
-                let e = HEADLINE_PRIOR * self.sim.mean_jump(i, item.symbols.len(), item.up);
+                let e = HEADLINE_PRIOR
+                    * if item.minor {
+                        self.sim.mean_minor(i, item.up)
+                    } else {
+                        self.sim.mean_jump(i, item.symbols.len(), item.up)
+                    };
                 self.headlines.push((i, e));
+                self.retail.on_headline(&mut self.rng, n, i, item.up, item.minor);
             }
         }
         self.news.extend(out.news);

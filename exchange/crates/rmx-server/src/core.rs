@@ -324,10 +324,10 @@ impl Core {
 
     /// Seats the driver on the recovered engine (endowing bots on a fresh season) and journals that.
     pub fn restore_driver(&mut self, state: Value, now: Ts) {
-        let seed = self.season.seed;
+        let (seed, start) = (self.season.seed, self.season.starts_at);
         let driver = &mut self.driver;
         self.ex.lend(|e| {
-            driver.restore(state, e, seed, now);
+            driver.restore(state, e, seed, start, now);
             ((), Vec::new())
         });
         if !self.ex.engine().shorting() {
