@@ -17,6 +17,7 @@ import {
   type UTCTimestamp,
 } from 'lightweight-charts';
 import { Button } from '@/components/ui/button';
+import { currentDocumentLocale, formatDate, formatDateTime, formatTime } from '@/lib/core/format';
 import { ema, sma, vwap, type Point } from '@features/rmexchange/engine/indicators';
 import { CANDLE_INTERVALS, type Candle, type CandleInterval } from '@features/rmexchange/engine/types';
 import { useExchange, useExchangeStore } from './context';
@@ -46,8 +47,8 @@ const line = (p: Point) => ({ time: ts(p.t), value: p.value });
 function localTick(time: UTCTimestamp): string {
   const d = new Date(time * 1000);
   return d.getHours() === 0 && d.getMinutes() === 0
-    ? d.toLocaleDateString([], { month: 'short', day: 'numeric' })
-    : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+    ? formatDate(d, currentDocumentLocale(), { month: 'short', day: 'numeric' })
+    : formatTime(d, currentDocumentLocale(), { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
 function intervalLabel(iv: CandleInterval) {
@@ -101,7 +102,7 @@ export function PriceChart() {
           secondsVisible: false,
           tickMarkFormatter: (time: Time) => localTick(time as UTCTimestamp),
         },
-        localization: { timeFormatter: (time: Time) => new Date((time as number) * 1000).toLocaleString() },
+        localization: { timeFormatter: (time: Time) => formatDateTime((time as number) * 1000, currentDocumentLocale()) },
         crosshair: { vertLine: { color: k.text }, horzLine: { color: k.text } },
       });
       s.candle.applyOptions({ upColor: k.up, downColor: k.down, wickUpColor: k.up, wickDownColor: k.down });

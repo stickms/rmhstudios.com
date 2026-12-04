@@ -2,6 +2,7 @@
  * The 23 listed instruments and the RMH20 index (spec "Instruments"), the watchlist's grouping, and the
  * stock session clock (weekdays 09:30-16:00 America/New_York, no holidays in v1; crypto 24/7).
  */
+import { getZonedParts, zonedDayOfWeek } from '@/lib/core/zoned-time';
 import type { InstrumentKind } from './types';
 
 export interface InstrumentInfo {
@@ -43,15 +44,7 @@ export const INDEX_SYMBOL = 'RMH20';
 /** Watchlist order of the groups. */
 export const SECTORS = ['tech', 'banks', 'pharma', 'energy', 'consumer', 'auto', 'media', 'crypto'] as const;
 
-const NY = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/New_York',
-  weekday: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hourCycle: 'h23',
-});
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const NY = 'America/New_York';
 const OPEN_S = (9 * 60 + 30) * 60;
 const CLOSE_S = 16 * 3600;
 const DAY_S = 86_400;
@@ -62,9 +55,9 @@ const DAY_S = 86_400;
  * rmx-server owns the real `nextChange`.
  */
 export function stockSession(now: number): { open: boolean; nextChange: number } {
-  const parts = Object.fromEntries(NY.formatToParts(new Date(now)).map((p) => [p.type, p.value]));
-  const dow = DAYS.indexOf(parts.weekday);
-  const sec = Number(parts.hour) * 3600 + Number(parts.minute) * 60 + Number(parts.second);
+  const p = getZonedParts(new Date(now), NY);
+  const dow = zonedDayOfWeek(new Date(now), NY);
+  const sec = p.hour * 3600 + p.minute * 60 + p.second;
   const msInto = now % 1000;
   const weekday = dow >= 1 && dow <= 5;
   if (weekday && sec >= OPEN_S && sec < CLOSE_S) {
