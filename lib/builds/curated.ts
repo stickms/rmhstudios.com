@@ -26,6 +26,8 @@ export type CuratedBuild = {
   bannerUrl: string | null;
   /** The title as a stylized wordmark for the detail pane's hero, or null (the title is then plain text). */
   logoUrl?: string | null;
+  /** A square icon for small slots (the library list's rows), or null (they then crop the thumbnail). */
+  iconUrl?: string | null;
   /** Where the build actually lives (the playable/usable page). */
   href: string;
   cta: string;
@@ -60,6 +62,7 @@ export function listCuratedBuilds(): CuratedBuild[] {
       thumbnailUrl: g.imagePath ?? null,
       bannerUrl: g.bannerPath ?? null,
       logoUrl: g.logoPath ?? null,
+      iconUrl: g.iconPath ?? null,
       href: g.href,
       cta: g.cta,
       tags: g.tags,
@@ -79,6 +82,7 @@ export function listCuratedBuilds(): CuratedBuild[] {
       thumbnailUrl: a.imagePath ?? null,
       bannerUrl: a.bannerPath ?? null,
       logoUrl: a.logoPath ?? null,
+      iconUrl: a.iconPath ?? null,
       href: a.href,
       cta: a.cta,
       tags: a.tags,

@@ -21,18 +21,22 @@ export function TitleArt({
   height,
   className,
   sizes,
+  icon = false,
 }: {
-  build: Pick<CuratedBuild, 'title' | 'thumbnailUrl' | 'hue'>;
+  build: Pick<CuratedBuild, 'title' | 'thumbnailUrl' | 'hue'> & Pick<Partial<CuratedBuild>, 'iconUrl'>;
   width: number;
   height: number;
   className?: string;
   /** The slot's rendered width, when CSS draws it narrower than `width`. */
   sizes?: string;
+  /** A small square slot: prefer the title's square icon to a crop of its portrait card. */
+  icon?: boolean;
 }) {
-  if (build.thumbnailUrl) {
+  const src = (icon ? build.iconUrl : null) ?? build.thumbnailUrl;
+  if (src) {
     return (
       <OptimizedImage
-        src={build.thumbnailUrl}
+        src={src}
         alt=""
         width={width}
         height={height}
