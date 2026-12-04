@@ -25,6 +25,7 @@ import {
 } from '@/lib/rmhark-ai/bot-stats';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { currentDocumentLocale, formatNumber } from '@/lib/core/format';
+import { TraderBotsPanel } from './TraderBotsPanel';
 
 interface SettingsView extends BotWorkerSettingsInput {
   saved: boolean;
@@ -544,6 +545,7 @@ export function BotAdminPage() {
                 </Button>
               </div>
             </form>
+            <TraderBotsPanel />
           </div>
         )}
       </AdminBody>

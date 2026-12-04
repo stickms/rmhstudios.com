@@ -227,7 +227,7 @@ Headlines, newest first. `symbols` is empty for market-wide news. Also answers w
 
 ### `GET /api/v1/exchange/leaderboard`
 
-Members ranked by percentage return in a season (members with at least one trade; bots never appear). Members are shown by display name and handle, never by account id, and members who turned leaderboards off are left out. `returnPct` and `equity` are decimal strings. Also answers without a key or session, at a lower per-address limit. Prices and quantities are decimal strings.
+Members ranked by percentage return in a season (members with at least one trade; the market-making firms and the simulated background traders do not appear). Members are shown by display name and handle, never by account id, and members who turned leaderboards off are left out. `returnPct` and `equity` are decimal strings. Also answers without a key or session, at a lower per-address limit. Prices and quantities are decimal strings.
 
 **Scope:** `read:market` · **Success:** `200` · **Operation id:** `getExchangeLeaderboard`
 

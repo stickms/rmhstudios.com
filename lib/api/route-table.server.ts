@@ -37,6 +37,7 @@ import { route as r_lib_admin_api_admin_blog_slug_revisions } from '@/lib/admin/
 import { route as r_lib_admin_api_admin_blog_slug_revisions_id } from '@/lib/admin/api/admin.blog.$slug.revisions.$id.server';
 import { route as r_lib_admin_api_admin_blog_media } from '@/lib/admin/api/admin.blog.media.server';
 import { route as r_lib_admin_api_admin_bots } from '@/lib/admin/api/admin.bots.server';
+import { route as r_lib_admin_api_admin_bots_traders } from '@/lib/admin/api/admin.bots.traders.server';
 import { route as r_lib_canvas_api_admin_canvas } from '@/lib/canvas/api/admin.canvas.server';
 import { route as r_lib_canvas_api_admin_canvas_id } from '@/lib/canvas/api/admin.canvas.$id.server';
 import { route as r_lib_admin_api_admin_census } from '@/lib/admin/api/admin.census.server';
@@ -1311,6 +1312,7 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_admin_api_admin_blog_slug_revisions_id, // /api/admin/blog/$slug/revisions/$id
   r_lib_admin_api_admin_blog_media, // /api/admin/blog/media
   r_lib_admin_api_admin_bots, // /api/admin/bots
+  r_lib_admin_api_admin_bots_traders, // /api/admin/bots/traders
   r_lib_canvas_api_admin_canvas, // /api/admin/canvas
   r_lib_canvas_api_admin_canvas_id, // /api/admin/canvas/$id
   r_lib_admin_api_admin_census, // /api/admin/census

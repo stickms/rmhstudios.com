@@ -216,6 +216,7 @@ model User {
   blogAnnouncementsSeen BlogAnnouncementSeen[]
   blogComments          BlogComment[]
   botReactions          BotReaction[]
+  exchangeBotTrader     ExchangeBotTrader?
   botQueuedPosts        BotQueuedPost[]    @relation("BotQueuedPosts")
   botQueuedComments     BotQueuedComment[] @relation("BotQueuedComments")
 

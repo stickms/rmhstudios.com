@@ -108,6 +108,7 @@ import { TOMBSTONE_PRUNE_QUEUE, registerTombstonePruneCron } from '@/lib/sync/to
 import { SPEEDRUN_REVERIFY_QUEUE, registerSpeedrunReverifyCron } from '@/lib/speedrun/review-jobs.server';
 import { CENSUS_QUEUE, registerCensusCron } from '@/lib/admin/census.server';
 import { registerBotWorkerJobs } from '@/lib/rmhark-ai/bot-worker.server';
+import { registerExchangeBotJobs } from '@/lib/exchange-bots/jobs.server';
 import {
   VIBE_THUMB_QUEUE,
   closeVibeThumbnailBrowser,
@@ -216,6 +217,9 @@ const REGISTRATIONS: ReadonlyArray<Registration<PgBoss>> = [
   // D3: RMHark bot-worker (ported from the Go worker): pool top-up (every minute, interval-gated), post / reply /
   // DM ticks (BOT_*_TICK_MS). Idles without DEEPSEEK_API_KEY.
   { queue: 'bot-worker', register: registerBotWorkerJobs },
+  // R14: RMexcHange trader bots, an opt-in extension of the bot worker (off until /admin/bots turns them on):
+  // runner passes every 30 s, roster and LLM strategies every 10 min, trade posts every 15 min.
+  { queue: 'exchange-bots', register: registerExchangeBotJobs },
   // D3: RMHVibe gallery thumbnails (ported from the Go worker): every minute, render up to 5 stale pages
   // in headless Chromium (PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, in this image) and upload to object storage.
   { queue: VIBE_THUMB_QUEUE, register: registerVibeThumbnailCron },

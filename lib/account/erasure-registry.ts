@@ -559,6 +559,11 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
     decision: 'erase',
     reason: "The member's subscription; EmojiPack.subscriberCount is an anonymous tally and is left.",
   },
+  ExchangeBotTrader: {
+    decision: 'keep',
+    reason:
+      "Rows of a bot persona (botId): its RMexcHange strategy and pacing, not a member's data; bots are never deleted through member deletion (the row cascades if the bot user is ever deleted).",
+  },
   Event: {
     decision: 'keep',
     reason:
