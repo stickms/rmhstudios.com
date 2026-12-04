@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest';
 
 /** Lower these when you remove escape hatches. Never raise them. */
 const BASELINE = {
-  colonAny: 111,
+  colonAny: 110,
   asAny: 67,
   tsIgnore: 1,
   tsExpectError: 3,
