@@ -12,7 +12,7 @@ import { INSTRUMENTS } from '@/lib/rmhmusic/songbook/songbook-schema';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../learn/buttons';
 import { Shell } from '../learn/LessonScreen';
 import { instrumentName } from '../learn/songs/SongGrid';
-import { LENGTHS, useTranscribe } from './useTranscribe';
+import { LENGTHS, useTranscribe, type Source } from './useTranscribe';
 
 const FIELD =
   'min-h-11 w-full rounded-app-sm border border-app-border bg-app-surface px-3 text-sm text-app-text placeholder:text-app-text-muted';
@@ -76,7 +76,11 @@ export function TranscribeScreen() {
         <p role="alert" className="min-h-6 text-sm text-app-danger">
           {tr.error === 'transcribe-failed'
             ? t('tr-failed', { defaultValue: "Couldn't find the notes on this device. Try a shorter stretch." })
-            : tr.error}
+            : tr.error === 'separate-failed'
+              ? t('tr-separate-failed', {
+                  defaultValue: "Couldn't separate the instruments on this device. Try the whole recording instead.",
+                })
+              : tr.error}
         </p>
 
         {tr.duration > 0 && (
@@ -121,6 +125,30 @@ export function TranscribeScreen() {
                   ))}
                 </select>
               </label>
+              {tr.canSeparate && (
+                <label className="block space-y-1 text-sm font-medium text-app-text sm:col-span-2">
+                  {t('tr-source', { defaultValue: 'Listen to' })}
+                  <select
+                    value={tr.source}
+                    onChange={(e) => tr.setSource(e.target.value as Source)}
+                    className={FIELD}
+                    aria-describedby="tr-source-hint"
+                  >
+                    <option value="mix">{t('tr-source-mix', { defaultValue: 'The whole recording' })}</option>
+                    <option value="other">
+                      {t('tr-source-other', { defaultValue: 'Guitar, piano and other instruments' })}
+                    </option>
+                    <option value="vocals">{t('tr-source-vocals', { defaultValue: 'The voice' })}</option>
+                    <option value="bass">{t('tr-source-bass', { defaultValue: 'The bass' })}</option>
+                  </select>
+                  <span id="tr-source-hint" className="block text-xs font-normal text-app-text-muted">
+                    {t('tr-source-hint', {
+                      defaultValue:
+                        'Picking one pulls it out of the mix first, on your device. The first time it downloads a 180 MB model, and it takes a few minutes for a long stretch.',
+                    })}
+                  </span>
+                </label>
+              )}
               <div className="grid grid-cols-2 gap-4">
                 <label className="block space-y-1 text-sm font-medium text-app-text">
                   {t('tr-tempo', { defaultValue: 'Tempo (bpm)' })}
@@ -165,6 +193,13 @@ export function TranscribeScreen() {
                     aria-label={t('tr-progress', { defaultValue: 'Finding the notes' })}
                     className="h-2 w-40"
                   />
+                  <span role="status" className="text-sm text-app-text-muted">
+                    {tr.stage === 'download'
+                      ? t('tr-stage-download', { defaultValue: 'Downloading the model…' })
+                      : tr.stage === 'separate'
+                        ? t('tr-stage-separate', { defaultValue: 'Separating the instruments…' })
+                        : t('tr-stage-notes', { defaultValue: 'Finding the notes…' })}
+                  </span>
                 </>
               )}
             </div>

@@ -156,6 +156,7 @@
     "modern-screenshot": "^4.7.0",
     "music-metadata": "^13.0.1",
     "node-html-parser": "^9.0.7",
+    "onnxruntime-web": "^1.31.1",
     "openai": "^7.62.0",
     "pdfjs-dist": "^6.5.438",
     "pg": "^8.23.1",

@@ -706,3 +706,26 @@ The sketch that was here is now code; read the files: `lib/rmhmusic/learn/tuner/
 `components/rmhmusic/learn/tuner/`, `app/routes/rmhmusic/tuner.tsx`. Possible next steps: tuning
 presets beyond guitar standard (drop D, ukulele, violin), a "tune by ear" mode (reading while the
 reference tone sounds, which the mute now prevents; it would need echo cancellation), and a calibration offset (A4 = 442 Hz).
+
+### 6.4 Audio to score: Basic Pitch and optional Demucs stems — implemented
+
+`/rmhmusic/songs/transcribe` finds notes in a recording on the device (no upload, no limit). Basic Pitch is
+self-hosted at `/vendor/basic-pitch/`. The optional "Listen to" choice first pulls one stem out of the mix with
+Demucs (htdemucs): `lib/rmhmusic/audio/demucs/` (`dsp.ts` FFT/STFT/ISTFT, `separate.ts` segmenting, spectrogram
+inputs and cross-fading around an injected `SegmentRunner`, `model.ts` the onnxruntime-web loader, `audio.ts`
+stereo decode and downsampling). Facts worth knowing before changing it:
+
+- The 180 MB ONNX file is not in git. `deploy.sh` (Step 5c, `deploy/ensure-demucs-model.sh`) downloads the pinned,
+  checksummed file to `/home/rmhstudios/models/demucs/` on the VPS, and Apache serves it at `/vendor/demucs/`
+  (`deploy/apache/README.md`: vhost sync and `chmod o+x /home/rmhstudios`). The browser keeps it in Cache Storage and
+  re-checks its sha256. When the file is not served, the choice is hidden and only the whole recording is offered.
+- The network takes the waveform and a `[1,4,2048,336]` spectrogram (the STFT is ours, outside the graph) and returns a
+  spectrogram branch and a waveform branch; the stem is `istft(branch) + branch`. Normalisation is inside the graph.
+  Checked against the real model: the four stems sum back to the mix at 31.7 dB SNR.
+- The model drops the Nyquist bin and the first and last frames, so a segment's edges are inexact: audio is
+  reflect-padded and each segment ignores `EDGE` (2048) samples at both ends.
+- onnxruntime-web: the WebGPU build where `navigator.gpu` exists (falls back to WASM if no adapter), the plain WASM
+  build otherwise. Each build resolves its own wasm through Vite; overriding `wasmPaths` with another build's file
+  breaks it. Threads need cross-origin isolation, which the site does not set, so WASM runs single-threaded (slow
+  for a long stretch; the stretch is capped at 120 s).
+- The pinned upstream conversion (`timcsy/demucs-web-onnx`) declares no licence of its own; Demucs itself is MIT.
