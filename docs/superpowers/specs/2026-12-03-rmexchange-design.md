@@ -293,10 +293,22 @@ and take them on sharp moves), so those two need a different reference or retuni
 
 - tokio + axum. One engine thread owns all books and accounts (actor over channels); HTTP handlers and sim tasks send
   commands and await replies. The sim runner drives agents on timers.
-- **Persistence**: every engine event is appended to `exchange_journal` (batched every ≤250 ms, in one transaction);
-  trades, orders, fills, candles (1m, 5m, 15m, 1h, 1d), news, account balances and positions are written to their
-  tables. On restart the engine rebuilds from the latest snapshot plus the journal. Retention: journal and trades 7
-  days, fills of bot accounts 1 day, candles and member fills kept.
+- **Persistence**: the engine's inputs are appended to `exchange_journal`, one row per engine pump (batched every
+  ≤250 ms, in one transaction); trades, members' orders and fills, candles (1m, 5m, 15m, 1h, 1d), news, account
+  balances and positions are written to their tables. Bot orders and fills are not written (the journal and the trade
+  tape cover them). A snapshot is written every minute. On restart the engine rebuilds from the latest snapshot plus
+  the journal. If writes fall behind (over 1,200 queued batches, or failing for 15 s) member orders get 503
+  `exchange_unavailable` and `/health` answers 503 until they catch up.
+- **Retention** (hourly; every DELETE is batched at 10k rows per statement in a loop, so none holds locks for long;
+  autovacuum reclaims the space, never VACUUM FULL):
+  - snapshots: the newest 5;
+  - journal: back to the oldest kept snapshot, plus a 2 h margin. It is internal recovery data, not history;
+  - trades (the public tape): 7 days. Archiving older trades to R2 is a separate follow-up;
+  - candles, and members' orders and fills: kept forever.
+
+  Steady state, from a measured in-session run (journal 755 MB/day, trades 134 MB/day, candles 9 MB/day written):
+  journal about 65-95 MB (2-3 h depending on where the hourly run falls), snapshots under 1 MB, trades about 0.9 GB
+  (7 days), so about 1 GB in total, plus candles and member rows growing by roughly 10 MB/day.
 - **Env**: `DATABASE_URL`, `RMX_INTERNAL_SECRET`, `RMX_PORT` (7020), `RMX_SEASON_SEED` (optional override).
 - `GET /health` for the Go status dashboard.
 

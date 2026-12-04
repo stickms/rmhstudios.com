@@ -718,40 +718,78 @@ pub async fn volume_window(
 /// Snapshots kept. Recovery needs only the newest; the older ones are fallbacks.
 pub const SNAPSHOTS_KEPT: i64 = 5;
 
-/// Retention (spec "Persistence", cut in review S4): the newest [`SNAPSHOTS_KEPT`] snapshots; the journal for 1 day
-/// and never past the oldest kept snapshot, so recovery can start from any of them; trades 7 days. Bot orders and
-/// fills are no longer written; the bot rows below are from before that.
+/// Rows one retention DELETE removes at most, so no statement holds its locks for long; each table is deleted in a
+/// loop of these until nothing matches. Autovacuum reclaims the space; nothing runs VACUUM FULL.
+pub const RETENTION_BATCH: u64 = 10_000;
+/// Journal rows older than the oldest kept snapshot are kept this much longer, for debugging a recent incident.
+pub const JOURNAL_MARGIN: &str = "2 hours";
+
+/// Retention, run hourly (spec "Persistence"):
+/// - the newest [`SNAPSHOTS_KEPT`] snapshots (one a minute);
+/// - the journal back to the oldest kept snapshot, so recovery can start from any of them, plus [`JOURNAL_MARGIN`].
+///   It is internal recovery data;
+/// - the public trade tape for 7 days;
+/// - candles and members' orders and fills forever (members' history).
+///
+/// Bot orders and fills are no longer written; the bot rows deleted below are from before that.
 pub async fn retention(pool: &PgPool) -> Result<(), sqlx::Error> {
-    sqlx::query(
-        "DELETE FROM exchange_snapshot WHERE seq < COALESCE(
-           (SELECT MIN(seq) FROM (SELECT seq FROM exchange_snapshot ORDER BY seq DESC LIMIT $1) AS kept), 0)",
+    delete_in_batches(
+        pool,
+        "exchange_snapshot",
+        "seq < COALESCE((SELECT MIN(seq) FROM (SELECT seq FROM exchange_snapshot ORDER BY seq DESC LIMIT $1) AS kept), 0)",
+        Some(SNAPSHOTS_KEPT),
     )
-    .bind(SNAPSHOTS_KEPT)
-    .execute(pool)
     .await?;
-    sqlx::query(
-        "DELETE FROM exchange_journal WHERE ts < now() - interval '1 day'
-           AND seq <= COALESCE((SELECT MIN(seq) FROM exchange_snapshot), 0)",
+    delete_in_batches(
+        pool,
+        "exchange_journal",
+        &format!(
+            "ts < now() - interval '{JOURNAL_MARGIN}' AND seq <= COALESCE((SELECT MIN(seq) FROM exchange_snapshot), 0)"
+        ),
+        None,
     )
-    .execute(pool)
     .await?;
-    sqlx::query("DELETE FROM exchange_trade WHERE ts < now() - interval '7 days'")
-        .execute(pool)
-        .await?;
+    delete_in_batches(pool, "exchange_trade", "ts < now() - interval '7 days'", None).await?;
     let bot = "(account_id >= $1 OR account_id IN (SELECT id FROM exchange_account WHERE is_bot))";
-    sqlx::query(&format!(
-        "DELETE FROM exchange_fill WHERE ts < now() - interval '1 day' AND {bot}"
-    ))
-    .bind(BOT_ACCOUNT_BASE as i64)
-    .execute(pool)
+    delete_in_batches(
+        pool,
+        "exchange_fill",
+        &format!("ts < now() - interval '1 day' AND {bot}"),
+        Some(BOT_ACCOUNT_BASE as i64),
+    )
     .await?;
-    sqlx::query(&format!(
-        "DELETE FROM exchange_order WHERE status <> 'open' AND updated_at < now() - interval '1 day' AND {bot}"
-    ))
-    .bind(BOT_ACCOUNT_BASE as i64)
-    .execute(pool)
+    delete_in_batches(
+        pool,
+        "exchange_order",
+        &format!("status <> 'open' AND updated_at < now() - interval '1 day' AND {bot}"),
+        Some(BOT_ACCOUNT_BASE as i64),
+    )
     .await?;
     Ok(())
+}
+
+/// `DELETE FROM table WHERE cond` in statements of at most [`RETENTION_BATCH`] rows. `cond` may use `$1` (`bind`).
+async fn delete_in_batches(
+    pool: &PgPool,
+    table: &str,
+    cond: &str,
+    bind: Option<i64>,
+) -> Result<u64, sqlx::Error> {
+    let sql = format!(
+        "DELETE FROM {table} WHERE ctid IN (SELECT ctid FROM {table} WHERE {cond} LIMIT {RETENTION_BATCH})"
+    );
+    let mut total = 0;
+    loop {
+        let mut q = sqlx::query(&sql);
+        if let Some(b) = bind {
+            q = q.bind(b);
+        }
+        let n = q.execute(pool).await?.rows_affected();
+        total += n;
+        if n < RETENTION_BATCH {
+            return Ok(total);
+        }
+    }
 }
 
 // ─── Reads (history the engine does not keep) ────────────────────────────

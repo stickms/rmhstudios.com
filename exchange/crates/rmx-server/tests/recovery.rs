@@ -372,47 +372,59 @@ async fn a_member_row_the_journal_never_opened_is_opened_on_next_use() {
     app.stop(false).await;
 }
 
-/// Review S4: retention keeps the newest snapshots and the journal back to the oldest of them, so recovery can start
-/// from any kept snapshot, and drops the rest once it is a day old.
+/// Review S4: retention keeps the newest snapshots, the journal back to the oldest of them plus a 2-hour margin (in
+/// batches, so a large backlog takes several statements), and the trade tape for 7 days.
 #[tokio::test]
-async fn retention_keeps_recent_snapshots_and_the_journal_they_need() {
+async fn retention_keeps_recent_snapshots_the_journal_they_need_and_a_week_of_trades() {
     let Some(url) = fresh_db().await else { return };
     let pool = sqlx::PgPool::connect(&url).await.unwrap();
-    for seq in [10i64, 20, 30, 40, 50, 60, 70] {
-        sqlx::query("INSERT INTO exchange_snapshot (seq, state) VALUES ($1, '\\x00')")
-            .bind(seq)
-            .execute(&pool)
-            .await
-            .unwrap();
-    }
-    for seq in 1i64..=80 {
-        sqlx::query("INSERT INTO exchange_journal (seq, ts, event) VALUES ($1, now() - interval '2 days', '{}')")
-            .bind(seq)
-            .execute(&pool)
-            .await
-            .unwrap();
-    }
-    sqlx::query("INSERT INTO exchange_journal (seq, ts, event) VALUES (5000, now(), '{}')")
+    // Snapshots at 30_000, 30_010, ..., 30_060: the newest five start at 30_020.
+    sqlx::query("INSERT INTO exchange_snapshot (seq, state) SELECT s, '\\x00' FROM generate_series(30000, 30060, 10) s")
         .execute(&pool)
         .await
         .unwrap();
+    // 30_100 journal rows a day old, more than three delete batches below the oldest kept snapshot...
+    sqlx::query(
+        "INSERT INTO exchange_journal (seq, ts, event) SELECT s, now() - interval '1 day', '{}' FROM generate_series(1, 30100) s",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    // ...except the first five, written an hour ago: inside the margin.
+    sqlx::query("UPDATE exchange_journal SET ts = now() - interval '1 hour' WHERE seq <= 5")
+        .execute(&pool)
+        .await
+        .unwrap();
+    for (id, age) in [(1i64, "8 days"), (2, "6 days")] {
+        sqlx::query(&format!(
+            "INSERT INTO exchange_trade (id, seq, symbol, price, qty, aggressor, maker_order_id, taker_order_id, ts)
+             VALUES ($1, $1, 'RMHC', 100, 1, 'buy', 1, 2, now() - interval '{age}')"
+        ))
+        .bind(id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
     rmx_server::db::retention(&pool).await.unwrap();
+
     let snaps: Vec<i64> = sqlx::query_scalar("SELECT seq FROM exchange_snapshot ORDER BY seq")
         .fetch_all(&pool)
         .await
         .unwrap();
-    assert_eq!(snaps, vec![30, 40, 50, 60, 70]);
-    let first: i64 = sqlx::query_scalar("SELECT min(seq) FROM exchange_journal")
+    assert_eq!(snaps, vec![30_020, 30_030, 30_040, 30_050, 30_060]);
+    let below: i64 = sqlx::query_scalar("SELECT count(*) FROM exchange_journal WHERE seq <= 30020")
         .fetch_one(&pool)
         .await
         .unwrap();
-    assert_eq!(
-        first, 31,
-        "old rows go up to and including the oldest kept snapshot"
-    );
-    let recent: i64 = sqlx::query_scalar("SELECT count(*) FROM exchange_journal WHERE seq = 5000")
+    assert_eq!(below, 5, "only the rows inside the 2-hour margin stay below the oldest kept snapshot");
+    let above: i64 = sqlx::query_scalar("SELECT count(*) FROM exchange_journal WHERE seq > 30020")
         .fetch_one(&pool)
         .await
         .unwrap();
-    assert_eq!(recent, 1);
+    assert_eq!(above, 80, "everything recovery needs stays");
+    let trades: Vec<i64> = sqlx::query_scalar("SELECT id FROM exchange_trade ORDER BY id")
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(trades, vec![2], "the tape keeps 7 days");
 }
