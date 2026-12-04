@@ -392,7 +392,11 @@ const BUDGETS = {
   // (/rmexchange/leaderboard, /street, /account, /api) under one layout route: five route records with their head()
   // titles in place of the one /rmexchange record. The pages, the trading screen and the exchange store are lazy route
   // chunks. CI measured 723.3 KB against 723.1 KB.
-  entryRaw: 740_800,
+  // RMH Med Schools search (2026-12-04): entry RAISED 740,800 -> 741,000 B raw (OPT-01, named in the PR body), the
+  // minimum that passes. The feature that bought the bytes is the /med live page's search and the acronym and fuzzy
+  // school search (#2026), whose search params the /med route records parse; main measured 723.4 KB against 723.4 KB
+  // and failed. Favorite times (#2027) adds nothing here: its contract and query are in the lazy Interviews chunk.
+  entryRaw: 741_000,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -420,7 +424,9 @@ const BUDGETS = {
   // route records as the entry line (OPT-01, named in the PR body); 937.6 KB on a plain `vite build`.
   // RMexcHange pages (2026-12-04): critical path RAISED 962,400 -> 962,700 B raw for the same five route records
   // (OPT-01, named in the PR body); CI measured 940.0 KB against 939.8 KB. Brotli stays under its line.
-  criticalPathRaw: 962_700,
+  // RMH Med Schools search (2026-12-04): critical path RAISED 962,700 -> 962,900 B raw for the same bytes as the entry
+  // line (OPT-01, named in the PR body); main measured 940.1 KB against 940.1 KB and failed. Brotli stays under its line.
+  criticalPathRaw: 962_900,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,

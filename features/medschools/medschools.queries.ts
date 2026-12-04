@@ -54,9 +54,9 @@ const keeping = <O extends object, P>(options: O, placeholderData: P) => ({ ...o
  * tabs stay fresh for 5 minutes and in memory for 30: going back to a school or a tab, or a tab the page fetched in the
  * background (`ui/prefetch-tabs.ts`), renders straight from the cache (owner 2026-11-24). The live feed keeps its own.
  */
-export const SCHOOL_STALE = 5 * 60_000;
+const SCHOOL_STALE = 5 * 60_000;
 const SCHOOL_GC = 30 * 60_000;
-export const schoolScoped = <O extends object>(options: O, slug: string) => ({
+const schoolScoped = <O extends object>(options: O, slug: string) => ({
   ...options,
   gcTime: SCHOOL_GC,
   placeholderData: keepWithinSchool(slug),
