@@ -876,13 +876,22 @@ if [ -n "${RELEASE_EXPECT_WEB_DIGEST:-}" ] || [ -n "${RELEASE_EXPECT_FULL_DIGEST
     WEB_PULL_REF="${GHCR_IMAGE}@${RELEASE_EXPECT_WEB_DIGEST}"
     FULL_PULL_REF="${GHCR_IMAGE_FULL}@${RELEASE_EXPECT_FULL_DIGEST}"
 fi
-# The exchange image is pulled only by its approved digest, never by a mutable tag. A release without one (a manual
-# deploy, or a rollback to a release built before rmx-server joined the bake) skips it: the service is profile-gated, so
-# the host keeps whatever exchange image it already has.
+# The exchange image is pulled by its approved digest, never by a mutable tag. A release without one (a manual
+# deploy, or a rollback to a release built before rmx-server joined the bake) normally skips it: the service is
+# profile-gated, so the host keeps whatever exchange image it already has. The exception is a host with NO exchange
+# image yet while the exchange is on (RMX_INTERNAL_SECRET set): skipping would leave compose to look for
+# `${EXCHANGE_IMAGE_NAME}:latest` on Docker Hub ("pull access denied") and the exchange never starts. Then pull the
+# per-commit tag the bake pushed (immutable per release, like web/full's default ref). That fallback is best-effort:
+# EXCHANGE_PULL_OPTIONAL=1 makes a failed pull (a commit built before the exchange joined the bake) a warning.
 EXCHANGE_PULL_REF=""
+EXCHANGE_PULL_OPTIONAL=0
 if [ -n "${RELEASE_EXPECT_EXCHANGE_DIGEST:-}" ]; then
     [[ "$RELEASE_EXPECT_EXCHANGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
     EXCHANGE_PULL_REF="${GHCR_IMAGE_EXCHANGE}@${RELEASE_EXPECT_EXCHANGE_DIGEST}"
+elif exchange_enabled && ! "$DOCKER_BIN" image inspect "${EXCHANGE_IMAGE_NAME}:latest" >/dev/null 2>&1; then
+    EXCHANGE_PULL_REF="${GHCR_IMAGE_EXCHANGE}:${GIT_SHA_FULL}"
+    EXCHANGE_PULL_OPTIONAL=1
+    log "No ${EXCHANGE_IMAGE_NAME}:latest on this host and no approved exchange digest; pulling ${EXCHANGE_PULL_REF} (best-effort)."
 fi
 # Sets web_pull_ok / full_pull_ok (0 = pulled) and PULL_NO_SPACE (1 = a pull died
 # because the disk filled, which reclaiming space can fix; anything else cannot).
@@ -934,12 +943,16 @@ fi
 if [ "$exchange_pull_ok" -ne 0 ]; then
     # Once the exchange is on (RMX_INTERNAL_SECRET set), its image is part of the release like web and full. Until
     # then a failed pull must not hold up the site: warn and leave the host's exchange image as it is.
-    if exchange_enabled; then
+    if exchange_enabled && [ "$EXCHANGE_PULL_OPTIONAL" != 1 ]; then
         log "ERROR: failed to pull ${EXCHANGE_PULL_REF}."
         update_deploy_status fail "image pull failed (exchange)"
         exit 1
     fi
-    log "WARNING: failed to pull ${EXCHANGE_PULL_REF}; the exchange is off (no RMX_INTERNAL_SECRET), so the deploy goes on without it."
+    if [ "$EXCHANGE_PULL_OPTIONAL" = 1 ]; then
+        log "WARNING: failed to pull ${EXCHANGE_PULL_REF} (best-effort fallback: no approved digest, no local image); the deploy goes on without it."
+    else
+        log "WARNING: failed to pull ${EXCHANGE_PULL_REF}; the exchange is off (no RMX_INTERNAL_SECRET), so the deploy goes on without it."
+    fi
     EXCHANGE_PULL_REF=""
 fi
 
