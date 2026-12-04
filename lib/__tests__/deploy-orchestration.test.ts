@@ -328,7 +328,10 @@ describe('production deploy orchestration', () => {
     expect(readState(stateDir, 'live')?.sha).toBe(shaB);
   }, 25_000);
   it('does not wait out an exchange that keeps restarting', () => {
-    const { result } = fixture({ MOCK_EXCHANGE_STATE: 'restarting 3', DEPLOY_EXCHANGE_WAIT_SECONDS: '60' }, ON);
+    const { result } = fixture(
+      { MOCK_EXCHANGE_HEALTH: 'starting', MOCK_EXCHANGE_STATE: 'restarting 3', DEPLOY_EXCHANGE_WAIT_SECONDS: '60' },
+      ON,
+    );
     expect(result.stdout).toContain("WARNING: the exchange container is 'crash-looping (restarting, 3 restarts)' after 0s");
     expect(result.status, result.stdout + result.stderr).toBe(0);
   }, 25_000);
