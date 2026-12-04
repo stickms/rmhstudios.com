@@ -43,7 +43,11 @@ pub async fn fresh_db() -> Option<String> {
     };
     let mut db = PgConnection::connect(&url).await.unwrap();
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../prisma/migrations");
-    for m in ["20270112090000_exchange", "20270113090000_exchange_firms"] {
+    for m in [
+        "20270112090000_exchange",
+        "20270113090000_exchange_firms",
+        "20270114090000_exchange_archive",
+    ] {
         let sql = std::fs::read_to_string(format!("{root}/{m}/migration.sql")).unwrap();
         sqlx::raw_sql(&sql).execute(&mut db).await.unwrap();
     }
@@ -61,6 +65,7 @@ pub async fn start_with(url: &str, ws: rmx_server::ws::WsLimits) -> App {
         season_seed: Some(7),
         ticking: false,
         ws,
+        archive_dir: None,
     })
     .await
     .expect("start")

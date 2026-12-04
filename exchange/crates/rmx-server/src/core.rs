@@ -25,6 +25,8 @@ pub const TICK_MS: u64 = 250;
 pub const PACE_MS: u64 = 50;
 const TICKER_MS: u64 = 250;
 const CANDLE_MS: u64 = 1_000;
+/// Archive depth rows (spec "Research archive").
+const DEPTH_MS: u64 = 1_000;
 const SNAPSHOT_EVERY_MS: Ts = 60_000;
 const FIRM_SAMPLE_EVERY_MS: Ts = 60_000;
 pub const FIRM_DELAY_MS: Ts = 15 * 60_000;
@@ -189,6 +191,10 @@ pub struct Core {
     pending_book: BTreeMap<u16, BTreeMap<(bool, rmx_core::Price), rmx_core::Qty>>,
     pending_tickers: HashSet<SymbolId>,
     pending_candles: HashMap<String, Value>,
+    /// Research-archive recorder (`RMX_ARCHIVE_DIR`); None when archiving is off.
+    pub recorder: Option<crate::archive::Recorder>,
+    /// Best bid/ask per symbol as last recorded.
+    last_bbo: Vec<(Option<crate::archive::Level>, Option<crate::archive::Level>)>,
 }
 
 #[derive(Serialize)]
@@ -228,6 +234,8 @@ impl Core {
             pending_book: BTreeMap::new(),
             pending_tickers: HashSet::new(),
             pending_candles: HashMap::new(),
+            recorder: None,
+            last_bbo: vec![(None, None); INSTRUMENTS.len()],
         }
     }
 
@@ -371,6 +379,18 @@ impl Core {
         for (s, levels) in std::mem::take(&mut self.pending_book) {
             let i = s as usize;
             self.state.book_seq[i] += 1;
+            if let Some(r) = &self.recorder {
+                let (bid, ask) = self.ex.engine().top(SymbolId(s));
+                if self.last_bbo[i] != (bid, ask) {
+                    self.last_bbo[i] = (bid, ask);
+                    r.record(crate::archive::Rec::Bbo {
+                        ts: self.ex.engine().clock(),
+                        symbol: SymbolId(s),
+                        bid,
+                        ask,
+                    });
+                }
+            }
             let ch = format!("book:{}", INSTRUMENTS[i].symbol);
             if !self.hub.has_subscribers(&ch) {
                 continue;
@@ -390,6 +410,22 @@ impl Core {
                 .collect();
             let msg = json!({ "ch": ch, "type": "update", "seq": self.state.book_seq[i], "data": { "bids": bids, "asks": asks } });
             self.hub.publish(&ch, &msg);
+        }
+    }
+
+    /// Records every symbol's top [`crate::archive::DEPTH_LEVELS`] levels (the archive's 1-second depth rows).
+    pub fn record_depth(&self) {
+        let Some(r) = &self.recorder else { return };
+        let e = self.ex.engine();
+        for i in 0..INSTRUMENTS.len() {
+            let s = SymbolId(i as u16);
+            let d = e.depth(s, crate::archive::DEPTH_LEVELS);
+            r.record(crate::archive::Rec::Depth {
+                ts: e.clock(),
+                symbol: s,
+                bids: d.bids,
+                asks: d.asks,
+            });
         }
     }
 
@@ -738,6 +774,9 @@ impl Actor {
                     }
                     if n.is_multiple_of(CANDLE_MS / PACE_MS) {
                         core.flush_candles();
+                    }
+                    if n.is_multiple_of(DEPTH_MS / PACE_MS) {
+                        core.record_depth();
                     }
                     next += pace;
                     if next < std::time::Instant::now() {

@@ -1,5 +1,6 @@
 //! rmx-server binary. Env: `DATABASE_URL`, `RMX_INTERNAL_SECRET`, `RMX_PORT` (7020), `RMX_BIND`
-//! (127.0.0.1; the Docker image sets 0.0.0.0 inside its private network), `RMX_SEASON_SEED` (optional).
+//! (127.0.0.1; the Docker image sets 0.0.0.0 inside its private network), `RMX_SEASON_SEED` (optional),
+//! `RMX_ARCHIVE_DIR` (optional: record the research archive's book segments there).
 //! `rmx-server health` probes a running server's `/health` on `RMX_PORT` (the distroless image has no
 //! curl for the compose healthcheck) and exits 0 when it answers 200.
 
@@ -54,6 +55,7 @@ async fn main() {
         season_seed,
         ticking: true,
         ws: Default::default(),
+        archive_dir: env("RMX_ARCHIVE_DIR").map(Into::into),
     })
     .await
     .unwrap_or_else(|e| die(&format!("startup failed: {e}")));

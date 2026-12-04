@@ -42,6 +42,7 @@ import { STUDY_BUDDY_QUEUE, registerStudyBuddyCron } from '@/lib/calendar/study-
 import { ANALYSIS_QUEUE, registerAnalysisWorker } from '@features/slice-it/engine/analysis-queue.server';
 import { REGEN_QUEUE, registerRegenCron } from '@features/slice-it/engine/regen.server';
 import { DUNESDAY_DAILY_QUEUE, registerDunesdayDailyCron } from '@/lib/dunesday/sync.server';
+import { EXCHANGE_ARCHIVE_QUEUE, registerExchangeArchiveCron } from '@/lib/exchange/archive.server';
 import {
   SOHUMTRACKER_ALERT_QUEUE,
   registerSohumTrackerAlertCron,
@@ -183,6 +184,8 @@ const REGISTRATIONS: ReadonlyArray<Registration<PgBoss>> = [
   { queue: VERIFY_SOLO_QUEUE, register: registerAltairSoloWorker },
   // /dunesday "tonight's lineup" Discord posts (every 10 min, idempotent per plan date).
   { queue: DUNESDAY_DAILY_QUEUE, register: registerDunesdayDailyCron },
+  // RMexcHange research archive: hourly, uploads each finished UTC day to R2 and records it once verified.
+  { queue: EXCHANGE_ARCHIVE_QUEUE, register: registerExchangeArchiveCron },
   // /sohumtracker voice alert: minute-by-minute sweep of the open voice session; push stays in Node.
   { queue: SOHUMTRACKER_ALERT_QUEUE, register: registerSohumTrackerAlertCron },
   // C8: bring stale generated charts up to the current generator (25 songs an hour); never touches

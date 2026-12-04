@@ -476,4 +476,30 @@ export async function objectExists(key: string): Promise<boolean> {
   }
 }
 
+/**
+ * Write bytes exactly as given (no storage-side compression) with a Content-MD5 the store checks on receipt, then
+ * HEAD the object: true only when the stored size and the single-part ETag (the body's MD5) match. Used where a
+ * caller deletes its own copy once the object is proven (the RMexcHange research archive). S3 only: the local
+ * fallback has no ETag to compare, so it throws rather than report an unproven write as verified.
+ */
+export async function putObjectVerified(
+  key: string,
+  body: Buffer,
+  contentType: string,
+  md5Hex: string
+): Promise<boolean> {
+  if (!s3Configured()) throw new Error("putObjectVerified needs object storage (S3_*)");
+  await getClient().send(
+    new PutObjectCommand({
+      Bucket: getBucket(),
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      ContentMD5: Buffer.from(md5Hex, "hex").toString("base64"),
+    })
+  );
+  const head = await getClient().send(new HeadObjectCommand({ Bucket: getBucket(), Key: key }));
+  return head.ContentLength === body.length && head.ETag?.replace(/"/g, "").toLowerCase() === md5Hex;
+}
+
 export { getBucket };

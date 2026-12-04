@@ -2,6 +2,7 @@
 //! owns the market; axum serves the internal HTTP API and the WebSocket stream; sqlx persists to the
 //! Prisma-defined `exchange_*` tables; restart = latest snapshot + journal replay.
 
+pub mod archive;
 pub mod core;
 pub mod db;
 pub mod driver;
@@ -30,12 +31,16 @@ pub struct Config {
     pub ticking: bool,
     /// WebSocket connection caps and idle timeout.
     pub ws: ws::WsLimits,
+    /// Research-archive segment directory (`RMX_ARCHIVE_DIR`); None turns the recorder off.
+    pub archive_dir: Option<std::path::PathBuf>,
 }
 
 pub struct App {
     pub state: Shared,
     pub router: axum::Router,
     engine: Option<std::thread::JoinHandle<()>>,
+    /// The archive writer thread; it finishes its segments once the engine (holding the recorder) is gone.
+    archive: Option<std::thread::JoinHandle<()>>,
     tasks: Vec<tokio::task::JoinHandle<()>>,
 }
 
@@ -99,6 +104,21 @@ impl App {
             .next_news_id
             .max(db::max_news_id(&pool).await.map_err(|e| e.to_string())? + 1);
 
+        let mut archive = None;
+        if let Some(dir) = &cfg.archive_dir {
+            // The archive is never a reason not to trade: an unusable directory only turns the recorder off.
+            match archive::Recorder::start(dir.clone()) {
+                Ok((rec, handle)) => {
+                    core.recorder = Some(rec);
+                    archive = Some(handle);
+                }
+                Err(e) => eprintln!(
+                    "rmx-server: archive dir {} unusable, recording off: {e}",
+                    dir.display()
+                ),
+            }
+        }
+        let archive_dropped = core.recorder.as_ref().map(|r| r.dropped());
         let lag = Arc::new(db::PersistLag::default());
         core.lag = lag.clone();
         let persister = tokio::spawn(db::persister(pool.clone(), prx, lag.clone()));
@@ -110,18 +130,23 @@ impl App {
             members: Mutex::new(members),
             colo_buckets: Mutex::new(HashMap::new()),
             lag,
+            archive_dropped,
             ws_limits: cfg.ws,
             ws_conns: Mutex::new(ws::WsConns::default()),
         });
         let mut tasks = vec![persister];
         if cfg.ticking {
             tasks.push(tokio::spawn(season_task(state.clone())));
-            tasks.push(tokio::spawn(retention_task(state.clone())));
+            tasks.push(tokio::spawn(retention_task(
+                state.clone(),
+                cfg.archive_dir.clone(),
+            )));
         }
         Ok(App {
             router: http::router(state.clone()),
             state,
             engine: Some(engine),
+            archive,
             tasks,
         })
     }
@@ -131,6 +156,9 @@ impl App {
     pub async fn stop(mut self, snapshot: bool) {
         self.state.actor.stop(snapshot).await;
         if let Some(h) = self.engine.take() {
+            let _ = tokio::task::spawn_blocking(move || h.join()).await;
+        }
+        if let Some(h) = self.archive.take() {
             let _ = tokio::task::spawn_blocking(move || h.join()).await;
         }
         for t in &self.tasks {
@@ -197,10 +225,19 @@ pub async fn rollover(s: &Shared, seed: u64) -> Result<core::Season, String> {
     Ok(next)
 }
 
-async fn retention_task(s: Shared) {
+async fn retention_task(s: Shared, archive_dir: Option<std::path::PathBuf>) {
     loop {
         if let Err(e) = db::retention(&s.pool).await {
             eprintln!("rmx-server: retention failed: {e}");
+        }
+        if let Some(dir) = archive_dir.clone() {
+            // Local segments go once their day's R2 object is verified (`exchange_archive`).
+            match db::archived_days(&s.pool, &archive::DATASETS).await {
+                Ok(done) => {
+                    let _ = tokio::task::spawn_blocking(move || archive::prune(&dir, &done)).await;
+                }
+                Err(e) => eprintln!("rmx-server: archive prune failed: {e}"),
+            }
         }
         tokio::time::sleep(Duration::from_secs(3600)).await;
     }

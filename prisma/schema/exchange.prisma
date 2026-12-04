@@ -214,3 +214,21 @@ model ExchangeFirmStats {
   @@index([firmId, ts])
   @@map("exchange_firm_stats")
 }
+
+/// One verified object of the research archive in R2 (spec "Research archive"): `exchange/<dataset>/YYYY/MM/<day>.csv.gz`.
+/// The site's exchange.archive job writes the row only after a HEAD matched the uploaded size and MD5; rmx-server
+/// deletes a day's trades (past 7 days) and local book segments only once its row exists.
+model ExchangeArchive {
+  /// trades | bbo | depth | news | firms
+  dataset    String   @db.VarChar(16)
+  day        DateTime @db.Date
+  key        String   @db.VarChar(128)
+  bytes      BigInt
+  /// Hex MD5 of the object (its single-part ETag).
+  md5        String   @db.VarChar(32)
+  rows       BigInt
+  verifiedAt DateTime @default(now()) @map("verified_at") @db.Timestamptz(3)
+
+  @@id([dataset, day])
+  @@map("exchange_archive")
+}

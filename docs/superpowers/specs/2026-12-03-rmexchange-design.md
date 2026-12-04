@@ -303,14 +303,53 @@ and take them on sharp moves), so those two need a different reference or retuni
   autovacuum reclaims the space, never VACUUM FULL):
   - snapshots: the newest 5;
   - journal: back to the oldest kept snapshot, plus a 2 h margin. It is internal recovery data, not history;
-  - trades (the public tape): 7 days. Archiving older trades to R2 is a separate follow-up;
+  - trades (the public tape): 7 days, and past that until the day's archive object is verified (`exchange_archive`,
+    see "Research archive"), so no day of the tape is deleted before its copy in R2 is proven;
   - candles, and members' orders and fills: kept forever.
 
   Steady state, from a measured in-session run (journal 755 MB/day, trades 134 MB/day, candles 9 MB/day written):
   journal about 65-95 MB (2-3 h depending on where the hourly run falls), snapshots under 1 MB, trades about 0.9 GB
   (7 days), so about 1 GB in total, plus candles and member rows growing by roughly 10 MB/day.
-- **Env**: `DATABASE_URL`, `RMX_INTERNAL_SECRET`, `RMX_PORT` (7020), `RMX_SEASON_SEED` (optional override).
+- **Env**: `DATABASE_URL`, `RMX_INTERNAL_SECRET`, `RMX_PORT` (7020), `RMX_SEASON_SEED` (optional override),
+  `RMX_ARCHIVE_DIR` (optional; the research archive's segment directory, see below).
 - `GET /health` for the Go status dashboard.
+
+### Research archive
+
+A permanent research dataset in the media bucket (`S3_BUCKET`, Cloudflare R2 in production): one gzip CSV per
+dataset per UTC day at `exchange/<dataset>/YYYY/MM/YYYY-MM-DD.csv.gz`, each with a header row, and
+`exchange/README.md` describing the columns (the text lives in `lib/exchange/archive.server.ts`). Only what the
+public API and WebSocket already show: no order-by-order feed, no account data, nothing hidden. Every `ts` is epoch
+milliseconds UTC and its UTC day picks the file; prices are decimal RMHUSD, quantities decimals with the instrument's
+`qtyDecimals`.
+
+| dataset | source | columns |
+|---|---|---|
+| `trades` | `exchange_trade` | `ts,symbol,price,qty,aggressor,trade_id` (aggressor = taker side; trade_id = engine seq) |
+| `bbo` | recorder | `ts,symbol,bid,bid_qty,ask,ask_qty`, a row when the best bid/ask changed as of a 50 ms book batch (the public `book:` pacing); empty fields = empty side |
+| `depth` | recorder | `ts,symbol,bid1,bid1_qty,…,bid10,bid10_qty,ask1,ask1_qty,…,ask10,ask10_qty`, every symbol once a second |
+| `news` | `exchange_news` | `ts,news_id,symbols,headline` (symbols `;`-separated) |
+| `firms` | `exchange_firm_stats` | `ts,firm_id,equity,pnl_day,pnl_season,volume,market_share_pct,avg_spread_bp`, the per-minute samples `/firms` serves 15 minutes late |
+
+- **Recorder** (rmx-server, `archive.rs`): the engine thread hands bbo and depth rows to a bounded channel (16k rows)
+  and never waits; a writer thread appends them to hourly gzip segments on the `exchange-archive` volume
+  (`<dir>/<bbo|depth>/<day>/<HH>-<first ts>.csv.gz`, `.part` while open). If the disk stalls the channel fills and rows
+  are dropped and counted (`archiveDropped` on `/health`, and a log line). A graceful stop finishes the open segments;
+  after a crash the next start salvages a `.part`'s whole rows. An unusable directory turns the recorder off; it never
+  stops the engine.
+- **Daily upload** (the site's jobs worker, `exchange.archive`, hourly at :40 UTC): for every day that ended at least
+  30 minutes ago (after the firm feed's delay) and has no `exchange_archive` row, it builds the object (Postgres pages,
+  or a header gzip member followed by the day's segments byte for byte: gzip members concatenate), uploads it with a
+  Content-MD5, HEADs it and compares size and ETag, and only then writes the `exchange_archive` row
+  (`dataset, day, key, bytes, md5, rows`). A day with an open segment waits; a failure is retried next hour; at most 12
+  objects per run, oldest first, so a backlog fills over a few runs. It runs in the jobs worker because that already
+  holds the S3 client and credentials (`lib/storage/s3.server.ts`); the engine container stays without them. It needs
+  rmx-server's `/v1/markets` for quantity decimals, so trades wait while the exchange is down.
+- **Deletes follow verification**: rmx-server's hourly retention deletes a day's trades (past 7 days) and its local
+  segment directories only once that day's row exists.
+- **Size** (measured in-process, seed 7, 0 rows dropped): a 6.5 h stock session gives about 1.6 MB of trades, 7.5 MB
+  of bbo and 20 MB of depth; off-session hours about 0.66 MB/h (mostly depth). About 41 MB per weekday, 16 MB per
+  weekend day; local segments stay under that plus a day of backlog.
 
 ### Internal HTTP API (consumed by the TS edge; mirrors the public API one to one)
 
