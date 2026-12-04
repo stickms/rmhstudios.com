@@ -93,7 +93,8 @@ prisma/schema/exchange.prisma  exchange_* tables
 lib/exchange/                  TS: upstream client, contracts (zod), stream-token
 app/routes/api/v1/exchange/    thin public routes (or apiRoute modules per lib/api conventions)
 features/rmexchange/           manifest, catalog card, ui/ (full-screen app tier), engine/ (client store)
-app/routes/rmexchange.tsx      route (thin); /exchange is taken by gift exchanges
+app/routes/rmexchange/        layout route.tsx (owns the store) + index, leaderboard, street, account, api pages;
+                               /exchange is taken by gift exchanges
 ```
 
 ## Instruments
@@ -492,9 +493,12 @@ Desktop (≥1280px):
 - Click a book level to load its price into the ticket. Hotkeys: `B` / `S` focus buy/sell, `Enter` submit,
   `Esc` cancel all open orders in this symbol (with an undo-free confirm toggle in settings).
 - Phone: symbol header, chart, then a tab bar (Book · Ticket · Positions · News); the ticket is a bottom sheet.
-- Other views: Leaderboard (season, rank, return %), Account (balance, season, reset rules), API (link to developer
-  keys, scopes, OpenAPI, a WebSocket quick-start).
-- Live data arrives over the WebSocket; the chart and book update only on data (no idle animation).
+- Other pages, each its own route under one layout that keeps the store and stream alive across them:
+  `/rmexchange/leaderboard` (season, rank, return %; virtualized), `/rmexchange/street` (the firms),
+  `/rmexchange/account` (balance, season, reset rules; noindex), `/rmexchange/api` (link to developer keys, scopes,
+  OpenAPI, a WebSocket quick-start; readable while the exchange is offline).
+- Live data arrives over the WebSocket; the chart and book update only on data (no idle animation). The client
+  delivers the stream once per frame (`engine/frame-batch.ts`), so a tick's messages are one React commit.
 - i18n: one namespace `rmexchange`, literal `t()` keys per repo rules.
 
 ## Seasons

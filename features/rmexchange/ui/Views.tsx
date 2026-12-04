@@ -1,5 +1,6 @@
 /** The non-trading views: Leaderboard, Street (firms), Account, API. Each is a titled page of rows on rules. */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
 import { Handle } from '@/components/ui/handle';
 import { Definition, Definitions, Section } from '@/components/ui/rules';
@@ -13,6 +14,8 @@ import { useEscConfirm } from './settings';
 
 const TH = 't-meta px-3 py-1 text-start font-normal text-site-text-muted';
 const TD = 't-body px-3 py-2 tabular-nums';
+/** A leaderboard row's height before it is measured (one line of body text, its padding and its rule). */
+const LEADER_ROW_PX = 41;
 
 function Page({ title, lede, children }: { title: string; lede?: string; children: ReactNode }) {
   return (
@@ -47,6 +50,20 @@ export function LeaderboardView() {
   const ex = useExchangeStore();
   const rows = useLoad<LeaderboardRow[]>(() => ex.source.leaderboard());
   const season = useLoad<Season>(() => ex.source.season());
+  // Every member with a trade this season, unbounded: only the rows near the viewport are mounted (the page scrolls
+  // with the window), with a spacer row above and below for the rest.
+  const list = rows ?? [];
+  const body = useRef<HTMLTableSectionElement>(null);
+  // Where the rows start on the page, which the window virtualizer counts from.
+  const [margin, setMargin] = useState(0);
+  useLayoutEffect(() => {
+    const el = body.current;
+    if (el) setMargin(el.getBoundingClientRect().top + window.scrollY);
+  }, [list.length]);
+  const virtualizer = useWindowVirtualizer({ count: list.length, estimateSize: () => LEADER_ROW_PX, overscan: 10, scrollMargin: margin });
+  const items = virtualizer.getVirtualItems();
+  const padTop = items.length ? items[0].start - margin : 0;
+  const padBottom = items.length ? virtualizer.getTotalSize() - (items[items.length - 1].end - margin) : 0;
   return (
     <Page
       title={t('leaderboard.title', { defaultValue: 'Leaderboard' })}
@@ -71,24 +88,29 @@ export function LeaderboardView() {
               <th className={`${TH} text-end`}>{t('leaderboard.equity', { defaultValue: 'Equity' })}</th>
             </tr>
           </thead>
-          <tbody>
-            {(rows ?? []).map((r) => (
-              <tr key={r.rank} className="border-b border-site-border">
-                <td className={TD}>{r.rank}</td>
-                <td className={`${TD} max-w-[40vw] truncate`}>
-                  {r.name ?? t('leaderboard.unnamed', { defaultValue: 'Member' })}
-                  {r.handle && (
-                    <span className="t-meta ms-2 text-site-text-muted">
-                      <Handle handle={r.handle} />
-                    </span>
-                  )}
-                </td>
-                <td className={`${TD} text-end ${toneOf(r.returnPct)}`}>
-                  <Num>{formatDec(r.returnPct, 2, { signed: true })}%</Num>
-                </td>
-                <td className={`${TD} text-end`}>{formatDec(r.equity, 2)}</td>
-              </tr>
-            ))}
+          <tbody ref={body}>
+            {padTop > 0 && <tr aria-hidden="true" style={{ height: padTop }} />}
+            {items.map(({ index }) => {
+              const r = list[index];
+              return (
+                <tr key={r.rank} data-index={index} ref={virtualizer.measureElement} className="border-b border-site-border">
+                  <td className={TD}>{r.rank}</td>
+                  <td className={`${TD} max-w-[40vw] truncate`}>
+                    {r.name ?? t('leaderboard.unnamed', { defaultValue: 'Member' })}
+                    {r.handle && (
+                      <span className="t-meta ms-2 text-site-text-muted">
+                        <Handle handle={r.handle} />
+                      </span>
+                    )}
+                  </td>
+                  <td className={`${TD} text-end ${toneOf(r.returnPct)}`}>
+                    <Num>{formatDec(r.returnPct, 2, { signed: true })}%</Num>
+                  </td>
+                  <td className={`${TD} text-end`}>{formatDec(r.equity, 2)}</td>
+                </tr>
+              );
+            })}
+            {padBottom > 0 && <tr aria-hidden="true" style={{ height: padBottom }} />}
           </tbody>
         </table>
       </div>

@@ -180,6 +180,11 @@ const ALLOW = new Set<string>([
   // change (scene, zoom, selection) to coalesce redraws, and the effect's cleanup
   // cancels any pending frame on re-run and on unmount. Nothing is scheduled at rest.
   'components/tf2-hud/Preview.tsx',
+  // RMexcHange's stream batcher (features/rmexchange/engine/frame-batch.ts). Not a loop: a stream message arriving
+  // requests ONE frame (unless one is pending) that runs the queued handlers together, so a 250 ms tick is one
+  // React commit instead of one per WebSocket message. The callback schedules no successor; at rest (no messages)
+  // nothing is pending. A timer flushes too when no frame comes (a hidden tab), and either cancels the other.
+  'features/rmexchange/engine/frame-batch.ts',
   'app/routes/_site/library/index.tsx',
   'app/routes/_site/rmhladder/pipeline.tsx',
   'components/assistant/ConciergePanel.tsx',

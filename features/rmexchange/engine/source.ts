@@ -8,6 +8,7 @@
  * `candles:<SYM>:<interval>` (SYM may be the `RMH20` index), `news`, and the private `orders`, `fills`,
  * `account`.
  */
+import { frameBatched } from './frame-batch';
 import { HttpExchangeSource } from './http-source';
 import { MockExchangeSource } from './mock-source';
 import type {
@@ -58,9 +59,9 @@ export { INDEX_SYMBOL } from './instruments';
 
 /**
  * The real exchange, unless `VITE_RMEXCHANGE_SOURCE=mock` (dev without rmx-server running) or under Vitest,
- * where the mock keeps tests hermetic.
+ * where the mock keeps tests hermetic. Its stream is delivered once per frame (`frame-batch.ts`).
  */
 export function createExchangeSource(): ExchangeSource {
   const mock = import.meta.env.VITE_RMEXCHANGE_SOURCE === 'mock' || import.meta.env.MODE === 'test';
-  return mock ? new MockExchangeSource() : new HttpExchangeSource();
+  return frameBatched(mock ? new MockExchangeSource() : new HttpExchangeSource());
 }
