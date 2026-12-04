@@ -7,7 +7,7 @@ import { History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Tabs } from '@/components/ui/tabs';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useArrival } from '@/components/ui/arrive';
@@ -140,11 +140,26 @@ export function GuideHistory({ guideId, currentBody, canRestore }: GuideHistoryP
 
   if (list.isPending) {
     return (
-      <div className="space-y-3 py-4" aria-busy="true">
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-12 w-full" />
-      </div>
+      // The revision rows' shape: ruled, min-h-11, the note and the date with the size change at the end.
+      <ul
+        className="mt-3 border-t border-site-border"
+        role="status"
+        aria-label={t('loading', { defaultValue: 'Loading the history…' })}
+      >
+        {[0, 1, 2].map((i) => (
+          <li
+            key={i}
+            className="flex min-h-11 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-site-border py-3"
+            aria-hidden
+          >
+            <span className="min-w-0 flex-1">
+              <SkeletonText variant="t-body" widths={[i % 2 ? '40%' : '30%']} />
+              <SkeletonText variant="t-meta" widths={['7rem']} />
+            </span>
+            <SkeletonText variant="t-meta" widths={['6rem']} />
+          </li>
+        ))}
+      </ul>
     );
   }
 

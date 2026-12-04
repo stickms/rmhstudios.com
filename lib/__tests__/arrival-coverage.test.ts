@@ -68,6 +68,8 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
     "the store's Daily tab before its data; components/wallet/DailyShopPanel.tsx swaps it (useArrival on each row's buttons)",
   'components/settings/SettingsPending.tsx':
     "the settings routes' pendingComponents; the router swaps each for its page, whose frame is the same",
+  'components/daily-puzzles/PuzzleLoading.tsx':
+    'a puzzle header and board placeholder; each *Game.tsx swaps it (an arrive-group wrapper)',
   'components/feed/CommunitiesSkeleton.tsx':
     'the communities placeholder; components/feed/CommunitiesColumn.tsx swaps it',
 };

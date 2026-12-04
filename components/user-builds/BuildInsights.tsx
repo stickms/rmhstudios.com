@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { BarChart } from '@/components/ui/bar-chart';
 import { LineChart } from '@/components/ui/line-chart';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Tabs } from '@/components/ui/tabs';
 import { useArrival } from '@/components/ui/arrive';
 import { getBuildInsightsApi } from '@/lib/builds/insights.contract';
@@ -91,10 +91,27 @@ export function BuildInsights({
 
   if (!data) {
     return (
-      <div className="flex flex-col gap-4" aria-busy="true">
-        {rangeTabs}
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-40 w-full" />
+      // The loaded page's order (the build's title, the range tabs, the figures, the chart): the tabs used to sit on
+      // top and drop when the title landed, and two blocks stood in for five stacked figures on a phone.
+      <div role="status" aria-label={t('loading', { defaultValue: 'Loading insights…' })}>
+        <SkeletonText variant="t-heading" widths={['40%']} className="mb-3" />
+        <div className="mb-4">{rangeTabs}</div>
+        <dl className="m-0 grid grid-cols-2 sm:flex sm:[&>div]:flex-1" aria-hidden>
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="flex flex-col gap-0.5 border-b border-site-border py-3 sm:border-b-0 sm:border-s sm:px-4 sm:first:border-s-0 sm:first:ps-0"
+            >
+              <SkeletonText variant="t-label" widths={['60%']} />
+              <SkeletonText variant="t-title" widths={['4ch']} />
+              <SkeletonText variant="t-meta" widths={['80%']} />
+            </div>
+          ))}
+        </dl>
+        <div className="mt-8 border-t border-site-border pt-4" aria-hidden>
+          <SkeletonText variant="t-heading" widths={['8rem']} className="mb-3" />
+          <Skeleton className="h-40 w-full" />
+        </div>
       </div>
     );
   }
@@ -113,7 +130,7 @@ export function BuildInsights({
   const figure = (key: BuildTotalKey, c: Compared) => (
     <div
       key={key}
-      className="flex flex-col gap-0.5 border-b border-site-border py-3 sm:border-b-0 sm:border-l sm:px-4 sm:first:border-l-0 sm:first:pl-0"
+      className="flex flex-col gap-0.5 border-b border-site-border py-3 sm:border-b-0 sm:border-s sm:px-4 sm:first:border-s-0 sm:first:ps-0"
     >
       <dt className="t-label">{totalLabels[key]}</dt>
       <dd className="t-title m-0">{number.format(c.value)}</dd>

@@ -22,6 +22,7 @@
   "error-body": "Try again in a moment.",
   "error-title": "Could not load the insights",
   "link": "Insights",
+  "loading": "Loading insights…",
   "not-found-body": "There is no build here that you can see insights for.",
   "not-found-title": "Build not found",
   "range-label": "Time range",

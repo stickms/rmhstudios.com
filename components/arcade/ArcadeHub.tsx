@@ -7,7 +7,7 @@
  * `/api/arcade/` so the board stays honest.
  *
  * Its host is `ArcadeSection` (the Arcade Pass block of Create's Games tab),
- * which mounts it with no `initialState` — the board self-fetches. Nothing seeds
+ * which mounts it with no `initialState` — the board self-fetches, and its frame renders while it does. Nothing seeds
  * it from a route loader any more, so a refresh here has no loader copy to
  * invalidate; it owns its own state end to end.
  */
@@ -20,7 +20,7 @@ import { m as motion } from 'framer-motion';
 import { toast } from '@/lib/toast';
 import { Check, Clock, Flame, Gamepad2, Gift, Play, Trophy, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { OptimizedImage } from '@/components/ui/OptimizedImage';
 import { CoinIcon } from '@/components/ui/CoinIcon';
 import { games } from '@/lib/catalog';
@@ -49,10 +49,13 @@ function formatCountdown(ms: number): string {
 export function ArcadeHub({
   initialState,
   hideHeader = false,
+  enabled = true,
 }: {
   initialState: ArcadeState | null;
   /** Hide the built-in header (the host section already names the surface). */
   hideHeader?: boolean;
+  /** Fetch the board. The host passes false while the session resolves: the board's frame renders meanwhile. */
+  enabled?: boolean;
 }) {
   const { t } = useTranslation('site');
   const refusalText = useRefusalText();
@@ -80,9 +83,9 @@ export function ArcadeHub({
   // The host mounts us empty, so this first pull is the normal path (not the
   // exception it was when a route loader seeded the board).
   useEffect(() => {
-    if (!initialState) void refresh();
+    if (enabled && !initialState) void refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [enabled]);
 
   async function claim(challengeId: string) {
     setClaiming(challengeId);
@@ -113,18 +116,13 @@ export function ArcadeHub({
 
   const arrival = useArrival(state !== null);
 
-  if (!state) {
-    return (
-      <div className="flex justify-center py-20">
-        <Spinner />
-      </div>
-    );
-  }
-
-  const { streak, challenges } = state;
+  // The header, the streak row's frame, the countdown and "How it works" need nothing from the board, so they render
+  // from the first frame; the streak figures and three challenge-shaped rows wait for it. (Two spinners of different
+  // heights used to stand in for all of it, one for the session and one for the board.)
+  const streak = state?.streak;
 
   return (
-    <div className={arrival}>
+    <div>
       {/* Desktop header row (on mobile the page's tab strip is the chrome). */}
       {!hideHeader && (
         <div className="flex items-center gap-2 border-b border-site-border px-5 py-4 max-md:sr-only max-md:border-b-0">
@@ -143,15 +141,29 @@ export function ArcadeHub({
               <Flame className="h-6 w-6" aria-hidden />
             </div>
             <div>
-              <p className="text-2xl font-semibold leading-none text-site-text">
-                {streak.current}
-                <span className="ml-2 text-sm font-medium text-site-text-muted">
+              <p className="flex items-center text-2xl font-semibold leading-none text-site-text">
+                {streak ? (
+                  <span className={arrival}>{streak.current}</span>
+                ) : (
+                  <Skeleton
+                    className="h-6 w-8"
+                    role="status"
+                    aria-label={t('arcade-loading', { defaultValue: 'Loading your challenges…' })}
+                  />
+                )}
+                <span className="ms-2 text-sm font-medium text-site-text-muted">
                   {t('arcade-day-streak', { defaultValue: 'day streak' })}
                 </span>
               </p>
-              <p className="mt-2 flex items-center gap-2 text-xs text-site-text-muted">
+              <p className="mt-2 flex h-4 items-center gap-2 text-xs text-site-text-muted">
                 <Trophy className="h-3 w-3" aria-hidden />
-                {t('arcade-best-streak', { best: streak.best, defaultValue: 'Best: {{best}}' })}
+                {streak ? (
+                  <span className={arrival}>
+                    {t('arcade-best-streak', { best: streak.best, defaultValue: 'Best: {{best}}' })}
+                  </span>
+                ) : (
+                  <Skeleton className="h-3 w-14" aria-hidden />
+                )}
               </p>
             </div>
           </div>
@@ -167,16 +179,37 @@ export function ArcadeHub({
         </div>
 
         {/* Challenge cards */}
-        <div>
-          {challenges.map((c) => (
-            <ChallengeCard
-              key={c.id}
-              challenge={c}
-              busy={claiming === c.id}
-              onClaim={() => claim(c.id)}
-            />
-          ))}
-        </div>
+        {state ? (
+          <div className={arrival}>
+            {state.challenges.map((c) => (
+              <ChallengeCard
+                key={c.id}
+                challenge={c}
+                busy={claiming === c.id}
+                onClaim={() => claim(c.id)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="rule-row flex flex-col items-stretch gap-3 py-3 sm:flex-row">
+                <Skeleton className="h-20 w-full shrink-0 sm:w-28" />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <SkeletonText variant="t-body" widths={['50%']} lineClassName="text-sm" />
+                  <SkeletonText variant="t-meta" widths={['30%']} className="mt-1" lineClassName="text-xs" />
+                  <div className="mt-auto pt-2">
+                    <Skeleton className="h-1.5 w-full rounded-full" />
+                    <SkeletonText variant="t-meta" widths={['8rem']} className="mt-2" lineClassName="text-xs" />
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-col items-stretch justify-center sm:items-end">
+                  <Skeleton className="h-9 w-full pointer-coarse:h-11 sm:w-28" />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* How it works */}
         <div className="py-3">

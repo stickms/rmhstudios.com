@@ -215,6 +215,7 @@
   "lights-out-desc": "Turn off every light. Tap to toggle neighbors.",
   "link-word-label": "Link {{n}}",
   "links-label": "links.",
+  "loading-board": "Loading the leaderboard…",
   "loading-puzzle": "Preparing today's puzzle…",
   "lock-in": "Lock In",
   "lock-in-guess": "Lock In Guess",
