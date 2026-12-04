@@ -53,6 +53,7 @@ async fn main() {
         secret,
         season_seed,
         ticking: true,
+        ws: Default::default(),
     })
     .await
     .unwrap_or_else(|e| die(&format!("startup failed: {e}")));

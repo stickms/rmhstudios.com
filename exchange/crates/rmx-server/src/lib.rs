@@ -28,6 +28,8 @@ pub struct Config {
     pub season_seed: Option<u64>,
     /// Run the 250 ms timer (driver, sessions, snapshots). Tests turn it off for determinism.
     pub ticking: bool,
+    /// WebSocket connection caps and idle timeout.
+    pub ws: ws::WsLimits,
 }
 
 pub struct App {
@@ -108,6 +110,8 @@ impl App {
             members: Mutex::new(members),
             colo_buckets: Mutex::new(HashMap::new()),
             lag,
+            ws_limits: cfg.ws,
+            ws_conns: Mutex::new(ws::WsConns::default()),
         });
         let mut tasks = vec![persister];
         if cfg.ticking {

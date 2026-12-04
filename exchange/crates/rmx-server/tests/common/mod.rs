@@ -51,11 +51,16 @@ pub async fn fresh_db() -> Option<String> {
 }
 
 pub async fn start(url: &str) -> App {
+    start_with(url, Default::default()).await
+}
+
+pub async fn start_with(url: &str, ws: rmx_server::ws::WsLimits) -> App {
     App::start(Config {
         database_url: url.into(),
         secret: SECRET.into(),
         season_seed: Some(7),
         ticking: false,
+        ws,
     })
     .await
     .expect("start")

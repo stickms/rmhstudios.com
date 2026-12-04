@@ -35,6 +35,8 @@ pub struct AppState {
     pub colo_buckets: Mutex<HashMap<AccountId, Bucket>>,
     /// How far the persister is behind; past its limits member orders are refused and `/health` fails.
     pub lag: Arc<crate::db::PersistLag>,
+    pub ws_limits: crate::ws::WsLimits,
+    pub ws_conns: Mutex<crate::ws::WsConns>,
 }
 
 /// Token bucket: `rate` per second, up to `burst`.
