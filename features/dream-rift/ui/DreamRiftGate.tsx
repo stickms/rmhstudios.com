@@ -28,6 +28,7 @@ import { SettingsScreen } from './SettingsScreen';
 import { planRun, useArcadeRun } from '@/lib/arcade/run-client';
 import { ChallengeNotice } from '@/components/arcade/ChallengeNotice';
 import { useArrival } from '@/components/ui/arrive';
+import { useTranslation } from 'react-i18next';
 
 function randomSeed(): number {
   return Math.floor(Math.random() * 0x7fffffff) || 1;
@@ -276,11 +277,12 @@ function ScreenRouter() {
 }
 
 function Loading() {
+  const { t } = useTranslation('c-dream-rift');
   return (
     <div className="flex min-h-full items-center justify-center bg-black">
-      <div className="dr-serif animate-pulse text-sm tracking-[0.3em] text-[color:var(--dr-gold-soft)]">
-        ENTERING THE RIFT…
-      </div>
+      <p role="status" className="dr-serif text-sm tracking-[0.3em] text-[color:var(--dr-gold-soft)]">
+        {t('entering-rift', { defaultValue: 'ENTERING THE RIFT…' })}
+      </p>
     </div>
   );
 }

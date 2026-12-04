@@ -8,7 +8,7 @@ import { RankBadge } from '@features/doctrine/ui/reputation/rank-badge';
 import { api } from '@/lib/contract/client';
 import { getDoctrinePuzzleLeaderboardApi } from '@features/doctrine/engine/doctrine.contract';
 import { useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
+import { DoctrineTableRows } from '@features/doctrine/ui/loading';
 
 export const Route = createFileRoute('/strategies/puzzles/leaderboard')({
   head: () => ({
@@ -60,10 +60,8 @@ function LeaderboardPage() {
 
       {/* Leaderboard table */}
       <div className="rounded-lg overflow-x-auto" style={{ border: '1px solid rgba(255,255,255,0.06)' }}>
-        {isLoading ? (
-          <div className="p-8 text-center text-sm text-white/50">{t("loading", { defaultValue: "Loading..." })}</div>
-        ) : (
-          <table className={cn('w-full text-sm', arrival)}>
+        {/* The table and its column heads are drawn while the scores load; only the rows wait. */}
+        <table className="w-full text-sm">
             <thead>
               <tr style={{ background: 'var(--doctrine-bg-secondary)' }}>
                 <th scope="col" className="text-left px-2.5 md:px-4 py-2 text-xs font-mono text-white/50">#</th>
@@ -72,7 +70,18 @@ function LeaderboardPage() {
                 <th scope="col" className="text-right px-2.5 md:px-4 py-2 text-xs font-mono text-white/50">{t("time", { defaultValue: "Time" })}</th>
               </tr>
             </thead>
-            <tbody>
+            {isLoading ? (
+              <DoctrineTableRows
+                label={t('leaderboard-loading', { defaultValue: 'Loading the leaderboard…' })}
+                cells={[
+                  { pad: 'px-2.5 md:px-4 py-2.5 md:py-2', width: '1.25rem' },
+                  { pad: 'px-2.5 md:px-4 py-2.5 md:py-2', width: '8rem' },
+                  { pad: 'px-2.5 md:px-4 py-2.5 md:py-2', width: '2.5rem', end: true },
+                  { pad: 'px-2.5 md:px-4 py-2.5 md:py-2', width: '2.5rem', end: true },
+                ]}
+              />
+            ) : (
+            <tbody className={arrival}>
               {data?.map?.((entry, i) => (
                 <tr key={i} className="border-t border-white/[0.04] hover:bg-white/[0.02]">
                   <td className="px-2.5 md:px-4 py-2.5 md:py-2 font-mono text-white/60">{entry.rank}</td>
@@ -95,8 +104,8 @@ function LeaderboardPage() {
                 </tr>
               )}
             </tbody>
+            )}
           </table>
-        )}
       </div>
     </div>
   );

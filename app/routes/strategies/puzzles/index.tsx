@@ -9,6 +9,7 @@ import { api } from '@/lib/contract/client';
 import { getDoctrineTodayPuzzlesApi } from '@features/doctrine/engine/doctrine.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { DoctrineBlock, DoctrineLoading } from '@features/doctrine/ui/loading';
 
 export const Route = createFileRoute('/strategies/puzzles/')({
   head: () => ({
@@ -52,11 +53,14 @@ function PuzzlesIndex() {
       </div>
 
       {isLoading && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <DoctrineLoading
+          label={t('puzzles-loading', { defaultValue: 'Loading puzzles…' })}
+          className="grid grid-cols-1 md:grid-cols-2 gap-3"
+        >
           {[1, 2, 3, 4, 5].map(i => (
-            <div key={i} className="h-28 rounded-lg animate-pulse" style={{ background: 'var(--doctrine-bg-secondary)' }} />
+            <DoctrineBlock key={i} className="h-28" />
           ))}
-        </div>
+        </DoctrineLoading>
       )}
 
       <div className={cn('grid grid-cols-1 md:grid-cols-2 gap-3', arrival)}>

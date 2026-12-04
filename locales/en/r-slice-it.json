@@ -362,6 +362,7 @@
   "linked-badge": "Linked",
   "linked-session-not-saved": "Signed in as {{name}} on Discord, but this session isn't connected to your rmhstudios.com account — this score was not saved.",
   "loading": "Loading",
+  "menu-loading": "Loading Slice It",
   "metronome": "Metronome",
   "metronome-hint": "A click on every beat, whether or not there is a note there. The fastest way to hear that you are rushing a section rather than misreading it.",
   "misses-for-grade": "{{n}} misses left for {{grade}}",

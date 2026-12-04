@@ -30,5 +30,6 @@
   "title": "Versions",
   "version-busy": "The chart is saving. Try again in a moment.",
   "version-saved": "Version saved",
-  "versions": "Versions"
+  "versions": "Versions",
+  "versions-loading": "Loading versions…"
 }

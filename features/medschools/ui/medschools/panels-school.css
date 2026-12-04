@@ -471,6 +471,14 @@
   border-radius: var(--app-med-radius-sm);
   background-color: var(--app-bg-subtle);
 }
+/* Round placeholders (a status disc, a round button, a generic row's disc). This sheet loads after the ones that define
+   `.medapp-skeleton--disc` and `.medapp-round`, so without the doubled class `.medapp-skeleton`'s radius won and a disc
+   placeholder drew as a rounded square. */
+.medapp-skeleton.medapp-skeleton--disc,
+.medapp-skeleton.medapp-skeleton--round,
+.medapp-skeleton.medapp-round {
+  border-radius: 50%;
+}
 .medapp-empty {
   margin: 0;
   text-align: center;

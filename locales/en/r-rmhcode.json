@@ -1,6 +1,7 @@
 {
   "ai-providers-desc": "rmhcode supports multiple AI coding backends. By default, it uses Claude.",
   "ai-providers-heading": "AI Providers",
+  "auth-loading": "Checking your sign-in…",
   "auth-subheading": "Authentication",
   "auth-subheading-desc": "Generate a token above, then use it with the CLI. Or use the browser-based flow:",
   "authorization-failed": "Authorization failed",

@@ -392,11 +392,12 @@ const BUDGETS = {
   // (/rmexchange/leaderboard, /street, /account, /api) under one layout route: five route records with their head()
   // titles in place of the one /rmexchange record. The pages, the trading screen and the exchange store are lazy route
   // chunks. CI measured 723.3 KB against 723.1 KB.
-  // RMH Med Schools search (2026-12-04): entry RAISED 740,800 -> 741,000 B raw (OPT-01, named in the PR body), the
-  // minimum that passes. The feature that bought the bytes is the /med live page's search and the acronym and fuzzy
-  // school search (#2026), whose search params the /med route records parse; main measured 723.4 KB against 723.4 KB
-  // and failed. Favorite times (#2027) adds nothing here: its contract and query are in the lazy Interviews chunk.
-  entryRaw: 741_000,
+  // Loading-state audit, full-screen apps (2026-12-04): entry RAISED 740,800 -> 744,500 B raw (OPT-01, named in the PR
+  // body). The feature that bought the bytes is the four /med routes that now pend as their own page in its loading
+  // state (lazy pendingComponents from the page modules `component` already splits into, so only the records are in
+  // the entry) and RMHCharacters' server-drawn roster frame. 724.8 KB on a plain `vite build` with main at 6cdb53f5;
+  // CI measures about 1.2 KB more, and the line keeps about 1 KB of headroom over that.
+  entryRaw: 744_500,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -424,9 +425,9 @@ const BUDGETS = {
   // route records as the entry line (OPT-01, named in the PR body); 937.6 KB on a plain `vite build`.
   // RMexcHange pages (2026-12-04): critical path RAISED 962,400 -> 962,700 B raw for the same five route records
   // (OPT-01, named in the PR body); CI measured 940.0 KB against 939.8 KB. Brotli stays under its line.
-  // RMH Med Schools search (2026-12-04): critical path RAISED 962,700 -> 962,900 B raw for the same bytes as the entry
-  // line (OPT-01, named in the PR body); main measured 940.1 KB against 940.1 KB and failed. Brotli stays under its line.
-  criticalPathRaw: 962_900,
+  // Loading-state audit, full-screen apps (2026-12-04): critical path RAISED 962,700 -> 966,400 B raw for the same route
+  // records as the entry line (OPT-01, named in the PR body); 941.5 KB on a plain `vite build`.
+  criticalPathRaw: 966_400,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -444,7 +445,9 @@ const BUDGETS = {
   // `data-flyover` before the first paint, about 2.1 KB raw. The engine and every drawing family are lazy chunks loaded
   // at idle; the site CSS is byte-identical to main's. CI measured 244.2 KB (about 250,060 B) against 243.9 KB; the
   // raw lines stay under theirs. The line keeps about 0.5 KB brotli of headroom, as the lines above did.
-  criticalPathBrotli: 250_600, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Loading-state audit, full-screen apps (2026-12-04): RAISED 250,600 -> 251,200 B (OPT-01, named in the PR body) for
+  // the same /med and RMHCharacters route records as the raw lines; CI measured 244.7 KB against 244.7 KB (+0.0%).
+  criticalPathBrotli: 251_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

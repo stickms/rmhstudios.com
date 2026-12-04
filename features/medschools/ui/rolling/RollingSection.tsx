@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { MedButton } from '../controls/MedButton';
 import { SCHOOL_SEARCH_DEFAULTS } from '../../engine/search';
 import { rollingQuery } from '../../medschools.queries';
-import { SkeletonSwap } from '../skeletons';
+import { ListSkeleton, SkeletonSwap } from '../skeletons';
 import { RollingView } from './RollingView';
 
 /**
@@ -44,7 +44,7 @@ export function RollingSection({
               </MedButton>
             </p>
           ) : (
-            <SkeletonSwap ready={!!data}>
+            <SkeletonSwap ready={!!data} skeleton={<ListSkeleton rows={3} />}>
               {data ? (
                 <RollingView
                   data={data}

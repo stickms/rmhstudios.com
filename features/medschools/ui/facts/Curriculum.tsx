@@ -9,7 +9,7 @@ import type { MedSchoolFactDto, MedSchoolFactsRes } from '../../medschools.contr
 import { schoolFactsQuery } from '../../medschools.queries';
 import { MedEmpty } from '../MedEmpty';
 import { SourceRef } from '../SourceRef';
-import { ListSkeleton, SkeletonSwap } from '../skeletons';
+import { FactsSkeleton, SkeletonSwap } from '../skeletons';
 
 /**
  * Curriculum: how the school grades the preclinical and clinical years, its shelf exams, MSPE, lecture attendance, AOA
@@ -30,7 +30,7 @@ export function Curriculum({ slug, admitHref }: { slug: string; admitHref?: stri
     );
   }
   return (
-    <SkeletonSwap ready={!!query.data} skeleton={<ListSkeleton rows={4} />}>
+    <SkeletonSwap ready={!!query.data} skeleton={<FactsSkeleton rows={4} />}>
       {query.data ? <CurriculumView data={query.data} admitHref={admitHref} /> : null}
     </SkeletonSwap>
   );

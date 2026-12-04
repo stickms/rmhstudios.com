@@ -10,7 +10,7 @@ import type { MedSchoolFactDto, MedSchoolFactsRes } from '../../medschools.contr
 import { schoolFactsQuery } from '../../medschools.queries';
 import { MedEmpty } from '../MedEmpty';
 import { SourceRef } from '../SourceRef';
-import { ListSkeleton, SkeletonSwap } from '../skeletons';
+import { FactsSkeleton, SkeletonSwap } from '../skeletons';
 
 /**
  * Admissions facts: what the AAMC MSAR reports say about the school (who it accepts, MCAT window, interviews, deposit,
@@ -34,7 +34,7 @@ export function AdmissionsFacts({ slug, degree }: { slug: string; degree: 'MD' |
     );
   }
   return (
-    <SkeletonSwap ready={!!query.data} skeleton={<ListSkeleton rows={4} />}>
+    <SkeletonSwap ready={!!query.data} skeleton={<FactsSkeleton rows={4} />}>
       {query.data ? <AdmissionsFactsView data={query.data} /> : null}
     </SkeletonSwap>
   );

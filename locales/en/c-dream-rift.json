@@ -10,6 +10,7 @@
   "controls-action": "C — Bomb   A — Dash   Shift — Focus",
   "controls-move": "Arrow keys — Move   Z — Shoot   X — Melee",
   "difficulty": "Difficulty",
+  "entering-rift": "ENTERING THE RIFT…",
   "failed-to-load-leaderboard": "Failed to load leaderboard.",
   "field-music-volume": "Music volume",
   "field-sfx-volume": "Sound effects volume",

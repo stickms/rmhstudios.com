@@ -65,10 +65,11 @@ export function HistoryTab({
     : [];
   const sharedLinks = detail.links.filter((l) => l.cycleYear === null);
 
+  // The controls are chrome: the program and category choices need no data, so they are drawn (and work) while the
+  // history loads; only the chart and its notes wait. They used to be inside the skeleton swap and arrived with it.
   return (
-    <SkeletonSwap ready={!!query.data} stale={query.isPlaceholderData} skeleton={<ChartSkeleton />}>
-      <div className="medapp-tab">
-        <div className="medapp-controls">
+    <div className="medapp-tab">
+      <div className="medapp-controls">
           {programControl}
           <OptionGroup
             label={t('school-type-label', { defaultValue: 'Category' })}
@@ -87,7 +88,14 @@ export function HistoryTab({
               onChange={(source) => setSearch({ source })}
             />
           ) : null}
-        </div>
+      </div>
+      <SkeletonSwap
+        ready={!!query.data}
+        stale={query.isPlaceholderData}
+        skeleton={<ChartSkeleton />}
+        label={t('school-history-loading', { defaultValue: 'Loading the history…' })}
+      >
+        <div className="medapp-tab">
         {lines.length === 0 || !chosen ? (
           <MedEmpty title={t('school-history-empty', { defaultValue: 'No earlier cycles have data yet.' })} />
         ) : (
@@ -122,7 +130,8 @@ export function HistoryTab({
           </>
         )}
         <ArrivalsSection slug={slug} type={type} program={search.program} />
-      </div>
-    </SkeletonSwap>
+        </div>
+      </SkeletonSwap>
+    </div>
   );
 }

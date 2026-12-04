@@ -32,7 +32,7 @@ import { MedSignedOut } from '../MedSignedOut';
 import { PageHead } from '../shell/PageHead';
 import { RollingSection } from '../rolling/RollingSection';
 import { OverlapSection } from '../secondaries/OverlapSection';
-import { SkeletonSwap } from '../skeletons';
+import { FormPanelSkeleton, ListPanelSkeleton, SkeletonSwap } from '../skeletons';
 import { AddSchool } from './AddSchool';
 import { ApplicationRow } from './ApplicationRow';
 import { SharingRow } from './SharingRow';
@@ -135,13 +135,22 @@ export function TrackerPage() {
   const [adding, setAdding] = useState<'none' | 'cycle' | 'school' | 'import'>('none');
 
   const head = <PageHead title={t('tracker-title', { defaultValue: 'My tracker' })} />;
+  // The tracker's shape while the session or the tracker loads: the cycle panel's fields, then the schools.
+  const trackerSkeleton = (
+    <div className="medapp-sections">
+      <FormPanelSkeleton fields={2} />
+      <ListPanelSkeleton rows={3} />
+    </div>
+  );
 
   const expired = [query.error, chances.error].some((e) => e instanceof HttpError && e.status === 401);
   if (!signedIn && isPending) {
     return (
       <>
         {head}
-        <SkeletonSwap ready={false}>{null}</SkeletonSwap>
+        <SkeletonSwap ready={false} skeleton={trackerSkeleton}>
+          {null}
+        </SkeletonSwap>
       </>
     );
   }
@@ -418,7 +427,7 @@ export function TrackerPage() {
           onRetry={() => void query.refetch()}
         />
       ) : (
-        <SkeletonSwap ready={!!data} stale={query.isPlaceholderData}>
+        <SkeletonSwap ready={!!data} stale={query.isPlaceholderData} skeleton={trackerSkeleton}>
           {data ? body(data) : null}
         </SkeletonSwap>
       )}

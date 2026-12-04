@@ -59,10 +59,11 @@ export function HoldemGame({ coins, setCoins }: Props) {
   }, [setCoins]);
 
   if (connectionStatus === 'connecting') {
+    // One announcement: the spinner's status carries the words; the visible line is not read a second time.
     return (
       <div className="flex items-center justify-center py-12">
-        <Spinner size={24} />
-        <span className="ml-2 text-sm text-site-text-muted">{t("connecting", { defaultValue: "Connecting..." })}</span>
+        <Spinner size={24} label={t("connecting", { defaultValue: "Connecting..." })} />
+        <span aria-hidden className="ms-2 text-sm text-site-text-muted">{t("connecting", { defaultValue: "Connecting..." })}</span>
       </div>
     );
   }

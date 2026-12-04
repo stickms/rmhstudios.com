@@ -1,4 +1,4 @@
-import { createFileRoute, stripSearchParams } from '@tanstack/react-router';
+import { createFileRoute, stripSearchParams, lazyRouteComponent } from '@tanstack/react-router';
 import { definePage } from '@/lib/route/define-page';
 import { breadcrumbSchema } from '@/lib/schema';
 import { SCHOOL_SEARCH_DEFAULTS, parseSourcePref, validateSchoolSearch } from '@features/medschools/engine/search';
@@ -47,4 +47,8 @@ export const Route = createFileRoute('/med/$slug')({
         : [],
   }),
   component: SchoolPage,
+  // While the loader runs past the router's pending delay, the page itself in its loading state (the app's own
+  // head and skeletons, inside the med frame), not the generic full-screen ring. Lazy, from the module `component`
+  // already splits into, so nothing joins the entry chunk and the router preloads it with the route.
+  pendingComponent: lazyRouteComponent(() => import('@features/medschools/ui/SchoolPage'), 'SchoolPage'),
 });

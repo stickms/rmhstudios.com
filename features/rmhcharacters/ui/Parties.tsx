@@ -20,10 +20,10 @@ import { partyListKey, usePartyList } from './useParty';
 import { ListRow } from '@/components/ui/list-row';
 
 /** The roster's entry to the Parties view. */
-export function PartiesButton({ onClick }: { onClick: () => void }) {
+export function PartiesButton({ onClick }: { onClick?: () => void }) {
   const { t } = useTranslation('character-party');
   return (
-    <Button type="button" onClick={onClick}>
+    <Button type="button" onClick={onClick} disabled={!onClick}>
       <Users aria-hidden /> {t('parties.open', { defaultValue: 'Parties' })}
     </Button>
   );

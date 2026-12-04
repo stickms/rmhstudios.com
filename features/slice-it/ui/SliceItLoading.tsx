@@ -1,101 +1,61 @@
 /**
- * What Slice It shows while its own chunk is still downloading.
+ * What Slice It shows if its menu suspends while a chunk inside it is still downloading.
  *
- * The route used to hand `GameCanvas`'s `Suspense` the shared
- * `GameLoadingFallback`, which paints a full `h-screen` sheet of `#000000` with
- * a spinner on it — not this game's material, and `h-screen` inside a `flex-1`
- * box overflows the area it is filling.
+ * The route used to hand `GameCanvas`'s `Suspense` the shared `GameLoadingFallback`, which paints a full sheet of
+ * `#000000` with a spinner on it: not this game's material.
  *
- * ## Why every class here is copied rather than chosen
+ * It draws only what it can draw truthfully:
  *
- * A skeleton that is merely *tasteful* still makes the page jump: the menu
- * arrives, its bands are a different height from the placeholder's, and
- * everything below shifts. That was visible as a three-stage flicker — cached
- * paint, then a skeleton with its own geometry, then the real layout — where no
- * stage lined up with the next.
+ * - The wordmark bar the menu opens with below 1024px (`MainMenu`'s `slice-bar`, the same logo). From 1024px the menu
+ *   has no bar (the wordmark heads the sleeve), so neither does this.
+ * - The library's own first-page skeleton rows (`SongLibrary`: `slice-trow slice-trow--skeleton`, the real row grid with
+ *   the number, the 44px cover and two lines), so the rows that land sit where these were.
  *
- * So the three bands below reuse the **exact class strings** of the real
- * chrome they stand in for:
- *
- * - the header band from `MainMenu`,
- * - the controls band from `SongLibrary`,
- * - the row metrics from `SongLibrary`'s grid item.
- *
- * Same padding, same borders, same control heights ⇒ same band heights ⇒ the
- * chunk landing is a fill-in, not a reflow. If one of those strings changes
- * over there, change it here too; that coupling is the point, and it is cheaper
- * than the alternative, which is a skeleton that silently stops matching.
- *
- * Dependency-free on purpose — no store, no i18n hook, no `ui/` import. This
- * renders *because* the main chunk has not arrived, so anything it pulls in is
- * another module on the critical path to showing it. The one string is
- * `aria-label`-only and reaches assistive tech through `role="status"`.
+ * It used to draw wells for the mode buttons, the search box, the sort control, the view toggle and the filter button,
+ * copied from an older menu: the menu has moved on, and a skeleton that draws buttons invites a click on a button that
+ * is not there yet (the library's own skeleton says the same). Still wells (Steel M6), no sweep.
  */
+import { useTranslation } from 'react-i18next';
+import './slice-menu.css';
 
-/** One placeholder row, at the real grid row's metrics (`p-2`, 8/10px art). */
+/** One placeholder row: `SongLibrary`'s in-list skeleton row, verbatim. */
 function SkeletonRow() {
   return (
-    <li className="p-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-l-4 border-l-transparent">
-      <div className="flex items-center gap-3 w-full sm:w-auto sm:flex-1 min-w-0">
-        <div className="slice-skeleton h-8 w-8 shrink-0 rounded-full" />
-        <div className="slice-skeleton h-10 w-10 shrink-0 rounded-md" />
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="slice-skeleton h-3.5 w-1/2 max-w-56" />
-          <div className="slice-skeleton h-2.5 w-1/3 max-w-40" />
-        </div>
-      </div>
+    <li className="slice-trow slice-trow--skeleton">
+      <span className="slice-skeleton h-3 w-6" />
+      <span className="slice-skeleton size-11" />
+      <span className="min-w-0 space-y-1.5">
+        <span className="slice-skeleton block h-3.5 w-1/2 max-w-56" />
+        <span className="slice-skeleton block h-2.5 w-1/3 max-w-40" />
+      </span>
     </li>
   );
 }
 
 export function SliceItLoading() {
+  const { t } = useTranslation('r-slice-it');
   return (
-    <div
-      className="absolute inset-0 flex flex-col overflow-hidden bg-slice-bg"
-      role="status"
-      aria-label="Loading Slice It"
-    >
-      {/* Header band — `MainMenu`'s own classes. */}
-      <div className="flex items-center justify-between gap-2 min-w-0 shrink-0 bg-slice-bg px-4 py-3 border-b border-slice-shadow-dark/50">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="slice-skeleton h-10 w-10 shrink-0 rounded-full" />
-          <div className="hidden min-w-0 space-y-1.5 [@media(min-width:640px)_and_(min-height:620px)]:block">
-            <div className="slice-skeleton h-2.5 w-24" />
-            <div className="slice-skeleton h-3.5 w-32" />
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-          <div className="slice-skeleton h-10 w-10 [@media(min-width:640px)_and_(min-height:620px)]:w-36" />
-          <div className="slice-skeleton h-10 w-10 [@media(min-width:640px)_and_(min-height:620px)]:w-28" />
-          <div className="slice-skeleton h-10 w-10 [@media(min-width:640px)_and_(min-height:620px)]:w-32" />
-          <div className="slice-skeleton h-10 w-10" />
-          <div className="slice-skeleton h-10 w-10" />
-        </div>
-      </div>
-
-      {/* Controls band — `SongLibrary`'s own classes, down to the 11.75rem
-          view-toggle well whose width is derived over there. */}
-      <div className="flex flex-wrap gap-2 items-center shrink-0 p-3 border-b border-slice-shadow-dark/50 bg-slice-bg">
-        <div className="relative flex-1 min-w-[10rem]">
-          <div className="slice-skeleton h-9 pointer-coarse:h-11 w-full rounded-lg" />
-        </div>
-        <div className="slice-skeleton h-9 pointer-coarse:h-11 w-28 shrink-0 rounded-lg" />
-        <div className="slice-skeleton h-11 w-[11.75rem] shrink-0" />
-        <div className="slice-skeleton h-9 w-9 shrink-0 rounded-lg" />
-      </div>
-
-      {/* The list. Enough rows to reach the fold at any height; the container
-          clips, so an extra one costs nothing and a missing one leaves a gap
-          that reads as "this is all there is". */}
-      <ul className="min-h-0 flex-1 divide-y divide-slice-shadow-dark/40 overflow-hidden">
-        {Array.from(
-          {
-            length: 9,
-          },
-          (_, i) => (
-            <SkeletonRow key={i} />
-          ),
-        )}
+    <div className="slice-menu absolute inset-0 flex flex-col overflow-hidden bg-slice-bg text-slice-text">
+      <p role="status" className="sr-only">
+        {t('menu-loading', { defaultValue: 'Loading Slice It' })}
+      </p>
+      <header className="slice-bar lg:hidden">
+        <span className="slice-bar__title">
+          <img
+            className="slice-bar__logo"
+            src="/images/games/logos/slice-it-line.svg"
+            alt=""
+            width={1395}
+            height={282}
+            decoding="async"
+          />
+        </span>
+      </header>
+      {/* Enough rows to reach the fold at any height; the container clips. */}
+      <ul aria-hidden className="min-h-0 flex-1 overflow-hidden">
+        {Array.from({ length: 9 }, (_, i) => (
+          <SkeletonRow key={i} />
+        ))}
       </ul>
     </div>
   );

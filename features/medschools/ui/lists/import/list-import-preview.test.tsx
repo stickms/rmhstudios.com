@@ -85,9 +85,8 @@ describe('the lists page wiring (source)', () => {
   });
 
   it('"Import a new list" is a secondary button; each list menu has "Import into this list"', () => {
-    expect(page).toContain(
-      '<MedButton variant="secondary" disabled={atListCap} onClick={() => setImporting({ list: null })}>',
-    );
+    expect(page).toContain('<MedButton variant="secondary" disabled={!onImport} onClick={onImport}>');
+    expect(page).toContain('onImport={lists.data && !atListCap ? () => setImporting({ list: null }) : undefined}');
     expect(section).toContain("'lists-import-into'");
   });
 

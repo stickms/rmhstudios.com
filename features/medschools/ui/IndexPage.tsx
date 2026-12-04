@@ -16,7 +16,7 @@ import { useSchoolListFilters } from './useSchoolListFilters';
 import { ProgramMultiSelect, StateMultiSelect } from './ProgramMultiSelect';
 import { SaveToList } from './SaveToList';
 import { SchoolCrest } from './SchoolCrest';
-import { SkeletonSwap } from './skeletons';
+import { SchoolRowsSkeleton, SkeletonSwap } from './skeletons';
 import { useLiveSignal } from './useLiveSignal';
 import { useMedLabels } from './labels';
 import { LatestStatus } from './LatestStatus';
@@ -86,7 +86,7 @@ export function IndexPage() {
             onRetry={() => void schools.refetch()}
           />
         ) : (
-          <SkeletonSwap ready={!!schools.data} stale={schools.isPlaceholderData}>
+          <SkeletonSwap ready={!!schools.data} stale={schools.isPlaceholderData} skeleton={<SchoolRowsSkeleton />}>
             {schools.data && rows.length === 0 ? (
               <MedEmpty
                 title={
