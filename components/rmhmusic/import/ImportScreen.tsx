@@ -29,11 +29,12 @@ export function ImportScreen() {
   const approved = imp.pages.filter((p) => p.approved).length;
   const left = imp.quota?.left;
 
+  const limitText = t('imp-err-limit', {
+    defaultValue: "You've used this month's pages. They renew next month, or upgrade for more.",
+  });
   const errorText = (e: PageError) =>
     e === 'limit'
-      ? t('imp-err-limit', {
-          defaultValue: "You've used this month's pages. They renew next month, or upgrade for more.",
-        })
+      ? limitText
       : e === 'file'
         ? t('imp-err-file', { defaultValue: "That page couldn't be prepared. Try a clearer or smaller file." })
         : t('imp-err-unavailable', { defaultValue: "Couldn't read that page. Try again, or try a clearer picture." });
@@ -98,11 +99,13 @@ export function ImportScreen() {
           <p role="status" className="text-sm text-app-text-muted">
             {left === null || left === undefined
               ? t('imp-unlimited', { defaultValue: 'No page limit for your account.' })
-              : t('imp-left', {
-                  left,
-                  limit: imp.quota.limit ?? 0,
-                  defaultValue: '{{left}} of {{limit}} pages left this month.',
-                })}
+              : left === 0
+                ? limitText
+                : t('imp-left', {
+                    left,
+                    limit: imp.quota.limit ?? 0,
+                    defaultValue: '{{left}} of {{limit}} pages left this month.',
+                  })}
           </p>
         )}
       </div>
