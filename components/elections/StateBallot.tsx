@@ -59,7 +59,14 @@ export function StateBallot({
   }, [by, t]);
   const arrival = useArrival(!((meas.isLoading || offs.isLoading) && !by.size));
 
-  if ((meas.isLoading || offs.isLoading) && !by.size) return <div className="el-box el-skel" aria-busy />;
+  if ((meas.isLoading || offs.isLoading) && !by.size)
+    return (
+      <div
+        className="el-box el-skel"
+        role="status"
+        aria-label={t('ballot.loading', { defaultValue: 'Loading the state ballots' })}
+      />
+    );
   if (!by.size) {
     return (
       <p className={cn('el-eyebrow', arrival)}>

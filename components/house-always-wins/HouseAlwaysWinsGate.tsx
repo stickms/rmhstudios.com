@@ -22,13 +22,11 @@ import { houseAlwaysWinsSave, startHawSync, subscribeHawReresolve } from '@/lib/
 import { GameShell } from './GameShell';
 import { describeHawSave } from './save-summary';
 import { useArrival } from '@/components/ui/arrive';
+import { GameLoadingFallback } from '@/components/shared/GameLoadingFallback';
 
-function LoadingScreen({ label }: { label: string }) {
-  return (
-    <div className="app-ground flex items-center justify-center bg-neutral-950">
-      <div className="text-neutral-600 text-sm font-mono tracking-widest animate-pulse">{label}</div>
-    </div>
-  );
+/** The table's dark ground behind the conflict dialog, so the choice does not open over a blank page. */
+function Ground() {
+  return <div className="app-ground bg-neutral-950" />;
 }
 
 export function HouseAlwaysWinsGate() {
@@ -51,20 +49,17 @@ export function HouseAlwaysWinsGate() {
   const { reload } = cloud;
   useEffect(() => subscribeHawReresolve(reload), [reload]);
 
-  const loading = t('loading', {
-    ns: 'c-house-always-wins',
-    defaultValue: 'LOADING...',
-  });
-
   // The session is still worth waiting for, and so is the save: the table must not open on one copy while the
   // other is being read. Both resolve in one round-trip, and the shell below is the heavy part anyway.
-  if (cloud.status === 'loading') return <LoadingScreen label={loading} />;
+  // The shared loading takeover in the table's own colours (neutral-950 ground, neutral-400 ink): a still ring and a
+  // labelled status, where this used to be a pulsing letter-spaced line nothing announced.
+  if (cloud.status === 'loading') return <GameLoadingFallback background="#0a0a0a" foreground="#a3a3a3" />;
 
   // Two runs that each moved on: the choice comes before the table, and nothing is written until it is made.
   if (cloud.status === 'conflict') {
     return (
       <>
-        <LoadingScreen label="" />
+        <Ground />
         {cloud.conflictDialog}
       </>
     );

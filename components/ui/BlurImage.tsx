@@ -177,7 +177,7 @@ export function BlurImage({
     >
       {/* Skeleton behind everything so there's always a placeholder holding the
  space — even for non-optimizable images with no blur preview. */}
-      {!loaded && <span aria-hidden="true" className="absolute inset-0 bg-site-surface" />}
+      {!loaded && <span aria-hidden="true" className="absolute inset-0 bg-site-bg-subtle" />}
       {placeholderSrc && !loaded && (
         <img
           src={placeholderSrc}

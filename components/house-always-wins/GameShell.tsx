@@ -37,11 +37,12 @@ export function GameShell({ userName }: GameShellProps) {
         <ArrivalSuspense
           fallback={
             <div className="flex items-center justify-center w-full h-full">
-              <div className="text-neutral-600 text-sm font-mono tracking-widest animate-pulse">
+              {/* Still, and announced: the pulse moved at rest and nothing told a screen reader the stage was loading. */}
+              <p role="status" className="text-neutral-400 text-sm font-mono">
                 {t('loading', {
                   defaultValue: 'LOADING...',
                 })}
-              </div>
+              </p>
             </div>
           }
         >

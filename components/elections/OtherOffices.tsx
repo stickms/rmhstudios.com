@@ -94,7 +94,35 @@ export function OtherOffices({ cycle, live }: { cycle: string; live: boolean }) 
     return mine && follow.states.length ? f.filter((r) => follow.states.includes(r.state)) : f;
   }, [all, office, scope, state, q, mine, follow.states]);
 
-  if (isLoading) return <div className="el-box el-skel" aria-busy />;
+  if (isLoading) {
+    // The tallies' four boxes with their labels (only the numbers wait), then cards in the list's own grid. It used to
+    // be one 120px striped box where all of this lands.
+    const labels = [
+      t('office.sTotal', { defaultValue: 'other races' }),
+      t('measures.sSplit', { defaultValue: 'statewide / local' }),
+      t('office.sCalled', { defaultValue: 'called' }),
+      t('office.sFlips', { defaultValue: 'flips' }),
+    ];
+    return (
+      <div className="el-stack" role="status" aria-label={t('office.loading', { defaultValue: 'Loading other offices' })}>
+        <div className="el-measure__stats">
+          {labels.map((label) => (
+            <div key={label} className="el-box el-proj el-measure__stat" style={{ margin: 0 }}>
+              <span className="el-stat__n" style={{ fontSize: 40 }} aria-hidden>
+                {'\u00a0'}
+              </span>
+              <span className="el-stat__l">{label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="el-measure__grid" aria-hidden>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="el-box el-skel" style={{ margin: 0 }} />
+          ))}
+        </div>
+      </div>
+    );
+  }
   if (isError || !all.length) {
     return (
       <p className={cn('el-eyebrow', arrival)}>
