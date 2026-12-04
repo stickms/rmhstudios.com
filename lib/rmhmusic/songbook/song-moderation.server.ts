@@ -47,6 +47,7 @@ export async function fileSongReport(input: {
     await tx.contentReport.create({
       data: { reporterId, entityType: SONG_REPORT_TYPE, entityId: songId, reason, details, targetUserId: song.ownerId },
     });
+    // bounded: the open reports of one public song, one per reporter, and the song is hidden at the third trusted one
     const open = await tx.contentReport.findMany({
       where: { entityType: SONG_REPORT_TYPE, entityId: songId, status: { in: [...OPEN] } },
       select: { reporterId: true, reporter: { select: reporterTrustSelect } },
