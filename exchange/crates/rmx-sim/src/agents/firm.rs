@@ -96,7 +96,9 @@ const INVENTORY_SHIFT: f64 = 10e-4;
 /// Competing back: in a calm market, when a member's order rests at the touch, a firm quotes one
 /// tick inside it, but never closer to its own centre than this share of its half-spread, so a
 /// queue-jumping war stops well short of a zero spread.
-const COMPETE_FLOOR: f64 = 0.5;
+const COMPETE_FLOOR: f64 = 0.2;
+/// Size multiple a competing firm shows at the touch, so a member behind it fills only on sweeps.
+const COMPETE_SIZE: Qty = 3;
 
 struct Cfg {
     lag: (usize, usize),
@@ -499,6 +501,7 @@ impl Firm {
                     if b < lim {
                         w.1 = b + 1;
                     }
+                    w.2 *= COMPETE_SIZE;
                 }
             }
             if s.improve[1] && a - 1 > b {
@@ -507,6 +510,7 @@ impl Firm {
                     if a > lim {
                         w.1 = a - 1;
                     }
+                    w.2 *= COMPETE_SIZE;
                 }
             }
         }
