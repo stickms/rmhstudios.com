@@ -180,7 +180,7 @@ export function LocationSearch({
       ) : (
         <>
           <div className="relative">
-            <span className={`absolute left-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full ${dotClassName}`} />
+            <span aria-hidden className={`absolute start-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full ${dotClassName}`} />
             <Input
               type="text"
               value={query}
@@ -188,12 +188,19 @@ export function LocationSearch({
               onFocus={() => results.length && setOpen(true)}
               aria-label={label}
               placeholder={placeholder ?? t('search-placeholder', { defaultValue: 'Search for an address or place' })}
-              className="pl-8 pr-9"
+              className="ps-8 pe-9"
               autoComplete="off"
             />
             {loading && (
-              <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-site-text-muted" />
+              <Loader2
+                aria-hidden
+                className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-site-text-muted"
+              />
             )}
+            {/* The ring is decoration; this line is what a screen reader hears while the search runs. */}
+            <span role="status" className="sr-only">
+              {loading ? t('searching', { defaultValue: 'Searching…' }) : ''}
+            </span>
           </div>
 
           {/* Current-location + saved-place quick picks (before typing) */}

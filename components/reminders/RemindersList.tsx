@@ -4,7 +4,7 @@ import { toast } from '@/lib/toast';
 import { AlarmClock, X } from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { api } from '@/lib/contract/client';
 import { cancelReminderApi, listRemindersApi } from '@/lib/reminders/reminders.contract';
 import type { ReminderView } from '@/lib/reminders/shared';
@@ -60,8 +60,18 @@ export function RemindersList() {
 
   if (items === null) {
     return (
-      <div className="flex justify-center py-8">
-        <Spinner />
+      <div role="status" aria-label={t('reminders-loading', { defaultValue: 'Loading reminders' })}>
+        <ul aria-hidden className="space-y-2">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="flex items-center gap-3 border-b border-site-border py-3">
+              <Skeleton className="size-5 shrink-0 rounded-full" />
+              <div className="min-w-0 flex-1">
+                <SkeletonText variant="t-body" widths={['60%']} />
+                <SkeletonText variant="t-meta" widths={['6rem']} />
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }

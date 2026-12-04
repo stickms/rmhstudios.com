@@ -26,6 +26,7 @@
   "reminders": "Reminders",
   "reminders-empty-desc": "Use \"Remind me\" on a post or notification to bring it back later.",
   "reminders-empty-title": "No reminders",
+  "reminders-loading": "Loading reminders",
   "remove": "Remove",
   "save": "Save",
   "saved": "Saved",

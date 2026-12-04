@@ -11,7 +11,7 @@ import { toast } from '@/lib/toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { Rarity, ShopItemKind } from '@/lib/shop/catalog';
 import { isTradable, minPriceFor, MAX_PRICE } from '@/lib/market/tradable';
@@ -141,8 +141,26 @@ export function SellSheet({
         </DialogHeader>
 
         {items === null ? (
-          <div className="flex justify-center py-12">
-            <Spinner />
+          // The list's own rows: a thumbnail, the name and price-floor lines, then the price field and List button.
+          <div role="status" aria-label={t('market-sell-loading', { defaultValue: 'Loading what you can sell' })}>
+            <ul aria-hidden className="border-t border-site-border">
+              {[0, 1, 2].map((i) => (
+                <li
+                  key={i}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-site-border py-3"
+                >
+                  <div className="aspect-[4/3] w-16 shrink-0 rounded-site border border-site-border bg-site-bg-subtle" />
+                  <div className="min-w-32 flex-1">
+                    <SkeletonText variant="t-body" widths={['8rem']} />
+                    <SkeletonText variant="t-meta" widths={['6rem']} />
+                  </div>
+                  <div className="flex w-full items-center gap-2 sm:w-auto">
+                    <Skeleton className="h-10 min-w-0 flex-1 sm:w-28 sm:flex-none" />
+                    <Skeleton className="h-9 w-16 pointer-coarse:h-11" />
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         ) : sorted.length === 0 ? (
           <EmptyState

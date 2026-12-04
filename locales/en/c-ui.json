@@ -48,5 +48,6 @@
   "select-all": "Select all",
   "selection-actions": "Selection actions",
   "selection-count_one": "{{count}} selected",
-  "selection-count_other": "{{count}} selected"
+  "selection-count_other": "{{count}} selected",
+  "widget-loading": "Loading"
 }

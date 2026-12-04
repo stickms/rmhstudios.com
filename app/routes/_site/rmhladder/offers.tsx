@@ -16,7 +16,7 @@ import { OfferForm, type OfferTarget } from '@/components/rmhladder/OfferForm';
 import { Button } from '@/components/ui/button';
 import { useArrival } from '@/components/ui/arrive';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { api } from '@/lib/contract/client';
 import { listOffersApi } from '@/lib/rmhladder/offers.contract';
@@ -64,16 +64,43 @@ function OffersPage() {
     });
 
   if (isLoading) {
+    // The intro is a fixed sentence, so it renders for real. Under it, the comparison's shape: a header row of
+    // offers (company over title) beside the field column, then ruled rows of a label and one value per offer.
     return (
-      <div
-        className="space-y-3"
-        aria-busy="true"
-        aria-label={t('page.loading', {
-          defaultValue: 'Loading offers',
-        })}
-      >
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-64 w-full" />
+      <div className="space-y-6">
+        <p className="t-body text-site-text-muted">
+          {t('page.intro', {
+            defaultValue: 'Compare what each offer pays in a year. Totals are per currency; nothing is converted.',
+          })}
+        </p>
+        <div
+          role="status"
+          aria-label={t('page.loading', {
+            defaultValue: 'Loading offers',
+          })}
+        >
+          <div aria-hidden>
+            <div className="grid grid-cols-[minmax(0,8rem)_1fr_1fr] gap-x-4 border-b border-site-border py-3 md:grid-cols-[10rem_1fr_1fr]">
+              <span />
+              {[0, 1].map((i) => (
+                <div key={i} className="min-w-0">
+                  <SkeletonText variant="t-heading" widths={['8rem']} />
+                  <SkeletonText variant="t-body" widths={['10rem']} />
+                </div>
+              ))}
+            </div>
+            {[0, 1, 2, 3].map((row) => (
+              <div
+                key={row}
+                className="grid grid-cols-[minmax(0,8rem)_1fr_1fr] gap-x-4 border-b border-site-border py-3 md:grid-cols-[10rem_1fr_1fr]"
+              >
+                <SkeletonText variant="t-label" widths={['5rem']} />
+                <SkeletonText variant="t-body" widths={['6rem']} />
+                <SkeletonText variant="t-body" widths={['6rem']} />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }

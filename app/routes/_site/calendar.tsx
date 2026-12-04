@@ -7,7 +7,7 @@ import { PageLayout } from '@/components/feed/PageLayout';
 import { PageTabs } from '@/components/feed/PageTabs';
 import { GameNightBoard } from '@/components/competitive/GameNightBoard';
 import { useSession } from '@/components/Providers';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { useArrival } from '@/components/ui/arrive';
 import type { TabItem } from '@/components/ui/tabs';
@@ -134,11 +134,32 @@ function Week({ grid }: { grid: ScheduleGrid }) {
   );
 }
 
-function WeekSkeleton() {
+/**
+ * `Week` before the grid arrives: the same seven day sections, named (the next seven days are known without asking),
+ * each with two ruled rows of a time and a title. It used to be three 64px boxes, so everything under it (Game night)
+ * jumped by hundreds of pixels when the week landed.
+ */
+function WeekSkeleton({ label }: { label: string }) {
+  const { i18n } = useTranslation('site');
+  const today = new Date();
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + i));
+    return d.toISOString();
+  });
   return (
-    <div className="space-y-3" aria-hidden>
-      {[0, 1, 2].map((i) => (
-        <Skeleton key={i} className="h-16 w-full rounded-site" />
+    <div role="status" aria-label={label} className="space-y-[var(--site-section-gap)]">
+      {days.map((day) => (
+        <section key={day}>
+          <h2 className="t-label">{gridDayLabel(day, i18n.language)}</h2>
+          <ul aria-hidden className="mt-1">
+            {[0, 1].map((i) => (
+              <li key={i} className="flex items-baseline gap-3 border-b border-site-border py-2.5">
+                <SkeletonText variant="t-meta" widths={['3rem']} className="w-16 shrink-0" />
+                <SkeletonText variant="t-body" widths={[i === 0 ? '60%' : '40%']} className="min-w-0 flex-1" />
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
     </div>
   );
@@ -158,7 +179,7 @@ function WhatsOn() {
           {t('schedule-error', { defaultValue: 'Could not load the schedule just now.' })}
         </p>
       )}
-      {!grid && !failed && <WeekSkeleton />}
+      {!grid && !failed && <WeekSkeleton label={t('schedule-loading', { defaultValue: 'Loading the week' })} />}
       {grid && (
         <div className={cn('space-y-[var(--site-section-gap)]', arrival)}>
           <Week grid={grid} />
@@ -197,7 +218,7 @@ function Yours() {
           {t('calendar-mine-error', { defaultValue: 'Could not load your calendar just now.' })}
         </p>
       )}
-      {!grid && !failed && <WeekSkeleton />}
+      {!grid && !failed && <WeekSkeleton label={t('calendar-mine-loading', { defaultValue: 'Loading your week' })} />}
       {grid && (
         <div className={cn('space-y-[var(--site-section-gap)]', arrival)}>
           <Week grid={grid} />

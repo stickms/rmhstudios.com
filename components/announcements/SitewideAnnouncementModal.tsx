@@ -6,7 +6,7 @@ import { useSession } from '@/components/Providers';
 import { useCookieConsentAnswered } from '@/components/site/CookieConsent';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
 import {
   markSitewideAnnouncementSeen,
   SITEWIDE_ANNOUNCEMENT_QUERY_KEY,
@@ -130,12 +130,10 @@ export function SitewideAnnouncementModal() {
 
   const business = getBusiness(announcement.business);
   const content = full?.announcement?.content;
+  // The post's own shape: paragraphs of prose, so the dialog opens at about the height the announcement lands at.
   const loadingSpinner = (
-    <div className="flex justify-center py-6">
-      <Spinner
-        size={20}
-        label={t('sitewide-announcement-loading', { defaultValue: 'Loading announcement' })}
-      />
+    <div role="status" aria-label={t('sitewide-announcement-loading', { defaultValue: 'Loading announcement' })}>
+      <SkeletonText variant="t-prose" lines={6} />
     </div>
   );
 
