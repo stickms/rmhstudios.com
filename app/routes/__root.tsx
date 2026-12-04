@@ -27,6 +27,7 @@ import { TwemojiProvider } from '@/components/ui/TwemojiProvider';
 import { NavigationProgress } from '@/components/ui/NavigationProgress';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { markDocumentHydrated, trackHistoryActions } from '@/components/ui/defer-on-navigate';
+import { flyoverHydrated } from '@/components/flyover/install';
 import { RouteErrorFallback } from '@/components/errors/RouteErrorFallback';
 import { NotFound } from '@/components/errors/NotFound';
 import { installGlobalErrorHandlers } from '@/lib/client-errors';
@@ -148,6 +149,7 @@ const getInitialUser = createServerFn({ method: 'GET' }).handler(async () => {
             readableFont: true,
             colorVision: true,
             jellyMotion: true,
+            flyover: true,
             fontMain: true,
             fontReading: true,
             fontMono: true,
@@ -619,6 +621,8 @@ function RootComponent() {
     // From here on, a mount is a page switch, not hydration — the point after
     // which `DeferOnNavigate` may split a page's first render.
     markDocumentHydrated();
+    // The flyover may load from here on: before this its engine would add nodes to the shell React is hydrating.
+    flyoverHydrated();
   }, []);
 
   // Tells `DeferOnNavigate` a back/forward arrival from a link click — read from

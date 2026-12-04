@@ -37,6 +37,7 @@ import { NewsStoryRow } from '@/components/news/NewsStoryRow';
 import { NewsSummary } from '@/components/news/NewsSummary';
 import { NewsDiscussion } from '@/components/news/NewsDiscussion';
 import { ExternalLink } from 'lucide-react';
+import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 
 const fetchArticle = createServerFn({ method: 'GET' })
   .validator((slug: string) => slug)
@@ -120,6 +121,8 @@ function NewsArticlePage() {
   const article = Route.useLoaderData();
   const { slug } = Route.useParams();
   const { p: passage } = Route.useSearch();
+  // Flyover (26): a wire story's excerpt is its reading surface (an editorial story's is `ArticleBody`); nothing loads after hydration.
+  const flyEnd = useFlyoverEnd(true);
 
   if (!article) {
     return (
@@ -165,7 +168,12 @@ function NewsArticlePage() {
         <NewsSummary slug={slug} initial={article.summary} publisher={article.sourcePublisher} />
 
         {wire ? (
-          <section aria-labelledby="news-excerpt-heading" className="space-y-3 border-t border-site-border pt-6">
+          <section
+            aria-labelledby="news-excerpt-heading"
+            className="space-y-3 border-t border-site-border pt-6"
+            data-flyover-surface="reading"
+            data-fly-end={flyEnd}
+          >
             <h2 id="news-excerpt-heading" className="t-label">
               {tn('excerpt-heading', { defaultValue: 'From {{publisher}}', publisher: article.sourcePublisher })}
             </h2>

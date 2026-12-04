@@ -1,0 +1,140 @@
+/* The node graphs, the map and the exponential plot (Sprint 16, 15; REF-F34, F35, E20, E21).
+
+   Lazy, with the boot chunk (never the site-tier sheet, B5). Ink is `--site-*` tokens only, so the drawings follow Day,
+   Night and a bought theme with nothing to re-read; hairlines are 1px and non-scaling; text uses the `t-meta` and
+   `t-label` metrics. No gradient, blur, shadow or translucency: the footprint under a graph is hatched with lines, a
+   fade is an opacity written by the family. The drawings never take the pointer: the engine's hit regions do. */
+
+/* A drawing stands over its own box: a pulled dot or a stem may leave it. */
+.fly-gr,
+.fly-mp-svg,
+.fly-pl {
+  overflow: visible;
+}
+.fly-mp {
+  overflow: visible;
+}
+
+/* Hairlines. */
+.fly-gr-line,
+.fly-mp-stem,
+.fly-pl-axis,
+.fly-pl-curve,
+.fly-pt-line,
+.fly-gf-hatch,
+.fly-gf-ring {
+  fill: none;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.fly-gr-line,
+.fly-mp-stem {
+  stroke: var(--site-text-muted);
+}
+.fly-pl-axis,
+.fly-pl-curve,
+.fly-pt-line,
+.fly-gf-hatch,
+.fly-gf-ring {
+  stroke: var(--site-border);
+}
+.fly-pl-curve {
+  stroke: var(--site-text-muted);
+}
+.fly-pl-main {
+  stroke: var(--site-text);
+}
+.fly-gf-disc {
+  stroke: none;
+}
+
+/* Nodes: the hub is an outlined square in the ink; a dot is the muted ink, and the ink while it is touched. */
+.fly-gr-hub,
+.fly-mp-hub {
+  fill: var(--site-bg);
+  stroke: var(--site-text);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.fly-gr-dot,
+.fly-mp-item,
+.fly-pl-node {
+  fill: var(--site-text-muted);
+  stroke: none;
+}
+.fly-gr-hot,
+.fly-mp-hot {
+  fill: var(--site-text);
+}
+.fly-mp-hub.fly-mp-hot {
+  fill: var(--site-bg-subtle);
+}
+.fly-pl-node {
+  fill: var(--site-text);
+}
+.fly-gr-trail {
+  fill: var(--site-text);
+  stroke: none;
+}
+
+/* A label sits in a 1px outline rectangle on the page ground: no pill fill. */
+.fly-gr-tag {
+  fill: var(--site-bg);
+  stroke: var(--site-border);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* t-meta: mono 12/1.3 400. Words are ink (a hub's name, a hovered author's name, a kind's name: plan §Accessibility);
+   a curve's name (a symbol) and a number are muted. */
+.fly-gr-name,
+.fly-mp-name,
+.fly-pl-name,
+.fly-pl-num {
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.fly-gr-name,
+.fly-mp-name {
+  fill: var(--site-text);
+}
+.fly-pl-name,
+.fly-pl-num {
+  fill: var(--site-text-muted);
+}
+.fly-pl-num {
+  direction: ltr;
+}
+
+/* t-label metrics (sans 13/1.3 600), in the ink: a word drawn over the sheet's lines, not a quiet label in a column. */
+.fly-mp-title {
+  font-family: var(--site-font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  fill: var(--site-text);
+}
+
+/* The map's own overlay and a thumbnail card: the row's picture, as a picture (R3): 1px border, small radius. */
+.fly-mp-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.fly-mp-thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  inline-size: 20px;
+  block-size: 14px;
+  object-fit: cover;
+  background: var(--site-bg-subtle);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-sm);
+  box-sizing: border-box;
+}
+.fly-mp-thumb.fly-mp-hot {
+  border-color: var(--site-text);
+}

@@ -1,0 +1,160 @@
+/* Spine Run (Sprint 16, 22; plan §Layers, reference E26 to E29): the control bar lying on the run-out's pad, the hud and
+   the finish card.
+
+   Lazy, with the boot chunk (never the site-tier sheet, B5). Ink is `--site-*` tokens only; nothing here has a gradient,
+   blur, glow or translucency (R1, B2), and nothing animates (no @keyframes; R5): a control changes its fill and nothing
+   else. The hud floats 16 px plus the safe area off every edge it touches (the iOS edge contract), inside the hud layer,
+   below `--z-floating`, so the globe stays above and usable (O-16-5). Every control is a real button on the Button
+   primitive: the global focus ring, 36 px high and 44 px on touch. */
+
+/* The pad's bar: in the hud plane posed with the pad. The pad's start side holds the resting bead, so the bar takes the
+   rest of the pad. The plane takes no pointer; the bar does. */
+.fly-game-bar-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.fly-game-bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 42% 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+  pointer-events: auto;
+}
+.fly-game-keys {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fly-game-keys li {
+  display: contents;
+}
+.fly-game-keys kbd {
+  font: inherit;
+  color: var(--site-text);
+}
+.fly-game-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .fly-game-keys {
+    display: none;
+  }
+  .fly-game-bar {
+    inset-inline-start: 38%;
+    padding-inline: 6px;
+  }
+}
+
+/* The resting bead is the game's: while a run is on, the pad's own is not drawn (the run's bead takes its place). */
+html[data-fly-playing] .fly-ro-bead:not(.fly-game-bead) {
+  visibility: hidden;
+}
+/* While a run is on the page does not pan under a finger. */
+html[data-fly-playing],
+html[data-fly-playing] body {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+/* The overlay root: no box of its own (it is the focus target of a run and holds the live region); every control is fixed.
+   It keeps the global focus ring (K10). */
+.fly-game-root {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 0;
+  block-size: 0;
+}
+.fly-game-time,
+.fly-game-tools,
+.fly-game-steer,
+.fly-game-act,
+.fly-game-card {
+  position: fixed;
+  pointer-events: auto;
+}
+.fly-game-time {
+  inset-block-start: calc(16px + env(safe-area-inset-top, 0px));
+  inset-inline-start: calc(16px + env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  min-block-size: 36px;
+  padding-inline: 12px;
+  background-color: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  font-variant-numeric: tabular-nums;
+  color: var(--site-text);
+}
+.fly-game-tools {
+  inset-block-start: calc(16px + env(safe-area-inset-top, 0px));
+  inset-inline-end: calc(16px + env(safe-area-inset-right, 0px));
+  display: flex;
+  gap: 8px;
+}
+/* Touch: steering in the lower start corner (clear of the docked globe's lane in the middle), hop and brake in the upper
+   end corner under the tools (clear of the pill, which is at the foot). */
+.fly-game-steer {
+  inset-block-end: calc(16px + env(safe-area-inset-bottom, 0px));
+  inset-inline-start: calc(16px + env(safe-area-inset-left, 0px));
+  display: flex;
+  gap: 8px;
+}
+.fly-game-act {
+  inset-block-start: calc(16px + 44px + 8px + env(safe-area-inset-top, 0px));
+  inset-inline-end: calc(16px + env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fly-game-hold {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The finish card: an overlay (the one raised surface), centred in the view. */
+.fly-game-card {
+  inset: 0;
+  margin: auto;
+  inline-size: min(320px, calc(100vw - 32px));
+  block-size: fit-content;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+.fly-game-card p {
+  margin: 0;
+}
+.fly-game-grade {
+  color: var(--site-text);
+}
+.fly-game-actions {
+  display: flex;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+
+/* The bead's trail (tier 2 and up): a hairline along the path it rolled, the spine it leaves behind. */
+.fly-game-trail {
+  overflow: visible;
+}
+.fly-game-trail-line {
+  fill: none;
+  stroke: var(--site-text-muted);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}

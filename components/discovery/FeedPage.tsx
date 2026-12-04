@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival, useArrivingKeys } from '@/components/ui/arrive';
+import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import type { FeedItem } from '@/lib/feed-types';
 import { api } from '@/lib/contract/client';
@@ -36,6 +37,8 @@ export function FeedPage({ id }: { id: string }) {
   // Steel M9: the feed replaces the skeleton; "Load more" appends rows that fade one by one.
   const arrival = useArrival(!!view || missing);
   const isNew = useArrivingKeys(items.map((i) => i.id));
+  // Flyover (20): the list has nothing more to load once a page came back with no cursor.
+  const flyEnd = useFlyoverEnd(!!view && !view.nextCursor);
 
   const load = useCallback(
     async (cursor?: string) => {
@@ -92,7 +95,8 @@ export function FeedPage({ id }: { id: string }) {
   if (!view) {
     return (
       <PageLayout title={t('feed-title', { defaultValue: 'Feed' })} backTo="/feeds">
-        <div className="pb-12">
+        {/* The marker is on the skeleton too (V-25): the engine follows the root when the loaded list replaces it. */}
+        <div className="pb-12" data-flyover-surface="feed">
           <Skeleton className="h-40 w-full" />
         </div>
       </PageLayout>
@@ -115,7 +119,7 @@ export function FeedPage({ id }: { id: string }) {
       backTo="/feeds"
       description={feed.description ?? undefined}
     >
-      <Spine className={cn('pb-12', arrival)}>
+      <Spine flyover="feed" data-fly-end={flyEnd} className={cn('pb-12', arrival)}>
         <SpineItem dot={false} className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-sm text-site-text-muted">
             {[

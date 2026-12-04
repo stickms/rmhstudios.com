@@ -74,7 +74,7 @@ export default function HallOfFamePanel({ slug }: { slug: string }) {
           })}
         />
       ) : (
-        <VirtualPostList items={items} />
+        <VirtualPostList items={items} flyover="discovery" />
       )}
       {cursor && (
         <div className="flex justify-center py-4">

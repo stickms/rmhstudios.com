@@ -2,6 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 
 import { prefersReducedMotion } from '@/hooks/useReducedMotion';
 
+/**
+ * The event "Back to top" raises before it scrolls the window (Sprint 16, 19): the flyover's glide listens while it is
+ * active on a fine pointer and cancels it when it takes the scroll with its own curve. An event rather than an import,
+ * so the flyover's lazy chunk never shares this module with the shell (which would split it into a chunk of its own).
+ * Nobody listening, or nobody cancelling, the page scrolls as it always did.
+ */
+export const SCROLL_TOP_EVENT = 'rmh:scroll-to-top';
+
 /** Jump the page (or its opted-in scroller, `[data-scroll-root]`) to the top. */
 export function scrollPageToTop() {
   const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
@@ -13,6 +21,7 @@ export function scrollPageToTop() {
       top: 0,
       behavior,
     });
+  else if (behavior === 'smooth' && !window.dispatchEvent(new Event(SCROLL_TOP_EVENT, { cancelable: true }))) return;
   else
     window.scrollTo({
       top: 0,

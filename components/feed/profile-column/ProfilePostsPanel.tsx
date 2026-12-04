@@ -6,6 +6,7 @@ import type { ProfileData } from '@/components/profile/profile-types';
 import { Spine, SpineStation } from '@/components/ui/spine';
 import { MemoRMHarkCard } from '../VirtualPostList';
 import { cn } from '@/lib/utils';
+import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { groupPostsByPeriod } from './profile-column-state';
 import type { PostList } from './useProfilePosts';
 
@@ -26,8 +27,11 @@ export function ProfilePostsPanel({
   const arrival = useArrival(items.length > 0 || !loadingItems);
   const isNew = useArrivingKeys(items.map((i) => i.id));
   const endArrival = useArrival(!hasMore);
+  // Flyover (21): the panel's root carries the marker, so it is there in every state (loading, empty, rows); the run-out
+  // reads `data-fly-end` once the list has no more pages (client only).
+  const flyEnd = useFlyoverEnd(!hasMore && items.length > 0);
   return (
-    <div>
+    <div data-flyover-surface="profile" data-fly-end={flyEnd}>
       {/* The person's history is the spine: stations by period, posts hanging under them. */}
       {items.length > 0 && (
         <Spine className={arrival}>

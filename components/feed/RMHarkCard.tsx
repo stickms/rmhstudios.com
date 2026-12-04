@@ -321,6 +321,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                   className="flex min-w-0 items-center gap-1.5 hover:underline"
                 >
                   <span
+                    data-slot="author-name"
                     className="truncate font-semibold text-site-text"
                     style={
                       displayUser?.cosmetics?.nameColor?.gradient

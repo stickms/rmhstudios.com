@@ -683,6 +683,34 @@ Each recipe says what the spine means on that page and what the one primary is.
   for reserving space. One class carries it (`.arrive`, set by `components/ui/arrive.tsx`);
   `lib/__tests__/arrival-coverage.test.ts` holds it. Added by the owner, 2026-11-14.
 
+## Flyover (owner, 2026-12-01)
+
+The owner's amendments for the flyover (Sprint 16, decisions O-16-1 to O-16-9 in
+[`docs/autonomous/sprint-16/README.md`](../autonomous/sprint-16/README.md); the reference page is
+[`docs/flyover.md`](../flyover.md)). **Scope:** code under `lib/flyover/**` and `components/flyover/**`, and only while
+`html[data-flyover-active]` is set. With the flyover off, absent or unsupported, every rule in this plan holds unchanged
+and every gate passes as before.
+
+- FA1 (R5, M6). Ambient motion (grid pulses, turning solids, live formulas, tumbling cubes, graph trails, turntables) is
+  allowed while the flyover is active and visible. It idles when the tab is hidden, the scene is off screen, the globe
+  is open, Globe motion is Still, or nobody has scrolled, pointed or typed for 20 s (`AMBIENT_IDLE_MS`).
+- FA2 (the 360 ms cap, M5). The lift and set-down run to the reference's timings: 800 ms, with a 240 ms fade in and a
+  320 ms fade out. Route changes still swap with no transition (M8).
+- FA3 (B3). One `requestAnimationFrame` loop (`lib/flyover/scheduler.ts`) exists while active and requests nothing when
+  nothing changes; one `ResizeObserver` (the surface root and `main`) and one `IntersectionObserver` (the scene against
+  the viewport), both scoped to the flyover. No worker, no `MutationObserver`, and no WebGL or WebGPU context: the
+  globe's renderer stays the site's one context (O-16-5).
+- FA4 (R1). Shadows and lighting on slabs are permitted only if needed for depth. They are not used: depth is engraved
+  (hatched walls and footprints, SVG `<pattern>` lines), and B2 holds throughout (no gradient, blur, filter, mask or
+  blend). Everything the flyover draws is `--site-*` ink.
+- FA5 (M7). OS `prefers-reduced-motion: reduce` and Globe motion Still turn the flyover off entirely, live (O-16-3). The
+  Appearance row "Flyover: On / Off" (default On) is a feature setting: it switches this one presentation, nothing
+  else reads it, and it is not the retired reduce-motion setting, whose column stays retired.
+- FA6 (B5). The site-tier CSS does not grow: the flyover's stylesheets ship with its lazy chunk. The critical path grows
+  only by the idle installer (under 700 B) and the pre-paint flag (under 300 B), recorded in the section 17 ledger.
+- FA7 (L1, G1). The globe is never hidden, covered or replaced; opening it pauses the flyover. Nothing the flyover adds
+  is fixed or sticky, so the iOS edge contract holds unchanged.
+
 ## 12. Accessibility
 
 - A1. Every text pair meets 4.5:1 and every control boundary 3:1, in both editions.
@@ -810,6 +838,7 @@ Ledger (fill in as phases merge):
 | 6          |     | 40,188 B                                                                                                                      | 309,620 B (brotli)    | Deletion (section 15.3): `components/radial`, `lib/jelly`, `lib/liquid`, `lib/eversion`, the WebAssembly kernels, the page entrances and scroll reveals, the settings that configured them, and the stylesheet rules and tokens of the old shell (about 82,000 lines removed). Site CSS 249,570 B raw (phase 5: 259,827), `gzip -9` 40,188 B (phase 5: 42,225; before phase 1: 51,222), brotli 32,190 B (phase 5: 33,811). JS critical path 1,093,213 B raw (phase 5: 1,102,457), 309,620 B brotli (phase 5: 312,579; before phase 1: 320,349), entry 442,305 B raw, 73 chunks. The JS barely moved because the deleted runtime was already off the critical path; its cost was in lazy chunks, the build and the tree. Budgets lowered to measured plus about 2% (site CSS 33,000 B brotli, entry 451,000 raw, critical path 1,115,000 raw and 316,000 brotli; islands re-measured plus 3%). The build output holds no `jelly-glass`, `LiquidGlobe` (outside elections), eversion module or kernel `.wasm`. `steel-rest.mjs` passes and now runs in CI (`steel-rest` job, nightly and manual).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 7          |     | 39,841 B                                                                                                                      | 309,514 B (brotli)    | Long tail (X2) and the dead names phase 6 left. Site CSS 244,086 B raw (phase 6: 249,570), `gzip -9` 39,841 B (phase 6: 40,188; before phase 1: 51,222), brotli 31,942 B (phase 6: 32,190). JS critical path 1,091,976 B raw (phase 6: 1,093,213), 309,514 B brotli (phase 6: 309,620; before phase 1: 320,349), entry 441,074 B raw (phase 6: 442,305), 73 chunks. Budgets lowered to measured plus about 2% (site CSS 32,600 B brotli, entry 450,000 raw, critical path 1,114,000 raw and 315,700 brotli). Removed: the `Reveal`, `RevealGroup` and `RevealItem` wrappers and their dead `u-reveal` classes (86 call sites), `data-jelly*` (other than `data-jelly-motion` and the app tier's `playfield` zone), `data-fluid-press`, `glass-refract`, `glass-liquid`, `glass-bevel-sm`, `ScrollScene`, `useScrollProgress`, the `LIFT_CARD` hover lift and the What's new modal's hero art. The `glass-*` role classes became the S6 `surface-*` names: 349 `_site`-only files lost `surface-card`/`surface-panel` entirely. News article moved under `_site`. `pnpm audit:pages --strict --full` on all 132 static routes: 0 findings (the only allowlist entries are the Steam-palette `/games` library's own sticky top bar on `/apps`, `/builds` and `/user-builds`). `steel-rest.mjs` passes (zero rAF at rest, one WebGL context, zero workers, globe opens and closes). `pnpm i18n:extract` and `i18n:translate` were deliberately not run (owner rule: translation happens later with another tool); new English keys were added by hand and are in `KNOWN_UNTRANSLATED`. |
 | dividers 1 | —   | not built here (source `app/styles/steel-rules.css`: 5,399 B raw, 1,657 B `gzip -9`, 1,350 B brotli q11, before minification) | not built here        | Steel dividers wave 1 (S7 to S11, `components/ui/rules.tsx`, `app/styles/steel-rules.css` imported from `app/site-tier.css`). Adds the new sheet and removes no box yet, so the site-tier CSS grows by the built size of that sheet only. The built number and `scripts/check-bundle-budget.ts` are to be run on the first build that includes this sheet; the CSS budget (32,600 B brotli) leaves about 650 B of headroom over the phase 7 figure.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| flyover    | —   | unchanged by construction (the flyover's CSS ships in its lazy stylesheet; to be measured with `scripts/check-bundle-budget.ts` at integration) | not measured here | Sprint 16 (wave 9, feature 25): adaptive quality adds only lazy-chunk code (`lib/flyover/quality.ts`, the engine's measurement hook). Critical-path and site-CSS bytes before Wave 0 and after Wave 9, and each lazy chunk's size, are recorded at integration from the sprint head build; frame-time table in the sprint's `summary.md`. |
 
 ## 18. Open decisions
 

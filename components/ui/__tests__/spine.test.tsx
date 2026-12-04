@@ -21,6 +21,13 @@ describe('Spine primitives (plan section 7)', () => {
     expect(html).toContain('<article class="spine-item">a</article>');
   });
 
+  it('flyover marks the spine as a flyover surface and nothing else; without it the markup is unchanged (Sprint 16)', () => {
+    expect(renderToStaticMarkup(<Spine flyover="feed">a</Spine>)).toBe(
+      '<div class="spine" data-flyover-surface="feed">a</div>',
+    );
+    expect(renderToStaticMarkup(<Spine>a</Spine>)).toBe('<div class="spine">a</div>');
+  });
+
   it('an item has a dot by default and none with dot={false} (P3)', () => {
     expect(renderToStaticMarkup(<SpineItem>x</SpineItem>)).toBe('<div class="spine-item">x</div>');
     expect(renderToStaticMarkup(<SpineItem dot={false}>x</SpineItem>)).toBe(

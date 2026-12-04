@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
 import { useArrival } from '@/components/ui/arrive';
+import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Spine, SpineItem } from '@/components/ui/spine';
@@ -42,10 +43,15 @@ export function PostDetail({ postId }: PostDetailProps) {
   const freshOriginalUser = useFreshUser(post?.original?.user);
   // Steel M9: a cold open fetches the post behind a spinner; a warm open (seeded from the feed card) does not fade.
   const arrival = useArrival(!loading);
+  // Flyover (20): the replies arrive as one list, so the thread has nothing more to load once they have.
+  const flyEnd = useFlyoverEnd(!loading && !loadingComments && !notFound);
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center px-4 pt-4 pb-12">
+      // The marker is on the loading box too (V-25: the flyover checks the page once, while it may still be loading), and on
+      // the loaded page's root below: both are the one `div` React keeps across the swap, so the surface root the engine
+      // observes is never replaced mid-flight.
+      <div className="flex items-center justify-center px-4 pt-4 pb-12" data-flyover-surface="thread">
         <Spinner size={32} />
       </div>
     );
@@ -83,7 +89,7 @@ export function PostDetail({ postId }: PostDetailProps) {
   // One column, one spine: the post, the reply field, every reply and the related posts hang on the same line. The page
   // title is the author's name, visually hidden: the post below already says who wrote it.
   return (
-    <div className={cn('post-page', arrival)} data-slot="site-main-column">
+    <div className={cn('post-page', arrival)} data-slot="site-main-column" data-flyover-surface="thread">
       <h1 className="sr-only">
         {t('post-by', { defaultValue: 'Post by {{name}}', name: authorName })}
       </h1>
@@ -94,7 +100,7 @@ export function PostDetail({ postId }: PostDetailProps) {
         </button>
       </div>
 
-      <Spine>
+      <Spine flyover="thread" data-fly-end={flyEnd}>
         <PostArticle
           post={post}
           postId={postId}

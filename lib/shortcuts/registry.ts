@@ -19,6 +19,8 @@
  * Ctrl elsewhere), `alt+` or `shift+`.
  */
 
+import { emitFlyover } from '@/lib/flyover/bridge';
+
 export type ShortcutScope = 'global' | 'feed' | 'app' | `game:${string}`;
 
 export interface Shortcut {
@@ -114,6 +116,23 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** The page toggle is live only on a page with a flyover surface and never in a full-screen game or app (V-28). */
+export function flyoverPageToggleLive(): boolean {
+  if (typeof document === 'undefined') return false;
+  return (
+    document.querySelector('[data-flyover-surface]') !== null && !document.documentElement.classList.contains('app-route')
+  );
+}
+
+/**
+ * `Shift + ~`: switch the flyover on or off for this page view (never the stored setting). The keystroke goes with the
+ * event: the engine checks it (a held key, a press inside a dialog, menu or popover; `lib/flyover/page-toggle.ts`) in
+ * its own lazy chunk, so the guard costs the critical path nothing.
+ */
+export function runFlyoverPageToggle(event: KeyboardEvent): void {
+  emitFlyover('toggle-page', event);
+}
+
 /* ------------------------------------------------------------------ */
 /*  The site's declared shortcuts                                      */
 /* ------------------------------------------------------------------ */
@@ -188,6 +207,19 @@ export const SITE_SHORTCUTS: readonly Shortcut[] = Object.freeze([
     labelKey: 'kbd-help',
     label: 'Show this overlay',
     ns: 'feed',
+  },
+  // The flyover's page toggle (Sprint 16, 03). `global` so the guard, not the scope, decides: it is inert and unlisted
+  // wherever there is no flyover surface (games, full-screen apps), V-28. The label's key is declared in
+  // `components/flyover/labels-setting.ts`, where the extractor can see it.
+  {
+    id: 'site.flyover-page',
+    keys: ['~'],
+    scope: 'global',
+    labelKey: 'setting-shortcut',
+    label: 'Flyover on this page',
+    ns: 'flyover-settings',
+    when: flyoverPageToggleLive,
+    run: runFlyoverPageToggle,
   },
   ...GO.map(([key, id, labelKey, label]): Shortcut => ({
     id,

@@ -198,6 +198,17 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
       'rmh-font-scale',
       'rmh-readable-font',
       'rmh-jelly-motion',
+      // Flyover (Sprint 16, 03): the stored setting, 'off' or absent for On (FLYOVER_KEY in lib/flyover/constants.ts).
+      'rmh-flyover',
+      // Flyover (Sprint 16, 01): a sessionStorage flag, '1' after the flyover failed in this tab, so it is not loaded
+      // again until the tab closes (FLYOVER_FAILED_KEY).
+      'rmh-flyover-failed',
+      // Flyover (Sprint 16, 23): a sessionStorage flag, '1' once the console note was printed in this tab (NOTE_KEY in
+      // lib/flyover/telemetry.ts).
+      'rmh-flyover-note',
+      // Flyover (Sprint 16, 22): the best Spine Run finish time per surface kind, a JSON object of milliseconds (BEST_KEY in
+      // lib/flyover/game/score.ts).
+      'rmh-flyover-best',
       // The reader's fonts (rmh-font-main/-reading/-mono) and this device's appearance sync switch and last change.
       'rmh-font-',
       'rmh-appearance-',

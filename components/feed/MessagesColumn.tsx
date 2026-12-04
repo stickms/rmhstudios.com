@@ -1,3 +1,4 @@
+import { flyoverTime, useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback';
 import { useTranslation } from 'react-i18next';
@@ -313,6 +314,8 @@ export function MessagesColumn({
     return fmt.date(d, { month: 'short', day: 'numeric' });
   };
 
+  const flyoverEnd = useFlyoverEnd(!hasMore && !loading && !loadingMore);
+
   if (!session) {
     return (
       <EmptyState
@@ -334,7 +337,7 @@ export function MessagesColumn({
   const hasUnread = conversations.some((c) => c.unreadCount > 0);
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col" data-flyover-surface="inbox" data-fly-end={flyoverEnd}>
       {/* The search field, and the actions as icons: New chat, Mark all as read, Set an away message. No primary here (section 10). */}
       <div className="flex flex-wrap items-center gap-2 pb-3">
         <SearchField
@@ -517,7 +520,7 @@ function ConversationRow({
   const unread = conv.unreadCount > 0;
   const isSelf = conv.otherUser.id === currentUserId;
   return (
-    <div className={cn('rule-row row-hover py-3.5', className)}>
+    <div className={cn('rule-row row-hover py-3.5', className)} data-fly-time={flyoverTime(conv.lastMessage?.createdAt)}>
       <Link
         to={`/messages/${conv.id}` as string}
         className="flex items-start gap-3 after:absolute after:inset-x-0 after:-inset-y-px after:content-['']"

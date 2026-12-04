@@ -44,7 +44,8 @@ export function QotdPage({ day }: { day?: string }) {
     <PageFrame>
       <h1 className="sr-only">{t('qotd-page-title', { defaultValue: 'Question of the day' })}</h1>
       {threadQ.isPending ? (
-        <div className="flex justify-center px-4 pt-4 pb-12">
+        // The flyover checks the page once, maybe while it is still loading (V-25): the day's post is 20's thread surface.
+        <div className="flex justify-center px-4 pt-4 pb-12" data-flyover-surface="thread">
           <Spinner size={32} />
         </div>
       ) : thread ? (

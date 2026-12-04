@@ -43,6 +43,7 @@ export function HomeComposer() {
             dot={false}
             className="home-composer"
             data-slot="home-composer"
+            data-fly="composer"
             suppressHydrationWarning
             dangerouslySetInnerHTML={{ __html: serverRow }}
           />
@@ -60,7 +61,7 @@ export function HomeComposer() {
       <ArrivalSuspense
         wrap={false}
         fallback={
-          <SpineItem dot={false} className="home-composer" data-slot="home-composer">
+          <SpineItem dot={false} className="home-composer" data-slot="home-composer" data-fly="composer">
             <div className="home-composer__row" aria-hidden />
           </SpineItem>
         }
@@ -71,7 +72,7 @@ export function HomeComposer() {
   }
 
   return (
-    <SpineItem dot={false} className="home-composer" data-slot="home-composer">
+    <SpineItem dot={false} className="home-composer" data-slot="home-composer" data-fly="composer">
       {isPending ? (
         <div className="home-composer__row" aria-hidden />
       ) : (

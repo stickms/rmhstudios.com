@@ -31,6 +31,7 @@ import {
   normalizeScript,
   normalizeReasons,
   normalizeEffectiveType,
+  normalizeFlyoverReason,
 } from '@/lib/api/routes/rum.server';
 
 /** Exactly what `lib/rum.ts` sent before OPT-35 landed. */
@@ -392,5 +393,71 @@ describe('device context', () => {
         net: '5g',
       }).success,
     ).toBe(true);
+  });
+});
+
+describe('new shape — flyover telemetry (Sprint 16, 23)', () => {
+  const FLYOVER = {
+    name: 'FLYOVER',
+    value: 7,
+    path: '/feed',
+    flyover: { event: 'active', tier: 2, driver: 'frame' },
+  } as const;
+
+  it('accepts a FLYOVER sample for every event', () => {
+    for (const event of ['active', 'off', 'fallback', 'tier'] as const) {
+      expect(
+        MetricSchema.safeParse({ ...FLYOVER, flyover: { event, reason: 'still', tier: 0, driver: 'scroll' } }).success,
+      ).toBe(true);
+    }
+    expect(MetricSchema.safeParse({ name: 'FLYOVER', value: 0 }).success).toBe(true);
+    expect(MetricSchema.safeParse({ ...FLYOVER, flyover: {} }).success).toBe(true);
+  });
+
+  it('keeps accepting the pre-flyover payloads: the field is additive and optional', () => {
+    expect(MetricSchema.safeParse(OLD_SHAPE).success).toBe(true);
+    expect(MetricSchema.parse(OLD_SHAPE).flyover).toBeUndefined();
+    expect(MetricSchema.safeParse({ name: 'TTFB', value: 0 }).success).toBe(true);
+  });
+
+  it('strips an unknown flyover field instead of rejecting the beacon, as it does for any unknown key', () => {
+    const parsed = MetricSchema.safeParse({ ...FLYOVER, flyover: { ...FLYOVER.flyover, handle: 'someone' }, extra: 1 });
+    expect(parsed.success).toBe(true);
+    expect(parsed.success && parsed.data.flyover).toEqual({ event: 'active', tier: 2, driver: 'frame' });
+  });
+
+  it('rejects what is out of bounds: an unknown event, a tier past 3, a fractional tier, a long reason', () => {
+    expect(MetricSchema.safeParse({ ...FLYOVER, flyover: { event: 'login' } }).success).toBe(false);
+    expect(MetricSchema.safeParse({ ...FLYOVER, flyover: { event: 'active', tier: 4 } }).success).toBe(false);
+    expect(MetricSchema.safeParse({ ...FLYOVER, flyover: { event: 'active', tier: 1.5 } }).success).toBe(false);
+    expect(MetricSchema.safeParse({ ...FLYOVER, flyover: { event: 'off', reason: 'x'.repeat(33) } }).success).toBe(
+      false,
+    );
+    expect(MetricSchema.safeParse({ ...FLYOVER, flyover: { event: 'active', driver: 'gpu' } }).success).toBe(false);
+  });
+
+  it('keeps an unfamiliar reason out of the cardinality budget', () => {
+    for (const reason of [
+      'unsupported',
+      'app-route',
+      'not-a-surface',
+      'reduced-motion',
+      'still',
+      'forced-colors',
+      'setting',
+      'page-toggle',
+      'failed',
+      'first-frame',
+      'engine-error',
+      'family-error',
+      'coverage',
+      'budget',
+    ]) {
+      expect(normalizeFlyoverReason(reason)).toBe(reason);
+    }
+    expect(normalizeFlyoverReason(' Still ')).toBe('still');
+    expect(normalizeFlyoverReason('a-future-reason')).toBe('other');
+    expect(normalizeFlyoverReason(undefined)).toBeUndefined();
+    expect(normalizeFlyoverReason('  ')).toBeUndefined();
   });
 });

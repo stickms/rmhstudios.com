@@ -201,12 +201,25 @@ function deviceContext(): RumDevice {
  * ("did this navigation go well?") and because a second endpoint would mean a
  * second rate-limit bucket and a second schema to keep in step.
  */
-interface RumSample {
-  name: Metric['name'] | 'BFCACHE';
+export interface RumSample {
+  name: Metric['name'] | 'BFCACHE' | 'FLYOVER';
   value: number;
   rating?: Metric['rating'];
   id?: string;
   navigationType?: string;
+  /** Replaces the page's pathname (a sample that must carry less than the full path, e.g. `/feed` for `/feed/abc`). */
+  path?: string;
+}
+
+/**
+ * The flyover's own sample (Sprint 16, 23): what ran, why not, at which tier. Whole numbers and short enums only; the
+ * sample's `value` is the p95 frame cost in whole milliseconds (`lib/flyover/telemetry.ts` builds it).
+ */
+export interface RumFlyover {
+  event: 'active' | 'off' | 'fallback' | 'tier';
+  reason?: string;
+  tier?: 0 | 1 | 2 | 3;
+  driver?: 'scroll' | 'frame';
 }
 
 /**
@@ -231,6 +244,8 @@ interface RumAttribution {
   shifted?: string;
   /* bfcache */
   reasons?: string;
+  /* the flyover (FLYOVER) */
+  flyover?: RumFlyover;
 }
 
 /**
@@ -257,6 +272,10 @@ function clip(value: unknown, max: number): string | undefined {
   return trimmed ? trimmed.slice(0, max) : undefined;
 }
 
+export function sendRumSample(sample: RumSample, attribution: RumAttribution = {}): void {
+  send(sample, attribution);
+}
+
 function send(sample: RumSample, attribution: RumAttribution = {}): void {
   try {
     // Absent fields are omitted entirely — `JSON.stringify` drops `undefined`
@@ -268,7 +287,7 @@ function send(sample: RumSample, attribution: RumAttribution = {}): void {
       rating: sample.rating,
       id: sample.id,
       navigationType: sample.navigationType,
-      path: window.location.pathname.slice(0, 200),
+      path: (sample.path ?? window.location.pathname).slice(0, 200),
       ts: new Date().toISOString(),
       traceId: navigationTraceId(),
       // Spread BEFORE the attribution so a future attribution field can never

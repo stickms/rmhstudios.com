@@ -229,6 +229,7 @@ export default function HomeComposerSignedIn({ arrival }: { arrival?: string }) 
       // client mount after the fallback (components/ui/arrive#useSuspenseArrival).
       suppressHydrationWarning
       data-slot="home-composer"
+      data-fly="composer"
       onPointerEnter={() => void loadComposeBox()}
       onFocus={() => void loadComposeBox()}
     >

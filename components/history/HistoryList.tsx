@@ -1,3 +1,4 @@
+import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { historyEntityTypeLabels } from '@/components/history/entity-type-labels';
@@ -139,8 +140,10 @@ export function HistoryList({ initial }: { initial: HistoryData }) {
     }
   }
 
+  const flyoverEnd = useFlyoverEnd(!cursor && !loading);
+
   return (
-    <div className="px-4 pt-4 pb-12">
+    <div className="px-4 pt-4 pb-12" data-flyover-surface="collection" data-fly-end={flyoverEnd}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <label className="flex items-center gap-2 text-sm text-site-text-muted">
           <Switch checked={paused} onCheckedChange={togglePause} />

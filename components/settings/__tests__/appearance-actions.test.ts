@@ -16,7 +16,11 @@ const mem = new Map<string, string>();
   length: 0,
 } as Storage;
 
-vi.mock('@/lib/appearance/apply-fonts', () => ({ applyFonts: () => {}, ensureFontSheet: () => {}, loadFontFace: async () => {} }));
+vi.mock('@/lib/appearance/apply-fonts', () => ({
+  applyFonts: () => {},
+  ensureFontSheet: () => {},
+  loadFontFace: async () => {},
+}));
 
 import { chooseFont, disableAppearanceSync, enableAppearanceSync } from '../appearance-actions';
 import { useThemeStore } from '@/stores/themeStore';
@@ -32,6 +36,7 @@ beforeEach(() => {
     readableFont: false,
     colorVision: 'none',
     jellyMotion: 'lively',
+    flyover: 'on',
   });
 });
 
@@ -64,6 +69,7 @@ describe('appearance actions', () => {
       readableFont: false,
       colorVision: null,
       jellyMotion: null,
+      flyover: null,
       fontMain: 'lora',
       fontReading: null,
       fontMono: null,
@@ -86,6 +92,7 @@ describe('appearance actions', () => {
       readableFont: false,
       colorVision: null,
       jellyMotion: null,
+      flyover: null,
       fontMain: 'lora',
       fontReading: null,
       fontMono: null,
@@ -108,6 +115,7 @@ describe('turning sync on never overwrites the account by mistake (final review)
     readableFont: false,
     colorVision: null,
     jellyMotion: null,
+    flyover: null,
     fontMain: 'lora',
     fontReading: 'same',
     fontMono: null,
@@ -127,7 +135,10 @@ describe('turning sync on never overwrites the account by mistake (final review)
   it('a failed save leaves sync off, so the pull cannot undo the newer device', async () => {
     useThemeStore.setState({ appearanceSync: false });
     mem.set(APPEARANCE_CHANGED_AT_KEY, String(Date.parse('2026-11-23T12:00:00Z')));
-    const ok = await enableAppearanceSync({ get: remoteNewerThanNothing, persist: async () => Promise.reject(new Error('500')) });
+    const ok = await enableAppearanceSync({
+      get: remoteNewerThanNothing,
+      persist: async () => Promise.reject(new Error('500')),
+    });
     expect(ok).toBe(false);
     expect(useThemeStore.getState().appearanceSync).toBe(false);
   });

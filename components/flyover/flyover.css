@@ -1,0 +1,133 @@
+/* The flyover's lazy stylesheet (Sprint 16, 01; plan §Layers, V-2 to V-4, V-18, V-19).
+
+   Loaded with the boot chunk, never with the site-tier sheet (B5), so with the flyover off the site's CSS is exactly what
+   it was. Only `--site-*` tokens, `--site-theme-wash` and `--z-*` values; no @keyframes (motion is the scheduler's or
+   WAAPI's); no gradient, blur, filter, shadow or mask (B2). Everything the engine draws lives under `fly-*` class names. */
+
+/* The layers. Each is positioned against the initial containing block (no ancestor of the host is positioned, so
+   `.site-shell` is neither a containing block nor a stacking context here), starts at the top of the document and is as
+   tall as it (written inline on layout). Never fixed or sticky: the iOS edge contract holds by construction. `floor` and
+   `under` are z-index auto and come before the frame in tree order, so they paint under the posed content planes;
+   `margin` and `over` have positive z-indexes and paint over them in the root stacking context, under the raised chrome
+   (z 3). The `hud` lives in the tail and sits just under the globe. */
+.fly-layer {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.fly-layer[data-fly-layer='margin'] {
+  z-index: 1;
+}
+.fly-layer[data-fly-layer='over'] {
+  z-index: 2;
+}
+.fly-hud {
+  z-index: calc(var(--z-floating) - 1);
+}
+
+/* A drawing plane: an element the engine poses with `planeMatrix` from its top-left corner. */
+.fly-plane {
+  position: absolute;
+  display: block;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* A surface's own boxes (the feed's spine, a list's wrapper) stay where the document laid them out while the planes inside
+   them are posed somewhere else on the screen, so a transparent box can sit over a posed neighbour (the home feed's tabs,
+   brought down over the spine's top edge) and take its clicks. They take no pointer events while the flyover shows; the
+   planes and the boxes left flat on purpose take them as they always did (integration: `--case home-feed`, the Following tab). */
+html[data-flyover-active] [data-flyover-surface]:not([data-fly-face], [data-fly='none']) {
+  pointer-events: none;
+}
+html[data-flyover-active] [data-flyover-surface] :is([data-fly-face], [data-fly='none']) {
+  pointer-events: auto;
+}
+
+/* The one polite live region: present in the accessibility tree, invisible. */
+.fly-live {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The cursors a hit region asks for (E30). The engine writes them on <html> while the pointer is over a region. */
+.fly-grab {
+  cursor: grab;
+}
+.fly-grabbing {
+  cursor: grabbing;
+}
+.fly-pointer {
+  cursor: pointer;
+}
+
+/* While the flyover is active the shell clips what the posed planes project beyond the viewport, so they add no
+   scrollbar. `clip` is not a scroll container, so the sidebar's `position: sticky` keeps working. */
+html[data-flyover-active] .site-shell {
+  overflow: clip;
+}
+
+/* The chrome above the scene, with no patch (V-4). The sidebar cell and the margin column's content boxes rise above
+   the scene (z 3, over the `margin` and `over` layers) and paint the page's own ground exactly as <body> does: the flat
+   ground and a bought theme's viewport-held wash, so the wash continues through them seamlessly and the scene passes
+   under the chrome. The margin column's boxes are flex items, so `z-index` applies without positioning them (the dock
+   and the rail are sticky and stay so). The globe and the pill are already above (--z-floating). */
+html[data-flyover-active] .site-sidebar,
+html[data-flyover-active] .site-margin > * {
+  z-index: 3;
+}
+html[data-flyover-active] .site-sidebar,
+html[data-flyover-active] .site-margin > * {
+  background-color: var(--site-bg);
+  background-image: var(--site-theme-wash, none);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+/* iOS WebKit paints the ground on <body>::before and ignores `fixed` backgrounds: no wash there. */
+html.ios-webkit[data-flyover-active] .site-sidebar,
+html.ios-webkit[data-flyover-active] .site-margin > * {
+  background-image: none;
+}
+
+/* Faces are opaque (V-18): a posed row's transparent face would show what lies behind it in projection. The band's tone
+   picks the ground; zero specificity, so a row's own fill (hover, selected, a card) wins. */
+:where(html[data-flyover-active] [data-fly-face='0']) {
+  background-color: var(--site-bg);
+}
+:where(html[data-flyover-active] [data-fly-face='1']) {
+  background-color: var(--site-bg-subtle);
+}
+
+/* The spine's own 1px line is painted by a container the planes do not pose (V-19). It is hidden while the flyover is
+   active; the ribbon family (05) redraws it on the bent sheet. The dots and the station rings are the rows' own
+   pseudo-elements and move with them. */
+html[data-flyover-active] .site-main .spine::before {
+  visibility: hidden;
+}
+
+/* Printing is not a flyover: every pose is taken off, the host and the tail go, the shell is not clipped. */
+@media print {
+  [data-flyover-host],
+  [data-flyover-tail] {
+    display: none !important;
+  }
+  html[data-flyover-active] [data-fly-face] {
+    transform: none !important;
+  }
+  html[data-flyover-active] .site-shell {
+    overflow: visible;
+  }
+  html[data-flyover-active] .site-main .spine::before {
+    visibility: visible;
+  }
+}
