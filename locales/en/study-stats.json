@@ -28,6 +28,7 @@
   "heatmap-summary-empty_other": "{{label}}: nothing in {{days}} days.",
   "history-none": "No reviews recorded yet",
   "history-since": "History since {{date}}",
+  "loading": "Loading your study statistics…",
   "never-studied": "Never",
   "retention-heading": "Retention, last 30 days",
   "retention-mature": "Mature cards (21 days or more)",

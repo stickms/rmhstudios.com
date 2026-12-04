@@ -23,6 +23,7 @@
   "leech-line_other": "Set aside: you have missed this card {{count}} times. Edit it or unsuspend it from the deck.",
   "leeches-title_one": "Leech: {{count}} card set aside after repeated misses",
   "leeches-title_other": "Leeches: {{count}} cards set aside after repeated misses",
+  "loading": "Loading your cards…",
   "marked-leech": "Suspended: leech",
   "marked-suspended": "Suspended",
   "none-suspended": "No suspended cards.",

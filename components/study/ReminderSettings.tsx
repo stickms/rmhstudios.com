@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useArrival } from '@/components/ui/arrive';
 import { api, apiQuery } from '@/lib/contract/client';
@@ -25,6 +25,29 @@ function supportedZones(): string[] {
  * The "Reminders" row on /study and /study/stats: a switch, the local time, the time zone (prefilled from the
  * browser) and when the next reminder comes. Each change saves at once. Render it for a signed-in member only.
  */
+/**
+ * The reminder row before the member's settings land: the "Reminders" label is real, the switch is drawn off and
+ * disabled, and the time and zone wait as controls of their size. (It used to be one bar standing in for all of it.)
+ */
+export function ReminderSettingsSkeleton() {
+  const { t } = useTranslation('study-reminders');
+  return (
+    <section className="space-y-2 border-b border-site-border p-4" aria-busy="true">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="t-label">{t('title', { defaultValue: 'Reminders' })}</p>
+        <Switch
+          checked={false}
+          onCheckedChange={() => undefined}
+          disabled
+          aria-label={t('title', { defaultValue: 'Reminders' })}
+        />
+        <Skeleton aria-hidden className="h-9 w-28 pointer-coarse:h-11" />
+        <SkeletonText variant="t-body" widths={['9rem']} />
+      </div>
+    </section>
+  );
+}
+
 export function ReminderSettings() {
   const { t, i18n } = useTranslation('study-reminders');
   const locale = i18n.language;
@@ -85,11 +108,7 @@ export function ReminderSettings() {
     );
   }
   if (!query.data) {
-    return (
-      <div className="border-b border-site-border p-4" aria-busy>
-        <Skeleton className="h-9 w-full" />
-      </div>
-    );
+    return <ReminderSettingsSkeleton />;
   }
 
   return (

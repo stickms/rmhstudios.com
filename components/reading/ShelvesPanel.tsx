@@ -51,7 +51,33 @@ export default function ShelvesPanel() { const fmt = useLocaleFormat();
       />
     );
   }
-  if (isPending) return <Skeleton className="h-40 w-full" />;
+  if (isPending) {
+    // Every shelf's own section with its real name; its count, visibility switch and books wait (two rows each, at
+    // the row's size: title, the shelf picker and Remove).
+    return (
+      <div className="space-y-[var(--site-section-gap)]" aria-busy="true">
+        {SHELVES.map((shelf) => (
+          <section key={shelf} className="py-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold text-site-text">{labels[shelf]}</h2>
+              <Skeleton aria-hidden className="h-4 w-36" />
+            </div>
+            <ul aria-hidden className="mt-3 divide-y divide-site-border">
+              {[0, 1].map((i) => (
+                <li key={i} className="flex flex-wrap items-center gap-3 py-2">
+                  <span className="flex min-w-0 flex-1 items-center">
+                    <Skeleton className={i ? 'h-4 w-40' : 'h-4 w-56'} />
+                  </span>
+                  <Skeleton className="h-9 w-40" />
+                  <Skeleton className="h-7 w-16 pointer-coarse:h-11" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    );
+  }
   const entries = data?.entries ?? [];
 
   if (entries.length === 0) {

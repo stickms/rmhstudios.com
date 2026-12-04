@@ -2,7 +2,7 @@ import { deviceTimeZone } from '@/lib/core/zoned-time';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { apiQuery } from '@/lib/contract/client';
 import { getStudyStatsApi } from '@/lib/study/stats.contract';
@@ -22,7 +22,8 @@ export function DeckStatsSummary({ deckId }: { deckId: string }) {
   });
   const arrival = useArrival(!isPending);
 
-  if (isPending) return <Skeleton className="h-5 w-64" />;
+  // One line of the summary's own type (t-meta), so the line does not change height when the counts land.
+  if (isPending) return <SkeletonText variant="t-meta" widths={['16rem']} />;
   const row = data?.decks.find((d) => d.id === deckId);
   if (!row) return null;
 

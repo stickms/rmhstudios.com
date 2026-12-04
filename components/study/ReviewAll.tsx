@@ -14,7 +14,7 @@ import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { toast } from '@/lib/toast';
 import { api, apiQuery } from '@/lib/contract/client';
@@ -172,14 +172,48 @@ export function ReviewAll({
     </>
   );
 
+  // The review's frame before the cards land: the listen controls, the deck-and-count line, the card's 256px stage and
+  // its two buttons, drawn disabled. Only the deck name, the count and the card's text wait. (It used to be a bar and
+  // a 160px block, about half the card's height, with the controls hidden.)
+  const pendingBody = (
+    <div className="p-4" aria-busy="true">
+      <p role="status" className="sr-only">
+        {t('loading', { defaultValue: 'Loading your cards…' })}
+      </p>
+      <ListenControls listen={listen} />
+      <div aria-hidden className="mt-2 flex items-center justify-between">
+        <SkeletonText variant="t-meta" widths={['8rem']} />
+        <SkeletonText variant="t-meta" widths={['2.5rem']} />
+      </div>
+      <div aria-hidden className="flex min-h-64 flex-col items-center justify-center p-8">
+        <SkeletonText variant="t-heading" widths={['14rem']} className="flex w-full flex-col items-center" />
+      </div>
+      <Button variant="primary" className="w-full" disabled>
+        {t('show-answer', {
+          defaultValue: 'Show answer',
+        })}
+      </Button>
+      <div className="mt-2 flex justify-end gap-2">
+        <Button variant="ghost" size="sm" disabled>
+          {t('card-info', {
+            ns: 'card-history',
+            defaultValue: 'Card info',
+          })}
+        </Button>
+        <Button variant="ghost" size="sm" disabled>
+          {t('suspend-card', {
+            defaultValue: 'Suspend this card',
+          })}
+        </Button>
+      </div>
+    </div>
+  );
+
   if (sessionPending) {
     return (
       <div>
         {header}
-        <div className="space-y-4 p-4" aria-busy>
-          <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-40 w-full" />
-        </div>
+        {pendingBody}
       </div>
     );
   }
@@ -241,10 +275,7 @@ export function ReviewAll({
     return (
       <div>
         {header}
-        <div className="space-y-4 p-4" aria-busy>
-          <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-40 w-full" />
-        </div>
+        {pendingBody}
       </div>
     );
   }

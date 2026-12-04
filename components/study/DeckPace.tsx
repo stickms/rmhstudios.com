@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { BarChart } from '@/components/ui/bar-chart';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
+import { BarChartSkeleton } from '@/components/ui/chart-skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { api, apiQuery } from '@/lib/contract/client';
 import { toast } from '@/lib/toast';
@@ -28,11 +29,45 @@ export function DeckPace({ deckId }: { deckId: string }) {
   });
   const arrival = useArrival(!!query.data);
   if (query.isError) return null;
-  if (!query.data) return <Skeleton className="h-24 w-full" aria-busy />;
+  if (!query.data) return <PaceSkeleton />;
   return (
     <div className={arrival}>
       <PaceBody deckId={deckId} view={query.data} timeZone={timeZone} />
     </div>
+  );
+}
+
+/**
+ * The pace section before its numbers land: the heading, both field labels and the forecast's heading are real; the
+ * fields and buttons wait at their size, and the chart at the chart's. (It used to be one 96px block for a section
+ * about three times that, with the heading and the form behind it.)
+ */
+function PaceSkeleton() {
+  const { t } = useTranslation('study-pace');
+  return (
+    <section className="space-y-3 border-b border-site-border pb-4" aria-busy="true">
+      <h2 className="t-heading">{t('heading', { defaultValue: 'Pace' })}</h2>
+      <div className="space-y-1">
+        <p className="t-label">{t('per-day-label', { defaultValue: 'New cards a day' })}</p>
+        <div aria-hidden className="flex items-center gap-2">
+          <Skeleton className="h-10 w-40" />
+          <Skeleton className="h-9 w-24 pointer-coarse:h-11" />
+        </div>
+        <SkeletonText variant="t-meta" widths={['16rem']} />
+      </div>
+      <div className="space-y-1">
+        <p className="t-label">{t('test-date-label', { defaultValue: 'Test date' })}</p>
+        <div aria-hidden className="flex items-center gap-2">
+          <Skeleton className="h-10 w-44" />
+          <Skeleton className="h-9 w-24 pointer-coarse:h-11" />
+        </div>
+      </div>
+      <div className="space-y-1">
+        <h3 className="t-label">{t('forecast-heading', { defaultValue: 'Next seven days' })}</h3>
+        <BarChartSkeleton />
+        <SkeletonText variant="t-meta" widths={['20rem']} />
+      </div>
+    </section>
   );
 }
 

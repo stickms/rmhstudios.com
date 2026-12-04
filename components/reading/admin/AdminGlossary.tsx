@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
+import { GlossaryRowsSkeleton } from './AdminListSkeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { apiJson } from '@/lib/reading/client';
 import type { GlossaryTermView } from '@/lib/reading/schema';
@@ -225,7 +225,9 @@ export default function AdminGlossary() {
       </form>
 
       {isPending ? (
-        <Skeleton className="h-32 w-full" />
+        <div aria-busy="true">
+          <GlossaryRowsSkeleton />
+        </div>
       ) : terms.length === 0 ? (
         <EmptyState
           className={arrival}

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { api, apiQuery } from '@/lib/contract/client';
 import { toast } from '@/lib/toast';
@@ -108,10 +108,44 @@ export function DeckEditors({
 
   if (query.isPending) {
     return (
-      <section aria-busy="true" className="flex flex-col gap-2">
-        <Skeleton className="h-5 w-32" />
-        <Skeleton className="h-10 w-full" />
-      </section>
+      // The heading, hint and invite form are static (the page already says whose deck it is); only who edits it
+      // waits. An editor's row holds the sentence and the Leave button's slot.
+      perspective === 'editor' ? (
+        <section
+          aria-busy="true"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-site-border pb-3"
+        >
+          <div className="min-w-0">
+            <h2 className="t-heading">{t('editors-title', { defaultValue: 'Editors' })}</h2>
+            <SkeletonText variant="t-body" widths={['14rem']} />
+          </div>
+          <Skeleton aria-hidden className="h-9 w-28 pointer-coarse:h-11" />
+        </section>
+      ) : (
+        <section aria-busy="true" className="flex flex-col gap-3 border-b border-site-border pb-4">
+          <div>
+            <h2 className="t-heading">{t('editors-title', { defaultValue: 'Editors' })}</h2>
+            <p className="t-meta">
+              {t('editors-hint', {
+                defaultValue:
+                  'Editors add, edit, delete and reorder cards and study the deck on their own schedule. Settings, sounds and deleting the deck stay with you.',
+              })}
+            </p>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <p className="text-sm leading-snug font-medium tracking-[-0.01em] text-site-text">
+              {t('invite-label', { defaultValue: 'Invite by handle' })}
+            </p>
+            <div aria-hidden className="flex gap-2">
+              <Skeleton className="h-10 flex-1" />
+              <Skeleton className="h-9 w-20 pointer-coarse:h-11" />
+            </div>
+          </div>
+          <div aria-hidden className="rule-row py-3">
+            <SkeletonText variant="t-body" widths={['10rem']} />
+          </div>
+        </section>
+      )
     );
   }
   if (query.isError || !view) {

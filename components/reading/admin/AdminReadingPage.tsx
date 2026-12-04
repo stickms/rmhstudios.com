@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BookText, Layers } from 'lucide-react';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { PageTabs } from '@/components/feed/PageTabs';
-import { Skeleton } from '@/components/ui/skeleton';
+import { GlossaryRowsSkeleton, StoryRowsSkeleton } from './AdminListSkeleton';
 import { ArrivalSuspense } from '@/components/ui/arrive';
 
 const AdminGlossary = lazy(() => import('./AdminGlossary'));
@@ -52,7 +52,7 @@ export function AdminReadingPage() {
         ]}
       />
       <AdminBody width="narrow">
-        <ArrivalSuspense fallback={<Skeleton className="h-40 w-full" />}>
+        <ArrivalSuspense fallback={tab === 'glossary' ? <GlossaryRowsSkeleton /> : <StoryRowsSkeleton />}>
           {tab === 'glossary' ? <AdminGlossary /> : <AdminStories />}
         </ArrivalSuspense>
       </AdminBody>

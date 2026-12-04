@@ -14,7 +14,7 @@ import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { Skeleton } from '@/components/ui/skeleton';
+import { ReadingTimeSkeleton } from './ReadingTimeSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { deleteReadingTimeApi, readingTimeSummaryApi, setReadingTimePrefsApi } from '@/lib/reading/time.contract';
@@ -78,7 +78,7 @@ export default function ReadingTimeSection() {
   });
 
   if (!session) return null;
-  if (summary.isPending) return <Skeleton className="h-32 w-full" />;
+  if (summary.isPending) return <ReadingTimeSkeleton />;
   if (summary.isError || !summary.data) {
     return (
       <p className="t-body text-site-text-muted" role="status">
