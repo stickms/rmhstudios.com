@@ -147,6 +147,8 @@ export function validateIndexSearch(raw: Record<string, unknown>): Omit<
 export function parseLiveSearch(raw: Record<string, unknown>): {
   type?: MedEventType;
   school?: string;
+  /** The feed's search (owner 2026-12-04): a school's name or short name, or an exact state code; the API's `q`. */
+  q?: string;
   states?: string[];
   programs?: ProgramKey[];
   list?: string;
@@ -154,6 +156,7 @@ export function parseLiveSearch(raw: Record<string, unknown>): {
 } {
   const type = pick(raw.type, ALL_TYPES);
   const school = str(raw.school);
+  const q = str(raw.q)?.trim().slice(0, Q_MAX);
   const states = parseStates(raw.state);
   const programs = programSetOf(raw);
   const list = listParam(raw.list);
@@ -161,6 +164,7 @@ export function parseLiveSearch(raw: Record<string, unknown>): {
   return {
     ...(type ? { type } : {}),
     ...(school && SCHOOL_SLUG_RE.test(school) ? { school } : {}),
+    ...(q ? { q } : {}),
     ...(states.length ? { states } : {}),
     ...(programs ? { programs } : {}),
     ...(list ? { list } : {}),

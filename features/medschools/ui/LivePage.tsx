@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import { useSearch } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { MedSelect } from './controls/MedSelect';
+import { MedSearch } from './controls/MedSearch';
 import { ARRIVE } from '@/components/ui/arrive';
+import { useDebouncedCallback } from '@/hooks/useDebouncedCallback';
 import { schoolsParam } from '../engine/mine';
-import { parseLiveSearch } from '../engine/search';
+import { parseLiveSearch, Q_MAX } from '../engine/search';
 import type { MedEventTypeId } from '../medschools.contract';
 import {
   liveSearchOf,
@@ -51,6 +54,9 @@ export function LivePage() {
     schoolDegree,
   );
   const mineEmpty = useMineEmptyText();
+  // The search (owner 2026-12-04): the URL's `q`, written 250 ms after the last keystroke, as on the index.
+  const [text, setText] = useState(search.q ?? '');
+  const pushQuery = useDebouncedCallback((q: string) => setSearch({ q: q.trim() || undefined }), 250);
 
   // One column at the index's 16px rhythm (owner 2026-11-24): title, filters and list read as one block.
   return (
@@ -58,6 +64,17 @@ export function LivePage() {
       <PageHead title={t('live-title', { defaultValue: 'Live reported events' })} />
       <div className="medapp-filters">
         <div className="medapp-toolbar">
+          <MedSearch
+            containerClassName="medapp-toolbar__full"
+            aria-label={t('live-search-label', { defaultValue: 'Search events' })}
+            placeholder={t('live-search-placeholder', { defaultValue: 'School, city or state' })}
+            maxLength={Q_MAX}
+            value={text}
+            onValueChange={(v) => {
+              setText(v);
+              pushQuery(v);
+            }}
+          />
           <MedSelect
             aria-label={t('live-type-label', { defaultValue: 'Event' })}
             value={search.type ?? ''}

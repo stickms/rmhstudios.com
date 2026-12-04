@@ -9,7 +9,7 @@ import {
   decodeLiveCursor,
   encodeLiveCursor,
   filterSchools,
-  schoolMatches,
+  searchSchools,
   floorSplit,
   pickPrimary,
   resolveCycleYear,
@@ -1029,15 +1029,25 @@ export function liveProgramWhere(set: readonly ProgramKey[] | undefined) {
 /** `CA,NY` -> the codes, deduped and sorted; for the live summary. */
 export const liveStatesOf = statesOf;
 
-/** The active schools a search names (`schoolMatches` over each school's names and source aliases). */
+/** The active schools a search names (`searchSchools`: names, aliases, acronyms, city, state, degree, typos). */
 async function schoolIdsMatching(text: string): Promise<string[]> {
   const rows = await prisma.medSchool.findMany({
     where: { active: true },
-    select: { id: true, name: true, shortName: true, aliases: { select: { sourceKey: true } } },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      shortName: true,
+      city: true,
+      state: true,
+      degree: true,
+      aliases: { select: { sourceKey: true } },
+    },
   });
-  return rows
-    .filter((r) => schoolMatches({ ...r, terms: (r.aliases ?? []).map((a) => a.sourceKey) }, text))
-    .map((r) => r.id);
+  return searchSchools(
+    rows.map((r) => ({ ...r, terms: (r.aliases ?? []).map((a) => a.sourceKey) })),
+    text,
+  ).map((r) => r.id);
 }
 
 export async function getLive(q: LiveQuery, now: Date = new Date()): Promise<MedLiveRes> {
@@ -1052,20 +1062,9 @@ export async function getLive(q: LiveQuery, now: Date = new Date()): Promise<Med
   const legacyWhere =
     set || legacyProgram === 'ALL' ? {} : legacyProgram === 'NONE' ? { program: null } : { program: legacyProgram };
   const text = q.q?.trim();
-  // The index's matcher (`schoolMatches`: any name a source knows the school by, or its initials, "USC", "Keck"), run
-  // over the active schools (a couple of hundred rows); "NC" is a state as well as a fragment of a name.
-  const textWhere = text
-    ? [
-        {
-          school: {
-            OR: [
-              { id: { in: await schoolIdsMatching(text) } },
-              ...(text.length === 2 ? [{ state: text.toUpperCase() }] : []),
-            ],
-          },
-        },
-      ]
-    : [];
+  // The index's matcher (`searchSchools`: any name a source knows the school by, its acronyms, city and state, with a
+  // typo or two, the best tier only), run over the active schools (a couple of hundred rows); "NC" is the state.
+  const textWhere = text ? [{ school: { id: { in: await schoolIdsMatching(text) } } }] : [];
   // "My cycle" / "My lists": an explicit slug list (user-independent); with `school` too, the two intersect.
   const schoolsWhere = q.schools ? [{ school: { slug: { in: slugsOf(q.schools) } } }] : [];
   const and = [...programWhere, ...textWhere, ...schoolsWhere];

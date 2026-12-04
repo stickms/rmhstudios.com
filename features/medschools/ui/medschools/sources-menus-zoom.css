@@ -371,16 +371,13 @@
 /* On a phone the panel is a full-width sheet under the toolbar (the control lets go of the panel's containing block, so
    the toolbar holds it), with a large filter field and an obvious Done at its foot. Absolute, never fixed. */
 @media (max-width: 639px) {
-  .medapp-toolbar,
-  .medapp-rail-filters {
+  .medapp-toolbar {
     position: relative;
   }
-  .medapp-toolbar .medapp-multi,
-  .medapp-rail-filters .medapp-multi {
+  .medapp-toolbar .medapp-multi {
     position: static;
   }
-  .medapp-toolbar .medapp-multi__panel,
-  .medapp-rail-filters .medapp-multi__panel {
+  .medapp-toolbar .medapp-multi__panel {
     inset-inline: 0;
     inset-block-start: calc(100% + var(--app-med-space-1));
     inline-size: auto;
@@ -434,15 +431,12 @@
   inset-inline-start: 0;
   inset-inline-end: auto;
 }
-/* "My schools" in the rail: the compact multi-selects' height and text, on its own line under them. */
+/* "My schools" in the rail's filter panel: the compact height and text. */
 .medapp-select.medapp-select--compact {
   min-block-size: 36px;
   block-size: 36px;
   padding-inline-start: 10px;
   font-size: var(--app-med-text-secondary);
-}
-.medapp-rail-filters__wide {
-  grid-column: 1 / -1;
 }
 /* A text button inside a muted note ("Clear saved filters"): the note's words, underlined, with a 44px target that
    does not move the line. */
