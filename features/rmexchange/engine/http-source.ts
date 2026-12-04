@@ -219,7 +219,8 @@ export class HttpExchangeSource implements ExchangeSource {
     const [kind, sym, iv] = ch.split(':');
     switch (kind) {
       case 'trades':
-        return () => this.trades(sym, 80);
+        // Enough for the tick chart to open with a line, not just the trade list's 80.
+        return () => this.trades(sym, 500);
       case 'candles':
         return () => this.candles(sym, iv as CandleInterval, 500);
       case 'news':

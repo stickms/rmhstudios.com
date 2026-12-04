@@ -461,3 +461,51 @@ async fn retention_keeps_recent_snapshots_the_journal_they_need_and_a_week_of_tr
     assert_eq!(days.len(), 1);
     assert!(days.iter().all(|(d, day)| d == "news" && day.len() == 10));
 }
+
+async fn fine_bars(app: &App) -> Vec<Value> {
+    let mut all = Vec::new();
+    for iv in ["1s", "5s", "15s"] {
+        let (s, v) = call(
+            app,
+            "GET",
+            &format!("/v1/markets/RMHC/candles?interval={iv}"),
+            None,
+            None,
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{v}");
+        assert!(!v.as_array().unwrap().is_empty(), "{iv} has bars");
+        all.push(v);
+    }
+    all
+}
+
+/// The memory-only 1s/5s/15s bars: the trades before the snapshot come back from `exchange_trade`, the journal tail
+/// from the replay, and the bucket they share is merged, so a restart serves the same bars it served before.
+#[tokio::test]
+async fn sub_minute_candles_are_rebuilt_from_trades_on_restart() {
+    let Some(url) = fresh_db().await else { return };
+    let app = start(&url).await;
+    endow(&app, "maker", "RMHC", 500_000).await;
+    endow(&app, "maker", "MHRD", 10).await;
+    call(&app, "GET", "/v1/account", Some("taker"), None).await;
+    trade_a_bit(&app, 0).await;
+    app.state.actor.call(|c| c.snapshot()).await.unwrap();
+    trade_a_bit(&app, 50).await;
+    flush(&app).await;
+    let before = fine_bars(&app).await;
+    app.stop(false).await;
+
+    let pool = sqlx::PgPool::connect(&url).await.unwrap();
+    let (stored,): (i64,) = sqlx::query_as(
+        "SELECT count(*) FROM exchange_candle WHERE interval IN ('1s', '5s', '15s')",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(stored, 0, "sub-minute bars are never written");
+
+    let app = start(&url).await;
+    assert_eq!(fine_bars(&app).await, before);
+    app.stop(false).await;
+}

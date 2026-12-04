@@ -149,7 +149,7 @@ OHLCV bars, `t` being the bar's open time. Also answers without a key or session
 | Parameter | In | Type | Required | Description |
 | --------- | -- | ---- | -------- | ----------- |
 | `sym` | path | string | yes | The symbol, e.g. `PEAR`. |
-| `interval` | query | string | yes | `1m`, `5m`, `15m`, `1h` or `1d`. |
+| `interval` | query | string | yes | `1s`, `5s`, `15s`, `1m`, `5m`, `15m`, `1h` or `1d`. Sub-minute bars are not stored: they reach back only 2 hours (`1s`), 6 hours (`5s`) or 12 hours (`15s`), and an interval with no trade has no bar. |
 | `from` | query | string | no | Bars opening at or after this time (epoch ms or ISO 8601). |
 | `to` | query | string | no | Bars opening before this time (epoch ms or ISO 8601). |
 | `limit` | query | integer | no | At most this many bars, 1-1000. |
@@ -178,7 +178,7 @@ OHLCV bars of a computed, non-tradable index. The one index is `RMH20`, equal-we
 | Parameter | In | Type | Required | Description |
 | --------- | -- | ---- | -------- | ----------- |
 | `sym` | path | string | yes | The index, `RMH20`. |
-| `interval` | query | string | yes | `1m`, `5m`, `15m`, `1h` or `1d`. |
+| `interval` | query | string | yes | `1s`, `5s`, `15s`, `1m`, `5m`, `15m`, `1h` or `1d`. Sub-minute bars are not stored: they reach back only 2 hours (`1s`), 6 hours (`5s`) or 12 hours (`15s`), and an interval with no trade has no bar. |
 | `from` | query | string | no | Bars opening at or after this time (epoch ms or ISO 8601). |
 | `to` | query | string | no | Bars opening before this time (epoch ms or ISO 8601). |
 | `limit` | query | integer | no | At most this many bars, 1-1000. |

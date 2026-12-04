@@ -295,7 +295,9 @@ and take them on sharp moves), so those two need a different reference or retuni
   commands and await replies. The sim runner drives agents on timers.
 - **Persistence**: the engine's inputs are appended to `exchange_journal`, one row per engine pump (batched every
   ≤250 ms, in one transaction); trades, members' orders and fills, candles (1m, 5m, 15m, 1h, 1d), news, account
-  balances and positions are written to their tables. Bot orders and fills are not written (the journal and the trade
+  balances and positions are written to their tables. Sub-minute candles (1s, 5s, 15s) are never written: the engine
+  keeps the last 2 h, 6 h and 12 h of them in memory (about 1 MB per symbol at most) and rebuilds them from
+  `exchange_trade` on start (stored trades up to the snapshot, then the journal replay on top). Bot orders and fills are not written (the journal and the trade
   tape cover them). A snapshot is written every minute. On restart the engine rebuilds from the latest snapshot plus
   the journal. If writes fall behind (over 1,200 queued batches, or failing for 15 s) member orders get 503
   `exchange_unavailable` and `/health` answers 503 until they catch up.
@@ -362,7 +364,7 @@ instrument's `qtyDecimals`.
 | `GET /v1/markets/{sym}/ticker` | `{symbol, last, bid, ask, bidSize, askSize, sessionOpen, high, low, volume, change, changePct, ts}` |
 | `GET /v1/markets/{sym}/book?depth=20` | `{seq, ts, bids: [[px, qty]], asks: [[px, qty]]}` |
 | `GET /v1/markets/{sym}/trades?limit=100&before=<id>` | `[{id, px, qty, aggressor: buy\|sell, ts}]` |
-| `GET /v1/markets/{sym}/candles?interval=1m\|5m\|15m\|1h\|1d&from&to&limit` | `[{t, o, h, l, c, v}]` |
+| `GET /v1/markets/{sym}/candles?interval=1s\|5s\|15s\|1m\|5m\|15m\|1h\|1d&from&to&limit` | `[{t, o, h, l, c, v}]`; 1s/5s/15s reach back 2 h/6 h/12 h only |
 | `GET /v1/index/RMH20/candles?...` | same shape |
 | `GET /v1/news?symbol&limit&before` | `[{id, ts, symbols, headline}]` |
 | `GET /v1/account` | `{cash, reserved, equity, positions: [{symbol, qty, avgPx, last, unrealizedPnl}], season, feeTier, volume30d, nextTierAt}` (opens the account on first call) |
@@ -385,8 +387,8 @@ Channels: `ticker:<SYM>`, `book:<SYM>` (snapshot then deltas with `seq`; a gap m
 consumers are dropped with a close reason.
 
 Feed pacing: trades, private `orders`/`fills`/`account` and `news` are sent immediately; `book` deltas are conflated
-into 50 ms batches (merged, never dropped; `seq` stays gap-free); `ticker` at most every 250 ms; the live candle at
-most every 1 s.
+into 50 ms batches (merged, never dropped; `seq` stays gap-free); `ticker` and the live candle (every interval,
+1s to 1d) at most every 250 ms per channel.
 
 Latency: the market-making firms run in-process with no simulated latency (owner decision, like colocated firms).
 
@@ -427,7 +429,7 @@ Desktop (≥1280px):
 ┌────────────────────────────────────────────────────────────────────────────────────────────┐
 │ RMexcHange   [PEAR ▾ search]  182.44  +1.27%   H 183.10 L 179.80 Vol 1.2M   ● Open 2:14:07 │ Equity 104,220.18 │
 ├───────────────┬────────────────────────────────────────────────┬───────────────────────────┤
-│ Watchlist     │  1m 5m 15m 1h 1D   SMA EMA VWAP   [candles]    │ Order book    Trades      │
+│ Watchlist     │  Tick 1s 5s 15s 1m 5m 15m 1h 1D  SMA EMA VWAP  │ Order book    Trades      │
 │ RMH20 1,042 ▲ │                                                │  182.48   1,200           │
 │ ── Tech       │                                                │  182.46     300           │
 │ PEAR  182.44  │            candlestick chart + volume          │  182.45      80  ← asks   │

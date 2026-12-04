@@ -112,7 +112,14 @@ const EXCHANGE_NOTE =
   'Also answers without a key or session, at a lower per-address limit. Prices and quantities are decimal strings.';
 const SYM_PARAM: ApiParam = { name: 'sym', in: 'path', type: 'string', required: true, description: 'The symbol, e.g. `PEAR`.' };
 const CANDLE_PARAMS: ApiParam[] = [
-  { name: 'interval', in: 'query', type: 'string', required: true, description: '`1m`, `5m`, `15m`, `1h` or `1d`.' },
+  {
+    name: 'interval',
+    in: 'query',
+    type: 'string',
+    required: true,
+    description:
+      '`1s`, `5s`, `15s`, `1m`, `5m`, `15m`, `1h` or `1d`. Sub-minute bars are not stored: they reach back only 2 hours (`1s`), 6 hours (`5s`) or 12 hours (`15s`), and an interval with no trade has no bar.',
+  },
   { name: 'from', in: 'query', type: 'string', description: 'Bars opening at or after this time (epoch ms or ISO 8601).' },
   { name: 'to', in: 'query', type: 'string', description: 'Bars opening before this time (epoch ms or ISO 8601).' },
   { name: 'limit', in: 'query', type: 'integer', description: 'At most this many bars, 1-1000.' },

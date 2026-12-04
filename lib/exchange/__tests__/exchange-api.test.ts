@@ -372,6 +372,13 @@ describe('input checked before forwarding', () => {
     expect(calls[0]!.url.pathname).toBe('/v1/index/RMH20/candles');
     expect(Object.fromEntries(calls[0]!.url.searchParams)).toEqual({ interval: '1m', limit: '2' });
   });
+
+  it.each(['1s', '5s', '15s'])('accepts and forwards the sub-minute interval %s', async (iv) => {
+    reply = () => json([{ t: 1000, o: '1000.00', h: '1001.00', l: '999.00', c: '1000.50', v: '0' }]);
+    const res = await call(indexCandles.GET, req(`/index/RMH20/candles?interval=${iv}`), { sym: 'RMH20' });
+    expect(res.status).toBe(200);
+    expect(calls[0]!.url.searchParams.get('interval')).toBe(iv);
+  });
 });
 
 describe('Idempotency-Key on POST /orders', () => {

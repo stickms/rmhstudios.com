@@ -6,11 +6,12 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { BookFeed } from './book';
 import { INDEX_SYMBOL } from './instruments';
 import type { ExchangeSource } from './source';
+import { savedInterval, saveInterval } from './saved-interval';
 import { ExchangeError } from './types';
 import type {
   Account,
   Candle,
-  CandleInterval,
+  ChartInterval,
   Fill,
   Level,
   Market,
@@ -29,13 +30,16 @@ export interface ExchangeState {
   markets: Market[];
   tickers: Record<string, Ticker>;
   symbol: string;
-  interval: CandleInterval;
-  /** Candles of the selected symbol and interval. */
+  /** The chart's interval; `tick` charts `ticks` instead of candles. */
+  interval: ChartInterval;
+  /** Candles of the selected symbol and interval (empty in tick mode). */
   candles: Candle[];
   /** Bumped on every candle message, so the chart can apply just the newest bar. */
   candleRev: number;
   book: { seq: number; bids: Level[]; asks: Level[] } | null;
   trades: Trade[];
+  /** The selected symbol's recent trades, oldest first, for the tick chart. */
+  ticks: Trade[];
   news: NewsItem[];
   account: Account | null;
   orders: Order[];
@@ -50,6 +54,7 @@ const BOOK_DEPTH = 12;
 /** How often an offline screen asks again. */
 export const OFFLINE_RETRY_MS = 15_000;
 const TRADES_KEPT = 80;
+const TICKS_KEPT = 1_000;
 
 export interface ExchangeStore {
   store: StoreApi<ExchangeState>;
@@ -57,7 +62,7 @@ export interface ExchangeStore {
   start(): Promise<void>;
   stop(): void;
   selectSymbol(symbol: string): void;
-  setInterval(interval: CandleInterval): void;
+  setInterval(interval: ChartInterval): void;
 }
 
 export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEAR'): ExchangeStore {
@@ -66,11 +71,12 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
     markets: [],
     tickers: {},
     symbol: initialSymbol,
-    interval: '1m',
+    interval: savedInterval(),
     candles: [],
     candleRev: 0,
     book: null,
     trades: [],
+    ticks: [],
     news: [],
     account: null,
     orders: [],
@@ -161,19 +167,33 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
     subscribeBook(symbol);
     tradesSub?.();
     const ch = `trades:${symbol}`;
-    set({ trades: [] });
+    set({ trades: [], ticks: [] });
     tradesSub = source.subscribe([ch], (msg) => {
       if (msg.ch !== ch) return;
+      // Newest first, as the stream and REST deliver them.
       const items = msg.data as Trade[];
-      set({ trades: msg.type === 'snapshot' ? items : [...items, ...get().trades].slice(0, TRADES_KEPT) });
+      if (msg.type === 'snapshot') {
+        set({ trades: items.slice(0, TRADES_KEPT), ticks: [...items].reverse().slice(-TICKS_KEPT) });
+        return;
+      }
+      const ticks = get().ticks;
+      const lastTs = ticks[ticks.length - 1]?.ts ?? -Infinity;
+      const fresh = [...items].reverse().filter((t) => t.ts >= lastTs);
+      set({
+        trades: [...items, ...get().trades].slice(0, TRADES_KEPT),
+        ticks: fresh.length ? [...ticks, ...fresh].slice(-TICKS_KEPT) : ticks,
+      });
     });
     subscribeCandles(symbol, get().interval);
   };
 
-  const subscribeCandles = (symbol: string, interval: CandleInterval) => {
+  const subscribeCandles = (symbol: string, interval: ChartInterval) => {
     candleSub?.();
-    const ch = `candles:${symbol}:${interval}`;
+    candleSub = null;
     set({ candles: [] });
+    // The tick chart draws the trades channel, which is always subscribed.
+    if (interval === 'tick') return;
+    const ch = `candles:${symbol}:${interval}`;
     candleSub = source.subscribe([ch], (msg) => {
       if (msg.ch !== ch) return;
       if (msg.type === 'snapshot') {
@@ -239,6 +259,7 @@ export function createExchangeStore(source: ExchangeSource, initialSymbol = 'PEA
     setInterval(interval) {
       if (interval === get().interval) return;
       set({ interval });
+      saveInterval(interval);
       subscribeCandles(get().symbol, interval);
     },
   };

@@ -36,6 +36,9 @@ const TICK_MS = 500;
 const LEVELS = 12;
 const HISTORY = 320;
 const INTERVAL_MS: Record<CandleInterval, number> = {
+  '1s': 1_000,
+  '5s': 5_000,
+  '15s': 15_000,
   '1m': 60_000,
   '5m': 300_000,
   '15m': 900_000,

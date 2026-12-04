@@ -7,6 +7,7 @@ pub mod core;
 pub mod db;
 pub mod driver;
 pub mod exchange;
+pub mod fine;
 pub mod fmt;
 pub mod http;
 pub mod state;
@@ -21,6 +22,25 @@ use std::time::Duration;
 use crate::core::{now_ms, Actor, Core};
 use crate::driver::{MarketDriver, SimMarket};
 use crate::http::{AppState, Shared};
+
+/// Refills the memory-only 1s/5s/15s bars from `exchange_trade` (spec "Sub-minute candles"): the stored trades up
+/// to the snapshot, then the bars the journal replay already built on top.
+async fn rebuild_fine(
+    pool: &sqlx::PgPool,
+    core: &mut Core,
+    now: rmx_core::Ts,
+    upto: i64,
+) -> Result<(), sqlx::Error> {
+    let mut from = now - fine::FINE_HISTORY_MS;
+    from -= from.rem_euclid(60_000);
+    let seed = db::index_seed(pool, from).await?;
+    let mut rb = fine::FineRebuild::new(&core.state.index_base, seed);
+    db::each_trade_since(pool, from, upto, |i, ts, px, qty| rb.trade(i, ts, px, qty)).await?;
+    let mut rebuilt = rb.fine;
+    rebuilt.extend(std::mem::take(&mut core.state.fine));
+    core.state.fine = rebuilt;
+    Ok(())
+}
 
 pub struct Config {
     pub database_url: String,
@@ -78,6 +98,8 @@ impl App {
         db::ensure_bot_rows(&pool, season.id, &driver.bot_accounts())
             .await
             .map_err(|e| e.to_string())?;
+        // Trades up to the snapshot are in the database; the journal replay reproduces the rest in memory.
+        let snapshot_seq = snapshot.as_ref().map_or(0, |s| s.0);
         let genesis = snapshot.is_none() && journal.is_empty();
         let (mut core, driver_state) =
             Core::recover(driver, season.clone(), snapshot, journal, now, Some(ptx))?;
@@ -88,6 +110,10 @@ impl App {
                 .map_err(|e| e.to_string())?;
         }
         core.restore_driver(driver_state, now);
+        if let Err(e) = rebuild_fine(&pool, &mut core, now, snapshot_seq as i64).await {
+            // Sub-minute charts are never a reason not to trade: they start from the replayed trades only.
+            eprintln!("rmx-server: sub-minute candle rebuild failed: {e}");
+        }
         let mut users = db::season_members(&pool, season.id)
             .await
             .map_err(|e| e.to_string())?;
