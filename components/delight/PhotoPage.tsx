@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { fetchJson } from '@/lib/http';
 import { Cells } from '@/components/ui/rules';
@@ -89,6 +89,17 @@ export function PhotoPage() {
       })}
     >
       <div className="max-w-3xl space-y-[var(--site-section-gap)] pt-4 pb-12">
+        {/* Yesterday's winner and the nomination form sit above the nominations, so they are held while the day loads:
+            the winner as its photo's frame and caption line, the form drawn disabled. They used to mount after the
+            data, above the list's skeleton, and push it down. */}
+        {q.isPending && (
+          <section className="space-y-3 py-3" aria-busy="true">
+            <h2 className="site-section-label">{t('potd-winner', { defaultValue: 'Yesterday’s winner' })}</h2>
+            <Skeleton className="aspect-video w-full rounded-site-sm" />
+            <SkeletonText variant="t-body" widths={['14rem']} />
+          </section>
+        )}
+
         {yesterday && (
           <section
             className={cn('space-y-3 py-3', arrival)}
@@ -105,14 +116,15 @@ export function PhotoPage() {
           </section>
         )}
 
-        {session && d && !d.nominations.some((n) => n.mine) && (
+        {session && (q.isPending || (d && !d.nominations.some((n) => n.mine))) && (
           <form
-            className={cn('space-y-3 py-3', arrival)}
+            className="space-y-3 py-3"
             onSubmit={(e) => {
               e.preventDefault();
               upload();
             }}
           >
+            <fieldset disabled={q.isPending} className="m-0 min-w-0 space-y-3 border-0 p-0">
             <label className="block text-sm text-site-text-muted">
               <span className="mb-2 block">
                 {t('potd-image', { defaultValue: 'Your image (up to 5 MB)' })}
@@ -136,6 +148,7 @@ export function PhotoPage() {
               <Camera className="size-4" aria-hidden />
               {t('potd-nominate', { defaultValue: 'Nominate' })}
             </Button>
+            </fieldset>
           </form>
         )}
 
@@ -144,7 +157,15 @@ export function PhotoPage() {
             {t('potd-today', { defaultValue: 'Today’s nominations' })}
           </h2>
           {q.isPending ? (
-            <Skeleton className="h-48 w-full" />
+            <Cells columns={2}>
+              {[0, 1].map((i) => (
+                <li key={i} aria-hidden className="space-y-3 py-3">
+                  <Skeleton className="aspect-video w-full rounded-site-sm" />
+                  <SkeletonText variant="t-body" widths={[i ? '60%' : '75%']} />
+                  <Skeleton className="h-9 w-20 pointer-coarse:h-11" />
+                </li>
+              ))}
+            </Cells>
           ) : !d?.nominations.length ? (
             <EmptyState
               className={arrival}
