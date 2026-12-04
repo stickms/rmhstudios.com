@@ -202,10 +202,10 @@ Per instrument `i`, log-value `x_i(t)` updated every 250 ms of wall time (Δt), 
 - **Jumps**: Poisson arrivals at rate `λ_i`, double-exponential (Kou) sizes; each jump emits a news item
   (template headline by sector and sign, e.g. "Pfizzle drug trial fails"). Rare sector-wide and market-wide jumps.
 - **Calm breaks**: while a name's own volatility sits below its median, an unannounced jump (no headline) arrives at
-  about 48 per day of calm time, exponential in size with mean 0.3 of the name's daily idiosyncratic vol, and lifts
-  its volatility to its cap. Half the move lands at once, the rest follows over about a minute (an instant-only
-  break left a lone spike that pushed |r| autocorrelation below target). Quotes resting through a calm stretch can be
-  run over without warning.
+  about 72 per day of calm time, exponential in size with mean 0.2 of the name's daily idiosyncratic vol, and lifts
+  its volatility to its cap. Half the move lands at once, the rest follows over about 25 s (an instant-only break left
+  a lone spike that pushed |r| autocorrelation below target; a minute-long tail made 1-minute returns trend). Quotes
+  resting through a calm stretch can be run over without warning.
 - **Regimes**: a hidden 2-state Markov chain per instrument: *trend* (anchor drifts at `±d_i` per day) and
   *revert* (no drift, higher `κ_i`). Mean regime length hours to days.
 - **Lead-lag**: in each sector one hidden leader receives sector shocks immediately; the others receive them after a
