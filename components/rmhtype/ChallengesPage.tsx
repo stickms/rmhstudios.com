@@ -15,7 +15,7 @@ import { ChallengeDialog } from '@/components/rmhtype/ChallengeDialog';
 import RmhTypeHeader from '@/components/rmhtype/RmhTypeHeader';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useArrival } from '@/components/ui/arrive';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
@@ -63,6 +63,22 @@ function resultSentence(t: ReturnType<typeof useTranslation>['t'], result: Chall
     default:
       return t('result-forfeited', { defaultValue: '{{name}} did not finish', name });
   }
+}
+
+/** Two rows of a challenge list before it loads: the sentence and the figures line, on rules. */
+function RowsSkeleton() {
+  return (
+    <ul aria-hidden className="border-t border-app-border">
+      {['w-56', 'w-44'].map((w) => (
+        <li key={w} className="border-b border-app-border py-3">
+          <div className="flex h-6 items-center">
+            <Skeleton className={`h-4 ${w}`} />
+          </div>
+          <SkeletonText variant="t-meta" widths={['12rem']} />
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export default function ChallengesPage() {
@@ -129,18 +145,15 @@ export default function ChallengesPage() {
               {t('retry', { defaultValue: 'Try again' })}
             </button>
           </div>
-        ) : !view ? (
-          <div
-            className="mt-8 space-y-4"
-            role="status"
-            aria-label={t('loading', { defaultValue: 'Loading your challenges' })}
-          >
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-          </div>
         ) : (
-          <div className={arrival}>
+          // The switch row and the three section headings are static: they render while the challenges load, and only
+          // each section's rows wait (two rows of the loaded row's shape).
+          <div aria-busy={!view || undefined}>
+            {!view ? (
+              <p role="status" className="sr-only">
+                {t('loading', { defaultValue: 'Loading your challenges' })}
+              </p>
+            ) : null}
             <section className="mt-8 flex items-center justify-between gap-4 border-t border-app-border pt-6">
               <div>
                 <label id="challenges-switch-label" className="block text-sm font-medium">
@@ -153,9 +166,9 @@ export default function ChallengesPage() {
                 </p>
               </div>
               <Switch
-                checked={view.enabled}
+                checked={view?.enabled ?? false}
                 onCheckedChange={(on) => setEnabled.mutate(on)}
-                disabled={setEnabled.isPending}
+                disabled={!view || setEnabled.isPending}
                 aria-labelledby="challenges-switch-label"
                 aria-describedby="challenges-switch-hint"
               />
@@ -165,12 +178,14 @@ export default function ChallengesPage() {
               <h2 id="received-heading" className="t-heading mb-3">
                 {t('received-title', { defaultValue: 'Received' })}
               </h2>
-              {view.received.length === 0 ? (
+              {!view ? (
+                <RowsSkeleton />
+              ) : view.received.length === 0 ? (
                 <p className="text-app-text-muted">
                   {t('received-empty', { defaultValue: 'Nobody has challenged you right now.' })}
                 </p>
               ) : (
-                <ul className="border-t border-app-border">
+                <ul className={`border-t border-app-border ${arrival ?? ''}`}>
                   {view.received.map((row) => (
                     <li
                       key={row.id}
@@ -211,12 +226,14 @@ export default function ChallengesPage() {
               <h2 id="sent-heading" className="t-heading mb-3">
                 {t('sent-title', { defaultValue: 'Sent' })}
               </h2>
-              {view.sent.length === 0 ? (
+              {!view ? (
+                <RowsSkeleton />
+              ) : view.sent.length === 0 ? (
                 <p className="text-app-text-muted">
                   {t('sent-empty', { defaultValue: 'You have no challenges waiting.' })}
                 </p>
               ) : (
-                <ul className="border-t border-app-border">
+                <ul className={`border-t border-app-border ${arrival ?? ''}`}>
                   {view.sent.map((row) => (
                     <li key={row.id} className="border-b border-app-border py-3">
                       <p className="font-medium">
@@ -241,10 +258,12 @@ export default function ChallengesPage() {
               <h2 id="settled-heading" className="t-heading mb-3">
                 {t('settled-title', { defaultValue: 'Settled' })}
               </h2>
-              {view.settled.length === 0 ? (
+              {!view ? (
+                <RowsSkeleton />
+              ) : view.settled.length === 0 ? (
                 <p className="text-app-text-muted">{t('settled-empty', { defaultValue: 'No finished races yet.' })}</p>
               ) : (
-                <ul className="border-t border-app-border">
+                <ul className={`border-t border-app-border ${arrival ?? ''}`}>
                   {view.settled.map((row) => {
                     const other = row.role === 'challenger' ? row.opponent : row.challenger;
                     const result = resultFor(row.role, row.outcome ?? 'challenger', row.finished ?? false);

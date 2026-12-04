@@ -482,7 +482,7 @@ export default function RmhTypeSolo() {
                 </Link>
               </>
             ) : !challengeRow ? (
-              <p className="animate-pulse text-app-text-muted">
+              <p role="status" className="text-app-text-muted">
                 {t('challenge-loading', { ns: 'type-challenges', defaultValue: 'Loading the challenge...' })}
               </p>
             ) : (
@@ -534,7 +534,7 @@ export default function RmhTypeSolo() {
                 </Link>
               </>
             ) : (
-              <p className="animate-pulse text-app-text-muted">
+              <p role="status" className="text-app-text-muted">
                 {t('text-loading', { ns: 'type-texts', defaultValue: 'Loading your text...' })}
               </p>
             )}
@@ -658,7 +658,7 @@ export default function RmhTypeSolo() {
       <div className="app-viewport">
         <RmhTypeHeader backLabel={t("back", { defaultValue: "Back" })} onBack={handleBackToSettings} />
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-8xl font-bold text-app-accent animate-pulse">
+          <div className="text-8xl font-bold text-app-accent">
             {soloCountdown}
           </div>
         </div>
@@ -801,7 +801,7 @@ export default function RmhTypeSolo() {
         <div className="max-w-3xl w-full mx-auto flex-1 min-h-0 flex flex-col gap-4 rmhtype-typing-area">
           {!soloPassage ? (
             <div className="flex-1 flex items-center justify-center">
-              <div className="animate-pulse text-app-text-muted">
+              <div role="status" className="text-app-text-muted">
                 {connectionStatus === 'connecting'
                   ? t("connecting", { defaultValue: "Connecting..." })
                   : soloGeneratingTopic !== null

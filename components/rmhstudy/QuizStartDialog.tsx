@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 
 export interface QuizStartRequest {
@@ -68,7 +69,15 @@ export default function QuizStartDialog({ open, onOpenChange, onStart }: Props) 
               {t('decks-failed', { defaultValue: 'Could not load your decks.' })}
             </p>
           ) : decks.isPending ? (
-            <p className="text-sm text-app-text-muted">{t('decks-loading', { defaultValue: 'Loading your decks…' })}</p>
+            // The deck picker's label is static; the field waits at the select's height.
+            <div
+              role="status"
+              aria-label={t('decks-loading', { defaultValue: 'Loading your decks…' })}
+              className="space-y-1"
+            >
+              <p className="text-sm font-medium">{t('deck', { defaultValue: 'Deck' })}</p>
+              <Skeleton aria-hidden className="h-9 w-full" />
+            </div>
           ) : mine.length + shared.length === 0 ? (
             <p className="text-sm text-app-text-muted">
               {t('no-decks', { defaultValue: 'You have no flashcard decks yet. Make one in Flashcards first.' })}

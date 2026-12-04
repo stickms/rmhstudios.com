@@ -202,7 +202,7 @@ export default function RmhTypeRoom() {
         <RmhTypeHeader backLabel={t("back", { defaultValue: "Back" })} backHref="/rmhtype" />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
-            <div className="animate-pulse text-app-text-muted">
+            <div role="status" className="text-app-text-muted">
               {connectionStatus === 'connecting' ? t("connecting", { defaultValue: "Connecting..." }) : t("joining-room", { defaultValue: "Joining room..." })}
             </div>
           </div>
@@ -414,7 +414,7 @@ export default function RmhTypeRoom() {
           {room.status === 'COUNTDOWN' && (
             <div className="flex items-center justify-center py-20">
               <div className="text-center">
-                <div className="text-8xl font-bold text-app-accent animate-pulse">
+                <div className="text-8xl font-bold text-app-accent">
                   {room.countdownSeconds ?? '...'}
                 </div>
                 <p className="mt-4 text-app-text-muted">{t("get-ready", { defaultValue: "Get ready to type!" })}</p>

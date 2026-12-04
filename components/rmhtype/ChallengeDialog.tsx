@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { toast } from '@/lib/toast';
 import {
@@ -87,9 +88,19 @@ export function ChallengeDialog({ open, onOpenChange, passageId }: ChallengeDial
               {t('dialog-load-failed', { defaultValue: 'Could not load your friends and your bests.' })}
             </p>
           ) : loading ? (
-            <p role="status" className="text-sm text-app-text-muted">
-              {t('dialog-loading', { defaultValue: 'Loading…' })}
-            </p>
+            // The two pickers' labels are static; only the choices wait, as fields of the select's height.
+            <div role="status" aria-label={t('dialog-loading', { defaultValue: 'Loading…' })} className="space-y-4">
+              {passageId === undefined && (
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">{t('run-label', { defaultValue: 'Your best run' })}</p>
+                  <Skeleton aria-hidden className="h-9 w-full pointer-coarse:h-11" />
+                </div>
+              )}
+              <div className="space-y-1">
+                <p className="text-sm font-medium">{t('who-label', { defaultValue: 'Challenge' })}</p>
+                <Skeleton aria-hidden className="h-9 w-full pointer-coarse:h-11" />
+              </div>
+            </div>
           ) : (
             <>
               {passageId === undefined && (

@@ -8,6 +8,7 @@ import { BarChart } from '@/components/ui/bar-chart';
 import { Button } from '@/components/ui/button';
 import { DayHeatmap } from '@/components/ui/day-heatmap';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BarChartSkeleton, DayHeatmapSkeleton } from '@/components/ui/chart-skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import RmhStudyHeader from '@/components/rmhstudy/RmhStudyHeader';
 import FocusGoal from '@/components/rmhstudy/FocusGoal';
@@ -133,6 +134,32 @@ export default function FocusHistory() {
     </h1>
   );
 
+  // The week picker needs no data (its weeks are counted from today), so the loading page draws it too.
+  const weekSelect = (
+    <select
+      aria-label={t('week-select', {
+        defaultValue: 'Week',
+      })}
+      value={weekOffset}
+      onChange={(e) => setWeekOffset(Number(e.target.value))}
+      className="surface-field h-10 rounded-app-sm px-3 text-sm text-app-text"
+    >
+      {weekOptions.map((o) => (
+        <option key={o.offset} value={o.offset}>
+          {o.offset === 0
+            ? t('week-option-this', {
+                defaultValue: 'This week',
+              })
+            : t('week-option-range', {
+                defaultValue: '{{start}} to {{end}}',
+                start: shortDate(o.start),
+                end: shortDate(o.end),
+              })}
+        </option>
+      ))}
+    </select>
+  );
+
   if (query.isError && !data) {
     return (
       <div className="app-page">
@@ -157,15 +184,70 @@ export default function FocusHistory() {
   }
 
   if (!data) {
+    // The loaded page's sections, with their real headings, labels and the week picker; only the figures, the goal's
+    // progress and the two charts wait, at their size. It used to be three blocks about a quarter of the page's height.
+    const value = <Skeleton aria-hidden className="inline-block h-4 w-20 align-middle" />;
     return (
       <div className="app-page">
         {header}
         <div className="flex-1 p-4 md:p-8">
-          <div className="mx-auto max-w-3xl space-y-6" aria-busy>
+          <div className="mx-auto max-w-3xl space-y-8" style={CHART_INK} aria-busy="true">
             {heading}
-            <Skeleton className="h-6 w-48" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-28 w-full" />
+            <p role="status" className="sr-only">
+              {t('loading', {
+                defaultValue: 'Loading your focus history…',
+              })}
+            </p>
+            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <Figure label={t('this-week', { defaultValue: 'This week' })}>{value}</Figure>
+              <Figure label={t('last-week', { defaultValue: 'Last week' })}>{value}</Figure>
+              <Figure label={t('streak', { defaultValue: 'Current streak' })}>{value}</Figure>
+              <Figure label={ts('longest-streak', { defaultValue: 'Longest streak' })}>{value}</Figure>
+              <Figure label={ts('break-total', { defaultValue: 'Break time this week' })}>{value}</Figure>
+              <Figure label={ts('break-ratio', { defaultValue: 'Break to focus' })}>{value}</Figure>
+            </dl>
+            <section className="space-y-3">
+              <h2 className="text-lg font-semibold">{t('goal-heading', { defaultValue: 'Weekly goal' })}</h2>
+              <div aria-hidden className="space-y-2">
+                <div className="flex h-5 items-center">
+                  <Skeleton className="h-3 w-40" />
+                </div>
+                <Skeleton className="h-2 w-full" />
+                <div className="flex h-5 items-center">
+                  <Skeleton className="h-3 w-32" />
+                </div>
+              </div>
+              <div aria-hidden className="flex flex-wrap gap-2">
+                <Skeleton className="h-9 w-28 pointer-coarse:h-11" />
+                <Skeleton className="h-9 w-24 pointer-coarse:h-11" />
+              </div>
+            </section>
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">{t('week-heading', { defaultValue: 'Days' })}</h2>
+                {weekSelect}
+              </div>
+              <BarChartSkeleton />
+            </section>
+            <section className="space-y-3">
+              <h2 className="text-lg font-semibold">{t('year-heading', { defaultValue: 'Last year' })}</h2>
+              <DayHeatmapSkeleton />
+            </section>
+            <section className="space-y-3">
+              <h2 className="text-lg font-semibold">{t('records-heading', { defaultValue: 'Records' })}</h2>
+              <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <Figure label={t('record-longest', { defaultValue: 'Longest run' })}>{value}</Figure>
+                <Figure label={t('record-day', { defaultValue: 'Best day' })}>{value}</Figure>
+                <Figure label={t('record-week', { defaultValue: 'Best week' })}>{value}</Figure>
+                <Figure label={t('record-sessions', { defaultValue: 'Total sessions' })}>{value}</Figure>
+              </dl>
+              <p className="text-sm text-app-text-muted">
+                {t('records-note', {
+                  defaultValue: 'Best day and best week cover the last 400 days.',
+                })}
+              </p>
+            </section>
+            <FocusSessions timeZone={timeZone} />
           </div>
         </div>
       </div>
@@ -296,28 +378,7 @@ export default function FocusHistory() {
                   defaultValue: 'Days',
                 })}
               </h2>
-              <select
-                aria-label={t('week-select', {
-                  defaultValue: 'Week',
-                })}
-                value={weekOffset}
-                onChange={(e) => setWeekOffset(Number(e.target.value))}
-                className="surface-field h-10 rounded-app-sm px-3 text-sm text-app-text"
-              >
-                {weekOptions.map((o) => (
-                  <option key={o.offset} value={o.offset}>
-                    {o.offset === 0
-                      ? t('week-option-this', {
-                          defaultValue: 'This week',
-                        })
-                      : t('week-option-range', {
-                          defaultValue: '{{start}} to {{end}}',
-                          start: shortDate(o.start),
-                          end: shortDate(o.end),
-                        })}
-                  </option>
-                ))}
-              </select>
+              {weekSelect}
             </div>
             <BarChart
               label={weekLabel}

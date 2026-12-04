@@ -54,23 +54,74 @@ export function ProgressRuns({
     );
   }
 
+  // The column headings are static, so they render while the runs load; only the rows wait.
+  const head = (
+    <thead>
+      <tr className="border-b border-app-border text-start text-app-text-muted">
+        <th scope="col" className="py-2 pe-3 font-medium">
+          {t('col-date', {
+            defaultValue: 'Date',
+          })}
+        </th>
+        <th scope="col" className="py-2 pe-3 font-medium">
+          {t('col-mode', {
+            defaultValue: 'Mode',
+          })}
+        </th>
+        <th scope="col" className="py-2 pe-3 font-medium">
+          {t('col-length', {
+            defaultValue: 'Length',
+          })}
+        </th>
+        <th scope="col" className="py-2 pe-3 font-medium">
+          {t('col-difficulty', {
+            defaultValue: 'Difficulty',
+          })}
+        </th>
+        <th scope="col" className="py-2 pe-3 text-end font-medium">
+          {t('col-speed', {
+            defaultValue: 'Speed',
+          })}
+        </th>
+        <th scope="col" className="py-2 pe-3 text-end font-medium">
+          {t('col-accuracy', {
+            defaultValue: 'Accuracy',
+          })}
+        </th>
+        <th scope="col" className="py-2 text-end font-medium">
+          {t('col-rank', {
+            defaultValue: 'Place',
+          })}
+        </th>
+      </tr>
+    </thead>
+  );
+
   if (runs === null) {
     return (
       <div
-        className="space-y-2"
+        className="overflow-x-auto"
         role="status"
         aria-label={t('runs-loading', {
           defaultValue: 'Loading your runs',
         })}
       >
-        {Array.from(
-          {
-            length: 5,
-          },
-          (_, i) => (
-            <Skeleton key={i} className="h-9 w-full" />
-          ),
-        )}
+        <table className="w-full text-sm">
+          {head}
+          <tbody aria-hidden>
+            {Array.from({ length: 5 }, (_, i) => (
+              <tr key={i} className="border-b border-app-border">
+                {['w-24', 'w-10', 'w-12', 'w-14', 'w-10', 'w-10', 'w-6'].map((w, c) => (
+                  <td key={c} className={c < 6 ? 'py-2 pe-3' : 'py-2'}>
+                    <span className={cn('flex h-5 items-center', c >= 4 && 'justify-end')}>
+                      <Skeleton className={cn('h-3', w)} />
+                    </span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     );
   }
@@ -106,50 +157,12 @@ export function ProgressRuns({
               defaultValue: 'Recent runs',
             })}
           </caption>
-          <thead>
-            <tr className="border-b border-app-border text-left text-app-text-muted">
-              <th scope="col" className="py-2 pr-3 font-medium">
-                {t('col-date', {
-                  defaultValue: 'Date',
-                })}
-              </th>
-              <th scope="col" className="py-2 pr-3 font-medium">
-                {t('col-mode', {
-                  defaultValue: 'Mode',
-                })}
-              </th>
-              <th scope="col" className="py-2 pr-3 font-medium">
-                {t('col-length', {
-                  defaultValue: 'Length',
-                })}
-              </th>
-              <th scope="col" className="py-2 pr-3 font-medium">
-                {t('col-difficulty', {
-                  defaultValue: 'Difficulty',
-                })}
-              </th>
-              <th scope="col" className="py-2 pr-3 text-right font-medium">
-                {t('col-speed', {
-                  defaultValue: 'Speed',
-                })}
-              </th>
-              <th scope="col" className="py-2 pr-3 text-right font-medium">
-                {t('col-accuracy', {
-                  defaultValue: 'Accuracy',
-                })}
-              </th>
-              <th scope="col" className="py-2 text-right font-medium">
-                {t('col-rank', {
-                  defaultValue: 'Place',
-                })}
-              </th>
-            </tr>
-          </thead>
+          {head}
           <tbody>
             {runs.map((r) => (
               <tr key={r.id} className={cn('border-b border-app-border', entering.has(r.id) && ARRIVE)}>
-                <td className="py-2 pr-3 whitespace-nowrap">{f.dateTime(r.at)}</td>
-                <td className="py-2 pr-3">
+                <td className="py-2 pe-3 whitespace-nowrap">{f.dateTime(r.at)}</td>
+                <td className="py-2 pe-3">
                   {r.solo
                     ? t('mode-solo', {
                         defaultValue: 'Solo',
@@ -158,11 +171,11 @@ export function ProgressRuns({
                         defaultValue: 'Race',
                       })}
                 </td>
-                <td className="py-2 pr-3">{f.length(r.passageLength)}</td>
-                <td className="py-2 pr-3">{f.difficulty(r.difficulty)}</td>
-                <td className="py-2 pr-3 text-right font-mono">{f.wpm(r.wpm)}</td>
-                <td className="py-2 pr-3 text-right font-mono">{f.accuracy(r.accuracy)}</td>
-                <td className="py-2 text-right font-mono">{r.rank === null ? '-' : f.number(r.rank)}</td>
+                <td className="py-2 pe-3">{f.length(r.passageLength)}</td>
+                <td className="py-2 pe-3">{f.difficulty(r.difficulty)}</td>
+                <td className="py-2 pe-3 text-end font-mono">{f.wpm(r.wpm)}</td>
+                <td className="py-2 pe-3 text-end font-mono">{f.accuracy(r.accuracy)}</td>
+                <td className="py-2 text-end font-mono">{r.rank === null ? '-' : f.number(r.rank)}</td>
               </tr>
             ))}
           </tbody>

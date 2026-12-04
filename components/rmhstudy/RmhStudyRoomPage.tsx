@@ -184,7 +184,7 @@ export default function RmhStudyRoom() {
       <div className="app-viewport">
         <RmhStudyHeader backLabel={t('back', { defaultValue: 'Back' })} backHref="/rmhstudy" />
         <div className="flex-1 flex items-center justify-center">
-          <div className="animate-pulse text-app-text-muted">
+          <div role="status" className="text-app-text-muted">
             {connectionStatus === 'connecting' ? t('connecting', { defaultValue: 'Connecting...' }) : t('joining-room', { defaultValue: 'Joining room...' })}
           </div>
         </div>

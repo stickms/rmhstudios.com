@@ -37,7 +37,8 @@ export default function LessonsIndex() {
   const rows: LessonProgressRow[] | null = progressQuery.data?.progress ?? null;
   const failed = progressQuery.isError;
   const load = progressQuery.refetch;
-  const arrival = useArrival(rows !== null);
+  const pending = rows === null;
+  const arrival = useArrival(!pending);
 
   const progress = useMemo(() => new Map((rows ?? []).map((row) => [row.lessonId, row])), [rows]);
   const recommended = rows ? recommendedNext(progress, layout) : null;
@@ -79,27 +80,22 @@ export default function LessonsIndex() {
               })}
             </button>
           </div>
-        ) : rows === null ? (
-          <div
-            className="mt-8 space-y-3"
-            role="status"
-            aria-label={t('loading', {
-              defaultValue: 'Loading lessons',
-            })}
-          >
-            {Array.from(
-              {
-                length: 6,
-              },
-              (_, i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ),
-            )}
-          </div>
         ) : (
-          <div className={arrival}>
+          // The units and lessons are the static course (`unitsFor`, `lessonById`), so they render while progress
+          // loads; only each row's stars and best speed wait, in boxes of their size. It used to be six 40px bars for
+          // about thirty rows.
+          <div aria-busy={pending || undefined}>
+            {pending ? (
+              <p role="status" className="sr-only">
+                {t('loading', {
+                  defaultValue: 'Loading lessons',
+                })}
+              </p>
+            ) : null}
+            {/* The practice link's line is held while progress loads, so it does not push the units down. */}
+            {pending ? <p aria-hidden="true" className="mt-6 min-h-5 text-sm" /> : null}
             {anyUnitComplete ? (
-              <p className="mt-6 text-sm">
+              <p className={`mt-6 text-sm ${arrival ?? ''}`}>
                 <Link
                   to="/rmhtype/lessons/$lessonId"
                   params={{
@@ -146,28 +142,38 @@ export default function LessonsIndex() {
                           <span>
                             <span className="font-medium">{labels.lessonTitle(lesson)}</span>
                             {lesson.review ? null : (
-                              <kbd className="ml-3 font-mono text-sm text-app-text-muted">
+                              <kbd className="ms-3 font-mono text-sm text-app-text-muted">
                                 {lesson.newKeys.join(' ')}
                               </kbd>
                             )}
                             {id === recommended ? (
-                              <span className="ml-3 rounded-app-sm border border-app-accent px-1.5 py-0.5 text-xs text-app-accent">
+                              <span className="ms-3 rounded-app-sm border border-app-accent px-1.5 py-0.5 text-xs text-app-accent">
                                 {t('recommended', {
                                   defaultValue: 'Recommended',
                                 })}
                               </span>
                             ) : null}
                           </span>
-                          <LessonStars stars={row?.stars ?? 0} />
-                          <span className="col-span-2 font-mono text-xs text-app-text-muted sm:col-span-1 sm:text-right">
-                            {row
-                              ? t('best-wpm', {
-                                  wpm: Math.round(row.bestWpm),
-                                  defaultValue: 'Best {{wpm}} WPM',
-                                })
-                              : t('not-tried', {
-                                  defaultValue: 'Not tried',
-                                })}
+                          {pending ? (
+                            <Skeleton aria-hidden className="h-4 w-[52px]" />
+                          ) : (
+                            <LessonStars stars={row?.stars ?? 0} className={arrival} />
+                          )}
+                          <span className="col-span-2 font-mono text-xs text-app-text-muted sm:col-span-1 sm:text-end">
+                            {pending ? (
+                              <span aria-hidden="true" className="flex h-4 items-center sm:justify-end">
+                                <Skeleton className="h-2.5 w-16" />
+                              </span>
+                            ) : row ? (
+                              t('best-wpm', {
+                                wpm: Math.round(row.bestWpm),
+                                defaultValue: 'Best {{wpm}} WPM',
+                              })
+                            ) : (
+                              t('not-tried', {
+                                defaultValue: 'Not tried',
+                              })
+                            )}
                           </span>
                         </Link>
                       </li>

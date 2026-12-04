@@ -24,23 +24,23 @@ export function ProgressBests({ bests, onOpenRun }: { bests: BestRun[]; onOpenRu
           })}
         </caption>
         <thead>
-          <tr className="border-b border-app-border text-left text-app-text-muted">
-            <th scope="col" className="py-2 pr-3 font-medium">
+          <tr className="border-b border-app-border text-start text-app-text-muted">
+            <th scope="col" className="py-2 pe-3 font-medium">
               {t('col-length', {
                 defaultValue: 'Length',
               })}
             </th>
-            <th scope="col" className="py-2 pr-3 font-medium">
+            <th scope="col" className="py-2 pe-3 font-medium">
               {t('col-difficulty', {
                 defaultValue: 'Difficulty',
               })}
             </th>
-            <th scope="col" className="py-2 pr-3 text-right font-medium">
+            <th scope="col" className="py-2 pe-3 text-end font-medium">
               {t('col-speed', {
                 defaultValue: 'Speed',
               })}
             </th>
-            <th scope="col" className="py-2 pr-3 text-right font-medium">
+            <th scope="col" className="py-2 pe-3 text-end font-medium">
               {t('col-accuracy', {
                 defaultValue: 'Accuracy',
               })}
@@ -55,10 +55,10 @@ export function ProgressBests({ bests, onOpenRun }: { bests: BestRun[]; onOpenRu
         <tbody>
           {bests.map((b) => (
             <tr key={`${b.passageLength}|${b.difficulty}`} className="border-b border-app-border">
-              <td className="py-2 pr-3">{f.length(b.passageLength)}</td>
-              <td className="py-2 pr-3">{f.difficulty(b.difficulty)}</td>
-              <td className="py-2 pr-3 text-right font-mono">{f.wpm(b.wpm)}</td>
-              <td className="py-2 pr-3 text-right font-mono">{f.accuracy(b.accuracy)}</td>
+              <td className="py-2 pe-3">{f.length(b.passageLength)}</td>
+              <td className="py-2 pe-3">{f.difficulty(b.difficulty)}</td>
+              <td className="py-2 pe-3 text-end font-mono">{f.wpm(b.wpm)}</td>
+              <td className="py-2 pe-3 text-end font-mono">{f.accuracy(b.accuracy)}</td>
               <td className="py-2">
                 <button
                   type="button"

@@ -6,6 +6,7 @@
   "board-everyone": "Everyone",
   "board-failed": "Could not load the leaderboard.",
   "board-friends": "Friends",
+  "board-loading": "Loading the leaderboard…",
   "board-scope-label": "Who",
   "board-score": "{{wpm}} wpm · {{accuracy}}%",
   "board-title": "Leaderboard",

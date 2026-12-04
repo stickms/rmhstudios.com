@@ -19,6 +19,7 @@ import RmhTypeHeader from '@/components/rmhtype/RmhTypeHeader';
 import { Tabs } from '@/components/ui/tabs';
 import { LineChart } from '@/components/ui/line-chart';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LineChartSkeleton } from '@/components/ui/chart-skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { ProgressSummary } from '@/components/rmhtype/progress/ProgressSummary';
 import { ProgressBests } from '@/components/rmhtype/progress/ProgressBests';
@@ -226,16 +227,54 @@ export default function ProgressPage() {
             </button>
           </div>
         ) : data === null || charts === null ? (
+          // The loaded page's frame: the summary's five figures on its rule, the two chart sections at the chart's
+          // own aspect with their real captions, and "Personal bests" with its heading and three rows.
           <div
-            className="mt-8 space-y-4"
             role="status"
             aria-label={t('loading', {
               defaultValue: 'Loading your progress',
             })}
           >
-            <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-64 w-full" />
-            <Skeleton className="h-64 w-full" />
+            <div className="mt-8">
+              <div
+                aria-hidden
+                className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-app-border pt-4 sm:grid-cols-3 lg:grid-cols-5"
+              >
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i}>
+                    <div className="flex h-5 items-center">
+                      <Skeleton className="h-3 w-20" />
+                    </div>
+                    <div className="mt-0.5 flex h-7 items-center">
+                      <Skeleton className="h-5 w-14" />
+                    </div>
+                    <div className="mt-0.5 flex h-4 items-center">
+                      <Skeleton className="h-2.5 w-24" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <section className="mt-10 border-t border-app-border pt-6">
+              <LineChartSkeleton label={t('chart-wpm', { defaultValue: 'Speed in words per minute' })} />
+            </section>
+            <section className="mt-10 border-t border-app-border pt-6">
+              <LineChartSkeleton label={t('chart-accuracy', { defaultValue: 'Accuracy in percent' })} />
+            </section>
+            <section className="mt-10 border-t border-app-border pt-6">
+              <h2 className="t-heading mb-3">
+                {t('bests-title', {
+                  defaultValue: 'Personal bests',
+                })}
+              </h2>
+              <div aria-hidden>
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="flex h-9 items-center border-b border-app-border">
+                    <Skeleton className={`h-3 ${i === 0 ? 'w-40' : 'w-full max-w-md'}`} />
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
         ) : (
           <div className={arrival}>
