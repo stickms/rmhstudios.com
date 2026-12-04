@@ -201,6 +201,9 @@ Per instrument `i`, log-value `x_i(t)` updated every 250 ms of wall time (Δt), 
 - **Volatility clustering**: `σ_i(t)` follows a GARCH(1,1)-style recursion on the instrument's own shocks, bounded.
 - **Jumps**: Poisson arrivals at rate `λ_i`, double-exponential (Kou) sizes; each jump emits a news item
   (template headline by sector and sign, e.g. "Pfizzle drug trial fails"). Rare sector-wide and market-wide jumps.
+- **Calm breaks**: while a name's own volatility sits below its median, an unannounced jump (no headline) arrives at
+  about 48 per day of calm time, exponential in size with mean 0.25 of the name's daily idiosyncratic vol, and lifts
+  its volatility to 1.5 sds above the median. Quotes resting through a calm stretch can be run over without warning.
 - **Regimes**: a hidden 2-state Markov chain per instrument: *trend* (anchor drifts at `±d_i` per day) and
   *revert* (no drift, higher `κ_i`). Mean regime length hours to days.
 - **Lead-lag**: in each sector one hidden leader receives sector shocks immediately; the others receive them after a
@@ -224,6 +227,13 @@ so their performance can be compared. Every instrument has at least three firms 
 | **Jade Street** | 20 stocks | lagged value of the sector leader and the RMH20 basket | Relative value: updates a follower's fair value from the sector leader's move before its own value feed catches up (it trades on the lead-lag), medium spread. Wins on smarter pricing in correlated names. |
 | **Optiverse** | 3 cryptos + the 6 most volatile stocks of the season | lagged value + its own volatility forecast | Volatility: spread and size scale with a GARCH-style forecast of short-term volatility, widen around news and overnight, tighten in calm. Wins in volatile names where others get run over. |
 | **Bump Trading** | all 23 | lagged value + EMA momentum | Trend lean: skews quotes in the direction of the recent trend, holds inventory with the trend longer. Wins in trending regimes, loses in reverting ones. |
+
+Competing back: when the market is calm for a firm (its ~4-minute feed variance below its ~1-hour variance, no news
+pending) and a member's order rests at the best bid or ask, the firm requotes that step one tick inside it, at three
+times its usual size, but never closer to its own centre than 0.2 of its half-spread and never locking the book. A
+member joining the touch therefore queues behind a firm at a tighter spread. On a sharp move RMH River Trading first
+takes any member quote at the touch that the move has left more than its half-spread on the wrong side of value,
+then pulls for 2 s.
 
 Viability: with the season's drawn parameters, every firm must have positive expected P&L over a simulated week
 (checked in the round-3 calibration run), while their P&L differs by regime and instrument. Each firm has risk limits:
@@ -259,9 +269,10 @@ after news is real on average but noisy). Citadull Securities widens by 1.5× th
 3. Post-news drift from gradual MM incorporation and momentum agents.
 4. Order-flow imbalance (clustered noise flow, book imbalance) predicts the next few ticks.
 5. Hidden regimes: trend vs reversion persistence.
-6. Volatility is forecastable; direction mostly is not.
+6. Volatility is forecastable; direction mostly is not. Making a passive market when calm still earns spread, but firms
+   compete back at the touch and calm stretches can end in an unannounced jump, so it pays only modestly.
 
-Calibration targets (checked by a headless run, round 3, on seeds 1-5 x 5 simulated days each). Market targets, on
+Calibration targets (checked by a headless run, rounds 3 and 5, on seeds 1-5 x 5 simulated days each). Market targets, on
 every seed: stock 1-minute traded-price returns have median excess kurtosis > 1 and autocorrelation of |r| at lag 1 >
 0.1; the lag-1 autocorrelation of 1-minute **mid-price** returns is within ±0.1 (traded-price returns carry bid-ask
 bounce, so they are reported but not targeted); median spread on blue-chip stocks within 1–10 bp during sessions; book
