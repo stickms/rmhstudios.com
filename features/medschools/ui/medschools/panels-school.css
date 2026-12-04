@@ -49,10 +49,81 @@
   inset-block-end: 0;
   border-bottom: 1px solid var(--app-border);
 }
-.medapp-rail-filters {
+/* The search and its Filter button on one row (owner 2026-12-04); the panel hangs from the row's full width. */
+.medapp-rail-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--app-med-space-2);
+}
+.medapp-rail-search__field {
+  flex: 1 1 auto;
+}
+/* While a filter narrows the feed the button is the ink fill and grows to say how many: the icon and the count. */
+.medapp-round.medapp-railfilter__on {
+  inline-size: auto;
+  gap: 6px;
+  padding-inline: 12px 14px;
+  border-radius: calc(var(--app-med-control) / 2);
+  font-size: var(--app-med-text-secondary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.medapp-railfilter__panel {
+  position: absolute;
+  inset-block-start: calc(100% + var(--app-med-space-1));
+  inset-inline: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-med-space-3);
+  max-block-size: min(36rem, calc(100dvh - 12rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--app-med-space-3) var(--app-med-space-4);
+  border-radius: var(--app-med-radius);
+  border: 1px solid var(--app-border);
+  background-color: var(--app-surface);
+  box-shadow: var(--app-shadow);
+}
+.medapp-railfilter__panel[hidden] {
+  display: none;
+}
+.medapp-railfilter__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.medapp-railfilter__group--grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--app-med-space-3);
+}
+.medapp-railfilter__legend {
+  grid-column: 1 / -1;
+  margin-block-end: var(--app-med-space-1);
+  padding: 0;
+  font-size: var(--app-med-text-meta);
+  font-weight: 600;
+  color: var(--app-text-muted);
+}
+/* `.medapp-checkrow` is 44px and 15px everywhere; here the rows are at the control height (40px with a fine pointer,
+   44px on touch) and the panel's 14px. */
+.medapp-checkrow.medapp-railfilter__row {
+  min-block-size: var(--app-med-control);
   gap: var(--app-med-space-2);
+  font-size: var(--app-med-text-secondary);
+}
+.medapp-railfilter__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--app-med-space-2);
+  padding-block-start: var(--app-med-space-3);
+  border-block-start: 1px solid var(--app-border);
 }
 .medapp-rows {
   margin: 0;

@@ -29,6 +29,8 @@ vi.mock('@/components/ui/select', () => ({
 
 import ActivityRail from './ActivityRail';
 import RailFeed from './RailFeed';
+import { railFiltersOn, toggleKeepOne } from './RailFilters';
+import { LIVE_EVENT_TYPES } from '../ProgramMultiSelect';
 import { liveQuery } from '../../medschools.queries';
 import type { LiveEventDto } from '../../medschools.contract';
 
@@ -90,17 +92,30 @@ describe('ActivityRail', () => {
     expect(html.match(/<li/g)).toHaveLength(2);
   });
 
-  it('has a search, then the event types and the programs as two multi-selects', () => {
+  it('has a search and, beside it, one Filter button whose panel holds the event types and the programs', () => {
     const html = frame();
     expect(html).toContain('type="search"');
     expect(html).toContain('aria-label="Search activity"');
-    expect(html).toContain('aria-label="Event"');
-    expect(html).toContain('aria-label="Programs"');
-    const programs = html.slice(html.indexOf('role="group" aria-label="Programs"'));
-    expect(programs.match(/<input type="checkbox" class="medapp-check"[^>]*checked=""/g)).toHaveLength(4);
-    // Every event type is a checkbox with its status disc; all on reads "All events".
-    expect(html).toContain('aria-label="Event: All events"');
-    expect(html.match(/medapp-status-icon medapp-status-icon--sm/g)!.length).toBeGreaterThanOrEqual(7);
+    expect(html).toContain('placeholder="School, city or state"');
+    // Search first, then the button, on one row (owner 2026-12-04).
+    const row = html.slice(html.indexOf('class="medapp-rail-search"'));
+    expect(row.indexOf('type="search"')).toBeLessThan(row.indexOf('aria-label="Filters"'));
+    // Nothing narrows the feed: the plain button, no count, and the panel in the HTML while closed.
+    expect(html).toMatch(
+      /<button type="button" class="medapp-round" aria-label="Filters" title="Filters" aria-expanded="false" aria-controls="[^"]+" aria-haspopup="dialog">/,
+    );
+    expect(html).not.toContain('medapp-railfilter__on');
+    expect(html).toMatch(/role="dialog" aria-label="Filters" class="medapp-railfilter__panel" hidden=""/);
+    // Every event type is a checked box with its status disc; every program too. No old multi-select triggers.
+    const panel = html.slice(html.indexOf('medapp-railfilter__panel'));
+    expect(panel.match(/<input type="checkbox" class="medapp-check"[^>]*checked=""/g)).toHaveLength(7 + 4);
+    expect(panel.match(/medapp-status-icon medapp-status-icon--sm/g)).toHaveLength(7);
+    expect(html).toContain('>Events</legend>');
+    expect(html).toContain('>Programs</legend>');
+    expect(html).not.toContain('medapp-multi__trigger');
+    // Signed out there is no "My schools" and no reset (nothing is on).
+    expect(html).not.toContain('My schools');
+    expect(html).not.toContain('Show everything');
   });
 
   it('draws the sentinel only while more pages exist', () => {
@@ -111,5 +126,20 @@ describe('ActivityRail', () => {
     // Before the first page: the same skeleton the server drew, never a "Loading" line.
     expect(render(null)).toContain('data-rail-skeleton=""');
     expect(render([])).toContain('Nothing matches yet.');
+  });
+});
+
+describe('RailFilters rules', () => {
+  it('counts each filter that narrows the feed', () => {
+    const all = [...LIVE_EVENT_TYPES];
+    expect(railFiltersOn(all, ['md', 'md-phd', 'do', 'do-phd'], null)).toBe(0);
+    expect(railFiltersOn(['ACCEPTANCE'], ['md', 'md-phd', 'do', 'do-phd'], null)).toBe(1);
+    expect(railFiltersOn(['ACCEPTANCE'], ['md'], { kind: 'cycle' })).toBe(3);
+  });
+  it('keeps at least one box on and the group order', () => {
+    const keys = ['a', 'b', 'c'] as const;
+    expect(toggleKeepOne(keys, ['c'], 'a')).toEqual(['a', 'c']);
+    expect(toggleKeepOne(keys, ['a', 'c'], 'a')).toEqual(['c']);
+    expect(toggleKeepOne(keys, ['c'], 'c')).toEqual(['c']);
   });
 });

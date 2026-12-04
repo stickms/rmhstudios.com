@@ -75,7 +75,7 @@ longer govern this feature**; the admin page does not move with it (`components/
   (`/med/stats`, phase D). On those pages the button is the ink fill and the item is `aria-current`. Signed out it is a
   link to `/login?callbackURL=<this page>`. The index's old link row (`Places`) is gone; the school page's member links
   moved into the same menu. **The rail** is in the server HTML at every width (frame, the open-live icon link
-  `SquareArrowOutUpRight`, the search, the two filters and `RailSkeleton`'s eight static rows) and CSS shows the column
+  `SquareArrowOutUpRight`, the search with its Filter button and panel, and `RailSkeleton`'s eight static rows) and CSS shows the column
   from 1280px (340 to 400px wide, `clamp(340px, 24vw, 400px)`; the frame is at most 1560px, gutter 32px from 1440px,
   owner 2026-12-04), so nothing shifts when it fills; it starts level with the top bar. Its list (`rail/RailFeed.tsx`) is a
   lazy chunk loaded and queried only at 1280px and up (`useMediaQuery`), replaces the skeleton with the M9 fade and
@@ -215,8 +215,13 @@ few borders, no wall of identical cards, no pill soup, no panels in panels.
   joins `me/lists` + `me/tracker` (which schools) with the public list's `latest` (what happened) in the browser
   (`rail/your-schools.ts`). The frame and a skeleton are server-rendered; the summary is a lazy chunk and every query it
   owns is `enabled` only from 1280px, so a phone makes no request for it, an invalidation included.
-- **The rail:** its heading, search and the two multi-selects (event types, programs) are sticky inside the rail panel
-  (`.medapp-rail-top`) while the list scrolls under them.
+- **The rail:** its heading and search are sticky inside the rail panel (`.medapp-rail-top`) while the list scrolls
+  under them. Its filters (event types, programs, "My schools" signed in) are behind one Filter button to the right of
+  the search (`rail/RailFilters.tsx`, owner 2026-12-04): a round icon button that turns into the ink fill with the count
+  while a filter narrows the feed ("Filters, 2 on"), opening a non-modal dialog under the search row (absolute, in the
+  HTML while closed) of checkboxes (at least one type and one program stay on) and the "My schools" select, with
+  "Show everything" and Done. Focus moves to its first box; Escape, Done and a press outside close it (focus back on
+  the button for the first two); a press or Escape inside the select's portalled list belongs to the list.
 - **Live rows (`LiveRow`, owner 2026-11-24):** one component for the live page and the rail (`compact`), so they cannot
   drift: the school's crest (initials without one) with the decision as a 20px status badge on its top-right corner
   (ringed in the paper, `aria-hidden`: the status is written out), the name, the status in its colour, and the time at
