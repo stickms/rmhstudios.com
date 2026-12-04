@@ -16,6 +16,10 @@ const NO_POSITIONS: Position[] = [];
 const qdOf = (symbol: string, markets: { symbol: string; qtyDecimals: number }[]) =>
   markets.find((m) => m.symbol === symbol)?.qtyDecimals ?? 0;
 
+// A short row is tinted with a red quantity; the Short badge and buy-in line show from `sm` up, so the phone
+// table keeps its width.
+const isShort = (p: Position) => p.side === 'short' || p.qty.startsWith('-');
+
 const time = (ts: number) => new Date(ts).toLocaleTimeString([], { hour12: false });
 
 const TH = 't-meta px-3 py-1 text-start font-normal text-site-text-muted';
@@ -27,13 +31,17 @@ export function Positions() {
   const positions = useExchange((s) => s.account?.positions ?? NO_POSITIONS);
   const markets = useExchange((s) => s.markets);
   const [share, setShare] = useState<TradeRef | null>(null);
+  // Close sells a long; Cover buys a short back. At market while the session is open, else a limit at the last.
   const close = async (p: Position) => {
     const m = markets.find((x) => x.symbol === p.symbol);
+    const short = isShort(p);
+    const side = short ? 'buy' : 'sell';
+    const qty = short ? p.qty.replace(/^-/, '') : p.qty;
     try {
       await ex.source.placeOrder(
         m?.status === 'open'
-          ? { symbol: p.symbol, side: 'sell', type: 'market', qty: p.qty, tif: 'ioc' }
-          : { symbol: p.symbol, side: 'sell', type: 'limit', qty: p.qty, price: p.last ?? p.avgPx, tif: 'gtc' },
+          ? { symbol: p.symbol, side, type: 'market', qty, tif: 'ioc' }
+          : { symbol: p.symbol, side, type: 'limit', qty, price: p.last ?? p.avgPx, tif: 'gtc' },
       );
     } catch (err) {
       toast.error(errorMessage(t, err instanceof ExchangeError ? err.code : 'exchange_unavailable'));
@@ -58,9 +66,29 @@ export function Positions() {
         </thead>
         <tbody>
           {positions.map((p) => (
-            <tr key={p.symbol} className="border-b border-site-border">
-              <td className={TD}>{p.symbol}</td>
-              <td className={`${TD} text-end`}>{formatDec(p.qty, qdOf(p.symbol, markets))}</td>
+            <tr
+              key={p.symbol}
+              data-rmx-position={isShort(p) ? 'short' : 'long'}
+              className={`border-b border-site-border ${isShort(p) ? 'bg-site-danger/5' : ''}`}
+            >
+              <td className={TD}>
+                <span className="inline-flex items-center gap-1.5">
+                  {p.symbol}
+                  {isShort(p) && (
+                    <span className="t-meta rounded-site-sm border border-site-danger/50 px-1 leading-4 text-site-danger max-sm:sr-only">
+                      {t('positions.short', { defaultValue: 'Short' })}
+                    </span>
+                  )}
+                </span>
+                {isShort(p) && p.buyInPx && (
+                  <span className="t-meta hidden text-site-text-muted sm:block">
+                    {t('positions.buyInAt', { defaultValue: 'Buy-in near {{px}}', px: formatDec(p.buyInPx, 2) })}
+                  </span>
+                )}
+              </td>
+              <td className={`${TD} text-end ${isShort(p) ? 'text-site-danger' : ''}`}>
+                {formatDec(p.qty, qdOf(p.symbol, markets))}
+              </td>
               <td className={`${TD} text-end`}>{formatDec(p.avgPx, 2)}</td>
               <td className={`${TD} hidden text-end sm:table-cell`}>{formatDec(p.last, 2)}</td>
               <td className={`${TD} text-end ${toneOf(p.unrealizedPnl)}`}>
@@ -71,7 +99,9 @@ export function Positions() {
                   {t('share.action', { defaultValue: 'Share' })}
                 </Button>{' '}
                 <Button size="xs" onClick={() => close(p)}>
-                  {t('positions.close', { defaultValue: 'Close' })}
+                  {isShort(p)
+                    ? t('positions.cover', { defaultValue: 'Cover' })
+                    : t('positions.close', { defaultValue: 'Close' })}
                 </Button>
               </td>
             </tr>

@@ -509,3 +509,173 @@ async fn sub_minute_candles_are_rebuilt_from_trades_on_restart() {
     assert_eq!(fine_bars(&app).await, before);
     app.stop(false).await;
 }
+
+/// Taker bids, a member sells beyond what it holds (a short), part of it is covered.
+async fn short_a_bit(app: &App, round: u32) {
+    let px = format!("3.{:02}", 10 + round);
+    let (s, v) = call(
+        app,
+        "POST",
+        "/v1/orders",
+        Some("taker"),
+        Some(order("RMHC", "buy", "limit", "2", Some(&px))),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let (s, v) = call(
+        app,
+        "POST",
+        "/v1/orders",
+        Some("shorty"),
+        Some(order("RMHC", "sell", "limit", "2", Some(&px))),
+    )
+    .await;
+    assert_eq!(
+        (s, v["status"].as_str()),
+        (StatusCode::CREATED, Some("filled")),
+        "{v}"
+    );
+    let (s, v) = call(
+        app,
+        "POST",
+        "/v1/orders",
+        Some("maker"),
+        Some(order("RMHC", "sell", "limit", "0.5", Some("3.05"))),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let (s, v) = call(
+        app,
+        "POST",
+        "/v1/orders",
+        Some("shorty"),
+        Some(order("RMHC", "buy", "limit", "0.5", Some("3.05"))),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    // A resting short (its margin held) and a resting cover (borrowing collateral).
+    call(
+        app,
+        "POST",
+        "/v1/orders",
+        Some("shorty"),
+        Some(order("RMHC", "sell", "limit", "1", Some("9.00"))),
+    )
+    .await;
+    call(
+        app,
+        "POST",
+        "/v1/orders",
+        Some("shorty"),
+        Some(order("RMHC", "buy", "limit", "0.5", Some("1.00"))),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn shorts_in_the_journal_replay_after_a_restart() {
+    let Some(url) = fresh_db().await else { return };
+    let app = start(&url).await;
+    endow(&app, "maker", "RMHC", 500_000).await;
+    for u in ["taker", "shorty"] {
+        call(&app, "GET", "/v1/account", Some(u), None).await;
+    }
+    short_a_bit(&app, 0).await;
+    app.state.actor.call(|c| c.snapshot()).await.unwrap();
+    short_a_bit(&app, 5).await; // only in the journal
+    let before = fingerprint(&app, &["maker", "taker", "shorty"]).await;
+    let shorty = &before["accounts"][2]["account"];
+    assert_eq!(shorty["positions"][0]["qty"], "-3.0000");
+    assert_ne!(shorty["marginUsed"], "0.00");
+    app.stop(false).await;
+    let app = start(&url).await;
+    assert_eq!(
+        fingerprint(&app, &["maker", "taker", "shorty"]).await,
+        before
+    );
+    app.stop(false).await;
+}
+
+/// Production upgrade: a snapshot written before shorting existed (no version, no marks), and a journal tail
+/// in which a member's oversell was refused. The replay must refuse it again; shorting is on afterwards.
+#[tokio::test]
+async fn a_v1_snapshot_and_journal_restart_cleanly_then_shorting_is_on() {
+    let Some(url) = fresh_db().await else { return };
+    let app = start(&url).await;
+    endow(&app, "maker", "RMHC", 500_000).await;
+    call(&app, "GET", "/v1/account", Some("taker"), None).await;
+    app.state
+        .actor
+        .call(|c| {
+            let _ = c.run(rmx_server::exchange::Cmd::SetShorting { on: false });
+        })
+        .await
+        .unwrap();
+    trade_a_bit(&app, 0).await;
+    // The snapshot as v1 wrote it.
+    let (seq, bytes) = app
+        .state
+        .actor
+        .call(|c| {
+            c.snapshot();
+            (c.state.last_seq, c.snapshot_bytes())
+        })
+        .await
+        .unwrap();
+    let mut v: Value = serde_json::from_slice(&bytes).unwrap();
+    v.as_object_mut().unwrap().remove("version");
+    let eng = v["engine"].as_object_mut().unwrap();
+    for k in ["shorting", "marks", "short_accounts"] {
+        eng.remove(k);
+    }
+    eng["schedule"]
+        .as_object_mut()
+        .unwrap()
+        .remove("borrow_rate");
+    // In the tail: an oversell v1 refused.
+    let (s, e) = call(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some("taker"),
+        Some(order("RMHC", "sell", "limit", "100", Some("3.00"))),
+    )
+    .await;
+    assert_eq!(
+        (s.as_u16(), e["error"]["code"].as_str()),
+        (400, Some("insufficient_position"))
+    );
+    trade_a_bit(&app, 50).await;
+    let before = fingerprint(&app, &["maker", "taker"]).await;
+    app.stop(false).await;
+
+    let pool = sqlx::PgPool::connect(&url).await.unwrap();
+    sqlx::query("UPDATE exchange_snapshot SET state = $1 WHERE seq = $2")
+        .bind(serde_json::to_vec(&v).unwrap())
+        .bind(seq as i64)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let app = start(&url).await;
+    assert_eq!(fingerprint(&app, &["maker", "taker"]).await, before);
+    assert!(app
+        .state
+        .actor
+        .call(|c| c.ex.engine().shorting())
+        .await
+        .unwrap());
+    let (s, o) = call(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some("taker"),
+        Some(order("RMHC", "sell", "limit", "100", Some("9.00"))),
+    )
+    .await;
+    assert_eq!(
+        (s, o["status"].as_str()),
+        (StatusCode::CREATED, Some("open")),
+        "{o}"
+    );
+    app.stop(false).await;
+}

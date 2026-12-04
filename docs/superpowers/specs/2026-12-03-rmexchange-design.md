@@ -32,7 +32,8 @@ market hours), places and cancels orders, and sees positions and P&L; a member's
 
 ## Non-goals (v1)
 
-- Shorting, margin, leverage, options. Members sell only what they hold. (Parked for later.)
+- Leverage on longs, options and futures. (Shorting under Reg-T-style margin was added later; see "Shorting and
+  margin".)
 - Pairs other than X/RMHUSD.
 - Prices driven by real site activity (e.g. RMHTube uploads moving `RMHT`). The value model takes factors as inputs
   so this can be added later.
@@ -181,13 +182,57 @@ pub trait Venue {           // what bots and the server call
 
 Rules: price-time priority; market orders sweep and never rest (IOC semantics); `post_only` rejects if it would
 cross; self-trade prevention cancels the resting order (cancel-oldest); buys reserve cash at limit price (market
-buys reserve against current asks plus a 5% collar and are capped at available cash); sells reserve position; no
-negative cash or position ever; `Day` orders expire at session close; matching is suspended when a stock's session
+buys reserve against current asks plus a 5% collar and are capped at available cash); sells reserve position, and a
+member's sell beyond it opens a short (see "Shorting and margin"); no negative cash ever, and no negative position
+except a member's short; `Day` orders expire at session close; matching is suspended when a stock's session
 is closed. Determinism: the same input sequence gives the same event sequence.
 
 Acceptance properties (tests): cash + position value conservation across trades (only fees leave); no account ever
 negative; book never crossed after any operation; FIFO at a level; property tests over random order streams;
 a single-thread benchmark of at least 200k submit/cancel ops per second on one symbol (release build).
+
+### Shorting and margin
+
+Any member may short any stock or RMH coin; there is no locate or hard-to-borrow list. Bots (firms and background
+traders) keep the spot rule, so the simulation's behaviour is unchanged: members' shorts only add sell flow.
+
+- **Positions** are signed; a short is a negative quantity. Equity = cash + Σ qty × mark. For margin the mark is the
+  risk mark below; the leaderboard and settlement still value holdings at the last trade, as before.
+- **Initial margin (Reg-T style), 150%.** A sell sells the free long first and shorts the rest, atomically in one
+  order. The short part needs 150% of its value: its own proceeds (100%) plus 50% from free cash. The order holds
+  that 50% (`margin_reserved`) at the better of its limit and the best bid when it is placed, so a resting short
+  cannot be outspent; refusals are `insufficient_margin`. As it fills, the proceeds and the 50% are locked as the
+  position's collateral (`locked`; the account's total is `margin`). Free cash = cash − reserved − margin. When one
+  sell's short part sells shares another open sell had reserved, that reservation and its margin move to the other
+  sell, which then opens the short when it fills.
+- **Covering.** A buy against a short covers first. It may spend the collateral of the shares it covers: at submit
+  it borrows them (pro rata over the shares no other open buy has pledged) into its own hold, and any unspent part
+  goes back to the collateral if it ends while the position is still short. Covering to flat releases everything;
+  a buy larger than the short covers it and opens a long with free cash (longs stay cash-only).
+- **Risk mark.** Margin is measured at a mark colluding accounts cannot set with one off-market print: the book
+  mid (the last trade when the book is one-sided), clamped to ±5% of the symbol's VWAP over the last 5 minutes of
+  trades (the last trade when there were none). The engine keeps the window with running sums, so it is in
+  snapshots and replays exactly. Known limit: wash volume large enough to outweigh 5 minutes of real volume can
+  still drag the band.
+- **Maintenance, 30%.** On every engine `advance` (the server's 250 ms tick), each member account with a short is
+  sampled: equity at the risk marks must be at least 30% of its shorts' value at the risk marks. An account below
+  that on **2 samples in a row** is bought in: the engine cancels its open orders and buys every short back with a
+  market order (`client_order_id` `buy-in`) that pays at most 5% over the risk mark, emitting `Event::BuyIn` (with
+  the risk mark) first. A sample above maintenance resets the count. A short whose stock session is closed, or
+  with no offer within that cap, waits for later samples. The account shows
+  `marginStatus` `warning` under 1.5× maintenance, and its latest buy-in.
+- **Borrow fee.** Once per trading day at the symbol's day boundary (the 16:00 stock close; crypto's midnight New
+  York), every short pays `FeeSchedule::borrow_rate` of its value at the risk mark (default 0.02% a day, config), from free
+  cash and then from its collateral (`Event::BorrowFee`). It is a fee: it leaves the system.
+- **P&L.** Average price is signed (a short's is what it was sold at). Closing part of a holding books realized
+  P&L at the average; a flip closes the old side first and opens the rest at the fill price. Unrealized =
+  (last − avg) × qty for both sides.
+- **Determinism and recovery.** All of this lives in the engine and is driven only by journaled inputs, so replay
+  reproduces it (buy-ins and borrow fees are derived, never journaled as inputs). Shorting is a journaled engine
+  switch (`Input::SetShorting`), off in a fresh or restored engine and turned on by the server after recovery, so a
+  journal written before shorting existed (whose oversells were refused) replays exactly. Snapshots carry a
+  `version` (2); a v1 snapshot (no version) loads with shorting off and its marks seeded from the state's last
+  prices.
 
 ## rmx-sim (prices and agents)
 
@@ -367,7 +412,7 @@ instrument's `qtyDecimals`.
 | `GET /v1/markets/{sym}/candles?interval=1s\|5s\|15s\|1m\|5m\|15m\|1h\|1d&from&to&limit` | `[{t, o, h, l, c, v}]`; 1s/5s/15s reach back 2 h/6 h/12 h only |
 | `GET /v1/index/RMH20/candles?...` | same shape |
 | `GET /v1/news?symbol&limit&before` | `[{id, ts, symbols, headline}]` |
-| `GET /v1/account` | `{cash, reserved, equity, positions: [{symbol, qty, avgPx, last, unrealizedPnl}], season, feeTier, volume30d, nextTierAt}` (opens the account on first call) |
+| `GET /v1/account` | `{cash, reserved, equity, marginUsed, available, shortValue, maintenance, marginStatus, realizedPnl, borrowFees, borrowRatePct, lastBuyIn, positions: [{symbol, qty, side, avgPx, last, unrealizedPnl, realizedPnl, locked, buyInPx}], season, feeTier, volume30d, nextTierAt}` (opens the account on first call; a short's `qty` is negative) |
 | `POST /v1/orders` | body `{symbol, side, type: limit\|market, qty, price?, tif: gtc\|ioc\|day, postOnly?, clientOrderId?}` → order |
 | `GET /v1/orders?status=open\|all&symbol&limit` | orders |
 | `DELETE /v1/orders/{id}` · `DELETE /v1/orders?symbol=` | cancel one / all |
@@ -375,7 +420,7 @@ instrument's `qtyDecimals`.
 | `GET /v1/leaderboard?season` | `[{rank, userId, returnPct, equity}]` (TS joins display names) |
 | `GET /v1/seasons/current` | `{id, startsAt, endsAt}` |
 
-Errors: `{error: {code, message}}` with codes `insufficient_funds`, `insufficient_position`, `market_closed` (market
+Errors: `{error: {code, message}}` with codes `insufficient_funds`, `insufficient_margin`, `insufficient_position`, `market_closed` (market
 orders only), `post_only_would_cross`, `unknown_symbol`, `invalid_qty`, `invalid_price`, `not_found`, `rate_limited`.
 
 ### WebSocket `/exchange-ws/v1/stream`

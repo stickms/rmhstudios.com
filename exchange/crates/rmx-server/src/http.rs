@@ -136,6 +136,9 @@ fn reject(r: Reject) -> ApiError {
     let message = match r {
         Reject::InsufficientFunds => "Not enough available cash.",
         Reject::InsufficientPosition => "Not enough available position.",
+        Reject::InsufficientMargin => {
+            "Not enough free cash for the short's initial margin (150% of its value: the proceeds plus 50%)."
+        }
         Reject::MarketClosed => "The market is closed.",
         Reject::PostOnlyWouldCross => "A post-only order would cross the book.",
         Reject::UnknownSymbol => "No such market.",

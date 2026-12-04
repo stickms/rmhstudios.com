@@ -16,8 +16,12 @@ const KEYS = {
   trade: ['id', 'px', 'qty', 'aggressor', 'ts'],
   candle: ['t', 'o', 'h', 'l', 'c', 'v'],
   news: ['id', 'ts', 'symbols', 'headline'],
-  account: ['cash', 'reserved', 'equity', 'positions', 'season', 'feeTier', 'volume30d', 'nextTierAt'],
-  position: ['symbol', 'qty', 'avgPx', 'last', 'unrealizedPnl'],
+  account: [
+    'cash', 'reserved', 'equity', 'positions', 'season', 'feeTier', 'volume30d', 'nextTierAt',
+    'marginUsed', 'available', 'shortValue', 'maintenance', 'marginStatus', 'realizedPnl', 'borrowFees',
+    'borrowRatePct', 'lastBuyIn',
+  ],
+  position: ['symbol', 'qty', 'side', 'avgPx', 'last', 'unrealizedPnl', 'realizedPnl', 'locked', 'buyInPx'],
   season: ['id', 'startsAt', 'endsAt'],
   order: ['id', 'clientOrderId', 'symbol', 'side', 'type', 'price', 'qty', 'filledQty', 'tif', 'postOnly', 'status', 'createdAt', 'updatedAt'],
   fill: ['id', 'orderId', 'symbol', 'side', 'px', 'qty', 'fee', 'liquidity', 'ts'],
@@ -82,7 +86,8 @@ describe('mock source shapes', () => {
     expect(f.liquidity).toBe('taker');
     await expect(src.placeOrder({ symbol: 'PEAR', side: 'buy', type: 'limit', qty: '1', price: '1.005', tif: 'gtc' })).rejects.toMatchObject({ code: 'invalid_price' });
     await expect(src.placeOrder({ symbol: 'PEAR', side: 'buy', type: 'limit', qty: '1.5', price: '1.00', tif: 'gtc' })).rejects.toMatchObject({ code: 'invalid_qty' });
-    await expect(src.placeOrder({ symbol: 'PEAR', side: 'sell', type: 'limit', qty: '100000', price: '999.00', tif: 'gtc' })).rejects.toMatchObject({ code: 'insufficient_position' });
+    // A sell beyond the holding is a short; one too large for free cash is refused for margin.
+    await expect(src.placeOrder({ symbol: 'PEAR', side: 'sell', type: 'limit', qty: '100000', price: '999.00', tif: 'gtc' })).rejects.toMatchObject({ code: 'insufficient_margin' });
     await expect(src.placeOrder({ symbol: 'PEAR', side: 'buy', type: 'limit', qty: '1', price: '9999.00', tif: 'gtc', postOnly: true })).rejects.toMatchObject({ code: 'post_only_would_cross' });
   });
 
@@ -108,5 +113,23 @@ describe('mock source shapes', () => {
     const pear = (await closed.markets()).find((m) => m.symbol === 'PEAR')!;
     expect(pear.status).toBe('closed');
     await expect(closed.placeOrder({ symbol: 'PEAR', side: 'buy', type: 'market', qty: '1', tif: 'ioc' })).rejects.toMatchObject({ code: 'market_closed' });
+  });
+
+  it('shorts: a sell beyond the holding goes negative with its collateral locked, and a cover closes it', async () => {
+    const src2 = new MockExchangeSource({ seed: 2, now: () => now });
+    const before = await src2.account();
+    expect(before.positions.find((p) => p.symbol === 'MHRD')).toMatchObject({ side: 'short', qty: '-20' });
+    expect(before.marginStatus).toBe('ok');
+    const o = await src2.placeOrder({ symbol: 'PEAR', side: 'sell', type: 'market', qty: '60', tif: 'ioc' });
+    expect(o.status).toBe('filled');
+    const a = await src2.account();
+    const pear = a.positions.find((p) => p.symbol === 'PEAR')!;
+    expect(pear).toMatchObject({ side: 'short', qty: '-10' });
+    expect(Number(pear.locked)).toBeGreaterThan(0);
+    expect(Number(a.marginUsed)).toBeGreaterThan(Number(before.marginUsed));
+    await src2.placeOrder({ symbol: 'PEAR', side: 'buy', type: 'market', qty: '10', tif: 'ioc' });
+    const c = await src2.account();
+    expect(c.positions.find((p) => p.symbol === 'PEAR')).toBeUndefined();
+    expect(c.marginUsed).toBe(before.marginUsed);
   });
 });

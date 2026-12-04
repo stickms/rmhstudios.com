@@ -133,7 +133,9 @@ export class MockExchangeSource implements ExchangeSource {
   // the member
   private cash = 100_000_00;
   private volume30d = 412_350_00; // cents
-  private positions = new Map<string, { qty: number; cost: number }>(); // qty units, cost cents
+  // qty units (negative = short), cost cents (negative for a short), locked = a short's collateral in cents
+  private positions = new Map<string, { qty: number; cost: number; locked: number }>();
+  private realized = 0; // cents
   private memberOrders: MemberOrder[] = [];
   private memberFills: Fill[] = [];
 
@@ -170,9 +172,16 @@ export class MockExchangeSource implements ExchangeSource {
       this.syms.set(info.symbol, s);
     }
     // a little history for the member
-    this.positions.set('PEAR', { qty: 50, cost: 50 * 18010 });
-    this.positions.set('RMHC', { qty: 2500_0000, cost: Math.round(2500 * 309) });
+    this.positions.set('PEAR', { qty: 50, cost: 50 * 18010, locked: 0 });
+    this.positions.set('RMHC', { qty: 2500_0000, cost: Math.round(2500 * 309), locked: 0 });
     this.cash -= 50 * 18010 + 2500 * 309;
+    // and one short, so the short styling has something to show: 20 shares sold at the opening price
+    const mh = this.syms.get('MHRD');
+    if (mh) {
+      const proceeds = 20 * mh.last;
+      this.positions.set('MHRD', { qty: -20, cost: -proceeds, locked: Math.ceil(proceeds * 1.5) });
+      this.cash += proceeds;
+    }
     for (let k = 0; k < 8; k++) this.jump(this.pick(), t - (8 - k) * 7 * 60_000, true);
     for (const s of this.syms.values()) for (let k = 0; k < 40; k++) this.print(s, t - (40 - k) * 3000, true);
   }
@@ -299,10 +308,16 @@ export class MockExchangeSource implements ExchangeSource {
     if (req.side === 'buy') {
       const px = priceCents ?? Math.round((bestAsk ?? s.last) * 1.05);
       const need = Number(notionalCents(px, q.units, s.qd));
-      if (need > this.cash - this.reservedCash()) throw new ExchangeError('insufficient_funds');
+      if (need > this.freeCash() + this.coverable(s.info.symbol, q.units)) throw new ExchangeError('insufficient_funds');
     } else {
+      // Beyond the free long, a short: 50% of its value at the better of limit and bid, from free cash.
       const held = this.positions.get(s.info.symbol)?.qty ?? 0;
-      if (q.units > held - this.reservedQty(s.info.symbol)) throw new ExchangeError('insufficient_position');
+      const shortUnits = q.units - Math.max(0, held - this.reservedQty(s.info.symbol));
+      if (shortUnits > 0) {
+        const px = Math.max(priceCents ?? 0, bestBid ?? 0);
+        const need = Math.ceil(Number(notionalCents(px, shortUnits, s.qd)) / 2);
+        if (need > this.freeCash()) throw new ExchangeError('insufficient_margin');
+      }
     }
     const t = this.now();
     const order: MemberOrder = {
@@ -641,6 +656,20 @@ export class MockExchangeSource implements ExchangeSource {
     return r;
   }
 
+  /** Cash not held by open buys nor locked as short collateral. */
+  private freeCash(): number {
+    let locked = 0;
+    for (const p of this.positions.values()) locked += p.locked;
+    return this.cash - this.reservedCash() - locked;
+  }
+
+  /** The collateral a cover of `units` may spend. */
+  private coverable(symbol: string, units: number): number {
+    const p = this.positions.get(symbol);
+    if (!p || p.qty >= 0) return 0;
+    return Math.floor((p.locked * Math.min(units, -p.qty)) / -p.qty);
+  }
+
   private reservedQty(symbol: string): number {
     return this.memberOrders
       .filter((o) => o.status === 'open' && o.side === 'sell' && o.symbol === symbol)
@@ -664,19 +693,31 @@ export class MockExchangeSource implements ExchangeSource {
     const tier = tierForVolume(this.volume30d / 100);
     const fee = Number(feeCents(s.info.kind, tier, liquidity, px, qty, s.qd));
     const notional = notionalCents(px, qty, s.qd);
-    const pos = this.positions.get(s.info.symbol) ?? { qty: 0, cost: 0 };
+    const pos = this.positions.get(s.info.symbol) ?? { qty: 0, cost: 0, locked: 0 };
+    const d = o.side === 'buy' ? qty : -qty;
     if (o.side === 'buy') {
       this.cash -= Number(notional) + fee;
-      pos.qty += qty;
-      pos.cost += Number(notional);
     } else {
       // a seller's credit rounds down
-      const credit = Math.floor((px * qty) / 10 ** s.qd);
-      this.cash += credit - fee;
-      pos.cost -= pos.qty ? Math.round((pos.cost * qty) / pos.qty) : 0;
-      pos.qty -= qty;
+      this.cash += Math.floor((px * qty) / 10 ** s.qd) - fee;
     }
-    if (pos.qty > 0) this.positions.set(s.info.symbol, pos);
+    // Close against the holding first (realizing P&L at its average), then open the rest the other way.
+    const close = pos.qty !== 0 && pos.qty > 0 !== d > 0 ? Math.min(Math.abs(d), Math.abs(pos.qty)) : 0;
+    if (close) {
+      const basis = Math.round((pos.cost * close) / Math.abs(pos.qty));
+      this.realized += Math.round((px * close * Math.sign(pos.qty)) / 10 ** s.qd) - basis;
+      if (pos.qty < 0) pos.locked -= Math.round((pos.locked * close) / -pos.qty);
+      pos.cost -= basis;
+      pos.qty += Math.sign(d) * close;
+    }
+    const open = d - Math.sign(d) * close;
+    if (open) {
+      const value = Math.round((px * open) / 10 ** s.qd);
+      pos.cost += value;
+      pos.qty += open;
+      if (open < 0) pos.locked += Math.ceil(-value * 1.5);
+    }
+    if (pos.qty !== 0) this.positions.set(s.info.symbol, pos);
     else this.positions.delete(s.info.symbol);
     this.volume30d += Number(notional);
     o.remaining -= qty;
@@ -707,25 +748,49 @@ export class MockExchangeSource implements ExchangeSource {
 
   private accountOf(): Account {
     let equity = this.cash;
-    const positions = [...this.positions].map(([symbol, p]) => {
+    let shortValue = 0;
+    let marginUsed = 0;
+    const rows = [...this.positions].map(([symbol, p]) => {
       const s = this.syms.get(symbol)!;
       const value = Math.floor((s.last * p.qty) / 10 ** s.qd);
       equity += value;
+      if (p.qty < 0) shortValue -= value;
+      marginUsed += p.locked;
       const avg = p.qty ? Math.round((p.cost * 10 ** s.qd) / p.qty) : 0;
-      return {
-        symbol,
-        qty: fromUnits(p.qty, s.qd),
-        avgPx: fromUnits(avg, PRICE_DECIMALS),
-        last: fromUnits(s.last, PRICE_DECIMALS),
-        unrealizedPnl: fromUnits(value - p.cost, PRICE_DECIMALS),
-      };
+      return { symbol, p, s, value, avg };
     });
+    const maintenance = Math.ceil(shortValue * 0.3);
+    const positions = rows.map(({ symbol, p, s, value, avg }) => ({
+      symbol,
+      qty: fromUnits(p.qty, s.qd),
+      side: p.qty < 0 ? ('short' as const) : ('long' as const),
+      avgPx: fromUnits(avg, PRICE_DECIMALS),
+      last: fromUnits(s.last, PRICE_DECIMALS),
+      unrealizedPnl: fromUnits(value - p.cost, PRICE_DECIMALS),
+      realizedPnl: fromUnits(0, PRICE_DECIMALS),
+      locked: fromUnits(p.locked, PRICE_DECIMALS),
+      buyInPx:
+        p.qty < 0
+          ? fromUnits(s.last + Math.floor(((equity - maintenance) * 10 ** s.qd) / (1.3 * -p.qty)), PRICE_DECIMALS)
+          : null,
+    }));
+    const marginStatus =
+      shortValue === 0 ? 'none' : equity < maintenance ? 'buy_in' : equity * 2 < maintenance * 3 ? 'warning' : 'ok';
     const tier = tierForVolume(this.volume30d / 100);
     const next = FEE_TIERS[tier + 1];
     return {
       cash: fromUnits(this.cash, PRICE_DECIMALS),
       reserved: fromUnits(this.reservedCash(), PRICE_DECIMALS),
       equity: fromUnits(equity, PRICE_DECIMALS),
+      marginUsed: fromUnits(marginUsed, PRICE_DECIMALS),
+      available: fromUnits(this.freeCash(), PRICE_DECIMALS),
+      shortValue: fromUnits(shortValue, PRICE_DECIMALS),
+      maintenance: fromUnits(maintenance, PRICE_DECIMALS),
+      marginStatus,
+      realizedPnl: fromUnits(this.realized, PRICE_DECIMALS),
+      borrowFees: fromUnits(0, PRICE_DECIMALS),
+      borrowRatePct: '0.0200',
+      lastBuyIn: null,
       positions,
       season: this.currentSeason,
       feeTier: tier,

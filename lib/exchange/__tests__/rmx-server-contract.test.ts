@@ -51,6 +51,7 @@ const CASES: Record<string, z.ZodTypeAny> = {
   index_candles: candlesResponse,
   news: newsResponse,
   account: accountResponse,
+  account_short: accountResponse,
   order,
   orders: ordersResponse,
   cancelled_order: order,
@@ -80,6 +81,13 @@ describe('rmx-server responses match lib/exchange/contracts.ts', () => {
   it('the error fixture uses a documented code', () => {
     const e = upstreamError.parse(load('error'));
     expect(EXCHANGE_ERROR_CODES).toContain(e.error.code);
+  });
+
+  it('a short comes through with negative qty and its margin fields', () => {
+    const a = accountResponse.parse(load('account_short'));
+    expect(a.positions[0]).toMatchObject({ qty: '-4.0000', side: 'short', locked: '18.00' });
+    expect(a).toMatchObject({ marginUsed: '18.00', marginStatus: 'ok', maintenance: '3.60' });
+    expect(EXCHANGE_ERROR_CODES).toContain('insufficient_margin');
   });
 
   it('firms never carry positions', () => {

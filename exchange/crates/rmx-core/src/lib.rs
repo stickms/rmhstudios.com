@@ -11,7 +11,10 @@ pub mod session;
 
 use serde::{Deserialize, Serialize};
 
-pub use engine::{Account, Engine, Input, Order, PositionState};
+pub use engine::{
+    Account, Engine, Input, MarginInfo, Order, PositionState, BREACH_SAMPLES, BUY_IN_CLIENT_ID,
+    INITIAL_MARGIN_PCT, MAINTENANCE_PCT, MARK_BAND_PCT, VWAP_WINDOW_MS,
+};
 pub use fees::{FeeSchedule, FeeTier, Liquidity, VolumeWindow};
 pub use instruments::{all_symbols, symbol_id, Instrument, Kind, Sector, INSTRUMENTS};
 
@@ -83,6 +86,8 @@ pub enum Reject {
     InvalidPrice,
     InsufficientFunds,
     InsufficientPosition,
+    /// A sell beyond the long position (a short) without the free cash for its initial margin.
+    InsufficientMargin,
     /// Market orders on a stock outside its session.
     MarketClosed,
     /// A post-only order that would cross, or a post-only market order.
@@ -100,6 +105,7 @@ impl Reject {
             Reject::InvalidPrice => "invalid_price",
             Reject::InsufficientFunds => "insufficient_funds",
             Reject::InsufficientPosition => "insufficient_position",
+            Reject::InsufficientMargin => "insufficient_margin",
             Reject::MarketClosed => "market_closed",
             Reject::PostOnlyWouldCross => "post_only_would_cross",
             Reject::NotFound => "not_found",
@@ -118,6 +124,8 @@ pub enum CancelReason {
     Expired,
     /// Self-trade prevention cancelled this resting order (cancel-oldest).
     SelfTrade,
+    /// The account fell below maintenance margin: its open orders are cancelled before the buy-in.
+    BuyIn,
 }
 
 /// Every state change, in order. `drain_events` pairs each with a global, gap-free `Seq`
@@ -183,18 +191,42 @@ pub enum Event {
         open: bool,
         ts: Ts,
     },
-    /// An account's cash after a change. `reserved` is held for open buy orders.
+    /// An account's cash after a change. `reserved` is held for open orders (buys' notional and fees,
+    /// shorts' extra initial margin); `margin` is locked as collateral for open short positions.
     Balance {
         account: AccountId,
         cash: Cents,
         reserved: Cents,
+        margin: Cents,
     },
-    /// An account's holding after a change. `reserved` is held for open sell orders.
+    /// An account's holding after a change (negative = short). `reserved` is held for open sell orders;
+    /// `locked` is the cash collateral of a short (its proceeds plus the extra initial margin).
     Position {
         account: AccountId,
         symbol: SymbolId,
         qty: Qty,
         reserved: Qty,
+        locked: Cents,
+    },
+    /// The account fell below maintenance margin (equity < 30% of its shorts' market value): the engine
+    /// buys `qty` back at market. The buy itself follows as an ordinary order with client id `buy-in`.
+    BuyIn {
+        account: AccountId,
+        symbol: SymbolId,
+        qty: Qty,
+        mark: Price,
+        equity: Cents,
+        short_value: Cents,
+        ts: Ts,
+    },
+    /// The daily borrow fee on a short (charged at the stock close, or crypto's midnight New York).
+    BorrowFee {
+        account: AccountId,
+        symbol: SymbolId,
+        qty: Qty,
+        mark: Price,
+        fee: Cents,
+        ts: Ts,
     },
 }
 

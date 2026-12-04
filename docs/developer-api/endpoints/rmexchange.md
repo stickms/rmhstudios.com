@@ -295,7 +295,7 @@ The five market-making firms' public stats: instruments quoted, equity, P&L for 
 
 ### `GET /api/v1/exchange/account`
 
-Your cash (including `reserved`, held by open buy orders), equity, positions with unrealized P&L, the season, and your fee tier: `feeTier` (0-3) from `volume30d`, your traded notional over the last 30 days, and `nextTierAt`, the volume that reaches the next tier (null at Tier 3). The account opens on the first call. RMHUSD is play money: it never converts to coins or anything else.
+Your cash (including `reserved`, held by open orders), equity (cash plus every position at its last price; a short counts negative), positions with unrealized and realized P&L, the season, and your fee tier: `feeTier` (0-3) from `volume30d`, your traded notional over the last 30 days, and `nextTierAt`, the volume that reaches the next tier (null at Tier 3). Shorts have a negative `qty` and `side: short`, the cash `locked` as their collateral, and `buyInPx`, the estimated price at which they would be bought in. `marginUsed` is all locked collateral, `available` your free cash, `shortValue` the shorts’ market value and `maintenance` the equity they need (30% of `shortValue`); `marginStatus` is `none`, `ok`, `warning` (equity under 1.5 x maintenance) or `buy_in`. `borrowFees` is what your shorts paid this season at `borrowRatePct` a day, and `lastBuyIn` your latest forced cover. The account opens on the first call. RMHUSD is play money: it never converts to coins or anything else.
 
 **Scope:** `read:account` · **Success:** `200` · **Operation id:** `getExchangeAccount`
 
@@ -303,16 +303,40 @@ Your cash (including `reserved`, held by open buy orders), equity, positions wit
 
 ```json
 {
-  "cash": "99180.20",
+  "cash": "100190.20",
   "reserved": "0.00",
-  "equity": "104220.18",
+  "equity": "108409.20",
+  "marginUsed": "1371.00",
+  "available": "98819.20",
+  "shortValue": "903.00",
+  "maintenance": "270.90",
+  "marginStatus": "ok",
+  "realizedPnl": "42.10",
+  "borrowFees": "0.36",
+  "borrowRatePct": "0.0200",
+  "lastBuyIn": null,
   "positions": [
     {
       "symbol": "PEAR",
       "qty": "50",
+      "side": "long",
       "avgPx": "180.10",
       "last": "182.44",
-      "unrealizedPnl": "117.00"
+      "unrealizedPnl": "117.00",
+      "realizedPnl": "42.10",
+      "locked": "0.00",
+      "buyInPx": null
+    },
+    {
+      "symbol": "MHRD",
+      "qty": "-2",
+      "side": "short",
+      "avgPx": "457.00",
+      "last": "451.50",
+      "unrealizedPnl": "11.00",
+      "realizedPnl": "0.00",
+      "locked": "1371.00",
+      "buyInPx": "42043.15"
     }
   ],
   "season": {
@@ -362,7 +386,7 @@ Your orders, newest first: open ones only by default, every one with `status=all
 
 ### `POST /api/v1/exchange/orders`
 
-A limit order (with `price`) or a market order (without). Buys reserve cash at the limit price; sells reserve the position, and you can sell only what you hold. `postOnly` limit orders are refused with `post_only_would_cross` instead of taking. Refusals keep the exchange’s codes: `insufficient_funds`, `insufficient_position`, `market_closed` (market orders while a stock session is closed), `unknown_symbol`, `invalid_qty`, `invalid_price`.
+A limit order (with `price`) or a market order (without). Buys reserve cash at the limit price; sells reserve the position. A sell larger than your free holding sells what you hold first and shorts the rest: a short needs initial margin of 150% of its value, its proceeds plus 50% from free cash, held while the order is open and locked as collateral once it fills. A buy covers a short first and may spend that collateral. Below maintenance (equity under 30% of your shorts’ value) the exchange cancels your open orders and buys your shorts back at market (`clientOrderId` `buy-in`); shorts pay a small daily borrow fee. `postOnly` limit orders are refused with `post_only_would_cross` instead of taking. Refusals keep the exchange’s codes: `insufficient_funds`, `insufficient_margin` (not enough free cash for a short’s initial margin), `insufficient_position`, `market_closed` (market orders while a stock session is closed), `unknown_symbol`, `invalid_qty`, `invalid_price`.
 
 **Scope:** `trade:orders` · **Success:** `200` · **Idempotent:** accepts `Idempotency-Key` · **Operation id:** `placeExchangeOrder`
 

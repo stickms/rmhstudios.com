@@ -1609,7 +1609,7 @@ export type GetExchangeSeasonResponse = { id: string; startsAt: number; endsAt: 
 
 export type ListExchangeFirmsResponse = { id: string; name: string; instruments: string[]; equity: string; pnlDay: string; pnlSeason: string; volume: string; marketSharePct: string; avgSpreadBp: string; asOf: number }[];
 
-export type GetExchangeAccountResponse = { cash: string; reserved: string; equity: string; positions: { symbol: string; qty: string; avgPx: string; last: string; unrealizedPnl: string }[]; season: { id: string; startsAt: number; endsAt: number }; feeTier: number; volume30d: string; nextTierAt: string };
+export type GetExchangeAccountResponse = { cash: string; reserved: string; equity: string; marginUsed: string; available: string; shortValue: string; maintenance: string; marginStatus: string; realizedPnl: string; borrowFees: string; borrowRatePct: string; lastBuyIn: unknown; positions: { symbol: string; qty: string; side: string; avgPx: string; last: string; unrealizedPnl: string; realizedPnl: string; locked: string; buyInPx: unknown }[]; season: { id: string; startsAt: number; endsAt: number }; feeTier: number; volume30d: string; nextTierAt: string };
 
 export interface ListExchangeOrdersArgs {
   /** `open` (default) or `all`. */

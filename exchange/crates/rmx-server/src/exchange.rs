@@ -50,6 +50,11 @@ pub enum Cmd {
         symbol: SymbolId,
         qty: Qty,
     },
+    /// Members may short (see rmx-core's engine docs). Turned on after recovery, so journals written
+    /// before shorting existed replay exactly as they ran.
+    SetShorting {
+        on: bool,
+    },
 }
 
 impl Cmd {
@@ -106,7 +111,9 @@ fn event_ts(e: &Event) -> Option<Ts> {
         | Event::OrderRejected { ts, .. }
         | Event::OrderCancelled { ts, .. }
         | Event::Trade { ts, .. }
-        | Event::SessionChanged { ts, .. } => Some(*ts),
+        | Event::SessionChanged { ts, .. }
+        | Event::BuyIn { ts, .. }
+        | Event::BorrowFee { ts, .. } => Some(*ts),
         Event::BookDelta { .. } | Event::Balance { .. } | Event::Position { .. } => None,
     }
 }
@@ -203,5 +210,9 @@ pub fn apply_engine(e: &mut Engine, cmd: Cmd) -> Result<Option<OrderId>, Reject>
             symbol,
             qty,
         } => e.set_position(account, symbol, qty).map(|_| None),
+        Cmd::SetShorting { on } => {
+            e.set_shorting(on);
+            Ok(None)
+        }
     }
 }

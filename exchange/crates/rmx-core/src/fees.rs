@@ -22,6 +22,13 @@ pub struct FeeTier {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FeeSchedule {
     pub tiers: Vec<FeeTier>,
+    /// Daily borrow fee on a short's market value, in 1/100 bp (200 = 0.02% a day).
+    #[serde(default = "default_borrow_rate")]
+    pub borrow_rate: i64,
+}
+
+fn default_borrow_rate() -> i64 {
+    200
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -49,6 +56,7 @@ impl Default for FeeSchedule {
                 t(10 * M, 0, 2_000, 100, 800),
                 t(50 * M, 0, 1_000, 0, 500),
             ],
+            borrow_rate: default_borrow_rate(),
         }
     }
 }
@@ -98,6 +106,12 @@ impl FeeSchedule {
             ),
         };
         to_cents(ceil_div(num, den))
+    }
+
+    /// One day's borrow fee on a short of `qty` marked at `price`, rounded up to a whole cent.
+    pub fn borrow_fee(&self, inst: &Instrument, price: Price, qty: Qty) -> Cents {
+        let num = i128::from(price) * i128::from(qty) * i128::from(self.borrow_rate.max(0));
+        to_cents(ceil_div(num, 10i128.pow(inst.qty_decimals) * 1_000_000))
     }
 
     /// The larger of the maker and taker fee for a fill, used to size a buy's cash reservation.

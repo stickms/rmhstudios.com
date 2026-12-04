@@ -13,6 +13,8 @@ interface TicketState {
   setSide: (s: Side) => void;
   price: string;
   setPrice: (p: string) => void;
+  qty: string;
+  setQty: (q: string) => void;
   /** Bumped by the B / S hotkeys so the ticket can focus its quantity. */
   focusRev: number;
   focusTicket: () => void;
@@ -31,6 +33,7 @@ export function ExchangeProvider({ children }: { children: ReactNode }) {
   const [ex] = useState(() => createExchangeStore(createExchangeSource(), symbolFromUrl()));
   const [side, setSide] = useState<Side>('buy');
   const [price, setPrice] = useState('');
+  const [qty, setQty] = useState('');
   const [focusRev, setFocusRev] = useState(0);
   useEffect(() => {
     void ex.start();
@@ -38,7 +41,9 @@ export function ExchangeProvider({ children }: { children: ReactNode }) {
   }, [ex]);
   return (
     <ExchangeCtx value={ex}>
-      <TicketCtx value={{ side, setSide, price, setPrice, focusRev, focusTicket: () => setFocusRev((n) => n + 1) }}>
+      <TicketCtx
+        value={{ side, setSide, price, setPrice, qty, setQty, focusRev, focusTicket: () => setFocusRev((n) => n + 1) }}
+      >
         {children}
       </TicketCtx>
     </ExchangeCtx>

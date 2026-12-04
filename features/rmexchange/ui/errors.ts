@@ -7,7 +7,12 @@ export function errorMessage(t: TFunction, code: ExchangeErrorCode): string {
     case 'insufficient_funds':
       return t('error.insufficientFunds', { ns: 'rmexchange', defaultValue: 'Not enough cash for this order.' });
     case 'insufficient_position':
-      return t('error.insufficientPosition', { ns: 'rmexchange', defaultValue: 'You can only sell what you hold.' });
+      return t('error.insufficientPosition', { ns: 'rmexchange', defaultValue: 'Not enough of this holding free to sell.' });
+    case 'insufficient_margin':
+      return t('error.insufficientMargin', {
+        ns: 'rmexchange',
+        defaultValue: 'Not enough free cash for the short: it needs 50% of its value on top of the proceeds.',
+      });
     case 'market_closed':
       return t('error.marketClosed', { ns: 'rmexchange', defaultValue: 'The market is closed. Place a limit order to rest until the open.' });
     case 'post_only_would_cross':

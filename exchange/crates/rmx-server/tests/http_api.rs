@@ -139,8 +139,9 @@ async fn every_endpoint_answers_in_contract_shape() {
             400,
         ),
         (
-            order("RMHC", "sell", "limit", "3", Some("3.00")),
-            "insufficient_position",
+            // Selling beyond the 2 held shorts the rest, which needs 50% of its value in free cash.
+            order("RMHC", "sell", "limit", "1000000", Some("3.00")),
+            "insufficient_margin",
             400,
         ),
         (
@@ -569,5 +570,89 @@ async fn a_failing_database_stops_member_orders_and_fails_health_until_it_recove
     assert_eq!((s, body["ok"].as_bool()), (StatusCode::OK, Some(true)));
     let (s, v) = call(&app, "POST", "/v1/orders", Some("ada"), Some(buy())).await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
+    app.stop(false).await;
+}
+
+#[tokio::test]
+async fn members_short_and_cover_with_margin_fields() {
+    let Some(url) = fresh_db().await else { return };
+    let app = start(&url).await;
+    let (alice, bob) = ("user_alice", "user_bob");
+    endow(&app, bob, "RMHC", 100_000).await; // 10.0000 RMHC
+    call(&app, "GET", "/v1/account", Some(alice), None).await;
+
+    // Alice holds nothing and sells 4 into Bob's bid: a short of 4 at 3.00.
+    let (s, _) = call(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some(bob),
+        Some(order("RMHC", "buy", "limit", "4", Some("3.00"))),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED);
+    let (s, o) = call(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some(alice),
+        Some(order("RMHC", "sell", "limit", "4", Some("3.00"))),
+    )
+    .await;
+    assert_eq!(
+        (s, o["status"].as_str()),
+        (StatusCode::CREATED, Some("filled")),
+        "{o}"
+    );
+    flush(&app).await;
+    let (_, acct) = call(&app, "GET", "/v1/account", Some(alice), None).await;
+    let p = &acct["positions"][0];
+    assert_eq!(
+        (p["symbol"].as_str(), p["qty"].as_str(), p["side"].as_str()),
+        (Some("RMHC"), Some("-4.0000"), Some("short"))
+    );
+    assert_eq!(p["avgPx"], "3.00");
+    // 12.00 proceeds + 6.00 extra margin locked.
+    assert_eq!(p["locked"], "18.00");
+    assert_eq!(acct["marginUsed"], "18.00");
+    assert_eq!(acct["shortValue"], "12.00");
+    assert_eq!(acct["maintenance"], "3.60");
+    assert_eq!(acct["marginStatus"], "ok");
+    assert_eq!(acct["borrowRatePct"], "0.0200");
+    assert!(p["buyInPx"].as_str().unwrap().parse::<f64>().unwrap() > 3.0);
+    // Cash 100,000 + 12.00 - 0.02 taker fee; free cash leaves the 18.00 locked out.
+    assert_eq!(acct["cash"], "100011.98");
+    assert_eq!(acct["available"], "99993.98");
+    assert_eq!(acct["equity"], "99999.98");
+    fixture("account_short", &acct);
+
+    // Bob offers 4 at 2.50; Alice covers: 2.00 realized, nothing locked, no position.
+    call(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some(bob),
+        Some(order("RMHC", "sell", "limit", "4", Some("2.50"))),
+    )
+    .await;
+    let (s, o) = call(
+        &app,
+        "POST",
+        "/v1/orders",
+        Some(alice),
+        Some(order("RMHC", "buy", "limit", "4", Some("2.50"))),
+    )
+    .await;
+    assert_eq!(
+        (s, o["status"].as_str()),
+        (StatusCode::CREATED, Some("filled")),
+        "{o}"
+    );
+    let (_, acct) = call(&app, "GET", "/v1/account", Some(alice), None).await;
+    assert_eq!(acct["positions"], json!([]));
+    assert_eq!(acct["marginUsed"], "0.00");
+    assert_eq!(acct["marginStatus"], "none");
+    assert_eq!(acct["realizedPnl"], "2.00");
+    assert_eq!(acct["cash"], "100001.96");
     app.stop(false).await;
 }

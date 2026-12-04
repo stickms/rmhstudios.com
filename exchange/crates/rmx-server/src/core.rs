@@ -197,8 +197,17 @@ pub struct Core {
     last_bbo: Vec<(Option<crate::archive::Level>, Option<crate::archive::Level>)>,
 }
 
+/// Snapshot format. v1 (no `version` key) predates shorting: its engine has no marks (seeded from the
+/// state's last prices) and shorting off (turned on by [`Core::restore_driver`] after the replay).
+pub const SNAPSHOT_VERSION: u32 = 2;
+
+fn snapshot_v1() -> u32 {
+    1
+}
+
 #[derive(Serialize)]
 struct SnapshotRef<'a> {
+    version: u32,
     engine: &'a Engine,
     state: &'a MarketState,
     driver: Value,
@@ -206,6 +215,8 @@ struct SnapshotRef<'a> {
 
 #[derive(Deserialize)]
 struct SnapshotOwned {
+    #[serde(default = "snapshot_v1")]
+    version: u32,
     engine: Engine,
     state: MarketState,
     driver: Value,
@@ -256,8 +267,17 @@ impl Core {
         let mut core = Core::new(driver, season.clone(), start, persist);
         let mut driver_state = Value::Null;
         if let Some((seq, bytes)) = snapshot {
-            let s: SnapshotOwned =
+            let mut s: SnapshotOwned =
                 serde_json::from_slice(&bytes).map_err(|e| format!("snapshot {seq}: {e}"))?;
+            if s.version > SNAPSHOT_VERSION {
+                return Err(format!(
+                    "snapshot {seq}: version {} is newer than this server",
+                    s.version
+                ));
+            }
+            if s.version < 2 {
+                s.engine.migrate_marks(&s.state.last);
+            }
             core.ex = Exchange::new(s.engine);
             core.state = s.state;
             driver_state = s.driver;
@@ -310,6 +330,9 @@ impl Core {
             driver.restore(state, e, seed, now);
             ((), Vec::new())
         });
+        if !self.ex.engine().shorting() {
+            let _ = self.ex.apply(Cmd::SetShorting { on: true });
+        }
         self.pump();
     }
 
@@ -513,6 +536,7 @@ impl Core {
 
     pub fn snapshot_bytes(&self) -> Vec<u8> {
         serde_json::to_vec(&SnapshotRef {
+            version: SNAPSHOT_VERSION,
             engine: self.ex.engine(),
             state: &self.state,
             driver: self.driver.snapshot(),
@@ -614,6 +638,7 @@ impl Core {
     pub fn account_json(&self, account: AccountId) -> Option<Value> {
         let e = self.ex.engine();
         let a = e.account(account)?;
+        let m = e.margin(account)?;
         let mut positions = Vec::new();
         for (i, p) in a.positions.iter().enumerate() {
             if p.qty == 0 {
@@ -625,19 +650,59 @@ impl Core {
             let last = self.state.last[i];
             let scale = 10i128.pow(inst.qty_decimals);
             let upnl = last.map_or(0, |l| ((l - avg) as i128 * p.qty as i128 / scale) as i64);
+            // A short is bought in when equity falls under 30% of the shorts' value. With everything else
+            // held still, that happens when this one's price rises by (equity - maintenance) / (1.3 x qty).
+            let buy_in_px = e.risk_mark(s).filter(|_| p.qty < 0).map(|mark| {
+                let room = (m.equity - m.maintenance) as i128 * scale * 100;
+                let per_unit = (100 + rmx_core::MAINTENANCE_PCT) * -(p.qty as i128);
+                cents((mark as i128 + room.div_euclid(per_unit)).max(0) as i64)
+            });
             positions.push(json!({
                 "symbol": inst.symbol,
                 "qty": dec(p.qty as i128, inst.qty_decimals),
+                "side": if p.qty < 0 { "short" } else { "long" },
                 "avgPx": cents(avg),
                 "last": last.map(cents),
                 "unrealizedPnl": cents(upnl),
+                "realizedPnl": cents(self.state.realized_pnl(account, s)),
+                "locked": cents(p.locked),
+                "buyInPx": buy_in_px,
             }));
         }
+        let realized: Cents = (0..INSTRUMENTS.len())
+            .map(|i| self.state.realized_pnl(account, SymbolId(i as u16)))
+            .sum();
+        let status = if m.short_value == 0 {
+            "none"
+        } else if m.equity < m.maintenance {
+            "buy_in"
+        } else if m.equity * 2 < m.maintenance * 3 {
+            "warning"
+        } else {
+            "ok"
+        };
+        let last_buy_in = self.state.last_buy_in.get(&account).map(|(s, q, px, ts)| {
+            json!({
+                "symbol": INSTRUMENTS[s.0 as usize].symbol,
+                "qty": dec(*q as i128, INSTRUMENTS[s.0 as usize].qty_decimals),
+                "mark": cents(*px),
+                "ts": ts,
+            })
+        });
         let (tier, vol) = e.fee_tier(account)?;
         Some(json!({
             "cash": cents(a.cash),
             "reserved": cents(a.reserved),
             "equity": cents(self.equity(account)?),
+            "marginUsed": cents(a.margin),
+            "available": cents(m.available),
+            "shortValue": cents(m.short_value),
+            "maintenance": cents(m.maintenance),
+            "marginStatus": status,
+            "realizedPnl": cents(realized),
+            "borrowFees": cents(self.state.borrow_fees.get(&account).copied().unwrap_or(0)),
+            "borrowRatePct": dec(e.schedule().borrow_rate as i128, 4),
+            "lastBuyIn": last_buy_in,
             "positions": positions,
             "season": self.season.json(),
             "feeTier": tier,

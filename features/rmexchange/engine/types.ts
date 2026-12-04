@@ -96,10 +96,28 @@ export interface Season {
 
 export interface Position {
   symbol: string;
+  /** Negative for a short. */
   qty: Dec;
+  side?: 'long' | 'short';
   avgPx: Dec;
   last: Dec | null;
   unrealizedPnl: Dec;
+  /** Season realized P&L on this symbol, before fees. */
+  realizedPnl?: Dec;
+  /** A short's cash collateral: its proceeds plus the extra 50% initial margin. */
+  locked?: Dec;
+  /** A short's estimated buy-in price (others held still); null for longs. */
+  buyInPx?: Dec | null;
+}
+
+/** `none` without shorts; `warning` when equity is under 1.5x maintenance; `buy_in` below maintenance. */
+export type MarginStatus = 'none' | 'ok' | 'warning' | 'buy_in';
+
+export interface BuyInNotice {
+  symbol: string;
+  qty: Dec;
+  mark: Dec;
+  ts: number;
 }
 
 export interface Account {
@@ -113,6 +131,21 @@ export interface Account {
   volume30d: Dec;
   /** The 30-day volume that reaches the next tier; null at Tier 3. */
   nextTierAt: Dec | null;
+  /** Cash locked as short collateral. The margin fields are absent from an exchange without shorting. */
+  marginUsed?: Dec;
+  /** Free cash: cash less `reserved` and `marginUsed`. */
+  available?: Dec;
+  /** Market value of all shorts. */
+  shortValue?: Dec;
+  /** Equity the shorts need (30% of `shortValue`); below it, they are bought in. */
+  maintenance?: Dec;
+  marginStatus?: MarginStatus;
+  realizedPnl?: Dec;
+  /** Borrow fees paid this season. */
+  borrowFees?: Dec;
+  /** Daily borrow fee on a short's value, percent. */
+  borrowRatePct?: Dec;
+  lastBuyIn?: BuyInNotice | null;
 }
 
 export interface NewOrderRequest {
@@ -186,6 +219,7 @@ export interface Firm {
 export type ExchangeErrorCode =
   | 'insufficient_funds'
   | 'insufficient_position'
+  | 'insufficient_margin'
   | 'market_closed'
   | 'post_only_would_cross'
   | 'unknown_symbol'
