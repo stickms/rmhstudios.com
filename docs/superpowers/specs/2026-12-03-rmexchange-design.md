@@ -285,6 +285,9 @@ its pooled annualised Sharpe of 1-minute P&L after fees is ≤ 8 with no single 
 annualised per class: a stock-only strategy over in-session minutes (390 × 252 = 98,280 a year), anything trading
 crypto over every minute (525,600 a year). Rationale: a member gets about a month per season, so an edge should be
 findable within a season (t ≈ 2 over ~30 days needs an annualised Sharpe of roughly 5–7) but not revealed by one week.
+Round 5 status (firms competing back, calm breaks): edges 1, 5 and 6 meet the bar and every market target passes on all
+five seeds; edge 3 is below t 1, and the pegged-maker references for edges 2 and 4 now lose (firms step inside them
+and take them on sharp moves), so those two need a different reference or retuning.
 
 ## rmx-server
 
