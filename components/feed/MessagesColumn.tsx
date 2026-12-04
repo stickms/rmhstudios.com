@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { CheckCheck, Moon, Pin, Search, SquarePen } from 'lucide-react';
 import { IconButton } from '@/components/ui/icon-button';
 import { Spinner } from '@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
+import { InboxRowSkeletons } from './InboxRowSkeleton';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { SearchField } from '@/components/ui/search-field';
@@ -100,9 +103,9 @@ export function MessagesColumn({
   const initialFetched = useRef(initialData != null);
 
   const { t } = useTranslation('feed');
-  const { data: session } = useSession();
+  const { data: session, isPending: sessionPending } = useSession();
   const navigate = useNavigate();
-  // Steel M9: the inbox and search results replace their spinners; rows that join the list later (the next page, a
+  // Steel M9: the inbox and search results replace their skeleton rows; rows that join the list later (the next page, a
   // new conversation) fade one by one. While a folder loads the keys are empty, so its first page is a new baseline.
   const listArrival = useArrival(!loading);
   const searchArrival = useArrival(!searching);
@@ -316,6 +319,12 @@ export function MessagesColumn({
 
   const flyoverEnd = useFlyoverEnd(!hasMore && !loading && !loadingMore);
 
+  // While the session is still resolving on the client, the inbox's rows hold their place: the sign-in prompt is only
+  // for a visitor the session knows is signed out (it used to flash for everyone on a cold load).
+  if (!session && sessionPending) {
+    return <InboxRowSkeletons kind="conversation" label={t('loading-conversations', { defaultValue: 'Loading conversations…' })} />;
+  }
+
   if (!session) {
     return (
       <EmptyState
@@ -380,9 +389,11 @@ export function MessagesColumn({
 
       {query.trim() ? (
         searching ? (
-          <div className="flex items-center justify-center py-12">
-            <Spinner size={24} />
-          </div>
+          <InboxRowSkeletons
+            kind="conversation"
+            count={3}
+            label={t('searching', { defaultValue: 'Searching...' })}
+          />
         ) : searchResults.length === 0 ? (
           <p className={cn('t-body py-8 text-site-text-muted', searchArrival)}>
             {t('no-search-results', { defaultValue: 'No people or messages match your search.' })}
@@ -402,21 +413,26 @@ export function MessagesColumn({
             ))}
           </div>
         )
-      ) : loading ? (
-        <div className="flex items-center justify-center py-12">
-          <Spinner size={24} />
-        </div>
-      ) : conversations.length === 0 && folder !== 'all' ? (
+      ) : (
+        <>
+          {/* Requests and Saved Messages (M2) head the All folder whatever the list holds, so they stay put while it
+              loads and are there in an empty inbox. */}
+          {folder === 'all' && (
+            <div>
+              <RequestsEntry />
+              <SavedMessagesRow />
+            </div>
+          )}
+          {loading ? (
+            <InboxRowSkeletons
+              kind="conversation"
+              label={t('loading-conversations', { defaultValue: 'Loading conversations…' })}
+            />
+          ) : conversations.length === 0 && folder !== 'all' ? (
         <p className={cn('t-body py-8 text-site-text-muted', listArrival)}>
           {t('no-messages-yet', { defaultValue: 'No messages yet' })}
         </p>
       ) : conversations.length === 0 ? (
-        <>
-          {/* Saved Messages (M2) is always there, even in an empty inbox. */}
-          <div className={listArrival}>
-            <RequestsEntry />
-            <SavedMessagesRow />
-          </div>
           <EmptyState
             className={listArrival}
             title={t('no-messages-yet', { defaultValue: 'No messages yet' })}
@@ -429,12 +445,9 @@ export function MessagesColumn({
               </Button>
             }
           />
-        </>
       ) : (
         <>
           <div className={listArrival}>
-            {folder === 'all' && <RequestsEntry />}
-            {folder === 'all' && <SavedMessagesRow />}
             {conversations.map((conv) => (
               <ConversationRow
                 key={conv.id}
@@ -450,9 +463,11 @@ export function MessagesColumn({
           </div>
 
           {loadingMore && (
-            <div className="flex items-center justify-center py-8">
-              <Spinner />
-            </div>
+            <InboxRowSkeletons
+              kind="conversation"
+              count={2}
+              label={t('loading-more-conversations', { defaultValue: 'Loading more conversations…' })}
+            />
           )}
 
           {!hasMore && conversations.length > 0 && (
@@ -462,6 +477,8 @@ export function MessagesColumn({
           )}
 
           <div ref={sentinelRef} className="h-1" />
+        </>
+      )}
         </>
       )}
 
@@ -665,9 +682,24 @@ function NewChatDialog({
           />
         </div>
         <div className="max-h-[50vh] overflow-y-auto">
-          {loading ? (
-            <div className="flex justify-center py-8">
-              <Spinner size={20} />
+          {/* A typeahead: the people already listed stay while the next term is looked up; only the first lookup draws
+              placeholder rows, in ListRow's own size (a 36px avatar beside a name and a handle). */}
+          {loading && users.length === 0 ? (
+            <div aria-busy="true">
+              <LoadingStatus label={t('searching', { defaultValue: 'Searching...' })} />
+              {['45%', '35%', '50%'].map((w) => (
+                <div key={w} className="flex min-h-11 items-center gap-3 py-2" aria-hidden>
+                  <Skeleton className="size-9 shrink-0 rounded-full" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex h-5 items-center">
+                      <Skeleton className="h-3.5" style={{ inlineSize: w }} />
+                    </div>
+                    <div className="flex h-4 items-center">
+                      <Skeleton className="h-3 w-[30%]" />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           ) : users.length === 0 ? (
             <p className="py-8 text-center text-sm text-site-text-muted">
@@ -676,7 +708,7 @@ function NewChatDialog({
                 : t('type-to-search-people', { defaultValue: 'Type a name to search.' })}
             </p>
           ) : (
-            <ul className="flex flex-col">
+            <ul className="flex flex-col" aria-busy={loading || undefined}>
               {users.map((u) => (
                 <li key={u.id}>
                   <ListRow className="items-center gap-3" disabled={starting === u.id} onClick={() => start(u.id)}>

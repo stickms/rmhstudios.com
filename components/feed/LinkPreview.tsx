@@ -7,6 +7,7 @@ import { ogOembedApi } from '@/lib/unfurl/oembed.contract';
 import { hostOf } from '@/lib/unfurl/parse';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { LinkPreviewSkeleton } from './LinkPreviewSkeleton';
 
 interface OgData {
   title: string | null;
@@ -41,7 +42,7 @@ export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewP
   // page with many links would otherwise fan out N `/api/oembed` requests during
   // hydration (each one a server-side external fetch). Already-cached URLs skip
   // the observer entirely.
-  const { ref, visible } = useNearViewport<HTMLDivElement>('400px 0px', ogCache.has(url));
+  const { ref, visible } = useNearViewport<HTMLElement>('400px 0px', ogCache.has(url));
   const [data, setData] = useState<OgData | null>(() => ogCache.get(url) ?? null);
   const [loading, setLoading] = useState(() => !ogCache.has(url));
   const [imgError, setImgError] = useState(false);
@@ -90,14 +91,8 @@ export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewP
 
   if (loading) {
     // The ref lives on the placeholder so the observer has a target to watch while the preview is still deferred; it
-    // is the compact card's height, so most cards land without moving the row.
-    return (
-      <div
-        ref={ref}
-        aria-hidden
-        className={cn('h-20 rounded-site border border-site-border bg-site-bg-subtle', className)}
-      />
-    );
+    // is the compact card's own frame, so most cards land without moving the row.
+    return <LinkPreviewSkeleton ref={ref} className={className} />;
   }
 
   if (!data || empty) return null;

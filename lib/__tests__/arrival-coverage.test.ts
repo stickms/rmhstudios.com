@@ -20,6 +20,12 @@ import { describe, expect, it } from 'vitest';
 const PLACEHOLDER_ONLY: Record<string, string> = {
   'components/ui/skeletons/UserRowSkeleton.tsx': 'a person row placeholder for dialog lists; each caller owns the swap',
   'components/feed/SearchHitRowSkeleton.tsx': 'search result placeholders; components/feed/ExploreColumn.tsx swaps them',
+  'components/feed/InboxRowSkeleton.tsx':
+    'inbox row placeholders; MessagesColumn and NotificationsColumn swap them (useArrival / useArrivingKeys there)',
+  'components/feed/conversation/ThreadSkeleton.tsx':
+    'message placeholders in a thread; ConversationView and GroupChatView swap them (useArrival there)',
+  'components/feed/group-chat/GroupComposerPending.tsx':
+    "the group composer's frame while the group loads; GroupChatView swaps the whole column (useArrival there)",
   'components/ui/skeleton.tsx': 'the primitive itself (SkeletonText draws Skeleton lines); each caller owns the swap',
   'components/feed/FeedRowSkeleton.tsx': 'a home-feed row placeholder; components/feed/HomeFeed.tsx swaps it',
   'components/steam/LibraryHomePage.tsx':

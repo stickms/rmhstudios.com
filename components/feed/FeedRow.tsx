@@ -21,6 +21,7 @@ import { useAppliedContentWarning } from '@/components/feed/use-show-content-war
 import { feedKickerLabel } from '@/components/feed/kicker-labels';
 import { usePostAction } from '@/components/feed/feed-nav';
 import { postLinkPreviewUrl, textWithoutPreviewedLink } from '@/lib/feed/first-link';
+import { LinkPreviewSkeleton } from '@/components/feed/LinkPreviewSkeleton';
 
 /** The post menu's rows and dialogs: fetched the first time a row's three dots are used, never with the feed. */
 const loadFeedRowMenu = () => import('@/components/feed/FeedRowMenu');
@@ -245,7 +246,7 @@ export const FeedRow = memo(function FeedRow({ item }: { item: FeedItem }) {
       )}
       {/* The link card is the row link's sibling: an anchor cannot sit inside another. */}
       {linkPreviewUrl && !pending ? (
-        <ArrivalSuspense fallback={<div aria-hidden className="mt-3 h-20" />}>
+        <ArrivalSuspense fallback={<LinkPreviewSkeleton className="mt-3" />}>
           <LinkPreview url={linkPreviewUrl} className="mt-3" onUnavailable={() => setPreviewFailed(true)} />
         </ArrivalSuspense>
       ) : null}
