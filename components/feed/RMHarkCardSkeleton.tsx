@@ -45,6 +45,25 @@ export function RMHarkCardSkeletons({ count = 4 }: { count?: number }) {
   );
 }
 
+/**
+ * A `VirtualPostList`'s first page before it arrives (tag, community and series pages): card placeholders in the list's
+ * own row wrapper (`px-3 pt-3`), with one translated status naming the wait.
+ */
+export function VirtualPostListSkeleton({ count = 4, label }: { count?: number; label: string }) {
+  return (
+    <div aria-busy="true" className="w-full">
+      <span role="status" className="sr-only">
+        {label}
+      </span>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="px-3 pt-3">
+          <RMHarkCardSkeleton lines={RUN_LINES[i % RUN_LINES.length]} media={i === 1} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** A spine station (`SpineStation`, a `t-label` heading with a hollow dot) whose words are still on their way. */
 export function SpineStationSkeleton({ width = '5rem' }: { width?: string }) {
   return (

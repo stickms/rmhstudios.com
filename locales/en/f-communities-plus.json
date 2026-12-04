@@ -162,6 +162,7 @@
   "kind-quote": "Quote",
   "kind-text": "Text",
   "load-more": "Load more",
+  "loading-posts": "Loading posts…",
   "locked-badge": "Private",
   "locked-explainer": "This is a private community. Its posts, members and events are only visible to members.",
   "locked-members_one": "{{count}} member",

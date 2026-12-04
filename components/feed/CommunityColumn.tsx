@@ -14,6 +14,7 @@ import {
  Gamepad2,
 } from'lucide-react';
 import { CommunityPlusBody } from'@/components/communities/CommunityPlusBody';
+import type { CommunityExtrasDTO } from '@/lib/communities/plus';
 import { MemberSanctionMenu } from'@/components/communities/SanctionDialog';
 import { CommunityStandingNotice, useMyStanding } from'@/components/communities/CommunityStandingNotice';
 import { listSanctionsApi } from'@/lib/communities/bans.contract';
@@ -100,6 +101,7 @@ export function CommunityColumn({
  initialCommunity,
  initialItems,
  initialPinned,
+ initialExtras,
  initialTab,
 }: {
  /** s10-07: the route's `?tab=` (only `events` is read). */
@@ -111,6 +113,8 @@ export function CommunityColumn({
  initialItems?: FeedItem[] | null;
  /** s09-06: the pinned posts the loader read with the first page. */
  initialPinned?: FeedItem[] | null;
+ /** The page's extras (rules, related, flairs, roles) the loader read with it, so they are in the first paint. */
+ initialExtras?: CommunityExtrasDTO | null;
 }) { const fmt = useLocaleFormat(); 
  const { t } = useTranslation('feed');
  const refusalText = useRefusalText();
@@ -406,6 +410,7 @@ export function CommunityColumn({
  items={items}
  setItems={setItems}
  initialPinned={initialPinned ?? null}
+ initialExtras={initialExtras ?? null}
  initialTab={initialTab}
  composerLocked={standing?.kind ==='timeout'}
  />

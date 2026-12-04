@@ -58,7 +58,9 @@ function TagPage() {
   const { data } = Route.useLoaderData() as unknown as { data: TagFeedResult };
   return (
     <PageFrame>
-      <TagColumn tag={tag} initialData={data} />
+      {/* Keyed by tag: a tag-to-tag navigation mounts a fresh column that takes the loader's first page, instead of
+          keeping the old one, ignoring the new loader data and fetching again behind a placeholder. */}
+      <TagColumn key={tag} tag={tag} initialData={data} />
     </PageFrame>
   );
 }

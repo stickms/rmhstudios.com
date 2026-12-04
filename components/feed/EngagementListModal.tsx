@@ -1,6 +1,8 @@
 import { useEffect, useState } from'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from'@tanstack/react-router';
-import { Spinner } from'@/components/ui/spinner';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
+import { UserRowSkeletons } from '@/components/ui/skeletons/UserRowSkeleton';
 import { Dialog, DialogContent, DialogTitle } from'@/components/ui/dialog';
 import { UserAvatar } from'./UserAvatar';
 import { useArrival } from '@/components/ui/arrive';
@@ -24,12 +26,16 @@ interface EngagementListModalProps {
 }
 
 export function EngagementListModal({ open, onClose, postId, commentId, type }: EngagementListModalProps) {
+ const { t } = useTranslation('feed');
  const [users, setUsers] = useState<EngagementUser[]>([]);
- const [loading, setLoading] = useState(false);
- // Steel M9: the list replaces the spinner.
+ // Starts loading: the dialog mounts open and its first frame is the wait, not "No likes yet".
+ const [loading, setLoading] = useState(open);
+ // Steel M9: the list replaces its skeleton rows.
  const arrival = useArrival(!loading);
 
- const title = type ==='likes'?'Liked by':'reRMHark\u2019d by';
+ const title = type ==='likes'
+ ? t('liked-by', { defaultValue: 'Liked by' })
+ : t('rermharkd-by', { defaultValue: "reRMHark'd by" });
  const base = commentId
  ? `/api/rmharks/${postId}/comment/${commentId}`
  : `/api/rmharks/${postId}`;
@@ -59,7 +65,9 @@ export function EngagementListModal({ open, onClose, postId, commentId, type }: 
  {users.length === 0 && !loading && (
  <div className={cn('flex flex-col items-center justify-center py-12 px-5 text-center', arrival)}>
  <p className="text-site-text font-medium mb-1">
- No {type ==='likes'?'likes':'reRMHarks'} yet
+ {type ==='likes'
+ ? t('no-likes-yet', { defaultValue: 'No likes yet' })
+ : t('no-rermharks-yet', { defaultValue: 'No reRMHarks yet' })}
  </p>
  </div>
  )}
@@ -77,7 +85,7 @@ export function EngagementListModal({ open, onClose, postId, commentId, type }: 
  <UserAvatar user={user} linkToProfile={false} />
  <div className="min-w-0">
  <p className="font-semibold text-site-text text-sm truncate">
- {user.name || user.username ||'Unknown'}
+ {user.name || user.username || t('unknown-user', { defaultValue: 'Unknown' })}
  </p>
  {user.handle && (
  <p className="text-xs text-site-text-muted truncate"><Handle handle={user.handle} /></p>
@@ -87,9 +95,11 @@ export function EngagementListModal({ open, onClose, postId, commentId, type }: 
  ))}
 
  {loading && (
- <div className="flex justify-center py-6">
- <Spinner size={20} />
- </div>
+ <>
+ <LoadingStatus />
+ {/* People rows at the rows' own size: a first page fills the dialog, a next page adds two. */}
+ <UserRowSkeletons count={users.length === 0 ? 6 : 2} />
+ </>
  )}
  </div>
  </DialogContent>

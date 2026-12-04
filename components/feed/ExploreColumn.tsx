@@ -6,7 +6,8 @@ import { Rss } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
-import { PostListSkeleton } from '@/components/ui/skeletons/PostCardSkeleton';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
+import { SearchHitRowSkeletons } from './SearchHitRowSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useFlyoverEnd } from '@/components/flyover/useFlyoverEnd';
 import { SearchHitSection, useKindHeading } from '@/components/search/SearchHitRow';
@@ -361,7 +362,11 @@ export function ExploreColumn({
           blogPosts={blogPosts}
         />
       ) : loading && !hasResults ? (
-        <PostListSkeleton count={6} />
+        // Results are rows on the spine with no avatar and no action row: reserve those, on the same spine.
+        <Spine aria-busy="true">
+          <LoadingStatus label={t('searching', { defaultValue: 'Searching...' })} />
+          <SearchHitRowSkeletons count={6} />
+        </Spine>
       ) : !hasResults && !loading ? (
         <EmptyState
           className={arrival}

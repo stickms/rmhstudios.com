@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from'react';
 import { useTranslation } from'react-i18next';
 import { UserAvatar } from'@/components/ui/UserAvatar';
-import { Spinner } from'@/components/ui/spinner';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
+import { UserRowSkeletons } from '@/components/ui/skeletons/UserRowSkeleton';
 import { Dialog, DialogContent, DialogTitle } from'@/components/ui/dialog';
 import { Link } from'@tanstack/react-router';
 import { useSession } from'@/components/Providers';
@@ -217,9 +218,11 @@ export function SocialListModal({ open, onClose, userId, type, canManage, ownerN
  ))}
 
  {loading && (
- <div className="flex justify-center py-6">
- <Spinner size={20} />
- </div>
+ <>
+ <LoadingStatus />
+ {/* People rows at the rows' own size: a first page fills the dialog, a next page adds two. */}
+ <UserRowSkeletons count={users.length === 0 ? 6 : 2} action={!!session} />
+ </>
  )}
 
  <div ref={sentinelRef} className="h-1"/>
