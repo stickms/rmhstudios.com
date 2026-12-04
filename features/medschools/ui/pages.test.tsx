@@ -542,6 +542,16 @@ describe('LivePage', () => {
       type: 'HOLD',
       programs: 'md,do',
     });
+    // The search reaches the API as its own `q`, beside every other filter.
+    expect(resolveLiveFilters({ q: 'duke', programs: [...all] }, undefined)).toEqual({ q: 'duke' });
+  });
+  it('has a search box holding the URL\'s q, and the feed is the query for that q', () => {
+    h.search = { q: 'duke' };
+    const html = withClient(seedLive([ev('s1')], [school('duke')], { q: 'duke' }), <LivePage />);
+    expect(html).toMatch(/<input[^>]*aria-label="Search events"[^>]*>/);
+    expect(html).toMatch(/<input[^>]*value="duke"/);
+    // Seeded under the q key only: a row on the page proves the feed asked for `q=duke`.
+    expect(html).toContain('href="/med/duke"');
   });
   it('uses mergeLiveHead, refetches on the live signal and polls (60 s, 5 min while the stream is up)', () => {
     const src = root('./useLiveFeed.ts');

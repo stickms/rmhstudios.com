@@ -1360,8 +1360,18 @@ while open, so "Add to list" is its one ink primary. Endpoints `POST me/lists/im
 - **Activity rail.** `ui/shell/MedApp.tsx` mounts the lazy rail beside the page (>= 1280px only; neither rendered nor
   fetched below; it used to be the Steel shell's margin takeover). `ui/rail/ActivityRail.tsx` uses `useLiveFeed` (60 s
   head refetch, M9 fade) and one `IntersectionObserver` on the sentinel through `useSentinel` to load older pages: data
-  loading only, so B3's no-decorative-observer rule is untouched. Server side it is the live endpoint with `q` (name,
-  short name or an exact state code), `state` and `types`.
+  loading only, so B3's no-decorative-observer rule is untouched. Server side it is the live endpoint with `q` (see
+  "Search" below), `state` and `types`.
+- **Search (owner 2026-12-04).** The index, the live page (`?q=`, a box first in its toolbar, 250 ms debounce) and the
+  rail share one matcher, `engine/school-search.ts` (pure, client-safe): every word typed must match a word or the start
+  of one in any name the school goes by (registry, alias keys, the curated `SEARCH_TERMS`: Pritzker, Geffen, WashU,
+  UTSW ...), its city, state code or name or degree; or its initials ("UCLA", "HMS", "TUSM" with the school suffixes);
+  or "U" plus a name word ("UPenn"); or a word with one typo from five letters, two from eight. Generic words
+  ("university", "school", "of") are skipped; one or two letters match only a whole word, a code or initials.
+  `searchSchools` keeps only the best tier reached (exact, prefix, loose), so a typo widens only when nothing matches as
+  typed. The live reader resolves `q` to school ids with it (`schoolIdsMatching`). The list import keeps the stricter
+  `schoolMatches` (`engine/school-names.ts`), which must name one school. Tests: `engine/school-search.test.ts` runs the
+  real registry.
 - **When results arrive.** `GET /schools/$slug/arrivals`: weekday and Eastern-hour counts and per-cycle first and median
   report days, aggregated in SQL from ADMIT and SDN events with an exact time (SDN midnights are day-only and excluded).
   Aggregates only; a cycle needs 3 events; the arrays are empty (and the section hidden) under 10 events.

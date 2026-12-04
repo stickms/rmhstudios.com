@@ -379,10 +379,14 @@
   .medapp-toolbar > .medapp-toolbar__grow {
     flex: 1 1 280px;
   }
-  .medapp-toolbar > :not(.medapp-toolbar__grow) {
+  .medapp-toolbar > :not(.medapp-toolbar__grow, .medapp-toolbar__full) {
     flex: 1 1 150px;
     max-inline-size: 220px;
   }
+}
+/* A search on a row of its own above the toolbar's selects (the live page: four selects already fill a row). */
+.medapp-toolbar > .medapp-toolbar__full {
+  flex-basis: 100%;
 }
 /* The filters of a page (toolbar, program pills, the preferences line) as one group, 12px apart. */
 .medapp-filters {

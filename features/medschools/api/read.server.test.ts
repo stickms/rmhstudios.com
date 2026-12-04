@@ -641,13 +641,17 @@ describe('the program set on the list and the live feed (owner 2026-11-23)', () 
     expect(a.where.school).toEqual({ active: true, state: { in: ['NC', 'TX'] } });
   });
 
-  it('searches any name a school is known by (the index matcher), an exact state code; filters state and types', async () => {
+  it('searches any name a school is known by (the index matcher), its place and acronyms; filters state and types', async () => {
     m.medSchool.findMany.mockResolvedValue([
-      { id: 's-duke', name: 'Duke University', shortName: 'Duke', aliases: [] },
+      { id: 's-duke', slug: 'duke', name: 'Duke University', shortName: 'Duke', city: 'Durham', state: 'NC', degree: 'MD', aliases: [] },
       {
         id: 's-usc',
+        slug: 'university-of-southern-california',
         name: 'University of Southern California',
         shortName: 'USC',
+        city: 'Los Angeles',
+        state: 'CA',
+        degree: 'MD',
         aliases: [{ sourceKey: 'keck-school-of-medicine-of-the-university-of-southern-california' }],
       },
     ]);
@@ -657,19 +661,15 @@ describe('the program set on the list and the live feed (owner 2026-11-23)', () 
     };
     expect(a.where.eventType).toEqual({ in: ['ACCEPTANCE', 'REJECTION'] });
     expect(a.where.school).toEqual({ active: true, state: { in: ['NC'] } });
-    expect(a.where.AND).toEqual([
-      {
-        school: {
-          OR: [{ id: { in: ['s-duke'] } }],
-        },
-      },
-    ]);
+    expect(a.where.AND).toEqual([{ school: { id: { in: ['s-duke'] } } }]);
+    const schoolOf = (i: number) =>
+      (m.medCycleEvent.findMany.mock.calls[i]![0] as { where: { AND: { school: unknown }[] } }).where.AND[0]!.school;
     await getLive({ q: 'Keck' }, NOW);
-    const k = m.medCycleEvent.findMany.mock.calls[1]![0] as { where: { AND: { school: { OR: unknown[] } }[] } };
-    expect(k.where.AND[0]!.school.OR).toEqual([{ id: { in: ['s-usc'] } }]);
+    expect(schoolOf(1)).toEqual({ id: { in: ['s-usc'] } });
     await getLive({ q: 'nc' }, NOW);
-    const b = m.medCycleEvent.findMany.mock.calls[2]![0] as { where: { AND: { school: { OR: unknown[] } }[] } };
-    expect(b.where.AND[0]!.school.OR).toContainEqual({ state: 'NC' });
+    expect(schoolOf(2)).toEqual({ id: { in: ['s-duke'] } });
+    await getLive({ q: 'los angeles' }, NOW);
+    expect(schoolOf(3)).toEqual({ id: { in: ['s-usc'] } });
   });
 });
 

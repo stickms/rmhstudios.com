@@ -85,7 +85,7 @@ export default function ActivityRail() {
         </div>
         <MedSearch
           aria-label={t('rail-search-label', { defaultValue: 'Search activity' })}
-          placeholder={t('rail-search-placeholder', { defaultValue: 'School or state' })}
+          placeholder={t('rail-search-hint', { defaultValue: 'School, city or state' })}
           maxLength={Q_MAX}
           value={text}
           onValueChange={(v) => {
