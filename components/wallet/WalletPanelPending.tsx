@@ -14,6 +14,9 @@ import { Switch } from '@/components/ui/switch';
 import GiftingLinks from '@/components/gifting/GiftingLinks';
 import { StatementPanelPending } from './StatementFigures';
 
+/** The switch is drawn disabled at its default until the stake loads; it changes nothing. */
+const noop = () => undefined;
+
 export { StatementPanelPending };
 
 /** The goals tab's intro: static, so it never waits. */
@@ -250,7 +253,7 @@ export function VaultPending() {
             {t('auto-reinvest-hint', { defaultValue: 'Interest compounds into your stake daily' })}
           </p>
         </div>
-        <Switch checked={false} disabled aria-labelledby="stake-auto-reinvest-pending" />
+        <Switch checked={false} onCheckedChange={noop} disabled aria-labelledby="stake-auto-reinvest-pending" />
       </div>
     </section>
   );
