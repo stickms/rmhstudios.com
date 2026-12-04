@@ -254,6 +254,7 @@ The `exchange` compose service is off until both of these are in `.env.productio
    the deploy. While the profile is off, deploy.sh only warns and the site deploy goes on.
 
 Start it the first time with `docker compose -p rmhstudios-prod --env-file .env.production --profile exchange up -d exchange`.
-A deploy retags `rmhstudios-prod-exchange:latest`, but the `dc up` it runs does not restart a profile service. Until
-deploy.sh restarts it, run that same command after each deploy to roll out a new engine build. It recovers from its
-latest snapshot and the journal.
+Each deploy retags `rmhstudios-prod-exchange:latest`, then runs `dc up -d` with no service list. Compose picks the
+`exchange` service up only if it reads `COMPOSE_PROFILES` from `--env-file`. This has not been checked on the VPS's
+Compose version. After the first enabled deploy, check that `docker ps` shows the exchange on the new image. If it
+does not, run the command above after each deploy. The engine recovers from its latest snapshot and the journal.
