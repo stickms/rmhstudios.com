@@ -8,6 +8,11 @@ import { hydratedNumberFormat } from "@/lib/access/prefs"
  * (the old `rounded-(--app-radius)` arbitrary form was recognised and deduped).
  * Colour utilities (`bg-app-surface`, …) need nothing: any colour value is accepted.
  *
+ * The site tier's `rounded-site` / `rounded-site-sm` (app/globals/comfort-suite.css) are registered the same way.
+ * Unregistered, `cn('rounded-site-sm', 'rounded-full')` kept both and the stylesheet's order decided, so every round
+ * skeleton (an avatar, a disc) drew as a rounded square. `lib/__tests__/site-radius-merge.test.ts` keeps the list
+ * equal to the CSS.
+ *
  * The same holds for E2's named steps (app/globals.css, "E2 type scale"): `text-micro` must
  * dedupe against `text-sm` as a font size (not be read as a colour, which would drop an earlier
  * `text-white`), and `z-popover` must replace a dialog's `z-50`, exactly as `text-[10px]` and
@@ -20,6 +25,9 @@ export const TYPE_SCALE_STEPS = [
 export const Z_LAYER_NAMES = [
   "content", "topbar", "hub-overlay", "palette", "popover", "call", "call-dialog",
 ] as const
+
+/** The site tier's radius tokens (`--radius-site*` in app/globals/comfort-suite.css). */
+export const SITE_RADIUS_STEPS = ["site", "site-sm"] as const
 
 export type ClassValue =
   | string
@@ -49,7 +57,7 @@ export function clsx(...inputs: ClassValue[]): string {
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      radius: ["app", "app-sm", "app-lg"],
+      radius: ["app", "app-sm", "app-lg", ...SITE_RADIUS_STEPS],
       shadow: ["app", "app-sm"],
       text: [...TYPE_SCALE_STEPS],
     },
