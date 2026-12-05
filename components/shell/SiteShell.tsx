@@ -20,7 +20,7 @@ interface SiteShellProps {
  *
  * Phone: one column, the page title scrolls, the globe is the only fixed element apart from the owner's exception
  * (L1a, 2026-11-20): one floating-actions pill in the bottom-right lane. Desktop: a sidebar of the
- * sections, the content, and a margin; the frame is capped at 1240px (site-shell.css), and the globe is in the
+ * sections at the window's edge, the content, and a margin, spanning the window (site-shell.css), and the globe is in the
  * sidebar's own sticky box, so it moves with the sidebar and nothing on a desktop page is fixed.
  *
  * This file is markup: it calls no hook, and which columns show is CSS (grid and media queries), so the shell is

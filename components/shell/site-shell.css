@@ -5,9 +5,12 @@
 
    PHONE (< 1024px, L1): one column, 18px side padding, 16px top padding plus the safe-area inset. No fixed header; the
    page title scrolls. The globe (globe-nav.css) is the only fixed element.
-   DESKTOP (>= 1024px, L2, L3): a frame capped at 1240px and centred. 220px sidebar, the content, and (from 1280px, unless
-   the page opts out) a 320px margin. Columns are divided by 1px rules the full height of the frame: the rule is the
-   inline-start border of the content and of the margin, which run the height of the page.
+   DESKTOP (>= 1024px, L2, L3; owner, 2026-12-05: "i dont want the traditional 'sidebar' or anything (move it more to
+   the left like how shopify has it)"): the frame starts at the window's inline-start edge, as shopify.com/editions'
+   does, not centred. A 176px column of words, the content, and (from 1280px, unless the page opts out) a 320px margin.
+   No rules between the columns: the words hang at one edge of the window, the margin at the other, and the page runs
+   edge to edge between them. Reading content keeps its 640px measure (L5) at the start of its column; the flyover's sky
+   fills the rest.
 
    A page opts out of the margin by rendering <NoMargin /> (components/shell/NoMargin.tsx), a marker this file reads
    with :has(), so the server HTML already has the two-column frame. */
@@ -72,10 +75,9 @@
 
 @media (min-width: 1024px) {
   .site-shell__frame {
+    --shell-nav: 176px;
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
-    max-inline-size: 1240px;
-    margin-inline: auto;
+    grid-template-columns: var(--shell-nav) minmax(0, 1fr);
     min-block-size: 100dvh;
   }
 
@@ -106,7 +108,7 @@
     inset-block-start: 16px;
     margin-block-start: 16px;
     block-size: calc(100dvh - 32px);
-    padding: 6px 24px 16px;
+    padding: 6px 20px 16px;
     /* Never a scrollbar (owner, 2026-11-12): the lists give way to the globe and the foot instead. */
     overflow: hidden;
   }
@@ -116,14 +118,8 @@
     padding-inline: 48px;
     padding-block-start: 26px;
     padding-block-end: 64px;
-    border-inline-start: 1px solid var(--site-border);
   }
 
-  /* A page that is a drawing needing the width (`FullFrame`, Explore's index) widens the frame to 1680px, so a wide
-     screen is not two empty bands around a 1240px strip. */
-  .site-shell__frame:has([data-shell-frame='full']) {
-    max-inline-size: 1680px;
-  }
 
   /* L5: reading content is capped at 640px. A page that fills its column says so with `wide`. */
   .site-main [data-slot='site-main-column']:not([data-wide]) {
@@ -134,7 +130,7 @@
 /* L2: the three-column frame. L3: pages with no margin keep two columns at every width. */
 @media (min-width: 1280px) {
   .site-shell__frame:not(:has([data-shell-margin='off'])) {
-    grid-template-columns: 220px minmax(0, 1fr) 320px;
+    grid-template-columns: var(--shell-nav) minmax(0, 1fr) 320px;
   }
   .site-shell__frame:not(:has([data-shell-margin='off'])) .site-main {
     padding-inline: 40px;
@@ -143,7 +139,6 @@
   .site-shell__frame:not(:has([data-shell-margin='off'])) .site-margin {
     display: flex;
     flex-direction: column;
-    border-inline-start: 1px solid var(--site-border);
     padding: 22px 24px;
   }
 }
@@ -185,9 +180,7 @@
 }
 .site-sidebar__more {
   flex: 1 1 0;
-  margin-block-start: 22px;
-  padding-block-start: 14px;
-  border-block-start: 1px solid var(--site-border);
+  margin-block-start: 26px;
 }
 .site-sidebar__sections > .site-sidebar__list,
 .site-sidebar__more > .site-sidebar__list {

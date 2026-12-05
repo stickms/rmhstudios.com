@@ -27,8 +27,8 @@
 }
 
 /* DESKTOP (owner, 2026-11-12: the globe is the liquid globe on desktop too, larger, and it expands when clicked).
-   Docked it is a 124px ball at the foot of the sidebar: the frame is capped at 1240px and centred, the sidebar's
-   padding is 24px, so its left edge is that far in. Open it travels to the middle of the window and grows to 440px.
+   Docked it is a 124px ball at the foot of the column of words: the frame starts at the window's edge and the column's
+   padding is 20px, so its left edge is that far in. Open it travels to the middle of the window and grows to 440px.
    The sidebar's words still navigate (G9); the globe carries every destination.
 
    THE DOCK IS NOT FIXED HERE (owner, 2026-11-13: "globe doesn't seem to follow page overscrolling properly and floats
@@ -43,7 +43,7 @@
   .globe-nav {
     --globe-d: 124px;
     --globe-open-d: 440px;
-    --globe-start: calc(max(0px, (100vw - 1240px) / 2) + 24px);
+    --globe-start: 20px;
     /* 26px off the edge, plus the sidebar's foot under it: the primary, the handle and their gaps (site-shell.css). */
     --globe-bottom: 94px;
     --globe-shift: calc(50vw - var(--globe-start) - var(--globe-d) / 2);
@@ -64,7 +64,7 @@
   }
   .globe-nav .globe-nav__dock {
     position: absolute;
-    inset-inline-start: 24px;
+    inset-inline-start: 20px;
     /* The box ends 16px above the bottom of the window. */
     inset-block-end: calc(var(--globe-bottom) - 16px);
     translate: none;
