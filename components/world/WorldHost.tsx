@@ -12,17 +12,23 @@ const EXPLORE_VIEW = 'rmh-world-explore';
  * Opens and closes the world (docs/world.md). Mounted once in the shell, it renders nothing until it is asked: `~`,
  * the `?world` address, or Explore's button, which all go through `requestWorld` (lib/world/open.ts). Explore opens in
  * the world on a wide window unless the reader has gone back to its search view this session, or motion is off. The
- * world itself (three.js and the overlay) loads only when it opens. Moving to another page closes it.
+ * world itself (three.js and the overlay) loads only when it opens. Closing plays the opening backwards first; moving
+ * to another page closes it at once.
  */
 export function WorldHost() {
   const pathname = useRenderedPathname();
   const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const openRef = useRef(false);
   openRef.current = open;
 
-  const close = useCallback(() => {
+  const closed = useCallback(() => {
     setOpen(false);
+    setLeaving(false);
     if (window.location.pathname === '/explore') writeString(EXPLORE_VIEW, 'search', { storage: 'session' });
+  }, []);
+  const close = useCallback(() => {
+    if (openRef.current) setLeaving(true);
   }, []);
 
   useEffect(() => {
@@ -31,7 +37,10 @@ export function WorldHost() {
       if (kind === 'close') return close();
       if (!worldAvailable()) return;
       if (kind === 'toggle' && openRef.current) close();
-      else setOpen(true);
+      else {
+        setLeaving(false);
+        setOpen(true);
+      }
     };
     window.addEventListener(WORLD_EVENT, on);
     return () => window.removeEventListener(WORLD_EVENT, on);
@@ -40,6 +49,7 @@ export function WorldHost() {
   // On arrival at a page: `?world` opens it anywhere; Explore opens in it by default.
   useEffect(() => {
     setOpen(false);
+    setLeaving(false);
     const params = new URLSearchParams(window.location.search);
     const root = document.documentElement;
     const wide = window.matchMedia('(min-width: 1024px)').matches;
@@ -55,7 +65,7 @@ export function WorldHost() {
   if (!open) return null;
   return (
     <Suspense fallback={null}>
-      <WorldOverlay onClose={close} />
+      <WorldOverlay leaving={leaving} onLeave={close} onClosed={closed} />
     </Suspense>
   );
 }

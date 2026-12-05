@@ -1,6 +1,6 @@
 /**
  * The page as the world reads it (docs/world.md): blocks in the page's own pixels, read from the DOM by `collect.ts`
- * and laid on the road by `engine.ts`. `y` grows down the page, as in the DOM; the camera travels toward larger `y`.
+ * and laid on the bent sheet by `engine.ts`. `y` grows down the page, as in the DOM.
  */
 export type BlockKind = 'heading' | 'media' | 'text' | 'link';
 
@@ -17,12 +17,16 @@ export interface WorldBlock {
   words: number;
   image?: string;
   href?: string;
+  /** A heading's font size in px, and whether it is the page's own title (h1), which lies flat. */
+  fontSize?: number;
+  level?: 1 | 2;
 }
 
 export interface WorldPage {
-  /** The column's width: the road's. */
+  /** The column's width, and its start edge's distance from the window's left. */
   width: number;
-  /** The height of the part of the page the road covers. */
+  left: number;
+  /** The height of the part of the page the world covers. */
   length: number;
   title: string;
   /** The site's sections, in the index's order. */

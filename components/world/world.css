@@ -1,5 +1,5 @@
-/* The world (components/world/, docs/world.md): a full-window layer over the page while it is open. The canvas fills
-   it, and the words over the canvas are the edition's mono notes in the theme's ink. On iOS the layer is absolute at
+/* The world (components/world/, docs/world.md): a full-window layer over the page while it is open. Two canvases fill
+   it: the 3D one and, over it, the 2D one for rulers and labels, which takes no pointer. On iOS the layer is absolute at
    the scroll position instead of fixed (the iOS edge contract: a fixed full-window layer tints Safari's bars), and
    the page cannot scroll under it either way. */
 
@@ -33,6 +33,10 @@ html.ios-webkit .world {
   touch-action: none;
 }
 
+.world__ink {
+  pointer-events: none;
+}
+
 .world__panel {
   position: absolute;
   inset-block-start: 50%;
@@ -58,8 +62,8 @@ html.ios-webkit .world {
   letter-spacing: -0.03em;
 }
 
-/* The scroll hint at the bottom centre, until the reader first moves along the road. It sits on the dark floor, so
-   it takes the floor's line colour, which the engine writes to `--world-lite`, rather than the page's ink. */
+/* The scroll hint at the bottom centre, until the reader first moves the page. It sits over the near end of the
+   sheet, which is the page's own ground, so it takes the page's ink. */
 .world__hint {
   position: absolute;
   inset-block-end: 24px;
@@ -70,7 +74,6 @@ html.ios-webkit .world {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  color: var(--world-lite, var(--site-text));
   pointer-events: none;
   transition: opacity 240ms linear;
 }
@@ -85,9 +88,9 @@ html.ios-webkit .world {
   block-size: 18px;
 }
 
+/* Back sits low on the start edge, 10px in and 96px up, as the edition's corner button does. */
 .world__back {
   position: absolute;
-  inset-block-end: 20px;
-  inset-inline-start: 20px;
-  color: var(--world-lite, var(--site-text));
+  inset-block-end: 96px;
+  inset-inline-start: 10px;
 }

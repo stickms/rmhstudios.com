@@ -58,9 +58,10 @@ export function collectPage(doc: Document = document): WorldPage | null {
     const title = tidy((heading as HTMLElement | null)?.innerText ?? heading?.textContent, 90) || tidy(text, 90);
     const link = (el.matches('a[href]') ? el : el.querySelector('a[href]')) as HTMLAnchorElement | null;
     const src = img && img.naturalWidth > 0 ? img.currentSrc || img.src : undefined;
+    const kind = kindOf(el, text, img);
     blocks.push({
       id: blocks.length,
-      kind: kindOf(el, text, img),
+      kind,
       x: Math.max(0, Math.round(r.left - colRect.left)),
       y: Math.round(y),
       w: Math.round(Math.min(r.width, width)),
@@ -70,6 +71,9 @@ export function collectPage(doc: Document = document): WorldPage | null {
       words: words(text),
       image: src && /^(https?:|\/)/.test(src) ? src : undefined,
       href: link?.getAttribute('href') ?? undefined,
+      ...(kind === 'heading'
+        ? { fontSize: parseFloat(getComputedStyle(el.querySelector('h1, h2, h3, .t-title') ?? el).fontSize) || 32, level: el.matches('h1, .page-heading') ? (1 as const) : (2 as const) }
+        : {}),
     });
   }
   if (blocks.length === 0) return null;
@@ -79,5 +83,5 @@ export function collectPage(doc: Document = document): WorldPage | null {
   const title = tidy(doc.querySelector('.page-heading .t-title, h1')?.textContent, 80) || tidy(doc.title, 80);
   const win = doc.defaultView;
   const view = Math.max(0, Math.min(length, (win?.scrollY ?? 0) + (win?.innerHeight ?? 0) / 2 - top));
-  return { width, length, title, sections, blocks, view };
+  return { width, left: Math.round(colRect.left), length, title, sections, blocks, view };
 }

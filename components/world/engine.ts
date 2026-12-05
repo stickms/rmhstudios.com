@@ -1,39 +1,73 @@
 /**
- * The world's renderer (docs/world.md): three.js over one canvas, loaded only when the world opens. The page becomes a
- * road: its column is a long sheet in the page's own ground colour, bent sideways and rising to the horizon over a dark
- * floor, with its blocks lying on it as thin slabs faced with their words and pictures, its title and headings standing
- * up as extruded letters, and its distance ticked off along both edges. Scrolling (the wheel, a drag, the arrow keys)
- * moves the camera along the road; nothing is played.
+ * The world's renderer (docs/world.md): three.js over one canvas, plus a 2D canvas over it for the lines and words,
+ * loaded only when the world opens.
+ *
+ * The camera does not travel. The page lies on a sheet bent into a fixed side profile in front of it: flat near the
+ * camera, curling up into a wall far away. Scrolling slides the page along that bend, so what has been read climbs
+ * the wall and what comes next arrives from under the camera. Opening animates from the flat page, seen straight down
+ * at one sheet pixel per screen pixel, to the bend; closing plays it backwards. One world unit is one CSS pixel.
+ *
+ * On the sheet: every block is a slab that grows thicker the farther up the bend it is, with walls, an outline and a
+ * shadow from a key light. Headings stand up as extruded letters that turn when the pointer touches them, and the
+ * page's title lies flat as extruded letters. Rulers tick off the page's rows along both edges, and posts carry
+ * labels on leader lines. Beside the sheet: a black floor with a scrolling grid and travelling pulses, wireframe
+ * solids, rolling cubes and plotted curves.
  *
  * Its frame loop runs only while the world is open and the tab is visible, and stops on `dispose()` (the rAF
  * allowlist, lib/__tests__/raf-loop-allowlist.test.ts).
  */
 import * as THREE from 'three';
-import { clamp } from '@/lib/core/math';
+import { clamp, lerp } from '@/lib/core/math';
 import { mulberry32 } from '@/lib/core/rng';
 import type { WorldBlock, WorldPage } from './page';
 
-export interface WorldLabels {
-  /** Already translated, with `{{name}}` slots. */
-  pageWidth: string;
-  pageLength: string;
-  wordsAxis: string;
-}
-
 export interface WorldState {
-  /** How far along the road the camera is, 0 to 1. */
-  progress: number;
+  /** The page row at the middle of the window. */
+  row: number;
 }
 
 export interface World {
+  /** Play the opening backwards, then call `done`. */
+  leave(done: () => void): void;
   dispose(): void;
 }
 
-const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => String(v[k] ?? ''));
-const smooth = (x: number) => {
-  const k = clamp(x, 0, 1);
-  return k * k * (3 - 2 * k);
-};
+export interface WorldOptions {
+  canvas: HTMLCanvasElement;
+  /** The 2D canvas over the 3D one, for rulers, labels and plots. */
+  ink: HTMLCanvasElement;
+  host: HTMLElement;
+  page: WorldPage;
+  onState: (s: WorldState) => void;
+  /** A slab with a link was clicked. */
+  onLink: (href: string) => void;
+}
+
+// The bend and the camera. Strip length, the reference camera the far end turns to face, the exponential ramp that
+// keeps most of the strip flat, the camera's resting pitch and field of view, the opening's length, when slabs start
+// to rise, and how much the curled part darkens.
+const BELOW = 4;
+const REF_HEIGHT = 1.015;
+const REF_BACK = -1;
+const SHARPNESS = 6.54;
+const PITCH = THREE.MathUtils.degToRad(-30.2);
+const FOV_FLAT = 50;
+const FOV_BENT = 45;
+const DURATION = 0.8;
+const RISE_AT = 0.35;
+const SHADE = 0.215;
+const DARK = 0.73;
+const SEGMENTS = 64;
+// The key light: azimuth -41deg, elevation 35deg. A shadow falls this far across and down the page per pixel of height.
+const LIGHT_AZ = THREE.MathUtils.degToRad(-41);
+const LIGHT_EL = THREE.MathUtils.degToRad(35);
+const SHADOW_X = (Math.sin(LIGHT_AZ) * Math.cos(LIGHT_EL)) / Math.sin(LIGHT_EL);
+const SHADOW_ROW = (Math.cos(LIGHT_AZ) * Math.cos(LIGHT_EL)) / Math.sin(LIGHT_EL);
+
+const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+const easeOutCubic = (x: number) => 1 - (1 - x) ** 3;
+const easeOutQuart = (x: number) => 1 - (1 - x) ** 4;
+const ramp = (u: number) => Math.expm1(SHARPNESS * u) / Math.expm1(SHARPNESS);
 
 /** A CSS colour (any syntax the browser knows, oklch included) as a three.js colour, through a 1px canvas. */
 function cssColor(css: string): THREE.Color {
@@ -46,67 +80,48 @@ function cssColor(css: string): THREE.Color {
   return new THREE.Color().setRGB(r / 255, gr / 255, b / 255, THREE.SRGBColorSpace);
 }
 
-/**
- * The theme read into the world's four colours. `paper` is the road (the page's ground), `ink` the words on it,
- * `floor` the dark space the road runs over and `lite` the lines and notes drawn on the floor. A light theme keeps its
- * own ground for the road and darkens it for the floor; a dark theme lifts its ground a little for the road.
- */
-function themeColors(host: HTMLElement) {
-  const cs = getComputedStyle(host);
-  const bg = cssColor(cs.getPropertyValue('--site-bg').trim() || cs.backgroundColor);
-  const ink = cssColor(cs.getPropertyValue('--site-text').trim() || cs.color);
-  const black = new THREE.Color(0, 0, 0);
-  const light = bg.r * 0.2126 + bg.g * 0.7152 + bg.b * 0.0722 > 0.4;
-  const paper = light ? bg.clone() : bg.clone().lerp(ink, 0.12);
-  const floor = light ? bg.clone().lerp(black, 0.975) : bg.clone().lerp(black, 0.6);
-  const lite = light ? bg.clone() : ink.clone();
-  return {
-    paper,
-    ink,
-    floor,
-    lite,
-    /** A step from the road's colour toward its ink. */
-    mix: (k: number) => paper.clone().lerp(ink, k),
-    /** A step from the floor toward its lines. */
-    dim: (k: number) => floor.clone().lerp(lite, k),
-    font: cs.getPropertyValue('--site-font-sans').trim() || 'sans-serif',
-    mono: cs.getPropertyValue('--site-font-mono').trim() || 'monospace',
-    dir: (document.documentElement.dir || 'ltr') as CanvasDirection,
-  };
-}
-type Theme = ReturnType<typeof themeColors>;
-
-/** A three.js colour (linear) as a CSS colour (sRGB), for the canvases and the overlay's notes. */
+/** A three.js colour (linear) as a CSS colour (sRGB), for the canvases. */
 const rgba = (c: THREE.Color, a = 1) => {
   const o = { r: 0, g: 0, b: 0 };
   c.getRGB(o, THREE.SRGBColorSpace);
   return `rgba(${Math.round(o.r * 255)},${Math.round(o.g * 255)},${Math.round(o.b * 255)},${a})`;
 };
 
-function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, lineH: number, maxLines: number) {
+function themeOf(host: HTMLElement) {
+  const cs = getComputedStyle(host);
+  const paper = cssColor(cs.getPropertyValue('--site-bg').trim() || cs.backgroundColor);
+  const ink = cssColor(cs.getPropertyValue('--site-text').trim() || cs.color);
+  return {
+    paper,
+    ink,
+    white: new THREE.Color(1, 1, 1),
+    font: cs.getPropertyValue('--site-font-sans').trim() || 'sans-serif',
+    mono: cs.getPropertyValue('--site-font-mono').trim() || 'monospace',
+    dir: (document.documentElement.dir || 'ltr') as CanvasDirection,
+  };
+}
+type Theme = ReturnType<typeof themeOf>;
+
+function wrapLines(g: CanvasRenderingContext2D, text: string, maxW: number, maxLines: number): string[] {
+  const out: string[] = [];
   let line = '';
-  let n = 0;
   for (const w of text.split(' ')) {
     const next = line ? `${line} ${w}` : w;
     if (g.measureText(next).width > maxW && line) {
-      g.fillText(line, x, y + n * lineH);
+      out.push(line);
       line = w;
-      n++;
-      if (n >= maxLines) return n;
+      if (out.length >= maxLines) return out;
     } else {
       line = next;
     }
   }
-  if (line && n < maxLines) {
-    g.fillText(line, x, y + n * lineH);
-    n++;
-  }
-  return n;
+  if (line && out.length < maxLines) out.push(line);
+  return out;
 }
 
-/** A block's face: the panel, its title and text, and its picture when the picture allows being read. */
+/** A block's face: the page's ground with the block's title, text and picture on it, as the page shows them. */
 function blockTexture(b: WorldBlock, t: Theme, anisotropy: number): THREE.CanvasTexture {
-  const scale = Math.min(1.5, 768 / b.w, 768 / b.h);
+  const scale = Math.min(2, 1024 / b.w, 1024 / b.h);
   const cw = Math.max(32, Math.round(b.w * scale));
   const ch = Math.max(16, Math.round(b.h * scale));
   const c = document.createElement('canvas');
@@ -118,32 +133,31 @@ function blockTexture(b: WorldBlock, t: Theme, anisotropy: number): THREE.Canvas
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = anisotropy;
   const draw = (img?: HTMLImageElement) => {
-    g.fillStyle = rgba(t.mix(0.05));
+    g.fillStyle = rgba(t.paper);
     g.fillRect(0, 0, cw, ch);
-    g.strokeStyle = rgba(t.ink, 0.22);
-    g.lineWidth = 1;
-    g.strokeRect(0.5, 0.5, cw - 1, ch - 1);
-    let textW = cw - 20;
+    let textW = cw - 24 * scale;
     if (img) {
       const iw = b.kind === 'media' ? cw : cw * 0.42;
       const ratio = Math.max(iw / img.naturalWidth, ch / img.naturalHeight);
       const sw = iw / ratio;
       const sh = ch / ratio;
       g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, cw - iw, 0, iw, ch);
-      textW = cw - iw - 20;
+      textW = cw - iw - 24 * scale;
     }
     if (textW > 40) {
-      const size = Math.max(10, Math.round(15 * scale));
-      const x = t.dir === 'rtl' ? cw - 10 : 10;
-      g.textAlign = 'start';
-      g.fillStyle = rgba(t.ink);
+      const size = 15 * scale;
+      const x = t.dir === 'rtl' ? cw - 12 * scale : 12 * scale;
       g.textBaseline = 'top';
+      g.fillStyle = rgba(t.ink);
       g.font = `600 ${size}px ${t.font}`;
-      const used = wrap(g, b.title, x, 10, textW, size * 1.25, 2);
-      const small = Math.max(9, size - 3);
-      g.fillStyle = rgba(t.ink, 0.62);
+      const head = wrapLines(g, b.title, textW, 2);
+      head.forEach((l, i) => g.fillText(l, x, 10 * scale + i * size * 1.3));
+      const small = 14 * scale;
+      g.fillStyle = rgba(t.ink, 0.7);
       g.font = `400 ${small}px ${t.font}`;
-      wrap(g, b.body, x, 14 + used * size * 1.25, textW, small * 1.35, Math.floor((ch - 24 - used * size * 1.25) / (small * 1.35)));
+      const top = 14 * scale + head.length * size * 1.3;
+      const rows = Math.floor((ch - top - 8 * scale) / (small * 1.4));
+      if (rows > 0) wrapLines(g, b.body, textW, rows).forEach((l, i) => g.fillText(l, x, top + i * small * 1.4));
     }
     tex.needsUpdate = true;
   };
@@ -158,428 +172,1088 @@ function blockTexture(b: WorldBlock, t: Theme, anisotropy: number): THREE.Canvas
   return tex;
 }
 
-/** Words in white on clear, fitted to `w` by `h` page pixels, for the extruded letters (tinted per layer). */
-function letterTexture(text: string, w: number, h: number, t: Theme, weight = 700): { tex: THREE.CanvasTexture; h: number } {
-  const scale = Math.min(2, 1600 / w);
-  const cw = Math.round(w * scale);
+/** Text in white on clear, `h` page pixels tall, at twice the page's resolution, with each glyph's span. */
+function letterCanvas(text: string, w: number, h: number, size: number, t: Theme) {
+  const k = 2;
   const c = document.createElement('canvas');
   const g = c.getContext('2d')!;
-  let size = Math.max(12, Math.round(h * 0.82 * scale));
-  g.font = `${weight} ${size}px ${t.font}`;
-  const width = g.measureText(text).width;
-  if (width > cw * 0.98) size = Math.max(12, Math.floor((size * cw * 0.98) / width));
-  const ch = Math.ceil(size * 1.22);
-  c.width = cw;
-  c.height = ch;
+  const font = `600 ${size * k}px ${t.font}`;
+  g.font = font;
+  const width = Math.min(w * k, Math.ceil(g.measureText(text).width) + 4 * k);
+  c.width = Math.max(4, width);
+  c.height = Math.max(4, Math.round(h * k));
+  g.font = font;
   g.direction = t.dir;
-  g.font = `${weight} ${size}px ${t.font}`;
   g.fillStyle = '#fff';
   g.textBaseline = 'middle';
-  g.textAlign = 'start';
-  g.fillText(text, t.dir === 'rtl' ? cw : 0, ch / 2, cw);
+  g.textAlign = t.dir === 'rtl' ? 'right' : 'left';
+  g.fillText(text, t.dir === 'rtl' ? c.width : 0, c.height / 2, c.width);
+  // Glyph spans, only for scripts drawn one glyph per character; anything else turns as one piece.
+  const simple = t.dir !== 'rtl' && /^[ -ɏḀ-ỿ]*$/.test(text);
+  const spans: [number, number][] = [];
+  if (simple) {
+    let x = 0;
+    let upto = '';
+    for (const ch of text) {
+      upto += ch;
+      const nx = Math.min(c.width, g.measureText(upto).width);
+      if (ch.trim()) spans.push([x / k, nx / k]);
+      x = nx;
+    }
+  } else {
+    spans.push([0, c.width / k]);
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return { tex, h: ch / scale };
+  return { tex, width: c.width / k, height: c.height / k, spans: spans.filter((s) => s[1] > s[0]) };
 }
 
-/** A line of text standing in the world, always facing the camera, its height in page pixels. */
-function label(text: string, color: THREE.Color, font: string, height: number, opts: { alpha?: number; end?: boolean; underline?: boolean } = {}): THREE.Sprite {
-  const size = 48;
-  const c = document.createElement('canvas');
-  const g = c.getContext('2d')!;
-  g.font = `${font.includes('mono') ? 400 : 600} ${size}px ${font}`;
-  const lines = text.split('\n');
-  c.width = Math.ceil(Math.max(...lines.map((l) => g.measureText(l).width))) + 8;
-  c.height = Math.ceil(size * 1.25 * lines.length + (opts.underline ? 14 : 0));
-  g.font = `${font.includes('mono') ? 400 : 600} ${size}px ${font}`;
-  g.fillStyle = rgba(color, opts.alpha ?? 1);
-  g.textBaseline = 'top';
-  lines.forEach((l, i) => g.fillText(l, 4, i * size * 1.25));
-  if (opts.underline) g.fillRect(4, c.height - 5, c.width - 8, 3);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: true }));
-  const k = height / size;
-  s.scale.set(c.width * k, c.height * k, 1);
-  s.center.set(opts.end ? 1 : 0, 0);
-  return s;
+/** Quads stacked `depth` deep behind a face, the front quad in `top` and the rest in `wall`, as one geometry. */
+function stackGeometry(x0: number, x1: number, y0: number, y1: number, u0: number, u1: number, depth: number, top: THREE.Color, wall: THREE.Color) {
+  const layers = Math.max(4, Math.ceil(depth));
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+  for (let i = layers; i >= 0; i--) {
+    const z = (-depth * i) / layers;
+    const c = i === 0 ? top : wall;
+    const n = pos.length / 3;
+    pos.push(x0, y0, z, x1, y0, z, x0, y1, z, x1, y1, z);
+    uv.push(u0, 0, u1, 0, u0, 1, u1, 1);
+    for (let k = 0; k < 4; k++) col.push(c.r, c.g, c.b);
+    idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  return g;
 }
 
-/** How high a block's slab stands off the road, by what it is. */
-const thickness = (b: WorldBlock) => (b.kind === 'media' ? 10 : b.kind === 'text' ? 6 : 3);
+/** A tesseract's 16 corners and 32 edges, turned in 4D and projected to 3D each frame. */
+function tesseract(size: number, mat: THREE.LineBasicMaterial) {
+  const verts: number[][] = [];
+  for (let i = 0; i < 16; i++) verts.push([i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 1 : -1]);
+  const edges: [number, number][] = [];
+  for (let i = 0; i < 16; i++) for (let b = 0; b < 4; b++) if (!(i & (1 << b))) edges.push([i, i | (1 << b)]);
+  const g = new THREE.BufferGeometry();
+  const arr = new Float32Array(edges.length * 6);
+  const attr = new THREE.BufferAttribute(arr, 3);
+  g.setAttribute('position', attr);
+  const line = new THREE.LineSegments(g, mat);
+  const turn = (time: number) => {
+    const a = time * 0.5;
+    const b = time * 0.31;
+    const p = verts.map(([x, y, z, w]) => {
+      const x1 = x * Math.cos(a) - w * Math.sin(a);
+      const w1 = x * Math.sin(a) + w * Math.cos(a);
+      const z1 = z * Math.cos(b) - w1 * Math.sin(b);
+      const w2 = z * Math.sin(b) + w1 * Math.cos(b);
+      const k = (size * 0.5) / (2.6 - w2);
+      return [x1 * k, y * k, z1 * k];
+    });
+    edges.forEach(([i, j], n) => arr.set([...p[i], ...p[j]], n * 6));
+    attr.needsUpdate = true;
+  };
+  turn(0);
+  return { line, turn };
+}
 
-export function createWorld(canvas: HTMLCanvasElement, host: HTMLElement, page: WorldPage, labels: WorldLabels, onState: (s: WorldState) => void): World {
-  const t = themeColors(host);
-  host.style.setProperty('--world-lite', rgba(t.lite));
-  const W = page.width;
+/** The wireframe solids that stand beside the sheet, in turn: torus, icosahedron, trefoil, sphere, Möbius strip, helix, saddle, tesseract. */
+function solid(kind: number, size: number, mat: THREE.LineBasicMaterial): { obj: THREE.LineSegments; turn?: (t: number) => void } {
+  const r = size / 2;
+  const wire = (g: THREE.BufferGeometry) => {
+    const w = new THREE.WireframeGeometry(g);
+    g.dispose();
+    return new THREE.LineSegments(w, mat);
+  };
+  const lines = (pts: number[]) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    return new THREE.LineSegments(g, mat);
+  };
+  switch (kind % 8) {
+    case 0:
+      return { obj: wire(new THREE.TorusGeometry(r * 0.7, r * 0.26, 8, 24)) };
+    case 1: {
+      const ico = new THREE.IcosahedronGeometry(r, 0);
+      const edges = new THREE.EdgesGeometry(ico);
+      ico.dispose();
+      return { obj: new THREE.LineSegments(edges, mat) };
+    }
+    case 2:
+      return { obj: wire(new THREE.TorusKnotGeometry(r * 0.55, r * 0.14, 64, 5)) };
+    case 3:
+      return { obj: wire(new THREE.SphereGeometry(r * 0.85, 14, 9)) };
+    case 4: {
+      const pts: number[] = [];
+      const at = (u: number, v: number) => {
+        const k = 1 + (v / 2) * Math.cos(u / 2);
+        return [k * Math.cos(u) * r * 0.7, (v / 2) * Math.sin(u / 2) * r * 0.7, k * Math.sin(u) * r * 0.7];
+      };
+      for (let i = 0; i < 48; i++) {
+        const u0 = (i / 48) * Math.PI * 2;
+        const u1 = ((i + 1) / 48) * Math.PI * 2;
+        for (const v of [-1, 0, 1]) pts.push(...at(u0, v), ...at(u1, v));
+        pts.push(...at(u0, -1), ...at(u0, 1));
+      }
+      return { obj: lines(pts) };
+    }
+    case 5: {
+      const pts: number[] = [];
+      for (let i = 0; i < 180; i++) {
+        const a0 = (i / 180) * Math.PI * 8;
+        const a1 = ((i + 1) / 180) * Math.PI * 8;
+        pts.push(Math.cos(a0) * r * 0.5, (i / 180 - 0.5) * size, Math.sin(a0) * r * 0.5);
+        pts.push(Math.cos(a1) * r * 0.5, ((i + 1) / 180 - 0.5) * size, Math.sin(a1) * r * 0.5);
+      }
+      return { obj: lines(pts) };
+    }
+    case 6: {
+      const pts: number[] = [];
+      const n = 10;
+      const y = (x: number, z: number) => (x * x - z * z) * r * 0.45;
+      for (let i = 0; i <= n; i++) {
+        const a = (i / n) * 2 - 1;
+        for (let j = 0; j < n; j++) {
+          const b0 = (j / n) * 2 - 1;
+          const b1 = ((j + 1) / n) * 2 - 1;
+          pts.push(a * r, y(a, b0), b0 * r, a * r, y(a, b1), b1 * r);
+          pts.push(b0 * r, y(b0, a), a * r, b1 * r, y(b1, a), a * r);
+        }
+      }
+      return { obj: lines(pts) };
+    }
+    default: {
+      const { line, turn } = tesseract(size, mat);
+      return { obj: line, turn };
+    }
+  }
+}
+
+/** A mesh whose vertices are page points (x, row, lift), re-laid on the bend whenever the page or the bend moves. */
+interface Bent {
+  obj: THREE.Mesh | THREE.Line;
+  src: Float32Array;
+  pos: THREE.BufferAttribute;
+  col?: THREE.BufferAttribute;
+  base?: Float32Array;
+  r0: number;
+  r1: number;
+  /** Lift is in slab heights (the block's thickness there), or in pixels grown in with the opening. */
+  lift: 'slab' | 'px';
+  /** A shadow: moved along the light by the slab's height. */
+  shadow?: boolean;
+  block?: Slab;
+}
+
+interface Slab {
+  b: WorldBlock;
+  depth: number;
+  x0: number;
+  x1: number;
+  /** Hinged up about its bottom edge by a click: the angle now, from, to, start time, and the row it was raised at. */
+  tilt: number;
+  tiltFrom: number;
+  tiltTo: number;
+  tiltAt: number;
+  tiltRow: number;
+  top?: THREE.Mesh;
+}
+
+interface Rigid {
+  obj: THREE.Object3D;
+  x: number;
+  row: number;
+  /** Height off the sheet, grown in with the opening; a function for the bobbing solids. */
+  lift: number | ((time: number) => number);
+  /** Extra turn of its first child about the surface's x axis, for floating buttons. */
+  pitch?: number;
+  spin?: number;
+  turn?: (t: number) => void;
+}
+
+interface Glyph {
+  mesh: THREE.Mesh;
+  hinge: THREE.Object3D;
+  /** A turn about the glyph's upright axis: start time, length, how far, and whether it is a full turn or a kick. */
+  t0: number;
+  dur: number;
+  amp: number;
+  kick: boolean;
+}
+
+export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldOptions): World {
+  const t = themeOf(host);
+  const VW = Math.max(320, canvas.clientWidth || window.innerWidth);
+  const H = Math.max(320, canvas.clientHeight || window.innerHeight);
   const L = page.length;
+  const T = (1 + BELOW) * H;
+  const DS = T / SEGMENTS;
+  const refY = REF_HEIGHT * H;
+  const refZ = REF_BACK * H;
+  /** Page x (from the column's start edge) to world x: the window's middle is 0. */
+  const X = (x: number) => page.left + x - VW / 2;
+
   const dpr = Math.min(window.devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.5 : 1.75);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: dpr < 1.5, powerPreference: 'high-performance' });
   renderer.setPixelRatio(dpr);
+  renderer.setSize(VW, H, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const g2 = ink.getContext('2d')!;
+  ink.width = Math.round(VW * dpr);
+  ink.height = Math.round(H * dpr);
 
   const scene = new THREE.Scene();
-  scene.background = t.floor;
-  scene.fog = new THREE.Fog(t.floor, 2600, 11000);
-  const camera = new THREE.PerspectiveCamera(50, 1, 4, 30000);
-  scene.add(new THREE.HemisphereLight(0xffffff, t.floor, 0.9));
-  const sun = new THREE.DirectionalLight(0xffffff, 0.9);
-  sun.position.set(-0.5, 1, 0.3);
-  scene.add(sun);
+  scene.background = new THREE.Color(0, 0, 0);
+  scene.fog = new THREE.Fog(0x000000, 11.3 * H, 12.9 * H);
+  const camera = new THREE.PerspectiveCamera(FOV_FLAT, VW / H, 4, 2e5);
 
   const disposables: { dispose(): void }[] = [];
-  const keep = <T extends { dispose(): void }>(d: T) => {
+  const keep = <D extends { dispose(): void }>(d: D) => {
     disposables.push(d);
     return d;
   };
 
-  // The road. `u` runs across the column (0 at its middle), `s` down the page (0 at the column's top). The road bends
-  // gently sideways, its edges curl up a little like a half-pipe, and its far end rises toward the horizon.
-  const S0 = -760;
-  const S1 = L + 1000;
-  const bend = (s: number) => W * 0.5 * Math.sin(Math.max(0, s) / 3400) * smooth(s / 2000);
-  const riseFrom = Math.max(1200, L * 0.4);
-  const rise = (s: number) => {
-    const k = Math.max(0, s - riseFrom) / Math.max(1, S1 - riseFrom);
-    return k * k * Math.min(2600, 600 + L * 0.3);
-  };
-  const pipe = (u: number) => {
-    const k = Math.min(1, Math.abs((2 * u) / W));
-    return 64 * k ** 4;
-  };
-  const P = (u: number, s: number, out = new THREE.Vector3()) => out.set(u + bend(s), rise(s) + pipe(u), -s);
-  const pa = new THREE.Vector3();
-  const pb = new THREE.Vector3();
-  const du = new THREE.Vector3();
-  const ds = new THREE.Vector3();
-  /** The point `lift` page pixels above the road at (u, s), along the road's normal there. */
-  const on = (u: number, s: number, lift = 0, out = new THREE.Vector3()) => {
-    du.subVectors(P(u + 2, s, pa), P(u - 2, s, pb));
-    ds.subVectors(P(u, s + 2, pa), P(u, s - 2, pb));
-    const n = du.cross(ds).normalize();
-    if (n.y < 0) n.negate();
-    return P(u, s, out).addScaledVector(n, lift);
-  };
-  /**
-   * Bend a flat geometry (x across, y down the page, z off the surface) onto the road, its middle at (cu, cs), its front
-   * facing up. A canvas texture on it has its top away from the camera, like words painted on a road, so it reads the
-   * right way up as the camera travels down the page.
-   */
-  const bendOnto = (geo: THREE.BufferGeometry, cu: number, cs: number, lift: number) => {
-    const pos = geo.getAttribute('position') as THREE.BufferAttribute;
-    const v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) {
-      on(cu + pos.getX(i), cs + pos.getY(i), lift + pos.getZ(i), v);
-      pos.setXYZ(i, v.x, v.y, v.z);
+  // ---- The bend ---------------------------------------------------------------------------------------------------
+  // A side profile of SEGMENTS straight pieces from the near end (strip distance 0, under the camera) to the far end
+  // (T). Each piece turns `e * ramp(u)` of the way to facing the reference camera, so the strip stays flat for most of
+  // its length and curls up at the end. `e` is the opening's progress: 0 is flat.
+  const nodeY = new Float64Array(SEGMENTS + 1);
+  const nodeZ = new Float64Array(SEGMENTS + 1);
+  const seg = new Float64Array(SEGMENTS);
+  const nodeA = new Float64Array(SEGMENTS + 1);
+  const buildBend = (e: number) => {
+    let y = 0;
+    let z = 0;
+    for (let h = 0; h < SEGMENTS; h++) {
+      const facing = Math.PI / 2 + Math.atan2(y - refY, refZ - z);
+      const a = e * ramp((h + 0.5) / SEGMENTS) * facing;
+      seg[h] = a;
+      y += Math.sin(a) * DS;
+      z -= Math.cos(a) * DS;
+      nodeY[h + 1] = y;
+      nodeZ[h + 1] = z;
     }
-    pos.needsUpdate = true;
-    geo.computeBoundingSphere();
-    return geo;
+    for (let k = 0; k <= SEGMENTS; k++) nodeA[k] = (seg[Math.max(0, k - 1)] + seg[Math.min(SEGMENTS - 1, k)]) / 2;
   };
-  /** A line along points on the road. */
-  const lineOn = (pts: THREE.Vector3[], mat: THREE.LineBasicMaterial) => {
-    const g = keep(new THREE.BufferGeometry().setFromPoints(pts));
-    const line = new THREE.Line(g, mat);
-    scene.add(line);
-    return line;
+  const at = { y: 0, z: 0, a: 0 };
+  /** The bend at strip distance `s`: height, depth and angle. Before the near end it runs on flat; past the far end, along its last piece. */
+  const bendAt = (s: number) => {
+    if (s <= 0) {
+      at.y = 0;
+      at.z = -s;
+      at.a = 0;
+    } else if (s >= T) {
+      const a = seg[SEGMENTS - 1];
+      at.y = nodeY[SEGMENTS] + Math.sin(a) * (s - T);
+      at.z = nodeZ[SEGMENTS] - Math.cos(a) * (s - T);
+      at.a = nodeA[SEGMENTS];
+    } else {
+      const k = Math.min(SEGMENTS - 1, Math.floor(s / DS));
+      const f = s / DS - k;
+      at.y = lerp(nodeY[k], nodeY[k + 1], f);
+      at.z = lerp(nodeZ[k], nodeZ[k + 1], f);
+      at.a = lerp(nodeA[k], nodeA[k + 1], f);
+    }
+    return at;
+  };
+  const place = (x: number, s: number, lift: number, out: THREE.Vector3) => {
+    const b = bendAt(s);
+    return out.set(x, b.y + Math.cos(b.a) * lift, b.z + Math.sin(b.a) * lift);
   };
 
-  const FLOOR = -90;
-  const midZ = -(S0 + S1) / 2;
+  // Where the middle of the window sits on the strip: where the resting camera's central ray meets the full bend.
+  buildBend(1);
+  let focusS = 2.7 * H;
+  let restDist = 1.97 * H;
+  for (let s = 0; s < T; s += 2) {
+    const b = bendAt(s);
+    const ahead = refZ - b.z;
+    if (ahead <= 0 || Math.atan2(refY - b.y, ahead) > -PITCH) continue;
+    focusS = s;
+    restDist = Math.hypot(refY - b.y, ahead);
+    break;
+  }
+  buildBend(0);
 
-  // The floor: dark, a grid every 200px, and wide rings on either side of the road.
-  {
-    const span = W + 14000;
-    const len = S1 - S0 + 14000;
-    const floor = new THREE.Mesh(keep(new THREE.PlaneGeometry(span, len)), keep(new THREE.MeshBasicMaterial({ color: t.floor })));
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, FLOOR - 1, midZ);
-    scene.add(floor);
-    const pts: number[] = [];
-    const x0 = -span / 2;
-    const z0 = midZ - len / 2;
-    for (let x = x0; x <= -x0; x += 200) pts.push(x, FLOOR, z0, x, FLOOR, z0 + len);
-    for (let z = z0; z <= z0 + len; z += 200) pts.push(x0, FLOOR, z, -x0, FLOOR, z);
+  /** Page row to strip distance: rows above the middle of the window are farther up the bend. */
+  let cur = 0;
+  const sOf = (row: number) => focusS + (cur - row);
+
+  // ---- The floor and the sheet -------------------------------------------------------------------------------------
+  // Both follow the bend. The floor is 49 windows wide and runs on 3H past both ends, so its far end is the wall at the
+  // horizon; it is black with a grid that scrolls with the page and pulses running up it. The sheet is the page's own
+  // ground, the window's width.
+  const fogU = { uFogNear: { value: 11.3 * H }, uFogFar: { value: 12.9 * H } };
+  const surface = (xs: [number, number], sigmas: number[], lift: number, mat: THREE.ShaderMaterial) => {
+    const n = sigmas.length;
+    const pos = new Float32Array(n * 2 * 3);
+    const sig = new Float32Array(n * 2);
+    const shade = new Float32Array(n * 2);
+    const idx: number[] = [];
+    for (let i = 0; i < n; i++) {
+      sig[i * 2] = sig[i * 2 + 1] = sigmas[i];
+      if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    }
     const g = keep(new THREE.BufferGeometry());
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    scene.add(new THREE.LineSegments(g, keep(new THREE.LineBasicMaterial({ color: t.dim(0.1) }))));
-    const ringMat = keep(new THREE.LineBasicMaterial({ color: t.dim(0.3) }));
-    const circle = keep(new THREE.BufferGeometry().setFromPoints(new THREE.EllipseCurve(0, 0, 1, 1, 0, Math.PI * 2).getPoints(128)));
-    for (const side of [-1, 1]) {
-      for (const at of [0.12, 0.62]) {
-        const s = L * at;
-        for (let r = 500; r <= 2300; r += 300) {
-          const ring = new THREE.LineLoop(circle, ringMat);
-          ring.rotation.x = -Math.PI / 2;
-          ring.scale.setScalar(r);
-          ring.position.set(bend(s) + side * (W / 2 + 1900), FLOOR, -s);
-          scene.add(ring);
+    const pa = new THREE.BufferAttribute(pos, 3);
+    const sa = new THREE.BufferAttribute(shade, 1);
+    g.setAttribute('position', pa);
+    g.setAttribute('aSig', new THREE.BufferAttribute(sig, 1));
+    g.setAttribute('aShade', sa);
+    g.setIndex(idx);
+    const mesh = new THREE.Mesh(g, keep(mat));
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    const v = new THREE.Vector3();
+    const relay = (e: number) => {
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < 2; j++) {
+          place(xs[j], sigmas[i], lift, v);
+          pos.set([v.x, v.y, v.z], (i * 2 + j) * 3);
+          shade[i * 2 + j] = 1 - SHADE * e * Math.max(0, Math.sin(at.a));
         }
       }
-    }
-  }
+      pa.needsUpdate = true;
+      sa.needsUpdate = true;
+    };
+    return { mesh, relay };
+  };
+  const nodes = Array.from({ length: SEGMENTS + 1 }, (_, k) => k * DS);
+  const floorU = {
+    ...fogU,
+    uRow0: { value: 0 },
+    uLeft: { value: VW / 2 },
+    uMinor: { value: VW / 60 },
+    uMajor: { value: VW / 6 },
+    uTime: { value: 0 },
+    uFade: { value: 0 },
+  };
+  const floor = surface(
+    [-24.5 * VW, 24.5 * VW],
+    [-3 * H, -1.5 * H, ...nodes, T + 1.5 * H, T + 3 * H],
+    -2,
+    new THREE.ShaderMaterial({
+      uniforms: floorU,
+      vertexShader: /* glsl */ `
+        attribute float aSig;
+        varying vec2 vP;
+        varying float vDepth;
+        void main() {
+          vP = vec2(position.x, aSig);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vDepth = -mv.z;
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform float uRow0, uLeft, uMinor, uMajor, uTime, uFade, uFogNear, uFogFar;
+        varying vec2 vP;
+        varying float vDepth;
+        float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+        // A line every 'cell' along c, w px wide on screen, fading where the lines crowd closer than a few pixels.
+        float grid(float c, float cell, float w) {
+          float px = max(fwidth(c), 1e-4);
+          float d = abs(fract(c / cell + 0.5) - 0.5) * cell / px;
+          return (1.0 - smoothstep(w * 0.5, w * 0.5 + 1.0, d)) * smoothstep(3.0, 9.0, cell / px);
+        }
+        void main() {
+          float x = vP.x + uLeft;
+          float row = uRow0 - vP.y;
+          float c = 0.0067 * max(grid(x, uMinor, 0.85), grid(row, uMinor, 0.85));
+          c += 0.02 * max(grid(x, uMajor, 0.85), grid(row, uMajor, 0.85));
+          c += 0.0056 * max(grid(x + row, uMajor * 2.0, 0.85), grid(x - row, uMajor * 2.0, 0.85));
+          // Pulses up half the major columns, at 495px/s give or take 40%, with a 300px tail.
+          float k = floor(x / uMajor + 0.5);
+          if (hash(k) < 0.5) {
+            float period = uMajor * 12.0;
+            float speed = 495.0 * (0.6 + 0.8 * hash(k + 3.1));
+            float head = mod(uTime * speed + hash(k + 7.7) * period, period);
+            float d = mod(head + row, period);
+            c += 0.4 * exp(-d * 3.0 / 300.0) * grid(x, uMajor, 1.36) * step(d, period * 0.5);
+          }
+          c *= uFade * (1.0 - smoothstep(uFogNear, uFogFar, vDepth));
+          gl_FragColor = vec4(vec3(c), 1.0);
+          #include <colorspace_fragment>
+        }`,
+      // Behind the sheet wherever they meet.
+      polygonOffset: true,
+      polygonOffsetFactor: 4,
+      polygonOffsetUnits: 4,
+    }),
+  );
+  const sheetU = { ...fogU, uColor: { value: t.paper.clone() } };
+  const sheet = surface(
+    [-VW / 2, VW / 2],
+    [-0.5 * H, ...nodes],
+    0,
+    new THREE.ShaderMaterial({
+      uniforms: sheetU,
+      vertexShader: /* glsl */ `
+        attribute float aShade;
+        varying float vShade;
+        varying float vDepth;
+        void main() {
+          vShade = aShade;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vDepth = -mv.z;
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        uniform float uFogNear, uFogFar;
+        varying float vShade;
+        varying float vDepth;
+        void main() {
+          gl_FragColor = vec4(uColor * vShade * (1.0 - smoothstep(uFogNear, uFogFar, vDepth)), 1.0);
+          #include <colorspace_fragment>
+        }`,
+      side: THREE.DoubleSide,
+    }),
+  );
 
-  // The road itself, its edges, and its distance ticked every 500px up both sides.
-  {
-    const geo = keep(new THREE.PlaneGeometry(W, S1 - S0, 24, Math.ceil((S1 - S0) / 40)));
-    bendOnto(geo, 0, (S0 + S1) / 2, 0);
-    geo.computeVertexNormals();
-    const road = new THREE.Mesh(geo, keep(new THREE.MeshLambertMaterial({ color: t.paper.clone().multiplyScalar(0.55), emissive: t.paper.clone().multiplyScalar(0.55), side: THREE.DoubleSide })));
-    scene.add(road);
-    const edgeMat = keep(new THREE.LineBasicMaterial({ color: t.mix(0.35) }));
-    for (const side of [-1, 1]) {
-      const pts: THREE.Vector3[] = [];
-      for (let s = S0; s <= S1; s += 40) pts.push(on((side * W) / 2, s, 0.8));
-      lineOn(pts, edgeMat);
-    }
-    const tickMat = keep(new THREE.LineBasicMaterial({ color: t.dim(0.7) }));
-    for (let d = 0; d <= L; d += 500) {
-      for (const side of [-1, 1]) {
-        lineOn([on((side * W) / 2, d, 1), on(side * (W / 2 + 34), d, 1)], tickMat);
-        const s = label(String(d), t.lite, t.mono, 20, { alpha: 0.8, end: side < 0 });
-        s.position.copy(on(side * (W / 2 + 44), d, 2));
-        scene.add(s);
-      }
-    }
-  }
+  // ---- Things laid on the bend -------------------------------------------------------------------------------------
+  const bents: Bent[] = [];
+  const addBent = (geo: THREE.BufferGeometry, src: number[], mat: THREE.Material, opts: Omit<Bent, 'obj' | 'src' | 'pos' | 'col' | 'base'>, kind: 'mesh' | 'loop' = 'mesh') => {
+    const pos = new THREE.BufferAttribute(new Float32Array(src.length), 3);
+    geo.setAttribute('position', pos);
+    keep(geo);
+    const obj = kind === 'mesh' ? new THREE.Mesh(geo, mat) : new THREE.LineLoop(geo, mat);
+    obj.frustumCulled = false;
+    scene.add(obj);
+    const col = geo.getAttribute('color') as THREE.BufferAttribute | undefined;
+    const bent: Bent = { obj, src: Float32Array.from(src), pos, col, base: col ? Float32Array.from(col.array as Float32Array) : undefined, ...opts };
+    bents.push(bent);
+    return bent;
+  };
+  const rng = mulberry32(page.length + page.blocks.length);
 
-  // Extruded letters: a stack of flat layers, the top one in the ink and the ones under it shaded, over a shadow.
-  const extrude = (text: string, w: number, h: number, cu: number, cs: number, depth: number) => {
-    const { tex, h: th } = letterTexture(text, w, h, t);
-    keep(tex);
-    const geo = keep(bendOnto(new THREE.PlaneGeometry(w, th, 1, Math.max(1, Math.ceil(th / 60))), cu, cs, 0));
-    const layers = Math.max(6, Math.round(depth / 1.5));
-    const n = new THREE.Vector3();
-    on(cu, cs, 1, n).sub(on(cu, cs, 0));
-    const shadow = new THREE.Mesh(geo, keep(new THREE.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })));
-    shadow.position.set(depth * 0.6, 0.4, -depth * 0.9);
-    scene.add(shadow);
-    for (let i = 0; i <= layers; i++) {
-      const top = i === layers;
-      const mat = keep(new THREE.MeshBasicMaterial({ map: tex, color: top ? t.ink : t.mix(0.55 - 0.25 * (i / layers)), transparent: true, alphaTest: 0.45 }));
-      const m = new THREE.Mesh(geo, mat);
-      m.position.copy(n).multiplyScalar(1 + (depth * i) / layers);
-      scene.add(m);
+  /** A block's thickness at strip distance `s`: thicker the farther up the bend, by a depth of its own. */
+  const thickness = (depth: number, s: number) => 0.005 * H * (1 + (4 * Math.max(0, s)) / H) * depth;
+
+  const slabs: Slab[] = [];
+  const glyphs: Glyph[] = [];
+  const rigids: Rigid[] = [];
+  const headings: { b: WorldBlock; row: number }[] = [];
+  const wallMat = keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const shadowMat = keep(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
+  const outlineMat = keep(new THREE.LineBasicMaterial({ color: t.ink, transparent: true, opacity: 0.28 }));
+  const letterShadows: THREE.MeshBasicMaterial[] = [];
+  const letterTop = t.ink.clone();
+  const letterWall = t.ink.clone().lerp(t.paper, 0.37).multiplyScalar(0.85);
+
+  const quadStrip = (x0: number, x1: number, r0: number, r1: number, lift: number, n: number, withUv: boolean) => {
+    const src: number[] = [];
+    const uv: number[] = [];
+    const idx: number[] = [];
+    for (let i = 0; i <= n; i++) {
+      const r = lerp(r0, r1, i / n);
+      src.push(x0, r, lift, x1, r, lift);
+      uv.push(0, 1 - i / n, 1, 1 - i / n);
+      if (i < n) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
     }
+    const geo = new THREE.BufferGeometry();
+    if (withUv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    return { geo, src };
   };
 
-  // The page's title lies across the road before its first block, where the reader starts.
-  if (page.title) extrude(page.title, W * 0.94, Math.min(300, W * 0.22), 0, -380, 28);
-
-  // The blocks: thin slabs in the page's places with a shadow under each; a heading stands up as extruded letters.
-  const outlineMat = keep(new THREE.LineBasicMaterial({ color: t.mix(0.3) }));
-  const shadowMat = keep(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
   for (const b of page.blocks) {
-    const cu = b.x + b.w / 2 - W / 2;
-    const cs = b.y + b.h / 2;
-    if (b.kind === 'heading') {
-      extrude(b.title, b.w, Math.max(36, Math.min(b.h, 140)), cu, cs, 16);
+    const x0 = X(b.x);
+    const x1 = X(b.x + b.w);
+    const r0 = b.y;
+    const r1 = b.y + b.h;
+    const n = Math.max(1, Math.ceil(b.h / 60));
+
+    if (b.kind === 'heading' && b.level === 1) {
+      // The page's title lies flat, its letters extruded up off the sheet.
+      const size = b.fontSize ?? 40;
+      const { tex, width } = letterCanvas(b.title, b.w, b.h, size, t);
+      keep(tex);
+      const depth = (34 * Math.min(size * 1.2, b.h)) / 120;
+      const layers = Math.max(6, Math.ceil(depth / 1.2));
+      const src: number[] = [];
+      const uv: number[] = [];
+      const col: number[] = [];
+      const idx: number[] = [];
+      const lx1 = x0 + width;
+      for (let i = 0; i <= layers; i++) {
+        const lift = (depth * i) / layers;
+        const c = i === layers ? letterTop : letterWall;
+        const base = src.length / 3;
+        src.push(x0, r0, lift, lx1, r0, lift, x0, r1, lift, lx1, r1, lift);
+        uv.push(0, 1, 1, 1, 0, 0, 1, 0);
+        for (let k = 0; k < 4; k++) col.push(c.r, c.g, c.b);
+        idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      geo.setIndex(idx);
+      addBent(geo, src, keep(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5 })), { r0, r1, lift: 'px' });
+      const sh = quadStrip(x0 - depth * SHADOW_X, lx1 - depth * SHADOW_X, r0 + depth * SHADOW_ROW, r1 + depth * SHADOW_ROW, 0.3, 1, true);
+      const flatShadow = keep(new THREE.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
+      letterShadows.push(flatShadow);
+      addBent(sh.geo, sh.src, flatShadow, { r0, r1, lift: 'px' });
+      headings.push({ b, row: r0 });
       continue;
     }
-    const segs = Math.max(1, Math.ceil(b.h / 60));
-    const lift = thickness(b);
-    const shadow = new THREE.Mesh(keep(bendOnto(new THREE.PlaneGeometry(b.w, b.h, 1, segs), cu + lift, cs + lift * 1.6, 0.5)), shadowMat);
-    scene.add(shadow);
-    const face = new THREE.Mesh(keep(bendOnto(new THREE.PlaneGeometry(b.w, b.h, 1, segs), cu, cs, lift)), keep(new THREE.MeshBasicMaterial({ map: keep(blockTexture(b, t, aniso)) })));
-    scene.add(face);
-    const x0 = b.x - W / 2;
-    const x1 = x0 + b.w;
-    const rim: THREE.Vector3[] = [];
-    for (let s = b.y; s < b.y + b.h; s += 60) rim.push(on(x0, s, lift + 0.4));
-    for (let s = b.y + b.h; s > b.y; s -= 60) rim.push(on(x1, Math.min(s, b.y + b.h), lift + 0.4));
-    rim.push(on(x1, b.y, lift + 0.4), on(x0, b.y, lift + 0.4));
-    lineOn(rim, outlineMat);
-  }
 
-  // The index: a large label at the road's start edge for a post every so often, with a leader line to it.
-  {
-    const leader = keep(new THREE.LineBasicMaterial({ color: t.dim(0.75) }));
-    let lastAt = -Infinity;
-    for (const b of page.blocks) {
-      if (b.kind === 'heading' || b.kind === 'link' || b.title.length < 4 || b.y - lastAt < 650) continue;
-      lastAt = b.y;
-      const s = b.y + 24;
-      const title = b.title.length > 42 ? `${b.title.slice(0, 41)}…` : b.title;
-      const tag = label(title, t.lite, t.font, 30, { end: true, underline: true });
-      tag.position.copy(on(-W / 2 - 150, s, 18));
-      scene.add(tag);
-      lineOn([on(-W / 2 - 146, s, 18), on(-W / 2 - 40, s, 2), on(b.x - W / 2, s, thickness(b) + 1)], leader);
-    }
-  }
-
-  // Beside the road: wireframe solids and notes in the floor's lines, measured in the page's pixels.
-  const spinners: THREE.Object3D[] = [];
-  {
-    const wire = keep(new THREE.LineBasicMaterial({ color: t.dim(0.6) }));
-    const dots = keep(new THREE.PointsMaterial({ color: t.dim(0.8), size: 5, sizeAttenuation: true }));
-    const notes = [
-      fill(labels.pageWidth, { width: W }),
-      'κ = 1 / r',
-      'y(s) = a · s²',
-      fill(labels.pageLength, { length: L }),
-      'x(s) = A · sin(s / λ)',
-      'Δs = 500 px',
-      'v = ds / dt',
-      'θ = 12°',
-    ];
-    const edges = (g: THREE.BufferGeometry) => keep(new THREE.EdgesGeometry(keep(g)));
-    const rand = mulberry32(7);
-    for (let i = 0, s = 300; s < L + 600; i++, s += 760) {
-      const side = i % 2 === 0 ? 1 : -1;
-      const x = bend(s) + side * (W / 2 + 420 + rand() * 520);
-      const z = -s;
-      const kind = i % 6;
-      let obj: THREE.Object3D;
-      let note = '';
-      if (kind === 0) {
-        const size = 140 + Math.round(rand() * 80);
-        obj = new THREE.LineSegments(edges(new THREE.BoxGeometry(size, size, size)), wire);
-        obj.position.set(x, FLOOR + size, z);
-        spinners.push(obj);
-        note = `${size} px`;
-      } else if (kind === 1) {
-        obj = new THREE.LineSegments(edges(new THREE.TorusGeometry(120, 38, 10, 28)), wire);
-        obj.position.set(x, FLOOR + 220, z);
-        spinners.push(obj);
-        note = 'r = 120 px';
-      } else if (kind === 2) {
-        const pts: number[] = [];
-        for (let k = 0; k < 420; k++) {
-          const a = rand() * Math.PI * 2;
-          const r = 150 + (rand() - 0.5) * 60;
-          pts.push(Math.cos(a) * r, (rand() - 0.5) * 30, Math.sin(a) * r);
-        }
-        const g = keep(new THREE.BufferGeometry());
-        g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-        obj = new THREE.Points(g, dots);
-        obj.position.set(x, FLOOR + 160, z);
-        obj.rotation.x = 0.5;
-        spinners.push(obj);
-      } else if (kind === 3) {
-        const w = 120 + Math.round(rand() * 100);
-        const h = 260 + Math.round(rand() * 260);
-        obj = new THREE.LineSegments(edges(new THREE.BoxGeometry(w, h, w, 1, Math.round(h / 60), 1)), wire);
-        obj.position.set(x, FLOOR + h / 2, z);
-        note = `h = ${h} px`;
-      } else if (kind === 4) {
-        obj = new THREE.LineSegments(edges(new THREE.IcosahedronGeometry(130, 1)), wire);
-        obj.position.set(x, FLOOR + 230, z);
-        spinners.push(obj);
-      } else {
-        // Three axes from a point on the floor.
-        const g = keep(new THREE.BufferGeometry());
-        g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 220, 0, 0, 0, 0, 0, 0, 220, 0, 0, 0, 0, 0, 0, -220], 3));
-        obj = new THREE.LineSegments(g, wire);
-        obj.position.set(x, FLOOR, z);
-        for (const [axis, px, py, pz] of [['x', 228, 0, 0], ['y', 0, 228, 0], ['z', 0, 0, -228]] as const) {
-          const a = label(axis, t.lite, t.mono, 22, { alpha: 0.8 });
-          a.position.set(x + px, FLOOR + py, z + pz);
-          scene.add(a);
-        }
+    if (b.kind === 'heading') {
+      // A heading stands up on its lowest line as extruded letters, 60px off the sheet, each glyph on its own hinge.
+      const size = b.fontSize ?? 28;
+      const { tex, width, height, spans } = letterCanvas(b.title, b.w, b.h, size, t);
+      keep(tex);
+      const depth = (34 * 0.7 * size) / 120;
+      const mat = keep(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide }));
+      const shMat = keep(new THREE.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
+      letterShadows.push(shMat);
+      for (const [g0, g1] of spans) {
+        const gw = g1 - g0;
+        const geo = keep(stackGeometry(-gw / 2, gw / 2, 0, height, g0 / width, g1 / width, depth, letterTop, letterWall));
+        const mesh = new THREE.Mesh(geo, mat);
+        const hinge = new THREE.Object3D();
+        hinge.add(mesh);
+        const anchor = new THREE.Object3D();
+        anchor.add(hinge);
+        // Its shadow lies on the sheet, thrown along the light by the height it stands at.
+        const shGeo = keep(new THREE.PlaneGeometry(gw, height));
+        shGeo.translate(0, height / 2, 0);
+        const shUv = shGeo.getAttribute('uv') as THREE.BufferAttribute;
+        shUv.set([g0 / width, 1, g1 / width, 1, g0 / width, 0, g1 / width, 0]);
+        const sh = new THREE.Mesh(shGeo, shMat);
+        sh.rotation.x = -Math.PI / 2;
+        sh.position.set(-60 * SHADOW_X * 0.6, 0.3, 60 * SHADOW_ROW * 0.6);
+        sh.scale.set(1, 1 + SHADOW_ROW * 0.4, 1);
+        anchor.add(sh);
+        scene.add(anchor);
+        rigids.push({ obj: anchor, x: x0 + g0 + gw / 2, row: r1, lift: 0 });
+        glyphs.push({ mesh, hinge, t0: -1, dur: 0, amp: 0, kick: false });
       }
-      scene.add(obj);
-      const text = note ? `${note}\n${notes[i % notes.length]}` : notes[i % notes.length];
-      const n = label(text, t.lite, t.mono, 20, { alpha: 0.85 });
-      n.position.set(x + (side > 0 ? 160 : -160), FLOOR + 40, z + 40);
-      n.center.set(side > 0 ? 0 : 1, 0);
-      scene.add(n);
+      headings.push({ b, row: r0 });
+      continue;
     }
 
-    // The page's profile, standing beside its first stretch: the words in each block, plotted along the road.
-    const prof = page.blocks.filter((b) => b.y < 2600);
-    if (prof.length > 2) {
-      const at = (s: number, v: number) => new THREE.Vector3(bend(s) - W / 2 - 900, FLOOR + v, -s);
-      const axis = keep(new THREE.LineBasicMaterial({ color: t.dim(0.5) }));
-      const end = Math.min(2600, Math.max(...prof.map((b) => b.y)));
-      lineOn([at(0, 0), at(end, 0)], axis);
-      lineOn([at(0, 0), at(0, 420)], axis);
-      for (let d = 0; d <= end; d += 250) {
-        lineOn([at(d, 0), at(d, -14)], axis);
-        const tick = label(String(Math.round(d / 250) + 1).padStart(2, '0'), t.lite, t.mono, 16, { alpha: 0.7 });
-        tick.position.copy(at(d, -40));
-        scene.add(tick);
-      }
-      lineOn(prof.map((b) => at(b.y, 20 + Math.min(380, Math.sqrt(b.words) * 22))), keep(new THREE.LineBasicMaterial({ color: t.lite })));
-      const name = label(labels.wordsAxis, t.lite, t.mono, 18, { alpha: 0.85 });
-      name.position.copy(at(0, 440));
-      scene.add(name);
+    const small = (b.kind === 'link' || !!b.href) && b.w < 320 && b.h < 90;
+    const slab: Slab = { b, depth: small ? 0 : 0.25 + rng() * 0.75, x0, x1, tilt: 0, tiltFrom: 0, tiltTo: 0, tiltAt: -1, tiltRow: 0 };
+    const tex = keep(blockTexture(b, t, aniso));
+    if (small) {
+      // A small button floats 22px up, 7px thick, tilted 42deg toward the camera on its near edge.
+      const box = keep(new THREE.BoxGeometry(b.w, 7, b.h));
+      const side = keep(new THREE.MeshBasicMaterial({ color: t.paper.clone().multiplyScalar(DARK) }));
+      const mesh = new THREE.Mesh(box, [side, side, keep(new THREE.MeshBasicMaterial({ map: tex })), side, side, side]);
+      const pivot = new THREE.Object3D();
+      mesh.position.set(0, 3.5, -b.h / 2);
+      pivot.add(mesh);
+      const anchor = new THREE.Object3D();
+      anchor.add(pivot);
+      scene.add(anchor);
+      rigids.push({ obj: anchor, x: (x0 + x1) / 2, row: r1, lift: 22, pitch: THREE.MathUtils.degToRad(42) });
+      slab.top = mesh;
+      slabs.push(slab);
+      continue;
     }
+
+    const top = quadStrip(x0, x1, r0, r1, 1, n, true);
+    top.geo.setAttribute('color', new THREE.Float32BufferAttribute(new Array<number>((n + 1) * 2 * 3).fill(1), 3));
+    const topBent = addBent(top.geo, top.src, keep(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true })), { r0, r1, lift: 'slab', block: slab });
+    slab.top = topBent.obj as THREE.Mesh;
+
+    // Walls: the sides lit, the near wall facing away from the light at the shadow's brightness.
+    {
+      const src: number[] = [];
+      const col: number[] = [];
+      const idx: number[] = [];
+      const wall = (pts: [number, number][], shade: number) => {
+        const c = t.paper.clone().multiplyScalar(shade);
+        for (let i = 0; i < pts.length - 1; i++) {
+          const base = src.length / 3;
+          const [ax, ar] = pts[i];
+          const [bx, br] = pts[i + 1];
+          src.push(ax, ar, 0, bx, br, 0, ax, ar, 1, bx, br, 1);
+          for (let k = 0; k < 4; k++) col.push(c.r, c.g, c.b);
+          idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+        }
+      };
+      const rows = Array.from({ length: n + 1 }, (_, i) => lerp(r0, r1, i / n));
+      wall(rows.map((r) => [x0, r] as [number, number]), 0.86);
+      wall(rows.map((r) => [x1, r] as [number, number]), 0.94);
+      wall([[x0, r1], [x1, r1]], DARK);
+      wall([[x0, r0], [x1, r0]], 0.97);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      geo.setIndex(idx);
+      addBent(geo, src, wallMat, { r0, r1, lift: 'slab', block: slab });
+    }
+    {
+      const src: number[] = [];
+      for (let i = 0; i <= n; i++) src.push(x0, lerp(r0, r1, i / n), 1.01);
+      for (let i = n; i >= 0; i--) src.push(x1, lerp(r0, r1, i / n), 1.01);
+      addBent(new THREE.BufferGeometry(), src, outlineMat, { r0, r1, lift: 'slab', block: slab }, 'loop');
+    }
+    {
+      const sh = quadStrip(x0, x1, r0, r1, 0.2, n, false);
+      addBent(sh.geo, sh.src, shadowMat, { r0, r1, lift: 'px', shadow: true, block: slab });
+    }
+    slabs.push(slab);
   }
 
-  // The camera. `target` is where scrolling has asked to be along the road (in page pixels), `cur` follows it.
-  const maxS = Math.max(0, L - 300);
-  const startAt = clamp((page.view ?? 0) - 500, 0, maxS);
-  let target = startAt;
-  let cur = startAt;
-  const camPos = new THREE.Vector3();
-  const camLook = new THREE.Vector3();
-  const v1 = new THREE.Vector3();
-  const v2 = new THREE.Vector3();
-  const travel = (s: number, pos: THREE.Vector3, look: THREE.Vector3) => {
-    on(-W * 0.08, s - 620, 360, pos);
-    on(0, s + 620, 0, look);
-  };
-  // Near the start the camera stands back over the first stretch, high and to the side; it comes down as the reader scrolls.
-  const overviewPos = new THREE.Vector3(bend(0) + W * 0.8, 700 + W * 0.6, 1700);
-  const overviewLook = on(0, Math.min(1300, L * 0.5));
-  const place = (s: number, pos: THREE.Vector3, look: THREE.Vector3) => {
-    travel(s, pos, look);
-    const o = smooth(1 - s / 1500);
-    pos.lerp(overviewPos, o);
-    look.lerp(overviewLook, o);
-  };
-  // Opening flies from the flat page, seen straight down as it was, to the road.
-  const view = clamp(page.view ?? 0, 0, L);
-  const fromLook = on(0, view, 0);
-  const fromPos = fromLook.clone();
-  const upFrom = new THREE.Vector3(0, 0, -1);
-  const upTo = new THREE.Vector3(0, 1, 0);
-  let enter = 0;
+  // ---- Beside the sheet --------------------------------------------------------------------------------------------
+  const lineMat = keep(new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78 }));
+  const faintMat = keep(new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 }));
+  const extentTop = -H;
+  const extentEnd = L + H;
+  // Wireframe solids every 2000 rows, sides in turn, 0.145 windows out from the edge, bobbing and turning.
+  for (let i = 0, row = 700; row < extentEnd; i++, row += 2000) {
+    const size = 0.23 * VW;
+    const { obj, turn } = solid(i, size, lineMat);
+    keep(obj.geometry);
+    const holder = new THREE.Object3D();
+    holder.add(obj);
+    scene.add(holder);
+    const side = i % 2 === 0 ? -1 : 1;
+    rigids.push({
+      obj: holder,
+      x: side * (VW / 2 + 0.145 * VW),
+      row,
+      lift: (time) => 0.11 * H + 0.05 * H * Math.sin(0.6 * time + i),
+      spin: 0.3,
+      turn,
+    });
+  }
+  // Patches of cells beside the sheet, each with a cube that rolls a cell at a time.
+  const cubes: { pivot: THREE.Object3D; cube: THREE.Object3D; cell: number; i: number; j: number; di: number; dj: number; t0: number; wait: number }[] = [];
+  for (let i = 0, row = 1300; row < extentEnd; i++, row += 1700) {
+    const cell = VW / 30;
+    const side = i % 2 === 0 ? 1 : -1;
+    const holder = new THREE.Object3D();
+    const pts: number[] = [];
+    for (let a = 0; a <= 5; a++) pts.push((a - 2.5) * cell, 0, -2 * cell, (a - 2.5) * cell, 0, 2 * cell);
+    for (let b = 0; b <= 4; b++) pts.push(-2.5 * cell, 0, (b - 2) * cell, 2.5 * cell, 0, (b - 2) * cell);
+    const g = keep(new THREE.BufferGeometry());
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    holder.add(new THREE.LineSegments(g, faintMat));
+    const pivot = new THREE.Object3D();
+    const box = new THREE.BoxGeometry(cell, cell, cell);
+    const cube = new THREE.LineSegments(keep(new THREE.EdgesGeometry(box)), lineMat);
+    box.dispose();
+    pivot.add(cube);
+    holder.add(pivot);
+    scene.add(holder);
+    rigids.push({ obj: holder, x: side * (VW / 2 + 0.36 * VW), row, lift: 0 });
+    cubes.push({ pivot, cube, cell, i: 2, j: 1, di: 0, dj: 0, t0: -1, wait: 0.6 + rng() * 1.8 });
+  }
 
-  const resize = () => {
-    const w = canvas.clientWidth || window.innerWidth;
-    const h = canvas.clientHeight || window.innerHeight;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.fov = w < h ? 68 : 50;
+  // ---- Camera and the opening --------------------------------------------------------------------------------------
+  const rowMin = Math.min(H / 2, L / 2);
+  const runOut = 0.7 * H - Math.min(250, 0.34 * H);
+  const rowMax = Math.max(rowMin, L - H / 2) + runOut;
+  cur = clamp(page.view ?? H / 2, rowMin, rowMax);
+  let target = cur;
+  let p = 0;
+  let dir = 1;
+  let leaving: (() => void) | null = null;
+  let e = 0;
+  let rise = 0;
+  const focus = new THREE.Vector3();
+  const applyCamera = () => {
+    place(0, focusS, 0, focus);
+    const pitch = lerp(-Math.PI / 2, PITCH, e);
+    const dist = lerp(H / 2 / Math.tan(THREE.MathUtils.degToRad(FOV_FLAT / 2)), restDist, e);
+    camera.fov = lerp(FOV_FLAT, FOV_BENT, e);
     camera.updateProjectionMatrix();
-    // High enough above the page that its column fills the window's width, as it did on the page.
-    const hf = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect);
-    fromPos.copy(fromLook).add(new THREE.Vector3(0, Math.max(w, W) / 2 / Math.tan(hf / 2), 0));
+    camera.position.set(0, focus.y - dist * Math.sin(pitch), focus.z + dist * Math.cos(pitch));
+    camera.rotation.set(pitch, 0, 0);
+    camera.updateMatrixWorld();
   };
-  resize();
-  const ro = new ResizeObserver(resize);
-  ro.observe(canvas);
 
+  // ---- Laying everything on the bend -------------------------------------------------------------------------------
+  const v = new THREE.Vector3();
+  const tiltOf = (s: Slab, now: number) => {
+    if (s.tiltAt >= 0) {
+      const f = easeOutQuart(clamp((now - s.tiltAt) / 0.35, 0, 1));
+      s.tilt = lerp(s.tiltFrom, s.tiltTo, f);
+      if (f >= 1) s.tiltAt = -1;
+    }
+    return s.tilt * rise;
+  };
+  const relayBent = (bt: Bent, now: number) => {
+    const visible = sOf(bt.r0) > -0.6 * H && sOf(bt.r1) < T + 0.6 * H;
+    bt.obj.visible = visible;
+    if (!visible) return;
+    const slab = bt.block;
+    const h = slab ? thickness(slab.depth, sOf((bt.r0 + bt.r1) / 2)) * rise : 0;
+    const tilt = slab ? tiltOf(slab, now) : 0;
+    const ca = Math.cos(tilt);
+    const sa = Math.sin(tilt);
+    const src = bt.src;
+    const arr = bt.pos.array as Float32Array;
+    const col = bt.col?.array as Float32Array | undefined;
+    for (let i = 0; i < src.length; i += 3) {
+      let x = src[i];
+      let row = src[i + 1];
+      // A slab's top stands at least a hair off the sheet, so the two never fight while it is still flat.
+      let lift = bt.lift === 'slab' ? src[i + 2] * (h + 0.4) : src[i + 2] * rise;
+      if (bt.shadow) {
+        x += SHADOW_X * h;
+        row += SHADOW_ROW * h;
+      }
+      if (tilt) {
+        const d = bt.r1 - row;
+        const d1 = d * ca - lift * sa;
+        lift = d * sa + lift * ca;
+        row = bt.r1 - d1;
+      }
+      place(x, sOf(row), lift, v);
+      arr[i] = v.x;
+      arr[i + 1] = v.y;
+      arr[i + 2] = v.z;
+      if (col && bt.base) {
+        const k = 1 - SHADE * e * Math.max(0, Math.sin(at.a));
+        col[i] = bt.base[i] * k;
+        col[i + 1] = bt.base[i + 1] * k;
+        col[i + 2] = bt.base[i + 2] * k;
+      }
+    }
+    bt.pos.needsUpdate = true;
+    if (bt.col) bt.col.needsUpdate = true;
+  };
+  const relayRigid = (r: Rigid, time: number) => {
+    const s = sOf(r.row);
+    const visible = s > -0.6 * H && s < T + 1.2 * H;
+    r.obj.visible = visible;
+    if (!visible) return;
+    const lift = (typeof r.lift === 'function' ? r.lift(time) : r.lift) * rise;
+    place(r.x, s, lift, v);
+    r.obj.position.copy(v);
+    r.obj.rotation.x = at.a;
+    const child = r.obj.children[0];
+    if (r.pitch !== undefined && child) child.rotation.x = r.pitch * rise;
+    if (r.spin && child) child.rotation.y = time * r.spin;
+    r.turn?.(time);
+  };
+  const turnGlyphs = (now: number) => {
+    for (const g of glyphs) {
+      let a = 0;
+      if (g.t0 >= 0) {
+        const f = (now - g.t0) / g.dur;
+        if (f >= 1) g.t0 = -1;
+        else if (f > 0) a = g.kick ? g.amp * Math.sin(Math.PI * f) * (1 - f) : g.amp * easeOutCubic(f);
+      }
+      g.mesh.rotation.y = a;
+      // Standing: up 90deg about the lowest line as the opening rises, from lying where the page drew it.
+      g.hinge.rotation.x = -(Math.PI / 2) * (1 - rise);
+      g.hinge.position.y = 60 * rise;
+    }
+  };
+  const turn = (g: Glyph, now: number, delay = 0, kick = false) => {
+    if (g.t0 >= 0 && now < g.t0 + g.dur) return;
+    g.t0 = now + delay;
+    g.dur = kick ? 0.5 : 0.9;
+    g.amp = kick ? 0.6 : Math.PI * 2;
+    g.kick = kick;
+  };
+  const wave = (now: number) => glyphs.forEach((g, i) => turn(g, now, i * 0.035));
+  const rollCubes = (now: number, dt: number) => {
+    for (const c of cubes) {
+      if (c.t0 < 0) {
+        c.wait -= dt;
+        if (c.wait <= 0) {
+          const moves = [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ].filter(([di, dj]) => c.i + di >= 0 && c.i + di < 5 && c.j + dj >= 0 && c.j + dj < 4);
+          [c.di, c.dj] = moves[Math.floor(rng() * moves.length)];
+          c.t0 = now;
+        }
+      }
+      const f = c.t0 < 0 ? 0 : easeInOutCubic(clamp((now - c.t0) / 0.8, 0, 1));
+      const cx = (c.i - 2) * c.cell;
+      const cz = (c.j - 1.5) * c.cell;
+      c.pivot.position.set(cx + (c.di * c.cell) / 2, 0, cz + (c.dj * c.cell) / 2);
+      c.cube.position.set((-c.di * c.cell) / 2, c.cell / 2, (-c.dj * c.cell) / 2);
+      c.pivot.rotation.set((c.dj * Math.PI * f) / 2, 0, (-c.di * Math.PI * f) / 2);
+      if (c.t0 >= 0 && f >= 1) {
+        c.i += c.di;
+        c.j += c.dj;
+        c.di = c.dj = 0;
+        c.t0 = -1;
+        c.wait = 0.6 + rng() * 1.8;
+        c.pivot.rotation.set(0, 0, 0);
+      }
+    }
+  };
+
+  // ---- The 2D layer: rulers, labels, plots -------------------------------------------------------------------------
+  const sp = new THREE.Vector3();
+  const sv = new THREE.Vector3();
+  /** A page point on screen: x, y, whether it is in front of the camera, and screen pixels per world pixel there. */
+  const project = (x: number, row: number, lift: number) => {
+    place(x, sOf(row), lift, sp);
+    sv.copy(sp).applyMatrix4(camera.matrixWorldInverse);
+    const front = sv.z < -4;
+    const scale = front ? H / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * -sv.z) : 0;
+    sp.project(camera);
+    return { x: ((sp.x + 1) / 2) * VW, y: ((1 - sp.y) / 2) * H, front, scale };
+  };
+  /** The screen x of the sheet's edge on a side at screen height y: the row there is found by halving. */
+  const sheetEdgeAt = (y: number, side: number) => {
+    let near = cur + focusS;
+    let far = cur + focusS - T;
+    for (let k = 0; k < 16; k++) {
+      const m = (near + far) / 2;
+      const q = project((side * VW) / 2, m, 0);
+      if (!q.front || q.y > y) near = m;
+      else far = m;
+    }
+    return project((side * VW) / 2, (near + far) / 2, 0).x;
+  };
+  const labelled = slabs.filter((s) => s.b.w >= 180 && s.b.title.length > 2 && s.depth > 0);
+  const formulas = ['y = e^−x cos(ωx + φ)', 'y = sin(ωx + φ)', 'y = x e^−x cos(ωx + φ)'];
+  const drawInk = () => {
+    g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g2.clearRect(0, 0, VW, H);
+    const alpha = 0.95 * rise;
+    if (alpha <= 0.01) return;
+    g2.lineWidth = 1;
+    const rowNear = cur + focusS;
+    const rowFar = cur + focusS - T;
+    const white = (a: number) => `rgba(255,255,255,${a * alpha})`;
+    // Every piece of text drawn this frame, as [x0, y0, x1, y1]; a later one that would overlap is left out.
+    const boxes: [number, number, number, number][] = [];
+    const free = (x0: number, y0: number, x1: number, y1: number) =>
+      !boxes.some(([a0, b0, a1, b1]) => x0 < a1 + 4 && x1 > a0 - 4 && y0 < b1 + 3 && y1 > b0 - 3);
+
+    // Rulers along both edges of the sheet: a tick every 100 rows, a numbered one every 500.
+    for (const side of [-1, 1]) {
+      const ex = (side * VW) / 2;
+      g2.strokeStyle = white(0.53);
+      g2.beginPath();
+      let first = true;
+      for (let r = Math.max(rowFar, extentTop); r <= Math.min(rowNear, extentEnd); r += 40) {
+        const q = project(ex, r, 0.5);
+        if (!q.front) continue;
+        if (first) g2.moveTo(q.x, q.y);
+        else g2.lineTo(q.x, q.y);
+        first = false;
+      }
+      g2.stroke();
+      g2.font = `500 10px ${t.mono}`;
+      g2.textBaseline = 'middle';
+      g2.textAlign = side < 0 ? 'right' : 'left';
+      let lastY = Infinity;
+      for (let r = Math.ceil(Math.max(rowFar, 0) / 100) * 100; r <= Math.min(rowNear, L); r += 100) {
+        const q = project(ex, r, 0.5);
+        if (!q.front) continue;
+        const major = r % 500 === 0;
+        const len = major ? 10 : 5;
+        g2.strokeStyle = white(0.53);
+        g2.beginPath();
+        g2.moveTo(q.x, q.y);
+        g2.lineTo(q.x + side * len, q.y);
+        g2.stroke();
+        if (major && Math.abs(lastY - q.y) >= 18) {
+          g2.fillStyle = white(0.7);
+          const tx = q.x + side * (len + 4);
+          const tw = g2.measureText(String(r)).width;
+          g2.fillText(String(r), tx, q.y);
+          boxes.push(side < 0 ? [tx - tw, q.y - 6, tx, q.y + 6] : [tx, q.y - 6, tx + tw, q.y + 6]);
+          lastY = q.y;
+        }
+      }
+    }
+    // The page's headings, named at the start edge.
+    g2.font = `500 12px ${t.mono}`;
+    g2.textAlign = 'right';
+    for (const hd of headings) {
+      if (hd.row < rowFar || hd.row > rowNear) continue;
+      const q = project(-VW / 2, hd.row, 0.5);
+      if (!q.front) continue;
+      const name = hd.b.title.slice(0, 32);
+      const nw = g2.measureText(name).width;
+      if (!free(q.x - 20 - nw, q.y - 7, q.x, q.y + 7)) continue;
+      boxes.push([q.x - 20 - nw, q.y - 7, q.x, q.y + 7]);
+      g2.strokeStyle = white(0.53);
+      g2.beginPath();
+      g2.moveTo(q.x, q.y);
+      g2.lineTo(q.x - 16, q.y);
+      g2.stroke();
+      g2.fillStyle = white(0.7);
+      g2.fillText(name, q.x - 20, q.y);
+    }
+
+    // Plotted curves lying on the floor every 700 rows, 110px out from an edge; their phase follows the scroll.
+    const phi = (((cur / 300) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    for (let i = 0, row = 350; row < extentEnd; i++, row += 700) {
+      if (row < rowFar || row > rowNear) continue;
+      const side = i % 2 === 0 ? 1 : -1;
+      const ex = side * (VW / 2 + 110);
+      g2.strokeStyle = white(0.6);
+      g2.beginPath();
+      let ok = false;
+      for (let k = 0; k <= 40; k++) {
+        const u = (k / 40) * 4;
+        const base = i % 3 === 1 ? Math.sin(3 * u + phi) * 0.6 : Math.exp(-u) * Math.cos(3 * u + phi);
+        const y = base * (i % 3 === 2 ? u * 0.9 : 1);
+        const q = project(ex + side * (u / 4) * 150, row - y * 36, 0);
+        if (!q.front) continue;
+        if (!ok) g2.moveTo(q.x, q.y);
+        else g2.lineTo(q.x, q.y);
+        ok = true;
+      }
+      g2.stroke();
+      const head = project(ex, row - 60, 0);
+      if (head.front && head.scale > 0.25) {
+        g2.fillStyle = white(0.6);
+        g2.textAlign = side < 0 ? 'right' : 'left';
+        g2.font = `400 ${Math.round(22 * head.scale)}px ${t.mono}`;
+        g2.fillText(formulas[i % formulas.length], head.x, head.y);
+        const foot = project(ex, row + 54, 0);
+        g2.font = `400 ${Math.round(14 * head.scale)}px ${t.mono}`;
+        g2.fillText(`φ ${phi.toFixed(2)}`, foot.x, foot.y);
+      }
+    }
+
+    // Labels on leader lines: a ring at the slab's far corner, a line out and up off the sheet, a rule, the title.
+    // Nearest first; one that would overlap text already drawn is left out.
+    for (let li = labelled.length - 1; li >= 0; li--) {
+      const s = labelled[li];
+      if (s.b.y < rowFar || s.b.y > rowNear - 0.2 * H) continue;
+      const side = (s.x0 + s.x1) / 2 < 0 ? -1 : 1;
+      const ax = side < 0 ? s.x0 : s.x1;
+      const h = thickness(s.depth, sOf(s.b.y)) * rise;
+      const a = project(ax, s.b.y, h);
+      const bq = project(ax + side * 38.4, s.b.y, h + 38.4);
+      if (!a.front || !bq.front) continue;
+      const size = 24 * bq.scale;
+      if (size < 8) continue;
+      g2.font = `600 ${size}px ${t.font}`;
+      const lines = wrapLines(g2, s.b.title, 14 * size, 2);
+      const w = Math.max(...lines.map((l) => g2.measureText(l).width));
+      let ux0 = side < 0 ? bq.x - w - 10 : bq.x;
+      const shift = clamp(ux0, 8, VW - 8 - (w + 10)) - ux0;
+      ux0 += shift;
+      const edge = Math.min(1, Math.max(0, Math.min(ux0, VW - (ux0 + w + 10)) / 60), Math.max(0, (H - bq.y) / 60));
+      const top = Math.min(1, Math.max(0, (bq.y - 0.12 * H) / 60));
+      const la = 0.95 * edge * top;
+      if (la <= 0.35) continue;
+      const y0 = bq.y - lines.length * size * 1.15 - 4;
+      if (!free(ux0, y0, ux0 + w + 10, bq.y)) continue;
+      boxes.push([ux0, y0, ux0 + w + 10, bq.y]);
+      // Over the sheet the label takes the page's ink; out over the floor, white.
+      const mid = ux0 + (w + 10) / 2;
+      const ty = bq.y - (lines.length * size * 1.15) / 2;
+      const onSheet = mid > sheetEdgeAt(ty, -1) && mid < sheetEdgeAt(ty, 1);
+      const c = onSheet ? t.ink : t.white;
+      g2.strokeStyle = rgba(c, la * rise);
+      g2.fillStyle = rgba(c, la * rise);
+      g2.beginPath();
+      g2.arc(a.x, a.y, 6, 0, Math.PI * 2);
+      g2.stroke();
+      g2.beginPath();
+      g2.arc(a.x, a.y, 1.5, 0, Math.PI * 2);
+      g2.fill();
+      g2.beginPath();
+      g2.moveTo(a.x, a.y);
+      g2.lineTo(bq.x + shift, bq.y);
+      g2.lineTo(ux0 + (side < 0 ? 0 : w + 10), bq.y);
+      g2.stroke();
+      g2.textAlign = 'left';
+      g2.textBaseline = 'bottom';
+      lines.forEach((l, i) => g2.fillText(l, ux0 + 5, bq.y - 4 - (lines.length - 1 - i) * size * 1.15));
+      g2.textBaseline = 'middle';
+    }
+  };
+
+  // ---- Input -------------------------------------------------------------------------------------------------------
+  let wheelTimes: number[] = [];
+  let smoothFor = 0.75;
   const go = (delta: number) => {
-    target = clamp(target + delta, 0, maxS);
+    target = clamp(target + delta, rowMin, rowMax);
   };
-  const onWheel = (e: WheelEvent) => {
-    e.preventDefault();
-    go(e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1) * 1.2);
+  const onWheel = (ev: WheelEvent) => {
+    ev.preventDefault();
+    const now = performance.now();
+    wheelTimes = wheelTimes.filter((x) => now - x < 1000);
+    wheelTimes.push(now);
+    smoothFor = wheelTimes.length > 50 ? 0.1 : 0.75;
+    go(ev.deltaY * (ev.deltaMode === 1 ? 40 : ev.deltaMode === 2 ? H : 1));
   };
-  const onKey = (e: KeyboardEvent) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const page = window.innerHeight * 0.9;
-    const step: Record<string, number> = { ArrowDown: 160, ArrowUp: -160, PageDown: page, PageUp: -page, ' ': e.shiftKey ? -page : page };
-    if (e.key in step) go(step[e.key]);
-    else if (e.key === 'Home') target = 0;
-    else if (e.key === 'End') target = maxS;
+  const onKey = (ev: KeyboardEvent) => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || leaving) return;
+    const pageStep = 0.875 * H;
+    const steps: Record<string, number> = { ArrowDown: 40, ArrowUp: -40, PageDown: pageStep, PageUp: -pageStep, ' ': ev.shiftKey ? -pageStep : pageStep };
+    smoothFor = 0.75;
+    if (ev.key in steps) go(steps[ev.key]);
+    else if (ev.key === 'Home') target = rowMin;
+    else if (ev.key === 'End') target = rowMax;
     else return;
-    e.preventDefault();
+    ev.preventDefault();
   };
-  let drag: { y: number; id: number } | null = null;
-  const pdown = (e: PointerEvent) => {
-    drag = { y: e.clientY, id: e.pointerId };
+  // A drag moves the page under the finger, as the page itself would scroll; a click turns the letters, opens a
+  // linked panel or hinges another up.
+  let drag: { y: number; x: number; id: number; moved: number } | null = null;
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const hit = (cx: number, cy: number, objs: THREE.Object3D[]) => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    return raycaster.intersectObjects(objs, false)[0];
   };
-  const pmove = (e: PointerEvent) => {
-    if (!drag || drag.id !== e.pointerId) return;
-    go((drag.y - e.clientY) * 2.4);
-    drag.y = e.clientY;
+  const pdown = (ev: PointerEvent) => {
+    drag = { y: ev.clientY, x: ev.clientX, id: ev.pointerId, moved: 0 };
   };
-  const pup = () => {
+  let hoverAt = 0;
+  const pmove = (ev: PointerEvent) => {
+    if (drag && drag.id === ev.pointerId) {
+      const dy = ev.clientY - drag.y;
+      drag.moved += Math.abs(dy) + Math.abs(ev.clientX - drag.x);
+      drag.y = ev.clientY;
+      drag.x = ev.clientX;
+      if (ev.pointerType !== 'mouse') {
+        smoothFor = 0.05;
+        go(-dy);
+      }
+      return;
+    }
+    const now = performance.now();
+    if (ev.pointerType !== 'mouse' || now - hoverAt < 50 || rise < 0.9) return;
+    hoverAt = now;
+    const h = hit(ev.clientX, ev.clientY, glyphs.map((g) => g.mesh));
+    if (!h) return;
+    const i = glyphs.findIndex((g) => g.mesh === h.object);
+    const time = now / 1000;
+    turn(glyphs[i], time);
+    if (glyphs[i - 1]) turn(glyphs[i - 1], time, 0.05, true);
+    if (glyphs[i + 1]) turn(glyphs[i + 1], time, 0.05, true);
+  };
+  const pup = (ev: PointerEvent) => {
+    const d = drag;
     drag = null;
+    if (!d || d.moved > 6 || leaving || rise < 0.9 || ev.target !== canvas) return;
+    const now = performance.now() / 1000;
+    const tops = slabs.map((s) => s.top).filter((m): m is THREE.Mesh => !!m && m.visible);
+    for (const m of tops) m.geometry.computeBoundingSphere();
+    const h = hit(ev.clientX, ev.clientY, [...glyphs.map((g) => g.mesh), ...tops]);
+    wave(now);
+    if (!h) return;
+    const s = slabs.find((x) => x.top === h.object);
+    if (!s) return;
+    if (s.b.href) {
+      onLink(s.b.href);
+      return;
+    }
+    // Any other panel hinges up 55deg about its bottom edge, or back down.
+    s.tiltFrom = s.tilt;
+    s.tiltTo = s.tiltTo > 0 ? 0 : THREE.MathUtils.degToRad(55);
+    s.tiltAt = now;
+    s.tiltRow = cur;
   };
   window.addEventListener('keydown', onKey);
   canvas.addEventListener('wheel', onWheel, { passive: false });
@@ -588,36 +1262,67 @@ export function createWorld(canvas: HTMLCanvasElement, host: HTMLElement, page: 
   window.addEventListener('pointerup', pup);
   window.addEventListener('pointercancel', pup);
 
+  // ---- The loop ----------------------------------------------------------------------------------------------------
   let raf = 0;
   let last = performance.now();
   let stateAt = 0;
   let disposed = false;
+  let lastE = -1;
+  let waved = false;
 
-  const frame = (now: number) => {
+  const frame = (nowMs: number) => {
     raf = 0;
     if (disposed) return;
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    cur += (target - cur) * Math.min(1, dt * 4.5);
-    place(cur, camPos, camLook);
-    if (enter < 1) {
-      enter = Math.min(1, enter + dt / 1.8);
-      const e = enter < 0.5 ? 4 * enter ** 3 : 1 - (-2 * enter + 2) ** 3 / 2;
-      camPos.copy(v1.copy(fromPos).lerp(camPos, e));
-      camLook.copy(v2.copy(fromLook).lerp(camLook, e));
-      camera.up.copy(upFrom).lerp(upTo, smooth(enter * 1.4)).normalize();
-    } else {
-      camera.up.copy(upTo);
+    const dt = Math.min(0.05, (nowMs - last) / 1000);
+    last = nowMs;
+    const time = nowMs / 1000;
+
+    p = clamp(p + (dir * dt) / DURATION, 0, 1);
+    e = easeInOutCubic(p);
+    rise = easeOutCubic(clamp((p - RISE_AT) / (1 - RISE_AT), 0, 1));
+    if (leaving && p <= 0) {
+      const done = leaving;
+      leaving = null;
+      done();
+      return;
     }
-    for (const o of spinners) o.rotation.y += dt * 0.35;
+    if (e !== lastE) {
+      buildBend(e);
+      floor.relay(e);
+      sheet.relay(e);
+      lastE = e;
+    }
+    if (!waved && rise >= 1) {
+      waved = true;
+      wave(time);
+    }
 
-    camera.position.copy(camPos);
-    camera.lookAt(camLook);
+    cur += (target - cur) * (1 - Math.exp((-dt * 6.93) / smoothFor));
+    if (Math.abs(target - cur) < 0.25) cur = target;
+    for (const s of slabs) {
+      if (s.tilt > 0 && s.tiltAt < 0 && s.tiltTo > 0 && Math.abs(cur - s.tiltRow) > 0.9 * H) {
+        s.tiltFrom = s.tilt;
+        s.tiltTo = 0;
+        s.tiltAt = time;
+      }
+    }
+    shadowMat.opacity = (1 - DARK) * rise;
+    for (const m of letterShadows) m.opacity = (1 - DARK) * rise;
+    floorU.uRow0.value = cur + focusS;
+    floorU.uTime.value = time;
+    floorU.uFade.value = Math.min(1, 3 * p);
+
+    applyCamera();
+    for (const bt of bents) relayBent(bt, time);
+    for (const r of rigids) relayRigid(r, time);
+    turnGlyphs(time);
+    rollCubes(time, dt);
     renderer.render(scene, camera);
+    drawInk();
 
-    if (now - stateAt > 150) {
-      stateAt = now;
-      onState({ progress: maxS > 0 ? cur / maxS : 1 });
+    if (nowMs - stateAt > 150) {
+      stateAt = nowMs;
+      onState({ row: cur });
     }
     if (!document.hidden) raf = requestAnimationFrame(frame);
   };
@@ -631,6 +1336,12 @@ export function createWorld(canvas: HTMLCanvasElement, host: HTMLElement, page: 
   raf = requestAnimationFrame(frame);
 
   return {
+    leave(done) {
+      if (leaving) return;
+      leaving = done;
+      dir = -1;
+      if (!raf && !disposed) raf = requestAnimationFrame(frame);
+    },
     dispose() {
       disposed = true;
       if (raf) cancelAnimationFrame(raf);
@@ -641,13 +1352,6 @@ export function createWorld(canvas: HTMLCanvasElement, host: HTMLElement, page: 
       window.removeEventListener('pointercancel', pup);
       canvas.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('pointerdown', pdown);
-      ro.disconnect();
-      scene.traverse((o) => {
-        if (o instanceof THREE.Sprite) {
-          o.material.map?.dispose();
-          o.material.dispose();
-        }
-      });
       for (const d of disposables) d.dispose();
       renderer.dispose();
     },
