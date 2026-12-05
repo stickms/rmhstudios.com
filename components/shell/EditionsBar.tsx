@@ -17,10 +17,10 @@ export function EditionsBar() {
         RMH Studios
       </Link>
       <nav className="ed-bar__links" aria-label={t('shell-bar', { defaultValue: 'Site' })}>
-        <Link to="/explore" className="ed-bar__link">
+        <Link to="/explore" search={{ q: '', tab: 'top' }} className="ed-bar__link">
           {t('shell-explore', { defaultValue: 'Explore' })}
         </Link>
-        <Link to="/explore" className="ed-bar__link">
+        <Link to="/explore" search={{ q: '', tab: 'top' }} className="ed-bar__link">
           {t('shell-search', { defaultValue: 'Search' })}
           <Search className="size-3.5" aria-hidden />
         </Link>
