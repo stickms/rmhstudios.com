@@ -42,6 +42,8 @@ const { prefersReducedMotion } = await import('../motion/prefers');
 const { useGsapScope } = await import('../motion/useGsapScope');
 const { MEDIA } = await import('../media');
 const { Footer } = await import('../shared');
+const { BackgroundVideo } = await import('../motion/BackgroundVideo');
+const { PinnedSteps } = await import('../motion/PinnedSteps');
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -96,6 +98,12 @@ describe('MEDIA manifest', () => {
       if (m.video) expect(m.video, id).toMatch(/^\/rmh-pmc\/media\/.+\.mp4$/);
       expect(m.alt.key, id).toBeTruthy();
       expect(m.alt.default, id).toBeTruthy();
+      if (m.video) {
+        expect(m.posterAlt?.key, id).toBeTruthy();
+        expect(m.posterAlt?.default, id).toBeTruthy();
+      } else {
+        expect(m.posterAlt, id).toBeUndefined();
+      }
     }
     for (const m of entries.map(([, e]) => e)) {
       for (const f of [m.poster, m.video].filter(Boolean) as string[]) {
@@ -112,5 +120,35 @@ describe('Footer', () => {
     expect(html).toContain('Peace through lethality.');
     expect(html).toContain('RMH PMC is a work of fiction.');
     expect(html).toContain('/rmh-pmc/capabilities/special-operations');
+  });
+});
+
+describe('BackgroundVideo', () => {
+  it('labels the frame with the video alt and no poster alt text duplicated', () => {
+    const html = renderToString(createElement(BackgroundVideo, { media: 'hero' }));
+    expect(html).toContain('aria-label="A city at night from a drone, in black and white"');
+    expect(html).toContain('<video');
+  });
+  it('a paused video does not autoplay or preload', () => {
+    const html = renderToString(createElement(BackgroundVideo, { media: 'hero', paused: true }));
+    expect(html).toContain('preload="none"');
+    expect(html).not.toMatch(/autoplay/i);
+  });
+});
+
+describe('PinnedSteps', () => {
+  it('server HTML is stacked and nothing is inert', () => {
+    const html = renderToString(
+      createElement(PinnedSteps, {
+        steps: [
+          { id: 'a', media: 'hero', content: 'First' },
+          { id: 'b', media: 'aviation', content: 'Second' },
+        ],
+      }),
+    );
+    expect(html).toContain('First');
+    expect(html).toContain('Second');
+    expect(html).not.toContain('inert');
+    expect(html).not.toContain('aria-hidden="true" class="pin-step"');
   });
 });

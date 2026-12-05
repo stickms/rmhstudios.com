@@ -12,35 +12,53 @@ import { prefersReducedMotion } from './prefers';
  * 404s), the `<video>` (dropped if it errors, or under reduced motion, which
  * shows the poster only), and the dim overlay. The video pauses while off
  * screen. `dim` is the overlay's alpha (default .45).
+ *
+ * `paused` holds the video stopped regardless of visibility (a pinned step that
+ * is not the current one); it loads nothing (`preload="none"`) until first
+ * un-paused. The frame is labelled for what is on screen: the video's alt while
+ * the video shows, the poster's own alt when only the poster does.
  */
 export function BackgroundVideo({
   media,
   priority = false,
   dim = 0.45,
+  paused = false,
   className = '',
 }: {
   media: PmcMediaId;
   priority?: boolean;
   dim?: number;
+  paused?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation('c-rmh-pmc');
   const m = MEDIA[media];
-  const alt = t(m.alt.key, { defaultValue: m.alt.default });
+  const videoAlt = t(m.alt.key, { defaultValue: m.alt.default });
+  const posterAlt = m.posterAlt ? t(m.posterAlt.key, { defaultValue: m.posterAlt.default }) : videoAlt;
   const root = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
   const [posterFailed, setPosterFailed] = useState(false);
   const [reduced, setReduced] = useState(false);
+  const [activated, setActivated] = useState(!paused);
 
   useEffect(() => {
     setReduced(prefersReducedMotion());
   }, []);
 
   useEffect(() => {
+    if (!paused) setActivated(true);
+  }, [paused]);
+
+  useEffect(() => {
     const el = video.current;
     const host = root.current;
-    if (!el || !host || reduced || typeof IntersectionObserver === 'undefined') return;
+    if (!el || !host || reduced) return;
+    if (paused) {
+      el.pause();
+      return;
+    }
+    if (typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(([entry]) => {
       if (!entry) return;
       if (entry.isIntersecting) void el.play().catch(() => {});
@@ -48,11 +66,12 @@ export function BackgroundVideo({
     });
     io.observe(host);
     return () => io.disconnect();
-  }, [reduced, videoFailed]);
+  }, [reduced, videoFailed, paused]);
 
   const showVideo = Boolean(m.video) && !videoFailed && !reduced;
+  const label = showVideo ? videoAlt : posterAlt;
   return (
-    <div ref={root} className={`bgv ${className}`.trim()} role="img" aria-label={alt}>
+    <div ref={root} className={`bgv ${className}`.trim()} role="img" aria-label={label}>
       {posterFailed ? null : (
         <img
           className="bgv-poster"
@@ -72,8 +91,8 @@ export function BackgroundVideo({
           muted
           loop
           playsInline
-          autoPlay
-          preload="metadata"
+          autoPlay={!paused}
+          preload={activated ? 'metadata' : 'none'}
           aria-hidden="true"
           onError={() => setVideoFailed(true)}
         />

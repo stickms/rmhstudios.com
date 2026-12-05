@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { BackgroundVideo } from './BackgroundVideo';
 import { useGsapScope } from './useGsapScope';
@@ -18,11 +19,14 @@ export interface PinnedStep {
  * ScrollTrigger pins it for one viewport of scroll per step.
  */
 export function PinnedSteps({ steps, className = '' }: { steps: PinnedStep[]; className?: string }) {
+  const [pinned, setPinned] = useState(false);
+  const [current, setCurrent] = useState(0);
   const ref = useGsapScope<HTMLElement>(({ gsap, reduced }) => {
     const root = ref.current;
     if (!root || reduced || steps.length < 2) return;
     const els = Array.from(root.querySelectorAll<HTMLElement>('.pin-step'));
     root.classList.add('is-pinned');
+    setPinned(true);
     gsap.set(els.slice(1), { opacity: 0 });
     const tl = gsap.timeline({
       defaults: { ease: 'none' },
@@ -34,6 +38,7 @@ export function PinnedSteps({ steps, className = '' }: { steps: PinnedStep[]; cl
         pin: true,
         anticipatePin: 1,
         invalidateOnRefresh: true,
+        onUpdate: (self) => setCurrent(Math.min(els.length - 1, Math.round(self.progress * (els.length - 1)))),
       },
     });
     els.forEach((el, i) => {
@@ -43,6 +48,8 @@ export function PinnedSteps({ steps, className = '' }: { steps: PinnedStep[]; cl
     tl.to({}, { duration: 0.4 });
     return () => {
       root.classList.remove('is-pinned');
+      setPinned(false);
+      setCurrent(0);
       gsap.set(els, { clearProps: 'opacity' });
     };
   }, [steps.length]);
@@ -50,8 +57,15 @@ export function PinnedSteps({ steps, className = '' }: { steps: PinnedStep[]; cl
   return (
     <section ref={ref} className={`pin ${className}`.trim()}>
       {steps.map((s, i) => (
-        <div className="pin-step" id={s.id} key={s.id}>
-          <BackgroundVideo media={s.media} priority={i === 0} />
+        <div
+          className="pin-step"
+          id={s.id}
+          key={s.id}
+          // While pinned, only the current step is reachable; stacked (no JS,
+          // reduced motion) every step is normal content.
+          {...(pinned && i !== current ? { inert: true, 'aria-hidden': true } : {})}
+        >
+          <BackgroundVideo media={s.media} priority={i === 0} paused={pinned && i !== current} />
           <div className="pin-copy">{s.content}</div>
         </div>
       ))}
