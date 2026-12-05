@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import RmhPmcLayout from '@/components/rmh-pmc/Layout';
+import { PmcErrorPage, PmcNotFoundPage } from '@/components/rmh-pmc/StatusPage';
 import rmhPmcCss from '@/components/rmh-pmc/rmh-pmc.css?url';
 
 // Archivo (variable, width axis) sets the whole microsite, which is dark only
@@ -7,7 +8,20 @@ import rmhPmcCss from '@/components/rmh-pmc/rmh-pmc.css?url';
 // One stylesheet carries every page, so in-site navigation never waits for a sheet.
 export const Route = createFileRoute('/rmh-pmc')({
   head: () => ({
+    // Every page sets its own; this is what the error and not-found pages show.
+    meta: [{ title: 'RMH PMC' }],
     links: [{ rel: 'stylesheet', href: rmhPmcCss }],
   }),
   component: RmhPmcLayout,
+  // A failed load or an unknown address stays inside the microsite.
+  errorComponent: ({ error, reset }) => (
+    <RmhPmcLayout>
+      <PmcErrorPage error={error} reset={reset} />
+    </RmhPmcLayout>
+  ),
+  notFoundComponent: () => (
+    <RmhPmcLayout>
+      <PmcNotFoundPage />
+    </RmhPmcLayout>
+  ),
 });

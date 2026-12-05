@@ -46,7 +46,7 @@ export function Still({
       {failed ? (
         <span className="still-fallback" role="img" aria-label={alt} />
       ) : (
-        <img src={m.poster} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} />
+        <img src={m.poster} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} suppressHydrationWarning />
       )}
       {caption ? <figcaption className="t-small">{caption}</figcaption> : null}
     </figure>

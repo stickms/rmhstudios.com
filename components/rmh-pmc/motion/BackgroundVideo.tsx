@@ -80,6 +80,9 @@ export function BackgroundVideo({
           loading={priority ? 'eager' : 'lazy'}
           decoding="async"
           onError={() => setPosterFailed(true)}
+          // The site's media-reveal script stamps `data-loaded` on an <img> as it
+          // finishes; one above the fold can finish before hydration. Expected.
+          suppressHydrationWarning
         />
       )}
       {showVideo ? (

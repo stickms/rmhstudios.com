@@ -31,7 +31,7 @@ function RailPanel({ item }: { item: RailItem }) {
       onBlur={stop}
       draggable={false}
     >
-      <img className="rail-poster" src={m.poster} alt="" loading="lazy" decoding="async" draggable={false} onError={(e) => (e.currentTarget.hidden = true)} />
+      <img className="rail-poster" src={m.poster} alt="" loading="lazy" decoding="async" draggable={false} onError={(e) => (e.currentTarget.hidden = true)} suppressHydrationWarning />
       {m.video ? (
         <video
           ref={vid}

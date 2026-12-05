@@ -5,6 +5,7 @@
  *
  * Everything is in the server HTML; scripts only add the motion.
  */
+import { Fragment } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { PmcPostSummary } from '@/lib/rmh-pmc/newsroom';
@@ -37,9 +38,9 @@ function HeroLine({ lines }: { lines: string[] }) {
       {lines.map((line) => (
         <span className="hero-row" key={line}>
           {line.split(' ').map((word, i) => (
-            <span className="hero-word" key={`${word}-${i}`}>
-              {word}
-            </span>
+            <Fragment key={`${word}-${i}`}>
+              <span className="hero-word">{word}</span>{' '}
+            </Fragment>
           ))}
         </span>
       ))}
