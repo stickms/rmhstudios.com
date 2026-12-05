@@ -17,15 +17,35 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin-block: 4px 28px;
+  container-type: inline-size;
+  /* The map is a deep panel, like the night sky Shopify sets its index on: in a light theme it takes the text ink as its
+     ground and the page's ground as its ink; in a dark theme it lifts a step off the page. These capture the values
+     here (light-dark() keys on each theme's color-scheme), and the map re-scopes the site's tokens to them, so
+     everything inside it, the focus ring included, re-inks itself. */
+  --xi-ink: light-dark(var(--site-bg), var(--site-text));
+  --xi-muted: light-dark(color-mix(in oklab, var(--site-bg) 64%, var(--site-text)), var(--site-text-muted));
+  --xi-ground: light-dark(var(--site-text), var(--site-bg-subtle));
+  --xi-subtle: light-dark(color-mix(in oklab, var(--site-bg) 12%, var(--site-text)), var(--site-bg));
+  --xi-rule: light-dark(color-mix(in oklab, var(--site-bg) 26%, var(--site-text)), var(--site-border));
+  --xi-inverse-bg: light-dark(var(--site-bg), var(--site-inverse-bg));
+  --xi-inverse-text: light-dark(var(--site-text), var(--site-inverse-text));
 }
 
-/* The index: the hubs as a numbered list in mono, like a table of contents. */
+/* The page's name up the side of the index: only in the wide layout (below). */
+.xi-title {
+  display: none;
+}
+
+/* The index: the hubs as a numbered list in mono, like a table of contents, in a hairline frame. */
 .xi-index {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 24px;
+  align-self: start;
   margin: 0;
-  padding: 0;
+  padding: 2px 10px;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-sm);
   list-style: none;
   font-family: var(--site-font-mono);
   font-size: 13px;
@@ -41,6 +61,15 @@
   color: var(--site-text);
   text-decoration: none;
 }
+/* The frame closes the list: no rule under the last row (the last two, in the phone's two columns). */
+.xi-index li:last-child .xi-index__row {
+  border-block-end: 0;
+}
+@media (max-width: 719px) {
+  .xi-index li:nth-last-child(2):nth-child(odd) .xi-index__row {
+    border-block-end: 0;
+  }
+}
 .xi-index__row:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -53,8 +82,17 @@
 /* The map. */
 .xi-map {
   --h: 1500;
+  --site-text: var(--xi-ink);
+  --site-text-muted: var(--xi-muted);
+  --site-bg: var(--xi-ground);
+  --site-bg-subtle: var(--xi-subtle);
+  --site-border: var(--xi-rule);
+  --site-inverse-bg: var(--xi-inverse-bg);
+  --site-inverse-text: var(--xi-inverse-text);
   position: relative;
   aspect-ratio: 1000 / 1500;
+  background-color: var(--site-bg);
+  color: var(--site-text);
   border: 1px solid var(--site-border);
   border-radius: var(--site-radius-sm);
   overflow: hidden;
@@ -331,6 +369,42 @@
   to {
     transform: translateY(50%) scale(2.2) translateY(-50%);
     opacity: 0;
+  }
+}
+
+/* Wide: the page's name runs up the side of the index and the map, as tall as the map, and the heading's copy of it is
+   kept for screen readers only. The size is solved from the column (100cqi = .xi): the map is what is left beside the
+   title (0.78 em wide) and the index, it is 0.7 as tall as it is wide, and a title of about 3.3 em fills 95% of that
+   height: f = 0.2 (W - 208px) / 1.156. Arabic sets its word wider, and the CJK titles are two glyphs. */
+@media (min-width: 1100px) {
+  .xi {
+    grid-template-columns: auto 176px minmax(0, 1fr);
+  }
+  .xi-title {
+    display: block;
+    align-self: end;
+    margin: 0;
+    writing-mode: sideways-lr;
+    font-size: calc(17.3cqi - 36px);
+    font-weight: 600;
+    line-height: 0.78;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+    color: var(--site-text);
+  }
+  .xi-title:lang(ar) {
+    font-size: calc(14.3cqi - 30px);
+  }
+  .xi-title:is(:lang(ja), :lang(zh), :lang(ko)) {
+    font-size: calc(26cqi - 54px);
+  }
+  .site-main:has(.xi) .page-heading .t-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }
 

@@ -51,6 +51,14 @@ describe('Spine primitives (plan section 7)', () => {
     );
   });
 
+  it('a gate is decoration before the one real heading, so the outline is unchanged', () => {
+    const html = renderToStaticMarkup(<SpineStation gate>Trending</SpineStation>);
+    expect(html).toMatch(/^<div class="fly-gate" aria-hidden="true">/);
+    expect(html.match(/class="fly-gate__plane"/g)).toHaveLength(3);
+    expect(html.match(/<h2/g)).toHaveLength(1);
+    expect(html).toMatch(/<\/div><h2 class="spine-station t-label">Trending<\/h2>$/);
+  });
+
   it('the component file has no hooks, effects or client-only imports (P1)', () => {
     const src = read('spine.tsx').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(src).not.toMatch(/\buse[A-Z]\w*\s*\(/);
