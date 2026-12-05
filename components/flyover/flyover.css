@@ -20,6 +20,11 @@
    Longhands, never the `animation` shorthand: the build's minifier (Lightning CSS) folds a separate
    `animation-timeline` into the shorthand, which browsers reject whole (lib/__tests__/scroll-timeline-minify.test.ts). */
 
+/* A flyover gate (`<SpineStation gate>`, components/ui/spine.tsx) is decoration that only exists on a flying page. */
+.fly-gate {
+  display: none;
+}
+
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     :root {
@@ -77,6 +82,76 @@
       html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
         .site-main:has([data-flyover-surface])::after {
         background-size: 560px 784px;
+      }
+    }
+
+    /* A gate: the passage that opens a section, the way shopify.com/editions flies into one. A screen-tall stage in
+       perspective, through which three planes of the constellation rush toward the reader one after another as it
+       scrolls by (each starts deep and small, comes up to full strength, and passes the camera huge and faded), while
+       the section's name comes out of the depth as an outline and lands as solid display type above its heading. Every
+       part is `transform` and `opacity` on the gate's own view timeline, and the stage clips it. */
+    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route) [data-flyover-surface] .fly-gate {
+      display: block;
+      position: relative;
+      height: 86svh;
+      margin-block: 8px 4px;
+      overflow: clip;
+      perspective: 600px;
+      container-type: inline-size;
+      pointer-events: none;
+    }
+    .fly-gate__plane {
+      position: absolute;
+      top: -5%;
+      left: -5%;
+      width: 110%;
+      height: 110%;
+      max-width: none;
+      object-fit: cover;
+      animation-name: fly-gate-plane;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view(0px);
+      animation-range: cover calc(10% + var(--k) * 22%) cover calc(10% + var(--k) * 22% + 40%);
+    }
+    /* One picture (public/flyover/gate-plane.webp, an <img> so the GPU scales it without painting it again), mirrored
+       on two of the three planes so no two planes' stars line up. */
+    .fly-gate__plane:nth-child(2) {
+      scale: -1 1;
+    }
+    .fly-gate__plane:nth-child(3) {
+      scale: 1 -1;
+    }
+    .fly-gate__word {
+      position: absolute;
+      inset-inline: 0;
+      bottom: 4%;
+      font-size: min(15cqi, 180px);
+      font-weight: 600;
+      line-height: 0.9;
+      letter-spacing: -0.045em;
+      text-wrap: balance;
+      transform-origin: 50% 100%;
+      animation-timing-function: linear;
+      animation-timeline: view(0px);
+    }
+    .fly-gate__word--line {
+      color: transparent;
+      -webkit-text-stroke: 1px var(--site-text);
+      animation-name: fly-gate-word;
+      animation-fill-mode: both;
+      animation-range: cover 10% cover 58%;
+    }
+    .fly-gate__word--solid {
+      color: var(--site-text);
+      animation-name: fly-gate-solid;
+      animation-fill-mode: both;
+      animation-range: cover 58% cover 64%;
+    }
+    @media (max-width: 640px) {
+      html:not([data-flyover='off'], [data-flyover-page='off'], .app-route) [data-flyover-surface] .fly-gate {
+        height: 72svh;
+        perspective: 420px;
       }
     }
 
@@ -207,5 +282,39 @@
   }
   to {
     transform: translateY(40%);
+  }
+}
+@keyframes fly-gate-plane {
+  from {
+    transform: translateZ(-1800px);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0;
+  }
+  to {
+    transform: translateZ(200px);
+    opacity: 0;
+  }
+}
+@keyframes fly-gate-word {
+  from {
+    transform: translateZ(-1400px);
+    opacity: 0;
+  }
+  to {
+    transform: translateZ(0px);
+    opacity: 1;
+  }
+}
+@keyframes fly-gate-solid {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }

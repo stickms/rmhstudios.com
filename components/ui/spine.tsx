@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef, ComponentPropsWithRef, ElementType, ReactNode } from 'react';
+import type { ComponentPropsWithoutRef, ComponentPropsWithRef, CSSProperties, ElementType, ReactNode } from 'react';
 import type { SurfaceKind } from '@/lib/flyover/types';
 import { cn } from '@/lib/utils';
 import './spine.css';
@@ -52,10 +52,49 @@ export function SpineItem<T extends SpineItemTag = 'div'>({ dot = true, as, clas
   return <Tag className={cn('spine-item', className)} data-dot={dot ? undefined : 'false'} {...props} />;
 }
 
+/** The constellation planes a gate flies through: three, staggered on the timeline so at most two are drawn at once. */
+const GATE_PLANES = [0, 1, 2];
+
 /**
  * A section heading on the spine, with a hollow dot. It renders a real `<h2>` so the page outline is correct for screen
  * readers (the page's `<h1>` is its title).
+ *
+ * `gate` opens the section with a flyover gate (docs/flyover.md): a screen-tall passage before the heading where the
+ * reader flies through planes of the constellation and the section's name comes out of the depth, the way
+ * shopify.com/editions opens a section. Decoration only (`aria-hidden`), drawn and moved entirely by
+ * `components/flyover/flyover.css` on the scroll timeline, and not shown at all unless the section is on a flying page.
  */
-export function SpineStation({ children, className }: { children: ReactNode; className?: string }) {
-  return <h2 className={cn('spine-station t-label', className)}>{children}</h2>;
+export function SpineStation({
+  children,
+  className,
+  gate,
+}: {
+  children: ReactNode;
+  className?: string;
+  gate?: boolean;
+}) {
+  return (
+    <>
+      {gate && (
+        <div className="fly-gate" aria-hidden="true">
+          {GATE_PLANES.map((k) => (
+            <img
+              key={k}
+              className="fly-gate__plane"
+              src="/flyover/gate-plane.webp"
+              alt=""
+              width={2000}
+              height={1500}
+              loading="lazy"
+              decoding="async"
+              style={{ '--k': k } as CSSProperties}
+            />
+          ))}
+          <span className="fly-gate__word fly-gate__word--line">{children}</span>
+          <span className="fly-gate__word fly-gate__word--solid">{children}</span>
+        </div>
+      )}
+      <h2 className={cn('spine-station t-label', className)}>{children}</h2>
+    </>
+  );
 }

@@ -145,6 +145,11 @@ export function ExploreIndex({ model }: { model: ExploreIndexModel }) {
       <h2 id="explore-index-title" className="sr-only">
         {t('explore-index-title', { defaultValue: 'Everything on RMH Studios' })}
       </h2>
+      {/* The page's name again, set up the side of the index on a wide screen like the title of Shopify's index. The
+          page's own <h1> stays the heading; this copy is decoration and is hidden below the wide layout. */}
+      <p className="xi-title" aria-hidden="true">
+        {t('explore-title', { defaultValue: 'Explore' })}
+      </p>
       <ol className="xi-index">
         {model.hubs.map((hub, i) => (
           <li key={hub.id} data-hub={hub.id}>
