@@ -136,7 +136,7 @@ export function ApplicationRow({
             onClose={() => setMenuOpen(false)}
             anchorRef={triggerRef}
             label={t('tracker-row-menu', { defaultValue: 'School actions' })}
-            className="w-48"
+            className="medapp-menu w-48"
           >
             <MenuItem
               icon={Plus}

@@ -546,3 +546,103 @@
 .medapp-when__note {
   color: var(--app-text-muted);
 }
+
+/* ── Dropdowns: one design for every list that drops from a control ─────────
+   The multi-select panel above is the app's dropdown: paper, a 1px rule, the 14px radius, 6px of padding, rows 40px
+   (44px on touch) with the 10px radius and the tonal hover, 14px text, the chosen row in weight 600. The shared pieces
+   are drawn to the same thing here, so a menu never shows the Steel site's shape (square rows, the T4 shadow) or the
+   generic app tier's list inside this app:
+   - `AnchoredMenu` (the member's menu, save to list, the row "⋯" menus, the source popover) portals to <body>, outside
+     the app root. Every one in this feature carries `.medapp-menu` (`ui-rules.test.ts` holds it), and the system tokens
+     it needs are restated on the panel (the palette is already on <html>).
+   - `MedSelect`'s list portals into the app root, so `.medapp-theme` reaches it. Its highlighted row is drawn here:
+     the shared app tier gives it no fill, so the keyboard highlight was invisible.
+   Unlayered, so these beat the primitives' utilities and the shared overlay role, which are layered. */
+.medapp-menu {
+  --app-med-radius-sm: 10px;
+  --app-med-radius: 14px;
+  --app-med-tonal-hover: color-mix(in srgb, var(--app-text) 10%, transparent);
+  --app-med-tonal-press: color-mix(in srgb, var(--app-text) 15%, transparent);
+  --app-med-text-secondary: 14px;
+  --app-med-text-meta: 13px;
+}
+.medapp-menu,
+.medapp-theme [data-slot='select-content'] {
+  padding: 6px;
+  border-radius: var(--app-med-radius);
+  border: 1px solid var(--app-border);
+  background-color: var(--app-surface);
+  background-image: none;
+  box-shadow: var(--app-shadow, none);
+  color: var(--app-text);
+  font-family: var(--app-font-body, inherit);
+}
+.medapp-theme [data-slot='select-content'] > div {
+  padding: 0;
+}
+.medapp-menu [data-slot='menu-item'],
+.medapp-theme [data-slot='select-item'] {
+  min-block-size: 40px;
+  padding-block: 8px;
+  padding-inline: 10px;
+  border-radius: var(--app-med-radius-sm);
+  color: var(--app-text);
+  font-size: var(--app-med-text-secondary);
+  line-height: 1.35;
+  transition: background-color 90ms ease;
+}
+/* The select's check sits at the row's end; the row keeps room for it. */
+.medapp-theme [data-slot='select-item'] {
+  padding-inline-end: 34px;
+}
+.medapp-menu [data-slot='menu-item']:hover,
+.medapp-menu [data-slot='menu-item']:focus-visible,
+.medapp-theme [data-slot='select-item'][data-highlighted] {
+  background-color: var(--app-med-tonal-hover);
+}
+.medapp-menu [data-slot='menu-item']:active,
+.medapp-theme [data-slot='select-item']:active {
+  background-color: var(--app-med-tonal-press);
+}
+/* The row is the focus: its fill, inside the panel's curve, not a ring that the panel's overflow would clip. */
+.medapp-menu [data-slot='menu-item']:focus-visible {
+  outline: 2px solid var(--app-text);
+  outline-offset: -2px;
+}
+.medapp-menu [data-slot='menu-item'][data-tone='danger'] {
+  color: var(--app-danger);
+}
+.medapp-menu [data-slot='menu-item'][data-tone='danger']:hover,
+.medapp-menu [data-slot='menu-item'][data-tone='danger']:focus-visible {
+  background-color: color-mix(in srgb, var(--app-danger) 10%, transparent);
+}
+.medapp-menu [data-slot='menu-item'] > svg {
+  color: var(--app-text-muted);
+}
+.medapp-menu [data-slot='menu-item'][data-tone='danger'] > svg {
+  color: var(--app-danger);
+}
+/* Chosen: weight 600 and the check, in the ink (never colour alone, never the accent's tint). */
+.medapp-menu [data-slot='menu-item'][aria-checked='true'],
+.medapp-menu [data-slot='menu-item'][aria-current='page'],
+.medapp-theme [data-slot='select-item'][data-state='checked'] {
+  color: var(--app-text);
+  font-weight: 600;
+}
+.medapp-menu [data-slot='menu-item'][aria-checked='true'] > svg:last-child {
+  color: var(--app-text);
+}
+.medapp-menu [role='separator'] {
+  margin: 6px 4px;
+  background-color: var(--app-border);
+}
+@media (pointer: coarse) {
+  .medapp-menu [data-slot='menu-item'],
+  .medapp-theme [data-slot='select-item'] {
+    min-block-size: 44px;
+  }
+}
+/* The source popover is a dialog on the same panel; its content brings its own padding. */
+.medapp-menu.medapp-menu--pop {
+  padding: 0;
+}

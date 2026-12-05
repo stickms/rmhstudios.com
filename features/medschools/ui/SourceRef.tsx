@@ -135,7 +135,7 @@ export function SourceRef({
         label={label}
         role="dialog"
         focusOnOpen={false}
-        className="w-72"
+        className="medapp-menu medapp-menu--pop w-72"
       >
         <div
           className="medapp-srcpop"
