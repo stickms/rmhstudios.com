@@ -765,7 +765,7 @@ Where it conflicts with a rule above, this section wins on the site tier:
   window tall and sticky under the bar, its actions and foot at its bottom; a margin taller than that scrolls inside
   itself with no scrollbar.
 - **The world (owner, 2026-12-05: Explore "redone completely to match the shopify tilde-page"; "Both").** `~` turns any
-  site page into a 3D world built from its own blocks, with a ball game up the page, and Explore opens in it on a wide
+  site page into a 3D road built from its own blocks, travelled by scrolling (no game), and Explore opens in it on a wide
   window. A modal layer in the theme's colours; docs/world.md has the rules.
 - **The floor.** Below the fold the feed's panels lie back into a floor and stand up as they reach it (docs/flyover.md,
   "The floor"); the reading band above stays flat.
