@@ -86,7 +86,7 @@ const ANN: LiveAnnouncement = {
   slug: 'new-room',
   business: 'rmh-studios',
   announcedAt: NOW - HOUR,
-  discussionPostId: 'post-ann',
+  content: 'Body.',
 };
 
 function expectLean(persona: string | undefined, botId: string) {
@@ -203,13 +203,9 @@ describe('the worker hands the AI a persona with a POLITICS line', () => {
             maxPostsPerTick: 5,
             updatedAt: new Date(NOW),
           }),
-          botCommentsOnPost: async () => [],
-          postForReply: async () => ({
-            content: 'ann',
-            quotedContent: '',
-          }),
+          announcementDiscussion: async () => [],
           botsExcept: async () => [legacyBot('b4')],
-          insertComment: async () => {},
+          insertDiscussionComment: async () => 'c-new',
         },
         ai: {
           reply,

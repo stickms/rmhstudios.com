@@ -12,8 +12,8 @@
  *                          headline reaction always ends with the article link (outside the 280-char
  *                          text limit); an announcement reaction links half the time, within it.
  *   bot-worker.reply      BOT_REPLY_TICK_MS (default = post tick): answer comments aimed at
- *                          bots, then proactive bot-to-bot comments, then comments under the
- *                          live announcement's discussion post.
+ *                          bots, then proactive bot-to-bot comments, then comments in the
+ *                          live announcement's discussion (the blog comments under its post).
  *   bot-worker.dm         BOT_DM_TICK_MS (default 1 min): answer humans' DMs, rarely open one.
  *   bot-worker.refresh    hourly, and once at boot: first give every bot still on its old placeholder
  *                          avatar a first update; once none is left, let a bot's avatar, banner, bio and
@@ -118,6 +118,7 @@ import {
 import { getBusiness } from '@/lib/businesses';
 import { MAX_RMHARK_LENGTH } from '@/lib/rmhark-limits';
 import { SITE_URL } from '@/lib/seo';
+import { BLOG_COMMENT_MAX_LENGTH } from '@/lib/blog/blog-comments.contract';
 
 export const BOT_MAINTAIN_QUEUE = 'bot-worker.maintain';
 export const BOT_POST_QUEUE = 'bot-worker.post';
@@ -231,15 +232,18 @@ export interface LiveAnnouncement {
   business: string;
   /** Epoch milliseconds. */
   announcedAt: number;
-  /** The RMHark the announcement is discussed under, if one exists. */
-  discussionPostId: string | null;
+  /** The announcement's body (markdown), for the discussion prompt. */
+  content: string;
 }
 
-/** A bot's comment under a post (deleted ones excluded). */
-export interface BotThreadComment {
+/** A comment in an announcement's discussion (a blog comment; deleted ones excluded). */
+export interface DiscussionComment {
   id: string;
   userId: string;
-  parentId: string | null;
+  isBot: boolean;
+  /** The author's handle, without the @; '' when they have none. */
+  handle: string;
+  content: string;
   createdAt: Date;
 }
 
@@ -304,8 +308,10 @@ export interface BotRepo {
     botIds: string[],
     refKeys: string[],
   ): Promise<{ botId: string; kind: ReactionKind; refKey: string }[]>;
-  /** Bot comments under a post, with their authors and parents. */
-  botCommentsOnPost(rmheetId: string): Promise<BotThreadComment[]>;
+  /** The newest comments in an announcement's discussion (humans' and bots'), newest first. */
+  announcementDiscussion(blogPostId: string): Promise<DiscussionComment[]>;
+  /** Add a comment to an announcement's discussion; returns its id. */
+  insertDiscussionComment(blogPostId: string, userId: string, content: string): Promise<string>;
   /** A live post's text (and the text of the post it quotes) for a reply prompt; null if gone. */
   postForReply(rmheetId: string): Promise<{ content: string; quotedContent: string } | null>;
 }
@@ -669,14 +675,41 @@ export const prismaBotRepo: BotRepo = {
     }
     return out;
   },
-  async botCommentsOnPost(rmheetId) {
-    return prisma.rMHarkComment.findMany({
-      where: { rmheetId, deletedAt: null, user: { isBot: true } },
-      orderBy: { createdAt: 'desc' },
-      // Enough to see both caps (thread total and per bot); a thread past this is already full.
-      take: 4 * MAX_BOT_COMMENTS_PER_ANNOUNCEMENT,
-      select: { id: true, userId: true, parentId: true, createdAt: true },
+  async announcementDiscussion(blogPostId) {
+    const [recent, bots] = await Promise.all([
+      prisma.blogComment.findMany({
+        where: { postId: blogPostId, deletedAt: null },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: DISCUSSION_CONTEXT_COMMENTS,
+        select: discussionSelect,
+      }),
+      // Every bot comment (the thread cap, plus slack), so both caps see them all.
+      prisma.blogComment.findMany({
+        where: { postId: blogPostId, deletedAt: null, user: { isBot: true } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 4 * MAX_BOT_COMMENTS_PER_ANNOUNCEMENT,
+        select: discussionSelect,
+      }),
+    ]);
+    const byId = new Map<string, DiscussionComment>();
+    for (const r of [...recent, ...bots]) {
+      byId.set(r.id, {
+        id: r.id,
+        userId: r.userId,
+        isBot: r.user.isBot,
+        handle: r.user.handle ?? '',
+        content: r.content,
+        createdAt: r.createdAt,
+      });
+    }
+    return [...byId.values()].sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime());
+  },
+  async insertDiscussionComment(blogPostId, userId, content) {
+    const row = await prisma.blogComment.create({
+      data: { postId: blogPostId, userId, content: content.slice(0, BLOG_COMMENT_MAX_LENGTH) },
+      select: { id: true },
     });
+    return row.id;
   },
   async postForReply(rmheetId) {
     const post = await prisma.rMHark.findFirst({
@@ -924,13 +957,23 @@ export async function liveAnnouncement(): Promise<LiveAnnouncement | null> {
       slug: a.slug,
       business: a.business,
       announcedAt,
-      // The discussion is now blog comments, which the bots do not write; legacy announcer-authored threads are left alone.
-      discussionPostId: null,
+      content: a.content,
     };
   } catch {
     return null;
   }
 }
+
+/** How many of a discussion's newest comments a bot reads before it joins in. */
+const DISCUSSION_CONTEXT_COMMENTS = 60;
+
+const discussionSelect = {
+  id: true,
+  userId: true,
+  content: true,
+  createdAt: true,
+  user: { select: { isBot: true, handle: true } },
+} as const;
 
 export function defaultDeps(overrides: Partial<BotDeps> = {}): BotDeps {
   const cfg = overrides.cfg ?? loadBotConfig();
@@ -1922,60 +1965,100 @@ export async function seedBotConversation(d: BotDeps): Promise<void> {
 /** How strongly a thread reply favours recent comments: the n-th newest weighs this to the n. */
 const THREAD_RECENCY_DECAY = 0.7;
 
-/** `botId` answers one of `others` (newest first; recent ones favoured), never its own comment. */
-async function answerThreadComment(
+/** How many earlier comments a reply in the discussion sees, oldest first, ending at the one it answers. */
+const DISCUSSION_REPLY_CONTEXT = 6;
+
+/** What a discussion prompt reads as "the post": the announcement itself. */
+function announcementPostText(a: LiveAnnouncement): string {
+  const body = a.content.trim().slice(0, 1500);
+  return [a.title, a.description, body].filter((x) => x.trim() !== '').join('\n\n');
+}
+
+/**
+ * `bot` answers one of `others` (newest first; recent ones favoured, humans' and bots' alike),
+ * never its own. The discussion is flat, so the answer opens with the author's @handle and its
+ * prompt sees the comments that led up to the one it answers. Null when nothing was written.
+ */
+async function answerDiscussionComment(
   d: BotDeps,
-  botId: string,
-  others: readonly BotThreadComment[],
-  postId: string,
-): Promise<boolean> {
+  bot: BotUserRow,
+  a: LiveAnnouncement,
+  thread: readonly DiscussionComment[],
+  others: readonly DiscussionComment[],
+): Promise<DiscussionComment | null> {
   const target = pickWeighted(
     others,
     others.map((_, rank) => Math.pow(THREAD_RECENCY_DECAY, rank)),
     d.random(),
   );
-  if (!target || target.userId === botId) return false;
-  if (await d.repo.commentAlreadyAnswered(target.id, botId)) return false;
-  return replyToComment(d, botId, target.id, postId);
+  if (!target || target.userId === bot.id) return null;
+  // `thread` is newest first: take the target and the few before it, then read them oldest first.
+  const at = thread.findIndex((c) => c.id === target.id);
+  const context = thread
+    .slice(at, at + DISCUSSION_REPLY_CONTEXT)
+    .reverse()
+    .map((c) => c.content);
+  const text = (
+    await d.ai.reply({
+      persona: aiPersona(bot.id, bot.botPersona),
+      postContent: announcementPostText(a),
+      quotedPostContent: '',
+      thread: context,
+    })
+  ).trim();
+  if (text === '') return null;
+  const mention = target.handle ? `@${target.handle}` : '';
+  const content = mention && !text.includes(mention) ? `${mention} ${text}` : text;
+  return writeDiscussionComment(d, bot, a, content);
 }
 
-/** A top-level comment from `bot` on the post. */
-async function commentOnPost(
+/** A comment from `bot` on the announcement itself. Null when nothing was written. */
+async function commentOnAnnouncement(
   d: BotDeps,
   bot: BotUserRow,
-  postId: string,
-  post: { content: string; quotedContent: string },
-): Promise<boolean> {
-  const content = await d.ai.reply({
-    persona: aiPersona(bot.id, bot.botPersona),
-    postContent: post.content,
-    quotedPostContent: post.quotedContent,
-    thread: [],
-  });
-  if (content.trim() === '') return false;
-  await d.repo.insertComment(postId, bot.id, content, null); // top-level: no parent
+  a: LiveAnnouncement,
+): Promise<DiscussionComment | null> {
+  const text = (
+    await d.ai.reply({
+      persona: aiPersona(bot.id, bot.botPersona),
+      postContent: announcementPostText(a),
+      quotedPostContent: '',
+      thread: [],
+    })
+  ).trim();
+  if (text === '') return null;
+  return writeDiscussionComment(d, bot, a, text);
+}
+
+async function writeDiscussionComment(
+  d: BotDeps,
+  bot: BotUserRow,
+  a: LiveAnnouncement,
+  content: string,
+): Promise<DiscussionComment> {
+  const id = await d.repo.insertDiscussionComment(a.id, bot.id, content);
   await d.repo
     .touchBot(bot.id)
     .catch((e) => d.log.warn('bot_worker.touch_failed', { bot: bot.id, err: e?.message }));
-  return true;
+  return { id, userId: bot.id, isBot: true, handle: '', content, createdAt: new Date(d.now()) };
 }
 
 /**
- * Bots talk under the live announcement's discussion post. Each tick draws how many new bot
- * comments land there from a Poisson whose rate follows `announcementCommentsPerTick` (a burst
- * that fades into a trickle until the reaction window closes), scaled by the admin posting-rate
- * multiplier like the other proactive chatter. Each new comment, from a bot below its per-thread
- * cap, either answers another bot's comment (THREAD_REPLY_PROB, favouring recent ones, never its
- * own) with the real thread as context, or comments on the post itself. Stops at the thread cap.
- * Further back-and-forth needs nothing here: `reactToComments` answers comments aimed at a bot.
+ * Bots talk in the live announcement's discussion: the blog comments under its post. Each tick
+ * draws how many new bot comments land there from a Poisson whose rate follows
+ * `announcementCommentsPerTick` (a burst that fades into a trickle until the reaction window
+ * closes), scaled by the admin posting-rate multiplier like the other proactive chatter. Each new
+ * comment, from a bot below its per-thread cap, either answers someone else's comment, a human's
+ * or a bot's (THREAD_REPLY_PROB, favouring recent ones, never its own), with the comments before
+ * it as context, or comments on the announcement itself. Stops at the thread cap, which counts
+ * bot comments only.
  */
 export async function seedAnnouncementThread(d: BotDeps): Promise<number> {
   if (!d.cfg.reactionsEnabled || !d.announcement) return 0;
   const s = await currentSettings(d);
   if (s.postRateMultiplier <= 0) return 0; // paused from /admin/bots
   const a = await d.announcement().catch(() => null);
-  if (!a || !a.discussionPostId) return 0;
-  const postId = a.discussionPostId;
+  if (!a) return 0;
   const ageH = ageHours(d.now(), a.announcedAt);
   if (ageH > ANNOUNCEMENT_REACTION_WINDOW_H) return 0;
   const lambda =
@@ -1983,38 +2066,42 @@ export async function seedAnnouncementThread(d: BotDeps): Promise<number> {
   const n = samplePoisson(lambda, d.random);
   if (n === 0) return 0;
 
-  const existing = await d.repo.botCommentsOnPost(postId);
-  if (existing.length >= MAX_BOT_COMMENTS_PER_ANNOUNCEMENT) return 0;
-  const post = await d.repo.postForReply(postId);
-  if (!post) return 0; // the discussion post was deleted
-  const bots = (await d.repo.botsExcept('')).filter((b) => b.botPersona !== '');
   // Newest first, so a lower index is a more recent comment.
-  const comments = [...existing].sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime());
+  const thread = [...(await d.repo.announcementDiscussion(a.id))].sort(
+    (x, y) => y.createdAt.getTime() - x.createdAt.getTime(),
+  );
   const perBot = new Map<string, number>();
-  for (const c of comments) perBot.set(c.userId, (perBot.get(c.userId) ?? 0) + 1);
-  let total = comments.length;
+  let total = 0;
+  for (const c of thread) {
+    if (!c.isBot) continue;
+    perBot.set(c.userId, (perBot.get(c.userId) ?? 0) + 1);
+    total++;
+  }
+  if (total >= MAX_BOT_COMMENTS_PER_ANNOUNCEMENT) return 0;
+  const bots = (await d.repo.botsExcept('')).filter((b) => b.botPersona !== '');
   let made = 0;
 
   for (let i = 0; i < n && total < MAX_BOT_COMMENTS_PER_ANNOUNCEMENT; i++) {
     const eligible = bots.filter((b) => (perBot.get(b.id) ?? 0) < MAX_COMMENTS_PER_BOT_PER_THREAD);
     if (eligible.length === 0) break;
     const bot = pickOne(eligible, d.random);
-    const others = comments.filter((c) => c.userId !== bot.id);
+    const others = thread.filter((c) => c.userId !== bot.id);
     const threaded = others.length > 0 && d.random() < THREAD_REPLY_PROB;
-    let ok: boolean;
+    let written: DiscussionComment | null;
     try {
-      ok = threaded
-        ? await answerThreadComment(d, bot.id, others, postId)
-        : await commentOnPost(d, bot, postId, post);
+      written = threaded
+        ? await answerDiscussionComment(d, bot, a, thread, others)
+        : await commentOnAnnouncement(d, bot, a);
     } catch (e) {
       d.log.error('bot_worker.announcement_comment_failed', { bot: bot.id, err: (e as Error)?.message });
-      ok = false;
+      written = null;
     }
-    if (!ok) continue;
+    if (!written) continue;
+    thread.unshift(written);
     made++;
     total++;
     perBot.set(bot.id, (perBot.get(bot.id) ?? 0) + 1);
-    d.log.info('bot_worker.announcement_comment', { bot: bot.id, post: postId, threaded });
+    d.log.info('bot_worker.announcement_comment', { bot: bot.id, post: a.id, threaded });
   }
   return made;
 }
