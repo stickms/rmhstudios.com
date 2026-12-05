@@ -302,3 +302,68 @@
 .rmhp-root .ops-close { display: grid; gap: 40px; justify-items: start; }
 .rmhp-root .ops-close .t-section { max-width: 16ch; }
 @media (max-width: 640px) { .rmhp-root .ops-bottom .home-stats { grid-template-columns: 1fr; } }
+
+/* === Careers === */
+.rmhp-root .careers-stages, .rmhp-root .careers-roles { display: grid; gap: clamp(40px, 5vw, 80px); }
+.rmhp-root .careers-stages > :first-child, .rmhp-root .careers-roles > :first-child { display: grid; gap: 24px; }
+.rmhp-root .careers-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.rmhp-root .careers-stage, .rmhp-root .careers-role {
+  display: grid; gap: 12px 32px; padding-block: clamp(24px, 3vw, 40px); border-top: 1px solid var(--p-rule);
+  grid-template-columns: minmax(48px, 1fr) minmax(0, 4fr) minmax(0, 6fr); align-items: baseline;
+}
+.rmhp-root .careers-role { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.rmhp-root .careers-list > li:last-child { border-bottom: 1px solid var(--p-rule); }
+.rmhp-root .careers-num { color: var(--p-sodium); }
+.rmhp-root .careers-apply { display: grid; gap: 32px; justify-items: start; }
+.rmhp-root .careers-apply .t-section { max-width: 14ch; }
+@media (max-width: 760px) {
+  .rmhp-root .careers-stage, .rmhp-root .careers-role { grid-template-columns: 1fr; }
+}
+
+/* === Command === */
+.rmhp-root .command-mission { display: grid; gap: clamp(32px, 4vw, 64px); }
+.rmhp-root .command-mission .t-section { max-width: 18ch; }
+.rmhp-root .command-mission > :last-child, .rmhp-root .command-ops > *, .rmhp-root .command-ethics > * { display: grid; gap: 24px; max-width: 68ch; }
+.rmhp-root .command-doctrine { display: grid; gap: clamp(40px, 5vw, 80px); }
+.rmhp-root .command-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.rmhp-root .command-row {
+  display: grid; gap: 12px 32px; padding-block: clamp(24px, 3vw, 40px); border-top: 1px solid var(--p-rule);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: baseline;
+}
+.rmhp-root .command-row:last-child { border-bottom: 1px solid var(--p-rule); }
+.rmhp-root .command-watch { display: flex; align-items: center; gap: 10px; color: var(--p-white); }
+.rmhp-root .command-close { display: grid; gap: 40px; justify-items: start; }
+.rmhp-root .command-close .t-section { max-width: 16ch; }
+@media (max-width: 760px) { .rmhp-root .command-row { grid-template-columns: 1fr; } }
+
+/* === Contact === */
+.rmhp-root .contact-body { display: grid; gap: clamp(48px, 6vw, 96px); grid-template-columns: minmax(0, 1fr); }
+.rmhp-root .contact-body > * { grid-column: 1 / -1; }
+.rmhp-root .contact-stations { display: grid; gap: 24px; align-content: start; }
+.rmhp-root .contact-list { margin: 0; display: grid; }
+.rmhp-root .contact-row { display: grid; gap: 6px; padding-block: 20px; border-top: 1px solid var(--p-rule); }
+.rmhp-root .contact-row dd { margin: 0; color: var(--p-concrete); }
+.rmhp-root .contact-formwrap { display: grid; gap: 24px; align-content: start; }
+.rmhp-root .contact-form { display: grid; gap: 24px; }
+.rmhp-root .contact-form .field { display: grid; gap: 8px; }
+.rmhp-root .contact-form .field-row { display: grid; gap: 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rmhp-root .contact-form label { font-stretch: 100%; font-weight: 500; font-size: 14px; color: var(--p-white); }
+.rmhp-root .contact-form input, .rmhp-root .contact-form select, .rmhp-root .contact-form textarea {
+  width: 100%; min-height: 44px; padding: 10px 14px; background: var(--p-gunmetal); color: var(--p-white);
+  border: 1px solid var(--p-rule); border-radius: var(--p-radius); font: inherit; font-size: 16px;
+}
+.rmhp-root .contact-form textarea { min-height: 160px; resize: vertical; }
+.rmhp-root .contact-form ::placeholder { color: var(--p-concrete); }
+.rmhp-root .contact-form input:focus-visible, .rmhp-root .contact-form select:focus-visible, .rmhp-root .contact-form textarea:focus-visible {
+  outline: 2px solid var(--p-sodium); outline-offset: 2px; border-color: var(--p-sodium);
+}
+.rmhp-root .contact-form button.cta { cursor: pointer; font-family: inherit; }
+.rmhp-root .contact-success { border-top: 1px solid var(--p-sodium); padding-top: 20px; }
+.rmhp-root .contact-success[hidden] { display: none; }
+.rmhp-root .contact-still, .rmhp-root .careers-still, .rmhp-root .command-still { display: block; }
+@media (min-width: 900px) {
+  .rmhp-root .contact-body { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .rmhp-root .contact-stations { grid-column: 1 / span 5; }
+  .rmhp-root .contact-formwrap { grid-column: 7 / -1; }
+}
+@media (max-width: 640px) { .rmhp-root .contact-form .field-row { grid-template-columns: 1fr; } }

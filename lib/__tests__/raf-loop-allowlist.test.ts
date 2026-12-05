@@ -250,7 +250,6 @@ const ALLOW = new Set<string>([
   // See docs/archive/2026/performance-audit-2026-08-12.md §1.4.
   // `rmh-pmc/shared.tsx` and `rmh-pmc/mercury-renderer.ts` came OUT on 2026-12-05
   // with the Anduril-style rewrite (Decrypt and the liquid mercury are gone).
-  'components/rmh-pmc/ContactPage.tsx',
   'components/rmhcalculator/ScientificCalculator.tsx',
   'components/rmhcoins/PlinkoGame.tsx',
   'components/rmhtech/RmhtechLanding.tsx',

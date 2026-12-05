@@ -10,7 +10,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
-import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cssVars } from '@/components/shared/scroll-scene';
 import { RedactReveal } from './motion/RedactReveal';
@@ -265,78 +264,5 @@ export function Footer() {
         </div>
       </div>
     </footer>
-  );
-}
-
-/* ── deprecated: the old pages' helpers ──────────────────────────────────── */
-
-/** @deprecated removed when pages are rewritten (Tasks 2-6) */
-export function Arrow({ className = 'arw' }: { className?: string }) {
-  return <ArrowRight className={className} aria-hidden="true" strokeWidth={1.8} />;
-}
-
-/** @deprecated removed when pages are rewritten (Tasks 2-6) */
-export function Words({ text, start = 0, steel }: { text: string; start?: number; steel?: number[] }) {
-  void start;
-  void steel;
-  return <>{text}</>;
-}
-
-/** @deprecated removed when pages are rewritten (Tasks 2-6) */
-export function MetaLine({ fields }: { fields: [ReactNode, string][] }) {
-  return (
-    <div className="t-small">
-      {fields.map(([label, value], i) => (
-        <span key={i}>
-          {label} {value}{' '}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/** @deprecated removed when pages are rewritten (Tasks 2-6) */
-export function SecHead({ desig, title, lede, className = '' }: { desig: ReactNode; title: ReactNode; lede?: ReactNode; className?: string }) {
-  return (
-    <header className={className || undefined}>
-      <span className="t-small">{desig}</span>
-      <h2 className="t-heading">{title}</h2>
-      {lede ? <p className="t-body">{lede}</p> : null}
-    </header>
-  );
-}
-
-/** @deprecated removed when pages are rewritten (Tasks 2-6) */
-export function PageHead({
-  title,
-  lede,
-  children,
-}: {
-  meta?: [ReactNode, string][];
-  desig?: ReactNode;
-  title: string;
-  lede?: ReactNode;
-  seed?: number;
-  children?: ReactNode;
-}) {
-  return (
-    <section className="phero">
-      <div className="phero-inner wrap">
-        <h1 className="t-display">{title}</h1>
-        {lede ? <p className="t-lede">{lede}</p> : null}
-        {children}
-      </div>
-    </section>
-  );
-}
-
-/** @deprecated removed when pages are rewritten (Tasks 2-6) */
-export function CtaBand({ title, body, children }: { desig?: ReactNode; title: ReactNode; body?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="wrap sec">
-      <h2 className="t-section">{title}</h2>
-      {body ? <p className="t-body">{body}</p> : null}
-      <div>{children}</div>
-    </section>
   );
 }
