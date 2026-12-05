@@ -58,6 +58,7 @@ export function PageFrame({
   noDockPadding,
 }: PageFrameProps) {
   const targetWidth = wide ? WIDE_WIDTH : DEFAULT_WIDTH;
+  const worldRoute = isWorldRoute(useRenderedPathname());
   return (
     <>
       <AnimatedMain
@@ -65,6 +66,7 @@ export function PageFrame({
         targetWidth={targetWidth}
         wide={wide}
       >
+        {worldRoute && <WorldButton />}
         {children}
       </AnimatedMain>
       <ContextRail>{rightSidebar}</ContextRail>

@@ -21,7 +21,7 @@ function warmWorld(): Promise<unknown> {
 }
 
 /** What the window allows: a wide one, with motion on or off. */
-function worldWelcome(): { wide: boolean; still: boolean } {
+function worldEnv(): { wide: boolean; still: boolean } {
   const root = document.documentElement;
   const wide = window.matchMedia('(min-width: 1024px)').matches;
   const still =
@@ -82,7 +82,7 @@ export function WorldHost() {
   // Once the page is idle, fetch the world and, from the home page, Explore itself (its data and chunk), so the way
   // into Explore never waits on the network. Only where the world would open by itself, and never on a thin link.
   useEffect(() => {
-    const env = worldWelcome();
+    const env = worldEnv();
     if (!env.wide || env.still || !shouldSpeculate()) return;
     return whenIdle(() => {
       void orFallback(warmWorld(), null, { source: 'world:warm' });
@@ -99,7 +99,10 @@ export function WorldHost() {
     setOpen(false);
     setLeaving(false);
     followedRef.current = false;
-    if (!opensOnArrival(pathname, window.location.search, worldWelcome())) return;
+    const search = window.location.search;
+    if (!opensOnArrival(pathname, search, worldEnv())) return;
+    // Only the arrival rule opens quietly; an explicit `?world` shows the failure panel on a page with nothing in it.
+    const byRule = !new URLSearchParams(search).has('world');
     // As soon as the world's code is here, after this commit (a task later), so the world is built from the page as it
     // is shown: reading the page measures it, which lays it out. Warmed ahead, there is nothing to wait for.
     let cancelled = false;
@@ -107,7 +110,7 @@ export function WorldHost() {
     void orFallback(warmWorld(), null, { source: 'world:warm' }).then(() => {
       if (!cancelled) id = window.setTimeout(() => {
         if (!worldAvailable()) return;
-        autoRef.current = true;
+        autoRef.current = byRule;
         setOpen(true);
       }, 0);
     });
