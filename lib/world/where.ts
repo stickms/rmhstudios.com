@@ -40,3 +40,18 @@ export function clearFlat(pathname: string): void {
   const pages = flatPages();
   if (pages.includes(key)) writeJson(FLAT_KEY, pages.filter((p) => p !== key), { storage: 'session' });
 }
+
+/**
+ * Whether the world opens by itself on arriving at a page: a feed-like page the reader has not switched back to flat,
+ * with no search (`q`), on a wide window with motion on. `?world` in the address opens it anywhere.
+ */
+export function opensOnArrival(pathname: string, search: string, env: { wide: boolean; still: boolean }): boolean {
+  const params = new URLSearchParams(search);
+  if (params.has('world')) return true;
+  return isWorldRoute(pathname) && !isMarkedFlat(pathname) && !params.get('q') && env.wide && !env.still;
+}
+
+/** The world closed: Back, Escape and `~` ('leave') read this one page flat for the session; following a link does not. */
+export function worldClosed(how: 'leave' | 'follow', pathname: string): void {
+  if (how === 'leave') markFlat(pathname);
+}

@@ -11,8 +11,13 @@ import './world.css';
 interface Props {
   /** Closing was asked for: play the opening backwards, then call `onClosed`. */
   leaving: boolean;
+  /** The world opened on arrival, not because the reader asked: a page with nothing to lay out just closes it. */
+  auto: boolean;
   onLeave: () => void;
+  /** Back, Escape or `~`: the reader closed the world, so the host reads this page flat. */
   onClosed: () => void;
+  /** A link was followed out of the world (or there was nothing to show): close without marking the page. */
+  onFollowed: () => void;
 }
 
 /**
@@ -21,7 +26,7 @@ interface Props {
  * page behind is inert, Escape or Back closes it, and focus returns to where it was. A click on a panel with a link
  * closes the world and follows it.
  */
-export default function WorldOverlay({ leaving, onLeave, onClosed }: Props) {
+export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollowed }: Props) {
   const { t } = useTranslation('feed');
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -33,6 +38,9 @@ export default function WorldOverlay({ leaving, onLeave, onClosed }: Props) {
   const [moved, setMoved] = useState(false);
   const closedRef = useRef(onClosed);
   closedRef.current = onClosed;
+  const followedRef = useRef(onFollowed);
+  followedRef.current = onFollowed;
+  const [empty, setEmpty] = useState(false);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -51,11 +59,15 @@ export default function WorldOverlay({ leaving, onLeave, onClosed }: Props) {
     let startRow = -1;
     const page = collectPage();
     const follow = (href: string) => {
-      closedRef.current();
+      followedRef.current();
       if (/^\/(?!\/)/.test(href)) void router.navigate({ href });
       else window.location.assign(href);
     };
-    if (!page || !canvasRef.current || !inkRef.current || !rootRef.current) {
+    if (!page && auto) {
+      // An auto-opened page with nothing to lay out is not a failure: stay out of the way and mark nothing.
+      setEmpty(true);
+      followedRef.current();
+    } else if (!page || !canvasRef.current || !inkRef.current || !rootRef.current) {
       setFailed(true);
     } else {
       import('./engine')
@@ -95,6 +107,7 @@ export default function WorldOverlay({ leaving, onLeave, onClosed }: Props) {
     else closedRef.current();
   }, [leaving]);
 
+  if (empty) return null;
   return createPortal(
     <div
       ref={rootRef}

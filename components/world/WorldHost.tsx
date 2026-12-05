@@ -1,9 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
-import { readString, writeString } from '@/lib/core/persist';
 import { whenIdle } from '@/lib/shared/platform';
 import { shouldSpeculate } from '@/lib/network-quality';
 import { orFallback } from '@/lib/errors/settle';
+import { opensOnArrival, worldClosed } from '@/lib/world/where';
 import { WORLD_EVENT, worldAvailable, type WorldRequest } from '@/lib/world/open';
 import { useRenderedPathname } from '@/components/shell/shell-router-state';
 
@@ -20,25 +20,22 @@ function warmWorld(): Promise<unknown> {
   return warming;
 }
 
-/** Whether the world may open by itself here: a wide window with motion on. */
-function worldWelcome(): boolean {
+/** What the window allows: a wide one, with motion on or off. */
+function worldWelcome(): { wide: boolean; still: boolean } {
   const root = document.documentElement;
   const wide = window.matchMedia('(min-width: 1024px)').matches;
   const still =
     root.getAttribute('data-flyover') === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return wide && !still;
+  return { wide, still };
 }
 
-/** Explore remembers, for the session, that the reader chose the search view over the world. */
-const EXPLORE_VIEW = 'rmh-world-explore';
-
 /**
- * Opens and closes the world (docs/world.md). Mounted once in the shell, it renders nothing until it is asked: `~`,
- * the `?world` address, or Explore's button, which all go through `requestWorld` (lib/world/open.ts). Explore opens in
- * the world on a wide window unless the reader has gone back to its search view this session, or motion is off. The
- * world itself (three.js and the overlay) is fetched once the first page is idle, on a wide window with motion on and
- * a connection fit to speculate, and the home page preloads Explore's route alongside, so going to Explore shows the
- * world with no wait, as the edition's does. Closing plays the opening backwards first; moving to another page closes
+ * Opens and closes the world (docs/world.md). Mounted once in the shell, it opens on arrival at the feed pages
+ * (`opensOnArrival`, lib/world/where.ts) and otherwise renders nothing until it is asked: `~`, the `?world` address, or
+ * the page's button, which all go through `requestWorld` (lib/world/open.ts). A page the reader leaves with Back,
+ * Escape or `~` is read flat for the rest of the session; following a link out of the world marks nothing. The world
+ * itself (three.js and the overlay) is fetched once the first page is idle, on a wide window with motion on and a
+ * connection fit to speculate, and the home page preloads Explore's route alongside. Closing plays the opening backwards first; moving to another page closes
  * it at once.
  */
 export function WorldHost() {
@@ -46,14 +43,22 @@ export function WorldHost() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const autoRef = useRef(false);
   const openRef = useRef(false);
   openRef.current = open;
 
+  // A world that opened on arrival and then followed a link reads nothing flat; only Back, Escape and `~` do.
+  const followedRef = useRef(false);
   const closed = useCallback(() => {
     setOpen(false);
     setLeaving(false);
-    if (window.location.pathname === '/explore') writeString(EXPLORE_VIEW, 'search', { storage: 'session' });
+    worldClosed(followedRef.current ? 'follow' : 'leave', window.location.pathname);
+    followedRef.current = false;
   }, []);
+  const followed = useCallback(() => {
+    followedRef.current = true;
+    closed();
+  }, [closed]);
   const close = useCallback(() => {
     if (openRef.current) setLeaving(true);
   }, []);
@@ -65,6 +70,7 @@ export function WorldHost() {
       if (!worldAvailable()) return;
       if (kind === 'toggle' && openRef.current) close();
       else {
+        autoRef.current = false;
         setLeaving(false);
         setOpen(true);
       }
@@ -76,7 +82,8 @@ export function WorldHost() {
   // Once the page is idle, fetch the world and, from the home page, Explore itself (its data and chunk), so the way
   // into Explore never waits on the network. Only where the world would open by itself, and never on a thin link.
   useEffect(() => {
-    if (!worldWelcome() || !shouldSpeculate()) return;
+    const env = worldWelcome();
+    if (!env.wide || env.still || !shouldSpeculate()) return;
     return whenIdle(() => {
       void orFallback(warmWorld(), null, { source: 'world:warm' });
       if (pathname === '/') {
@@ -87,23 +94,22 @@ export function WorldHost() {
     }, 3000);
   }, [pathname, router]);
 
-  // On arrival at a page: `?world` opens it anywhere; Explore opens in it by default.
+  // On arrival at a page: `?world` opens it anywhere; the feed pages open in it by default (lib/world/where.ts).
   useEffect(() => {
     setOpen(false);
     setLeaving(false);
-    const params = new URLSearchParams(window.location.search);
-    const explore =
-      pathname === '/explore' &&
-      !params.get('q') &&
-      worldWelcome() &&
-      readString(EXPLORE_VIEW, { storage: 'session' }) !== 'search';
-    if (!(params.has('world') || explore)) return;
+    followedRef.current = false;
+    if (!opensOnArrival(pathname, window.location.search, worldWelcome())) return;
     // As soon as the world's code is here, after this commit (a task later), so the world is built from the page as it
     // is shown: reading the page measures it, which lays it out. Warmed ahead, there is nothing to wait for.
     let cancelled = false;
     let id = 0;
     void orFallback(warmWorld(), null, { source: 'world:warm' }).then(() => {
-      if (!cancelled) id = window.setTimeout(() => worldAvailable() && setOpen(true), 0);
+      if (!cancelled) id = window.setTimeout(() => {
+        if (!worldAvailable()) return;
+        autoRef.current = true;
+        setOpen(true);
+      }, 0);
     });
     return () => {
       cancelled = true;
@@ -114,7 +120,7 @@ export function WorldHost() {
   if (!open) return null;
   return (
     <Suspense fallback={null}>
-      <WorldOverlay leaving={leaving} onLeave={close} onClosed={closed} />
+      <WorldOverlay leaving={leaving} auto={autoRef.current} onLeave={close} onClosed={closed} onFollowed={followed} />
     </Suspense>
   );
 }
