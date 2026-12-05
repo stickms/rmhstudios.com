@@ -3,7 +3,7 @@
  * confirmation and makes no network request. `?type=` preselects the inquiry.
  * The form renders in server HTML; labels are visible; controls are 44px on touch.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { PageHero, SectionRule } from './shared';
@@ -21,6 +21,32 @@ export const INQUIRY_TYPES = [
   'Media',
 ] as const;
 
+/** Option values are stable English identifiers (`?type=` uses them); labels go through t(). */
+export const INQUIRY_LABELS: Record<(typeof INQUIRY_TYPES)[number], { key: string; label: string }> = {
+  General: { key: 'inquiry-general', label: 'General' },
+  'Special Operations': { key: 'inquiry-special-operations', label: 'Special Operations' },
+  Intelligence: { key: 'inquiry-intelligence', label: 'Intelligence' },
+  Influence: { key: 'inquiry-influence', label: 'Influence' },
+  'Protective Services': { key: 'inquiry-protective-services', label: 'Protective Services' },
+  'Sovereign Solutions': { key: 'inquiry-sovereign-solutions', label: 'Sovereign Solutions' },
+  Selection: { key: 'inquiry-selection', label: 'Selection' },
+  Media: { key: 'inquiry-media', label: 'Media' },
+};
+
+/**
+ * What submitting does: stop the browser, show the confirmation, reset the form.
+ * Pure of React and the network, so it is tested directly. Nothing is sent.
+ */
+export function handleInquirySubmit(
+  e: { preventDefault: () => void; currentTarget: { reset: () => void } },
+  set: { setSent: (v: boolean) => void; setType: (v: string) => void },
+) {
+  e.preventDefault();
+  set.setSent(true);
+  e.currentTarget.reset();
+  set.setType('General');
+}
+
 export function ContactPage({ initialType }: { initialType?: string }) {
   const { t } = useTranslation('c-rmh-pmc');
   const [type, setType] = useState<string>(
@@ -28,19 +54,19 @@ export function ContactPage({ initialType }: { initialType?: string }) {
   );
   const [sent, setSent] = useState(false);
 
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setSent(true);
-    e.currentTarget.reset();
-    setType('General');
-  };
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  // Moving focus to the confirmation announces it and scrolls it into view, with no rAF.
+  useEffect(() => {
+    if (sent) statusRef.current?.focus();
+  }, [sent]);
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => handleInquirySubmit(e, { setSent, setType });
 
   return (
     <>
       <PageHero
         media="command"
         title={t('open-a-channel-heading', { defaultValue: 'Open a channel.' })}
-        line={t('contact-lede', { defaultValue: 'Tell us what you need protected, secured or understood and we will route it to the desk that owns it. Every engagement begins with vetting. Nothing is taken on without it.' })}
+        line={t('contact-lede-v2', { defaultValue: 'Tell us what you need protected, secured or understood and we will route it to the desk that owns it. Every engagement begins with vetting. Nothing is taken on without it.' })}
       />
 
       <section className="wrap sec contact-body">
@@ -48,31 +74,35 @@ export function ContactPage({ initialType }: { initialType?: string }) {
           <h2 className="t-heading">{t('stations-desig', { defaultValue: 'Stations' })}</h2>
           <dl className="contact-list">
             <div className="contact-row">
-              <dt className="t-heading">{t('ops-center-title', { defaultValue: 'Operations Centre' })}</dt>
-              <dd className="t-body">{t('ops-center-desc', { defaultValue: 'Undisclosed location. Manned 24/7. Standby liaison for active clients.' })}</dd>
+              <dt className="t-heading">{t('ops-center-title-v2', { defaultValue: 'Operations Centre' })}</dt>
+              <dd className="t-body">{t('ops-center-desc-v2', { defaultValue: 'Undisclosed location. Manned 24/7. Standby liaison for active clients.' })}</dd>
             </div>
             <div className="contact-row">
               <dt className="t-heading">{t('reg-office-title', { defaultValue: 'Registered Office' })}</dt>
-              <dd className="t-body">RMH PMC (Holdings) Ltd., Dubai International Financial Centre, United Arab Emirates</dd>
+              <dd className="t-body">
+                {t('reg-office-address', { defaultValue: 'RMH PMC (Holdings) Ltd., Dubai International Financial Centre, United Arab Emirates' })}
+              </dd>
             </div>
             <div className="contact-row">
-              <dt className="t-heading">{t('selection-recruiting-title', { defaultValue: 'Selection' })}</dt>
+              <dt className="t-heading">{t('selection-recruiting-title-v2', { defaultValue: 'Selection' })}</dt>
               <dd className="t-body">
-                {t('selection-recruiting-desc', { defaultValue: 'By referral and direct application. Cleared candidates only.' })} select@rmhpmc.example
+                {t('selection-recruiting-desc-v2', { defaultValue: 'By referral and direct application. Cleared candidates only.' })}{' '}
+                {t('selection-email', { defaultValue: 'select@rmhpmc.example' })}
               </dd>
             </div>
             <div className="contact-row">
               <dt className="t-heading">{t('media-affairs-title', { defaultValue: 'Media & Public Affairs' })}</dt>
-              <dd className="t-body">{t('media-affairs-desc', { defaultValue: 'On-record inquiries only. Statements are issued by the Department of Propaganda.' })} press@rmhpmc.example</dd>
+              <dd className="t-body">{t('media-affairs-desc-v2', { defaultValue: 'On-record inquiries only. Statements are issued by the Department of Propaganda.' })}{' '}
+                {t('press-email', { defaultValue: 'press@rmhpmc.example' })}</dd>
             </div>
           </dl>
-          <p className="t-small">{t('station-note', { defaultValue: 'Detailed station locations, callsigns and secure channels are shared after vetting.' })}</p>
+          <p className="t-small">{t('station-note-v2', { defaultValue: 'Detailed station locations, callsigns and secure channels are shared after vetting.' })}</p>
         </Rise>
 
         <div className="contact-formwrap">
-          <h2 className="t-heading">{t('open-channel-desig', { defaultValue: 'Open a channel' })}</h2>
-          <p className={`contact-success t-heading${sent ? ' show' : ''}`} id="form-success" role="status" hidden={!sent}>
-            {t('form-success-msg', { defaultValue: 'Channel opened. A member of our liaison staff will be in touch. We already know where you are.' })}
+          <h2 className="t-heading">{t('open-channel-desig-v2', { defaultValue: 'Open a channel' })}</h2>
+          <p ref={statusRef} className={`contact-success t-heading${sent ? ' show' : ''}`} id="form-success" role="status" tabIndex={-1}>
+            {sent ? t('form-success-msg-v2', { defaultValue: 'Channel opened. A member of our liaison staff will be in touch. We already know where you are.' }) : null}
           </p>
           <form id="inquiry-form" className="contact-form" noValidate onSubmit={onSubmit}>
             <div className="field">
@@ -80,7 +110,7 @@ export function ContactPage({ initialType }: { initialType?: string }) {
               <select id="inquiry-type" name="inquiry-type" required value={type} onChange={(e) => setType(e.target.value)}>
                 {INQUIRY_TYPES.map((x) => (
                   <option key={x} value={x}>
-                    {x}
+                    {t(INQUIRY_LABELS[x].key, { defaultValue: INQUIRY_LABELS[x].label })}
                   </option>
                 ))}
               </select>
@@ -101,7 +131,7 @@ export function ContactPage({ initialType }: { initialType?: string }) {
                 <input id="email" name="email" type="email" autoComplete="email" required />
               </div>
               <div className="field">
-                <label htmlFor="theater">{t('theater-label', { defaultValue: 'Country or theatre of operation' })}</label>
+                <label htmlFor="theater">{t('theater-label-v2', { defaultValue: 'Country or theatre of operation' })}</label>
                 <input id="theater" name="theater" type="text" autoComplete="country-name" required />
               </div>
             </div>
@@ -112,7 +142,7 @@ export function ContactPage({ initialType }: { initialType?: string }) {
                 name="message"
                 rows={6}
                 required
-                placeholder={t('message-placeholder', { defaultValue: "Outline the task, the environment and your timeline. Share only what you're comfortable sending unencrypted." })}
+                placeholder={t('message-placeholder-v2', { defaultValue: "Outline the task, the environment and your timeline. Share only what you're comfortable sending unencrypted." })}
               />
             </div>
             <div>
@@ -121,10 +151,10 @@ export function ContactPage({ initialType }: { initialType?: string }) {
               </button>
             </div>
             <p className="t-small">
-              {t('form-disclaimer', { defaultValue: 'Submissions are screened before any reply. Do not transmit classified or operationally sensitive detail until a secure line is established. RMH PMC reserves the right to decline any inquiry without explanation.' })}
+              {t('form-disclaimer-v2', { defaultValue: 'Submissions are screened before any reply. Do not transmit classified or operationally sensitive detail until a secure line is established. RMH PMC reserves the right to decline any inquiry without explanation.' })}
             </p>
             <p className="t-small">
-              {t('form-existing-contact', { defaultValue: 'Already in contact with a desk? Continue through your assigned liaison.' })}{' '}
+              {t('form-existing-contact-v2', { defaultValue: 'Already in contact with a desk? Continue through your assigned liaison.' })}{' '}
               <Link className="link-draw" to={'/rmh-pmc/capabilities' as '/rmh-pmc'}>
                 {t('review-capabilities', { defaultValue: 'Review capabilities' })}
               </Link>

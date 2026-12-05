@@ -69,7 +69,7 @@ export function CommandPage() {
       <section className="wrap sec command-ops">
         <Rise>
           <p className="t-small command-watch">
-            <span className="live-dot" aria-hidden="true" /> {t('goc-watch', { defaultValue: 'Watch, 24/7' })}
+            <span className="live-dot" aria-hidden="true" /> {t('goc-watch-v2', { defaultValue: 'Watch, 24/7' })}
           </p>
           <h2 className="t-section">{t('command-ops-heading', { defaultValue: 'One operations centre. Eyes on, around the clock.' })}</h2>
           <p className="t-body">
