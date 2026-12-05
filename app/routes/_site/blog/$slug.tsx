@@ -21,6 +21,7 @@ import { PageLayout } from '@/components/feed/PageLayout';
 import { AdSlot } from '@/components/ads/AdSlot';
 import { blurImagePreload } from '@/components/ui/BlurImage';
 import { AnnouncementDiscussion } from '@/components/announcements/AnnouncementDiscussion';
+import { AnnouncementRelatedPosts } from '@/components/announcements/AnnouncementRelatedPosts';
 import { ArticleContent, type ArticlePost } from '@/components/blog/ArticleContent';
 import { FollowButton } from '@/components/reading/FollowButton';
 import { FollowTagMenu } from '@/components/reading/FollowTagMenu';
@@ -231,8 +232,16 @@ function BlogPost() {
         // Below the body, after the reader has the post. `AdSlot` renders nothing for members, for anyone who hasn't
         // answered the cookie banner, and when no publisher id is configured — see lib/ads/adsense.ts.
         ads={<AdSlot placement="article-end" />}
-        // Only an announcement has a discussion; it sits below the article, so reading on leads into it.
-        discussion={isAnnouncement ? <AnnouncementDiscussion slug={slug} /> : null}
+        // Only an announcement has a discussion; it sits below the article, so reading on leads into it, and the posts
+        // related to the announcement follow it.
+        discussion={
+          isAnnouncement ? (
+            <>
+              <AnnouncementDiscussion slug={slug} />
+              <AnnouncementRelatedPosts slug={slug} />
+            </>
+          ) : null
+        }
       />
       )}
     </PageLayout>
