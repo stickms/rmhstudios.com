@@ -7,9 +7,11 @@
    lines and labels and dims the other clusters. Opacity and colour only, under 200 ms, and nothing moves at rest (R5). */
 
 /* Explore's column fills the wide frame for the index; the rest (the AI slot, results, recommendations) keeps a
-   measure that reads as rows, not lines across the screen. */
+   measure that reads as rows, not lines across the screen, centred under the map so the page stays centred as it
+   scrolls (owner, 2026-12-05: "it should be centered all the way through"). */
 .explore-column > :not(.xi, [data-slot='page-controls']) {
   max-inline-size: 880px;
+  margin-inline: auto;
 }
 
 .xi {
