@@ -637,8 +637,19 @@ html.ios-webkit .ed-sky {
 /* ── The margin is notes ──────────────────────────────────────────────────────────────────────────────────────────── */
 
 @media (min-width: 1280px) {
+  /* The notes stay in view as the page scrolls (owner, 2026-12-05: "the right sidebar doesnt stay sticky now"), the way
+     the edition keeps its side panel: the column is one window tall, held under the bar, with the actions and foot at
+     its bottom. A margin taller than the window scrolls inside itself, without a scrollbar. */
   .site-shell__frame:not(:has([data-shell-margin='off'])) .site-margin {
-    padding-block-start: calc(var(--ed-bar) + 22px);
+    position: sticky;
+    inset-block-start: var(--ed-bar);
+    align-self: start;
+    margin-block-start: var(--ed-bar);
+    block-size: calc(100dvh - var(--ed-bar));
+    padding-block-start: 22px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
   }
 }
 .site-margin {

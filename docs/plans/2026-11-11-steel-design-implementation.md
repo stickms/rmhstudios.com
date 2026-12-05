@@ -769,6 +769,9 @@ Where it conflicts with a rule above, this section wins on the site tier:
   links), stands sticky near the top of the gap, turned 35deg toward the feed, and turns to -8deg across the page's
   scroll (`ed-phone-turn`, on `scroll(root)`, only while the flyover is on). The globe then docks 48px off the window's
   foot, below it. Narrower than 1760px the phone is `display: none`. It is not Shopify's phone model or picture.
+- **The margin stays (owner, 2026-12-05: "the right sidebar doesnt stay sticky now").** From 1280px the margin is one
+  window tall and sticky under the bar, its actions and foot at its bottom; a margin taller than that scrolls inside
+  itself with no scrollbar.
 - **The floor.** Below the fold the feed's panels lie back into a floor and stand up as they reach it (docs/flyover.md,
   "The floor"); the reading band above stays flat.
 
