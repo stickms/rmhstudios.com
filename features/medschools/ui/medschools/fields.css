@@ -417,13 +417,10 @@ span.medapp-check {
   margin-block-start: var(--app-med-space-2);
 }
 /* The app tier paints anything with a `bg-app-surface` class with a gel coat (gradient and inset rim). The select's
-   trigger and list carry that class, so on this app's flat paper they are reset to the solid fill. */
-.app-theme .medapp-select,
-.app-theme [data-slot='select-content'] {
+   trigger carries that class, so on this app's flat paper it is reset to the solid fill. (The list's own shape is
+   "Dropdowns" in sources-menus-zoom.css.) Scoped to `.medapp-theme`: this sheet stays loaded after a client navigation
+   to another app, so a bare `.app-theme` selector here would restyle that app's selects. */
+.medapp-theme .medapp-select {
   background-image: none;
   box-shadow: none;
-}
-.app-theme [data-slot='select-content'] {
-  border-radius: var(--app-med-radius);
-  box-shadow: var(--app-shadow);
 }
