@@ -24,6 +24,8 @@ import type { WorldBlock, WorldPage } from './page';
 export interface WorldState {
   /** The page row at the middle of the window. */
   row: number;
+  /** The last page row the camera can reach, in the same units as `row`; it moves on as `extend` adds to the page. */
+  end: number;
 }
 
 export interface World {
@@ -1538,7 +1540,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
 
     if (nowMs - stateAt > 150) {
       stateAt = nowMs;
-      onState({ row: cur });
+      onState({ row: cur, end: rowMax });
       trim();
     }
     if (!document.hidden) raf = requestAnimationFrame(frame);

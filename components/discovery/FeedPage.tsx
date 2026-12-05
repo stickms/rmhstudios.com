@@ -243,6 +243,7 @@ export function FeedPage({ id }: { id: string }) {
               variant="default"
               size="sm"
               loading={loadingMore}
+              data-world-more
               onClick={async () => {
                 setLoadingMore(true);
                 try {

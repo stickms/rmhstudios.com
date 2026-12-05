@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { useRouter } from '@tanstack/react-router';
 import { Box, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { isWorldRoute } from '@/lib/world/where';
 import { collectPage } from './collect';
 import type { World } from './engine';
+import { newOnly, requestMore } from './more';
 import './world.css';
 
 interface Props {
@@ -57,7 +59,35 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
 
     let cancelled = false;
     let startRow = -1;
-    const page = collectPage();
+    // A feed on a world route is read to its end as it loads; elsewhere the page keeps the default length cap.
+    const maxLength = isWorldRoute(window.location.pathname) ? Infinity : undefined;
+    const seen = new WeakSet<Element>();
+    const page = collectPage(document, { seen, maxLength });
+    const taken = new Set<string>();
+    for (const b of page?.blocks ?? []) if (b.href) taken.add(b.href);
+    let count = page?.blocks.length ?? 0;
+    // Near the end the flat page under the world is asked for its next page, one request at a time; once it has
+    // nothing more, the world stops asking until it reopens.
+    let asking = false;
+    let drained = false;
+    const askMore = async () => {
+      const main = document.querySelector('#main-content') ?? document.querySelector('main');
+      const column = main?.querySelector('[data-slot="site-main-column"]') ?? main;
+      asking = true;
+      try {
+        if (!column || !(await requestMore(document, column))) {
+          drained = true;
+          return;
+        }
+        const next = collectPage(document, { seen, maxLength });
+        if (cancelled || !next || !worldRef.current) return;
+        const blocks = newOnly(next.blocks, taken, count);
+        count += blocks.length;
+        worldRef.current.extend(blocks, next.length);
+      } finally {
+        asking = false;
+      }
+    };
     const follow = (href: string) => {
       followedRef.current();
       if (/^\/(?!\/)/.test(href)) void router.navigate({ href });
@@ -79,9 +109,10 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
             host: rootRef.current,
             page,
             onLink: follow,
-            onState: ({ row }) => {
+            onState: ({ row, end }) => {
               if (startRow < 0) startRow = row;
               if (Math.abs(row - startRow) > 40) setMoved(true);
+              if (!asking && !drained && end - row < window.innerHeight) void askMore();
             },
           });
           backRef.current?.focus();

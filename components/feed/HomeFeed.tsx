@@ -239,7 +239,7 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
             ),
           )}
         </div>
-        <div ref={sentinelRef} aria-hidden />
+        <div ref={sentinelRef} aria-hidden data-world-more />
         {!ready && <div aria-hidden data-slot="defer-placeholder" style={{ minHeight: '100vh' }} />}
       </>
     );
