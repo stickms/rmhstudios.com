@@ -129,6 +129,11 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    out: 'app/fonts/rmh-pmc.css',
+    usedBy: 'app/routes/rmh-pmc.tsx (Archivo, width axis: the whole microsite; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' }],
+  },
+  {
     out: 'app/fonts/elections.css',
     usedBy: 'app/routes/elections.tsx',
     sources: [

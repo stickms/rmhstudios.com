@@ -21,7 +21,7 @@
   --p-nav-h: 64px;
   --p-radius: 2px;
 
-  font-family: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  font-family: 'Archivo', system-ui, sans-serif;
   font-stretch: 100%;
   background: var(--p-black);
   color: var(--p-white);
@@ -190,7 +190,7 @@
 
 /* ── cursor ── */
 .rmhp-root .rmhp-cursor {
-  position: fixed; left: 0; top: 0; z-index: 280; width: 14px; height: 14px; border-radius: 50%;
+  position: fixed; left: 0; top: 0; z-index: 280; width: 14px; height: 14px; border-radius: 50%; corner-shape: round;
   border: 1px solid var(--p-white); pointer-events: none; opacity: 0;
   transition: opacity 120ms, width 160ms, height 160ms;
   display: grid; place-items: center;
@@ -284,7 +284,7 @@
 .rmhp-root .hero-row { display: block; }
 .rmhp-root .hero-word { display: inline-block; }
 .rmhp-root .home-status { display: flex; align-items: center; gap: 10px; color: var(--p-white); }
-.rmhp-root .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--p-sodium); flex: none; }
+.rmhp-root .live-dot { width: 8px; height: 8px; border-radius: 50%; corner-shape: round; background: var(--p-sodium); flex: none; }
 .rmhp-root .home-cue { position: absolute; z-index: 1; inset-inline-end: var(--p-pad); bottom: clamp(24px, 4vw, 48px); color: var(--p-white); }
 .rmhp-root .home-mission { display: grid; gap: clamp(32px, 4vw, 64px); }
 .rmhp-root .home-caps-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: clamp(32px, 4vw, 56px); }

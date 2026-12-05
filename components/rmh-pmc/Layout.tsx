@@ -5,7 +5,6 @@
  */
 import type { ReactNode } from 'react';
 import { Outlet } from '@tanstack/react-router';
-import '@fontsource-variable/archivo/wdth.css';
 import { useTranslation } from 'react-i18next';
 import { Footer, Nav, PageWipe } from './shared';
 import { Cursor } from './motion/Cursor';

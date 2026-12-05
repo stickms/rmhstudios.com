@@ -3,30 +3,16 @@
  * the home rail and the footer all read. Strings go through `t()` here so every
  * surface shares the same words.
  *
- * `UMBRELLA_IDS` is also the allow-list for `/rmh-pmc/capabilities/$id`.
+ * The ids (`UMBRELLA_IDS`, the allow-list for `/rmh-pmc/capabilities/$id`) live in
+ * `lib/rmh-pmc/umbrellas.ts`, where the sitemap can read them too.
  */
 import { useTranslation } from 'react-i18next';
 import type { PmcMediaId } from './media';
 import type { PmcT } from './media-alt';
 
-export type UmbrellaId =
-  | 'special-operations'
-  | 'intelligence'
-  | 'influence'
-  | 'protective-services'
-  | 'sovereign-solutions';
+import type { UmbrellaId } from '@/lib/rmh-pmc/umbrellas';
 
-export const UMBRELLA_IDS: readonly UmbrellaId[] = [
-  'special-operations',
-  'intelligence',
-  'influence',
-  'protective-services',
-  'sovereign-solutions',
-];
-
-export function isUmbrellaId(value: string): value is UmbrellaId {
-  return (UMBRELLA_IDS as readonly string[]).includes(value);
-}
+export { UMBRELLA_IDS, isUmbrellaId, type UmbrellaId } from '@/lib/rmh-pmc/umbrellas';
 
 export interface Capability {
   id: string;

@@ -11,11 +11,16 @@ describe('getPostsByBusiness', () => {
     findMany.mockResolvedValue([]);
   });
 
-  it('filters by business, newest first', async () => {
+  it('reads only live posts of the business, newest first', async () => {
     await getPostsByBusiness('rmh-pmc');
     expect(findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { business: 'rmh-pmc' }, orderBy: { date: 'desc' } }),
+      expect.objectContaining({
+        where: expect.objectContaining({ business: 'rmh-pmc', status: 'published' }),
+        orderBy: { date: 'desc' },
+      }),
     );
+    // A scheduled post stays hidden until its time (publishedLogWhere).
+    expect(findMany.mock.calls[0][0].where.publishedAt).toHaveProperty('lte');
     expect(findMany.mock.calls[0][0]).not.toHaveProperty('take');
   });
 

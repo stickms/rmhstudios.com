@@ -124,42 +124,28 @@ export async function getAllPosts(fields: string[] = []) {
   return posts as unknown as Record<string, any>[];
 }
 
-/** Posts of one business, newest first. Same field selection as `getAllPosts`. */
-export async function getPostsByBusiness(
-  business: string,
-  fields: string[] = [],
-  limit?: number,
-) {
-  const isAllEmpty =
-    fields.length === 0;
+/** The live Logs of one business, newest first. Same field selection as `getAllPosts`. */
+export async function getPostsByBusiness(business: string, fields: string[] = [], limit?: number) {
+  const isAllEmpty = fields.length === 0;
 
-  const posts =
-    await prisma.blogPost.findMany(
-      {
-        where: { business },
-        orderBy: { date: 'desc' },
-        ...(limit
-          ? { take: limit }
-          : {}),
-        select:
-          isAllEmpty
-            ? undefined
-            : {
-                slug: fields.includes('slug'),
-                title: fields.includes('title'),
-                date: fields.includes('date'),
-                description: fields.includes('description'),
-                image: fields.includes('image'),
-                tags: fields.includes('tags'),
-                content: fields.includes('content'),
-                announcement: fields.includes('announcement'),
-                business: fields.includes('business'),
-              },
-      },
-    );
+  const posts = await prisma.blogPost.findMany({
+    where: { ...publishedLogWhere(new Date()), business },
+    orderBy: { date: 'desc' },
+    ...(limit ? { take: limit } : {}),
+    select: isAllEmpty
+      ? undefined
+      : {
+          slug: fields.includes('slug'),
+          title: fields.includes('title'),
+          date: fields.includes('date'),
+          description: fields.includes('description'),
+          image: fields.includes('image'),
+          tags: fields.includes('tags'),
+          content: fields.includes('content'),
+          announcement: fields.includes('announcement'),
+          business: fields.includes('business'),
+        },
+  });
 
-  return posts as unknown as Record<
-    string,
-    any
-  >[];
+  return posts as unknown as Record<string, any>[];
 }
