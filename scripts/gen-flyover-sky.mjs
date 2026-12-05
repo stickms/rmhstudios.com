@@ -1,12 +1,10 @@
-// Writes the flyover's sky tiles, public/flyover/sky-far.svg and sky-near.svg, and the gate plane,
-// public/flyover/gate-plane.webp (docs/flyover.md): a constellation of
+// Writes the flyover's sky tiles, public/flyover/sky-far.svg and sky-near.svg (docs/flyover.md): a constellation of
 // nodes and lines, like the networks on shopify.com/editions, that components/flyover/flyover.css repeats behind a
 // flying page's column. Deterministic (FNV-1a from a seed), so a rerun writes the same bytes. The ink is one neutral
 // grey with its own opacity, because a background image cannot read the theme's colours; it reads on Day and Night.
 //
 //   node scripts/gen-flyover-sky.mjs
 import { writeFileSync } from 'node:fs';
-import sharp from 'sharp';
 
 const INK = '#8b919a';
 
@@ -82,12 +80,3 @@ writeFileSync(
   new URL('sky-near.svg', out),
   svg(tile('near', 1000, 1400, 4, 5, 2), 1000, 1400, { line: 0.5, node: 0.85, hub: 1, dot: 3, hubSize: 8 }),
 );
-
-// The gate plane: one constellation of its own over 2000 x 1500 (denser than the tiles, and not a repeat), as a
-// transparent bitmap. A gate scales its planes as they rush toward the reader; an <img> is composited as a texture the
-// GPU scales, where an SVG background would be rasterized again at every scale (the gates cost a 33 ms scroll frame
-// that way).
-const plane = svg(tile('gate', 2000, 1500, 11, 8, 7), 2000, 1500, { line: 0.5, node: 0.9, hub: 1, dot: 4, hubSize: 10 });
-await sharp(Buffer.from(plane))
-  .webp({ quality: 82, alphaQuality: 90, effort: 6 })
-  .toFile(new URL('gate-plane.webp', out).pathname);

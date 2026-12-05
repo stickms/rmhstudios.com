@@ -100,27 +100,13 @@
       container-type: inline-size;
       pointer-events: none;
     }
-    .fly-gate__plane {
+    /* The constellation the reader flies through, drawn in depth by components/flyover/canvas/stage.ts in this ink. */
+    .fly-gate__canvas {
       position: absolute;
-      top: -5%;
-      left: -5%;
-      width: 110%;
-      height: 110%;
-      max-width: none;
-      object-fit: cover;
-      animation-name: fly-gate-plane;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: view(0px);
-      animation-range: cover calc(10% + var(--k) * 22%) cover calc(10% + var(--k) * 22% + 40%);
-    }
-    /* One picture (public/flyover/gate-plane.webp, an <img> so the GPU scales it without painting it again), mirrored
-       on two of the three planes so no two planes' stars line up. */
-    .fly-gate__plane:nth-child(2) {
-      scale: -1 1;
-    }
-    .fly-gate__plane:nth-child(3) {
-      scale: 1 -1;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      color: var(--site-text);
     }
     .fly-gate__word {
       position: absolute;
@@ -282,22 +268,6 @@
   }
   to {
     transform: translateY(40%);
-  }
-}
-@keyframes fly-gate-plane {
-  from {
-    transform: translateZ(-1800px);
-    opacity: 0;
-  }
-  35% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 0;
-  }
-  to {
-    transform: translateZ(200px);
-    opacity: 0;
   }
 }
 @keyframes fly-gate-word {

@@ -83,7 +83,6 @@ export const SANCTIONED: Record<string, string> = {
   'flyover-title': "flyover: a flying page's display title sinks back as it leaves the top edge (scroll timeline)",
   'xi-arrive': "flyover: Explore's map straightens out of depth as it arrives (scroll timeline)",
   'xi-dive': "flyover: Explore's map dives toward the reader as it leaves the top edge (scroll timeline)",
-  'fly-gate-plane': 'flyover: a plane of the constellation rushes past the reader through a section gate (scroll timeline)',
   'fly-gate-word': "flyover: a section's name comes out of the depth through its gate (scroll timeline)",
   'fly-gate-solid': "flyover: a section's name turns from outline to solid as it lands (scroll timeline)",
   'fly-sky-far': "flyover: the sky's far constellation drifts behind the page (root scroll timeline)",

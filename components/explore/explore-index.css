@@ -102,6 +102,19 @@
   /* A drawing: its positions are physical, the same in Arabic. */
   direction: ltr;
 }
+/* The starbursts in depth (components/flyover/canvas/stage.ts): under the nodes, in the muted ink; the map's own ink is
+   the lit cluster's. Once it draws, the SVG dust it replaces is hidden. */
+.xi-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--site-text-muted);
+  pointer-events: none;
+}
+.xi-map[data-fly-canvas-live] :is(.xi-dust, .xi-dust__dots) {
+  display: none;
+}
 .xi-lines,
 .xi-ties {
   position: absolute;
