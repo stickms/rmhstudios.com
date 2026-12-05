@@ -35,19 +35,17 @@ html.ios-webkit .world {
 
 .world__panel {
   position: absolute;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-inline-size: min(440px, calc(100% - 48px));
-}
-.world__panel--center {
   inset-block-start: 50%;
   inset-inline-start: 50%;
   translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  gap: 12px;
+  max-inline-size: min(440px, calc(100% - 48px));
   text-align: center;
 }
-.world__panel--center:dir(rtl) {
+.world__panel:dir(rtl) {
   translate: 50% -50%;
 }
 
@@ -59,77 +57,37 @@ html.ios-webkit .world {
   line-height: 1;
   letter-spacing: -0.03em;
 }
-.world__meta {
-  margin: 0;
-  color: color-mix(in oklab, var(--site-text) 70%, var(--site-bg));
-}
 
-.world__hud,
-.world__keys,
-.world__result {
-  margin: 0;
-  display: grid;
-  gap: 4px 16px;
-}
-.world__hud div,
-.world__keys div,
-.world__result div {
-  display: contents;
-}
-.world__hud dt,
-.world__keys dd,
-.world__result dt {
-  color: color-mix(in oklab, var(--site-text) 62%, var(--site-bg));
-}
-.world__hud dd,
-.world__keys dt,
-.world__result dd {
-  margin: 0;
-}
-
-.world__hud {
-  position: absolute;
-  inset-block-start: 24px;
-  inset-inline-start: 24px;
-  grid-template-columns: auto auto;
-  font-size: 14px;
-  line-height: 22px;
-}
-.world__keys {
+/* The scroll hint at the bottom centre, until the reader first moves along the road. It sits on the dark floor, so
+   it takes the floor's line colour, which the engine writes to `--world-lite`, rather than the page's ink. */
+.world__hint {
   position: absolute;
   inset-block-end: 24px;
-  inset-inline-end: 24px;
-  grid-template-columns: auto auto;
-  text-align: end;
-}
-.world__result {
-  grid-template-columns: auto auto;
-  text-align: start;
-}
-.world__grade {
-  font-family: var(--site-font-sans);
-  font-size: 32px;
-  font-weight: 600;
-  line-height: 1;
-}
-.world__actions {
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  margin: 0;
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--world-lite, var(--site-text));
+  pointer-events: none;
+  transition: opacity 240ms linear;
+}
+.world__hint:dir(rtl) {
+  translate: 50% 0;
+}
+.world__hint[data-hidden] {
+  opacity: 0;
+}
+.world__hint svg {
+  inline-size: 18px;
+  block-size: 18px;
 }
 
 .world__back {
   position: absolute;
   inset-block-end: 20px;
   inset-inline-start: 20px;
-}
-
-/* A phone has no keys: the legend gives way to the touch hint in the intro, and the HUD shrinks. */
-@media (pointer: coarse) {
-  .world__keys {
-    display: none;
-  }
-  .world__hud {
-    font-size: 12px;
-    line-height: 18px;
-  }
+  color: var(--world-lite, var(--site-text));
 }

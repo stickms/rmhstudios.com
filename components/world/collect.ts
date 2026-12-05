@@ -5,9 +5,9 @@
  *
  * A block is the outermost element of a kind the world knows (a feed row, an article, a heading, a figure, a
  * paragraph), so a post is one slab and not a slab per line. A page with few of those falls back to its list items and
- * links. The track covers the first `MAX_LENGTH` pixels of the page, so a long feed is a run of a few minutes.
+ * links. The road covers the first `MAX_LENGTH` pixels of the page, so a long feed is a road of a few minutes' scrolling.
  */
-import type { BlockKind, WorldBlock, WorldPage } from './course';
+import type { BlockKind, WorldBlock, WorldPage } from './page';
 
 export const MAX_LENGTH = 7000;
 const MAX_BLOCKS = 240;
@@ -77,5 +77,7 @@ export function collectPage(doc: Document = document): WorldPage | null {
   const length = Math.min(MAX_LENGTH, Math.max(...blocks.map((b) => b.y + b.h)) + 120);
   const sections = [...doc.querySelectorAll('.site-sidebar__sections a')].map((a) => tidy(a.textContent, 24)).filter(Boolean);
   const title = tidy(doc.querySelector('.page-heading .t-title, h1')?.textContent, 80) || tidy(doc.title, 80);
-  return { width, length, title, sections, blocks };
+  const win = doc.defaultView;
+  const view = Math.max(0, Math.min(length, (win?.scrollY ?? 0) + (win?.innerHeight ?? 0) / 2 - top));
+  return { width, length, title, sections, blocks, view };
 }
