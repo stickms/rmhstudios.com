@@ -105,7 +105,7 @@ export function SaveToList({
         onClose={() => setOpen(false)}
         anchorRef={triggerRef}
         label={t('save-menu-label', { defaultValue: 'Save to list' })}
-        className="w-56"
+        className="medapp-menu w-56"
       >
         {all.length === 0 ? (
           <MenuItem icon={Bookmark} onSelect={() => done.mutate(() => save())}>

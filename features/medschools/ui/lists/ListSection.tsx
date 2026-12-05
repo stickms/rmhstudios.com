@@ -82,7 +82,7 @@ export function ListSection({
           onClose={() => setMenu(false)}
           anchorRef={triggerRef}
           label={t('lists-actions-menu', { defaultValue: 'List actions' })}
-          className="w-60"
+          className="medapp-menu w-60"
         >
           <MenuItem
             icon={ListPlus}
