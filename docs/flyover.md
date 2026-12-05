@@ -63,8 +63,14 @@ forced layout. The stylesheet holds the 16.7 ms frame budget at the p95.
   `SiteShell`, fixed behind the frame from 1024px; never on iOS, where a fixed full-window layer tints Safari's bars) is
   30 hubs, each throwing 6 to 14 spokes to a hollow square or a dot, with a long line to its nearest hub, in a box 3200
   deep that repeats along the camera's path; the camera flies 0.85px into it per pixel scrolled and orbits slowly, near
-  nodes bright and far ones faint. Over it, from the dot of the current section in the index, leader lines run to the
-  bullet of each panel within 30% of the window's height of it (at most four), fainter with distance. A gate's
+  nodes bright and far ones faint. The sky is then cut away behind the page's words: every box in the main column that
+  carries text or a picture (headings, paragraphs, list items, panels, the rules primitives, buttons, fields, images),
+  the margin's notes and the index's words, each 6px wider all round, so on every page a line stops short of text and
+  shows only in the gaps and margins. Over that, from the dot of the current section in the index, leader lines run to
+  the nearest bullets within 30% of the window's height of it (at most four, never two on one line), fainter with
+  distance: a feed panel's own bullet, or, on any other page, a 5px hollow square the sky draws 14px before the start
+  of a rules group or row, a station or an `h1`/`h2`. The main column's boxes are found again only after its DOM
+  changes (a MutationObserver marks them stale). A gate's
   constellation is 420 seeded stars, each tied to its two nearest neighbours, that the camera crosses while the gate
   crosses the screen. Explore's starbursts are each hub's 30 spokes on a sphere, turning in depth with the scroll and lit
   with their cluster on hover or focus (the map's SVG dust stands in until the canvas draws, and without script). A
