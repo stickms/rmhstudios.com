@@ -28,7 +28,14 @@ forced layout. The stylesheet holds the 16.7 ms frame budget at the p95.
   loads (`app/router.tsx`). It is gated by `@supports (animation-timeline: view())` and
   `prefers-reduced-motion: no-preference`. Browsers without scroll-driven animations get the flat page.
 - **What rises.** Stations (`.spine-station`, `data-fly="station"`) and a surface's `h2`/`h3` rise 48px into place
-  (`flyover-rise`). Rows (a `.spine-item`, an `li`, an `article`, an element marked `data-fly`) do not move.
+  (`flyover-rise`).
+- **The floor.** Rows (a `.spine-item`, an `li`, an `article`, an element marked `data-fly`) lie back below the fold,
+  the way shopify.com/editions bends its page into a floor that runs toward a horizon (owner, 2026-12-05: "make it so
+  3d we forget whats real and whats fake"). `flyover-floor` turns a row on its top edge, up to -64deg (-50deg on a
+  phone) in a 1100px (800px) perspective, pushed back 90px, scaled to 94% and at 55% opacity, while its top travels
+  from the window's foot to 70% of its height (`animation-range: cover 0px cover 30vh`). From the fold up a row is flat
+  and opaque, so nothing turns while it is read (`testing/e2e/steel-rest.mjs` checks the 30% to 70% band). Shopify draws
+  its floor with WebGPU, rendering the page into a canvas; this is the same pose in CSS on the compositor.
 - **`view(0px)`, never `view()`.** A bare `view()` takes the root's `scroll-padding` (114px at the top) as its inset,
   which would count an element near the top of a page as already leaving at rest.
 - **The sky's tiles.** Where the sky canvas does not run (phones, iOS), `.site-main`'s `::before` and `::after`, on a page that has a surface, paint the constellation tiles in
