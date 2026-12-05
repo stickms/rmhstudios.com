@@ -16,6 +16,7 @@ import { cssVars } from '@/components/shared/scroll-scene';
 import { RedactReveal } from './motion/RedactReveal';
 import { BackgroundVideo } from './motion/BackgroundVideo';
 import type { PmcMediaId } from './media';
+import { UMBRELLA_IDS, UMBRELLA_NAMES } from './capabilities';
 
 export { cssVars };
 
@@ -29,14 +30,8 @@ export const COMPANY_LINE = 'Peace through lethality. Order through strength. RM
 export type PmcTo = string;
 const asTo = (to: PmcTo) => to as '/rmh-pmc';
 
-/** The five capability umbrellas, in brief order. */
-export const UMBRELLAS = [
-  { id: 'special-operations', key: 'umbrella-special-operations', label: 'Special Operations' },
-  { id: 'intelligence', key: 'umbrella-intelligence', label: 'Intelligence' },
-  { id: 'influence', key: 'umbrella-influence', label: 'Influence' },
-  { id: 'protective-services', key: 'umbrella-protective-services', label: 'Protective Services' },
-  { id: 'sovereign-solutions', key: 'umbrella-sovereign-solutions', label: 'Sovereign Solutions' },
-] as const;
+/** The five capability umbrellas, in brief order: derived from capabilities.ts, the one list. */
+export const UMBRELLAS = UMBRELLA_IDS.map((id) => ({ id, key: UMBRELLA_NAMES[id].key, label: UMBRELLA_NAMES[id].name }));
 
 function useNavItems() {
   const { t } = useTranslation('c-rmh-pmc');

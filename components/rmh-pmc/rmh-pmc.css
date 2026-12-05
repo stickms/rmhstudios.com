@@ -231,3 +231,36 @@
 .rmhp-root .rmhp-article blockquote p { margin: 0; }
 .rmhp-root .rmhp-article table { border-collapse: collapse; width: 100%; font-size: 15px; }
 .rmhp-root .rmhp-article th, .rmhp-root .rmhp-article td { border-bottom: 1px solid var(--p-rule); padding: 10px 12px 10px 0; text-align: start; }
+
+/* === Capabilities === */
+.rmhp-root .cap-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(32px, 4vw, 56px) clamp(16px, 2vw, 32px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rmhp-root .cap-panel-lead { grid-column: 1 / -1; }
+.rmhp-root .cap-link { display: grid; gap: 20px; }
+.rmhp-root .cap-media { position: relative; display: block; aspect-ratio: 4 / 3; background: var(--p-gunmetal); overflow: hidden; }
+.rmhp-root .cap-panel-lead .cap-media { aspect-ratio: 21 / 9; }
+.rmhp-root .cap-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.35); transition: background-color 160ms; }
+.rmhp-root .cap-link:hover .cap-dim, .rmhp-root .cap-link:focus-visible .cap-dim { background: rgba(0, 0, 0, 0.1); }
+.rmhp-root .cap-copy { display: grid; gap: 10px; justify-items: start; }
+.rmhp-root .cap-name { justify-self: start; }
+.rmhp-root .cap-link:hover .cap-name, .rmhp-root .cap-link:focus-visible .cap-name { background-size: 100% 1px; }
+.rmhp-root .cap-catch { color: var(--p-white); }
+.rmhp-root .cap-summary { color: var(--p-concrete); }
+.rmhp-root .cap-close { display: grid; gap: 40px; justify-items: start; }
+.rmhp-root .cap-close .t-section { max-width: 16ch; }
+@media (max-width: 760px) { .rmhp-root .cap-grid { grid-template-columns: 1fr; } .rmhp-root .cap-panel-lead .cap-media { aspect-ratio: 4 / 3; } }
+
+/* === Umbrella === */
+.rmhp-root .umb-intro > * { max-width: 40ch; display: grid; gap: 16px; }
+.rmhp-root .umb-summary { font-weight: 500; }
+.rmhp-root .umb-name { color: var(--p-white); }
+.rmhp-root .umb-line { font-size: clamp(30px, 4.2vw, 64px); max-width: 18ch; }
+.rmhp-root .umb-body { color: var(--p-white); }
+.rmhp-root .umb-steps .pin-copy { padding-bottom: clamp(48px, 8vw, 112px); }
+.rmhp-root .umb-strip { display: grid; gap: 2px; border-block: 1px solid var(--p-rule); }
+.rmhp-root .umb-strip-many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rmhp-root .umb-strip-one { grid-template-columns: 1fr; }
+.rmhp-root .umb-close { display: grid; gap: 40px; justify-items: start; }
+.rmhp-root .umb-close .t-section { max-width: 16ch; }
+.rmhp-root .umb-others { display: grid; gap: 20px; }
+.rmhp-root .umb-others-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px 40px; }
+@media (max-width: 760px) { .rmhp-root .umb-strip-many { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
