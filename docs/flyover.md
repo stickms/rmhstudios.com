@@ -41,8 +41,7 @@ forced layout. The stylesheet holds the 16.7 ms frame budget at the p95.
   `public/flyover/` (`node scripts/gen-flyover-sky.mjs` writes them) behind the column. They are as tall as the column
   and move on the root scroll timeline (`scroll(root)`), the far layer at about 30% of the page's speed and the near one
   at about 60%. No markup, no script, and the tiles load as images off the critical path. A background image cannot read
-  the theme, so the ink is one grey with its own opacity, which reads on Day and Night. Under the Editions look
-  (`components/shell/editions.css`) it blends onto the ground with `mix-blend-mode: screen`.
+  the theme, so the ink is one grey with its own opacity, which reads on Day and Night.
 - **The ground.** Rows stand on `--site-bg` (zero specificity, so a row's hover or selected fill still wins), so the sky
   passes behind them and never behind a line of a row's text.
 - **The title.** A flying page's `.page-heading .t-title` is display type (`clamp(44px, 7vw, 104px)`, tight leading and

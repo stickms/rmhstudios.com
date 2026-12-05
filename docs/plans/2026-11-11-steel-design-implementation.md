@@ -733,30 +733,28 @@ holds unchanged and every gate passes as before.
 ## Editions (owner, 2026-12-05)
 
 The owner, 2026-12-05: "the feed still looks bad, what about 'copy shopify 1:1' dont you understand? ignore the
-existing 'rules'". Every site page now wears shopify.com/editions' look (fall 2026), with RMH's own name, words and
-pictures; Shopify's logo, imagery and copy are not used. `components/shell/editions.css` re-inks the `--site-*` tokens
-inside `.site-shell`, so every page and primitive follows; overlays render outside the shell and keep the reader's theme.
+existing 'rules'". Every site page now takes shopify.com/editions' layout (fall 2026), with RMH's own name, words and
+pictures; Shopify's logo, imagery and copy are not used. The owner then kept the site's colour themes (2026-12-05: "keep
+our color themes though"): `components/shell/editions.css` mixes every colour from the active theme's `--site-*` tokens,
+so Day, Night and every curated theme apply.
 Where it conflicts with a rule above, this section wins on the site tier:
 
-- **Ground and panels (supersedes S1, S2, R3 for the feed).** The page stands on one colour (`--ed-ground`, #051daa).
-  A post, an announcement and a link card are panels: white at 8%, a white 10% hairline, square corners, 16px apart, the
-  column at most 920px, a 5px hollow square at the start. From 1024px a post with a picture or a link preview has two
-  columns, the media on the second.
-- **Type.** Titles and names 18/22, weight 500, white; body 18/22 at 70% white; meta, actions and the index in the mono
+- **Panels (supersede S1, S2, R3 for the feed).** A post, an announcement and a link card are panels: the theme's ink
+  at 6% over its ground, its border as the hairline, square corners, 16px apart, a 5px hollow square at the start. The
+  column fills the middle cell up to 1080px, centred, so a wide window has no strip of empty ground (owner, 2026-12-05:
+  "also lots of empty space"); body text runs to 720px. From 1024px a post with a picture or a loaded link preview has
+  two columns, the media on the second.
+- **Type.** Titles and names 18/22, weight 500, in the ink; body 18/22 in the muted ink; meta, actions and the index in the mono
   face.
 - **Bar (supersedes L1's "no top bar" and the phone shell's "no fixed header").** One bar runs across the top
-  (`EditionsBar`): the name, Explore and Search, and one white pill (Sign in, or Create). It is 50px tall (60px below
+  (`EditionsBar`): the name, Explore and Search, and one pill in the ink (Sign in, or Create). It is 50px tall (60px below
   1024px) and fixed; on iOS it is `position: absolute` and scrolls away, so Safari's status-bar strip is never tinted
   (`ios-edge-contract.test.ts` exempts a layer `html.ios-webkit` puts back in the document).
 - **Index.** From 1024px the sections are a mono list at the left edge, each with a 4px hollow dot, filled for the
   current page; the globe is not docked there.
-- **Pills (supersede K1 and K2's shapes).** The primary button is a white pill with black text; other buttons and a post's
-  actions are dark pills (`--ed-pill`) in mono.
-- **Colours are a scoped group.** The palette is `--ed-*` in `app/globals/tokens-themes.css`, the domain-fixed group
-  `design-consistency.test.ts` asks for; editions.css writes no hex.
-- **The sky** blends onto the ground (`mix-blend-mode: screen`), with no `filter` (B2 still holds).
-- The Day and Night editions no longer change the site tier's colours; the setting still applies to overlays and to the
-  full-screen apps.
+- **Pills (supersede K1 and K2's shapes).** The primary button is a pill in the ink with the ground as its text; other
+  buttons and a post's actions are quiet pills (`--ed-pill`, the ink at 10% over the ground) in mono.
+- **Colours.** `--ed-*` are mixes of `--site-*` (`color-mix`), so editions.css writes no hex and every theme applies.
 
 ## 12. Accessibility
 
