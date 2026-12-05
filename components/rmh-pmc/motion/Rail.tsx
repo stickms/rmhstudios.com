@@ -4,7 +4,7 @@ import type { PmcTo } from '../shared';
 import { useTranslation } from 'react-i18next';
 import { MEDIA } from '../media';
 import type { PmcMediaId } from '../media';
-import { hasFinePointer, prefersReducedMotion } from './prefers';
+import { hasFinePointer, playMuted, prefersReducedMotion } from './prefers';
 
 export interface RailItem {
   href: PmcTo;
@@ -18,7 +18,7 @@ function RailPanel({ item }: { item: RailItem }) {
   const vid = useRef<HTMLVideoElement>(null);
   const play = () => {
     const v = vid.current;
-    if (v && hasFinePointer() && !prefersReducedMotion()) void v.play().catch(() => {});
+    if (v && hasFinePointer() && !prefersReducedMotion()) playMuted(v);
   };
   const stop = () => vid.current?.pause();
   return (

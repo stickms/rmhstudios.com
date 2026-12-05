@@ -1,9 +1,19 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { UmbrellaPage } from '@/components/rmh-pmc/UmbrellaPage';
-import { UMBRELLA_NAMES, isUmbrellaId } from '@/components/rmh-pmc/capabilities';
-import { buildCanonical, buildMeta } from '@/lib/seo';
+import { isUmbrellaId } from '@/lib/rmh-pmc/umbrellas';
+import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
-/** English summaries for the document head; the page itself is translated. */
+// The head reads its English names and summaries from here, not from
+// components/rmh-pmc/capabilities.ts: what a route touches outside its component
+// lands in the entry bundle every page loads. The page itself is translated.
+const NAMES = {
+  'special-operations': 'Special Operations',
+  intelligence: 'Intelligence',
+  influence: 'Influence',
+  'protective-services': 'Protective Services',
+  'sovereign-solutions': 'Sovereign Solutions',
+} as const;
+
 const SUMMARIES = {
   'special-operations':
     'Five regiments, each one branch of special operations. Every operator in every regiment is elite.',
@@ -22,9 +32,10 @@ export const Route = createFileRoute('/rmh-pmc/capabilities/$id')({
     const path = `/rmh-pmc/capabilities/${params.id}`;
     return {
       meta: buildMeta({
-        title: `${UMBRELLA_NAMES[params.id].name} — RMH PMC`,
+        title: `${NAMES[params.id]} — RMH PMC`,
         description: SUMMARIES[params.id],
         path,
+        image: ogCardPath('section', 'rmh-pmc'),
       }),
       links: [buildCanonical(path)],
     };

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { MEDIA } from '../media';
 import { mediaAlt, mediaPosterAlt } from '../media-alt';
 import type { PmcMediaId } from '../media';
-import { prefersReducedMotion } from './prefers';
+import { playMuted, prefersReducedMotion } from './prefers';
 
 /**
  * Looping, muted, darkened footage for a frame.
@@ -62,7 +62,7 @@ export function BackgroundVideo({
     if (typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(([entry]) => {
       if (!entry) return;
-      if (entry.isIntersecting) void el.play().catch(() => {});
+      if (entry.isIntersecting) playMuted(el);
       else el.pause();
     });
     io.observe(host);

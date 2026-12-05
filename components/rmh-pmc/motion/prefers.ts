@@ -18,3 +18,16 @@ export const STACK_QUERY = '(max-width: 767px), (max-height: 699px)';
 
 /** Dispatched on a `.pin-step` when scrolling makes it the current step. */
 export const STEP_CURRENT_EVENT = 'pmc:step-current';
+
+/**
+ * Start a muted decorative video. The browser may refuse (autoplay blocked, or a
+ * `NotAllowedError`/`AbortError` when the element is paused or removed first):
+ * that is expected, and the poster simply stays. Any other failure is re-thrown,
+ * so it reaches the global error report instead of vanishing.
+ */
+export function playMuted(video: HTMLVideoElement): void {
+  void video.play().catch((error: unknown) => {
+    if (error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'AbortError')) return;
+    throw error;
+  });
+}

@@ -4,7 +4,6 @@
  */
 import { notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
-import { z } from 'zod';
 import { getPostBySlug, getPostsByBusiness } from '@/lib/blog';
 
 export const PMC_BUSINESS = 'rmh-pmc';
@@ -28,11 +27,23 @@ export function assertPmcPost<T extends { business?: unknown }>(post: T): T {
   return post;
 }
 
-const PostsInput = z.object({ limit: z.number().int().min(1).max(50).optional() });
-const SlugInput = z.string().min(1).max(200);
+// Plain checks rather than zod: a server function's validator ships in the
+// client bundle with the route, and these routes sit in the entry every page loads.
+function parsePostsInput(input: unknown): { limit?: number } {
+  const limit = (input as { limit?: unknown } | null | undefined)?.limit;
+  if (limit === undefined) return {};
+  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+    throw new Error('limit must be an integer from 1 to 50');
+  }
+  return { limit };
+}
+
+function isSlug(input: unknown): input is string {
+  return typeof input === 'string' && input.length >= 1 && input.length <= 200;
+}
 
 export const fetchPmcPosts = createServerFn({ method: 'GET' })
-  .validator((input: unknown) => PostsInput.parse(input ?? {}))
+  .validator(parsePostsInput)
   .handler(async ({ data }): Promise<PmcPostSummary[]> => {
     const rows = await getPostsByBusiness(PMC_BUSINESS, ['slug', 'title', 'date', 'description', 'image'], data.limit);
     return rows.map((r) => ({
@@ -46,9 +57,8 @@ export const fetchPmcPosts = createServerFn({ method: 'GET' })
 
 export const fetchPmcPost = createServerFn({ method: 'GET' })
   .validator((input: unknown) => {
-    const slug = SlugInput.safeParse(input);
-    if (!slug.success) throw notFound();
-    return slug.data;
+    if (!isSlug(input)) throw notFound();
+    return input;
   })
   .handler(async ({ data: slug }): Promise<PmcPost> => {
     let post: Awaited<ReturnType<typeof getPostBySlug>>;

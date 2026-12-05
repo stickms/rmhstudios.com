@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { reportClientError } from '@/lib/client-errors';
+import { orFallback } from '@/lib/errors/settle';
 import { isStaleBuildError, reloadForStaleBuild } from '@/lib/stale-build';
 import { Cta } from './shared';
 
@@ -20,10 +21,8 @@ export function PmcErrorPage({ error, reset }: { error: unknown; reset?: () => v
   resetRef.current = reset;
 
   const retry = useCallback(() => {
-    void router
-      .invalidate()
-      .catch(() => {})
-      .finally(() => resetRef.current?.());
+    // A failed reload is reported, then the boundary resets either way.
+    void orFallback(() => router.invalidate(), undefined, { source: 'rmh-pmc:retry' }).then(() => resetRef.current?.());
   }, [router]);
 
   useEffect(() => {
