@@ -130,7 +130,7 @@ export function useUmbrellas(): Umbrella[] {
       catchphrase: t('intel-catchphrase', { defaultValue: 'Total awareness.' }),
       summary: t('intel-summary', {
         defaultValue:
-          'The Department of Internal Intelligence reads movement, communications and property records, and hands over locations. In Los Sueños it handed over three. Those were the tasking.',
+          'The Department of Internal Intelligence reads movement, communications and property records, and hands over locations. In Los Sueños it handed over three. That was the tasking.',
       }),
       media: 'intelligence',
       capabilities: [
@@ -150,7 +150,7 @@ export function useUmbrellas(): Umbrella[] {
           line: t('intel-analysis-line', { defaultValue: 'Every source. One conclusion.' }),
           body: t('intel-analysis-body', {
             defaultValue:
-              'Our analysts turn noise into decisions. We work through a cleared liaison architecture with allied services, deconflicted, sanctions-screened and lawful in every jurisdiction we touch. What that architecture sees, and who it touches, stays in the briefing room.',
+              'Every source goes in; one conclusion comes out, and it is usually the one we expected. We work through a cleared liaison architecture with allied services: deconflicted, sanctions-screened and lawful in every jurisdiction we touch. What that architecture sees, and who it touches, stays in the briefing room, where the chairs are comfortable and nobody asks.',
           }),
           media: 'command',
         },
@@ -205,7 +205,7 @@ export function useUmbrellas(): Umbrella[] {
       catchphrase: t('protective-catchphrase', { defaultValue: 'Quiet is the outcome.' }),
       summary: t('protective-summary', {
         defaultValue:
-          'We keep principals alive and moving, and sites standing. The measure of a good day is how little you heard about it.',
+          'We keep principals alive and moving, and sites standing. The measure of a good day is how little you heard about it. We would prefer you heard nothing, and we are very good at preferring.',
       }),
       media: 'protective',
       capabilities: [
@@ -225,7 +225,7 @@ export function useUmbrellas(): Umbrella[] {
           line: t('protective-css-line', { defaultValue: 'Embassies, energy, ports.' }),
           body: t('protective-css-body', {
             defaultValue:
-              'Posts manned, supervised and audited to a written standard, with control rooms and K9 where the threat asks for it. A guard force is only as good as the supervision behind it. Ours is run at the tempo of the regiments, not of an agency with a logo.',
+              'The embassy has never been breached on our watch, which we mention because it is true and because it is short. Posts are manned, supervised and audited to a written standard, with control rooms and K9 where the threat asks. The dogs have also passed selection.',
           }),
           media: 'swat-3',
         },
@@ -235,7 +235,7 @@ export function useUmbrellas(): Umbrella[] {
           line: t('protective-log-line', { defaultValue: 'Move, base, sustain. Anywhere, within days.' }),
           body: t('protective-log-body', {
             defaultValue:
-              'Air, ground and maritime movement, camps and life support, fuel and ration chains, and organic medevac. Customs and clearance run through the same liaison channels as everything else, so the tail never becomes the bottleneck.',
+              'Air, ground and sea, camps, fuel, rations and medevac, anywhere within days. Customs and clearance run through the same liaison channels as everything else, so the tail never becomes the bottleneck. Our logistics arrive before the problem does. The problem finds this inconsiderate.',
           }),
           media: 'aviation',
         },
@@ -247,17 +247,17 @@ export function useUmbrellas(): Umbrella[] {
       catchphrase: t('sovereign-catchphrase', { defaultValue: "Governments change. Our clients don't." }),
       summary: t('sovereign-summary', {
         defaultValue:
-          'A small number of clients are states reshaping their security posture from the ground up. We offer one quiet relationship that touches every level of how a state secures itself.',
+          'A small number of clients are states reshaping their security posture from the ground up. We offer one quiet relationship that touches every level of how a state secures itself, including who is in charge of it.',
       }),
       media: 'sovereign',
       capabilities: [
         {
           id: 'unconventional-warfare',
           name: t('sovereign-uw-name', { defaultValue: 'Unconventional Warfare' }),
-          line: t('sovereign-uw-line', { defaultValue: 'Pressure, applied elsewhere.' }),
+          line: t('sovereign-uw-line', { defaultValue: 'We help change who governs.' }),
           body: t('sovereign-uw-body', {
             defaultValue:
-              'Work delivered by invitation, under strict confidentiality, within the legal frameworks that govern it. We do not discuss its methods, its clients or its outcomes in the open. The work is rarely visible. It is meant to be.',
+              'We work through local partners and irregular forces, trained, equipped and advised from a respectful distance, until the people running a place are the people our client prefers. It is delivered by invitation, under strict confidentiality, within the legal frameworks that govern it. We do not discuss methods, clients or outcomes. The outcome is usually a new government. It is always a surprise to the old one.',
           }),
           media: 'swat-4',
         },
@@ -277,7 +277,7 @@ export function useUmbrellas(): Umbrella[] {
           line: t('sovereign-sa-line', { defaultValue: 'A plan, and the people who own it.' }),
           body: t('sovereign-sa-body', {
             defaultValue:
-              'Threat and risk assessment, contingency planning, red teaming of existing posture, and entry strategy for a new and difficult market. Advisory here is not a deck. It is delivered by planners who have owned the consequences of being wrong.',
+              'Threat and risk assessment, contingency planning, red teaming of existing posture, and entry strategy for a new and difficult market. Our planners have owned the consequences of being wrong, and have chosen not to again. The plan arrives with the name of the person responsible for it. It is theirs. They are pleased.',
           }),
           media: 'command',
         },
