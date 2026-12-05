@@ -1,3 +1,4 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -12,40 +13,40 @@ import {
   X,
   BookOpen,
   Activity,
+  Settings2,
 } from 'lucide-react';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { CopyButton } from '@/components/ui/copy-button';
+import { Notice } from '@/components/ui/rules';
 import { useConfirm } from '@/components/ui/confirm-dialog';
-import { SCOPES, DEFAULT_SCOPES, scopesByGroup } from '@/lib/api/scopes';
+import { WILDCARD_SCOPES, DEFAULT_SCOPES, scopesByGroup } from '@/lib/api/scopes';
 import { DEVELOPER_DOCS_URL } from '@/lib/docs-site';
 import { KeyUsage } from '@/components/developer/KeyUsage';
+import { KeySuspendedLine } from '@/components/developer/KeySuspendedLine';
 import { TestKeyCreator } from '@/components/developer/TestKeyCreator';
+import {
+  KeyRefusalLine,
+  KeyRestrictionFields,
+  KeyRestrictionsPanel,
+  restrictionsDraft,
+} from '@/components/developer/KeyRestrictions';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import {
   createDeveloperKeyApi,
   revokeDeveloperKeyApi,
   updateDeveloperKeyApi,
+  type DeveloperKeyListRow,
 } from '@/lib/developer/keys.contract';
 import { developerKeysQuery } from '@/lib/developer/developer.queries';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
-
-interface ApiKey {
-  id: string;
-  name: string;
-  prefix: string;
-  lastFour: string | null;
-  scopes: string[];
-  expiresAt: string | null;
-  lastUsedAt: string | null;
-  createdAt: string;
-}
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const EXPIRY_OPTIONS = [
   { key: 'keys-expiry-never', label: 'Never', days: 0 },
@@ -54,14 +55,17 @@ const EXPIRY_OPTIONS = [
   { key: 'keys-expiry-365', label: '1 year', days: 365 },
 ];
 
-export function KeysManager() {
+export function KeysManager() { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('f-devplatform');
+  const { t: tr } = useTranslation('key-restrictions');
+  const refusalText = useRefusalText();
   const confirm = useConfirm();
   const queryClient = useQueryClient();
   const query = developerKeysQuery();
   // A failed read leaves the previous list in place (or an empty one).
   const { data, isPending: loading } = useQuery(query);
-  const keys: ApiKey[] = data?.keys ?? [];
+  const keys: DeveloperKeyListRow[] = data?.keys ?? [];
+  const maxLimit = data?.maxRateLimitPerMinute ?? 120;
   const hasAccess = !!data?.hasApiAccess;
   const arrival = useArrival(!loading);
   const [creating, setCreating] = useState(false);
@@ -69,8 +73,14 @@ export function KeysManager() {
   const [scopes, setScopes] = useState<string[]>([...DEFAULT_SCOPES]);
   /** Which key's usage panel is expanded, if any. */
   const [usageFor, setUsageFor] = useState<string | null>(null);
+  /** Which key's restrictions panel is expanded, if any. */
+  const [restrictionsFor, setRestrictionsFor] = useState<string | null>(null);
+  const [cidrText, setCidrText] = useState('');
+  const [limitText, setLimitText] = useState('');
   const [expiryDays, setExpiryDays] = useState(0);
   const [newKey, setNewKey] = useState<string | null>(null);
+
+  const draft = restrictionsDraft(cidrText, limitText, maxLimit);
 
   const load = () => queryClient.invalidateQueries({ queryKey: query.queryKey });
 
@@ -79,18 +89,26 @@ export function KeysManager() {
   }
 
   async function create() {
-    if (!name.trim()) return;
+    if (!name.trim() || !draft.valid) return;
     setCreating(true);
     try {
       const data = await api(createDeveloperKeyApi, {
-        body: { name: name.trim(), scopes, expiresInDays: expiryDays || undefined },
+        body: {
+          name: name.trim(),
+          scopes,
+          expiresInDays: expiryDays || undefined,
+          allowedCidrs: draft.allowedCidrs,
+          rateLimitPerMinute: draft.rateLimitPerMinute,
+        },
       });
       setNewKey(data.key);
       setName('');
+      setCidrText('');
+      setLimitText('');
       await load();
     } catch (e) {
       toast.error(
-        serverError(e) || t('keys-create-failed', { defaultValue: 'Could not create key' }),
+        refusalText.maybe(e) || t('keys-create-failed', { defaultValue: 'Could not create key' }),
       );
     } finally {
       setCreating(false);
@@ -136,16 +154,11 @@ export function KeysManager() {
     }
   }
 
-  if (loading)
-    return (
-      <div className="flex justify-center py-20">
-        <Spinner />
-      </div>
-    );
+  if (loading) return <KeysManagerSkeleton />;
 
   if (!hasAccess) {
     return (
-      <section className={cn('rounded-site px-4 py-6 text-center', arrival)}>
+      <section className={cn('py-6 text-center', arrival)}>
         <ShieldCheck className="mx-auto mb-2 size-7 text-site-accent" aria-hidden />
         <p className="font-semibold text-site-text">
           {t('keys-subscription-title', { defaultValue: 'A subscription is required' })}
@@ -153,7 +166,7 @@ export function KeysManager() {
         <p className="mx-auto mt-1 max-w-sm text-sm text-site-text-muted">
           {t('keys-subscription-body', {
             defaultValue:
-              'The developer API needs an active HARD-R plan or higher. Your access is checked on every request, so it stays in sync with your subscription.',
+              'The developer API needs an active Pro plan or higher. Your access is checked on every request, so it stays in sync with your subscription.',
           })}
         </p>
         <Button asChild variant="default" size="sm" className="mt-3">
@@ -173,7 +186,8 @@ export function KeysManager() {
       </h2>
 
       {newKey && (
-        <div className="space-y-2 rounded-site border border-site-accent/40 bg-site-accent/5 px-4 py-3">
+        <Notice tone="success">
+          <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-site-accent">
               {t('keys-copy-now', { defaultValue: "Copy your key now — it won't be shown again." })}
@@ -196,11 +210,12 @@ export function KeysManager() {
               label={t('keys-copy-key', { defaultValue: 'Copy API key' })}
             />
           </div>
-        </div>
+          </div>
+        </Notice>
       )}
 
       {/* Create form */}
-      <div className="space-y-3 rounded-site px-4 py-3">
+      <div className="space-y-3 py-3">
         <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -222,42 +237,43 @@ export function KeysManager() {
                     key={s.id}
                     className="flex min-h-8 items-center gap-2 text-xs text-site-text-muted"
                   >
-                    <input
-                      type="checkbox"
-                      checked={scopes.includes(s.id)}
+                    <Checkbox checked={scopes.includes(s.id)}
                       onChange={() => toggleScope(s.id)}
-                      className="accent-site-accent"
                     />
                     <code className="text-site-text">{s.id}</code>
                   </label>
                 ))}
+                {g.scopes.some((s) => s.explicit) && (
+                  <p className="t-meta">
+                    {t('keys-scope-explicit', {
+                      defaultValue: 'Not included in “All”: choose it on its own',
+                    })}
+                  </p>
+                )}
               </div>
             ))}
           </div>
           <div className="flex gap-3 text-xs">
-            <button
-              type="button"
-              onClick={() => setScopes(SCOPES.map((s) => s.id))}
-              className="text-site-accent hover:underline"
-            >
+            <Button variant="ghost" size="sm" onClick={() => setScopes([...WILDCARD_SCOPES])}>
               {t('keys-select-all', { defaultValue: 'Select all' })}
-            </button>
-            <button
-              type="button"
-              onClick={() => setScopes([...DEFAULT_SCOPES])}
-              className="text-site-accent hover:underline"
-            >
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setScopes([...DEFAULT_SCOPES])}>
               {t('keys-read-only', { defaultValue: 'Read-only' })}
-            </button>
-            <button
-              type="button"
-              onClick={() => setScopes([])}
-              className="text-site-accent hover:underline"
-            >
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setScopes([])}>
               {t('keys-clear', { defaultValue: 'Clear' })}
-            </button>
+            </Button>
           </div>
         </div>
+
+        <KeyRestrictionFields
+          idPrefix="new-key"
+          cidrText={cidrText}
+          onCidrText={setCidrText}
+          limitText={limitText}
+          onLimitText={setLimitText}
+          maxLimit={maxLimit}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="api-key-expiry" className="text-xs text-site-text-muted">
@@ -280,7 +296,7 @@ export function KeysManager() {
             size="sm"
             variant="default"
             loading={creating}
-            disabled={!name.trim()}
+            disabled={!name.trim() || !draft.valid}
             onClick={create}
           >
             <Plus aria-hidden /> {t('keys-create', { defaultValue: 'Create key' })}
@@ -296,25 +312,32 @@ export function KeysManager() {
       />
 
       {keys.length === 0 ? (
-        <p className="rounded-site border border-dashed border-site-border px-4 py-6 text-center text-sm text-site-text-muted">
+        <p className="border-b border-site-border py-6 text-center text-sm text-site-text-muted">
           {t('keys-empty', { defaultValue: 'No keys yet. Create one to get started.' })}
         </p>
       ) : (
-        <div className="space-y-3">
+        <div>
           {keys.map((k) => {
             const expired = k.expiresAt && new Date(k.expiresAt).getTime() < Date.now();
             return (
-              <div key={k.id} className="rounded-site px-4 py-3">
+              <div key={k.id} className="rule-row py-3">
                 <div className="flex items-center gap-3">
                   <KeyRound className="size-4 shrink-0 text-site-text-muted" aria-hidden />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-site-text">{k.name}</p>
+                    <p className="flex items-center gap-2 text-sm font-semibold text-site-text">
+                      <span className="truncate">{k.name}</span>
+                      {k.allowedCidrs.length > 0 && (
+                        <Badge variant="default" className="shrink-0 font-normal">
+                          {tr('restricted', { defaultValue: 'Restricted' })}
+                        </Badge>
+                      )}
+                    </p>
                     <p className="font-mono text-xs text-site-text-muted">
                       {k.prefix}…{k.lastFour ?? ''} ·{' '}
                       {k.lastUsedAt
                         ? t('keys-last-used', {
                             defaultValue: 'last used {{date}}',
-                            date: new Date(k.lastUsedAt).toLocaleDateString(),
+                            date: fmt.date(new Date(k.lastUsedAt)),
                           })
                         : t('keys-never-used', { defaultValue: 'never used' })}
                       {k.expiresAt && (
@@ -325,7 +348,7 @@ export function KeysManager() {
                             ? t('keys-expired', { defaultValue: 'expired' })
                             : t('keys-expires-on', {
                                 defaultValue: 'expires {{date}}',
-                                date: new Date(k.expiresAt).toLocaleDateString(),
+                                date: fmt.date(new Date(k.expiresAt)),
                               })}
                         </span>
                       )}
@@ -343,6 +366,16 @@ export function KeysManager() {
                       onClick={() => setUsageFor((cur) => (cur === k.id ? null : k.id))}
                     />
                     <IconButton
+                      icon={Settings2}
+                      label={
+                        restrictionsFor === k.id
+                          ? tr('hide-restrictions', { defaultValue: 'Hide restrictions' })
+                          : tr('show-restrictions', { defaultValue: 'Restrictions' })
+                      }
+                      aria-expanded={restrictionsFor === k.id}
+                      onClick={() => setRestrictionsFor((cur) => (cur === k.id ? null : k.id))}
+                    />
+                    <IconButton
                       icon={RefreshCw}
                       label={t('keys-rotate', { defaultValue: 'Rotate key' })}
                       onClick={() => rotate(k.id)}
@@ -355,7 +388,12 @@ export function KeysManager() {
                     />
                   </div>
                 </div>
+                <KeyRefusalLine refusals={k.refusals} />
+                <KeySuspendedLine suspendedAt={k.suspendedAt} reason={k.suspendReason} />
                 {usageFor === k.id && <KeyUsage keyId={k.id} />}
+                {restrictionsFor === k.id && (
+                  <KeyRestrictionsPanel keyRow={k} maxLimit={maxLimit} onSaved={load} />
+                )}
                 {k.scopes.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1">
                     {k.scopes.map((s) => (
@@ -385,6 +423,76 @@ export function KeysManager() {
           </a>
         </span>
       </p>
+    </section>
+  );
+}
+
+/**
+ * The keys section before access and keys are known (and the page's placeholder while the session resolves, so the two
+ * waits are one): the heading, the create form at its size (the name field, every scope group's rows, the restriction
+ * fields, the expiry row) and three key rows. It used to be two spinners in a row.
+ */
+export function KeysManagerSkeleton() {
+  const { t } = useTranslation('f-devplatform');
+  return (
+    <section className="space-y-3" aria-busy="true">
+      <h2 className="site-section-label flex items-center gap-2">
+        <KeyRound className="size-4 text-site-accent" aria-hidden />
+        {t('keys-title', { defaultValue: 'Your API keys' })}
+      </h2>
+      <div aria-hidden className="space-y-3 py-3">
+        <Skeleton className="h-10 w-full" />
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-site-text">{t('keys-scopes', { defaultValue: 'Scopes' })}</p>
+          <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+            {scopesByGroup().map((g) => (
+              <div key={g.group}>
+                <p className="text-xs font-semibold text-site-text-muted">{g.group}</p>
+                {g.scopes.map((s) => (
+                  <div key={s.id} className="flex min-h-8 items-center gap-2">
+                    <Skeleton className="size-4 shrink-0" />
+                    <Skeleton className="h-3 w-28" />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <SkeletonText variant="t-label" widths={['8rem']} />
+            <SkeletonText variant="t-meta" widths={['16rem']} />
+            <Skeleton className="h-28 w-full" />
+          </div>
+          <div className="space-y-1.5">
+            <SkeletonText variant="t-label" widths={['8rem']} />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-9 w-40" />
+          <div className="flex-1" />
+          <Skeleton className="h-9 w-28 pointer-coarse:h-11" />
+        </div>
+      </div>
+      <div aria-hidden>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="rule-row py-3">
+            <div className="flex items-center gap-3">
+              <KeyRound className="size-4 shrink-0 text-site-text-muted" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <div className="flex h-5 items-center">
+                  <Skeleton className={i % 2 ? 'h-3.5 w-28' : 'h-3.5 w-40'} />
+                </div>
+                <div className="flex h-4 items-center">
+                  <Skeleton className="h-3 w-48" />
+                </div>
+              </div>
+              <Skeleton className="size-9 shrink-0 pointer-coarse:size-11" />
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

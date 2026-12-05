@@ -35,6 +35,8 @@ model UserBuild {
   repoUrl      String?         @db.VarChar(500)
   demoUrl      String?         @db.VarChar(500)
   thumbnailUrl String?         @db.VarChar(500)
+  /// s07-17: what the cover shows, for a screen reader; optional.
+  thumbnailAlt String?         @db.VarChar(500)
   visibility   BuildVisibility @default(PUBLIC)
   featured     Boolean         @default(false)
   isCurated    Boolean         @default(false) // Added for "Official Build" status
@@ -60,14 +62,36 @@ model UserBuild {
   likes      BuildLike[]
   jamEntries GameJamEntry[]
   comments   BuildComment[]
+  /// s06-14: the creator closed comments; existing ones stay, new ones and replies are refused.
+  commentsLocked Boolean @default(false)
   views      BuildView[]
   unlocks    BuildUnlock[]
+  screenshots BuildScreenshot[]
+  /// s10-09: bug reports on the build.
+  issues     BuildIssue[]
 
   @@index([userId])
   @@index([visibility, publishedAt(sort: Desc)])
   @@index([gameId, visibility, publishedAt(sort: Desc)])
   @@index([slug])
   @@map("user_build")
+}
+
+/// s07-17: a described screenshot of a build, at most eight, shown in `position` order on the build page.
+model BuildScreenshot {
+  id          String   @id @default(cuid())
+  buildId     String
+  url         String   @db.VarChar(500)
+  width       Int
+  height      Int
+  description String   @db.VarChar(500)
+  position    Int
+  createdAt   DateTime @default(now())
+
+  build UserBuild @relation(fields: [buildId], references: [id], onDelete: Cascade)
+
+  @@index([buildId, position])
+  @@map("build_screenshot")
 }
 
 /// A paid unlock of a build's gated content (#16). Mirrors PostUnlock.
@@ -83,6 +107,7 @@ model BuildUnlock {
 
   @@unique([userId, buildId])
   @@index([buildId])
+  @@index([buildId, createdAt])
   @@map("build_unlock")
 }
 
@@ -98,8 +123,12 @@ model BuildVersion {
 
   build    UserBuild            @relation(fields: [buildId], references: [id], onDelete: Cascade)
   manifest BuildManifestRecord?
+  /// s10-09: issues reported against this release, and issues fixed in it (a deleted release sets both to null).
+  issuesFound   BuildIssue[] @relation("BuildIssueVersion")
+  issuesFixedIn BuildIssue[] @relation("BuildIssueFixedIn")
 
   @@unique([buildId, version])
+  @@index([buildId, createdAt(sort: Desc)])
   @@map("build_version")
 }
 
@@ -139,6 +168,7 @@ model BuildLike {
   user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([buildId, userId])
+  @@index([buildId, createdAt])
   @@map("build_like")
 }
 
@@ -150,11 +180,18 @@ model BuildComment {
   parentId  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  // s06-14: the author's edit (within 30 minutes), a soft delete ('author' | 'moderator') and the creator's hide.
+  editedAt   DateTime?
+  deletedAt  DateTime?
+  deletedBy  String?   @db.VarChar(12)
+  hiddenAt   DateTime?
+  hiddenById String?
 
   parent  BuildComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: SetNull)
   replies BuildComment[] @relation("CommentReplies")
   build   UserBuild      @relation(fields: [buildId], references: [id], onDelete: Cascade)
   user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hiddenBy User?         @relation("BuildCommentHider", fields: [hiddenById], references: [id], onDelete: SetNull)
 
   @@index([buildId, createdAt(sort: Desc)])
   @@map("build_comment")
@@ -172,6 +209,7 @@ model BuildView {
 
   @@unique([buildId, userId])
   @@unique([buildId, ipHash])
+  @@index([buildId, createdAt])
   @@map("build_view")
 }
 
@@ -210,4 +248,55 @@ model PostCodeEmbed {
   post RMHark @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@map("post_code_embed")
+}
+
+/// s10-09: a bug report on a user build. The reporter's row stays at erasure (shown as "Deleted user", as build comments
+/// are); `versionId`, `fixedInId` and `duplicateOfId` are set null when what they point at is deleted.
+model BuildIssue {
+  id              String    @id @default(cuid())
+  buildId         String
+  reporterId      String
+  title           String    @db.VarChar(120)
+  body            String    @db.VarChar(4000)
+  steps           String?   @db.VarChar(2000)
+  versionId       String?
+  /// desktop | phone | tablet
+  platform        String    @db.VarChar(10)
+  /// open | confirmed | fixed | wont_fix | duplicate | closed (closed: the reporter withdrew it)
+  status          String    @default("open") @db.VarChar(10)
+  fixedInId       String?
+  wontFixReason   String?   @db.VarChar(200)
+  duplicateOfId   String?
+  hiddenAt        DateTime?
+  /// People who see it too (a count of people affected, not a post count); kept equal to the vote rows.
+  voteCount       Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  statusChangedAt DateTime?
+
+  build       UserBuild        @relation(fields: [buildId], references: [id], onDelete: Cascade)
+  reporter    User             @relation("BuildIssuesReported", fields: [reporterId], references: [id], onDelete: Cascade)
+  version     BuildVersion?    @relation("BuildIssueVersion", fields: [versionId], references: [id], onDelete: SetNull)
+  fixedIn     BuildVersion?    @relation("BuildIssueFixedIn", fields: [fixedInId], references: [id], onDelete: SetNull)
+  duplicateOf BuildIssue?      @relation("BuildIssueDuplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
+  duplicates  BuildIssue[]     @relation("BuildIssueDuplicates")
+  votes       BuildIssueVote[]
+
+  @@index([buildId, status, createdAt])
+  @@index([reporterId, createdAt])
+  @@map("build_issue")
+}
+
+/// s10-09: "I see this too", once per member per issue. Erased at account deletion with the count corrected.
+model BuildIssueVote {
+  issueId   String
+  userId    String
+  createdAt DateTime @default(now())
+
+  issue BuildIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  user  User       @relation("BuildIssueVotes", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([issueId, userId])
+  @@index([userId])
+  @@map("build_issue_vote")
 }

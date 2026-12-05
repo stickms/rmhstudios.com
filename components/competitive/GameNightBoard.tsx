@@ -1,19 +1,19 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Section } from '@/components/ui/rules';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Gamepad2 } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { games } from '@/lib/catalog';
 import { lobbyLink, lobbyPathLink } from '@/lib/lobby-link';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import {
   createGameNightApi,
   listGameNightsApi,
@@ -21,6 +21,8 @@ import {
 } from '@/lib/competitive/game-night.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface Pick {
   gameId: string;
@@ -58,6 +60,7 @@ function joinHref(p: Pick & { lobbyCode: string | null }): string {
 
 function AdminCreate({ onCreated }: { onCreated: () => void }) {
   const { t } = useTranslation('f-competitive');
+  const refusalText = useRefusalText();
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const days = [
@@ -87,13 +90,13 @@ function AdminCreate({ onCreated }: { onCreated: () => void }) {
       });
       onCreated();
     } catch (e) {
-      toast.error(serverError(e) ?? t('gn-failed', { defaultValue: 'Could not save' }));
+      toast.error(refusalText.maybe(e) ?? t('gn-failed', { defaultValue: 'Could not save' }));
     } finally {
       setBusy(false);
     }
   };
   return (
-    <Card className="p-4" pane>
+    <Section className="p-4">
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="gn-title">{t('gn-f-title', { defaultValue: 'Title' })}</Label>
@@ -144,9 +147,7 @@ function AdminCreate({ onCreated }: { onCreated: () => void }) {
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             {games.map((g) => (
               <label key={g.id} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={picked.includes(g.id)}
+                <Checkbox checked={picked.includes(g.id)}
                   onChange={(e) =>
                     setPicked((p) =>
                       e.target.checked ? [...p, g.id] : p.filter((x) => x !== g.id),
@@ -164,12 +165,13 @@ function AdminCreate({ onCreated }: { onCreated: () => void }) {
           </Button>
         </div>
       </form>
-    </Card>
+    </Section>
   );
 }
 
 function LobbyCodeForm({ night, onSaved }: { night: Night; onSaved: () => void }) {
   const { t } = useTranslation('f-competitive');
+  const refusalText = useRefusalText();
   const [code, setCode] = useState('');
   if (!night.nowPlaying) return null;
   const gameId = night.nowPlaying.gameId;
@@ -181,7 +183,7 @@ function LobbyCodeForm({ night, onSaved }: { night: Night; onSaved: () => void }
       setCode('');
       onSaved();
     } catch (e) {
-      toast.error(serverError(e) ?? t('gn-failed', { defaultValue: 'Could not save' }));
+      toast.error(refusalText.maybe(e) ?? t('gn-failed', { defaultValue: 'Could not save' }));
     }
   };
   return (
@@ -199,7 +201,7 @@ function LobbyCodeForm({ night, onSaved }: { night: Night; onSaved: () => void }
   );
 }
 
-export function GameNightBoard() {
+export function GameNightBoard() { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('f-competitive');
   const { data: session } = useSession();
   const isAdmin = (session?.user as { isAdmin?: boolean } | undefined)?.isAdmin ?? false;
@@ -221,12 +223,26 @@ export function GameNightBoard() {
   }, [load]);
 
   const time = (iso: string) =>
-    new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    fmt.time(new Date(iso), { hour: 'numeric', minute: '2-digit' });
 
   return (
     <div className="space-y-4 max-w-3xl">
       {nights === null ? (
-        <Skeleton className="h-32 rounded-site" />
+        // A night's own section: the title and its time on one line, then the "now playing" line and its game.
+        <div role="status" aria-label={t('gn-loading', { defaultValue: 'Loading game nights…' })}>
+          <Section className="flex flex-col gap-3 py-4">
+            <div className="flex h-6 items-center justify-between gap-2" aria-hidden>
+              <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-3 w-28" />
+            </div>
+            <div className="flex flex-col gap-2" aria-hidden>
+              <div className="flex h-4 items-center">
+                <Skeleton className="h-3 w-32" />
+              </div>
+              <SkeletonText variant="t-body" widths={['40%']} />
+            </div>
+          </Section>
+        </div>
       ) : nights.length === 0 ? (
         <EmptyState
           icon={Gamepad2}
@@ -235,7 +251,7 @@ export function GameNightBoard() {
         />
       ) : (
         nights.map((n) => (
-          <Card key={n.id} className={cn('gap-3 px-4 py-4', arrival)} pane>
+          <Section key={n.id} className={cn('flex flex-col gap-3 py-4', arrival)}>
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-semibold">{n.title}</h2>
               <span className="text-xs text-site-text-muted">
@@ -243,7 +259,7 @@ export function GameNightBoard() {
                   ? t('gn-live-until', { defaultValue: 'Live until {{t}}', t: time(n.endsAt) })
                   : t('gn-next-at', {
                       defaultValue: 'Next: {{d}}',
-                      d: new Date(n.startsAt).toLocaleString(undefined, {
+                      d: fmt.dateTime(new Date(n.startsAt), {
                         weekday: 'long',
                         hour: 'numeric',
                         minute: '2-digit',
@@ -287,7 +303,7 @@ export function GameNightBoard() {
                   .join(' → '),
               })}
             </p>
-          </Card>
+          </Section>
         ))
       )}
       {isAdmin && <AdminCreate onCreated={load} />}

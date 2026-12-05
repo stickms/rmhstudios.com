@@ -7,12 +7,20 @@ monitors, so the box dying was the one outage nothing would report.
 | Path | Caller | Gate |
 |---|---|---|
 | cron, every minute | Cloudflare | — (probes `/`, `/api/ready`, status freshness; heartbeats; re-pages) |
-| `POST /interactions` | Discord (Ack / Escalate buttons) | Discord Ed25519 signature; click allowed only for `@oncall` members in the on-call channel |
+| `POST /interactions` | Discord (Ack / Escalate buttons) | Discord Ed25519 signature; buttons work only in the on-call channel; anyone there can ✅ Acknowledge, while 🔺 Escalate and ✔️ Resolve need `@oncall` |
 | `POST /v1/alert`, `POST /v1/heartbeat/<name>`, `GET /v1/alarms` | the VPS | HMAC-SHA256 signature over timestamp + nonce + method + path + body with `ONCALL_SIGNING_SECRET`; ±5 min window; each nonce accepted once (replay-proof). Fails closed if the secret is unset — see `src/signing.ts` |
 
 It is deployed to its own Cloudflare account on a `workers.dev` URL, not on
 the `rmhstudios.com` zone — on-call only needs it to be off the VPS. Set
 `ONCALL_URL` to that URL wherever a sender needs it.
+
+**Cross-check with the status page.** When the site or readiness probe fails, the
+watchdog asks the status service's `/api/status` (the VPS-side prober behind the
+status page) what it sees. If that data is fresh and reports the same component
+(`Website` / `App readiness`) up or degraded, the failure is treated as specific
+to the watchdog's network path and pages only after 15 consecutive minutes
+instead of 3, with the disagreement spelled out in the alert. An unreachable or
+stale status service never excuses a failure.
 
 Severity follows the Sev1–5 policy: **Sev2 is the page** (mentions `@oncall`,
 re-mentions every 10 min until someone presses ✅ Acknowledge). Sev1 is only

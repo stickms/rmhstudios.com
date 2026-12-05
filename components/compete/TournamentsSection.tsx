@@ -12,22 +12,31 @@ import { Trophy, Plus, Coins, Users } from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
-import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useSession } from '@/components/Providers';
+import { Cells } from '@/components/ui/rules';
 import { CreateTournamentDialog } from '@/components/tournaments/CreateTournamentDialog';
+import { YoursPanel } from '@/components/compete/YoursPanel';
 import { tournamentsQuery, type TournamentStatus } from '@/lib/tournaments/tournaments.queries';
+
+type SectionTab = TournamentStatus | 'YOURS';
 
 export function TournamentsSection() {
   const { t } = useTranslation('c-tournaments');
   const { data: session } = useSession();
   const viewerId = session?.user?.id ?? null;
-  const [status, setStatus] = useState<TournamentStatus>('REGISTRATION');
+  const [status, setStatus] = useState<SectionTab>('REGISTRATION');
   const [creating, setCreating] = useState(false);
-  const list = useQuery({ ...tournamentsQuery(status), retry: false });
+  // "Yours" is signed-in only: after signing out the section falls back to Open rather than a tab that is gone.
+  const active: SectionTab = status === 'YOURS' && viewerId == null ? 'REGISTRATION' : status;
+  const yours = active === 'YOURS';
+  const list = useQuery({
+    ...tournamentsQuery(active === 'YOURS' ? 'REGISTRATION' : active),
+    enabled: !yours,
+    retry: false,
+  });
   const loading = list.isPending;
   const items = list.data?.tournaments ?? [];
   const arrival = useArrival(!loading);
@@ -51,21 +60,45 @@ export function TournamentsSection() {
       <div>
         <Tabs
           aria-label={t('title', { defaultValue: 'Tournaments' })}
-          value={status}
-          onChange={(id) => setStatus(id as TournamentStatus)}
+          value={active}
+          onChange={(id) => setStatus(id as SectionTab)}
           tabs={[
             { id: 'REGISTRATION', label: t('tab-open', { defaultValue: 'Open' }) },
             { id: 'LIVE', label: t('tab-live', { defaultValue: 'Live' }) },
             { id: 'COMPLETE', label: t('tab-done', { defaultValue: 'Finished' }) },
+            ...(viewerId
+              ? [{ id: 'YOURS', label: t('tab-yours', { ns: 'tournament-prizes', defaultValue: 'Yours' }) }]
+              : []),
           ]}
         />
       </div>
 
-      {loading ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-32 rounded-site" />
-          ))}
+      {yours ? (
+        <YoursPanel />
+      ) : loading ? (
+        // The cells the brackets are drawn in (unfilled, on the same inset rules, split at the same container width):
+        // a name, the game and format, the prize and players.
+        <div role="status" aria-label={t('loading-list', { defaultValue: 'Loading tournaments…' })}>
+          <Cells columns={2}>
+            {[0, 1, 2, 3].map((i) => (
+              <li key={i}>
+                <div className="flex h-full flex-col gap-3" aria-hidden>
+                  <div className="min-w-0">
+                    <div className="flex h-6 items-center">
+                      <Skeleton className="h-4" style={{ inlineSize: i % 2 ? '55%' : '68%' }} />
+                    </div>
+                    <div className="flex h-5 items-center">
+                      <Skeleton className="h-3.5 w-2/5" />
+                    </div>
+                  </div>
+                  <div className="flex h-5 items-center gap-4">
+                    <Skeleton className="h-3.5 w-20" />
+                    <Skeleton className="h-3.5 w-10" />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </Cells>
         </div>
       ) : items.length === 0 ? (
         <EmptyState
@@ -74,33 +107,33 @@ export function TournamentsSection() {
           title={t('empty', { defaultValue: 'No tournaments here yet. Host one and set the prize!' })}
           action={
             viewerId ? (
-              <Button onClick={() => setCreating(true)}>
-                {t('host', { defaultValue: 'Host a tournament' })}
-              </Button>
+              <Button onClick={() => setCreating(true)}>{t('host', { defaultValue: 'Host a tournament' })}</Button>
             ) : null
           }
         />
       ) : (
-        <div className={cn('grid gap-3 sm:grid-cols-2', arrival)}>
+        <Cells columns={2} className={arrival}>
           {items.map((tourney) => (
-            <Link key={tourney.id} to="/tournaments/$id" params={{ id: tourney.id }}>
-              <Card className="h-full gap-3 px-4 py-4" interactive>
+            <li key={tourney.id}>
+              <Link to="/tournaments/$id" params={{ id: tourney.id }} className="row-hover flex h-full flex-col gap-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h2 className="font-semibold truncate">{tourney.name}</h2>
                     <p className="text-sm text-site-text-muted truncate">
                       {tourney.gameTitle ?? tourney.gameId}
                       {' · '}
-                      {tourney.format === 'SWISS'
-                        ? <SwissLabel />
-                        : tourney.format === 'ROUND_ROBIN'
-                        ? t('round-robin', { defaultValue: 'Round robin' })
-                        : t('single-elim-tournaments-index', { defaultValue: 'Single elim' })}
+                      {tourney.format === 'SWISS' ? (
+                        <SwissLabel />
+                      ) : tourney.format === 'DOUBLE_ELIM' ? (
+                        t('double-elim-label', { ns: 'double-elimination', defaultValue: 'Double elim' })
+                      ) : tourney.format === 'ROUND_ROBIN' ? (
+                        t('round-robin', { defaultValue: 'Round robin' })
+                      ) : (
+                        t('single-elim-tournaments-index', { defaultValue: 'Single elim' })
+                      )}
                     </p>
                   </div>
-                  {tourney.status === 'LIVE' && (
-                    <Badge variant="default">{t('live', { defaultValue: 'Live' })}</Badge>
-                  )}
+                  {tourney.status === 'LIVE' && <Badge variant="default">{t('live', { defaultValue: 'Live' })}</Badge>}
                   {tourney.status === 'COMPLETE' && (
                     <Badge variant="success">{t('done', { defaultValue: 'Done' })}</Badge>
                   )}
@@ -115,10 +148,10 @@ export function TournamentsSection() {
                     {tourney.playerCount}/{tourney.maxPlayers}
                   </span>
                 </div>
-              </Card>
-            </Link>
+              </Link>
+            </li>
           ))}
-        </div>
+        </Cells>
       )}
 
       {creating && <CreateTournamentDialog open={creating} onClose={() => setCreating(false)} />}

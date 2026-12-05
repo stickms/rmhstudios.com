@@ -5,10 +5,12 @@
  */
 
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDreamRift } from '@features/dream-rift/engine/store';
 import { BIND_ACTIONS, BIND_LABELS, DEFAULT_BINDINGS, keyLabel, normalizeKey, rebind, type BindAction } from '@features/dream-rift/engine/keybinds';
 import { useRuntime } from './runtime';
 import { Switch } from '@/components/ui/switch';
+import { AssistSettingsLink } from './assist-ui';
 
 export function SettingsScreen({ onBack }: { onBack: () => void }) {
     const { music, sfx, input } = useRuntime();
@@ -46,10 +48,10 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
                 <section className="dr-frame rounded-sm p-4">
                     <h3 className="dr-serif mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-[color:var(--dr-gold-soft)]">Audio</h3>
                     <Toggle label="Music" checked={musicOn} onChange={(v) => { setMusicOn(v); if (v) void music.resume(); }} />
-                    <VolumeSlider value={musicVol} onChange={setMusicVol} disabled={!musicOn} />
+                    <VolumeSlider kind="music" value={musicVol} onChange={setMusicVol} disabled={!musicOn} />
                     <div className="h-3" />
                     <Toggle label="Sound Effects" checked={sfxOn} onChange={setSfxOn} />
-                    <VolumeSlider value={sfxVol} onChange={(v) => { setSfxVol(v); }} onCommit={() => sfx.play('menuMove')} disabled={!sfxOn} />
+                    <VolumeSlider kind="sfx" value={sfxVol} onChange={(v) => { setSfxVol(v); }} onCommit={() => sfx.play('menuMove')} disabled={!sfxOn} />
                 </section>
 
                 {/* Gameplay */}
@@ -57,6 +59,9 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
                     <h3 className="dr-serif mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-[color:var(--dr-gold-soft)]">Gameplay</h3>
                     <Toggle label="Always show hitbox" checked={showHitbox} onChange={setShowHitbox} />
                     <p className="mt-1 text-xs text-[color:var(--dr-cream-faint)]">Draws a thin box around your true hitbox at all times (not just while focusing).</p>
+                    <p className="mt-3">
+                        <AssistSettingsLink />
+                    </p>
                 </section>
 
                 {/* Controls */}
@@ -109,10 +114,11 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
 }
 
 /** Fine-grained volume slider (1% steps) with a live percentage readout. */
-function VolumeSlider({ value, onChange, onCommit, disabled }: { value: number; onChange: (v: number) => void; onCommit?: () => void; disabled?: boolean }) {
+function VolumeSlider({ value, onChange, onCommit, disabled, kind }: { value: number; onChange: (v: number) => void; onCommit?: () => void; disabled?: boolean; kind: 'music' | 'sfx' }) {
+    const { t } = useTranslation('c-dream-rift');
     return (
         <div className={`flex items-center gap-3 ${disabled ? 'opacity-40' : ''}`}>
-            <input
+            <input aria-label={kind === 'music' ? t('field-music-volume', { defaultValue: 'Music volume' }) : t('field-sfx-volume', { defaultValue: 'Sound effects volume' })}
                 type="range"
                 min={0}
                 max={1}

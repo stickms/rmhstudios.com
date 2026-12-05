@@ -1,0 +1,16 @@
+# rmhstudios — Apache vhost sync, started by rmh-apache-sync.path (one-shot).
+#
+# Runs the root-owned copy of deploy/apache/sync-vhost.sh: it reads "<nonce>" from .deploy-run/apache-request,
+# copies deploy/apache/rmhstudios.conf from the checkout over the live vhost
+# (/etc/apache2/sites-available/rmhstudios.conf, or rmhstudios.com.conf) after a backup, runs
+# `apache2ctl configtest`, reloads Apache, restores the backup and reloads when the test fails, and answers in
+# .deploy-run/apache-done. It refuses symlinks and paths outside those two. Install steps: rmh-apache-sync.path.
+[Unit]
+Description=rmhstudios Apache vhost sync (requested by a deploy)
+After=apache2.service
+
+[Service]
+Type=oneshot
+Environment=REPO_DIR=/home/rmhstudios/rmhstudios.com
+ExecStart=/usr/local/sbin/rmh-apache-sync
+TimeoutStartSec=2min

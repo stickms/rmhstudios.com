@@ -3,9 +3,9 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Swords, Coins, ShieldCheck, Trophy } from 'lucide-react';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import type { SerializedWager } from '@/lib/wager/wager.server';
 
@@ -89,7 +89,7 @@ export function WagerCard({ wager, viewerId, onChange }: Props) {
   };
 
   return (
-    <Card className="gap-3 px-4 py-4" interactive>
+    <div className="flex flex-col gap-3 border-b border-site-border py-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Swords className="size-4 shrink-0 text-site-accent" aria-hidden />
@@ -185,6 +185,38 @@ export function WagerCard({ wager, viewerId, onChange }: Props) {
           </>
         )}
       </div>
-    </Card>
+    </div>
+  );
+}
+
+/**
+ * A wager row still on its way, built on `WagerCard`'s own frame (a rule below, `py-4`, `gap-3`): the game and status,
+ * challenger vs opponent with 24px avatars, the pot, and an action row. The filled 160px cards that stood in for it
+ * were taller than the row and boxed where the row is not.
+ */
+export function WagerCardSkeleton() {
+  return (
+    <div className="flex flex-col gap-3 border-b border-site-border py-4" aria-hidden>
+      <div className="flex h-6 items-center justify-between gap-2">
+        <Skeleton className="h-4 w-2/5" />
+        <Skeleton className="h-5 w-14" />
+      </div>
+      <div className="flex h-6 items-center justify-between">
+        <span className="flex items-center gap-2">
+          <Skeleton className="size-6 rounded-full" />
+          <Skeleton className="h-3.5 w-20" />
+        </span>
+        <span className="flex items-center gap-2">
+          <Skeleton className="h-3.5 w-20" />
+          <Skeleton className="size-6 rounded-full" />
+        </span>
+      </div>
+      <div className="flex h-5 items-center">
+        <Skeleton className="h-3.5 w-40" />
+      </div>
+      <div className="flex gap-2">
+        <Skeleton className="h-8 w-24" />
+      </div>
+    </div>
   );
 }

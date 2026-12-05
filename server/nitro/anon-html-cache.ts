@@ -74,8 +74,7 @@
  * cache" while signed in; it must report the page was restored, and a `curl -I`
  * on an authenticated document must show this string and no `no-store`.
  */
-const AUTHENTICATED_CACHE_CONTROL =
-  'private, no-cache, max-age=0, must-revalidate';
+const AUTHENTICATED_CACHE_CONTROL = 'private, no-cache, max-age=0, must-revalidate';
 
 // Shared with security-headers.ts: both plugins hook `response`, and both need
 // the headers of the response that is actually being sent.
@@ -101,8 +100,10 @@ import { dataSaverFromRequest } from '../../lib/data-saver-request';
  *                   titles A-Z; no randomness, no per-viewer branch). Re-audit if
  *                   either loader ever returns anything for a signed-out visitor.
  *   `/news`         app/routes/_site/news/index.tsx — its loader is
- *                   `getAllNewsArticles()` + `getFeaturedNewsArticles()`, both
- *                   viewer-independent (the route says so and takes no session).
+ *                   `getNewsFront()` (one page of RMH News headlines for the URL's
+ *                   category, search and page), viewer-independent: it takes no
+ *                   session. A summary is fetched by the browser after paint, so a
+ *                   cached article page never pins a missing one.
  *   `/library`      app/routes/_site/library/index.tsx — five parallel loaders,
  *                   three of which DO resolve a session. Every one collapses to
  *                   the public variant when there isn't one: `listAllBooks()`
@@ -113,11 +114,11 @@ import { dataSaverFromRequest } from '../../lib/data-saver-request';
  *                   returns `null` outright for a signed-out visitor. This is
  *                   the entry to re-audit first if this list ever goes wrong.
  *   `/rmh-research/reports/optimization` app/routes/rmh-research_.reports.optimization.tsx — static `OptimizationPage`.
- *   `/security`     app/routes/security.tsx — static `SecurityPage`.
- *   `/privacy`      app/routes/privacy.tsx      ┐ all four are `LegalLayout` +
- *   `/terms`        app/routes/terms.tsx        │ literal `t()` strings, no
- *   `/cookies`      app/routes/cookies.tsx      │ loader and no session.
- *   `/copyright`    app/routes/copyright.tsx    ┘
+ *   `/security`     app/routes/_site/security.tsx — static `SecurityPage`.
+ *   `/privacy`      app/routes/_site/privacy.tsx ┐ all four are `LegalLayout` +
+ *   `/terms`        app/routes/_site/terms.tsx   │ literal `t()` strings, no
+ *   `/cookies`      app/routes/_site/cookies.tsx │ loader and no session.
+ *   `/copyright`    app/routes/_site/copyright.tsx ┘
  *
  * Deliberately NOT here:
  *   `/apps`  — app/routes/_site/apps/index.tsx throws `redirect({ to: '/games',
@@ -135,21 +136,18 @@ import { dataSaverFromRequest } from '../../lib/data-saver-request';
  * Exported so `lib/__tests__/anon-html-cache.test.ts` can hold every entry to a
  * real, non-redirect route file — the `/blog` trap above, caught automatically.
  */
-export const CACHEABLE_ANON_PATHS =
-  new Set<string>(
-    [
-      '/',
-      '/games',
-      '/news',
-      '/library',
-      '/rmh-research/reports/optimization',
-      '/security',
-      '/privacy',
-      '/terms',
-      '/cookies',
-      '/copyright',
-    ],
-  );
+export const CACHEABLE_ANON_PATHS = new Set<string>([
+  '/',
+  '/games',
+  '/news',
+  '/library',
+  '/rmh-research/reports/optimization',
+  '/security',
+  '/privacy',
+  '/terms',
+  '/cookies',
+  '/copyright',
+]);
 
 /**
  * Prefixes whose CONTENT pages are equally invariant. Kept separate from the
@@ -158,8 +156,13 @@ export const CACHEABLE_ANON_PATHS =
  * about this file. Only add a prefix whose entire route subtree you have read.
  *
  *   `/blog/` subtree, in full:
- *     app/routes/_site/blog/$slug.tsx     — `getPostBySlug()`, no session read;
- *                                           the only client-side fetch is
+ *     app/routes/_site/blog/$slug.tsx     — `getPostBySlug()`; the session is read
+ *                                           only to let an ADMIN see a draft, and
+ *                                           that needs a session cookie, which
+ *                                           this cache bypasses (an admin's draft
+ *                                           view also sets `private, no-store`;
+ *                                           an anonymous request sees live Logs
+ *                                           only). The only client-side fetch is
  *                                           `<ArticleTakeaways>`, which is not
  *                                           part of the SSR HTML.
  *     app/routes/blog.rss[.]xml.ts        — `/blog/rss.xml`, served as XML, so
@@ -179,11 +182,7 @@ export const CACHEABLE_ANON_PATHS =
  * is a session-gated editor sitting inside the same prefix. Cache those only
  * with a deliberate, separately-tuned rule.
  */
-export const CACHEABLE_ANON_PREFIXES: readonly string[] =
-  [
-    '/blog/',
-    '/news/',
-  ];
+export const CACHEABLE_ANON_PREFIXES: readonly string[] = ['/blog/', '/news/'];
 
 /** Shared-cache freshness (s) — matches the anon feed assembly TTL. */
 const S_MAXAGE = 30;
@@ -209,24 +208,9 @@ const ARTICLE_SWR = 86_400;
  * `session_data` substring is a reliable "this request may be authenticated"
  * signal. When in doubt we treat the request as authenticated (never cache).
  */
-function isAuthenticated(
-  cookieHeader:
-    | string
-    | null
-    | undefined,
-): boolean {
-  if (
-    !cookieHeader
-  )
-    return false;
-  return (
-    cookieHeader.includes(
-      'session_token',
-    ) ||
-    cookieHeader.includes(
-      'session_data',
-    )
-  );
+function isAuthenticated(cookieHeader: string | null | undefined): boolean {
+  if (!cookieHeader) return false;
+  return cookieHeader.includes('session_token') || cookieHeader.includes('session_data');
 }
 
 /**
@@ -234,19 +218,26 @@ function isAuthenticated(
  * These pages SSR in that locale, so a locale-preference request must NOT share
  * the default-locale edge entry.
  */
-function hasLocalePreference(
-  cookieHeader:
-    | string
-    | null
-    | undefined,
-): boolean {
-  if (
-    !cookieHeader
-  )
-    return false;
-  return cookieHeader.includes(
-    'rmh-lang=',
-  );
+function hasLocalePreference(cookieHeader: string | null | undefined): boolean {
+  if (!cookieHeader) return false;
+  return cookieHeader.includes('rmh-lang=');
+}
+
+/** True if the visitor's page is rendered with their own fonts (`rmh-fonts`): the HTML is theirs, like a locale. */
+function hasAppearancePreference(cookieHeader: string | null | undefined): boolean {
+  if (!cookieHeader) return false;
+  return cookieHeader.includes('rmh-fonts=');
+}
+
+/**
+ * True if the visitor holds the first-visit CSS cookie (`rmh-css`, lib/critical-css): their page is the one with plain
+ * stylesheet links, while a cookie-less visitor's is the one with the CSS inline. Two renders of one URL, so the edge must
+ * not hold the returning visitor's and hand it to a first-time one (or the reverse). A custom cache key on the cookie is
+ * Enterprise-only, so, like a locale or fonts cookie, holding it bypasses the shared cache instead.
+ */
+function hasCssCookie(cookieHeader: string | null | undefined): boolean {
+  if (!cookieHeader) return false;
+  return cookieHeader.includes('rmh-css=');
 }
 
 /**
@@ -254,28 +245,11 @@ function hasLocalePreference(
  * path is not allowlisted at all. Exact matches win; prefixes are the fallback,
  * so a future exact entry can always override a prefix's TTL.
  */
-export function anonCachePolicy(
-  pathname: string,
-):
-  | string
-  | null {
-  if (
-    CACHEABLE_ANON_PATHS.has(
-      pathname,
-    )
-  ) {
+export function anonCachePolicy(pathname: string): string | null {
+  if (CACHEABLE_ANON_PATHS.has(pathname)) {
     return `public, max-age=0, s-maxage=${S_MAXAGE}, stale-while-revalidate=${SWR}`;
   }
-  if (
-    CACHEABLE_ANON_PREFIXES.some(
-      (
-        prefix,
-      ) =>
-        pathname.startsWith(
-          prefix,
-        ),
-    )
-  ) {
+  if (CACHEABLE_ANON_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     return `public, max-age=0, s-maxage=${ARTICLE_S_MAXAGE}, stale-while-revalidate=${ARTICLE_SWR}`;
   }
   return null;
@@ -299,25 +273,15 @@ export interface CacheDecision {
  */
 export function decideCacheControl(
   pathname: string,
-  cookieHeader:
-    | string
-    | null
-    | undefined,
-  saveDataHeader?:
-    | string
-    | null,
+  cookieHeader: string | null | undefined,
+  saveDataHeader?: string | null,
 ): CacheDecision | null {
   // Authenticated → guarantee no shared cache ever stores this personalized
   // HTML. Defense-in-depth beneath the edge rule's cookie bypass. Checked first
   // so no allowlist entry can ever be reached with a session present.
-  if (
-    isAuthenticated(
-      cookieHeader,
-    )
-  )
+  if (isAuthenticated(cookieHeader))
     return {
-      value:
-        AUTHENTICATED_CACHE_CONTROL,
+      value: AUTHENTICATED_CACHE_CONTROL,
       shared: false,
     };
   // A data-saver render (the visitor's setting, or the browser's `Save-Data`)
@@ -325,33 +289,24 @@ export function decideCacheControl(
   // shared cache hands to everyone else. Private, like a signed-in document, on
   // every path: the edge rule bypasses these requests too, but the origin is the
   // gate that holds even before that rule is applied (lib/data-saver-request.ts).
-  if (
-    dataSaverFromRequest(
-      cookieHeader,
-      saveDataHeader,
-    )
-  )
+  if (dataSaverFromRequest(cookieHeader, saveDataHeader))
     return {
-      value:
-        AUTHENTICATED_CACHE_CONTROL,
+      value: AUTHENTICATED_CACHE_CONTROL,
       shared: false,
     };
   // A locale-preference anon visitor is left origin-rendered so they get their
   // language rather than the default-locale edge entry.
-  if (
-    hasLocalePreference(
-      cookieHeader,
-    )
-  )
-    return null;
-  const policy =
-    anonCachePolicy(
-      pathname,
-    );
+  if (hasLocalePreference(cookieHeader)) return null;
+  // Likewise a reader's chosen fonts: the server renders them into the page (lib/appearance/fonts.ts), so that reader
+  // gets their own render, never the shared default (owner, 2026-11-23). The appearance sync switch is not here: a
+  // signed-out page never reads it, and a signed-in one is already private.
+  if (hasAppearancePreference(cookieHeader)) return null;
+  // And a returning visitor's plain-link render (see hasCssCookie).
+  if (hasCssCookie(cookieHeader)) return null;
+  const policy = anonCachePolicy(pathname);
   return policy
     ? {
-        value:
-          policy,
+        value: policy,
         shared: true,
       }
     : null;
@@ -388,225 +343,101 @@ export function decideCacheControl(
  * the edge cache stops, visibly (synthetic-perf and the cache hit rate), until cacheable
  * documents move to a hash-only policy (third-pass audit, RT3).
  */
-export function carriesEnforcedNonce(
-  headers: Pick<
-    Headers,
-    'get'
-  >,
-): boolean {
-  return /'nonce-/.test(
-    headers.get(
-      'Content-Security-Policy',
-    ) ??
-      '',
-  );
+export function carriesEnforcedNonce(headers: Pick<Headers, 'get'>): boolean {
+  return /'nonce-/.test(headers.get('Content-Security-Policy') ?? '');
 }
 
-export function isUncacheableAssetError(
-  pathname: string,
-  status:
-    | number
-    | undefined,
-): boolean {
-  return (
-    pathname.startsWith(
-      '/assets/',
-    ) &&
-    typeof status ===
-      'number' &&
-    status >=
-      400
-  );
+export function isUncacheableAssetError(pathname: string, status: number | undefined): boolean {
+  return pathname.startsWith('/assets/') && typeof status === 'number' && status >= 400;
 }
 
 export default function anonHtmlCachePlugin(nitroApp: {
   hooks: {
-    hook: (
-      name: string,
-      fn: (
-        res: unknown,
-        event: unknown,
-      ) => void,
-    ) => void;
+    hook: (name: string, fn: (res: unknown, event: unknown) => void) => void;
   };
 }): void {
-  nitroApp.hooks.hook(
-    'response',
-    (
-      res: unknown,
-      event: unknown,
-    ) => {
+  nitroApp.hooks.hook('response', (res: unknown, event: unknown) => {
+    try {
+      const req = (
+        event as {
+          req?: {
+            url?: string;
+            method?: string;
+            headers?: Headers;
+          };
+        }
+      )?.req;
+      // Must read the headers off `res`, not `event.res` — see the note on
+      // `responseHeaders`. Reading `event.res` inside a `response` hook builds a
+      // brand-new detached response object, so every header set on it was
+      // silently dropped and this plugin never marked anything cacheable.
+      const headers = responseHeaders(res, event);
+      if (!req || !headers || typeof headers.set !== 'function' || typeof headers.get !== 'function') {
+        return;
+      }
+
+      // Failed asset lookups first: they are `text/html` 404s, so they would
+      // otherwise fall to the content-type gate below and keep the immutable
+      // header the `/assets/**` route rule gave them.
       try {
-        const req =
-          (
-            event as {
-              req?: {
-                url?: string;
-                method?: string;
-                headers?: Headers;
-              };
-            }
-          )
-            ?.req;
-        // Must read the headers off `res`, not `event.res` — see the note on
-        // `responseHeaders`. Reading `event.res` inside a `response` hook builds a
-        // brand-new detached response object, so every header set on it was
-        // silently dropped and this plugin never marked anything cacheable.
-        const headers =
-          responseHeaders(
-            res,
-            event,
-          );
+        const assetPath = new URL(req.url ?? '/', 'http://localhost').pathname;
         if (
-          !req ||
-          !headers ||
-          typeof headers.set !==
-            'function' ||
-          typeof headers.get !==
-            'function'
-        ) {
-          return;
-        }
-
-        // Failed asset lookups first: they are `text/html` 404s, so they would
-        // otherwise fall to the content-type gate below and keep the immutable
-        // header the `/assets/**` route rule gave them.
-        try {
-          const assetPath =
-            new URL(
-              req.url ??
-                '/',
-              'http://localhost',
-            )
-              .pathname;
-          if (
-            isUncacheableAssetError(
-              assetPath,
-              (
-                res as {
-                  status?: number;
-                }
-              )
-                ?.status,
-            )
-          ) {
-            headers.set(
-              'Cache-Control',
-              'no-store',
-            );
-            return;
-          }
-        } catch {
-          /* fall through to the document gate */
-        }
-
-        // Only ever touch document (HTML) responses — never assets/API/JSON. This
-        // is also what keeps the RSS feeds under the `/blog/` and `/news/`
-        // prefixes out of the allowlist.
-        const contentType =
-          headers.get(
-            'content-type',
-          ) ||
-          '';
-        if (
-          !contentType.includes(
-            'text/html',
-          )
-        )
-          return;
-
-        // Document renders are GETs; treat a missing method as GET, never cache
-        // non-GET/HEAD.
-        const method =
-          (
-            req.method ||
-            'GET'
-          ).toUpperCase();
-        if (
-          method !==
-            'GET' &&
-          method !==
-            'HEAD'
-        )
-          return;
-
-        let pathname =
-          '';
-        try {
-          pathname =
-            new URL(
-              req.url ??
-                '/',
-              'http://localhost',
-            )
-              .pathname;
-        } catch {
-          return;
-        }
-
-        const cookie =
-          req.headers?.get?.(
-            'cookie',
-          ) ??
-          null;
-        const decision =
-          decideCacheControl(
-            pathname,
-            cookie,
-            req.headers?.get?.(
-              'save-data',
-            ) ??
-              null,
-          );
-        if (
-          !decision
-        )
-          return;
-
-        if (
-          !decision.shared
-        ) {
-          headers.set(
-            'Cache-Control',
-            decision.value,
-          );
-          return;
-        }
-
-        // Anonymous, default-locale, allowlisted path — and only if the route
-        // didn't already set its own policy, which always wins.
-        // A response whose ENFORCED policy names a nonce is never handed to a shared
-        // cache: see carriesEnforcedNonce.
-        if (
-          carriesEnforcedNonce(
-            headers,
-          )
-        )
-          return;
-        if (
-          !headers.get(
-            'Cache-Control',
+          isUncacheableAssetError(
+            assetPath,
+            (
+              res as {
+                status?: number;
+              }
+            )?.status,
           )
         ) {
-          headers.set(
-            'Cache-Control',
-            decision.value,
-          );
-          // Backstop for compliant shared caches that key on it; the edge rule's
-          // cookie bypass is the primary language/identity separator.
-          if (
-            !headers.get(
-              'Vary',
-            )
-          )
-            headers.set(
-              'Vary',
-              'Accept-Language',
-            );
+          headers.set('Cache-Control', 'no-store');
+          return;
         }
       } catch {
-        // Never let cache logic break a response.
+        /* fall through to the document gate */
       }
-    },
-  );
+
+      // Only ever touch document (HTML) responses — never assets/API/JSON. This
+      // is also what keeps the RSS feeds under the `/blog/` and `/news/`
+      // prefixes out of the allowlist.
+      const contentType = headers.get('content-type') || '';
+      if (!contentType.includes('text/html')) return;
+
+      // Document renders are GETs; treat a missing method as GET, never cache
+      // non-GET/HEAD.
+      const method = (req.method || 'GET').toUpperCase();
+      if (method !== 'GET' && method !== 'HEAD') return;
+
+      let pathname = '';
+      try {
+        pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
+      } catch {
+        return;
+      }
+
+      const cookie = req.headers?.get?.('cookie') ?? null;
+      const decision = decideCacheControl(pathname, cookie, req.headers?.get?.('save-data') ?? null);
+      if (!decision) return;
+
+      if (!decision.shared) {
+        headers.set('Cache-Control', decision.value);
+        return;
+      }
+
+      // Anonymous, default-locale, allowlisted path — and only if the route
+      // didn't already set its own policy, which always wins.
+      // A response whose ENFORCED policy names a nonce is never handed to a shared
+      // cache: see carriesEnforcedNonce.
+      if (carriesEnforcedNonce(headers)) return;
+      if (!headers.get('Cache-Control')) {
+        headers.set('Cache-Control', decision.value);
+        // Backstop for compliant shared caches that key on it; the edge rule's
+        // cookie bypass is the primary language/identity separator.
+        if (!headers.get('Vary')) headers.set('Vary', 'Accept-Language');
+      }
+    } catch {
+      // Never let cache logic break a response.
+    }
+  });
 }

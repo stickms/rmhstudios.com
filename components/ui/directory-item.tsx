@@ -25,7 +25,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 /** The list a set of items sits in. The gutter and gap the Communities list has always used. */
-export const DIRECTORY_LIST_CLASS = 'flex flex-col gap-3 px-4 pb-12';
+export const DIRECTORY_LIST_CLASS = 'flex flex-col pb-12';
 
 /** The tag beside an item's name (a role, "Live"). */
 export function DirectoryTag({ children }: { children: ReactNode }) {
@@ -68,7 +68,7 @@ export function DirectoryItem({
     <Link
       to={to as string}
       data-slot="directory-item"
-      className="relative flex items-start gap-4 rounded-site border border-site-border p-5 transition-[border-color,background-color] duration-site hover:border-site-text hover:bg-site-surface-hover"
+      className="row-hover relative flex items-start gap-4 py-5"
     >
       <div
         className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-site text-3xl"
@@ -82,7 +82,7 @@ export function DirectoryItem({
           {tag}
         </div>
         {description && (
-          <p className="mt-0.5 line-clamp-2 text-sm text-site-text-muted">{description}</p>
+          <p dir="auto" className="mt-0.5 line-clamp-2 text-sm text-site-text-muted">{description}</p>
         )}
         {meta && (
           <div className="mt-2 flex items-center gap-4 text-xs text-site-text-muted">{meta}</div>

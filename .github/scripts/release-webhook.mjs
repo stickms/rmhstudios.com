@@ -54,6 +54,10 @@ export async function awaitRelease(
   }
   throw new Error('Host release did not complete within 15 minutes');
 }
+/** Exposes the phase the host ended in as a step output, so the workflow can tell a success from a superseded release. */
+export function publishPhase(state, outputFile = process.env.GITHUB_OUTPUT) {
+  if (outputFile) appendFileSync(outputFile, `phase=${state.phase}\n`);
+}
 async function main(action) {
   const id = `release-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`;
   if (action === 'trigger') {
@@ -61,7 +65,7 @@ async function main(action) {
       ref: process.env.COMMIT_REF,
       after: process.env.COMMIT_SHA,
       release_id: id,
-      images: { web: process.env.WEB_DIGEST, full: process.env.FULL_DIGEST },
+      images: { web: process.env.WEB_DIGEST, full: process.env.FULL_DIGEST, exchange: process.env.EXCHANGE_DIGEST || undefined },
     });
     if (result.status === 404) throw new Error('Deployment webhook was not found');
     console.log(`Release ${id} accepted. Host completion is reported separately.`);
@@ -90,6 +94,7 @@ async function main(action) {
   if (action !== 'wait' && action !== 'rollback')
     throw new Error('Expected trigger, wait, rollback or status');
   const state = await awaitRelease(id);
+  publishPhase(state);
   if (action === 'wait') {
     if (state.phase !== 'success' && state.phase !== 'superseded')
       throw new Error(`Host release ended: ${state.phase}`);

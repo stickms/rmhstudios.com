@@ -9,15 +9,17 @@
  *
  * ## Where this is called from
  *
- * Exactly one place: `debitCoinsOn`, when the debit is classified `WAGER`.
+ * Two places: `debitCoinsOn`, when the debit is classified `WAGER`, and
+ * `debitStake` (`lib/wager/escrow.server.ts`), the wager holds and tournament
+ * entry fees, which move coins through escrow's own conditional update rather
+ * than the ledger and so were unguarded until the check was added there.
  *
- * That is not a shortcut, it is the reason the feature is small. Every
- * coin-risking path on the site — plinko (`lib/api/routes/coins.bet.server.ts`),
- * predictions (`lib/predictions/predictions.server.ts`), wager escrow
- * (`lib/wager/escrow.server.ts`), and blackjack, baccarat, roulette and hold'em
- * in the socket tier — already books its stake through the ledger as
- * `type: 'WAGER'`. Guarding the ledger guards all of them by construction,
- * including the next one, which is worth more than seven correct call sites.
+ * Plinko (`lib/api/routes/coins.bet.server.ts`), predictions
+ * (`lib/predictions/predictions.server.ts`) and blackjack, baccarat, roulette
+ * and hold'em in the socket tier book their stake through the ledger as
+ * `type: 'WAGER'`, so guarding the ledger guards them by construction. A new
+ * stake path that bypasses the ledger must call this itself, as escrow does
+ * (`lib/wager/__tests__/stake-exclusion.test.ts` holds wagers and tournaments).
  *
  * Two deliberate non-targets:
  *
@@ -30,13 +32,7 @@
  */
 
 import { AppError } from '../errors/codes';
-import {
-  NO_LIMITS,
-  blockedBy,
-  dayWindowStart,
-  effectiveCap,
-  type PlayLimits,
-} from './play-limits';
+import { NO_LIMITS, blockedBy, dayWindowStart, effectiveCap, type PlayLimits } from './play-limits';
 import type { Db } from './ledger-core';
 
 /**
@@ -47,65 +43,37 @@ import type { Db } from './ledger-core';
  * pending state (the settings panel) and callers that want to ENFORCE the
  * current one (the ledger) read the same row and interpret it differently.
  */
-export async function readPlayLimits(
-  db: Db,
-  userId: string,
-): Promise<PlayLimits> {
-  const row =
-    await db.userPlayLimits.findUnique(
-      {
-        where:
-          {
-            userId,
-          },
-        select:
-          {
-            dailyCoinCap: true,
-            selfExcludedUntil: true,
-            coolOffUntil: true,
-            pendingCap: true,
-            pendingCapAt: true,
-          },
-      },
-    );
-  return (
-    row ??
-    NO_LIMITS
-  );
+export async function readPlayLimits(db: Db, userId: string): Promise<PlayLimits> {
+  const row = await db.userPlayLimits.findUnique({
+    where: {
+      userId,
+    },
+    select: {
+      dailyCoinCap: true,
+      selfExcludedUntil: true,
+      coolOffUntil: true,
+      pendingCap: true,
+      pendingCapAt: true,
+    },
+  });
+  return row ?? NO_LIMITS;
 }
 
 /** Coins this member has already staked since midnight UTC. */
-export async function stakedToday(
-  db: Db,
-  userId: string,
-  now: Date = new Date(),
-): Promise<number> {
-  const agg =
-    await db.coinTransaction.aggregate(
-      {
-        where:
-          {
-            senderId:
-              userId,
-            type: 'WAGER',
-            createdAt:
-              {
-                gte: dayWindowStart(
-                  now,
-                ),
-              },
-          },
-        _sum: {
-          amount: true,
-        },
+export async function stakedToday(db: Db, userId: string, now: Date = new Date()): Promise<number> {
+  const agg = await db.coinTransaction.aggregate({
+    where: {
+      senderId: userId,
+      type: 'WAGER',
+      createdAt: {
+        gte: dayWindowStart(now),
       },
-    );
-  return Number(
-    agg
-      ._sum
-      .amount ??
-      0,
-  );
+    },
+    _sum: {
+      amount: true,
+    },
+  });
+  return Number(agg._sum.amount ?? 0);
 }
 
 /**
@@ -128,79 +96,29 @@ export async function assertPlayAllowedOn(
   amount: number,
   now: Date = new Date(),
 ): Promise<void> {
-  const limits =
-    await readPlayLimits(
-      db,
-      userId,
-    );
+  const limits = await readPlayLimits(db, userId);
 
-  const blocked =
-    blockedBy(
-      limits,
-      now,
-    );
-  if (
-    blocked ===
-    'SELF_EXCLUDED'
-  ) {
-    throw new AppError(
-      'SELF_EXCLUDED',
-      {
-        until:
-          limits.selfExcludedUntil?.toISOString() ??
-          '',
-      },
-    );
+  const blocked = blockedBy(limits, now);
+  if (blocked === 'SELF_EXCLUDED') {
+    throw new AppError('SELF_EXCLUDED', {
+      until: limits.selfExcludedUntil?.toISOString() ?? '',
+    });
   }
-  if (
-    blocked ===
-    'COOL_OFF_ACTIVE'
-  ) {
-    throw new AppError(
-      'COOL_OFF_ACTIVE',
-      {
-        until:
-          limits.coolOffUntil?.toISOString() ??
-          '',
-      },
-    );
+  if (blocked === 'COOL_OFF_ACTIVE') {
+    throw new AppError('COOL_OFF_ACTIVE', {
+      until: limits.coolOffUntil?.toISOString() ?? '',
+    });
   }
 
-  const cap =
-    effectiveCap(
-      limits,
-      now,
-    );
-  if (
-    cap ===
-    null
-  )
-    return;
+  const cap = effectiveCap(limits, now);
+  if (cap === null) return;
 
-  const already =
-    await stakedToday(
-      db,
-      userId,
-      now,
-    );
-  if (
-    already +
-      amount >
-    cap
-  ) {
-    throw new AppError(
-      'STAKE_LIMIT_REACHED',
-      {
-        cap,
-        staked:
-          already,
-        remaining:
-          Math.max(
-            0,
-            cap -
-              already,
-          ),
-      },
-    );
+  const already = await stakedToday(db, userId, now);
+  if (already + amount > cap) {
+    throw new AppError('STAKE_LIMIT_REACHED', {
+      cap,
+      staked: already,
+      remaining: Math.max(0, cap - already),
+    });
   }
 }

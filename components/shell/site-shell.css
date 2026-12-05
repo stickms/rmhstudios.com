@@ -5,32 +5,21 @@
 
    PHONE (< 1024px, L1): one column, 18px side padding, 16px top padding plus the safe-area inset. No fixed header; the
    page title scrolls. The globe (globe-nav.css) is the only fixed element.
-   DESKTOP (>= 1024px, L2, L3): a frame capped at 1240px and centred. 220px sidebar, the content, and (from 1280px, unless
-   the page opts out) a 320px margin. Columns are divided by 1px rules the full height of the frame: the rule is the
-   inline-start border of the content and of the margin, which run the height of the page.
+   DESKTOP (>= 1024px, L2, L3; owner, 2026-12-05: "i dont want the traditional 'sidebar' or anything (move it more to
+   the left like how shopify has it)"): the frame starts at the window's inline-start edge, as shopify.com/editions'
+   does, not centred. A 176px column of words, the content, and (from 1280px, unless the page opts out) a 320px margin.
+   No rules between the columns: the words hang at one edge of the window, the margin at the other, and the page runs
+   edge to edge between them. Reading content keeps its 640px measure (L5) at the start of its column; the flyover's sky
+   fills the rest.
 
    A page opts out of the margin by rendering <NoMargin /> (components/shell/NoMargin.tsx), a marker this file reads
    with :has(), so the server HTML already has the two-column frame. */
 
 .site-shell {
   min-block-size: 100dvh;
-  background: var(--site-bg);
-  /* A bought theme's glow wash (R1 amendment, lib/themes/tokens.ts `themeWash`) behind the whole page: one viewport's
-     worth, held to the viewport while the page scrolls, so every screen of a long page sits in it (it used to scroll
-     away after the first). A fixed BACKGROUND, not a fixed layer: there is no element at an edge for iOS Safari to
-     read into its bars (the iOS bar contract), and without a user theme the image is `none`, so flat and free. */
-  background-image: var(--site-theme-wash, none);
-  background-size: 100% 100vh;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  /* No background of its own: the ground and a bought theme's glow wash are painted on <body> (base-interaction.css), which
+     spans the document. */
   color: var(--site-text);
-}
-/* iOS Safari ignores fixed backgrounds (they render as scroll), which would leave the wash on the first screen only.
-   There it is stretched over the whole document instead: the top lights at the top of the page, the bottom light at its
-   end, still behind every screen in between. */
-html.ios-webkit .site-shell {
-  background-size: 100% 100%;
-  background-attachment: scroll;
 }
 
 /* The ink primary's sheen under a bought theme (R1 amendment, `accentFill` in lib/themes/tokens.ts). Kept here, beside
@@ -86,10 +75,9 @@ html.ios-webkit .site-shell {
 
 @media (min-width: 1024px) {
   .site-shell__frame {
+    --shell-nav: 176px;
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
-    max-inline-size: 1240px;
-    margin-inline: auto;
+    grid-template-columns: var(--shell-nav) minmax(0, 1fr);
     min-block-size: 100dvh;
   }
 
@@ -120,7 +108,7 @@ html.ios-webkit .site-shell {
     inset-block-start: 16px;
     margin-block-start: 16px;
     block-size: calc(100dvh - 32px);
-    padding: 6px 24px 16px;
+    padding: 6px 20px 16px;
     /* Never a scrollbar (owner, 2026-11-12): the lists give way to the globe and the foot instead. */
     overflow: hidden;
   }
@@ -130,8 +118,8 @@ html.ios-webkit .site-shell {
     padding-inline: 48px;
     padding-block-start: 26px;
     padding-block-end: 64px;
-    border-inline-start: 1px solid var(--site-border);
   }
+
 
   /* L5: reading content is capped at 640px. A page that fills its column says so with `wide`. */
   .site-main [data-slot='site-main-column']:not([data-wide]) {
@@ -142,14 +130,15 @@ html.ios-webkit .site-shell {
 /* L2: the three-column frame. L3: pages with no margin keep two columns at every width. */
 @media (min-width: 1280px) {
   .site-shell__frame:not(:has([data-shell-margin='off'])) {
-    grid-template-columns: 220px minmax(0, 1fr) 320px;
+    grid-template-columns: var(--shell-nav) minmax(0, 1fr) 320px;
   }
   .site-shell__frame:not(:has([data-shell-margin='off'])) .site-main {
     padding-inline: 40px;
   }
+  /* A column so the foot (`.site-margin__foot`) can sit at the bottom of the cell when the page is short. */
   .site-shell__frame:not(:has([data-shell-margin='off'])) .site-margin {
-    display: block;
-    border-inline-start: 1px solid var(--site-border);
+    display: flex;
+    flex-direction: column;
     padding: 22px 24px;
   }
 }
@@ -191,9 +180,7 @@ html.ios-webkit .site-shell {
 }
 .site-sidebar__more {
   flex: 1 1 0;
-  margin-block-start: 22px;
-  padding-block-start: 14px;
-  border-block-start: 1px solid var(--site-border);
+  margin-block-start: 26px;
 }
 .site-sidebar__sections > .site-sidebar__list,
 .site-sidebar__more > .site-sidebar__list {
@@ -227,22 +214,17 @@ html.ios-webkit .site-shell {
   color: var(--site-text);
   font-weight: 600;
 }
+/* Unread is a dot, in the fixed notify pink in every theme; the count is the sr-only text inside. */
 .site-sidebar__count {
-  padding: 0 4px;
-  border-radius: var(--site-radius-sm);
-  color: var(--site-notify-fg);
-  background: var(--site-notify);
-  font-family: var(--site-font-mono);
-  font-size: 12px;
-  font-weight: 600;
-}
-.site-sidebar__write {
   flex: none;
-  block-size: 36px;
-  align-self: flex-start;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--site-notify);
 }
-/* The foot: the handle is the last thing in the column, under the primary, under the globe. Fixed heights, because the
-   globe is placed from them (globe-nav.css `--globe-bottom`: 36px + 14px + 36px + 18px = 104px above the old foot). */
+/* The foot: the handle is the last thing in the column, under the globe. Fixed heights, because the globe is placed
+   from them (globe-nav.css `--globe-bottom`). "Write a post" moved to the margin (MarginActions). */
 .site-sidebar__account {
   flex: none;
   display: flex;
@@ -319,6 +301,71 @@ html.ios-webkit .site-shell {
 }
 .site-margin__page {
   margin-block-start: 26px;
+}
+/* The foot: reference pages in two fixed columns of `t-meta` links, so it wraps the same way on every page. On a short
+   page it sits at the bottom of the column; on a long one it stays in view above the bottom edge of the window. It has no
+   background of its own: a theme's page wash (a gradient) shows through it, and a solid fill would show as a patch on
+   it. The sticky offset is the column's own 22px
+   bottom padding, so the foot is in the same place in both cases and does not jump between pages. It is never flush
+   with the edge (iOS edge contract), like the sidebar's 16px off the top. */
+/* The actions and the foot links sit together at the bottom of the cell, and stay in view as the page scrolls. */
+.site-margin__dock {
+  margin-block-start: auto;
+  position: sticky;
+  inset-block-end: 22px;
+}
+.site-margin__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: -10px;
+}
+/* "Back to top" grows out of the compose icon once the page is scrolled (MarginActions; the phone's pill does the same in
+   comfort-suite.css `.fab-lane__top`): the slot widens from nothing on the compose icon's trailing side in M3's 280 ms,
+   its 4px gap with it, while the icon fades in M5's 160 ms. `overflow: hidden` clips the arrow while the slot is narrow. */
+.site-margin__top {
+  flex: none;
+  overflow: hidden;
+  inline-size: 44px;
+  margin-inline-start: 4px;
+  transition:
+    inline-size var(--m3) ease,
+    margin-inline-start var(--m3) ease,
+    opacity var(--m5) ease;
+}
+.site-margin__top:first-child {
+  margin-inline-start: 0;
+}
+.site-margin__top:not([data-shown]) {
+  inline-size: 0;
+  margin-inline-start: 0;
+  opacity: 0;
+}
+/* Alone in the row (signed out: no compose icon) it keeps its 44px place and only fades, so its arrow never slides. */
+.site-margin__top[data-solo]:not([data-shown]) {
+  inline-size: 44px;
+}
+.site-margin__foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 14px;
+  padding-block: 14px 8px;
+}
+.site-margin__foot-link {
+  color: var(--site-text-muted);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.site-margin__foot-link:hover {
+  color: var(--site-text);
+}
+/* A section's activity rail (margin-takeover.ts): it stays in view 16px off the top and scrolls inside itself, so
+   "load more on scroll" works however short the page is. */
+.site-margin__rail {
+  position: sticky;
+  inset-block-start: 16px;
+  max-block-size: calc(100dvh - 32px);
+  overflow-y: auto;
 }
 
 /* /sections: rows on rules (S2). */

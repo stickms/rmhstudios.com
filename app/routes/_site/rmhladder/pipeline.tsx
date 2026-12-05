@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { createFileRoute, redirect, useRouter } from '@tanstack/react-router';
+import { createFileRoute, Link, redirect, useRouter } from '@tanstack/react-router';
 import { noindexHead } from '@/lib/seo';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
@@ -28,11 +28,16 @@ import {
   OFF_LADDER,
   STAGE_LABELS,
 } from '@/components/rmhladder/PipelineLadder';
+import { OfferForm, type OfferTarget } from '@/components/rmhladder/OfferForm';
+import { AddOwnJobButton } from '@/components/rmhladder/AddOwnJobButton';
+import { OwnJobControls } from '@/components/rmhladder/OwnJobControls';
+import { isOwnJob } from '@/lib/rmhladder/own-jobs';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 const queriesPrisma = prisma as unknown as QueriesPrisma;
 const actionsPrisma = prisma as unknown as ActionsPrisma;
@@ -101,6 +106,8 @@ function PipelinePage() {
   const [apps, setApps] = useState<AnyRow[]>(applications as AnyRow[]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [recording, setRecording] = useState<OfferTarget | null>(null);
+  const ownJobCount = apps.filter((a) => isOwnJob(a.job as AnyRow | undefined)).length;
   const liveRef = useRef<HTMLParagraphElement>(null);
 
   const prevRef = useRef(applications);
@@ -128,6 +135,10 @@ function PipelinePage() {
       return false;
     }
     await router.invalidate();
+    // Reaching Offer is the moment the numbers are known: open "Record the offer".
+    if (patch.status === 'offer' && app.status !== 'offer' && !app.offer) {
+      setRecording(offerTargetOf(app));
+    }
     return true;
   }
 
@@ -154,6 +165,7 @@ function PipelinePage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap justify-end gap-2">
+        <AddOwnJobButton ownJobCount={ownJobCount} onAdded={() => void router.invalidate()} />
         <Button asChild size="sm" variant="default" className="min-h-11">
           <a href="/api/rmhladder/export?kind=applications" download>
             <Download aria-hidden />{' '}
@@ -198,19 +210,49 @@ function PipelinePage() {
               app={selected}
               resumeVersions={resumeVersions}
               onPatch={(patch) => void applyPatch(selected, patch)}
+              onRecordOffer={() => setRecording(offerTargetOf(selected))}
+              ownJobCount={ownJobCount}
+              onJobChanged={() => void router.invalidate()}
+              onJobDeleted={() => {
+                setSelectedId(null);
+                void router.invalidate();
+              }}
               onClose={() => setSelectedId(null)}
             />
           )}
         </div>
       )}
+
+      {recording && (
+        <OfferForm
+          key={recording.applicationId}
+          open
+          onOpenChange={(open) => !open && setRecording(null)}
+          target={recording}
+          onSaved={() => void router.invalidate()}
+        />
+      )}
     </div>
   );
+}
+
+function offerTargetOf(app: AnyRow): OfferTarget {
+  const job = app.job as AnyRow | undefined;
+  return {
+    applicationId: app.id as string,
+    company: ((job?.company as AnyRow | undefined)?.name as string | undefined) ?? '',
+    title: (job?.title as string | undefined) ?? '',
+  };
 }
 
 function ApplicationEditor({
   app,
   resumeVersions,
   onPatch,
+  onRecordOffer,
+  ownJobCount,
+  onJobChanged,
+  onJobDeleted,
   onClose,
 }: {
   app: AnyRow;
@@ -221,9 +263,13 @@ function ApplicationEditor({
     resumeName: string;
   }>;
   onPatch: (patch: ApplicationPatch) => void;
+  onRecordOffer: () => void;
+  ownJobCount: number;
+  onJobChanged: () => void;
+  onJobDeleted: () => void;
   onClose: () => void;
-}) {
-  const { t } = useTranslation('site');
+}) { const fmt = useLocaleFormat(); 
+  const { t } = useTranslation(['site', 'ladder-offers']);
   const job = app.job as AnyRow | undefined;
 
   // Local draft for text fields; saved on blur
@@ -270,11 +316,11 @@ function ApplicationEditor({
     >
       <div className="rl-app-editor__head">
         <div>
-          <p className="rl-label">
+          <p className="rl-label" dir="auto">
             {((job?.company as AnyRow | undefined)?.name as string) ??
               t('ladder.pipeline.application', { defaultValue: 'Application' })}
           </p>
-          <h2 className="site-section-label rl-app-editor__title">
+          <h2 className="site-section-label rl-app-editor__title" dir="auto">
             {(job?.title as string) ?? t('ladder.pipeline.untitled', { defaultValue: 'Untitled role' })}
           </h2>
         </div>
@@ -288,6 +334,10 @@ function ApplicationEditor({
           <X aria-hidden />
         </Button>
       </div>
+
+      {job && isOwnJob(job) && (
+        <OwnJobControls job={job} ownJobCount={ownJobCount} onChanged={onJobChanged} onDeleted={onJobDeleted} />
+      )}
 
       <label className="rl-field" htmlFor="rl-app-status">
         <span className="rl-label">{t('ladder.pipeline.stage', { defaultValue: 'Stage' })}</span>
@@ -303,6 +353,19 @@ function ApplicationEditor({
           ))}
         </Select>
       </label>
+
+      {app.status === 'offer' &&
+        (app.offer ? (
+          <Button asChild variant="default">
+            <Link to="/rmhladder/offers">
+              {t('pipeline.viewOffer', { ns: 'ladder-offers', defaultValue: 'View the offer' })}
+            </Link>
+          </Button>
+        ) : (
+          <Button type="button" variant="default" onClick={onRecordOffer}>
+            {t('pipeline.recordOffer', { ns: 'ladder-offers', defaultValue: 'Record the offer' })}
+          </Button>
+        ))}
 
       <label className="rl-field" htmlFor="rl-app-applied">
         <span className="rl-label">{t('ladder.pipeline.appliedDate', { defaultValue: 'Applied date' })}</span>
@@ -382,13 +445,13 @@ function ApplicationEditor({
               key={`${date.toISOString()}-${index}`}
               className="inline-flex items-center gap-2 rounded-site-sm border border-site-accent/30 bg-site-bg-subtle py-1 pr-1 pl-3 text-sm"
             >
-              {date.toLocaleString()}
+              {fmt.dateTime(date)}
               <button
                 type="button"
                 className="touch-target inline-flex size-8 items-center justify-center rounded-site-sm text-site-text-muted transition-colors hover:text-site-text"
                 aria-label={t('ladder.pipeline.removeInterview', {
                   defaultValue: 'Remove interview {{date}}',
-                  date: date.toLocaleString(),
+                  date: fmt.dateTime(date),
                 })}
                 onClick={() =>
                   onPatch({

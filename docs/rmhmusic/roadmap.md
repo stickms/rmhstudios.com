@@ -2,8 +2,8 @@
 
 > **For LLMs and auditors:** this is the single place for RMH Music (`/rmhmusic`, the beginner
 > piano, guitar and singing programme) status, unfinished work, future features, known gaps and
-> hand-off steps. Written 2026-11-09 when work was paused for an audit; last updated 2026-11-15
-> (Phase 5: more instrument sounds, and voice as a learner instrument). If this file disagrees
+> hand-off steps. Written 2026-11-09 when work was paused for an audit; last updated 2026-11-22
+> (FSRS, Learning/Test mode and the wrong note on the staff; before that Phase 5). If this file disagrees
 > with the code, the code wins; fix this file. Plans live in `docs/superpowers/plans/`.
 
 ## 1. What shipped (in production on `main`)
@@ -29,6 +29,81 @@ all sound goes through `audio/voice.ts` / `audio/sequence.ts` (lifecycle callbac
 `onNoteStart`, `onAllStarted`).
 
 ## 2. Recent work
+
+### 2.00000000 Learning improvements: insights, Today, hints, accidentals, intervals, spot-practice — done
+
+- **Insights** (`/rmhmusic/insights`, `srs/insights.ts`): due now / tonight / this week and the weakest and strongest
+  items for four families (staff notes, staff intervals, ear, Sprint), by readable name. "Drill my weak spots" opens
+  `/rmhmusic/practice?weak=true`: the 10 lowest-recall reviewed staff cards, due or not.
+- **Today** (`/rmhmusic/today`, `content/today.ts`): one row per family with its due count and an action that opens
+  the drill that deals those items first (Sprint cannot take a target level, so its row names the level with the
+  most due). The learn home's Practice link is now "Today (N due)".
+- **Practice settings** on the Insights page: `retention` (0.80–0.95, default 0.9; `review()` takes it, `applyReviews`
+  reads the learner's) and `newPerDay` (0–50, default 10; Practice deals only the allowance left; "new today" is
+  cards whose only review was in the last 24 h, because the table has no creation time). Columns on
+  `MusicLearnProfile`, migration `20261128030000`.
+- **Landmark hints** (`landmarks.ts`): after a miss, where the right note sits from the nearest anchor ("A4 is one
+  step above the G on the second line"), in both modes.
+- **Sharps, flats and key signatures in flashcards**: accidental cards (letter + ♭ ♮ ♯ answer; a played note is
+  judged by sounding pitch) and key-signature cards (G, D, A, F, B♭, E♭ major, both staves). New ids
+  `treble:66:sharp`, `treble:70:flat`, `key:G:treble:66` (old ids untouched); `Deck.cards` lists spelled decks
+  (`Deck.midis` is empty for them: use `deckCards`). Four lessons in a new last unit of the piano and guitar path,
+  each `practiceWhenDone`, so a beginner never meets these cards in Practice early.
+- **Interval reading** (`staff-intervals` lesson mode; new unit "Read intervals", five lessons): ascending and
+  descending, minor second and the qualities; size-only tier first. FSRS items `int:<up|down>:<name>`
+  (`ItemFamily` gained `'interval'`).
+- **Learning mode** now also covers the note finder and the rhythm question drills (not tap-the-beat or pitch match).
+- **Song spot-practice** (`songs/spot.ts`): the weakest bars become up to three segments; the loop starts at 60%
+  tempo, +10 points per clean pass, one step back after 3+ problems (never below 50%). Never scored or saved, and
+  logs nothing to the practice log.
+- **Not seen in a browser:** none of the new pages or lessons has been looked at (pixel claims in the interval lesson,
+  the sign row, the longer miss text on a 320 px phone, the loading skeletons which do not yet reserve the sign row
+  or the mode toggle on every lesson). Not tried with a real microphone or a real learner.
+- **Not built:** sound for the interval lessons, the interval unit for singers, an entry to spot-practice from the
+  song list or history, rests/ties/keys in songs.
+
+### 2.0000000 Microphone sensitivity: automatic mode, cutoff, gain and hum filter — done
+
+- **Chain** (`input/mic.ts`): source → rumble high-pass (40 Hz) → two mains-hum notches (the mains
+  frequency and its second harmonic; all-pass, i.e. off, by default) → gain → analyser. The level
+  meter, the cutoff and the pitch detector all see that one signal. `detectPitch` is given the cutoff
+  as its `minRms` (it has its own silence gate, default 0.01, which would otherwise drop quiet notes).
+- **Automatic sensitivity** (`input/mic-auto.ts`, on by default, pure and unit-tested): the room's noise
+  floor is tracked from frames with no pitched note (falls fast, rises over ~10 s) and the cutoff sits
+  3x above it (0.002–0.04); while a pitch is found the gain is steered toward a steady level (down
+  quickly, up slowly, never while a note is only dying away, 0.25x–16x). With no note the gain holds, so
+  silence and noise are never amplified, and a steady noise (a fan) only moves the floor, never the gain.
+  A note too quiet to reach the detector at all is the manual gain's job.
+- **Manual**: with automatic off, a gain slider (1x–16x, log) and a cutoff slider (0.002–0.2 RMS, shown
+  in dB, drawn as a line over the live level bar) are the learner's; the hum filter is Off / 50 Hz / 60 Hz.
+- **Stored** on `MusicLearnProfile`: `micAuto`, `micGain`, `micGate`, `micHum` (migrations
+  `20261128010000`, `20261128020000`; a learner who had already raised the gain is moved to manual).
+- **Not built**: a neural noise suppressor (RNNoise is trained on speech and mangles instruments; the
+  browser's own is off on purpose because it bends pitch), source separation (Demucs/Spleeter are far
+  too heavy to run live), Essentia.js (AGPL), CREPE (heavy, adds delay). Basic Pitch (Spotify, Apache-2.0)
+  is the candidate if "check my chord" on the microphone is ever wanted: it hears several notes at once
+  but works in chunks of a couple of seconds.
+
+### 2.000000 FSRS, Learning/Test mode and the wrong note on the staff — done
+
+- **Scheduler:** `srs/schedule.ts` now runs FSRS-6 (`srs/fsrs.ts`, default weights, no optimizer or
+  fuzz; golden values in `fsrs.test.ts` come from the reference implementation). Stored
+  `music_learn_card` rows are read as FSRS memory as they are (stability in days, difficulty 1–10), so
+  there was no migration. Desired retention is fixed at 90%; a missed card returns in 10 minutes; a
+  lapse is a miss on a card whose stability had reached a day.
+- **Grades** come from the FIRST answer only (`srs/grade.ts`): a miss is `again`, a right answer is
+  `easy`/`good`/`hard` by speed (`STAFF_TIMES`, `EAR_TIMES`, `SPRINT_TIMES`).
+- **Items** (`srs/items.ts`): staff cards (`treble:64`), ear (`ear:interval:third`, `ear:chord:minor`)
+  and Sprint (`sprint:note:…`, `sprint:chord:…`) share the one table and the cards API; Practice
+  still deals only staff cards. Ear lessons and Sprint freeplay deal due and weak items first.
+- **Learning / Test mode** (`practice-mode.ts`, device preference, default Learning): Learning keeps
+  a wrong question on screen until it is answered right (`sessionStep(isRight, {learning})`); the
+  miss still grades `again` and scores nothing. Applies to staff flashcards, Practice, ear training
+  and Sprint freeplay. The Daily challenge and any scored run are always Test; Learning Sprint runs
+  save no best. Not applied to the note finder or rhythm lessons.
+- **The wrong note** is drawn on the staff beside the right one (`StaffCard` `played`, `SprintSheet`
+  `played`) with "You played E4, not C4." and the distance in staff steps (`miss.ts`). A letter-only
+  answer (button, computer key, voice) is drawn at the octave nearest the right note.
 
 ### 2.00000 Friends' progress and Share a result (Phase 6, PR C and PR D) — done
 
@@ -631,3 +706,60 @@ The sketch that was here is now code; read the files: `lib/rmhmusic/learn/tuner/
 `components/rmhmusic/learn/tuner/`, `app/routes/rmhmusic/tuner.tsx`. Possible next steps: tuning
 presets beyond guitar standard (drop D, ukulele, violin), a "tune by ear" mode (reading while the
 reference tone sounds, which the mute now prevents; it would need echo cancellation), and a calibration offset (A4 = 442 Hz).
+
+### 6.5 Reported songs hide themselves — implemented
+
+A public song reported by 3 distinct trusted members (`SONG_AUTOHIDE_REPORTS`; trusted is the RMHBox pack rule,
+`countsTowardAutoHide`: an account a week old with a verified address or linked sign-in, not banned) is hidden at once
+and waits for a moderator: `lib/rmhmusic/songbook/song-moderation.server.ts` (`fileSongReport`, one advisory lock per
+song so a race hides it once). `MusicSong.autoHiddenAt` says the reports hid it; `reportCount` is the distinct open
+reporters. Dismissing or withdrawing the last open report, or resolving without a takedown, brings it back
+(`restoreReportedSong`, called from `triage.server.ts` and `my-reports.server.ts`). "Resolve & remove content" clears
+`autoHiddenAt`, so a removal is never undone by a later dismissal, and a song a moderator hid by hand has none. The owner
+still sees a hidden song (`canSee`). Not built: telling the owner their song was hidden, and a threshold that scales with
+a song's reach.
+
+### 6.6 What a page import costs — an estimate, to be checked against the bill
+
+`PAGE_CAPS` (`lib/rmhmusic/import/import.server.ts`: free 3, starter 15, pro 60, enterprise 200 pages a month) was set
+before a real call was made, and nothing here has called DeepSeek with a real page (no key in the dev sandbox). From the
+repo's own numbers: `music-import` runs `deepseek-chat` (Flash: $0.30 per million input, $1.20 per million output, peak
+rate, `COST_PER_MTOK`), at most 8 strips per page at 1600 px wide, `maxTokens` 8,000, no retry on the network but one
+re-ask when the reply is not valid score JSON.
+
+| Case | Input | Output | Cost per page |
+| --- | --- | --- | --- |
+| Typical (4 strips, about 2.5k image tokens, 1k prompt, 3k reply) | 3.5k | 3k | about $0.005 |
+| Worst case (8 strips, 12k input, a full 8k reply) | 12k | 8k | about $0.013 |
+| Worst case with the re-ask | 24k | 16k | about $0.026 |
+
+So a full month at each cap costs at most about $0.08 (free), $0.20 (starter), $0.78 (pro) and $2.60 (enterprise) at the
+worst case, or a fifth of that typically, and the caps are not the constraint: they are an abuse limit. The unknown is
+how many tokens DeepSeek counts for an image strip; the table assumes a patch-based count of about 600 per strip. To
+replace the estimate, import a few real pages and read the average `costMicros` of `task = 'music-import'` rows in the AI
+usage ledger (`importQuota` already counts them by `promptId`), or the admin DeepSeek history. If a typical page costs more
+than about $0.02, lower the strip count or width before touching the caps. A retry is logged as `music-import-retry`, so
+it costs the member's budget (`assertAiBudget`) but not a page.
+
+### 6.4 Audio to score: Basic Pitch and optional Demucs stems — implemented
+
+`/rmhmusic/songs/transcribe` finds notes in a recording on the device (no upload, no limit). Basic Pitch is
+self-hosted at `/vendor/basic-pitch/`. The optional "Listen to" choice first pulls one stem out of the mix with
+Demucs (htdemucs): `lib/rmhmusic/audio/demucs/` (`dsp.ts` FFT/STFT/ISTFT, `separate.ts` segmenting, spectrogram
+inputs and cross-fading around an injected `SegmentRunner`, `model.ts` the onnxruntime-web loader, `audio.ts`
+stereo decode and downsampling). Facts worth knowing before changing it:
+
+- The 180 MB ONNX file is not in git. `deploy.sh` (Step 5c, `deploy/ensure-demucs-model.sh`) downloads the pinned,
+  checksummed file to `/home/rmhstudios/models/demucs/` on the VPS, and Apache serves it at `/vendor/demucs/`
+  (`deploy/apache/README.md`: vhost sync and `chmod o+x /home/rmhstudios`). The browser keeps it in Cache Storage and
+  re-checks its sha256. When the file is not served, the choice is hidden and only the whole recording is offered.
+- The network takes the waveform and a `[1,4,2048,336]` spectrogram (the STFT is ours, outside the graph) and returns a
+  spectrogram branch and a waveform branch; the stem is `istft(branch) + branch`. Normalisation is inside the graph.
+  Checked against the real model: the four stems sum back to the mix at 31.7 dB SNR.
+- The model drops the Nyquist bin and the first and last frames, so a segment's edges are inexact: audio is
+  reflect-padded and each segment ignores `EDGE` (2048) samples at both ends.
+- onnxruntime-web: the WebGPU build where `navigator.gpu` exists (falls back to WASM if no adapter), the plain WASM
+  build otherwise. Each build resolves its own wasm through Vite; overriding `wasmPaths` with another build's file
+  breaks it. Threads need cross-origin isolation, which the site does not set, so WASM runs single-threaded (slow
+  for a long stretch; the stretch is capped at 120 s).
+- The pinned upstream conversion (`timcsy/demucs-web-onnx`) declares no licence of its own; Demucs itself is MIT.

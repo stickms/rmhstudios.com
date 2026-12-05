@@ -8,12 +8,8 @@
     "noEmit": false,
     "isolatedModules": false,
     "paths": {
-      "@/*": [
-        "./*"
-      ],
-      "@features/*": [
-        "./features/*"
-      ]
+      "@/*": ["./*"],
+      "@features/*": ["./features/*"]
     }
   },
   "include": [
@@ -24,10 +20,9 @@
     "lib/rmhbox/**/*.ts",
     "features/casino/engine/blackjack/logic.ts",
     "lib/lights-out/**/*.ts",
+    "lib/toolbox/ids.ts",
+    "lib/toolbox/random.ts",
     "features/dream-rift/engine/net/events.ts",
-    "features/*/server/**/*.ts",
-    "server/rmhos-net/**/*.ts",
-    "features/rmhos/engine/constants.ts",
-    "features/rmhos/engine/net-ticket.server.ts"
+    "features/*/server/**/*.ts"
   ]
 }

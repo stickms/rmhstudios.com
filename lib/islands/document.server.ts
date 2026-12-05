@@ -75,6 +75,51 @@ const MANIFESTS = import.meta.glob<Manifest>('/dist-islands/.vite/manifest.json'
   import: 'default',
 });
 const BUILD_MANIFEST: Manifest | null = Object.values(MANIFESTS)[0] ?? null;
+// The widget islands (vite.islands.config.ts `WIDGET_ISLANDS`) are a second build into the same directory.
+const WIDGET_MANIFESTS = import.meta.glob<Manifest>('/dist-islands/.vite/widgets-manifest.json', {
+  eager: true,
+  import: 'default',
+});
+const WIDGET_MANIFEST: Manifest | null = Object.values(WIDGET_MANIFESTS)[0] ?? null;
+
+/** The built URLs of one island entry. */
+export interface IslandEntryAssets {
+  /** The entry module. */
+  script: string;
+  /** Its static chunks, to modulepreload. */
+  preloads: string[];
+  /** Its stylesheets. */
+  css: string[];
+}
+
+/**
+ * The built URLs of an island entry that is NOT a feature's: a widget hydrated inside an ordinary page
+ * (vite.islands.config.ts `WIDGET_ISLANDS`). Null when there is nothing built to point at (`vite dev`, or before
+ * `pnpm build:islands`), so the caller can fall back to serving the page without the island.
+ */
+export function islandEntryAssets(entryKey: string): IslandEntryAssets | null {
+  const manifest = WIDGET_MANIFEST;
+  const entry = manifest?.[entryKey];
+  if (!manifest || !entry) return null;
+  const css = new Set<string>();
+  const preloads = new Set<string>();
+  const visit = (key: string, isRoot: boolean) => {
+    const chunk = manifest[key];
+    if (!chunk) return;
+    if (!isRoot) {
+      if (preloads.has(chunk.file)) return;
+      preloads.add(chunk.file);
+    }
+    for (const c of chunk.css ?? []) css.add(c);
+    for (const imp of chunk.imports ?? []) visit(imp, false);
+  };
+  visit(entryKey, true);
+  return {
+    script: ISLANDS_BASE + entry.file,
+    preloads: [...preloads].map((p) => ISLANDS_BASE + p),
+    css: [...css].map((c) => ISLANDS_BASE + c),
+  };
+}
 
 // Every feature manifest, keyed by id. Server-only (they import zod).
 const FEATURES = new Map(

@@ -7,6 +7,7 @@ import { SAMPLE_PACKS } from '@/lib/studio/samples/sample-packs';
 import type { SampleMeta } from '@/lib/studio/types';
 import { useArrival, useArrivingKeys, ARRIVE } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { IconButton } from '@/components/ui/icon-button';
 
 export function SampleBrowser() {
   const { t } = useTranslation("c-studio");
@@ -69,14 +70,8 @@ export function SampleBrowser() {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-app-border px-3 py-2">
         <span className="text-xs font-semibold uppercase text-app-text-muted">{t("samples-heading", { defaultValue: "Samples" })}</span>
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          className="rounded-app-sm p-1 text-app-text-muted hover:bg-app-surface-hover hover:text-app-text"
-          title={t("upload-samples", { defaultValue: "Upload samples" })}
-        >
-          <Upload className="h-3.5 w-3.5" />
-        </button>
-        <input
+        <IconButton icon={Upload} label={t("upload-samples", { defaultValue: "Upload samples" })} size="icon-sm" onClick={() => fileInputRef.current?.click()} />
+        <input aria-label={t('field-upload-samples', { defaultValue: 'Upload samples' })}
           ref={fileInputRef}
           type="file"
           accept="audio/*"
@@ -90,7 +85,7 @@ export function SampleBrowser() {
       <div className="border-b border-app-border px-2 py-1.5">
         <div className="flex items-center gap-1.5 rounded-app-sm bg-app-bg-subtle px-2 py-1">
           <Search className="h-3 w-3 text-app-text-muted" />
-          <input
+          <input aria-label={t('field-search-samples', { defaultValue: 'Search samples' })}
             type="text"
             placeholder={t("search-placeholder", { defaultValue: "Search..." })}
             value={searchQuery}
@@ -170,7 +165,7 @@ export function SampleBrowser() {
                 <p className="mt-0.5 text-xs text-app-text-muted">{pack.description}</p>
                 <div className="mt-1 flex items-center gap-2">
                   <span className="rounded-app-sm bg-app-accent-dim px-1.5 py-0.5 text-xs text-app-accent">
-                    {t("samples-count", { defaultValue: "{{count}} samples", count: pack.samples.length })}
+                    {t("samples-count", { defaultValue_one: "{{count}} sample", defaultValue: "{{count}} samples", count: pack.samples.length })}
                   </span>
                   <span className="text-xs text-app-text-muted">{pack.license}</span>
                 </div>

@@ -1,10 +1,13 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Radio, Send, Pin, PinOff, Users } from 'lucide-react';
+import { ArrowLeft, Radio, Send, Pin, PinOff, Users } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
 import { toast } from '@/lib/toast';
 import { useTranslation } from 'react-i18next';
 import { ColumnHeader } from '@/components/feed/ColumnHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { useSession } from '@/components/Providers';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -12,7 +15,6 @@ import { authClient } from '@/lib/auth-client';
 import { createRealtimeClient, type RealtimeClient } from '@/lib/shared/realtime/client';
 import { SPACE_C2S, SPACE_S2C } from '@/lib/spaces/events';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import { startSpaceApi } from '@/lib/spaces/spaces.contract';
 import type { SpacePinned, SpaceStatus, SpaceView } from '@/lib/spaces/types';
 import { SlowModeBar, useSlowModeBlock } from '@/components/safety/SlowModeBar';
@@ -22,6 +24,8 @@ import { ARRIVE } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { AdminModerateButton } from '@/components/moderation/moderation-ui';
 import { VoiceRoomBanner } from '@/components/groupcall/VoiceRoomBanner';
+import { NoGlobe } from '@/components/shell/NoGlobe';
+import '@/components/feed/conversation/conversation.css';
 
 interface LiveMessage {
   id: string;
@@ -92,7 +96,7 @@ function PinnedPanel({ pinned }: { pinned: SpacePinned }) {
         ? t('space-pinned-post', { defaultValue: 'Pinned post' })
         : t('space-pinned-tube', { defaultValue: 'Watch party' });
   return (
-    <div className="relative mx-4 mt-3 rounded-site px-4 py-3">
+    <div className="relative mx-4 mt-3 shrink-0 py-3">
       <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-site-accent">
         <Pin className="size-3.5" aria-hidden />
         {label}
@@ -112,6 +116,7 @@ function PinnedPanel({ pinned }: { pinned: SpacePinned }) {
 
 export function SpaceRoom({ initialSpace }: { initialSpace: SpaceView }) {
   const { t } = useTranslation('site');
+  const refusalText = useRefusalText();
   const { data: session } = useSession();
   const reduced = useReducedMotion();
 
@@ -250,11 +255,11 @@ export function SpaceRoom({ initialSpace }: { initialSpace: SpaceView }) {
       setStatus('LIVE');
       toast.success(t('space-now-live', { defaultValue: 'You are live' }));
     } catch (err) {
-      toast.error(serverError(err) ?? 'Failed to start');
+      toast.error(refusalText.maybe(err) ?? 'Failed to start');
     } finally {
       setStartingLive(false);
     }
-  }, [initialSpace.id, startingLive, t]);
+  }, [initialSpace.id, startingLive, t, refusalText]);
 
   // No optimistic ENDED: the server broadcasts SPACE_S2C.ENDED to the room
   // (this socket included) once it has accepted the end, and that handler
@@ -331,9 +336,29 @@ export function SpaceRoom({ initialSpace }: { initialSpace: SpaceView }) {
 
   const isEnded = status === 'ENDED';
 
+  // Laid out like a DM thread (ConversationView): `.conversation` is exactly as tall as the window leaves it
+  // (conversation.css), so the header rows keep their natural height, the message list is the one scroller and the
+  // reactions, slow mode and composer are the bottom of the column. <NoGlobe /> takes the docked globe off a phone so
+  // that bottom is the bottom of the window; the back link above the title is the way out there.
+  const community = initialSpace.community;
   return (
-    <div className="relative flex min-h-[calc(100dvh-var(--dock-height,0px))] flex-col">
+    <div className="conversation relative">
+      <NoGlobe />
+      <div className="page-heading__meta shrink-0">
+        {community ? (
+          <Link to="/c/$slug" params={{ slug: community.slug }} className="page-heading__back">
+            <ArrowLeft aria-hidden />
+            <span>{community.name}</span>
+          </Link>
+        ) : (
+          <Link to="/" className="page-heading__back">
+            <ArrowLeft aria-hidden />
+            <span>{t('space-back', { defaultValue: 'Back' })}</span>
+          </Link>
+        )}
+      </div>
       <ColumnHeader
+        className="shrink-0"
         icon={Radio}
         title={initialSpace.title}
         actions={
@@ -357,7 +382,7 @@ export function SpaceRoom({ initialSpace }: { initialSpace: SpaceView }) {
 
       {/* Host pin controls (live only) */}
       {isHost && status === 'LIVE' && (
-        <div className="mx-4 mt-3 flex items-center gap-2">
+        <div className="mx-4 mt-3 flex shrink-0 items-center gap-2">
           <Input
             value={pinDraft}
             onChange={(e) => setPinDraft(e.target.value)}
@@ -365,29 +390,23 @@ export function SpaceRoom({ initialSpace }: { initialSpace: SpaceView }) {
             placeholder={t('space-pin-placeholder', { defaultValue: 'Pin a link (URL)…' })}
             className="min-w-0 flex-1"
           />
-          <Button
-            size="sm"
-            variant="ghost"
+          <IconButton
+            icon={Pin}
             onClick={submitPin}
-            aria-label={t('space-pin', { defaultValue: 'Pin' })}
-          >
-            <Pin aria-hidden />
-          </Button>
+            label={t('space-pin', { defaultValue: 'Pin' })}
+          />
           {pinned && (
-            <Button
-              size="sm"
-              variant="ghost"
+            <IconButton
+              icon={PinOff}
               onClick={unpin}
-              aria-label={t('space-unpin', { defaultValue: 'Unpin' })}
-            >
-              <PinOff aria-hidden />
-            </Button>
+              label={t('space-unpin', { defaultValue: 'Unpin' })}
+            />
           )}
         </div>
       )}
 
       {/* Audience strip */}
-      <div className="flex items-center gap-2 px-4 py-3">
+      <div className="flex shrink-0 items-center gap-2 px-4 py-3">
         <Users className="size-4 text-site-text-muted" aria-hidden />
         <span className="text-sm text-site-text-muted">{audienceCount ?? audience.length}</span>
         <div className="flex -space-x-2">
@@ -403,14 +422,14 @@ export function SpaceRoom({ initialSpace }: { initialSpace: SpaceView }) {
         <VoiceRoomBanner
           origin={initialSpace.communityId ? 'community' : 'profile'}
           originId={initialSpace.communityId ?? initialSpace.id}
-          className="border-y border-site-border px-4 py-3"
+          className="shrink-0 border-y border-site-border px-4 py-3"
         />
       )}
 
       {/* Messages */}
       <div
         ref={scrollRef}
-        className="flex-1 space-y-3 overflow-y-auto px-4 py-3"
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3"
         aria-live="polite"
       >
         {isEnded ? (
@@ -463,7 +482,7 @@ export function SpaceRoom({ initialSpace }: { initialSpace: SpaceView }) {
 
       {/* Composer + reactions (live only) */}
       {status === 'LIVE' && (
-        <div className="relative mx-4 mb-4 space-y-3 rounded-site px-4 py-3">
+        <div className="relative shrink-0 space-y-3 border-t border-site-border px-4 pt-3">
           <div className="flex flex-wrap gap-2">
             {REACTIONS.map((emoji) => (
               <Button
@@ -556,7 +575,7 @@ function MessageRow({
         <span className="mr-2 text-sm font-semibold text-site-text">
           {name ?? t('space-player', { defaultValue: 'Player' })}
         </span>
-        <span className="break-words text-sm text-site-text-muted">{body}</span>
+        <span dir="auto" className="break-words text-sm text-site-text-muted">{body}</span>
       </div>
     </div>
   );

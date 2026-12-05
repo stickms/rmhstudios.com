@@ -15,7 +15,7 @@ import {
   requestRedemptionApi,
   type RedemptionRow,
 } from '@/lib/creator/earnings.contract';
-import { Card } from '@/components/ui/card';
+import { Cells, Section } from '@/components/ui/rules';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { Tabs } from '@/components/ui/tabs';
@@ -267,8 +267,8 @@ export function EarningsTab() {
       </div>
 
       {/* Stat tiles — L1 fills: repeated content takes no backdrop blur (design-language §5). */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <Card className="p-4">
+      <Cells columns={3} className="mt-4">
+        <li>
           <div className="text-xs font-medium text-site-text-muted">
             {t(
               'redeemable',
@@ -290,8 +290,8 @@ export function EarningsTab() {
               : (earnings?.redeemable ??
                 0)}
           </div>
-        </Card>
-        <Card className="p-4">
+        </li>
+        <li>
           <div className="text-xs font-medium text-site-text-muted">
             {t(
               'lifetime',
@@ -312,8 +312,8 @@ export function EarningsTab() {
               : (earnings?.lifetimeEarned ??
                 0)}
           </div>
-        </Card>
-        <Card className="p-4 col-span-2 sm:col-span-1">
+        </li>
+        <li>
           <div className="text-xs font-medium text-site-text-muted">
             {t(
               'balance',
@@ -334,14 +334,11 @@ export function EarningsTab() {
               : (earnings?.spendable ??
                 0)}
           </div>
-        </Card>
-      </div>
+        </li>
+      </Cells>
 
       {/* Redeem form */}
-      <Card
-        className="p-4 space-y-4"
-        pane
-      >
+      <Section className="space-y-4">
         <h3 className="site-section-label">
           {t(
             'redeem',
@@ -448,10 +445,10 @@ export function EarningsTab() {
                   }
                 >
                   <option value="starter">
-                    HARD-R
+                    Pro
                   </option>
                   <option value="pro">
-                    Pro
+                    Max
                   </option>
                 </Select>
               </div>
@@ -599,7 +596,7 @@ export function EarningsTab() {
                   {t(
                     'payout-note',
                     {
-                      defaultValue:
+                      count: Number(MIN_PAYOUT_COINS), defaultValue_one: 'Payouts require a verified creator account and admin review (min {{n}} coin).', defaultValue:
                         'Payouts require a verified creator account and admin review (min {{n}} coins).',
                       n: MIN_PAYOUT_COINS,
                     },
@@ -665,7 +662,7 @@ export function EarningsTab() {
             )}
           </p>
         )}
-      </Card>
+      </Section>
 
       {/* History */}
       {requests.length >
@@ -684,7 +681,7 @@ export function EarningsTab() {
               },
             )}
           </h3>
-          <div className="space-y-3">
+          <div>
             {requests.map(
               (
                 r,
@@ -693,7 +690,7 @@ export function EarningsTab() {
                   key={
                     r.id
                   }
-                  className="flex items-center justify-between rounded-site px-4 py-3 text-sm"
+                  className="rule-row flex items-center justify-between py-3 text-sm"
                 >
                   <span>
                     {r.kind ===

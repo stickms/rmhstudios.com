@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { api } from '@/lib/contract/client';
 import { saveSearchApi, type SavedSearchFilters } from '@/lib/rmhladder/searches.contract';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export function SaveSearchDialog({ filters }: { filters: ListJobsFilters }) {
   const [open, setOpen] = useState(false);
@@ -81,9 +82,7 @@ export function SaveSearchDialog({ filters }: { filters: ListJobsFilters }) {
             />
           </div>
           <label className="flex min-h-11 items-center gap-3 rounded-site-sm p-3 text-sm text-site-text">
-            <input
-              type="checkbox"
-              checked={alertsOn}
+            <Checkbox checked={alertsOn}
               onChange={(event) => setAlertsOn(event.target.checked)}
             />
             <BellRing className="size-4 text-site-text-muted" aria-hidden />

@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
+import { Rss } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
-import { PostListSkeleton } from '@/components/ui/skeletons/PostCardSkeleton';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
+import { SearchHitRowSkeletons } from './SearchHitRowSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { SearchHitSection, useKindHeading } from '@/components/search/SearchHitRow';
 import { ExploreAsk } from './ExploreAsk';
@@ -18,8 +20,14 @@ import {
   type ExploreTab,
 } from './ExploreRecommendations';
 import { PageTabs } from './PageTabs';
+import { SectionsList } from '@/components/shell/SectionsList';
+import { EXPLORE_TAB_IDS, SECTIONS_TAB, type ExploreTabId } from './explore-tabs';
 import { Spine } from '@/components/ui/spine';
 import { SearchField } from '@/components/ui/search-field';
+import { IconButton } from '@/components/ui/icon-button';
+import { SurpriseButton } from '@/components/discovery/SurpriseButton';
+import { ExploreIndex } from '@/components/explore/ExploreIndex';
+import type { ExploreIndexModel } from '@/lib/explore-index';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
   SEARCH_TAB_KINDS,
@@ -31,6 +39,7 @@ import {
 
 import { api } from '@/lib/contract/client';
 import { universalSearchApi } from '@/lib/feed/compose-assist.contract';
+import { Button } from '@/components/ui/button';
 /**
  * Tabs the discovery panel understands; the rest fall back to its `top` mix.
  *
@@ -67,12 +76,12 @@ const ASSIST_RESULT_THRESHOLD = 3;
 /**
  * Tab labels, one static `t()` call each.
  *
- * A computed key (``t(`tab-${id}`)``) is invisible to `i18next-parser`, so the
+ * A computed key (``t(`tab-${id}`)``) is invisible to `i18next-cli`, so the
  * key never reaches `locales/` and every non-English locale quietly serves the
  * English default. The four `tab-*` keys that already existed were only in the
  * catalog because older code happened to call them statically elsewhere.
  */
-function useTabLabel(): (tab: SearchTab) => string {
+function useTabLabel(): (tab: ExploreTabId) => string {
   const { t } = useTranslation('feed');
   return (tab) => {
     switch (tab) {
@@ -88,6 +97,8 @@ function useTabLabel(): (tab: SearchTab) => string {
         return t('tab-writing', { defaultValue: 'Writing' });
       case 'library':
         return t('tab-library', { defaultValue: 'Library' });
+      case SECTIONS_TAB:
+        return t('tab-sections', { defaultValue: 'All sections' });
       case 'places':
         return t('tab-places', { defaultValue: 'Games & Apps' });
     }
@@ -112,22 +123,28 @@ export function ExploreColumn({
   officialBuilds = [],
   userBuilds = [],
   blogPosts = [],
+  index,
 }: {
   initialQuery?: string;
-  initialTab?: SearchTab;
+  initialTab?: ExploreTabId;
   /** Discovery payload prefetched by the route loader (SSR at first paint). */
   discovery?: DiscoveryData | null;
   officialBuilds?: DiscoveryOfficialBuild[];
   userBuilds?: DiscoveryUserBuild[];
   blogPosts?: DiscoveryBlogPost[];
+  /** The map of the site the landing view opens with (Top tab, nothing typed), laid out by the loader. */
+  index?: ExploreIndexModel | null;
 }) {
-  const { t } = useTranslation('feed');
+  const { t } = useTranslation(['feed', 'site']);
   const { data: session } = useSession();
   const tabLabel = useTabLabel();
   const kindHeading = useKindHeading();
   const navigate = useNavigate();
   const [query, setQuery] = useState(initialQuery);
-  const [tab, setTabState] = useState<SearchTab>(initialTab);
+  const [activeTab, setTabState] = useState<ExploreTabId>(initialTab);
+  // "All sections" is a page of links, not a search: the search machinery keeps seeing the Top tab while it is open.
+  const onSections = activeTab === SECTIONS_TAB;
+  const tab: SearchTab = onSections ? 'top' : activeTab;
   const [results, setResults] = useState<SearchResponse>(EMPTY);
   const [loading, setLoading] = useState(false);
   // Guards the assist pass so a query is only ever expanded once.
@@ -171,7 +188,7 @@ export function ExploreColumn({
   // Persist the active tab to the URL (alongside any query) so the selection
   // survives refresh and is shareable, matching the rest of the app's tabs.
   const setTab = useCallback(
-    (next: SearchTab) => {
+    (next: ExploreTabId) => {
       setTabState(next);
       void navigate({
         to: '/explore',
@@ -264,31 +281,49 @@ export function ExploreColumn({
   const arrival = useArrival(!hasQuery || !(loading && !hasResults));
 
   return (
-    <div>
+    <div className="explore-column" data-flyover-surface="discovery">
       {/* Tabs first, then the field — the shared page order (`PageTabs`). The
           field is an ordinary control that filters within whichever tab is
           selected, not the page's header; the title is `PageLayout`'s. */}
       <PageTabs
-        tabs={SEARCH_TABS.map((id) => ({ id, label: tabLabel(id) }))}
-        value={tab}
-        onChange={(id) => setTab(id as SearchTab)}
+        tabs={EXPLORE_TAB_IDS.map((id) => ({ id, label: tabLabel(id) }))}
+        value={activeTab}
+        onChange={(id) => setTab(id as ExploreTabId)}
         aria-label={t('search-categories-aria-label', { defaultValue: 'Search categories' })}
         search={
-          <SearchField
-            ref={fieldRef}
-            value={query}
-            onValueChange={setQuery}
-            aria-label={t('search-input-aria-label', {
-              defaultValue: 'Search people, posts, builds, and blog',
-            })}
-            placeholder={t('search-placeholder-universal', {
-              defaultValue: 'Search anything — people, posts, games, writing…',
-            })}
-            trailing={loading ? <Spinner size={16} className="text-site-text-muted" /> : undefined}
-          />
+          onSections ? undefined : (
+          <div className="flex items-center gap-2">
+            <SearchField
+              ref={fieldRef}
+              containerClassName="min-w-0 flex-1"
+              value={query}
+              onValueChange={setQuery}
+              aria-label={t('search-input-aria-label', {
+                defaultValue: 'Search people, posts, builds, and blog',
+              })}
+              placeholder={t('search-placeholder-universal', {
+                defaultValue: 'Search anything — people, posts, games, writing…',
+              })}
+              trailing={loading ? <Spinner size={16} className="text-site-text-muted" /> : undefined}
+            />
+            {/* Two quick actions as icon buttons beside the field. "Your feeds" is only for signed-in readers. */}
+            {session && (
+              <IconButton asChild variant="default" size="icon" label={t('explore-feeds', { ns: 'site', defaultValue: 'Your feeds' })}>
+                <Link to="/feeds">
+                  <Rss aria-hidden />
+                </Link>
+              </IconButton>
+            )}
+            <SurpriseButton iconOnly />
+          </div>
+          )
         }
       />
 
+      {onSections ? (
+        <SectionsList />
+      ) : (
+      <>
       {/* One AI slot, two forms — see `ExploreAsk`. */}
       <ExploreAsk query={hasQuery ? trimmed : ''} />
 
@@ -312,11 +347,13 @@ export function ExploreColumn({
       {hasQuery && meta.suggestion && (
         <div className="t-body pb-3 text-site-text-muted">
           {t('search-did-you-mean', { defaultValue: 'Did you mean' })}{' '}
-          <button onClick={() => setQuery(meta.suggestion!)} className="underline">
+          <Button variant="ghost" size="sm" onClick={() => setQuery(meta.suggestion!)}>
             {meta.suggestion}
-          </button>
+          </Button>
         </div>
       )}
+
+      {!hasQuery && tab === 'top' && index && <ExploreIndex model={index} />}
 
       {!hasQuery ? (
         <ExploreRecommendations
@@ -327,7 +364,11 @@ export function ExploreColumn({
           blogPosts={blogPosts}
         />
       ) : loading && !hasResults ? (
-        <PostListSkeleton count={6} />
+        // Results are rows on the spine with no avatar and no action row: reserve those, on the same spine.
+        <Spine aria-busy="true">
+          <LoadingStatus label={t('searching', { defaultValue: 'Searching...' })} />
+          <SearchHitRowSkeletons count={6} />
+        </Spine>
       ) : !hasResults && !loading ? (
         <EmptyState
           className={arrival}
@@ -360,6 +401,8 @@ export function ExploreColumn({
             ))
           )}
         </Spine>
+      )}
+      </>
       )}
     </div>
   );

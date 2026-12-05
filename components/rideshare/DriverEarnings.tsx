@@ -3,7 +3,7 @@ import { Wallet, Car, Star, TrendingUp, Gift, Building2, ShieldCheck } from 'luc
 import { useTranslation } from 'react-i18next';
 import { formatUsd, formatDistance } from '@/lib/rideshare/geo';
 import { rideClassName } from '@/lib/rideshare/classes';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { api } from '@/lib/contract/client';
 import { getDriverEarningsApi, type DriverEarningsView } from '@/lib/rideshare/rideshare.contract';
 import { useArrival } from '@/components/ui/arrive';
@@ -22,14 +22,18 @@ export function DriverEarnings() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) {
+  if (loading) return <EarningsPending />;
+  if (!data) {
+    // It used to render nothing, so the whole block vanished without a word.
     return (
-      <div className="flex justify-center rounded-site py-10">
-        <Spinner size={20} className="text-site-text-muted" />
-      </div>
+      <section className={cn('space-y-4', arrival)}>
+        <h2 className="site-section-label">{tr("earnings", { defaultValue: "Earnings" })}</h2>
+        <p className="t-body text-site-text-muted">
+          {tr("earnings-failed", { defaultValue: "Could not load your earnings. Refresh to try again." })}
+        </p>
+      </section>
     );
   }
-  if (!data) return null;
 
   const stats = [
     { icon: Car, label: tr("trips-completed", { defaultValue: "Trips completed" }), value: String(data.totalTrips), sub: tr("n-this-week", { defaultValue: "{{count}} this week", count: data.weekTrips }) },
@@ -56,7 +60,7 @@ export function DriverEarnings() {
       <h2 className="site-section-label">{tr("earnings", { defaultValue: "Earnings" })}</h2>
 
       {/* Earnings headline */}
-      <div className="flex items-center justify-between rounded-site p-5">
+      <div className="flex items-center justify-between py-5">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-site bg-site-success/15 text-site-success">
             <Wallet className="h-5 w-5" />
@@ -66,14 +70,14 @@ export function DriverEarnings() {
             <div className="text-xs text-site-text-muted">{tr("total-take-home", { defaultValue: "Total take-home" })}</div>
           </div>
         </div>
-        <div className="text-right">
+        <div className="text-end">
           <div className="text-lg font-semibold text-site-text">{formatUsd(data.weekEarningsCents)}</div>
           <div className="text-xs text-site-text-muted">{tr("this-week", { defaultValue: "this week" })}</div>
         </div>
       </div>
 
       {/* Payout breakdown */}
-      <div className="rounded-site p-5">
+      <div className="py-5">
         <h3 className="mb-3 text-sm font-semibold text-site-text">{tr("how-your-pay-adds-up", { defaultValue: "How your pay adds up" })}</h3>
         <dl className="space-y-2">
           {breakdown.map((r) => (
@@ -94,7 +98,7 @@ export function DriverEarnings() {
       {/* Stat grid */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-site p-5">
+          <div key={s.label} className="py-5">
             <s.icon className="h-4 w-4 text-site-accent" />
             <div className="mt-2 text-lg font-semibold text-site-text">{s.value}</div>
             <div className="text-xs text-site-text-muted">{s.label}</div>
@@ -107,9 +111,9 @@ export function DriverEarnings() {
       {data.recent.length > 0 && (
         <div>
           <h3 className="mb-2 text-sm font-semibold text-site-text">{tr("recent-trips", { defaultValue: "Recent trips" })}</h3>
-          <ul className="space-y-2">
+          <ul>
             {data.recent.map((t) => (
-              <li key={t.id} className="flex items-center justify-between gap-3 rounded-site p-4">
+              <li key={t.id} className="rule-row flex items-center justify-between gap-3 py-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-sm font-medium text-site-text">
                     {rideClassName(t.rideClass)}
@@ -134,6 +138,79 @@ export function DriverEarnings() {
           </ul>
         </div>
       )}
+    </section>
+  );
+}
+
+/**
+ * The earnings block before its numbers arrive: the same headline, breakdown and stat grid with their real labels and
+ * icons, and each amount a block of its size. It used to be a centred spinner, after which the whole block appeared.
+ */
+function EarningsPending() {
+  const { t: tr } = useTranslation("c-rideshare");
+  const breakdown = [
+    { icon: Wallet, label: tr("trip-fares", { defaultValue: "Trip fares" }) },
+    { icon: Building2, label: tr("rmh-studios-fee", { defaultValue: "RMH Studios fee" }) },
+    { icon: ShieldCheck, label: tr("insurance-safety", { defaultValue: "Insurance & safety" }) },
+    { icon: Gift, label: tr("tips", { defaultValue: "Tips" }) },
+  ];
+  const stats = [
+    { icon: Car, label: tr("trips-completed", { defaultValue: "Trips completed" }) },
+    { icon: TrendingUp, label: tr("distance-driven", { defaultValue: "Distance driven" }) },
+    { icon: Star, label: tr("your-rating", { defaultValue: "Your rating" }) },
+    { icon: Gift, label: tr("tips-earned", { defaultValue: "Tips earned" }) },
+  ];
+  return (
+    <section
+      role="status"
+      aria-label={tr("earnings-loading", { defaultValue: "Loading your earnings" })}
+      className="space-y-4"
+    >
+      <h2 className="site-section-label">{tr("earnings", { defaultValue: "Earnings" })}</h2>
+      <div className="flex items-center justify-between py-5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-site bg-site-success/15 text-site-success">
+            <Wallet aria-hidden className="h-5 w-5" />
+          </div>
+          <div>
+            <SkeletonText variant="t-title" widths={['6rem']} lineClassName="text-2xl" />
+            <div className="text-xs text-site-text-muted">{tr("total-take-home", { defaultValue: "Total take-home" })}</div>
+          </div>
+        </div>
+        <div className="text-end">
+          <SkeletonText variant="t-heading" widths={['4rem']} lineClassName="justify-end text-lg" />
+          <div className="text-xs text-site-text-muted">{tr("this-week", { defaultValue: "this week" })}</div>
+        </div>
+      </div>
+      <div className="py-5">
+        <h3 className="mb-3 text-sm font-semibold text-site-text">{tr("how-your-pay-adds-up", { defaultValue: "How your pay adds up" })}</h3>
+        <dl className="space-y-2">
+          {breakdown.map((r) => (
+            <div key={r.label} className="flex items-center justify-between text-sm">
+              <dt className="flex items-center gap-2 text-site-text-muted">
+                <r.icon aria-hidden className="h-3.5 w-3.5" /> {r.label}
+              </dt>
+              <dd>
+                <SkeletonText variant="t-body" widths={['3.5rem']} lineClassName="justify-end text-sm" />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-3 flex items-center justify-between border-t border-site-border pt-3">
+          <span className="text-base font-semibold text-site-text">{tr("take-home", { defaultValue: "Take-home" })}</span>
+          <SkeletonText variant="t-heading" widths={['4.5rem']} lineClassName="justify-end text-lg" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {stats.map((st) => (
+          <div key={st.label} className="py-5">
+            <st.icon aria-hidden className="h-4 w-4 text-site-accent" />
+            <SkeletonText variant="t-heading" widths={['3rem']} className="mt-2" lineClassName="text-lg" />
+            <div className="text-xs text-site-text-muted">{st.label}</div>
+            <SkeletonText variant="t-meta" widths={['5rem']} lineClassName="text-xs" />
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

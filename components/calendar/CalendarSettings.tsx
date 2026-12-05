@@ -35,8 +35,9 @@ export default function CalendarSettings() {
     );
   }, [isPending, signedIn]);
 
-  if (isPending) return <Skeleton className="h-48" />;
-  if (!signedIn) {
+  // While the session resolves the sections render as for a member, with the link row and the slot rows waiting: a
+  // 192px block used to stand in for both section titles and descriptions.
+  if (!isPending && !signedIn) {
     return (
       <SignedOutPrompt
         title={t('feed-signed-out', { defaultValue: 'Sign in to get your calendar feed' })}
@@ -147,13 +148,29 @@ export default function CalendarSettings() {
           defaultValue: 'Pick the programming-grid entries you want in your calendar.',
         })}
       >
-        {feed && feed.slots.length === 0 ? (
+        {feed === null ? (
+          <ul aria-hidden className="space-y-3">
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="settings-row">
+                <span className="min-w-0">
+                  <span className="flex h-5 items-center">
+                    <Skeleton className={i % 2 ? 'h-3.5 w-32' : 'h-3.5 w-44'} />
+                  </span>
+                  <span className="flex h-4 items-center">
+                    <Skeleton className="h-3 w-28" />
+                  </span>
+                </span>
+                <Skeleton className="h-4 w-11 rounded-site" />
+              </li>
+            ))}
+          </ul>
+        ) : feed.slots.length === 0 ? (
           <p className={cn('text-sm text-site-text-muted', arrival)}>
             {t('feed-slots-none', { defaultValue: 'Nothing is scheduled right now.' })}
           </p>
         ) : (
           <ul className={cn('space-y-3', arrival)}>
-            {feed?.slots.map((s) => (
+            {feed.slots.map((s) => (
               <li
                 key={s.id}
                 className="settings-row"

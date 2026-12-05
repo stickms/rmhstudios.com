@@ -1,20 +1,24 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useState, useRef, useEffect } from'react';
 import { useTranslation } from'react-i18next';
 import { VibeComposeChip } from '@/components/rmhvibe/VibeComposeChip';
-import { X, Plus, BarChart3, ImagePlus } from'lucide-react';
+import { X, BarChart3, ImagePlus, MoreHorizontal, Smile } from'lucide-react';
+import { GifIcon } from '@/components/ui/gif-icon';
 import { GifAttachment, GifPopover } from './compose/GifAttachment';
+import { counterToneClass } from './compose/compose-state';
 import { AIGenerateButton } from'./AIGenerateButton';
 import { MentionTextarea } from'./MentionTextarea';
-import { EmojiPickerButton } from'@/components/shared/EmojiPickerButton';
+import { EmojiPickerPopover } from'@/components/shared/EmojiPickerButton';
 import { useEmojiInsert } from'@/lib/emoji/use-emoji-insert';
 import { useResolvedUser, useSession } from'@/components/Providers';
 import { buildOptimizedUrl } from'@/components/ui/OptimizedImage';
 import { Button } from'@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { MenuItem } from '@/components/ui/menu';
 import { usePopPresence } from '@/hooks/usePopPresence';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
+import { cn } from '@/lib/utils';
+import './compose-sheet.css';
 import { createRMHarkApi } from '@/lib/feed/compose-assist.contract';
 import type { CreateRMHarkInput } from '@/lib/rmhark-schema';
 import { uploadImagesApi } from '@/lib/media/upload.contract';
@@ -28,6 +32,9 @@ import {
  MAX_IMAGE_ALT_LENGTH,
 } from'@/lib/rmhark-limits';
 import { clearComposeDraft, useComposeDraftAutosave } from'@/hooks/useComposeDraft';
+import { IconButton } from '@/components/ui/icon-button';
+import { ComposerTool } from './compose/ComposerRow';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const MAX_IMAGES = 4;
 
@@ -56,10 +63,16 @@ interface ComposeModalProps {
  initialVibe?: { slug: string; versionId: string; title: string };
  /** Called once the post is published, before `onClose`. */
  onPosted?: () => void;
+ /**
+ * Full screen on a phone (the default). False: a card nearly the width of the screen that fades and rises into
+ * place (compose-sheet.css; the phone's floating "Write a post", plan L1a).
+ */
+ mobileFullscreen?: boolean;
 }
 
-export function ComposeModal({ open, onClose, quoteItem, initialContent ='', initialFiles, initialVibe, onPosted}: ComposeModalProps) {
+export function ComposeModal({ open, onClose, quoteItem, initialContent ='', initialFiles, initialVibe, onPosted, mobileFullscreen = true}: ComposeModalProps) {
  const { t } = useTranslation('feed');
+ const refusalText = useRefusalText();
  // Both `.glass-scrim` backdrops here are viewport-covering `backdrop-filter`
  // layers, and nothing may animate above one — Chromium re-blurs the whole
  // layer every frame that anything does.
@@ -73,11 +86,13 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  multiSelect: false,
  });
  const [gifUrl, setGifUrl] = useState('');
+ // The chosen GIF's description (s06-15), prefilled from the picker.
+ const [gifAlt, setGifAlt] = useState('');
  // The attached vibe; the writer can take it off.
  const [vibe, setVibe] = useState(initialVibe ?? null);
  // The GIF picker is a popover off the GIF button; the chosen GIF is the attachment.
  const [gifOpen, setGifOpen] = useState(false);
- const gifBtnRef = useRef<HTMLButtonElement>(null);
+ const [emojiOpen, setEmojiOpen] = useState(false);
  const [imageUrls, setImageUrls] = useState<string[]>([]);
  // Per-image alt text (accessibility), aligned by index with imageUrls.
  const [imageAlts, setImageAlts] = useState<string[]>([]);
@@ -105,7 +120,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
 
  // Autosave plain drafts (not quotes/seeded shares — those would overwrite a
  // draft typed elsewhere). Restore is offered by the feed ComposeBox.
- useComposeDraftAutosave(content, gifUrl, open && !quoteItem && !initialContent && !initialVibe);
+ useComposeDraftAutosave(content, gifUrl, open && !quoteItem && !initialContent && !initialVibe, gifAlt);
 
  useEffect(() => setMounted(true), []);
 
@@ -154,7 +169,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  if (epoch !== uploadEpochRef.current) return;
  setImageUrls((prev) => [...prev, ...urls].slice(0, MAX_IMAGES));
  } catch (e) {
- if (epoch === uploadEpochRef.current) setImageError(serverError(e) ??'Upload failed');
+ if (epoch === uploadEpochRef.current) setImageError(refusalText.maybe(e) ??'Upload failed');
  } finally {
  setUploadingCount((n) => Math.max(0, n - 1));
  }
@@ -181,9 +196,14 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  question: poll.question.trim(),
  options: poll.options.filter((o) => o.trim()).map((o) => o.trim()),
  multiSelect: poll.multiSelect,
+ // s06-19: the quick composer writes plain polls only.
+ ranked: false,
  };
  }
- if (hasGif) body.gifUrl = gifUrl.trim();
+ if (hasGif) {
+ body.gifUrl = gifUrl.trim();
+ if (gifAlt.trim()) body.gifAlt = gifAlt.trim();
+ }
  if (hasImages) {
  body.imageUrls = imageUrls;
  if (imageAlts.some((a) => a?.trim())) {
@@ -194,7 +214,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  if (quoteItem) body.originalId = quoteItem.id;
 
  const item = await api(createRMHarkApi, { body }).catch((e: unknown) => {
- console.error('Post error:', serverError(e));
+ console.error('Post error:', refusalText.maybe(e));
  return null;
  });
  if (!item) return;
@@ -205,6 +225,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  setAttachment(null);
  setPoll({ question:'', options: ['',''], multiSelect: false });
  setGifUrl('');
+ setGifAlt('');
  setImageUrls([]);
  setImageAlts([]);
  setAltEditIndex(null);
@@ -219,20 +240,26 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  }
  };
 
- if (!open || !session || !mounted) return null;
+ // Closed, the Dialog stays mounted for a caller that keeps this mounted, so Radix plays the close (M5) instead of the
+ // node vanishing; a caller that unmounts it on close is unchanged.
+ if (!session || !mounted) return null;
 
  return (
  <>
  <Dialog
- open
+ open={open}
  onOpenChange={(o) => {
  if (!o) onClose();
  }}
  >
  <DialogContent
- mobileFullscreen
+ mobileFullscreen={mobileFullscreen}
+ // The close button lives in the header row below, so it shares that row's centre line by construction. The
+ // dialog's own corner button is positioned for a padded title (p-5/p-6) and sat below this header's centre.
+ hideClose
  aria-describedby={undefined}
  data-motion="rise"
+ data-compose-sheet={mobileFullscreen ? undefined : ''}
  onInteractOutside={(e) => {
  // Menus and pickers portal to <body> outside this Radix layer; a press on one is not "outside".
  if ((e.target as HTMLElement | null)?.closest?.('[data-slot="anchored-menu"]')) e.preventDefault();
@@ -243,10 +270,14 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  setMenuOpen(false);
  }
  }}
- className="gap-0 overflow-y-auto overscroll-contain p-0 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-site-text sm:top-[10vh] sm:max-h-[80dvh] sm:translate-y-0 sm:p-0"
+ className={cn(
+ 'gap-0 overflow-y-auto overscroll-contain p-0 text-site-text sm:top-[10vh] sm:max-h-[80dvh] sm:translate-y-0 sm:p-0',
+ // Full screen, the content clears the notch and the home indicator itself; as a card it sits inside them.
+ mobileFullscreen && 'pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]',
+ )}
  >
  {/* Header */}
- <div className="flex items-center justify-between border-b border-site-border py-3 pl-4 pr-14">
+ <div className="flex items-center justify-between border-b border-site-border py-3 ps-4 pe-3">
  <DialogTitle className="text-sm font-semibold">
  {t('palette-new-post', { defaultValue:'New post'})}
  </DialogTitle>
@@ -259,62 +290,28 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  />
 
  {/* Image upload button */}
- <button
- type="button"
+ <ComposerTool
+ icon={ImagePlus}
  disabled={imageUrls.length >= MAX_IMAGES}
  onClick={() => imageInputRef.current?.click()}
- title={
+ label={
  imageUrls.length >= MAX_IMAGES
  ? t('max-images', { defaultValue:'Maximum 4 images'})
  : t('attach-images', { defaultValue:'Attach images'})
  }
- className="p-1.5 rounded-full text-site-text-muted hover:text-site-accent hover:bg-site-accent/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
- >
- <ImagePlus className="w-4.5 h-4.5"/>
- </button>
-
- {/* GIF button */}
- <button
- ref={gifBtnRef}
- type="button"
- onClick={() => setGifOpen((v) => !v)}
- aria-haspopup="dialog"
- aria-expanded={gifOpen}
- title={t('attach-gif-title', { defaultValue:'Add a GIF'})}
- className={`px-1.5 py-1 rounded-full text-xs font-bold leading-none border transition-colors ${
- hasGif
- ?'border-site-accent text-site-accent bg-site-accent/10'
- :'border-site-border text-site-text-muted hover:text-site-accent hover:bg-site-accent/10'
- }`}
- >
- {t('gif-heading', { defaultValue:'GIF'})}
- </button>
- <GifPopover
- open={gifOpen}
- onClose={() => setGifOpen(false)}
- anchorRef={gifBtnRef}
- onSelect={(url) => {
- setAttachment('gif');
- setGifUrl(url);
- setPoll({ question:'', options: ['',''], multiSelect: false });
- }}
  />
 
- {/* Emoji picker */}
- <EmojiPickerButton direction="down"onSelect={insertEmoji} />
-
- {/* Plus button */}
- <div className="relative"ref={menuRef}>
- <button
+ {/* More: GIF, emoji and poll, so the header stays one line on a phone (owner, 2026-11-20). The GIF and
+ emoji pickers hang off this button once a row is chosen. */}
+ <div className="relative" ref={menuRef}>
+ <ComposerTool
  ref={menuBtnRef}
- onClick={() => setMenuOpen((v) => !v)}
- aria-label={t('add-to-post-aria', { defaultValue:'Add to post'})}
+ icon={MoreHorizontal}
+ label={t('compose-post-options', { defaultValue: 'Post options' })}
  aria-haspopup="menu"
  aria-expanded={menuOpen}
- className="p-1.5 rounded-full text-site-text-muted hover:text-site-accent hover:bg-site-accent/10 transition-colors"
- >
- <Plus className="w-4.5 h-4.5"/>
- </button>
+ onClick={() => setMenuOpen((v) => !v)}
+ />
 
  {/* The ROW is the shared `MenuItem` primitive; the PANEL deliberately
  stays in place rather than moving onto AnchoredMenu. AnchoredMenu
@@ -329,28 +326,67 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  data-motion="pop"
  data-state={menuState}
  role="menu"
- aria-label={t('add-to-post-aria', { defaultValue:'Add to post'})}
- className="absolute top-full right-0 mt-1 w-52 origin-top-right surface-overlay overflow-hidden py-1.5 z-50"
+ aria-label={t('compose-post-options', { defaultValue: 'Post options' })}
+ className="absolute top-full end-0 mt-1 w-52 origin-top-right rtl:origin-top-left surface-overlay overflow-hidden py-1.5 z-50"
  >
+ <MenuItem
+ icon={GifIcon}
+ onSelect={() => {
+ setMenuOpen(false);
+ setGifOpen(true);
+ }}
+ >
+ {t('attach-gif-title', { defaultValue: 'Add a GIF' })}
+ </MenuItem>
+ <MenuItem
+ icon={Smile}
+ onSelect={() => {
+ setMenuOpen(false);
+ setEmojiOpen(true);
+ }}
+ >
+ {t('emoji-picker-open', { defaultValue: 'Add emoji' })}
+ </MenuItem>
  <MenuItem
  icon={BarChart3}
  onSelect={() => {
  setAttachment('poll');
  setGifUrl('');
+ setGifAlt('');
  setMenuOpen(false);
  }}
  >
- {t('create-poll', { defaultValue:'Create Poll'})}
+ {t('create-poll', { defaultValue: 'Create Poll' })}
  </MenuItem>
  </div>
  )}
+ <GifPopover
+ open={gifOpen}
+ onClose={() => setGifOpen(false)}
+ anchorRef={menuBtnRef}
+ onSelect={({ url, description }) => {
+ setAttachment('gif');
+ setGifUrl(url);
+ setGifAlt(description);
+ setPoll({ question: '', options: ['', ''], multiSelect: false });
+ }}
+ />
+ <EmojiPickerPopover
+ open={emojiOpen}
+ onClose={() => setEmojiOpen(false)}
+ anchorRef={menuBtnRef}
+ side="bottom"
+ onSelect={insertEmoji}
+ />
  </div>
 
- <Button variant="default"size="sm"disabled={!canSubmit} onClick={handleSubmit}>
- {submitting
- ? t('posting', { defaultValue:'Posting…'})
- : t('post', { defaultValue:'Post'})}
- </Button>
+ <DialogClose
+ aria-label={t('compose-close', { defaultValue: 'Close' })}
+ title={t('compose-close', { defaultValue: 'Close' })}
+ className="p-1.5 rounded-full text-site-text-muted hover:text-site-accent hover:bg-site-accent/10 transition-colors"
+ >
+ <X className="w-4.5 h-4.5" aria-hidden />
+ </DialogClose>
  </div>
  </div>
 
@@ -383,7 +419,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  </div>
 
  <div className="flex-1 min-w-0">
- <MentionTextarea
+ <MentionTextarea aria-label={t('field-post-body', { defaultValue: 'Post text' })}
  ref={textareaRef}
  autoFocus
  value={content}
@@ -401,11 +437,11 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
 
  {/* Quoted post preview */}
  {quoteItem && (
- <div className="surface-card mt-2 rounded-site px-4 py-3">
+ <div className="mt-2 border-s border-site-border ps-3 py-1">
  <p className="text-xs font-semibold text-site-text">
  {quoteItem.user?.name || quoteItem.user?.handle ||'Someone'}
  </p>
- <p className="mt-0.5 line-clamp-3 text-sm text-site-text-muted">
+ <p dir="auto" className="mt-0.5 line-clamp-3 text-sm text-site-text-muted">
  {quoteItem.content}
  </p>
  </div>
@@ -413,23 +449,23 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
 
  {/* Poll creator */}
  {attachment ==='poll'&& (
- <div className="surface-card mt-2 rounded-site px-4 py-3">
+ <div className="mt-2 border-s border-site-border ps-3 py-1">
  <div className="flex items-center justify-between mb-2">
  <span className="site-section-label">
  Poll
  </span>
- <button
+ <IconButton
+ icon={X}
+ label={t('remove-poll', { defaultValue:'Remove poll'})}
+ size="icon-xs"
  onClick={() => {
  setAttachment(null);
  setPoll({ question:'', options: ['',''], multiSelect: false });
  }}
- className="p-1 rounded-full text-site-text-muted hover:text-site-text hover:bg-site-surface-hover transition-colors"
- >
- <X className="w-3.5 h-3.5"/>
- </button>
+ />
  </div>
 
- <input
+ <input aria-label={t('field-poll-question', { defaultValue: 'Poll question' })}
  type="text"
  value={poll.question}
  onChange={(e) => setPoll((p) => ({ ...p, question: e.target.value }))}
@@ -443,7 +479,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  <div className="space-y-2">
  {poll.options.map((opt, i) => (
  <div key={i} className="flex items-center gap-2">
- <input
+ <input aria-label={t('field-poll-option', { defaultValue: 'Poll option {{index}}', index: i + 1 })}
  type="text"
  value={opt}
  onChange={(e) => {
@@ -459,35 +495,29 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  className="flex-1 surface-field text-site-text placeholder:text-site-text-muted text-sm rounded-site-sm px-3 py-2 outline-none focus:border-site-accent transition-colors"
  />
  {poll.options.length > MIN_POLL_OPTIONS && (
- <button
+ <IconButton
+ icon={X}
+ label={t('remove-poll-option', { defaultValue:'Remove option'})}
+ size="icon-xs"
  onClick={() => {
  const newOptions = poll.options.filter((_, j) => j !== i);
  setPoll((p) => ({ ...p, options: newOptions }));
  }}
- className="p-1 rounded-full text-site-text-muted hover:text-site-danger hover:bg-site-danger/10 transition-colors"
- >
- <X className="w-3.5 h-3.5"/>
- </button>
+ />
  )}
  </div>
  ))}
  </div>
 
  {poll.options.length < MAX_POLL_OPTIONS && (
- <button
- onClick={() => setPoll((p) => ({ ...p, options: [...p.options,''] }))}
- className="mt-2 text-xs text-site-accent hover:text-site-accent-hover transition-colors"
- >
+ <Button variant="ghost" size="xs" className="mt-2 text-site-accent" onClick={() => setPoll((p) => ({ ...p, options: [...p.options,''] }))}>
  {t('add-poll-option', { defaultValue:'+ Add option'})}
- </button>
+ </Button>
  )}
 
  <label className="flex items-center gap-2 mt-3 cursor-pointer">
- <input
- type="checkbox"
- checked={poll.multiSelect}
+ <Checkbox checked={poll.multiSelect}
  onChange={(e) => setPoll((p) => ({ ...p, multiSelect: e.target.checked }))}
- className="rounded border-site-border text-site-accent focus:ring-site-accent"
  />
  <span className="text-xs text-site-text-muted">
  {t('allow-multiple-selections', {
@@ -502,9 +532,12 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  {hasGif && (
  <GifAttachment
  gifUrl={gifUrl.trim()}
+ gifAlt={gifAlt}
+ onGifAltChange={setGifAlt}
  onRemove={() => {
  setAttachment(null);
  setGifUrl('');
+ setGifAlt('');
  }}
  />
  )}
@@ -524,6 +557,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  loading="lazy"
  className="w-full rounded-site-sm object-cover max-h-48"
  />
+ {/* ui-handrolled-ok: a corner badge laid over a picture; no primitive is this small */}
  <button
  type="button"
  onClick={() => setAltEditIndex(i)}
@@ -538,7 +572,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  defaultValue:'Describe this image for screen readers',
  })
  }
- className={`absolute bottom-1 left-1 rounded-full px-1.5 py-0.5 text-micro font-bold uppercase leading-none transition-colors ${
+ className={`absolute bottom-1 start-1 rounded-full px-1.5 py-0.5 text-micro font-bold uppercase leading-none transition-colors ${
  hasAlt
  ?'bg-site-accent text-site-accent-fg'
  :'bg-site-media-scrim-strong text-site-media-ink/90 hover:bg-site-media-scrim-hover'
@@ -546,17 +580,17 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  >
  {t('alt-badge', { defaultValue:'Alt'})}
  </button>
- <button
- type="button"
- aria-label={t('remove-image', { defaultValue:'Remove image'})}
+ <IconButton
+ icon={X}
+ label={t('remove-image', { defaultValue:'Remove image'})}
+ size="icon-xs"
+ showTooltip={false}
  onClick={() => {
  setImageUrls((prev) => prev.filter((_, j) => j !== i));
  setImageAlts((prev) => prev.filter((_, j) => j !== i));
  }}
- className="absolute top-1 right-1 flex size-11 items-center justify-center rounded-full bg-site-media-scrim-strong text-site-media-ink transition-opacity sm:size-auto sm:p-0.5 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
- >
- <X className="w-3.5 h-3.5"/>
- </button>
+ className="absolute top-1 end-1 rounded-full bg-site-media-scrim-strong text-site-media-ink hover:bg-site-media-scrim-hover sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+ />
  </div>
  );
  })}
@@ -567,7 +601,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  {vibe && <VibeComposeChip title={vibe.title} onRemove={() => setVibe(null)} />}
 
  {/* Hidden file input */}
- <input
+ <input aria-label={t('field-attach-images', { defaultValue: 'Attach images' })}
  ref={imageInputRef}
  type="file"
  accept="image/png,image/jpeg,image/gif,image/webp"
@@ -579,19 +613,14 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  </div>
  </div>
 
- {/* Footer */}
- <div className="px-4 py-3 border-t border-site-border flex items-center justify-end">
- <span
- className={`text-xs font-mono ${
- remaining <= 0
- ?'text-site-danger'
- : remaining <= 20
- ?'text-site-warning'
- :'text-site-text-muted'
- }`}
- >
- {remaining}
- </span>
+ {/* Footer: the count on the leading side, Post on the trailing side, so the header holds only the tools. */}
+ <div className="px-4 py-3 border-t border-site-border flex items-center justify-between gap-3">
+ <span className={`t-meta ${counterToneClass(remaining)}`}>{remaining}</span>
+ <Button variant="primary" size="sm" disabled={!canSubmit} onClick={handleSubmit}>
+ {submitting
+ ? t('posting', { defaultValue:'Posting…'})
+ : t('post', { defaultValue:'Post'})}
+ </Button>
  </div>
   </DialogContent>
  </Dialog>
@@ -600,7 +629,7 @@ export function ComposeModal({ open, onClose, quoteItem, initialContent ='', ini
  <Dialog open={altEditIndex !== null && !!imageUrls[altEditIndex]} onOpenChange={(o) => !o && setAltEditIndex(null)}>
  {altEditIndex !== null && imageUrls[altEditIndex] && (
  <DialogContent aria-describedby="compose-alt-help" className="max-w-md gap-0 p-4 sm:p-4">
- <DialogTitle className="mb-2 pr-11 font-sans text-sm font-semibold text-site-text">
+ <DialogTitle className="mb-2 pe-11 font-sans text-sm font-semibold text-site-text">
  {t('alt-text-heading', { defaultValue:'Describe this image'})}
  </DialogTitle>
  <p id="compose-alt-help" className="mb-3 text-xs text-site-text-muted">

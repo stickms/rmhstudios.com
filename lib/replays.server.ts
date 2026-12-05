@@ -13,14 +13,35 @@
 
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma.server';
+import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
 import { getReplayable, REPLAY_SIZE_CAP, type ReplayData } from '@/lib/game/replay';
 import { verifyDailyPuzzle } from '@/lib/daily-puzzles/replay.server';
 import { getGameAdapter } from '@/lib/game/adapters.server';
 import { userChipSelect, userDisplaySelect, resolveUserDisplay } from '@/lib/user-display';
+import { getBlockedAuthorIds } from '@/lib/moderation.server';
+import { friendGhost, ghostReplayWhere } from '@/lib/game/friend-ghosts.server';
+import { BOARD_SIZE, MY_REPLAYS_PAGE } from '@/lib/game/replay-library-schema';
+import {
+  GHOST_GAME_IDS,
+  normalizeVisibility,
+  replayKind,
+  visibilityChangeRefusal,
+  type BoardReplay,
+  type LibraryReplay,
+  type MyReplaysPage,
+  type ReplayVisibility,
+} from '@/lib/game/replay-library';
 
 /** Typed failure modes so API routes can map to precise HTTP statuses. */
 export type ReplayErrorCode =
-  'UNKNOWN_GAME' | 'INVALID_DATA' | 'TOO_LARGE' | 'VERIFY_FAILED' | 'FORBIDDEN';
+  | 'UNKNOWN_GAME'
+  | 'INVALID_DATA'
+  | 'TOO_LARGE'
+  | 'VERIFY_FAILED'
+  /** The replay is the proof behind a speedrun entry: it cannot be deleted or unlisted. */
+  | 'SPEEDRUN_PROOF'
+  /** The replay is a race ghost: it is always unlisted. */
+  | 'GHOST';
 
 export class ReplayError extends Error {
   constructor(public code: ReplayErrorCode) {
@@ -174,36 +195,164 @@ export async function getReplay(id: string): Promise<ReplayView | null> {
   };
 }
 
-/** Owner-only delete. Returns false if the replay doesn't exist; throws on non-owner. */
+/**
+ * Whether `viewerId` may open `replay`: unlisted replays are the owner's alone, and a public one is hidden from a
+ * viewer who blocked its author or was blocked by them, as a post is (`canReadThread`). The owner always can.
+ */
+export async function canViewReplay(
+  replay: { visibility: string; author: { id: string } },
+  viewerId: string | null,
+): Promise<boolean> {
+  if (viewerId === replay.author.id) return true;
+  if (replay.visibility !== 'public') return false;
+  return !(await getBlockedAuthorIds(viewerId)).includes(replay.author.id);
+}
+
+/** The ids among `ids` that back a speedrun entry (`SpeedrunEntry.replayId` is a plain string, not a relation). */
+async function speedrunProofIds(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const entries = await prisma.speedrunEntry.findMany({
+    where: { replayId: { in: ids } },
+    select: { replayId: true },
+  });
+  return new Set(entries.map((e) => e.replayId));
+}
+
+/** Whether the replay is the proof behind a speedrun entry. */
+export async function isSpeedrunProof(id: string): Promise<boolean> {
+  return (await speedrunProofIds([id])).has(id);
+}
+
+/**
+ * Owner-only delete. Returns false when the replay does not exist or is not the caller's (the caller cannot tell
+ * the two apart); throws `SPEEDRUN_PROOF` for a replay that backs a speedrun entry.
+ */
 export async function deleteReplay(id: string, userId: string): Promise<boolean> {
-  const replay = await prisma.gameReplay.findUnique({ where: { id }, select: { userId: true } });
+  const replay = await prisma.gameReplay.findFirst({ where: { id, userId }, select: { id: true } });
   if (!replay) return false;
-  if (replay.userId !== userId) throw new ReplayError('FORBIDDEN');
-  await prisma.gameReplay.delete({ where: { id } });
+  if (await isSpeedrunProof(id)) throw new ReplayError('SPEEDRUN_PROOF');
+  await prisma.gameReplay.deleteMany({ where: { id, userId } });
   return true;
 }
 
-export interface ReplayListItem {
-  id: string;
-  score: number | null;
-  durationMs: number;
-  version: string;
-  createdAt: string;
-  author: { id: string; name: string | null; image: string | null; handle: string | null };
+const libraryRowSelect = {
+  id: true,
+  game: true,
+  score: true,
+  durationMs: true,
+  visibility: true,
+  createdAt: true,
+} as const;
+
+function toLibraryReplay(
+  row: {
+    id: string;
+    game: string;
+    score: number | null;
+    durationMs: number;
+    visibility: string;
+    createdAt: Date;
+  },
+  proof: boolean,
+): LibraryReplay {
+  return {
+    id: row.id,
+    game: row.game,
+    score: row.score,
+    durationMs: row.durationMs,
+    visibility: normalizeVisibility(row.visibility),
+    kind: replayKind(row.game, proof),
+    createdAt: row.createdAt.toISOString(),
+  };
 }
 
-/** Public replays for a game, best score first (uses the `[game, score desc]` index). */
-export async function listReplaysForGame(game: string, limit = 20): Promise<ReplayListItem[]> {
-  const take = Math.min(Math.max(Math.trunc(limit) || 20, 1), 100);
+/** The member's own replays, newest first (`[userId, createdAt desc]`), one page at a time. */
+export async function listMyReplays(input: {
+  userId: string;
+  game?: string | undefined;
+  cursor?: string | undefined;
+}): Promise<MyReplaysPage> {
   const rows = await prisma.gameReplay.findMany({
-    where: { game, visibility: 'public' },
-    orderBy: [{ score: 'desc' }, { createdAt: 'desc' }],
+    where: { userId: input.userId, ...(input.game ? { game: input.game } : {}) },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: MY_REPLAYS_PAGE + 1,
+    ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
+    select: libraryRowSelect,
+  });
+  const page = rows.slice(0, MY_REPLAYS_PAGE);
+  const [proofs, gameRows] = await Promise.all([
+    speedrunProofIds(page.map((r) => r.id)),
+    prisma.gameReplay.groupBy({ by: ['game'], where: { userId: input.userId }, orderBy: { game: 'asc' } }),
+  ]);
+  return {
+    items: page.map((r) => toLibraryReplay(r, proofs.has(r.id))),
+    nextCursor: rows.length > MY_REPLAYS_PAGE ? (page[page.length - 1]?.id ?? null) : null,
+    games: gameRows.map((g) => g.game),
+  };
+}
+
+/**
+ * Owner-only visibility change. Returns null when the replay does not exist or is not the caller's; throws
+ * `SPEEDRUN_PROOF` for a replay that backs a speedrun entry and `GHOST` when asked to publish a race ghost.
+ */
+export async function setReplayVisibility(
+  id: string,
+  userId: string,
+  visibility: ReplayVisibility,
+): Promise<LibraryReplay | null> {
+  const row = await prisma.gameReplay.findFirst({ where: { id, userId }, select: libraryRowSelect });
+  if (!row) return null;
+  const proof = await isSpeedrunProof(id);
+  const refusal = visibilityChangeRefusal(replayKind(row.game, proof), visibility);
+  if (refusal === 'speedrun') throw new ReplayError('SPEEDRUN_PROOF');
+  if (refusal === 'ghost') throw new ReplayError('GHOST');
+  await prisma.gameReplay.updateMany({ where: { id, userId }, data: { visibility } });
+  return toLibraryReplay({ ...row, visibility }, proof);
+}
+
+export type ReplayListItem = BoardReplay;
+
+/**
+ * Public replays for a game, best score first (uses the `[game, score desc]` index; a lower-is-better game reads it
+ * backwards). `seed` (Lights Out only) keeps the replays of one puzzle: the seed lives in the `data` JSON, so it is
+ * a filter applied after the `game` index, bounded by `take`. Only the current logic
+ * version is listed (an older one may not play back), authors who are banned are left out, and so are authors the
+ * viewer has blocked or who blocked the viewer. A response with a viewer in it is block-filtered and so must not be
+ * cached for anyone else.
+ */
+export async function listReplaysForGame(
+  game: string,
+  limit = 20,
+  viewerId: string | null = null,
+  seed?: number,
+): Promise<ReplayListItem[]> {
+  const def = getReplayable(game);
+  const version = def?.version;
+  if (!version) return [];
+  // A seed names a puzzle; only Lights Out has them.
+  if (seed !== undefined && game !== 'lights-out') return [];
+  const take = Math.min(Math.max(Math.trunc(limit) || 20, 1), 100);
+  const blocked = await getBlockedAuthorIds(viewerId);
+  // Hidden members are left off the board; a signed-in viewer keeps their own replays (that response is private).
+  const hidden = await leaderboardHiddenUserIds();
+  const left = [...blocked, ...[...hidden].filter((id) => id !== viewerId)];
+  const rows = await prisma.gameReplay.findMany({
+    where: {
+      game,
+      version,
+      visibility: 'public',
+      // Postgres sorts NULL first in a descending order; an unscored run is not a board entry.
+      score: { not: null },
+      ...(seed !== undefined ? { data: { path: ['seed'], equals: seed } } : {}),
+      ...(left.length > 0 ? { userId: { notIn: left } } : {}),
+      user: { OR: [{ bannedUntil: null }, { bannedUntil: { lte: new Date() } }] },
+    },
+    orderBy: [{ score: def?.lowerIsBetter ? 'asc' : 'desc' }, { createdAt: 'desc' }],
     take,
     select: {
       id: true,
       score: true,
       durationMs: true,
-      version: true,
       createdAt: true,
       user: { select: userDisplaySelect },
     },
@@ -215,7 +364,6 @@ export async function listReplaysForGame(game: string, limit = 20): Promise<Repl
       id: r.id,
       score: r.score,
       durationMs: r.durationMs,
-      version: r.version,
       createdAt: r.createdAt.toISOString(),
       author: {
         id: r.user.id,
@@ -227,12 +375,51 @@ export async function listReplaysForGame(game: string, limit = 20): Promise<Repl
   });
 }
 
+/** The rows of a game's board, or null when the game records no replays (it then has no Replays section). */
+export async function boardForGame(game: string, viewerId: string | null): Promise<BoardReplay[] | null> {
+  return getReplayable(game) ? listReplaysForGame(game, BOARD_SIZE, viewerId) : null;
+}
+
+/**
+ * Erasure operations for `anonymizeAccount`: every replay of the member goes, except the proofs behind speedrun
+ * entries, which stay as board history under the tombstone like the entry itself. Async because the proofs are
+ * looked up first (the link is a plain string, so no relation filter can express it).
+ */
+export async function replayErasureOps(userId: string): Promise<Prisma.PrismaPromise<unknown>[]> {
+  const mine = await prisma.gameReplay.findMany({ where: { userId }, select: { id: true } });
+  // Tests that stub prisma with a recording proxy answer a list read with an op object, not rows.
+  const proofs = Array.isArray(mine) ? await speedrunProofIds(mine.map((r) => r.id)) : new Set<string>();
+  return [
+    prisma.gameReplay.deleteMany({
+      where: { userId, ...(proofs.size > 0 ? { id: { notIn: [...proofs] } } : {}) },
+    }),
+  ];
+}
+
+/** The member's replays for the account export: metadata only (never the input log). */
+export async function exportReplays(userId: string) {
+  const rows = await prisma.gameReplay.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
+    take: 5000,
+    select: { id: true, game: true, score: true, durationMs: true, visibility: true, createdAt: true },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    game: r.game,
+    score: r.score,
+    durationMs: r.durationMs,
+    visibility: r.visibility,
+    createdAt: r.createdAt.toISOString(),
+  }));
+}
+
 /* ------------------------------------------------------------------ *
  * Ghosts (plan U9)
  * ------------------------------------------------------------------ */
 
 /** Games whose keyframe replays double as race ghosts, keyed by their level field. */
-const GHOST_GAMES = new Set(['neon-driftway']);
+const GHOST_GAMES = new Set(GHOST_GAME_IDS);
 
 export interface GhostView {
   replayId: string;
@@ -240,11 +427,7 @@ export interface GhostView {
   owner: { id: string; name: string | null; handle: string | null; image: string | null };
 }
 
-const ghostWhere = (game: string, level: number) => ({
-  game,
-  version: getReplayable(game)?.version,
-  data: { path: ['level'], equals: level },
-});
+const ghostWhere = ghostReplayWhere;
 
 /**
  * Save a ghost and drop the same player's older ghosts for that level, so a
@@ -280,6 +463,7 @@ export async function saveGhost(input: {
  * The ghost to race.
  *
  * - `pb`: the caller's own best ghost on this level.
+ * - `friend`: one mutual follow's ghost, only when it passes the same board-score bound (`friendGhost`).
  * - `top`: the best ghost among the top of the VALIDATED leaderboard. A ghost's
  *   own score is client-reported, so ranking ghosts by it would let a forged
  *   upload become everyone's "world #1"; instead the owner must hold a real
@@ -288,10 +472,17 @@ export async function saveGhost(input: {
 export async function getGhost(input: {
   game: string;
   level: number;
-  vs: 'pb' | 'top';
+  vs: 'pb' | 'top' | 'friend';
+  /** The friend to race, for `vs: 'friend'`. */
+  friend?: string | undefined;
   viewerId: string | null;
 }): Promise<GhostView | null> {
   if (!GHOST_GAMES.has(input.game)) return null;
+  // A friend's ghost has its own rules (mutual, not blocked, validated score): see friend-ghosts.server.ts.
+  if (input.vs === 'friend') {
+    if (!input.viewerId || !input.friend) return null;
+    return friendGhost(input.viewerId, input.game, input.level, input.friend);
+  }
   const select = {
     id: true,
     data: true,

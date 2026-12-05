@@ -15,8 +15,9 @@ import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
 import { implement } from '@/lib/api/implement.server';
-import { saveChartApi } from '@features/slice-it/engine/charts.contract';
+import { getChartApi, saveChartApi } from '@features/slice-it/engine/charts.contract';
 import { prisma } from '@/lib/prisma.server';
+import { ERROR_CODES, refusalBody } from '@/lib/errors/codes';
 import type { Difficulty } from '@features/slice-it/engine/constants';
 import type { LintNote } from '@features/slice-it/engine/beatmap/lint';
 import { ChartPatchZ } from '@features/slice-it/engine/editor/api-schemas';
@@ -50,7 +51,7 @@ const CHART_DTO_SELECT = {
 } as const;
 
 export const route = apiRoute('/api/slice-it/charts/$id', {
-  GET: defineHandler({ auth: 'optional', rateLimit: 'read' }, async ({ userId, params }) => {
+  GET: implement(getChartApi, { auth: 'optional', rateLimit: 'read' }, async ({ userId, params }) => {
     const chart = await prisma.chart.findUnique({ where: { id: params.id } });
     if (!chart) return Response.json({ error: 'Not found' }, { status: 404 });
     // A draft is the author's private working copy — §1.1 `status`.
@@ -64,6 +65,8 @@ export const route = apiRoute('/api/slice-it/charts/$id', {
     saveChartApi,
     {
       body: ChartPatchZ,
+      // A refused name (empty, over 120 characters, or sent without `manual`) is a plain invalid-input refusal.
+      invalid: () => Response.json(refusalBody('INVALID_INPUT'), { status: ERROR_CODES.INVALID_INPUT.http }),
       // Autosave fires every 20s per open editor; a session is ~90 writes an
       // hour. Scoped to the user, not the IP — two people editing on one
       // campus connection must not share a bucket, which is the mistake
@@ -137,7 +140,12 @@ export const route = apiRoute('/api/slice-it/charts/$id', {
         });
 
         await tx.chartRevision.create({
-          data: { chartId: chart.id, notes: body.notes, kind: body.kind ?? 'autosave' },
+          data: {
+            chartId: chart.id,
+            notes: body.notes,
+            kind: body.kind ?? 'autosave',
+            ...(body.label ? { label: body.label } : {}),
+          },
         });
 
         return row;

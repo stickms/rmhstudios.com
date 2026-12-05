@@ -1,9 +1,11 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/contract/client';
-import { HttpError, serverError } from '@/lib/http';
+import { HttpError } from '@/lib/http';
 import { placePlinkoBetApi } from '@/lib/coins.contract';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { CoinIcon } from '../ui/CoinIcon';
 import {
   physicsTick,
@@ -133,6 +135,7 @@ function drawBall(ctx: CanvasRenderingContext2D, x: number, y: number) {
 // ---- Component ----
 export function PlinkoGame({ coins, setCoins }: Props) {
   const { t } = useTranslation('c-rmhcoins');
+  const refusalText = useRefusalText();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
 
@@ -283,7 +286,7 @@ export function PlinkoGame({ coins, setCoins }: Props) {
         setResultMessage(
           won
             ? t('result-won', { defaultValue: 'You won {{payout}} coins!', payout })
-            : t('result-lost', { defaultValue: 'Ball landed in bin {{bin}}. You lost {{amount}} coins.', bin: landedBin + 1, amount: betAmount })
+            : t('result-lost', { count: Number(betAmount), defaultValue_one: 'Ball landed in bin {{bin}}. You lost {{amount}} coin.', defaultValue: 'Ball landed in bin {{bin}}. You lost {{amount}} coins.', bin: landedBin + 1, amount: betAmount })
         );
         setGameState('result');
 
@@ -344,7 +347,7 @@ export function PlinkoGame({ coins, setCoins }: Props) {
         data = await api(placePlinkoBetApi, { body: { bin: selectedBin, amount } });
       } catch (e) {
         if (!(e instanceof HttpError)) throw e;
-        setResultMessage(serverError(e) ?? t('error-generic', { defaultValue: 'Something went wrong' }));
+        setResultMessage(refusalText.maybe(e) ?? t('error-generic', { defaultValue: 'Something went wrong' }));
         setResultWon(false);
         setGameState('result');
         setTimeout(() => {
@@ -397,9 +400,10 @@ export function PlinkoGame({ coins, setCoins }: Props) {
                  `-fg` token, which tracks each theme's green and red. This used
                  to say `text-black`, which was invisible on the themes whose
                  success colour is a dark forest green. */
-              className={`px-4 py-2.5 rounded-site font-semibold text-sm sm:text-lg ${
-                resultWon ? 'bg-site-success' : 'bg-site-danger'
-              }`}
+              className={cn(
+                'rounded-site px-4 py-2.5 font-semibold text-sm sm:text-lg',
+                resultWon ? 'bg-site-success' : 'bg-site-danger',
+              )}
             >
               {resultMessage}
             </div>
@@ -436,7 +440,7 @@ export function PlinkoGame({ coins, setCoins }: Props) {
         <p className="text-sm text-site-text-muted mb-2">{t('bet-amount', { defaultValue: 'Bet amount:' })}</p>
         <div className="flex flex-col gap-2">
           <div className="relative">
-            <input
+            <input aria-label={t('field-bet-amount', { defaultValue: 'Bet amount' })}
               type="number"
               min={1}
               max={coins}

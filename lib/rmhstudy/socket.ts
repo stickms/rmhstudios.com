@@ -6,6 +6,7 @@
  * event map.
  */
 
+import { deviceTimeZone } from '@/lib/core/zoned-time';
 import { singleFlight } from '@/lib/shared/realtime/single-flight';
 import type { Socket } from 'socket.io-client';
 import { authClient } from '@/lib/auth-client';
@@ -15,6 +16,7 @@ import { useRmhStudyStore } from './store';
 import { S2C } from './events';
 import { toast } from '@/lib/shared/app-toast';
 import type { ChatMessage, TimerState, PhaseCompleteEvent, Task } from './types';
+import type { EndView, PublicQuestion, QuizSnapshot, RevealView } from './quiz';
 
 let client: RealtimeClient | null = null;
 let pendingRoomCode: string | null = null;
@@ -31,7 +33,8 @@ async function connectToRmhStudyInner(roomCode?: string, matchId?: string): Prom
 
   if (client) {
     if (client.socket.connected && roomCode) {
-      client.emit('rmhstudy:room:join', { roomCode, matchId: pendingMatchId ?? undefined });
+      // The member's IANA zone, so the hub counts their streak in local days.
+      client.emit('rmhstudy:room:join', { roomCode, matchId: pendingMatchId ?? undefined, timeZone: deviceTimeZone() });
     } else {
       client.reconnectNow();
     }
@@ -58,7 +61,7 @@ async function connectToRmhStudyInner(roomCode?: string, matchId?: string): Prom
     },
     onConnect: (socket) => {
       const code = store().room?.roomCode ?? pendingRoomCode;
-      if (code) socket.emit('rmhstudy:room:join', { roomCode: code, matchId: pendingMatchId ?? undefined });
+      if (code) socket.emit('rmhstudy:room:join', { roomCode: code, matchId: pendingMatchId ?? undefined, timeZone: deviceTimeZone() });
     },
     bind: registerHandlers,
   });
@@ -99,6 +102,12 @@ function registerHandlers(socket: Socket) {
 
   // ─── Tasks ────────────────────────────────────────────────────────────
   socket.on(S2C.TASK_LIST, (data: { tasks: Task[] }) => store().setTasks(data.tasks));
+
+  // ─── Room quiz (s11-15): in memory only, nothing is stored ───────────────
+  socket.on(S2C.QUIZ_QUESTION, (data: PublicQuestion) => store().setQuizQuestion(data));
+  socket.on(S2C.QUIZ_REVEAL, (data: RevealView) => store().setQuizReveal(data));
+  socket.on(S2C.QUIZ_END, (data: EndView) => store().setQuizEnd(data));
+  socket.on(S2C.QUIZ_STATE, (data: { quiz: QuizSnapshot | null }) => store().setQuizSnapshot(data?.quiz ?? null));
 
   // ─── Removal / errors ─────────────────────────────────────────────────
   socket.on(S2C.ROOM_KICKED, () => {

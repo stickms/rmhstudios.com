@@ -1,21 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useRefusalText } from '@/components/errors/useRefusalText';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCopyFallback } from '@/components/ui/copy-fallback';
 import { toast } from '@/lib/toast';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { CalendarCheck, Plus, Share2, Star, Trash2 } from 'lucide-react';
+import { CalendarCheck, Flag, Plus, Share2, Star, Trash2 } from 'lucide-react';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { Card } from '@/components/ui/card';
+import { Section } from '@/components/ui/rules';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useSession } from '@/components/Providers';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import {
-  createConnectionGridApi,
   deleteConnectionGridApi,
   getConnectionGridApi,
   guessConnectionGridApi,
@@ -32,16 +32,44 @@ import {
   type GridSummary,
 } from '@/lib/party/connections';
 import { useArrival } from '@/components/ui/arrive';
+import { ConnectionsAuthorBar } from '@/components/party/ConnectionsAuthorBar';
+import { ConnectionsEditor } from '@/components/party/ConnectionsEditor';
+import { YourGridsLink } from '@/components/party/ConnectionsMine';
+import { ConnectionsPractice, GROUP_BANDS as BAND } from '@/components/party/ConnectionsPractice';
 
-const BAND = ['bg-site-warning/25', 'bg-site-success/25', 'bg-site-accent/25', 'bg-site-danger/25'];
+// s12-16 member-reports: the dialog carries a zod schema, so it loads only when a member opens it.
+const ReportDialog = lazy(() =>
+  import('@/components/moderation/ReportDialog').then((m) => ({ default: m.ReportDialog })),
+);
+
+/** Grid rows before the lists load: the title and meta lines and the rating's slot, on the row's rule. */
+function GridRowsSkeleton({ count }: { count: number }) {
+  return (
+    <div aria-hidden>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="flex items-center justify-between gap-3 border-b border-site-border py-3">
+          <div className="min-w-0 flex-1">
+            <SkeletonText variant="t-body" widths={[i % 2 ? '9rem' : '13rem']} />
+            <div className="flex h-4 items-center">
+              <Skeleton className="h-3 w-48 max-w-full" />
+            </div>
+          </div>
+          <Skeleton className="h-3.5 w-8 shrink-0" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function GridRow({ g, tag }: { g: GridSummary; tag?: string }) {
   const { t } = useTranslation('f-party');
   return (
     <Link to="/connections/u/$id" params={{ id: g.id }} className="block">
-      <Card className="flex items-center justify-between gap-3 p-4">
+      <div className="row-hover flex items-center justify-between gap-3 border-b border-site-border py-3">
         <div className="min-w-0">
-          <p className="truncate font-semibold text-site-text">{g.title}</p>
+          <p className="truncate font-semibold text-site-text" dir="auto">
+            {g.title}
+          </p>
           <p className="text-xs text-site-text-muted">
             {t('grid-meta', {
               defaultValue: 'by {{author}} · {{plays}} plays · {{solve}} solved',
@@ -60,7 +88,7 @@ function GridRow({ g, tag }: { g: GridSummary; tag?: string }) {
             </span>
           ) : null}
         </div>
-      </Card>
+      </div>
     </Link>
   );
 }
@@ -103,17 +131,39 @@ export function ConnectionsSection() {
               'Sort sixteen items into four hidden groups. Members make the grids; the best become the daily.',
           })}
         </p>
-        <Button asChild variant="default" size="sm">
-          <Link to="/connections/new">
-            <Plus aria-hidden />
-            {t('make-grid', { defaultValue: 'Make a grid' })}
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <YourGridsLink />
+          <Button asChild variant="default" size="sm">
+            <Link to="/connections/new">
+              <Plus aria-hidden />
+              {t('make-grid', { defaultValue: 'Make a grid' })}
+            </Link>
+          </Button>
+        </div>
       </div>
       <div className={cn('space-y-[var(--site-section-gap)]', listArrival)}>
         {!data ? (
-          <div className="flex justify-center py-20">
-            <Spinner />
+          // Today's grid, then the two lists, each under its heading with ruled rows in the row's shape. (A spinner
+          // used to stand in for the headings too.)
+          <div aria-busy="true" className="space-y-[var(--site-section-gap)]">
+            <p role="status" className="sr-only">
+              {t('grids-loading', { defaultValue: 'Loading grids…' })}
+            </p>
+            <section className="space-y-3">
+              <h2 className="site-section-label flex items-center gap-2">
+                <CalendarCheck className="size-4 text-site-accent" aria-hidden />
+                {t('todays-grid', { defaultValue: 'Today’s grid' })}
+              </h2>
+              <GridRowsSkeleton count={1} />
+            </section>
+            <section className="space-y-3">
+              <h2 className="site-section-label">{t('top-rated', { defaultValue: 'Top rated' })}</h2>
+              <GridRowsSkeleton count={3} />
+            </section>
+            <section className="space-y-3">
+              <h2 className="site-section-label">{t('newest', { defaultValue: 'Newest' })}</h2>
+              <GridRowsSkeleton count={3} />
+            </section>
           </div>
         ) : (
           <>
@@ -143,36 +193,6 @@ export function ConnectionsSection() {
 export function ConnectionsNew() {
   const { t } = useTranslation('f-party');
   const session = useSession();
-  const navigate = useNavigate();
-  const [title, setTitle] = useState('');
-  const [groups, setGroups] = useState(() =>
-    Array.from({ length: 4 }, () => ({ label: '', items: ['', '', '', ''] })),
-  );
-  const [busy, setBusy] = useState(false);
-
-  const setLabel = (g: number, v: string) =>
-    setGroups((gs) => gs.map((x, i) => (i === g ? { ...x, label: v } : x)));
-  const setItem = (g: number, k: number, v: string) =>
-    setGroups((gs) =>
-      gs.map((x, i) => (i === g ? { ...x, items: x.items.map((y, j) => (j === k ? v : y)) } : x)),
-    );
-
-  const flat = groups.flatMap((g) => g.items.map((i) => i.trim().toLowerCase()));
-  const filled = flat.every(Boolean) && groups.every((g) => g.label.trim().length >= 2);
-  const unique = new Set(flat).size === 16;
-
-  async function submit() {
-    setBusy(true);
-    try {
-      const { id } = await api(createConnectionGridApi, { body: { title, groups } });
-      setBusy(false);
-      toast.success(t('grid-created', { defaultValue: 'Grid published.' }));
-      void navigate({ to: '/connections/u/$id', params: { id } });
-    } catch (err) {
-      setBusy(false);
-      toast.error(serverError(err) ?? t('grid-failed', { defaultValue: 'Could not publish the grid.' }));
-    }
-  }
 
   if (!session.data?.user) {
     return (
@@ -194,69 +214,27 @@ export function ConnectionsNew() {
           'Four groups, four items each, sixteen different items. Each group needs a label.',
       })}
     >
-      <div className="space-y-[var(--site-section-gap)] px-4 pt-4 pb-12">
-        <Input
-          value={title}
-          maxLength={80}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder={t('grid-title', { defaultValue: 'Grid title' })}
-          aria-label={t('grid-title', { defaultValue: 'Grid title' })}
-        />
-        {groups.map((g, gi) => (
-          <Card key={gi} className={cn('space-y-3 p-4', BAND[gi])}>
-            <Input
-              value={g.label}
-              maxLength={40}
-              onChange={(e) => setLabel(gi, e.target.value)}
-              placeholder={t('group-label', { defaultValue: 'Group {{n}} label', n: gi + 1 })}
-              aria-label={t('group-label', { defaultValue: 'Group {{n}} label', n: gi + 1 })}
-            />
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {g.items.map((it, k) => (
-                <Input
-                  key={k}
-                  value={it}
-                  maxLength={30}
-                  onChange={(e) => setItem(gi, k, e.target.value)}
-                  aria-label={t('item-label', {
-                    defaultValue: 'Group {{n}} item {{k}}',
-                    n: gi + 1,
-                    k: k + 1,
-                  })}
-                />
-              ))}
-            </div>
-          </Card>
-        ))}
-        {filled && !unique ? (
-          <p className="text-sm text-site-danger">
-            {t('dupes', { defaultValue: 'Every one of the 16 items must be different.' })}
-          </p>
-        ) : null}
-        <Button
-          variant="default"
-          disabled={busy || title.trim().length < 3 || !filled || !unique}
-          onClick={() => void submit()}
-        >
-          {t('publish-grid', { defaultValue: 'Publish grid' })}
-        </Button>
-      </div>
+      <ConnectionsEditor draft />
     </PageLayout>
   );
 }
 
 export function ConnectionsPlay({ id }: { id: string }) {
   const { t } = useTranslation('f-party');
+  const [reporting, setReporting] = useState(false);
+  const refusalText = useRefusalText();
   const session = useSession();
   const signedIn = !!session.data?.user;
   const isAdmin = !!(session.data?.user as { isAdmin?: boolean } | undefined)?.isAdmin;
   const confirm = useConfirm();
+  const showCopy = useCopyFallback();
   const navigate = useNavigate();
   const [grid, setGrid] = useState<GridPlayView | null>(null);
   const [missing, setMissing] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
   const [date, setDate] = useState('');
+  const [mode, setMode] = useState<'view' | 'edit' | 'try'>('view');
   const gridArrival = useArrival(missing || grid !== null);
 
   const load = useCallback(async () => {
@@ -282,11 +260,43 @@ export function ConnectionsPlay({ id }: { id: string }) {
     );
   }
   if (!grid) {
+    // The grid's own page before it loads: the header's title and byline lines are held (a no-break space each, so
+    // the header keeps its height and nothing below moves when the grid's title lands, where it used to swap in from
+    // "Connections grids"), then the 4 x 4 board.
     return (
-      <PageLayout title={t('conn-title', { defaultValue: 'Connections grids' })}>
-        <div className="flex justify-center py-20">
-          <Spinner />
+      <PageLayout title={'\u00a0'} description={'\u00a0'} backTo="/daily?tab=connections">
+        <div className="mx-auto max-w-2xl space-y-[var(--site-section-gap)] px-4 pt-4 pb-12" aria-busy="true">
+          <p role="status" className="sr-only">
+            {t('grid-loading', { defaultValue: 'Loading the grid…' })}
+          </p>
+          <div aria-hidden className="grid grid-cols-4 gap-2">
+            {Array.from({ length: 16 }, (_, i) => (
+              <Skeleton key={i} className="min-h-14 rounded-site" />
+            ))}
+          </div>
         </div>
+      </PageLayout>
+    );
+  }
+
+  // The author's own views of the grid: the form (until it is played) and the client-only practice mode.
+  if (grid.isAuthor && grid.solution && mode !== 'view') {
+    return (
+      <PageLayout title={grid.title} backTo="/connections/mine">
+        {mode === 'edit' ? (
+          <ConnectionsEditor
+            gridId={grid.id}
+            draft={grid.draft}
+            initial={{ title: grid.title, groups: grid.solution }}
+            onCancel={() => setMode('view')}
+            onSaved={() => {
+              setMode('view');
+              void load();
+            }}
+          />
+        ) : (
+          <ConnectionsPractice seed={grid.id} groups={grid.solution} onExit={() => setMode('view')} />
+        )}
       </PageLayout>
     );
   }
@@ -301,7 +311,7 @@ export function ConnectionsPlay({ id }: { id: string }) {
     try {
       r = await api(guessConnectionGridApi, { params: { id }, body: { items: picked } });
     } catch (err) {
-      toast.error(serverError(err) ?? t('guess-failed', { defaultValue: 'Could not check that guess.' }));
+      toast.error(refusalText.maybe(err) ?? t('guess-failed', { defaultValue: 'Could not check that guess.' }));
       return;
     }
     setMsg(
@@ -362,7 +372,7 @@ export function ConnectionsPlay({ id }: { id: string }) {
       await navigator.clipboard.writeText(text);
       toast.success(t('copied', { defaultValue: 'Result copied' }));
     } catch {
-      window.prompt(t('copy-result', { defaultValue: 'Copy your result:' }), text);
+      showCopy({ title: t('copy-result', { defaultValue: 'Copy your result:' }), text });
     }
   }
 
@@ -374,6 +384,8 @@ export function ConnectionsPlay({ id }: { id: string }) {
     done && grid.solution
       ? grid.solution.filter((g) => !grid.found.some((f) => f.label === g.label))
       : [];
+  // A draft is not played: its author sees the groups as they have them so far.
+  const draftGroups: GridGroup[] = grid.draft && grid.solution ? grid.solution : [];
 
   return (
     <PageLayout
@@ -401,8 +413,22 @@ export function ConnectionsPlay({ id }: { id: string }) {
               key={f.index}
               className={cn('rounded-site px-4 py-3 text-center', BAND[f.index % 4])}
             >
-              <p className="text-xs font-semibold text-site-text">{f.label}</p>
-              <p className="text-sm text-site-text">{f.items.join(', ')}</p>
+              <p className="text-xs font-semibold text-site-text" dir="auto">
+                {f.label}
+              </p>
+              <p className="text-sm text-site-text" dir="auto">
+                {f.items.join(', ')}
+              </p>
+            </div>
+          ))}
+          {draftGroups.map((g, i) => (
+            <div key={i} className={cn('rounded-site px-4 py-3 text-center', BAND[i % 4])}>
+              <p className="text-xs font-semibold text-site-text" dir="auto">
+                {g.label}
+              </p>
+              <p className="text-sm text-site-text" dir="auto">
+                {g.items.filter(Boolean).join(', ')}
+              </p>
             </div>
           ))}
           {revealRest.map((g, i) => (
@@ -413,13 +439,17 @@ export function ConnectionsPlay({ id }: { id: string }) {
                 BAND[(grid.found.length + i) % 4],
               )}
             >
-              <p className="text-xs font-semibold text-site-text">{g.label}</p>
-              <p className="text-sm text-site-text">{g.items.join(', ')}</p>
+              <p className="text-xs font-semibold text-site-text" dir="auto">
+                {g.label}
+              </p>
+              <p className="text-sm text-site-text" dir="auto">
+                {g.items.join(', ')}
+              </p>
             </div>
           ))}
         </div>
 
-        {!done ? (
+        {!done && !grid.draft ? (
           <div className="grid grid-cols-4 gap-2">
             {remaining.map((item) => (
               <button
@@ -463,7 +493,7 @@ export function ConnectionsPlay({ id }: { id: string }) {
             {t('play-sign-in', { defaultValue: 'Sign in to play this grid.' })}
           </p>
         ) : null}
-        {grid.isAuthor ? (
+        {grid.isAuthor && !grid.draft ? (
           <p className="text-center text-sm text-site-text-muted">
             {t('your-grid', {
               defaultValue: 'Your grid: {{plays}} plays, {{solve}} solved.',
@@ -474,7 +504,7 @@ export function ConnectionsPlay({ id }: { id: string }) {
         ) : null}
 
         {done ? (
-          <Card className="space-y-3 p-4 text-center">
+          <Section className="space-y-3 pt-4 text-center">
             <p className="font-semibold text-site-text">
               {grid.status === 'solved'
                 ? t('solved', { defaultValue: 'Solved!' })
@@ -491,7 +521,7 @@ export function ConnectionsPlay({ id }: { id: string }) {
                   size="icon-sm"
                   variant={(grid.myRating ?? 0) >= n ? 'default' : 'default'}
                   onClick={() => void rate(n)}
-                  aria-label={t('stars', { defaultValue: '{{n}} stars', n })}
+                  aria-label={t('stars', { count: Number(n), defaultValue_one: '{{n}} star', defaultValue: '{{n}} stars', n })}
                 >
                   <Star aria-hidden />
                 </Button>
@@ -501,13 +531,13 @@ export function ConnectionsPlay({ id }: { id: string }) {
                 {t('share', { defaultValue: 'Share' })}
               </Button>
             </div>
-          </Card>
+          </Section>
         ) : null}
 
         {grid.rating != null ? (
           <p className="text-center text-xs text-site-text-muted">
             {t('stats-line', {
-              defaultValue: '{{rating}} stars from {{n}} ratings · {{plays}} plays',
+              count: Number(grid.ratingCount), defaultValue_one: '{{rating}} stars from {{n}} rating · {{plays}} plays', defaultValue: '{{rating}} stars from {{n}} ratings · {{plays}} plays',
               rating: grid.rating,
               n: grid.ratingCount,
               plays: grid.plays,
@@ -516,7 +546,7 @@ export function ConnectionsPlay({ id }: { id: string }) {
         ) : null}
 
         {isAdmin ? (
-          <Card className="flex flex-wrap items-center gap-2 px-4 py-3">
+          <Section className="flex flex-wrap items-center gap-2 py-3">
             <Input
               type="date"
               className="w-auto"
@@ -532,7 +562,15 @@ export function ConnectionsPlay({ id }: { id: string }) {
                 {t('clear-daily', { defaultValue: 'Clear daily' })}
               </Button>
             ) : null}
-          </Card>
+          </Section>
+        ) : null}
+        {grid.isAuthor ? (
+          <ConnectionsAuthorBar
+            grid={grid}
+            onEdit={() => setMode('edit')}
+            onTry={() => setMode('try')}
+            onChanged={() => void load()}
+          />
         ) : null}
         {grid.isAuthor || isAdmin ? (
           <div className="text-center">
@@ -541,6 +579,19 @@ export function ConnectionsPlay({ id }: { id: string }) {
               {t('delete', { defaultValue: 'Delete' })}
             </Button>
           </div>
+        ) : null}
+        {signedIn && !grid.isAuthor && !grid.draft ? (
+          <div className="text-center">
+            <Button size="sm" variant="ghost" onClick={() => setReporting(true)}>
+              <Flag aria-hidden />
+              {t('report-grid', { ns: 'member-reports', defaultValue: 'Report this grid' })}
+            </Button>
+          </div>
+        ) : null}
+        {reporting ? (
+          <Suspense fallback={null}>
+            <ReportDialog open onOpenChange={setReporting} entityType="connections-grid" entityId={id} />
+          </Suspense>
         ) : null}
       </div>
     </PageLayout>

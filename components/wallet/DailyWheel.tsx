@@ -3,12 +3,12 @@ import { useEffect, useState } from'react';
 import { useTranslation } from'react-i18next';
 import { Loader2, Sparkles } from'lucide-react';
 import { Button } from'@/components/ui/button';
-import { Spinner } from'@/components/ui/spinner';
 import { CoinIcon } from'@/components/ui/CoinIcon';
 import { api } from '@/lib/contract/client';
 import { getWheelApi, spinWheelApi, type WheelStateView } from '@/lib/wheel/wheel.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { WheelHead, WheelPending } from './WalletPanelPending';
 
 type WheelState = WheelStateView;
 
@@ -23,6 +23,8 @@ export function DailyWheel() {
  // Steel M9: the wheel replaces the spinner.
  const arrival = useArrival(!!state);
 
+ const [failed, setFailed] = useState(false);
+
  useEffect(() => {
  api(getWheelApi, { retries: 0 })
  .then((data) => {
@@ -32,14 +34,21 @@ export function DailyWheel() {
  setAngle(restAngleFor(data.today.segment, data.segments.length));
  }
  })
- .catch(console.error);
+ .catch((err: unknown) => {
+ console.error(err);
+ setFailed(true);
+ });
  }, []);
 
+ // The heading, the disc and the button's place hold while the state loads (WalletPanelPending.tsx); a failed read
+ // says so under the heading instead of holding the skeleton forever.
  if (!state) {
+ if (!failed) return <WheelPending />;
  return (
- <div className="flex justify-center py-8">
- <Spinner size={20} />
- </div>
+ <section className="relative py-5">
+ <WheelHead />
+ <p className="text-sm text-site-text-muted">{t('wheel-error', { defaultValue: "Couldn't load the daily wheel. Try again later." })}</p>
+ </section>
  );
  }
 
@@ -79,11 +88,8 @@ export function DailyWheel() {
  .join(',');
 
  return (
- <section className={cn('rounded-site relative p-5', arrival)}>
- <div className="mb-3 flex items-center gap-2">
- <Sparkles className="h-4 w-4 text-site-accent"/>
- <h2 className="text-sm font-semibold text-site-text">{t('daily-wheel', { defaultValue:'Daily wheel'})}</h2>
- </div>
+ <section className={cn('relative py-5', arrival)}>
+ <WheelHead />
 
  <div className="flex flex-col items-center gap-4">
  <div className="relative h-56 w-56" data-jelly-zone="playfield">

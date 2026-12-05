@@ -27,11 +27,13 @@ import {
 import { getPerformanceRating, generateShareText } from '@/lib/lights-out/share';
 import { DailyPuzzleLeaderboard } from '@/components/daily-puzzles/DailyPuzzleLeaderboard';
 import { useSession } from '@/components/Providers';
+import { readLightsOutResult } from '@/lib/daily-puzzles/result-shapes';
 import { fetchResultFromServer, saveResult as saveGenericResult } from '@/lib/daily-puzzles/persistence';
 import {
     Sparkles, RotateCcw, Trophy, Undo2, Lightbulb, Flag,
     ArrowLeft, Calendar, ChevronDown, ChevronUp, Play,
 } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -46,9 +48,19 @@ import {
     PuzzleFootnote,
 } from '@/components/daily-puzzles/PuzzleShell';
 import { useArrival } from '@/components/ui/arrive';
+import { SaveReplayButton } from '@/components/replays/SaveReplayButton';
+import { FewestMovesToday } from '@/components/lights-out/FewestMovesToday';
+import { LightsGrid } from '@/components/lights-out/LightsGrid';
+import {
+    appendMove,
+    buildReplayData,
+    emptyMoveLog,
+    undoMove,
+    type LightsOutMove,
+} from '@/lib/lights-out/replay-log';
 
 export function LightsOutGame() {
-    const { t } = useTranslation("c-lights-out");
+    const { t } = useTranslation(["c-lights-out", "lights-out-replays", "lights-out-maker"]);
     // Same EST drop day as the hub, leaderboard and every other daily mode; the
     // visitor's local date disagreed with the hub for part of every day.
     const todayKey = formatDateKey(getTodayEST());
@@ -76,6 +88,11 @@ export function LightsOutGame() {
     const [bestMoves, setBestMoves] = useState<number | null>(null);
     const [optimalMoves, setOptimalMoves] = useState<number | null>(null);
 
+    // The ordered cells toggled in this attempt, kept for "Save replay"; cleared on restart.
+    const [moveLog, setMoveLog] = useState<LightsOutMove[]>(emptyMoveLog);
+    const [startedAt, setStartedAt] = useState<number | null>(null);
+    const [solveMs, setSolveMs] = useState(0);
+
     // Past puzzles
     const [showHistory, setShowHistory] = useState(false);
 
@@ -92,6 +109,9 @@ export function LightsOutGame() {
         setSolved(false);
         setGaveUp(false);
         setMoveHistory([]);
+        setMoveLog(emptyMoveLog());
+        setStartedAt(null);
+        setSolveMs(0);
         setHintedCell(null);
         setHintsUsed(loadHintsUsed(dateKey));
 
@@ -135,7 +155,7 @@ export function LightsOutGame() {
 
         fetchResultFromServer('lights-out', dateKey).then(serverResult => {
             if (serverResult?.resultJson) {
-                const data = serverResult.resultJson;
+                const data = readLightsOutResult(serverResult.resultJson);
                 const serverMoves = data.moves ?? serverResult.score;
                 const serverDnf = data.dnf ?? false;
                 const serverHintUsed = data.hintUsed ?? false;
@@ -180,6 +200,10 @@ export function LightsOutGame() {
         if (!isActiveCell(shape, r, c)) return;
 
         setMoveHistory((prev) => [...prev, grid.map((row) => [...row])]);
+        setMoveLog((prev) => appendMove(prev, r, c));
+        const now = Date.now();
+        const began = startedAt ?? now;
+        if (startedAt == null) setStartedAt(now);
         const next = toggleCellInGrid(grid, r, c, shape);
         setGrid(next);
         const newMoves = moves + 1;
@@ -187,6 +211,7 @@ export function LightsOutGame() {
 
         if (isSolved(next, shape)) {
             setSolved(true);
+            setSolveMs(now - began);
             const prevBest = loadSave(dateKey)?.moves;
             const isNewBest = prevBest == null || newMoves < prevBest;
             if (isNewBest) setBestMoves(newMoves);
@@ -209,6 +234,7 @@ export function LightsOutGame() {
         if (!grid || solved || moveHistory.length === 0) return;
         const prev = moveHistory[moveHistory.length - 1];
         setMoveHistory((h) => h.slice(0, -1));
+        setMoveLog((log) => undoMove(log));
         setGrid(prev);
         setMoves((m) => m - 1);
         saveProgress(dateKey, moves - 1, false);
@@ -269,10 +295,6 @@ export function LightsOutGame() {
         );
     }
 
-    const isTriangle = shape.type === 'triangle';
-    const isCustom = shape.type === 'custom';
-    const gridCols = shape.type === 'rect' ? shape.cols : shape.type === 'custom' ? shape.cols : shape.size;
-    const gridRows = shape.type === 'rect' ? shape.rows : shape.type === 'custom' ? shape.rows : shape.size;
 
     const rating = solved && optimalMoves != null
         ? getPerformanceRating(moves, optimalMoves, gaveUp)
@@ -283,11 +305,16 @@ export function LightsOutGame() {
             ? generateShareText(dateKey, shape, moves, optimalMoves, gaveUp, hintsUsed > 0)
             : '';
 
-    const cellBase =
-        'touch-manipulation rounded-site-sm transition-colors duration-site-fast disabled:cursor-default';
-    const cellState = (on: boolean) =>
-        on ? 'bg-site-warning text-site-warning-fg' : 'border border-site-border bg-site-bg-subtle';
-    const hintRing = 'ring-2 ring-site-accent ring-offset-2 ring-offset-site-surface animate-pulse';
+    // A solve restored from a saved result has no log, so only a solve played here can be saved. The post text is
+    // in the player's language ("Lights Out, 2026-11-22: solved in 9 moves").
+    const replayData = solved && !gaveUp ? buildReplayData(seed, moveLog, moves) : null;
+    const replayShareText = t('replay-share-text', {
+        ns: 'lights-out-replays',
+        defaultValue: 'Lights Out, {{date}}: solved in {{count}} moves',
+        defaultValue_one: 'Lights Out, {{date}}: solved in {{count}} move',
+        date: dateKey,
+        count: moves,
+    });
 
     // The board arrives into the loading frame: the column fades in once it is built (M9).
     return (
@@ -332,88 +359,14 @@ export function LightsOutGame() {
 
                 {/* Grid */}
                 <div className="surface-panel mx-auto w-full max-w-xs rounded-site p-5">
-                    {isTriangle ? (
-                        <div className="flex flex-col items-center gap-2 py-2">
-                            {grid.map((row, r) => (
-                                <div key={r} className="flex justify-center gap-2">
-                                    {row.map((on, c) => {
-                                        const isHinted = hintedCell?.[0] === r && hintedCell?.[1] === c;
-                                        return (
-                                            <button
-                                                key={`${r}-${c}`}
-                                                type="button"
-                                                onClick={() => handleCellClick(r, c)}
-                                                disabled={solved}
-                                                aria-label={t('cell-label', {
-                                                    defaultValue: 'Light row {{row}}, column {{col}}',
-                                                    row: r + 1,
-                                                    col: c + 1,
-                                                })}
-                                                aria-pressed={on}
-                                                aria-describedby={isHinted ? 'lights-out-hint' : undefined}
-                                                className={`size-10 ${cellBase} ${cellState(on)} ${isHinted ? hintRing : ''} ${solved ? '' : 'cursor-pointer hover:opacity-90 active:scale-95'}`}
-                                            />
-                                        );
-                                    })}
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <div
-                            className="grid w-full gap-2"
-                            style={{
-                                gridTemplateColumns: `repeat(${gridCols}, 1fr)`,
-                                gridTemplateRows: `repeat(${gridRows}, 1fr)`,
-                                aspectRatio: `${gridCols} / ${gridRows}`,
-                            }}
-                        >
-                            {grid.map((row, r) =>
-                                row.map((on, c) => {
-                                    const active = isActiveCell(shape, r, c);
-                                    const isHinted = hintedCell?.[0] === r && hintedCell?.[1] === c;
-
-                                    if (isCustom && !active) {
-                                        return <div key={`${r}-${c}`} />;
-                                    }
-
-                                    return (
-                                        <button
-                                            key={`${r}-${c}`}
-                                            type="button"
-                                            onClick={() => handleCellClick(r, c)}
-                                            disabled={solved || !active}
-                                            // The grid was 25 nameless buttons whose only
-                                            // state was a colour — unplayable without
-                                            // sight, and the hint was a ring with no
-                                            // non-colour equivalent. Each cell now names
-                                            // itself, reports its on/off state, and says
-                                            // when it is the hinted one.
-                                            aria-label={t('cell-label', {
-                                                defaultValue: 'Light row {{row}}, column {{col}}',
-                                                row: r + 1,
-                                                col: c + 1,
-                                            })}
-                                            aria-pressed={on}
-                                            aria-describedby={isHinted ? 'lights-out-hint' : undefined}
-                                            className={`relative min-h-0 ${cellBase} ${cellState(on)} ${isHinted ? hintRing : ''} ${!solved && active ? 'cursor-pointer hover:opacity-90 active:scale-95' : ''}`}
-                                        >
-                                            {/* A shape, not just a ring: the hint has to
-                                                survive both colour-blindness and a
-                                                greyscale display. */}
-                                            {isHinted ? (
-                                                <span
-                                                    aria-hidden
-                                                    className="pointer-events-none absolute inset-0 flex items-center justify-center text-site-accent"
-                                                >
-                                                    <Sparkles className="h-1/3 w-1/3" />
-                                                </span>
-                                            ) : null}
-                                        </button>
-                                    );
-                                })
-                            )}
-                        </div>
-                    )}
+                    <LightsGrid
+                        grid={grid}
+                        shape={shape}
+                        onPress={handleCellClick}
+                        disabled={solved}
+                        hintedCell={hintedCell}
+                        hintId="lights-out-hint"
+                    />
                     {/* Referenced by the hinted cell's aria-describedby, so the hint
                         is announced rather than existing only as a ring. */}
                     <p id="lights-out-hint" className="sr-only">
@@ -464,6 +417,16 @@ export function LightsOutGame() {
                     >
                         <RotateCcw aria-hidden />
                         {t("restart-btn", { defaultValue: "Restart" })}
+                    </Button>
+                </div>
+
+                {/* Entry to the member-made boards: make one, or play what others made. */}
+                <div className="flex flex-wrap items-center justify-center gap-2 border-t border-site-border pt-4">
+                    <Button asChild variant="default">
+                        <Link to="/lights-out/new">{t("make-board", { ns: "lights-out-maker", defaultValue: "Make a board" })}</Link>
+                    </Button>
+                    <Button asChild variant="default">
+                        <Link to="/lights-out/boards">{t("members-boards", { ns: "lights-out-maker", defaultValue: "Members' boards" })}</Link>
                     </Button>
                 </div>
             </div>
@@ -533,7 +496,16 @@ export function LightsOutGame() {
                                 </PuzzleSection>
                             )}
 
-                            <PuzzleShareRow shareText={shareText} disabled={!shareText} />
+                            <PuzzleShareRow gameMode="lights-out" shareText={shareText} disabled={!shareText} />
+                            {replayData && (
+                                <SaveReplayButton
+                                    game="lights-out"
+                                    data={replayData}
+                                    score={moves}
+                                    durationMs={solveMs}
+                                    shareText={replayShareText}
+                                />
+                            )}
                             <PuzzleFootnote>
                                 {isToday
                                     ? t("new-puzzle-tomorrow", { defaultValue: "A new puzzle unlocks tomorrow — same for everyone worldwide." })
@@ -543,6 +515,8 @@ export function LightsOutGame() {
                     </motion.div>
                 )}
             </AnimatePresence>
+
+            {isToday && solved && !gaveUp && <FewestMovesToday seed={seed} />}
 
             {/* Leaderboard — generic component, only for today's puzzle */}
             {isToday && (

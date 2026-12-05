@@ -7,10 +7,10 @@
  *   - Idempotent: only keys that are missing, or whose English changed since
  *     they were translated, are sent. locales/<lng>/.sources.<ns>.json records
  *     the English each translation was made from, so human edits survive.
- *   - Paid work is reused: I18N_REUSE_DIR names catalogs from earlier runs (the
- *     i18n-translate workflow points it at the older `i18n/*` branches that
- *     scripts/i18n-collect-reuse.ts gathers). Any of their translations made
- *     from today's English is adopted instead of re-sent.
+ *   - Paid work is reused: I18N_REUSE_DIR names catalogs from earlier runs (a
+ *     directory shaped like `locales/`; the workflow no longer sets it, it was for the
+ *     per-run `i18n/*` branches the previous pipeline left). Any of their translations
+ *     made from today's English is adopted instead of re-sent.
  *   - Identical English is sent once per locale: a string that already has a
  *     current translation under any key is copied, and one that appears under
  *     several untranslated keys is sent once and fanned out.
@@ -22,7 +22,7 @@
  *
  * Env:
  *   DEEPSEEK_API_KEY   required unless I18N_DRY_RUN or I18N_REUSE_ONLY
- *   RMHARK_AI_MODEL    model id (default "deepseek-chat")
+ *   DEEPSEEK_FLASH_MODEL  model id (default "deepseek-flash"; thinking is off)
  *   I18N_BATCH         keys per request (default 40)
  *   I18N_CONCURRENCY   requests in flight (default 8)
  *   I18N_LOCALES       comma-separated locales to run (default: every shipped
@@ -58,6 +58,7 @@ import {
   type Catalog,
   type CatalogPlan,
 } from '../lib/i18n/diff.ts';
+import { DEEPSEEK_FLASH } from '../lib/ai/deepseek-models.ts';
 
 const ROOT = join(process.cwd(), 'locales');
 const REUSE = (process.env.I18N_REUSE_DIR ?? '')
@@ -66,7 +67,7 @@ const REUSE = (process.env.I18N_REUSE_DIR ?? '')
   .filter(Boolean);
 const DRY_RUN = process.env.I18N_DRY_RUN === '1';
 const REUSE_ONLY = process.env.I18N_REUSE_ONLY === '1';
-const MODEL = process.env.RMHARK_AI_MODEL || 'deepseek-chat';
+const MODEL = DEEPSEEK_FLASH.model;
 const BATCH = Math.max(1, Number(process.env.I18N_BATCH || 40));
 // How many batch requests to keep in flight at once. DeepSeek tolerates several
 // concurrent requests; raise it to go faster, lower it if you hit rate limits.
@@ -116,7 +117,7 @@ async function translateBatch(entries: Catalog, target: string): Promise<Catalog
   const keys = Object.keys(entries);
   if (keys.length === 0) return {};
   const res = await client.chat.completions.create({
-    model: MODEL,
+    ...DEEPSEEK_FLASH,
     messages: [
       { role: 'system', content: systemPrompt(target) },
       { role: 'user', content: JSON.stringify(entries) },

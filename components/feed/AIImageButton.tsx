@@ -1,5 +1,5 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { AI_IMAGE_TIMEOUT_MS, api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import { aiGenerateImageApi } from '@/lib/feed/compose-assist.contract';
 /* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
 import { useState } from'react';
@@ -45,6 +45,7 @@ export function useAiImage(
  generateImage: AiImageGenerate = feedImage,
 ) {
  const { t } = useTranslation('feed');
+ const refusalText = useRefusalText();
  const [loading, setLoading] = useState(false);
  const [error, setError] = useState<string | null>(null);
 
@@ -59,7 +60,7 @@ export function useAiImage(
  }
  return null;
  } catch (e) {
- const message = serverError(e) || t('ai-image-failed', { defaultValue:'Failed to generate image'});
+ const message = refusalText.maybe(e) || t('ai-image-failed', { defaultValue:'Failed to generate image'});
  setError(message);
  return message;
  } finally {
@@ -72,7 +73,7 @@ export function useAiImage(
 
 /**
  * A wand button that asks xAI to generate an image for the post and hands the
- * resulting feed URL back to the composer. HARD-R+ only — the composer passes
+ * resulting feed URL back to the composer. Pro+ only — the composer passes
  * `locked`for lower tiers so they see the feature (greyed out) and an upgrade
  * nudge; the server re-checks the tier regardless.
  */
@@ -156,7 +157,7 @@ export function AIImageUpgradeDialog({ onClose }: { onClose: () => void }) {
  <DialogDescription className="mx-auto mt-2 max-w-xs">
  {t('ai-image-upgrade-body', {
  defaultValue:
-'Turn your posts into eye-catching art. Generate custom AI images straight from the composer — available on HARD-R and above.',
+'Turn your posts into eye-catching art. Generate custom AI images straight from the composer — available on Pro and above.',
  })}
  </DialogDescription>
  <div className="mt-6 flex flex-col gap-2">

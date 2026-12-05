@@ -30,7 +30,8 @@ export type EpubInit = {
 };
 export type EpubTheme = 'light' | 'sepia' | 'dark';
 
-const THEME_COLORS: Record<EpubTheme, { bg: string; fg: string }> = {
+/** The page colours of each reading theme; the settings swatches show the same values. */
+export const THEME_COLORS: Record<EpubTheme, { bg: string; fg: string }> = {
   light: { bg: '#ffffff', fg: '#1a1a1a' },
   sepia: { bg: '#f4ecd8', fg: '#3a2f23' },
   dark: { bg: '#15151a', fg: '#d7d7db' },
@@ -183,6 +184,18 @@ export class EpubRasterStore {
       return typeof section?.index === 'number' ? section.index : 0;
     } catch {
       return 0;
+    }
+  }
+
+  /** 1-based page on which a chapter (0-based spine index) starts. */
+  pageForChapter(index: number): number {
+    try {
+      const section = this.book.spine.get(index);
+      if (!section) return 1;
+      const loc = this.book.locations.locationFromCfi(`epubcfi(${section.cfiBase}!/4/2)`);
+      return typeof loc === 'number' && loc >= 0 ? loc + 1 : 1;
+    } catch {
+      return 1;
     }
   }
 

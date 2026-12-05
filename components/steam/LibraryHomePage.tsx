@@ -11,11 +11,15 @@ import {
   groupRail,
 } from '@/lib/games/library';
 import { CAPSULE_SIZES, TitleArt } from './TitleArt';
+import { capsuleTilt } from './tilt';
+import { FriendActivity } from './FriendActivity';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const layoutApi =
   getRouteApi(
     '/games/_library',
   );
+const indexApi = getRouteApi('/games/_library/');
 
 const SHELF_SIZE = 8;
 
@@ -24,27 +28,53 @@ const SHELF_SIZE = 8;
  * Games" as a grid of the whole catalog.
  */
 export function LibraryHomePage() {
+  const { recentIds, signedIn } = layoutApi.useLoaderData();
+  const { kind = 'all' } = layoutApi.useSearch();
+  const { friends, friendsAt } = indexApi.useLoaderData();
+  return (
+    <LibraryHomeView
+      recentIds={recentIds}
+      signedIn={signedIn}
+      kind={kind}
+      friends={friends}
+      friendsAt={friendsAt}
+    />
+  );
+}
+
+/**
+ * The page itself, from plain props, so the library's pending state (./LibraryPending.tsx) can draw the real page
+ * (the catalog is local) while only the member's own shelves wait.
+ */
+export function LibraryHomeView({
+  recentIds,
+  signedIn,
+  kind,
+  friends,
+  friendsAt,
+  recentsPending = false,
+}: {
+  recentIds: string[];
+  signedIn: boolean;
+  kind: 'all' | 'game' | 'app';
+  friends?: React.ComponentProps<typeof FriendActivity>['initial'];
+  friendsAt?: number;
+  /** The member's recents are still on their way: hold the "Recent Games" shelf's place with still capsules. */
+  recentsPending?: boolean;
+}) {
   const {
     t,
   } =
     useTranslation(
       'games-hub',
     );
-  const {
-    recentIds,
-  } =
-    layoutApi.useLoaderData();
-  const {
-    kind = 'all',
-  } =
-    layoutApi.useSearch();
 
   const {
     recent,
     all,
   } =
     useMemo(() => {
-      const items =
+      const filtered =
         filterRail(
           listCuratedBuilds(),
           {
@@ -59,7 +89,7 @@ export function LibraryHomePage() {
         rest,
       } =
         groupRail(
-          items,
+          filtered,
           recentIds,
         );
       return {
@@ -98,7 +128,15 @@ export function LibraryHomePage() {
         )}
       </h1>
 
-      {recent.length >
+      {recentsPending ? (
+        <section aria-labelledby="stm-recent" aria-busy="true">
+          <h2 id="stm-recent" className="stm-shelf-head">
+            {t('steam-recent-games', { defaultValue: 'Recent Games' })}
+            <ChevronDown aria-hidden size={14} />
+          </h2>
+          <CapsulesSkeleton count={SHELF_SIZE} />
+        </section>
+      ) : recent.length >
       0 ? (
         <section aria-labelledby="stm-recent">
           <h2
@@ -126,6 +164,8 @@ export function LibraryHomePage() {
           />
         </section>
       ) : null}
+
+      <FriendActivity signedIn={signedIn} initial={friends} initialAt={friendsAt} />
 
       <section aria-labelledby="stm-all">
         <h2
@@ -190,6 +230,25 @@ export function LibraryHomePage() {
   );
 }
 
+/** The shelf's grid with still covers in it: the same `.stm-capsules` grid, 2:3 art and a name line under each. */
+function CapsulesSkeleton({ count }: { count: number }) {
+  return (
+    <ul className="stm-capsules" aria-hidden>
+      {Array.from({ length: count }, (_, i) => (
+        <li key={i}>
+          <div className="stm-capsule">
+            {/* The art box's own empty ground (`--stm-raised`), at the cover's 2:3. */}
+            <div className="stm-art" />
+            <span className="stm-capsule-name">
+              <Skeleton className="inline-block h-[0.8em] w-3/4 align-middle" />
+            </span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Capsules({
   items,
 }: {
@@ -215,6 +274,7 @@ function Capsules({
                   b.id,
               }}
               className="stm-capsule"
+              {...capsuleTilt}
             >
               <TitleArt
                 build={

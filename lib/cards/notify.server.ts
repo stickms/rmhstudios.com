@@ -1,6 +1,6 @@
 /**
  * Notifications for the Steam-style community features: someone offers you a trade,
- * answers or declines yours, buys your card, or replies to your discussion.
+ * answers or declines yours, or buys your card (replies to a discussion: `lib/games/thread-notices.server.ts`).
  *
  * Always best-effort and always AFTER the transaction commits: `createNotification`
  * swallows its own failures, and a notification must never undo a sale or a trade.
@@ -8,6 +8,7 @@
  * entity type, so the list can group and link them.
  */
 
+import { notice } from '@/lib/notifications/notice-keys';
 import { createNotification } from '@/lib/notifications.server';
 import { cardName } from '@/lib/cards/cards';
 
@@ -20,7 +21,7 @@ export async function notifyTradeOffered(w: Who & { tradeId: string }) {
     actorId: w.actorId,
     entityType: 'card-trade',
     entityId: w.tradeId,
-    preview: 'sent you a trade offer',
+    preview: notice('card-trade-offered', {}),
     link: '/games/trades',
   });
 }
@@ -32,7 +33,7 @@ export async function notifyTradeResolved(w: Who & { tradeId: string; outcome: '
     actorId: w.actorId,
     entityType: 'card-trade',
     entityId: w.tradeId,
-    preview: w.outcome === 'accepted' ? 'accepted your trade offer' : 'declined your trade offer',
+    preview: w.outcome === 'accepted' ? notice('card-trade-accepted', {}) : notice('card-trade-declined', {}),
     link: '/games/trades',
   });
 }
@@ -51,27 +52,8 @@ export async function notifyCardSold(w: {
     actorId: w.buyerId,
     entityType: 'card-sale',
     entityId: w.listingId,
-    preview: `bought your ${cardName(w.gameId, w.cardIndex)} card for ${w.proceeds} coins`,
+    preview: notice('card-sold', { card: cardName(w.gameId, w.cardIndex), coins: w.proceeds }),
     link: '/games/market',
-  });
-}
-
-export async function notifyHubReply(w: {
-  threadAuthorId: string;
-  replierId: string;
-  gameId: string;
-  threadId: string;
-  threadTitle: string;
-}) {
-  await createNotification({
-    type: 'REPLY',
-    userId: w.threadAuthorId,
-    actorId: w.replierId,
-    entityType: 'hub-thread',
-    entityId: w.threadId,
-    preview: `replied to “${w.threadTitle.slice(0, 80)}”`,
-    link: `/games/hub/${w.gameId}/t/${w.threadId}`,
-    dedupeUnread: true,
   });
 }
 
@@ -87,7 +69,7 @@ export async function notifyBuyOrderFilled(w: {
     userId: w.buyerId,
     entityType: 'card-order',
     entityId: w.listingId,
-    preview: `Your buy order for ${cardName(w.gameId, w.cardIndex)} filled for ${w.price} coins`,
+    preview: notice('card-order-filled', { card: cardName(w.gameId, w.cardIndex), coins: w.price }),
     link: '/games/inventory',
   });
 }

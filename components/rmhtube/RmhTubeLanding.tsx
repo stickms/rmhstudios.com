@@ -16,6 +16,10 @@ import { formatRelativeTime } from '@/lib/rmhtube/utils';
 import RmhTubeHeader from '@/components/rmhtube/RmhTubeHeader';
 import type { PublicRoomInfo, RoomHistoryStatus } from '@/lib/rmhtube/types';
 import { useRouter } from '@tanstack/react-router';
+import { ScheduleButton } from '@/components/rmhtube/party/ScheduleDialog';
+import UpcomingParties from '@/components/rmhtube/party/UpcomingParties';
+import HostsYouFollow from '@/components/rmhtube/party/HostsYouFollow';
+import WatchStatsPanel from '@/components/rmhtube/WatchStatsPanel';
 import { useTranslation } from "react-i18next";
 
 export default function RmhTubeLanding() {
@@ -180,6 +184,7 @@ export default function RmhTubeLanding() {
               >
                 {t("create-room", { defaultValue: "Create Room" })}
               </button>
+              <ScheduleButton className="mt-2 w-full py-3 rounded-app-sm font-semibold text-app-text transition-colors border border-app-border hover:bg-app-surface-hover" />
             </div>
 
             {/* Join Room */}
@@ -189,7 +194,7 @@ export default function RmhTubeLanding() {
                 {t("join-room-desc", { defaultValue: "Enter a 6-character room code to join." })}
               </p>
               <form onSubmit={(e) => { e.preventDefault(); handleJoinRoom(); }} className="flex gap-2">
-                <input
+                <input aria-label={t('field-room-code', { defaultValue: 'Room code' })}
                   id="joinCode"
                   name="joinCode"
                   type="text"
@@ -209,6 +214,12 @@ export default function RmhTubeLanding() {
               </form>
             </div>
           </div>
+
+          <UpcomingParties />
+
+          <HostsYouFollow />
+
+          <WatchStatsPanel />
 
           {/* Favorite Rooms (Phase 4) */}
           {favoriteRooms.length > 0 && (

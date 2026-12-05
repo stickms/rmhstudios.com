@@ -1,4 +1,5 @@
 /* eslint-disable local/no-adhoc-spinner -- in-button busy icon: <Spinner> renders role="status" and would join the button accessible name */
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Key, Check, RefreshCw, Trash2, Clock, AlertCircle } from 'lucide-react';
@@ -7,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { CopyButton } from '@/components/ui/copy-button';
 import { tokenExpiry } from '@/lib/rmhcode/token-expiry';
 import { api } from '@/lib/contract/client';
-import { HttpError, serverError } from '@/lib/http';
+import { HttpError } from '@/lib/http';
 import {
   generateRmhCodeTokenApi,
   listRmhCodeTokensApi,
@@ -15,6 +16,8 @@ import {
 } from '@/lib/rmhcode/tokens.contract';
 import { useArrival, useArrivingKeys, ARRIVE } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { IconButton } from '@/components/ui/icon-button';
+import { TokenRowsSkeleton } from './TokenSkeletons';
 
 interface Token {
   id: string;
@@ -26,6 +29,7 @@ interface Token {
 
 export default function TokenGenerator() {
   const { t, i18n } = useTranslation("c-rmhcode");
+  const refusalText = useRefusalText();
   const [tokens, setTokens] = useState<Token[]>([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -63,7 +67,7 @@ export default function TokenGenerator() {
       fetchTokens();
     } catch (e) {
       setError(
-        serverError(e) ??
+        refusalText.maybe(e) ??
           (e instanceof Error && !(e instanceof HttpError) ? e.message : 'Failed to generate token'),
       );
     } finally {
@@ -97,7 +101,7 @@ export default function TokenGenerator() {
       {/* Generate New Token */}
       <div className="space-y-3">
         <div className="flex flex-wrap gap-3">
-          <input
+          <input aria-label={t('field-token-name', { defaultValue: 'Token name' })}
             type="text"
             placeholder={t("token-name-placeholder", { defaultValue: "Token name (optional)" })}
             value={tokenName}
@@ -153,10 +157,9 @@ export default function TokenGenerator() {
       <div>
         <h3 className="text-sm font-medium text-site-text mb-3">{t("your-tokens", { defaultValue: "Your Tokens" })}</h3>
         {loading ? (
-          <div className="space-y-2">
-            {[1, 2].map((i) => (
-              <div key={i} className="h-16 bg-site-surface-hover rounded-site-sm animate-pulse" />
-            ))}
+          <div role="status" aria-busy="true">
+            <span className="sr-only">{t('tokens-loading', { defaultValue: 'Loading your CLI tokens…' })}</span>
+            <TokenRowsSkeleton />
           </div>
         ) : tokens.length === 0 ? (
           <p className={cn('text-sm text-site-text-muted py-4 text-center border border-dashed border-site-border rounded-site-sm', arrival)}>
@@ -168,7 +171,7 @@ export default function TokenGenerator() {
               <div
                 key={token.id}
                 className={cn(
-                  'surface-card flex items-center justify-between p-3 rounded-site-sm',
+                  'flex items-center justify-between border-b border-site-border px-3 py-3',
                   isExpired(token.expiresAt) && 'bg-site-danger/10 border-site-danger/30',
                   isNew(token.id) && ARRIVE,
                 )}
@@ -203,13 +206,7 @@ export default function TokenGenerator() {
                     )}
                   </div>
                 </div>
-                <button
-                  onClick={() => revokeToken(token.id)}
-                  className="p-2 rounded-site-sm hover:bg-site-danger/10 text-site-text-muted hover:text-site-danger transition-colors shrink-0"
-                  aria-label={t("revoke-token-label", { defaultValue: "Revoke token" })}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <IconButton icon={Trash2} label={t("revoke-token-label", { defaultValue: "Revoke token" })} size="icon-sm" className="shrink-0" onClick={() => revokeToken(token.id)} />
               </div>
             ))}
           </div>

@@ -14,6 +14,7 @@
   "challenge-sent": "Challenge sent!",
   "challenge-title-named": "Challenge {{name}}",
   "challenge-title-open": "Post an open challenge",
+  "compete-description": "Challenge anyone to a coin-staked head-to-head match on any skill game.",
   "create": "Create challenge",
   "create-failed": "Could not create challenge",
   "detail-title": "Wager Match",
@@ -21,6 +22,8 @@
   "empty-mine": "You haven't played any wager matches yet.",
   "empty-open": "No open challenges right now. Post one and stake some coins!",
   "game": "Game",
+  "loading-list": "Loading wager matches…",
+  "loading-match": "Loading the match…",
   "new-challenge": "New challenge",
   "not-found": "This match no longer exists.",
   "open-seat": "Open seat",
@@ -39,6 +42,5 @@
   "tab-open": "Open challenges",
   "title": "Wager Matches",
   "vs": "vs",
-  "who-won": "Who won?",
-  "compete-description": "Challenge anyone to a coin-staked head-to-head match on any skill game."
+  "who-won": "Who won?"
 }

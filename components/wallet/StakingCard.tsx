@@ -1,15 +1,18 @@
 /* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
 import { useEffect, useState, useCallback } from'react';
 import { useTranslation } from'react-i18next';
+import { toast } from '@/lib/toast';
 import { api } from '@/lib/contract/client';
 import { getStakeApi } from '@/lib/staking/staking.contract';
-import { Loader2, PiggyBank, TrendingUp } from'lucide-react';
+import { Loader2, TrendingUp } from'lucide-react';
 import { Button } from'@/components/ui/button';
 import { Switch } from'@/components/ui/switch';
-import { Spinner } from'@/components/ui/spinner';
+import { Input } from '@/components/ui/input';
 import { CoinIcon } from'@/components/ui/CoinIcon';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { VaultHead, VaultPending } from './WalletPanelPending';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 interface Stake {
  principal: number;
@@ -19,9 +22,7 @@ interface Stake {
  balance: number;
 }
 
-const fmt = (n: number) => n.toLocaleString();
-
-export function StakingCard() {
+export function StakingCard() { const fmt = useLocaleFormat().number; 
  const { t } = useTranslation('feed');
  const [data, setData] = useState<Stake | null>(null);
  const [loading, setLoading] = useState(true);
@@ -66,38 +67,35 @@ export function StakingCard() {
  await load();
  } else {
  const b = await res.json().catch(() => ({}));
- if (b?.error) alert(b.error);
+ if (b?.error) toast.error(b.error);
  }
  } finally {
  setBusy(null);
  }
  }
 
- if (loading) {
+ // The heading, the stat cells and the controls (disabled) hold while the stake loads (WalletPanelPending.tsx). A
+ // failed read used to drop the whole vault; it now says so under the heading.
+ if (loading) return <VaultPending />;
+ if (!data) {
  return (
- <section className="rounded-site p-5">
- <div className="flex justify-center py-4">
- <Spinner size={20} />
- </div>
+ <section className="py-5">
+ <VaultHead />
+ <p className="text-sm text-site-text-muted">{t('vault-error', { defaultValue: "Couldn't load your vault. Try again later." })}</p>
  </section>
  );
  }
- if (!data) return null;
 
  const amt = parseInt(amount, 10);
  const validAmt = Number.isFinite(amt) && amt > 0;
 
  return (
- <section className={cn('rounded-site p-5', arrival)}>
- <div className="mb-3 flex items-center justify-between">
- <div className="flex items-center gap-2">
- <PiggyBank className="h-4 w-4 text-site-accent"/>
- <h2 className="text-sm font-semibold text-site-text">{t("coin-vault", { defaultValue:"Coin vault"})}</h2>
- </div>
+ <section className={cn('py-5', arrival)}>
+ <VaultHead>
  <span className="inline-flex items-center gap-1 rounded-full bg-site-accent/15 px-2 py-0.5 text-xs font-semibold text-site-accent">
  <TrendingUp className="h-3 w-3"/> {(data.apr * 100).toFixed(0)}% APR
  </span>
- </div>
+ </VaultHead>
 
  <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-3">
  <div className="rounded-site-sm bg-site-bg p-2">
@@ -121,14 +119,13 @@ export function StakingCard() {
  </div>
 
  <div className="mt-3 flex items-center gap-2">
- <input
+ <Input
  type="number"
  min={1}
  value={amount}
  onChange={(e) => setAmount(e.target.value)}
  placeholder={t("amount-placeholder", { defaultValue:"Amount"})}
  aria-label={t("coins-aria-label", { defaultValue:"Coins to stake or unstake"})}
- className="surface-field border w-full rounded-site-sm px-2.5 py-1.5 text-sm text-site-text outline-none focus:border-site-accent"
  />
  <Button
  size="sm"
@@ -162,14 +159,10 @@ export function StakingCard() {
  />
  </div>
  {data.accrued > 0 && (
- <button
- onClick={() => act('/api/staking/withdraw', { amount: 0 },'claim')}
- disabled={busy !== null}
- className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-site-accent hover:underline disabled:opacity-50"
- >
+ <Button variant="ghost" size="xs" onClick={() => act('/api/staking/withdraw', { amount: 0 },'claim')} disabled={busy !== null}>
  {busy ==='claim'? <Loader2 className="h-3 w-3 animate-spin"/> : <CoinIcon className="h-3 w-3"/>}
  {t("claim-interest", { accrued: fmt(data.accrued), defaultValue:"Claim {{accrued}} interest"})}
- </button>
+ </Button>
  )}
  </section>
  );

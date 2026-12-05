@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["crates/rmx-core", "crates/rmx-sim", "crates/rmx-server"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+publish = false
+
+[profile.release]
+debug = false
+# A panic on the engine thread must end the process: compose restarts it and it recovers from snapshot + journal.
+# Unwinding would leave the HTTP server up in front of a dead engine, answering 503 until someone restarts it.
+panic = "abort"

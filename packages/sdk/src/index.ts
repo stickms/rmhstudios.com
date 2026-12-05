@@ -39,18 +39,22 @@ export interface ListMyNotificationsArgs {
   limit?: number;
   /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
   cursor?: string;
+  /** When `true`, only unread notifications. */
+  unread?: boolean;
 }
 
-export type ListMyNotificationsResponse = { data: { id: string; type: string; actor: { id: string; name: string; handle: string; image: string }; preview: unknown; link: string; read: boolean; createdAt: string }[]; nextCursor: string | null };
+export type ListMyNotificationsResponse = { data: { id: string; type: string; actor: { id: string; name: string; handle: string; image: string }; preview: unknown; key: string | null; params: Record<string, string | number> | null; link: string; read: boolean; createdAt: string }[]; nextCursor: string | null };
 
 export interface ListMyBookmarksArgs {
   /** Page size, 1–50 (default 20). */
   limit?: number;
   /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
   cursor?: string;
+  /** Only bookmarks made after this ISO 8601 instant. */
+  since?: string;
 }
 
-export type ListMyBookmarksResponse = { data: { id: string; content: string; audience: string; createdAt: string; metrics: { likes: number; comments: number; reposts: number; views: number }; author: { id: string; name: string; handle: string; image: string }; bookmarkedAt: string }[]; nextCursor: string | null };
+export type ListMyBookmarksResponse = { data: { id: string; content: string; audience: string; sensitive: boolean; contentWarning: string | null; createdAt: string; metrics: { likes: number; comments: number; reposts: number; views: number }; author: { id: string; name: string; handle: string; image: string }; bookmarkedAt: string }[]; nextCursor: string | null };
 
 export interface ListMyFollowingArgs {
   /** Page size, 1–50 (default 20). */
@@ -77,7 +81,7 @@ export interface ListMyPostsArgs {
   cursor?: string;
 }
 
-export type ListMyPostsResponse = { data: { id: string; content: string; audience: string; createdAt: string; metrics: { likes: number; comments: number; reposts: number; views: number } }[]; nextCursor: string };
+export type ListMyPostsResponse = { data: { id: string; content: string; audience: string; sensitive: boolean; contentWarning: string | null; createdAt: string; metrics: { likes: number; comments: number; reposts: number; views: number }; pinnedOrder: number | null }[]; nextCursor: string };
 
 export interface CreatePostBody {
   /** 1–280 characters. Optional if at least one `media_ids` entry is supplied. */
@@ -86,6 +90,14 @@ export interface CreatePostBody {
   media_ids?: string[];
   /** `PUBLIC` (default), `FOLLOWERS`, or `PRIVATE`. */
   audience?: string;
+  /** Post into this community instead of only your timeline. Needs the `write:communities` scope as well as `write:posts`, and you must be a member. The community's own rules apply (flair, verification, AutoMod, image descriptions, bans and timeouts): a held post answers `202` with `{ "status": "held", "id": … }`, an AutoMod removal `422` with the rule name, and a refusal the gate's `code` (a ban or timeout also carries `endsAt`). */
+  communityId?: string;
+  /** A flair of that community (needs `communityId`); required when the community requires one. */
+  flairId?: string;
+  /** With `communityId`: a description for each `media_ids` image, in order. A community can require one on every image. */
+  media_alts?: string[];
+  /** A poll on the post (not with `communityId`): `question`, 2 to 4 `options` (strings), optional `multiSelect` and `durationHours` (1 to 720). A quiz adds `quiz: true`, `correctIndex` (the zero-based position of the one correct option) and an optional `explanation` of at most 280 characters; a quiz is single choice, so it cannot also set `multiSelect`. A post may carry just a poll, with no `content`. */
+  poll?: { question: string; options: string[]; multiSelect?: boolean; durationHours?: number; quiz?: boolean; correctIndex?: number; explanation?: string };
 }
 
 export interface CreatePostArgs {
@@ -101,7 +113,7 @@ export interface GetPostArgs {
   id: string;
 }
 
-export type GetPostResponse = { id: string; content: string; audience: string; createdAt: string; metrics: { likes: number; comments: number; reposts: number; views: number }; author: { id: string; name: string; handle: string; image: string } };
+export type GetPostResponse = { id: string; content: string; audience: string; sensitive: boolean; contentWarning: string | null; createdAt: string; metrics: { likes: number; comments: number; reposts: number; views: number }; pinnedOrder: number | null; poll: { id: string; question: string; multiSelect: boolean; ranked: boolean; quiz: boolean; correctOptionId: string | null; explanation: string | null; ended: boolean; closesAt: string | null; options: { id: string; text: string }[]; result: { winnerOptionId: string | null; percentOnly: boolean; rounds: { tally: Record<string, number>; eliminatedOptionId: string | null }[] } | null } | null; author: { id: string; name: string; handle: string; image: string } };
 
 export interface DeletePostArgs {
   /** The post id. */
@@ -181,7 +193,7 @@ export interface GetFeedArgs {
   cursor?: string;
 }
 
-export type GetFeedResponse = { data: { id: string; content: string; audience: string; createdAt: string; metrics: { likes: number; comments: number; reposts: number; views: number }; author: { id: string; name: string; handle: string; image: string } }[]; nextCursor: string };
+export type GetFeedResponse = { data: { id: string; content: string; audience: string; sensitive: boolean; contentWarning: string | null; createdAt: string; metrics: { likes: number; comments: number; reposts: number; views: number }; author: { id: string; name: string; handle: string; image: string } }[]; nextCursor: string };
 
 export interface GetUserArgs {
   /** The user’s handle (without @). */
@@ -199,7 +211,7 @@ export interface ListUserPostsArgs {
   cursor?: string;
 }
 
-export type ListUserPostsResponse = { data: { id: string; content: string; audience: string; createdAt: string; metrics: { likes: number; comments: number; reposts: number; views: number }; author: { id: string; name: string; handle: string; image: string } }[]; nextCursor: string | null };
+export type ListUserPostsResponse = { data: { id: string; content: string; audience: string; sensitive: boolean; contentWarning: string | null; createdAt: string; metrics: { likes: number; comments: number; reposts: number; views: number }; author: { id: string; name: string; handle: string; image: string } }[]; nextCursor: string | null };
 
 export interface ListUserFollowersArgs {
   /** The user’s handle. */
@@ -263,7 +275,7 @@ export interface GetBuildArgs {
   slug: string;
 }
 
-export type GetBuildResponse = { slug: string; title: string; description: string; readme: string; repoUrl: unknown; demoUrl: unknown; author: { id: string; name: string; handle: string; image: string }; technologies: string[]; metrics: { likes: number; comments: number; views: number } };
+export type GetBuildResponse = { slug: string; title: string; description: string; readme: string; repoUrl: unknown; demoUrl: unknown; thumbnailAlt: string | null; screenshots: { url: string; width: number; height: number; description: string }[]; author: { id: string; name: string; handle: string; image: string }; technologies: string[]; metrics: { likes: number; comments: number; views: number }; versions: { version: string; changelog: string; createdAt: string }[]; releases: { version: string; changelog: string; commitHash: string; createdAt: string }[] };
 
 export interface ListBlogArgs {
   /** Page size, 1–50 (default 20). */
@@ -307,6 +319,39 @@ export interface GetLeaderboardArgs {
 }
 
 export type GetLeaderboardResponse = { game: string; metric: string; data: { rank: number; username: string; score: number; gamesPlayed: number }[] };
+
+export type ListGamesResponse = { data: { id: string; title: string; description: string; href: string; multiplayer: boolean; tags: string[] }[] };
+
+export type ListMyGamesResponse = { data: { gameId: string; totalMinutes: number; lastPlayedAt: string; minutesLast7Days: number; minutesLast30Days: number }[] };
+
+export interface GetMyGameDaysArgs {
+  /** A game id from `GET /api/v1/games`. */
+  gameId: string;
+  /** First day, ISO date `YYYY-MM-DD` (default: 29 days before `to`). */
+  from?: string;
+  /** Last day, ISO date `YYYY-MM-DD` (default: today, UTC). */
+  to?: string;
+}
+
+export type GetMyGameDaysResponse = { gameId: string; from: string; to: string; data: { date: string; minutes: number }[] };
+
+export interface ListMyAchievementsArgs {
+  /** Only achievements for this game id. */
+  gameId?: string;
+  /** Page size, 1–100 (default 20). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListMyAchievementsResponse = { data: { id: string; gameId: string; title: string; unlockedAt: string; rarityPercent: number }[]; nextCursor: string | null };
+
+export interface ListUserGamesArgs {
+  /** The member’s handle, with or without a leading `@`. */
+  handle: string;
+}
+
+export type ListUserGamesResponse = { data: { gameId: string; totalMinutes: number; lastPlayedAt: string; minutesLast7Days: number; minutesLast30Days: number }[] };
 
 export type ListWebhooksResponse = { data: { id: string; url: string; events: string[]; enabled: boolean; createdAt: string }[] };
 
@@ -360,6 +405,1277 @@ export interface DeleteWebhookArgs {
 
 export type GetOpenApiResponse = { openapi: string; info: { title: string; version: string } };
 
+export interface ListMyPersonalBestsArgs {
+  /** Only this game. */
+  gameId?: string;
+  /** ISO 8601 time; only games whose current best was set at or after it. */
+  since?: string;
+  /** Page size, 1–100 (default 20). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListMyPersonalBestsResponse = { data: { gameId: string; gameTitle: string; score: number; previousScore: number | null; achievedAt: string }[]; nextCursor: string | null };
+
+export interface ListMyDecksArgs {
+  /** Page size, 1–100 (default 20). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListMyDecksResponse = { data: { id: string; title: string; description: string | null; isPublic: boolean; cardCount: number; dueCount: number; suspended: number; updatedAt: string }[]; nextCursor: string | null };
+
+export interface CreateMyDeckBody {
+  /** 1–100 characters. */
+  title?: string;
+  /** Up to 500 characters. */
+  description?: string;
+  /** List the deck in the public marketplace (default false). */
+  isPublic?: boolean;
+}
+
+export interface CreateMyDeckArgs {
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: CreateMyDeckBody;
+}
+
+export type CreateMyDeckResponse = { id: string; title: string; description: string | null; isPublic: boolean; cardCount: number; dueCount: number; suspended: number; updatedAt: string };
+
+export interface GetMyDeckArgs {
+  /** The deck id. */
+  id: string;
+}
+
+export type GetMyDeckResponse = { id: string; title: string; description: string | null; isPublic: boolean; cardCount: number; dueCount: number; suspended: number; updatedAt: string };
+
+export interface UpdateMyDeckBody {
+  /** 1–100 characters. */
+  title?: string;
+  /** Up to 500 characters; empty clears it. */
+  description?: string;
+  /** Public in the marketplace. */
+  isPublic?: boolean;
+}
+
+export interface UpdateMyDeckArgs {
+  /** The deck id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: UpdateMyDeckBody;
+}
+
+export type UpdateMyDeckResponse = { id: string; title: string; description: string | null; isPublic: boolean; cardCount: number; dueCount: number; suspended: number; updatedAt: string };
+
+export interface DeleteMyDeckArgs {
+  /** The deck id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+}
+
+export interface ListMyDeckCardsArgs {
+  /** The deck id. */
+  id: string;
+  /** Page size, 1–100 (default 20). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+  /** Only cards created after this ISO 8601 instant, still in deck order. Editing a card does not change its creation time; deleted cards are in `GET /api/v1/me/deleted?kind=card`. */
+  since?: string;
+}
+
+export type ListMyDeckCardsResponse = { data: { id: string; kind: string; front: string; back: string; position: number; externalId: string | null; frontImage: { url: string; alt: string } | null; backImage: { url: string; alt: string } | null; frontSound: { url: string; transcript: string; durationMs: number } | null; backSound: { url: string; transcript: string; durationMs: number } | null; occlusion: { mode: 'hide-all' | 'hide-one'; masks: { id: number; x: number; y: number; w: number; h: number; label: string }[] } | null }[]; nextCursor: string | null };
+
+export interface CreateMyDeckCardsBody {
+  /** 1–100 cards: `{ kind?, front, back?, externalId?, frontImage?, backImage?, occlusion? }`. `front` and `back` up to 500 characters (a cloze `front` up to 1000; an occlusion card’s `front` is an optional prompt and its `back` an optional note); `externalId` up to 100 characters, unique in the deck. A picture is `{ media_id, alt }`: `media_id` from `POST /api/v1/images` with `surface=flashcard`, `alt` a required description (up to 1,000 characters). A cloze card takes a picture on the back only. An occlusion card needs a front picture (a still image) and `occlusion: { mode: "hide-all" | "hide-one", masks: [{ id?, x, y, w, h, label }] }`: 1–20 masks in picture-relative units (0–1, at least 0.02 wide and tall, inside the picture), `label` the answer (up to 200 characters); a mask with no `id` takes the next free one. */
+  cards?: string[];
+}
+
+export interface CreateMyDeckCardsArgs {
+  /** The deck id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: CreateMyDeckCardsBody;
+}
+
+export type CreateMyDeckCardsResponse = { data: { id: string; kind: string; front: string; back: string; position: number; externalId: string | null; frontImage: { url: string; alt: string } | null; backImage: { url: string; alt: string } | null; frontSound: { url: string; transcript: string; durationMs: number } | null; backSound: { url: string; transcript: string; durationMs: number } | null; occlusion: { mode: 'hide-all' | 'hide-one'; masks: { id: number; x: number; y: number; w: number; h: number; label: string }[] } | null }[]; cardCount: number };
+
+export interface UpdateMyDeckCardBody {
+  /** `basic`, `reversible`, `cloze` or `occlusion`. */
+  kind?: string;
+  /** The front (a cloze card’s whole text; an occlusion card’s optional prompt). */
+  front?: string;
+  /** The back. */
+  back?: string;
+  /** A picture for this side: `{ media_id, alt }`, where `media_id` is an upload of yours from `POST /api/v1/images` with `surface=flashcard` and `alt` is the description a screen reader reads (required, up to 1,000 characters). `null` removes the picture. A cloze card takes a picture on the back only. You can have pictures on at most 500 cards. */
+  frontImage?: Record<string, unknown>;
+  /** The picture on the back, the same shape as `frontImage`. */
+  backImage?: Record<string, unknown>;
+  /** The masks of an occlusion card: `{ mode: "hide-all" | "hide-one", masks: [{ id?, x, y, w, h, label }] }`. Send back the `id`s a read returned so each mask keeps its card’s review history. `null` clears them (a card changed to another kind). */
+  occlusion?: Record<string, unknown>;
+}
+
+export interface UpdateMyDeckCardArgs {
+  /** The deck id. */
+  id: string;
+  /** The card id. */
+  cardId: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: UpdateMyDeckCardBody;
+}
+
+export type UpdateMyDeckCardResponse = { id: string; kind: string; front: string; back: string; position: number; externalId: string | null; frontImage: { url: string; alt: string } | null; backImage: { url: string; alt: string } | null; frontSound: { url: string; transcript: string; durationMs: number } | null; backSound: { url: string; transcript: string; durationMs: number } | null; occlusion: { mode: 'hide-all' | 'hide-one'; masks: { id: number; x: number; y: number; w: number; h: number; label: string }[] } | null };
+
+export interface DeleteMyDeckCardArgs {
+  /** The deck id. */
+  id: string;
+  /** The card id. */
+  cardId: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+}
+
+export interface UpsertMyDeckCardBody {
+  /** `basic` (default), `reversible`, `cloze` or `occlusion`. */
+  kind?: string;
+  /** The front. Optional for an occlusion card, where it is the prompt. */
+  front?: string;
+  /** The back (not used by cloze cards). */
+  back?: string;
+  /** A picture for this side: `{ media_id, alt }`, where `media_id` is an upload of yours from `POST /api/v1/images` with `surface=flashcard` and `alt` is the description a screen reader reads (required, up to 1,000 characters). `null` removes the picture. A cloze card takes a picture on the back only. You can have pictures on at most 500 cards. A side you leave out keeps its picture. */
+  frontImage?: Record<string, unknown>;
+  /** The picture on the back, the same shape as `frontImage`. */
+  backImage?: Record<string, unknown>;
+  /** The masks of an occlusion card, as for `POST …/cards`. Send back the `id`s a read returned so each mask keeps its card’s review history. */
+  occlusion?: Record<string, unknown>;
+}
+
+export interface UpsertMyDeckCardArgs {
+  /** The deck id. */
+  id: string;
+  /** Your own id for the card, up to 100 characters, unique in the deck. */
+  externalId: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: UpsertMyDeckCardBody;
+}
+
+export type UpsertMyDeckCardResponse = { id: string; kind: string; front: string; back: string; position: number; externalId: string; frontImage: { url: string; alt: string } | null; backImage: { url: string; alt: string } | null; frontSound: { url: string; transcript: string; durationMs: number } | null; backSound: { url: string; transcript: string; durationMs: number } | null; occlusion: { mode: 'hide-all' | 'hide-one'; masks: { id: number; x: number; y: number; w: number; h: number; label: string }[] } | null };
+
+export interface GetMyDeckDueArgs {
+  /** The deck id. */
+  id: string;
+}
+
+export type GetMyDeckDueResponse = { deckId: string; dueNow: number; dueNext24h: number; asOf: string };
+
+export interface ListEventsArgs {
+  /** Start of the window, an ISO 8601 date or timestamp (default now). */
+  from?: string;
+  /** End of the window (default 31 days after `from`; at most 31 days after it). */
+  to?: string;
+  /** Only events of this community (id or slug). */
+  community?: string;
+  /** Page size, 1–100 (default 25). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListEventsResponse = { data: { id: string; title: string; description: string; startsAt: string; endsAt: string | null; timeZone: string | null; occurrence: string | null; state: string; note: string | null; repeats: boolean; venueKind: string; venue: string | null; capacity: number | null; communityId: string | null; canceled: boolean; host: { id: string; handle: string; name: string }; cohosts: { id: string; handle: string; name: string }[]; counts: { going: number; maybe: number; waitlisted: number }; yourRsvp: 'going' | 'maybe' | 'waitlisted' | null }[]; nextCursor: string | null };
+
+export interface CreateEventBody {
+  /** 3–120 characters. */
+  title?: string;
+  /** ISO 8601 timestamp with an offset. */
+  starts_at?: string;
+  /** `SPACE`, `TOURNAMENT`, `GAME`, `URL` or `IRL`. */
+  venue_kind?: string;
+  /** Up to 2000 characters. */
+  description?: string;
+  /** ISO 8601 timestamp, after `starts_at`. */
+  ends_at?: string;
+  /** The address (`URL` venues, required) or a place name. */
+  venue?: string;
+  /** Seats, 1–1,000,000. Omit for no limit. */
+  capacity?: number;
+  /** Slug of a community you moderate. */
+  community?: string;
+  /** `public` (default) or `private`. */
+  visibility?: string;
+  /** `W` (weekly) or `M` (monthly). Needs `repeat_tz`. */
+  repeat?: string;
+  /** IANA time zone the repeat follows, e.g. `America/New_York`. */
+  repeat_tz?: string;
+  /** Last date, an ISO 8601 timestamp with an offset. */
+  repeat_until?: string;
+}
+
+export interface CreateEventArgs {
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: CreateEventBody;
+}
+
+export type CreateEventResponse = { id: string; title: string; description: string; startsAt: string; endsAt: string | null; timeZone: string | null; occurrence: string | null; state: string; note: string | null; repeats: boolean; venueKind: string; venue: string | null; capacity: number | null; communityId: string | null; canceled: boolean; host: { id: string; handle: string; name: string }; cohosts: { id: string; handle: string; name: string }[]; counts: { going: number; maybe: number; waitlisted: number }; yourRsvp: 'going' | 'maybe' | 'waitlisted' | null; nextOccurrences: { occurrence: string; startsAt: string; endsAt: string | null; state: string; note: string | null }[]; updates: { id: string; body: string; occurrence: string | null; createdAt: string }[] };
+
+export interface GetEventArgs {
+  /** The event id. */
+  id: string;
+}
+
+export type GetEventResponse = { id: string; title: string; description: string; startsAt: string; endsAt: string | null; timeZone: string | null; occurrence: string | null; state: string; note: string | null; repeats: boolean; venueKind: string; venue: string | null; capacity: number | null; communityId: string | null; canceled: boolean; host: { id: string; handle: string; name: string }; cohosts: { id: string; handle: string; name: string }[]; counts: { going: number; maybe: number; waitlisted: number }; yourRsvp: 'going' | 'maybe' | 'waitlisted' | null; nextOccurrences: { occurrence: string; startsAt: string; endsAt: string; state: string; note: string }[]; updates: { id: string; body: string; occurrence: string | null; createdAt: string }[] };
+
+export interface UpdateEventBody {
+  /** 3–120 characters. */
+  title?: string;
+  /** Up to 2000 characters. */
+  description?: string;
+  /** ISO 8601 timestamp with an offset. */
+  starts_at?: string;
+  /** ISO 8601 timestamp, or `null` to clear. */
+  ends_at?: string;
+  /** `SPACE`, `TOURNAMENT`, `GAME`, `URL` or `IRL`. */
+  venue_kind?: string;
+  /** The address or place name, or `null` to clear. */
+  venue?: string;
+  /** Seats, or `null` for no limit. */
+  capacity?: number;
+  /** `W` or `M` (needs `repeat_tz`), or `null` to stop repeating. Host only. */
+  repeat?: string;
+  /** IANA time zone the repeat follows. */
+  repeat_tz?: string;
+  /** Last date, an ISO 8601 timestamp with an offset. */
+  repeat_until?: string;
+}
+
+export interface UpdateEventArgs {
+  /** The event id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: UpdateEventBody;
+}
+
+export type UpdateEventResponse = { id: string; title: string; description: string; startsAt: string; endsAt: string | null; timeZone: string | null; occurrence: string | null; state: string; note: string | null; repeats: boolean; venueKind: string; venue: string | null; capacity: number | null; communityId: string | null; canceled: boolean; host: { id: string; handle: string; name: string }; cohosts: { id: string; handle: string; name: string }[]; counts: { going: number; maybe: number; waitlisted: number }; yourRsvp: 'going' | 'maybe' | 'waitlisted' | null; nextOccurrences: { occurrence: string; startsAt: string; endsAt: string | null; state: string; note: string | null }[]; updates: { id: string; body: string; occurrence: string | null; createdAt: string }[] };
+
+export interface ListEventAttendeesArgs {
+  /** The event id. */
+  id: string;
+  /** The date's original start, an ISO 8601 timestamp (repeating events). */
+  occurrence?: string;
+  /** Page size, 1–100 (default 25). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListEventAttendeesResponse = { data: { id: string; handle: string; name: string; status: string }[]; nextCursor: string | null };
+
+export interface ListMyEventsArgs {
+  /** Start of the window, an ISO 8601 date or timestamp (default now). */
+  from?: string;
+  /** End of the window (default 31 days after `from`; at most 31 days after it). */
+  to?: string;
+  /** Page size, 1–100 (default 25). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListMyEventsResponse = { data: { id: string; title: string; description: string; startsAt: string; endsAt: string | null; timeZone: string | null; occurrence: string | null; state: string; note: string | null; repeats: boolean; venueKind: string; venue: string | null; capacity: number | null; communityId: string | null; canceled: boolean; host: { id: string; handle: string; name: string }; cohosts: { id: string; handle: string; name: string }[]; counts: { going: number; maybe: number; waitlisted: number }; yourRsvp: 'going' | 'maybe' | 'waitlisted' | null }[]; nextCursor: string | null };
+
+export interface RsvpToEventBody {
+  /** `going` or `maybe`. */
+  status?: string;
+  /** The date's original start, an ISO 8601 timestamp (repeating events). */
+  occurrence?: string;
+  /** Answer for every date of a repeating event. */
+  everyTime?: boolean;
+}
+
+export interface RsvpToEventArgs {
+  /** The event id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: RsvpToEventBody;
+}
+
+export type RsvpToEventResponse = { eventId: string; status: string; occurrence: string | null; everyTime: boolean; counts: { going: number; maybe: number; waitlisted: number }; waitlistPosition: number | null };
+
+export interface CancelEventRsvpArgs {
+  /** The event id. */
+  id: string;
+  /** The date's original start, an ISO 8601 timestamp (repeating events). */
+  occurrence?: string;
+  /** `true` to leave the whole series. */
+  everyTime?: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+}
+
+export type CancelEventRsvpResponse = { eventId: string; status: string; occurrence: string | null; everyTime: boolean; counts: { going: number; maybe: number; waitlisted: number }; waitlistPosition: number | null };
+
+export interface ListMyCommunitiesArgs {
+  /** Page size, 1–50 (default 20). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListMyCommunitiesResponse = { data: { id: string; slug: string; name: string; icon: string; isPrivate: boolean; memberCount: number; role: string; joinedAt: string }[]; nextCursor: string | null };
+
+export interface GetCommunityArgs {
+  /** The community slug. */
+  slug: string;
+}
+
+export type GetCommunityResponse = { id: string; slug: string; name: string; description: string; icon: string; color: string; isPrivate: boolean; memberCount: number; createdAt: string; isMember: boolean; role: string; posting: { verification: { level: string; value: number }; flairRequired: boolean; requireImageAlt: boolean }; flairs: { id: string; name: string; color: string }[] };
+
+export interface GetCommunityRulesArgs {
+  /** The community slug. */
+  slug: string;
+}
+
+export type GetCommunityRulesResponse = { data: { id: string; position: number; title: string; description: string }[] };
+
+export interface ListCommunityPostsArgs {
+  /** The community slug. */
+  slug: string;
+  /** Page size, 1–50 (default 20). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+  /** Only posts with this flair id. */
+  flair?: string;
+}
+
+export type ListCommunityPostsResponse = { data: { id: string; content: string; imageUrls: unknown[]; imageAlts: unknown[]; gifUrl: string | null; gifAlt: string | null; sensitive: boolean; contentWarning: string | null; pinnedReplyId: string | null; pinned: boolean; createdAt: string; author: { id: string; name: string; handle: string; image: string }; metrics: { likes: number; comments: number; reposts: number; views: number }; flair: { id: string; name: string; color: string } }[]; nextCursor: string | null };
+
+export interface ListMyHighlightsArgs {
+  /** Page size, 1–100 (default 30). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor`. */
+  cursor?: string;
+  /** Only `library`, `blog` or `news` highlights. */
+  kind?: string;
+  /** Only highlights updated after this ISO 8601 instant, oldest update first. */
+  since?: string;
+  /** `true` for highlights with a note, `false` for those without. */
+  hasNote?: boolean;
+  /** `public` or `private`. */
+  visibility?: string;
+}
+
+export type ListMyHighlightsResponse = { data: { id: string; kind: string; key: string; document: { title: string; url: string } | null; quote: string; note: string | null; isPublic: boolean; createdAt: string; updatedAt: string }[]; nextCursor: string | null };
+
+export interface UpdateMyHighlightBody {
+  /** Up to 2000 characters; null or empty clears it. */
+  note?: string;
+  /** Show the highlight and its note publicly. */
+  isPublic?: boolean;
+}
+
+export interface UpdateMyHighlightArgs {
+  /** The highlight id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: UpdateMyHighlightBody;
+}
+
+export type UpdateMyHighlightResponse = { id: string; kind: string; key: string; document: { title: string; url: string } | null; quote: string; note: string | null; isPublic: boolean; createdAt: string; updatedAt: string };
+
+export interface DeleteMyHighlightArgs {
+  /** The highlight id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+}
+
+export interface ListMyShelvesArgs {
+  /** `want`, `reading` or `read`. */
+  shelf?: string;
+}
+
+export type ListMyShelvesResponse = { data: { slug: string; title: string; shelf: string; pages: number; finishedAt: string | null; updatedAt: string }[] };
+
+export interface SetMyShelfBody {
+  /** `want`, `reading` or `read`. */
+  shelf?: string;
+  /** Page count, used only when the book has none of its own. */
+  pages?: number;
+  /** ISO 8601 finish date; only with `read`, not in the future. */
+  finishedAt?: string;
+}
+
+export interface SetMyShelfArgs {
+  /** The library book slug. */
+  slug: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: SetMyShelfBody;
+}
+
+export type SetMyShelfResponse = { slug: string; title: string; shelf: string; pages: number; finishedAt: string | null; updatedAt: string };
+
+export interface RemoveMyShelfArgs {
+  /** The library book slug. */
+  slug: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+}
+
+export interface GetMyReadingGoalArgs {
+  /** The year, 2000–2200 (default the current UTC year). */
+  year?: number;
+}
+
+export type GetMyReadingGoalResponse = { year: number; goal: { unit: 'books' | 'pages'; target: number; books: number; pages: number; done: number } | null };
+
+export interface ListTournamentsArgs {
+  /** Only tournaments in this status. */
+  status?: string;
+  /** Only tournaments of this game id. */
+  game?: string;
+  /** Page size, 1–100 (default 25). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListTournamentsResponse = { data: { id: string; name: string; gameId: string; gameTitle: string | null; format: string; status: string; entryFeeCoins: number; prizePoolCoins: number; minPlayers: number; maxPlayers: number; playerCount: number; swissRounds: number | null; seeding: string; startsAt: string | null; checkInMinutes: number | null; checkInOpensAt: string | null; matchDeadlineHours: number | null; startedAt: string | null; completedAt: string | null; createdAt: string; host: { handle: string; name: string } }[]; nextCursor: string | null };
+
+export interface GetTournamentArgs {
+  /** The tournament id. */
+  id: string;
+}
+
+export type GetTournamentResponse = { id: string; name: string; gameId: string; gameTitle: string | null; format: string; status: string; entryFeeCoins: number; prizePoolCoins: number; minPlayers: number; maxPlayers: number; playerCount: number; swissRounds: number | null; seeding: string; startsAt: string | null; checkInMinutes: number | null; checkInOpensAt: string | null; matchDeadlineHours: number | null; startedAt: string | null; completedAt: string | null; createdAt: string; host: { handle: string; name: string }; you: { entered: boolean; checkedIn: boolean } };
+
+export interface ListTournamentMatchesArgs {
+  /** The tournament id. */
+  id: string;
+  /** Page size, 1–200 (default 100). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListTournamentMatchesResponse = { data: { id: string; round: number; slot: number; bracket: string; state: string; playerA: { entrantId: string; seed: number | null; handle: string; name: string } | null; playerB: { entrantId: string; seed: number | null; handle: string; name: string } | null; winnerEntrantId: string | null; resultSource: string | null; scheduledAt: string | null; deadlineAt: string | null; claim: { state: 'open' | 'disputed'; winnerEntrantId: string | null; claimedByEntrantId: string | null; claimedAt: string | null; answerBy: string | null } | null }[]; nextCursor: string | null };
+
+export interface ListMyTournamentsArgs {
+  /** Only tournaments in this status. */
+  status?: string;
+  /** Page size, 1–100 (default 25). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListMyTournamentsResponse = { data: { tournament: { id: string; name: string; gameId: string; gameTitle: string | null; format: string; status: string; entryFeeCoins: number; prizePoolCoins: number; minPlayers: number; maxPlayers: number; playerCount: number; swissRounds: number | null; seeding: string; startsAt: string | null; checkInMinutes: number | null; checkInOpensAt: string | null; matchDeadlineHours: number | null; startedAt: string | null; completedAt: string | null; createdAt: string; host: { handle: string; name: string } }; entry: { entrantId: string; seed: number | null; placement: number | null; checkedIn: boolean; wins: number; losses: number }; nextMatch: { id: string; round: number; slot: number; bracket: string; state: string; playerA: { entrantId: string; seed: number | null; handle: string; name: string } | null; playerB: { entrantId: string; seed: number | null; handle: string; name: string } | null; winnerEntrantId: string | null; resultSource: string | null; scheduledAt: string | null; deadlineAt: string | null; claim: { state: 'open' | 'disputed'; winnerEntrantId: string | null; claimedByEntrantId: string | null; claimedAt: string | null; answerBy: string | null } | null } | null }[]; nextCursor: string | null };
+
+export interface CheckInToTournamentArgs {
+  /** The tournament id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+}
+
+export type CheckInToTournamentResponse = { tournamentId: string; checkedIn: boolean };
+
+export interface ClaimTournamentMatchResultBody {
+  /** `me` or `opponent`. */
+  winner?: string;
+}
+
+export interface ClaimTournamentMatchResultArgs {
+  /** The tournament id. */
+  id: string;
+  /** The match id. */
+  matchId: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: ClaimTournamentMatchResultBody;
+}
+
+export type ClaimTournamentMatchResultResponse = { status: string; settled: boolean; tournamentComplete: boolean };
+
+export interface ConfirmTournamentMatchResultArgs {
+  /** The tournament id. */
+  id: string;
+  /** The match id. */
+  matchId: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+}
+
+export type ConfirmTournamentMatchResultResponse = { settled: boolean; tournamentComplete: boolean };
+
+export interface WithdrawTournamentMatchResultArgs {
+  /** The tournament id. */
+  id: string;
+  /** The match id. */
+  matchId: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+}
+
+export type WithdrawTournamentMatchResultResponse = { withdrawn: boolean };
+
+export interface ListMyScheduledArgs {
+  /** Filter: `draft`, `scheduled` or `capsule`. */
+  kind?: string;
+  /** Page size, 1–50 (default 20). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListMyScheduledResponse = { data: { id: string; kind: string; content: string; audience: string; replyControl: string; contentWarning: string | null; communityId: string | null; poll: Record<string, unknown> | null; imageUrls: string[]; imageAlts: string[]; gifUrl: string | null; gifAlt: string | null; scheduledAt: string | null; held: 'community_sanction' | 'image_descriptions' | 'automod' | null; postId: string | null; createdAt: string; updatedAt: string }[]; nextCursor: string | null };
+
+export interface CreateMyScheduledBody {
+  /** The post text, up to 1,000 characters. A post needs text, a poll or an image. */
+  content?: string;
+  /** ISO 8601 time to publish, UTC. 2 minutes to 365 days ahead. Absent or null saves a draft. */
+  scheduledAt?: string;
+  /** `PUBLIC` (default), `FOLLOWERS` or `PRIVATE`. */
+  audience?: string;
+  /** `EVERYONE` (default), `FOLLOWING` or `MENTIONED`. */
+  replyControl?: string;
+  /** A reason for a content warning, 1–80 characters on one line; null removes it. */
+  contentWarning?: string;
+  /** Up to 4 ids from `POST /api/v1/images`, your own uploads. */
+  media_ids?: string[];
+  /** A description per image, in the same order, up to 1,000 characters each. */
+  media_alts?: string[];
+  /** A poll (`question`, `options`, optionally `multiSelect`, `ranked`, `durationHours`, or a quiz). Cannot be combined with `communityId`. */
+  poll?: { question: string; options: string[]; multiSelect?: boolean; durationHours?: number; quiz?: boolean; correctIndex?: number; explanation?: string };
+  /** Post into a community you belong to. Needs `write:communities` too, and the community gate (membership, bans, flair, descriptions, AutoMod) runs when you save. */
+  communityId?: string;
+}
+
+export interface CreateMyScheduledArgs {
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: CreateMyScheduledBody;
+}
+
+export type CreateMyScheduledResponse = { id: string; kind: string; content: string; audience: string; replyControl: string; contentWarning: string | null; communityId: string | null; poll: Record<string, unknown> | null; imageUrls: string[]; imageAlts: string[]; gifUrl: string | null; gifAlt: string | null; scheduledAt: string | null; held: 'community_sanction' | 'image_descriptions' | 'automod' | null; postId: string | null; createdAt: string; updatedAt: string };
+
+export interface GetMyScheduledArgs {
+  /** The draft or scheduled post id. */
+  id: string;
+}
+
+export type GetMyScheduledResponse = { id: string; kind: string; content: string; audience: string; replyControl: string; contentWarning: string | null; communityId: string | null; poll: Record<string, unknown> | null; imageUrls: string[]; imageAlts: string[]; gifUrl: string | null; gifAlt: string | null; scheduledAt: string | null; held: 'community_sanction' | 'image_descriptions' | 'automod' | null; postId: string | null; createdAt: string; updatedAt: string };
+
+export interface UpdateMyScheduledBody {
+  /** The post text, up to 1,000 characters. A post needs text, a poll or an image. */
+  content?: string;
+  /** ISO 8601 time to publish, UTC. 2 minutes to 365 days ahead. Absent or null saves a draft. */
+  scheduledAt?: string;
+  /** `PUBLIC` (default), `FOLLOWERS` or `PRIVATE`. */
+  audience?: string;
+  /** `EVERYONE` (default), `FOLLOWING` or `MENTIONED`. */
+  replyControl?: string;
+  /** A reason for a content warning, 1–80 characters on one line; null removes it. */
+  contentWarning?: string;
+  /** Up to 4 ids from `POST /api/v1/images`, your own uploads. */
+  media_ids?: string[];
+  /** A description per image, in the same order, up to 1,000 characters each. */
+  media_alts?: string[];
+  /** A poll (`question`, `options`, optionally `multiSelect`, `ranked`, `durationHours`, or a quiz). Cannot be combined with `communityId`. */
+  poll?: { question: string; options: string[]; multiSelect?: boolean; durationHours?: number; quiz?: boolean; correctIndex?: number; explanation?: string };
+  /** Post into a community you belong to. Needs `write:communities` too, and the community gate (membership, bans, flair, descriptions, AutoMod) runs when you save. */
+  communityId?: string;
+}
+
+export interface UpdateMyScheduledArgs {
+  /** The draft or scheduled post id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: UpdateMyScheduledBody;
+}
+
+export type UpdateMyScheduledResponse = { id: string; kind: string; content: string; audience: string; replyControl: string; contentWarning: string | null; communityId: string | null; poll: Record<string, unknown> | null; imageUrls: string[]; imageAlts: string[]; gifUrl: string | null; gifAlt: string | null; scheduledAt: string | null; held: 'community_sanction' | 'image_descriptions' | 'automod' | null; postId: string | null; createdAt: string; updatedAt: string };
+
+export interface DeleteMyScheduledArgs {
+  /** The draft or scheduled post id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+}
+
+export interface PublishMyScheduledArgs {
+  /** The draft or scheduled post id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+}
+
+export type PublishMyScheduledResponse = { published: boolean; postId: string };
+
+export interface SearchPostsArgs {
+  /** The query, 1–200 characters. Free text plus the site's operators: `from:@handle`, `in:community-slug`, `has:media`, `before:YYYY-MM-DD`, `after:YYYY-MM-DD`. Operators alone return matching posts newest first. */
+  q: string;
+  /** Page size, 1–50 (default 20). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. Ranked results page through the best 120 matches. */
+  cursor?: string;
+}
+
+export type SearchPostsResponse = { data: { id: string; content: string; audience: string; sensitive: boolean; contentWarning: string | null; createdAt: string; metrics: { likes: number; comments: number; reposts: number; views: number }; author: { id: string; name: string; handle: string; image: string } }[]; nextCursor: string | null };
+
+export interface SearchPeopleArgs {
+  /** A name, handle or display name, 1–100 characters. */
+  q: string;
+  /** Page size, 1–25 (default 10). */
+  limit?: number;
+}
+
+export type SearchPeopleResponse = { data: { id: string; name: string; handle: string; image: string; bio: string | null; location: string | null; website: string | null; createdAt: string }[]; nextCursor: string | null };
+
+export interface ListMyFeedsArgs {
+  /** Only this kind: `feed`, `list`, `search` or `alert`. */
+  kind?: string;
+  /** Page size, 1–50 (default 20). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListMyFeedsResponse = { data: { id: string; kind: string; name: string; description: string | null; visibility: string; pinned: boolean; tags: string[]; keywords: string[]; query: string | null; types: string[]; notify: boolean; subscribers: number; createdAt: string; updatedAt: string }[]; nextCursor: string | null };
+
+export interface GetMyFeedArgs {
+  /** The feed id. */
+  id: string;
+}
+
+export type GetMyFeedResponse = { id: string; kind: string; name: string; description: string | null; visibility: string; pinned: boolean; tags: string[]; keywords: string[]; query: string | null; types: string[]; notify: boolean; subscribers: number; createdAt: string; updatedAt: string; members: string[] };
+
+export interface ListFeedPostsArgs {
+  /** The feed id. */
+  id: string;
+  /** Page size, 1–50 (default 20). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListFeedPostsResponse = { data: { id: string; content: string; audience: string; sensitive: boolean; contentWarning: string | null; createdAt: string; metrics: { likes: number; comments: number; reposts: number; views: number }; author: { id: string; name: string; handle: string; image: string } }[]; nextCursor: string | null };
+
+export interface ReplaceListMembersBody {
+  /** The handles of the members, with or without a leading `@`. At most 500. */
+  handles?: string[];
+}
+
+export interface ReplaceListMembersArgs {
+  /** The list id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: ReplaceListMembersBody;
+}
+
+export type ReplaceListMembersResponse = { id: string; memberCount: number; members: string[]; skipped: { handle: string; reason: string }[] };
+
+export type GetMyTypingResponse = { profiles: { difficulty: string; totalGamesPlayed: number; totalWins: number; bestWpm: number; bestWpmAccuracy: number; avgWpm: number; bestAccuracy: number; avgAccuracy: number; totalCharsTyped: number; totalTimeMs: number; currentStreak: number; bestStreak: number; updatedAt: string }[]; lessons: { lessonId: string; bestWpm: number; bestAccuracy: number; stars: number; attempts: number; completedAt: string | null }[] };
+
+export interface ListMyTypingDailyArgs {
+  /** First day, inclusive. Default: 29 days before `to`. */
+  from?: string;
+  /** Last day, inclusive. Default: today (UTC). */
+  to?: string;
+}
+
+export type ListMyTypingDailyResponse = { from: string; to: string; data: { day: string; passageId: string; wpm: number | null; accuracy: number | null; timeMs: number | null; finishedAt: string | null }[] };
+
+export interface ListMyTypingKeysArgs {
+  /** Only this layout: `qwerty`, `azerty`, `dvorak` or `colemak`. Default: every layout you have data for. */
+  layout?: string;
+}
+
+export type ListMyTypingKeysResponse = { minAttempts: number; data: { key: string; layout: string; attempts: number; errors: number; totalMs: number; msPerKey: number; errorRate: number; weakness: number }[] };
+
+export interface ListMyMusicPracticeArgs {
+  /** Only entries at or after this ISO 8601 instant. */
+  since?: string;
+  /** Page size, 1–100 (default 50). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListMyMusicPracticeResponse = { data: { id: number; kind: string; refId: string; mode: string | null; score: number | null; durationMs: number | null; createdAt: string }[]; nextCursor: string | null };
+
+export interface ListMyFocusSessionsArgs {
+  /** Only sessions started at or after this ISO 8601 instant. */
+  since?: string;
+  /** Page size, 1–100 (default 50). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListMyFocusSessionsResponse = { summary?: { weeklyGoalMinutes: number | null; timeZone: string | null }; data: { id: string; focusTimeMs: number; breakTimeMs: number; sessionsInRun: number; startedAt: string; endedAt: string | null }[]; nextCursor: string | null };
+
+export interface ListMyDeletedArgs {
+  /** `highlight`, `deck`, `card`, `bookmark` or `shelf_entry`. */
+  kind: string;
+  /** Only deletions after this ISO 8601 instant. At most 90 days ago, or `410 sync_window_expired`. */
+  since?: string;
+  /** Opaque cursor from a previous `nextCursor`. */
+  cursor?: string;
+  /** Page size, 1–500 (default 100). */
+  limit?: number;
+}
+
+export type ListMyDeletedResponse = { data: { id: string; kind: string; deletedAt: string }[]; nextCursor: string | null };
+
+export interface CancelEventArgs {
+  /** The event id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+}
+
+export type CancelEventResponse = { id: string; title: string; description: string; startsAt: string; endsAt: string | null; timeZone: string | null; occurrence: string | null; state: string; note: string | null; repeats: boolean; venueKind: string; venue: string | null; capacity: number | null; communityId: string | null; canceled: boolean; host: { id: string; handle: string; name: string }; cohosts: { id: string; handle: string; name: string }[]; counts: { going: number; maybe: number; waitlisted: number }; yourRsvp: 'going' | 'maybe' | 'waitlisted' | null; nextOccurrences: { occurrence: string; startsAt: string; endsAt: string | null; state: string; note: string | null }[]; updates: { id: string; body: string; occurrence: string | null; createdAt: string }[] };
+
+export interface ListEventUpdatesArgs {
+  /** The event id. */
+  id: string;
+}
+
+export type ListEventUpdatesResponse = { data: { id: string; body: string; occurrence: string | null; createdAt: string }[] };
+
+export interface PostEventUpdateBody {
+  /** 1–500 characters. */
+  body?: string;
+  /** The date's original start, an ISO 8601 timestamp (repeating events). */
+  occurrence?: string;
+}
+
+export interface PostEventUpdateArgs {
+  /** The event id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: PostEventUpdateBody;
+}
+
+export type PostEventUpdateResponse = { id: string; body: string; occurrence: string | null; createdAt: string };
+
+export interface ListModQueueArgs {
+  /** The community slug. */
+  slug: string;
+  /** `pending` (default) or `log`. */
+  view?: string;
+  /** Page size, 1–50 (default 20). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListModQueueResponse = { data: { id: string; type: string; action: string; status: string; ruleName: string; snapshot: string; text: string; reporters: number | null; citedRule: { position: number; title: string } | null; createdAt: string; author: { id: string; name: string; handle: string; image: string }; post: { id: string; content: string; imageUrls: string[]; imageAlts: string[]; gifUrl: string | null; gifAlt: string | null; sensitive: boolean; contentWarning: string | null; pinnedReplyId: string | null; createdAt: string; author: { id: string; name: string | null; handle: string | null; image: string | null }; metrics: { likes: number | null; comments: number | null; reposts: number | null; views: number | null } } | null }[]; nextCursor: string | null };
+
+export interface DecideModItemBody {
+  /** `approve` or `remove`. */
+  decision?: string;
+  /** The community rule a removal cites (`GET /communities/{slug}/rules`). */
+  rule_id?: string;
+  /** A note sent to the author with a removal, up to 1000 characters. */
+  message?: string;
+}
+
+export interface DecideModItemArgs {
+  /** The community slug. */
+  slug: string;
+  /** The queue item id. */
+  itemId: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: DecideModItemBody;
+}
+
+export type DecideModItemResponse = { id: string; status: string };
+
+export interface ListSanctionsArgs {
+  /** The community slug. */
+  slug: string;
+  /** `true` (default) or `false`. */
+  active?: string;
+  /** Page size, 1–50 (default 20). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListSanctionsResponse = { data: { id: string; kind: string; member: { id: string; name: string; handle: string }; moderator: { id: string; name: string | null; handle: string | null } | null; endsAt: string | null; createdAt: string; liftedAt: string | null; rule: { id: string; title: string } | null; reason: string }[]; nextCursor: string | null };
+
+export interface CreateSanctionBody {
+  /** The member, with or without a leading `@`. */
+  handle?: string;
+  /** `timeout` or `ban`. */
+  kind?: string;
+  /** `1h`, `1d`, `3d`, `7d`, `30d` or `forever`; which are allowed depends on `kind`. */
+  duration?: string;
+  /** The community rule the sanction cites. */
+  rule_id?: string;
+  /** A private note for moderators, up to 300 characters. */
+  reason?: string;
+}
+
+export interface CreateSanctionArgs {
+  /** The community slug. */
+  slug: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: CreateSanctionBody;
+}
+
+export type CreateSanctionResponse = { id: string; kind: string; endsAt: string | null };
+
+export interface LiftSanctionArgs {
+  /** The community slug. */
+  slug: string;
+  /** The sanction id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+}
+
+export interface ListMyWatchLaterArgs {
+  /** Page size, 1–50 (default 50). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListMyWatchLaterResponse = { data: { id: string; url: string; title: string; createdAt: string }[]; nextCursor: string | null };
+
+export interface AddToWatchLaterBody {
+  /** The video URL, up to 2048 characters. */
+  url?: string;
+  /** A label, up to 256 characters. */
+  title?: string;
+}
+
+export interface AddToWatchLaterArgs {
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: AddToWatchLaterBody;
+}
+
+export type AddToWatchLaterResponse = { id: string; url: string; title: string; createdAt: string };
+
+export interface RemoveFromWatchLaterArgs {
+  /** The Watch later item id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+}
+
+export type ListRmhtubePartiesResponse = { data: { id: string; name: string; description: string; startsAt: string; isPublic: boolean; maxMembers: number; host: { id: string; name: string }; goingCount: number; going: boolean; isHost: boolean; closed: boolean }[] };
+
+export interface GetRmhtubePartyArgs {
+  /** The party room code. */
+  id: string;
+}
+
+export type GetRmhtubePartyResponse = { id: string; name: string; description: string; startsAt: string; isPublic: boolean; maxMembers: number; host: { id: string; name: string }; goingCount: number; going: boolean; isHost: boolean; closed: boolean };
+
+export interface SetRmhtubePartyGoingBody {
+  /** `true` to go, `false` to take it back. */
+  going?: boolean;
+}
+
+export interface SetRmhtubePartyGoingArgs {
+  /** The party room code. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: SetRmhtubePartyGoingBody;
+}
+
+export type SetRmhtubePartyGoingResponse = { id: string; name: string; description: string; startsAt: string; isPublic: boolean; maxMembers: number; host: { id: string; name: string }; goingCount: number; going: boolean; isHost: boolean; closed: boolean };
+
+export type GetMyRmhtubeStatsResponse = { counters: { totalWatchTimeMinutes: number; videosWatched: number; roomsCreated: number; roomsJoined: number; messagesSent: number; reactionsUsed: number }; paused: boolean; days: { day: string; minutes: number }[] };
+
+export interface GetMyDeckReviewArgs {
+  /** The deck id. */
+  id: string;
+  /** Cards to return, 1–50 (default 20). */
+  limit?: number;
+}
+
+export type GetMyDeckReviewResponse = { data: { id: string; kind: string; front: string; back: string; clozeIndex: number | null; externalId: string | null; frontImage: { url: string; alt: string } | null; backImage: { url: string; alt: string } | null; occlusion: { mode: 'hide-all' | 'hide-one'; masks: { id: number; x: number; y: number; w: number; h: number; label: string }[] } | null; schedule: { state: string; dueAt: string | null; intervalDays: number } }[] };
+
+export interface GradeMyDeckCardBody {
+  /** How well you knew it: `again`, `hard`, `good` or `easy`. */
+  grade?: string;
+}
+
+export interface GradeMyDeckCardArgs {
+  /** The deck id. */
+  id: string;
+  /** The card id. */
+  cardId: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: GradeMyDeckCardBody;
+}
+
+export type GradeMyDeckCardResponse = { data: { dueAt: string; intervalDays: number; leech: boolean } };
+
+export interface ListMyCharactersArgs {
+  /** Page size, 1–50 (default 25). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListMyCharactersResponse = { data: { id: string; system: string; name: string; level: number; summary: { system: string; name: string; level: number; ancestry: string | null; classes: { name: string; level: number }[]; ac: number; hp: { current: number; max: number; temp: number }; conditions: string[]; perception: number; speed: number; initiative: number }; updatedAt: string }[]; nextCursor: string | null };
+
+export interface GetMyCharacterArgs {
+  /** The character id. */
+  id: string;
+}
+
+export type GetMyCharacterResponse = { data: { id: string; system: string; name: string; level: number; summary: { system: string; name: string; level: number; ancestry: string | null; classes: { name: string; level: number }[]; ac: number; hp: { current: number; max: number; temp: number }; conditions: string[]; perception: number; speed: number; initiative: number }; updatedAt: string; portrait: boolean; sheet: { id: string; system: string; name: string; notes: string } } };
+
+export type ListMyPartiesResponse = { data: { id: string; name: string; system: string; role: string; gm: string; members: number }[] };
+
+export interface GetMyPartyArgs {
+  /** The party id. */
+  id: string;
+}
+
+export type GetMyPartyResponse = { data: { id: string; name: string; system: string; role: string; gm: string; members: { userId: string; name: string; nameHidden: boolean; joinedAt: string; isGm: boolean; summary: { system: string; name: string; level: number; ancestry: string | null; classes: { name: string; level: number }[]; ac: number; hp: { current: number; max: number; temp: number }; conditions: string[]; perception: number; speed: number; initiative: number } | null }[]; order: { id: string; kind: string; userId: string | null; name: string; nameHidden: boolean; value: number }[]; turnIndex: number } };
+
+export interface ListMyLadderApplicationsArgs {
+  /** Page size, 1–50 (default 25). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+  /** Only applications in these statuses: one, or several separated by commas (`not_applied`, `planning`, `applied`, `networking`, `interviewing`, `final_round`, `rejected`, `offer`, `withdrawn`). */
+  status?: string;
+}
+
+export type ListMyLadderApplicationsResponse = { data: { id: string; status: string; appliedDate: string | null; followUpDate: string | null; interviewDates: string[]; notes: string | null; updatedAt: string; job: { id: string; title: string; company: string; location: string | null; remote: string; url: string | null; deadline: string | null; own: boolean } }[]; nextCursor: string | null };
+
+export interface GetMyLadderApplicationArgs {
+  /** The application id. */
+  id: string;
+}
+
+export type GetMyLadderApplicationResponse = { data: { id: string; status: string; appliedDate: string | null; followUpDate: string | null; interviewDates: string[]; notes: string | null; updatedAt: string; job: { id: string; title: string; company: string; location: string | null; remote: string; url: string | null; deadline: string | null; own: boolean }; events: { id: string; type: string; fromStatus: string | null; toStatus: string | null; fields: string[]; createdAt: string }[] } };
+
+export interface UpdateMyLadderApplicationBody {
+  /** `not_applied`, `planning`, `applied`, `networking`, `interviewing`, `final_round`, `rejected`, `offer` or `withdrawn`. */
+  status?: string;
+  /** A day (`2026-11-18`) or an ISO 8601 instant; `null` clears it. */
+  appliedDate?: string;
+  /** A day or an instant; `null` clears it. */
+  followUpDate?: string;
+  /** Up to 25 days or instants. Replaces the list; `[]` clears it. */
+  interviewDates?: string[];
+  /** Up to 2,000 characters; `null` clears it. */
+  notes?: string;
+}
+
+export interface UpdateMyLadderApplicationArgs {
+  /** The application id. */
+  id: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: UpdateMyLadderApplicationBody;
+}
+
+export type UpdateMyLadderApplicationResponse = { data: { id: string; status: string; appliedDate: string | null; followUpDate: string | null; interviewDates: string[]; notes: string | null; updatedAt: string; job: { id: string; title: string; company: string; location: string | null; remote: string; url: string | null; deadline: string | null; own: boolean }; events: { id: string; type: string; fromStatus: string | null; toStatus: string | null; fields: string[]; createdAt: string }[] } };
+
+export interface CreateMyLadderOwnJobBody {
+  /** 1–160 characters. */
+  title?: string;
+  /** 1–120 characters. */
+  company?: string;
+  /** An http or https address, up to 2,000 characters. */
+  link?: string;
+  /** Up to 160 characters. */
+  location?: string;
+  /** `onsite` (default), `hybrid` or `remote_us`. */
+  remoteStatus?: string;
+  /** `internship` (default) or `full_time`. */
+  employmentType?: string;
+  /** A day, `2026-12-15`. */
+  deadline?: string;
+}
+
+export interface CreateMyLadderOwnJobArgs {
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: CreateMyLadderOwnJobBody;
+}
+
+export type CreateMyLadderOwnJobResponse = { data: { id: string; status: string; appliedDate: string | null; followUpDate: string | null; interviewDates: string[]; notes: string | null; updatedAt: string; job: { id: string; title: string; company: string; location: string | null; remote: string; url: string | null; deadline: string | null; own: boolean }; events: { id: string; type: string; fromStatus: string | null; toStatus: string | null; fields: string[]; createdAt: string }[] } };
+
+export interface ListMySavedHomesArgs {
+  /** Page size, 1–50 (default 25). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+}
+
+export type ListMySavedHomesResponse = { data: { listingId: string; savedAt: string; note: string; priceAlerts: boolean; listing: { title: string | null; listingType: string | null; propertyType: string | null; priceCents: number | null; beds: number | null; baths: number | null; sqft: number | null; city: string | null; state: string | null; status: string | null; url: string; available: boolean }; priceChanges: { oldCents: number; newCents: number; changedAt: string }[] }[]; nextCursor: string | null };
+
+export interface SaveMyHomeBody {
+  /** Your private note, up to 1,000 characters; `null` or an empty string clears it. */
+  note?: string;
+  /** Tell you when the price drops. */
+  priceAlerts?: boolean;
+}
+
+export interface SaveMyHomeArgs {
+  /** The listing id. */
+  listingId: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: SaveMyHomeBody;
+}
+
+export type SaveMyHomeResponse = { data: { listingId: string; savedAt: string; note: string | null; priceAlerts: boolean; listing: { title: string; listingType: string; propertyType: string; priceCents: number; beds: number; baths: number; sqft: number; city: string; state: string; status: string; url: string; available: boolean }; priceChanges: { oldCents: number; newCents: number; changedAt: string }[] } };
+
+export interface UnsaveMyHomeArgs {
+  /** The listing id. */
+  listingId: string;
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+}
+
+export type ListMyHomeSearchesResponse = { data: { id: string; label: string; listingType: string | null; propertyTypes: string[]; locationLabel: string | null; radiusKm: number | null; minPriceCents: number | null; maxPriceCents: number | null; minBeds: number | null; minBaths: number | null; petsRequired: boolean; active: boolean; createdAt: string }[] };
+
+export interface ListSliceItChartsArgs {
+  /** Page size, 1–100 (default 25). */
+  limit?: number;
+  /** Songs to skip (default 0). */
+  offset?: number;
+  /** Only songs of this genre, for example `electronic`. An unknown genre is a 400. */
+  genre?: string;
+}
+
+export type ListSliceItChartsResponse = { data: { id: string; title: string; artist: string; album: string | null; duration: number; bpm: number | null; genre: string | null; tags: string[]; rating: number | null; plays: number; likes: number; scores: number; createdAt: string }[]; meta: { total: number; limit: number; offset: number } };
+
+export interface GetSliceItChartArgs {
+  /** The song id. */
+  id: string;
+}
+
+export type GetSliceItChartResponse = { data: { id: string; title: string; artist: string; album: string | null; duration: number; bpm: number | null; genre: string | null; tags: string[]; rating: number | null; plays: number; likes: number; scores: number; createdAt: string; charts: { id: string; difficulty: string; noteCount: number; revision: string }[]; reviews: { count: number; fit: number | null; fun: number | null } } };
+
+export interface GetSliceItLeaderboardArgs {
+  /** The song id. */
+  songId: string;
+  /** One of `easy`, `normal`, `hard`, `expert` (default `normal`). */
+  difficulty?: string;
+  /** One of `none`, `standard`, `challenge` (default `none`). */
+  modPool?: string;
+  /** Rows, 1–100 (default 25). */
+  limit?: number;
+}
+
+export type GetSliceItLeaderboardResponse = { song: { id: string; title: string; artist: string }; difficulty: string; modPool: string; data: { rank: number; player: string | null; score: number; maxCombo: number; accuracy: number | null; cleared: boolean; achievedAt: string }[] };
+
+export interface GetSliceItPlayerArgs {
+  /** The member’s handle. */
+  handle: string;
+}
+
+export type GetSliceItPlayerResponse = { data: { player: { handle: string; name: string }; career: { totalScore: number; gamesPlayed: number } | null; best: { songId: string; title: string; artist: string; score: number; accuracy: number | null; difficulty: string; modPool: string; lamp: string; achievedAt: string }[]; uploads: number } };
+
+export interface ListMySliceItRunsArgs {
+  /** Page size, 1–50 (default 25). */
+  limit?: number;
+  /** Opaque cursor from a previous `nextCursor` to fetch the next page. */
+  cursor?: string;
+  /** Only runs on this song. */
+  songId?: string;
+}
+
+export type ListMySliceItRunsResponse = { data: { id: string; songId: string; chartId: string | null; score: number; accuracy: number; maxCombo: number; difficulty: string; modPool: string; lamp: string; cleared: boolean; fullCombo: boolean; perfect: boolean; playedAt: string }[]; nextCursor: string | null };
+
+export type GetMyUnreadNotificationCountResponse = { count: number };
+
+export interface MarkMyNotificationsReadBody {
+  /** 1–100 notification ids. Use this or `before`. */
+  ids?: string[];
+  /** An ISO 8601 time. Every unread notification created at or before it is marked read. Use this or `ids`. */
+  before?: string;
+}
+
+export interface MarkMyNotificationsReadArgs {
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: MarkMyNotificationsReadBody;
+}
+
+export type MarkMyNotificationsReadResponse = { updated: number };
+
+export type ListExchangeMarketsResponse = { symbol: string; name: string; kind: string; sector: string; tickSize: string; qtyDecimals: number; status: string; nextChange: number }[];
+
+export interface GetExchangeTickerArgs {
+  /** The symbol, e.g. `PEAR`. */
+  sym: string;
+}
+
+export type GetExchangeTickerResponse = { symbol: string; last: string; bid: string; ask: string; bidSize: string; askSize: string; sessionOpen: boolean; high: string; low: string; volume: string; change: string; changePct: string; ts: number };
+
+export interface GetExchangeBookArgs {
+  /** The symbol, e.g. `PEAR`. */
+  sym: string;
+  /** Levels per side, 1-100 (default 20). */
+  depth?: number;
+}
+
+export type GetExchangeBookResponse = { seq: number; ts: number; bids: string[][]; asks: string[][] };
+
+export interface ListExchangeTradesArgs {
+  /** The symbol, e.g. `PEAR`. */
+  sym: string;
+  /** At most this many, 1-1000 (default 100). */
+  limit?: number;
+  /** Only trades with a lower id than this. */
+  before?: string;
+}
+
+export type ListExchangeTradesResponse = { id: string; px: string; qty: string; aggressor: string; ts: number }[];
+
+export interface ListExchangeCandlesArgs {
+  /** The symbol, e.g. `PEAR`. */
+  sym: string;
+  /** `1s`, `5s`, `15s`, `1m`, `5m`, `15m`, `1h` or `1d`. Sub-minute bars are not stored: they reach back only 2 hours (`1s`), 6 hours (`5s`) or 12 hours (`15s`), and an interval with no trade has no bar. */
+  interval: string;
+  /** Bars opening at or after this time (epoch ms or ISO 8601). */
+  from?: string;
+  /** Bars opening before this time (epoch ms or ISO 8601). */
+  to?: string;
+  /** At most this many bars, 1-1000. */
+  limit?: number;
+}
+
+export type ListExchangeCandlesResponse = { t: number; o: string; h: string; l: string; c: string; v: string }[];
+
+export interface ListExchangeIndexCandlesArgs {
+  /** The index, `RMH20`. */
+  sym: string;
+  /** `1s`, `5s`, `15s`, `1m`, `5m`, `15m`, `1h` or `1d`. Sub-minute bars are not stored: they reach back only 2 hours (`1s`), 6 hours (`5s`) or 12 hours (`15s`), and an interval with no trade has no bar. */
+  interval: string;
+  /** Bars opening at or after this time (epoch ms or ISO 8601). */
+  from?: string;
+  /** Bars opening before this time (epoch ms or ISO 8601). */
+  to?: string;
+  /** At most this many bars, 1-1000. */
+  limit?: number;
+}
+
+export type ListExchangeIndexCandlesResponse = { t: number; o: string; h: string; l: string; c: string; v: string }[];
+
+export interface ListExchangeNewsArgs {
+  /** Only news about this symbol. */
+  symbol?: string;
+  /** At most this many, 1-200. */
+  limit?: number;
+  /** Only items with a lower id than this. */
+  before?: string;
+}
+
+export type ListExchangeNewsResponse = { id: string; ts: number; symbols: string[]; headline: string }[];
+
+export interface GetExchangeLeaderboardArgs {
+  /** A season id (default: the current season). */
+  season?: string;
+}
+
+export type GetExchangeLeaderboardResponse = { rank: number; name: string; handle: string; returnPct: string; equity: string }[];
+
+export type GetExchangeSeasonResponse = { id: string; startsAt: number; endsAt: number };
+
+export type ListExchangeFirmsResponse = { id: string; name: string; instruments: string[]; equity: string; pnlDay: string; pnlSeason: string; volume: string; marketSharePct: string; avgSpreadBp: string; asOf: number }[];
+
+export type GetExchangeAccountResponse = { cash: string; reserved: string; equity: string; marginUsed: string; available: string; shortValue: string; maintenance: string; marginStatus: string; realizedPnl: string; borrowFees: string; borrowRatePct: string; lastBuyIn: unknown; positions: { symbol: string; qty: string; side: string; avgPx: string; last: string; unrealizedPnl: string; realizedPnl: string; locked: string; buyInPx: unknown }[]; season: { id: string; startsAt: number; endsAt: number }; feeTier: number; volume30d: string; nextTierAt: string };
+
+export interface ListExchangeOrdersArgs {
+  /** `open` (default) or `all`. */
+  status?: string;
+  /** Only orders in this symbol. */
+  symbol?: string;
+  /** At most this many, 1-500. */
+  limit?: number;
+}
+
+export type ListExchangeOrdersResponse = { id: string; clientOrderId: unknown; symbol: string; side: string; type: string; price: string; qty: string; filledQty: string; tif: string; postOnly: boolean; status: string; createdAt: number; updatedAt: number }[];
+
+export interface PlaceExchangeOrderBody {
+  /** e.g. `PEAR`. */
+  symbol?: string;
+  /** `buy` or `sell`. */
+  side?: string;
+  /** `limit` or `market`. */
+  type?: string;
+  /** Decimal string, up to the market’s `qtyDecimals`. */
+  qty?: string;
+  /** Decimal string; required for `limit`, refused for `market`. */
+  price?: string;
+  /** `gtc`, `ioc` or `day`. */
+  tif?: string;
+  /** Refuse the order if it would take liquidity. */
+  postOnly?: boolean;
+  /** Your own id for the order, up to 64 characters. */
+  clientOrderId?: string;
+}
+
+export interface PlaceExchangeOrderArgs {
+  /** Retried requests with the same key are applied once. */
+  idempotencyKey?: string;
+  body: PlaceExchangeOrderBody;
+}
+
+export type PlaceExchangeOrderResponse = { id: string; clientOrderId: unknown; symbol: string; side: string; type: string; price: string; qty: string; filledQty: string; tif: string; postOnly: boolean; status: string; createdAt: number; updatedAt: number };
+
+export interface CancelAllExchangeOrdersArgs {
+  /** Only orders in this symbol. */
+  symbol?: string;
+}
+
+export type CancelAllExchangeOrdersResponse = { cancelled: number };
+
+export interface CancelExchangeOrderArgs {
+  /** The order id. */
+  id: string;
+}
+
+export type CancelExchangeOrderResponse = { id: string; clientOrderId: unknown; symbol: string; side: string; type: string; price: string; qty: string; filledQty: string; tif: string; postOnly: boolean; status: string; createdAt: number; updatedAt: number };
+
+export interface ListExchangeFillsArgs {
+  /** Only fills in this symbol. */
+  symbol?: string;
+  /** At most this many, 1-500. */
+  limit?: number;
+  /** Only fills with a lower id than this. */
+  before?: string;
+}
+
+export type ListExchangeFillsResponse = { id: string; orderId: string; symbol: string; side: string; px: string; qty: string; fee: string; liquidity: string; ts: number }[];
+
+export type CreateExchangeStreamTokenResponse = { token: string; exp: number };
+
 export class RmhClient {
   private apiKey: string;
   private baseUrl: string;
@@ -403,12 +1719,12 @@ export class RmhClient {
 
   /** List your notifications (scope: read:notifications) */
   listMyNotifications(args: ListMyNotificationsArgs = {}): Promise<ListMyNotificationsResponse> {
-    return this.request<ListMyNotificationsResponse>("GET", { path: "/api/v1/me/notifications", query: { limit: args.limit, cursor: args.cursor } });
+    return this.request<ListMyNotificationsResponse>("GET", { path: "/api/v1/me/notifications", query: { limit: args.limit, cursor: args.cursor, unread: args.unread } });
   }
 
   /** List your bookmarks (scope: read:bookmarks) */
   listMyBookmarks(args: ListMyBookmarksArgs = {}): Promise<ListMyBookmarksResponse> {
-    return this.request<ListMyBookmarksResponse>("GET", { path: "/api/v1/me/bookmarks", query: { limit: args.limit, cursor: args.cursor } });
+    return this.request<ListMyBookmarksResponse>("GET", { path: "/api/v1/me/bookmarks", query: { limit: args.limit, cursor: args.cursor, since: args.since } });
   }
 
   /** List who you follow (scope: read:profile) */
@@ -546,6 +1862,31 @@ export class RmhClient {
     return this.request<GetLeaderboardResponse>("GET", { path: "/api/v1/leaderboards/{game}", pathParams: { game: args.game }, query: { limit: args.limit } });
   }
 
+  /** List games (scope: none) */
+  listGames(): Promise<ListGamesResponse> {
+    return this.request<ListGamesResponse>("GET", { path: "/api/v1/games" });
+  }
+
+  /** List your played games (scope: read:games) */
+  listMyGames(): Promise<ListMyGamesResponse> {
+    return this.request<ListMyGamesResponse>("GET", { path: "/api/v1/me/games" });
+  }
+
+  /** Get your minutes per day for a game (scope: read:games) */
+  getMyGameDays(args: GetMyGameDaysArgs): Promise<GetMyGameDaysResponse> {
+    return this.request<GetMyGameDaysResponse>("GET", { path: "/api/v1/me/games/{gameId}/days", pathParams: { gameId: args.gameId }, query: { from: args.from, to: args.to } });
+  }
+
+  /** List your achievements (scope: read:games) */
+  listMyAchievements(args: ListMyAchievementsArgs = {}): Promise<ListMyAchievementsResponse> {
+    return this.request<ListMyAchievementsResponse>("GET", { path: "/api/v1/me/achievements", query: { gameId: args.gameId, limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** List a member’s played games (scope: read:games) */
+  listUserGames(args: ListUserGamesArgs): Promise<ListUserGamesResponse> {
+    return this.request<ListUserGamesResponse>("GET", { path: "/api/v1/users/{handle}/games", pathParams: { handle: args.handle } });
+  }
+
   /** List webhook endpoints (scope: manage:webhooks) */
   listWebhooks(): Promise<ListWebhooksResponse> {
     return this.request<ListWebhooksResponse>("GET", { path: "/api/v1/webhooks" });
@@ -574,5 +1915,555 @@ export class RmhClient {
   /** OpenAPI document (scope: none) */
   getOpenApi(): Promise<GetOpenApiResponse> {
     return this.request<GetOpenApiResponse>("GET", { path: "/api/v1/openapi.json" });
+  }
+
+  /** List your personal bests (scope: read:games) */
+  listMyPersonalBests(args: ListMyPersonalBestsArgs = {}): Promise<ListMyPersonalBestsResponse> {
+    return this.request<ListMyPersonalBestsResponse>("GET", { path: "/api/v1/me/personal-bests", query: { gameId: args.gameId, since: args.since, limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** List your decks (scope: read:study) */
+  listMyDecks(args: ListMyDecksArgs = {}): Promise<ListMyDecksResponse> {
+    return this.request<ListMyDecksResponse>("GET", { path: "/api/v1/me/decks", query: { limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Create a deck (scope: write:study) */
+  createMyDeck(args: CreateMyDeckArgs): Promise<CreateMyDeckResponse> {
+    return this.request<CreateMyDeckResponse>("POST", { path: "/api/v1/me/decks", body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Get a deck (scope: read:study) */
+  getMyDeck(args: GetMyDeckArgs): Promise<GetMyDeckResponse> {
+    return this.request<GetMyDeckResponse>("GET", { path: "/api/v1/me/decks/{id}", pathParams: { id: args.id } });
+  }
+
+  /** Update a deck (scope: write:study) */
+  updateMyDeck(args: UpdateMyDeckArgs): Promise<UpdateMyDeckResponse> {
+    return this.request<UpdateMyDeckResponse>("PATCH", { path: "/api/v1/me/decks/{id}", pathParams: { id: args.id }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Delete a deck (scope: write:study) */
+  deleteMyDeck(args: DeleteMyDeckArgs): Promise<void> {
+    return this.request<void>("DELETE", { path: "/api/v1/me/decks/{id}", pathParams: { id: args.id }, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List a deck’s cards (scope: read:study) */
+  listMyDeckCards(args: ListMyDeckCardsArgs): Promise<ListMyDeckCardsResponse> {
+    return this.request<ListMyDeckCardsResponse>("GET", { path: "/api/v1/me/decks/{id}/cards", pathParams: { id: args.id }, query: { limit: args.limit, cursor: args.cursor, since: args.since } });
+  }
+
+  /** Add cards (scope: write:study) */
+  createMyDeckCards(args: CreateMyDeckCardsArgs): Promise<CreateMyDeckCardsResponse> {
+    return this.request<CreateMyDeckCardsResponse>("POST", { path: "/api/v1/me/decks/{id}/cards", pathParams: { id: args.id }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Update a card (scope: write:study) */
+  updateMyDeckCard(args: UpdateMyDeckCardArgs): Promise<UpdateMyDeckCardResponse> {
+    return this.request<UpdateMyDeckCardResponse>("PATCH", { path: "/api/v1/me/decks/{id}/cards/{cardId}", pathParams: { id: args.id, cardId: args.cardId }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Delete a card (scope: write:study) */
+  deleteMyDeckCard(args: DeleteMyDeckCardArgs): Promise<void> {
+    return this.request<void>("DELETE", { path: "/api/v1/me/decks/{id}/cards/{cardId}", pathParams: { id: args.id, cardId: args.cardId }, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Create or update a card by external id (scope: write:study) */
+  upsertMyDeckCard(args: UpsertMyDeckCardArgs): Promise<UpsertMyDeckCardResponse> {
+    return this.request<UpsertMyDeckCardResponse>("PUT", { path: "/api/v1/me/decks/{id}/cards/by-external-id/{externalId}", pathParams: { id: args.id, externalId: args.externalId }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Get due counts (scope: read:study) */
+  getMyDeckDue(args: GetMyDeckDueArgs): Promise<GetMyDeckDueResponse> {
+    return this.request<GetMyDeckDueResponse>("GET", { path: "/api/v1/me/decks/{id}/due", pathParams: { id: args.id } });
+  }
+
+  /** List events (scope: read:events) */
+  listEvents(args: ListEventsArgs = {}): Promise<ListEventsResponse> {
+    return this.request<ListEventsResponse>("GET", { path: "/api/v1/events", query: { from: args.from, to: args.to, community: args.community, limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Create an event (scope: manage:events) */
+  createEvent(args: CreateEventArgs): Promise<CreateEventResponse> {
+    return this.request<CreateEventResponse>("POST", { path: "/api/v1/events", body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Get an event (scope: read:events) */
+  getEvent(args: GetEventArgs): Promise<GetEventResponse> {
+    return this.request<GetEventResponse>("GET", { path: "/api/v1/events/{id}", pathParams: { id: args.id } });
+  }
+
+  /** Edit an event (scope: manage:events) */
+  updateEvent(args: UpdateEventArgs): Promise<UpdateEventResponse> {
+    return this.request<UpdateEventResponse>("PATCH", { path: "/api/v1/events/{id}", pathParams: { id: args.id }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List attendees (scope: read:events) */
+  listEventAttendees(args: ListEventAttendeesArgs): Promise<ListEventAttendeesResponse> {
+    return this.request<ListEventAttendeesResponse>("GET", { path: "/api/v1/events/{id}/attendees", pathParams: { id: args.id }, query: { occurrence: args.occurrence, limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** List your events (scope: read:events) */
+  listMyEvents(args: ListMyEventsArgs = {}): Promise<ListMyEventsResponse> {
+    return this.request<ListMyEventsResponse>("GET", { path: "/api/v1/me/events", query: { from: args.from, to: args.to, limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** RSVP to an event (scope: write:events) */
+  rsvpToEvent(args: RsvpToEventArgs): Promise<RsvpToEventResponse> {
+    return this.request<RsvpToEventResponse>("PUT", { path: "/api/v1/events/{id}/rsvp", pathParams: { id: args.id }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Cancel your RSVP (scope: write:events) */
+  cancelEventRsvp(args: CancelEventRsvpArgs): Promise<CancelEventRsvpResponse> {
+    return this.request<CancelEventRsvpResponse>("DELETE", { path: "/api/v1/events/{id}/rsvp", pathParams: { id: args.id }, query: { occurrence: args.occurrence, everyTime: args.everyTime }, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List your communities (scope: read:communities) */
+  listMyCommunities(args: ListMyCommunitiesArgs = {}): Promise<ListMyCommunitiesResponse> {
+    return this.request<ListMyCommunitiesResponse>("GET", { path: "/api/v1/me/communities", query: { limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Get a community (scope: read:communities) */
+  getCommunity(args: GetCommunityArgs): Promise<GetCommunityResponse> {
+    return this.request<GetCommunityResponse>("GET", { path: "/api/v1/communities/{slug}", pathParams: { slug: args.slug } });
+  }
+
+  /** Get a community's rules (scope: read:communities) */
+  getCommunityRules(args: GetCommunityRulesArgs): Promise<GetCommunityRulesResponse> {
+    return this.request<GetCommunityRulesResponse>("GET", { path: "/api/v1/communities/{slug}/rules", pathParams: { slug: args.slug } });
+  }
+
+  /** List a community's posts (scope: read:communities) */
+  listCommunityPosts(args: ListCommunityPostsArgs): Promise<ListCommunityPostsResponse> {
+    return this.request<ListCommunityPostsResponse>("GET", { path: "/api/v1/communities/{slug}/posts", pathParams: { slug: args.slug }, query: { limit: args.limit, cursor: args.cursor, flair: args.flair } });
+  }
+
+  /** List your highlights and notes (scope: read:reading) */
+  listMyHighlights(args: ListMyHighlightsArgs = {}): Promise<ListMyHighlightsResponse> {
+    return this.request<ListMyHighlightsResponse>("GET", { path: "/api/v1/me/highlights", query: { limit: args.limit, cursor: args.cursor, kind: args.kind, since: args.since, hasNote: args.hasNote, visibility: args.visibility } });
+  }
+
+  /** Edit a highlight (scope: write:reading) */
+  updateMyHighlight(args: UpdateMyHighlightArgs): Promise<UpdateMyHighlightResponse> {
+    return this.request<UpdateMyHighlightResponse>("PATCH", { path: "/api/v1/me/highlights/{id}", pathParams: { id: args.id }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Delete a highlight (scope: write:reading) */
+  deleteMyHighlight(args: DeleteMyHighlightArgs): Promise<void> {
+    return this.request<void>("DELETE", { path: "/api/v1/me/highlights/{id}", pathParams: { id: args.id }, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List your shelves (scope: read:reading) */
+  listMyShelves(args: ListMyShelvesArgs = {}): Promise<ListMyShelvesResponse> {
+    return this.request<ListMyShelvesResponse>("GET", { path: "/api/v1/me/shelves", query: { shelf: args.shelf } });
+  }
+
+  /** Put a book on a shelf (scope: write:reading) */
+  setMyShelf(args: SetMyShelfArgs): Promise<SetMyShelfResponse> {
+    return this.request<SetMyShelfResponse>("PUT", { path: "/api/v1/me/shelves/{slug}", pathParams: { slug: args.slug }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Take a book off your shelves (scope: write:reading) */
+  removeMyShelf(args: RemoveMyShelfArgs): Promise<void> {
+    return this.request<void>("DELETE", { path: "/api/v1/me/shelves/{slug}", pathParams: { slug: args.slug }, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Get your reading goal (scope: read:reading) */
+  getMyReadingGoal(args: GetMyReadingGoalArgs = {}): Promise<GetMyReadingGoalResponse> {
+    return this.request<GetMyReadingGoalResponse>("GET", { path: "/api/v1/me/reading-goal", query: { year: args.year } });
+  }
+
+  /** List tournaments (scope: read:tournaments) */
+  listTournaments(args: ListTournamentsArgs = {}): Promise<ListTournamentsResponse> {
+    return this.request<ListTournamentsResponse>("GET", { path: "/api/v1/tournaments", query: { status: args.status, game: args.game, limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Get a tournament (scope: read:tournaments) */
+  getTournament(args: GetTournamentArgs): Promise<GetTournamentResponse> {
+    return this.request<GetTournamentResponse>("GET", { path: "/api/v1/tournaments/{id}", pathParams: { id: args.id } });
+  }
+
+  /** Read a tournament bracket (scope: read:tournaments) */
+  listTournamentMatches(args: ListTournamentMatchesArgs): Promise<ListTournamentMatchesResponse> {
+    return this.request<ListTournamentMatchesResponse>("GET", { path: "/api/v1/tournaments/{id}/matches", pathParams: { id: args.id }, query: { limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** List your tournaments (scope: read:tournaments) */
+  listMyTournaments(args: ListMyTournamentsArgs = {}): Promise<ListMyTournamentsResponse> {
+    return this.request<ListMyTournamentsResponse>("GET", { path: "/api/v1/me/tournaments", query: { status: args.status, limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Check in to a tournament (scope: write:tournaments) */
+  checkInToTournament(args: CheckInToTournamentArgs): Promise<CheckInToTournamentResponse> {
+    return this.request<CheckInToTournamentResponse>("POST", { path: "/api/v1/tournaments/{id}/check-in", pathParams: { id: args.id }, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Report a match result (scope: write:tournaments) */
+  claimTournamentMatchResult(args: ClaimTournamentMatchResultArgs): Promise<ClaimTournamentMatchResultResponse> {
+    return this.request<ClaimTournamentMatchResultResponse>("POST", { path: "/api/v1/tournaments/{id}/matches/{matchId}/claim", pathParams: { id: args.id, matchId: args.matchId }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Confirm a reported result (scope: write:tournaments) */
+  confirmTournamentMatchResult(args: ConfirmTournamentMatchResultArgs): Promise<ConfirmTournamentMatchResultResponse> {
+    return this.request<ConfirmTournamentMatchResultResponse>("POST", { path: "/api/v1/tournaments/{id}/matches/{matchId}/claim/confirm", pathParams: { id: args.id, matchId: args.matchId }, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Withdraw a reported result (scope: write:tournaments) */
+  withdrawTournamentMatchResult(args: WithdrawTournamentMatchResultArgs): Promise<WithdrawTournamentMatchResultResponse> {
+    return this.request<WithdrawTournamentMatchResultResponse>("POST", { path: "/api/v1/tournaments/{id}/matches/{matchId}/claim/withdraw", pathParams: { id: args.id, matchId: args.matchId }, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List your drafts and scheduled posts (scope: read:scheduled) */
+  listMyScheduled(args: ListMyScheduledArgs = {}): Promise<ListMyScheduledResponse> {
+    return this.request<ListMyScheduledResponse>("GET", { path: "/api/v1/me/scheduled", query: { kind: args.kind, limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Save a draft or schedule a post (scope: write:scheduled) */
+  createMyScheduled(args: CreateMyScheduledArgs): Promise<CreateMyScheduledResponse> {
+    return this.request<CreateMyScheduledResponse>("POST", { path: "/api/v1/me/scheduled", body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Get a draft or scheduled post (scope: read:scheduled) */
+  getMyScheduled(args: GetMyScheduledArgs): Promise<GetMyScheduledResponse> {
+    return this.request<GetMyScheduledResponse>("GET", { path: "/api/v1/me/scheduled/{id}", pathParams: { id: args.id } });
+  }
+
+  /** Change a draft or scheduled post (scope: write:scheduled) */
+  updateMyScheduled(args: UpdateMyScheduledArgs): Promise<UpdateMyScheduledResponse> {
+    return this.request<UpdateMyScheduledResponse>("PATCH", { path: "/api/v1/me/scheduled/{id}", pathParams: { id: args.id }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Discard a draft or scheduled post (scope: write:scheduled) */
+  deleteMyScheduled(args: DeleteMyScheduledArgs): Promise<void> {
+    return this.request<void>("DELETE", { path: "/api/v1/me/scheduled/{id}", pathParams: { id: args.id }, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Publish a draft or scheduled post now (scope: write:scheduled) */
+  publishMyScheduled(args: PublishMyScheduledArgs): Promise<PublishMyScheduledResponse> {
+    return this.request<PublishMyScheduledResponse>("POST", { path: "/api/v1/me/scheduled/{id}/publish", pathParams: { id: args.id }, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Search public posts (scope: read:search) */
+  searchPosts(args: SearchPostsArgs): Promise<SearchPostsResponse> {
+    return this.request<SearchPostsResponse>("GET", { path: "/api/v1/search/posts", query: { q: args.q, limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Search people (scope: read:search) */
+  searchPeople(args: SearchPeopleArgs): Promise<SearchPeopleResponse> {
+    return this.request<SearchPeopleResponse>("GET", { path: "/api/v1/search/people", query: { q: args.q, limit: args.limit } });
+  }
+
+  /** List your feeds (scope: read:feeds) */
+  listMyFeeds(args: ListMyFeedsArgs = {}): Promise<ListMyFeedsResponse> {
+    return this.request<ListMyFeedsResponse>("GET", { path: "/api/v1/me/feeds", query: { kind: args.kind, limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Get one of your feeds (scope: read:feeds) */
+  getMyFeed(args: GetMyFeedArgs): Promise<GetMyFeedResponse> {
+    return this.request<GetMyFeedResponse>("GET", { path: "/api/v1/me/feeds/{id}", pathParams: { id: args.id } });
+  }
+
+  /** Read a feed's posts (scope: read:feeds) */
+  listFeedPosts(args: ListFeedPostsArgs): Promise<ListFeedPostsResponse> {
+    return this.request<ListFeedPostsResponse>("GET", { path: "/api/v1/feeds/{id}/posts", pathParams: { id: args.id }, query: { limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Replace a list's members (scope: write:feeds) */
+  replaceListMembers(args: ReplaceListMembersArgs): Promise<ReplaceListMembersResponse> {
+    return this.request<ReplaceListMembersResponse>("PUT", { path: "/api/v1/me/feeds/{id}/members", pathParams: { id: args.id }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Your typing summary (scope: read:practice) */
+  getMyTyping(): Promise<GetMyTypingResponse> {
+    return this.request<GetMyTypingResponse>("GET", { path: "/api/v1/me/typing" });
+  }
+
+  /** Your daily typing entries (scope: read:practice) */
+  listMyTypingDaily(args: ListMyTypingDailyArgs = {}): Promise<ListMyTypingDailyResponse> {
+    return this.request<ListMyTypingDailyResponse>("GET", { path: "/api/v1/me/typing/daily", query: { from: args.from, to: args.to } });
+  }
+
+  /** Your per-key typing figures (scope: read:practice) */
+  listMyTypingKeys(args: ListMyTypingKeysArgs = {}): Promise<ListMyTypingKeysResponse> {
+    return this.request<ListMyTypingKeysResponse>("GET", { path: "/api/v1/me/typing/keys", query: { layout: args.layout } });
+  }
+
+  /** Your music practice entries (scope: read:practice) */
+  listMyMusicPractice(args: ListMyMusicPracticeArgs = {}): Promise<ListMyMusicPracticeResponse> {
+    return this.request<ListMyMusicPracticeResponse>("GET", { path: "/api/v1/me/music/practice", query: { since: args.since, limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Your focus sessions (scope: read:practice) */
+  listMyFocusSessions(args: ListMyFocusSessionsArgs = {}): Promise<ListMyFocusSessionsResponse> {
+    return this.request<ListMyFocusSessionsResponse>("GET", { path: "/api/v1/me/focus-sessions", query: { since: args.since, limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** List what you deleted (scope: read:reading) */
+  listMyDeleted(args: ListMyDeletedArgs): Promise<ListMyDeletedResponse> {
+    return this.request<ListMyDeletedResponse>("GET", { path: "/api/v1/me/deleted", query: { kind: args.kind, since: args.since, cursor: args.cursor, limit: args.limit } });
+  }
+
+  /** Cancel an event (scope: manage:events) */
+  cancelEvent(args: CancelEventArgs): Promise<CancelEventResponse> {
+    return this.request<CancelEventResponse>("POST", { path: "/api/v1/events/{id}/cancel", pathParams: { id: args.id }, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List event updates (scope: read:events) */
+  listEventUpdates(args: ListEventUpdatesArgs): Promise<ListEventUpdatesResponse> {
+    return this.request<ListEventUpdatesResponse>("GET", { path: "/api/v1/events/{id}/updates", pathParams: { id: args.id } });
+  }
+
+  /** Post an event update (scope: manage:events) */
+  postEventUpdate(args: PostEventUpdateArgs): Promise<PostEventUpdateResponse> {
+    return this.request<PostEventUpdateResponse>("POST", { path: "/api/v1/events/{id}/updates", pathParams: { id: args.id }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List a community's mod queue (scope: manage:moderation) */
+  listModQueue(args: ListModQueueArgs): Promise<ListModQueueResponse> {
+    return this.request<ListModQueueResponse>("GET", { path: "/api/v1/communities/{slug}/modqueue", pathParams: { slug: args.slug }, query: { view: args.view, limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Approve or remove a queued item (scope: manage:moderation) */
+  decideModItem(args: DecideModItemArgs): Promise<DecideModItemResponse> {
+    return this.request<DecideModItemResponse>("POST", { path: "/api/v1/communities/{slug}/modqueue/{itemId}", pathParams: { slug: args.slug, itemId: args.itemId }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List a community's timeouts and bans (scope: manage:moderation) */
+  listSanctions(args: ListSanctionsArgs): Promise<ListSanctionsResponse> {
+    return this.request<ListSanctionsResponse>("GET", { path: "/api/v1/communities/{slug}/sanctions", pathParams: { slug: args.slug }, query: { active: args.active, limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Time out or ban a member (scope: manage:moderation) */
+  createSanction(args: CreateSanctionArgs): Promise<CreateSanctionResponse> {
+    return this.request<CreateSanctionResponse>("POST", { path: "/api/v1/communities/{slug}/sanctions", pathParams: { slug: args.slug }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Lift a timeout or ban (scope: manage:moderation) */
+  liftSanction(args: LiftSanctionArgs): Promise<void> {
+    return this.request<void>("DELETE", { path: "/api/v1/communities/{slug}/sanctions/{id}", pathParams: { slug: args.slug, id: args.id }, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List your Watch later (scope: read:rmhtube) */
+  listMyWatchLater(args: ListMyWatchLaterArgs = {}): Promise<ListMyWatchLaterResponse> {
+    return this.request<ListMyWatchLaterResponse>("GET", { path: "/api/v1/me/rmhtube/watch-later", query: { limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Save a video to Watch later (scope: write:rmhtube) */
+  addToWatchLater(args: AddToWatchLaterArgs): Promise<AddToWatchLaterResponse> {
+    return this.request<AddToWatchLaterResponse>("POST", { path: "/api/v1/me/rmhtube/watch-later", body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Remove a video from Watch later (scope: write:rmhtube) */
+  removeFromWatchLater(args: RemoveFromWatchLaterArgs): Promise<void> {
+    return this.request<void>("DELETE", { path: "/api/v1/me/rmhtube/watch-later/{id}", pathParams: { id: args.id }, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List upcoming watch parties (scope: read:rmhtube) */
+  listRmhtubeParties(): Promise<ListRmhtubePartiesResponse> {
+    return this.request<ListRmhtubePartiesResponse>("GET", { path: "/api/v1/rmhtube/parties" });
+  }
+
+  /** Get a watch party (scope: read:rmhtube) */
+  getRmhtubeParty(args: GetRmhtubePartyArgs): Promise<GetRmhtubePartyResponse> {
+    return this.request<GetRmhtubePartyResponse>("GET", { path: "/api/v1/rmhtube/parties/{id}", pathParams: { id: args.id } });
+  }
+
+  /** Say whether you are going to a watch party (scope: write:rmhtube) */
+  setRmhtubePartyGoing(args: SetRmhtubePartyGoingArgs): Promise<SetRmhtubePartyGoingResponse> {
+    return this.request<SetRmhtubePartyGoingResponse>("PUT", { path: "/api/v1/rmhtube/parties/{id}/going", pathParams: { id: args.id }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Your RMHTube watch statistics (scope: read:rmhtube) */
+  getMyRmhtubeStats(): Promise<GetMyRmhtubeStatsResponse> {
+    return this.request<GetMyRmhtubeStatsResponse>("GET", { path: "/api/v1/me/rmhtube/stats" });
+  }
+
+  /** Get the cards due for review (scope: read:study) */
+  getMyDeckReview(args: GetMyDeckReviewArgs): Promise<GetMyDeckReviewResponse> {
+    return this.request<GetMyDeckReviewResponse>("GET", { path: "/api/v1/me/decks/{id}/review", pathParams: { id: args.id }, query: { limit: args.limit } });
+  }
+
+  /** Grade a card (scope: write:study-reviews) */
+  gradeMyDeckCard(args: GradeMyDeckCardArgs): Promise<GradeMyDeckCardResponse> {
+    return this.request<GradeMyDeckCardResponse>("POST", { path: "/api/v1/me/decks/{id}/cards/{cardId}/review", pathParams: { id: args.id, cardId: args.cardId }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List your characters (scope: read:characters) */
+  listMyCharacters(args: ListMyCharactersArgs = {}): Promise<ListMyCharactersResponse> {
+    return this.request<ListMyCharactersResponse>("GET", { path: "/api/v1/me/characters", query: { limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Get one of your characters (scope: read:characters) */
+  getMyCharacter(args: GetMyCharacterArgs): Promise<GetMyCharacterResponse> {
+    return this.request<GetMyCharacterResponse>("GET", { path: "/api/v1/me/characters/{id}", pathParams: { id: args.id } });
+  }
+
+  /** List your parties (scope: read:characters) */
+  listMyParties(): Promise<ListMyPartiesResponse> {
+    return this.request<ListMyPartiesResponse>("GET", { path: "/api/v1/me/parties" });
+  }
+
+  /** Get one of your parties (scope: read:characters) */
+  getMyParty(args: GetMyPartyArgs): Promise<GetMyPartyResponse> {
+    return this.request<GetMyPartyResponse>("GET", { path: "/api/v1/me/parties/{id}", pathParams: { id: args.id } });
+  }
+
+  /** List your applications (scope: read:ladder) */
+  listMyLadderApplications(args: ListMyLadderApplicationsArgs = {}): Promise<ListMyLadderApplicationsResponse> {
+    return this.request<ListMyLadderApplicationsResponse>("GET", { path: "/api/v1/me/ladder/applications", query: { limit: args.limit, cursor: args.cursor, status: args.status } });
+  }
+
+  /** Get one of your applications (scope: read:ladder) */
+  getMyLadderApplication(args: GetMyLadderApplicationArgs): Promise<GetMyLadderApplicationResponse> {
+    return this.request<GetMyLadderApplicationResponse>("GET", { path: "/api/v1/me/ladder/applications/{id}", pathParams: { id: args.id } });
+  }
+
+  /** Change one of your applications (scope: write:ladder) */
+  updateMyLadderApplication(args: UpdateMyLadderApplicationArgs): Promise<UpdateMyLadderApplicationResponse> {
+    return this.request<UpdateMyLadderApplicationResponse>("PATCH", { path: "/api/v1/me/ladder/applications/{id}", pathParams: { id: args.id }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Add a job you found elsewhere (scope: write:ladder) */
+  createMyLadderOwnJob(args: CreateMyLadderOwnJobArgs): Promise<CreateMyLadderOwnJobResponse> {
+    return this.request<CreateMyLadderOwnJobResponse>("POST", { path: "/api/v1/me/ladder/own-jobs", body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List your saved homes (scope: read:homes) */
+  listMySavedHomes(args: ListMySavedHomesArgs = {}): Promise<ListMySavedHomesResponse> {
+    return this.request<ListMySavedHomesResponse>("GET", { path: "/api/v1/me/homes/saved", query: { limit: args.limit, cursor: args.cursor } });
+  }
+
+  /** Save a home (scope: write:homes) */
+  saveMyHome(args: SaveMyHomeArgs): Promise<SaveMyHomeResponse> {
+    return this.request<SaveMyHomeResponse>("PUT", { path: "/api/v1/me/homes/saved/{listingId}", pathParams: { listingId: args.listingId }, body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Unsave a home (scope: write:homes) */
+  unsaveMyHome(args: UnsaveMyHomeArgs): Promise<void> {
+    return this.request<void>("DELETE", { path: "/api/v1/me/homes/saved/{listingId}", pathParams: { listingId: args.listingId }, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List your saved searches (scope: read:homes) */
+  listMyHomeSearches(): Promise<ListMyHomeSearchesResponse> {
+    return this.request<ListMyHomeSearchesResponse>("GET", { path: "/api/v1/me/homes/searches" });
+  }
+
+  /** List Slice It! charts (scope: read:slice-it) */
+  listSliceItCharts(args: ListSliceItChartsArgs = {}): Promise<ListSliceItChartsResponse> {
+    return this.request<ListSliceItChartsResponse>("GET", { path: "/api/v1/slice-it/charts", query: { limit: args.limit, offset: args.offset, genre: args.genre } });
+  }
+
+  /** Get a Slice It! song and its charts (scope: read:slice-it) */
+  getSliceItChart(args: GetSliceItChartArgs): Promise<GetSliceItChartResponse> {
+    return this.request<GetSliceItChartResponse>("GET", { path: "/api/v1/slice-it/charts/{id}", pathParams: { id: args.id } });
+  }
+
+  /** Get a Slice It! leaderboard (scope: read:slice-it) */
+  getSliceItLeaderboard(args: GetSliceItLeaderboardArgs): Promise<GetSliceItLeaderboardResponse> {
+    return this.request<GetSliceItLeaderboardResponse>("GET", { path: "/api/v1/slice-it/leaderboard", query: { songId: args.songId, difficulty: args.difficulty, modPool: args.modPool, limit: args.limit } });
+  }
+
+  /** Get a Slice It! player’s public stats (scope: read:slice-it) */
+  getSliceItPlayer(args: GetSliceItPlayerArgs): Promise<GetSliceItPlayerResponse> {
+    return this.request<GetSliceItPlayerResponse>("GET", { path: "/api/v1/slice-it/players/{handle}", pathParams: { handle: args.handle } });
+  }
+
+  /** List your Slice It! runs (scope: read:slice-it-runs) */
+  listMySliceItRuns(args: ListMySliceItRunsArgs = {}): Promise<ListMySliceItRunsResponse> {
+    return this.request<ListMySliceItRunsResponse>("GET", { path: "/api/v1/me/slice-it/runs", query: { limit: args.limit, cursor: args.cursor, songId: args.songId } });
+  }
+
+  /** Get your unread notification count (scope: read:notifications) */
+  getMyUnreadNotificationCount(): Promise<GetMyUnreadNotificationCountResponse> {
+    return this.request<GetMyUnreadNotificationCountResponse>("GET", { path: "/api/v1/me/notifications/unread-count" });
+  }
+
+  /** Mark your notifications read (scope: write:notifications) */
+  markMyNotificationsRead(args: MarkMyNotificationsReadArgs): Promise<MarkMyNotificationsReadResponse> {
+    return this.request<MarkMyNotificationsReadResponse>("POST", { path: "/api/v1/me/notifications/read", body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** List markets (scope: read:market) */
+  listExchangeMarkets(): Promise<ListExchangeMarketsResponse> {
+    return this.request<ListExchangeMarketsResponse>("GET", { path: "/api/v1/exchange/markets" });
+  }
+
+  /** Get a ticker (scope: read:market) */
+  getExchangeTicker(args: GetExchangeTickerArgs): Promise<GetExchangeTickerResponse> {
+    return this.request<GetExchangeTickerResponse>("GET", { path: "/api/v1/exchange/markets/{sym}/ticker", pathParams: { sym: args.sym } });
+  }
+
+  /** Get the order book (scope: read:market) */
+  getExchangeBook(args: GetExchangeBookArgs): Promise<GetExchangeBookResponse> {
+    return this.request<GetExchangeBookResponse>("GET", { path: "/api/v1/exchange/markets/{sym}/book", pathParams: { sym: args.sym }, query: { depth: args.depth } });
+  }
+
+  /** List recent trades (scope: read:market) */
+  listExchangeTrades(args: ListExchangeTradesArgs): Promise<ListExchangeTradesResponse> {
+    return this.request<ListExchangeTradesResponse>("GET", { path: "/api/v1/exchange/markets/{sym}/trades", pathParams: { sym: args.sym }, query: { limit: args.limit, before: args.before } });
+  }
+
+  /** List candles (scope: read:market) */
+  listExchangeCandles(args: ListExchangeCandlesArgs): Promise<ListExchangeCandlesResponse> {
+    return this.request<ListExchangeCandlesResponse>("GET", { path: "/api/v1/exchange/markets/{sym}/candles", pathParams: { sym: args.sym }, query: { interval: args.interval, from: args.from, to: args.to, limit: args.limit } });
+  }
+
+  /** List index candles (scope: read:market) */
+  listExchangeIndexCandles(args: ListExchangeIndexCandlesArgs): Promise<ListExchangeIndexCandlesResponse> {
+    return this.request<ListExchangeIndexCandlesResponse>("GET", { path: "/api/v1/exchange/index/{sym}/candles", pathParams: { sym: args.sym }, query: { interval: args.interval, from: args.from, to: args.to, limit: args.limit } });
+  }
+
+  /** List market news (scope: read:market) */
+  listExchangeNews(args: ListExchangeNewsArgs = {}): Promise<ListExchangeNewsResponse> {
+    return this.request<ListExchangeNewsResponse>("GET", { path: "/api/v1/exchange/news", query: { symbol: args.symbol, limit: args.limit, before: args.before } });
+  }
+
+  /** Get the leaderboard (scope: read:market) */
+  getExchangeLeaderboard(args: GetExchangeLeaderboardArgs = {}): Promise<GetExchangeLeaderboardResponse> {
+    return this.request<GetExchangeLeaderboardResponse>("GET", { path: "/api/v1/exchange/leaderboard", query: { season: args.season } });
+  }
+
+  /** Get the current season (scope: read:market) */
+  getExchangeSeason(): Promise<GetExchangeSeasonResponse> {
+    return this.request<GetExchangeSeasonResponse>("GET", { path: "/api/v1/exchange/seasons/current" });
+  }
+
+  /** List the market-making firms (scope: read:market) */
+  listExchangeFirms(): Promise<ListExchangeFirmsResponse> {
+    return this.request<ListExchangeFirmsResponse>("GET", { path: "/api/v1/exchange/firms" });
+  }
+
+  /** Get your exchange account (scope: read:account) */
+  getExchangeAccount(): Promise<GetExchangeAccountResponse> {
+    return this.request<GetExchangeAccountResponse>("GET", { path: "/api/v1/exchange/account" });
+  }
+
+  /** List your orders (scope: read:account) */
+  listExchangeOrders(args: ListExchangeOrdersArgs = {}): Promise<ListExchangeOrdersResponse> {
+    return this.request<ListExchangeOrdersResponse>("GET", { path: "/api/v1/exchange/orders", query: { status: args.status, symbol: args.symbol, limit: args.limit } });
+  }
+
+  /** Place an order (scope: trade:orders) */
+  placeExchangeOrder(args: PlaceExchangeOrderArgs): Promise<PlaceExchangeOrderResponse> {
+    return this.request<PlaceExchangeOrderResponse>("POST", { path: "/api/v1/exchange/orders", body: args.body, idempotencyKey: args.idempotencyKey });
+  }
+
+  /** Cancel all your orders (scope: trade:orders) */
+  cancelAllExchangeOrders(args: CancelAllExchangeOrdersArgs = {}): Promise<CancelAllExchangeOrdersResponse> {
+    return this.request<CancelAllExchangeOrdersResponse>("DELETE", { path: "/api/v1/exchange/orders", query: { symbol: args.symbol } });
+  }
+
+  /** Cancel an order (scope: trade:orders) */
+  cancelExchangeOrder(args: CancelExchangeOrderArgs): Promise<CancelExchangeOrderResponse> {
+    return this.request<CancelExchangeOrderResponse>("DELETE", { path: "/api/v1/exchange/orders/{id}", pathParams: { id: args.id } });
+  }
+
+  /** List your fills (scope: read:account) */
+  listExchangeFills(args: ListExchangeFillsArgs = {}): Promise<ListExchangeFillsResponse> {
+    return this.request<ListExchangeFillsResponse>("GET", { path: "/api/v1/exchange/fills", query: { symbol: args.symbol, limit: args.limit, before: args.before } });
+  }
+
+  /** Get a stream token (scope: read:account) */
+  createExchangeStreamToken(): Promise<CreateExchangeStreamTokenResponse> {
+    return this.request<CreateExchangeStreamTokenResponse>("POST", { path: "/api/v1/exchange/stream-token" });
   }
 }

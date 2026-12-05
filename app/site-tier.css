@@ -31,6 +31,7 @@
    ========================================================================== */
 @import 'tailwindcss';
 @import './globals.css';
+@import './styles/steel-rules.css';
 
 /* Build output (redesign B1): the island build writes dist-islands/ before this sheet builds.
    Gitignored, but the Docker context has no .gitignore, so it must be excluded by name. */
@@ -54,13 +55,72 @@
 @source not "../features/hearthworks/engine";
 @source not "../features/hearthworks/ui";
 @source not "../features/hearthworks/server";
+/* Slice It: only ui/admin is imported by a site page (the admin content dashboard), so everything else in its UI is
+   skipped by name; the neumorphic shadow and gradient utilities of the game were on every page. */
+@source not "../features/slice-it/ui/CalibrationScreen.tsx";
+@source not "../features/slice-it/ui/ChartPicker.tsx";
+@source not "../features/slice-it/ui/GameCanvas.tsx";
+@source not "../features/slice-it/ui/GameOver.tsx";
+@source not "../features/slice-it/ui/HUD.tsx";
+@source not "../features/slice-it/ui/Leaderboard.tsx";
+@source not "../features/slice-it/ui/MainMenu.tsx";
+@source not "../features/slice-it/ui/MarginHud.tsx";
+@source not "../features/slice-it/ui/MatchResults.tsx";
+@source not "../features/slice-it/ui/MultiplayerLobby.tsx";
+@source not "../features/slice-it/ui/MultiplayerSidebar.tsx";
+@source not "../features/slice-it/ui/NeumorphicModal.tsx";
+@source not "../features/slice-it/ui/PhoneRecord.tsx";
+@source not "../features/slice-it/ui/Pressings.tsx";
+@source not "../features/slice-it/ui/ReplayViewer.tsx";
+@source not "../features/slice-it/ui/SettingsPanel.tsx";
+@source not "../features/slice-it/ui/SideWaves.tsx";
+@source not "../features/slice-it/ui/SliceItDiscordActivity.tsx";
+@source not "../features/slice-it/ui/SliceItHub.tsx";
+@source not "../features/slice-it/ui/SliceItLoading.tsx";
+@source not "../features/slice-it/ui/SliceThemeWrapper.tsx";
+@source not "../features/slice-it/ui/SongComments.tsx";
+@source not "../features/slice-it/ui/SongDetailsPanel.tsx";
+@source not "../features/slice-it/ui/SongLibrary.tsx";
+@source not "../features/slice-it/ui/SongTable.tsx";
+@source not "../features/slice-it/ui/VolumeMixer.tsx";
+@source not "../features/slice-it/ui/cut-fx.ts";
+@source not "../features/slice-it/ui/editor";
+@source not "../features/slice-it/ui/modes";
+@source not "../features/slice-it/ui/packs";
+@source not "../features/slice-it/ui/spectate";
+@source not "../features/slice-it/ui/useMarginRoom.ts";
 /* The island route helpers (redesign B1): reached only by island routes, and they render no classes. */
 @source not "../lib/islands";
+/* The self-hosted face helpers: reached only by a full-screen route that links a face of its own (RMH Med Schools
+   dropped Fraunces, owner 2026-11-24, which left adaptive-intelligence); they render no classes. */
+@source not "../lib/fonts";
 @source not "../components/blm";
 @source not "../components/covid";
 @source not "../components/elections";
-@source not "../components/cursed-logic";
-@source not "../components/daily-puzzles";
+@source not "../features/cursed-logic/ui";
+/* The daily desk: only mode-title.ts is read by a site page (s14-06: /admin/daily-puzzles names each mode), so the rest
+   of the folder is skipped by name. */
+@source not "../components/daily-puzzles/AlibiGame.tsx";
+@source not "../components/daily-puzzles/ChainlinkGame.tsx";
+@source not "../components/daily-puzzles/DailyPuzzleLeaderboard.tsx";
+@source not "../components/daily-puzzles/DailyPuzzlesHub.tsx";
+@source not "../components/daily-puzzles/DailyStats.tsx";
+@source not "../components/daily-puzzles/FollowingBoard.tsx";
+@source not "../components/daily-puzzles/ImpostorGame.tsx";
+@source not "../components/daily-puzzles/ModeStreakNote.tsx";
+@source not "../components/daily-puzzles/OutcastGame.tsx";
+@source not "../components/daily-puzzles/PastPuzzlesSection.tsx";
+@source not "../components/daily-puzzles/PuzzleLoading.tsx";
+@source not "../components/daily-puzzles/PuzzleReportEntry.tsx";
+@source not "../components/daily-puzzles/PuzzleShell.tsx";
+@source not "../components/daily-puzzles/ReportPuzzleDialog.tsx";
+@source not "../components/daily-puzzles/SpectrumGame.tsx";
+@source not "../components/daily-puzzles/StatsCalendar.tsx";
+@source not "../components/daily-puzzles/StatsLink.tsx";
+@source not "../components/daily-puzzles/__tests__";
+@source not "../components/daily-puzzles/desk-newsprint.css";
+@source not "../components/daily-puzzles/globeset";
+@source not "../components/daily-puzzles/mode-labels.ts";
 @source not "../components/design";
 @source not "../features/dream-rift/ui";
 @source not "../components/dunesday";
@@ -70,19 +130,24 @@
 @source not "../components/kaikai-debt";
 @source not "../components/kowloon-knockout";
 @source not "../features/laundry-sort/ui";
-@source not "../components/lights-out";
-@source not "../components/lockdown";
+/* Lights Out: the full-screen game is excluded; the member-made boards (BoardMaker, BoardPlay, BoardsList,
+   LightsGrid) are _site pages and need their utilities here (Sprint 11 feature 05). */
+@source not "../components/lights-out/LightsOutGame.tsx";
+@source not "../components/lights-out/LightsOutDiscordActivity.tsx";
+@source not "../components/lights-out/FewestMovesToday.tsx";
 @source not "../components/neon-driftway";
 @source not "../features/nightrail/engine";
 @source not "../features/nightrail/ui";
-@source not "../features/rmhos/engine";
-@source not "../features/rmhos/ui";
 @source not "../features/rmhcharacters/engine";
 @source not "../features/rmhcharacters/ui";
+@source not "../features/rmexchange/engine";
+@source not "../features/rmexchange/ui";
 @source not "../components/optimization";
 @source not "../components/rebar-rutabaga";
 @source not "../components/render";
-@source not "../components/replays";
+@source not "../components/replays/GameReplayPlayer.tsx";
+@source not "../components/replays/SaveReplayButton.tsx";
+@source not "../components/replays/ReplayBoard.tsx";
 @source not "../components/rmh-capital";
 @source not "../components/rmh-pmc";
 @source not "../components/rmh-research";
@@ -101,12 +166,70 @@
 @source not "../components/tf2-game";
 @source not "../components/sp-game";
 @source not "../components/csgo-game";
-@source not "../components/security";
 @source not "../components/share";
 @source not "../features/signal-forge/ui";
 @source not "../components/sohumbum";
 @source not "../components/sohumtracker";
-@source not "../components/steam";
+/* The games library (steam): only ReportItem.tsx is rendered by site pages (s14-08: the report button on achievement tips
+   and guides), so the rest of the folder is skipped by name. */
+@source not "../components/steam/AccessFilters.tsx";
+@source not "../components/steam/AchievementIcon.tsx";
+@source not "../components/steam/CardArt.tsx";
+@source not "../components/steam/CardMarketPage.tsx";
+@source not "../components/steam/CollectionMenu.tsx";
+@source not "../components/steam/CommunityNav.tsx";
+@source not "../components/steam/Emote.tsx";
+@source not "../components/steam/EmotePicker.tsx";
+@source not "../components/steam/FollowGameButton.tsx";
+@source not "../components/steam/FriendActivity.tsx";
+@source not "../components/steam/GameHero.tsx";
+@source not "../components/steam/GamePage.tsx";
+@source not "../components/steam/GameUpdates.tsx";
+@source not "../components/steam/GemsPanel.tsx";
+@source not "../components/steam/GroupRow.tsx";
+@source not "../components/steam/HubPage.tsx";
+@source not "../components/steam/InventoryPage.tsx";
+@source not "../components/steam/LibraryFrame.tsx";
+@source not "../components/steam/LibraryHomePage.tsx";
+@source not "../components/steam/LibraryList.tsx";
+@source not "../components/steam/LookEditor.tsx";
+@source not "../components/steam/MarketPage.tsx";
+@source not "../components/steam/MarketplacePage.tsx";
+@source not "../components/steam/MembershipPage.tsx";
+@source not "../components/steam/PersonalBests.tsx";
+@source not "../components/steam/PlayingThisGame.tsx";
+@source not "../components/steam/PlaytimeNotice.tsx";
+@source not "../components/steam/PostText.tsx";
+@source not "../components/steam/PriceChart.tsx";
+@source not "../components/steam/ProfilePage.tsx";
+@source not "../components/steam/SellCard.tsx";
+@source not "../components/steam/ShopPage.tsx";
+@source not "../components/steam/ShowcaseEditor.tsx";
+@source not "../components/steam/SteamAchievements.tsx";
+@source not "../components/steam/SteamCards.tsx";
+@source not "../components/steam/SteamGuides.tsx";
+@source not "../components/steam/SteamPane.tsx";
+@source not "../components/steam/SteamPeople.tsx";
+@source not "../components/steam/SteamReviews.tsx";
+@source not "../components/steam/SteamShell.tsx";
+@source not "../components/steam/StoreNav.tsx";
+@source not "../components/steam/StorePage.tsx";
+@source not "../components/steam/ThreadMuteButton.tsx";
+@source not "../components/steam/ThreadPage.tsx";
+@source not "../components/steam/TitleArt.tsx";
+@source not "../components/steam/TradeComposer.tsx";
+@source not "../components/steam/TradesPage.tsx";
+@source not "../components/steam/UnpackCard.tsx";
+@source not "../components/steam/__tests__";
+@source not "../components/steam/access-labels.ts";
+@source not "../components/steam/gems-errors.ts";
+@source not "../components/steam/hub-errors.ts";
+@source not "../components/steam/market-errors.ts";
+@source not "../components/steam/shop-view.ts";
+@source not "../components/steam/steam.css";
+@source not "../components/steam/store-view.ts";
+@source not "../components/steam/tilt.ts";
+@source not "../components/steam/trade-errors.ts";
 @source not "../components/studio";
 @source not "../features/synapse-storm/ui";
 @source not "../components/temple-of-joy";
@@ -115,22 +238,61 @@
 @source not "../components/versecraft";
 @source not "../features/void-breaker/engine";
 @source not "../features/void-breaker/ui";
-@source not "../lib/audio";
 @source not "../lib/cards";
 @source not "../lib/controller";
-@source not "../lib/cursed-logic";
-@source not "../lib/daily-puzzles";
+@source not "../features/cursed-logic/engine";
+/* The daily puzzle engine: /admin/daily-puzzles (s14-06) reads the report kinds and their contract, so those two files
+   stay scanned and the rest is skipped by name. */
+@source not "../lib/daily-puzzles/__tests__";
+@source not "../lib/daily-puzzles/alibi.ts";
+@source not "../lib/daily-puzzles/api";
+@source not "../lib/daily-puzzles/chainlink.ts";
+@source not "../lib/daily-puzzles/client.ts";
+@source not "../lib/daily-puzzles/daily-puzzles.contract.ts";
+@source not "../lib/daily-puzzles/desk-layout.ts";
+@source not "../lib/daily-puzzles/desk-modes.ts";
+@source not "../lib/daily-puzzles/desk-store.ts";
+@source not "../lib/daily-puzzles/following-schema.ts";
+@source not "../lib/daily-puzzles/following.contract.ts";
+@source not "../lib/daily-puzzles/following.server.ts";
+@source not "../lib/daily-puzzles/generate-core.ts";
+@source not "../lib/daily-puzzles/generate.server.ts";
+@source not "../lib/daily-puzzles/impostor.ts";
+@source not "../lib/daily-puzzles/local-rows.ts";
+@source not "../lib/daily-puzzles/outcast.ts";
+@source not "../lib/daily-puzzles/persistence.ts";
+@source not "../lib/daily-puzzles/prewarm.server.ts";
+@source not "../lib/daily-puzzles/prewarm.test.ts";
+@source not "../lib/daily-puzzles/replay-schema.ts";
+@source not "../lib/daily-puzzles/replay.server.ts";
+@source not "../lib/daily-puzzles/reports-schema.ts";
+@source not "../lib/daily-puzzles/reports.server.ts";
+@source not "../lib/daily-puzzles/seed.ts";
+@source not "../lib/daily-puzzles/share.ts";
+@source not "../lib/daily-puzzles/spectrum.ts";
+@source not "../lib/daily-puzzles/stats.contract.ts";
+@source not "../lib/daily-puzzles/stats.server.ts";
+@source not "../lib/daily-puzzles/stats.ts";
 @source not "../features/dream-rift/engine";
 @source not "../lib/elections";
-@source not "../lib/fonts";
 @source not "../features/gabriels-horn/engine";
-@source not "../lib/game-saves";
 @source not "../lib/globeset";
 @source not "../lib/house-always-wins";
 @source not "../lib/kaikai-debt";
 @source not "../lib/kowloon-knockout";
 @source not "../features/laundry-sort/engine";
-@source not "../lib/lights-out";
+/* Lights Out engine: what only the game, its jobs and its Discord activity read. The board maker's pages reach the
+   rest (lights-out, solve, shapes, boards, replay-log, boards.contract). */
+@source not "../lib/lights-out/api";
+@source not "../lib/lights-out/__tests__";
+@source not "../lib/lights-out/boards-schema.ts";
+@source not "../lib/lights-out/boards.server.ts";
+@source not "../lib/lights-out/discord.contract.ts";
+@source not "../lib/lights-out/persistence.ts";
+@source not "../lib/lights-out/recap-embed.ts";
+@source not "../lib/lights-out/recap.server.ts";
+@source not "../lib/lights-out/seed.ts";
+@source not "../lib/lights-out/share.ts";
 @source not "../lib/neon-driftway";
 @source not "../lib/pwa";
 @source not "../lib/rebar-rutabaga";
@@ -147,7 +309,6 @@
 @source not "../lib/sp-game";
 @source not "../lib/csgo-game";
 @source not "../lib/tf2-loadout";
-@source not "../lib/shortcuts";
 @source not "../features/signal-forge/engine";
 @source not "../lib/sohumtracker";
 @source not "../lib/store";
@@ -156,6 +317,10 @@
 @source not "../lib/temple-of-joy";
 @source not "../lib/trick-week";
 @source not "../features/vega/engine";
+/* RMH Med Schools: the scrape adapters and their captured CycleTrack/SDN HTML fixtures (Bootstrap class names) never
+   render. The engine is not excluded: the public routes import its pure search parsers and read rules, and
+   lib/__tests__/style-tiers.test.ts fails a site page that reaches an excluded folder. It holds no fixtures. */
+@source not "../features/medschools/scrape";
 @source not "../lib/velum2099";
 @source not "../lib/versecraft";
 
@@ -164,8 +329,6 @@
 @source not "./routes/altair.tsx";
 @source not "./routes/altair";
 @source not "./routes/black-lives-matter.tsx";
-@source not "./routes/cookies.tsx";
-@source not "./routes/copyright.tsx";
 @source not "./routes/elections.tsx";
 @source not "./routes/daily.tsx";
 @source not "./routes/daily";
@@ -175,6 +338,7 @@
 @source not "./routes/dunesday.tsx";
 @source not "./routes/embed.replay.$id.tsx";
 @source not "./routes/gabriels-horn.tsx";
+@source not "./routes/cursed-logic.tsx";
 @source not "./routes/house-always-wins.tsx";
 @source not "./routes/hearthworks.tsx";
 @source not "./routes/kaikaidebtcounter.tsx";
@@ -183,7 +347,6 @@
 @source not "./routes/laundry-sort.tsx";
 @source not "./routes/neon-driftway.tsx";
 @source not "./routes/nightrail.tsx";
-@source not "./routes/privacy.tsx";
 @source not "./routes/replays.$id.tsx";
 @source not "./routes/rmh-capital.tsx";
 @source not "./routes/rmh-capital";
@@ -206,10 +369,8 @@
 @source not "./routes/rmhtube";
 @source not "./routes/rmhtype.tsx";
 @source not "./routes/rmhtype";
-@source not "./routes/secret.tsx";
-@source not "./routes/secret";
-@source not "./routes/security.tsx";
 @source not "./routes/services.rebar-rutabaga.tsx";
+@source not "./routes/signal-forge.tsx";
 @source not "./routes/slice-it.tsx";
 @source not "./routes/slice-it";
 @source not "./routes/sohumbum.tsx";
@@ -221,7 +382,7 @@
 @source not "./routes/synapse-storm.tsx";
 @source not "./routes/temple-of-joy.tsx";
 @source not "./routes/temple-of-joy";
-@source not "./routes/terms.tsx";
+@source not "./routes/vega.tsx";
 @source not "./routes/velum2099.tsx";
 @source not "./routes/versecraft.tsx";
 @source not "./routes/versecraft";

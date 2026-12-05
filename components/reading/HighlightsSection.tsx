@@ -162,7 +162,7 @@ export function HighlightsSection({
         },
       )}
       className={cn(
-        'surface-card mt-10 space-y-5 rounded-site p-5 text-sm',
+        'rule-section mt-10 space-y-5 text-sm',
         className,
       )}
     >
@@ -603,22 +603,13 @@ export function HighlightsSection({
                       }
                     </p>
                     {hit ? (
-                      <button
-                        type="button"
-                        className="mt-0.5 line-clamp-1 text-start text-site-text-muted underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-site-accent"
-                        onClick={() =>
-                          kit.scrollTo(
-                            hit.start,
-                            hit.end,
-                          )
-                        }
-                      >
+                      <Button variant="ghost" size="sm" onClick={() => kit.scrollTo( hit.start, hit.end, ) }>
                         “
                         {
                           n.exact
                         }
                         ”
-                      </button>
+                      </Button>
                     ) : (
                       <p className="line-clamp-1 text-site-text-muted">
                         “
@@ -643,7 +634,7 @@ export function HighlightsSection({
             'popular-legend',
             {
               n: MIN_READERS_TO_SHOW,
-              defaultValue:
+              count: Number(MIN_READERS_TO_SHOW), defaultValue_one: 'Dotted underlines mark passages at least {{n}} reader highlighted.', defaultValue:
                 'Dotted underlines mark passages at least {{n}} readers highlighted.',
             },
           )}

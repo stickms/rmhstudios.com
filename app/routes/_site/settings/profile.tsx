@@ -25,12 +25,15 @@ import ProfilePlusSettings from '@/components/profile/plus/ProfilePlusSettings';
 import BirthdaySettings from '@/components/gifting/BirthdaySettings';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/profile')({
   head: () => ({
     meta: [{ title: 'Profile customization | RMH Studios' }],
   }),
   loader: ({ context }) => prefetchRouteQuery(context.queryClient, profileLinksQuery()),
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: settingsPending('ProfilePending'),
   component: ProfileCustomizationPage,
 });
 
@@ -61,7 +64,6 @@ function ProfileCustomizationPage() {
       description={t('profile-settings-subtitle', {
         defaultValue: 'What everyone who visits your profile sees: your name, cosmetics, links and more.',
       })}
-      wide
       // Back to your own profile when we know the handle — that's what these
       // cosmetics change — otherwise up to the settings hub.
       backTo={handle ? `/u/${handle}` : '/settings'}

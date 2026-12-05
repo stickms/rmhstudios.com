@@ -19,7 +19,6 @@ vi.mock('@/lib/albums.admin.server', () => ({
   uniqueAlbumSlug: vi.fn(),
 }));
 vi.mock('@/lib/library/library.server', () => ({ listAllBooksForAdmin: vi.fn() }));
-vi.mock('@/lib/library/migrate.server', () => ({ migrateStaticLibraryToS3: vi.fn() }));
 vi.mock('@/lib/storage/s3.server', () => ({ deleteObject: vi.fn() }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: vi.fn() }));
 vi.mock('@/lib/predictions/predictions.server', () => ({
@@ -175,7 +174,6 @@ describe('admin routes: 401 signed out, 403 non-admin', () => {
     [ALBUM, 'DELETE'],
     [REORDER, 'POST'],
     ['@/lib/library/api/admin.library.server', 'GET'],
-    ['@/lib/library/api/admin.library.migrate.server', 'POST'],
     [LIB_REORDER, 'POST'],
     [LIB_ID, 'PATCH'],
     [LIB_ID, 'DELETE'],

@@ -19,7 +19,6 @@ import type { WhenSearch } from '@/lib/calendar/search';
 import { api, viewerTimeZone } from './api';
 import { PersonPicker } from './PersonPicker';
 import { useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
 
 function todayString(): string {
   const d = new Date();
@@ -41,8 +40,9 @@ export default function PollsHome({ attach }: { attach: WhenSearch }) {
     void api<{ polls: PollListItem[] }>('/api/when').then((r) => setPolls(r.data?.polls ?? []));
   }, [isPending, signedIn]);
 
-  if (isPending) return <Skeleton className="m-4 h-40" />;
-  if (!signedIn) {
+  // While the session resolves the page is drawn as for a member (intro, a disabled "New poll", the list heading over
+  // row placeholders): it used to be one 160px block in place of all of it.
+  if (!isPending && !signedIn) {
     return (
       <SignedOutPrompt
         icon={CalendarCheck}
@@ -57,7 +57,7 @@ export default function PollsHome({ attach }: { attach: WhenSearch }) {
   }
 
   return (
-    <div className={cn('space-y-[var(--site-section-gap)] px-4 pt-4 pb-12', sessionArrival)}>
+    <div className="space-y-[var(--site-section-gap)] px-4 pt-4 pb-12">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-site-text-muted">
           {t('home-intro', {
@@ -66,7 +66,7 @@ export default function PollsHome({ attach }: { attach: WhenSearch }) {
           })}
         </p>
         {!creating && (
-          <Button variant="default" size="sm" onClick={() => setCreating(true)}>
+          <Button variant="default" size="sm" disabled={isPending} onClick={() => setCreating(true)}>
             <Plus /> {t('home-new', { defaultValue: 'New poll' })}
           </Button>
         )}
@@ -79,7 +79,20 @@ export default function PollsHome({ attach }: { attach: WhenSearch }) {
           {t('home-list', { defaultValue: 'Your polls' })}
         </h2>
         {polls === null ? (
-          <Skeleton className="h-20" />
+          <ul aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="rule-row">
+                <div className="py-3">
+                  <div className="flex h-5 items-center">
+                    <Skeleton className={i % 2 ? 'h-3.5 w-36' : 'h-3.5 w-52'} />
+                  </div>
+                  <div className="flex h-4 items-center">
+                    <Skeleton className="h-3 w-40" />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
         ) : polls.length === 0 ? (
           <EmptyState
             icon={CalendarCheck}
@@ -89,13 +102,13 @@ export default function PollsHome({ attach }: { attach: WhenSearch }) {
             })}
           />
         ) : (
-          <ul className={cn('space-y-3', arrival)}>
+          <ul className={arrival}>
             {polls.map((p) => (
-              <li key={p.id}>
+              <li key={p.id} className="rule-row">
                 <Link
                   to="/when/$id"
                   params={{ id: p.id }}
-                  className="flex items-center justify-between gap-3 rounded-site px-4 py-3 hover:bg-site-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-accent"
+                  className="row-hover flex items-center justify-between gap-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-accent"
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold text-site-text">
@@ -109,7 +122,7 @@ export default function PollsHome({ attach }: { attach: WhenSearch }) {
                           : t('role-respondent', { defaultValue: 'You answered' })}
                       {' · '}
                       {t('home-responses', {
-                        defaultValue: '{{count}} responses',
+                        defaultValue_one: '{{count}} response', defaultValue: '{{count}} responses',
                         count: p.respondentCount,
                       })}
                     </span>
@@ -186,7 +199,7 @@ function CreatePollForm({ attach, onCancel }: { attach: WhenSearch; onCancel: ()
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-site p-5">
+    <form onSubmit={submit} className="space-y-4 py-5">
       <h2 className="text-lg font-medium text-site-text">
         {t('form-title', { defaultValue: 'New availability poll' })}
       </h2>

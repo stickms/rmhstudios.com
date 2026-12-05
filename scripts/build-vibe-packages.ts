@@ -27,14 +27,14 @@
 import { build, transform } from 'esbuild';
 import { cp, mkdir, readdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hostedPackages, hostedStem, bareName } from '@/lib/rmhvibe/vibe-packages';
 
 const ROOT = path.resolve(fileURLToPath(import.meta.url), '../..');
 const OUT_DIR = path.join(ROOT, 'public', 'vibe-packages');
-const requireFromRoot = createRequire(path.join(ROOT, 'package.json'));
+/** Committed bundles of the sandbox-only libraries (`vendored` in the registry); copied into OUT_DIR, never rebuilt here. */
+const VENDOR_DIR = path.join(ROOT, 'vendor', 'vibe-packages');
 
 // Base names of every hosted package — the set we keep external in every bundle
 // (plus React) so all bundles share one instance of each via the page importmap.
@@ -137,7 +137,7 @@ async function exportNamesOf(spec: string, entry: string, externals: string[]): 
   }
 }
 
-async function bundleOne(spec: string, stem: string): Promise<number> {
+async function bundleOne(spec: string, stem: string, outDir: string = OUT_DIR): Promise<number> {
   // ESM entry (absolute path → never matched by `external`); names from Node.
   const entry = fileURLToPath(import.meta.resolve(spec));
   const externals = externalsFor(spec);
@@ -174,14 +174,15 @@ ${reexports}
   const hoisted = hoistExternalRequires(raw, externals);
   const { code } = await transform(hoisted, { minify: true, format: 'esm', loader: 'js', legalComments: 'none' });
 
-  await writeFile(path.join(OUT_DIR, `${stem}.js`), code, 'utf8');
+  await writeFile(path.join(outDir, `${stem}.js`), code, 'utf8');
   return code.length;
 }
 
 /** Installed version of a package, for logging only ('?' if unreadable). */
 async function versionOf(name: string): Promise<string> {
   try {
-    const pkg = JSON.parse(await readFile(requireFromRoot.resolve(`${name}/package.json`), 'utf8'));
+    // Straight from node_modules: a package's `exports` map may not expose `package.json` to `require.resolve`.
+    const pkg = JSON.parse(await readFile(path.join(ROOT, 'node_modules', name, 'package.json'), 'utf8'));
     return pkg.version ?? '?';
   } catch {
     return '?';
@@ -220,10 +221,18 @@ async function computeInputsHash(): Promise<string> {
   } catch {
     /* registry path moved — fall through; the version list below still varies the hash */
   }
-  const names = hostedPackages()
+  const all = hostedPackages();
+  const names = all
+    .filter((p) => !p.entry.vendored)
     .map((p) => p.name)
     .sort();
   for (const name of names) h.update(`${name}@${await versionOf(name)}\n`);
+  // The vendored bundles are inputs too: a re-vendored library must invalidate the cache.
+  try {
+    for (const file of (await readdir(VENDOR_DIR)).sort()) h.update(await readFile(path.join(VENDOR_DIR, file)));
+  } catch {
+    /* none vendored yet */
+  }
   return h.digest('hex');
 }
 
@@ -259,7 +268,25 @@ async function saveToCache(cacheDir: string, hash: string): Promise<void> {
   }
 }
 
+/** `--vendor`: bundle the sandbox-only libraries from node_modules into the committed `vendor/vibe-packages/`. */
+async function vendorBundles() {
+  await rm(VENDOR_DIR, { recursive: true, force: true });
+  await mkdir(VENDOR_DIR, { recursive: true });
+  const versions: string[] = [];
+  for (const { name, entry } of hostedPackages().filter((p) => p.entry.vendored)) {
+    const bytes = await bundleOne(name, hostedStem(name), VENDOR_DIR);
+    const ver = await versionOf(name);
+    versions.push(`${name}@${ver}`);
+    console.log(`  vendored ${name}@${ver} (${(bytes / 1024).toFixed(0)} KB)`);
+  }
+  await writeFile(path.join(VENDOR_DIR, 'VERSIONS'), `${versions.join('\n')}\n`, 'utf8');
+}
+
 async function main() {
+  if (process.argv.includes('--vendor')) {
+    await vendorBundles();
+    return;
+  }
   // Content-addressed skip: when nothing that affects the bundles has changed,
   // restore them from the cache mount instead of re-running esbuild on every
   // deploy. Gated on VIBE_PKG_CACHE_DIR so local `pnpm build` always rebuilds.
@@ -273,7 +300,14 @@ async function main() {
   await rm(OUT_DIR, { recursive: true, force: true });
   await mkdir(OUT_DIR, { recursive: true });
 
-  const pkgs = hostedPackages();
+  const all = hostedPackages();
+  const pkgs = all.filter((p) => !p.entry.vendored);
+  for (const { name } of all.filter((p) => p.entry.vendored)) {
+    const stem = hostedStem(name);
+    await cp(path.join(VENDOR_DIR, `${stem}.js`), path.join(OUT_DIR, `${stem}.js`)).catch(() => {
+      throw new Error(`vendor/vibe-packages/${stem}.js is missing: run \`pnpm build-vibe-packages --vendor\``);
+    });
+  }
   console.log(`Bundling ${pkgs.length} hosted vibe package(s) → public/vibe-packages/\n`);
 
   // Flatten every package (and its declared subpaths) into one list of build

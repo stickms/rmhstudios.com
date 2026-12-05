@@ -33,7 +33,7 @@ interface RateLimitOptions {
   /** Window size in milliseconds */
   windowMs: number;
   /** Key prefix to namespace different limiters */
-  prefix?: string;
+  prefix?: string | undefined;
   /** Security limits can explicitly bypass the global generosity multiplier. */
   applyMultiplier?: boolean;
 }
@@ -79,7 +79,7 @@ function makeRoom(now: number): void {
   }
   if (store.size <= MAX_STORE_SIZE - EVICT_BATCH) return;
   const byExpiry = [...store].sort((x, y) => x[1].resetAt - y[1].resetAt);
-  for (let i = 0; i < EVICT_BATCH && i < byExpiry.length; i++) store.delete(byExpiry[i][0]);
+  for (let i = 0; i < EVICT_BATCH && i < byExpiry.length; i++) store.delete(byExpiry[i]![0]);
 }
 
 export function rateLimit(ip: string, opts: RateLimitOptions): RateLimitResult {

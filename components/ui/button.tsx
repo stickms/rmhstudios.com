@@ -1,13 +1,14 @@
 import * as React from 'react';
-import { cva, type VariantProps } from 'class-variance-authority';
-import { Slot } from '@radix-ui/react-slot';
 import { Loader2 } from 'lucide-react';
 
-import { cn } from '@/lib/utils';
+import { Slot } from '@/components/ui/slot';
+import { cn, cva, type VariantProps } from '@/lib/utils';
 
 // Steel K1 to K3 (docs/plans/2026-11-11-steel-design-implementation.md section 6): 8px radius, 1px border, 500 weight,
 // 14px text, 36px high on a fine pointer and 44px on touch. Hover is a fill change in 90 ms (M1); nothing scales, glows
-// or lifts. Focus is the global K10 outline: no component here sets a ring.
+// or lifts. Focus is the global K10 outline: no component here sets a ring. On the site tier, ghost text buttons (K3)
+// carry zero layout padding so text sits flush horizontally and vertically, with their hover/press fill and focus ring
+// overhanging on `::before` (`app/styles/steel-surfaces.css`).
 const buttonVariants = cva(
   "relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-site border border-transparent text-sm font-medium transition-[background-color,border-color,color,opacity] duration-(--m1) ease-[ease] disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 aria-invalid:border-site-danger",
   {
@@ -18,7 +19,7 @@ const buttonVariants = cva(
         // K2: ink fill. One per view (R4). Under a bought theme it carries a gentle sheen (R1 amendment,
         // `--site-accent-fill`), drawn by site-shell.css from `data-variant` so the sheet every page blocks on stays small.
         primary: 'bg-site-accent text-site-accent-fg hover:opacity-88',
-        // K3: no border, no fill.
+        // K3: no border, no fill; flush with overhanging hover/focus box on the site tier (`steel-surfaces.css`).
         ghost: 'text-site-text hover:bg-site-bg-subtle',
         // A destructive action: the K1 body with danger text and border (the label names the action; A2).
         danger: 'border-site-danger bg-site-surface text-site-danger hover:bg-site-bg-subtle',
@@ -32,6 +33,12 @@ const buttonVariants = cva(
         'icon-xs': "size-7 pointer-coarse:size-11 [&_svg:not([class*='size-'])]:size-3",
         'icon-sm': 'size-9 pointer-coarse:size-11',
         'icon-lg': 'size-9 pointer-coarse:size-11',
+        // A dense toolbar (the composer's quick actions and Post; owner, 2026-11-23: "make the 'post' button (and
+        // other compose box buttons) shorter"): 32px visible on every pointer. On touch the 44px target (A3) is the
+        // `hit-slop` overlay rather than the painted box, and the icon size keeps 6px of margin on each side so
+        // neighbouring targets never overlap. base-interaction.css exempts these two sizes from the coarse min size.
+        compact: 'hit-slop h-8 gap-1.5 px-4 has-[>svg]:px-3',
+        'icon-compact': 'hit-slop size-8 pointer-coarse:mx-1.5',
       },
     },
     defaultVariants: {

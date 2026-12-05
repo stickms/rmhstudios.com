@@ -3,6 +3,7 @@ import { ImageOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/contract/client';
 import { getAltTextSettingApi } from '@/lib/feed/alt-text.contract';
+import { Button } from '@/components/ui/button';
 
 /**
  * X12 composer pieces.
@@ -55,13 +56,9 @@ export function AltTextNotice({
           defaultValue: 'Alt text is required: {{count}} images still need a description.',
         })}
       </span>
-      <button
-        type="button"
-        onClick={() => onFix(missing[0]!)}
-        className="shrink-0 font-semibold text-site-accent hover:underline"
-      >
+      <Button variant="ghost" size="sm" onClick={() => onFix(missing[0]!)}>
         {t('alt-required-fix', { defaultValue: 'Describe it' })}
-      </button>
+      </Button>
     </div>
   );
 }

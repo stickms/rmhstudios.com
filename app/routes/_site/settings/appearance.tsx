@@ -5,12 +5,15 @@ import { AppearancePanel } from '@/components/settings/AppearancePanel';
 import { AccessPrefsPanel } from '@/components/access/AccessPrefsPanel';
 import { SettingsPageBody } from '@/components/settings/SettingsSection';
 import { fetchOwnedThemes } from '@/lib/themes/owned-themes.functions';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/appearance')({
   head: () => ({
     meta: [{ title: 'Appearance | RMH Studios' }, { name: 'robots', content: 'noindex' }],
   }),
   loader: async () => ({ ownedThemes: await fetchOwnedThemes() }),
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: settingsPending('AppearancePending'),
   component: AppearanceSettingsPage,
 });
 
@@ -22,7 +25,6 @@ function AppearanceSettingsPage() {
   return (
     <PageLayout
       title={title}
-      wide
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}

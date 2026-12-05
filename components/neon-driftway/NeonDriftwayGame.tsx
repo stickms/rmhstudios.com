@@ -45,12 +45,15 @@ import { isFullscreen, isLowPowerDevice, supportsWebGL, toggleFullscreen } from 
 import { useGameSession } from '@/hooks/useGameSession';
 import { api } from '@/lib/contract/client';
 import { getGhostApi } from '@/lib/game/replay.contract';
+import { HttpError } from '@/lib/http';
+import { toast } from '@/lib/toast';
 
 // U14 — loaded only when a player opens photo mode.
 const PhotoMode = lazy(() => import('@/components/games/PhotoMode'));
 import {
   GhostPlayer,
   GhostRecorder,
+  readGhostFriend,
   readGhostMode,
   writeGhostMode,
   type GhostMode,
@@ -61,7 +64,12 @@ import { NeonDriftwayUI } from './NeonDriftwayUI';
 import { NeonDriftwayTouchControls } from './NeonDriftwayTouchControls';
 import { NeonDriftwayHud, type HudHandle } from './NeonDriftwayHud';
 import { NDWMultiplayerLobby } from './NDWMultiplayerLobby';
+import { useSession } from '@/components/Providers';
+import { NO_NDW_ASSIST, type NdwAssistFlags } from '@/lib/neon-driftway/assist-profile';
+import { useRunAssists } from './useRunAssists';
+import { AssistRunLine } from './assist-ui';
 import { NDWMultiplayerClient } from '@/lib/neon-driftway/multiplayer';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 const VR_KEY = 'neon-driftway.vr';
 
@@ -113,7 +121,7 @@ function motionPlausible(): boolean {
   return coarse && 'DeviceOrientationEvent' in window;
 }
 
-export function NeonDriftwayGame() {
+export function NeonDriftwayGame() { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('c-neon-driftway');
   // Which tracks are open follows the account when there is one.
   const cloud = useCloudSave(neonDriftwaySave, {
@@ -157,6 +165,12 @@ export function NeonDriftwayGame() {
   // Values the frame loop reads. Kept in refs so the loop is created once.
   const unlocksRef = useRef(unlockedLevels);
   const stereoRef = useRef(false);
+
+  // ── Game assists: the profile is decided at run start and kept for the whole run ──
+  const session = useSession();
+  const loadRunAssists = useRunAssists(!!session.data);
+  const [assistFlags, setAssistFlags] = useState<NdwAssistFlags>(NO_NDW_ASSIST);
+  const startingRef = useRef(false);
   const multiplayerRoomRef = useRef<string | null>(null);
 
   // ── Photo mode (U14): solo only; the sim is paused for the whole session ──
@@ -185,7 +199,12 @@ export function NeonDriftwayGame() {
     (levelId: LevelId, mode: GhostMode) => {
       ghostPlayerRef.current = null;
       if (mode === 'off') return;
-      void api(getGhostApi, { query: { game: 'neon-driftway', level: levelId, vs: mode } })
+      // "A friend" races the friend remembered for this level; with none, the run has no ghost.
+      const friend = mode === 'friend' ? readGhostFriend(levelId) : null;
+      if (mode === 'friend' && !friend) return;
+      void api(getGhostApi, {
+        query: { game: 'neon-driftway', level: levelId, vs: mode, ...(friend ? { friend: friend.userId } : {}) },
+      })
         .then((body) => {
           const ghost = body.ghost;
           const game = gameRef.current;
@@ -193,10 +212,23 @@ export function NeonDriftwayGame() {
           const name =
             mode === 'pb'
               ? t('ghost-pb-label', { defaultValue: 'Your best' })
-              : ghost.owner.name || ghost.owner.handle || t('ghost-top-label', { defaultValue: 'World #1' });
+              : ghost.owner.name ||
+                ghost.owner.handle ||
+                (mode === 'friend'
+                  ? friend?.name || t('ghost-label', { ns: 'friend-ghosts', defaultValue: 'Friend' })
+                  : t('ghost-top-label', { defaultValue: 'World #1' }));
           ghostPlayerRef.current = new GhostPlayer(ghost.data as GhostTrace, name);
         })
-        .catch(() => {});
+        .catch((err: unknown) => {
+          // A friend who no longer qualifies is refused: the run starts with no ghost and says why in one line.
+          if (friend && err instanceof HttpError && err.status === 404) {
+            toast.message(
+              friend.name
+                ? t('missing', { ns: 'friend-ghosts', defaultValue: 'No ghost from {{name}} on this level', name: friend.name })
+                : t('missing-anon', { ns: 'friend-ghosts', defaultValue: 'No ghost from that friend on this level' }),
+            );
+          }
+        });
     },
     [t],
   );
@@ -364,6 +396,11 @@ export function NeonDriftwayGame() {
   useEffect(() => {
     rendererRef.current?.setReducedMotion(reducedMotion);
   }, [reducedMotion]);
+
+  // A rebuilt renderer (a restored GL context, a reduced-motion change) starts plain; hand it the run's assists again.
+  useEffect(() => {
+    rendererRef.current?.setAssist(assistFlags);
+  }, [assistFlags, rendererEpoch, webglReady, reducedMotion]);
 
   // ── Multiplayer event handlers ──
 
@@ -703,18 +740,30 @@ export function NeonDriftwayGame() {
 
   const handleStartLevel = useCallback((levelId: LevelId) => {
     const game = gameRef.current;
-    if (!game) return;
-    game.isMultiplayer = false;
-    game.remotePlayers.clear();
-    game.startLevel(levelId);
-    ghostRecorderRef.current.reset();
-    loadGhost(levelId, ghostMode);
-    rendererRef.current?.setLevel(LEVELS[levelId]);
-    rendererRef.current?.recenterView();
-    setCurrentLevel(levelId);
-    setRunStats(null);
-    setUiState('playing');
-  }, [loadGhost, ghostMode]);
+    if (!game || startingRef.current) return;
+    startingRef.current = true;
+    // The server hands out the assist profile (and records the claim that keeps an assisted
+    // run off the board) before the run begins; a second press while it is in flight is ignored.
+    void loadRunAssists(false)
+      .then((flags) => {
+        game.isMultiplayer = false;
+        game.remotePlayers.clear();
+        game.setAssist(flags);
+        game.startLevel(levelId);
+        ghostRecorderRef.current.reset();
+        loadGhost(levelId, ghostMode);
+        rendererRef.current?.setAssist(flags);
+        rendererRef.current?.setLevel(LEVELS[levelId]);
+        rendererRef.current?.recenterView();
+        setAssistFlags(flags);
+        setCurrentLevel(levelId);
+        setRunStats(null);
+        setUiState('playing');
+      })
+      .finally(() => {
+        startingRef.current = false;
+      });
+  }, [loadGhost, ghostMode, loadRunAssists]);
 
   const handleTouchPause = useCallback(() => {
     const game = gameRef.current;
@@ -750,13 +799,24 @@ export function NeonDriftwayGame() {
     game.isMultiplayer = true;
     ghostPlayerRef.current = null;
     game.remotePlayers.clear();
+    // Online races take only the visual assists, locally; the shared clock keeps its pace. Until
+    // they are read, the race runs plain, so a slow read never holds the countdown.
+    game.setAssist(NO_NDW_ASSIST);
+    rendererRef.current?.setAssist(NO_NDW_ASSIST);
+    setAssistFlags(NO_NDW_ASSIST);
+    void loadRunAssists(true).then((flags) => {
+      if (!game.isMultiplayer) return;
+      game.setAssist(flags);
+      rendererRef.current?.setAssist(flags);
+      setAssistFlags(flags);
+    });
     game.startLevel(levelId);
     rendererRef.current?.setLevel(LEVELS[levelId]);
     rendererRef.current?.recenterView();
     setCurrentLevel(levelId);
     setRunStats(null);
     setUiState('multiplayerPlaying');
-  }, []);
+  }, [loadRunAssists]);
 
   const handleBackFromMultiplayer = useCallback(() => {
     multiplayerRoomRef.current = null;
@@ -872,7 +932,7 @@ export function NeonDriftwayGame() {
                     {t('your-score', { defaultValue: 'Your Score' })}
                   </div>
                   <div className="text-3xl font-black tabular-nums text-cyan-400">
-                    {runStats.score.toLocaleString()}
+                    {fmt.number(runStats.score)}
                   </div>
                 </div>
               </div>
@@ -899,7 +959,7 @@ export function NeonDriftwayGame() {
                           {r.name} {isSelf ? t('you-label', { defaultValue: '(You)' }) : ''}
                         </span>
                       </div>
-                      <span className="font-bold tabular-nums text-cyan-300">{r.score.toLocaleString()}</span>
+                      <span className="font-bold tabular-nums text-cyan-300">{fmt.number(r.score)}</span>
                     </div>
                   );
                 })}
@@ -923,6 +983,9 @@ export function NeonDriftwayGame() {
           </div>
         </div>
       )}
+
+      {uiState === 'playing' && assistFlags.active && <AssistRunLine flags={assistFlags} />}
+      {uiState === 'multiplayerPlaying' && assistFlags.active && <AssistRunLine flags={assistFlags} online />}
 
       <NeonDriftwayUI
         uiState={uiState}

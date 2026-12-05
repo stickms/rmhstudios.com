@@ -10,8 +10,11 @@ import { PageLayout } from '@/components/feed/PageLayout';
 import { DiscoverySettings } from '@/components/discovery/DiscoverySettings';
 import { NotificationSettings } from '@/components/settings/NotificationSettings';
 import { EmailSettings } from '@/components/settings/EmailSettings';
+import { ReadingSubscriptionsSection } from '@/components/settings/ReadingSubscriptionsSection';
+import { MutedConversationsSection } from '@/components/settings/MutedConversationsSection';
 import { SettingsPageBody } from '@/components/settings/SettingsSection';
 import CalendarSettings from '@/components/calendar/CalendarSettings';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/notifications')({
   head: () => ({
@@ -25,6 +28,8 @@ export const Route = createFileRoute('/_site/settings/notifications')({
     ]);
     return undefined;
   },
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: settingsPending('NotificationsPending'),
   component: NotificationSettingsPage,
 });
 
@@ -35,7 +40,6 @@ function NotificationSettingsPage() {
   return (
     <PageLayout
       title={title}
-      wide
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}
@@ -43,6 +47,8 @@ function NotificationSettingsPage() {
       <SettingsPageBody>
         <NotificationSettings />
         <EmailSettings />
+        <ReadingSubscriptionsSection />
+        <MutedConversationsSection />
         <DiscoverySettings />
         <CalendarSettings />
       </SettingsPageBody>

@@ -1,9 +1,14 @@
+import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/communities/communities.contract';
 import { joinCommunityBody } from '@/lib/communities/communities-schema';
 import { prisma } from '@/lib/prisma.server';
 import { acceptInvite } from '@/lib/communities/invites.server';
+import { agreementRequired } from '@/lib/communities/rules.server';
+import { activeSanction } from '@/lib/communities/bans.server';
+import { denyCode, denyText } from '@/lib/communities/bans';
+import { recordMemberEvent } from '@/lib/communities/member-events.server';
 
 /**
  * POST /api/communities/$slug/join — toggle membership (join-only with an invite).
@@ -34,6 +39,21 @@ export const route = apiRoute('/api/communities/$slug/join', {
         select: { id: true },
       });
 
+      // A banned member cannot join, with or without an invite (FR-3).
+      if (!existing) {
+        const banned = await activeSanction(community.id, userId);
+        if (banned) {
+          return Response.json(
+            {
+              error: denyText(banned.kind, banned.endsAt),
+              code: denyCode(banned.kind),
+              endsAt: banned.endsAt ? banned.endsAt.toISOString() : null,
+            },
+            { status: 403 },
+          );
+        }
+      }
+
       // An invite is a request to join, never a toggle: repeating it (a double
       // submit, a second open invite tab) must not turn into a leave.
       if (body?.invite && existing) {
@@ -45,7 +65,7 @@ export const route = apiRoute('/api/communities/$slug/join', {
           ? await acceptInvite(community.id, userId, body.invite)
           : null;
         if (!accepted?.ok) {
-          return Response.json({ error: "This invite isn't valid" }, { status: 404 });
+          return Response.json({ ...refusalBody('COMMUNITY_INVITE_INVALID') }, { status: 404 });
         }
         return Response.json({ success: true, joined: true });
       }
@@ -54,7 +74,7 @@ export const route = apiRoute('/api/communities/$slug/join', {
         // The creator can't leave their own community.
         if (community.createdById === userId) {
           return Response.json(
-            { error: 'The creator cannot leave the community' },
+            { ...refusalBody('COMMUNITY_CREATOR_CANNOT_LEAVE') },
             { status: 400 },
           );
         }
@@ -64,16 +84,33 @@ export const route = apiRoute('/api/communities/$slug/join', {
             where: { id: community.id },
             data: { memberCount: { decrement: 1 } },
           }),
+          recordMemberEvent(prisma, community.id, userId, 'leave'),
         ]);
         return Response.json({ success: true, joined: false });
       }
 
+      // "Require agreement": the Join only completes once the member ticked the rules.
+      // (A private community's invite join cannot show them first, so it is not gated.)
+      if (!body?.acceptRules && (await agreementRequired(community.id))) {
+        return Response.json(
+          { error: 'Read and accept the community rules to join', code: 'rules-agreement-required' },
+          { status: 400 },
+        );
+      }
+
       await prisma.$transaction([
-        prisma.communityMember.create({ data: { communityId: community.id, userId } }),
+        prisma.communityMember.create({
+          data: {
+            communityId: community.id,
+            userId,
+            ...(body?.acceptRules ? { rulesAcceptedAt: new Date() } : {}),
+          },
+        }),
         prisma.community.update({
           where: { id: community.id },
           data: { memberCount: { increment: 1 } },
         }),
+        recordMemberEvent(prisma, community.id, userId, 'join'),
       ]);
       return Response.json({ success: true, joined: true });
     },

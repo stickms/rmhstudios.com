@@ -10,7 +10,6 @@ import {
 } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { formatDistanceToNow } from 'date-fns';
 import { toast } from '@/lib/toast';
 import {
   BookOpen,
@@ -19,11 +18,13 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useSession } from '@/components/Providers';
+import { useRefusalText } from '@/components/errors/useRefusalText';
+import { MemberTextReportButton } from '@/components/moderation/MemberTextReportButton';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { Select } from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
+import { GuestbookSkeleton } from './GuestbookSkeleton';
 import {
   ARRIVE,
   useArrival,
@@ -39,6 +40,7 @@ import {
   type GuestbookMode,
   type GuestbookPage,
 } from '@/lib/guestbook/schema';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 export default function GuestbookPanel({
   ownerId,
@@ -49,7 +51,7 @@ export default function GuestbookPanel({
   onModeChange?: (
     mode: GuestbookMode,
   ) => void;
-}) {
+}) { const fmt = useLocaleFormat(); 
   const {
     t,
   } =
@@ -60,6 +62,7 @@ export default function GuestbookPanel({
     data: session,
   } =
     useSession();
+  const refusalText = useRefusalText();
   const [
     page,
     setPage,
@@ -243,7 +246,7 @@ export default function GuestbookPanel({
         !res.ok
       ) {
         toast.error(
-          data.error ||
+          refusalText.maybe(data) ??
             t(
               'guestbook-sign-error',
               {
@@ -473,11 +476,7 @@ export default function GuestbookPanel({
   if (
     !page
   ) {
-    return (
-      <div className="flex justify-center py-12">
-        <Spinner />
-      </div>
-    );
+    return <GuestbookSkeleton />;
   }
 
   const viewerId =
@@ -762,22 +761,20 @@ export default function GuestbookPanel({
                         }
                       </Link>{' '}
                       <span className="text-xs text-site-text-muted">
-                        {formatDistanceToNow(
-                          new Date(
+                        {fmt.relative(new Date(
                             entry.createdAt,
-                          ),
-                          {
-                            addSuffix: true,
-                          },
-                        )}
+                          ))}
                       </span>
                     </p>
-                    <p className="mt-0.5 whitespace-pre-line break-words text-sm text-site-text">
+                    <p dir="auto" className="mt-0.5 whitespace-pre-line break-words text-sm text-site-text">
                       {
                         entry.body
                       }
                     </p>
                   </div>
+                  {!entry.hidden && entry.author.id !== viewerId ? (
+                    <MemberTextReportButton entityType="guestbook-entry" entityId={entry.id} />
+                  ) : null}
                   {page.isOwner ? (
                     <IconButton
                       icon={

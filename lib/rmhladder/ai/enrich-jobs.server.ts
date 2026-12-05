@@ -1,5 +1,6 @@
 import { ensureCachedJobProfile, type JobProfilePrisma } from './job-profile.server';
 import { ladderAiProviderConfigured, type LadderAiProviderName } from './provider.server';
+import { catalogJobWhere } from '../own-jobs';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural Prisma boundary
 type AnyRow = Record<string, any>;
@@ -35,6 +36,7 @@ export async function enrichRecentLadderJobs(
 
   const limit = Math.min(Math.max(options.limit ?? 25, 1), 100);
   const baseWhere = {
+    ...catalogJobWhere(),
     status: 'active',
     earlyCareerClassification: { in: ['yes', 'probable'] },
     company: { enabled: true },
@@ -46,13 +48,15 @@ export async function enrichRecentLadderJobs(
         OR: [{ profile: { is: null } }, { profile: { is: { provider: 'deterministic' } } }],
       },
       include: { company: true },
-      orderBy: [{ profile: { updatedAt: 'asc' } }, { updatedAt: 'asc' }],
+      // LadderJob has no updatedAt: oldest discovery first among jobs with no or a deterministic profile.
+      orderBy: [{ profile: { updatedAt: 'asc' } }, { discoveredAt: 'asc' }],
       take: limit * 4,
     }),
     prisma.ladderJob.findMany({
       where: baseWhere,
       include: { company: true },
-      orderBy: [{ updatedAt: 'desc' }],
+      // The scraper stamps lastSeenAt in the write that changes a job, so it is the freshest-change order.
+      orderBy: [{ lastSeenAt: { sort: 'desc', nulls: 'last' } }],
       take: limit * 2,
     }),
   ]);

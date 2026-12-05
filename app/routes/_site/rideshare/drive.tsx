@@ -1,6 +1,7 @@
 /**
  * RMH Rideshare — driver application & dashboard (/rideshare/drive)
  */
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createFileRoute } from '@tanstack/react-router';
@@ -15,12 +16,15 @@ import {
   Star,
   Power,
   CalendarClock,
+  RefreshCw,
   Route as RouteLucide,
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
-import { format } from 'date-fns';
+import { formatWeekdayTime } from '@/lib/format-date';
 import { PageLayout } from '@/components/feed/PageLayout';
+import { Notice } from '@/components/ui/rules';
 import { Badge } from '@/components/ui/badge';
+import { IconButton } from '@/components/ui/icon-button';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
@@ -34,7 +38,7 @@ import { RIDE_CLASSES, rideClassName, type RideClassId } from '@/lib/rideshare/c
 import { formatDistance, formatDuration, formatUsd, payoutBreakdown } from '@/lib/rideshare/geo';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { api } from '@/lib/contract/client';
-import { HttpError, serverError } from '@/lib/http';
+import { HttpError } from '@/lib/http';
 import {
   applyToDriveApi,
   getDriverApi,
@@ -110,7 +114,7 @@ function DrivePage() {
 
   if (isPending || loading) {
     return (
-      <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })} wide>
+      <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
         <div className="flex justify-center py-20">
           <Spinner className="text-site-text-muted" />
         </div>
@@ -120,7 +124,7 @@ function DrivePage() {
 
   if (!session) {
     return (
-      <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })} wide>
+      <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
         <SignedOutPrompt
           className={arrival}
           icon={Car}
@@ -135,8 +139,8 @@ function DrivePage() {
   }
 
   return (
-    <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })} wide>
-      <div className={cn('w-full max-w-4xl px-4 pt-4 pb-12', arrival)}>
+    <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
+      <div className={cn('w-full px-4 pt-4 pb-12', arrival)}>
         {driver?.status === 'APPROVED' ? (
           <DriverDashboard driver={driver} currentUserId={session.user.id} onDriverChange={loadDriver} />
         ) : driver?.status === 'PENDING' ? (
@@ -193,6 +197,7 @@ function ApplicationForm({
   );
   const [submitting, setSubmitting] = useState(false);
   const { t } = useTranslation('rideshare');
+  const refusalText = useRefusalText();
 
   function set<K extends keyof typeof form>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -211,7 +216,7 @@ function ApplicationForm({
       onApplied();
     } catch (e) {
       if (e instanceof HttpError) {
-        toast.error(serverError(e) || t('error-submit-application', { defaultValue: 'Could not submit your application.' }));
+        toast.error(refusalText.maybe(e) || t('error-submit-application', { defaultValue: 'Could not submit your application.' }));
       } else {
         toast.error(t('error-generic-retry', { defaultValue: 'Something went wrong. Please try again.' }));
       }
@@ -219,19 +224,6 @@ function ApplicationForm({
       setSubmitting(false);
     }
   }
-
-  const field = (
-    id: string,
-    label: string,
-    input: React.ReactNode,
-  ) => (
-    <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-medium text-site-text">
-        {label}
-      </label>
-      {input}
-    </div>
-  );
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -245,40 +237,67 @@ function ApplicationForm({
       </div>
 
       {rejected?.rejectionReason && (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-site border border-site-danger/30 bg-site-danger/10 p-5 text-sm text-site-danger"
-        >
-          <XCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
-          <div className="space-y-1">
-            <p className="font-semibold">{t('previous-application-rejected', { defaultValue: "Your previous application wasn't approved" })}</p>
-            <p>{rejected.rejectionReason}</p>
-            <p>{t('reapply-hint', { defaultValue: 'You can update your details and re-apply below.' })}</p>
+        <Notice tone="danger">
+          <div className="flex items-start gap-3 text-sm text-site-danger">
+            <XCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+            <div className="space-y-1">
+              <p className="font-semibold">{t('previous-application-rejected', { defaultValue: "Your previous application wasn't approved" })}</p>
+              <p>{rejected.rejectionReason}</p>
+              <p>{t('reapply-hint', { defaultValue: 'You can update your details and re-apply below.' })}</p>
+            </div>
           </div>
-        </div>
+        </Notice>
       )}
 
-      <div className="rounded-site p-5">
+      <div className="py-5">
         <h3 className="site-section-label mb-3">{t('vehicle-details', { defaultValue: 'Vehicle details' })}</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {field('drv-make', t('label-make', { defaultValue: 'Make' }),
-            <Input id="drv-make" required maxLength={60} value={form.vehicleMake} onChange={(e) => set('vehicleMake', e.target.value)} placeholder={t('placeholder-make', { defaultValue: 'Toyota' })} />)}
-          {field('drv-model', t('label-model', { defaultValue: 'Model' }),
-            <Input id="drv-model" required maxLength={60} value={form.vehicleModel} onChange={(e) => set('vehicleModel', e.target.value)} placeholder={t('placeholder-model', { defaultValue: 'Camry' })} />)}
-          {field('drv-year', t('label-year', { defaultValue: 'Year' }),
-            <Input id="drv-year" required type="number" min={1980} max={new Date().getFullYear() + 2} value={form.vehicleYear} onChange={(e) => set('vehicleYear', e.target.value)} placeholder={t('placeholder-year', { defaultValue: '2022' })} />)}
-          {field('drv-color', t('label-color', { defaultValue: 'Color' }),
-            <Input id="drv-color" required maxLength={30} value={form.vehicleColor} onChange={(e) => set('vehicleColor', e.target.value)} placeholder={t('placeholder-color', { defaultValue: 'Silver' })} />)}
-          {field('drv-plate', t('label-license-plate', { defaultValue: 'License plate' }),
-            <Input id="drv-plate" required maxLength={16} value={form.licensePlate} onChange={(e) => set('licensePlate', e.target.value.toUpperCase())} placeholder={t('placeholder-license-plate', { defaultValue: 'ABC-1234' })} />)}
-          {field('drv-license', t('label-drivers-license', { defaultValue: "Driver's license #" }),
-            <Input id="drv-license" required maxLength={40} value={form.licenseNumber} onChange={(e) => set('licenseNumber', e.target.value.toUpperCase())} placeholder={t('placeholder-drivers-license', { defaultValue: 'D1234567' })} />)}
-          {field('drv-seats', t('label-passenger-seats', { defaultValue: 'Passenger seats' }),
-            <Input id="drv-seats" required type="number" min={1} max={8} value={form.seats} onChange={(e) => set('seats', e.target.value)} />)}
+          <div>
+            <label htmlFor="drv-make" className="mb-2 block text-sm font-medium text-site-text">
+              {t('label-make', { defaultValue: 'Make' })}
+            </label>
+            <Input id="drv-make" required maxLength={60} value={form.vehicleMake} onChange={(e) => set('vehicleMake', e.target.value)} placeholder={t('placeholder-make', { defaultValue: 'Toyota' })} />
+          </div>
+          <div>
+            <label htmlFor="drv-model" className="mb-2 block text-sm font-medium text-site-text">
+              {t('label-model', { defaultValue: 'Model' })}
+            </label>
+            <Input id="drv-model" required maxLength={60} value={form.vehicleModel} onChange={(e) => set('vehicleModel', e.target.value)} placeholder={t('placeholder-model', { defaultValue: 'Camry' })} />
+          </div>
+          <div>
+            <label htmlFor="drv-year" className="mb-2 block text-sm font-medium text-site-text">
+              {t('label-year', { defaultValue: 'Year' })}
+            </label>
+            <Input id="drv-year" required type="number" min={1980} max={new Date().getFullYear() + 2} value={form.vehicleYear} onChange={(e) => set('vehicleYear', e.target.value)} placeholder={t('placeholder-year', { defaultValue: '2022' })} />
+          </div>
+          <div>
+            <label htmlFor="drv-color" className="mb-2 block text-sm font-medium text-site-text">
+              {t('label-color', { defaultValue: 'Color' })}
+            </label>
+            <Input id="drv-color" required maxLength={30} value={form.vehicleColor} onChange={(e) => set('vehicleColor', e.target.value)} placeholder={t('placeholder-color', { defaultValue: 'Silver' })} />
+          </div>
+          <div>
+            <label htmlFor="drv-plate" className="mb-2 block text-sm font-medium text-site-text">
+              {t('label-license-plate', { defaultValue: 'License plate' })}
+            </label>
+            <Input id="drv-plate" required maxLength={16} value={form.licensePlate} onChange={(e) => set('licensePlate', e.target.value.toUpperCase())} placeholder={t('placeholder-license-plate', { defaultValue: 'ABC-1234' })} />
+          </div>
+          <div>
+            <label htmlFor="drv-license" className="mb-2 block text-sm font-medium text-site-text">
+              {t('label-drivers-license', { defaultValue: "Driver's license #" })}
+            </label>
+            <Input id="drv-license" required maxLength={40} value={form.licenseNumber} onChange={(e) => set('licenseNumber', e.target.value.toUpperCase())} placeholder={t('placeholder-drivers-license', { defaultValue: 'D1234567' })} />
+          </div>
+          <div>
+            <label htmlFor="drv-seats" className="mb-2 block text-sm font-medium text-site-text">
+              {t('label-passenger-seats', { defaultValue: 'Passenger seats' })}
+            </label>
+            <Input id="drv-seats" required type="number" min={1} max={8} value={form.seats} onChange={(e) => set('seats', e.target.value)} />
+          </div>
         </div>
       </div>
 
-      <div className="space-y-3 rounded-site p-5">
+      <div className="space-y-3 py-5">
         <div>
           <h3 className="site-section-label">{t('which-class-drive', { defaultValue: 'Which class will you drive?' })}</h3>
           <p className="mt-2 text-xs text-site-text-muted">{t('class-hint', { defaultValue: 'Pick the option that best matches your vehicle.' })}</p>
@@ -317,6 +336,7 @@ function DriverDashboard({
   const [togglingOnline, setTogglingOnline] = useState(false);
   const [focusRideId, setFocusRideId] = useState<string | null>(null);
   const { t } = useTranslation('rideshare');
+  const refusalText = useRefusalText();
   // The ride rows animate themselves (RideCard); only the empty state needs the M9 fade.
   const arrival = useArrival(!loading);
 
@@ -371,7 +391,7 @@ function DriverDashboard({
       load();
     } catch (e) {
       if (e instanceof HttpError) {
-        toast.error(serverError(e) || t('error-action-failed', { defaultValue: 'Action failed.' }));
+        toast.error(refusalText.maybe(e) || t('error-action-failed', { defaultValue: 'Action failed.' }));
       } else {
         toast.error(t('error-generic', { defaultValue: 'Something went wrong. Please try again.' }));
       }
@@ -383,7 +403,7 @@ function DriverDashboard({
   return (
     <div className="space-y-4">
       {/* Approved banner + availability toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-site border border-site-success/30 bg-site-success/10 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-site-border pb-5">
         <div className="flex items-center gap-3">
           <CheckCircle2 className="h-6 w-6 shrink-0 text-site-success" />
           <div className="min-w-0">
@@ -445,9 +465,13 @@ function DriverDashboard({
       <section>
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="site-section-label">{t('open-ride-requests', { defaultValue: 'Open ride requests' })}</h2>
-          <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={load}>
-            {t('refresh', { defaultValue: 'Refresh' })}
-          </Button>
+          <IconButton
+            type="button"
+            icon={RefreshCw}
+            size="icon-xs"
+            label={t('refresh', { defaultValue: 'Refresh' })}
+            onClick={load}
+          />
         </div>
         {loading ? (
           <div className="flex justify-center py-8"><Spinner size={20} className="text-site-text-muted" /></div>
@@ -458,7 +482,7 @@ function DriverDashboard({
             title={t('no-open-requests', { defaultValue: 'No open requests right now. Check back soon!' })}
           />
         ) : (
-          <ul className="space-y-3">
+          <ul>
             {available.map((ride) => (
               <RideCard key={ride.id} ride={ride} busy={busy === ride.id} showRider>
                 <Button size="sm" className="min-h-11" onClick={() => accept(ride.id)} loading={busy === ride.id}>
@@ -493,14 +517,14 @@ function RideCard({
     <motion.li
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className={`rounded-site p-5 ${busy ?'opacity-70':''}`}
+      className={`rule-row py-5 ${busy ?'opacity-70':''}`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-sm font-semibold text-site-text">
           {rideClassName(ride.rideClass)}
           {ride.status === 'SCHEDULED' && ride.scheduledFor && (
             <Badge variant="default" icon={<CalendarClock aria-hidden />}>
-              {format(new Date(ride.scheduledFor), 'EEE h:mm a')}
+              {formatWeekdayTime(new Date(ride.scheduledFor))}
             </Badge>
           )}
         </span>

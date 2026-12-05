@@ -1,19 +1,16 @@
+import { refusalBody } from '@/lib/errors/codes';
 import { createFileRoute } from '@tanstack/react-router';
 /**
  * Build View API
  * POST /api/user-builds/[id]/view - Record a view
  */
 
-import { createHash } from 'crypto';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
+import { hashIp } from '@/lib/hash-ip.server';
 
 type RouteParams = { params: Promise<{ id: string }> };
-
-function hashIp(ip: string): string {
-  return createHash('sha256').update(ip + process.env.IP_HASH_SALT || 'rmh-salt').digest('hex').slice(0, 32);
-}
 
 export const Route = createFileRoute('/api/user-builds/$id/view')({
   server: {
@@ -42,12 +39,12 @@ export const Route = createFileRoute('/api/user-builds/$id/view')({
     });
 
     if (!build) {
-      return Response.json({ error: 'Build not found' }, { status: 404 });
+      return Response.json({ ...refusalBody('BUILD_NOT_FOUND') }, { status: 404 });
     }
 
     // Check if build is accessible
     if (build.visibility === 'PRIVATE') {
-      return Response.json({ error: 'Build not found' }, { status: 404 });
+      return Response.json({ ...refusalBody('BUILD_NOT_FOUND') }, { status: 404 });
     }
 
     // For curated builds, increment every time without creating a BuildView record
@@ -70,7 +67,7 @@ export const Route = createFileRoute('/api/user-builds/$id/view')({
 
     // Get IP hash for anonymous users
     const ip = getClientIp(request);
-    const ipHash = userId ? null : hashIp(ip);
+    const ipHash = userId ? null : hashIp(ip).slice(0, 32);
 
     // Check for existing view
     let existingView = null;

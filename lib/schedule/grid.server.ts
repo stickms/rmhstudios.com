@@ -23,7 +23,10 @@ import {
   gridOccurrences,
 } from '@/lib/calendar/event-model';
 import { attendanceBetween } from '@/lib/calendar/feed-entries';
+import { OVERRIDE_MARGIN_MS, applyOverrides } from '@/lib/events/occurrences';
+import { overridesForEvents } from '@/lib/events/occurrences.server';
 import { myEventInputs } from '@/lib/calendar/my-events.server';
+import { ladderCalendarFor } from '@/lib/rmhladder/calendar-entries.server';
 import {
   buildGrid,
   groupByDay,
@@ -136,7 +139,22 @@ async function eventOccurrences(from: Date, to: Date): Promise<Occurrence[]> {
       community: { select: { slug: true } },
     },
   });
-  return rows.flatMap((r) => gridOccurrences(r, eventHref(r), from, to));
+  // s06-10 — skipped dates leave the grid and moved ones appear where they now are, so a repeating
+  // event with overrides is expanded a little wider and then cut to the window by its effective start.
+  const overridesBy = await overridesForEvents(rows.filter((r) => r.recurrence).map((r) => r.id));
+  return rows.flatMap((r) => {
+    const overrides = overridesBy.get(r.id);
+    if (!overrides?.length) return gridOccurrences(r, eventHref(r), from, to);
+    const wide = gridOccurrences(
+      r,
+      eventHref(r),
+      new Date(from.getTime() - OVERRIDE_MARGIN_MS),
+      new Date(to.getTime() + OVERRIDE_MARGIN_MS),
+    );
+    return applyOverrides(wide, overrides)
+      .filter((o) => o.startsAt >= from && o.startsAt <= to)
+      .map(({ slotId, kind, title, href, startsAt, endsAt }) => ({ slotId, kind, title, href, startsAt, endsAt }));
+  });
 }
 
 /** Tournaments that start inside the window. */
@@ -169,7 +187,11 @@ export async function getMyGrid(userId: string, from: Date = new Date(), days = 
   const clamped = Math.min(Math.max(1, Math.trunc(days)), MAX_DAYS);
   const start = startOfDay(from);
   const end = new Date(start.getTime() + clamped * DAY_MS);
-  const inputs = await myEventInputs(userId, start, end);
+  const [inputs, ladder] = await Promise.all([
+    myEventInputs(userId, start, end),
+    // s13-09 — RMHLadder entries, only when the member switched "Show on my calendar" on.
+    ladderCalendarFor(userId, start, end),
+  ]);
 
   const occurrences: Occurrence[] = [];
   for (const input of inputs) {
@@ -196,6 +218,17 @@ export async function getMyGrid(userId: string, from: Date = new Date(), days = 
         endsAt: new Date(startsAt.getTime() + span),
       });
     }
+  }
+  for (const e of ladder.entries) {
+    occurrences.push({
+      slotId: e.uid,
+      kind: 'community-event',
+      title: e.title,
+      href: e.href,
+      startsAt: e.startsAt,
+      endsAt: e.endsAt,
+      ...(e.allDay ? { allDay: true, allDayKey: e.allDay } : {}),
+    });
   }
   occurrences.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
 

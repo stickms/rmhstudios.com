@@ -1,13 +1,14 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import { adminViewAsApi } from '@/lib/admin/admin-ops.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 interface Brief {
   id: string;
@@ -32,8 +33,9 @@ interface ViewAs {
 const label = (u: Brief) => u.handle || u.name || u.id;
 
 /** S5: read-only render of what a member sees. Every lookup is audit-logged server-side. */
-export function ViewAsAdmin() {
+export function ViewAsAdmin() { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('f-safety');
+  const refusalText = useRefusalText();
   const [query, setQuery] = useState('');
   const [data, setData] = useState<ViewAs | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +52,7 @@ export function ViewAsAdmin() {
       setData(result);
     } catch (e) {
       setLoading(false);
-      setError(serverError(e) || t('viewas-failed', { defaultValue: 'Lookup failed' }));
+      setError(refusalText.maybe(e) || t('viewas-failed', { defaultValue: 'Lookup failed' }));
     }
   };
 
@@ -106,10 +108,10 @@ export function ViewAsAdmin() {
               {t('viewas-meta', {
                 defaultValue: 'Plan: {{tier}} · joined {{date}}',
                 tier: data.entitlements.tier,
-                date: new Date(data.member.createdAt).toLocaleDateString(),
+                date: fmt.date(new Date(data.member.createdAt)),
               })}
               {data.member.bannedUntil &&
-                ` · ${t('viewas-banned', { defaultValue: 'suspended until {{date}}', date: new Date(data.member.bannedUntil).toLocaleDateString() })}`}
+                ` · ${t('viewas-banned', { defaultValue: 'suspended until {{date}}', date: fmt.date(new Date(data.member.bannedUntil)) })}`}
             </p>
           </section>
           {list(t('viewas-mutes', { defaultValue: 'Muted accounts' }), data.mutes)}

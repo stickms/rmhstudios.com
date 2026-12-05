@@ -13,52 +13,118 @@
 
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { getRequest, setResponseHeader } from '@tanstack/react-start/server';
+import { getRequestSession } from '@/lib/auth-session.server';
 import { useTranslation } from 'react-i18next';
-import { readingTimeMinutes } from '@/lib/reading-time';
 
 import { PageLayout } from '@/components/feed/PageLayout';
 import { AdSlot } from '@/components/ads/AdSlot';
-import { Badge } from '@/components/ui/badge';
-import { BlurImage, blurImagePreload } from '@/components/ui/BlurImage';
-import { ShareButton } from '@/components/blog/ShareButton';
-import { ArticleTakeaways } from '@/components/blog/ArticleTakeaways';
+import { blurImagePreload } from '@/components/ui/BlurImage';
 import { AnnouncementDiscussion } from '@/components/announcements/AnnouncementDiscussion';
-import { ArticleBody } from '@/components/reading/ArticleBody';
-import { getPostBySlug } from '@/lib/blog';
+import { AnnouncementRelatedPosts } from '@/components/announcements/AnnouncementRelatedPosts';
+import { ArticleContent, type ArticlePost } from '@/components/blog/ArticleContent';
+import { FollowButton } from '@/components/reading/FollowButton';
+import { FollowTagMenu } from '@/components/reading/FollowTagMenu';
 import { getBusiness } from '@/lib/businesses';
+import { ADSENSE_CLIENT_ID } from '@/lib/ads/adsense';
+import { decideStaticArticle } from '@/lib/blog/static-article';
+import { DEFAULT_LOCALE } from '@/lib/i18n/config';
+import { parseLocaleCookie, resolveLocale } from '@/lib/i18n/resolve';
+import { readingIslandHead } from '@/lib/islands/reading-island.server';
+import { useIsBareDocument } from '@/lib/static-document';
+import {
+  READING_ISLAND_DATA_ID,
+  READING_ISLAND_ID,
+  pickArticlePost,
+  serializeReadingIslandData,
+} from '@/components/reading/island-data';
+import { getPostBySlug } from '@/lib/blog';
+import { parsePassageSearch } from '@/lib/library/passage-search';
 import { buildCanonical, buildMeta, ogCardPath, SITE_URL } from '@/lib/seo';
 import { articleSchema, jsonLdScript } from '@/lib/schema';
-import { liquidVTName } from '@/lib/view-transition';
 
 const fetchPost = createServerFn({ method: 'GET' })
-  .validator((slug: string) => slug)
-  .handler(async ({ data: slug }) => {
+  .validator((input: { slug: string; p?: string }) => input)
+  .handler(async ({ data: { slug, p } }) => {
+    // A draft or scheduled Log exists only for admins: everyone else gets the same 404 as a Log that was never
+    // written, and an admin's view is never stored by a shared cache (s03-05, FR-2/FR-3). The session is read
+    // only when there is a session cookie (`getRequestSession` short-circuits an anonymous request).
+    const session = await getRequestSession();
+    const isAdmin = (session?.user as { isAdmin?: boolean } | undefined)?.isAdmin === true;
     // `getPostBySlug` throws on a missing row; convert that into the router's
     // 404 so the shell renders `components/errors/NotFound` instead of the
     // error boundary (page-consistency.md §3 "States").
     try {
-      const post = await getPostBySlug(slug, [
-        'title',
-        'date',
-        'description',
-        'content',
-        'image',
-        'tags',
-        'announcement',
-        'business',
-      ]);
+      const post = await getPostBySlug(
+        slug,
+        [
+          'title',
+          'date',
+          'description',
+          'content',
+          'image',
+          'tags',
+          'announcement',
+          'business',
+          'status',
+          'publishAt',
+        ],
+        { admin: isAdmin },
+      );
+      if (post.status !== 'published') {
+        setResponseHeader('Cache-Control', 'private, no-store');
+      }
+      // May this request get the page without the app, plus the reading island? lib/blog/static-article.ts says when,
+      // and why each condition is there. It is also false unless the island is built (dev, or before `build:islands`).
+      const request = getRequest();
+      const cookie = request.headers.get('cookie');
+      const staticDocument =
+        !isAdmin &&
+        decideStaticArticle(
+          {
+            enabled: process.env.STATIC_ARTICLES !== '0',
+            cookie,
+            saveData: request.headers.get('save-data'),
+            locale: resolveLocale({
+              cookie: parseLocaleCookie(cookie),
+              acceptLanguage: request.headers.get('accept-language'),
+            }),
+            defaultLocale: DEFAULT_LOCALE,
+            adsConfigured: ADSENSE_CLIENT_ID !== '',
+          },
+          post,
+          { p },
+        ) &&
+        readingIslandHead() !== null;
+      // Written onto the post rather than spread into a new object: the loader's data type stays the post's own
+      // (a spread loses the record's index signature in the server function's inferred return type).
+      post.staticDocument = staticDocument;
       return post;
     } catch {
+      // Also never cached: a 404 held at the edge would keep a Log that is scheduled for later from appearing
+      // when it publishes.
+      setResponseHeader('Cache-Control', 'private, no-store');
       throw notFound();
     }
   });
 
 export const Route = createFileRoute('/_site/blog/$slug')({
-  loader: ({ params }) => fetchPost({ data: params.slug }),
+  // For a signed-out reader the page is served without the app and with a small island for the article's interactive parts
+  // (lib/blog/static-article.ts, docs/article-islands-spike.md); the loader says per request. On unless STATIC_ARTICLES=0.
+  staticData: { staticDocument: 'by-loader' },
+  // `p` is a passage link (lib/library/passage-link.ts): the reader scrolls to it; the canonical URL stays the article's.
+  validateSearch: (search: Record<string, unknown>) => {
+    const p = parsePassageSearch(search.p);
+    return p ? { p } : {};
+  },
+  loaderDeps: ({ search }) => ({ p: search.p }),
+  loader: ({ params, deps }) => fetchPost({ data: { slug: params.slug, p: deps.p } }),
   head: ({ loaderData, params }) => {
     const title = (loaderData?.title as string) ?? 'Post';
     const description = (loaderData?.description as string) ?? '';
     const image = loaderData?.image as string | undefined;
+    // The island's tags, for the server render of a static article only (the shell keeps them and drops the app's).
+    const island = import.meta.env.SSR && loaderData?.staticDocument === true ? readingIslandHead() : null;
     return {
       // A post that chose a hero image shares that image; the rest — most of the
       // archive — get a rendered devlog card instead of the site-wide default,
@@ -93,20 +159,24 @@ export const Route = createFileRoute('/_site/blog/$slug')({
           title: 'RMH Studios — Blog',
           href: `${SITE_URL}/blog/rss.xml`,
         },
+        ...(island?.links ?? []),
       ],
-      scripts: loaderData
-        ? [
-            jsonLdScript(
-              articleSchema({
-                title: loaderData.title as string,
-                description: loaderData.description as string | undefined,
-                datePublished: loaderData.date as string | undefined,
-                path: `/blog/${params.slug}`,
-                type: 'BlogPosting',
-              }),
-            ),
-          ]
-        : [],
+      scripts: [
+        ...(loaderData
+          ? [
+              jsonLdScript(
+                articleSchema({
+                  title: loaderData.title as string,
+                  description: loaderData.description as string | undefined,
+                  datePublished: loaderData.date as string | undefined,
+                  path: `/blog/${params.slug}`,
+                  type: 'BlogPosting',
+                }),
+              ),
+            ]
+          : []),
+        ...(island?.scripts ?? []),
+      ],
     };
   },
   component: BlogPost,
@@ -115,13 +185,16 @@ export const Route = createFileRoute('/_site/blog/$slug')({
 function BlogPost() {
   const post = Route.useLoaderData();
   const { slug } = Route.useParams();
+  const { p: passage } = Route.useSearch();
   const { t } = useTranslation('pages');
-
-  const tags = (post.tags as string[] | undefined) ?? [];
-  const image = post.image as string | undefined;
   const isAnnouncement = post.announcement === true;
+  const tags = (post.tags as string[] | undefined) ?? [];
   const business = getBusiness(typeof post.business === 'string' ? post.business : null);
-  const minutes = readingTimeMinutes(post.content as string);
+  // The server render of a page served without the app: the article is drawn exactly as the island will draw it, inside
+  // the element it hydrates (the follow controls, ads and discussion render nothing for this request, so leaving them out
+  // changes no markup), with its data beside it.
+  const bare = useIsBareDocument();
+  const islandPost = pickArticlePost(post as unknown as Record<string, unknown>);
 
   return (
     <PageLayout
@@ -132,69 +205,45 @@ function BlogPost() {
       // A post title is a sentence, not a page name — it has to wrap.
       wrapTitle
     >
-      <article className="space-y-6 pb-12">
-        {/* The byline: date, reading time and tags in `t-meta`, with Share at the end. */}
-        <div
-          className="flex flex-wrap items-center gap-x-4 gap-y-2"
-          style={{ viewTransitionName: liquidVTName('blog', slug) }}
-        >
-          {isAnnouncement ? (
-            <span className="t-meta">
-              {business.name} · {t('blog-announcement-label', { defaultValue: 'Announcement' })}
-            </span>
-          ) : null}
-          <span className="t-meta">{post.date as string}</span>
-          {minutes > 0 ? (
-            <span className="t-meta">
-              {t('blog-reading-time', { defaultValue: '{{minutes}} min read', minutes })}
-            </span>
-          ) : null}
-          {tags.map((tag) => (
-            <Badge key={tag}>#{tag}</Badge>
-          ))}
-          <ShareButton slug={slug} className="ms-auto" />
-        </div>
-
-        {image && (
-          <div className="overflow-hidden rounded-site border border-site-border bg-site-bg-subtle">
-            <BlurImage
-              src={image}
-              alt={post.title as string}
-              fit="cover"
-              width={1280}
-              quality={85}
-              sizes="100vw"
-              className="w-full"
-              imgClassName="w-full"
-              // The only priority image on this page — see the preload in
-              // `head()` above, which must be given these same props.
-              priority
-            />
+      {bare ? (
+        <>
+          <div id={READING_ISLAND_ID} style={{ display: 'contents' }}>
+            <ArticleContent post={islandPost} slug={slug} />
           </div>
-        )}
-
-        {/* Above the body, because its whole job is to help someone decide
-            whether to read it. Renders nothing until (and unless) the
-            takeaways arrive. */}
-        <ArticleTakeaways slug={slug} />
-
-        {/* The body is the article's spine (ArticleBody): each section heading is a station, the paragraphs hang under it
-            as `t-prose`. `markdownComponents` carries all of the body's styling. */}
-        <ArticleBody kind="blog" slug={slug} content={post.content as string} />
-
-        {/* Below the body, after the reader has the post. `AdSlot` renders
-            nothing for members, for anyone who hasn't answered the cookie
-            banner, and when no publisher id is configured — see
-            lib/ads/adsense.ts. */}
-        <AdSlot placement="article-end" />
-
-        <p className="t-meta max-w-2xl border-t border-site-border pt-4">
-          {t('end-of-log', { defaultValue: 'End of Log' })}
-        </p>
-
-        {/* Only an announcement has a discussion; it sits below the article, so reading on leads into it. */}
-        {isAnnouncement ? <AnnouncementDiscussion slug={slug} /> : null}
-      </article>
+          <script
+            type="application/json"
+            id={READING_ISLAND_DATA_ID}
+            dangerouslySetInnerHTML={{ __html: serializeReadingIslandData({ slug, post: islandPost }) }}
+          />
+        </>
+      ) : (
+      <ArticleContent
+        post={post as unknown as ArticlePost}
+        slug={slug}
+        passage={passage}
+        businessName={business.name}
+        // Members only: both render nothing when signed out.
+        follow={
+          <>
+            <FollowButton kind="blog" />
+            <FollowTagMenu tags={tags} />
+          </>
+        }
+        // Below the body, after the reader has the post. `AdSlot` renders nothing for members, for anyone who hasn't
+        // answered the cookie banner, and when no publisher id is configured — see lib/ads/adsense.ts.
+        ads={<AdSlot placement="article-end" />}
+        // Only an announcement has a discussion; it sits below the article, so reading on leads into it, and the posts
+        // related to the announcement follow it.
+        discussion={
+          isAnnouncement ? (
+            <>
+              <AnnouncementDiscussion slug={slug} />
+              <AnnouncementRelatedPosts slug={slug} />
+            </>
+          ) : null
+        }
+      />
+      )}
     </PageLayout>
   );
 }

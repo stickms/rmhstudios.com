@@ -27,8 +27,8 @@
 }
 
 /* DESKTOP (owner, 2026-11-12: the globe is the liquid globe on desktop too, larger, and it expands when clicked).
-   Docked it is a 124px ball at the foot of the sidebar: the frame is capped at 1240px and centred, the sidebar's
-   padding is 24px, so its left edge is that far in. Open it travels to the middle of the window and grows to 440px.
+   Docked it is a 124px ball at the foot of the column of words: the frame starts at the window's edge and the column's
+   padding is 20px, so its left edge is that far in. Open it travels to the middle of the window and grows to 440px.
    The sidebar's words still navigate (G9); the globe carries every destination.
 
    THE DOCK IS NOT FIXED HERE (owner, 2026-11-13: "globe doesn't seem to follow page overscrolling properly and floats
@@ -43,9 +43,9 @@
   .globe-nav {
     --globe-d: 124px;
     --globe-open-d: 440px;
-    --globe-start: calc(max(0px, (100vw - 1240px) / 2) + 24px);
+    --globe-start: 20px;
     /* 26px off the edge, plus the sidebar's foot under it: the primary, the handle and their gaps (site-shell.css). */
-    --globe-bottom: 130px;
+    --globe-bottom: 94px;
     --globe-shift: calc(50vw - var(--globe-start) - var(--globe-d) / 2);
     --globe-travel: calc(50dvh - var(--globe-bottom) - var(--globe-d) / 2);
     --globe-scale: 3.548;
@@ -64,7 +64,7 @@
   }
   .globe-nav .globe-nav__dock {
     position: absolute;
-    inset-inline-start: 24px;
+    inset-inline-start: 20px;
     /* The box ends 16px above the bottom of the window. */
     inset-block-end: calc(var(--globe-bottom) - 16px);
     translate: none;
@@ -73,28 +73,11 @@
   [dir='rtl'] .globe-nav .globe-nav__dock {
     translate: none;
   }
-  .globe-nav .globe-nav__fade {
-    display: none;
-  }
   .globe-nav .globe-nav__pins {
     position: absolute;
     inset-inline-start: calc(24px + var(--globe-d) / 2);
     inset-block-end: calc(var(--globe-bottom) - 16px + var(--globe-d) / 2);
   }
-}
-
-/* G1: the page fades into the ground over the last 130px so content never meets the globe. */
-.globe-nav__fade {
-  position: fixed;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: calc(130px + env(safe-area-inset-bottom, 0px));
-  z-index: var(--z-rail);
-  pointer-events: none;
-  background: linear-gradient(to bottom, transparent, var(--site-bg));
-}
-html.ios-webkit .globe-nav__fade {
-  display: none;
 }
 
 /* The veil: --site-bg at 80%, flat, no blur (G2; owner, 2026-11-12: the page behind an open globe was dimmed too far). */
@@ -109,6 +92,19 @@ html.ios-webkit .globe-nav__fade {
   transition:
     opacity 0.2s ease,
     visibility 0s linear 0.2s;
+}
+/* iOS: Safari fills the strip behind its floating tab bar from a painted fixed layer at the edge, and the open veil is one,
+   so a flat band showed there while the globe was open. The veil keeps its job as the press target but paints nothing,
+   and the page behind it is dimmed itself: .site-main at 20% over the ground is the same picture as the veil's
+   `--site-bg` at 80% over the page, with no layer at an edge. */
+html.ios-webkit .globe-nav__veil {
+  background: transparent;
+}
+html.ios-webkit .site-main {
+  transition: opacity 0.2s ease;
+}
+html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
+  opacity: 0.2;
 }
 .globe-nav[data-open] .globe-nav__veil {
   opacity: 0.8;

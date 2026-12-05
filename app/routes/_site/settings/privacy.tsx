@@ -3,7 +3,7 @@
  * for the signed-in user.
  */
 
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
@@ -25,11 +25,14 @@ import { CallPrivacyControls } from '@/components/settings/CallPrivacyControls';
 import { CallAnswerControls } from '@/components/settings/CallAnswerControls';
 import { PlayLimitsPanel } from '@/components/settings/PlayLimitsPanel';
 import { PlaytimePrivacyControls } from '@/components/settings/PlaytimePrivacyControls';
+import { LeaderboardPrivacyControls } from '@/components/settings/LeaderboardPrivacyControls';
+import { MessageReceiptControls } from '@/components/settings/MessageReceiptControls';
 import { MusicPrivacyControls } from '@/components/settings/MusicPrivacyControls';
 import { CookieConsentControls } from '@/components/site/CookieConsentControls';
 import { useSession } from '@/components/Providers';
 import { SettingsPageBody } from '@/components/settings/SettingsSection';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 export const Route = createFileRoute('/_site/settings/privacy')({
   head: () => ({
@@ -47,6 +50,8 @@ export const Route = createFileRoute('/_site/settings/privacy')({
     ]);
     return undefined;
   },
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: settingsPending('PrivacyPending'),
   component: PrivacySettingsPage,
 });
 
@@ -62,7 +67,6 @@ function PrivacySettingsPage() {
       description={t('privacy-subtitle-full', {
         defaultValue: 'Who sees you and can reach you, and the data tied to your account.',
       })}
-      wide
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}
@@ -82,11 +86,21 @@ function PrivacySettingsPage() {
           />
         ) : (
           <>
+            <p className="t-body">
+              <Link to="/settings/preview" className="underline underline-offset-2">
+                {t('preview-link', {
+                  ns: 'profile-preview',
+                  defaultValue: 'See your profile as someone signed out, or not following you, sees it.',
+                })}
+              </Link>
+            </p>
             <PresencePrivacyControls />
             <CircleManager />
             <CallPrivacyControls />
             <CallAnswerControls />
             <PlaytimePrivacyControls />
+            <LeaderboardPrivacyControls />
+            <MessageReceiptControls />
             <MusicPrivacyControls />
             <MutedWordsPanel />
             <PlayLimitsPanel />

@@ -2,6 +2,7 @@
  * Admin Users Route
  */
 
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
@@ -10,6 +11,7 @@ import { toast } from '@/lib/toast';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { Search, CheckCircle, Shield, ShieldAlert, Pencil, Check, X, Crown, Coins, Bot, User as UserIcon, Users } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { SearchField } from '@/components/ui/search-field';
 import { Badge } from '@/components/ui/badge';
@@ -20,16 +22,20 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { useSession } from '@/components/Providers';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/contract/client';
-import { HttpError, serverError } from '@/lib/http';
+import { HttpError } from '@/lib/http';
 import {
   grantAdminMembershipApi,
-  setAdminUserCoinsApi,
   updateAdminUserApi,
 } from '@/lib/admin/admin-ops.contract';
 import { useArrival, useArrivingKeys, ARRIVE } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { UserModerationPanel } from '@/components/admin/UserModerationPanel';
+import { CoinAdjustButton } from '@/components/admin/CoinAdjustDialog';
+import { GrantMembershipDialog } from '@/components/admin/GrantMembershipDialog';
+import type { GrantBody } from '@/lib/admin/grant-membership';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
+import { Handle } from '@/components/ui/handle';
 type AccountFilter = 'all' | 'people' | 'bots';
 
 interface User {
@@ -51,22 +57,31 @@ interface User {
   /** Feature timeouts in force. */
   activeRestrictions: number;
   banned: boolean;
+  /** A deletion tombstone ("Deleted user"): nothing can be granted to it. */
+  deleted?: boolean;
 }
 
 export const Route = createFileRoute('/_site/admin/users')({
   head: () => ({ meta: [{ title: 'Users | Admin | RMH Studios' }] }),
+  // s03-04: the reports queue links here with the reported member's handle and id, which opens their panel at the notes.
+  validateSearch: (search: Record<string, unknown>): { q?: string; open?: string } => ({
+    ...(typeof search.q === 'string' && search.q ? { q: search.q.slice(0, 100) } : {}),
+    ...(typeof search.open === 'string' && search.open ? { open: search.open.slice(0, 64) } : {}),
+  }),
   component: AdminUsersPage,
 });
 
-function AdminUsersPage() {
+function AdminUsersPage() { const fmt = useLocaleFormat(); 
   const { t } = useTranslation("admin");
+  const refusalText = useRefusalText();
   const confirm = useConfirm();
   const { data: session } = useSession();
   const navigate = useNavigate();
+  const linked = Route.useSearch();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(linked.q ?? '');
   const [updating, setUpdating] = useState<string | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -77,7 +92,7 @@ function AdminUsersPage() {
   // flat list — this narrows the table to one population or the other.
   const [accounts, setAccounts] = useState<AccountFilter>('all');
   // The one user whose moderation record is open under their row.
-  const [moderating, setModerating] = useState<string | null>(null);
+  const [moderating, setModerating] = useState<string | null>(linked.open ?? null);
   const arrival = useArrival(!(loading && users.length === 0));
   const isNewUser = useArrivingKeys(users.map((u) => u.id));
 
@@ -143,26 +158,16 @@ function AdminUsersPage() {
       const updated = await api(updateAdminUserApi, { body: { userId, [field]: !currentValue } });
       setUsers(prev => prev.map(u => u.id === userId ? { ...u, ...updated } : u));
     } catch (error) {
-      if (error instanceof HttpError) { const err = error.text ?? serverError(error) ?? ''; toast.error(t("alert-update-user-failed", { err, defaultValue: "Failed to update user: {{err}}" })); }
+      if (error instanceof HttpError) { const err = error.text ?? refusalText.maybe(error) ?? ''; toast.error(t("alert-update-user-failed", { err, defaultValue: "Failed to update user: {{err}}" })); }
       else { console.error("Failed to update user", error); toast.error(t("alert-connect-failed", { defaultValue: "Failed to connect to server." })); }
     } finally { setUpdating(null); }
   };
 
-  const grantMembership = async (userId: string) => {
-    const choice = prompt(t("prompt-grant-membership", { defaultValue: 'Grant membership — enter "starter" or "pro" (or "revoke" to remove):' }), 'pro');
-    if (!choice) return;
-    const action = choice.trim().toLowerCase();
-    let body: { revoke: true } | { tier: 'starter' | 'pro'; months: number };
-    if (action === 'revoke') {
-      body = { revoke: true };
-    } else if (action === 'starter' || action === 'pro') {
-      const monthsStr = prompt(t("prompt-how-many-months", { defaultValue: 'How many months?' }), '1');
-      const months = Math.max(1, Math.min(24, parseInt(monthsStr || '1', 10) || 1));
-      body = { tier: action, months };
-    } else {
-      toast.error(t("alert-invalid-membership-choice", { defaultValue: 'Enter "starter", "pro", or "revoke".' }));
-      return;
-    }
+  // The grant dialog's member while it is open. Cancel and Escape clear it and call nothing.
+  const [grantFor, setGrantFor] = useState<{ id: string; name: string } | null>(null);
+
+  const grantMembership = async (userId: string, body: GrantBody) => {
+    const action = 'revoke' in body ? 'revoke' : body.tier;
     if (updating !== null) return;
     setUpdating(userId);
     try {
@@ -171,33 +176,10 @@ function AdminUsersPage() {
         toast.success(action === 'revoke' ? t("alert-grants-revoked", { defaultValue: 'Active grants revoked.' }) : t("alert-membership-granted", { action, defaultValue: 'Granted {{action}}.' }));
       } catch (e) {
         // An HTTP refusal reports the server's message; anything else is "can't connect".
-        if (e instanceof HttpError) toast.error(t("alert-membership-failed", { error: serverError(e) || 'error', defaultValue: 'Failed: {{error}}' }));
+        if (e instanceof HttpError) toast.error(t("alert-membership-failed", { error: refusalText.maybe(e) || 'error', defaultValue: 'Failed: {{error}}' }));
         else throw e;
       }
-    } catch { toast.error(t("alert-connect-failed", { defaultValue: "Failed to connect to server." })); } finally { setUpdating(null); }
-  };
-
-  const setCoins = async (user: User) => {
-    const current = user.profile?.coins ?? 0;
-    const input = prompt(t("prompt-set-coins", { defaultValue: "Set RMH coin balance for this user:" }), String(current));
-    if (input === null) return;
-    const coins = parseInt(input.trim(), 10);
-    if (!Number.isFinite(coins) || coins < 0) {
-      toast.error(t("alert-invalid-coins", { defaultValue: "Enter a whole number of 0 or more." }));
-      return;
-    }
-    if (updating !== null) return;
-    setUpdating(user.id);
-    try {
-      try {
-        const data = await api(setAdminUserCoinsApi, { params: { id: user.id }, body: { coins } });
-        setUsers(prev => prev.map(u => u.id === user.id ? { ...u, profile: { coins: data.coins } } : u));
-        toast.success(t("alert-coins-updated", { defaultValue: "Coin balance updated." }));
-      } catch (e) {
-        if (e instanceof HttpError) toast.error(t("alert-set-coins-failed", { error: serverError(e) || 'error', defaultValue: 'Failed: {{error}}' }));
-        else throw e;
-      }
-    } catch { toast.error(t("alert-connect-failed", { defaultValue: "Failed to connect to server." })); } finally { setUpdating(null); }
+    } catch { toast.error(t("alert-connect-failed", { defaultValue: "Failed to connect to server." })); } finally { setUpdating(null); setGrantFor(null); }
   };
 
   const startEditHandle = (user: User) => { setEditingHandle(user.id); setHandleInput(user.handle || ''); setHandleError(null); };
@@ -213,7 +195,7 @@ function AdminUsersPage() {
         const updated = await api(updateAdminUserApi, { body: { userId, handle: handleInput.trim().toLowerCase() } });
         setUsers(prev => prev.map(u => u.id === userId ? { ...u, ...updated } : u)); setEditingHandle(null); setHandleInput('');
       } catch (e) {
-        if (e instanceof HttpError) setHandleError(serverError(e) || t("error-update-handle", { defaultValue: 'Failed to update handle' }));
+        if (e instanceof HttpError) setHandleError(refusalText.maybe(e) || t("error-update-handle", { defaultValue: 'Failed to update handle' }));
         else throw e;
       }
     } catch { setHandleError(t("alert-connect-failed", { defaultValue: "Failed to connect to server." })); } finally { setUpdating(null); }
@@ -265,9 +247,35 @@ function AdminUsersPage() {
           </div>
 
           {loading && users.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-16 text-site-text-muted">
-              <Spinner />
-              <span>{t("loading-users", { defaultValue: "Loading users..." })}</span>
+            // The row's own shape, in the row's own classes: a 40px avatar beside the name and email lines, the activity
+            // lines, the verify button and the four action buttons, so nothing moves when the members land.
+            <div role="status" aria-label={t("loading-users", { defaultValue: "Loading users..." })} className="divide-y divide-site-border">
+              {Array.from({ length: 8 }, (_, i) => (
+                <div key={i} aria-hidden className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                  <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-0">
+                    <Skeleton className="size-10 shrink-0 rounded-full" />
+                    <div className="min-w-0 flex-1">
+                      <SkeletonText variant="t-body" widths={['9rem']} />
+                      <SkeletonText variant="t-body" widths={['13rem']} />
+                    </div>
+                  </div>
+                  {/* Builds, posts, coins, strikes: a wrapping line on a phone, a column under "Activity" from sm. */}
+                  <div className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1 sm:order-last sm:w-24 sm:flex-none sm:flex-col sm:items-end">
+                    {['3.5rem', '3rem', '2rem', '3.5rem'].map((w, j) => (
+                      <SkeletonText key={j} variant="t-meta" widths={[w]} />
+                    ))}
+                  </div>
+                  <div className="flex shrink-0 justify-center sm:w-20">
+                    <Skeleton className="size-9 pointer-coarse:size-11" />
+                  </div>
+                  {/* Moderation, coins, membership, admin: four small icon buttons. */}
+                  <div className="flex shrink-0 justify-center gap-2 sm:w-44">
+                    {Array.from({ length: 4 }, (_, j) => (
+                      <Skeleton key={j} className="size-9 pointer-coarse:size-11" />
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           ) : !loading && users.length === 0 ? (
             <EmptyState className={arrival} icon={Search} title={t("no-users-found", { defaultValue: "No users found matching your search." })} />
@@ -319,7 +327,7 @@ function AdminUsersPage() {
                             </div>
                           ) : (
                             <span className="flex items-center gap-2 truncate">
-                              @{user.handle || '\u2014'}
+                              <Handle handle={user.handle || '\u2014'} />
                               {!user.isAdmin && (
                                 <IconButton icon={Pencil} size="icon-xs" variant="ghost" label={t("title-change-handle", { defaultValue: "Change handle" })} onClick={() => startEditHandle(user)} />
                               )}
@@ -335,9 +343,9 @@ function AdminUsersPage() {
                       </div>
                     </div>
                     <div className="t-meta flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1 sm:order-last sm:w-24 sm:flex-none sm:flex-col sm:items-end">
-                      <span>{t("user-builds", { count: user._count.userBuilds, defaultValue: "{{count}} builds" })}</span>
-                      <span>{t("user-posts", { count: user._count.rmharks, defaultValue: "{{count}} posts" })}</span>
-                      <span className="flex items-center gap-1"><Coins className="size-3" aria-hidden />{(user.profile?.coins ?? 0).toLocaleString()}</span>
+                      <span>{t("user-builds", { count: user._count.userBuilds, defaultValue_one: "{{count}} build", defaultValue: "{{count}} builds" })}</span>
+                      <span>{t("user-posts", { count: user._count.rmharks, defaultValue_one: "{{count}} post", defaultValue: "{{count}} posts" })}</span>
+                      <span className="flex items-center gap-1"><Coins className="size-3" aria-hidden />{fmt.number((user.profile?.coins ?? 0))}</span>
                       <span className={cn(user.activeStrikes > 0 && 'text-site-danger')}>
                         {t("user-strikes", { count: user.activeStrikes, defaultValue_one: "{{count}} strike", defaultValue: "{{count}} strikes" })}
                       </span>
@@ -371,8 +379,8 @@ function AdminUsersPage() {
                         aria-expanded={moderating === user.id}
                         label={t("title-moderation", { defaultValue: "Strikes and timeouts" })}
                       />
-                      <IconButton icon={Coins} size="icon-sm" variant="default" disabled={busy} onClick={() => setCoins(user)} label={t("title-set-coins", { coins: user.profile?.coins ?? 0, defaultValue: "Set RMH coins (currently {{coins}})" })} />
-                      <IconButton icon={Crown} size="icon-sm" variant="default" disabled={busy} onClick={() => grantMembership(user.id)} label={t("title-grant-revoke-membership", { defaultValue: "Grant / revoke membership" })} />
+                      <CoinAdjustButton userId={user.id} userName={user.name} balance={user.profile?.coins ?? 0} disabled={busy} onBalanceChange={(coins) => setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, profile: { coins } } : u)))} />
+                      {!user.deleted && <IconButton icon={Crown} size="icon-sm" variant="default" disabled={busy} onClick={() => setGrantFor({ id: user.id, name: user.name })} label={t("title-grant-revoke-membership", { defaultValue: "Grant / revoke membership" })} />}
                       <IconButton
                         icon={Shield}
                         size="icon-sm"
@@ -388,6 +396,8 @@ function AdminUsersPage() {
                       <UserModerationPanel
                         userId={user.id}
                         isAdminUser={user.isAdmin}
+                        displayName={user.name || user.handle || user.username}
+                        revealNotes={linked.open === user.id}
                         onChanged={(summary) =>
                           setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, ...summary } : u)))
                         }
@@ -404,6 +414,15 @@ function AdminUsersPage() {
           )}
         </div>
       </AdminBody>
+      {grantFor && (
+        <GrantMembershipDialog
+          userName={grantFor.name}
+          open
+          busy={updating !== null}
+          onOpenChange={(open) => { if (!open) setGrantFor(null); }}
+          onGrant={(body) => void grantMembership(grantFor.id, body)}
+        />
+      )}
     </PageLayout>
   );
 }

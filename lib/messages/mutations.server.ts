@@ -41,6 +41,13 @@ import {
 import { recordPriorRevision } from '@/lib/messages/edit-history.server';
 import { liveMessages } from '@/lib/chat-plus/expiry.server';
 import { getPairPrivacy, maskReceipts } from '@/lib/chat-plus/receipts.server';
+import { requestGate } from '@/lib/messages/requests.server';
+import {
+  requestOut,
+  senderRequestState,
+  type RequestFacts,
+  type SenderRequestState,
+} from '@/lib/messages/requests';
 import { loadDmPolls } from '@/lib/chat-plus/polls.server';
 
 /** Columns every read path needs. One list so no route forgets `deletedAt`. */
@@ -51,7 +58,9 @@ const messageSelect = {
   read: true,
   createdAt: true,
   gifUrl: true,
+  gifAlt: true,
   imageUrls: true,
+  imageAlts: true,
   editedAt: true,
   deletedAt: true,
   deletedBy: true,
@@ -69,6 +78,8 @@ export interface Participants {
   participantTwoId: string;
   /** M3 — the conversation's disappearing-messages timer, in seconds. */
   disappearAfterSec?: number | null;
+  /** The message request on this chat, if it has one (s04-16). */
+  request?: RequestFacts | null;
 }
 
 export type MutationFailure = {
@@ -129,6 +140,12 @@ export interface ThreadPage {
   messages: MessageView[];
   nextCursor: string | null;
   hasMore: boolean;
+  /**
+   * The sender's composer state on the first page, present only while it applies:
+   * `compose` (their first message becomes a request) or `sent` (it is out; they
+   * can write again if accepted). Never says whether a request was declined.
+   */
+  request?: SenderRequestState;
 }
 
 /**
@@ -187,13 +204,25 @@ export async function loadThreadPage(args: {
   const views = maskReceipts(
     visible.reverse().map((row) => ({ ...toMessageView(row), poll: polls.get(row.id) ?? null })),
     args.userId,
-    privacy.receiptsHidden && conversation.participantOneId !== conversation.participantTwoId,
+    (privacy.receiptsHidden && conversation.participantOneId !== conversation.participantTwoId) ||
+      requestOut(conversation.request, args.userId),
   );
+
+  // Only the first page carries the composer state, and Saved Messages has no recipient to ask.
+  let request: SenderRequestState | null = null;
+  const otherId = otherParticipant(conversation, args.userId);
+  if (!args.cursor && otherId !== args.userId) {
+    const decision = await requestGate(args.userId, otherId, {
+      request: conversation.request ?? null,
+    });
+    request = senderRequestState(decision, conversation.request, args.userId);
+  }
 
   return {
     messages: views,
     nextCursor: hasMore ? page[page.length - 1].id : null,
     hasMore,
+    ...(request ? { request } : {}),
   };
 }
 
@@ -214,21 +243,28 @@ export async function listMutationsSince(args: {
   const conversation = await loadParticipantConversation(args.conversationId, args.userId);
   if (!conversation) return null;
 
-  const rows = await prisma.chatMessage.findMany({
+  // The edited rows and the viewer's hides are independent reads: one round trip, not two.
+  const [rows, hides] = await Promise.all([
+    prisma.chatMessage.findMany({
     where: {
       chatId: args.conversationId,
       AND: [liveMessages()],
-      OR: [{ editedAt: { gt: args.since } }, { deletedAt: { gt: args.since } }],
+      OR: [
+        { editedAt: { gt: args.since } },
+        { deletedAt: { gt: args.since } },
+        // Description edits leave editedAt alone; they need their own mark to be caught up.
+        { altsEditedAt: { gt: args.since } },
+      ],
     },
     orderBy: { createdAt: 'asc' },
     take: 100,
     select: messageSelect,
-  });
-
-  const hides = await prisma.directMessageHide.findMany({
-    where: { userId: args.userId, createdAt: { gt: args.since } },
-    select: { messageId: true },
-  });
+  }),
+    prisma.directMessageHide.findMany({
+      where: { userId: args.userId, createdAt: { gt: args.since } },
+      select: { messageId: true },
+    }),
+  ]);
 
   const hidden = new Set(hides.map((h) => h.messageId));
   return {
@@ -251,7 +287,7 @@ async function isLatestMessage(conversationId: string, messageId: string): Promi
   return latest?.id === messageId;
 }
 
-async function publishMutation(
+export async function publishMutation(
   type: 'message-edited' | 'message-deleted',
   args: {
     conversation: Participants;
@@ -264,9 +300,13 @@ async function publishMutation(
       deletedAt: Date | null;
       deletedBy: string | null;
       gifUrl: string | null;
+      gifAlt?: string | null;
       imageUrls: string[];
+      imageAlts?: string[];
       audioUrl: string | null;
     };
+    /** Set when the change is to image descriptions: carried so open clients patch them in place. */
+    imageAlts?: string[];
   },
 ): Promise<MessageMutationPayload> {
   const view = toMessageView({ ...args.row, senderId: args.actorId, createdAt: new Date() });
@@ -274,6 +314,7 @@ async function publishMutation(
     conversationId: args.row.conversationId,
     messageId: args.row.id,
     content: view.content,
+    ...(args.imageAlts ? { imageAlts: args.imageAlts } : {}),
     editedAt: view.editedAt,
     deletedAt: view.deletedAt,
     deletedBy: view.deletedBy,
@@ -284,9 +325,13 @@ async function publishMutation(
   // Both participants, not just the other one: the actor may have the thread
   // open in a second tab, and an edit that lands in one tab only is the same
   // bug from the other direction.
-  notifyUser(args.conversation.participantOneId, { type, mutation });
-  if (args.conversation.participantTwoId !== args.conversation.participantOneId) {
-    notifyUser(args.conversation.participantTwoId, { type, mutation });
+  // s04-16: a chat that is still (or was declined as) a message request does not exist for its recipient, so an
+  // edit or unsend must not reach them; only the actor's own tabs hear it.
+  const req = args.conversation.request;
+  const withheld = !!req && req.status !== 'accepted';
+  for (const id of new Set([args.conversation.participantOneId, args.conversation.participantTwoId])) {
+    if (withheld && id !== args.actorId) continue;
+    notifyUser(id, { type, mutation });
   }
   return mutation;
 }
@@ -342,15 +387,22 @@ export async function editDirectMessage(args: {
   );
   if (!bodyOk.ok) return failure(bodyOk.reason);
 
-  // Snapshot BEFORE the overwrite, exactly as `RMHarkEdit` does for posts.
-  // Awaited so the window cannot close on a message whose prior text was never
-  // captured; it degrades to a no-op rather than throwing.
-  await recordPriorRevision(existing.id, existing.content, now).catch(() => {});
-
-  const updated = await prisma.chatMessage.update({
-    where: { id: existing.id },
-    data: { content, editedAt: now },
-    select: messageSelect,
+  // Snapshot BEFORE the overwrite, exactly as `RMHarkEdit` does for posts, and in the same transaction: the edit
+  // cannot land without its prior text, and a failed edit leaves no stray version. The message row is locked first
+  // (s15-18, S13-17): under READ COMMITTED two concurrent edits could otherwise both read the same prior text and both
+  // snapshot it, losing one earlier version. The second edit waits for the first to commit, then re-reads the text the
+  // first one wrote, so each snapshot is exactly the text its edit replaced, and both edits succeed. `NO KEY UPDATE` is
+  // the lock the UPDATE below takes anyway, so it serialises edits without holding up a reaction or thread reply, whose
+  // foreign key only needs `KEY SHARE` on this row (checked on Postgres 16: no wait, no deadlock either way round).
+  const updated = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "chat_message" WHERE "id" = ${existing.id} FOR NO KEY UPDATE`;
+    const current = await tx.chatMessage.findUnique({ where: { id: existing.id }, select: { content: true } });
+    await recordPriorRevision(tx, existing.id, current?.content ?? existing.content, now);
+    return tx.chatMessage.update({
+      where: { id: existing.id },
+      data: { content, editedAt: now },
+      select: messageSelect,
+    });
   });
 
   const mutation = await publishMutation('message-edited', {

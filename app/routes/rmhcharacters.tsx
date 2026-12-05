@@ -1,5 +1,6 @@
 /**
- * RMHCharacters route: palette shell + the client-only app.
+ * RMHCharacters route: palette shell + the app, server-rendered: the roster's header and buttons are on the first
+ * paint, and only the list waits for the account (RmhCharactersApp). It used to be ClientOnly behind a spinner.
  *
  * Sign-in is required (characters are saved to the account), but it is enforced inside the app,
  * not by a server redirect: a redirect sends every signed-out request to /login, and link-preview
@@ -8,10 +9,9 @@
  * reach them; a signed-out visitor sees a sign-in screen instead of the roster, and the character
  * endpoints refuse them on their own (401).
  */
-import { ClientOnly, createFileRoute } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { appRouteHead } from '@/lib/seo-catalog';
 import { GameErrorBoundary } from '@/components/shared/GameErrorBoundary';
-import { GameLoadingFallback } from '@/components/shared/GameLoadingFallback';
 import RmhCharactersShell from '@features/rmhcharacters/ui/RmhCharactersShell';
 import RmhCharactersApp from '@features/rmhcharacters/ui/RmhCharactersApp';
 import rmhcharactersCss from '@features/rmhcharacters/ui/rmhcharacters.css?url';
@@ -20,9 +20,7 @@ function RmhCharactersPage() {
   return (
     <RmhCharactersShell>
       <GameErrorBoundary gameName="RMHCharacters">
-        <ClientOnly fallback={<GameLoadingFallback background="var(--app-bg)" foreground="var(--app-accent)" />}>
-          <RmhCharactersApp />
-        </ClientOnly>
+        <RmhCharactersApp />
       </GameErrorBoundary>
     </RmhCharactersShell>
   );

@@ -18,6 +18,7 @@ const prismaMock = {
   libraryDocument: { count: vi.fn(), findMany: vi.fn() },
   album: { count: vi.fn(), findMany: vi.fn() },
   gameGuide: { count: vi.fn(), findMany: vi.fn() },
+  communityPage: { count: vi.fn(), findMany: vi.fn() },
   userBuild: { count: vi.fn(), findMany: vi.fn() },
   vibePage: { count: vi.fn(), findMany: vi.fn() },
   user: { count: vi.fn(), findMany: vi.fn() },
@@ -28,6 +29,7 @@ const prismaMock = {
   tournament: { count: vi.fn(), findMany: vi.fn() },
   homeListing: { count: vi.fn(), findMany: vi.fn() },
   ladderJob: { count: vi.fn(), findMany: vi.fn() },
+  medSchool: { count: vi.fn(), findMany: vi.fn() },
 };
 
 vi.mock('@/lib/prisma.server', () => ({ prisma: prismaMock }));
@@ -337,7 +339,7 @@ describe('visibility predicates', () => {
     }
 
     await SITEMAP_SECTIONS.community.count();
-    expect(prismaMock.community.count.mock.calls[0][0]).toEqual({ where: { isPrivate: false } });
+    expect(prismaMock.community.count.mock.calls[0][0]).toEqual({ where: { isPrivate: false, delistedAt: null } });
   });
 
   it('builds post URLs from the author handle, not the post author id', async () => {
@@ -354,7 +356,7 @@ describe('visibility predicates', () => {
     const { SITEMAP_SECTIONS } = await import('@/lib/sitemap.server');
     await SITEMAP_SECTIONS.community.page(0, 10);
 
-    expect(prismaMock.community.findMany.mock.calls[0][0].where).toEqual({ isPrivate: false });
+    expect(prismaMock.community.findMany.mock.calls[0][0].where).toEqual({ isPrivate: false, delistedAt: null });
     expect(prismaMock.aiPersona.findMany.mock.calls[0][0].where).toEqual({ isPublic: true });
     expect(prismaMock.flashcardDeck.findMany.mock.calls[0][0].where).toEqual({ isPublic: true });
     expect(prismaMock.tournament.findMany.mock.calls[0][0].where).toEqual({
@@ -427,6 +429,12 @@ describe('visibility predicates', () => {
     const { SITEMAP_SECTIONS } = await import('@/lib/sitemap.server');
     await SITEMAP_SECTIONS.homes.page(0, 10);
     expect(prismaMock.homeListing.findMany.mock.calls[0][0].where).toEqual({ status: 'ACTIVE' });
+  });
+
+  it('lists only active med schools', async () => {
+    const { SITEMAP_SECTIONS } = await import('@/lib/sitemap.server');
+    await SITEMAP_SECTIONS.medschools.page(0, 10);
+    expect(prismaMock.medSchool.findMany.mock.calls[0][0].where).toEqual({ active: true });
   });
 
   it('never queries a table without a visibility filter', async () => {

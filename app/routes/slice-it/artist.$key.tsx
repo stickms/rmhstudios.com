@@ -14,6 +14,7 @@ import {
 } from '@features/slice-it/engine/slice-it.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 /**
  * L15 — the artist page.
@@ -44,7 +45,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ArtistPage() {
+function ArtistPage() { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('r-slice-it');
   const { key } = Route.useParams();
   const [data, setData] = useState<ArtistPageResponse | null>(null);
@@ -127,7 +128,7 @@ function ArtistPage() {
                   />
                   <Stat
                     label={t('artist-plays', { defaultValue: 'Plays' })}
-                    value={data.artist.totalPlays.toLocaleString()}
+                    value={fmt.number(data.artist.totalPlays)}
                   />
                   {data.artist.avgBpm !== null && (
                     <Stat
@@ -173,7 +174,7 @@ function ArtistPage() {
                           </span>
                           <span className="block text-xs text-slice-text-light">
                             {t('pack-track-count', {
-                              defaultValue: '{{count}} tracks',
+                              defaultValue_one: '{{count}} track', defaultValue: '{{count}} tracks',
                               count: album.songCount,
                             })}
                           </span>
@@ -206,7 +207,7 @@ function ArtistPage() {
                       </span>
                       <span className="tabular-nums text-xs text-slice-text-light whitespace-nowrap w-16 text-right">
                         {t('artist-play-count', {
-                          defaultValue: '{{count}} plays',
+                          defaultValue_one: '{{count}} play', defaultValue: '{{count}} plays',
                           count: song.plays,
                         })}
                       </span>

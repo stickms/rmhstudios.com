@@ -12,6 +12,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Camera, Download, RotateCcw, Share2, X } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
+import { ListRow } from '@/components/ui/list-row';
+import { IconButton } from '@/components/ui/icon-button';
+import { Button } from '@/components/ui/button';
 import {
   DEFAULT_PHOTO_CAMERA,
   PHOTO_LIMITS,
@@ -112,22 +115,8 @@ export default function PhotoMode({
           {t('photo-mode', { defaultValue: 'Photo mode' })}
         </p>
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setCam(DEFAULT_PHOTO_CAMERA)}
-            aria-label={t('photo-reset', { defaultValue: 'Reset camera' })}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-site-text-muted transition-colors hover:bg-site-surface-hover hover:text-site-text"
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden />
-          </button>
-          <button
-            type="button"
-            onClick={onExit}
-            aria-label={t('photo-exit', { defaultValue: 'Leave photo mode' })}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-site-text-muted transition-colors hover:bg-site-surface-hover hover:text-site-text"
-          >
-            <X className="h-4 w-4" aria-hidden />
-          </button>
+          <IconButton icon={RotateCcw} label={t('photo-reset', { defaultValue: 'Reset camera' })} size="icon-sm" className="rounded-full" onClick={() => setCam(DEFAULT_PHOTO_CAMERA)} />
+          <IconButton icon={X} label={t('photo-exit', { defaultValue: 'Leave photo mode' })} size="icon-sm" className="rounded-full" onClick={onExit} />
         </div>
       </div>
 
@@ -148,21 +137,10 @@ export default function PhotoMode({
               {t('photo-download', { defaultValue: 'Download' })}
             </a>
             {canShareFile ? (
-              <button
-                type="button"
-                onClick={() =>
-                  void navigator
-                    .share({
-                      files: [new File([shot.blob], fileName, { type: shot.blob.type })],
-                      title: gameName,
-                    })
-                    .catch(() => {})
-                }
-                className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-site-border text-sm font-medium text-site-text transition-colors hover:bg-site-surface-hover"
-              >
+              <Button variant="default" size="xs" className="rounded-full" onClick={() => void navigator .share({ files: [new File([shot.blob], fileName, { type: shot.blob.type })], title: gameName, }) .catch(() => {}) }>
                 <Share2 className="h-4 w-4" aria-hidden />
                 {t('photo-share', { defaultValue: 'Share' })}
-              </button>
+              </Button>
             ) : null}
             <button
               type="button"
@@ -218,15 +196,10 @@ export default function PhotoMode({
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void capture()}
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-site-accent text-sm font-semibold text-site-accent-fg transition-opacity hover:opacity-90 disabled:opacity-60"
-          >
+          <ListRow className="items-center justify-center gap-2" disabled={busy} onClick={() => void capture()}>
             <Camera className="h-4 w-4" aria-hidden />
             {t('photo-capture', { defaultValue: 'Take photo' })}
-          </button>
+          </ListRow>
         </>
       )}
     </div>

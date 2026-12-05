@@ -44,9 +44,49 @@ const phase = z.number().nonnegative().max(300_000).optional();
  */
 const diagnostic = z.string().max(2_000).optional();
 
+/**
+ * The flyover's own sample (Sprint 16, 23; sent by the retired script engine, still accepted from pages loaded before it was removed). `value` on the metric is the p95 frame cost in ms.
+ * Anonymous by construction: an event, a reason, a tier and a driver, nothing that names a reader. Unknown keys are
+ * stripped (the default), never rejected, and `reason` is a bounded string, not an enum, so a client one deploy ahead
+ * with a new reason is counted as `other` instead of costing the whole beacon.
+ */
+const FLYOVER_EVENTS = ['active', 'off', 'fallback', 'tier'] as const;
+const FLYOVER_REASONS = new Set([
+  // Why the flyover is off (FlyoverOffReason).
+  'unsupported',
+  'app-route',
+  'not-a-surface',
+  'reduced-motion',
+  'still',
+  'forced-colors',
+  'setting',
+  'page-toggle',
+  'failed',
+  // Why it fell back.
+  'first-frame',
+  'engine-error',
+  'family-error',
+  'coverage',
+  'budget',
+]);
+const FlyoverSchema = z.object({
+  event: z.enum(FLYOVER_EVENTS).optional(),
+  reason: z.string().max(32).optional(),
+  tier: z.number().int().min(0).max(3).optional(),
+  driver: z.enum(['scroll', 'frame']).optional(),
+});
+
+/** A flyover reason reduced to the known set; anything else is `other` (low cardinality, like `net`). */
+export function normalizeFlyoverReason(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const token = value.trim().toLowerCase();
+  if (!token) return undefined;
+  return FLYOVER_REASONS.has(token) ? token : 'other';
+}
+
 export const MetricSchema = z.object({
-  // `BFCACHE` is this codebase's own metric (OPT-31), not a Web Vitals one.
-  name: z.enum(['LCP', 'INP', 'CLS', 'TTFB', 'FCP', 'BFCACHE']),
+  // `BFCACHE` and `FLYOVER` are this codebase's own metrics (OPT-31, Sprint 16), not Web Vitals ones.
+  name: z.enum(['LCP', 'INP', 'CLS', 'TTFB', 'FCP', 'BFCACHE', 'FLYOVER']),
   value: z.number().nonnegative().max(300_000),
   rating: z.enum(['good', 'needs-improvement', 'poor']).optional(),
   id: z.string().max(64).optional(),
@@ -83,6 +123,9 @@ export const MetricSchema = z.object({
   /* bfcache — the disqualifiers, comma-separated. */
   reasons: diagnostic,
 
+  /* FLYOVER — what the flyover did on this page view (additive; absent on every other metric). */
+  flyover: FlyoverSchema.optional(),
+
   /* Device context — the dimension that makes a mobile-only regression
      visible instead of averaging it into a pooled percentile. Every field is
      bucketed client-side (`lib/rum.ts` §Device context) and re-bounded here,
@@ -100,6 +143,7 @@ export const MetricSchema = z.object({
      logged. */
   net: z.string().max(32).optional(),
   saveData: z.boolean().optional(),
+  css: z.enum(['inline', 'link']).optional(),
 });
 
 export type RumMetricInput = z.infer<typeof MetricSchema>;
@@ -232,6 +276,15 @@ export const route = apiRoute('/api/rum', {
         elementRenderDelay: m.elementRenderDelay,
         shifted: normalizeSelector(m.shifted),
         reasons: normalizeReasons(m.reasons),
+        // Present only on FLYOVER: `{ event, reason, tier, driver }` (the metric's `value` is the p95 frame cost, ms).
+        flyover: m.flyover
+          ? {
+              event: m.flyover.event,
+              reason: normalizeFlyoverReason(m.flyover.reason),
+              tier: m.flyover.tier,
+              driver: m.flyover.driver,
+            }
+          : undefined,
         // Device context. Absent for any client cached from before this
         // shipped, which is why the reporter treats a missing form factor
         // as its own `unknown` bucket rather than dropping the sample.
@@ -242,6 +295,7 @@ export const route = apiRoute('/api/rum', {
         cores: m.cores,
         net: normalizeEffectiveType(m.net),
         saveData: m.saveData,
+        css: m.css,
       };
 
       // Every valid sample is emitted so the log pipeline can calculate p75

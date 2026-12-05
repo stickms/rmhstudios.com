@@ -34,6 +34,14 @@ import { AppError } from '@/lib/errors/codes';
 import { prisma } from '@/lib/prisma.server';
 import { timedAiFetch } from './timed-fetch.server';
 import type { VibeLedgerTask } from './vibe-tasks';
+import {
+  DEEPSEEK_FLASH,
+  DEEPSEEK_PRO_MODEL,
+  DEEPSEEK_REASONING,
+  deepseekThinking,
+  type DeepseekProfile,
+} from './deepseek-models';
+import type { MeteredFeature } from './metered-fetch.server';
 
 /* -------------------------------------------------------------------------- */
 /* Tasks + routing                                                            */
@@ -53,6 +61,14 @@ export type AiTask =
   | 'summarize'
   /** Structured output, must be cheap and fast; never user-visible prose. */
   | 'moderate'
+  /** Background classifier: structured extraction from forum posts (RMH Med Schools, no user watching). */
+  | 'medschools-extract'
+  /** Interactive RMH Med Schools Q&A: short, grounded, a member is waiting. */
+  | 'medschools-qa'
+  /** RMH Med Schools tracker import: one structured read of a member's file, a member is waiting. */
+  | 'medschools-import'
+  /** RMH Music sheet-music import: page strips (images) in, one score as JSON out, a member is waiting. */
+  | 'music-import'
   /** Conversational, may carry a tool contract. */
   | 'concierge'
   /** Long-form generation (recaps, narrative Wrapped). */
@@ -78,9 +94,8 @@ interface Route {
 
 type ProviderName = 'deepseek';
 
-const DEEPSEEK_CHAT = process.env.RMHARK_AI_MODEL || 'deepseek-chat';
-/** DeepSeek's reasoning tier. Only worth its latency where quality dominates. */
-const DEEPSEEK_REASONER = process.env.RMHARK_AI_MODEL_QUALITY || 'deepseek-chat';
+/** Every route runs thinking-off flash (lib/ai/deepseek-models.ts); reasoning is `runReasoningTask`. */
+const DEEPSEEK_CHAT = DEEPSEEK_FLASH.model;
 
 const ROUTES: Record<AiTask, Route> = {
   'compose-assist': {
@@ -91,7 +106,7 @@ const ROUTES: Record<AiTask, Route> = {
   },
   summarize: {
     provider: 'deepseek',
-    model: DEEPSEEK_REASONER,
+    model: DEEPSEEK_CHAT,
     maxTokens: 900,
     temperature: 0.3,
     fallback: { provider: 'deepseek', model: DEEPSEEK_CHAT, maxTokens: 700, temperature: 0.3 },
@@ -101,6 +116,41 @@ const ROUTES: Record<AiTask, Route> = {
     model: DEEPSEEK_CHAT,
     maxTokens: 300,
     // Near-zero: a classifier that varies run to run is not a classifier.
+    temperature: 0,
+  },
+  'medschools-extract': {
+    provider: 'deepseek',
+    model: DEEPSEEK_CHAT,
+    // Sized from the schema's worst case, not the usual answer: a 12-post chunk (extract.ts) where every post has
+    // 5 events (~30 tokens each as JSON: type, date, program, inState) and 3 questions of 400 chars (~133 tokens at
+    // 3 chars/token) plus ~20 for the post's own keys is 12 x (150 + 400 + 20) = 6,840 tokens. 8,000 leaves ~17%
+    // headroom and stays inside deepseek-chat's 8,192 output cap. Billed on use, so a typical answer costs the same.
+    maxTokens: 8_000,
+    // A classifier, like `moderate`: the same post must give the same events.
+    temperature: 0,
+  },
+  // Interactive: runs on demand at any hour (not the off-peak scrape rule). No fallback: a second attempt doubles the
+  // spend of a question the member can simply retry. The route call overrides temperature to 0 per call.
+  'medschools-qa': {
+    provider: 'deepseek',
+    model: DEEPSEEK_CHAT,
+    maxTokens: 900,
+    temperature: 0.2,
+  },
+  // Interactive, one call, no fallback and no retry (the member can run it again). A classifier over the member's own
+  // file: temperature 0. Sized for ~40 schools x ~4 dates as compact JSON; under the client's 60 s timeout at flash speed.
+  'medschools-import': {
+    provider: 'deepseek',
+    model: DEEPSEEK_CHAT,
+    maxTokens: 6_000,
+    temperature: 0,
+  },
+  // Interactive, one call per page, no fallback (the member can run it again, which counts as another use). Reading
+  // notation is transcription, not writing: temperature 0. A page of dense tab as compact JSON fits in 8k tokens.
+  'music-import': {
+    provider: 'deepseek',
+    model: DEEPSEEK_CHAT,
+    maxTokens: 8_000,
     temperature: 0,
   },
   concierge: {
@@ -137,28 +187,52 @@ const ROUTES: Record<AiTask, Route> = {
  * pricing changes; an unknown model falls back to the default rather than
  * recording zero, because a silent zero is how a budget stops working.
  */
-const COST_PER_MTOK: Record<string, { in: number; out: number }> = {
-  'deepseek-chat': { in: 270_000, out: 1_100_000 },
-  'deepseek-reasoner': { in: 550_000, out: 2_190_000 },
-  // RMHVibe generation models (lib/rmhvibe/vibe.server.ts VIBE_MODEL_IDS and
-  // fallbacks, lib/rmhvibe/vibe-ai.server.ts). These are the providers'
-  // published list prices as the author knew them, NOT confirmed against the
-  // live pricing pages: the owner should check them. Cache-hit input discounts
-  // are ignored (a cache miss is the safe overestimate for a ceiling).
+const COST_PER_MTOK: Record<string, { in: number; out: number; hit?: number }> = {
+  // DeepSeek's list prices (api-docs.deepseek.com, 2026-11-20), at the PEAK rate:
+  // off-peak is half, and the ledger is a ceiling, so peak is the safe figure.
+  //   deepseek-flash (V4.1-Flash): $0.30 miss / $0.006 hit in, $1.20 out per 1M.
+  //   deepseek-v4-pro:             $1.32 miss / $0.044 hit in, $3.96 out per 1M.
+  // Thinking tokens are billed as output.
+  'deepseek-flash': { in: 300_000, out: 1_200_000, hit: 6_000 },
+  [DEEPSEEK_PRO_MODEL]: { in: 1_320_000, out: 3_960_000, hit: 44_000 },
+  // Retired names DeepSeek still accepts and serves (and bills) as Flash.
+  'deepseek-v4-flash': { in: 300_000, out: 1_200_000, hit: 6_000 },
+  'deepseek-chat': { in: 300_000, out: 1_200_000, hit: 6_000 },
+  'deepseek-reasoner': { in: 300_000, out: 1_200_000, hit: 6_000 },
+  // RMHVibe's Kimi models (lib/rmhvibe/vibe.server.ts). The providers' published
+  // list prices as the author knew them, NOT confirmed against the live pricing
+  // pages: the owner should check them.
   //   Moonshot Kimi K2 family: $0.60 in / $2.50 out per 1M tokens. The
   //   high-speed tier is listed at roughly 4x that.
   'kimi-k2.7-code': { in: 600_000, out: 2_500_000 },
   'kimi-k2.7-code-highspeed': { in: 2_400_000, out: 10_000_000 },
-  //   DeepSeek V4 (the generation after V3.2's $0.28 in / $0.42 out): Flash at
-  //   the V3.2 price level, Pro at roughly 3x.
-  'deepseek-v4-flash': { in: 280_000, out: 420_000 },
-  'deepseek-v4-pro': { in: 840_000, out: 1_260_000 },
 };
 const DEFAULT_COST = { in: 500_000, out: 2_000_000 };
+/**
+ * DeepSeek bills prompt tokens served from its context cache at a fraction of
+ * the miss price (about a tenth when this was written). A model without its own
+ * `hit` rate is charged that tenth for cache hits.
+ */
+const CACHE_HIT_FRACTION = 0.1;
 
-export function costMicros(model: string, inTokens: number, outTokens: number): number {
+/** `cacheHitTokens` is the part of `inTokens` DeepSeek served from its context cache. */
+export function costMicros(
+  model: string,
+  inTokens: number,
+  outTokens: number,
+  cacheHitTokens = 0,
+): number {
   const rate = COST_PER_MTOK[model] ?? DEFAULT_COST;
-  return Math.ceil((inTokens * rate.in + outTokens * rate.out) / 1_000_000);
+  const hits = Math.min(Math.max(0, cacheHitTokens), inTokens);
+  const hitRate = rate.hit ?? rate.in * CACHE_HIT_FRACTION;
+  return Math.ceil(((inTokens - hits) * rate.in + hits * hitRate + outTokens * rate.out) / 1_000_000);
+}
+
+/** DeepSeek's cache-hit count from a usage block (an extension the SDK types omit). */
+function cacheHits(usage: unknown): number {
+  const n = (usage as { prompt_cache_hit_tokens?: unknown } | null | undefined)
+    ?.prompt_cache_hit_tokens;
+  return typeof n === 'number' && n > 0 ? n : 0;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -208,7 +282,13 @@ export function jsonFromModelText(raw: string): unknown {
   const first = trimmed.indexOf('{');
   const last = trimmed.lastIndexOf('}');
   if (first < 0 || last <= first) throw new AppError('AI_UNAVAILABLE');
-  return JSON.parse(trimmed.slice(first, last + 1));
+  try {
+    return JSON.parse(trimmed.slice(first, last + 1));
+  } catch {
+    // `SyntaxError.message` quotes the text it choked on (here: the model's echo of a member's file), and callers log and
+    // return errors. A fixed-message refusal carries nothing from the reply.
+    throw new AppError('AI_UNAVAILABLE');
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -226,6 +306,30 @@ export interface RunOptions {
   /** Per-call override; the route's value is used when omitted. */
   maxTokens?: number;
   temperature?: number;
+  /** Aborts the HTTP call (a request's own signal, or a deadline). An aborted call is `AI_UNAVAILABLE`. */
+  signal?: AbortSignal;
+  /** Retries of a failed call; the client's default is 1. A caller on a deadline passes 0. */
+  maxRetries?: number;
+  /**
+   * Switch DeepSeek's thinking on for this call (`deepseekThinking(DEEPSEEK_REASONING)`, the reasoning model id) instead of
+   * the route's thinking-off flash. Thinking tokens are billed as output tokens (`usage.completion_tokens` includes them),
+   * so the ledger row carries their cost; temperature is not sent (the API ignores it). Only `message.content` is read:
+   * `reasoning_content` is dropped here and never returned, metered or logged. JSON mode still applies.
+   */
+  thinking?: boolean;
+  /**
+   * Images to read with the user turn, as `data:image/...;base64,` URLs (the vision tasks; `music-import`). The
+   * images are sent to the model and never stored or logged; the ledger row carries their token cost.
+   */
+  images?: readonly string[];
+  /** Per-request HTTP timeout override; a thinking call outlives the client's 45 s. */
+  timeoutMs?: number;
+  /**
+   * Pin the DeepSeek model and thinking switch for this call (primary and fallback alike), whatever the task's route
+   * says, and over `thinking`. For a caller whose cost must not move when a route is retuned: RMH News summaries
+   * run on a public, signed-out endpoint and pin `DEEPSEEK_FLASH` (thinking off).
+   */
+  profile?: DeepseekProfile;
 }
 
 /**
@@ -235,7 +339,8 @@ export interface RunOptions {
  */
 async function meter(row: {
   userId?: string | null;
-  task: AiTask | VibeLedgerTask;
+  /** An `AiTask`, a vibe task, or a `MeteredFeature` label from metered-fetch.server.ts. */
+  task: AiTask | VibeLedgerTask | MeteredFeature;
   /** The backend that served the call; every `runTask` route is DeepSeek. */
   provider?: string;
   model: string;
@@ -243,6 +348,7 @@ async function meter(row: {
   promptVer?: number;
   inTokens: number;
   outTokens: number;
+  cacheHitTokens?: number;
   ok: boolean;
 }): Promise<void> {
   try {
@@ -256,7 +362,8 @@ async function meter(row: {
         promptVer: row.promptVer ?? null,
         inTokens: row.inTokens,
         outTokens: row.outTokens,
-        costMicros: costMicros(row.model, row.inTokens, row.outTokens),
+        cacheHitTokens: row.cacheHitTokens ?? 0,
+        costMicros: costMicros(row.model, row.inTokens, row.outTokens, row.cacheHitTokens),
         ok: row.ok,
       },
     });
@@ -287,6 +394,29 @@ export function meterVibe(row: {
   });
 }
 
+/**
+ * Record a call made outside `runTask` (the metered fetch in
+ * `metered-fetch.server.ts`). Never throws, like `meter`.
+ */
+export function recordAiUsage(row: {
+  userId: string | null;
+  task: MeteredFeature;
+  provider: string;
+  model: string;
+  inTokens: number;
+  outTokens: number;
+  cacheHitTokens: number;
+  ok: boolean;
+}): Promise<void> {
+  return meter({
+    ...row,
+    provider: row.provider.slice(0, 20),
+    inTokens: Math.max(0, Math.round(row.inTokens) || 0),
+    outTokens: Math.max(0, Math.round(row.outTokens) || 0),
+    cacheHitTokens: Math.max(0, Math.round(row.cacheHitTokens) || 0),
+  });
+}
+
 /** Rough token count for a provider that sent no usage: ~4 characters per token. */
 export function estimateTokens(chars: number): number {
   return Math.ceil(Math.max(0, chars) / 4);
@@ -296,6 +426,23 @@ export function estimateTokens(chars: number): number {
 /* Run                                                                        */
 /* -------------------------------------------------------------------------- */
 
+/** The profile a call is pinned to: `opts.profile`, else the reasoning profile for `thinking`, else none (the route's). */
+function callProfile(opts: RunOptions): DeepseekProfile | null {
+  return opts.profile ?? (opts.thinking ? DEEPSEEK_REASONING : null);
+}
+
+/** The user turn: plain text, or text plus images for a vision task. */
+function userContent(
+  text: string,
+  images: readonly string[] | undefined,
+): string | OpenAI.Chat.Completions.ChatCompletionContentPart[] {
+  if (!images?.length) return text;
+  return [
+    { type: 'text', text },
+    ...images.map((url) => ({ type: 'image_url' as const, image_url: { url } })),
+  ];
+}
+
 async function invoke(
   route: Omit<Route, 'fallback'>,
   task: AiTask,
@@ -303,26 +450,36 @@ async function invoke(
   user: string,
   opts: RunOptions,
 ): Promise<string> {
+  // A pinned profile wins; otherwise `thinking` picks the reasoning model; otherwise the route's thinking-off model.
+  const profile = callProfile(opts);
+  const model = profile?.model ?? route.model;
+  const thinkingOn = (profile ?? DEEPSEEK_FLASH).thinking.type === 'enabled';
   const res = await client().chat.completions.create({
-    model: route.model,
+    model,
     messages: [
       { role: 'system', content: system },
-      { role: 'user', content: user },
+      { role: 'user', content: userContent(user, opts.images) },
     ],
     max_tokens: opts.maxTokens ?? route.maxTokens,
-    temperature: opts.temperature ?? route.temperature,
+    ...(thinkingOn ? {} : { temperature: opts.temperature ?? route.temperature }),
+    ...deepseekThinking(profile ?? DEEPSEEK_FLASH),
     stream: false,
     ...(opts.json ? { response_format: { type: 'json_object' as const } } : {}),
+  }, {
+    ...(opts.signal ? { signal: opts.signal } : {}),
+    ...(opts.maxRetries !== undefined ? { maxRetries: opts.maxRetries } : {}),
+    ...(opts.timeoutMs !== undefined ? { timeout: opts.timeoutMs } : {}),
   });
 
   void meter({
     userId: opts.userId,
     task,
-    model: route.model,
+    model,
     promptId: opts.promptId,
     promptVer: opts.promptVer,
     inTokens: res.usage?.prompt_tokens ?? 0,
     outTokens: res.usage?.completion_tokens ?? 0,
+    cacheHitTokens: cacheHits(res.usage),
     ok: true,
   });
 
@@ -352,7 +509,7 @@ export async function runTask(
       void meter({
         userId: opts.userId,
         task,
-        model: route.model,
+        model: callProfile(opts)?.model ?? route.model,
         promptId: opts.promptId,
         promptVer: opts.promptVer,
         inTokens: 0,
@@ -369,7 +526,7 @@ export async function runTask(
       void meter({
         userId: opts.userId,
         task,
-        model: route.fallback.model,
+        model: callProfile(opts)?.model ?? route.fallback.model,
         promptId: opts.promptId,
         promptVer: opts.promptVer,
         inTokens: 0,
@@ -385,7 +542,8 @@ export async function runTask(
 /**
  * A reasoning-tier DeepSeek call for a task that is worth the wait (the admin
  * email designer's "detailed" mode). It is not a route: the caller names the
- * model, so the task's cheap default stays cheap. Reasoning models take
+ * model (normally `DEEPSEEK_REASONING.model`) and thinking is switched on, so
+ * the task's cheap default stays cheap. Thinking takes
  * minutes' worth of thinking tokens inside `max_tokens`, ignore temperature and
  * JSON mode, and need a longer timeout than `client()`'s, so this builds its own
  * client. Metered like any other call; failures become `AI_UNAVAILABLE`.
@@ -413,6 +571,7 @@ export async function runReasoningTask(
   try {
     const res = await deepseekSlow.chat.completions.create({
       model,
+      ...deepseekThinking(DEEPSEEK_REASONING),
       messages: [
         { role: 'system', content: system },
         { role: 'user', content: user },
@@ -428,6 +587,7 @@ export async function runReasoningTask(
       promptVer: opts.promptVer,
       inTokens: res.usage?.prompt_tokens ?? 0,
       outTokens: res.usage?.completion_tokens ?? 0,
+      cacheHitTokens: cacheHits(res.usage),
       ok: true,
     });
     return res.choices[0]?.message?.content?.trim() ?? '';
@@ -491,6 +651,7 @@ export async function* streamTask(
     ],
     max_tokens: opts.maxTokens ?? route.maxTokens,
     temperature: opts.temperature ?? route.temperature,
+    ...deepseekThinking(DEEPSEEK_FLASH),
     stream: true,
   });
 

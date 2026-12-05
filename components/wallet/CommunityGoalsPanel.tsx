@@ -20,7 +20,6 @@ import {
 } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
@@ -32,6 +31,8 @@ import {
   type CommunityGoalView,
 } from '@/lib/economy/community-goal';
 import { ApiError, apiJson, errorCode, newIdempotencyKey } from './api';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { CommunityIntro, CommunityPanelPending } from './WalletPanelPending';
 
 const KEY = ['economy-plus', 'community-goals'] as const;
 
@@ -52,13 +53,8 @@ export default function CommunityGoalsPanel() {
   });
   const arrival = useArrival(!isLoading && !!data);
 
-  if (isLoading || !data) {
-    return (
-      <div className="space-y-3 px-3 pb-12">
-        <Skeleton className="h-44 w-full" />
-      </div>
-    );
-  }
+  // The intro is static and stays put; GoalCard-shaped rows hold the list (WalletPanelPending.tsx).
+  if (isLoading || !data) return <CommunityPanelPending />;
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: KEY });
@@ -66,16 +62,11 @@ export default function CommunityGoalsPanel() {
   };
 
   return (
-    <div className={cn('space-y-3 px-3 pb-12', arrival)}>
-      <p className="px-1 text-sm text-site-text-muted">
-        {t('cg-intro', {
-          defaultValue:
-            'Pool coins with everyone toward something for the whole site. All or nothing: if a goal misses its deadline, every pledge is refunded in full.',
-        })}
-      </p>
+    <div className="space-y-3 px-3 pb-12">
+      <CommunityIntro />
 
       {data.viewerIsAdmin ? (
-        <div>
+        <div className={arrival}>
           <Button variant="default" size="sm" onClick={() => setCreating(true)}>
             <Plus /> {t('cg-new', { defaultValue: 'New community goal' })}
           </Button>
@@ -84,6 +75,7 @@ export default function CommunityGoalsPanel() {
 
       {data.goals.length === 0 ? (
         <EmptyState
+          className={arrival}
           icon={Flag}
           title={t('cg-empty-title', { defaultValue: 'No community goals right now' })}
           description={t('cg-empty-desc', {
@@ -91,7 +83,7 @@ export default function CommunityGoalsPanel() {
           })}
         />
       ) : (
-        <ul className="space-y-3">
+        <ul className={cn('space-y-3', arrival)}>
           {data.goals.map((g) => (
             <GoalCard key={g.id} goal={g} isAdmin={data.viewerIsAdmin} onChanged={refresh} />
           ))}
@@ -137,7 +129,7 @@ function GoalCard({
   goal: CommunityGoalView;
   isAdmin: boolean;
   onChanged: () => void;
-}) {
+}) { const fmt = useLocaleFormat(); 
   const { t, i18n } = useTranslation('f-economy-plus');
   const confirm = useConfirm();
   const [coins, setCoins] = useState('');
@@ -234,11 +226,11 @@ function GoalCard({
         </div>
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-site-text-muted">
           <span className="flex items-center gap-1">
-            <CoinIcon className="size-3.5" /> {g.raisedCoins.toLocaleString()} /{' '}
-            {g.targetCoins.toLocaleString()} ({pct}%)
+            <CoinIcon className="size-3.5" /> {fmt.number(g.raisedCoins)} /{' '}
+            {fmt.number(g.targetCoins)} ({pct}%)
           </span>
           <span>
-            {t('cg-pledgers', { defaultValue: '{{n}} pledgers', n: g.pledgers.toLocaleString() })}
+            {t('cg-pledgers', { count: Number(fmt.number(g.pledgers)), defaultValue_one: '{{n}} pledger', defaultValue: '{{n}} pledgers', n: fmt.number(g.pledgers) })}
             {' · '}
             {g.status === 'OPEN'
               ? t('cg-deadline', {
@@ -253,16 +245,16 @@ function GoalCard({
       {g.myPledge > 0 ? (
         <p className="text-xs font-semibold text-site-text">
           {t('cg-mine', {
-            defaultValue: 'Your pledge: {{n}} coins',
-            n: g.myPledge.toLocaleString(),
+            count: Number(fmt.number(g.myPledge)), defaultValue_one: 'Your pledge: {{n}} coin', defaultValue: 'Your pledge: {{n}} coins',
+            n: fmt.number(g.myPledge),
           })}
         </p>
       ) : null}
       {g.myRefunded > 0 ? (
         <p className="text-xs text-site-text-muted">
           {t('cg-refunded', {
-            defaultValue: 'Refunded to you: {{n}} coins',
-            n: g.myRefunded.toLocaleString(),
+            count: Number(fmt.number(g.myRefunded)), defaultValue_one: 'Refunded to you: {{n}} coin', defaultValue: 'Refunded to you: {{n}} coins',
+            n: fmt.number(g.myRefunded),
           })}
         </p>
       ) : null}

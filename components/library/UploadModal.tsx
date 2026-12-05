@@ -10,6 +10,7 @@
  * editable per row, and "Publish" uploads them one after another (the upload API
  * is one-file-per-request), reporting per-row success/failure.
  */
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LibraryDialogShell } from './LibraryDialogShell';
 import { useNavigate } from '@tanstack/react-router';
@@ -22,7 +23,9 @@ import { libraryPdfMaxBytes } from '@/lib/library/upload-validation';
 import '@/components/library/library.css';
 
 import { AI_TIMEOUT_MS, api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
+import { IconButton } from '@/components/ui/icon-button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import {
   deleteLibraryUploadApi,
   draftLibraryMetadataApi,
@@ -87,6 +90,7 @@ export function UploadModal({
 }) {
   const navigate = useNavigate();
   const { t } = useTranslation('c-library');
+  const refusalText = useRefusalText();
   const confirm = useConfirm();
   const maxBytes = libraryPdfMaxBytes(isAdmin);
   const maxMb = Math.round(maxBytes / 1024 / 1024);
@@ -125,13 +129,13 @@ export function UploadModal({
       try {
         await api(requestLibraryQuotaApi, { body: { requestedTotal, reason } });
       } catch (error) {
-        setError(serverError(error) ?? t('error-generic', { defaultValue: 'Something went wrong.' }));
+        setError(refusalText.maybe(error) ?? t('error-generic', { defaultValue: 'Something went wrong.' }));
         return false;
       }
       await fetchQuota();
       return true;
     },
-    [fetchQuota, t],
+    [fetchQuota, t, refusalText],
   );
 
   // Live mirror so the sequential analysis loop reads fresh state across awaits.
@@ -231,7 +235,7 @@ export function UploadModal({
       const allowMany = isAdmin;
       const room = allowMany ? MAX_BATCH - itemsRef.current.length : 1;
       if (room <= 0) {
-        setError(t('error-too-many', { max: MAX_BATCH, defaultValue: 'You can upload up to {{max}} files at once.' }));
+        setError(t('error-too-many', { max: MAX_BATCH, count: Number(MAX_BATCH), defaultValue_one: 'You can upload up to {{max}} file at once.', defaultValue: 'You can upload up to {{max}} files at once.' }));
         return;
       }
       const accepted: UploadItem[] = [];
@@ -311,7 +315,7 @@ export function UploadModal({
         patch(it.id, { status: 'done', slug: data.slug });
         results.push({ slug: data.slug ?? null, ok: true });
       } catch (e) {
-        patch(it.id, { status: 'error', error: serverError(e) ?? t('error-upload-failed', { defaultValue: 'Upload failed, nothing was saved.' }) });
+        patch(it.id, { status: 'error', error: refusalText.maybe(e) ?? t('error-upload-failed', { defaultValue: 'Upload failed, nothing was saved.' }) });
         results.push({ slug: null, ok: false });
       }
     };
@@ -510,23 +514,23 @@ function QuotaGate({
         <div className="lib-upload__gate-appeal">
           <label className="lib-upload__label">
             {t('quota-requested-label', { defaultValue: 'Requested total upload limit' })}
-            <input
-              className="surface-field lib-upload__input"
-              type="number"
-              min={quota.quota + 1}
-              value={requested}
-              onChange={(e) => setRequested(e.target.value)}
-            />
+            <Input
+       
+       type="number"
+       min={quota.quota + 1}
+       value={requested}
+       onChange={(e) => setRequested(e.target.value)}
+      />
           </label>
           <label className="lib-upload__label">
             {t('quota-reason-label', { defaultValue: 'Reason (optional)' })}
-            <textarea
-              className="surface-field lib-upload__input lib-upload__textarea"
-              value={reason}
-              maxLength={1000}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder={t('quota-reason-placeholder', { defaultValue: 'Why do you need more space?' })}
-            />
+            <Textarea
+       
+       value={reason}
+       maxLength={1000}
+       onChange={(e) => setReason(e.target.value)}
+       placeholder={t('quota-reason-placeholder', { defaultValue: 'Why do you need more space?' })}
+      />
           </label>
           <div className="lib-upload__actions">
             <button type="button" className="lib-upload__btn" onClick={() => setShowAppeal(false)} disabled={sending}>
@@ -584,24 +588,24 @@ function UploadRow({
           </div>
         ) : (
           <>
-            <input
-              className="surface-field lib-upload__input"
-              value={it.title}
-              onChange={(e) => onPatch(it.id, { title: e.target.value })}
-              maxLength={200}
-              disabled={locked}
-              placeholder={t('placeholder-title', { defaultValue: 'Book title' })}
-              aria-label={t('label-title', { defaultValue: 'Title' })}
-            />
-            <textarea
-              className="surface-field lib-upload__input lib-upload__textarea"
-              value={it.description}
-              onChange={(e) => onPatch(it.id, { description: e.target.value })}
-              maxLength={1000}
-              disabled={locked}
-              placeholder={t('placeholder-description', { defaultValue: 'One-sentence description' })}
-              aria-label={t('label-description', { defaultValue: 'Description' })}
-            />
+            <Input
+       
+       value={it.title}
+       onChange={(e) => onPatch(it.id, { title: e.target.value })}
+       maxLength={200}
+       disabled={locked}
+       placeholder={t('placeholder-title', { defaultValue: 'Book title' })}
+       aria-label={t('label-title', { defaultValue: 'Title' })}
+      />
+            <Textarea
+       
+       value={it.description}
+       onChange={(e) => onPatch(it.id, { description: e.target.value })}
+       maxLength={1000}
+       disabled={locked}
+       placeholder={t('placeholder-description', { defaultValue: 'One-sentence description' })}
+       aria-label={t('label-description', { defaultValue: 'Description' })}
+      />
           </>
         )}
         {it.status === 'done' && (
@@ -617,16 +621,7 @@ function UploadRow({
         {it.status === 'error' && <span className="lib-upload__row-err">{it.error}</span>}
       </div>
 
-      <button
-        type="button"
-        className="lib-upload__row-remove"
-        onClick={() => onRemove(it.id)}
-        disabled={it.status === 'uploading'}
-        aria-label={t('remove', { defaultValue: 'Remove' })}
-        title={t('remove', { defaultValue: 'Remove' })}
-      >
-        <X size={15} />
-      </button>
+      <IconButton icon={X} label={t('remove', { defaultValue: 'Remove' })} size="icon-sm" onClick={() => onRemove(it.id)} disabled={it.status === 'uploading'} />
     </li>
   );
 }

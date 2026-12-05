@@ -12,8 +12,8 @@
  *                          headline reaction always ends with the article link (outside the 280-char
  *                          text limit); an announcement reaction links half the time, within it.
  *   bot-worker.reply      BOT_REPLY_TICK_MS (default = post tick): answer comments aimed at
- *                          bots, then proactive bot-to-bot comments, then comments under the
- *                          live announcement's discussion post.
+ *                          bots, then proactive bot-to-bot comments, then comments in the
+ *                          live announcement's discussion (the blog comments under its post).
  *   bot-worker.dm         BOT_DM_TICK_MS (default 1 min): answer humans' DMs, rarely open one.
  *   bot-worker.refresh    hourly, and once at boot: first give every bot still on its old placeholder
  *                          avatar a first update; once none is left, let a bot's avatar, banner, bio and
@@ -26,7 +26,7 @@
  * is the old per-tick reentrancy guard: a tick that is still running is not stacked.
  *
  * Reused rather than re-implemented: persona tables (`./persona`), the prompts and
- * DeepSeek calls (`./generate.server`, model overridden with BOT_AI_MODEL), post
+ * DeepSeek calls (`./generate.server`, model from DEEPSEEK_FLASH), post
  * images (`./image.server`: xAI, shared daily budget, S3), DM policy (`./dm-policy`),
  * the per-bot posting rate (`./bot-stats`) and the handle rules (`@/lib/handle`).
  *
@@ -35,6 +35,7 @@
  * one-minute granular; BOT_AI_BASE_URL (a test stand-in hook) is gone; JobRuns
  * counters are structured log lines (`bot_worker.*`) instead of Prometheus.
  */
+import { isDeepseekPeak } from '@/lib/ai/deepseek-peak';
 import { prisma } from '@/lib/prisma.server';
 import { findDmByPair, upsertDm } from '@/lib/chat/chat.server';
 import { Prisma } from '@prisma/client';
@@ -65,12 +66,23 @@ import {
   generateBotStyledName,
   generateDirectMessageOpener,
   generateDirectMessageReply,
+  generateImagePrompt,
   generatePost,
   generateReactionPost,
   generateReply,
   isRmharkAIConfigured,
 } from './generate.server';
 import { generatePostImage, isImageGenConfigured } from './image.server';
+import { prismaBotQueueRepo, type BotQueueRepo, type QueuedCommentInput } from './bot-queue.server';
+import {
+  FILL_CAP,
+  QUEUE_TTL_MS,
+  bufferTarget,
+  commentDelayMs,
+  commentMean,
+  replyDelayMs,
+} from './bot-queue-plan';
+import { habitPostsPerDay } from './bot-stats';
 import {
   clampSettings,
   cronForInterval,
@@ -106,18 +118,23 @@ import {
 import { getBusiness } from '@/lib/businesses';
 import { MAX_RMHARK_LENGTH } from '@/lib/rmhark-limits';
 import { SITE_URL } from '@/lib/seo';
+import { BLOG_COMMENT_MAX_LENGTH } from '@/lib/blog/blog-comments.contract';
 
 export const BOT_MAINTAIN_QUEUE = 'bot-worker.maintain';
 export const BOT_POST_QUEUE = 'bot-worker.post';
 export const BOT_REPLY_QUEUE = 'bot-worker.reply';
 export const BOT_DM_QUEUE = 'bot-worker.dm';
 export const BOT_REFRESH_QUEUE = 'bot-worker.refresh';
+export const BOT_FILL_QUEUE = 'bot-worker.fill';
+/** Hourly at :41, away from the other bot crons; returns at once during DeepSeek peak hours. */
+export const BOT_FILL_CRON = '41 * * * *';
 export const BOT_QUEUES = [
   BOT_MAINTAIN_QUEUE,
   BOT_POST_QUEUE,
   BOT_REPLY_QUEUE,
   BOT_DM_QUEUE,
   BOT_REFRESH_QUEUE,
+  BOT_FILL_QUEUE,
 ] as const;
 
 /** Maintenance is checked every minute (the Go pool loop's settings poll). */
@@ -215,15 +232,18 @@ export interface LiveAnnouncement {
   business: string;
   /** Epoch milliseconds. */
   announcedAt: number;
-  /** The RMHark the announcement is discussed under, if one exists. */
-  discussionPostId: string | null;
+  /** The announcement's body (markdown), for the discussion prompt. */
+  content: string;
 }
 
-/** A bot's comment under a post (deleted ones excluded). */
-export interface BotThreadComment {
+/** A comment in an announcement's discussion (a blog comment; deleted ones excluded). */
+export interface DiscussionComment {
   id: string;
   userId: string;
-  parentId: string | null;
+  isBot: boolean;
+  /** The author's handle, without the @; '' when they have none. */
+  handle: string;
+  content: string;
   createdAt: Date;
 }
 
@@ -288,8 +308,10 @@ export interface BotRepo {
     botIds: string[],
     refKeys: string[],
   ): Promise<{ botId: string; kind: ReactionKind; refKey: string }[]>;
-  /** Bot comments under a post, with their authors and parents. */
-  botCommentsOnPost(rmheetId: string): Promise<BotThreadComment[]>;
+  /** The newest comments in an announcement's discussion (humans' and bots'), newest first. */
+  announcementDiscussion(blogPostId: string): Promise<DiscussionComment[]>;
+  /** Add a comment to an announcement's discussion; returns its id. */
+  insertDiscussionComment(blogPostId: string, userId: string, content: string): Promise<string>;
   /** A live post's text (and the text of the post it quotes) for a reply prompt; null if gone. */
   postForReply(rmheetId: string): Promise<{ content: string; quotedContent: string } | null>;
 }
@@ -653,14 +675,41 @@ export const prismaBotRepo: BotRepo = {
     }
     return out;
   },
-  async botCommentsOnPost(rmheetId) {
-    return prisma.rMHarkComment.findMany({
-      where: { rmheetId, deletedAt: null, user: { isBot: true } },
-      orderBy: { createdAt: 'desc' },
-      // Enough to see both caps (thread total and per bot); a thread past this is already full.
-      take: 4 * MAX_BOT_COMMENTS_PER_ANNOUNCEMENT,
-      select: { id: true, userId: true, parentId: true, createdAt: true },
+  async announcementDiscussion(blogPostId) {
+    const [recent, bots] = await Promise.all([
+      prisma.blogComment.findMany({
+        where: { postId: blogPostId, deletedAt: null },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: DISCUSSION_CONTEXT_COMMENTS,
+        select: discussionSelect,
+      }),
+      // Every bot comment (the thread cap, plus slack), so both caps see them all.
+      prisma.blogComment.findMany({
+        where: { postId: blogPostId, deletedAt: null, user: { isBot: true } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 4 * MAX_BOT_COMMENTS_PER_ANNOUNCEMENT,
+        select: discussionSelect,
+      }),
+    ]);
+    const byId = new Map<string, DiscussionComment>();
+    for (const r of [...recent, ...bots]) {
+      byId.set(r.id, {
+        id: r.id,
+        userId: r.userId,
+        isBot: r.user.isBot,
+        handle: r.user.handle ?? '',
+        content: r.content,
+        createdAt: r.createdAt,
+      });
+    }
+    return [...byId.values()].sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime());
+  },
+  async insertDiscussionComment(blogPostId, userId, content) {
+    const row = await prisma.blogComment.create({
+      data: { postId: blogPostId, userId, content: content.slice(0, BLOG_COMMENT_MAX_LENGTH) },
+      select: { id: true },
     });
+    return row.id;
   },
   async postForReply(rmheetId) {
     const post = await prisma.rMHark.findFirst({
@@ -773,8 +822,13 @@ export interface BotAi {
     summary: string;
     source: string;
   }): Promise<string>;
-  /** A hosted feed image URL for the post, or null on any failure. */
-  image(text: string, userId: string): Promise<string | null>;
+  /**
+   * A hosted feed image URL for the post, or null on any failure. `prompt`: a visual prompt
+   * written earlier (the off-peak queue), so only the paid image call happens now.
+   */
+  image(text: string, userId: string, prompt?: string): Promise<string | null>;
+  /** The visual prompt for a post's picture, written ahead by the off-peak queue. Absent: no queued pictures. */
+  imagePrompt?(text: string): Promise<string>;
   imageConfigured(): boolean;
   /** Stock-photo searches for the bot's avatar and banner; empty lists on failure. */
   imageQueries(persona: string): Promise<{ avatar: string[]; banner: string[] }>;
@@ -825,7 +879,9 @@ export function deepseekAi(model: string): BotAi {
     dmReply: (persona, history) => generateDirectMessageReply({ persona, history, model }),
     dmOpener: (persona) => generateDirectMessageOpener({ persona, model }),
     reactionPost: (o) => generateReactionPost({ ...o, model }),
-    image: (text, userId) => generatePostImage({ text, userId, model }),
+    image: (text, userId, prompt) =>
+      generatePostImage({ text, userId, model, ...(prompt ? { prompt } : {}) }),
+    imagePrompt: (text) => generateImagePrompt(text, { model }),
     imageConfigured: isImageGenConfigured,
     imageQueries: (persona) => generateBotImageQueries(persona, { model }),
     bio: (persona, currentBio) => generateBotBio(persona, currentBio, { model }),
@@ -847,10 +903,20 @@ export interface BotDeps {
    * reactions can leave it out: absent means none.
    */
   headlines?: () => Promise<Headline[]>;
+  /**
+   * Turns a headline's feed link into the article it points at (Google News links are redirects
+   * that do not unfurl). Must return the input when it cannot resolve. Absent means no change.
+   */
+  resolveLink?: (url: string) => Promise<string>;
   /** The live sitewide announcement, or null (also on any error). Absent means none. */
   announcement?: () => Promise<LiveAnnouncement | null>;
   /** Where pictures come from. Absent means bots keep the avatar they were minted with. */
   look?: BotLook;
+  /**
+   * The off-peak queue of pre-written usual posts (`./bot-queue.server`). Absent means every
+   * post is generated live, as before the queue existed.
+   */
+  queue?: BotQueueRepo;
 }
 
 /**
@@ -866,7 +932,17 @@ export async function freshHeadlines(log?: BotLog): Promise<Headline[]> {
   }
 }
 
-/** Default for `BotDeps.announcement`: `getCurrentAnnouncement()` adapted; null on any error. */
+/** Default for `BotDeps.resolveLink`: `resolveArticleUrl()`, the input on any error. */
+export async function resolveHeadlineLink(url: string): Promise<string> {
+  try {
+    const { resolveArticleUrl } = await import('./headlines.server');
+    return await resolveArticleUrl(url);
+  } catch {
+    return url;
+  }
+}
+
+/** Default for `BotDeps.announcement`:`getCurrentAnnouncement()` adapted; null on any error. */
 export async function liveAnnouncement(): Promise<LiveAnnouncement | null> {
   try {
     const { getCurrentAnnouncement } = await import('@/lib/sitewide-announcement.server');
@@ -881,13 +957,23 @@ export async function liveAnnouncement(): Promise<LiveAnnouncement | null> {
       slug: a.slug,
       business: a.business,
       announcedAt,
-      // The discussion is now blog comments, which the bots do not write; legacy announcer-authored threads are left alone.
-      discussionPostId: null,
+      content: a.content,
     };
   } catch {
     return null;
   }
 }
+
+/** How many of a discussion's newest comments a bot reads before it joins in. */
+const DISCUSSION_CONTEXT_COMMENTS = 60;
+
+const discussionSelect = {
+  id: true,
+  userId: true,
+  content: true,
+  createdAt: true,
+  user: { select: { isBot: true, handle: true } },
+} as const;
 
 export function defaultDeps(overrides: Partial<BotDeps> = {}): BotDeps {
   const cfg = overrides.cfg ?? loadBotConfig();
@@ -902,8 +988,10 @@ export function defaultDeps(overrides: Partial<BotDeps> = {}): BotDeps {
     now: Date.now,
     random,
     headlines: () => freshHeadlines(log),
+    resolveLink: resolveHeadlineLink,
     announcement: liveAnnouncement,
     look: stockLook(random),
+    queue: prismaBotQueueRepo,
     ...overrides,
   };
 }
@@ -1194,6 +1282,8 @@ async function restyleNames(d: BotDeps, pending: BotProfileRow[]): Promise<numbe
 export async function runRefreshTick(d: BotDeps): Promise<number> {
   const look = d.look;
   if (!look || !d.cfg.profileRefresh) return 0;
+  // Bio, name and picture drift is never urgent: it waits for DeepSeek's off-peak hours.
+  if (isDeepseekPeak(d.now())) return 0;
   const bots = shuffled(await d.repo.botProfiles(), d.random);
   const pendingLooks = bots.filter((b) => needsFirstUpdate(b.image));
   const pendingNames = bots.filter((b) => b.botPersona !== '' && !hasNameStyle(b.botPersona));
@@ -1261,8 +1351,11 @@ let lastMaintainSave: number | null = null;
 
 /** The maintenance job body: a top-up when one is due under the current settings. */
 export async function runMaintainTick(d: BotDeps): Promise<boolean> {
-  const s = await currentSettings(d);
   const now = d.now();
+  // Minting bots (profile + picture queries) waits for DeepSeek's off-peak hours; the next
+  // off-peak tick tops the pool up, since `lastMaintain` is not advanced here.
+  if (isDeepseekPeak(now)) return false;
+  const s = await currentSettings(d);
   if (!maintenanceDue(now, lastMaintain, lastMaintainSave, s)) return false;
   lastMaintain = now;
   lastMaintainSave = s.updatedAt?.getTime() ?? null;
@@ -1453,6 +1546,10 @@ async function postReaction(
       source: item.source,
     });
     if (text.trim() === '') return true;
+    // Post the article itself, not the feed's redirect, so the post unfurls as the article.
+    if (kind === 'news' && d.resolveLink) {
+      item.link = await d.resolveLink(item.link).catch(() => item.link);
+    }
     // A headline reaction always carries its link (and the link is outside the text limit); an
     // announcement's link is a coin flip and must fit within the limit. `||` skips the draw for news.
     const content = withReactionLink(
@@ -1488,6 +1585,206 @@ async function postReaction(
   }
 }
 
+// ─── off-peak queue ─────────────────────────────────────────────────────────
+
+/** One fill run's shared state: model calls left, the bots who may comment, the comment mean. */
+interface FillBudget {
+  left: number;
+  /** Bots with a persona, the pool commenters are drawn from. */
+  bots: BotUserRow[];
+  /** Mean pre-written top-level comments per queued post (`commentMean`). */
+  commentMean: number;
+}
+
+/** Draw `n` distinct items (fewer if there are not enough). */
+function pickDistinct<T>(items: readonly T[], n: number, random: () => number): T[] {
+  return shuffled(items, random).slice(0, Math.max(0, n));
+}
+
+/**
+ * The reply chain under one pre-written comment: while `botToBotProb` lands and the thread is
+ * under `maxReplyDepth`, the other party answers (author, then commenter, then author...), each
+ * reply written with the thread so far as context, as `replyToComment` writes a live one.
+ * A failed or empty generation ends the chain there.
+ */
+async function writeChain(
+  d: BotDeps,
+  content: string,
+  speakers: readonly [BotUserRow, BotUserRow],
+  thread: string[],
+  budget: FillBudget,
+): Promise<QueuedCommentInput[]> {
+  if (budget.left <= 0 || thread.length >= d.cfg.maxReplyDepth) return [];
+  if (d.random() >= d.cfg.botToBotProb) return [];
+  const speaker = speakers[(thread.length - 1) % 2 === 0 ? 0 : 1];
+  budget.left--;
+  const text = await d.ai
+    .reply({
+      persona: aiPersona(speaker.id, speaker.botPersona),
+      postContent: content,
+      quotedPostContent: '',
+      thread,
+    })
+    .catch(() => '');
+  if (text.trim() === '') return [];
+  const replies = await writeChain(d, content, speakers, [...thread, text], budget);
+  return [{ botId: speaker.id, content: text, delayMs: replyDelayMs(d.random()), replies }];
+}
+
+/**
+ * The bot conversation pre-written with a queued post: `scaledCount(commentMean)` top-level
+ * comments from distinct bots other than the author (written as `seedOnPost` writes a live one),
+ * each followed by its reply chain. A failed generation drops only that comment's subtree.
+ */
+async function writeConversation(
+  d: BotDeps,
+  author: BotUserRow,
+  content: string,
+  budget: FillBudget,
+): Promise<QueuedCommentInput[]> {
+  const n = scaledCount(budget.commentMean, d.random());
+  if (n === 0) return [];
+  const commenters = pickDistinct(
+    budget.bots.filter((b) => b.id !== author.id),
+    n,
+    d.random,
+  );
+  const out: QueuedCommentInput[] = [];
+  for (const c of commenters) {
+    if (budget.left <= 0) break;
+    budget.left--;
+    const text = await d.ai
+      .reply({
+        persona: aiPersona(c.id, c.botPersona),
+        postContent: content,
+        quotedPostContent: '',
+        thread: [],
+      })
+      .catch(() => '');
+    if (text.trim() === '') continue;
+    // In the chain the author answers first (speakers[0]), then the commenter.
+    const replies = await writeChain(d, content, [author, c], [text], budget);
+    out.push({ botId: c.id, content: text, delayMs: commentDelayMs(d.random()), replies });
+  }
+  return out;
+}
+
+/** Write one usual post (and its conversation) for `b` into the queue. */
+async function queueOnePost(d: BotDeps, q: BotQueueRepo, b: BotUserRow, budget: FillBudget): Promise<boolean> {
+  budget.left--;
+  const content = await d.ai.post(aiPersona(b.id, b.botPersona));
+  if (content.trim().length === 0) return false;
+  // The picture draw happens now, as it would at live posting time; only the DeepSeek half (the
+  // visual prompt) is written ahead. The paid image is made at publish, inside the daily image cap.
+  let imagePrompt: string | null = null;
+  if (d.ai.imagePrompt && d.ai.imageConfigured() && d.random() < d.cfg.imageProb && budget.left > 0) {
+    budget.left--;
+    imagePrompt = (await d.ai.imagePrompt(content).catch(() => '')).trim() || null;
+  }
+  const comments = await writeConversation(d, b, content, budget);
+  await q.enqueue({
+    botId: b.id,
+    content,
+    imagePrompt,
+    expiresAt: new Date(d.now() + QUEUE_TTL_MS),
+    comments,
+  });
+  return true;
+}
+
+/**
+ * The off-peak fill run: tops each bot's queue of usual posts up to `bufferTarget` (enough for
+ * the longest stretch without a fill run), round-robin across bots so a capped run is shared,
+ * at most `FILL_CAP` model calls. Does nothing during DeepSeek's peak hours, while posting is
+ * paused from /admin/bots, or without a queue. Returns the posts queued.
+ */
+export async function runFillTick(d: BotDeps): Promise<number> {
+  const q = d.queue;
+  if (!q) return 0;
+  const now = d.now();
+  if (isDeepseekPeak(now)) return 0;
+  const s = await currentSettings(d);
+  if (s.postRateMultiplier <= 0) return 0;
+  await q.deleteExpired(new Date(now));
+  const bots = (await d.repo.loadBots()).filter((b) => b.botPersona !== '');
+  const pending = await q.pendingCounts(new Date(now));
+  const wants = new Map<string, number>();
+  for (const b of bots) {
+    const want = bufferTarget(habitPostsPerDay(b.botPersona) * s.postRateMultiplier) - (pending.get(b.id) ?? 0);
+    if (want > 0) wants.set(b.id, want);
+  }
+  const botPostsPerHour =
+    bots.reduce((sum, b) => sum + habitPostsPerDay(b.botPersona) * s.postRateMultiplier, 0) / 24;
+  const budget: FillBudget = {
+    left: FILL_CAP,
+    bots,
+    commentMean: commentMean(
+      d.cfg.proactiveProb,
+      s.postRateMultiplier,
+      effectiveTickMs(d.cfg.replyTickMs),
+      botPostsPerHour,
+    ),
+  };
+  let queued = 0;
+  let order = shuffled(bots.filter((b) => wants.has(b.id)), d.random);
+  while (order.length > 0 && budget.left > 0) {
+    const next: BotUserRow[] = [];
+    for (const b of order) {
+      if (budget.left <= 0) break;
+      try {
+        if (await queueOnePost(d, q, b, budget)) queued++;
+      } catch (e) {
+        d.log.error('bot_worker.queue_failed', { bot: b.id, err: (e as Error)?.message });
+      }
+      const left = (wants.get(b.id) ?? 0) - 1;
+      wants.set(b.id, left);
+      if (left > 0) next.push(b);
+    }
+    order = next;
+  }
+  if (queued > 0) d.log.info('bot_worker.queue_filled', { queued, calls: FILL_CAP - budget.left });
+  return queued;
+}
+
+/**
+ * Publish the bot's oldest queued usual post, if it has one. A publish that fails hands the row
+ * back (`unclaim`) and rethrows, so the post is not lost. Returns whether a queued post went out.
+ */
+async function postFromQueue(d: BotDeps, b: BotUserRow): Promise<boolean> {
+  const q = d.queue;
+  if (!q) return false;
+  const at = new Date(d.now());
+  const claimed = await q.claimNext(b.id, at).catch((e) => {
+    d.log.warn('bot_worker.queue_claim_failed', { bot: b.id, err: (e as Error)?.message });
+    return null;
+  });
+  if (!claimed) return false;
+  let postId: string;
+  try {
+    let imageUrls: string[] = [];
+    if (claimed.imagePrompt && d.ai.imageConfigured()) {
+      const url = await d.ai.image(claimed.content, b.id, claimed.imagePrompt).catch(() => null);
+      if (url) imageUrls = [url];
+    }
+    postId = await d.repo.insertPost(b.id, claimed.content, imageUrls);
+  } catch (e) {
+    await q.unclaim(claimed.id).catch(() => undefined);
+    throw e;
+  }
+  await q
+    .markPublished(claimed.id, postId, at)
+    .catch((e) => d.log.warn('bot_worker.queue_mark_failed', { bot: b.id, err: (e as Error)?.message }));
+  await d.repo
+    .touchBot(b.id)
+    .catch((e) => d.log.warn('bot_worker.touch_failed', { bot: b.id, err: e?.message }));
+  d.log.info('bot_worker.posted', {
+    bot: b.id,
+    queued: true,
+    preview: [...claimed.content].slice(0, 60).join(''),
+  });
+  return true;
+}
+
 /**
  * Generate and insert one post for a bot. With a reaction context, what it writes about is drawn
  * from `reactionPmf`: the live announcement, a headline, or its usual post. Failure-isolated: one
@@ -1501,6 +1798,8 @@ export async function postAsBot(
   try {
     const kind: PostKind = ctx ? sampleKind(reactionPmf(ctx, b.id), d.random()) : 'usual';
     if (kind !== 'usual' && ctx && (await postReaction(d, b, ctx, kind))) return;
+    // A usual post comes from the off-peak queue when the bot has one written; live otherwise.
+    if (await postFromQueue(d, b)) return;
     const content = await d.ai.post(aiPersona(b.id, b.botPersona));
     if (content.trim().length === 0) return;
     // Occasionally attach an AI image. A failed image never blocks the post: it goes out text-only.
@@ -1592,12 +1891,25 @@ export async function reactToComments(d: BotDeps): Promise<void> {
     candidates.push({ comment: c, targetId, authorIsBot: c.authorIsBot });
   }
 
+  // Bot-to-bot replies pause during DeepSeek's peak hours, and never touch a post published from
+  // the queue with a pre-written conversation (its bot chatter is the script). Replies to humans
+  // are unaffected.
+  const peak = isDeepseekPeak(d.now());
+  const botCandidatePosts = [
+    ...new Set(candidates.filter((c) => c.authorIsBot).map((c) => c.comment.rmheetId)),
+  ];
+  const scripted =
+    d.queue && !peak && botCandidatePosts.length > 0
+      ? await d.queue.scriptedPostIds(botCandidatePosts).catch(() => new Set<string>())
+      : new Set<string>();
+  const live = candidates.filter((c) => !c.authorIsBot || (!peak && !scripted.has(c.comment.rmheetId)));
+
   // Replies scale up with the posting-rate multiplier so a busier feed doesn't leave bots
   // ignoring their threads; they never scale below the configured cap.
   const s = await currentSettings(d);
   const maxReplies = Math.ceil(d.cfg.maxRepliesPerTick * Math.max(1, s.postRateMultiplier));
   let made = 0;
-  for (const cand of shuffled(candidates, d.random)) {
+  for (const cand of shuffled(live, d.random)) {
     if (made >= maxReplies) break;
     const prob = cand.authorIsBot ? d.cfg.botToBotProb : d.cfg.reactiveHumanProb;
     if (d.random() > prob) continue;
@@ -1635,70 +1947,118 @@ export async function seedOnPost(d: BotDeps, post: BotPostRow): Promise<void> {
 /** Bots reply to other bots' recent posts. The expected count scales with the posting-rate multiplier. */
 export async function seedBotConversation(d: BotDeps): Promise<void> {
   const s = await currentSettings(d);
-  const n = scaledCount(d.cfg.proactiveProb * s.postRateMultiplier, d.random());
-  if (n === 0) return;
-  const posts = await d.repo.recentBotPosts(new Date(d.now() - d.cfg.proactiveLookbackMs));
+  const expected = d.cfg.proactiveProb * s.postRateMultiplier;
+  if (expected <= 0) return;
+  const recent = await d.repo.recentBotPosts(new Date(d.now() - d.cfg.proactiveLookbackMs));
+  if (recent.length === 0) return;
+  // Posts published from the queue already carry their pre-written comments: they are left out,
+  // and the live count shrinks by their share so total bot comments per post stay where they were.
+  const scripted = d.queue
+    ? await d.queue.scriptedPostIds(recent.map((p) => p.id)).catch(() => new Set<string>())
+    : new Set<string>();
+  const posts = recent.filter((p) => !scripted.has(p.id));
   if (posts.length === 0) return;
+  const n = scaledCount(expected * (posts.length / recent.length), d.random());
   for (let i = 0; i < n; i++) await seedOnPost(d, pickOne(posts, d.random));
 }
 
 /** How strongly a thread reply favours recent comments: the n-th newest weighs this to the n. */
 const THREAD_RECENCY_DECAY = 0.7;
 
-/** `botId` answers one of `others` (newest first; recent ones favoured), never its own comment. */
-async function answerThreadComment(
+/** How many earlier comments a reply in the discussion sees, oldest first, ending at the one it answers. */
+const DISCUSSION_REPLY_CONTEXT = 6;
+
+/** What a discussion prompt reads as "the post": the announcement itself. */
+function announcementPostText(a: LiveAnnouncement): string {
+  const body = a.content.trim().slice(0, 1500);
+  return [a.title, a.description, body].filter((x) => x.trim() !== '').join('\n\n');
+}
+
+/**
+ * `bot` answers one of `others` (newest first; recent ones favoured, humans' and bots' alike),
+ * never its own. The discussion is flat, so the answer opens with the author's @handle and its
+ * prompt sees the comments that led up to the one it answers. Null when nothing was written.
+ */
+async function answerDiscussionComment(
   d: BotDeps,
-  botId: string,
-  others: readonly BotThreadComment[],
-  postId: string,
-): Promise<boolean> {
+  bot: BotUserRow,
+  a: LiveAnnouncement,
+  thread: readonly DiscussionComment[],
+  others: readonly DiscussionComment[],
+): Promise<DiscussionComment | null> {
   const target = pickWeighted(
     others,
     others.map((_, rank) => Math.pow(THREAD_RECENCY_DECAY, rank)),
     d.random(),
   );
-  if (!target || target.userId === botId) return false;
-  if (await d.repo.commentAlreadyAnswered(target.id, botId)) return false;
-  return replyToComment(d, botId, target.id, postId);
+  if (!target || target.userId === bot.id) return null;
+  // `thread` is newest first: take the target and the few before it, then read them oldest first.
+  const at = thread.findIndex((c) => c.id === target.id);
+  const context = thread
+    .slice(at, at + DISCUSSION_REPLY_CONTEXT)
+    .reverse()
+    .map((c) => c.content);
+  const text = (
+    await d.ai.reply({
+      persona: aiPersona(bot.id, bot.botPersona),
+      postContent: announcementPostText(a),
+      quotedPostContent: '',
+      thread: context,
+    })
+  ).trim();
+  if (text === '') return null;
+  const mention = target.handle ? `@${target.handle}` : '';
+  const content = mention && !text.includes(mention) ? `${mention} ${text}` : text;
+  return writeDiscussionComment(d, bot, a, content);
 }
 
-/** A top-level comment from `bot` on the post. */
-async function commentOnPost(
+/** A comment from `bot` on the announcement itself. Null when nothing was written. */
+async function commentOnAnnouncement(
   d: BotDeps,
   bot: BotUserRow,
-  postId: string,
-  post: { content: string; quotedContent: string },
-): Promise<boolean> {
-  const content = await d.ai.reply({
-    persona: aiPersona(bot.id, bot.botPersona),
-    postContent: post.content,
-    quotedPostContent: post.quotedContent,
-    thread: [],
-  });
-  if (content.trim() === '') return false;
-  await d.repo.insertComment(postId, bot.id, content, null); // top-level: no parent
+  a: LiveAnnouncement,
+): Promise<DiscussionComment | null> {
+  const text = (
+    await d.ai.reply({
+      persona: aiPersona(bot.id, bot.botPersona),
+      postContent: announcementPostText(a),
+      quotedPostContent: '',
+      thread: [],
+    })
+  ).trim();
+  if (text === '') return null;
+  return writeDiscussionComment(d, bot, a, text);
+}
+
+async function writeDiscussionComment(
+  d: BotDeps,
+  bot: BotUserRow,
+  a: LiveAnnouncement,
+  content: string,
+): Promise<DiscussionComment> {
+  const id = await d.repo.insertDiscussionComment(a.id, bot.id, content);
   await d.repo
     .touchBot(bot.id)
     .catch((e) => d.log.warn('bot_worker.touch_failed', { bot: bot.id, err: e?.message }));
-  return true;
+  return { id, userId: bot.id, isBot: true, handle: '', content, createdAt: new Date(d.now()) };
 }
 
 /**
- * Bots talk under the live announcement's discussion post. Each tick draws how many new bot
- * comments land there from a Poisson whose rate follows `announcementCommentsPerTick` (a burst
- * that fades into a trickle until the reaction window closes), scaled by the admin posting-rate
- * multiplier like the other proactive chatter. Each new comment, from a bot below its per-thread
- * cap, either answers another bot's comment (THREAD_REPLY_PROB, favouring recent ones, never its
- * own) with the real thread as context, or comments on the post itself. Stops at the thread cap.
- * Further back-and-forth needs nothing here: `reactToComments` answers comments aimed at a bot.
+ * Bots talk in the live announcement's discussion: the blog comments under its post. Each tick
+ * draws how many new bot comments land there from a Poisson whose rate follows
+ * `announcementCommentsPerTick` (a burst that fades into a trickle until the reaction window
+ * closes), scaled by the admin posting-rate multiplier like the other proactive chatter. Each new
+ * comment, from a bot below its per-thread cap, either answers someone else's comment, a human's
+ * or a bot's (THREAD_REPLY_PROB, favouring recent ones, never its own), with the comments before
+ * it as context, or comments on the announcement itself. Stops at the thread cap, which counts
+ * bot comments only.
  */
 export async function seedAnnouncementThread(d: BotDeps): Promise<number> {
   if (!d.cfg.reactionsEnabled || !d.announcement) return 0;
   const s = await currentSettings(d);
   if (s.postRateMultiplier <= 0) return 0; // paused from /admin/bots
   const a = await d.announcement().catch(() => null);
-  if (!a || !a.discussionPostId) return 0;
-  const postId = a.discussionPostId;
+  if (!a) return 0;
   const ageH = ageHours(d.now(), a.announcedAt);
   if (ageH > ANNOUNCEMENT_REACTION_WINDOW_H) return 0;
   const lambda =
@@ -1706,45 +2066,89 @@ export async function seedAnnouncementThread(d: BotDeps): Promise<number> {
   const n = samplePoisson(lambda, d.random);
   if (n === 0) return 0;
 
-  const existing = await d.repo.botCommentsOnPost(postId);
-  if (existing.length >= MAX_BOT_COMMENTS_PER_ANNOUNCEMENT) return 0;
-  const post = await d.repo.postForReply(postId);
-  if (!post) return 0; // the discussion post was deleted
-  const bots = (await d.repo.botsExcept('')).filter((b) => b.botPersona !== '');
   // Newest first, so a lower index is a more recent comment.
-  const comments = [...existing].sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime());
+  const thread = [...(await d.repo.announcementDiscussion(a.id))].sort(
+    (x, y) => y.createdAt.getTime() - x.createdAt.getTime(),
+  );
   const perBot = new Map<string, number>();
-  for (const c of comments) perBot.set(c.userId, (perBot.get(c.userId) ?? 0) + 1);
-  let total = comments.length;
+  let total = 0;
+  for (const c of thread) {
+    if (!c.isBot) continue;
+    perBot.set(c.userId, (perBot.get(c.userId) ?? 0) + 1);
+    total++;
+  }
+  if (total >= MAX_BOT_COMMENTS_PER_ANNOUNCEMENT) return 0;
+  const bots = (await d.repo.botsExcept('')).filter((b) => b.botPersona !== '');
   let made = 0;
 
   for (let i = 0; i < n && total < MAX_BOT_COMMENTS_PER_ANNOUNCEMENT; i++) {
     const eligible = bots.filter((b) => (perBot.get(b.id) ?? 0) < MAX_COMMENTS_PER_BOT_PER_THREAD);
     if (eligible.length === 0) break;
     const bot = pickOne(eligible, d.random);
-    const others = comments.filter((c) => c.userId !== bot.id);
+    const others = thread.filter((c) => c.userId !== bot.id);
     const threaded = others.length > 0 && d.random() < THREAD_REPLY_PROB;
-    let ok: boolean;
+    let written: DiscussionComment | null;
     try {
-      ok = threaded
-        ? await answerThreadComment(d, bot.id, others, postId)
-        : await commentOnPost(d, bot, postId, post);
+      written = threaded
+        ? await answerDiscussionComment(d, bot, a, thread, others)
+        : await commentOnAnnouncement(d, bot, a);
     } catch (e) {
       d.log.error('bot_worker.announcement_comment_failed', { bot: bot.id, err: (e as Error)?.message });
-      ok = false;
+      written = null;
     }
-    if (!ok) continue;
+    if (!written) continue;
+    thread.unshift(written);
     made++;
     total++;
     perBot.set(bot.id, (perBot.get(bot.id) ?? 0) + 1);
-    d.log.info('bot_worker.announcement_comment', { bot: bot.id, post: postId, threaded });
+    d.log.info('bot_worker.announcement_comment', { bot: bot.id, post: a.id, threaded });
   }
   return made;
 }
 
+/** Queued comments released per reply tick. */
+const RELEASE_BATCH = 50;
+
+/**
+ * Publish the pre-written comments that are due. A comment whose post is gone (deleted) is
+ * discarded with everything under it; so is a reply under a comment a human has answered, since
+ * it was written without seeing the human (who gets a live reply instead). Releasing makes no
+ * model call, so it runs at all hours, but not while posting is paused from /admin/bots.
+ */
+export async function releaseQueuedComments(d: BotDeps): Promise<number> {
+  const q = d.queue;
+  if (!q) return 0;
+  const s = await currentSettings(d);
+  if (s.postRateMultiplier <= 0) return 0;
+  const at = new Date(d.now());
+  const due = await q.dueComments(at, RELEASE_BATCH);
+  let made = 0;
+  for (const c of due) {
+    try {
+      const post = await d.repo.postForReply(c.postId);
+      const humanJoined =
+        c.isReply && (c.parentCommentId === null || (await q.humanRepliedTo(c.parentCommentId)));
+      if (!post || humanJoined) {
+        await q.discardSubtree(c.id, at);
+        continue;
+      }
+      await q.publishComment(c, at);
+      made++;
+    } catch (e) {
+      d.log.error('bot_worker.queue_release_failed', { comment: String(c.id), err: (e as Error)?.message });
+    }
+  }
+  if (made > 0) d.log.info('bot_worker.queue_released', { comments: made });
+  return made;
+}
+
 export async function runReplyTick(d: BotDeps): Promise<void> {
+  await isolated(d, 'bot_worker.queue_release_failed', async () => {
+    await releaseQueuedComments(d);
+  });
   await isolated(d, 'bot_worker.react_failed', () => reactToComments(d));
-  await isolated(d, 'bot_worker.seed_failed', () => seedBotConversation(d));
+  // Live bot-to-bot chatter is never urgent: it pauses during DeepSeek's peak hours.
+  if (!isDeepseekPeak(d.now())) await isolated(d, 'bot_worker.seed_failed', () => seedBotConversation(d));
   await isolated(d, 'bot_worker.announcement_thread_failed', async () => {
     await seedAnnouncementThread(d);
   });
@@ -1846,6 +2250,7 @@ export async function registerBotWorkerJobs(
     { name: BOT_REPLY_QUEUE, cron: cronForInterval(d.cfg.replyTickMs), run: () => runReplyTick(d) },
     { name: BOT_DM_QUEUE, cron: cronForInterval(d.cfg.dmTickMs), run: () => runDmTick(d) },
     { name: BOT_REFRESH_QUEUE, cron: BOT_REFRESH_CRON, run: () => runRefreshTick(d) },
+    { name: BOT_FILL_QUEUE, cron: BOT_FILL_CRON, run: () => runFillTick(d) },
   ];
   for (const job of jobs) {
     await boss.createQueue(job.name, queue);

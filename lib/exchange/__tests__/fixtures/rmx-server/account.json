@@ -1,0 +1,35 @@
+{
+  "available": "98988.87",
+  "borrowFees": "0.00",
+  "borrowRatePct": "0.0200",
+  "cash": "99993.57",
+  "equity": "99999.99",
+  "feeTier": 0,
+  "lastBuyIn": null,
+  "maintenance": "0.00",
+  "marginStatus": "none",
+  "marginUsed": "0.00",
+  "nextTierAt": "1000000.00",
+  "positions": [
+    {
+      "avgPx": "3.21",
+      "buyInPx": null,
+      "last": "3.21",
+      "locked": "0.00",
+      "qty": "2.0000",
+      "realizedPnl": "0.00",
+      "side": "long",
+      "symbol": "RMHC",
+      "unrealizedPnl": "0.00"
+    }
+  ],
+  "realizedPnl": "0.00",
+  "reserved": "1004.70",
+  "season": {
+    "endsAt": 1798761600000,
+    "id": "1",
+    "startsAt": 1796403336189
+  },
+  "shortValue": "0.00",
+  "volume30d": "6.42"
+}

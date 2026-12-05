@@ -1,14 +1,16 @@
-/* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback';
 import { useTranslation } from 'react-i18next';
-import { Search } from 'lucide-react';
+import { CheckCheck, Moon, Pin, Search, SquarePen } from 'lucide-react';
+import { IconButton } from '@/components/ui/icon-button';
 import { Spinner } from '@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
+import { InboxRowSkeletons } from './InboxRowSkeleton';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { SearchField } from '@/components/ui/search-field';
 import { UserAvatar } from '@/components/ui/UserAvatar';
-import { Spine, SpineItem } from '@/components/ui/spine';
 import { InboxAvatar } from '@/components/feed/InboxAvatar';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useSession } from '@/components/Providers';
@@ -19,8 +21,13 @@ import { subscribeMessageStream } from '@/hooks/useUnreadCount';
 import { toast } from '@/lib/toast';
 import { ChatFolderBar } from '@/components/chat-plus/ChatFolderBar';
 import { SavedMessagesRow } from '@/components/chat-plus/SavedMessagesRow';
+import { RequestsEntry } from '@/components/messages/RequestsEntry';
+import { AwayMessageDialog } from '@/components/messages/AwayMessageDialog';
+import { AutoRepliedMark, AwayInboxLine } from '@/components/messages/AwayLine';
+import { useAwayQuery } from '@/components/messages/useAway';
 import { SavedMessagesLabel } from '@/components/chat-plus/MessageBadges';
 import { AutomatedBadge } from '@/components/feed/AutomatedBadge';
+import { ScheduledClock, useScheduledChatIds } from '@/components/messages/ScheduledClock';
 import { api } from '@/lib/contract/client';
 import { searchUsersApi } from '@/lib/discovery/explore.contract';
 import { HttpError, serverError } from '@/lib/http';
@@ -30,7 +37,11 @@ import {
   searchConversationsApi,
   sendMessageApi,
 } from '@/lib/messages/messages.contract';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { CONVERSATION_PINS_CHANGED_EVENT } from '@/lib/messages/pins';
 
+import { Handle } from '@/components/ui/handle';
+import { ListRow } from '@/components/ui/list-row';
 export interface ConversationItem {
   id: string;
   otherUser: {
@@ -52,6 +63,10 @@ export interface ConversationItem {
   unreadCount: number;
   lastMessageAt: string;
   matchSnippet?: string | null;
+  /** s14-12: pinned to the top by the member. Absent on search results. */
+  pinned?: boolean;
+  /** s14-12: a mute is in force, or only mentions notify. Absent on search results. */
+  muted?: boolean;
 }
 
 export function MessagesColumn({
@@ -65,7 +80,7 @@ export function MessagesColumn({
     nextCursor: string | null;
     hasMore: boolean;
   } | null;
-} = {}) {
+} = {}) { const fmt = useLocaleFormat(); 
   const [conversations, setConversations] = useState<ConversationItem[]>(
     initialData?.conversations ?? [],
   );
@@ -87,13 +102,17 @@ export function MessagesColumn({
   const initialFetched = useRef(initialData != null);
 
   const { t } = useTranslation('feed');
-  const { data: session } = useSession();
+  const { data: session, isPending: sessionPending } = useSession();
   const navigate = useNavigate();
-  // Steel M9: the inbox and search results replace their spinners; rows that join the list later (the next page, a
+  // Steel M9: the inbox and search results replace their skeleton rows; rows that join the list later (the next page, a
   // new conversation) fade one by one. While a folder loads the keys are empty, so its first page is a new baseline.
   const listArrival = useArrival(!loading);
   const searchArrival = useArrival(!searching);
   const isNew = useArrivingKeys(loading ? [] : conversations.map((c) => c.id));
+  const scheduledChats = useScheduledChatIds(!!session);
+  const awayQuery = useAwayQuery(!!session);
+  const [awayOpen, setAwayOpen] = useState(false);
+  const autoReplied = new Set(awayQuery.data?.autoRepliedChatIds ?? []);
 
   const fetchConversations = useCallback(
     async (isInitial = false) => {
@@ -231,9 +250,14 @@ export function MessagesColumn({
           if (msg.senderId !== session.user.id) {
             conv.unreadCount += 1;
           }
-          // Remove from current position and move to top
+          // A pinned row stays where it is; any other moves to the top of the unpinned rows (s14-12).
+          if (conv.pinned) {
+            updated[idx] = conv;
+            return updated;
+          }
           updated.splice(idx, 1);
-          updated.unshift(conv);
+          const firstUnpinned = updated.findIndex((c) => !c.pinned);
+          updated.splice(firstUnpinned === -1 ? updated.length : firstUnpinned, 0, conv);
           return updated;
         });
       } else if (type === 'unread') {
@@ -250,6 +274,14 @@ export function MessagesColumn({
       }
     });
   }, [session, fetchConversations]);
+
+  // A pin changed in the open conversation's header: fetch page one again so the order is the server's.
+  useEffect(() => {
+    if (!session) return;
+    const onPinsChanged = () => void fetchRef.current(true);
+    window.addEventListener(CONVERSATION_PINS_CHANGED_EVENT, onPinsChanged);
+    return () => window.removeEventListener(CONVERSATION_PINS_CHANGED_EVENT, onPinsChanged);
+  }, [session]);
 
   // Infinite scroll
   const observerCallback = useCallback(
@@ -281,8 +313,14 @@ export function MessagesColumn({
     if (diffMins < 60) return t('time-minutes', { count: diffMins, defaultValue: '{{count}}m' });
     if (diffHours < 24) return t('time-hours', { count: diffHours, defaultValue: '{{count}}h' });
     if (diffDays < 7) return t('time-days', { count: diffDays, defaultValue: '{{count}}d' });
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return fmt.date(d, { month: 'short', day: 'numeric' });
   };
+
+  // While the session is still resolving on the client, the inbox's rows hold their place: the sign-in prompt is only
+  // for a visitor the session knows is signed out (it used to flash for everyone on a cold load).
+  if (!session && sessionPending) {
+    return <InboxRowSkeletons kind="conversation" label={t('loading-conversations', { defaultValue: 'Loading conversations…' })} />;
+  }
 
   if (!session) {
     return (
@@ -305,11 +343,11 @@ export function MessagesColumn({
   const hasUnread = conversations.some((c) => c.unreadCount > 0);
 
   return (
-    <div className="flex flex-col">
-      {/* The search field, and the two actions as words: New chat, Mark all as read. No primary here (section 10). */}
+    <div className="flex flex-col" data-flyover-surface="inbox">
+      {/* The search field, and the actions as icons: New chat, Mark all as read, Set an away message. No primary here (section 10). */}
       <div className="flex flex-wrap items-center gap-2 pb-3">
         <SearchField
-          containerClassName="min-w-full sm:min-w-0 sm:flex-1"
+          containerClassName="min-w-full sm:min-w-48 sm:flex-1"
           value={query}
           onValueChange={setQuery}
           placeholder={t('search-messages-placeholder', {
@@ -317,51 +355,81 @@ export function MessagesColumn({
           })}
           aria-label={t('search-messages', { defaultValue: 'Search messages' })}
         />
-        <Button variant="ghost" onClick={() => setNewChatOpen(true)}>
-          {t('new-chat', { defaultValue: 'New chat' })}
-        </Button>
-        <Button variant="ghost" onClick={markAllAsRead} disabled={!hasUnread || markingAll}>
-          {t('mark-all-as-read', { defaultValue: 'Mark all as read' })}
-        </Button>
+        <IconButton
+          icon={SquarePen}
+          label={t('new-chat', { defaultValue: 'New chat' })}
+          onClick={() => setNewChatOpen(true)}
+        />
+        <IconButton
+          icon={CheckCheck}
+          label={t('mark-all-as-read', { defaultValue: 'Mark all as read' })}
+          onClick={markAllAsRead}
+          disabled={!hasUnread || markingAll}
+        />
+        {!awayQuery.data?.away && (
+          <IconButton
+            icon={Moon}
+            label={t('set-away-message', { ns: 'away-message', defaultValue: 'Set an away message' })}
+            onClick={() => setAwayOpen(true)}
+          />
+        )}
       </div>
+      <AwayInboxLine onEdit={() => setAwayOpen(true)} />
+      {awayOpen && (
+        <AwayMessageDialog
+          open={awayOpen}
+          onOpenChange={setAwayOpen}
+          current={awayQuery.data?.away ?? null}
+        />
+      )}
       <ChatFolderBar value={folder} onChange={setFolder} />
 
       {query.trim() ? (
         searching ? (
-          <div className="flex items-center justify-center py-12">
-            <Spinner size={24} />
-          </div>
+          <InboxRowSkeletons
+            kind="conversation"
+            count={3}
+            label={t('searching', { defaultValue: 'Searching...' })}
+          />
         ) : searchResults.length === 0 ? (
           <p className={cn('t-body py-8 text-site-text-muted', searchArrival)}>
             {t('no-search-results', { defaultValue: 'No people or messages match your search.' })}
           </p>
         ) : (
-          <Spine className={searchArrival}>
+          <div className={searchArrival}>
             {searchResults.map((conv) => (
               <ConversationRow
                 key={conv.id}
                 conv={conv}
+                hasScheduled={scheduledChats.has(conv.id)}
+                autoReplied={autoReplied.has(conv.id)}
                 currentUserId={session.user.id}
                 t={t}
                 formatTime={formatTime}
               />
             ))}
-          </Spine>
+          </div>
         )
-      ) : loading ? (
-        <div className="flex items-center justify-center py-12">
-          <Spinner size={24} />
-        </div>
-      ) : conversations.length === 0 && folder !== 'all' ? (
+      ) : (
+        <>
+          {/* Requests and Saved Messages (M2) head the All folder whatever the list holds, so they stay put while it
+              loads and are there in an empty inbox. */}
+          {folder === 'all' && (
+            <div>
+              <RequestsEntry />
+              <SavedMessagesRow />
+            </div>
+          )}
+          {loading ? (
+            <InboxRowSkeletons
+              kind="conversation"
+              label={t('loading-conversations', { defaultValue: 'Loading conversations…' })}
+            />
+          ) : conversations.length === 0 && folder !== 'all' ? (
         <p className={cn('t-body py-8 text-site-text-muted', listArrival)}>
           {t('no-messages-yet', { defaultValue: 'No messages yet' })}
         </p>
       ) : conversations.length === 0 ? (
-        <>
-          {/* Saved Messages (M2) is always there, even in an empty inbox. */}
-          <Spine className={listArrival}>
-            <SavedMessagesRow />
-          </Spine>
           <EmptyState
             className={listArrival}
             title={t('no-messages-yet', { defaultValue: 'No messages yet' })}
@@ -374,28 +442,29 @@ export function MessagesColumn({
               </Button>
             }
           />
-        </>
       ) : (
         <>
-          {/* One dot per unread thread (section 10, Inbox): the rows hang on the spine, read ones with no dot. */}
-          <Spine className={listArrival}>
-            {folder === 'all' && <SavedMessagesRow />}
+          <div className={listArrival}>
             {conversations.map((conv) => (
               <ConversationRow
                 key={conv.id}
                 className={isNew(conv.id) ? ARRIVE : undefined}
                 conv={conv}
+                hasScheduled={scheduledChats.has(conv.id)}
+                autoReplied={autoReplied.has(conv.id)}
                 currentUserId={session.user.id}
                 t={t}
                 formatTime={formatTime}
               />
             ))}
-          </Spine>
+          </div>
 
           {loadingMore && (
-            <div className="flex items-center justify-center py-8">
-              <Spinner />
-            </div>
+            <InboxRowSkeletons
+              kind="conversation"
+              count={2}
+              label={t('loading-more-conversations', { defaultValue: 'Loading more conversations…' })}
+            />
           )}
 
           {!hasMore && conversations.length > 0 && (
@@ -405,6 +474,8 @@ export function MessagesColumn({
           )}
 
           <div ref={sentinelRef} className="h-1" />
+        </>
+      )}
         </>
       )}
 
@@ -426,22 +497,35 @@ type TFn = ReturnType<typeof useTranslation>['t'];
 
 function ConversationRow({
   conv,
+  hasScheduled,
+  autoReplied,
   currentUserId,
   t,
   formatTime,
   className,
 }: {
   conv: ConversationItem;
+  hasScheduled: boolean;
+  autoReplied: boolean;
   currentUserId: string;
   t: TFn;
   formatTime: (s: string) => string;
   className?: string | undefined;
 }) {
-  const preview = conv.matchSnippet?.trim()
+  // Member text (a snippet or the last message) is isolated in <bdi> in the preview line; the "You:" prefix and the
+  // GIF/Photo labels are site text and keep the interface direction.
+  const previewMember = conv.matchSnippet?.trim()
     ? conv.matchSnippet
     : conv.lastMessage?.content?.trim()
-      ? `${conv.lastMessage.senderId === currentUserId ? `${t('you-prefix', { defaultValue: 'You:' })} ` : ''}${conv.lastMessage.content}`
-      : conv.lastMessage?.gifUrl
+      ? conv.lastMessage.content
+      : '';
+  const previewPrefix =
+    !conv.matchSnippet?.trim() && previewMember && conv.lastMessage?.senderId === currentUserId
+      ? `${t('you-prefix', { defaultValue: 'You:' })} `
+      : '';
+  const preview = previewMember
+    ? previewMember
+    : conv.lastMessage?.gifUrl
         ? t('sent-a-gif', { defaultValue: 'GIF' })
         : conv.lastMessage?.imageUrls && conv.lastMessage.imageUrls.length > 0
           ? t('sent-a-photo', { defaultValue: 'Photo' })
@@ -450,7 +534,7 @@ function ConversationRow({
   const unread = conv.unreadCount > 0;
   const isSelf = conv.otherUser.id === currentUserId;
   return (
-    <SpineItem dot={unread} className={cn('row-hover', className)}>
+    <div className={cn('rule-row row-hover py-3.5', className)}>
       <Link
         to={`/messages/${conv.id}` as string}
         className="flex items-start gap-3 after:absolute after:inset-x-0 after:-inset-y-px after:content-['']"
@@ -465,17 +549,29 @@ function ConversationRow({
                 {isSelf ? (
                   <SavedMessagesLabel />
                 ) : (
-                  conv.otherUser.name || t('unknown-user', { defaultValue: 'Unknown' })
+                  <bdi>{conv.otherUser.name || t('unknown-user', { defaultValue: 'Unknown' })}</bdi>
                 )}
               </span>
               {conv.otherUser.username && !isSelf && (
                 <span className="t-meta truncate" dir="ltr">
-                  @{conv.otherUser.username}
+                  <Handle handle={conv.otherUser.username} />
                 </span>
               )}
               {conv.otherUser.isBot && <AutomatedBadge />}
             </div>
             <div className="flex shrink-0 items-baseline gap-2">
+              {conv.pinned && (
+                <Pin
+                  className="size-3 self-center text-site-text-muted"
+                  role="img"
+                  aria-label={t('pinned', { ns: 'pinned-conversations', defaultValue: 'Pinned' })}
+                />
+              )}
+              {conv.muted && (
+                <span className="t-meta">{t('muted', { ns: 'pinned-conversations', defaultValue: 'Muted' })}</span>
+              )}
+              {hasScheduled && <ScheduledClock />}
+              {autoReplied && <AutoRepliedMark />}
               {conv.lastMessage && (
                 <span className="t-meta">{formatTime(conv.lastMessage.createdAt)}</span>
               )}
@@ -490,12 +586,19 @@ function ConversationRow({
             <p
               className={`t-body mt-0.5 truncate ${unread ? 'font-semibold text-site-text' : 'text-site-text-muted'}`}
             >
-              {preview}
+              {previewMember ? (
+                <>
+                  {previewPrefix}
+                  <bdi>{previewMember}</bdi>
+                </>
+              ) : (
+                preview
+              )}
             </p>
           )}
         </div>
       </Link>
-    </SpineItem>
+    </div>
   );
 }
 
@@ -566,18 +669,34 @@ function NewChatDialog({
         </DialogHeader>
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-site-text-muted" />
-          <input
+          <input aria-label={t('field-search-people', { defaultValue: 'Search people' })}
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t('search-people-placeholder', { defaultValue: 'Search people…' })}
+            dir="auto"
             className="surface-field border w-full rounded-site-sm py-2 pl-9 pr-3 text-sm text-site-text placeholder:text-site-text-muted focus:border-site-accent focus:outline-none"
           />
         </div>
         <div className="max-h-[50vh] overflow-y-auto">
-          {loading ? (
-            <div className="flex justify-center py-8">
-              <Spinner size={20} />
+          {/* A typeahead: the people already listed stay while the next term is looked up; only the first lookup draws
+              placeholder rows, in ListRow's own size (a 36px avatar beside a name and a handle). */}
+          {loading && users.length === 0 ? (
+            <div aria-busy="true">
+              <LoadingStatus label={t('searching', { defaultValue: 'Searching...' })} />
+              {['45%', '35%', '50%'].map((w) => (
+                <div key={w} className="flex min-h-11 items-center gap-3 py-2" aria-hidden>
+                  <Skeleton className="size-9 shrink-0 rounded-full" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex h-5 items-center">
+                      <Skeleton className="h-3.5" style={{ inlineSize: w }} />
+                    </div>
+                    <div className="flex h-4 items-center">
+                      <Skeleton className="h-3 w-[30%]" />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           ) : users.length === 0 ? (
             <p className="py-8 text-center text-sm text-site-text-muted">
@@ -586,15 +705,10 @@ function NewChatDialog({
                 : t('type-to-search-people', { defaultValue: 'Type a name to search.' })}
             </p>
           ) : (
-            <ul className="flex flex-col">
+            <ul className="flex flex-col" aria-busy={loading || undefined}>
               {users.map((u) => (
                 <li key={u.id}>
-                  <button
-                    type="button"
-                    disabled={starting === u.id}
-                    onClick={() => start(u.id)}
-                    className="flex w-full items-center gap-3 rounded-site-sm px-2 py-2 text-left hover:bg-site-surface-hover disabled:opacity-50"
-                  >
+                  <ListRow className="items-center gap-3" disabled={starting === u.id} onClick={() => start(u.id)}>
                     <UserAvatar
                       src={u.image ?? undefined}
                       alt={u.name ?? ''}
@@ -604,19 +718,21 @@ function NewChatDialog({
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-site-text">
-                        {u.name ??
-                          (u.handle
-                            ? `@${u.handle}`
-                            : t('unknown-user', { defaultValue: 'Unknown' }))}
+                        <bdi>
+                          {u.name ??
+                            (u.handle
+                              ? `@${u.handle}`
+                              : t('unknown-user', { defaultValue: 'Unknown' }))}
+                        </bdi>
                       </p>
                       {(u.username || u.handle) && (
                         <p className="truncate text-xs text-site-text-muted">
-                          @{u.username ?? u.handle}
+                          <Handle handle={u.username ?? u.handle} />
                         </p>
                       )}
                     </div>
                     {starting === u.id && <Spinner size={16} />}
-                  </button>
+                  </ListRow>
                 </li>
               ))}
             </ul>

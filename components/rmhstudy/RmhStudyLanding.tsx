@@ -39,6 +39,8 @@ import { useRouter } from '@tanstack/react-router';
 import { useIdleReady } from '@/hooks/useIdleReady';
 
 import PlannerLink from '@/components/rmhstudy/PlannerLink';
+import HistoryLink from '@/components/rmhstudy/HistoryLink';
+import StudyStreakPrompt from '@/components/rmhstudy/StudyStreakPrompt';
 
 // F5 — body-doubling match; fetched after idle, not with the landing.
 const BodyDoublePanel =
@@ -377,15 +379,7 @@ export default function RmhStudyLanding() {
 
           <PlannerLink />
 
-          {idle && (
-            <Suspense
-              fallback={
-                null
-              }
-            >
-              <BodyDoublePanel />
-            </Suspense>
-          )}
+          <HistoryLink />
 
           <div className="grid md:grid-cols-2 gap-6">
             {/* Create Room */}
@@ -627,7 +621,7 @@ export default function RmhStudyLanding() {
                 }}
                 className="flex gap-2"
               >
-                <input
+                <input aria-label={t('field-room-code', { defaultValue: 'Room code' })}
                   type="text"
                   maxLength={
                     6
@@ -869,6 +863,20 @@ export default function RmhStudyLanding() {
               </div>
             )}
           </div>
+
+          {/* Both arrive after the first paint (the streak once its query answers, the body-double panel on idle), so
+              they come last: above the create and join forms they pushed the page's main actions down twice. */}
+          <StudyStreakPrompt />
+
+          {idle && (
+            <Suspense
+              fallback={
+                null
+              }
+            >
+              <BodyDoublePanel />
+            </Suspense>
+          )}
         </div>
       </div>
     </div>

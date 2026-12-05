@@ -17,6 +17,7 @@
 @import '../../app/globals.css';
 
 @source "./";
+@source "../../components/games/assist-run-island.tsx";
 @source "../../components/games/result-moment-slot.tsx";
 @source "../../components/games/SessionHighlight.tsx";
 @source "../../components/i18n/AppI18nProvider.tsx";
@@ -27,6 +28,10 @@
 @source "../../components/shared/GameLoadingFallback.tsx";
 @source "../../components/shared/SaveConflictDialog.tsx";
 @source "../../components/ui/button.tsx";
+@source "../../components/ui/dialog-primitive.tsx";
+@source "../../components/ui/slot.tsx";
+@source "../../components/ui/icon-button.tsx";
+@source "../../components/ui/Tooltip.tsx";
 @source "../../components/ui/dialog.tsx";
 @source "../../components/ui/overlay-signal.tsx";
 @source "../../components/ui/slider.tsx";

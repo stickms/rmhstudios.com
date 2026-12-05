@@ -1,3 +1,4 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useEffect, useMemo, useState } from 'react';
 import { createFileRoute, Link, redirect, useRouter } from '@tanstack/react-router';
 import { noindexHead } from '@/lib/seo';
@@ -7,7 +8,6 @@ import { CheckCircle2, Download, FileText, Sparkles, Trash2, Upload } from 'luci
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import {
   analyzeLadderResumeApi,
   confirmLadderResumeApi,
@@ -18,10 +18,12 @@ import { prisma } from '@/lib/prisma.server';
 import { listUserResumes, type ResumePrisma } from '@/lib/rmhladder/resume/service.server';
 import type { CandidateProfile } from '@/lib/rmhladder/resume/schemas';
 import { Button } from '@/components/ui/button';
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+import { Section } from '@/components/ui/rules';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const resumePrisma = prisma as unknown as ResumePrisma;
 
@@ -46,6 +48,8 @@ function formatBytes(bytes: number): string {
 
 function ResumePage() {
   const { t } = useTranslation('site');
+  const refusalText = useRefusalText();
+  const confirm = useConfirm();
   const loaded = Route.useLoaderData();
   const router = useRouter();
   const [resumes, setResumes] = useState<ResumeRow[]>(loaded.resumes);
@@ -80,7 +84,7 @@ function ResumePage() {
     setBusyId(`analyze-${version.id}`);
     try {
       await api(analyzeLadderResumeApi, { params: { id: resume.id }, body: { versionId: version.id } }).catch((e: unknown) => {
-        throw new Error(serverError(e) || 'Review failed');
+        throw new Error(refusalText.maybe(e) || 'Review failed');
       });
       toast.success(t('ladder.resume.reviewReady', { defaultValue: 'AI review is ready. Confirm the extracted profile to generate matches.' }));
       await refresh();
@@ -92,11 +96,11 @@ function ResumePage() {
   }
 
   async function remove(resume: ResumeRow) {
-    if (!window.confirm(t('ladder.resume.confirmDelete', { defaultValue: 'Delete this resume and every private version?' }))) return;
+    if (!(await confirm({ title: t('ladder.resume.confirmDelete', { defaultValue: 'Delete this resume and every private version?' }), danger: true }))) return;
     setBusyId(`delete-${resume.id}`);
     try {
       await api(deleteLadderResumeApi, { params: { id: resume.id } }).catch((e: unknown) => {
-        throw new Error(serverError(e) || 'Delete failed');
+        throw new Error(refusalText.maybe(e) || 'Delete failed');
       });
       setResumes((rows) => rows.filter((row) => row.id !== resume.id));
       toast.success(t('ladder.resume.deleted', { defaultValue: 'Resume deleted' }));
@@ -110,13 +114,10 @@ function ResumePage() {
 
   return (
     <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><FileText className="size-5 text-site-accent" aria-hidden />{t('ladder.resume.title', { defaultValue: 'Resume reviewer' })}</CardTitle>
-          <CardDescription>{t('ladder.resume.description', { defaultValue: 'Upload a PDF or DOCX. Contact details are redacted before AI review, files and extracted text are encrypted, and matches only use a profile after you confirm it.' })}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-3 rounded-site border border-dashed border-site-border bg-site-surface-hover p-6 text-center hover:border-site-accent">
+      <Section title={<span className="flex items-center gap-2"><FileText className="size-5 text-site-accent" aria-hidden />{t('ladder.resume.title', { defaultValue: 'Resume reviewer' })}</span>}>
+        <p className="mt-2 text-sm leading-relaxed text-site-text-muted">{t('ladder.resume.description', { defaultValue: 'Upload a PDF or DOCX. Contact details are redacted before AI review, files and extracted text are encrypted, and matches only use a profile after you confirm it.' })}</p>
+        <div className="mt-4">
+          <label className="surface-field flex min-h-32 cursor-pointer flex-col items-center justify-center gap-3 border-dashed p-6 text-center hover:border-site-accent">
             <Upload className="size-7 text-site-accent" aria-hidden />
             <span className="font-medium">{uploading ? t('ladder.resume.uploading', { defaultValue: 'Encrypting and uploading…' }) : t('ladder.resume.choose', { defaultValue: 'Choose a PDF or DOCX resume' })}</span>
             <span className="text-sm text-site-text-muted">{t('ladder.resume.limit', { defaultValue: 'Up to 10 MiB' })}</span>
@@ -131,16 +132,14 @@ function ResumePage() {
             />
           </label>
           <label className="mt-4 flex items-start gap-3 text-sm text-site-text-muted">
-            <input
-              type="checkbox"
-              className="mt-1"
+            <Checkbox className="mt-1"
               checked={aiConsent}
               onChange={(event) => setAiConsent(event.target.checked)}
             />
             <span>{t('ladder.resume.aiConsent', { defaultValue: 'I agree to send a contact-redacted copy to the configured AI provider for review. The provider never receives the original file.' })}</span>
           </label>
-        </CardContent>
-      </Card>
+        </div>
+      </Section>
 
       {resumes.length === 0 ? (
         <EmptyState
@@ -172,16 +171,18 @@ function ResumeCard({
   const review = version.latestReview;
   const draftProfile = review?.profile as CandidateProfile | null;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{resume.name}</CardTitle>
-        <CardDescription>{version.filename} · {formatBytes(version.sizeBytes)} · {t('ladder.resume.version', { defaultValue: 'Version {{version}}', version: version.versionNumber })}</CardDescription>
-        <CardAction className="flex gap-2">
+    <Section>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="t-heading text-site-text">{resume.name}</h2>
+          <p className="text-sm leading-relaxed text-site-text-muted">{version.filename} · {formatBytes(version.sizeBytes)} · {t('ladder.resume.version', { defaultValue: 'Version {{version}}', version: version.versionNumber })}</p>
+        </div>
+        <div className="flex shrink-0 gap-2">
           <Button asChild variant="ghost" size="icon-sm"><a href={`/api/rmhladder/resume/${resume.id}`} aria-label={t('ladder.resume.download', { defaultValue: 'Download resume' })}><Download aria-hidden /></a></Button>
           <Button variant="ghost" size="icon-sm" loading={busyId === `delete-${resume.id}`} aria-label={t('ladder.resume.delete', { defaultValue: 'Delete resume' })} onClick={() => void onDelete(resume)}><Trash2 aria-hidden /></Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent className="space-y-5">
+        </div>
+      </div>
+      <div className="mt-4 space-y-5">
         <div className="flex flex-wrap items-center gap-3">
           <Badge variant="default">{version.parseStatus.replace(/_/g, ' ')}</Badge>
           <Button disabled={!aiConsent} loading={busyId === `analyze-${version.id}`} loadingText={t('ladder.resume.reviewing', { defaultValue: 'Reviewing…' })} onClick={() => void onAnalyze(resume, version)}>
@@ -209,8 +210,8 @@ function ResumeCard({
             </div>
           </section>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }
 
@@ -227,6 +228,7 @@ function ReviewPanel({ review }: { review: Record<string, unknown> }) {
 
 function ProfileConfirmation({ resume, version, initial, onRefresh }: { resume: ResumeRow; version: VersionRow; initial: CandidateProfile; onRefresh: () => Promise<void> }) {
   const { t } = useTranslation('site');
+  const refusalText = useRefusalText();
   const [profile, setProfile] = useState(initial);
   const [saving, setSaving] = useState(false);
   const skills = useMemo(() => profile.skills.join(', '), [profile.skills]);
@@ -234,7 +236,7 @@ function ProfileConfirmation({ resume, version, initial, onRefresh }: { resume: 
     setSaving(true);
     try {
       await api(confirmLadderResumeApi, { params: { id: resume.id }, body: { versionId: version.id, profile } }).catch((e: unknown) => {
-        throw new Error(serverError(e) || 'Confirmation failed');
+        throw new Error(refusalText.maybe(e) || 'Confirmation failed');
       });
       toast.success(t('ladder.resume.matchesReady', { defaultValue: 'Profile confirmed and matches refreshed' }));
       await onRefresh();

@@ -2,14 +2,18 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Coins, Users, Sparkles } from 'lucide-react';
 import { studioOverviewQuery } from '@/lib/creator/earnings.queries';
-import { Card } from '@/components/ui/card';
+import { Cells, Section } from '@/components/ui/rules';
 import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
+import { useSession } from '@/components/Providers';
 import { useArrival } from '@/components/ui/arrive';
 import { cn, relativeTimeShort } from '@/lib/utils';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { TierEditor } from '@/components/creator/TierEditor';
 import type { StudioOverview } from '@/lib/creator/studio.server';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
+import { Handle } from '@/components/ui/handle';
 /**
  * StudioDashboard — the monetization dashboard that used to live at the
  * standalone `/creator-studio` ("Studio") route, now merged into the `/create`
@@ -19,16 +23,14 @@ import type { StudioOverview } from '@/lib/creator/studio.server';
  */
 export function StudioDashboard() {
   const { data, isPending: loading } = useQuery(studioOverviewQuery());
+  const { data: session, isPending: sessionPending } = useSession();
   const overview = data?.overview ?? null;
   const arrival = useArrival(!loading);
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-20">
-        <Spinner />
-      </div>
-    );
-  }
+  // A signed-out visitor never gets a dashboard, so nothing is held for them; a member sees the dashboard's own shape
+  // (it used to be a ~100px spinner, then a page several times taller).
+  if (!sessionPending && !session) return null;
+  if (loading) return <StudioDashboardSkeleton />;
 
   // Signed-out / unavailable: hide the dashboard rather than spin forever. The
   // redemption form (EarningsTab) rendered below still shows its own state, and
@@ -45,30 +47,89 @@ export function StudioDashboard() {
   );
 }
 
+/** The dashboard before the overview lands: every label and heading real, the figures and month bars as placeholders. */
+function StudioDashboardSkeleton() {
+  const { t } = useTranslation('site');
+  const tile = (label: string) => (
+    <li>
+      <div className="text-xs font-medium text-site-text-muted">{label}</div>
+      <div className="flex h-8 items-center">
+        <Skeleton className="h-6 w-16" />
+      </div>
+    </li>
+  );
+  return (
+    <div className="space-y-[var(--site-section-gap)]" aria-busy="true">
+      <p role="status" className="sr-only">
+        {t('studio-loading', { defaultValue: 'Loading your earnings…' })}
+      </p>
+      <Cells columns={4} className="mt-4">
+        {tile(t('supporters', { defaultValue: 'Supporters' }))}
+        {tile(t('redeemable', { defaultValue: 'Redeemable' }))}
+        {tile(t('lifetime-earned', { defaultValue: 'Lifetime earned' }))}
+        {tile(t('coin-balance', { defaultValue: 'Coin balance' }))}
+      </Cells>
+      <Section className="space-y-4">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="site-section-label">{t('earnings-by-source', { defaultValue: 'Earnings by source' })}</h2>
+          <span className="text-xs font-medium text-site-text-muted">
+            {t('last-6-months', { defaultValue: 'Last 6 months' })}
+          </span>
+        </div>
+        <Cells columns={3}>
+          {[t('tips', { defaultValue: 'Tips' }), t('memberships', { defaultValue: 'Memberships' }), t('sales', { defaultValue: 'Sales' })].map(
+            (label) => (
+              <li key={label}>
+                <div className="text-xs text-site-text-muted">{label}</div>
+                <div className="mt-1 flex h-7 items-center">
+                  <Skeleton className="h-5 w-14" />
+                </div>
+              </li>
+            ),
+          )}
+        </Cells>
+        <div aria-hidden className="space-y-2 pt-1">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="flex h-4 items-center gap-3">
+              <Skeleton className="h-3 w-9 shrink-0" />
+              <Skeleton className="h-3 flex-1 rounded-full" />
+              <Skeleton className="h-3 w-14 shrink-0" />
+            </div>
+          ))}
+        </div>
+      </Section>
+      <div className="space-y-3">
+        <h2 className="site-section-label">{t('recent-tips', { defaultValue: 'Recent tips' })}</h2>
+        <SkeletonText variant="t-body" widths={['16rem']} />
+      </div>
+    </div>
+  );
+}
+
 function StatTile({
   label,
   value,
   icon: Icon,
+  'data-last-row': dataLastRow,
 }: {
   label: string;
   value: number;
   icon?: typeof Coins;
-}) {
-  // L1 fill, not a pane: a stat tile is repeated content, and repeated content
-  // carries no backdrop blur (design-language §5 budget) — each blurred tile
-  // was re-blurred on every scroll frame (perf audit 2026-10-08, scroll).
+  /** Set by `Cells` on the last row of a grid. */
+  'data-last-row'?: string;
+}) { const fmt = useLocaleFormat(); 
   return (
-    <Card className="p-4">
+    <li data-last-row={dataLastRow}>
       <div className="text-xs font-medium text-site-text-muted">{label}</div>
       <div className="flex items-center gap-2 text-2xl font-semibold tabular-nums">
         {Icon ? <Icon className="size-5 text-site-warning" aria-hidden /> : null}
-        {value.toLocaleString()}
+        {fmt.number(value)}
       </div>
-    </Card>
+    </li>
   );
 }
 
-function OverviewSection({ overview }: { overview: StudioOverview | null }) {
+function OverviewSection({ overview }: { overview: StudioOverview | null }) { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('site');
 
   if (!overview) {
@@ -96,7 +157,7 @@ function OverviewSection({ overview }: { overview: StudioOverview | null }) {
   return (
     <div className="space-y-[var(--site-section-gap)]">
       {/* Headline stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <Cells columns={4} className="mt-4">
         <StatTile
           label={t('supporters', { defaultValue: 'Supporters' })}
           value={supporterCount}
@@ -117,10 +178,10 @@ function OverviewSection({ overview }: { overview: StudioOverview | null }) {
           value={earnings.spendable}
           icon={Coins}
         />
-      </div>
+      </Cells>
 
       {/* Per-source split (window) */}
-      <Card className="space-y-4 p-4" pane>
+      <Section className="space-y-4">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="site-section-label">
             {t('earnings-by-source', { defaultValue: 'Earnings by source' })}
@@ -130,31 +191,28 @@ function OverviewSection({ overview }: { overview: StudioOverview | null }) {
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
+        <Cells columns={3}>
           {sources.map(({ key, label, bar }) => (
-            <div key={key} className="surface-field rounded-site px-3 py-3">
+            <li key={key}>
               <div className="flex items-center gap-1.5 text-xs text-site-text-muted">
                 <span className={`inline-block size-2.5 rounded-full ${bar}`} aria-hidden />
                 {label}
               </div>
               <div className="mt-1 text-xl font-semibold tabular-nums text-site-text">
-                {bySource[key].toLocaleString()}
+                {fmt.number(bySource[key])}
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </Cells>
 
         {/* Monthly breakdown as segmented bars */}
         {windowTotal > 0 ? (
           <div className="space-y-2 pt-1">
             {monthly.map((m) => {
               const [y, mo] = m.month.split('-');
-              const monthLabel = new Date(Date.UTC(Number(y), Number(mo) - 1, 1)).toLocaleString(
-                undefined,
-                {
+              const monthLabel = fmt.dateTime(new Date(Date.UTC(Number(y), Number(mo) - 1, 1)), {
                   month: 'short',
-                },
-              );
+                });
               return (
                 <div key={m.month} className="flex items-center gap-3">
                   <span className="w-9 shrink-0 text-xs text-site-text-muted tabular-nums">
@@ -176,8 +234,8 @@ function OverviewSection({ overview }: { overview: StudioOverview | null }) {
                       )}
                     </div>
                   </div>
-                  <span className="w-14 shrink-0 text-right text-xs tabular-nums text-site-text-muted">
-                    {m.total.toLocaleString()}
+                  <span className="w-14 shrink-0 text-end text-xs tabular-nums text-site-text-muted">
+                    {fmt.number(m.total)}
                   </span>
                 </div>
               );
@@ -188,7 +246,7 @@ function OverviewSection({ overview }: { overview: StudioOverview | null }) {
             {t('no-earnings-window', { defaultValue: 'No earnings in this window yet.' })}
           </p>
         )}
-      </Card>
+      </Section>
 
       {/* Recent tips */}
       <div className="space-y-3">
@@ -200,18 +258,18 @@ function OverviewSection({ overview }: { overview: StudioOverview | null }) {
             })}
           </p>
         ) : (
-          <div className="space-y-3">
+          <div>
             {recentTips.map((tip) => (
               <div
                 key={tip.id}
-                className="flex items-center justify-between gap-3 rounded-site px-4 py-3"
+                className="rule-row flex items-center justify-between gap-3 py-3"
               >
                 <div className="min-w-0">
                   <span className="text-sm font-medium text-site-text">
                     {tip.sender?.name ?? t('someone', { defaultValue: 'Someone' })}
                   </span>
                   {tip.sender?.handle ? (
-                    <span className="text-xs font-medium text-site-text-muted"> @{tip.sender.handle}</span>
+                    <span className="text-xs font-medium text-site-text-muted"> <Handle handle={tip.sender.handle} /></span>
                   ) : null}
                   {tip.note ? (
                     <p className="truncate text-xs text-site-text-muted">{tip.note}</p>
@@ -220,7 +278,7 @@ function OverviewSection({ overview }: { overview: StudioOverview | null }) {
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="flex items-center gap-1 text-sm font-semibold tabular-nums text-site-text">
                     <Coins className="size-4 text-site-warning" aria-hidden />
-                    {tip.amount.toLocaleString()}
+                    {fmt.number(tip.amount)}
                   </span>
                   <span className="text-xs font-medium text-site-text-muted"><RelativeTime date={tip.createdAt} format={relativeTimeShort} /></span>
                 </div>

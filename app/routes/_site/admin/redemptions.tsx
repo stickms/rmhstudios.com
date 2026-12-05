@@ -1,11 +1,11 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { createFileRoute } from '@tanstack/react-router';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { formatDistanceToNow } from 'date-fns';
 import { Coins, Gift, Package, Banknote } from 'lucide-react';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -15,10 +15,11 @@ import { api } from '@/lib/contract/client';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { adminRedemptionsQuery } from '@/lib/admin/admin-ops.queries';
 
-import { serverError } from '@/lib/http';
 import { reviewRedemptionApi } from '@/lib/admin/admin-tools.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { Handle } from '@/components/ui/handle';
 export const Route = createFileRoute('/_site/admin/redemptions')({
   head: () => ({ meta: [{ title: 'Redemption Queue | RMH Studios' }] }),
   loader: ({ context }) => prefetchRouteQuery(context.queryClient, adminRedemptionsQuery()),
@@ -38,8 +39,9 @@ interface RedemptionRow {
 
 const KIND_ICON = { SUB_CREDIT: Gift, MERCH: Package, PAYOUT: Banknote } as const;
 
-function AdminRedemptionsPage() {
+function AdminRedemptionsPage() { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('admin');
+  const refusalText = useRefusalText();
   const queryClient = useQueryClient();
   const query = adminRedemptionsQuery();
   // A failed read shows an empty queue.
@@ -55,7 +57,7 @@ function AdminRedemptionsPage() {
         await api(reviewRedemptionApi, { params: { id }, body: { action } });
       } catch (error) {
         toast.error(
-          serverError(error) ?? t('action-failed-appeals', { defaultValue: 'Action failed' }),
+          refusalText.maybe(error) ?? t('action-failed-appeals', { defaultValue: 'Action failed' }),
         );
         return;
       }
@@ -81,9 +83,16 @@ function AdminRedemptionsPage() {
     >
       <AdminBody width="narrow">
         {loading ? (
-          <div className="flex justify-center py-16">
-            <Spinner />
-          </div>
+          <AdminRowsSkeleton
+            label={t('redemptions-loading', { defaultValue: 'Loading redemptions' })}
+            rows={4}
+            lines={['t-heading', 't-body', 't-body']}
+            widths={['40%', '30%', '70%']}
+            avatar={40}
+            actions={2}
+            listClassName="divide-y divide-site-border"
+            rowClassName="space-y-3 py-4 first:pt-0 last:pb-0"
+          />
         ) : rows.length === 0 ? (
           <EmptyState
             className={arrival}
@@ -103,7 +112,7 @@ function AdminRedemptionsPage() {
                         <div className="truncate t-heading text-site-text">
                           {r.kind === 'SUB_CREDIT'
                             ? t('sub-summary', {
-                                defaultValue: '{{months}} months of {{tier}}',
+                                count: Number(r.monthsGranted ?? 1), defaultValue_one: '{{months}} month of {{tier}}', defaultValue: '{{months}} months of {{tier}}',
                                 months: r.monthsGranted ?? 1,
                                 tier: r.tierGranted ?? '',
                               })
@@ -112,9 +121,9 @@ function AdminRedemptionsPage() {
                               : t('payout', { defaultValue: 'Cash payout' })}
                         </div>
                         <div className="t-body text-site-text-muted">
-                          @{r.user.handle ?? r.user.name ?? r.user.id.slice(0, 6)}
+                          <Handle handle={r.user.handle ?? r.user.name ?? r.user.id.slice(0, 6)} />
                           {' · '}
-                          {formatDistanceToNow(new Date(r.createdAt), { addSuffix: true })}
+                          {fmt.relative(new Date(r.createdAt))}
                         </div>
                       </div>
                     </div>

@@ -1,17 +1,17 @@
-import { Link, createFileRoute, stripSearchParams } from '@tanstack/react-router';
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { useTranslation } from 'react-i18next';
-import { Rss } from 'lucide-react';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { Button } from '@/components/ui/button';
 import { ExploreColumn } from '@/components/feed/ExploreColumn';
-import { SurpriseButton } from '@/components/discovery/SurpriseButton';
 import { SavedSearches } from '@/components/search/SavedSearches';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { listExplore } from '@/lib/explore.server';
+import { buildExploreIndex } from '@/lib/explore-index.server';
+import { NoMargin } from '@/components/shell/NoMargin';
+import { WorldButton } from '@/components/world/WorldButton';
 import { getSidebarData } from '@/lib/sidebar-data';
-import { isSearchTab, type SearchTab } from '@/lib/search/types';
+import { isExploreTab, type ExploreTabId } from '@/components/feed/explore-tabs';
 
 /**
  * The one discovery destination.
@@ -34,7 +34,9 @@ const fetchExplore = createServerFn({ method: 'GET' }).handler(async () => {
     listExplore(session?.user?.id ?? null),
     getSidebarData(),
   ]);
-  return { discovery, sidebar };
+  // The landing view's map of the site, laid out once here so the catalog never reaches the client bundle.
+  const index = buildExploreIndex(discovery, sidebar.blogPosts);
+  return { discovery, sidebar, index };
 });
 
 export const Route = createFileRoute('/_site/explore')({
@@ -42,15 +44,19 @@ export const Route = createFileRoute('/_site/explore')({
     q: (search.q as string) || '',
     // Tabs are declared once in lib/search/types so the page, the API and the
     // result renderer can never disagree about which corpora a tab covers.
-    tab: isSearchTab(search.tab) ? search.tab : ('top' as SearchTab),
+    tab: isExploreTab(search.tab) ? search.tab : ('top' as ExploreTabId),
   }),
   // The defaults never reach the URL. Without this the canonical form of a
   // bare `/explore` — the nav's own link — was `/explore?q=&tab=top`, so every
   // direct visit, reload and shared link answered with a 307 and paid a second
   // round trip before the first byte of the page (docs/archive/2026/ui-perf-audit-2026-10-09.md,
   // LOAD-1). Stripping them makes `/explore` its own canonical address.
-  search: { middlewares: [stripSearchParams({ q: '', tab: 'top' as SearchTab })] },
+  search: { middlewares: [stripSearchParams({ q: '', tab: 'top' as ExploreTabId })] },
   loader: () => fetchExplore(),
+  // The home page preloads this route once it is idle (components/world/WorldHost.tsx), so Explore arrives with its
+  // data in hand. Discovery moves on the scale of minutes, so that preload stays good for five rather than the
+  // router's thirty seconds, and a reader who browses the feed a while still lands on Explore without a wait.
+  preloadStaleTime: 5 * 60_000,
   head: () => ({
     meta: buildMeta({
       title: 'Explore | RMH Studios',
@@ -69,7 +75,7 @@ export const Route = createFileRoute('/_site/explore')({
 function ExplorePage() {
   const { t } = useTranslation('site');
   const { q, tab } = Route.useSearch();
-  const { discovery, sidebar } = Route.useLoaderData();
+  const { discovery, sidebar, index } = Route.useLoaderData();
   const { officialBuilds, userBuilds, blogPosts } = sidebar;
 
   // No `rightSidebar`. `PageLayout` portals one into the shell's live rail
@@ -83,21 +89,21 @@ function ExplorePage() {
   // discovery page belongs in the column; the rail's ambient half stands alone.
   return (
     <PageLayout
+      wide
       title={t('explore-title', { defaultValue: 'Explore' })}
       description={t('explore-subtitle', {
         defaultValue: 'Search people, posts, builds and writing across RMH Studios.',
       })}
     >
-      <div className="flex justify-end gap-2 pb-3">
-        <Link to="/feeds">
-          <Button size="sm" variant="default">
-            <Rss aria-hidden /> {t('explore-feeds', { defaultValue: 'Your feeds' })}
-          </Button>
-        </Link>
-        <SurpriseButton />
-      </div>
+      {/* The index needs the width, as Shopify's does: no margin column, and the column fills the window (wide). Search
+          results keep a reading measure (explore-index.css). The margin's Trending and "Who to follow" are drawn in the
+          index itself. */}
+      <NoMargin />
+      {/* Explore opens in the 3D world on a wide window (components/world/WorldHost.tsx); this brings it back. */}
+      <WorldButton />
       <SavedSearches currentQuery={q} />
       <ExploreColumn
+        index={index}
         initialQuery={q}
         initialTab={tab}
         discovery={discovery}

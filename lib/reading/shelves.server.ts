@@ -8,7 +8,9 @@
  * needs no join against the library.
  */
 
+import { recordTombstone } from '@/lib/sync/tombstones.server';
 import { prisma } from '@/lib/prisma.server';
+import { emitReadingFinished } from '@/lib/webhooks/activity-emit.server';
 import { getBook } from '@/lib/library/library.server';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
 import type { GoalProgress, ShelfEntryView, ShelfId, ShelfPrefs, ShelfPublicView } from './schema';
@@ -106,11 +108,22 @@ export async function setShelf(
       updatedAt: true,
     },
   });
+  // First time this book is shelved as read: `finishedAt` was empty before. Best-effort, after the write.
+  if (input.shelf === 'read' && !existing?.finishedAt && finishedAt) {
+    await emitReadingFinished(userId, {
+      docKind: 'library',
+      docKey: input.slug,
+      title: book.title,
+      finishedAt,
+    });
+  }
   return { ok: true, entry: toView(row) };
 }
 
 export async function removeShelf(userId: string, slug: string): Promise<boolean> {
   const { count } = await prisma.readingShelfEntry.deleteMany({ where: { userId, docSlug: slug } });
+  // The entry's id in the API is its slug; one statement, so the tombstone follows it.
+  if (count > 0) await recordTombstone(prisma, userId, 'shelf_entry', slug);
   return count > 0;
 }
 

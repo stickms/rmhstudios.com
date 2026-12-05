@@ -1,10 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { Spine } from '@/components/ui/spine';
 import './conversation/conversation.css';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { GifPicker } from './GifPickerLazy';
@@ -15,6 +14,8 @@ import { ChatPlusHost } from '@/components/chat-plus/ChatPlusHost';
 import { useChatMeta, useChatTheme, useExpiring } from '@/components/chat-plus/hooks';
 import { GroupComposerBar } from './group-chat/GroupComposerBar';
 import { GroupHeader } from './group-chat/GroupHeader';
+import { GroupComposerPending } from './group-chat/GroupComposerPending';
+import { ConversationThreadSkeleton } from './conversation/ThreadSkeleton';
 import { GroupMessageRow } from './group-chat/GroupMessageRow';
 import { PendingMedia } from './group-chat/PendingMedia';
 import { PollComposer } from './group-chat/PollComposer';
@@ -55,15 +56,43 @@ export function GroupChatView({ id, currentUserId }: { id: string; currentUserId
     patchMessage: thread.patchMessage,
   });
   const shownMessages = useExpiring(thread.messages);
-  // Steel M9: the group replaces the spinner; a message from someone else that arrives live, or an older page, fades
+  // Steel M9: the group replaces its skeleton; a message from someone else that arrives live, or an older page, fades
   // in. Your own sends do not (they are optimistic rows).
   const arrival = useArrival(!loading);
   const isNew = useArrivingKeys(loading ? [] : shownMessages.map((m) => m.id));
+  // s07-05: `/groups/<id>#group-message-<id>` (a mention notification, "Your mentions") scrolls to that message once the
+  // thread has loaded. The view holds one page and has no older page to fetch, so a message outside it gets a note.
+  const { t: tm } = useTranslation('group-mentions');
+  const [olderNote, setOlderNote] = useState(false);
+  useEffect(() => {
+    if (loading || typeof window === 'undefined') return;
+    const target = /^#(group-message-[\w-]+)$/.exec(window.location.hash)?.[1];
+    if (!target) return;
+    const el = document.getElementById(target);
+    if (el) {
+      el.scrollIntoView({ block: 'center' });
+      setOlderNote(false);
+    } else setOlderNote(true);
+    // Once per load of this group: later appends must not pull the viewer back.
+  }, [loading, id]);
 
+  // The column's frame is there from the first frame: the header (back link and actions real, the name waiting), the
+  // fixed-height thread with message placeholders at its foot, and the composer holding its place.
   if (loading) {
     return (
-      <div className="flex justify-center py-12">
-        <Spinner />
+      <div className="conversation" style={chatTheme.rootStyle}>
+        <NoGlobe />
+        <GroupHeader
+          group={null}
+          chatRef={chatRef}
+          currentUserId={currentUserId}
+          onLeave={leave}
+          onChanged={thread.reloadGroup}
+        />
+        <div className="conversation__thread" style={chatTheme.wallpaper}>
+          <ConversationThreadSkeleton label={t('loading-messages', { defaultValue: 'Loading messages…' })} />
+        </div>
+        <GroupComposerPending />
       </div>
     );
   }
@@ -85,7 +114,13 @@ export function GroupChatView({ id, currentUserId }: { id: string; currentUserId
   return (
     <div className={cn('conversation', arrival)} style={chatTheme.rootStyle}>
       <NoGlobe />
-      <GroupHeader group={group} chatRef={chatRef} onLeave={leave} />
+      <GroupHeader
+        group={group}
+        chatRef={chatRef}
+        currentUserId={currentUserId}
+        onLeave={leave}
+        onChanged={thread.reloadGroup}
+      />
       <ChatPinnedBar
         chat={chatRef}
         viewerId={currentUserId}
@@ -98,6 +133,13 @@ export function GroupChatView({ id, currentUserId }: { id: string; currentUserId
         className="conversation__thread"
         style={chatTheme.wallpaper}
       >
+        {olderNote && (
+          <p role="status" className="t-meta border-b border-site-border px-4 py-2">
+            {tm('message-older', {
+              defaultValue: 'The message you opened is older than the messages shown here.',
+            })}
+          </p>
+        )}
         <Spine>
           {shownMessages.map((m, i) => (
             <GroupMessageRow
@@ -122,8 +164,9 @@ export function GroupChatView({ id, currentUserId }: { id: string; currentUserId
       {composer.showGifPicker && (
         <div className="border-t border-site-border p-2">
           <GifPicker
-            onSelect={(url) => {
+            onSelect={({ url, description }) => {
               composer.setGifUrl(url);
+              composer.setGifAlt(description);
               composer.setShowGifPicker(false);
             }}
             onClose={() => composer.setShowGifPicker(false)}
@@ -144,9 +187,17 @@ export function GroupChatView({ id, currentUserId }: { id: string; currentUserId
       {(composer.imageUrls.length > 0 || composer.gifUrl) && (
         <PendingMedia
           imageUrls={composer.imageUrls}
+          imageAlts={composer.imageAlts.alts}
+          missingAlts={composer.imageAlts.missing}
+          onSetAlt={composer.imageAlts.setAlt}
           gifUrl={composer.gifUrl}
+          gifAlt={composer.gifAlt}
+          onGifAltChange={composer.setGifAlt}
           onRemoveImage={(url) => composer.setImageUrls((prev) => prev.filter((u) => u !== url))}
-          onRemoveGif={() => composer.setGifUrl(null)}
+          onRemoveGif={() => {
+            composer.setGifUrl(null);
+            composer.setGifAlt('');
+          }}
         />
       )}
 
@@ -155,6 +206,7 @@ export function GroupChatView({ id, currentUserId }: { id: string; currentUserId
         group={group}
         chatRef={chatRef}
         appendMessages={appendMessages}
+        currentUserId={currentUserId}
       />
 
       <ChatPlusHost viewerId={currentUserId} />

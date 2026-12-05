@@ -7,9 +7,9 @@
  * caused; that happens server-side in POST /api/admin/appeals/$id.
  */
 
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { createFileRoute } from '@tanstack/react-router';
 import { useCallback, useEffect, useState } from 'react';
-import { formatDistanceToNow } from 'date-fns';
 import { Gavel, ShieldCheck, ShieldX, Clock } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { useTranslation } from 'react-i18next';
@@ -17,17 +17,18 @@ import { PageLayout } from '@/components/feed/PageLayout';
 import type { TabItem } from '@/components/ui/tabs';
 import { PageTabs } from '@/components/feed/PageTabs';
 import { AdminBody } from '@/components/admin/AdminBody';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import { decideAdminAppealApi, getAdminAppealsApi } from '@/lib/admin/admin-ops.contract';
 import { useArrival } from '@/components/ui/arrive';
+import { RemovalReviewsPanel } from '@/components/admin/RemovalReviewsPanel';
 import { cn } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 export const Route = createFileRoute('/_site/admin/appeals')({
   head: () => ({ meta: [{ title: 'Strike Appeals | RMH Studios' }] }),
@@ -35,6 +36,8 @@ export const Route = createFileRoute('/_site/admin/appeals')({
 });
 
 type View = 'PENDING' | 'UPHELD' | 'OVERTURNED';
+/** The strike views plus s15-16's "Removal reviews" tab, which has its own panel and queries. */
+type Tab = View | 'REMOVALS';
 
 interface QueueUser {
   id: string;
@@ -60,9 +63,11 @@ interface Appeal {
   decidedBy: QueueUser | null;
 }
 
-function AdminAppealsPage() {
+function AdminAppealsPage() { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('admin');
-  const [view, setView] = useState<View>('PENDING');
+  const refusalText = useRefusalText();
+  const [tab, setTab] = useState<Tab>('PENDING');
+  const view: View = tab === 'REMOVALS' ? 'PENDING' : tab;
   const [items, setItems] = useState<Appeal[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -84,8 +89,8 @@ function AdminAppealsPage() {
   }, []);
 
   useEffect(() => {
-    load(view);
-  }, [view, load]);
+    if (tab !== 'REMOVALS') load(view);
+  }, [tab, view, load]);
 
   const decide = async (id: string, action: 'uphold' | 'overturn') => {
     setBusyId(id);
@@ -97,7 +102,7 @@ function AdminAppealsPage() {
           body: { action, note: notes[id]?.trim() || undefined },
         });
       } catch (e) {
-        toast.error(serverError(e) ?? t('action-failed-appeals', { defaultValue: 'Action failed' }));
+        toast.error(refusalText.maybe(e) ?? t('action-failed-appeals', { defaultValue: 'Action failed' }));
         return;
       }
       toast.success(
@@ -135,6 +140,11 @@ function AdminAppealsPage() {
       icon: ShieldX,
       count: counts.UPHELD || undefined,
     },
+    {
+      id: 'REMOVALS',
+      label: t('appeals-removal-reviews', { defaultValue: 'Removal reviews' }),
+      icon: Gavel,
+    },
   ];
 
   return (
@@ -149,16 +159,25 @@ function AdminAppealsPage() {
     >
       <PageTabs
           tabs={tabs}
-          value={view}
-          onChange={(id) => setView(id as View)}
+          value={tab}
+          onChange={(id) => setTab(id as Tab)}
           aria-label={t('appeals-queue', { defaultValue: 'Strike Appeals' })}
         />
       <AdminBody>
 
-        {loading ? (
-          <div className="flex justify-center py-20">
-            <Spinner />
-          </div>
+        {tab === 'REMOVALS' ? (
+          <RemovalReviewsPanel />
+        ) : loading ? (
+          <AdminRowsSkeleton
+            label={t('appeals-loading', { defaultValue: 'Loading appeals' })}
+            rows={4}
+            lines={['t-meta', 't-body', 't-body']}
+            widths={['30%', '85%', '45%']}
+            lineClassName="mt-2"
+            actions={2}
+            listClassName="divide-y divide-site-border"
+            rowClassName="py-4 first:pt-0 last:pb-0"
+          />
         ) : items.length === 0 ? (
           <EmptyState
             className={arrival}
@@ -181,7 +200,7 @@ function AdminAppealsPage() {
                   <span className="t-meta">
                     {t('issued-ago', {
                       defaultValue: 'issued {{when}}',
-                      when: formatDistanceToNow(new Date(a.createdAt), { addSuffix: true }),
+                      when: fmt.relative(new Date(a.createdAt)),
                     })}
                   </span>
                   {a.appealedAt && (
@@ -189,7 +208,7 @@ function AdminAppealsPage() {
                       ·{' '}
                       {t('appealed-ago', {
                         defaultValue: 'appealed {{when}}',
-                        when: formatDistanceToNow(new Date(a.appealedAt), { addSuffix: true }),
+                        when: fmt.relative(new Date(a.appealedAt)),
                       })}
                     </span>
                   )}

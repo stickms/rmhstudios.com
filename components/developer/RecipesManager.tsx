@@ -1,3 +1,4 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +7,7 @@ import { Pause, Play, Trash2, Workflow } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   MAX_RECIPES,
   type RecipeTrigger,
@@ -14,7 +15,6 @@ import {
   type RecipeView,
 } from '@/lib/developer/recipes';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import {
   createRecipeApi,
   deleteRecipeApi,
@@ -22,7 +22,6 @@ import {
 } from '@/lib/developer/recipes.contract';
 import { recipesQuery } from '@/lib/developer/developer.queries';
 import { useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
 
 interface Options {
   games: { id: string; title: string }[];
@@ -32,6 +31,7 @@ interface Options {
 /** D5 — "when X then Y" recipes, on the /developer page. */
 export function RecipesManager() {
   const { t } = useTranslation('f-devplatform');
+  const refusalText = useRefusalText();
   const queryClient = useQueryClient();
   const query = recipesQuery();
   const { data, isError } = useQuery(query);
@@ -69,7 +69,7 @@ export function RecipesManager() {
       await load();
     } catch (e) {
       toast.error(
-        serverError(e) ||
+        refusalText.maybe(e) ||
           t('recipes-createFailed', { defaultValue: 'Check the recipe fields and try again' }),
       );
     } finally {
@@ -109,7 +109,7 @@ export function RecipesManager() {
         })}
       </p>
 
-      <div className="space-y-3 rounded-site px-4 py-3">
+      <div className="space-y-3 py-3">
         <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -208,11 +208,29 @@ export function RecipesManager() {
       </div>
 
       {recipes === null ? (
-        <Spinner />
+        <ul aria-hidden>
+          {[0, 1].map((i) => (
+            <li key={i} className="rule-row flex items-center gap-3 py-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex h-5 items-center">
+                  <Skeleton className={i ? 'h-3.5 w-32' : 'h-3.5 w-44'} />
+                </div>
+                <div className="flex h-4 items-center">
+                  <Skeleton className="h-3 w-40" />
+                </div>
+                <div className="flex h-4 items-center">
+                  <Skeleton className="h-3 w-24" />
+                </div>
+              </div>
+              <Skeleton className="size-9 shrink-0 pointer-coarse:size-11" />
+              <Skeleton className="size-9 shrink-0 pointer-coarse:size-11" />
+            </li>
+          ))}
+        </ul>
       ) : (
-        <ul className={cn('space-y-3', arrival)}>
+        <ul className={arrival}>
           {recipes.map((r) => (
-            <li key={r.id} className="flex items-center gap-3 rounded-site px-4 py-3">
+            <li key={r.id} className="rule-row flex items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-site-text">{r.name}</p>
                 <p className="text-xs text-site-text-muted">
@@ -220,7 +238,7 @@ export function RecipesManager() {
                 </p>
                 <p className="text-xs text-site-text-muted">
                   {t('recipes-fired', {
-                    defaultValue: 'Fired {{count}} times',
+                    defaultValue_one: 'Fired {{count}} time', defaultValue: 'Fired {{count}} times',
                     count: r.fireCount,
                   })}
                   {r.lastError ? ` · ${r.lastError}` : ''}

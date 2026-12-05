@@ -1,21 +1,28 @@
 /* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
-import { useEffect, useRef, useState, useCallback } from'react';
+import { useRefusalText } from '@/components/errors/useRefusalText';
+import { lazy, Suspense, useEffect, useRef, useState, useCallback } from'react';
 import { useTranslation } from'react-i18next';
 import { Link } from'@tanstack/react-router';
-import { Loader2, Bot, Send, ArrowLeft, Trash2 } from'lucide-react';
+import { Loader2, Bot, Send, ArrowLeft, Trash2, Flag } from'lucide-react';
 import { Button } from'@/components/ui/button';
 import { EmptyState } from'@/components/ui/empty-state';
 import { Spinner } from'@/components/ui/spinner';
 import { useConfirm } from'@/components/ui/confirm-dialog';
 import { liquidVTName } from'@/lib/view-transition';
 import { AI_TIMEOUT_MS, api } from'@/lib/contract/client';
-import { HttpError, serverError } from'@/lib/http';
+import { HttpError } from '@/lib/http';
 import { chatWithPersonaApi, deletePersonaApi, getPersonaApi } from'@/lib/personas/personas.contract';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { AdminModerateButton } from '@/components/moderation/moderation-ui';
 import { NoGlobe } from '@/components/shell/NoGlobe';
 import './conversation/conversation.css';
+import { Textarea } from '@/components/ui/textarea';
+
+// s12-16 member-reports: the dialog carries a zod schema, so it loads only when a member opens it.
+const ReportDialog = lazy(() =>
+ import('@/components/moderation/ReportDialog').then((m) => ({ default: m.ReportDialog })),
+);
 
 interface Msg {
  role: string;
@@ -30,6 +37,8 @@ interface Persona {
  avatarUrl?: string | null;
  chatCount: number;
  isOwner: boolean;
+ /** A moderator took this persona down (only its owner ever loads it). */
+ removedByModerator?: boolean;
  owner: { name: string | null; handle: string | null };
 }
 
@@ -46,7 +55,9 @@ export function PersonaChatColumn({
  initialData?: { persona: Persona; messages: Msg[]; signedIn: boolean } | null;
 }) {
  const { t } = useTranslation('feed');
+ const refusalText = useRefusalText();
  const confirm = useConfirm();
+ const [reporting, setReporting] = useState(false);
  // Seed from the loader when it ran (even a `null`result is a definitive
  // not-found seed) so the column paints immediately without a mount fetch.
  const seeded = useRef(initialData !== undefined);
@@ -112,7 +123,7 @@ export function PersonaChatColumn({
  ...m,
  {
  role:'assistant',
- content: `(${serverError(e) ?? t('chat-error', { defaultValue:'Something went wrong'})})`,
+ content: `(${refusalText.maybe(e) ?? t('chat-error', { defaultValue:'Something went wrong'})})`,
  },
  ]);
  }
@@ -203,6 +214,18 @@ export function PersonaChatColumn({
  <Trash2 aria-hidden />
  </Button>
  )}
+ {signedIn && !persona.isOwner && (
+ <Button
+ variant="ghost"
+ size="icon"
+ onClick={() => setReporting(true)}
+ className="text-site-text-muted"
+ title={t('report-persona', { ns: 'member-reports', defaultValue: 'Report this persona' })}
+ aria-label={t('report-persona', { ns: 'member-reports', defaultValue: 'Report this persona' })}
+ >
+ <Flag aria-hidden />
+ </Button>
+ )}
  {!persona.isOwner && (
  <AdminModerateButton
  entityType="persona"
@@ -215,6 +238,16 @@ export function PersonaChatColumn({
  />
  )}
  </div>
+ {persona.removedByModerator && (
+ <p className="t-body border-b border-site-border px-4 py-3 text-site-text-muted">
+ {t('removed-persona', { ns: 'member-reports', defaultValue: 'Removed by a moderator. Only you can see this persona now, and it cannot be made public again.' })}
+ </p>
+ )}
+ {reporting && (
+ <Suspense fallback={null}>
+ <ReportDialog open onOpenChange={setReporting} entityType="persona" entityId={id} />
+ </Suspense>
+ )}
 
  <div ref={scrollRef} className="conversation__thread flex flex-col gap-3 pt-3">
  {greetingShown && (
@@ -246,7 +279,8 @@ export function PersonaChatColumn({
  <div className="conversation__composer">
  {signedIn ? (
  <div className="flex items-end gap-2">
- <textarea
+ <Textarea
+ dir="auto"
  value={input}
  onChange={(e) => setInput(e.target.value)}
  onKeyDown={(e) => {
@@ -265,7 +299,7 @@ export function PersonaChatColumn({
  })}
  rows={1}
  maxLength={1000}
- className="max-h-32 min-w-0 flex-1 resize-none overflow-y-auto rounded-site surface-field px-3 py-2 text-sm text-site-text placeholder:text-site-text-muted"
+ className="max-h-32 min-w-0 flex-1 resize-none"
  style={{ minHeight: '42px' }}
  />
  <Button
@@ -316,7 +350,7 @@ function Bubble({
  if (from === 'user') {
  return (
  <div className={cn('conversation__mine', className)}>
- <div className="conversation__bubble t-post whitespace-pre-wrap">{children}</div>
+ <div dir="auto" className="conversation__bubble t-post whitespace-pre-wrap">{children}</div>
  </div>
  );
  }
@@ -329,7 +363,7 @@ function Bubble({
  emoji || <Bot className="h-3.5 w-3.5 text-site-text-muted" aria-hidden />
  )}
  </div>
- <div className="conversation__theirs t-post min-w-0 whitespace-pre-wrap text-site-text">
+ <div dir="auto" className="conversation__theirs t-post min-w-0 whitespace-pre-wrap text-site-text">
  {children}
  </div>
  </div>

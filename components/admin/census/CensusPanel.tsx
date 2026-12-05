@@ -6,7 +6,7 @@
  * a third answer, and the one to chase before DT2 drops anything.
  */
 import { useMemo, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { api } from '@/lib/contract/client';
@@ -15,7 +15,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
@@ -67,7 +67,11 @@ export function CensusPanel() {
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const { data, isPending, isError } = useQuery(adminCensusQuery(source === LIVE ? null : source));
+  // Switching the census keeps the last one on screen, dimmed, until the next lands: the controls never unmount.
+  const { data, isPending, isError, isPlaceholderData } = useQuery({
+    ...adminCensusQuery(source === LIVE ? null : source),
+    placeholderData: keepPreviousData,
+  });
   const arrival = useArrival(!isPending);
   const census: Census | null = data?.census ?? null;
   const baseline = data?.baseline ?? null;
@@ -185,7 +189,7 @@ export function CensusPanel() {
     {
       id: 'quiet',
       header: t('census-col-quiet', {
-        defaultValue: '{{days}} days',
+        count: Number(census?.quietDays ?? CENSUS_QUIET_DAYS), defaultValue_one: '{{days}} day', defaultValue: '{{days}} days',
         days: census?.quietDays ?? CENSUS_QUIET_DAYS,
       }),
       render: (r) => (
@@ -276,7 +280,7 @@ export function CensusPanel() {
     {
       id: 'quiet',
       header: t('census-col-quiet', {
-        defaultValue: '{{days}} days',
+        count: Number(census?.quietDays ?? CENSUS_QUIET_DAYS), defaultValue_one: '{{days}} day', defaultValue: '{{days}} days',
         days: census?.quietDays ?? CENSUS_QUIET_DAYS,
       }),
       render: (r) => (
@@ -292,12 +296,12 @@ export function CensusPanel() {
     {
       id: 'tables',
       label: t('census-tab-tables', { defaultValue: 'Tables' }),
-      count: shownTables.length,
+      count: census ? shownTables.length : undefined,
     },
     {
       id: 'products',
       label: t('census-tab-products', { defaultValue: 'Products' }),
-      count: shownProducts.length,
+      count: census ? shownProducts.length : undefined,
     },
   ];
 
@@ -377,7 +381,7 @@ export function CensusPanel() {
           <option value="all">{t('census-filter-all', { defaultValue: 'All' })}</option>
           <option value="quiet">
             {t('census-filter-quiet', {
-              defaultValue: 'Quiet for {{days}} days',
+              count: Number(CENSUS_QUIET_DAYS), defaultValue_one: 'Quiet for {{days}} day', defaultValue: 'Quiet for {{days}} days',
               days: CENSUS_QUIET_DAYS,
             })}
           </option>
@@ -391,11 +395,7 @@ export function CensusPanel() {
         </Button>
       </div>
 
-      {isPending ? (
-        <div className="flex justify-center py-20">
-          <Spinner />
-        </div>
-      ) : isError || !census || !summary || !data ? (
+      {!isPending && (isError || !census || !summary || !data) ? (
         <EmptyState
           className={arrival}
           title={t('census-unavailable', { defaultValue: 'Could not load the census.' })}
@@ -405,8 +405,15 @@ export function CensusPanel() {
           })}
         />
       ) : (
-        // One box so it can fade; it keeps the admin column's section spacing.
-        <div className={cn('space-y-[var(--site-section-gap)]', arrival)}>
+        // Before the first census lands the frame is real (the explanation, the section tabs, the table header and the
+        // notes); only the three data lines and the rows wait.
+        <div
+          className={cn(
+            'space-y-[var(--site-section-gap)] transition-opacity duration-site-fast',
+            isPlaceholderData && 'opacity-60',
+          )}
+          aria-busy={isPending || isPlaceholderData}
+        >
           <div className="space-y-1 border-b border-site-border pb-4">
             <p className="pb-1 t-body text-site-text">
               {t('census-no-last-write', {
@@ -414,6 +421,14 @@ export function CensusPanel() {
                   'Postgres does not record when a table was last written. Every column here is an indirect sign of use; the notes under the list say what each one is.',
               })}
             </p>
+            {!data || !census || !summary ? (
+              <div role="status" aria-label={t('census-loading', { defaultValue: 'Loading the census' })}>
+                <SkeletonText variant="t-body" widths={['72%']} />
+                <SkeletonText variant="t-body" widths={['64%']} />
+                <SkeletonText variant="t-body" widths={['80%']} />
+              </div>
+            ) : (
+            <div className={cn('space-y-1', arrival)}>
             <p className="t-body text-site-text-muted">
               {data.source === 'live'
                 ? t('census-taken-live', {
@@ -466,6 +481,8 @@ export function CensusPanel() {
                 quiet: nf.format(summary.quietProducts),
               })}
             </p>
+            </div>
+            )}
           </div>
 
           <Tabs
@@ -485,6 +502,9 @@ export function CensusPanel() {
                 limit={tableRows.length}
                 empty={t('census-no-tables', { defaultValue: 'No table matches.' })}
                 sortLabel={sortLabel}
+                loading={!census}
+                skeletonRows={10}
+                loadingLabel={t('census-loading-tables', { defaultValue: 'Loading tables' })}
               />
               <section className="border-t border-site-border pt-4 first:border-t-0 first:pt-0">
                 <h2 className="t-heading text-site-text">
@@ -531,7 +551,7 @@ export function CensusPanel() {
                     {t('census-note-verdict-snapshots', {
                       defaultValue:
                         'Active: the newest row or an autoanalyze is inside {{days}} days, or the counters started inside them and show writes. Then, once a stored snapshot is {{days}} days old, the write counter decides: moved since that snapshot is active, unmoved is quiet. Without one, quiet means the counters cover all {{days}} days and show no write, or the newest row is older. Unknown: none of these can be shown.',
-                      days: census.quietDays,
+                      days: census?.quietDays ?? CENSUS_QUIET_DAYS,
                     })}
                   </li>
                 </ul>
@@ -547,6 +567,9 @@ export function CensusPanel() {
                 limit={productRows.length}
                 empty={t('census-no-products', { defaultValue: 'No product matches.' })}
                 sortLabel={sortLabel}
+                loading={!census}
+                skeletonRows={10}
+                loadingLabel={t('census-loading-products', { defaultValue: 'Loading products' })}
               />
               <section className="border-t border-site-border pt-4 first:border-t-0 first:pt-0">
                 <h2 className="t-heading text-site-text">
@@ -555,9 +578,9 @@ export function CensusPanel() {
                 <ul className="mt-2 max-w-2xl space-y-2 t-body text-site-text-muted">
                   <li>
                     {t('census-note-actives', {
-                      defaultValue:
+                      count: Number(census?.activeDays ?? CENSUS_ACTIVE_DAYS), defaultValue_one: 'Actives are distinct signed-in users in the last {{days}} day. Signed-out visitors are not counted anywhere.', defaultValue:
                         'Actives are distinct signed-in users in the last {{days}} days. Signed-out visitors are not counted anywhere.',
-                      days: census.activeDays,
+                      days: census?.activeDays ?? CENSUS_ACTIVE_DAYS,
                     })}
                   </li>
                   <li>

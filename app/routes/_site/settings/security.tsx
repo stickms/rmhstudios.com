@@ -14,11 +14,16 @@ import { accountStandingQuery } from '@/lib/moderation/standing.queries';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { PasskeyManager } from '@/components/site/PasskeyManager';
 import { SignInMethodsPanel } from '@/components/settings/SignInMethodsPanel';
+import { TwoFactorPanel } from '@/components/settings/TwoFactorPanel';
 import { SessionManager } from '@/components/site/SessionManager';
+import { SecurityActivityPanel } from '@/components/settings/SecurityActivityPanel';
 import { AccountStandingPanel } from '@/components/moderation/AccountStandingPanel';
+import { MyReportsPanel } from '@/components/moderation/MyReportsPanel';
+import { RemovalsPanel } from '@/components/moderation/RemovalsPanel';
 import { useSession } from '@/components/Providers';
 import { SettingsPageBody } from '@/components/settings/SettingsSection';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
+import { settingsPending } from '@/components/settings/settings-pending-route';
 
 interface SecuritySearch {
   /** Set by Better Auth when connecting a sign-in method failed (`error` code). */
@@ -30,12 +35,14 @@ export const Route = createFileRoute('/_site/settings/security')({
     error: typeof search.error === 'string' ? search.error.slice(0, 80) : undefined,
   }),
   head: () => ({
-    meta: [{ title: 'Security | RMH Studios' }],
+    meta: [{ title: 'Account security | RMH Studios' }],
   }),
   loader: async ({ context }) => {
     await prefetchRouteQuery(context.queryClient, accountStandingQuery());
     return undefined;
   },
+  // The page's own title and frame while the loader runs (lazy: a pendingComponent is not split from the route).
+  pendingComponent: settingsPending('SecurityPending'),
   component: SecuritySettingsPage,
 });
 
@@ -54,7 +61,6 @@ function SecuritySettingsPage() {
       description={t('security-subtitle-sessions', {
         defaultValue: 'How you sign in, where you are signed in, and your account standing.',
       })}
-      wide
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}
@@ -71,9 +77,13 @@ function SecuritySettingsPage() {
         ) : (
           <>
             <SignInMethodsPanel linkError={linkError} />
+            <TwoFactorPanel />
             <PasskeyManager />
             <SessionManager />
+            <SecurityActivityPanel />
             <AccountStandingPanel />
+            <RemovalsPanel />
+            <MyReportsPanel />
           </>
         )}
       </SettingsPageBody>

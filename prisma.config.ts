@@ -1,6 +1,13 @@
 import path from 'node:path';
 import { defineConfig } from 'prisma/config';
-import 'dotenv/config';
+
+// Loads ./.env like `import 'dotenv/config'` did. Not server/shared/load-env: the Docker `prisma generate` stage copies
+// only this file, so it cannot import anything else from the repo.
+try {
+  process.loadEnvFile();
+} catch (err) {
+  if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+}
 
 /**
  * Prisma CLI config — drives `migrate dev`, `migrate deploy`, `migrate status`

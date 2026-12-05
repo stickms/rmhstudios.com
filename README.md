@@ -18,7 +18,7 @@ presets, 9 locales) alongside real-time multiplayer.
     -   *VELUM 2099* (3D sci-fi action) · *Hearthworks* (cozy town, farming and cooking builder) · *Void Breaker* (brick-breaker) · *Kowloon Knockout* (pixel fighter)
     -   *Synapse Storm* (multiplayer trivia) · *Dream Rift* (co-op bullet hell)
     -   *Daily Puzzles* hub (Lights Out, Alibi, Chainlink, Impostor, Outcast, Spectrum) · *Strategies* (coalition meta-game)
-    -   *Signal Forge*, *Cursed Logic*, *Project Vega* (hidden `/secret/` games), plus *Temple of Joy*, *Neon Driftway*, *House Always Wins*, *Laundry Sort*, *Versecraft*, and more
+    -   *Signal Forge*, *Cursed Logic*, *Project Vega* (listed library games), plus *Temple of Joy*, *Neon Driftway*, *House Always Wins*, *Laundry Sort*, *Versecraft*, and more
 -   **Apps**: RMHTube (watch videos in sync), RMHMusic (learn piano and guitar), RMHType (typing races), RMHStudy (synced Pomodoro rooms), RMHCode (installable coding CLI + tokens), RMHLadder (early-career job board), plus the RMHVibe / Creator Studio AI page builder.
 -   **Social & Economy**: Social feed (RMHarks), messaging & group chats, communities, profiles, achievements/quests, a coin economy (wallet, shop, market, staking, battle pass, tips), tournaments/ranked/wager, and Stripe-backed memberships.
 -   **Authentication (RMH Auth)**: Secure login powered by Better Auth — Discord and GitHub OAuth plus passkeys and email/password (Google sign-in is switched off).
@@ -59,7 +59,7 @@ bot); **Go** runs the status dashboard and the asset streamer. All container por
 | `rmhbox` | 7676 | Party-game lobby hub (Socket.IO) |
 | `rmhtube` | 7003 | Watch-together hub (Socket.IO) |
 | `ladder-worker` | — | RMHLadder job-discovery cron (pg-boss queue `ladder.pipeline`) |
-| `homes-worker` | — | RMHHomes listings-scraper cron (pg-boss queue `homes.scrape`) |
+| `medschools-worker` | — | RMH Med Schools CycleTrack ingest (pg-boss queues `medschools.cycletrack`, `medschools.backfill`) |
 | `jobs` | — | Durable async backbone (pg-boss): progression, event reminders, weekly digest, the ported Go workers and the Discord bot |
 
 **Go services** (`go-services/`)
@@ -110,7 +110,7 @@ streams from locally.
 ├── hooks/                # Custom React hooks
 ├── prisma/               # Database schema (234 models) and migrations
 ├── data/                 # Static JSON (RMHBox content packs, library metadata)
-├── scripts/              # Utility scripts (seeding, i18n pipeline, OG/icon gen, ladder/news pipelines)
+├── scripts/              # Utility scripts (seeding, i18n pipeline, OG/icon gen, ladder pipeline)
 ├── public/               # Static assets (images, sprites, music)
 ├── deploy/               # Apache vhosts, blue/green hotswap, Postgres/backups, Terraform DNS, runbooks
 ├── testing/              # Vitest test files
@@ -157,7 +157,7 @@ SOCKET_CORS_ORIGIN=http://localhost:7005
     pnpm run db:push
     ```
 
-3.  Run the development server (runs Vite plus the socket/rmhbox/rmhtube hubs and the ladder/homes/jobs workers concurrently):
+3.  Run the development server (runs Vite plus the socket/rmhbox/rmhtube hubs and the ladder/medschools/jobs workers concurrently):
     ```bash
     pnpm dev
     ```

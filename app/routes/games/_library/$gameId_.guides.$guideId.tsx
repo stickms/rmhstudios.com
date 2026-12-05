@@ -9,6 +9,7 @@ import { getGuide } from '@/lib/games/meta.server';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 import { articleSchema, breadcrumbSchema, jsonLdScript } from '@/lib/schema';
 import { GAMES_INDEX_PATH } from '@/lib/seo-catalog';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 interface GuidePayload {
   gameId: string;
@@ -52,7 +53,8 @@ export const Route = createFileRoute('/games/_library/$gameId_/guides/$guideId')
     const game = games.find((g) => g.id === params.gameId);
     const path = `/games/${params.gameId}/guides/${params.guideId}`;
 
-    if (!guide || !guide.published) {
+    // A guide a moderator removed is shown to its author only, and never indexed (s14-08).
+    if (!guide || !guide.published || guide.removed) {
       return {
         meta: [
           { title: guide ? `${guide.title} (draft) | RMH Studios` : 'New guide | RMH Studios' },
@@ -105,6 +107,7 @@ export const Route = createFileRoute('/games/_library/$gameId_/guides/$guideId')
   },
   loader: ({ params }) => fetchGuide({ data: { gameId: params.gameId, guideId: params.guideId } }),
   component: GuidePage,
+  pendingComponent: gamePagePending('GuidePending'),
 });
 
 function GuidePage() {

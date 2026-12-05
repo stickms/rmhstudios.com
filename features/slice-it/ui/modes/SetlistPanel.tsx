@@ -68,6 +68,7 @@ import {
 import { searchSongsApi } from '@features/slice-it/engine/play.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 const LIKED_ID = 'liked';
 
 interface SetlistPanelProps {
@@ -85,7 +86,7 @@ interface RunProgress {
   score: number;
 }
 
-export function SetlistPanel({ engine, onPlay, onBack }: SetlistPanelProps) {
+export function SetlistPanel({ engine, onPlay, onBack }: SetlistPanelProps) { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('r-slice-it');
   const [index, setIndex] = React.useState<SetlistIndex | null>(null);
   const [open, setOpen] = React.useState<ResolvedSetlist | null>(null);
@@ -356,7 +357,7 @@ export function SetlistPanel({ engine, onPlay, onBack }: SetlistPanelProps) {
             </span>
           )}
           <span className="ml-auto text-sm font-black tabular-nums text-slice-text">
-            {progress.score.toLocaleString()}
+            {fmt.number(progress.score)}
           </span>
         </div>
       )}
@@ -391,7 +392,7 @@ export function SetlistPanel({ engine, onPlay, onBack }: SetlistPanelProps) {
               <div className="text-[10px] font-bold uppercase tracking-widest text-slice-text-muted">
                 {index?.liked
                   ? t('setlist-liked-count', {
-                      defaultValue: '{{count}} tracks',
+                      defaultValue_one: '{{count}} track', defaultValue: '{{count}} tracks',
                       count: index.liked.songCount,
                     })
                   : t('setlist-liked-hint', { defaultValue: 'Like songs to fill this' })}
@@ -413,7 +414,7 @@ export function SetlistPanel({ engine, onPlay, onBack }: SetlistPanelProps) {
               indexArrival,
             )}
           >
-            <Input
+            <Input aria-label={t('field-setlist-name', { defaultValue: 'New setlist name' })}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               maxLength={80}
@@ -593,7 +594,7 @@ export function SetlistPanel({ engine, onPlay, onBack }: SetlistPanelProps) {
           {open.isOwner && (
             <div className={cn('neumorphic rounded-3xl p-4 flex flex-col gap-3', openArrival)}>
               <div className="flex flex-wrap items-center gap-3">
-                <Input
+                <Input aria-label={t('field-setlist-search', { defaultValue: 'Search tracks to add' })}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => {

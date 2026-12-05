@@ -4,14 +4,14 @@
  * Review pending driver applications (vehicle details + self-reported licence
  * number) and approve or reject.
  */
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { createFileRoute } from '@tanstack/react-router';
 import { useCallback, useEffect, useState } from 'react';
-import { formatDistanceToNow } from 'date-fns';
 import { Car, Check, X, MapPin, Route as RouteIcon } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { useTranslation } from 'react-i18next';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { Button } from '@/components/ui/button';
 import { SearchField } from '@/components/ui/search-field';
 import { Badge } from '@/components/ui/badge';
@@ -24,7 +24,7 @@ import { UserAvatar } from '@/components/ui/UserAvatar';
 import { rideClassName } from '@/lib/rideshare/classes';
 import { formatDistance, formatUsd } from '@/lib/rideshare/geo';
 import { api } from '@/lib/contract/client';
-import { HttpError, serverError } from '@/lib/http';
+import { HttpError } from '@/lib/http';
 import {
   adminDecideDriverApplicationApi,
   adminListDriverApplicationsApi,
@@ -32,6 +32,8 @@ import {
 } from '@/lib/rideshare/rideshare.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { Handle } from '@/components/ui/handle';
 
 export const Route = createFileRoute('/_site/admin/rideshare')({
   head: () => ({ meta: [{ title: 'Rideshare Applications | RMH Studios' }] }),
@@ -124,8 +126,9 @@ function appStatusLabel(status: Status, t: TFn): string {
   }
 }
 
-function AdminRidesharePage() {
+function AdminRidesharePage() { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('admin');
+  const refusalText = useRefusalText();
   const [view, setView] = useState<View>('applications');
   const [status, setStatus] = useState<Status>('PENDING');
   const [items, setItems] = useState<Application[]>([]);
@@ -192,7 +195,7 @@ function AdminRidesharePage() {
     } catch (e) {
       toast.error(
         e instanceof HttpError
-          ? serverError(e) || t('action-failed', { defaultValue: 'Action failed.' })
+          ? refusalText.maybe(e) || t('action-failed', { defaultValue: 'Action failed.' })
           : t('something-went-wrong', { defaultValue: 'Something went wrong.' }),
       );
     } finally {
@@ -239,7 +242,16 @@ function AdminRidesharePage() {
         />
 
         {loading ? (
-          <div className="flex justify-center py-16"><Spinner /></div>
+          <AdminRowsSkeleton
+            label={t('applications-loading', { defaultValue: 'Loading applications' })}
+            rows={3}
+            lines={['t-body', 't-body', 't-label', 't-body', 't-body']}
+            widths={['10rem', '8rem', '5rem', '60%', '50%']}
+            avatar={40}
+            actions={2}
+            listClassName="divide-y divide-site-border"
+            rowClassName="py-4 first:pt-0 last:pb-0"
+          />
         ) : items.length === 0 ? (
           <EmptyState
             className={arrival}
@@ -256,12 +268,12 @@ function AdminRidesharePage() {
                     <div>
                       <p className="t-body font-semibold text-site-text">{app.user.name ?? t('unknown', { defaultValue: 'Unknown' })}</p>
                       <p className="t-body text-site-text-muted">
-                        {app.user.handle ? `@${app.user.handle}` : app.user.email ?? app.user.id}
+                        {app.user.handle ? <Handle handle={app.user.handle} /> : app.user.email ?? app.user.id}
                       </p>
                     </div>
                   </div>
                   <span className="t-meta">
-                    {formatDistanceToNow(new Date(app.createdAt), { addSuffix: true })}
+                    {fmt.relative(new Date(app.createdAt))}
                   </span>
                 </div>
 
@@ -297,7 +309,7 @@ function AdminRidesharePage() {
                   <div className="mt-3">
                     {rejecting === app.id ? (
                       <div className="space-y-2">
-                        <Textarea
+                        <Textarea aria-label={t('field-rejection-reason', { defaultValue: 'Reason for rejection' })}
                           value={reason}
                           onChange={(e) => setReason(e.target.value)}
                           rows={2}
@@ -366,7 +378,7 @@ function RideHistory({
   onStatus: (s: 'ALL' | RideStatus) => void;
   query: string;
   onQuery: (q: string) => void;
-}) {
+}) { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('admin');
   const arrival = useArrival(!loading);
   return (
@@ -389,7 +401,15 @@ function RideHistory({
       />
 
       {loading ? (
-        <div className="flex justify-center py-16"><Spinner /></div>
+        <AdminRowsSkeleton
+          label={t('rides-loading', { defaultValue: 'Loading rides' })}
+          rows={4}
+          lines={['t-body', 't-body', 't-body']}
+          widths={['10rem', '8rem', '70%']}
+          avatar={36}
+          listClassName="divide-y divide-site-border"
+          rowClassName="py-4 first:pt-0 last:pb-0"
+        />
       ) : rides.length === 0 ? (
         <EmptyState className={arrival} icon={MapPin} title={t('no-rides-found', { defaultValue: 'No rides found.' })} />
       ) : (
@@ -403,7 +423,7 @@ function RideHistory({
                     <div className="min-w-0">
                       <p className="t-body font-semibold text-site-text">{ride.rider?.name ?? t('unknown-rider', { defaultValue: 'Unknown rider' })}</p>
                       <p className="t-body text-site-text-muted">
-                        {ride.rider?.handle ? `@${ride.rider.handle}` : ride.rider?.email ?? '—'}
+                        {ride.rider?.handle ? <Handle handle={ride.rider.handle} /> : ride.rider?.email ?? '—'}
                       </p>
                     </div>
                   </div>
@@ -439,7 +459,7 @@ function RideHistory({
                     {ride.driver ? t('driver-name', { name: ride.driver.name ?? t('unknown', { defaultValue: 'Unknown' }), defaultValue: 'Driver: {{name}}' }) : t('no-driver-matched', { defaultValue: 'No driver matched' })}
                   </span>
                   <span className="ms-auto">
-                    {formatDistanceToNow(new Date(ride.scheduledFor ?? ride.requestedAt), { addSuffix: true })}
+                    {fmt.relative(new Date(ride.scheduledFor ?? ride.requestedAt))}
                   </span>
                 </div>
               </li>

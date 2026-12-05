@@ -5,12 +5,14 @@ import {
   Briefcase,
   Car,
   CarFront,
+  GraduationCap,
   Shirt,
   UtensilsCrossed,
   type LucideIcon,
 } from 'lucide-react';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { HubLinkRow } from '@/components/feed/HubLinkRow';
+import { Cells } from '@/components/ui/rules';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 /**
@@ -38,7 +40,7 @@ type ServiceTab = (typeof SERVICE_TABS)[number];
 
 /** What every service row has. */
 interface ServiceBase {
-  id: ServiceTab;
+  id: ServiceTab | 'medschools';
   icon: LucideIcon;
   /** English default for the label. */
   name: string;
@@ -104,6 +106,16 @@ const SERVICES: ServiceDef[] = [
     desc: 'A molecular-gastronomy restaurant in a decommissioned Göteborg rebar foundry — nine spherified courses, read off a glass globe you turn with a finger.',
   },
   {
+    id: 'medschools',
+    panel: 'summary',
+    icon: GraduationCap,
+    href: '/med',
+    navKey: 'nav-rmh-medschools',
+    name: 'RMH Med Schools',
+    descKey: 'services-medschools-desc',
+    desc: 'Med school application cycles by school: reported interview invites and decisions, past cycles and interview questions.',
+  },
+  {
     id: 'cars',
     panel: 'cars',
     icon: CarFront,
@@ -120,6 +132,8 @@ const SERVICES: ServiceDef[] = [
 ];
 
 export const Route = createFileRoute('/_site/services/')({
+  // Static text and links: the first load ships no JavaScript (lib/static-document.ts).
+  staticData: { staticDocument: true },
   head: () => ({
     meta: buildMeta({
       title: 'Services | RMH Studios',
@@ -153,13 +167,13 @@ function ServicesPage() {
         defaultValue: 'Housing, career, and transportation tools built around the community.',
       })}
     >
-      <ul className="space-y-3 px-4 pt-4 pb-12">
+      <Cells columns={2} className="pt-4 pb-12">
         {SERVICES.map((service) => (
-          <li key={service.id}>
+          <li key={service.id} className="flex">
             <ServiceRow service={service} />
           </li>
         ))}
-      </ul>
+      </Cells>
     </PageLayout>
   );
 }
@@ -169,7 +183,7 @@ function ServicesPage() {
  * strings the old panels shipped in every locale. A computed key is only safe
  * where the key already exists (the nav strings and the summaries'
  * `descKey`s); the ones new to this page are spelled out, because
- * `i18next-parser` cannot see through a computed key and it would never reach
+ * `i18next-cli` cannot see through a computed key and it would never reach
  * `locales/` otherwise.
  */
 function ServiceRow({ service }: { service: ServiceDef }) {
@@ -178,14 +192,22 @@ function ServiceRow({ service }: { service: ServiceDef }) {
   const name =
     service.id === 'restaurant'
       ? t('services-restaurant-name', { defaultValue: 'Rebar & Rutabaga' })
-      : service.panel === 'summary'
+      : service.id === 'medschools'
+        ? t('nav-rmh-medschools', { ns: 'feed', defaultValue: 'RMH Med Schools' })
+        : service.panel === 'summary'
         ? t(service.navKey, { ns: 'feed', defaultValue: service.name })
         : service.panel === 'cars'
           ? t('services-cars-tab', { defaultValue: 'RMH Cars' })
           : t('services-fashion-tab', { defaultValue: 'RMH Fashion' });
 
   const desc =
-    service.panel === 'summary'
+    service.id === 'medschools'
+      ? t('services-medschools-desc', {
+          ns: 'feed',
+          defaultValue:
+            'Med school application cycles by school: reported interview invites and decisions, past cycles and interview questions.',
+        })
+      : service.panel === 'summary'
       ? t(service.descKey, { defaultValue: service.desc })
       : service.panel === 'cars'
         ? t('services-cars-desc', {

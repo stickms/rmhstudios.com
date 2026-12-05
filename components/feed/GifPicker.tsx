@@ -5,9 +5,13 @@ import type { KlipyGif } from'@/lib/klipy.server';
 import { buildGifSearchPath } from'@/lib/gif-search';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { prefillGifAlt, type GifSelection } from '@/lib/feed/gif-alt';
+import { IconButton } from '@/components/ui/icon-button';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface GifPickerProps {
- onSelect: (url: string) => void;
+ /** The GIF's URL and the provider's description of it (already cleaned and capped; '' when it sent none). */
+ onSelect: (selection: GifSelection) => void;
  onClose?: () => void;
  className?: string;
  /** Pre-filled search (the `/gif cats` slash command). */
@@ -75,23 +79,20 @@ export function GifPicker({ onSelect, onClose, className ='', initialQuery ='', 
  if (error ==='unavailable') return unavailable; // feature off → hide entirely, or say so
 
  return (
- <div className={`surface-card rounded-site p-4 ${className}`}>
+ <div className={`p-4 ${className}`}>
  <div className="flex items-center justify-between gap-2 mb-2">
  <div className="relative flex-1">
- <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-site-text-muted"/>
- <input
+ <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-site-text-muted"/>
+ <input aria-label={t('field-search-gifs', { defaultValue: 'Search GIFs' })}
  autoFocus
  value={query}
  onChange={(e) => setQuery(e.target.value)}
  placeholder={t('gif-search-placeholder', { defaultValue:'Search GIFs...'})}
- className="w-full surface-field text-site-text placeholder:text-site-text-muted text-sm rounded-site-sm pl-9 pr-3 py-2 outline-none focus:border-site-accent transition-colors"
+ className="w-full surface-field text-site-text placeholder:text-site-text-muted text-sm rounded-site-sm ps-9 pe-3 py-2 outline-none focus:border-site-accent transition-colors"
  />
  </div>
  {onClose && (
- <button type="button"onClick={onClose} aria-label={t('close', { defaultValue:'Close'})}
- className="p-2 rounded-full text-site-text-muted hover:text-site-text hover:bg-site-surface-hover transition-colors">
- <X className="w-4 h-4"/>
- </button>
+ <IconButton icon={X} label={t('close', { defaultValue:'Close'})} size="icon-sm" className="rounded-full"onClick={onClose} />
  )}
  </div>
 
@@ -112,7 +113,7 @@ export function GifPicker({ onSelect, onClose, className ='', initialQuery ='', 
  <button
  key={g.id}
  type="button"
- onClick={() => { onSelect(g.url); onClose?.(); }}
+ onClick={() => { onSelect({ url: g.url, description: prefillGifAlt(g.description) }); onClose?.(); }}
  className={cn(
  'block rounded-site-sm overflow-hidden border border-site-border hover:border-site-accent transition-colors',
  isNew(g.id) && ARRIVE,
@@ -124,14 +125,14 @@ export function GifPicker({ onSelect, onClose, className ='', initialQuery ='', 
  </div>
  {loading && (
  <div className="grid grid-cols-2 gap-1 mt-1">
- <div className="h-24 rounded-site-sm bg-site-surface animate-pulse"/>
- <div className="h-24 rounded-site-sm bg-site-surface animate-pulse"/>
+ <Skeleton className="h-24" />
+ <Skeleton className="h-24" />
  </div>
  )}
  <div ref={sentinelRef} className="h-2"/>
  </div>
 
- <div className="pt-1.5 text-micro text-site-text-muted text-right">
+ <div className="pt-1.5 text-micro text-site-text-muted text-end">
  {t('powered-by-klipy', { defaultValue:'Powered by KLIPY'})}
  </div>
  </div>

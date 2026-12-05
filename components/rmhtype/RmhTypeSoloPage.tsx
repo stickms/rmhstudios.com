@@ -5,23 +5,52 @@
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { Copy, RotateCcw, Sparkles, Trophy, User } from 'lucide-react';
+import { Copy, RotateCcw, Sparkles, Swords, Trophy, User } from 'lucide-react';
 import { connectToRmhType, emit } from '@/lib/rmhtype/socket';
 import { useRmhTypeStore } from '@/lib/rmhtype/store';
 import { C2S } from '@/lib/rmhtype/events';
 import { toast } from '@/lib/shared/app-toast';
 import RmhTypeHeader from '@/components/rmhtype/RmhTypeHeader';
 import type { Difficulty, PassageLength } from '@/lib/rmhtype/types';
-import { useRouter } from '@tanstack/react-router';
+import { Link, useRouter, useSearch } from '@tanstack/react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SoloSourcePicker, SourcePracticeNote } from '@/components/rmhtype/SoloSourcePicker';
 import { autoIndent, backspaceIndent, type SoloSource } from '@/lib/rmhtype/sources';
 import { formatSoloResult } from '@/lib/rmhtype/result-text';
+import { RunReasonLine } from '@/components/rmhtype/RunReasonLine';
 import { isTypingTarget } from '@/lib/shortcuts/registry';
 import { useArrival } from '@/components/ui/arrive';
+import { GHOST_STEP_MS, buildSamples, ghostPositionAt, textPassageId } from '@/lib/rmhtype/ghost';
+import {
+  RMHTYPE_GHOST_KEY,
+  RMHTYPE_TEXTS_KEY,
+  recordKeyStats,
+  recordRmhTypeTextRun,
+  rmhTypeChallengesQuery,
+  rmhTypeGhostQuery,
+  rmhTypeTextQuery,
+} from '@/lib/rmhtype/rmhtype.queries';
+import type { RmhTypeGhost } from '@/lib/rmhtype/ghost.contract';
+import { createKeyStatAccumulator } from '@/lib/rmhtype/keystats';
+import { buildKeyStatsBody } from '@/lib/rmhtype/record-keystats';
+import { readLayoutPref } from '@/lib/rmhtype/layout-pref';
+import { RecordKeyStatsSwitch } from '@/components/rmhtype/RecordKeyStatsSwitch';
+import {
+  ChallengeRaceResult,
+  ChallengeRacingNote,
+  GhostRacingNote,
+  GhostResultLine,
+  GhostSwitch,
+} from '@/components/rmhtype/GhostControls';
+import { ChallengeDialog } from '@/components/rmhtype/ChallengeDialog';
+import { useRefusalText } from '@/components/errors/useRefusalText';
+import { isChallengeablePassage } from '@/lib/rmhtype/challenges';
+import { MIN_GHOST_ACCURACY } from '@/lib/rmhtype/ghost';
 
 export default function RmhTypeSolo() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const soloPassage = useRmhTypeStore((s) => s.soloPassage);
   const passageArrival = useArrival(!!soloPassage);
   const soloPassageId = useRmhTypeStore((s) => s.soloPassageId);
@@ -31,6 +60,9 @@ export default function RmhTypeSolo() {
   const settings = useRmhTypeStore((s) => s.settings);
   const updateSettings = useRmhTypeStore((s) => s.updateSettings);
   const connectionStatus = useRmhTypeStore((s) => s.connectionStatus);
+  const soloChallenge = useRmhTypeStore((s) => s.soloChallenge);
+  const soloChallengeResult = useRmhTypeStore((s) => s.soloChallengeResult);
+  const soloChallengeRefusal = useRmhTypeStore((s) => s.soloChallengeRefusal);
 
   const [soloDifficulty, setSoloDifficulty] = useState<Difficulty>(settings.soloDifficulty);
   const [soloLength, setSoloLength] = useState<PassageLength>(settings.soloPassageLength);
@@ -42,10 +74,54 @@ export default function RmhTypeSolo() {
 
   const { t } = useTranslation("c-rmhtype");
 
+  // `?text=<id>`: one of the member's saved texts (s10-05). One read by id; the list is never fetched here.
+  const { text: textId, challenge: challengeId } = useSearch({ strict: false }) as { text?: string; challenge?: string };
+  // `?challenge=<id>` (s11-12): a challenge the member received. The server checks it is theirs, claims it once and
+  // sends the passage and the challenger's ghost; this page only asks, after an explicit Start (one attempt).
+  const refusalText = useRefusalText();
+  const challengeList = useQuery({
+    ...rmhTypeChallengesQuery(),
+    enabled: challengeId !== undefined && !started,
+    retry: false,
+  });
+  const challengeRow = challengeList.data?.received.find((r) => r.id === challengeId && r.status === 'pending');
+  const [challengeOpen, setChallengeOpen] = useState(false);
+  // Leaving a challenge race that is still running (navigating away) is the "Did not finish" the server settles.
+  const inChallengeRef = useRef(false);
+  inChallengeRef.current = challengeId !== undefined && started && !soloResult;
+  useEffect(
+    () => () => {
+      if (inChallengeRef.current) emit(C2S.ROOM_LEAVE);
+    },
+    [],
+  );
+  const textQuery = useQuery(rmhTypeTextQuery(textId ?? '', textId !== undefined));
+  const [textRun, setTextRun] = useState(false);
+  const textStartedRef = useRef<string | null>(null);
+  // The ghost as it was when the run began, so the finish line compares with the best that was raced.
+  const ghostRef = useRef<RmhTypeGhost | null>(null);
+  const resultGhostRef = useRef<RmhTypeGhost | null>(null);
+
   const [typedText, setTypedText] = useState('');
   const [startTime, setStartTime] = useState<number | null>(null);
   const [finished, setFinished] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  // The run's own clock, for the ghost: when the passage arrived and when the typed length changed.
+  // Counters over time, never keys (a ghost is positions only; lib/rmhtype/ghost.ts).
+  const runStartRef = useRef(0);
+  const marksRef = useRef<Array<[number, number]>>([]);
+  const [, setGhostTick] = useState(0);
+  // Per-key counters for the key statistics: folded in by the typing handler, sent once when the run finishes.
+  // Three counters per key and no order (lib/rmhtype/keystats.ts).
+  const keyStatsRef = useRef(createKeyStatAccumulator());
+  const lastKeyAtRef = useRef<number | null>(null);
+  // A generated practice test (from the progress page) runs here without the server: practice, never on the boards.
+  const pendingPractice = useRmhTypeStore((s) => s.pendingPractice);
+  const [customRun, setCustomRun] = useState(false);
+  const customTextRef = useRef('');
+  // Code, and a saved text with line breaks, are typed in a textarea with Enter and indentation handled.
+  const codeLike = source === 'code' || ((textRun || !!soloChallenge) && !!soloPassage?.includes('\n'));
+  const [tabHidden, setTabHidden] = useState(false);
   const passageRef = useRef<HTMLDivElement>(null);
 
   // Connect on mount (but don't auto-start)
@@ -99,11 +175,60 @@ export default function RmhTypeSolo() {
       setTypedText('');
       setStartTime(null);
       setFinished(false);
+      runStartRef.current = Date.now();
+      marksRef.current = [];
+      keyStatsRef.current.reset();
+      lastKeyAtRef.current = null;
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [soloPassage, soloResult]);
 
+  // Pick up a practice test handed over by the progress page.
+  useEffect(() => {
+    if (!pendingPractice) return;
+    const store = useRmhTypeStore.getState();
+    store.setPendingPractice(null);
+    store.clearSolo();
+    customTextRef.current = pendingPractice;
+    setCustomRun(true);
+    setTextRun(false);
+    setStarted(true);
+    store.setSoloPassage('custom-practice', pendingPractice);
+  }, [pendingPractice]);
+
+  // Start a saved text once it has loaded. Unranked, scored here like a pasted test, and recorded once at the end.
+  useEffect(() => {
+    const body = textQuery.data?.text.body;
+    if (!textId || body === undefined || textStartedRef.current === textId) return;
+    textStartedRef.current = textId;
+    const store = useRmhTypeStore.getState();
+    store.setPendingPractice(null);
+    store.clearSolo();
+    customTextRef.current = body;
+    setCustomRun(true);
+    setTextRun(true);
+    setStarted(true);
+    store.setSoloPassage(textPassageId(textId), body);
+  }, [textId, textQuery.data]);
+
+  const handleChallengeStart = useCallback(() => {
+    if (!challengeId) return;
+    setCustomRun(false);
+    setTextRun(false);
+    useRmhTypeStore.getState().clearSolo();
+    setStarted(true);
+    emit(C2S.SOLO_START, { challengeId });
+  }, [challengeId]);
+
+  const leaveChallenge = useCallback(() => {
+    if (inChallengeRef.current) emit(C2S.ROOM_LEAVE);
+    useRmhTypeStore.getState().clearSolo();
+    void router.navigate({ to: '/rmhtype/challenges' });
+  }, [router]);
+
   const handleSoloStart = useCallback(() => {
+    setCustomRun(false);
+    setTextRun(false);
     updateSettings({ soloDifficulty, soloPassageLength: soloLength });
     useRmhTypeStore.getState().clearSolo();
     setStarted(true);
@@ -118,7 +243,7 @@ export default function RmhTypeSolo() {
   const handleTyping = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (!soloPassage || finished) return;
     let value = e.target.value;
-    if (source === 'code') {
+    if (codeLike) {
       value = backspaceIndent(soloPassage, typedText, value);
       value = autoIndent(soloPassage, value);
     }
@@ -126,21 +251,91 @@ export default function RmhTypeSolo() {
     // Start timer on first keystroke
     if (!startTime) setStartTime(Date.now());
 
+    // Fold a single appended character into the key counters (no extra listener; pastes and edits are skipped).
+    const now = performance.now();
+    if (value.length === typedText.length + 1 && value.startsWith(typedText)) {
+      const expected = soloPassage.charAt(typedText.length);
+      keyStatsRef.current.record(
+        expected,
+        lastKeyAtRef.current === null ? 0 : now - lastKeyAtRef.current,
+        value.charAt(value.length - 1) === expected,
+      );
+    }
+    lastKeyAtRef.current = now;
+
     setTypedText(value);
+    const elapsed = Date.now() - runStartRef.current;
+    marksRef.current.push([elapsed, value.length]);
 
     // Check if finished
     if (value.length >= soloPassage.length) {
       setFinished(true);
       const errors = [...value].filter((c, i) => c !== soloPassage[i]).length;
 
+      // One request per finished run, honouring the switch; a failure is silent and never retried.
+      const body = buildKeyStatsBody({
+        enabled: useRmhTypeStore.getState().settings.recordKeyStats,
+        finished: true,
+        aggregates: keyStatsRef.current.snapshot(),
+        layout: readLayoutPref(),
+      });
+      if (body) recordKeyStats(body).catch(() => undefined);
+
+      if (customRun) {
+        // A practice test is not a server passage: score it here and keep it off the boards.
+        const timeMs = Math.max(1, Date.now() - (startTime ?? Date.now()));
+        const correct = value.length - errors;
+        const wpm = Math.min(300, Math.round((correct / 5 / (timeMs / 60000)) * 10) / 10);
+        const accuracy = Math.round((correct / Math.max(1, value.length)) * 1000) / 10;
+        useRmhTypeStore.getState().setSoloResult({
+          wpm,
+          accuracy,
+          timeMs,
+          timedOut: false,
+          scorePosted: false,
+          practice: true,
+        });
+        if (textRun && textId) {
+          // A saved text: one write for the finished run, scored here and re-checked by the server against the
+          // stored body. It reaches no board. The ghost shown on the result is the best that was raced.
+          resultGhostRef.current = ghostRef.current;
+          recordRmhTypeTextRun(textId, { wpm, accuracy, timeMs, typedLength: value.length, samples: buildSamples(marksRef.current, elapsed) })
+            .then(() =>
+              Promise.all([
+                queryClient.invalidateQueries({ queryKey: [...RMHTYPE_GHOST_KEY, textPassageId(textId)] }),
+                queryClient.invalidateQueries({ queryKey: RMHTYPE_TEXTS_KEY }),
+              ]),
+            )
+            .catch(() => toast.error(t('run-not-saved', { ns: 'type-texts', defaultValue: 'This run could not be saved to your text.' })));
+        }
+        return;
+      }
+
       emit(C2S.SOLO_FINISH, {
         position: value.length,
         errors,
+        // The coarse progress curve the server may keep as this passage's ghost.
+        samples: buildSamples(marksRef.current, elapsed),
       });
     }
-  }, [soloPassage, soloPassageId, finished, startTime, source, typedText]);
+  }, [soloPassage, soloPassageId, finished, startTime, codeLike, typedText, customRun, textRun, textId, queryClient, t]);
 
   const handleRetry = useCallback(() => {
+    // A challenge is one attempt: there is no retry, only the way back to the list.
+    if (challengeId) {
+      leaveChallenge();
+      return;
+    }
+    if (customRun) {
+      // The same practice text again.
+      const store = useRmhTypeStore.getState();
+      store.clearSolo();
+      setTypedText('');
+      setStartTime(null);
+      setFinished(false);
+      store.setSoloPassage(textRun && textId ? textPassageId(textId) : 'custom-practice', customTextRef.current);
+      return;
+    }
     // Same gate as the Start button: offline, SOLO_START goes nowhere and the
     // cleared screen would wait for a passage that never comes.
     if (useRmhTypeStore.getState().connectionStatus !== 'connected') return;
@@ -155,7 +350,7 @@ export default function RmhTypeSolo() {
       topic: source === 'standard' ? topic.trim() || undefined : undefined,
       source,
     });
-  }, [settings.soloDifficulty, settings.soloPassageLength, topic, source]);
+  }, [settings.soloDifficulty, settings.soloPassageLength, topic, source, customRun, textRun, textId, challengeId, leaveChallenge]);
 
   // Quick restart: Esc while typing, Enter on the results screen. Tab is left to
   // keyboard navigation. Enter on a focused button/link is left to the browser so
@@ -166,7 +361,8 @@ export default function RmhTypeSolo() {
     if (!typingNow && !resultsNow) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (typingNow && e.key === 'Escape') {
+      // Escape restarts a practice run; in a challenge race it would forfeit it, so it does nothing there.
+      if (typingNow && e.key === 'Escape' && !challengeId) {
         e.preventDefault();
         handleRetry();
       } else if (resultsNow && e.key === 'Enter') {
@@ -178,7 +374,40 @@ export default function RmhTypeSolo() {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [typingNow, resultsNow, handleRetry]);
+  }, [typingNow, resultsNow, handleRetry, challengeId]);
+
+  // The ghost: one read per passage start. Never for a written-to-order passage (the server keeps none).
+  const raceGhost = settings.raceGhost !== false;
+  const ghostQuery = useQuery(
+    rmhTypeGhostQuery(
+      soloPassageId ?? '',
+      raceGhost && started && !!soloPassageId && (!customRun || textRun) && challengeId === undefined,
+    ),
+  );
+  // In a challenge the ghost is the challenger's snapshot from the server, whatever the "Race my best" switch says.
+  const ghost = soloChallenge ? soloChallenge.ghost : raceGhost ? (ghostQuery.data?.ghost ?? null) : null;
+  if (!finished) ghostRef.current = ghost;
+  const racing = typingNow && ghost !== null;
+  // The one 250 ms interval of the solo page: alive only while a run is typing and a ghost is shown, so the
+  // caret keeps moving when the member pauses. Cleared on the result, the timeout, a hidden tab and unmount.
+  useEffect(() => {
+    if (!racing) return;
+    function onVisibility() {
+      setTabHidden(document.visibilityState === 'hidden');
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    onVisibility();
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [racing]);
+  useEffect(() => {
+    if (!racing || tabHidden) return;
+    const id = setInterval(() => setGhostTick((n) => n + 1), GHOST_STEP_MS);
+    return () => clearInterval(id);
+  }, [racing, tabHidden]);
+  const ghostIndex =
+    racing && ghost && soloPassage
+      ? Math.min(soloPassage.length - 1, Math.floor(ghostPositionAt(ghost.samples, Date.now() - runStartRef.current)))
+      : -1;
 
   const handleCopyResult = useCallback(async () => {
     if (!soloResult) return;
@@ -191,17 +420,129 @@ export default function RmhTypeSolo() {
   }, [soloResult, t]);
 
   const handleBackToSettings = useCallback(() => {
+    if (challengeId) {
+      leaveChallenge();
+      return;
+    }
     useRmhTypeStore.getState().clearSolo();
+    if (textRun) {
+      // A saved text has no settings screen: back is the library.
+      void router.navigate({ to: '/rmhtype/texts' });
+      return;
+    }
+    setCustomRun(false);
     setStarted(false);
     setTypedText('');
     setStartTime(null);
     setFinished(false);
-  }, []);
+  }, [textRun, router, challengeId, leaveChallenge]);
 
   const handleBack = useCallback(() => {
     useRmhTypeStore.getState().clearSolo();
     router.navigate({ to: '/rmhtype' });
   }, [router]);
+
+  // A challenge the server would not start (not theirs, already raced, lapsed, a block): the reason, in their language.
+  if (challengeId && soloChallengeRefusal) {
+    return (
+      <div className="app-page">
+        <RmhTypeHeader backLabel={t('back', { defaultValue: 'Back' })} backHref="/rmhtype/challenges" />
+        <div className="flex-1 p-4 md:p-8">
+          <div className="max-w-lg mx-auto" role="alert">
+            <p className="t-heading">
+              {refusalText.maybe(soloChallengeRefusal) ??
+                t('challenge-refused', { ns: 'type-challenges', defaultValue: 'This challenge cannot be raced.' })}
+            </p>
+            <Link to="/rmhtype/challenges" className="mt-2 inline-block underline">
+              {t('to-challenges', { ns: 'type-challenges', defaultValue: 'Go to your challenges' })}
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // The ready screen: nothing is claimed until the member presses Start, so opening or reloading the link is safe.
+  if (challengeId && !started) {
+    return (
+      <div className="app-page">
+        <RmhTypeHeader backLabel={t('back', { defaultValue: 'Back' })} backHref="/rmhtype/challenges" />
+        <div className="flex-1 p-4 md:p-8">
+          <div className="max-w-lg mx-auto" role="status">
+            {challengeList.isError || (challengeList.data && !challengeRow) ? (
+              <>
+                <p className="t-heading">
+                  {t('challenge-unavailable', {
+                    ns: 'type-challenges',
+                    defaultValue: 'This challenge is not waiting for you.',
+                  })}
+                </p>
+                <Link to="/rmhtype/challenges" className="mt-2 inline-block underline">
+                  {t('to-challenges', { ns: 'type-challenges', defaultValue: 'Go to your challenges' })}
+                </Link>
+              </>
+            ) : !challengeRow ? (
+              <p role="status" className="text-app-text-muted">
+                {t('challenge-loading', { ns: 'type-challenges', defaultValue: 'Loading the challenge...' })}
+              </p>
+            ) : (
+              <div dir="auto">
+                <h2 className="t-heading">
+                  <bdi>{challengeRow.challenger.name}</bdi>{' '}
+                  {t('challenge-ready-title', {
+                    ns: 'type-challenges',
+                    defaultValue: 'challenged you',
+                  })}
+                </h2>
+                <p className="mt-2 text-app-text-muted">
+                  {t('challenge-ready-body', {
+                    ns: 'type-challenges',
+                    defaultValue: "Beat {{wpm}} WPM on '{{title}}'. You get one attempt: leaving or reloading counts as did not finish.",
+                    wpm: Math.round(challengeRow.challengerWpm),
+                    title: challengeRow.title,
+                  })}
+                </p>
+                <button
+                  onClick={handleChallengeStart}
+                  disabled={connectionStatus !== 'connected'}
+                  className="w-full py-3 mt-6 rounded-app-sm font-semibold text-app-accent-fg transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-app-accent hover:bg-app-accent-hover"
+                >
+                  {t('challenge-start', { ns: 'type-challenges', defaultValue: 'Start the race' })}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // A saved text is on its way (or is not the member's): there are no settings to choose first.
+  if (!started && textId && !challengeId) {
+    return (
+      <div className="app-page">
+        <RmhTypeHeader backLabel={t("back", { defaultValue: "Back" })} backHref="/rmhtype/texts" />
+        <div className="flex-1 p-4 md:p-8">
+          <div className="max-w-lg mx-auto" role="status">
+            {textQuery.isError ? (
+              <>
+                <p className="text-app-danger">
+                  {t('text-not-found', { ns: 'type-texts', defaultValue: 'That text could not be found.' })}
+                </p>
+                <Link to="/rmhtype/texts" className="mt-2 inline-block underline">
+                  {t('to-texts', { ns: 'type-texts', defaultValue: 'Go to your texts' })}
+                </Link>
+              </>
+            ) : (
+              <p role="status" className="text-app-text-muted">
+                {t('text-loading', { ns: 'type-texts', defaultValue: 'Loading your text...' })}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Settings screen (shown on fresh load / refresh)
   if (!started) {
@@ -258,6 +599,13 @@ export default function RmhTypeSolo() {
 
                 <SoloSourcePicker value={source} onChange={setSource} />
 
+                <GhostSwitch checked={raceGhost} onChange={(on) => updateSettings({ raceGhost: on })} />
+
+                <RecordKeyStatsSwitch
+                  checked={settings.recordKeyStats !== false}
+                  onChange={(on) => updateSettings({ recordKeyStats: on })}
+                />
+
                 <div hidden={source !== 'standard'}>
                   <label
                     htmlFor="rmhtype-topic"
@@ -310,7 +658,7 @@ export default function RmhTypeSolo() {
       <div className="app-viewport">
         <RmhTypeHeader backLabel={t("back", { defaultValue: "Back" })} onBack={handleBackToSettings} />
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-8xl font-bold text-app-accent animate-pulse">
+          <div className="text-8xl font-bold text-app-accent">
             {soloCountdown}
           </div>
         </div>
@@ -335,7 +683,17 @@ export default function RmhTypeSolo() {
 
               {/* A practice run has its own reason for not posting, and it is
                   not a failure — so it must not wear the failure colour. */}
-              {soloResult.practice && source !== 'standard' ? (
+              {challengeId ? (
+                <ChallengeRaceResult result={soloChallengeResult} name={soloChallenge?.challengerName ?? ''} />
+              ) : textRun ? (
+                <p className="text-sm text-app-text-muted mb-4">
+                  {t('result-note', { ns: 'type-texts', defaultValue: 'Your text, not on the boards' })}
+                </p>
+              ) : customRun ? (
+                <p className="text-sm text-app-text-muted mb-4">
+                  {t('practice-result-note', { ns: 'weak-keys', defaultValue: 'Practice, not on the boards.' })}
+                </p>
+              ) : soloResult.practice && source !== 'standard' ? (
                 <SourcePracticeNote source={source} />
               ) : soloResult.practice ? (
                 <p className="text-sm text-app-text-muted mb-4">
@@ -343,11 +701,20 @@ export default function RmhTypeSolo() {
                     defaultValue: "Practice run on a written-to-order passage — not posted to the leaderboard.",
                   })}
                 </p>
+              ) : soloResult.reason ? (
+                <RunReasonLine reason={soloResult.reason} />
               ) : soloResult.scorePosted === false ? (
                 <p className="text-sm text-app-danger mb-4">
                   {t("score-not-posted", { defaultValue: "Score not posted — 90% accuracy required for leaderboard" })}
                 </p>
               ) : null}
+
+              {ghost && !challengeId && !soloResult.timedOut && !soloResult.practice && (
+                <GhostResultLine ghostTimeMs={ghost.timeMs} runTimeMs={soloResult.timeMs} />
+              )}
+              {textRun && resultGhostRef.current && (
+                <GhostResultLine ghostTimeMs={resultGhostRef.current.timeMs} runTimeMs={soloResult.timeMs} />
+              )}
 
               <div className="grid grid-cols-3 gap-4 mb-6">
                 <div className="p-4 rounded-app-sm bg-app-bg">
@@ -364,6 +731,14 @@ export default function RmhTypeSolo() {
                 </div>
               </div>
 
+              {challengeId ? (
+                <button
+                  onClick={handleRetry}
+                  className="w-full py-3 rounded-app-sm font-semibold transition-colors bg-app-surface-hover text-app-text hover:bg-app-surface-active"
+                >
+                  {t('back-to-challenges', { ns: 'type-challenges', defaultValue: 'Back to challenges' })}
+                </button>
+              ) : (
               <div className="flex gap-3">
                 <button
                   onClick={handleRetry}
@@ -380,6 +755,26 @@ export default function RmhTypeSolo() {
                   {t("change-settings", { defaultValue: "Change Settings" })}
                 </button>
               </div>
+              )}
+              {!challengeId &&
+                !customRun &&
+                !textRun &&
+                !soloResult.timedOut &&
+                !soloResult.practice &&
+                soloResult.accuracy >= MIN_GHOST_ACCURACY &&
+                soloPassageId !== null &&
+                isChallengeablePassage(soloPassageId) && (
+                  <>
+                    <button
+                      onClick={() => setChallengeOpen(true)}
+                      className="mt-3 w-full flex items-center justify-center gap-2 py-2 rounded-app-sm text-sm font-medium transition-colors text-app-text-muted hover:text-app-text hover:bg-app-surface-hover"
+                    >
+                      <Swords className="h-4 w-4" aria-hidden />
+                      {t('challenge-someone', { ns: 'type-challenges', defaultValue: 'Challenge someone' })}
+                    </button>
+                    <ChallengeDialog open={challengeOpen} onOpenChange={setChallengeOpen} passageId={soloPassageId} />
+                  </>
+                )}
               <button
                 onClick={handleCopyResult}
                 className="mt-3 w-full flex items-center justify-center gap-2 py-2 rounded-app-sm text-sm font-medium transition-colors text-app-text-muted hover:text-app-text hover:bg-app-surface-hover"
@@ -406,7 +801,7 @@ export default function RmhTypeSolo() {
         <div className="max-w-3xl w-full mx-auto flex-1 min-h-0 flex flex-col gap-4 rmhtype-typing-area">
           {!soloPassage ? (
             <div className="flex-1 flex items-center justify-center">
-              <div className="animate-pulse text-app-text-muted">
+              <div role="status" className="text-app-text-muted">
                 {connectionStatus === 'connecting'
                   ? t("connecting", { defaultValue: "Connecting..." })
                   : soloGeneratingTopic !== null
@@ -430,13 +825,14 @@ export default function RmhTypeSolo() {
 
               {/* Passage — fills remaining space, scrolls internally */}
               <div ref={passageRef} className="flex-1 min-h-0 rounded-app app-glass p-6 rmhtype-passage-scroll">
-                <div className={`rmhtype-passage select-none${source === 'code' ? ' font-mono whitespace-pre-wrap' : ''}`}>
+                <div dir="auto" className={`rmhtype-passage select-none${codeLike ? ' font-mono whitespace-pre-wrap' : ''}`}>
                   {[...soloPassage].map((char, i) => {
                     let className = 'rmhtype-char-untyped';
                     if (i < typedText.length) {
                       className = typedText[i] === char ? 'rmhtype-char-correct' : 'rmhtype-char-incorrect';
                     }
                     if (i === typedText.length) className += ' rmhtype-cursor';
+                    if (i === ghostIndex) className += ' rmhtype-char-ghost';
                     return (
                       <span key={i} className={className}>
                         {char === '\n' ? '\u21b5\n' : char}
@@ -446,9 +842,16 @@ export default function RmhTypeSolo() {
                 </div>
               </div>
 
+              {ghost && racing && soloChallenge ? (
+                <ChallengeRacingNote name={soloChallenge.challengerName} wpm={ghost.wpm} />
+              ) : (
+                ghost && racing && <GhostRacingNote wpm={ghost.wpm} />
+              )}
+
               {/* Input — pinned below passage, seamless on mobile */}
-              {source === 'code' ? (
-                <textarea
+              {codeLike ? (
+                <textarea aria-label={t('field-typing', { defaultValue: 'Type the passage' })}
+                  dir="auto"
                   ref={inputRef as React.RefObject<HTMLTextAreaElement | null>}
                   rows={3}
                   value={typedText}
@@ -464,9 +867,10 @@ export default function RmhTypeSolo() {
                   autoFocus
                 />
               ) : (
-                <input
+                <input aria-label={t('field-typing', { defaultValue: 'Type the passage' })}
                   ref={inputRef}
                   type="text"
+                  dir="auto"
                   value={typedText}
                   onChange={handleTyping}
                   onPaste={(e) => e.preventDefault()}

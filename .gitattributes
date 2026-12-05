@@ -3,3 +3,6 @@ patches/*.patch text eol=lf
 
 # TF2 HUD base files: keep original (CRLF) bytes so the editor round-trips them exactly.
 public/tf2-hud/base/** -text
+
+vendor/vibe-packages/*.js -diff linguist-generated
+app/fonts/vendor/** linguist-vendored

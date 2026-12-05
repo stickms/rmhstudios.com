@@ -303,7 +303,7 @@ export function BlackjackControls({
               {t(
                 'bet-placed',
                 {
-                  defaultValue:
+                  count: Number(myPlayer?.bet), defaultValue_one: 'Bet placed: {{coins}} coin', defaultValue:
                     'Bet placed: {{coins}} coins',
                   coins:
                     myPlayer?.bet,
@@ -325,7 +325,7 @@ export function BlackjackControls({
             {/* Bet input + quick amounts — stacked on mobile */}
             <div className="flex flex-col gap-2">
               <div className="relative">
-                <input
+                <input aria-label={t('field-bet-amount', { defaultValue: 'Bet amount' })}
                   type="number"
                   min={
                     1
@@ -485,7 +485,7 @@ export function BlackjackControls({
             {t(
               'insurance-description',
               {
-                defaultValue:
+                count: Number(insuranceCost), defaultValue_one: 'Dealer showing Ace. Insurance costs {{cost}} coin (half your bet). Pays 2:1 if dealer has blackjack.', defaultValue:
                   'Dealer showing Ace. Insurance costs {{cost}} coins (half your bet). Pays 2:1 if dealer has blackjack.',
                 cost: insuranceCost,
               },

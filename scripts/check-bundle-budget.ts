@@ -307,10 +307,149 @@ const BUDGETS = {
   // Measured on a plain `vite build`: main at cd58353f 245,137 B -> this branch merged with main at b49e51c9 245,331 B
   // brotli; entry 710,820 B raw. The line keeps the feature's bytes plus about 0.3 KB brotli of headroom, as the
   // lines above did.
-  siteCssBrotli: 32_600,
-  entryRaw: 711_300,
-  criticalPathRaw: 933_500,
-  criticalPathBrotli: 245_700,
+  //
+  // Phone back-to-top and compose disc (owner exception L1a, 2026-11-20): site CSS brotli RAISED 32,600 -> 32,800 B
+  // (OPT-01 line). The feature that bought the bytes is those two buttons, back on phones: the lane step for the
+  // compose disc and `lg:hidden` on two fixed controls. The same change deleted the dead mini-player stack and folded the
+  // lane's cookie lift into one variable, so the raw sheet SHRANK (main at a3842378 250,592 B -> 249,999 B), but brotli
+  // moved the other way (32,577 -> 32,614 B), and main had sat 23 B under the old line. Measured on a plain
+  // `vite build`. The Docker image build measures about 0.2% more than a plain build (it measured 32,698 B on this
+  // branch's first push, where the plain build gave 32,610), so the line keeps about 0.2 KB brotli of headroom over
+  // that, as the lines above did.
+  //
+  // RMH Med Schools public pages (2026-11-22): entry RAISED 711,300 -> 716,000 B, critical path RAISED 933,500 ->
+  // 938,200 B raw and 245,700 -> 246,500 B brotli (OPT-01 line); site CSS unchanged (it measures 31,287 B, under its
+  // line). The feature that bought the bytes is the public RMH Med Schools pages (/med,
+  // /med/live, /med/$slug): three route records with their head() and search parsers, the
+  // contract, the query factories and the pure read rules those import (features/medschools/engine/{public-read,
+  // search,cycle}.ts), all of which the router registers for every page. Per-module sourcemap attribution of the
+  // entry puts 6,157 B on features/medschools and the three routes (136 B of it the phase 1 admin route); no zod, no
+  // d3-* and no chart or page component is in the entry (check-entry-composition --strict passes; charts live in
+  // the lazy page chunk). Measured on a plain `vite build` (the sourcemap build gives the same figures): main at
+  // 3fe20109e entry 710,356 B, critical path 932,378 B raw and 245,292 B brotli, site CSS 32,483 B; this branch
+  // entry 715,093 B, critical path 937,275 B raw and 246,097 B brotli, site CSS 31,287 B. Each raised line keeps
+  // the feature's bytes plus about 0.9 KB raw (0.4 KB brotli) of headroom, as the lines above did.
+  //
+  // Underline affordance and shared UI primitives (owner, 2026-12-02): site CSS brotli RAISED 32,800 -> 33,100 B
+  // (OPT-01 line, named in the PR body). The feature that bought the bytes is "text-only controls read as clickable":
+  // the 1px underline rules on ghost text buttons and `.feed-action--text` (steel-surfaces.css, feed.css), plus the
+  // utilities the shared `FeedAction` and `ListRow` primitives carry once instead of every call site writing its own.
+  // The Docker image build measured 32.1 KB (about 32,870 B) on the branch's first push, 70 B over the old line, so the
+  // line keeps about 0.2 KB brotli of headroom over that, as the lines above did.
+  siteCssBrotli: 33_100,
+  // RMH Med Schools design polish (2026-11-24): entry RAISED 716,000 -> 716,800 B (OPT-01, named in the PR body).
+  // The feature that bought the bytes is "settings change in place": the four /med route loaders read
+  // TanStack's `cause` and import `waitUnlessStay` (features/medschools/medschools.queries.ts), so a filter, tab or
+  // toggle change keeps the page on screen instead of the pending screen. CI measured the entry at 699.2 KB against a
+  // 699.2 KB line (+0.0%), i.e. a few hundred bytes over; no library, page component or chart entered the entry
+  // (check-entry-composition --strict is unchanged). The line keeps about 0.8 KB of headroom.
+  // Inbox icon toolbars and the ghost-button bleed (2026-11-24): entry RAISED 716,800 -> 717,800 B and critical path
+  // RAISED 939,000 -> 940,000 B raw (OPT-01, named in the PR body). The bytes are the icon buttons that replace the text
+  // buttons on the Messages, Groups and Notifications tabs (their lucide glyphs and the IconButton wrapper) and the one
+  // `first:-ms-4` class string every ghost text Button now carries. CI measured the entry at 700.3 KB against 700.0 KB
+  // (+0.0%), about 300 B over; no library, page component or chart entered the entry. The void-breaker island CSS line
+  // below goes 20,900 -> 21,000 B brotli for the same class (the island's Button carries it too).
+  // RMH Med Schools list import (2026-11-25): entry RAISED 717,800 -> 718,200 B raw (OPT-01, named in the PR body) for
+  // the four MEDSCHOOLS_LIST_IMPORT_* error codes and their refusal sentences in the site-wide catalogues
+  // (lib/errors/codes.ts, components/errors/refusal-sentence.ts), which every page carries. CI measured 701.1 KB
+  // against 701.0 KB; the import view itself is a lazy chunk.
+  // RMH Med Schools share cards (2026-11-25): entry RAISED 718,200 -> 718,600 B raw (OPT-01, named in the PR body) for
+  // `cardVersionFor` in lib/seo.ts (the med cards carry their own version) and the /med routes' shorter titles; the
+  // title and description builders load on demand. CI measured 701.6 KB against 701.4 KB.
+  // RMH Med Schools source toggle (2026-11-25): entry RAISED 718,600 -> 719,000 B raw (OPT-01, named in the PR body). The
+  // feature that bought the bytes is the reader's CycleTrack / Admit.org choice: the `source=` URL parser the /med and
+  // /med/$slug routes' validateSearch and loaderDeps reach (features/medschools/engine/search.ts) and the one-line
+  // query helper the loaders call, so the server HTML of a shared `?source=admit` link already shows Admit.org's
+  // figures; measured +309 B on a plain `vite build`. The toggle, its store, the favicons and the reordering rules stay
+  // in page chunks.
+  // Toolbox expansion (2026-12-01): entry RAISED 719,000 -> 725,300 B raw (OPT-01, named in the PR body). The feature that
+  // bought the bytes is the new client-side tools under /tools (JWT, URL, colour, YAML/JSON/TOML, SQL, HTTP status,
+  // ISO duration, escape, semver, User-Agent, JSON diff, TOTP and cron builder): thirteen route records, each with its
+  // head() title and description, plus their catalog rows. `routeTree.gen.ts` imports every route module statically, so
+  // this is the part that cannot be split; the tools' components, the yaml, smol-toml, sql-formatter and semver
+  // packages are lazy route chunks and not in the entry. CI measured 707.3 KB (724,300 B) against 702.1 KB, about 400 B
+  // per route. The line keeps about 1 KB of headroom, as the lines above did.
+  // Toolbox text tools (2026-12-02): entry RAISED 725,300 -> 729,600 B raw (OPT-01, named in the PR body) for eight more
+  // tool route records and their catalog rows (Markdown preview, text cleaner, lorem and fake data, readability, slugs,
+  // ciphers, Unicode inspector, keyword density), about 420 B each plus 1 KB of headroom, measured on the same basis as
+  // the line above. Their components and the react-markdown and remark-gfm packages are lazy route chunks.
+  // Toolbox time and everyday tools (2026-12-02): entry RAISED 729,600 -> 733,300 B raw (OPT-01, named in the PR body) for
+  // six more tool route records and their catalog rows (countdown, Pomodoro, typing test, coin, age, time card), about
+  // 460 B each (CI measured 715.1 KB, 732,300 B), with 1 KB of headroom. Their components are lazy route chunks.
+  // Toolbox web tools (2026-12-02): entry RAISED 733,300 -> 738,500 B raw (OPT-01, named in the PR body) for eight more
+  // tool route records and their catalog rows (QR, image, colour-blindness, data URI, code format, CSS, locale, calculator),
+  // about 630 B each (CI measured 720.1 KB, 737,400 B) plus 1 KB of headroom. Their components and the prettier and terser
+  // loaders are lazy chunks and not in the entry.
+  // Loading-state audit, apps and games library (2026-12-04): entry RAISED 738,500 -> 740,500 B raw (OPT-01, named in
+  // the PR body). The feature that bought the bytes is the routes that now pend as their own page instead of the
+  // router's viewport-tall ring: 22 settings and library/Steam routes gained a `pendingComponent`, and a route module's
+  // pendingComponent is not split out of it. Each is a lazyRouteComponent, so only the record is in the entry, and the
+  // routes that share a pending module share one import thunk (components/settings/settings-pending-route.ts,
+  // components/steam/game-page-pending-route.ts), which took the cost from 724.7 KB to 720.9 KB on a plain
+  // `vite build`. CI measures about 1.2 KB more; the line keeps about 1 KB of headroom over that.
+  // RMexcHange pages (2026-12-04): entry RAISED 740,500 -> 740,800 B raw (OPT-01, named in the PR body), the minimum
+  // that passes. The feature that bought the bytes is Leaderboard, Street, Account and API as their own pages
+  // (/rmexchange/leaderboard, /street, /account, /api) under one layout route: five route records with their head()
+  // titles in place of the one /rmexchange record. The pages, the trading screen and the exchange store are lazy route
+  // chunks. CI measured 723.3 KB against 723.1 KB.
+  // Loading-state audit, full-screen apps (2026-12-04): entry RAISED 740,800 -> 744,500 B raw (OPT-01, named in the PR
+  // body). The feature that bought the bytes is the four /med routes that now pend as their own page in its loading
+  // state (lazy pendingComponents from the page modules `component` already splits into, so only the records are in
+  // the entry) and RMHCharacters' server-drawn roster frame. 724.8 KB on a plain `vite build` with main at 6cdb53f5;
+  // CI measures about 1.2 KB more, and the line keeps about 1 KB of headroom over that.
+  entryRaw: 744_500,
+  // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
+  // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
+  // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
+  // the school queries' cache lifetimes in medschools.queries.ts. CI measured 916.4 KB against 916.2 KB (+0.0%), about
+  // 200 B over; no state-name table, library, page component or chart entered the entry (those stay in page chunks).
+  // RMH Med Schools list import (2026-11-25): critical path RAISED 940,000 -> 940,400 B raw for the same error codes
+  // and sentences (OPT-01, named in the PR body); CI measured 918.1 KB against 918.0 KB.
+  // RMH Med Schools share cards (2026-11-25): critical path RAISED 940,400 -> 940,800 B raw for the same bytes (OPT-01,
+  // named in the PR body); CI measured 918.6 KB against 918.4 KB.
+  // RMH Med Schools source toggle (2026-11-25): critical path RAISED 940,800 -> 941,200 B raw for the same bytes as the
+  // entry line (OPT-01, named in the PR body). Brotli stays under its line.
+  // Toolbox expansion (2026-12-01): critical path RAISED 941,200 -> 947,000 B raw for the same route records and catalog
+  // rows (OPT-01, named in the PR body). CI measured 923.8 KB (945,900 B) against 919.1 KB; brotli stays under its line.
+  // Toolbox text tools (2026-12-02): critical path RAISED 947,000 -> 951_300 B raw for the same route records and catalog
+  // rows (OPT-01, named in the PR body).
+  // Toolbox time and everyday tools (2026-12-02): critical path RAISED 951,300 -> 955,000 B raw for the same route records
+  // and catalog rows (OPT-01, named in the PR body). CI measured 931.6 KB (953,960 B).
+  // Toolbox web tools (2026-12-02): critical path RAISED 955,000 -> 960,200 B raw for the same route records and catalog
+  // rows (OPT-01, named in the PR body). CI measured 936.6 KB (959,100 B).
+  // RMexcHange trade cards (2026-12-04): critical path RAISED 960,200 -> 960,400 B raw (OPT-01, named in the PR body),
+  // the minimum that passes. The feature that bought the bytes is the new public /rmexchange/trade/$id route: its route
+  // record and server-function stub in the entry, plus the feed's lazy stub. The card, its chart and its fetch are a
+  // lazy chunk, and the page's head is built on the server. CI measured 937.8 KB; entry and brotli lines unchanged.
+  // Loading-state audit, apps and games library (2026-12-04): critical path RAISED 960,400 -> 962,400 B raw for the same
+  // route records as the entry line (OPT-01, named in the PR body); 937.6 KB on a plain `vite build`.
+  // RMexcHange pages (2026-12-04): critical path RAISED 962,400 -> 962,700 B raw for the same five route records
+  // (OPT-01, named in the PR body); CI measured 940.0 KB against 939.8 KB. Brotli stays under its line.
+  // Loading-state audit, full-screen apps (2026-12-04): critical path RAISED 962,700 -> 966,400 B raw for the same route
+  // records as the entry line (OPT-01, named in the PR body); 941.5 KB on a plain `vite build`.
+  criticalPathRaw: 966_400,
+  // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
+  // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
+  // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
+  // where the PR build had measured 241.4 KB. No library or page component entered the entry.
+  // /med My schools filter (2026-11-25): RAISED 248,000 -> 248,400 B (+0.4 KB, OPT-01, named in the PR body) for the
+  // index and live URL parsers of `mine=` and `list=`; the filter itself and the saved-filter code load on demand.
+  // Toolbox tools (2026-12-02): critical path brotli RAISED 248,400 -> 249,000 B (OPT-01, named in the PR body) for the
+  // tool route records and catalog rows added over the last batches; CI measured 242.7 KB against 242.6 KB (+0.0%).
+  // Toolbox web tools (2026-12-02): critical path brotli RAISED 249,000 -> 249,800 B for the same eight routes (OPT-01,
+  // named in the PR body).
+  // Flyover (Sprint 16, 2026-12-04): critical path brotli RAISED 249,800 -> 250,600 B (OPT-01, named in the PR body).
+  // The feature that bought the bytes is Flyover, the 3D drawing the feed and long pages lie on, on by default: its
+  // 655 B installer (components/flyover/install.ts), the event bridge it and Providers share (lib/flyover/bridge.ts),
+  // the setting's effect in Providers, its prefs helpers and storage key, and the pre-paint step that stamps
+  // `data-flyover` before the first paint, about 2.1 KB raw. The engine and every drawing family are lazy chunks loaded
+  // at idle; the site CSS is byte-identical to main's. CI measured 244.2 KB (about 250,060 B) against 243.9 KB; the
+  // raw lines stay under theirs. The line keeps about 0.5 KB brotli of headroom, as the lines above did.
+  // Flyover in CSS (2026-12-04): the engine, the event bridge and the drawing families were deleted; the installer now
+  // imports one small scroll-timeline stylesheet (components/flyover/flyover.css). The build measured 244.5 KB brotli.
+  // Loading-state audit, full-screen apps (2026-12-04): RAISED 250,600 -> 251,200 B (OPT-01, named in the PR body) for
+  // the same /med and RMHCharacters route records as the raw lines; CI measured 244.7 KB against 244.7 KB (+0.0%).
+  criticalPathBrotli: 251_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
@@ -349,10 +488,16 @@ export const ISLAND_BUDGETS: Readonly<Record<string, { jsBrotli: number; cssBrot
   // Third-pass audit RT1 (2026-11-12): an island's toaster now loads on its first toast too, so sonner left every
   // island's first load. JS re-measured + 3%: nightrail 257,072, signal-forge 151,112, vega 117,079,
   // void-breaker 304,606 B brotli. CSS unchanged.
-  nightrail: { jsBrotli: 264_800, cssBrotli: 20_000 },
-  'signal-forge': { jsBrotli: 155_650, cssBrotli: 19_900 },
-  vega: { jsBrotli: 120_600, cssBrotli: 18_200 },
-  'void-breaker': { jsBrotli: 313_750, cssBrotli: 20_900 },
+  // 2026-11-25 (Steel K3): the flush ghost-button rules in steel-surfaces.css reach every island. CSS re-measured + 2.5%.
+  nightrail: { jsBrotli: 264_800, cssBrotli: 20_700 },
+  // 2026-11-23: the Vault games joined the library (listed, own namespaces, the `/secret` frame gone,
+  // a session hook mounted in each). Re-measured + 3%: cursed-logic (a new island) JS 125,440 / CSS
+  // 19,471 B brotli; signal-forge CSS 19,958 and vega CSS 18,389 B brotli (JS unchanged). To be
+  // re-measured when the per-game rework lands (docs/superpowers/plans/2026-11-23-vault-games-migration.md).
+  'cursed-logic': { jsBrotli: 136_300, cssBrotli: 21_100 }, // after the rework: JS 132,303 / CSS 20,463 B brotli (+3%)
+  'signal-forge': { jsBrotli: 155_650, cssBrotli: 21_100 },
+  vega: { jsBrotli: 124_800, cssBrotli: 18_900 }, // after the rework: JS 121,139 / CSS 17,6xx B brotli (+3%)
+  'void-breaker': { jsBrotli: 313_750, cssBrotli: 21_700 },
 };
 
 const ISLANDS_DIR = path.join(ROOT, 'dist-islands');

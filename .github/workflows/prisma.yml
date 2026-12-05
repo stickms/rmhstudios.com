@@ -41,16 +41,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26.13.1
-          cache: pnpm
-
-      # postinstall runs `prisma generate` (schema-only, no DB needed).
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      # pnpm + Node + node_modules from the shared cache (its postinstall runs `prisma generate`, no DB needed).
+      - uses: ./.github/actions/setup-deps
 
       - name: Validate Prisma schema
         run: pnpm exec prisma validate
@@ -87,13 +79,8 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rmh
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26.13.1
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      # pnpm + Node + node_modules from the shared cache (its postinstall runs `prisma generate`, no DB needed).
+      - uses: ./.github/actions/setup-deps
       # Hard gate. If the committed history cannot build an empty database, the
       # production deploy cannot either.
       - name: Replay migrations onto an empty database

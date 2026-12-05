@@ -23,6 +23,7 @@ import { StatBlock } from '@/components/rmhladder/StatBlock';
 import { formatRelativeTime } from '@/lib/i18n/relative-time';
 import { EmptyState } from '@/components/ui/empty-state';
 import { buildCanonical, buildMeta } from '@/lib/seo';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 const queriesPrisma = prisma as unknown as QueriesPrisma;
 
@@ -70,7 +71,7 @@ function useLastRunLine(lastRun: Record<string, unknown> | null): string {
     });
   }
   return t('ladder-last-run-line', {
-    defaultValue: 'Last run · {{ago}} · {{found}} found · {{errors}} errors',
+    count: Number(lastRun.errorCount ?? 0), defaultValue_one: 'Last run · {{ago}} · {{found}} found · {{errors}} error', defaultValue: 'Last run · {{ago}} · {{found}} found · {{errors}} errors',
     ago: formatRelativeTime(lastRun.startedAt as Date, i18n.language),
     found: lastRun.discoveredCount ?? 0,
     errors: lastRun.errorCount ?? 0,
@@ -91,7 +92,7 @@ function QuickList({
   renderMeta: (row: JobRow) => React.ReactNode;
 }) {
   return (
-    <section className="rl-quicklist rounded-site p-5 sm:p-5">
+    <section className="rl-quicklist py-5 sm:py-5">
       <h2 className="site-section-label">{title}</h2>
       {rows.length === 0 ? (
         // Canonical EmptyState, as /messages already uses — this was a bare
@@ -122,7 +123,7 @@ function QuickList({
   );
 }
 
-function OverviewPage() {
+function OverviewPage() { const fmt = useLocaleFormat(); 
   const { overview, topRows, expiringRows, isAdmin, isAuthenticated } = Route.useLoaderData();
   const { t } = useTranslation('site');
   const lastRun = useLastRunLine(overview.lastRun);
@@ -193,7 +194,7 @@ function OverviewPage() {
             <span className="rl-quicklist__meta rl-mono rl-expiring">
               <Flag className="size-3" aria-hidden />
               {row.applicationDeadline
-                ? new Date(row.applicationDeadline as Date).toLocaleDateString('en-US', {
+                ? fmt.date(new Date(row.applicationDeadline as Date), {
                     month: 'short',
                     day: 'numeric',
                   })

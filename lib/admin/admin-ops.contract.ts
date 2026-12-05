@@ -21,6 +21,9 @@ import type { ChartSeries, DeployMarker, RangeId } from '@/lib/ops/series';
 import type { qotdAddSchema } from '@/lib/posts-plus/schema';
 import type { BotWorkerSettingsInput } from '@/lib/rmhark-ai/bot-stats';
 import type { BotActivityStats, BotWorkerSettingsView } from '@/lib/rmhark-ai/bot-settings.server';
+import type { DmReportView } from '@/lib/messages/dm-report';
+import type { TraderSettings } from '@/lib/exchange-bots/config';
+import type { TraderAdminData } from '@/lib/exchange-bots/admin.server';
 
 /* ------------------------------ moderation ------------------------------ */
 
@@ -40,9 +43,15 @@ export interface AdminReportRow {
   entityType: string;
   entityId: string;
   status: AdminReportStatus;
+  /** The reporter took it back before anyone picked it up. */
+  withdrawn: boolean;
   createdAt: string;
   reporter: AdminQueueUser;
   targetUser: AdminQueueUser | null;
+  /** s03-04: moderator notes on the reported member (0 when there is no member). */
+  targetNoteCount: number;
+  /** s13-17: a reported message with its earlier versions; absent for every other kind. */
+  dm?: DmReportView | null;
 }
 
 /** The moderation queue for one status (default PENDING) plus per-status counts. */
@@ -129,12 +138,6 @@ export const grantAdminMembershipApi = endpoint<{
   body: { tier: 'starter' | 'pro'; months: number } | { revoke: true };
   res: { success: true; revoked?: number; tier?: string; expiresAt?: string };
 }>()({ method: 'POST', path: '/api/admin/users/$id/grant-membership' });
-
-/** Set a user's coin balance to an exact amount. */
-export const setAdminUserCoinsApi = endpoint<{
-  body: { coins: number };
-  res: { success: true; coins: number };
-}>()({ method: 'POST', path: '/api/admin/users/$id/set-coins' });
 
 /** The slice of a user row the admin table merges back after an edit. */
 export interface AdminUserPatched {
@@ -329,6 +332,18 @@ export const getAdminOncallApi = endpoint<{ res: OncallApiResponse }>()({
   path: '/api/admin/oncall',
 });
 
+/** Ack, escalate or resolve an alarm: the watchdog applies it and edits the Discord alert to match. */
+export const actOnAdminOncallAlarmApi = endpoint<{
+  body: { key: string; action: 'ack' | 'escalate' | 'resolve' };
+  res: { ok: true; message: string } | { ok: false; error: string };
+}>()({ method: 'POST', path: '/api/admin/oncall/alarm' });
+
+/** Run one of the remediations an alarm offers (lib/oncall/remediations.ts). */
+export const remediateAdminOncallApi = endpoint<{
+  body: { key: string; action: string };
+  res: { ok: true; message: string } | { ok: false; error: string };
+}>()({ method: 'POST', path: '/api/admin/oncall/remediate' });
+
 export interface AdminAlarmRuleView extends EffectiveRule {
   evaluations: { dim: string; current: number | null; samples: number; active: boolean }[];
 }
@@ -386,6 +401,16 @@ export const saveAdminBotsApi = endpoint<{
   body: BotWorkerSettingsInput;
   res: AdminBotsData;
 }>()({ method: 'PUT', path: '/api/admin/bots' });
+
+/** RMexcHange trader bots (lib/exchange-bots): their settings and every trading bot. */
+export const getAdminBotTradersApi = endpoint<{ res: TraderAdminData }>()({
+  method: 'GET',
+  path: '/api/admin/bots/traders',
+});
+export const saveAdminBotTradersApi = endpoint<{
+  body: TraderSettings;
+  res: TraderAdminData;
+}>()({ method: 'PUT', path: '/api/admin/bots/traders' });
 
 export const createForecastSeasonApi = endpoint<{
   body: z.infer<typeof createSeasonSchema>;

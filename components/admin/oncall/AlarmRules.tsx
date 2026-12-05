@@ -4,7 +4,7 @@ import { toast } from '@/lib/toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
@@ -174,9 +174,16 @@ export function AlarmRules() {
           })}
         </p>
       ) : !rules ? (
-        <div className="mt-3">
-          <Spinner />
-        </div>
+        <AdminRowsSkeleton
+          label={t('rules-loading', { defaultValue: 'Loading the alarm rules' })}
+          className="mt-3"
+          rows={4}
+          lines={['t-body', 't-meta', 't-meta']}
+          widths={['12rem', '18rem', '60%']}
+          lineClassName="mt-1"
+          listClassName="divide-y divide-site-border border-t border-site-border"
+          rowClassName="py-4"
+        />
       ) : (
         <ul className={cn('mt-3 divide-y divide-site-border border-t border-site-border', arrival)}>
           {rules.map((r) => (

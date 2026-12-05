@@ -1,0 +1,506 @@
+/* ── Facts: definition rows grouped under headings ───────────────────────── */
+/* A label over its value on a phone; from 768px the label in a fixed column at the start and the value beside it, so a
+   school's sentence reads at full width either way. */
+.medapp-defs--stack > div {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--app-med-space-1);
+}
+.medapp-defs--stack dd {
+  text-align: start;
+}
+@media (min-width: 768px) {
+  .medapp-defs--stack > div {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: var(--app-med-space-5);
+    align-items: baseline;
+  }
+}
+.medapp-defs__note {
+  display: block;
+  margin-block-start: var(--app-med-space-1);
+}
+/* A group of facts under its heading, the source set apart under it. */
+.medapp-group + .medapp-group {
+  margin-block-start: var(--app-med-space-1);
+  padding-block-start: var(--app-med-space-4);
+  border-top: 1px solid var(--app-border);
+}
+.medapp-group > .medapp-h3,
+.medapp-group > .medapp-srcrow {
+  margin-block-end: var(--app-med-space-1);
+}
+.medapp-source {
+  margin: var(--app-med-space-3) 0 0;
+  font-size: var(--app-med-text-meta);
+  line-height: 1.5;
+  color: var(--app-text-muted);
+}
+.medapp-source a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.medapp-source + .medapp-source {
+  margin-block-start: var(--app-med-space-1);
+}
+
+/* Curriculum: the home hospitals, one to a line. */
+.medapp-plain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── Tracker: a school's steps, the timeline ─────────────────────────────── */
+/* A school's milestones: every step the same shape (disc, words, date at the end), one column on a phone, two from
+   768px. Each is a button that opens its edit form. */
+.medapp-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--app-med-space-5);
+  margin: var(--app-med-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 768px) {
+  .medapp-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.medapp-step {
+  display: flex;
+  align-items: center;
+  gap: var(--app-med-space-3);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: var(--app-med-space-1) var(--app-med-space-2);
+  margin-inline: calc(-1 * var(--app-med-space-2));
+  border: 0;
+  border-radius: var(--app-med-radius-sm);
+  background: transparent;
+  color: var(--app-text);
+  font: inherit;
+  font-size: 15px;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 90ms var(--app-ease);
+}
+.medapp-steps > li {
+  min-inline-size: 0;
+}
+.medapp-step:hover {
+  background-color: var(--app-med-tonal-hover);
+}
+.medapp-step__label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.medapp-date {
+  flex: none;
+  font-size: var(--app-med-text-secondary);
+  color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+/* What the numbers say under a school (silence, chance): a quiet block under a rule, lines of 14px. */
+.medapp-aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-med-space-1);
+  margin-block-start: var(--app-med-space-3);
+  padding-block-start: var(--app-med-space-3);
+  border-top: 1px solid var(--app-border);
+}
+.medapp-aside + .medapp-aside {
+  margin-block-start: var(--app-med-space-2);
+  padding-block-start: 0;
+  border-top: 0;
+}
+.medapp-horizons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-med-space-1) var(--app-med-space-5);
+  margin: var(--app-med-space-1) 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--app-text);
+  font-variant-numeric: tabular-nums;
+}
+/* A note on a school, shown as text that opens its editor. */
+.medapp-notebtn {
+  display: block;
+  inline-size: 100%;
+  margin-block-start: var(--app-med-space-2);
+  padding: var(--app-med-space-2) var(--app-med-space-3);
+  border: 0;
+  border-radius: var(--app-med-radius-sm);
+  background-color: var(--app-bg-subtle);
+  color: var(--app-text);
+  font: inherit;
+  font-size: var(--app-med-text-secondary);
+  line-height: 1.5;
+  text-align: start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color 90ms var(--app-ease);
+}
+.medapp-notebtn:hover {
+  background-color: var(--app-med-tonal-hover);
+}
+/* The timeline: a fixed date column, the step's disc, then the words with the wait under them. */
+.medapp-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.medapp-timeline > li {
+  display: grid;
+  grid-template-columns: 56px 28px minmax(0, 1fr);
+  column-gap: var(--app-med-space-3);
+  align-items: start;
+  padding-block: var(--app-med-space-3);
+  border-bottom: 1px solid var(--app-border);
+}
+.medapp-timeline > li:last-child {
+  border-bottom: 0;
+}
+.medapp-timeline time {
+  padding-block-start: 4px;
+  font-size: var(--app-med-text-secondary);
+  color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.medapp-timeline__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+  padding-block-start: 2px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.medapp-timeline__wait {
+  font-size: var(--app-med-text-meta);
+  color: var(--app-text-muted);
+}
+/* A list school's note sits under its name, past the crest (40px and the 12px gap). */
+/* A saved school (the lists page): crest | the school's words | its menu on the row's centre line, as an index row. */
+.medapp-item__head--school {
+  align-items: center;
+}
+.medapp-item__head--school > .medapp-item__title {
+  padding-block-start: 0;
+  overflow-wrap: break-word;
+}
+.medapp-item__indent {
+  inline-size: auto;
+  margin-inline-start: 52px;
+}
+.medapp-rows--ruled {
+  border-top: 1px solid var(--app-border);
+}
+.medapp-rows > li:last-child > .medapp-item {
+  border-bottom: 0;
+}
+/* ── Facts: the MD-PhD program ───────────────────────────────────────────── */
+/* A row is its label over its value on a phone; from 768px the label is the facts' 12rem column. The value and its
+   source share a line, the source icon at the far end. */
+.medapp-defs > .medapp-mdphd__row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--app-med-space-1);
+  padding-block: 10px;
+}
+.medapp-defs > .medapp-mdphd__row > dd {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--app-med-space-3);
+  text-align: start;
+}
+@media (min-width: 768px) {
+  .medapp-defs > .medapp-mdphd__row {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    column-gap: var(--app-med-space-5);
+    align-items: baseline;
+  }
+}
+.medapp-mdphd__value {
+  min-inline-size: 0;
+}
+.medapp-mdphd__mark {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--app-med-space-2);
+}
+.medapp-mdphd__mark > svg {
+  flex: none;
+  margin-block-start: 3px;
+  color: var(--app-text-muted);
+}
+.medapp-mdphd__mark.is-funded > svg {
+  color: var(--app-med-accept-text);
+}
+.medapp-mdphd__checked {
+  display: block;
+}
+.medapp-defs > .medapp-mdphd__row.is-timeline > dd {
+  display: block;
+}
+.medapp-mdphd__timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-med-space-3);
+  min-inline-size: 0;
+}
+.medapp-mdphd__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-med-space-3);
+}
+.medapp-mdphd__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-med-space-1) var(--app-med-space-3);
+  min-inline-size: 0;
+}
+.medapp-mdphd__pattern {
+  padding: 2px 10px;
+  border: 1px solid var(--app-border-bright);
+  border-radius: var(--app-med-radius-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--app-text);
+}
+.medapp-mdphd__pattern.is-typical {
+  border-style: dashed;
+  font-weight: 500;
+  color: var(--app-text-muted);
+}
+.medapp-mdphd__typical {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.medapp-mdphd__typical > svg {
+  flex: none;
+}
+.medapp-mdphd__note {
+  margin: 0;
+}
+/* The phase bar: one grid, the segments on the first row and their names and lengths under them, so each label sits
+   under its own segment. Each segment is the phase's pastel with a 1px edge in its ink (the edge holds 3:1 on paper);
+   the typical layout is the same shape, dashed and unfilled, so it never reads as the school's own. */
+.medapp-phasebar {
+  display: grid;
+  column-gap: 3px;
+  row-gap: var(--app-med-space-2);
+  direction: ltr;
+}
+.medapp-phasebar__seg {
+  block-size: 14px;
+  border: 1px solid;
+  border-radius: 7px;
+}
+.medapp-phase--preclinical {
+  background-color: var(--app-med-phase-preclinical);
+  border-color: var(--app-med-phase-preclinical-edge);
+}
+.medapp-phase--research {
+  background-color: var(--app-med-phase-research);
+  border-color: var(--app-med-phase-research-edge);
+}
+.medapp-phase--clinical {
+  background-color: var(--app-med-phase-clinical);
+  border-color: var(--app-med-phase-clinical-edge);
+}
+.medapp-phasebar.is-typical .medapp-phasebar__seg {
+  background-color: transparent;
+  border-style: dashed;
+}
+.medapp-phasefig {
+  container-type: inline-size;
+  min-inline-size: 0;
+}
+.medapp-phasebar__label {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding-inline-end: var(--app-med-space-2);
+  line-height: 1.3;
+  /* Never inside a word: a label that does not fit moves to the legend, it is not broken (the facts' dd allows it). */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+.medapp-phasebar.is-legend .medapp-phasebar__label {
+  display: none;
+}
+/* The legend: a swatch, the name and the years on one line each. Shown when a segment is too narrow for its label, and
+   in any panel narrower than 26rem (a phone), where three labels cannot sit under their segments. */
+.medapp-phasebar__legend {
+  display: none;
+  flex-direction: column;
+  gap: var(--app-med-space-1);
+  margin: var(--app-med-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+.medapp-phasebar__legend.is-legend {
+  display: flex;
+}
+.medapp-phasebar__legend > li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--app-med-space-2);
+}
+.medapp-phasebar__swatch {
+  flex: none;
+  inline-size: 12px;
+  block-size: 12px;
+  border: 1px solid;
+  border-radius: 4px;
+  align-self: center;
+}
+.medapp-phasebar__swatch.is-typical {
+  background-color: transparent;
+  border-style: dashed;
+}
+@container (max-width: 26rem) {
+  .medapp-phasebar__label {
+    display: none;
+  }
+  .medapp-phasebar__legend {
+    display: flex;
+  }
+}
+.medapp-phasebar__name {
+  font-size: var(--app-med-text-secondary);
+  font-weight: 500;
+  color: var(--app-text);
+}
+.medapp-phasebar__years {
+  font-size: var(--app-med-text-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--app-text-muted);
+}
+.medapp-mdphd__extras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-med-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--app-med-text-secondary);
+  color: var(--app-text-muted);
+}
+.medapp-mdphd__extras > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--app-med-space-2);
+}
+.medapp-mdphd__extras svg {
+  flex: none;
+  margin-block-start: 2px;
+}
+
+/* ── Facts: the entering class (the school's own class profile) ─────────── */
+/* The class's label with its source at the end, then the figures as tonal tiles: two to a row on a phone, as many as fit
+   from 640px. Numbers in tabular figures, exactly as the school writes them. */
+.medapp-profile__class {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-med-space-3);
+}
+.medapp-profile__label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--app-med-text-secondary);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--app-text-muted);
+}
+.medapp-figs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--app-med-space-2);
+  margin: 0;
+}
+@media (min-width: 640px) {
+  .medapp-figs {
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  }
+}
+.medapp-fig {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+  padding: var(--app-med-space-3);
+  border-radius: var(--app-med-radius);
+  background-color: var(--app-med-tonal);
+}
+.medapp-fig dt {
+  margin: 0;
+  font-size: var(--app-med-text-meta);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--app-text-muted);
+}
+.medapp-fig dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.medapp-fig__value {
+  font-size: var(--app-med-text-section);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--app-text);
+  font-variant-numeric: tabular-nums;
+}
+.medapp-fig__note {
+  font-size: var(--app-med-text-meta);
+  line-height: 1.35;
+  color: var(--app-text-muted);
+}
+.medapp-profile__other {
+  font-variant-numeric: tabular-nums;
+}
+.medapp-profile__othervalue {
+  justify-content: flex-end;
+}
+.medapp-profile__phd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-med-space-3);
+  padding-block-start: var(--app-med-space-3);
+  border-top: 1px solid var(--app-border);
+}
+/* A class with only MD-PhD figures (an MSTP page): no rule between its line and the group. */
+.medapp-srcrow + .medapp-profile__phd {
+  padding-block-start: 0;
+  border-top: 0;
+}
+.medapp-profile__prev,
+.medapp-profile__prev:last-child {
+  border-top: 1px solid var(--app-border);
+  border-bottom: 0;
+}
+.medapp-profile > .medapp-source {
+  margin: 0;
+}
+.medapp-profile__prev > .medapp-profile__class {
+  padding-block-end: var(--app-med-space-2);
+}

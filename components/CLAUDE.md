@@ -4,7 +4,7 @@
 > [`/CLAUDE.md`](../CLAUDE.md). Visual rules:
 > [`docs/design-language.md`](../docs/design-language.md).
 
-Hundreds of files (`componentTsxFiles` in `docs/_generated/facts.json`) organized **by feature, one directory per game/app/domain**, plus a
+Hundreds of files (`componentTsxFiles` in `docs/_generated/facts/ui.json`) organized **by feature, one directory per game/app/domain**, plus a
 few shared directories. Rule of thumb: a component used by exactly one
 feature lives in that feature's directory; genuinely shared primitives live in
 `ui/`.
@@ -13,14 +13,14 @@ feature lives in that feature's directory; genuinely shared primitives live in
 
 | Directory       | Contents                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ui/`           | **Shared primitives** — Button, Badge, Card, Dialog, Input, Textarea, Select, Label, EmptyState, Skeleton, Spinner/RadialLoader, Tooltip, IconButton, CopyButton, ConfirmDialog, Breadcrumbs, BackToTop, NotificationBadge, UserAvatar, OptimizedImage/BlurImage, AnimatedCount, ViewTransitionLink, NavigationProgress, RoutePending, pagination, slider, resizable, skeletons/. Also `tabs` (`<Tabs>`, the **only** sanctioned tab strip) and `glass-filter` (the global `GlassFilter` SVG host). Always check here before writing new UI. Full API notes in `docs/design-language.md` §5. |
+| `ui/`           | **Shared primitives** — Button, Badge, Card, Dialog, Input, Textarea, Select, Label, EmptyState, Skeleton, Spinner/RadialLoader, Tooltip, IconButton, CopyButton, ConfirmDialog, Breadcrumbs, back-to-top (`useScrolledPast`, `scrollPageToTop`; the phone pill is `shell/FabLane`), NotificationBadge, UserAvatar, OptimizedImage/BlurImage, AnimatedCount, ViewTransitionLink, NavigationProgress, RoutePending, pagination, slider, resizable, skeletons/. Also `tabs` (`<Tabs>`, the **only** sanctioned tab strip) and `glass-filter` (the global `GlassFilter` SVG host). Always check here before writing new UI. Full API notes in `docs/design-language.md` §5. |
 | `feed/`         | Feed/timeline plus the **layout system**: `SiteShell.tsx` (the shell lives in `components/shell/`), `PageLayout.tsx` (canonical page wrapper), `ContextRail.tsx` (portals a page's `rightSidebar` into the shell's desktop live rail), `AnimatedMain.tsx`, `ColumnHeader.tsx`, post cards, composer. Also `feed.css`. Navigation lives in `components/shell/` (the sidebar, the globe).                                                                                                                                                         |
 | `site/`         | Site-level chrome: `CommandPalette` (mounted globally), `LanguageSwitcher`, `PasskeyManager`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `shared/`       | Cross-feature building blocks. **The full-screen app tier lives here**: `app-theme.css` (the `--app-*` token contract + chrome shared by RMHbox/RMHType/RMHStudy/RMHTube/RMHMusic), `AppShell`, `AppHeader`, `AppToaster`, `ConnectionStatus` (reconnect banner + peer-wait overlay), `useQuitGame` (hooks/) is the shared "leave this game" handler games wire to their menu Quit button. Also `GameLoadingFallback`, `GameErrorBoundary`, ChatPanel, EmojiPicker, ReactionMenu.                                                                                                                                                                                           |
 | `errors/`       | `RouteErrorFallback`, `NotFound` — wired as route error/404 components.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `Providers.tsx` | Global provider stack: React Query, session (`useSession`), theme application (style-* class swap + `THEME_BG` map + `THEME_EXCLUDED_ROUTES`), i18n provider, `MotionConfig reducedMotion="user"`, sonner `<Toaster>`, CommandPalette.                                                                                                                                                                                                                                                                                                                                                                                        |
 | `i18n/`         | `AppI18nProvider`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Per-game dirs   | (`balatro/` and `void-breaker/` moved to `features/<id>/ui/`, A1) `altair/`, `rmhbox/`, `slice-it/`, `velum2099/`, `void-breaker/`, `synapse-storm/`, `kowloon-knockout/`, `temple-of-joy/`, `neon-driftway/`, `lights-out/`, `cursed-logic/`, `house-always-wins/`, `laundry-sort/`, `dream-rift/`, `hearthworks/`, `signal-forge/`, `vega/`, `versecraft/`, `daily-puzzles/`, …                                                                                                                                                                                                                                                                          |
+| Per-game dirs   | (`balatro/` and `void-breaker/` moved to `features/<id>/ui/`, A1) `altair/`, `rmhbox/`, `slice-it/`, `velum2099/`, `void-breaker/`, `synapse-storm/`, `kowloon-knockout/`, `temple-of-joy/`, `neon-driftway/`, `lights-out/`, `house-always-wins/`, `laundry-sort/`, `dream-rift/`, `hearthworks/`, `signal-forge/`, `vega/`, `versecraft/`, `daily-puzzles/`, …                                                                                                                                                                                                                                                                          |
 | Per-app dirs    | `rmhtube/`, `rmhmusic/`, `rmhtype/`, `rmhstudy/`, `rmhcode/`, `rmhvibe/`, `rmhladder/`, `rmhbox/`, `rmhcoins/`, `library/`, `studio/`, `create/` (the /create hub), `blog/`, `news/`, `predictions/`, `rideshare/`, `homes/`, `membership/`, `wallet/` (the wallet, tips and gifted subscriptions), `doctrine/`, `shop/` (the store's shared pieces: `ItemPicture`, `ProductTile` + `PRODUCT_GRID`, `RarityMark`, `CoinAmount`, `ItemDialog`/`ItemStage`; the market, the daily shop and the cosmetics settings draw items with them), …                                                                                                                                                                                                                                                                                                                                                                 |
 | Admin/ops       | `admin/`, `moderation/`, `developer/`, `security/`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
@@ -33,7 +33,8 @@ feature lives in that feature's directory; genuinely shared primitives live in
   `rounded-lg`/`-xl`/`-2xl` fail CI on the site tier.
 - **Content has no surface; only floating UI and fields do.** On a `_site` page content sits
   on the page and a list is rows on 1px rules (S1, S2, R3): no card, no box, no
-  `surface-card`. The roles in `app/styles/steel-surfaces.css` are `.surface-overlay` for
+  `surface-card`. Groups use the divider primitives in `components/ui/rules.tsx` (`Section`, `Columns`, `Cells`,
+  `Notice`, `Definitions`; S7 to S11), which are inset and floating (S12; `--rule-inset`, `--rule-gap`), plus `.rule-row` for a hand-written single-column list row, and which emit `rule-*` classes from `app/styles/steel-rules.css`. The roles in `app/styles/steel-surfaces.css` are `.surface-overlay` for
   anything floating (dialogs, popovers, menus, toasts: CI-enforced, floating UI below the
   overlay tier fails), `.surface-field` for fields, `.surface-chrome` for a bar and
   `.surface-press` for a pressable host. `surface-card` and `surface-panel` exist only for
@@ -43,12 +44,21 @@ feature lives in that feature's directory; genuinely shared primitives live in
   and its leftover names in phase 7 (`data-jelly*` other than `data-jelly-motion`, the `Reveal`
   wrappers, the `glass-*` classes). Polished chrome is the globe and the toggle and slider
   thumbs only (R2); see [`design.md`](../design.md) and the Steel plan.
-- **Variants:** use `class-variance-authority` for components with variant
+- **Variants:** use `cva` from `lib/utils` for components with variant
   APIs (see `ui/button.tsx`, `ui/badge.tsx`). Set a `data-slot="..."`
   attribute on new primitives — themes restyle components through
   `[data-slot]` selectors in `globals.css`.
-- **Icons:** `lucide-react` only. Decorative icons get `aria-hidden`;
-  icon-only buttons get `aria-label`/`sr-only` text.
+- **No hand-rolled controls on the site tier.** A raw `<button>`, `<input>`, `<select>` or `<textarea>`, or a
+  hand-written `bg-site-surface border rounded-site` box, fails `lib/__tests__/ui-handrolled-ratchet.test.ts`
+  (existing ones are in `ui-handrolled-baseline.json`, which only shrinks). Use `Button`/`IconButton`, `FeedAction` (a post's action row) and `ListRow` (a row that is one control), `Input`/`SearchField`/
+  `Switch`/`Checkbox`/`Radio`, `Select`, `Textarea`, `MenuItem` (a row in a floating menu) and `rules.tsx`; extend a primitive when it cannot do the job. A word-only action
+  uses `Button variant="ghost"` (underlined at rest, K3). A real exception carries `ui-handrolled-ok: <reason>`.
+- **Icons and ghost buttons:** `lucide-react` only. Decorative icons get `aria-hidden`;
+  icon-only buttons use `<IconButton>` (`aria-label` + hover/focus tooltip, K8), and toolbar/header/row utility actions
+  with a clear glyph (Refresh, Edit, Delete, Settings, Analytics, Copy, Export, Preview) prefer `<IconButton>` over text
+  ghost buttons. Ghost text buttons (K3) carry zero layout padding on the site tier so text sits flush horizontally and
+  vertically, with their hover fill and K10 focus ring overhanging on `::before` — never add `-ms-*`/`-ml-*` bleed hacks
+  or clip their parent's `overflow`.
 - **Strings:** every user-visible string through `t("key", { defaultValue })`.
   Component namespaces are `c-<area>` (e.g. `c-ui`, `c-rmhbox`); pages mostly
   use `site`. Run `pnpm i18n:extract` after adding strings.
@@ -124,7 +134,8 @@ cannot see, and it is the half that decides whether the change looks native:
       spinner, empty state or copy button is this repo's most common defect
       (design-language.md §0.3). Check `ui/` before writing anything.
 - [ ] **Rows on rules, not boxes** — a group of content is rows with a 1px rule between
-      them, hung on the spine where the recipe says so. `.surface-overlay` is for anything
+      them, hung on the spine where the recipe says so. Use `Section`, `Columns`, `Cells`,
+      `Notice` or `Definitions` from `components/ui/rules.tsx` rather than a hand-written rule. `.surface-overlay` is for anything
       floating, `.surface-field` for fields. Never a hand-rolled
       `bg-site-surface border rounded-site` box around content (R3).
 - [ ] **Ink tracks its surface** (`bg-site-accent` → `text-site-accent-fg`),

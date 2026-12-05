@@ -1,8 +1,10 @@
 /* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useState, useCallback } from'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { battlepassQuery, progressSummaryQuery } from '@/lib/progress.queries';
 import { useTranslation } from'react-i18next';
+import { toast } from '@/lib/toast';
 import {
  Loader2,
  Zap,
@@ -22,7 +24,6 @@ import { Spinner } from'@/components/ui/spinner';
 import { EmptyState } from'@/components/ui/empty-state';
 import { ColumnHeader } from'./ColumnHeader';
 import { api } from'@/lib/contract/client';
-import { serverError } from'@/lib/http';
 import {
  claimBattlePassTierApi,
  claimQuestApi,
@@ -31,9 +32,11 @@ import {
 } from'@/lib/battlepass/battlepass.contract';
 import type { PassReward, PassTier } from '@/lib/battlepass/season';
 import { useArrival } from '@/components/ui/arrive';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
-export function ProgressColumn({ hideHeader = false }: { hideHeader?: boolean } = {}) {
+export function ProgressColumn({ hideHeader = false }: { hideHeader?: boolean } = {}) { const fmt = useLocaleFormat(); 
  const { t } = useTranslation('feed');
+ const refusalText = useRefusalText();
  const queryClient = useQueryClient();
  const progressQ = useQuery(progressSummaryQuery());
  const passQ = useQuery(battlepassQuery());
@@ -80,18 +83,22 @@ export function ProgressColumn({ hideHeader = false }: { hideHeader?: boolean } 
  await api(unlockBattlePassApi);
  await load();
  } catch (e) {
- const message = serverError(e);
- if (message) alert(message);
+ const message = refusalText.maybe(e);
+ if (message) toast.error(message);
  } finally {
  setBusy(null);
  }
  }
 
+ // The column's own title is there from the first frame; only its body waits.
  if (loading) {
  return (
+ <>
+ {!hideHeader && <ColumnHeader icon={Zap} title={t('progress-heading', { defaultValue:'Progress'})} />}
  <div className="flex justify-center px-4 pt-4 pb-12">
  <Spinner />
  </div>
+ </>
  );
  }
  if (!data) {
@@ -118,7 +125,7 @@ export function ProgressColumn({ hideHeader = false }: { hideHeader?: boolean } 
 
  <div className="space-y-6 pt-4 pb-12">
  {/* Level card */}
- <section className="rounded-site p-5">
+ <section className="py-5">
  <div className="flex items-center justify-between gap-3">
  <div className="flex items-center gap-3">
  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-site bg-site-accent/15 text-site-accent">
@@ -129,13 +136,13 @@ export function ProgressColumn({ hideHeader = false }: { hideHeader?: boolean } 
  {t('level-number', { level: lvl.level, defaultValue:'Level {{level}}'})}
  </p>
  <p className="text-xs text-site-text-muted">
- {t('total-xp', { xp: lvl.xp.toLocaleString(), defaultValue:'{{xp}} total XP'})}
+ {t('total-xp', { xp: fmt.number(lvl.xp), defaultValue:'{{xp}} total XP'})}
  </p>
  </div>
  </div>
  <div className="inline-flex items-center gap-2 rounded-site-sm bg-site-bg px-3 py-1.5 text-sm font-semibold text-site-text">
  <CoinIcon className="h-4 w-4"/>
- {data.coins.toLocaleString()}
+ {fmt.number(data.coins)}
  </div>
  </div>
  <div className="mt-3">
@@ -147,8 +154,8 @@ export function ProgressColumn({ hideHeader = false }: { hideHeader?: boolean } 
  </div>
  <p className="mt-2 text-xs text-site-text-muted">
  {t('xp-to-next-level', {
- xpIntoLevel: lvl.xpIntoLevel.toLocaleString(),
- xpForNextLevel: lvl.xpForNextLevel.toLocaleString(),
+ xpIntoLevel: fmt.number(lvl.xpIntoLevel),
+ xpForNextLevel: fmt.number(lvl.xpForNextLevel),
  nextLevel: lvl.level + 1,
  defaultValue:'{{xpIntoLevel}} / {{xpForNextLevel}} XP to level {{nextLevel}}',
  })}
@@ -200,7 +207,7 @@ export function ProgressColumn({ hideHeader = false }: { hideHeader?: boolean } 
  {t('unlock-premium', { defaultValue:'Unlock premium'})}
  <span className="inline-flex items-center gap-1">
  <CoinIcon className="h-3.5 w-3.5"/>
- {pass.season.premiumPrice.toLocaleString()}
+ {fmt.number(pass.season.premiumPrice)}
  </span>
  </Button>
  )}
@@ -209,12 +216,12 @@ export function ProgressColumn({ hideHeader = false }: { hideHeader?: boolean } 
  {t('tier-progress', {
  currentTier: pass.currentTier,
  totalTiers: pass.tiers.length,
- seasonXp: pass.seasonXp.toLocaleString(),
+ seasonXp: fmt.number(pass.seasonXp),
  defaultValue:'Tier {{currentTier}} / {{totalTiers}} · {{seasonXp}} season XP',
  })}
  </p>
 
- <div className="space-y-3">
+ <div>
  {pass.tiers.map((t) => (
  <TierRow
  key={t.tier}
@@ -255,7 +262,7 @@ function QuestSection({
  <h2 className="site-section-label mb-3 flex items-center gap-2">
  <Icon className="h-3.5 w-3.5"/> {title}
  </h2>
- <div className="space-y-3">
+ <div>
  {quests.map((q) => {
  const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
  // Goal-gradient (Clark Hull, 1932): effort rises as the goal gets close, so
@@ -265,7 +272,7 @@ function QuestSection({
  return (
  <div
  key={q.id}
- className="flex items-start gap-3 rounded-site px-4 py-3"
+ className="rule-row flex items-start gap-3 py-3"
  >
  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-site-sm bg-site-accent/12 text-site-accent">
  <Target className="h-4 w-4"/>
@@ -365,7 +372,7 @@ function TierRow({
  const { t } = useTranslation('feed');
  return (
  <div
- className={`grid grid-cols-[auto_1fr_1fr] items-center gap-3 rounded-site px-4 py-3 ${
+ className={`rule-row grid grid-cols-[auto_1fr_1fr] items-center gap-3 py-3 ${
  reached ?'':'opacity-70'
  }`}
  >

@@ -4,6 +4,7 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { getSteamProfile } from '@/lib/games/profile.server';
 import { ProfilePage } from '@/components/steam/ProfilePage';
 import { noindexHead } from '@/lib/seo';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 const fetchProfile = createServerFn({ method: 'GET' })
   .validator((id: string) => id)
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/games/profile/$id')({
     noindexHead(loaderData ? `${loaderData.profile.name}'s profile` : 'Profile'),
   loader: ({ params }) => fetchProfile({ data: params.id }),
   component: ProfileRoute,
+  pendingComponent: gamePagePending('CommunityPending'),
 });
 
 function ProfileRoute() {

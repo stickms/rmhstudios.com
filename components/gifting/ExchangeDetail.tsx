@@ -3,13 +3,14 @@ import { lazy, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { ExternalLink, Gift } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { apiJson, errorCode } from '@/components/wallet/api';
@@ -24,17 +25,13 @@ import {
 const MixtapeEditor = lazy(() => import('@/components/gifting/MixtapeEditor'));
 
 const who = (u: ExchangeUser) => u.name ?? (u.handle ? `@${u.handle}` : '?');
-const when = (iso: string) =>
-  new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(iso),
-  );
 
 function MixtapePlayer({ tracks }: { tracks: MixtapeTrack[] }) {
   const { t } = useTranslation('f-gifting');
   return (
-    <ol className="space-y-2">
+    <ol>
       {tracks.map((tr, i) => (
-        <li key={tr.id} className="space-y-2 rounded-site px-4 py-3">
+        <li key={tr.id} className="rule-row space-y-2 py-3">
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="min-w-0 truncate">
               {i + 1}. {tr.title} <span className="text-site-text-muted">· {tr.artist}</span>
@@ -60,6 +57,8 @@ function MixtapePlayer({ tracks }: { tracks: MixtapeTrack[] }) {
 
 export default function ExchangeDetail({ id }: { id: string }) {
   const { t } = useTranslation('f-gifting');
+  const lf = useLocaleFormat();
+  const when = (iso: string) => lf.dateTime(iso, { dateStyle: 'medium', timeStyle: 'short' });
   const qc = useQueryClient();
   const key = ['gift-exchange', id] as const;
   const {
@@ -81,7 +80,26 @@ export default function ExchangeDetail({ id }: { id: string }) {
     onError: (err) => toast.error(errorCode(err)),
   });
 
-  if (isLoading) return <Skeleton className="mx-4 mt-4 h-64" />;
+  // The header's shape in the page's own paddings: title and badge, the meta line, the organiser line, an action.
+  if (isLoading) {
+    return (
+      <div
+        className="space-y-4 px-4 pt-4 pb-12"
+        role="status"
+        aria-label={t('detail-loading', { defaultValue: 'Loading the exchange…' })}
+      >
+        <div className="space-y-3 p-4" aria-hidden>
+          <div className="flex flex-wrap items-center gap-2">
+            <SkeletonText variant="t-heading" widths={['12rem']} lineClassName="text-lg" />
+            <Skeleton className="h-5 w-12 rounded-full" />
+          </div>
+          <SkeletonText variant="t-body" widths={['80%']} lineClassName="text-sm" />
+          <SkeletonText variant="t-meta" widths={['10rem']} lineClassName="text-xs" />
+          <Skeleton className="h-9 w-36 pointer-coarse:h-11" />
+        </div>
+      </div>
+    );
+  }
   if (isError || !ex) {
     return (
       <EmptyState
@@ -113,7 +131,7 @@ export default function ExchangeDetail({ id }: { id: string }) {
           {isMixtape
             ? t('detail-theme', { defaultValue: 'Theme: {{theme}}', theme: ex.theme ?? '' })
             : t('detail-budget', {
-                defaultValue: 'Up to {{budget}} coins each',
+                count: Number(ex.budget ?? 0), defaultValue_one: 'Up to {{budget}} coin each', defaultValue: 'Up to {{budget}} coins each',
                 budget: ex.budget ?? 0,
               })}
           {' · '}

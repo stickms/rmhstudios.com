@@ -5,14 +5,15 @@ import { useDoctrineReputationLeaderboard } from '@features/doctrine/ui/hooks/us
 import { Trophy } from 'lucide-react';
 import { RankBadge } from '@features/doctrine/ui/reputation/rank-badge';
 import { useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { DoctrineTableRows } from '@features/doctrine/ui/loading';
 
 export const Route = createFileRoute('/strategies/profile/reputation')({
   head: () => noindexHead('Strategies Reputation'),
   component: ReputationPage,
 });
 
-function ReputationPage() {
+function ReputationPage() { const fmt = useLocaleFormat(); 
   const { t } = useTranslation("r-strategies");
   const { data, isLoading } = useDoctrineReputationLeaderboard(50);
   const arrival = useArrival(!isLoading);
@@ -27,10 +28,8 @@ function ReputationPage() {
       </div>
 
       <div className="rounded-lg overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.06)' }}>
-        {isLoading ? (
-          <div className="p-8 text-center text-sm text-white/50">{t("loading", { defaultValue: "Loading..." })}</div>
-        ) : (
-          <table className={cn('w-full text-sm', arrival)}>
+        {/* The table and its column heads are drawn while the standings load; only the rows wait. */}
+        <table className="w-full text-sm">
             <thead>
               <tr style={{ background: 'var(--doctrine-bg-secondary)' }}>
                 <th scope="col" className="text-left px-4 py-2 text-xs font-mono text-white/50">{t("col-number", { defaultValue: "#" })}</th>
@@ -40,7 +39,19 @@ function ReputationPage() {
                 <th scope="col" className="text-right px-4 py-2 text-xs font-mono text-white/50">{t("col-streak", { defaultValue: "Streak" })}</th>
               </tr>
             </thead>
-            <tbody>
+            {isLoading ? (
+              <DoctrineTableRows
+                label={t('reputation-loading', { defaultValue: 'Loading the standings…' })}
+                cells={[
+                  { pad: 'px-4 py-2', width: '1.25rem' },
+                  { pad: 'px-4 py-2', width: '8rem' },
+                  { pad: 'px-4 py-2', width: '5rem' },
+                  { pad: 'px-4 py-2', width: '3rem', end: true },
+                  { pad: 'px-4 py-2', width: '1.5rem', end: true },
+                ]}
+              />
+            ) : (
+            <tbody className={arrival}>
               {data?.map?.((entry, i) => (
                 <tr key={i} className="border-t border-white/[0.04] hover:bg-white/[0.02]">
                   <td className="px-4 py-2 font-mono text-white/60">{entry.rank}</td>
@@ -49,14 +60,14 @@ function ReputationPage() {
                     <span className="text-xs">{entry.level?.badge} {entry.level?.name}</span>
                   </td>
                   <td className="px-4 py-2 text-right font-mono" style={{ color: 'var(--doctrine-accent)' }}>
-                    {entry.totalXp.toLocaleString()}
+                    {fmt.number(entry.totalXp)}
                   </td>
                   <td className="px-4 py-2 text-right font-mono text-white/60">{entry.currentStreak}d</td>
                 </tr>
               ))}
             </tbody>
+            )}
           </table>
-        )}
       </div>
     </div>
   );

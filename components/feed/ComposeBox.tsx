@@ -8,7 +8,8 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
-import { BarChart3, ImagePlay, ImagePlus, Check } from 'lucide-react';
+import { BarChart3, ImagePlus, Check } from 'lucide-react';
+import { GifIcon } from '@/components/ui/gif-icon';
 import { AIGenerateButton } from './AIGenerateButton';
 import { AIImageButton } from './AIImageButton';
 import { ComposeAssist } from './ComposeAssist';
@@ -91,7 +92,7 @@ const ThreadPostPanel = lazy(() => import('./ThreadPostPanel'));
 /**
  * The full composer. It has two looks over one set of state:
  *
- * - `box` (the default; community pages through `ComposeBoxLazy`): a bordered text well with the AI chips, the counter
+ * - `box` (the default; community pages through `CommunityComposer`): a bordered text well with the AI chips, the counter
  *   and the (+) menu under it.
  * - `row`: the home feed's composer, drawn with the same parts as the light row `HomeComposer` shows before this chunk
  *   is fetched (`compose/ComposerRow`), so the swap from one to the other is not visible. Its options are popovers
@@ -100,6 +101,7 @@ const ThreadPostPanel = lazy(() => import('./ThreadPostPanel'));
  */
 export function ComposeBox({
   communityId,
+  requireImageAlt = false,
   onPosted,
   extraBody,
   variant = 'box',
@@ -118,6 +120,8 @@ export function ComposeBox({
   /** The home row's caret, and whether its field had focus, at the moment this composer replaced it. */
   fieldHandoff?: RefObject<ComposerFieldHandoff | null>;
   communityId?: string;
+  /** s07-16: the community needs a description on every image; the submit points at the first one without. */
+  requireImageAlt?: boolean;
   onPosted?: (item: any) => void;
   /** Extra fields merged into the create body (community flair / challenge entry). */
   extraBody?: Record<string, unknown>;
@@ -173,6 +177,9 @@ export function ComposeBox({
   const [aiOpen, setAiOpen] = useState(initialOpen === 'ai');
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [tagsOn, setTagsOn] = useState(false);
+  // The description of the chosen GIF (s06-15). Declared last: the characterization suite seeds the states above by ordinal.
+  const [gifAlt, setGifAlt] = useState('');
+  const [contentWarning, setContentWarning] = useState(''); // s06-16 (declared last so the characterization test's seeded state indexes hold): why the post is warned (optional)
   const imageInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
@@ -193,14 +200,14 @@ export function ComposeBox({
 
   // Autosave the draft text so a refresh/navigation can't eat an unsent post;
   // offer any stored draft back once on mount.
-  useComposeDraftAutosave(content, gifUrl);
+  useComposeDraftAutosave(content, gifUrl, true, gifAlt);
   useEffect(() => {
     setPendingDraft(readComposeDraft());
   }, []);
 
   const { t } = useTranslation('feed');
   const { data: session } = useSession();
-  // HARD-R and above can generate images. Server re-enforces this.
+  // Pro and above can generate images. Server re-enforces this.
   const userTier = (session?.user as { tier?: string } | undefined)?.tier;
   const canGenerateImage =
     userTier === 'starter' || userTier === 'pro' || userTier === 'enterprise';
@@ -215,13 +222,15 @@ export function ComposeBox({
   const closeGif = useCallback(() => setGifOpen(false), []);
   const closeEmoji = useCallback(() => setEmojiOpen(false), []);
 
-  const hasPoll = isPollPostable(attachment, poll);
+  const hasPoll = isPollPostable(attachment, poll, pollDuration);
   const hasGif = isGifPostable(attachment, gifUrl);
   const hasImages = imageUrls.length > 0;
   const hasContent = content.trim().length > 0;
   // X12: with "Require alt text" on, every attached image needs a description.
-  const requireAlt = useRequireAltText(hasImages);
+  const requireAlt = useRequireAltText(hasImages || hasGif);
   const missingAlt = requireAlt ? missingAltIndexes(imageUrls, imageAlts) : [];
+  // The same setting asks for a description on a GIF (s06-15); the field under the GIF says so.
+  const gifNeedsAlt = requireAlt && hasGif && !gifAlt.trim();
   const canSubmit = computeCanSubmit({
     hasContent,
     hasPoll,
@@ -231,7 +240,7 @@ export function ComposeBox({
     remaining,
     submitting,
     uploadingCount,
-    missingAltCount: missingAlt.length,
+    missingAltCount: missingAlt.length + (gifNeedsAlt ? 1 : 0),
   });
 
   const smartPaste = useSmartPaste({
@@ -265,11 +274,13 @@ export function ComposeBox({
       pollDuration,
       hasGif,
       gifUrl,
+      gifAlt,
       hasImages,
       imageUrls,
       imageAlts,
       audience,
       isSensitive,
+      contentWarning,
       isTake,
       replyControl,
       unlockPrice,
@@ -286,11 +297,13 @@ export function ComposeBox({
     setReplyControl('EVERYONE');
     setReplyOpen(false);
     setIsSensitive(false);
+    setContentWarning('');
     setIsTake(false);
     setUnlockPrice('');
     setAttachment(null);
     setPoll(emptyPoll());
     setGifUrl('');
+    setGifAlt('');
     setImageUrls([]);
     setImageAlts([]);
     setAltEditIndex(null);
@@ -311,27 +324,31 @@ export function ComposeBox({
     audience,
     replyControl,
     isSensitive,
+    contentWarning,
     isTake,
     codeEmbed: codeEmbed.embed,
     unlockPrice,
     attachment,
     poll,
     gifUrl,
+    gifAlt,
     imageUrls,
     imageAlts,
-    postsPlus: { ttl: postsPlus.ttl, series: postsPlus.series, answering: postsPlus.answering },
+    postsPlus: { ttl: postsPlus.ttl, series: postsPlus.series },
   });
   const restoreDraft = (d: ReturnType<typeof snapshotDraft>) => {
     setContent(d.content);
     setAudience(d.audience);
     setReplyControl(d.replyControl);
     setIsSensitive(d.isSensitive);
+    setContentWarning(d.contentWarning ?? '');
     setIsTake(d.isTake);
     codeEmbed.setEmbed(d.codeEmbed);
     setUnlockPrice(d.unlockPrice);
     setAttachment(d.attachment);
     setPoll(d.poll);
     setGifUrl(d.gifUrl);
+    setGifAlt(d.gifAlt ?? '');
     setImageUrls(d.imageUrls);
     setImageAlts(d.imageAlts);
     postsPlus.restore(d.postsPlus);
@@ -359,7 +376,7 @@ export function ComposeBox({
     }
   };
 
-  const { handleSubmit, handleThreadPosted, handleSaveScheduled } = useComposeSubmit({
+  const { handleSubmit: submitPost, handleThreadPosted, handleSaveScheduled } = useComposeSubmit({
     canSubmit,
     buildBody,
     buildOptimisticItem: (id) =>
@@ -372,10 +389,12 @@ export function ComposeBox({
         imageUrls,
         imageAlts,
         isSensitive,
+        contentWarning,
         isTake,
         replyControl,
         hasGif,
         gifUrl,
+        gifAlt,
         hasPoll,
         poll,
         unlockPrice,
@@ -390,7 +409,7 @@ export function ComposeBox({
 
   if (!session) {
     return (
-      <div className="relative rounded-site mx-3 px-4 py-6 text-center">
+      <div className="relative py-6 text-center">
         <p className="text-sm text-site-text-muted mb-2">
           {t('sign-in-prompt', { defaultValue: 'Sign in to post RMHarks' })}
         </p>
@@ -431,6 +450,7 @@ export function ComposeBox({
           // invisibly and never posted.
           setAttachment('gif');
           setGifUrl(pendingDraft.gifUrl);
+          setGifAlt(pendingDraft.gifAlt ?? '');
         }
         setPendingDraft(null);
       }}
@@ -441,6 +461,21 @@ export function ComposeBox({
     />
   );
 
+  // s07-16: the Post button stays enabled; with an undescribed image the press focuses that image's describe control.
+  const communityAltNeeded = requireImageAlt ? missingAltIndexes(imageUrls, imageAlts) : [];
+  const handleSubmit = () => {
+    const first = communityAltNeeded[0];
+    if (first !== undefined) {
+      document.getElementById(`compose-image-alt-${first}`)?.focus();
+      return;
+    }
+    if (requireImageAlt && hasGif && !gifAlt.trim()) {
+      document.querySelector<HTMLElement>('[data-gif-alt-input]')?.focus();
+      return;
+    }
+    submitPost();
+  };
+
   const submitOnModEnter = (e: KeyboardEvent) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleSubmit();
   };
@@ -448,6 +483,7 @@ export function ComposeBox({
   const addPoll = () => {
     setAttachment('poll');
     setGifUrl('');
+    setGifAlt('');
   };
 
   // What the post carries, under the field in both looks: the thread offer, the active options' chips, the poll
@@ -476,7 +512,16 @@ export function ComposeBox({
         <UnlockPricePill price={parseInt(unlockPrice, 10)} onEdit={() => setShowPriceModal(true)} />
       )}
 
-      {isSensitive && <ContentWarningPill onRemove={() => setIsSensitive(false)} />}
+      {isSensitive && (
+        <ContentWarningPill
+          reason={contentWarning}
+          onReasonChange={setContentWarning}
+          onRemove={() => {
+            setIsSensitive(false);
+            setContentWarning('');
+          }}
+        />
+      )}
 
       {isTake && <TakeChip onRemove={() => setIsTake(false)} />}
       <CodeEmbedChip ce={codeEmbed} />
@@ -500,9 +545,13 @@ export function ComposeBox({
       {hasGif && (
         <GifAttachment
           gifUrl={gifUrl.trim()}
+          gifAlt={gifAlt}
+          onGifAltChange={setGifAlt}
+          altRequired={requireAlt || (requireImageAlt && !gifAlt.trim())}
           onRemove={() => {
             setAttachment(null);
             setGifUrl('');
+            setGifAlt('');
           }}
         />
       )}
@@ -512,6 +561,7 @@ export function ComposeBox({
         <ImagePreviewStrip
           imageUrls={imageUrls}
           imageAlts={imageAlts}
+          needed={communityAltNeeded}
           onEditAlt={setAltEditIndex}
           onRemove={(i) => {
             setImageUrls((prev) => removeAt(prev, i));
@@ -544,6 +594,7 @@ export function ComposeBox({
 
   const fileInput = (
     <input
+      aria-label={t('field-attach-images', { defaultValue: 'Attach images' })}
       ref={imageInputRef}
       type="file"
       accept="image/png,image/jpeg,image/gif,image/webp"
@@ -596,9 +647,10 @@ export function ComposeBox({
         open={gifOpen}
         onClose={closeGif}
         anchorRef={row ? gifBtnRef : menuBtnRef}
-        onSelect={(url) => {
+        onSelect={({ url, description }) => {
           setAttachment('gif');
           setGifUrl(url);
+          setGifAlt(description);
           setPoll(emptyPoll());
         }}
       />
@@ -684,7 +736,7 @@ export function ComposeBox({
             />
             <ComposerTool
               ref={gifBtnRef}
-              icon={ImagePlay}
+              icon={GifIcon}
               label={t('menu-add-gif', { defaultValue: 'Add GIF' })}
               aria-haspopup="dialog"
               aria-expanded={gifOpen}
@@ -715,7 +767,7 @@ export function ComposeBox({
             {remaining <= 20 && (
               <span className={`t-meta me-3 ${counterToneClass(remaining)}`}>{remaining}</span>
             )}
-            <Button type="button" variant="primary" disabled={!canSubmit} onClick={handleSubmit}>
+            <Button type="button" variant="primary" size="compact" disabled={!canSubmit} onClick={handleSubmit}>
               {t('post-button', { defaultValue: 'Post' })}
             </Button>
           </>
@@ -756,6 +808,7 @@ export function ComposeBox({
         {/* Compose area */}
         <div className="flex-1 min-w-0">
           <MentionTextarea
+            aria-label={t('compose-placeholder', { defaultValue: "What's on your mind?" })}
             ref={textareaRef}
             id="compose-box"
             value={content}
@@ -800,7 +853,7 @@ export function ComposeBox({
                 title={t('ai-generate-title', { defaultValue: 'Generate a reply with AI' })}
               />
 
-              {/* AI image button — locked (greyed + upgrade nudge) below HARD-R */}
+              {/* AI image button — locked (greyed + upgrade nudge) below Pro */}
               <AIImageButton
                 draft={content}
                 locked={!canGenerateImage}
@@ -814,7 +867,7 @@ export function ComposeBox({
               {/* Plus button — image upload, GIF, poll, draft, schedule. */}
               {menu}
 
-              <Button variant="default" size="sm" disabled={!canSubmit} onClick={handleSubmit}>
+              <Button variant="default" size="compact" disabled={!canSubmit} onClick={handleSubmit}>
                 {submitting
                   ? t('posting', { defaultValue: 'Posting…' })
                   : t('post-button', { defaultValue: 'Post' })}

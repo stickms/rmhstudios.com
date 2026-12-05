@@ -1,13 +1,13 @@
-import { createRouter as createTanStackRouter } from '@tanstack/react-router';
+import { createRouter as createTanStackRouter, lazyRouteComponent } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { dehydrate, hydrate, type DehydratedState } from '@tanstack/react-query';
 import { makeQueryClient } from '@/lib/query/make-query-client';
 import { routeTree } from './routeTree.gen';
-import { RoutePending } from '@/components/ui/RoutePending';
 import { installNotFoundHeadGuard } from '@/lib/router/not-found-head';
 import { installStyleTierPreload } from '@/lib/style-tier';
 import { installHistoryTrail } from '@/lib/router/history-trail';
 import { installChrome } from '@/lib/chrome/install';
+import { installFlyover } from '@/components/flyover/install';
 import appTierCss from '@/app/app-tier.css?url';
 import { mintRequestCspNonce } from '@/lib/csp/nonce.server';
 
@@ -35,7 +35,15 @@ const cspNonce = createIsomorphicFn()
 // installed here behind a latch rather than from a component effect.
 let styleTierPreloadInstalled = false;
 let historyTrailInstalled = false;
+let flyoverInstalled = false;
 let chromeInstalled = false;
+let routeAnnouncerInstalled = false;
+
+// The default pending page, in its own chunk: it is drawn only after a navigation has waited 400ms (below), so it never
+// needs to be in the entry every page parses before hydrating, where it and its skeleton primitives cost about 2.4 KB.
+// The chunk is requested during hydration (getRouter, below), long before any navigation can have waited that long.
+const RoutePending = lazyRouteComponent(() => import('@/components/ui/RoutePending'), 'RoutePending');
+let routePendingRequested = false;
 
 export function getRouter() {
   const nonce = cspNonce();
@@ -130,10 +138,41 @@ export function getRouter() {
     installHistoryTrail(router);
   }
 
+  // After a navigation that changes the pathname: say the new page's name in the polite live region
+  // and, after a keyboard-started one on the site tier, focus #main-content (lib/router/route-announce-client.ts).
+  // Imported on demand, so its ~1.6 KB stays out of the entry every page parses before hydrating (B5): the chunk is
+  // requested here, during hydration, and the first load is never announced anyway (the browser announces it), so
+  // the only navigations it could miss are ones made before a small chunk arrives.
+  if (typeof document !== 'undefined' && !routeAnnouncerInstalled) {
+    routeAnnouncerInstalled = true;
+    // A navigation resolved before the chunk arrives is remembered here (one function, no import) and announced once
+    // on install; the recorder stops at that point and the announcer's own subscription takes over.
+    let before: { fromLocation?: { pathname: string }; toLocation: { pathname: string } } | null = null;
+    const stopRecording = router.subscribe('onResolved', (event) => {
+      if (event.fromLocation?.pathname !== event.toLocation.pathname) before = event;
+    });
+    void import('@/lib/router/route-announce-client').then(({ installRouteAnnouncer }) => {
+      stopRecording();
+      installRouteAnnouncer(router, undefined, before);
+    });
+  }
+
+  if (typeof document !== 'undefined' && !routePendingRequested) {
+    routePendingRequested = true;
+    void RoutePending.preload?.();
+  }
+
   // Steel 4.3: chrome reflections load at idle, on pages that have a chrome element.
   if (typeof document !== 'undefined' && !chromeInstalled) {
     chromeInstalled = true;
     installChrome(router);
+  }
+
+  // The flyover is a stylesheet (components/flyover/install.ts brings it in and clears the one-page toggle on a
+  // navigation to another page); no script runs while the page scrolls.
+  if (typeof document !== 'undefined' && !flyoverInstalled) {
+    flyoverInstalled = true;
+    installFlyover(router);
   }
 
   return router;

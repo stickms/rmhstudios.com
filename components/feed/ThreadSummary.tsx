@@ -1,4 +1,5 @@
 /* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
+import { FeedAction } from '@/components/ui/feed-action';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
@@ -52,9 +53,9 @@ export function ThreadSummary({ postId, commentCount }: { postId: string; commen
   return (
     <SpineItem dot={false}>
       {!requested ? (
-        <button onClick={run} className="feed-action">
+        <FeedAction onClick={run}>
           {t('summarize-thread', { defaultValue: 'Summarize this thread' })}
-        </button>
+        </FeedAction>
       ) : loading ? (
         <p className="t-body flex items-center gap-2 text-site-text-muted">
           <Loader2 className="size-4 animate-spin" />

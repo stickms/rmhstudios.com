@@ -65,14 +65,31 @@ async function outboxOldestPendingMs(now: number): Promise<number> {
   return row ? Math.max(0, now - row.createdAt.getTime()) : 0;
 }
 
-export async function gatherInputs(now = Date.now()): Promise<CheckInputs> {
+/** Consecutive failed collections per source, carried across checks. */
+export function updateBlind(streaks: Record<string, number>, results: Record<string, unknown>): Record<string, number> {
+  for (const [source, value] of Object.entries(results)) {
+    streaks[source] = value === null ? (streaks[source] ?? 0) + 1 : 0;
+  }
+  return { ...streaks };
+}
+
+export async function gatherInputs(now = Date.now(), streaks: Record<string, number> = {}): Promise<CheckInputs> {
   const [overview, db, queues, outbox] = await Promise.all([
     settle(collectPerfOverview()),
     settle(dbFacts()),
     settle(queueFacts()),
     settle(outboxOldestPendingMs(now)),
   ]);
-  return { now, overview, db, queues, outboxOldestPendingMs: outbox };
+  const blind = updateBlind(streaks, { 'perf metrics': overview, 'postgres stats': db, 'job queues': queues, outbox });
+  return { now, overview, db, queues, outboxOldestPendingMs: outbox, blind };
+}
+
+/** Keys of alarms this sender opened that the watchdog still shows firing. */
+export async function firingAlarmKeys(client: OncallClient): Promise<string[]> {
+  const res = await client.get<{ alarms?: { key?: unknown; state?: unknown; source?: unknown }[] }>('/v1/alarms');
+  return (res.alarms ?? [])
+    .filter((a) => a.state === 'firing' && a.source === 'jobs' && typeof a.key === 'string')
+    .map((a) => a.key as string);
 }
 
 /** A metric alarm rule's evaluation (lib/ops/alarm-rules.ts) as a debounced condition. */
@@ -126,13 +143,26 @@ export function startOncallChecks(): () => void {
   }
   const debouncer = new Debouncer();
   const memory = newMemory();
+  const streaks: Record<string, number> = {};
+  let seeded = false;
   let running = false;
 
   const tick = async () => {
     if (running) return; // a slow check never overlaps the next
     running = true;
     try {
-      const input = await gatherInputs();
+      // After a restart the debouncer remembers nothing: adopt what the watchdog
+      // still has open so alarms that cleared meanwhile can resolve. Retried
+      // each check until the watchdog answers.
+      if (!seeded) {
+        try {
+          debouncer.seedFiring(await firingAlarmKeys(client));
+          seeded = true;
+        } catch (err) {
+          console.error('[oncall] could not read open alarms yet:', (err as Error)?.message ?? err);
+        }
+      }
+      const input = await gatherInputs(Date.now(), streaks);
       const metricConditions = await settle(evaluateMetricAlarms(input.now)).then((evals) =>
         (evals ?? []).map(metricCondition),
       );

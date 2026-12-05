@@ -6,7 +6,7 @@ import { useSession } from '@/components/Providers';
 import { useCookieConsentAnswered } from '@/components/site/CookieConsent';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
 import {
   markSitewideAnnouncementSeen,
   SITEWIDE_ANNOUNCEMENT_QUERY_KEY,
@@ -39,6 +39,9 @@ const loadBody = () => import('@/components/announcements/SitewideAnnouncementBo
 const AnnouncementPost = lazy(() => loadBody().then((m) => ({ default: m.AnnouncementPost })));
 const AnnouncementDiscussion = lazy(() =>
   loadBody().then((m) => ({ default: m.AnnouncementDiscussion })),
+);
+const AnnouncementRelatedPosts = lazy(() =>
+  loadBody().then((m) => ({ default: m.AnnouncementRelatedPosts })),
 );
 
 function readStorage(key: string) {
@@ -130,12 +133,10 @@ export function SitewideAnnouncementModal() {
 
   const business = getBusiness(announcement.business);
   const content = full?.announcement?.content;
+  // The post's own shape: paragraphs of prose, so the dialog opens at about the height the announcement lands at.
   const loadingSpinner = (
-    <div className="flex justify-center py-6">
-      <Spinner
-        size={20}
-        label={t('sitewide-announcement-loading', { defaultValue: 'Loading announcement' })}
-      />
+    <div role="status" aria-label={t('sitewide-announcement-loading', { defaultValue: 'Loading announcement' })}>
+      <SkeletonText variant="t-prose" lines={6} />
     </div>
   );
 
@@ -184,11 +185,14 @@ export function SitewideAnnouncementModal() {
           )}
         </div>
 
-        {/* The discussion follows the post inside the same scrolling content. Posting here does not dismiss. */}
+        {/* The discussion, then the related posts, follow the post inside the same scrolling content. Posting here does not dismiss. */}
         {content !== undefined && !isError ? (
           <div className="px-5 pb-5 sm:px-6">
             <Suspense fallback={null}>
               <AnnouncementDiscussion slug={announcement.slug} />
+              <div className="mt-5">
+                <AnnouncementRelatedPosts slug={announcement.slug} />
+              </div>
             </Suspense>
           </div>
         ) : null}

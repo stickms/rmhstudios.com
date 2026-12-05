@@ -585,8 +585,7 @@ export function SongLibrary({
           );
         }
       },
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- `t` intentionally
-      // excluded. i18next hands back a NEW `t` identity every time a namespace
+      // `t` intentionally excluded. i18next hands back a NEW `t` identity every time a namespace
       // finishes loading, and this callback is the dependency of the fetch effect
       // below — so including it made the library fetch itself four times on a
       // single page load, three of them for nothing. `t` is read only in the
@@ -3646,7 +3645,8 @@ function UploadForm({
           t(
             'audio-too-long',
             {
-              defaultValue:
+              count: Number(MAX_SONG_DURATION_SEC /
+                60), defaultValue_one: 'Tracks must be under {{minutes}} minute.', defaultValue:
                 'Tracks must be under {{minutes}} minutes.',
               minutes:
                 MAX_SONG_DURATION_SEC /
@@ -3826,7 +3826,7 @@ function UploadForm({
                 ? t(
                     'upload-success-notes',
                     {
-                      defaultValue:
+                      defaultValue_one: 'Track uploaded — {{count}} note charted.', defaultValue:
                         'Track uploaded — {{count}} notes charted.',
                       count:
                         expert,

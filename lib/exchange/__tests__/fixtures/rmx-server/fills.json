@@ -1,0 +1,13 @@
+[
+  {
+    "fee": "0.01",
+    "id": "19",
+    "liquidity": "taker",
+    "orderId": "2",
+    "px": "3.21",
+    "qty": "2.0000",
+    "side": "buy",
+    "symbol": "RMHC",
+    "ts": 1796333818092
+  }
+]

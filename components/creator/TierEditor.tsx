@@ -25,6 +25,7 @@ import type {
 import { api } from '@/lib/contract/client';
 import { serverError } from '@/lib/http';
 import { saveTiersApi } from '@/lib/creator/tiers.contract';
+import { Checkbox } from '@/components/ui/checkbox';
 
 // Client-side mirrors of the server bounds (importing the server module's
 // values into a client bundle would resolve to `undefined`). The server is the
@@ -498,7 +499,7 @@ export function TierEditor({
 
       {drafts.length ===
         0 && (
-        <div className="rounded-site p-6 text-center text-sm text-site-text-muted">
+        <div className="py-6 text-center text-sm text-site-text-muted">
           {t(
             'no-tiers-yet',
             {
@@ -509,7 +510,7 @@ export function TierEditor({
         </div>
       )}
 
-      <div className="space-y-4">
+      <div>
         {drafts.map(
           (
             d,
@@ -527,7 +528,7 @@ export function TierEditor({
                 key={
                   d.key
                 }
-                className="rounded-site p-5 space-y-4"
+                className="rule-row py-5 space-y-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <span className="text-xs font-medium text-site-text-muted">
@@ -666,7 +667,7 @@ export function TierEditor({
                         {t(
                           'tier-price-range',
                           {
-                            defaultValue:
+                            count: Number(TIER_PRICE_MAX), defaultValue_one: 'Between {{min}} and {{max}} coin', defaultValue:
                               'Between {{min}} and {{max}} coins',
                             min: TIER_PRICE_MIN,
                             max: TIER_PRICE_MAX,
@@ -713,9 +714,7 @@ export function TierEditor({
                                 : ' hover:bg-site-surface-hover'
                             }`}
                           >
-                            <input
-                              type="checkbox"
-                              className="mt-0.5 size-4 shrink-0 accent-[var(--site-accent)]"
+                            <Checkbox className="mt-0.5 shrink-0"
                               checked={
                                 checked
                               }

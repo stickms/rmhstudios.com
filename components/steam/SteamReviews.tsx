@@ -1,3 +1,4 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useState } from 'react';
 import { Award, Star, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { toast } from '@/lib/toast';
@@ -7,7 +8,6 @@ import { AWARD_CATALOG } from '@/lib/awards/catalog';
 import { formatPlaytime } from '@/lib/games/format-playtime';
 import { recommendation, summaryLabel } from '@/lib/games/review-extras';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import { giveAwardApi } from '@/lib/awards/awards.contract';
 import {
   listGameReviewsApi,
@@ -16,6 +16,7 @@ import {
   voteReviewApi,
 } from '@/lib/games/reviews.contract';
 import { PersonAvatar } from './SteamPeople';
+import { RemovedByModerator, ReportItemButton } from './ReportItem';
 
 function Stars({
   value,
@@ -64,6 +65,7 @@ export function SteamReviews({
   initialAgg: RatingAgg;
 }) {
   const { t } = useTranslation('games-hub');
+  const refusalText = useRefusalText();
   const [reviews, setReviews] = useState(initialReviews);
   const [agg, setAgg] = useState(initialAgg);
   const mine = reviews.find((r) => r.isMine);
@@ -135,7 +137,7 @@ export function SteamReviews({
       await refresh();
     } catch (e) {
       toast.error(
-        serverError(e) === 'INSUFFICIENT_COINS'
+        refusalText.maybe(e) === 'INSUFFICIENT_COINS'
           ? t('steam-gems-err-coins', { defaultValue: 'You do not have enough coins.' })
           : t('steam-rev-award-err', { defaultValue: 'Could not give that award.' }),
       );
@@ -154,7 +156,13 @@ export function SteamReviews({
         ) : null}
       </h2>
 
-      {signedIn ? (
+      {signedIn && mine?.removed ? (
+        // A moderator removed the viewer's review: it cannot be edited, and deleting and writing again is refused.
+        <div className="stm-write">
+          <h3 className="stm-subhead">{t('your-review', { defaultValue: 'Your review' })}</h3>
+          <RemovedByModerator />
+        </div>
+      ) : signedIn ? (
         <div className="stm-write">
           <h3 className="stm-subhead">
             {mine
@@ -223,7 +231,7 @@ export function SteamReviews({
                 <PersonAvatar src={r.author.image} name={name} />
                 <div className="stm-review-body">
                   <div className="stm-review-head">
-                    <span className="stm-person-name">{name}</span>
+                    <bdi className="stm-person-name">{name}</bdi>
                     <Stars value={r.stars} label={ratingLabel} />
                     <span className="stm-recommend" data-kind={recommendation(r.stars)}>
                       {recommendation(r.stars) === 'not-recommended' ? (
@@ -243,8 +251,8 @@ export function SteamReviews({
                       </span>
                     ) : null}
                   </div>
-                  {r.body ? <p>{r.body}</p> : null}
-                  {r.awards && r.awards.length > 0 ? (
+                  {r.removed ? <RemovedByModerator /> : r.body ? <p dir="auto">{r.body}</p> : null}
+                  {r.removed ? null : r.awards && r.awards.length > 0 ? (
                     <ul className="stm-awards" aria-label={t('steam-rev-awards', { defaultValue: 'Awards' })}>
                       {r.awards.map((a) => {
                         const def = AWARD_CATALOG.find((d) => d.id === a.awardId);
@@ -256,16 +264,19 @@ export function SteamReviews({
                       })}
                     </ul>
                   ) : null}
-                  <button
-                    type="button"
-                    className="stm-helpful"
-                    aria-pressed={!!r.myVote}
-                    disabled={r.isMine}
-                    onClick={() => vote(r)}
-                  >
-                    <ThumbsUp aria-hidden />
-                    {r.helpfulCount} {t('helpful', { defaultValue: 'helpful' })}
-                  </button>
+                  {r.removed ? null : (
+                    <button
+                      type="button"
+                      className="stm-helpful"
+                      aria-pressed={!!r.myVote}
+                      disabled={r.isMine}
+                      onClick={() => vote(r)}
+                    >
+                      <ThumbsUp aria-hidden />
+                      {r.helpfulCount} {t('helpful', { defaultValue: 'helpful' })}
+                    </button>
+                  )}
+                  <ReportItemButton entityType="game-review" entityId={r.id} signedIn={signedIn} isOwn={!!r.isMine} />
                   {signedIn && !r.isMine ? (
                     <details className="stm-collmenu stm-award-menu">
                       <summary className="stm-helpful">
@@ -275,7 +286,7 @@ export function SteamReviews({
                       <div className="stm-collmenu-panel">
                         {AWARD_CATALOG.map((a) => (
                           <button key={a.id} type="button" className="stm-btn" onClick={() => void award(r, a.id)}>
-                            <span aria-hidden>{a.emoji}</span> {a.name} · {t('steam-market-price', { defaultValue: '{{n}} coins', n: a.priceCoins })}
+                            <span aria-hidden>{a.emoji}</span> {a.name} · {t('steam-market-price', { count: Number(a.priceCoins), defaultValue_one: '{{n}} coin', defaultValue: '{{n}} coins', n: a.priceCoins })}
                           </button>
                         ))}
                       </div>

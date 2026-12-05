@@ -7,6 +7,7 @@
  * 409 instead of being approved unseen — the queue then reloads.
  */
 
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,14 +17,14 @@ import { useTranslation } from 'react-i18next';
 import { formatRelativeTime } from '@/lib/i18n/relative-time';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { AdminBody } from '@/components/admin/AdminBody';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/contract/client';
-import { HttpError, serverError } from '@/lib/http';
+import { HttpError } from '@/lib/http';
 import { moderateAdminEmojiPackApi } from '@/lib/admin/admin-ops.contract';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { adminEmojiPacksQuery } from '@/lib/admin/admin-ops.queries';
@@ -54,6 +55,7 @@ type Action = 'approve' | 'remove';
 
 function AdminEmojiPacksPage() {
   const { t, i18n } = useTranslation('admin');
+  const refusalText = useRefusalText();
   const queryClient = useQueryClient();
   const query = adminEmojiPacksQuery();
   // A failed read shows an empty queue.
@@ -82,7 +84,7 @@ function AdminEmojiPacksPage() {
         });
       } catch (e) {
         toast.error(
-          serverError(e) ??
+          refusalText.maybe(e) ??
             t('emoji-pack-action-failed', { defaultValue: 'Could not update that pack.' }),
         );
         // A 409 means the pack changed or was decided elsewhere: show the
@@ -125,9 +127,15 @@ function AdminEmojiPacksPage() {
     >
       <AdminBody width="narrow">
         {loading ? (
-          <div className="flex justify-center py-16">
-            <Spinner />
-          </div>
+          <AdminRowsSkeleton
+            label={t('emoji-packs-loading', { defaultValue: 'Loading emoji packs' })}
+            rows={4}
+            lines={['t-heading', 't-body', 't-body']}
+            widths={['35%', '50%', '75%']}
+            actions={2}
+            listClassName="divide-y divide-site-border"
+            rowClassName="space-y-3 py-4 first:pt-0 last:pb-0"
+          />
         ) : rows.length === 0 ? (
           <EmptyState
             className={arrival}
@@ -201,7 +209,7 @@ function AdminEmojiPacksPage() {
                 {p.itemCount > p.items.length && (
                   <p className="t-body text-site-text-muted">
                     {t('emoji-pack-more-items', {
-                      defaultValue: 'Showing {{shown}} of {{count}} items.',
+                      defaultValue_one: 'Showing {{shown}} of {{count}} item.', defaultValue: 'Showing {{shown}} of {{count}} items.',
                       shown: p.items.length,
                       count: p.itemCount,
                     })}

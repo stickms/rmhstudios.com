@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import type { FeedItem } from '@/lib/feed-types';
 import { useArrival } from '@/components/ui/arrive';
 import { UserAvatar } from '@/components/ui/UserAvatar';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 /** Avatar / community tile size on the Explore rows, in px. */
 const AVATAR_SIZE = 40;
@@ -123,7 +124,7 @@ export function ExploreRecommendations({
   officialBuilds = [],
   userBuilds = [],
   blogPosts = [],
-}: ExploreRecommendationsProps) {
+}: ExploreRecommendationsProps) { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('feed');
   const seeded = useRef(initialData != null);
   const [data, setData] = useState<DiscoveryData | null>(initialData ?? null);
@@ -177,7 +178,7 @@ export function ExploreRecommendations({
   }, []);
 
   // Both headings are STATIC t() calls, not ``t(`${kind}-heading`)`` — a computed
-  // key is invisible to i18next-parser, so it would never reach locales/ and
+  // key is invisible to i18next-cli, so it would never reach locales/ and
   // every non-English locale would silently serve the English default.
   const catalogSections = [
     {
@@ -206,6 +207,8 @@ export function ExploreRecommendations({
 
   const builds = [...officialBuilds, ...userBuilds];
   const studioPosts = tab === 'top' ? blogPosts.slice(0, 3) : [];
+  // Top reads as a run of sections, so each opens with a flyover gate; a single-kind tab is one list and has none.
+  const gates = tab === 'top';
 
   // Steel section 10, Explore: stations per kind, rows on rules. Each station is a heading on the spine and rows under
   // it. People and communities lead with a 40px picture (avatar, or the community's emoji tile); nothing else has one.
@@ -214,7 +217,7 @@ export function ExploreRecommendations({
       {/* Trending tags */}
       {showTrending && data && data.trendingTags.length > 0 && (
         <section>
-          <SpineStation>{t('trending-heading', { defaultValue: 'Trending' })}</SpineStation>
+          <SpineStation gate={gates}>{t('trending-heading', { defaultValue: 'Trending' })}</SpineStation>
           <SpineItem dot={false}>
             <div className="t-body flex flex-wrap gap-x-5 gap-y-2">
               {data.trendingTags.map((tag) => (
@@ -234,7 +237,7 @@ export function ExploreRecommendations({
       {/* People: a row each, with Follow */}
       {showPeople && data && data.suggestedUsers.length > 0 && (
         <section>
-          <SpineStation>{t('tab-people', { defaultValue: 'People' })}</SpineStation>
+          <SpineStation gate={gates}>{t('tab-people', { defaultValue: 'People' })}</SpineStation>
           {data.suggestedUsers.map((u) => (
             <SpineItem key={u.id}>
               <div className="flex items-center justify-between gap-3">
@@ -244,13 +247,13 @@ export function ExploreRecommendations({
                 >
                   <UserAvatar src={u.image} alt="" size={AVATAR_SIZE} />
                   <span className="min-w-0">
-                    <span className="t-body block truncate font-semibold">
+                    <span dir="auto" className="t-body block truncate font-semibold">
                       {u.name || u.handle}
                     </span>
                     <span className="t-meta block truncate">
                       {t('follower-count', {
                         count: u.followerCount,
-                        defaultValue: '{{count}} followers',
+                        defaultValue_one: '{{count}} follower', defaultValue: '{{count}} followers',
                       })}
                     </span>
                   </span>
@@ -270,7 +273,7 @@ export function ExploreRecommendations({
         {/* Top supported creators: a people section, so it follows the same tab gate as People. */}
         {showPeople && tipLeaders.length > 0 && (
           <section className={tipsArrival}>
-            <SpineStation>
+            <SpineStation gate={gates}>
               {t('top-supported-this-week', { defaultValue: 'Top supported this week' })}
             </SpineStation>
             {tipLeaders.slice(0, 5).map((l) => (
@@ -281,11 +284,11 @@ export function ExploreRecommendations({
                 >
                   <span className="flex min-w-0 items-center gap-3">
                     <UserAvatar src={l.user.image} alt="" size={AVATAR_SIZE} />
-                    <span className="t-body truncate font-semibold">
+                    <span dir="auto" className="t-body truncate font-semibold">
                       {l.user.name || l.user.handle}
                     </span>
                   </span>
-                  <span className="t-meta">{l.total.toLocaleString()}</span>
+                  <span className="t-meta">{fmt.number(l.total)}</span>
                 </Link>
               </SpineItem>
             ))}
@@ -295,7 +298,7 @@ export function ExploreRecommendations({
         {/* Communities to discover */}
         {showCommunities && data && data.communities.length > 0 && (
           <section>
-            <SpineStation>{t('communities-heading', { defaultValue: 'Communities' })}</SpineStation>
+            <SpineStation gate={gates}>{t('communities-heading', { defaultValue: 'Communities' })}</SpineStation>
             {data.communities.map((c) => (
               <SpineItem key={c.id}>
                 <Link to={`/c/${c.slug}` as string} className="flex items-center gap-3">
@@ -308,10 +311,17 @@ export function ExploreRecommendations({
                     {c.icon || '👥'}
                   </span>
                   <span className="min-w-0">
-                    <span className="t-body block truncate font-semibold">{c.name}</span>
+                    <span dir="auto" className="t-body block truncate font-semibold">
+                      {c.name}
+                    </span>
                     <span className="t-meta block truncate">
                       {c.memberCount} member{c.memberCount === 1 ? '' : 's'}
-                      {c.description ? ` · ${c.description}` : ''}
+                      {c.description ? (
+                        <>
+                          {' · '}
+                          <bdi>{c.description}</bdi>
+                        </>
+                      ) : null}
                     </span>
                   </span>
                 </Link>
@@ -324,7 +334,7 @@ export function ExploreRecommendations({
         {showBuilds &&
           (builds.length > 0 ? (
             <section>
-              <SpineStation>{t('builds-heading', { defaultValue: 'Builds to try' })}</SpineStation>
+              <SpineStation gate={gates}>{t('builds-heading', { defaultValue: 'Builds to try' })}</SpineStation>
               {officialBuilds.map((b) => (
                 <SpineItem key={b.id}>
                   <a href={b.href} className="block">
@@ -358,14 +368,14 @@ export function ExploreRecommendations({
         {(showBlog || studioPosts.length > 0) &&
           ((showBlog ? blogPosts : studioPosts).length > 0 ? (
             <section>
-              <SpineStation>
+              <SpineStation gate={gates}>
                 {t('explore-from-studio', { defaultValue: 'From the studio' })}
               </SpineStation>
               {(showBlog ? blogPosts : studioPosts).map((p) => (
                 <SpineItem key={p.slug}>
                   <Link to={`/blog/${p.slug}` as string} className="block">
                     <p className="t-body truncate font-semibold">{p.title}</p>
-                    <p className="t-meta truncate">{new Date(p.date).toLocaleDateString()}</p>
+                    <p className="t-meta truncate">{fmt.date(new Date(p.date))}</p>
                   </Link>
                 </SpineItem>
               ))}
@@ -382,7 +392,7 @@ export function ExploreRecommendations({
           data &&
           (data.libraryDocs.length > 0 ? (
             <section>
-              <SpineStation>{t('library-heading', { defaultValue: 'Books to open' })}</SpineStation>
+              <SpineStation gate={gates}>{t('library-heading', { defaultValue: 'Books to open' })}</SpineStation>
               {data.libraryDocs.map((doc) => (
                 <SpineItem key={doc.id}>
                   <Link to={`/library/${doc.slug}` as string} className="block">
@@ -412,7 +422,7 @@ export function ExploreRecommendations({
         {showPlaces &&
           catalogSections.map(({ kind, to, heading }) => (
             <section key={kind}>
-              <SpineStation>{heading}</SpineStation>
+              <SpineStation gate={gates}>{heading}</SpineStation>
               {catalog[kind].map((b) => (
                 <SpineItem key={b.id}>
                   <a href={b.href} className="block">
@@ -432,7 +442,7 @@ export function ExploreRecommendations({
         {/* Talked about: the hot posts */}
         {showHot && data && data.hotPosts.length > 0 && (
           <section>
-            <SpineStation>
+            <SpineStation gate={gates}>
               {t('explore-talked-about', { defaultValue: 'Talked about' })}
             </SpineStation>
             {data.hotPosts.map((item) => (

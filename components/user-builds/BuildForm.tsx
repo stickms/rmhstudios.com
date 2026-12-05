@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useRefusalText } from '@/components/errors/useRefusalText';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@tanstack/react-router';
 import { Plus, X, AlertCircle } from 'lucide-react';
@@ -10,12 +11,15 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
+import { Radio } from '@/components/ui/checkbox';
 import {
   createUserBuildApi,
   updateUserBuildApi,
   userBuildCategoriesApi,
 } from '@/lib/user-builds.contract';
+
+// The editor is loaded on demand: most visits to this form never touch pictures.
+const ScreenshotEditor = lazy(() => import('./ScreenshotEditor'));
 
 const FIELD_LABEL = 'block text-sm font-medium text-site-text';
 
@@ -52,6 +56,7 @@ const COMMON_TECHNOLOGIES = [
 
 export function BuildForm({ build, onSuccess }: BuildFormProps) {
   const { t } = useTranslation('c-user-builds');
+  const refusalText = useRefusalText();
   const navigate = useNavigate();
   const isEditing = !!build;
 
@@ -66,6 +71,7 @@ export function BuildForm({ build, onSuccess }: BuildFormProps) {
   const [repoUrl, setRepoUrl] = useState(build?.repoUrl || '');
   const [demoUrl, setDemoUrl] = useState(build?.demoUrl || '');
   const [thumbnailUrl, setThumbnailUrl] = useState(build?.thumbnailUrl || '');
+  const [thumbnailAlt, setThumbnailAlt] = useState(build?.thumbnailAlt || '');
   const [categoryId, setCategoryId] = useState(build?.category?.id || '');
   // The title this build is for (its Workshop). `?forGame=<id>` pre-selects it.
   const [gameId, setGameId] = useState(
@@ -101,6 +107,8 @@ export function BuildForm({ build, onSuccess }: BuildFormProps) {
         repoUrl: repoUrl || undefined,
         demoUrl: demoUrl || undefined,
         thumbnailUrl: thumbnailUrl || undefined,
+        // '' clears it on edit; a description needs a cover to describe.
+        thumbnailAlt: thumbnailUrl ? thumbnailAlt : isEditing ? '' : undefined,
         categoryId: categoryId || undefined,
         // '' clears it on edit; omitted on create when none is chosen.
         gameId: gameId || (isEditing ? '' : undefined),
@@ -117,7 +125,7 @@ export function BuildForm({ build, onSuccess }: BuildFormProps) {
           : await api(createUserBuildApi, { body });
       } catch (err) {
         throw new Error(
-          serverError(err) || t('failed-to-save', { defaultValue: 'Failed to save build' }),
+          refusalText.maybe(err) || t('failed-to-save', { defaultValue: 'Failed to save build' }),
           { cause: err },
         );
       }
@@ -203,6 +211,7 @@ export function BuildForm({ build, onSuccess }: BuildFormProps) {
         </label>
         <Textarea
           id="build-description"
+          dir="auto"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder={t('placeholder-description', {
@@ -412,6 +421,18 @@ export function BuildForm({ build, onSuccess }: BuildFormProps) {
         )}
       </div>
 
+      {/* Cover upload and description, and the screenshots (s07-17) */}
+      <Suspense fallback={null}>
+        <ScreenshotEditor
+          buildId={build?.id}
+          screenshots={build?.screenshots ?? []}
+          thumbnailUrl={thumbnailUrl}
+          onThumbnailUrl={setThumbnailUrl}
+          thumbnailAlt={thumbnailAlt}
+          onThumbnailAlt={setThumbnailAlt}
+        />
+      </Suspense>
+
       {/* README */}
       <div className="space-y-2">
         <label htmlFor="build-readme" className={FIELD_LABEL}>
@@ -456,13 +477,10 @@ export function BuildForm({ build, onSuccess }: BuildFormProps) {
         <div className="flex flex-col gap-2 sm:flex-row sm:gap-4">
           {(['PUBLIC', 'UNLISTED', 'PRIVATE'] as const).map((v) => (
             <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2">
-              <input
-                type="radio"
-                name="visibility"
+              <Radio name="visibility"
                 value={v}
                 checked={visibility === v}
                 onChange={() => setVisibility(v)}
-                className="size-5 accent-site-accent"
               />
               <span className="text-sm text-site-text capitalize">{v.toLowerCase()}</span>
             </label>

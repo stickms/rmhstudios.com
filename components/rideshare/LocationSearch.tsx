@@ -1,4 +1,5 @@
 /* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, MapPin, X, Star, LocateFixed } from 'lucide-react';
 import { toast } from '@/lib/toast';
@@ -8,8 +9,9 @@ import { Input } from '@/components/ui/input';
 import { AnchoredMenu } from '@/components/ui/anchored-menu';
 import type { RidePlace } from '@/lib/rideshare/geo';
 import { api } from '@/lib/contract/client';
-import { errorField, HttpError, serverError } from '@/lib/http';
+import { errorField, HttpError } from '@/lib/http';
 import { geocodeApi, reverseGeocodeApi } from '@/lib/rideshare/rideshare.contract';
+import { ListRow } from '@/components/ui/list-row';
 
 interface GeocodeResult {
   label: string;
@@ -45,6 +47,7 @@ export function LocationSearch({
   allowCurrentLocation,
 }: LocationSearchProps) {
   const { t } = useTranslation('c-rideshare');
+  const refusalText = useRefusalText();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GeocodeResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -116,7 +119,7 @@ export function LocationSearch({
       } catch (e) {
         if (cancelled) return;
         if (e instanceof HttpError) {
-          setError(serverError(e) || t('search-failed', { defaultValue: 'Search failed' }));
+          setError(refusalText.maybe(e) || t('search-failed', { defaultValue: 'Search failed' }));
           setResults([]);
         } else {
           setError(t('search-failed', { defaultValue: 'Search failed' }));
@@ -129,7 +132,7 @@ export function LocationSearch({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, value, t]);
+  }, [query, value, t, refusalText]);
 
   // Close dropdown on outside click.
   useEffect(() => {
@@ -177,7 +180,7 @@ export function LocationSearch({
       ) : (
         <>
           <div className="relative">
-            <span className={`absolute left-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full ${dotClassName}`} />
+            <span aria-hidden className={`absolute start-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full ${dotClassName}`} />
             <Input
               type="text"
               value={query}
@@ -185,12 +188,19 @@ export function LocationSearch({
               onFocus={() => results.length && setOpen(true)}
               aria-label={label}
               placeholder={placeholder ?? t('search-placeholder', { defaultValue: 'Search for an address or place' })}
-              className="pl-8 pr-9"
+              className="ps-8 pe-9"
               autoComplete="off"
             />
             {loading && (
-              <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-site-text-muted" />
+              <Loader2
+                aria-hidden
+                className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-site-text-muted"
+              />
             )}
+            {/* The ring is decoration; this line is what a screen reader hears while the search runs. */}
+            <span role="status" className="sr-only">
+              {loading ? t('searching', { defaultValue: 'Searching…' }) : ''}
+            </span>
           </div>
 
           {/* Current-location + saved-place quick picks (before typing) */}
@@ -249,19 +259,10 @@ export function LocationSearch({
         className="w-[var(--anchored-menu-anchor-w)] max-h-64"
       >
         {results.map((r, i) => (
-          <button
-            key={`${r.lat},${r.lng},${i}`}
-            type="button"
-            role="option"
-            aria-selected={false}
-            onClick={() => choose(r)}
-            data-evert=""
-            data-row-glow=""
-            className="flex w-full min-h-9 pointer-coarse:min-h-11 items-start gap-2 px-4 py-2 text-left text-sm text-site-text transition-colors duration-site"
-          >
+          <ListRow className="items-start gap-2" key={`${r.lat},${r.lng},${i}`} role="option" aria-selected={false} onClick={() => choose(r)} data-evert="" data-row-glow="">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-site-text-muted" aria-hidden />
             <span className="min-w-0 flex-1">{r.label}</span>
-          </button>
+          </ListRow>
         ))}
       </AnchoredMenu>
     </div>

@@ -7,58 +7,44 @@
  */
 import { randomUUID } from 'node:crypto';
 import { prisma } from '@/lib/prisma.server';
-import {
-  isSongId,
-  songById,
-} from './catalog';
-import {
-  checkSongRun,
-  isSongMode,
-  type SongMode,
-  type SongRunRecord,
-} from './scoring';
+import { scoreToSong } from '@/lib/rmhmusic/score/melody';
+import { getSong, songTitles } from '@/lib/rmhmusic/songbook/songbook.server';
+import type { Song } from './score';
+import { checkSongRun, isSongMode, type SongMode, type SongRunRecord } from './scoring';
 import type { SongBest } from './songs.contract';
 
-export async function loadSongBests(
-  userId: string,
-): Promise<
-  SongBest[]
-> {
-  const rows =
-    await prisma.musicSongBest.findMany(
-      {
-        where:
+/** The song as the play-along reads it, or null when the viewer cannot see it or it has no line of notes. */
+export async function loadPlayableSong(viewerId: string, id: string): Promise<Song | null> {
+  const song = await getSong(viewerId, id);
+  return song ? scoreToSong(song.score, { id: song.id, title: song.title, composer: song.composer }) : null;
+}
+
+/** The learner's bests, for songs they can still see (a deleted or hidden song's bests stay out of sight). */
+export async function loadSongBests(userId: string): Promise<SongBest[]> {
+  const rows = await prisma.musicSongBest.findMany({
+    where: {
+      userId,
+    },
+    select: {
+      songId: true,
+      mode: true,
+      bestScore: true,
+    },
+  });
+  const visible = await songTitles(
+    userId,
+    rows.map((r) => r.songId),
+  );
+  return rows.flatMap((r): SongBest[] =>
+    visible.has(r.songId) && isSongMode(r.mode)
+      ? [
           {
-            userId,
+            songId: r.songId,
+            mode: r.mode,
+            bestScore: r.bestScore,
           },
-        select:
-          {
-            songId: true,
-            mode: true,
-            bestScore: true,
-          },
-      },
-    );
-  return rows.flatMap(
-    (
-      r,
-    ): SongBest[] =>
-      isSongId(
-        r.songId,
-      ) &&
-      isSongMode(
-        r.mode,
-      )
-        ? [
-            {
-              songId:
-                r.songId,
-              mode: r.mode,
-              bestScore:
-                r.bestScore,
-            },
-          ]
-        : [],
+        ]
+      : [],
   );
 }
 
@@ -71,52 +57,29 @@ export interface SavedSongRun {
 }
 
 /** Keep a run. Null when the song is unknown or the run is not a possible run of it. */
-export async function saveSongRun(
-  userId: string,
-  songId: string,
-  run: SongRunRecord,
-): Promise<SavedSongRun | null> {
-  const song =
-    songById(
-      songId,
-    );
-  if (
-    !song
-  )
-    return null;
-  const summary =
-    checkSongRun(
-      song,
-      run,
-    );
-  if (
-    !summary
-  )
-    return null;
-  const mode =
-    run.mode;
+export async function saveSongRun(userId: string, songId: string, run: SongRunRecord): Promise<SavedSongRun | null> {
+  const song = await loadPlayableSong(userId, songId);
+  if (!song) return null;
+  const summary = checkSongRun(song, run);
+  if (!summary) return null;
+  const mode = run.mode;
   // One statement, so two saves at once cannot both read the old best and the lower one win. The
   // table and column names are the migration's (20261115190000_music_song_best).
-  const rows =
-    await prisma.$queryRaw<
-      {
-        bestScore: number;
-      }[]
-    >`
+  const rows = await prisma.$queryRaw<
+    {
+      bestScore: number;
+    }[]
+  >`
     INSERT INTO "music_song_best" ("id", "userId", "songId", "mode", "bestScore", "updatedAt")
     VALUES (${randomUUID()}, ${userId}, ${songId}, ${mode}, ${summary.score}, now())
     ON CONFLICT ("userId", "songId", "mode")
     DO UPDATE SET "bestScore" = GREATEST("music_song_best"."bestScore", EXCLUDED."bestScore"), "updatedAt" = now()
     RETURNING "bestScore"`;
-  const bestScore =
-    rows[0]
-      ?.bestScore ??
-    summary.score;
+  const bestScore = rows[0]?.bestScore ?? summary.score;
   return {
     songId,
     mode,
     bestScore,
-    score:
-      summary.score,
+    score: summary.score,
   };
 }

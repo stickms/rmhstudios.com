@@ -11,31 +11,17 @@
  * and stay testable.
  */
 
-export type Tier =
-  | 'free'
-  | 'starter'
-  | 'pro'
-  | 'enterprise';
+export type Tier = 'free' | 'starter' | 'pro' | 'enterprise';
 
-export const TIER_RANK: Record<
-  Tier,
-  number
-> =
-  {
-    free: 0,
-    starter: 1,
-    pro: 2,
-    enterprise: 3,
-  };
+export const TIER_RANK: Record<Tier, number> = {
+  free: 0,
+  starter: 1,
+  pro: 2,
+  enterprise: 3,
+};
 
 /** Subscription statuses that grant entitlement. */
-const ACTIVE_STATUSES =
-  new Set(
-    [
-      'active',
-      'trialing',
-    ],
-  );
+const ACTIVE_STATUSES = new Set(['active', 'trialing']);
 
 /**
  * Narrow an arbitrary string to a {@link Tier}, or `null` if it isn't one.
@@ -47,34 +33,16 @@ const ACTIVE_STATUSES =
  * snapshot from an older build is exactly such a value. Callers get `null` and
  * choose; they must not silently treat it as `free`.
  */
-export function parseTier(
-  value:
-    | string
-    | null
-    | undefined,
-): Tier | null {
+export function parseTier(value: string | null | undefined): Tier | null {
   // `hasOwn`, not `in`: `'toString' in TIER_RANK` is true via the prototype
   // chain, which would hand back a "tier" whose rank is `undefined` and make
   // every rank comparison downstream quietly false.
-  return value &&
-    Object.hasOwn(
-      TIER_RANK,
-      value,
-    )
-    ? (value as Tier)
-    : null;
+  return value && Object.hasOwn(TIER_RANK, value) ? (value as Tier) : null;
 }
 
 /** Map a Stripe/Prisma plan name to a tier. Unknown -> free. */
-export function mapPlanToTier(
-  plan:
-    | string
-    | null
-    | undefined,
-): Tier {
-  switch (
-    plan
-  ) {
+export function mapPlanToTier(plan: string | null | undefined): Tier {
+  switch (plan) {
     case 'starter':
       return 'starter';
     case 'pro':
@@ -90,67 +58,43 @@ export function mapPlanToTier(
 export function tierFromSubscription(
   sub:
     | {
-        plan?:
-          | string
-          | null;
-        status?:
-          | string
-          | null;
+        plan?: string | null;
+        status?: string | null;
       }
     | null
     | undefined,
 ): Tier {
-  if (
-    !sub ||
-    !sub.status ||
-    !ACTIVE_STATUSES.has(
-      sub.status,
-    )
-  )
-    return 'free';
-  return mapPlanToTier(
-    sub.plan,
-  );
+  if (!sub || !sub.status || !ACTIVE_STATUSES.has(sub.status)) return 'free';
+  return mapPlanToTier(sub.plan);
 }
 
-/** HARD-R (plan id `starter`) and above get programmatic RMH API access. */
-export function hasApiAccess(
-  tier: Tier,
-): boolean {
-  return (
-    TIER_RANK[
-      tier
-    ] >=
-    TIER_RANK.starter
-  );
-}
-
-/** Image upload via the developer API — starter and above. */
-export function hasApiImageUpload(
-  tier: Tier,
-): boolean {
-  return (
-    TIER_RANK[
-      tier
-    ] >=
-    TIER_RANK.starter
-  );
-}
-
-/** Pro and above (incl. enterprise) get the profile badge. */
-export function hasBadge(
-  tier: Tier,
-): boolean {
-  return (
-    TIER_RANK[
-      tier
-    ] >=
-    TIER_RANK.pro
-  );
+/** Pro (plan id `starter`) and above get programmatic RMH API access. */
+export function hasApiAccess(tier: Tier): boolean {
+  return TIER_RANK[tier] >= TIER_RANK.starter;
 }
 
 /**
- * Ad-free browsing — HARD-R (plan id `starter`) and above.
+ * RMexcHange colocated order entry (orders straight over the exchange WebSocket) — Pro (plan id `starter`) and
+ * above, the same bar as {@link hasApiAccess}. Takes a raw string so a stale or unknown tier value is refused
+ * rather than ranked.
+ */
+export function hasExchangeColo(tier: string | null | undefined): boolean {
+  const t = parseTier(tier);
+  return t !== null && TIER_RANK[t] >= TIER_RANK.starter;
+}
+
+/** Image upload via the developer API — starter and above. */
+export function hasApiImageUpload(tier: Tier): boolean {
+  return TIER_RANK[tier] >= TIER_RANK.starter;
+}
+
+/** Max and above (incl. enterprise) get the profile badge. */
+export function hasBadge(tier: Tier): boolean {
+  return TIER_RANK[tier] >= TIER_RANK.pro;
+}
+
+/**
+ * Ad-free browsing — Pro (plan id `starter`) and above.
  *
  * Ads are what the free tier is paid with, so a membership of any kind turns
  * them off; there is no half-measure tier that sees fewer of them. Coin-funded
@@ -162,13 +106,6 @@ export function hasBadge(
  * have to be remembered — and forgetting it means a paying member sees ads,
  * which is the failure nobody notices until they complain.
  */
-export function hasAdFree(
-  tier: Tier,
-): boolean {
-  return (
-    TIER_RANK[
-      tier
-    ] >=
-    TIER_RANK.starter
-  );
+export function hasAdFree(tier: Tier): boolean {
+  return TIER_RANK[tier] >= TIER_RANK.starter;
 }

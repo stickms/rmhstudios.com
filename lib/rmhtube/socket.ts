@@ -13,12 +13,13 @@ import type { PeerWaitState } from '@/lib/shared/realtime/types';
 import { useRmhTubeStore } from './store';
 import { usePartyStore } from './party-store';
 import type { PartyState } from './party';
-import { C2S, S2C } from './events';
+import { C2S, S2C, type RoomClosedReason } from './events';
 import { toast } from '@/lib/shared/app-toast';
 import { bindSlowModeEvents } from '@/lib/safety/slow-mode-store';
 import { recordPong, beginClockSyncBurst, resetClock } from './clock';
 import { CLOCK_SYNC_SAMPLES, CLOCK_SYNC_INTERVAL_MS } from './constants';
 import type { VideoState } from './types';
+import type { PlaylistQueueResult } from './playlist-queue';
 
 let client: RealtimeClient | null = null;
 let clockSyncTimer: ReturnType<typeof setInterval> | null = null;
@@ -26,6 +27,17 @@ let clockSyncTimer: ReturnType<typeof setInterval> | null = null;
 const typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 const store = () => useRmhTubeStore.getState();
+
+type RoomClosedListener = (reason: RoomClosedReason) => void;
+const roomClosedListeners = new Set<RoomClosedListener>();
+
+/** s14-10: call `listener` when the room you are in is closed from outside it (a moderator). Returns the unsubscribe. */
+export function onRoomClosed(listener: RoomClosedListener): () => void {
+  roomClosedListeners.add(listener);
+  return () => {
+    roomClosedListeners.delete(listener);
+  };
+}
 
 /** How long a typing indicator survives without another signal. */
 const TYPING_TTL_MS = 3000;
@@ -134,6 +146,9 @@ function registerHandlers(socket: Socket) {
   // ─── Room state ───────────────────────────────────────────────────────
   socket.on(S2C.ROOM_STATE_SNAPSHOT, (fullState) => store().applyFullSync(fullState));
   socket.on(S2C.ROOM_ACTION, (action) => store().applyAction(action));
+  socket.on(S2C.QUEUE_PLAYLIST_RESULT, (result: PlaylistQueueResult) =>
+    store().setPlaylistResult(result),
+  );
 
   socket.on(S2C.PEERS_WAITING, (waiting: PeerWaitState | null) =>
     store().setPeersWaiting(waiting?.peers?.length ? waiting : null),
@@ -148,6 +163,7 @@ function registerHandlers(socket: Socket) {
   socket.on(S2C.PARTY_STATE, (state: PartyState) => usePartyStore.getState().setParty(state));
 
   // ─── Chat ─────────────────────────────────────────────────────────────
+  socket.on(S2C.CHAT_REMOVED, (data: { messageId: string }) => store().removeChatMessage(data.messageId));
   socket.on(S2C.CHAT_TYPING_INDICATOR, (data: { userId: string; userName: string }) => {
     const room = store().room;
     if (!room) return;
@@ -217,6 +233,12 @@ function registerHandlers(socket: Socket) {
   socket.on(S2C.ROOM_DISBANDED, () => {
     toast.info('The room was closed.');
     store().leaveRoom();
+  });
+
+  // s14-10: a moderator closed the room. The sentence is the page's (it is translated there), so this only leaves.
+  socket.on(S2C.ROOM_CLOSED, (data: { reason?: RoomClosedReason } | undefined) => {
+    store().leaveRoom();
+    for (const listener of roomClosedListeners) listener(data?.reason ?? 'moderator');
   });
 }
 

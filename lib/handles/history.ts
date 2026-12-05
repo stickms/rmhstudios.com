@@ -7,10 +7,8 @@
  * without a record the history is simply gone. Three rules, all of them here so
  * they can be tested without a database:
  *
- *  1. **Cooldown** — one change per 30 days. (`lib/handle.ts` still carries the
- *     older 14-day `HANDLE_COOLDOWN_MS` used by `PATCH /api/profile`; J2 asks
- *     for 30, and this module is the J2 path. See the note on
- *     {@link HANDLE_CHANGE_COOLDOWN_MS}.)
+ *  1. **Cooldown** — one change per 30 days, on every path (`lib/handle.ts`'s
+ *     `HANDLE_COOLDOWN_MS` is the same figure, for the form's countdown).
  *  2. **Reclaim block** — a handle released in the last 30 days cannot be
  *     taken by anyone else. Without it, "wait for @alice to rename, grab it,
  *     impersonate her" is a thirty-second attack.
@@ -19,34 +17,16 @@
  *     at essentially no cost.
  */
 
-const DAY_MS =
-  24 *
-  60 *
-  60 *
-  1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * One handle change per 30 days (J2).
- *
- * Deliberately longer than `HANDLE_COOLDOWN_MS` in `lib/handle.ts` (14 days),
- * which predates this feature and still governs the legacy
- * `PATCH /api/profile` path. Two cooldowns is one too many: the legacy route
- * should call {@link canChangeHandleNow} and this constant should become the
- * only answer.
- */
-export const HANDLE_CHANGE_COOLDOWN_MS =
-  30 *
-  DAY_MS;
+/** One handle change per 30 days (J2), on the profile form and on `POST /api/handles/change` alike. */
+export const HANDLE_CHANGE_COOLDOWN_MS = 30 * DAY_MS;
 
 /** A released handle is frozen for 30 days before anyone else may claim it. */
-export const HANDLE_RECLAIM_BLOCK_MS =
-  30 *
-  DAY_MS;
+export const HANDLE_RECLAIM_BLOCK_MS = 30 * DAY_MS;
 
 /** How long a former handle is shown under "previously known as". */
-export const PREVIOUS_HANDLE_WINDOW_MS =
-  30 *
-  DAY_MS;
+export const PREVIOUS_HANDLE_WINDOW_MS = 30 * DAY_MS;
 
 /** How many former handles the profile surfaces at most. */
 export const MAX_PREVIOUS_HANDLES = 3;
@@ -60,25 +40,10 @@ export interface HandleChangeRecord {
 }
 
 /** Milliseconds until this user may change their handle again; 0 when free. */
-export function handleChangeCooldownRemaining(
-  lastChangeAt:
-    | Date
-    | null
-    | undefined,
-  now: Date = new Date(),
-): number {
-  if (
-    !lastChangeAt
-  )
-    return 0;
-  const elapsed =
-    now.getTime() -
-    lastChangeAt.getTime();
-  return Math.max(
-    0,
-    HANDLE_CHANGE_COOLDOWN_MS -
-      elapsed,
-  );
+export function handleChangeCooldownRemaining(lastChangeAt: Date | null | undefined, now: Date = new Date()): number {
+  if (!lastChangeAt) return 0;
+  const elapsed = now.getTime() - lastChangeAt.getTime();
+  return Math.max(0, HANDLE_CHANGE_COOLDOWN_MS - elapsed);
 }
 
 /**
@@ -89,24 +54,12 @@ export function handleChangeCooldownRemaining(
  * on that is a 30-day-long impersonation.
  */
 export function canChangeHandleNow(
-  lastChangeAt:
-    | Date
-    | null
-    | undefined,
+  lastChangeAt: Date | null | undefined,
   isAdmin = false,
   now: Date = new Date(),
 ): boolean {
-  if (
-    isAdmin
-  )
-    return true;
-  return (
-    handleChangeCooldownRemaining(
-      lastChangeAt,
-      now,
-    ) ===
-    0
-  );
+  if (isAdmin) return true;
+  return handleChangeCooldownRemaining(lastChangeAt, now) === 0;
 }
 
 /**
@@ -120,60 +73,21 @@ export function isHandleReclaimBlocked(
   releases: readonly HandleChangeRecord[],
   handle: string,
   options: {
-    claimantId?:
-      | string
-      | null;
+    claimantId?: string | null;
     now?: Date;
   } = {},
 ): boolean {
-  const {
-    claimantId = null,
-    now = new Date(),
-  } =
-    options;
-  const wanted =
-    handle
-      .trim()
-      .toLowerCase();
-  if (
-    !wanted
-  )
-    return false;
+  const { claimantId = null, now = new Date() } = options;
+  const wanted = handle.trim().toLowerCase();
+  if (!wanted) return false;
 
-  const relevant =
-    releases
-      .filter(
-        (
-          row,
-        ) =>
-          row.oldHandle.toLowerCase() ===
-          wanted,
-      )
-      .sort(
-        (
-          a,
-          b,
-        ) =>
-          b.createdAt.getTime() -
-          a.createdAt.getTime(),
-      );
-  const latest =
-    relevant[0];
-  if (
-    !latest
-  )
-    return false;
-  if (
-    claimantId &&
-    latest.userId ===
-      claimantId
-  )
-    return false;
-  return (
-    now.getTime() -
-      latest.createdAt.getTime() <
-    HANDLE_RECLAIM_BLOCK_MS
-  );
+  const relevant = releases
+    .filter((row) => row.oldHandle.toLowerCase() === wanted)
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  const latest = relevant[0];
+  if (!latest) return false;
+  if (claimantId && latest.userId === claimantId) return false;
+  return now.getTime() - latest.createdAt.getTime() < HANDLE_RECLAIM_BLOCK_MS;
 }
 
 /** Milliseconds until a frozen handle becomes claimable; 0 when it is free. */
@@ -181,54 +95,18 @@ export function reclaimBlockRemaining(
   releases: readonly HandleChangeRecord[],
   handle: string,
   options: {
-    claimantId?:
-      | string
-      | null;
+    claimantId?: string | null;
     now?: Date;
   } = {},
 ): number {
-  const {
-    claimantId = null,
-    now = new Date(),
-  } =
-    options;
-  const wanted =
-    handle
-      .trim()
-      .toLowerCase();
-  const latest =
-    releases
-      .filter(
-        (
-          row,
-        ) =>
-          row.oldHandle.toLowerCase() ===
-          wanted,
-      )
-      .sort(
-        (
-          a,
-          b,
-        ) =>
-          b.createdAt.getTime() -
-          a.createdAt.getTime(),
-      )[0];
-  if (
-    !latest
-  )
-    return 0;
-  if (
-    claimantId &&
-    latest.userId ===
-      claimantId
-  )
-    return 0;
-  return Math.max(
-    0,
-    HANDLE_RECLAIM_BLOCK_MS -
-      (now.getTime() -
-        latest.createdAt.getTime()),
-  );
+  const { claimantId = null, now = new Date() } = options;
+  const wanted = handle.trim().toLowerCase();
+  const latest = releases
+    .filter((row) => row.oldHandle.toLowerCase() === wanted)
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+  if (!latest) return 0;
+  if (claimantId && latest.userId === claimantId) return 0;
+  return Math.max(0, HANDLE_RECLAIM_BLOCK_MS - (now.getTime() - latest.createdAt.getTime()));
 }
 
 export interface PreviousHandle {
@@ -247,73 +125,28 @@ export interface PreviousHandle {
 export function previousHandles(
   changes: readonly HandleChangeRecord[],
   options: {
-    currentHandle?:
-      | string
-      | null;
+    currentHandle?: string | null;
     now?: Date;
   } = {},
 ): PreviousHandle[] {
-  const {
-    currentHandle = null,
-    now = new Date(),
-  } =
-    options;
-  const cutoff =
-    now.getTime() -
-    PREVIOUS_HANDLE_WINDOW_MS;
-  const current =
-    currentHandle?.toLowerCase() ??
-    null;
+  const { currentHandle = null, now = new Date() } = options;
+  const cutoff = now.getTime() - PREVIOUS_HANDLE_WINDOW_MS;
+  const current = currentHandle?.toLowerCase() ?? null;
 
-  const seen =
-    new Set<string>();
-  const out: PreviousHandle[] =
-    [];
-  const ordered =
-    [
-      ...changes,
-    ].sort(
-      (
-        a,
-        b,
-      ) =>
-        b.createdAt.getTime() -
-        a.createdAt.getTime(),
-    );
+  const seen = new Set<string>();
+  const out: PreviousHandle[] = [];
+  const ordered = [...changes].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   for (const row of ordered) {
-    if (
-      row.createdAt.getTime() <
-      cutoff
-    )
-      continue;
-    const handle =
-      row.oldHandle.toLowerCase();
-    if (
-      !handle ||
-      handle ===
-        current ||
-      seen.has(
-        handle,
-      )
-    )
-      continue;
-    seen.add(
-      handle,
-    );
-    out.push(
-      {
-        handle:
-          row.oldHandle,
-        changedAt:
-          row.createdAt,
-      },
-    );
-    if (
-      out.length >=
-      MAX_PREVIOUS_HANDLES
-    )
-      break;
+    if (row.createdAt.getTime() < cutoff) continue;
+    const handle = row.oldHandle.toLowerCase();
+    if (!handle || handle === current || seen.has(handle)) continue;
+    seen.add(handle);
+    out.push({
+      handle: row.oldHandle,
+      changedAt: row.createdAt,
+    });
+    if (out.length >= MAX_PREVIOUS_HANDLES) break;
   }
   return out;
 }

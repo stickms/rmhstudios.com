@@ -4,9 +4,12 @@ import { Coins, Lock, Type, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { fade } from '@/lib/motion';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { OverlayPanel } from '@/components/ui/overlay-panel';
 import { MAX_IMAGE_ALT_LENGTH } from '@/lib/rmhark-limits';
 import { setAltAt } from './compose-state';
+import { IconButton } from '@/components/ui/icon-button';
 
 /** Unlock-price popover — opened from the (+) menu. */
 export function UnlockPriceDialog({
@@ -32,23 +35,16 @@ export function UnlockPriceDialog({
             <Lock className="h-4 w-4 text-site-text-muted" />
             {t('unlock-price-label', { defaultValue: 'Unlock price' })}
           </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('close', { defaultValue: 'Close' })}
-            className="p-2 rounded-full text-site-text-muted hover:text-site-text hover:bg-site-surface-hover transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <IconButton icon={X} label={t('close', { defaultValue: 'Close' })} size="icon-sm" onClick={onClose} />
         </div>
         <p className="mb-3 text-xs text-site-text-muted">
           {t('unlock-price-help', {
             defaultValue: 'Charge coins to unlock this post. Leave empty to keep it free.',
           })}
         </p>
-        <div className="flex items-center gap-2 rounded-site px-3 py-2">
+        <div className="flex items-center gap-2 py-2">
           <Coins className="h-4 w-4 text-site-text-muted" />
-          <input
+          <Input
             type="number"
             inputMode="numeric"
             min={0}
@@ -62,20 +58,20 @@ export function UnlockPriceDialog({
             aria-label={t('unlock-price-aria', {
               defaultValue: 'Coins required to unlock this post',
             })}
-            className="w-full bg-transparent text-sm text-site-text placeholder:text-site-text-muted focus:outline-none"
           />
         </div>
         <div className="mt-3 flex items-center justify-end gap-2">
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => {
               setUnlockPrice('');
               onClose();
             }}
-            className="rounded-full px-3 py-2 text-xs font-medium text-site-text-muted hover:text-site-text transition-colors"
           >
             {t('unlock-price-clear', { defaultValue: 'Make free' })}
-          </button>
+          </Button>
           <Button variant="default" size="sm" onClick={onClose}>
             {t('done', { defaultValue: 'Done' })}
           </Button>
@@ -101,14 +97,7 @@ export function CheatSheetDialog({ onClose }: { onClose: () => void }) {
             <Type className="h-4 w-4 text-site-text-muted" />
             {t('cheatsheet-title', { defaultValue: 'Formatting cheat sheet' })}
           </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('close', { defaultValue: 'Close' })}
-            className="p-2 rounded-full text-site-text-muted hover:text-site-text hover:bg-site-surface-hover transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <IconButton icon={X} label={t('close', { defaultValue: 'Close' })} size="icon-sm" onClick={onClose} />
         </div>
         <table className="w-full text-left text-sm">
           <thead>
@@ -193,14 +182,7 @@ export function AltTextDialog({
           <h3 className="text-sm font-semibold text-site-text">
             {t('alt-text-heading', { defaultValue: 'Describe this image' })}
           </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('close', { defaultValue: 'Close' })}
-            className="p-2 rounded-full text-site-text-muted hover:text-site-text hover:bg-site-surface-hover transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <IconButton icon={X} label={t('close', { defaultValue: 'Close' })} size="icon-sm" onClick={onClose} />
         </div>
         <p className="mb-3 text-xs text-site-text-muted">
           {t('alt-text-help', {
@@ -216,7 +198,7 @@ export function AltTextDialog({
         <label htmlFor="alt-text-input" className="sr-only">
           {t('alt-text-heading', { defaultValue: 'Describe this image' })}
         </label>
-        <textarea
+        <Textarea
           id="alt-text-input"
           autoFocus
           rows={3}
@@ -229,7 +211,7 @@ export function AltTextDialog({
           placeholder={t('alt-text-placeholder', {
             defaultValue: 'e.g. A golden retriever running on a beach at sunset',
           })}
-          className="w-full resize-none rounded-site-sm surface-field px-3 py-2 text-sm text-site-text placeholder:text-site-text-muted outline-none focus:border-site-accent transition-colors"
+          className="min-h-0 resize-none"
         />
         <div className="mt-3 flex items-center justify-between">
           <span className="text-xs font-mono text-site-text-muted">

@@ -18,7 +18,7 @@
 #   2. The executable design/consistency gates (`lib/__tests__/*`), which are
 #      the AUTHORITY for rules 1-9 of docs/design-language.md §13. The fast
 #      scan is a preview of these, not a replacement.
-#   3. The repo-wide quality bar: eslint on changed files, `tsc -b` (pnpm typecheck), and
+#   3. The repo-wide quality bar: oxlint on changed files, the lint ratchets, `tsc -b` (pnpm typecheck), and
 #      the generated-docs freshness checks that `web-ci.yml` runs.
 #
 # Anything it cannot verify mechanically is printed as a REVIEW item — the
@@ -202,7 +202,7 @@ review() {
 # ── The site-tier path filter, read from the CI gate itself ──────────────────
 # The site-tier rules exempt the full-screen games and the `--app-*` apps by
 # design. That exemption list is POLICY and lives in eslint-local-rules/design-scope.js
-# (the same file eslint.config.mjs scopes its class-string rules from); it is
+# (the same file scripts/gen-oxlintrc.mjs scopes its class-string rules from); it is
 # parsed out here rather than copied so the two can never drift apart.
 GATE_TEST="eslint-local-rules/design-scope.js"
 # POSIX ERE has no lookahead, so the tier is a two-stage filter: candidate
@@ -270,9 +270,9 @@ step "2. Design language — added lines (design.md; docs/plans/2026-11-11-steel
 BEFORE=$FAILED
 
 # Raw palette colours (§13 rule 5), hardcoded radii (rule 6), `transition-all` (rule 8) and dead
-# tailwindcss-animate classes (rule 9) are eslint rules now — local/no-raw-palette-color,
-# local/no-hardcoded-radius, local/no-transition-all, local/no-dead-animate-classes — so the
-# eslint step below gates them, scoped by eslint-local-rules/design-scope.js.
+# tailwindcss-animate classes (rule 9) are oxlint rules (local/no-raw-palette-color,
+# local/no-hardcoded-radius, local/no-transition-all, local/no-dead-animate-classes in
+# eslint-local-rules/); the oxlint step below gates them on the changed files.
 
 # The one exemption mirrors TABLIST_ALLOW in design-consistency.test.ts: the TF2 HUD Editor is
 # deliberately outside the site design and ships its own flat TfTabs.
@@ -358,7 +358,7 @@ if scan '^(components|app)/.*\.tsx?$' '[^A-Za-z0-9_]t\(' | grep -q .; then
     printf '%s    → Run `pnpm i18n:extract` and check locales/en/<ns>.json. A new namespace must also be added to NAMESPACES in lib/i18n/config.ts or it is never loaded.%s\n' "$dim" "$off"
   fi
   if scan '^(components|app)/.*\.tsx$' '\{/\*' | grep -q .; then
-    warn "JSX comment near new strings — a {/* … */} immediately before a t() call makes i18next-parser skip it."
+    warn "JSX comment near new strings — a {/* … */} immediately before a t() call makes i18next-cli skip it."
     printf '%s    → Put the explanation above the component, then verify the key landed in locales/en/.%s\n' "$dim" "$off"
   fi
 fi
@@ -430,7 +430,7 @@ step "4. Executable gates (the authority — docs/design-language.md §13)"
 # Every tool below goes through run_step (scripts/gate-step.sh), so "the step was
 # killed" and "the step found something" are never the same line.
 #
-# The vitest and eslint steps start `node <bin>` rather than `pnpm exec <bin>`:
+# The vitest step starts `node <bin>` rather than `pnpm exec <bin>`:
 # pnpm exec turns a child's SIGKILL into a plain exit 1, and it costs about half
 # a second per start for nothing.
 #
@@ -442,13 +442,12 @@ step "4. Executable gates (the authority — docs/design-language.md §13)"
 # failing silently. Every gate runs on every commit; only the worker count is
 # capped, so the step's memory does not grow with the machine's core count.
 VITEST=(node node_modules/vitest/vitest.mjs)
-ESLINT=(node node_modules/eslint/bin/eslint.js)
 FAST_GATE_WORKERS=3
 
 if ! command -v pnpm >/dev/null 2>&1; then
-  warn "vitest / eslint / tsc did NOT run — pnpm is not on PATH. The scans above are a preview, not the gate."
+  warn "vitest / tsc did NOT run — pnpm is not on PATH. The scans above are a preview, not the gate."
 elif [ ! -d node_modules ]; then
-  warn "vitest / eslint / tsc did NOT run — node_modules is missing. Run pnpm install; the scans above are a preview, not the gate."
+  warn "vitest / tsc did NOT run — node_modules is missing. Run pnpm install; the scans above are a preview, not the gate."
 else
   GATE_TESTS=(
     lib/__tests__/design-consistency.test.ts
@@ -479,6 +478,9 @@ else
     lib/__tests__/handheld-tier.test.ts
     lib/__tests__/steel-flat.test.ts
     lib/__tests__/steel-tokens.test.ts
+    lib/__tests__/steel-rules.test.ts
+    lib/__tests__/steel-ghost-buttons.test.ts
+    lib/__tests__/ui-handrolled-ratchet.test.ts
     lib/__tests__/site-infinite-animation.test.ts
     lib/__tests__/doc-pointers.test.ts
     lib/__tests__/appearance-jelly-motion.test.ts
@@ -502,34 +504,36 @@ else
     esac
   fi
 
+
+  # oxlint on the changed files (errors only fail the gate; the warnings are the backlog the ratchets count).
+  # It takes about a second for the whole tree, so unlike tsc it runs in --fast too.
   LINTABLE="$TMP/lintable"
   list '\.(ts|tsx|js|jsx|mjs)$' | grep -vE '^(app/routeTree\.gen\.ts|lib/i18n/resources\.)' > "$LINTABLE" || true
   if [ -s "$LINTABLE" ]; then
-    mkdir -p .cache/eslint
-    # Bound each invocation so a large merge also works within Windows' command
-    # line limit. NUL-delimited paths retain spaces; every batch must pass.
-    # xargs answers 123 when a batch fails and 125 when one is killed by a signal,
-    # which would hide the signal from run_step — so each batch reports its own
-    # status on a marker line and the wrapper returns the worst one.
-    eslint_batches() {
-      tr '\n' '\0' < "$LINTABLE" | xargs -0 -n 40 bash -c '
-        "$@"; rc=$?
-        [ "$rc" -eq 0 ] || printf "__eslint_batch_exit__ %s\n" "$rc" >&3
-        exit 0
-      ' _ "${ESLINT[@]}" --cache --cache-location .cache/eslint/eslintcache \
-        --cache-strategy content 3> "$TMP/eslint-exits"
-      [ -s "$TMP/eslint-exits" ] || return 0
-      local worst
-      worst=$(sort -k2 -n -r "$TMP/eslint-exits" | head -n 1 | cut -d' ' -f2)
-      return "$worst"
+    oxlint_changed() {
+      tr '\n' '\0' < "$LINTABLE" | xargs -0 node node_modules/oxlint/bin/oxlint -c .oxlintrc.json --quiet
     }
-    run_step "eslint ($(wc -l < "$LINTABLE" | tr -d ' ') changed files)" eslint_batches
+    run_step "oxlint ($(wc -l < "$LINTABLE" | tr -d ' ') changed files)" oxlint_changed
     case $? in
-      0) pass_timed "eslint (changed files)" ;;
-      1) fail "eslint — the bar is no NEW errors or warnings versus the base branch" ;;
+      0) pass_timed "oxlint (changed files)" ;;
+      1) fail "oxlint — the bar is no errors (new warnings are caught by the ratchets below)" ;;
     esac
   else
-    skip "eslint" "no lintable files changed"
+    skip "oxlint" "no lintable files changed"
+  fi
+
+  # The lint ratchets count the warnings oxlint does not fail on (import cycles, layer boundaries, jsx-a11y):
+  # a count may only go down. Each lints its whole target in a few seconds, so they run in --fast too.
+  if has '\.(ts|tsx|js|jsx|mjs)$|^(\.oxlintrc[^/]*\.json|lint-baseline/|scripts/(jsx-a11y-baseline\.json|gen-oxlintrc\.mjs))'; then
+    for ratchet in "lint:ratchet" "a11y:ratchet"; do
+      run_step "pnpm $ratchet" pnpm run "$ratchet"
+      case $? in
+        0) pass_timed "pnpm $ratchet" ;;
+        1) fail "pnpm $ratchet — a count went UP. Fix the new findings; only lower the baseline when a count fell" ;;
+      esac
+    done
+  else
+    skip "lint ratchets" "no lintable files changed"
   fi
 
   if [ "$FAST" = 1 ]; then
@@ -539,8 +543,8 @@ else
     if has '(\.(ts|tsx)|^tsconfig[^/]*\.json)$'; then
       mkdir -p .cache/tsc
       # `pnpm run typecheck`, never bare `tsc`. Two packages in this workspace
-      # ship a `tsc` bin — `typescript` (6.x, the module typescript-eslint
-      # imports) and `typescript-native` (7.x, the Go compiler) — so
+      # ship a `tsc` bin — `typescript` (7.x, the Go compiler) and `typescript-js`
+      # (6.x, the JS API the ratchet tests walk ASTs with) — so
       # node_modules/.bin/tsc is whichever pnpm linked last. The script pins the
       # native one by path. It is `tsc -b` over the three projects the root
       # tsconfig.json lists (core, engine, site; audit AR1), each with its own
@@ -570,31 +574,9 @@ else
       skip "docs freshness" "registry/catalog/routes untouched"
     fi
 
-    # lib/prepaint/generated.ts is the ONE inline pre-paint script (and its CSP
-    # hash), bundled from lib/prepaint/*.ts and the small modules those steps
-    # import. A stale copy ships the old logic to every document.
-    if has '^(lib/prepaint/|lib/access/prefs\.ts|lib/appearance\.ts|lib/cookie-consent\.ts|lib/delight/season\.ts|lib/i18n/config\.ts|lib/native-material-routes\.ts|scripts/build-prepaint\.ts)'; then
-      run_step "prepaint:check" pnpm run prepaint:check
-      case $? in
-        0) pass_timed "pre-paint script is current" ;;
-        1) fail "lib/prepaint/generated.ts is stale — run pnpm prepaint:build and stage it" ;;
-      esac
-    else
-      skip "pre-paint freshness" "lib/prepaint untouched"
-    fi
-
-    # docs/_generated/facts.json holds the counts (models, routes, tests, css, ...)
-    # that CLAUDE.md and the living docs point at. Only the paths that feed those
-    # counts (or the file itself) can make it stale.
-    if has '^(prisma/|app/routes/|(lib|features)/.*/api/[^/]+\.server\.ts$|lib/api/routes/|components/.*\.tsx$|.*\.css$|.*\.test\.tsx?$|\.github/workflows/|lib/i18n/config\.ts|scripts/gen-repo-facts\.ts|docs/_generated/)'; then
-      run_step "facts:check" pnpm run facts:check
-      case $? in
-        0) pass_timed "docs/_generated/facts.json is current" ;;
-        1) fail "facts.json is stale — run pnpm facts:generate and stage it" ;;
-      esac
-    else
-      skip "facts freshness" "no counted paths touched"
-    fi
+    # Not gated here any more: lib/prepaint/generated.ts, app/routeTree.gen.ts and
+    # docs/_generated/facts/ are not in git (.gitignore), so there is nothing to be stale in a
+    # commit. `pnpm gen` writes them; install, dev, build, typecheck and the vitest run do too.
 
     # A new game's art dropped into public/images/** without regenerating
     # lib/images/variants.gen.ts does not break anything — it silently serves

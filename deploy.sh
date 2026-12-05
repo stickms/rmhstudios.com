@@ -4,7 +4,6 @@
 #
 # Usage:
 #   ./deploy.sh production [SHA]  — deploy main branch to production containers
-#   ./deploy.sh staging    [SHA]  — deploy staging branch to staging containers
 #
 # The optional SHA is the exact commit whose images GitHub Actions built and
 # pushed to GHCR (the webhook listener passes it through). When omitted (a manual
@@ -56,27 +55,11 @@ case "$ENVIRONMENT" in
         PORT_SOCKET=7001
         PORT_RMHBOX=7676
         PORT_RMHTUBE=7003
-        PORT_RMHOS_NET=7009
         PORT_STATUS=7008
         COMPOSE_PROFILES=""
         ;;
-    staging)
-        # DISABLED: staging environment is temporarily suspended.
-        # To re-enable, remove the two lines below and restore the original block.
-        echo "INFO: Staging environment is disabled. Deploy skipped."
-        exit 0
-        # BRANCH="staging"
-        # ENV_FILE=".env.staging"
-        # PROJECT_NAME="rmhstudios-staging"
-        # PORT_WEB=8005
-        # PORT_SOCKET=8001
-        # PORT_RMHBOX=8676
-        # PORT_RMHTUBE=8003
-        # PORT_RMHOS_NET=8009
-        # COMPOSE_PROFILES=""
-        ;;
     *)
-        echo "FATAL: Unknown environment '$ENVIRONMENT'. Use 'production' or 'staging'."
+        echo "FATAL: Unknown environment '$ENVIRONMENT'. Use 'production'."
         exit 1
         ;;
 esac
@@ -95,20 +78,19 @@ QUEUE_FILE="${DEPLOY_QUEUE_FILE:-/tmp/autodeploy-${ENVIRONMENT}.queue}"
 DEPLOY_LOG="/tmp/autodeploy-${ENVIRONMENT}-$$.log"
 DISCORD_WEBHOOK="${DISCORD_WEBHOOK_URL:-}"
 
-# GitHub commit status API
-GITHUB_TOKEN="${GITHUB_TOKEN:-}"
-GITHUB_REPO="stickms/rmhstudios.com"
-
 # ── GHCR pull config ─────────────────────────────────────────────────────────
 # The web (slim) + full (status/assets) images built by GitHub Actions.
-# GHCR_TOKEN needs `read:packages`; it defaults to GITHUB_TOKEN so a single PAT
-# with `repo` (commit status) + `read:packages` (image pull) covers both. If the
-# packages are public, no token is needed (the pull works unauthenticated).
+# GHCR_TOKEN (a token with `read:packages`) is only needed if the packages are private; the packages are public, so the
+# pull works unauthenticated and nothing needs to be set. (There is no GITHUB_TOKEN on the host any more: the release-completion
+# job in deploy.yml sets the `deploy/production` commit status from Actions.)
 GHCR_REGISTRY="${GHCR_REGISTRY:-ghcr.io}"
 GHCR_IMAGE="${GHCR_IMAGE:-ghcr.io/stickms/rmhstudios-app}"
 GHCR_IMAGE_FULL="${GHCR_IMAGE_FULL:-ghcr.io/stickms/rmhstudios-app-full}"
+# RMexcHange's rmx-server, built by the same bake (exchange/Dockerfile). Its compose service sits behind the
+# `exchange` profile, so pulling it changes nothing until that service is started.
+GHCR_IMAGE_EXCHANGE="${GHCR_IMAGE_EXCHANGE:-ghcr.io/stickms/rmhstudios-exchange}"
 GHCR_USER="${GHCR_USER:-stickms}"
-GHCR_TOKEN="${GHCR_TOKEN:-$GITHUB_TOKEN}"
+GHCR_TOKEN="${GHCR_TOKEN:-}"
 
 DOCKER_BIN=$(which docker 2>/dev/null || echo "/usr/bin/docker")
 GIT_BIN=$(which git 2>/dev/null || echo "/usr/bin/git")
@@ -126,14 +108,17 @@ DEPLOY_MSG_ID="${DEPLOY_DISCORD_MSG_ID:-}"
 # ── Discord/GitHub curl with retries ─────────────────────────────────────────
 # Wraps curl with retry logic + exponential backoff. Handles Discord 429
 # rate-limit responses by respecting the Retry-After header.
-# Usage: curl_retry [curl args...]
+# Usage: curl_retry [curl args...]   (four attempts)
+# stdout is the response body and nothing else; its own log lines go to stderr, so a caller that captures the body with
+# $(...) does not parse them, and one that discards the body with > /dev/null still shows them in webhook.log. (They used
+# to share stdout, which hid every retry and every HTTP status a call got.)
 curl_retry() {
     local max_retries=4 attempt=0 delay=2 response http_code body retry_after
     while [ $attempt -lt $max_retries ]; do
         # -w outputs HTTP status code after body, separated by newline
         response=$(curl -s -w '\n%{http_code}' "$@" 2>/dev/null) || {
             attempt=$((attempt + 1))
-            [ $attempt -lt $max_retries ] && { log "  Curl failed, retrying in ${delay}s... ($attempt/$max_retries)"; sleep "$delay"; delay=$((delay * 2)); continue; }
+            [ $attempt -lt $max_retries ] && { log "  Curl failed, retrying in ${delay}s... ($attempt/$max_retries)" >&2; sleep "$delay"; delay=$((delay * 2)); continue; }
             return 1
         }
         http_code=$(printf '%s' "$response" | tail -1)
@@ -148,13 +133,28 @@ curl_retry() {
                 # ceil the float to int seconds + 1 for safety
                 retry_after=$(printf '%.0f' "$retry_after" 2>/dev/null || echo "$delay")
                 retry_after=$((retry_after + 1))
-                log "  Discord rate limited (429), waiting ${retry_after}s... ($((attempt+1))/$max_retries)"
-                sleep "$retry_after"
+                if [ $((attempt + 1)) -lt "$max_retries" ]; then
+                    log "  Discord rate limited (429), waiting ${retry_after}s... ($((attempt+1))/$max_retries)" >&2
+                    sleep "$retry_after"
+                fi
+                ;;
+            # A client error says the request itself is wrong (an expired or unauthorised token, a wrong repository, an
+            # invalid embed), so retrying cannot change the answer. It used to back off 2+4+8 s regardless: with a dead
+            # GitHub token every deploy lost 31 s before the build and another 31 s at the end (webhook.log 2026-11-29).
+            # 408 (timeout), 429 (handled above) and every 5xx are still transient and still retried.
+            400|401|402|403|404|405|409|410|422)
+                log "  HTTP $http_code from webhook; a client error, not retrying." >&2
+                return 1
                 ;;
             *)
-                log "  HTTP $http_code from webhook, retrying in ${delay}s... ($((attempt+1))/$max_retries)"
-                sleep "$delay"
-                delay=$((delay * 2))
+                # Nothing to wait for after the last attempt (it used to sleep 16 s before giving up).
+                if [ $((attempt + 1)) -lt "$max_retries" ]; then
+                    log "  HTTP $http_code from webhook, retrying in ${delay}s... ($((attempt+1))/$max_retries)" >&2
+                    sleep "$delay"
+                    delay=$((delay * 2))
+                else
+                    log "  HTTP $http_code from webhook, giving up after $max_retries attempts." >&2
+                fi
                 ;;
         esac
         attempt=$((attempt + 1))
@@ -181,33 +181,8 @@ get_commit_info() {
         tr -d '\000-\011\013-\014\016-\037')
 }
 
-# ── GitHub commit status ────────────────────────────────────────────────────
-# Sets the commit status on GitHub so PRs / branch views show deploy state.
-# Usage: set_github_status <state> [description]
-#   state: pending | success | failure | error
-set_github_status() {
-    [ -z "$GITHUB_TOKEN" ] && return 0
-    local state="$1"
-    local description="${2:-Deploy $ENVIRONMENT}"
-    local full_sha
-    full_sha=$("$GIT_BIN" rev-parse HEAD 2>/dev/null) || return 0
-
-    local payload
-    payload=$(printf '{"state":"%s","description":"%s","context":"deploy/%s"}' \
-        "$state" "$description" "$ENVIRONMENT")
-
-    curl_retry -X POST \
-        -H "Authorization: token $GITHUB_TOKEN" \
-        -H "Accept: application/vnd.github+json" \
-        -H "Content-Type: application/json" \
-        -d "$payload" \
-        "https://api.github.com/repos/${GITHUB_REPO}/statuses/${full_sha}" \
-        > /dev/null || \
-        log "WARNING: Failed to set GitHub commit status ($state) after retries."
-}
-
 send_deploy_started() {
-    [ -z "$DISCORD_WEBHOOK" ] && { set_github_status "pending" "Deploy started"; return 0; }
+    [ -z "$DISCORD_WEBHOOK" ] && return 0
     get_commit_info
     local env_label
     env_label=$(echo "$ENVIRONMENT" | tr '[:lower:]' '[:upper:]')
@@ -230,7 +205,6 @@ send_deploy_started() {
         [ -z "$DEPLOY_MSG_ID" ] && log "WARNING: Failed to send or parse Discord webhook notification after retries."
     fi
 
-    set_github_status "pending" "Deploy started ($DEPLOY_SHORT_HASH)"
     DEPLOY_ANNOUNCED=1
 }
 
@@ -318,16 +292,7 @@ update_deploy_status() {
     oncall_deploy "$status" "$reason"
     record_deploy_event "$status" "$reason"
 
-    if [ -z "$DISCORD_WEBHOOK" ]; then
-        if [ "$status" = "success" ]; then
-            set_github_status "success" "Deploy succeeded"
-        elif [ "$status" = "rolledback" ]; then
-            set_github_status "failure" "Auto-rolled back: $reason"
-        else
-            set_github_status "failure" "Deploy failed: $reason"
-        fi
-        return 0
-    fi
+    [ -z "$DISCORD_WEBHOOK" ] && return 0
 
     local color title env_label
 
@@ -341,15 +306,12 @@ update_deploy_status() {
         secs=$(( elapsed % 60 ))
         color=65280    # green
         title=$(printf '[%s] Commit %s - deploy succeeded in %02d:%02d' "$env_label" "$DEPLOY_SHORT_HASH" "$mins" "$secs")
-        set_github_status "success" "Deploy succeeded in ${mins}m${secs}s"
     elif [ "$status" = "rolledback" ]; then
         color=15105570 # orange — shipped, failed the bake, previous release restored
         title="[$env_label] Commit $DEPLOY_SHORT_HASH - ↩️ auto-rolled back to previous release"
-        set_github_status "failure" "Auto-rolled back: $reason"
     else
         color=16711680 # red
         title="[$env_label] Commit $DEPLOY_SHORT_HASH - deploy failed: $reason"
-        set_github_status "failure" "Deploy failed: $reason"
     fi
 
     local payload
@@ -393,6 +355,17 @@ dc() {
     "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" "$@"
 }
 
+# The value of KEY in the env file (the last assignment wins, quotes stripped); empty when unset.
+env_file_value() {
+    grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//" || true
+}
+
+# RMexcHange runs when the env file carries its secret: web uses it to reach rmx-server, and rmx-server refuses to
+# start without it. One switch for the pull, the start and the roll below.
+exchange_enabled() {
+    [ -n "$(env_file_value RMX_INTERNAL_SECRET)" ]
+}
+
 # ── Helper: prune stale SHA-tagged rollback images ──────────────────────────
 # Each deploy tags ${IMAGE_NAME}:${GIT_SHA} for instant rollback. These images
 # are large (full node_modules + .output + Chromium on the slim image, multiple GB each) and
@@ -414,7 +387,7 @@ prune_rollback_images() {
     # most layers on disk, so this is mostly about untagging — but untagged old
     # SHAs are what let `image prune` reclaim the unique layers underneath.
     local img
-    for img in "${IMAGE_NAME}" "${FULL_IMAGE_NAME:-${IMAGE_NAME}-full}"; do
+    for img in "${IMAGE_NAME}" "${FULL_IMAGE_NAME:-${IMAGE_NAME}-full}" "${EXCHANGE_IMAGE_NAME:-${PROJECT_NAME}-exchange}"; do
         "$DOCKER_BIN" images "${img}" --format '{{.Tag}} {{.CreatedAt}}' 2>/dev/null | \
             grep -v 'latest' | sort -k2 -r | tail -n +$((keep + 1)) | awk -v img="$img" '{print img ":" $1}' | \
             xargs -r "$DOCKER_BIN" rmi 2>/dev/null || true
@@ -427,21 +400,49 @@ prune_rollback_images() {
 #   gentle — stopped containers, dangling images, BuildKit cache older than
 #            DEPLOY_BUILD_CACHE_KEEP_HOURS (default 72). Always safe, runs every deploy.
 #   hard [target_gb] — escalates one step at a time and STOPS as soon as free space
-#            reaches target_gb: all BuildKit cache, then rollback trimmed to 1, and
-#            only last every unused image — which also removes the :rollback image
-#            the post-deploy rollback depends on, so it is the last resort.
+#            reaches target_gb, logging the free space after each tier:
+#              1. all BuildKit cache;
+#              2. host cleanup as root (core dumps, journald, apt cache, stale deploy temp
+#                 files, then old SHA release images) — see below;
+#              3. rollback images trimmed to 1;
+#              4. every unused image, which also removes the :rollback image the
+#                 post-deploy rollback depends on, so it is the last resort.
+# Tier 2 exists because this script runs in the webhook's sandbox (ProtectSystem=strict)
+# and cannot touch host files. It writes a request into REPO_DIR/.deploy-run, which
+# rmh-disk-cleanup-urgent.path turns into a root run of deploy/disk-cleanup.sh in target
+# mode (deploy/host-cleanup-request.sh holds the request/wait helper). Without that unit
+# installed one line says how, and the Docker-only tiers run exactly as before. The
+# pull-retry on "no space left" comes through here too. Sets HOST_CLEANUP_OUTCOME.
 # The BuildKit cache is the one thing no deploy step ever cleaned: it was left by
 # the old build-on-host era and sat at 11.6 GB on a 45 GB disk.
+HOST_CLEANUP_OUTCOME="host cleanup not needed"
 reclaim_disk() {
-    local tier="${1:-gentle}" target="${2:-0}"
+    local tier="${1:-gentle}" target="${2:-0}" rc
     "$DOCKER_BIN" container prune -f > /dev/null 2>&1 || true
     "$DOCKER_BIN" image prune -f > /dev/null 2>&1 || true
     if [ "$tier" = hard ]; then
         "$DOCKER_BIN" builder prune -af > /dev/null 2>&1 || true
+        log "Reclaim tier 1 (all BuildKit cache): $(free_disk_gb)G free."
         [ "$target" -gt 0 ] && [ "$(free_disk_gb)" -ge "$target" ] && return 0
+        if [ "$target" -gt 0 ]; then
+            [ -f "$REPO_DIR/deploy/host-cleanup-request.sh" ] && . "$REPO_DIR/deploy/host-cleanup-request.sh"
+            if declare -F request_host_cleanup > /dev/null; then
+                log "Reclaim tier 2: asking root for host cleanup (up to ${DEPLOY_HOST_CLEANUP_WAIT_SECONDS:-300}s)..."
+                request_host_cleanup "$target" && rc=0 || rc=$?
+                log "Reclaim tier 2 (${HOST_CLEANUP_OUTCOME}): $(free_disk_gb)G free."
+                if [ "$rc" -eq 2 ]; then
+                    log "  To let deploys clean host files too: sudo cp deploy/systemd/rmh-disk-cleanup-urgent.{path,service} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now rmh-disk-cleanup-urgent.path"
+                fi
+            else
+                HOST_CLEANUP_OUTCOME="host cleanup unavailable (deploy/host-cleanup-request.sh missing)"
+            fi
+            [ "$(free_disk_gb)" -ge "$target" ] && return 0
+        fi
         prune_rollback_images 1
+        log "Reclaim tier 3 (rollback images trimmed to 1): $(free_disk_gb)G free."
         [ "$target" -gt 0 ] && [ "$(free_disk_gb)" -ge "$target" ] && return 0
         "$DOCKER_BIN" image prune -af > /dev/null 2>&1 || true
+        log "Reclaim tier 4 (all unused images): $(free_disk_gb)G free."
     else
         "$DOCKER_BIN" builder prune -f --filter "until=${DEPLOY_BUILD_CACHE_KEEP_HOURS:-72}h" > /dev/null 2>&1 || true
         prune_rollback_images
@@ -496,6 +497,18 @@ step_start() {
 step_done() {
     local elapsed=$(( $(date +%s) - STEP_START_TIME ))
     log "  └─ done in ${elapsed}s"
+}
+
+# One line of host pressure for the log: load, free memory, swap in use, and the kernel's I/O stall share when
+# it exposes one (/proc/pressure/io). Diagnostic only: the migration check takes 2-4 s on an idle host and 33-36 s
+# inside a deploy (webhook.log), and this shows what the host was doing while it ran.
+host_load_summary() {
+    local load avail swap_used io
+    load=$(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null || echo '?')
+    avail=$(awk '/^MemAvailable:/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null)
+    swap_used=$(awk '/^SwapTotal:/ {t=$2} /^SwapFree:/ {f=$2} END {printf "%d", (t-f)/1024}' /proc/meminfo 2>/dev/null)
+    io=$(awk '/^some/ {print $2}' /proc/pressure/io 2>/dev/null)
+    echo "load ${load}, ${avail:-?} MB available, ${swap_used:-?} MB swap used${io:+, io stall ${io}}"
 }
 
 # ── Discord pipeline checklist ──────────────────────────────────────────────
@@ -713,8 +726,6 @@ if [ -n "$DEPLOY_TARGET_SHA" ] && [ "${ALLOW_OLDER_DEPLOY:-0}" != "1" ]; then
         && "$GIT_BIN" merge-base --is-ancestor "$TARGET_FULL_SHA" "$LIVE_SHA" 2>/dev/null; then
         log "Requested ${TARGET_FULL_SHA:0:12} is OLDER than the live ${LIVE_SHA:0:12} (an ancestor of it) — skipping so a late webhook cannot roll production back."
         log "  For an intentional rollback re-run with ALLOW_OLDER_DEPLOY=1."
-        # No GitHub status: set_github_status posts to HEAD, which is the LIVE
-        # commit, and would overwrite its real deploy result.
         discord_close 9807270 "⏭️ skipped — already contained in the live release"
         exit 0
     fi
@@ -759,14 +770,16 @@ fi
 # ── Step 1c: (removed) Apache CDN asset permissions ──────────────────────────
 # Heavy static assets (/library, /music, /models, /sprites) used to be served
 # off disk by Apache, which needed world-read perms re-asserted every deploy.
-# They now live in Cloudflare R2 and are synced below (see "Sync static assets
-# to R2"), so Apache no longer touches them and no chmod dance is needed.
+# They now live in Cloudflare R2 and are published by CI (the `assets` job in
+# deploy.yml), so Apache no longer touches them and no chmod dance is needed.
 
 IMAGE_NAME="${PROJECT_NAME}-app"
 # Full image (Go status/assets: + Go bins). Built from the
 # same Dockerfile as the slim web image, target runner-full. Must match the
 # `image:` for the status/assets services in docker-compose.yml.
 FULL_IMAGE_NAME="${IMAGE_NAME}-full"
+# Must match the `image:` of the exchange service in docker-compose.yml.
+EXCHANGE_IMAGE_NAME="${PROJECT_NAME}-exchange"
 GIT_SHA=$("$GIT_BIN" rev-parse --short HEAD 2>/dev/null || echo "unknown")
 # Full (untruncated) commit SHA — the immutable tag CI pushes to GHCR. After the
 # reset above, HEAD is exactly the deploy target, so this is the tag to pull.
@@ -794,14 +807,14 @@ NEED_FREE_GB=$(( DEPLOY_HEADROOM_GB + DEPLOY_PULL_RESERVE_GB ))
 DISK_FREE_GB=$(free_disk_gb)
 log "Disk: ${DISK_FREE_GB}G free of ${DISK_TOTAL_GB}G (need ≥ ${NEED_FREE_GB}G to pull and keep ${DEPLOY_HEADROOM_GB}G headroom)."
 if [ "${DISK_FREE_GB:-0}" -lt "$NEED_FREE_GB" ]; then
-    log "Low disk — reclaiming BuildKit cache, then rollback images, then unused images, until ${NEED_FREE_GB}G is free."
+    log "Low disk — reclaiming BuildKit cache, then host files (as root), then rollback images, then unused images, until ${NEED_FREE_GB}G is free."
     reclaim_disk hard "$NEED_FREE_GB"
     DISK_FREE_GB=$(free_disk_gb)
     # Fail closed on the full requirement, not just the headroom: pulling into less
     # than the incoming layers need fills the disk MID-pull, which takes down
     # Postgres and every container's writable layer with it (2026-10-25).
     if [ "${DISK_FREE_GB:-0}" -lt "$NEED_FREE_GB" ]; then
-        log "ERROR: only ${DISK_FREE_GB}G free after reclaiming — need ≥ ${NEED_FREE_GB}G to pull safely. Refusing; nothing was changed."
+        log "ERROR: only ${DISK_FREE_GB}G free after reclaiming — need ≥ ${NEED_FREE_GB}G to pull safely (${HOST_CLEANUP_OUTCOME}). Refusing; nothing was changed."
         log "  Find the space: bash deploy/disk-report.sh; sudo du -xh / --max-depth=2 | sort -h | tail -25"
         update_deploy_status fail "insufficient disk to pull safely"
         exit 1
@@ -819,8 +832,8 @@ step_done
 # in R2 (coverKey → asset()). So there is nothing to render on the host and the
 # step was a no-op; it's removed.
 
-# (R2 static asset sync runs post-pull as Step 2a, using the freshly pulled
-#  image — see below.)
+# (The R2 static asset publish runs in CI, before this script is triggered; see
+#  the Step 2a note below.)
 
 # ── Step 2: Pull pre-built images from GHCR ──────────────────────────────────
 # The two images (slim web → runner, full status/assets → runner-full) are
@@ -846,7 +859,7 @@ if [ -n "$GHCR_TOKEN" ]; then
         log "WARNING: docker login to ${GHCR_REGISTRY} failed — attempting an unauthenticated pull (works only if the package is public)."
     fi
 else
-    log "No GHCR_TOKEN/GITHUB_TOKEN set — attempting an unauthenticated pull (works only if the package is public)."
+    log "No GHCR_TOKEN set — attempting an unauthenticated pull (works only if the package is public)."
 fi
 
 # Pull both images CONCURRENTLY. They are separate repos but share most base
@@ -863,22 +876,49 @@ if [ -n "${RELEASE_EXPECT_WEB_DIGEST:-}" ] || [ -n "${RELEASE_EXPECT_FULL_DIGEST
     WEB_PULL_REF="${GHCR_IMAGE}@${RELEASE_EXPECT_WEB_DIGEST}"
     FULL_PULL_REF="${GHCR_IMAGE_FULL}@${RELEASE_EXPECT_FULL_DIGEST}"
 fi
+# The exchange image is pulled by its approved digest when the release carries one. A release without one (a manual
+# deploy, a rollback to a release built before rmx-server joined the bake, or a host whose webhook listener predates
+# RELEASE_EXPECT_EXCHANGE_DIGEST) pulls the per-commit tag the bake pushed instead (immutable per release, like
+# web/full's default ref) whenever the exchange is on (RMX_INTERNAL_SECRET set). It used to pull only when the host
+# had no exchange image at all, so after the first image every digest-less deploy kept the stale engine forever
+# (2026-12-04: #2007's web asked for 1s candles the old rmx-server rejected). That fallback is best-effort:
+# EXCHANGE_PULL_OPTIONAL=1 makes a failed pull (a commit built before the exchange joined the bake) a warning, and
+# the host keeps the exchange image it has.
+EXCHANGE_PULL_REF=""
+EXCHANGE_PULL_OPTIONAL=0
+if [ -n "${RELEASE_EXPECT_EXCHANGE_DIGEST:-}" ]; then
+    [[ "$RELEASE_EXPECT_EXCHANGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+    EXCHANGE_PULL_REF="${GHCR_IMAGE_EXCHANGE}@${RELEASE_EXPECT_EXCHANGE_DIGEST}"
+elif exchange_enabled; then
+    EXCHANGE_PULL_REF="${GHCR_IMAGE_EXCHANGE}:${GIT_SHA_FULL}"
+    EXCHANGE_PULL_OPTIONAL=1
+    log "WARNING: this release carries no approved exchange digest (RELEASE_EXPECT_EXCHANGE_DIGEST is empty). CI sends one with every build, so the host's webhook listener (webhook-server.cjs) is probably stale: restart it from this checkout. Pulling ${EXCHANGE_PULL_REF} instead (best-effort)."
+fi
 # Sets web_pull_ok / full_pull_ok (0 = pulled) and PULL_NO_SPACE (1 = a pull died
 # because the disk filled, which reclaiming space can fix; anything else cannot).
 pull_images() {
-    local web_log full_log
+    local web_log full_log exchange_log
     web_log=$(mktemp /tmp/pull-web.XXXXXX)
     full_log=$(mktemp /tmp/pull-full.XXXXXX)
+    exchange_log=$(mktemp /tmp/pull-exchange.XXXXXX)
     "$DOCKER_BIN" pull "$WEB_PULL_REF"  > "$web_log" 2>&1 & local pull_web=$!
     "$DOCKER_BIN" pull "$FULL_PULL_REF" > "$full_log" 2>&1 & local pull_full=$!
-    web_pull_ok=0; full_pull_ok=0; PULL_NO_SPACE=0
+    local pull_exchange=""
+    if [ -n "$EXCHANGE_PULL_REF" ]; then
+        "$DOCKER_BIN" pull "$EXCHANGE_PULL_REF" > "$exchange_log" 2>&1 & pull_exchange=$!
+    fi
+    web_pull_ok=0; full_pull_ok=0; exchange_pull_ok=0; PULL_NO_SPACE=0
     wait "$pull_web"  || web_pull_ok=1
     wait "$pull_full" || full_pull_ok=1
-    cat "$web_log" "$full_log"
-    if [ "$web_pull_ok" -ne 0 ] || [ "$full_pull_ok" -ne 0 ]; then
-        if grep -qi 'no space left' "$web_log" "$full_log" 2>/dev/null; then PULL_NO_SPACE=1; fi
+    if [ -n "$pull_exchange" ]; then wait "$pull_exchange" || exchange_pull_ok=1; fi
+    cat "$web_log" "$full_log" "$exchange_log"
+    if [ "$web_pull_ok" -ne 0 ] || [ "$full_pull_ok" -ne 0 ] || [ "$exchange_pull_ok" -ne 0 ]; then
+        if grep -qi 'no space left' "$web_log" "$full_log" "$exchange_log" 2>/dev/null; then PULL_NO_SPACE=1; fi
+        if grep -qiE 'zstd|unsupported media type|unknown media type' "$web_log" "$full_log" "$exchange_log" 2>/dev/null; then
+            log "HINT: this Docker engine cannot pull zstd image layers. Nothing was changed on this host. Fix: set the repo variable DEPLOY_IMAGE_COMPRESSION=gzip and re-run the deploy (or upgrade Docker Engine to >= 23.0)."
+        fi
     fi
-    rm -f "$web_log" "$full_log"
+    rm -f "$web_log" "$full_log" "$exchange_log"
 }
 pull_images
 # The up-front check estimates what a pull needs; layers can still outgrow it. A pull
@@ -900,6 +940,21 @@ if [ "$full_pull_ok" -ne 0 ]; then
     log "ERROR: failed to pull ${GHCR_IMAGE_FULL}:${GIT_SHA_FULL}."
     update_deploy_status fail "image pull failed (full)"
     exit 1
+fi
+if [ "$exchange_pull_ok" -ne 0 ]; then
+    # Once the exchange is on (RMX_INTERNAL_SECRET set), its image is part of the release like web and full. Until
+    # then a failed pull must not hold up the site: warn and leave the host's exchange image as it is.
+    if exchange_enabled && [ "$EXCHANGE_PULL_OPTIONAL" != 1 ]; then
+        log "ERROR: failed to pull ${EXCHANGE_PULL_REF}."
+        update_deploy_status fail "image pull failed (exchange)"
+        exit 1
+    fi
+    if [ "$EXCHANGE_PULL_OPTIONAL" = 1 ]; then
+        log "WARNING: failed to pull ${EXCHANGE_PULL_REF} (best-effort fallback: no approved digest); the deploy goes on with the exchange image this host already has, if any."
+    else
+        log "WARNING: failed to pull ${EXCHANGE_PULL_REF}; the exchange is off (no RMX_INTERNAL_SECRET), so the deploy goes on without it."
+    fi
+    EXCHANGE_PULL_REF=""
 fi
 
 "$DOCKER_BIN" tag "$WEB_PULL_REF" "${GHCR_IMAGE}:${GIT_SHA_FULL}"
@@ -925,74 +980,19 @@ done
 "$DOCKER_BIN" tag "${GHCR_IMAGE}:${GIT_SHA_FULL}"      "${IMAGE_NAME}:${GIT_SHA}"
 "$DOCKER_BIN" tag "${GHCR_IMAGE_FULL}:${GIT_SHA_FULL}" "${FULL_IMAGE_NAME}:latest"
 "$DOCKER_BIN" tag "${GHCR_IMAGE_FULL}:${GIT_SHA_FULL}" "${FULL_IMAGE_NAME}:${GIT_SHA}"
+if [ -n "$EXCHANGE_PULL_REF" ]; then
+    "$DOCKER_BIN" tag "$EXCHANGE_PULL_REF" "${GHCR_IMAGE_EXCHANGE}:${GIT_SHA_FULL}"
+    "$DOCKER_BIN" tag "$EXCHANGE_PULL_REF" "${EXCHANGE_IMAGE_NAME}:latest"
+    "$DOCKER_BIN" tag "$EXCHANGE_PULL_REF" "${EXCHANGE_IMAGE_NAME}:${GIT_SHA}"
+fi
 step_done
 
-# ── Step 2a: Publish immutable candidate assets while migrations run ────────
-# Required uploads finish before service replacement or traffic flip. Older
-# namespaces are retained for existing tabs and rollback images.
-BG_R2_PID=""
-BG_AVATAR_PID=""
-BG_MEDIA_PID=""
-if grep -qE '^VITE_CDN_BASE_URL=.+' "$ENV_FILE" 2>/dev/null; then
-    STATIC_ASSET_VERSIONS=$("$DOCKER_BIN" image inspect -f '{{index .Config.Labels "io.rmh.static-asset-versions"}}' "${IMAGE_NAME}:latest")
-    [ "$STATIC_ASSET_VERSIONS" != '<no value>' ] || STATIC_ASSET_VERSIONS=''
-    log "Publishing candidate static assets to R2 (overlaps migrations)..."
-    (
-        exec 200>&-
-        timeout "${ASSET_PUBLISH_TIMEOUT_SECONDS:-600}" "$DOCKER_BIN" run --rm \
-            -e "STATIC_ASSET_VERSIONS=$STATIC_ASSET_VERSIONS" \
-            --env-file "$ENV_FILE" \
-            -e PUBLIC_DIR=/app/public \
-            -v "${REPO_DIR}/public:/app/public:ro" \
-            --entrypoint node \
-            "${IMAGE_NAME}:latest" \
-            scripts/sync-static-assets-to-r2.mjs \
-            && log "R2 static asset sync complete." \
-            || { log "ERROR: candidate assets could not be published."; exit 1; }
-    ) &
-    BG_R2_PID=$!
-else
-    log "VITE_CDN_BASE_URL not set — skipping R2 static asset sync (assets served from origin/public)."
-fi
-
-# ── Step 2b (staging only): Connect DBLab clone to compose network ───────────
-# The DBLab thin-clone container ("staging") runs on its own network. The
-# compose services live on ${PROJECT_NAME}_default. Bridge them so the app
-# can reach the DB by container name. Idempotent — a no-op if already connected.
-if [ "$ENVIRONMENT" = "staging" ]; then
-    step_start "Ensuring staging DB is on compose network..."
-
-    # Verify the staging DB container exists and is running
-    if ! "$DOCKER_BIN" inspect --format='{{.State.Running}}' staging 2>/dev/null | grep -q true; then
-        log "ERROR: 'staging' container is not running."
-        log "  Current state: $("$DOCKER_BIN" inspect --format='{{.State.Status}}' staging 2>/dev/null || echo 'not found')"
-        update_deploy_status fail "staging DB container not running"
-        exit 1
-    fi
-
-    COMPOSE_NETWORK="${PROJECT_NAME}_default"
-    "$DOCKER_BIN" network create "$COMPOSE_NETWORK" 2>/dev/null || true
-
-    if ! "$DOCKER_BIN" network connect "$COMPOSE_NETWORK" staging 2>/dev/null; then
-        # Already connected is fine — verify it's actually on the network
-        if ! "$DOCKER_BIN" inspect --format='{{json .NetworkSettings.Networks}}' staging 2>/dev/null | grep -q "$COMPOSE_NETWORK"; then
-            log "ERROR: Failed to connect 'staging' container to network '$COMPOSE_NETWORK'."
-            update_deploy_status fail "DB network connect failed"
-            exit 1
-        fi
-    fi
-
-    # Verify DNS resolution: the web container must be able to resolve the DB hostname
-    DB_HOST=$(grep -oP '(?<=@)[^:/@]+(?=[:\/])' "$ENV_FILE" | head -1)
-    if [ -n "$DB_HOST" ] && [ "$DB_HOST" != "localhost" ] && [ "$DB_HOST" != "127.0.0.1" ]; then
-        log "  DB host from $ENV_FILE: $DB_HOST"
-    elif [ -n "$DB_HOST" ]; then
-        log "WARNING: DATABASE_URL uses '$DB_HOST' — this won't work between containers."
-        log "  Change it to the DB container name (e.g., 'staging') in $ENV_FILE."
-    fi
-
-    step_done
-fi
+# ── Step 2a: (moved to CI) Publish immutable candidate assets ───────────────
+# public/{music,models,sprites} are published to R2 under static/<content-hash>/ by the `assets` job in
+# .github/workflows/deploy.yml, and the deploy gate waits for it, so they are in R2 before this script is even asked to
+# run. The host used to do it here: it read ~650 local files to compare checksums while the disk was still busy
+# extracting the pull (webhook.log: I/O stall 35-48% and a 43 s migration check, with the sync ending in the same second).
+# Older namespaces stay in R2 for existing tabs and rollback images.
 
 # ── Step 3: Run database migrations ───────────────────────────────────────────
 stage migrate
@@ -1009,7 +1009,9 @@ DB_PORT="${DB_PORT:-5432}"
 # can talk to the DB (even to report a failed migration), connectivity is fine.
 MIGRATION_RETRIES=10
 MIGRATION_DELAY=5
+log "  host before the migration check: $(host_load_summary)"
 for i in $(seq 1 $MIGRATION_RETRIES); do
+    _migrate_t0=$(date +%s)
     # Disable set -e: prisma migrate status exits non-zero for both connection
     # failures AND pending/failed migrations. We need to inspect the output to
     # tell them apart, so we must capture the exit code manually.
@@ -1017,6 +1019,7 @@ for i in $(seq 1 $MIGRATION_RETRIES); do
     MIGRATE_OUTPUT=$(dc run --rm --no-deps web sh -c 'node node_modules/prisma/build/index.js migrate status 2>&1')
     MIGRATE_EXIT=$?
     set -e
+    log "  migrate status attempt ${i} took $(( $(date +%s) - _migrate_t0 ))s ($(host_load_summary))"
 
     # Success, or non-zero but Prisma DID reach the DB (it reports migration state)
     if [ $MIGRATE_EXIT -eq 0 ] || echo "$MIGRATE_OUTPUT" | grep -qE 'migration|Database schema'; then
@@ -1078,76 +1081,6 @@ else
 fi
 step_done
 
-# ── Step 3a: Backfill existing avatars to R2 (idempotent) ──────────────────
-# New avatar uploads already go straight to R2 (the built app inlines the CDN
-# base). This migrates any PRE-EXISTING avatars still on the local db/ volume into
-# R2 (user-avatars/<file>) and rewrites UserProfile.customImage to the CDN URL, so
-# db/avatars can later be reclaimed (scripts/reclaim-db.sh). Runs INSIDE the fresh
-# image (node + prod deps + the self-contained script) with the host db/ volume
-# bind-mounted. Idempotent: a no-op once everything is migrated (one DB query).
-# Runs only after staging DB attachment and successful schema migrations.
-# Compose supplies the web service network, host mappings and environment.
-# Best-effort + CDN-gated, exactly like the R2 asset sync above.
-if grep -qE '^VITE_CDN_BASE_URL=.+' "$ENV_FILE" 2>/dev/null; then
-    # Resolve the host db/ volume the same way docker-compose does
-    # (${STORAGE_PATH:-./db}, relative paths against the repo dir).
-    STORAGE_PATH_HOST=$(grep -E '^STORAGE_PATH=' "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"'')
-    [ -z "$STORAGE_PATH_HOST" ] && STORAGE_PATH_HOST="${REPO_DIR}/db"
-    case "$STORAGE_PATH_HOST" in
-        /*) ;;
-        *) STORAGE_PATH_HOST="${REPO_DIR}/${STORAGE_PATH_HOST#./}" ;;
-    esac
-    if [ -d "$STORAGE_PATH_HOST/avatars" ]; then
-        # Best-effort + idempotent (a no-op once migrated), and nothing between
-        # here and Step 6 depends on it — so run it in the background exactly
-        # like the R2 asset sync above instead of blocking the deploy on a
-        # node+Prisma container boot. Joined at Step 6 before we report success.
-        log "Backfilling existing avatars to R2 (idempotent, in background)..."
-        (
-            exec 200>&-
-            timeout -k 30 "${BACKFILL_TIMEOUT_SECONDS:-600}" \
-            "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
-                -f docker-compose.yml -f deploy/docker-compose.backfill.yml run --rm --no-deps -T \
-                -e STORAGE_PATH=/app/db \
-                --entrypoint node \
-                web \
-                scripts/migrate-avatars-to-r2.ts \
-                && log "Avatar R2 backfill complete." \
-                || log "WARNING: avatar R2 backfill failed — existing avatars stay on the proxy path until the next run."
-        ) &
-        BG_AVATAR_PID=$!
-    else
-        log "No ${STORAGE_PATH_HOST}/avatars dir — skipping avatar backfill (nothing local to migrate)."
-    fi
-
-    # ── Step 3a.2: Backfill the remaining local media to R2 (idempotent) ─────
-    # Slice It songs + covers (db/music) and curated build thumbnails
-    # (db/builds) were written to the web container's own filesystem until
-    # 2026-08-06. That is worse than untidy here: web runs blue/green, so a file
-    # uploaded to one colour 404s from the other until the next deploy flips
-    # back. New uploads already go straight to R2; this moves what predates them
-    # and rewrites the Song rows. Same shape as the avatar backfill above —
-    # best-effort, idempotent, backgrounded, joined at Step 6.
-    if [ -d "$STORAGE_PATH_HOST/music" ] || [ -d "$STORAGE_PATH_HOST/builds" ]; then
-        log "Backfilling local media (songs, covers, build thumbnails) to R2 (idempotent, in background)..."
-        (
-            exec 200>&-
-            timeout -k 30 "${BACKFILL_TIMEOUT_SECONDS:-600}" \
-            "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
-                -f docker-compose.yml -f deploy/docker-compose.backfill.yml run --rm --no-deps -T \
-                -e STORAGE_PATH=/app/db \
-                --entrypoint node \
-                web \
-                scripts/migrate-media-to-r2.ts \
-                && log "Media R2 backfill complete." \
-                || log "WARNING: media R2 backfill failed — existing songs/thumbnails keep being read from local disk until the next run."
-        ) &
-        BG_MEDIA_PID=$!
-    else
-        log "No ${STORAGE_PATH_HOST}/{music,builds} dirs — skipping media backfill (nothing local to migrate)."
-    fi
-fi
-
 # ── Step 3b: Fit the DB pools to the live max_connections ────────────────────
 # The fleet's pool sizes assume the tuned host (max_connections = 200), but that
 # tuning is a root action this sandboxed deploy cannot apply (see the host
@@ -1191,11 +1124,8 @@ step_done
 #   here in parallel as before — a brief blip on a websocket/worker reconnect is
 #   invisible, the user-facing 520 only ever came from the web port.
 stage services
-if [ -n "$BG_R2_PID" ]; then
-    if ! wait "$BG_R2_PID"; then update_deploy_status fail "candidate static assets unavailable"; exit 1; fi
-    BG_R2_PID=''
-    release_event assets-published
-fi
+# The candidate assets were published by CI before this release was requested; the journal keeps the phase.
+release_event assets-published
 # Retire the Go supervisor BEFORE `up` (D3). It ran the Discord bot, and the bot now runs in the
 # `jobs` worker whenever a token is set, so a supervisor container left running from an earlier
 # release would hold a second gateway session on the same token: two bots answering every /chat.
@@ -1223,6 +1153,11 @@ retire_supervisor() {
         return 1
     fi
 }
+# The status page probes the exchange whenever the exchange is on: compose DNS from the status container (both sit
+# on the project's default network). An explicit STATUS_EXCHANGE_URL in the env file or the environment wins.
+if exchange_enabled && [ -z "${STATUS_EXCHANGE_URL:-}" ] && [ -z "$(env_file_value STATUS_EXCHANGE_URL)" ]; then
+    export STATUS_EXCHANGE_URL="http://exchange:$(env_file_value PORT_EXCHANGE | grep . || echo 7020)/health"
+fi
 step_start "Starting containers (all services except web)..."
 if ! retire_supervisor; then
     log "ERROR: could not remove the old supervisor container; starting jobs now would run two Discord bots."
@@ -1236,11 +1171,31 @@ if ! dc up -d --no-build --remove-orphans --scale web=0; then
 fi
 step_done
 
+# RMexcHange starts here with the rest of the fleet, not only after the bake: on 2026-12-04 the deploy of 6fba84308
+# died during "Smoke test + bake", and the exchange, then started only at the tail, was never created. `up -d` creates
+# the container when it is missing and recreates it only when its image moved. BEST-EFFORT: a failure is logged, the
+# tail (step 5d) tries again and waits for health, and nothing here fails the web release.
+if exchange_enabled; then
+    step_start "Starting the exchange engine (best-effort)..."
+    _ex_log=$(mktemp /tmp/deploy-exchange.XXXXXX)
+    if ! timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+        --profile exchange up -d --no-build exchange > "$_ex_log" 2>&1; then
+        log "WARNING: the exchange did not start in the services stage; the deploy tries again after the swap. Last lines:"
+        tail -n 30 "$_ex_log" | sed 's/^/    /' || true
+    fi
+    rm -f "$_ex_log"
+    step_done
+fi
+
 # HTTP /health on each hub + status (a listening port alone said nothing about a
 # hub that accepted connections but could not serve them).
+# HTTP_HEALTH_TRIES x 5 s is the budget a freshly started hub gets to answer: 60 tries = 5 minutes, because the
+# whole non-web fleet starts at once on a host that is also pulling and extracting images, and a Node hub needs
+# its DB pool up before /health answers. A healthy hub answers on the first probe, so the budget costs
+# wall-clock only when something is genuinely down.
 check_http() {
     local port=$1
-    for _ in $(seq 1 "${HTTP_HEALTH_TRIES:-24}"); do
+    for _ in $(seq 1 "${HTTP_HEALTH_TRIES:-60}"); do
         curl -fsS --max-time 4 "http://127.0.0.1:${port}/health" >/dev/null 2>&1 && return 0
         sleep 5
     done
@@ -1252,8 +1207,9 @@ check_http() {
 # OOM at a cron-tick minute, a host blip), not a bad release: it used to roll back the whole non-web fleet
 # (2026-11-09, `jobs`). Up to WORKER_RESTARTS_TOLERATED restarts since the baseline are logged as a warning;
 # more than that, or a worker that is not running, fails the release. 1 is the default; 0 restores the strict rule.
+# (A worker that flaps and then settles is forgiven separately, by the second look before a rollback below.)
 WORKER_RESTARTS_TOLERATED="${WORKER_RESTARTS_TOLERATED:-1}"
-WORKER_SERVICES="jobs ladder-worker homes-worker"
+WORKER_SERVICES="jobs ladder-worker medschools-worker"
 worker_state() { # → "<running> <restartCount>" or "missing"
     local id
     id=$(dc ps -q "$1" 2>/dev/null | head -n1)
@@ -1410,7 +1366,7 @@ step_done
 # proved the new web container serves traffic before flipping Apache to it, and
 # web now listens on the blue/green port, not the fixed $PORT_WEB.
 # The cron/queue workers (jobs — which also holds the Discord bot — ladder-worker,
-# homes-worker) have no port: check_workers watches them for a crash-loop over the
+# medschools-worker) have no port: check_workers watches them for a crash-loop over the
 # same window. (The Go supervisor's in-container /health + /metrics gate went
 # with the supervisor, D3.)
 stage health
@@ -1422,6 +1378,24 @@ failed_services=$(cat "$HEALTH_RESULT_FILE")
 # This catches failures anywhere in the observation window without another sleep.
 late_failures=$(run_health_checks 0)
 failed_services=$(printf '%s %s' "$failed_services" "$late_failures" | xargs)
+# Do not roll back on the first failed wave. The release has already shipped and passed its smoke gate and bake;
+# a hub that was slow to answer, or a worker that restarted once under load, is far more often a busy host than
+# a bad release, and rolling the whole non-web fleet back is itself an outage-shaped event. So look again: a fresh
+# worker baseline taken NOW, then HEALTH_RECHECK_SECONDS of watching, so a worker that flapped and then settled
+# passes while one still restarting (a crash loop) or a hub still not answering does not. Set
+# HEALTH_RECHECK_SECONDS=0 to roll back on the first failure as before.
+if [ -n "$failed_services" ] && [ "${HEALTH_RECHECK_SECONDS:-90}" -gt 0 ]; then
+    log "WARNING: health checks failed for: ${failed_services}; watching ${HEALTH_RECHECK_SECONDS:-90}s more before deciding on a rollback..."
+    rm -f "${HEALTH_RESULT_FILE}.workers"
+    still_failed=$(run_health_checks "${HEALTH_RECHECK_SECONDS:-90}")
+    if [ -z "$still_failed" ]; then
+        log "Recovered: ${failed_services} answered the second look (workers stable for ${HEALTH_RECHECK_SECONDS:-90}s). Not rolling back."
+        failed_services=""
+    else
+        log "Still failing after the second look: ${still_failed}"
+        failed_services="$still_failed"
+    fi
+fi
 if [ -n "$failed_services" ]; then
     log "ERROR: health checks failed for: ${failed_services}"
     log "--- Container logs (${failed_services}) ---"
@@ -1451,8 +1425,9 @@ if [ "$ENVIRONMENT" = "production" ]; then
     {
         step_start "Building and starting the wiki (best-effort)..."
         _wiki_log=$(mktemp /tmp/deploy-wiki.XXXXXX)
-        # --pull checks Docker Hub for a newer mediawiki:1.43 point release (they
-        # are mostly security fixes); without it the cached base would never move.
+        # --pull re-checks the pinned base tag (deploy/mediawiki/Dockerfile pins one
+        # point release, since the floating 1.43 tag once moved to an image whose
+        # update.php refuses to run); moving the pin is a deliberate edit there.
         # A failed build leaves the running wiki as it was.
         if timeout 900 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
             --profile wiki build --pull mediawiki > "$_wiki_log" 2>&1 \
@@ -1464,16 +1439,29 @@ if [ "$ENVIRONMENT" = "production" ]; then
             _wiki_id=$("$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
                 --profile wiki ps -q mediawiki 2>/dev/null | head -n1)
             _wiki_health=missing
+            _wiki_waited=0
+            _wiki_restarts0=$("$DOCKER_BIN" inspect -f '{{.RestartCount}}' "$_wiki_id" 2>/dev/null || echo 0)
             for _ in $(seq 1 $(( ${DEPLOY_WIKI_WAIT_SECONDS:-180} / 5 ))); do
                 [ -n "$_wiki_id" ] || break
                 _wiki_health=$("$DOCKER_BIN" inspect -f '{{.State.Health.Status}}' "$_wiki_id" 2>/dev/null || echo missing)
                 [ "$_wiki_health" = "healthy" ] && break
+                # Waiting cannot fix a container that keeps dying: bootstrap.sh exits non-zero when update.php
+                # fails and `restart: unless-stopped` brings it straight back, so it never turns healthy. That
+                # used to cost the full wait on every deploy (webhook.log 2026-11-29: 182 s, three deploys running)
+                # and held back the "deployed" status behind it. A first install is `starting` with no restarts,
+                # so it still gets the whole wait.
+                read -r _wiki_state _wiki_restarts < <("$DOCKER_BIN" inspect -f '{{.State.Status}} {{.RestartCount}}' "$_wiki_id" 2>/dev/null || echo 'missing 0')
+                if [ "$_wiki_state" != "running" ] || [ $(( ${_wiki_restarts:-0} - ${_wiki_restarts0:-0} )) -ge 2 ]; then
+                    _wiki_health="crash-looping (${_wiki_state}, $(( ${_wiki_restarts:-0} - ${_wiki_restarts0:-0} )) restarts)"
+                    break
+                fi
                 sleep 5
+                _wiki_waited=$(( _wiki_waited + 5 ))
             done
             if [ "$_wiki_health" = "healthy" ]; then
                 log "Wiki is up (mediawiki, loopback port ${PORT_WIKI:-7010})."
             else
-                log "WARNING: the wiki container is '${_wiki_health}' after ${DEPLOY_WIKI_WAIT_SECONDS:-180}s; the site deploy is unaffected. Its log:"
+                log "WARNING: the wiki container is '${_wiki_health}' after ${_wiki_waited}s (waits at most ${DEPLOY_WIKI_WAIT_SECONDS:-180}s); the site deploy is unaffected. Its log:"
                 "$DOCKER_BIN" logs --tail=30 "$_wiki_id" 2>&1 | sed 's/^/    /' || true
             fi
         else
@@ -1495,79 +1483,130 @@ if [ "$ENVIRONMENT" = "production" ]; then
     } 2>/dev/null || log "WARNING: the wiki step failed; the site deploy is unaffected."
 fi
 
-# ── rmhOS relay hub ──────────────────────────────────────────────────────────
-# The hub dials the internet for strangers, so it only starts once its egress firewall is PROVEN
-# (deploy/rmhos-net/probe-firewall.sh: from a throwaway container on its network the unroutable
-# sentinel must be refused by our chain and the host must time out). The firewall itself is a root
-# systemd unit this sandboxed deploy cannot install (deploy/systemd/rmhos-net-firewall.service).
-# The service sits behind a compose profile, so the fleet `up` above never starts it. Nothing here
-# needs privilege, and nothing here can fail the site deploy: an unproven firewall, a missing secret
-# or a failed start leaves the hub stopped.
-#
-# A hub restart ends every user's network session (tickets and meters live in its memory), and the
-# image tag moves on every deploy, so compose would recreate the hub on every push. It is therefore
-# recreated only when something it RUNS changed: the fingerprint below (its bundle and the ws it
-# loads, in the NEW image, plus its resolved compose configuration, which includes every RMHOS_NET_*
-# value) is stamped on the container as the label rmhos.hub-fingerprint; an equal fingerprint, a
-# running hub, a passing probe and a healthy /health leave the container alone.
-rmhos_net_stop() { dc --profile rmhos-net stop rmhos-net >/dev/null 2>&1 || true; }
-# The secret must be set to something the hub accepts: 32+ characters, quoted or not.
-rmhos_secret_ok() {
-    local v
-    v=$(sed -n 's/^RMHOS_NET_TICKET_SECRET=//p' "$ENV_FILE" 2>/dev/null | tail -n1)
-    v=${v%\"}; v=${v#\"}; v=${v%\'}; v=${v#\'}
-    [ "${#v}" -ge 32 ]
-}
-rmhos_hub_fingerprint() {
-    local img bundle cfg
-    img=$(dc --profile rmhos-net config --images rmhos-net 2>/dev/null | head -n1) || return 1
-    [ -n "$img" ] || return 1
-    bundle=$("$DOCKER_BIN" run --rm --entrypoint sh "$img" -c 'sha256sum dist-server/server/rmhos-net/index.cjs node_modules/ws/package.json && node --version' 2>/dev/null) || return 1
-    [ -n "$bundle" ] || return 1
-    # The label itself is part of the configuration: hash it empty.
-    cfg=$(RMHOS_HUB_FINGERPRINT='' dc --profile rmhos-net config rmhos-net 2>/dev/null) || return 1
-    [ -n "$cfg" ] || return 1
-    printf '%s\n%s\n' "$bundle" "$cfg" | sha256sum | cut -d' ' -f1
-}
-{
-    if ! rmhos_secret_ok; then
-        log "rmhOS relay hub: RMHOS_NET_TICKET_SECRET is not set (or is under 32 characters); the hub is not started."
-        rmhos_net_stop
-    elif DOCKER_BIN="$DOCKER_BIN" PROJECT_NAME="$PROJECT_NAME" ENV_FILE="$ENV_FILE" \
-            bash "$REPO_DIR/deploy/rmhos-net/probe-firewall.sh"; then
-        _hub_fp=$(rmhos_hub_fingerprint 2>/dev/null || true)
-        _hub_cid=$(dc --profile rmhos-net ps -q rmhos-net 2>/dev/null | head -n1)
-        _hub_state=''
-        [ -z "$_hub_cid" ] || _hub_state=$("$DOCKER_BIN" inspect -f '{{.State.Running}} {{index .Config.Labels "rmhos.hub-fingerprint"}}' "$_hub_cid" 2>/dev/null || true)
-        if [ -n "$_hub_fp" ] && [ "$_hub_state" = "true $_hub_fp" ] \
-            && curl -fsS --max-time 4 "http://127.0.0.1:${PORT_RMHOS_NET:-7009}/health" >/dev/null 2>&1; then
-            log "rmhOS relay hub unchanged (fingerprint ${_hub_fp:0:12}); left running, network sessions are not interrupted. Egress firewall proven."
-        else
-            export RMHOS_HUB_FINGERPRINT="$_hub_fp"
-            # `up`'s output is kept (not discarded) so that a hub that does not start leaves its reason in the log.
-            _hub_up_rc=0
-            _hub_up_out=$(dc --profile rmhos-net up -d --no-build rmhos-net 2>&1) || _hub_up_rc=$?
-            if [ "$_hub_up_rc" -eq 0 ] && check_http "${PORT_RMHOS_NET:-7009}"; then
-                log "rmhOS relay hub (re)started (loopback port ${PORT_RMHOS_NET:-7009}), egress firewall proven. Users' network sessions ended; they restart rmhOS to reconnect."
-            else
-                log "WARNING: the rmhOS relay hub did not start healthy (compose up status ${_hub_up_rc}); stopping it. The site deploy is unaffected."
-                log "  last 20 lines of the hub's compose up output:"
-                printf '%s\n' "$_hub_up_out" | tail -n 20 | while IFS= read -r _hub_line; do log "  | ${_hub_line}"; done
-                rmhos_net_stop
+# ── Step 5c: Demucs model (best-effort, production) ─────────────────────────
+# RMH Music's in-browser stem separation fetches a 180 MB ONNX model from /vendor/demucs/ on our own origin.
+# It lives on the VPS (not in git, the image or R2): deploy/ensure-demucs-model.sh downloads the pinned file
+# when it is missing, verifies its sha256 and size, and installs it atomically. A failed download only turns
+# the feature off in the browser and is retried by the next deploy; it never fails or rolls back the site.
+# Apache must serve the directory (an Alias in deploy/apache/rmhstudios.conf), and the sandboxed deploy cannot
+# edit the vhost, so this also says so once when the live origin does not serve the file yet.
+if [ "$ENVIRONMENT" = "production" ]; then
+    {
+        step_start "Checking the Demucs model (best-effort)..."
+        if [ -f "$REPO_DIR/deploy/ensure-demucs-model.sh" ]; then
+            . "$REPO_DIR/deploy/ensure-demucs-model.sh"
+            ensure_demucs_model
+            _demucs_file=$(demucs_model_file)
+            if [ -e "${DEMUCS_MODEL_DIR:-/home/rmhstudios/models/demucs}/$_demucs_file" ]; then
+                _demucs_code=$(curl -s -o /dev/null -w '%{http_code}' -I --max-time 8 -H 'Host: rmhstudios.com' \
+                    "http://127.0.0.1/vendor/demucs/$_demucs_file" 2>/dev/null || echo 000)
+                if [ "$_demucs_code" != "200" ]; then
+                    log "WARNING: the Demucs model is on disk but the live Apache answers $_demucs_code for /vendor/demucs/$_demucs_file."
+                    log "Sync deploy/apache/rmhstudios.conf to the host vhost (the /vendor/demucs/ Alias), make sure the model"
+                    log "directory and its parents are world-readable, then validate and reload Apache (deploy/apache/README.md)."
+                fi
             fi
-            unset RMHOS_HUB_FINGERPRINT
         fi
-    else
-        rmhos_net_stop
-        log "  ┌── rmhOS network relay NOT started: egress firewall not proven ───────"
-        log "  │ The hub reaches the internet for strangers and must not run without its"
-        log "  │ iptables drops. This deploy cannot install them (no root). Once, as root:"
-        log "  │   sudo cp deploy/systemd/rmhos-net-firewall.service /etc/systemd/system/"
-        log "  │   sudo systemctl daemon-reload && sudo systemctl enable --now rmhos-net-firewall.service"
-        log "  │ (fix ExecStart's repo path first). The next deploy starts the hub. The site is unaffected."
-        log "  └───────────────────────────────────────────────────────────────────────"
-    fi
-} || log "WARNING: the rmhOS relay hub step failed; the site deploy is unaffected."
+        step_done
+    } 2>/dev/null || log "WARNING: the Demucs model step failed; the site deploy is unaffected."
+fi
+
+# ── Step 5c2: Apache vhost sync (best-effort, production) ────────────────────
+# deploy/apache/rmhstudios.conf used to reach the host only by hand. This sandbox cannot write /etc or reload Apache,
+# so when the release's vhost differs from the live one it asks root, through rmh-apache-sync.path (request/answer
+# files in .deploy-run, as for the disk cleanup), to back up, copy, configtest, reload, and restore on failure
+# (deploy/apache/sync-vhost.sh). NEVER fails the release: every outcome but "synced"/"in-sync" is a loud warning.
+# APACHE_SITES_DIR and SYSTEMCTL_BIN are test seams; DEPLOY_APACHE_SYNC_WAIT_SECONDS bounds the wait (default 60).
+if [ "$ENVIRONMENT" = "production" ]; then
+    {
+        _ap_sites="${APACHE_SITES_DIR:-/etc/apache2/sites-available}"
+        _ap_live=""
+        for _ap_name in rmhstudios.conf rmhstudios.com.conf; do
+            if [ -f "$_ap_sites/$_ap_name" ]; then _ap_live="$_ap_sites/$_ap_name"; break; fi
+        done
+        if [ -z "$_ap_live" ]; then
+            log "WARNING: no live Apache vhost at $_ap_sites/rmhstudios.conf or rmhstudios.com.conf; the vhost was not synced."
+        elif cmp -s "$REPO_DIR/deploy/apache/rmhstudios.conf" "$_ap_live"; then
+            log "Apache vhost is in sync with this release ($_ap_live)."
+        elif ! "${SYSTEMCTL_BIN:-systemctl}" is-enabled rmh-apache-sync.path > /dev/null 2>&1; then
+            log "WARNING: ⚠ the live Apache vhost ($_ap_live) differs from deploy/apache/rmhstudios.conf and"
+            log "WARNING: ⚠ rmh-apache-sync.path is not installed, so it was NOT synced. Install it once (deploy/apache/README.md):"
+            log "    sudo install -o root -g root -m 0755 deploy/apache/sync-vhost.sh /usr/local/sbin/rmh-apache-sync && sudo cp deploy/systemd/rmh-apache-sync.{path,service} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now rmh-apache-sync.path"
+        else
+            step_start "Syncing the Apache vhost (best-effort)..."
+            _ap_dir="${DEPLOY_RUN_DIR:-$REPO_DIR/.deploy-run}"
+            mkdir -p "$_ap_dir"
+            _ap_nonce=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
+            rm -f "$_ap_dir/apache-done"
+            # Written beside the request and renamed into place so the path unit never sees half a file.
+            printf '%s\n' "$_ap_nonce" > "$_ap_dir/.apache-request.$_ap_nonce"
+            mv -f "$_ap_dir/.apache-request.$_ap_nonce" "$_ap_dir/apache-request"
+            _ap_result="no answer within ${DEPLOY_APACHE_SYNC_WAIT_SECONDS:-60}s"
+            for _ in $(seq 1 "${DEPLOY_APACHE_SYNC_WAIT_SECONDS:-60}"); do
+                if [ -r "$_ap_dir/apache-done" ]; then
+                    read -r _ap_got _ap_out < "$_ap_dir/apache-done" || true
+                    if [ "${_ap_got:-}" = "$_ap_nonce" ]; then _ap_result="${_ap_out:-?}"; break; fi
+                fi
+                sleep 1
+            done
+            rm -f "$_ap_dir/apache-request"
+            case "$_ap_result" in
+                synced) log "Apache vhost synced from this release and Apache reloaded ($_ap_live)." ;;
+                in-sync) log "Apache vhost is in sync with this release ($_ap_live)." ;;
+                *)
+                    log "WARNING: ⚠ the Apache vhost sync did not install this release's vhost: ${_ap_result}."
+                    log "WARNING: ⚠ the live vhost is unchanged or was restored; see journalctl -u rmh-apache-sync.service." ;;
+            esac
+            step_done
+        fi
+    } 2>/dev/null || log "WARNING: the Apache vhost sync step failed; the site deploy is unaffected."
+fi
+
+# ── Step 5d: RMexcHange engine (best-effort, production) ────────────────────
+# rmx-server sits behind the `exchange` compose profile, so the fleet `dc up` never touches it; the services stage
+# starts it right after (step 4). Here, after the site is healthy, `up -d` runs again: a no-op when the services
+# stage got it up, and it creates the container if that start failed. Then the deploy waits for its health. It recovers from its latest snapshot and the
+# journal. BEST-EFFORT: an exchange that does not come up healthy is logged and never fails or rolls back the site;
+# the site answers "Exchange offline" until it does. DEPLOY_EXCHANGE_WAIT_SECONDS bounds the wait (default 120).
+if [ "$ENVIRONMENT" = "production" ] && exchange_enabled; then
+    {
+        step_start "Checking the exchange engine (best-effort)..."
+        _ex_log=$(mktemp /tmp/deploy-exchange.XXXXXX)
+        if timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+            --profile exchange up -d --no-build exchange > "$_ex_log" 2>&1; then
+            _ex_id=$("$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+                --profile exchange ps -q exchange 2>/dev/null | head -n1)
+            _ex_health=missing
+            _ex_waited=0
+            _ex_restarts0=$("$DOCKER_BIN" inspect -f '{{.RestartCount}}' "$_ex_id" 2>/dev/null || echo 0)
+            for _ in $(seq 1 $(( ${DEPLOY_EXCHANGE_WAIT_SECONDS:-120} / 5 ))); do
+                [ -n "$_ex_id" ] || break
+                _ex_health=$("$DOCKER_BIN" inspect -f '{{.State.Health.Status}}' "$_ex_id" 2>/dev/null || echo missing)
+                [ "$_ex_health" = "healthy" ] && break
+                # A server that cannot start (no database, a journal it cannot replay) exits and is restarted:
+                # waiting longer cannot fix that.
+                read -r _ex_state _ex_restarts < <("$DOCKER_BIN" inspect -f '{{.State.Status}} {{.RestartCount}}' "$_ex_id" 2>/dev/null || echo 'missing 0')
+                if [ "$_ex_state" != "running" ] || [ $(( ${_ex_restarts:-0} - ${_ex_restarts0:-0} )) -ge 2 ]; then
+                    _ex_health="crash-looping (${_ex_state}, $(( ${_ex_restarts:-0} - ${_ex_restarts0:-0} )) restarts)"
+                    break
+                fi
+                sleep 5
+                _ex_waited=$(( _ex_waited + 5 ))
+            done
+            if [ "$_ex_health" = "healthy" ]; then
+                log "Exchange engine is up (rmx-server, loopback port ${PORT_EXCHANGE:-7020})."
+            else
+                log "WARNING: the exchange container is '${_ex_health}' after ${_ex_waited}s (waits at most ${DEPLOY_EXCHANGE_WAIT_SECONDS:-120}s); the site deploy is unaffected. Its log:"
+                "$DOCKER_BIN" logs --tail=30 "$_ex_id" 2>&1 | sed 's/^/    /' || true
+            fi
+        else
+            log "WARNING: the exchange did not start; the site deploy is unaffected. Last lines:"
+            tail -n 30 "$_ex_log" | sed 's/^/    /' || true
+        fi
+        rm -f "$_ex_log"
+        step_done
+    } 2>/dev/null || log "WARNING: the exchange step failed; the site deploy is unaffected."
+fi
 
 # ── Step 6: Prune stale images ───────────────────────────────────────────────
 log "Pruning dangling images..."
@@ -1585,54 +1624,8 @@ if [ "$(free_disk_gb)" -lt "$DEPLOY_HEADROOM_GB" ]; then
     log "After reclaim: $(free_disk_gb)G disk free."
 fi
 
-# ── Join background best-effort jobs ─────────────────────────────────────────
-# The R2 asset sync (Step 2a) runs in the background, overlapping migrations +
-# bring-up + hotswap + health. Join it here so its log lines land before the
-# completion banner. It's best-effort — any failure was already logged inside
-# the job and must not fail the deploy.
-if [ -n "${BG_R2_PID:-}" ]; then
-    log "Waiting for background R2 asset sync to finish (if still running)..."
-    wait "$BG_R2_PID" 2>/dev/null || true
-fi
-if [ -n "${BG_AVATAR_PID:-}" ]; then
-    log "Waiting for background avatar R2 backfill to finish (if still running)..."
-    wait "$BG_AVATAR_PID" 2>/dev/null || true
-fi
-if [ -n "${BG_MEDIA_PID:-}" ]; then
-    log "Waiting for background media R2 backfill to finish (if still running)..."
-    wait "$BG_MEDIA_PID" 2>/dev/null || true
-fi
-
-# ── Cloudflare cache rules (best-effort, perf audit §1.2 / §5.4) ──────────────
-# Apply/refresh the edge cache ruleset (deploy/apply-cloudflare-cache-rules.sh):
-# the image endpoints AND the anonymous default-locale homepage HTML — the latter
-# activates server/nitro/anon-html-cache.ts so signed-out landing traffic is
-# served from the edge instead of a full origin SSR render. The PUT replaces the
-# whole ruleset, so this is IDEMPOTENT and safe to run every deploy. Fully guarded
-# on credentials and best-effort: with no token it just logs and skips, and an API
-# error only warns — it never fails the deploy. Creds may be exported in the
-# environment or live in $ENV_FILE (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID).
-{
-    _cf_token="${CLOUDFLARE_API_TOKEN:-}"
-    _cf_zone="${CLOUDFLARE_ZONE_ID:-}"
-    if [ -z "$_cf_token" ] && [ -f "$ENV_FILE" ]; then
-        _cf_token=$(grep -E '^CLOUDFLARE_API_TOKEN=' "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
-    fi
-    if [ -z "$_cf_zone" ] && [ -f "$ENV_FILE" ]; then
-        _cf_zone=$(grep -E '^CLOUDFLARE_ZONE_ID=' "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
-    fi
-    if [ -n "$_cf_token" ] && [ -n "$_cf_zone" ]; then
-        log "Applying Cloudflare cache rules (image endpoints + anon homepage HTML)..."
-        if CLOUDFLARE_API_TOKEN="$_cf_token" CLOUDFLARE_ZONE_ID="$_cf_zone" \
-            bash "${REPO_DIR}/deploy/apply-cloudflare-cache-rules.sh" >/dev/null 2>&1; then
-            log "Cloudflare cache rules applied."
-        else
-            log "WARNING: Cloudflare cache-rule apply failed — anon HTML edge cache may be inactive until re-run (bash deploy/apply-cloudflare-cache-rules.sh)."
-        fi
-    else
-        log "Cloudflare creds not set (CLOUDFLARE_API_TOKEN/CLOUDFLARE_ZONE_ID) — skipping edge cache-rule apply (anon HTML served from origin until applied)."
-    fi
-} 2>/dev/null || true
+# (Cloudflare cache rules are not applied from here: they are managed by hand in the Cloudflare dashboard. The
+#  reference for what they should say is deploy/apply-cloudflare-cache-rules.sh, which nothing runs any more.)
 
 # The webhook cannot edit the host vhost. Keep the Wasm policy prerequisite
 # visible after deploy; JS remains functional until an operator applies it.

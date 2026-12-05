@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { CalendarX } from 'lucide-react';
 import { MarathonSchedule } from '@/components/marathon/MarathonSchedule';
@@ -36,7 +36,26 @@ function SharedMarathon() {
       backLabel={t('marathon-back', { defaultValue: 'My lists' })}
     >
       {list === undefined ? (
-        <Skeleton className="mx-4 h-40" />
+        // The loaded page's paddings: the intro line, the schedule's summary, then day rows (date heading, two entries).
+        <div
+          className="space-y-3 px-4 pt-4 pb-12"
+          role="status"
+          aria-label={t('marathon-loading', { defaultValue: 'Loading the marathon…' })}
+        >
+          <SkeletonText variant="t-body" widths={['70%']} lineClassName="text-sm" />
+          <SkeletonText variant="t-body" widths={['55%']} className="py-3" lineClassName="text-sm" />
+          <ol aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="rule-row py-3">
+                <SkeletonText variant="t-body" widths={['30%']} className="mb-2" lineClassName="text-sm" />
+                <div className="space-y-2">
+                  <SkeletonText variant="t-body" widths={['60%']} lineClassName="text-sm" />
+                  <SkeletonText variant="t-body" widths={['45%']} lineClassName="text-sm" />
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
       ) : list === null ? (
         <EmptyState
           className={arrival}
@@ -47,7 +66,7 @@ function SharedMarathon() {
         <div className={cn('space-y-3 px-4 pt-4 pb-12', arrival)}>
           <p className="text-sm text-site-text-muted">
             {t('marathon-shared-intro', {
-              defaultValue: '{{count}} titles, to finish by {{date}}. Planned from today.',
+              defaultValue_one: '{{count}} title, to finish by {{date}}. Planned from today.', defaultValue: '{{count}} titles, to finish by {{date}}. Planned from today.',
               count: list.items.length,
               date: list.deadline,
             })}

@@ -6,7 +6,9 @@ import { AdminReleaseNotesLink } from '@/components/devplatform/AdminReleaseNote
 import { AdminSafetyLink } from '@/components/safety/AdminSafetyLink';
 import { useTranslation } from 'react-i18next';
 import { createFileRoute } from '@tanstack/react-router';
+import { AdminFeedbackCard } from '@/components/feedback/AdminFeedbackCard';
 import { AdminHubCard } from '@/components/admin/AdminHubCard';
+import { LookupField } from '@/components/admin/LookupField';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { Badge } from '@/components/ui/badge';
 import { PageLayout } from '@/components/feed/PageLayout';
@@ -20,6 +22,7 @@ import { InsightsLink } from '@/components/admin/InsightsLink';
 import { PerformanceLink } from '@/components/admin/PerformanceLink';
 import { DeepseekLink } from '@/components/admin/DeepseekLink';
 import { OncallLink } from '@/components/admin/OncallLink';
+import { AdminMedSchoolsLink } from '@/components/admin/medschools/AdminMedSchoolsLink';
 
 export const Route = createFileRoute('/_site/admin/')({
   head: () => ({
@@ -46,7 +49,8 @@ function AdminDashboardPage() {
       backTo="/"
     >
       <AdminBody>
-        <div className="grid grid-cols-1 border-t border-site-border md:grid-cols-2 md:gap-x-8">
+        <LookupField />
+        <ul className="rule-cells" data-columns={2}>
           <AdminHubCard
             to="/admin/users"
             title={t('users-title', { defaultValue: 'Users' })}
@@ -297,7 +301,132 @@ function AdminDashboardPage() {
           <AdminCanvasLink />
           <AdminChallengeLink />
           <AdminReadingLink />
-        </div>
+          <AdminMedSchoolsLink />
+          {/* Sprint 05 admin tools (docs/autonomous/sprint-05/plan.md §Anchors) */}
+          {/* s05-02 admin-jobs */}
+          <AdminHubCard
+            to="/admin/jobs"
+            title={t('card-title', { ns: 'admin-jobs', defaultValue: 'Background jobs' })}
+            description={t('card-description', {
+              ns: 'admin-jobs',
+              defaultValue: 'Queue health, failed jobs and their errors, with retry and cancel.',
+            })}
+          />
+
+          {/* s05-03 admin-outbox */}
+          <AdminHubCard
+            to="/admin/outbox"
+            title={t('card-title', { ns: 'admin-outbox', defaultValue: 'Outbox' })}
+            description={t('card-description', {
+              ns: 'admin-outbox',
+              defaultValue: 'Events that gave up delivering: read the error, requeue or discard.',
+            })}
+          />
+
+          {/* s05-10 admin-lookup */}
+          <AdminHubCard
+            to="/admin/lookup"
+            title={t('card-title', { ns: 'admin-lookup', defaultValue: 'Lookup' })}
+            description={t('card-description', {
+              ns: 'admin-lookup',
+              defaultValue: 'Paste an id, handle, e-mail address or link to find what it is.',
+            })}
+          />
+
+          {/* Sprint 06 admin tools */}
+          {/* s06-05 feedback-inbox */}
+          <AdminFeedbackCard />
+
+          {/* Sprint 07 admin tools */}
+          {/* s07-13 admin-batch-lookup */}
+
+          {/* Sprint 08 admin tools */}
+          {/* s08-08 admin-api-oversight */}
+          <AdminHubCard
+            to="/admin/api-keys"
+            title={t('card-title', { ns: 'admin-api-oversight', defaultValue: 'API keys' })}
+            description={t('card-description', {
+              ns: 'admin-api-oversight',
+              defaultValue: 'Developer keys ranked by use, with error rates. Suspend a key or cap its rate.',
+            })}
+          />
+
+          {/* s08-18 admin-spam-sweep */}
+          <AdminHubCard
+            to="/admin/sweeps"
+            title={t('card-title', { ns: 'admin-spam-sweep', defaultValue: 'Spam sweeps' })}
+            description={t('card-description', {
+              ns: 'admin-spam-sweep',
+              defaultValue: 'Remove a spam account\'s recent posts and replies in one step, and undo it.',
+            })}
+          />
+
+          {/* Sprint 09 admin tools */}
+          {/* s09-12 media-sweep */}
+          <AdminHubCard
+            to="/admin/media-sweep"
+            title={t('card-title', { ns: 'media-sweep', defaultValue: 'Media sweep' })}
+            description={t('card-description', {
+              ns: 'media-sweep',
+              defaultValue: 'Uploads nobody uses, removed from storage. Preview what a run would delete, then run it.',
+            })}
+          />
+
+          {/* Sprint 10 admin tools */}
+          {/* s10-16 speedrun-queue */}
+          <AdminHubCard
+            to="/admin/speedruns"
+            title={t('card-title', { ns: 'speedrun-queue', defaultValue: 'Speedrun review' })}
+            description={t('card-description', {
+              ns: 'speedrun-queue',
+              defaultValue: 'Runs waiting for a human verdict, with the replay one click away. Verify, reject or reopen.',
+            })}
+          />
+
+          {/* s10-15 admin-webhooks */}
+          <AdminHubCard
+            to="/admin/webhooks"
+            title={t('card-title', { ns: 'admin-webhooks', defaultValue: 'Webhooks' })}
+            description={t('card-description', {
+              ns: 'admin-webhooks',
+              defaultValue: 'Endpoints that are failing or off, with 24-hour delivery figures. Turn one off with a reason its owner reads.',
+            })}
+          />
+
+          {/* s10-17 admin-communities */}
+          <AdminHubCard
+            to="/admin/communities"
+            title={t('card-title', { ns: 'admin-communities', defaultValue: 'Communities' })}
+            description={t('card-description', {
+              ns: 'admin-communities',
+              defaultValue:
+                'Open reports, quiet moderators and fast growth for every community. Take one out of discovery with a reason its moderators read.',
+            })}
+          />
+
+          {/* Sprint 12 admin tools */}
+          {/* s12-14 admin-deletions */}
+          <AdminHubCard
+            to="/admin/deletions"
+            title={t('card-title', { ns: 'admin-deletions', defaultValue: 'Account deletions' })}
+            description={t('card-description', {
+              ns: 'admin-deletions',
+              defaultValue:
+                'Accounts waiting out their grace period, deletions that are overdue or failing, and a way to try an overdue one again.',
+            })}
+          />
+
+          {/* s14-06 puzzle-reports */}
+          <AdminHubCard
+            to="/admin/daily-puzzles"
+            title={t('card-title', { ns: 'puzzle-reports', defaultValue: 'Daily puzzles' })}
+            description={t('card-description', {
+              ns: 'puzzle-reports',
+              defaultValue:
+                'The coming puzzles with their answers, reports from players, and a way to replace one before its day starts.',
+            })}
+          />
+        </ul>
       </AdminBody>
     </PageLayout>
   );

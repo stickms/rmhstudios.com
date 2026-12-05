@@ -102,7 +102,7 @@
    28px apart. On is ink (A2), never a colour: a filled heart, a heavier stroke, the count at weight 600. No counter
    animation. Each control keeps a 44px hit area (A3) through ::after, which reaches 14px past the icon on every side:
    half the 28px gap, so neighbouring areas meet and never overlap. A control that is still a word (a reply's "Show
-   replies", "Hide today's question") uses the same class and is unchanged. */
+   replies", "Hide today's question") adds `feed-action--text` and is underlined at rest. */
 .feed-actions {
   display: flex;
   flex-wrap: wrap;
@@ -141,6 +141,13 @@
 .feed-action:hover {
   color: var(--site-text);
 }
+/* A word-only control ("Cancel", "Show replies", "Hide today's question"): underlined at rest like a ghost text
+   button (`app/styles/steel-surfaces.css`), so the two read as one kind of control. */
+.feed-action--text {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
 .feed-action[aria-pressed='true'],
 .feed-action[data-on] {
   color: var(--site-text);
@@ -171,6 +178,13 @@
   inset-inline-end: 0;
   display: flex;
   color: var(--site-text-muted);
+}
+/* A wrapper around one action (the repost button and its menu). It is a flex box, not a block: a block gives the
+   inline-flex button a text line box with descender room under it, which lifted that one icon above the others. */
+.feed-actions__slot {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 .feed-actions__views {
   margin-inline-start: auto;

@@ -1,0 +1,51 @@
+/**
+ * RMH Med Schools: the app tier's palette, in light and dark.
+ *
+ * The owner approved the redesign as a full-screen app (roadmap item 11, owner 2026-11-23 and 2026-11-24), so this
+ * sheet follows the RMH Music precedent (`components/rmhmusic/rmhmusic.css`): structure from `components/shared/
+ * app-theme.css`, hues from here. Values are the approved mockup's (`renderVals()` in Main.dc.html): cream paper and
+ * ink-navy night, a pastel painterly wash, seven status colour pairs. One typeface, the site's DM Sans; headings are the
+ * same face at weight 600 (owner, 2026-11-24).
+ *
+ * ## How the mode is chosen (no flash, no mismatch)
+ *
+ * Light is the base. Dark applies under `@media (prefers-color-scheme: dark)` unless `<html data-app-dark="0">`, and
+ * under `<html data-app-dark="1">`. The server-rendered HTML is right for the system with no script; the pre-paint
+ * script stamps `data-app-dark` from a stored choice (`/med` in `APP_ROUTE_THEME_BG`, `stores/themeStore.ts`,
+ * whose two grounds are `--app-bg` below). See `ui/shell/useMedMode.ts`.
+ *
+ * ## Every colour is an `--app-*` token
+ *
+ * `lib/__tests__/design-consistency.test.ts` strips only `--(app|site)-*` declarations from the hex count in app-tier
+ * CSS, so a colour lives in a token and is read with `var()`. The domain tokens are `--app-med-*`: the wash (1-4 and
+ * the ink on it), the status pairs (`swatch` is the disc, `ink` the icon on it, `text` the words in the same hue) and
+ * the chart slots for sources and cycles (`chart-n`); a category charts in its status `text`, filled with its `fill`.
+ *
+ * ## The overlay bridge (the only `--site-*` left)
+ *
+ * Nothing under `features/medschools/ui` reads `--site-*` any more (`ui-rules.test.ts` holds that for the markup): every
+ * page, form control and panel is `--app-*` / `--app-med-*`. Four shared pieces that portal to `<body>`, outside the
+ * app's root, still paint in Steel tokens and are not worth a second copy: the anchored menu (`AnchoredMenu` and
+ * `MenuItem`: the save-to-list, list and school action menus), the confirm and prompt dialogs (`useConfirm`,
+ * `usePrompt`, with their `Dialog`, `Button` and `Input`), the toaster, and `SortableList`'s move buttons. The block at
+ * the end of the palettes points just the names those read at this palette, on `<html>` only while the app is on screen
+ * (`:root:has(.medapp-theme)`), so they follow the app's light and dark and the site's own pages are untouched.
+ *
+ * ## The wash
+ *
+ * A pre-rendered, vertically tileable WebP with an alpha channel (`scripts/medschools/render-wash.mjs`): the mockup's
+ * painted blobs, filtered once in Chromium instead of by SVG filters in the page. It is the `background-image` of the
+ * page element, in the flow: never `position: fixed` (iOS Safari fills its bars from edge-pinned layers), never
+ * animated, no script. Each tile fades to nothing at its top and bottom, so the first and last pixels of the document
+ * are exactly the ground. Dropped under `prefers-reduced-data`.
+ */
+
+@import '../../../components/shared/app-theme.css';
+@import './medschools/palette.css';
+@import './medschools/frame-controls.css';
+@import './medschools/panels-school.css';
+@import './medschools/sections-charts.css';
+@import './medschools/fields.css';
+@import './medschools/facts-tracker.css';
+@import './medschools/sources-menus-zoom.css';
+@import './medschools/stats-builder.css';

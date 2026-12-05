@@ -17,7 +17,14 @@
  */
 
 import { apiRoute } from '@/lib/api/route.server';
-import { defineHandler } from '@/lib/api/handler.server';
+import { implement } from '@/lib/api/implement.server';
+import {
+  getConversationPrefApi,
+  setConversationPrefApi,
+} from '@/lib/preferences/conversation.contract';
+import { refusalBody } from '@/lib/errors/codes';
+import { CONVERSATION_PIN_LIMIT, chatIdOfDmScope } from '@/lib/messages/pins';
+import { setPinned } from '@/lib/messages/pins.server';
 import {
   conversationPrefQuerySchema,
   conversationPrefSchema,
@@ -27,18 +34,39 @@ import {
 } from '@/lib/notify/conversation-prefs.server';
 
 export const route = apiRoute('/api/preferences/conversation', {
-  GET: defineHandler({ query: conversationPrefQuerySchema }, async ({ userId, query }) => {
+  GET: implement(getConversationPrefApi, { query: conversationPrefQuerySchema }, async ({ userId, query }) => {
     const pref = await getConversationPref(userId, query.scopeKey);
     // Absent = the default (All, unpinned). Returned as a materialized
     // view so the client renders the same shape whether or not a row
     // exists, instead of branching on null.
-    return Response.json(toView(query.scopeKey, pref));
+    return toView(query.scopeKey, pref);
   }),
-  PUT: defineHandler(
+  PUT: implement(
+    setConversationPrefApi,
     {
       rateLimit: { limit: 40, windowMs: 60_000, prefix: 'conversation-pref' },
       body: conversationPrefSchema,
     },
-    async ({ userId, body }) => Response.json(await setConversationPref(userId, body)),
+    async ({ userId, body }) => {
+      // s14-12: a pin is the one field with a rule of its own. `pinned: true` is for a direct conversation the caller
+      // is in, and at most CONVERSATION_PIN_LIMIT of them, decided under a lock in `setPinned`.
+      if (body.pinned === undefined) return setConversationPref(userId, body);
+      const chatId = chatIdOfDmScope(body.scopeKey);
+      if (body.pinned && !chatId) return Response.json(refusalBody('INVALID_INPUT'), { status: 400 });
+      const { pinned, ...rest } = body;
+      let view: Awaited<ReturnType<typeof setConversationPref>> | null = null;
+      if (chatId) {
+        const result = await setPinned(userId, chatId, pinned);
+        if (!result.ok) {
+          return result.reason === 'limit'
+            ? Response.json(refusalBody('CONVERSATION_PIN_LIMIT', { max: CONVERSATION_PIN_LIMIT }), { status: 409 })
+            : Response.json(refusalBody('INVALID_INPUT'), { status: 400 });
+        }
+        view = result.pref;
+      }
+      const others = rest.muteUntil !== undefined || rest.mentionsOnly !== undefined;
+      if (others || !view) return setConversationPref(userId, others ? rest : body);
+      return view;
+    },
   ),
 });

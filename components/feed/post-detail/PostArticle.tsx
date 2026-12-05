@@ -1,10 +1,13 @@
-import { useMemo } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
+import { useMemo, useState } from 'react';
+import { textWithoutPreviewedLink } from '@/lib/feed/first-link';
+import type { CSSProperties, Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { Link } from '@tanstack/react-router';
 import { ContextNotesLazy } from '@/components/context-notes/ContextNotesLazy';
 import { RunnableEmbed } from '@/components/code-embed/RunnableEmbed';
 import { VibeEmbedCardLazy } from '@/components/rmhvibe/VibeEmbedCardLazy';
+import { TradeShareCardLazy } from '@/components/feed/TradeShareCardLazy';
 import { PostPlusBadges } from '@/components/posts-plus/PostPlusBadges';
 import type { FeedItem, FeedItemUser } from '@/lib/feed-types';
 import { postMediaVTName } from '@/lib/view-transition';
@@ -24,8 +27,10 @@ import { REPLY_INPUT_ID } from './reply-input-id';
 import { formatFullDate, postLinkPreviewUrl } from './post-detail-state';
 import type { PostTranslation } from './usePostTranslation';
 import { ARRIVE } from '@/components/ui/arrive';
+import { ContentWarningCover } from '@/components/feed/ContentWarningCover';
 import { cn } from '@/lib/utils';
 
+import { Handle } from '@/components/ui/handle';
 interface PostArticleProps {
   post: FeedItem;
   postId: string;
@@ -57,11 +62,34 @@ export function PostArticle({
   onRemove,
 }: PostArticleProps) {
   const { t } = useTranslation('feed');
+  const { locale } = useLocaleFormat();
   const linkPreviewUrl = useMemo(() => postLinkPreviewUrl(post), [post]);
+  // A lone trailing link is drawn as the card instead; a card that cannot load puts it back.
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const bodyText = previewFailed
+    ? (post.content ?? '')
+    : textWithoutPreviewedLink(post.content ?? '', linkPreviewUrl);
   const { translatedText, showTranslated, translating, handleTranslate } = translation;
+
+  // The author's bought cosmetics, as the feed row draws them: a name colour (solid or a gradient) and post flair as the
+  // edge laid over the spine along this post.
+  const cosmetics = freshPostUser?.cosmetics ?? post.user?.cosmetics;
+  const nameColor = cosmetics?.nameColor;
+  const nameStyle: CSSProperties | undefined = nameColor?.gradient
+    ? {
+        backgroundImage: nameColor.gradient,
+        WebkitBackgroundClip: 'text',
+        backgroundClip: 'text',
+        color: 'transparent',
+      }
+    : nameColor?.color
+      ? { color: nameColor.color }
+      : undefined;
+  const postFlair = cosmetics?.postFlair?.gradient ?? cosmetics?.postFlair?.color ?? null;
 
   return (
     <SpineItem as="article">
+      {postFlair ? <span aria-hidden className="post-flair" style={{ background: postFlair }} /> : null}
       {/* Author, with the menu word at the inline end (shared with the feed row so features match) */}
       <div className="flex items-center gap-3">
         <UserAvatar user={freshPostUser} size="lg" />
@@ -70,9 +98,14 @@ export function PostArticle({
             to={`/u/${freshPostUser?.handle || freshPostUser?.id}` as string}
             className="hover:underline"
           >
-            <span className="t-body block truncate font-semibold text-site-text">{authorName}</span>
+            <span
+              className={cn('t-body block truncate font-semibold', !nameStyle && 'text-site-text')}
+              style={nameStyle}
+            >
+              {authorName}
+            </span>
           </Link>
-          {freshPostUser?.handle && <p className="t-meta truncate">@{freshPostUser.handle}</p>}
+          {freshPostUser?.handle && <p className="t-meta truncate"><Handle handle={freshPostUser.handle} /></p>}
         </div>
         {!post.deletedAt && (
           <RMHarkOverflowMenu
@@ -94,10 +127,14 @@ export function PostArticle({
         )}
       </div>
 
+      {/* A post with a content warning reason is covered whole (text, poll, media) until shown */}
+      <ContentWarningCover
+        post={{ isSensitive: post.isSensitive, contentWarning: post.contentWarning, userId: post.user?.id }}
+      >
       {/* The text, at 19px */}
-      {post.content && (
+      {bodyText && (
         <RMHarkContent
-          text={post.content}
+          text={bodyText}
           className="post-page__text mt-3 break-words whitespace-pre-wrap text-site-text"
         />
       )}
@@ -136,6 +173,7 @@ export function PostArticle({
 
       {post.hasEmbed && !post.locked && <RunnableEmbed postId={postId} />}
       {post.hasVibe && !post.locked && <VibeEmbedCardLazy key={postId} postId={postId} />}
+      {post.hasTrade && <TradeShareCardLazy postId={postId} />}
 
       {/* Context notes (X3): a button until opened; open straight away when a note is visible */}
       {!post.locked && (
@@ -157,7 +195,7 @@ export function PostArticle({
       {/* Image / GIF: hidden behind a content warning when marked sensitive. */}
       {(post.gifUrl || (post.imageUrls && post.imageUrls.length > 0)) && (
         <SensitiveMedia sensitive={post.isSensitive} className="mt-3">
-          {post.gifUrl && <GifEmbed url={post.gifUrl} className="mb-1" />}
+          {post.gifUrl && <GifEmbed url={post.gifUrl} gifAlt={post.gifAlt ?? null} className="mb-1" />}
           {post.imageUrls && post.imageUrls.length > 0 && (
             <PostImageGrid
               urls={post.imageUrls}
@@ -173,7 +211,10 @@ export function PostArticle({
       )}
 
       {/* Link preview: only when no poll, gif, or image */}
-      {linkPreviewUrl && <LinkPreview url={linkPreviewUrl} className="mt-3" />}
+      {linkPreviewUrl && (
+        <LinkPreview url={linkPreviewUrl} className="mt-3" onUnavailable={() => setPreviewFailed(true)} />
+      )}
+      </ContentWarningCover>
 
       {/* Quoted original: set off by a rule, not a box */}
       {post.original && (
@@ -188,7 +229,7 @@ export function PostArticle({
                   {freshOriginalUser.name || t('unknown-user', { defaultValue: 'Unknown' })}
                 </span>
                 {freshOriginalUser.handle && (
-                  <span className="t-meta truncate">@{freshOriginalUser.handle}</span>
+                  <span className="t-meta truncate"><Handle handle={freshOriginalUser.handle} /></span>
                 )}
               </Link>
             ) : (
@@ -206,7 +247,7 @@ export function PostArticle({
 
       {/* The full time */}
       <p className="t-meta mt-3">
-        {formatFullDate(post.createdAt)}
+        {formatFullDate(post.createdAt, locale)}
         {post.edited && !post.deletedAt ? <EditHistoryButton postId={postId} /> : null}
       </p>
 

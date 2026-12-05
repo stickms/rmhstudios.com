@@ -103,6 +103,21 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Not-found branch of the build detail page.',
   },
+  '/med/$slug': {
+    path: '/med/fouc-audit-no-such-school',
+    fidelity: 'shell',
+    why: 'Not-found branch of the school page (an unknown slug is a 404 from the loader).',
+  },
+  '/builds/$slug/issues': {
+    path: '/builds/fouc-audit-no-such-build/issues',
+    fidelity: 'shell',
+    why: "Not-found branch of a build's issue list (s10-09).",
+  },
+  '/create/builds/$slug/insights': {
+    path: '/create/builds/fouc-audit-no-such-build/insights',
+    fidelity: 'shell',
+    why: 'Owner-only insights for an unknown build: the page frame with its signed-out or not-found branch.',
+  },
   '/tf2/loadout/l/$slug': {
     path: '/tf2/loadout/l/fouc-audit-no-such-loadout',
     fidelity: 'shell',
@@ -128,6 +143,21 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Invalid-invite branch of the community invite page (the same generic state every bad code renders).',
   },
+  '/c/$slug/wiki/': {
+    path: '/c/fouc-audit-no-such-community/wiki',
+    fidelity: 'shell',
+    why: 'Not-found branch of a community wiki list (Sprint 09 feature 04).',
+  },
+  '/c/$slug/wiki/$page': {
+    path: '/c/fouc-audit-no-such-community/wiki/fouc-audit',
+    fidelity: 'shell',
+    why: 'Not-found branch of a community wiki page.',
+  },
+  '/c/$slug/read/$id': {
+    path: '/c/fouc-audit-no-such-community/read/fouc-audit',
+    fidelity: 'shell',
+    why: 'Not-found branch of a community read-along (Sprint 11 feature 05): the loader 404s for an unknown id.',
+  },
   '/deeplink/$page': {
     path: null,
     fidelity: 'shell',
@@ -143,6 +173,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'As above, for a replay embed.',
   },
+  '/lights-out/b/$id': {
+    path: '/lights-out/b/fouc-audit-no-such-board',
+    fidelity: 'shell',
+    why: 'Unknown member-made board (Sprint 11): the page shell with the board-not-found state, fetched client-side.',
+  },
   '/games/$gameId': {
     path: '/games/hearthworks',
     fidelity: 'content',
@@ -152,6 +187,16 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     path: '/games/hearthworks/guides/fouc-audit',
     fidelity: 'shell',
     why: 'Real game, absent guide — the guide shell with its not-found branch.',
+  },
+  '/games/$gameId/guides/$guideId/history': {
+    path: '/games/hearthworks/guides/fouc-audit/history',
+    fidelity: 'shell',
+    why: 'Real game, absent guide — the guide history shell with its not-found branch (Sprint 09 feature 05).',
+  },
+  '/games/$gameId/updates': {
+    path: '/games/hearthworks/updates',
+    fidelity: 'content',
+    why: 'A catalog id, so the changelog renders with its real notes (or its empty state).',
   },
   '/games/profile/$id': {
     path: '/games/profile/fouc-audit',
@@ -182,6 +227,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     path: '/games/groups/fouc-audit',
     fidelity: 'shell',
     why: 'A 301 to `/c/$slug`; the audited paint is the community page it lands on.',
+  },
+  '/groups/join/$code': {
+    path: '/groups/join/fouc-audit-no-such-code',
+    fidelity: 'shell',
+    why: 'Invalid-link branch of the group invite page (the same generic state every bad code renders).',
   },
   '/groups/$id': {
     path: '/groups/fouc-audit',
@@ -258,6 +308,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Not-found branch of the replay viewer.',
   },
+  '/rmexchange/trade/$id': {
+    path: '/rmexchange/trade/fouc-audit',
+    fidelity: 'shell',
+    why: 'Not-found branch of a shared trade card: the loader 404s for an unknown share id.',
+  },
   '/rmh-internal-affairs/$page': {
     path: null,
     fidelity: 'shell',
@@ -267,6 +322,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     path: '/rmhbox/FOUC',
     fidelity: 'shell',
     why: 'A non-existent room code renders the lobby-not-found state in RMHBox chrome.',
+  },
+  '/rmhbox/players/$userId': {
+    path: '/rmhbox/players/fouc-audit',
+    fidelity: 'shell',
+    why: 'An unknown player: the RMHBox shell with the not-found state.',
   },
   '/rmhbox/minigames/$minigameId/history': {
     path: '/rmhbox/minigames/fouc-audit/history',
@@ -288,10 +348,15 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'A token of the wrong shape renders the "no longer shared" page in the same notebook shell, signed out; a live link needs a seeded share.',
   },
-  '/rmhmusic/songs/$songId': {
-    path: '/rmhmusic/songs/ode-to-joy',
+  '/rmhmusic/songs/$songId/': {
+    path: '/rmhmusic/songs/fouc-audit',
     fidelity: 'shell',
-    why: 'A song of the songbook; the app shell, the empty score window and the run skeleton paint before the profile loads.',
+    why: 'A song id that is not in the songbook: the app shell paints with the loading skeleton, then the not-found notice; a real song needs a seeded account.',
+  },
+  '/rmhmusic/songs/$songId/edit': {
+    path: '/rmhmusic/songs/fouc-audit/edit',
+    fidelity: 'shell',
+    why: 'As above, for the score editor: the app shell and loading skeleton paint, then the "cannot edit" notice.',
   },
   '/rmhstudy/$roomId': {
     path: '/rmhstudy/fouc-audit',
@@ -303,10 +368,20 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'As above, for RMHTube.',
   },
+  '/rmhtube/party/$roomId': {
+    path: '/rmhtube/party/FOUC00',
+    fidelity: 'shell',
+    why: 'Absent party code: the party page shell with its not-found branch.',
+  },
   '/rmhtype/$roomId': {
     path: '/rmhtype/fouc-audit',
     fidelity: 'shell',
     why: 'As above, for RMHType.',
+  },
+  '/rmhtype/lessons/$lessonId': {
+    path: '/rmhtype/lessons/fouc-audit',
+    fidelity: 'shell',
+    why: 'An unknown lesson renders the not-found branch inside the RMHType shell (sign-in gated).',
   },
   '/sitemaps/$name': {
     path: null,
@@ -378,12 +453,26 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Not-found branch of a deck page.',
   },
+  '/study/$deckId/edit': {
+    path: '/study/fouc-audit/edit',
+    fidelity: 'shell',
+    why: 'Not-found branch of the deck editor (owner-only).',
+  },
+  '/study/$deckId/practice': {
+    path: '/study/fouc-audit/practice',
+    fidelity: 'shell',
+    why: 'Not-found branch of a practice test.',
+  },
   '/tag/$tag': {
     path: '/tag/fouc-audit',
     fidelity: 'content',
     why: 'A tag with no posts still renders the populated tag shell plus its empty state.',
   },
   '/tag/$tag/rss.xml': { path: null, fidelity: 'shell', why: 'RSS feed — not an HTML document.' },
+  '/c/$slug/rss.xml': { path: null, fidelity: 'shell', why: 'RSS feed — not an HTML document.' },
+  '/builds/$slug/rss.xml': { path: null, fidelity: 'shell', why: 'RSS feed — not an HTML document.' },
+  '/games/$gameId/updates/rss.xml': { path: null, fidelity: 'shell', why: 'RSS feed — not an HTML document.' },
+  '/news/stories/$slug/rss.xml': { path: null, fidelity: 'shell', why: 'RSS feed — not an HTML document.' },
   '/thread/$rootId': {
     path: '/thread/fouc-audit',
     fidelity: 'shell',

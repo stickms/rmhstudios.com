@@ -13,9 +13,10 @@ import { join, posix } from 'node:path';
  *
  * Two standards:
  *   - IDLE-AT-REST — everything (Steel R5).
- *   - IDLE-WHEN-UNSEEN — exactly ONE exception, the chrome globe's idle drift (`lib/globe/view.ts`): a 15 Hz
- *     tick (7 on handhelds) that stops when the tab is hidden or unfocused, the globe is off screen, or motion
- *     is Still or reduced (Steel G5a, bounded by `testing/e2e/steel-rest.mjs`). This test
+ *   - IDLE-WHEN-UNSEEN — exactly ONE exception: the chrome globe's idle drift (`lib/globe/view.ts`):
+ *     a 15 Hz tick (7 on handhelds) that stops when the tab is hidden or unfocused, the globe is off screen, or
+ *     motion is Still or reduced (Steel G5a, bounded by `testing/e2e/steel-rest.mjs`). The flyover's rows request no
+ *     frame (a stylesheet on the scroll timeline); its canvas decoration is idle at rest (below). This test
  * enumerates every source that calls `requestAnimationFrame` and asserts the set
  * exactly matches {@link ALLOW}. When it fails:
  *   - a NEW file appears → prove it has a settle/stop condition (idle-at-rest for
@@ -30,6 +31,12 @@ import { join, posix } from 'node:path';
  *     `useParallax.ts` were here; all are deleted (§5.1.1). So was
  *                                       `lib/glass-lens.ts`, whose rAF belonged to
  *                                       a generator with no caller.
+ *   - components/ui/use-popper.ts — one re-place THROTTLE for the hover card and
+ *                                       the select list: it coalesces a scroll/resize
+ *                                       burst into one frame, never schedules from
+ *                                       inside its own callback, and cancels the
+ *                                       pending frame in cleanup (it only runs while
+ *                                       the panel is open).
  *   - components/ui/anchored-menu.tsx — two one-shots, no loop: the same
  *                                       move-focus-after-open frame as a menu,
  *                                       and a re-anchor THROTTLE that coalesces a
@@ -121,6 +128,13 @@ const SCAN_DIRS = ['components', 'app', 'hooks', 'lib', 'stores', 'features'];
 const ALLOW = new Set<string>([
   // Altair co-op match: the draw loop is cancelled in the effect cleanup (unmount); it only draws.
   'features/altair/ui/multiplayer/MultiplayerGameScreen.tsx',
+  // RMH Med Schools charts (owner O7, 2026-11-23): the y-scale tween when a toggle, program or source changes the
+  // scale. Not a loop and not idle: nothing is requested until the target scale differs, ONE frame is requested at a
+  // time, the frame that reaches 280 ms (inside R5's 360) requests no successor, and the hook's cleanup cancels the
+  // pending frame on unmount. `prefers-reduced-motion` skips it entirely (M7). Settle proven in
+  // features/medschools/ui/charts/tween.test.ts ("then requests no further frame"). The server render and the first
+  // client render never animate.
+  'features/medschools/ui/charts/useTween.ts',
   // Altair main-menu backdrop (pixel-art corridor). Bounded by MOUNT and by visibility: the effect
   // cancels the frame on unmount, a hidden tab cancels it and `visibilitychange` restarts it, and it
   // is capped at 30 fps with a fixed-size buffer (no per-frame canvas reallocation).
@@ -151,11 +165,16 @@ const ALLOW = new Set<string>([
   // change (scene, zoom, selection) to coalesce redraws, and the effect's cleanup
   // cancels any pending frame on re-run and on unmount. Nothing is scheduled at rest.
   'components/tf2-hud/Preview.tsx',
+  // RMexcHange's stream batcher (features/rmexchange/engine/frame-batch.ts). Not a loop: a stream message arriving
+  // requests ONE frame (unless one is pending) that runs the queued handlers together, so a 250 ms tick is one
+  // React commit instead of one per WebSocket message. The callback schedules no successor; at rest (no messages)
+  // nothing is pending. A timer flushes too when no frame comes (a hidden tab), and either cancels the other.
+  'features/rmexchange/engine/frame-batch.ts',
   'app/routes/_site/library/index.tsx',
   'app/routes/_site/rmhladder/pipeline.tsx',
   'components/assistant/ConciergePanel.tsx',
   'components/canvas/CanvasReplay.tsx', // P19 Z5: stops at the last pixel; cancelled on unmount/pause
-  'components/cursed-logic/MinigameOverlay.tsx',
+  'features/cursed-logic/ui/MinigameOverlay.tsx',
   // GlobeSet's globe: the seven cards of the daily deal pinned to a sphere you
   // turn. Idle-at-rest, which is the standard this has to meet because /daily
   // is a game surface a player leaves open. A frame is scheduled only while a
@@ -240,7 +259,6 @@ const ALLOW = new Set<string>([
   'components/elections/GlobeCanvas.tsx',
   'components/neon-driftway/NeonDriftwayGame.tsx',
   'features/nightrail/ui/NightrailGame.tsx',
-  'components/news/NewsHero.tsx',
   'components/rideshare/cars/LiquidCarStage.tsx',
   'components/rmhfashion/FashionStage.tsx',
   'components/rmh-capital/ContactPage.tsx',
@@ -253,7 +271,6 @@ const ALLOW = new Set<string>([
   'components/rmhcalculator/ScientificCalculator.tsx',
   'components/rmhcoins/PlinkoGame.tsx',
   'components/rmhtech/RmhtechLanding.tsx',
-  'features/signal-forge/ui/SignalForgeGame.tsx',
   'components/site/LanguageSwitcher.tsx',
   'components/studio/arrangement/PlayheadCursor.tsx',
   'components/studio/mixer/VUMeter.tsx',
@@ -267,6 +284,13 @@ const ALLOW = new Set<string>([
   'components/ui/TwemojiProvider.tsx',
   'components/ui/anchored-menu.tsx',
   'components/ui/tabs.tsx',
+  'components/ui/use-popper.ts',
+  // The flyover's canvas decoration (Steel FA2): IDLE-AT-REST. A scroll event schedules the loop, which redraws only
+  // canvases on screen and stops 150 ms after the last scroll event; unregistering the last canvas cancels the frame.
+  'components/flyover/canvas/stage.ts',
+  // The page in 3D (docs/world.md): a game's loop. It runs only while the world is open and the tab is visible, and
+  // `dispose()` (the overlay's unmount) cancels the frame.
+  'components/world/engine.ts',
   'components/velum2099/game/main.ts',
   'features/void-breaker/ui/VoidBreakerGame.tsx',
   'hooks/fluid-drag-settle.ts',

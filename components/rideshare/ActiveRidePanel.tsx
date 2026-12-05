@@ -1,3 +1,4 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { m as motion } from 'framer-motion';
@@ -6,6 +7,7 @@ import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { RideMap } from './RideMap';
 import { RideChat, type RideChatMessage } from './RideChat';
+import { ReportTripButton } from './RideSafety';
 import { FareBreakdown } from './FareBreakdown';
 import { PayoutBreakdown } from './PayoutBreakdown';
 import { TipPrompt } from './TipPrompt';
@@ -15,8 +17,8 @@ import { rideClassName } from '@/lib/rideshare/classes';
 import { formatDistance, formatDuration, type LatLng } from '@/lib/rideshare/geo';
 import { useDriverLocationShare } from '@/lib/rideshare/useDriverLocationShare';
 import { Spinner } from '@/components/ui/spinner';
+import { rideReportable } from '@/lib/rideshare/report-window';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import {
   rateRideApi,
   rideActionApi,
@@ -61,6 +63,10 @@ interface SyncRide {
   tipCents: number;
   ratingByRider: number | null;
   ratingByDriver: number | null;
+  acceptedAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  chatClosed: boolean;
   rider: Person;
   driver: (Person & { rideshareDriver: Vehicle | null }) | null;
   messages: RideChatMessage[];
@@ -98,6 +104,7 @@ export function ActiveRidePanel({
   onClose?: () => void;
 }) {
   const { t } = useTranslation("c-rideshare");
+  const refusalText = useRefusalText();
   const confirm = useConfirm();
   const [ride, setRide] = useState<SyncRide | null>(null);
   const [role, setRole] = useState<'rider' | 'driver'>('rider');
@@ -175,7 +182,7 @@ export function ActiveRidePanel({
       await sync();
       onChange?.();
     } catch (e) {
-      toast.error(serverError(e) || t("action-failed", { defaultValue: "Action failed." }));
+      toast.error(refusalText.maybe(e) || t("action-failed", { defaultValue: "Action failed." }));
     } finally {
       actingRef.current = false;
       setBusy(false);
@@ -186,7 +193,7 @@ export function ActiveRidePanel({
     try {
       await api(sendRideMessageApi, { params: { id: rideId }, body: { content } });
     } catch (e) {
-      toast.error(serverError(e) || t("could-not-send-message", { defaultValue: "Could not send message." }));
+      toast.error(refusalText.maybe(e) || t("could-not-send-message", { defaultValue: "Could not send message." }));
       return;
     }
     sync();
@@ -202,7 +209,7 @@ export function ActiveRidePanel({
       sync();
     } catch (e) {
       setRating(null);
-      toast.error(serverError(e) || t("could-not-submit-rating", { defaultValue: "Could not submit rating." }));
+      toast.error(refusalText.maybe(e) || t("could-not-submit-rating", { defaultValue: "Could not submit rating." }));
     }
   }
 
@@ -210,7 +217,7 @@ export function ActiveRidePanel({
     try {
       await api(rideActionApi, { params: { id: rideId }, body: { action: 'tip', tipCents: cents } });
     } catch (e) {
-      toast.error(serverError(e) || t("could-not-add-tip", { defaultValue: "Could not add your tip." }));
+      toast.error(refusalText.maybe(e) || t("could-not-add-tip", { defaultValue: "Could not add your tip." }));
       return;
     }
     toast.success(t("tip-sent", { defaultValue: "Tip sent — thank you!" }));
@@ -243,7 +250,7 @@ export function ActiveRidePanel({
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
       {/* Status timeline */}
-      <div className="rounded-site p-5">
+      <div className="py-5">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-site-text">{rideClassName(ride.rideClass)}</h2>
           {status === 'CANCELLED' ? (
@@ -294,7 +301,7 @@ export function ActiveRidePanel({
 
       {/* Other party */}
       {other && (
-        <div className="flex items-center gap-3 rounded-site p-5">
+        <div className="flex items-center gap-3 py-5">
           <div className="flex h-11 w-11 items-center justify-center rounded-full bg-site-accent/15 text-site-accent">
             <Car className="h-5 w-5" />
           </div>
@@ -319,7 +326,7 @@ export function ActiveRidePanel({
 
       {/* Driver location-sharing hint */}
       {sharingActive && (
-        <div className="flex items-center gap-2 rounded-site px-4 py-2.5 text-xs">
+        <div className="flex items-center gap-2 py-2.5 text-xs">
           <Crosshair className={`h-4 w-4 ${locationState === 'sharing' ? 'text-site-success' : 'text-site-warning'}`} />
           <span className="text-site-text-muted">
             {locationState === 'sharing'
@@ -358,12 +365,23 @@ export function ActiveRidePanel({
         currentUserId={currentUserId}
         onSend={sendMessage}
         disabled={chatDisabled}
+        closed={ride.chatClosed && !chatDisabled}
         otherName={other?.name ?? undefined}
       />
 
+      {/* A trip with a matched driver can be reported by either party, for 30 days after it ends or is cancelled */}
+      {rideReportable({
+        hasDriver: !!ride.driver,
+        acceptedAt: ride.acceptedAt,
+        completedAt: ride.completedAt,
+        cancelledAt: ride.cancelledAt,
+      }) && (
+        <ReportTripButton rideId={ride.id} />
+      )}
+
       {/* Completed → rate */}
       {status === 'COMPLETED' && (
-        <div className="rounded-site p-5 text-center">
+        <div className="py-5 text-center">
           <CheckCircle2 className="mx-auto h-8 w-8 text-site-success" />
           <h3 className="mt-2 font-semibold text-site-text">
             {myRatingGiven ? t("thanks-for-riding", { defaultValue: "Thanks for riding with RMH!" }) : (isDriver ? t("rate-your-rider", { defaultValue: "Rate your rider" }) : t("rate-your-driver", { defaultValue: "Rate your driver" }))}

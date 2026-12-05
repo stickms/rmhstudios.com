@@ -178,7 +178,7 @@ export function BlackjackLobby() {
     <div className="flex flex-col gap-3">
       {/* Join by code */}
       <div className="flex gap-2">
-        <input
+        <input aria-label={t('field-join-code', { defaultValue: 'Join code' })}
           type="text"
           placeholder={t(
             'join-code-placeholder',
@@ -223,8 +223,9 @@ export function BlackjackLobby() {
 
       {/* Create room toggle */}
       {showCreate ? (
-        <div className="surface-card flex flex-col gap-2 p-3 rounded-site-sm">
+        <div className="rule-section flex flex-col gap-2">
           <input
+            aria-label={t('field-room-name', { defaultValue: 'Room name' })}
             type="text"
             placeholder={t(
               'room-name-placeholder',
@@ -261,7 +262,7 @@ export function BlackjackLobby() {
                   },
                 )}
               </label>
-              <Select
+              <Select aria-label={t('max-players', { defaultValue: 'Max players' })}
                 value={
                   maxPlayers
                 }
@@ -313,7 +314,7 @@ export function BlackjackLobby() {
                   },
                 )}
               </label>
-              <Select
+              <Select aria-label={t('privacy', { defaultValue: 'Privacy' })}
                 value={
                   privacy
                 }
@@ -449,7 +450,7 @@ export function BlackjackLobby() {
                   room.playerCount >=
                   room.maxPlayers
                 }
-                className="surface-card surface-press flex items-center justify-between p-3 rounded-site-sm transition-colors text-left disabled:opacity-50 disabled:cursor-not-allowed"
+                className="row-hover flex items-center justify-between border-b border-site-border py-3 transition-colors text-left disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <div className="flex flex-col gap-0.5">
                   <span className="text-sm font-bold text-site-text">

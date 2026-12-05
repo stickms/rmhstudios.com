@@ -1,3 +1,4 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useEffect, useState, useCallback, useRef, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
@@ -21,7 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { CoinAmount } from '@/components/shop/CoinAmount';
 import { toast } from '@/lib/toast';
 import { api } from '@/lib/contract/client';
-import { HttpError, serverError } from '@/lib/http';
+import { HttpError } from '@/lib/http';
 import {
   createStorefrontProductApi,
   deleteStorefrontProductApi,
@@ -33,7 +34,9 @@ import { PageLayout } from './PageLayout';
 import { UserAvatar } from './UserAvatar';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
+import { Handle } from '@/components/ui/handle';
 interface Product {
   id: string;
   title: string;
@@ -51,8 +54,6 @@ interface Creator {
   handle: string | null;
   image: string | null;
 }
-
-const fmt = (n: number) => n.toLocaleString();
 const EMPTY_FORM = { title: '', description: '', price: '', deliverable: '' };
 
 /**
@@ -76,8 +77,9 @@ export function StorefrontColumn({
     isOwner: boolean;
     signedIn: boolean;
   } | null;
-}) {
+}) { const fmt = useLocaleFormat().number; 
   const { t } = useTranslation('feed');
+  const refusalText = useRefusalText();
   const confirm = useConfirm();
   const formId = useId();
   // Seed from the loader when provided so the storefront paints immediately and
@@ -143,7 +145,7 @@ export function StorefrontColumn({
       await load();
     } catch (e) {
       setError(
-        serverError(e) ??
+        refusalText.maybe(e) ??
           t('storefront-create-failed', {
             defaultValue: 'The product was not listed. Check the fields and try again.',
           }),
@@ -159,11 +161,11 @@ export function StorefrontColumn({
       title: t('storefront-buy-title', { title: p.title, defaultValue: 'Buy {{title}}?' }),
       description: t('storefront-buy-desc', {
         price: fmt(p.price),
-        defaultValue: 'This spends {{price}} coins and shows you the deliverable.',
+        count: Number(fmt(p.price)), defaultValue_one: 'This spends {{price}} coin and shows you the deliverable.', defaultValue: 'This spends {{price}} coins and shows you the deliverable.',
       }),
       confirmLabel: t('storefront-buy-confirm', {
         price: fmt(p.price),
-        defaultValue: 'Buy for {{price}} coins',
+        count: Number(fmt(p.price)), defaultValue_one: 'Buy for {{price}} coin', defaultValue: 'Buy for {{price}} coins',
       }),
     });
     if (!ok) return;
@@ -174,7 +176,7 @@ export function StorefrontColumn({
       await load();
     } catch (e) {
       toast.error(
-        serverError(e) ?? t('storefront-buy-failed', { defaultValue: 'Purchase failed' }),
+        refusalText.maybe(e) ?? t('storefront-buy-failed', { defaultValue: 'Purchase failed' }),
       );
     } finally {
       setBusy(null);
@@ -189,7 +191,7 @@ export function StorefrontColumn({
       await load();
     } catch (e) {
       toast.error(
-        serverError(e) ??
+        refusalText.maybe(e) ??
           t('storefront-update-failed', { defaultValue: 'That did not save. Try again.' }),
       );
     } finally {
@@ -215,7 +217,7 @@ export function StorefrontColumn({
       await load();
     } catch (e) {
       toast.error(
-        serverError(e) ??
+        refusalText.maybe(e) ??
           t('storefront-delete-failed', { defaultValue: 'That was not deleted. Try again.' }),
       );
     } finally {
@@ -277,7 +279,7 @@ export function StorefrontColumn({
           <span className="t-body block truncate font-medium text-site-text">{creatorName}</span>
           {creator.handle ? (
             <span className="t-meta block truncate" dir="ltr">
-              @{creator.handle}
+              <Handle handle={creator.handle} />
             </span>
           ) : null}
         </span>

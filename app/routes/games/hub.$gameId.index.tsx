@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getHub } from '@/lib/games/hub.server';
@@ -25,6 +25,8 @@ export const Route = createFileRoute('/games/hub/$gameId/')({
     noindexHead(loaderData ? `${loaderData.title} Community Hub` : 'Community Hub'),
   loader: ({ params, deps }) => fetchHub({ data: { gameId: params.gameId, page: deps.page } }),
   component: HubRoute,
+  // Paging reloads this route: its pending page keeps the nav, the header and the cards' headings in place.
+  pendingComponent: lazyRouteComponent(() => import('@/components/steam/HubPage'), 'HubPending'),
 });
 
 function HubRoute() {

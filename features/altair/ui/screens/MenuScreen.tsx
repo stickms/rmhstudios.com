@@ -5,17 +5,22 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Play, ShoppingBag, Settings, Trophy, Zap, Users, Clock, Crosshair, Sparkles, Coins, RefreshCw, X, ScrollText, Book, LogOut } from 'lucide-react';
+import { Play, ShoppingBag, Settings, Trophy, Zap, Users, Clock, Crosshair, Sparkles, Coins, RefreshCw, X, ScrollText, Book, LogOut, History, HeartPulse, Swords } from 'lucide-react';
 import PatchnotesModal from './PatchnotesModal';
+import RunsScreen from './RunsScreen';
 import MenuBackdrop from '../menu/MenuBackdrop';
 import { CodexBadge } from '../CodexPanel';
 import { useAltairMetaStore } from '@features/altair/engine/stores/meta-store';
 import { useKeyboardNav } from '@features/altair/engine/hooks/use-keyboard-nav';
 import { useQuitGame } from '@/hooks/useQuitGame';
-import { api } from '@/lib/contract/client';
-import { getAltairLeaderboardApi } from '@features/altair/engine/altair.contract';
+import { useQuery } from '@tanstack/react-query';
+import { api, apiQuery } from '@/lib/contract/client';
+import { getAltairCoopPlaceApi, getAltairLeaderboardApi } from '@features/altair/engine/altair.contract';
+import type { CoopBoardEntry } from '@features/altair/engine/coop-record';
+import { ordinalCategory } from '@/lib/rmhbox/player-stats';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { currentDocumentLocale, formatNumber } from '@/lib/core/format';
 
 interface MenuScreenProps {
   onPlay: () => void;
@@ -33,6 +38,7 @@ export default function MenuScreen({ onPlay, onMultiplayer, onMetaShop, onSettin
   const totalRuns = useAltairMetaStore((s) => s.totalRunsPlayed);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showPatchnotes, setShowPatchnotes] = useState(false);
+  const [showRuns, setShowRuns] = useState(false);
 
   const handleToggleLeaderboard = useCallback(() => {
     setShowLeaderboard((prev) => !prev);
@@ -50,20 +56,30 @@ export default function MenuScreen({ onPlay, onMultiplayer, onMetaShop, onSettin
     setShowPatchnotes(false);
   }, []);
 
+  const handleOpenRuns = useCallback(() => {
+    setShowRuns(true);
+  }, []);
+
+  const handleCloseRuns = useCallback(() => {
+    setShowRuns(false);
+  }, []);
+
   const menuActions = useMemo(
-    () => [onPlay, onMultiplayer, onMetaShop, onSettings, handleToggleLeaderboard, onBestiary, handleOpenPatchnotes, quit],
-    [onPlay, onMultiplayer, onMetaShop, onSettings, handleToggleLeaderboard, onBestiary, handleOpenPatchnotes, quit],
+    () => [onPlay, onMultiplayer, onMetaShop, onSettings, handleToggleLeaderboard, onBestiary, handleOpenRuns, handleOpenPatchnotes, quit],
+    [onPlay, onMultiplayer, onMetaShop, onSettings, handleToggleLeaderboard, onBestiary, handleOpenRuns, handleOpenPatchnotes, quit],
   );
   const { focusedIndex } = useKeyboardNav({
-    itemCount: 8,
+    itemCount: 9,
     onSelect: (i) => menuActions[i](),
     orientation: 'vertical',
-    enabled: !showLeaderboard && !showPatchnotes,
+    enabled: !showLeaderboard && !showPatchnotes && !showRuns,
   });
 
   // Keyboard focus is a data attribute the theme styles (altair.css `.altair-btn`),
   // not a per-button ring + scale, so every control lights the same way.
   const focused = (i: number) => (focusedIndex === i ? 'true' : undefined);
+
+  if (showRuns) return <RunsScreen onBack={handleCloseRuns} />;
 
   return (
     <div className="altair-scan flex flex-col items-center justify-center flex-1 px-4 py-8">
@@ -118,7 +134,7 @@ export default function MenuScreen({ onPlay, onMultiplayer, onMetaShop, onSettin
         >
           <ShoppingBag size={16} />
           {t("meta-shop", { defaultValue: "Meta Shop" })}
-          <span className="ml-auto text-sm text-(--altair-amber) font-mono">{t("coins-count", { defaultValue: "{{coins}} coins", coins })}</span>
+          <span className="ml-auto text-sm text-(--altair-amber) font-mono">{t("coins-count", { count: Number(coins), defaultValue_one: "{{coins}} coin", defaultValue: "{{coins}} coins", coins })}</span>
         </button>
 
         <button
@@ -150,8 +166,17 @@ export default function MenuScreen({ onPlay, onMultiplayer, onMetaShop, onSettin
         </button>
 
         <button
-          onClick={handleOpenPatchnotes}
+          onClick={handleOpenRuns}
           data-focused={focused(6)}
+          className="altair-btn altair-btn--ghost py-3"
+        >
+          <History size={16} />
+          {t("your-runs", { ns: "altair-runs", defaultValue: "Your runs" })}
+        </button>
+
+        <button
+          onClick={handleOpenPatchnotes}
+          data-focused={focused(7)}
           className="altair-btn altair-btn--ghost py-3"
         >
           <ScrollText size={16} />
@@ -160,7 +185,7 @@ export default function MenuScreen({ onPlay, onMultiplayer, onMetaShop, onSettin
 
         <button
           onClick={quit}
-          data-focused={focused(7)}
+          data-focused={focused(8)}
           className="altair-btn altair-btn--ghost py-3"
         >
           <LogOut size={16} />
@@ -198,7 +223,9 @@ interface LeaderboardEntry {
   gamesPlayed: number;
 }
 
-type LeaderboardCategory = 'gold' | 'xp' | 'survival' | 'kills' | 'time';
+type LeaderboardRow = LeaderboardEntry | CoopBoardEntry;
+
+type LeaderboardCategory = 'gold' | 'xp' | 'survival' | 'kills' | 'time' | 'coop-wins' | 'coop-revives';
 
 const CATEGORIES: { key: LeaderboardCategory; label: string; icon: typeof Trophy }[] = [
   { key: 'gold', label: 'Gold', icon: Coins },
@@ -206,7 +233,18 @@ const CATEGORIES: { key: LeaderboardCategory; label: string; icon: typeof Trophy
   { key: 'survival', label: 'Time', icon: Clock },
   { key: 'kills', label: 'Kills', icon: Crosshair },
   { key: 'time', label: 'Best Run', icon: Trophy },
+  { key: 'coop-wins', label: 'Co-op wins', icon: Swords },
+  { key: 'coop-revives', label: 'Revives', icon: HeartPulse },
 ];
+
+function isCoopRow(entry: LeaderboardRow): entry is CoopBoardEntry {
+  return 'totalCoopWins' in entry;
+}
+
+/** The runs a row reports: solo games played, or the member's co-op runs. */
+function runCount(entry: LeaderboardRow): number {
+  return isCoopRow(entry) ? entry.totalCoopRuns : entry.gamesPlayed;
+}
 
 function formatTime(seconds: number): string {
   const h = Math.floor(seconds / 3600);
@@ -216,13 +254,19 @@ function formatTime(seconds: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-function formatValue(entry: LeaderboardEntry, category: LeaderboardCategory): string {
+function formatValue(entry: LeaderboardRow, category: LeaderboardCategory): string {
+  if (isCoopRow(entry)) {
+    const value = category === 'coop-revives' ? entry.totalRevivesGiven : entry.totalCoopWins;
+    return formatNumber(value, currentDocumentLocale());
+  }
   switch (category) {
-    case 'gold': return entry.totalGold.toLocaleString();
-    case 'xp': return entry.totalXP.toLocaleString();
+    case 'gold': return formatNumber(entry.totalGold, currentDocumentLocale());
+    case 'xp': return formatNumber(entry.totalXP, currentDocumentLocale());
     case 'survival': return formatTime(entry.totalTimeSurvived);
-    case 'kills': return entry.totalKills.toLocaleString();
+    case 'kills': return formatNumber(entry.totalKills, currentDocumentLocale());
     case 'time': return formatTime(entry.bestTime);
+    case 'coop-wins':
+    case 'coop-revives': return formatNumber(0, currentDocumentLocale());
   }
 }
 
@@ -231,10 +275,33 @@ function formatValue(entry: LeaderboardEntry, category: LeaderboardCategory): st
 function LeaderboardModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation("c-altair");
   const [category, setCategory] = useState<LeaderboardCategory>('gold');
-  const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const [entries, setEntries] = useState<LeaderboardRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const arrival = useArrival(!loading);
+  const coopKind = category === 'coop-wins' || category === 'coop-revives' ? category : null;
+  const coopCategory = coopKind !== null;
+  // The member's own place, when they are outside the ten the co-op board lists (null otherwise, and signed out).
+  const { data: ownPlace } = useQuery({
+    ...apiQuery(getAltairCoopPlaceApi, { query: { type: coopKind ?? 'coop-wins' } }),
+    enabled: coopKind !== null && !loading,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const locale = currentDocumentLocale();
+  const placeLabel = (place: number): string => {
+    const vars = { place: formatNumber(place, locale) };
+    switch (ordinalCategory(place, locale)) {
+      case 'one':
+        return t('own-place-one', { ns: 'altair-coop', defaultValue: 'You: {{place}}st', ...vars });
+      case 'two':
+        return t('own-place-two', { ns: 'altair-coop', defaultValue: 'You: {{place}}nd', ...vars });
+      case 'few':
+        return t('own-place-few', { ns: 'altair-coop', defaultValue: 'You: {{place}}rd', ...vars });
+      default:
+        return t('own-place-other', { ns: 'altair-coop', defaultValue: 'You: {{place}}th', ...vars });
+    }
+  };
 
   const fetchLeaderboard = useCallback(async (cat: LeaderboardCategory) => {
     setLoading(true);
@@ -288,22 +355,29 @@ function LeaderboardModal({ onClose }: { onClose: () => void }) {
         </div>
 
         {/* Category tabs */}
-        <div className="flex gap-1 px-5 pb-3">
+        <div className="flex flex-wrap gap-1 px-5 pb-3">
           {CATEGORIES.map((cat) => {
             const Icon = cat.icon;
             const isActive = category === cat.key;
+            const label =
+              cat.key === 'coop-wins'
+                ? t('tab-coop-wins', { ns: 'altair-coop', defaultValue: 'Co-op wins' })
+                : cat.key === 'coop-revives'
+                  ? t('tab-coop-revives', { ns: 'altair-coop', defaultValue: 'Revives' })
+                  : cat.label;
             return (
               <button
                 key={cat.key}
+                aria-pressed={isActive}
                 onClick={() => setCategory(cat.key)}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-(--altair-radius) text-xs font-semibold transition-colors ${
+                className={`flex-1 min-w-20 flex items-center justify-center gap-1.5 py-2 rounded-(--altair-radius) text-xs font-semibold transition-colors ${
                   isActive
                     ? 'bg-(--altair-accent) text-(--altair-accent-fg)'
                     : 'bg-(--altair-bg) text-(--altair-text-muted) hover:bg-(--altair-surface-hover)'
                 }`}
               >
                 <Icon size={13} />
-                {cat.label}
+                {label}
               </button>
             );
           })}
@@ -316,8 +390,9 @@ function LeaderboardModal({ onClose }: { onClose: () => void }) {
           )}
 
           {!error && loading && (
-            <div className="flex justify-center py-8">
-              <div className="animate-spin w-6 h-6 border-2 border-t-transparent rounded-full border-(--altair-accent)" style={{ borderTopColor: 'transparent' }} />
+            <div role="status" className="flex justify-center py-8">
+              <div aria-hidden className="animate-spin w-6 h-6 border-2 border-t-transparent rounded-full border-(--altair-accent)" style={{ borderTopColor: 'transparent' }} />
+              <span className="sr-only">{t('runs-loading', { defaultValue: 'Loading…' })}</span>
             </div>
           )}
 
@@ -343,7 +418,7 @@ function LeaderboardModal({ onClose }: { onClose: () => void }) {
                   </span>
 
                   {/* Name */}
-                  <span className="flex-1 text-sm font-semibold text-(--altair-text) truncate">
+                  <span dir="auto" className="flex-1 text-sm font-semibold text-(--altair-text) truncate">
                     {entry.username}
                   </span>
 
@@ -354,10 +429,29 @@ function LeaderboardModal({ onClose }: { onClose: () => void }) {
 
                   {/* Games played (subtle) */}
                   <span className="text-xs text-(--altair-text-dim) w-10 text-right">
-                    {entry.gamesPlayed} {t("run-label", { defaultValue: "run", defaultValue_other: "runs", count: entry.gamesPlayed })}
+                    {runCount(entry)} {t("run-label", { defaultValue: "run", defaultValue_other: "runs", count: runCount(entry) })}
                   </span>
                 </div>
               ))}
+              {coopCategory && ownPlace ? (
+                <div
+                  data-testid="altair-own-place"
+                  className={cn(
+                    'flex items-center gap-3 px-3 py-2.5 rounded-(--altair-radius) bg-(--altair-bg) border border-(--altair-accent)',
+                    arrival,
+                  )}
+                >
+                  <span className="flex-1 text-sm font-semibold text-(--altair-text) truncate">
+                    {placeLabel(ownPlace.place)}
+                  </span>
+                  <span className="text-sm font-bold text-(--altair-accent) tabular-nums">
+                    {formatNumber(ownPlace.value, locale)}
+                  </span>
+                  <span className="text-xs text-(--altair-text-dim) w-10 text-right">
+                    {ownPlace.runs} {t("run-label", { defaultValue: "run", defaultValue_other: "runs", count: ownPlace.runs })}
+                  </span>
+                </div>
+              ) : null}
             </div>
           )}
         </div>

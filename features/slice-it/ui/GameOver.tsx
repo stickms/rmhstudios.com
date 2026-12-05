@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useSliceItStore } from '@features/slice-it/engine/store';
 import type { GameEngine } from '@features/slice-it/engine/engine';
 import { useRunSummary, useSubmitScore } from '@features/slice-it/engine/useSubmitScore';
+import { ChartRunNote } from './ChartRunNote';
 import { gradeFor } from '@features/slice-it/engine/scoring';
 import { JUDGEMENT_ORDER } from '@features/slice-it/engine/constants';
 import { unrankedReason } from '@features/slice-it/engine/modifiers';
@@ -16,6 +17,7 @@ import type { TimingSummary } from '@features/slice-it/engine/integrity';
 import { Button } from '@/components/ui/button';
 import { Wand2 } from 'lucide-react';
 import { offsetAdvice } from '@features/slice-it/engine/timing-advice';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 interface GameOverProps {
   onRetry?: () => void;
@@ -27,7 +29,7 @@ interface GameOverProps {
   engine?: GameEngine | null;
 }
 
-export function GameOver({ onRetry, engine }: GameOverProps) {
+export function GameOver({ onRetry, engine }: GameOverProps) { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('c-game');
   const { t: ts } = useTranslation('r-slice-it');
   const { score, multiplier, maxCombo, accuracy, modifiers, resetRun } = useSliceItStore();
@@ -120,6 +122,7 @@ export function GameOver({ onRetry, engine }: GameOverProps) {
               {t('not-uploaded', { defaultValue: 'Score not uploaded' })}
             </div>
           )}
+          <ChartRunNote />
           {/* Full-combo and all-marvellous lamps, in the genre's escalation. */}
           {stats && stats.notesResolved > 0 && (stats.isFullCombo || stats.isPerfect) && (
             <div className="slice-label mt-3 text-slice-primary">
@@ -136,7 +139,7 @@ export function GameOver({ onRetry, engine }: GameOverProps) {
 
           <div className="slice-results__score">
             <div className="slice-label">{t('final-score', { defaultValue: 'Final Score' })}</div>
-            <div className="slice-results__figure">{score.toLocaleString()}</div>
+            <div className="slice-results__figure">{fmt.number(score)}</div>
             {bestDelta !== null ? (
               <div
                 className={`slice-figure text-sm ${bestDelta > 0 ? 'text-slice-primary' : 'text-slice-text-muted'}`}
@@ -144,11 +147,11 @@ export function GameOver({ onRetry, engine }: GameOverProps) {
                 {bestDelta > 0
                   ? ts('best-delta-up', {
                       defaultValue: '+{{delta}} on your best',
-                      delta: bestDelta.toLocaleString(),
+                      delta: fmt.number(bestDelta),
                     })
                   : ts('best-delta-down', {
                       defaultValue: '{{delta}} from your best',
-                      delta: Math.abs(bestDelta).toLocaleString(),
+                      delta: fmt.number(Math.abs(bestDelta)),
                     })}
               </div>
             ) : (
@@ -156,7 +159,7 @@ export function GameOver({ onRetry, engine }: GameOverProps) {
                 <div className="slice-figure text-sm text-slice-text-muted">
                   {t('previous-best', {
                     defaultValue: 'Best: {{score}}',
-                    score: previousBest.toLocaleString(),
+                    score: fmt.number(previousBest),
                   })}
                 </div>
               )

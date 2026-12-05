@@ -11,6 +11,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CoopAssistLine } from './assist-ui';
 import { useLobbyInviteJoin, useLobbyLink } from '@/hooks/useLobbyLink';
 import { useDreamRift } from '@features/dream-rift/engine/store';
 import { CHARACTERS, PLAYER_IDS } from '@features/dream-rift/engine/render/sprites';
@@ -32,6 +33,7 @@ import {
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useFocusReturn } from '@/components/shared/useFocusReturn';
 import { SheetPortrait } from './SheetPortrait';
+import { YourCoopRunsEntry } from './YourCoopRuns';
 import { MenuBackdrop } from './MenuBackdrop';
 import { useRuntime } from './runtime';
 import { useArrival, useArrivingKeys, ARRIVE } from '@/components/ui/arrive';
@@ -366,7 +368,9 @@ export function LobbyBrowser({ onBack }: { onBack: () => void }) {
                     )}
                 </div>
 
-                <Btn variant="ghost" onClick={() => { leaveLobby(); onBack(); }} className="mt-7">
+                <YourCoopRunsEntry />
+
+                <Btn variant="ghost" onClick={() => { leaveLobby(); onBack(); }} className="mt-3">
                     {t('menu-back', { defaultValue: 'Back' })}
                 </Btn>
             </div>
@@ -474,6 +478,8 @@ export function LobbyRoom({ onLeave }: { onLeave: () => void }) {
                         <DiffPicker value={lobby.difficulty} onChange={(d) => setLobbySettings(d)} />
                     </div>
                 )}
+
+                <CoopAssistLine className="drm-muted mb-3 text-xs" />
 
                 <div className="drm-actions">
                     <Btn variant="ghost" onClick={() => { leaveLobby(); onLeave(); }} className="flex-1">

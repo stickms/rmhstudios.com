@@ -64,11 +64,12 @@ design-language
 plasmatic-jelly-design-language
 plasmatic-jelly-system
 page-consistency
+flyover
 people
 adsense
 albums-storage
 coins
-rmhos
+account-deletion
 translations
 ```
 
@@ -103,6 +104,7 @@ website-improvement-plan
 plans/**
 feed/**
 superpowers/**
+autonomous/**
 ```
 
 ```{toctree}

@@ -8,7 +8,6 @@ import {
   Play,
   Pause,
   Square,
-  Circle,
   Repeat,
   Music4,
   Piano,
@@ -25,9 +24,9 @@ import {
   Eraser,
   Scissors,
   VolumeX,
-  Save,
 } from 'lucide-react';
 import { Select } from '@/components/ui/select';
+import { UndoRedoButtons } from '@/components/studio/UndoRedoButtons';
 import {
   ResizablePanelGroup,
   ResizablePanel,
@@ -44,7 +43,22 @@ import { PianoRollView } from '@/components/studio/piano-roll/PianoRollView';
 import { PatternView } from '@/components/studio/pattern/PatternView';
 import { SampleBrowser } from '@/components/studio/SampleBrowser';
 import { KeybindSettings } from '@/components/studio/KeybindSettings';
+import { ProjectsMenu } from '@/components/studio/ProjectsMenu';
+import { OpenProjectDialog } from '@/components/studio/OpenProjectDialog';
+import { OpenSharedDialog, useSharedLink } from '@/components/studio/OpenSharedDialog';
+import { ExportMixDialog } from '@/components/studio/ExportMixDialog';
+import { ImportMidiDialog } from '@/components/studio/ImportMidiDialog';
+import { useExportUi } from '@/lib/studio/export/ui-store';
+import { ProjectConflictDialog } from '@/components/studio/ProjectConflictDialog';
+import {
+  useProjectSession,
+  type ProjectSession,
+} from '@/components/studio/useProjectSession';
+import { RecordControls } from '@/components/studio/RecordingPopover';
+import { toast } from '@/lib/toast';
+import { useRecording, type RecordNotice } from '@/lib/studio/hooks/useRecording';
 import { StudioCreativeButtons } from '@/components/studio/creative/StudioCreativeButtons';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   MIN_BPM,
   MAX_BPM,
@@ -60,13 +74,14 @@ import type {
 function TransportBar({
   compact = false,
   onSettingsToggle,
+  session,
 }: {
   compact?: boolean;
   onSettingsToggle?: () => void;
+  session: ProjectSession;
 }) {
   const {
     isPlaying,
-    isRecording,
     bpm,
     timeSignature,
     currentBeat,
@@ -149,23 +164,13 @@ function TransportBar({
   const transportButtons =
     (
       <div className="flex items-center gap-1">
-        <button
-          onClick={() => {
-            setIsPlaying(
-              false,
-            );
-          }}
-          className="rounded-app-sm p-1.5 text-app-text-muted hover:bg-app-surface-hover hover:text-app-text"
-          title={t(
+        <IconButton icon={Square} label={t(
             'stop',
             {
               defaultValue:
                 'Stop',
             },
-          )}
-        >
-          <Square className="h-4 w-4" />
-        </button>
+          )} size="icon-sm" onClick={() => { setIsRecording( false, ); setIsPlaying( false, ); }} />
         <button
           onClick={() =>
             setIsPlaying(
@@ -187,30 +192,7 @@ function TransportBar({
             <Play className="h-4 w-4" />
           )}
         </button>
-        <button
-          onClick={() =>
-            setIsRecording(
-              !isRecording,
-            )
-          }
-          className={`rounded-app-sm p-1.5 ${isRecording ? 'bg-app-danger/15 text-app-danger' : 'text-app-text-muted hover:bg-app-surface-hover hover:text-app-text'}`}
-          title={t(
-            'record',
-            {
-              defaultValue:
-                'Record',
-            },
-          )}
-        >
-          <Circle
-            className="h-4 w-4"
-            fill={
-              isRecording
-                ? 'currentColor'
-                : 'none'
-            }
-          />
-        </button>
+        <RecordControls />
       </div>
     );
 
@@ -234,7 +216,7 @@ function TransportBar({
             <span className="text-xs text-app-text-muted">
               BPM
             </span>
-            <input
+            <input aria-label={t('field-bpm', { defaultValue: 'Tempo in BPM' })}
               type="number"
               inputMode="numeric"
               value={
@@ -269,7 +251,7 @@ function TransportBar({
         </div>
 
         {expandedMobile && (
-          <div className="flex items-center gap-3 border-t border-app-border px-3 py-2">
+          <div className="flex flex-wrap items-center gap-3 border-t border-app-border px-3 py-2">
             <button
               onClick={() =>
                 setLoopEnabled(
@@ -330,6 +312,9 @@ function TransportBar({
                 timeSignature[1]
               }
             </div>
+            <div className="w-full min-w-0">
+              <ProjectsMenu session={session} />
+            </div>
           </div>
         )}
       </div>
@@ -356,7 +341,7 @@ function TransportBar({
         <span className="text-xs text-app-text-muted">
           BPM
         </span>
-        <input
+        <input aria-label={t('field-bpm', { defaultValue: 'Tempo in BPM' })}
           type="number"
           inputMode="numeric"
           value={
@@ -385,6 +370,12 @@ function TransportBar({
           timeSignature[1]
         }
       </div>
+
+      {/* Divider */}
+      <div className="h-6 w-px bg-app-border" />
+
+      {/* Undo and redo */}
+      <UndoRedoButtons />
 
       {/* Divider */}
       <div className="h-6 w-px bg-app-border" />
@@ -493,36 +484,14 @@ function TransportBar({
           <FolderOpen className="h-4 w-4" />
         </button>
 
-        {/* Save */}
-        <button
-          className="rounded-app-sm p-1.5 text-app-text-muted hover:bg-app-surface-hover hover:text-app-text"
-          title={t(
-            'save-project',
-            {
-              defaultValue:
-                'Save Project (Ctrl+S)',
-            },
-          )}
-        >
-          <Save className="h-4 w-4" />
-        </button>
-
         {/* Settings */}
-        <button
-          onClick={
-            onSettingsToggle
-          }
-          className="rounded-app-sm p-1.5 text-app-text-muted hover:bg-app-surface-hover hover:text-app-text"
-          title={t(
+        <IconButton icon={Settings} label={t(
             'settings-keybinds',
             {
               defaultValue:
                 'Settings & Keybinds',
             },
-          )}
-        >
-          <Settings className="h-4 w-4" />
-        </button>
+          )} size="icon-sm" onClick={ onSettingsToggle } />
       </div>
     </div>
   );
@@ -530,7 +499,7 @@ function TransportBar({
 
 // ─── Toolbar ────────────────────────────────────────────────────────────────
 
-function Toolbar() {
+function Toolbar({ session }: { session: ProjectSession }) {
   const {
     t,
   } =
@@ -837,6 +806,13 @@ function Toolbar() {
           ),
         )}
       </Select>
+
+      <div className="mx-2 h-5 w-px bg-app-border" />
+
+      {/* Project: name, saved state and the Projects menu */}
+      <div className="ml-auto min-w-0">
+        <ProjectsMenu session={session} />
+      </div>
     </div>
   );
 }
@@ -1099,10 +1075,41 @@ export default function StudioShell() {
       false,
     );
 
-  // Initialize keybinds and transport bridge
-  useKeybinds();
-  useTransport();
-
+  // Initialize keybinds and transport bridge; Ctrl/Cmd+S and Ctrl+Shift+S are the project session's
+  const session =
+    useProjectSession();
+  // `/studio?share=<token>`: the open-a-copy dialog (the token is read once and removed from the address bar)
+  const sharedLink = useSharedLink();
+  const { t: tr } = useTranslation('studio-record');
+  const notifyRecord = useCallback(
+    (notice: RecordNotice) => {
+      switch (notice) {
+        case 'no-armed-track':
+          toast.error(tr('record-needs-arm', { defaultValue: 'Arm a MIDI track to record' }));
+          break;
+        case 'loop-on':
+          toast.error(tr('record-needs-loop-off', { defaultValue: 'Turn off the loop to record' }));
+          break;
+        case 'engine-failed':
+          toast.error(tr('engine-failed', { defaultValue: 'The audio engine could not start. Nothing was recorded.' }));
+          break;
+        case 'empty-take':
+          toast.info(tr('empty-take', { defaultValue: 'No notes were played, so no clip was made.' }));
+          break;
+        case 'take-saved':
+          toast.success(tr('take-saved', { defaultValue: 'Take recorded. Undo removes it.' }));
+          break;
+      }
+    },
+    [tr],
+  );
+  const recordClipName = tr('clip-name', { defaultValue: 'Take' });
+  const recorder = useRecording({ notify: notifyRecord, clipName: recordClipName });
+  useKeybinds(
+    recorder.noteOn,
+    recorder.noteOff,
+    session.onProjectAction,
+  );
   // Initialize audio engine on first user interaction
   const [
     engineReady,
@@ -1133,6 +1140,8 @@ export default function StudioShell() {
     }, [
       engineReady,
     ]);
+
+  useTransport(engineReady);
 
   // Auto-init on first click/tap
   useEffect(() => {
@@ -1177,6 +1186,62 @@ export default function StudioShell() {
     initEngine,
   ]);
 
+  const exportOpen =
+    useExportUi(
+      (
+        s,
+      ) =>
+        s.exportOpen,
+    );
+  const importOpen =
+    useExportUi(
+      (
+        s,
+      ) =>
+        s.importOpen,
+    );
+  const projectDialogs =
+    (
+      <>
+        {exportOpen ? (
+          <ExportMixDialog />
+        ) : null}
+        {importOpen ? (
+          <ImportMidiDialog />
+        ) : null}
+        {session.openDialog ? (
+          <OpenProjectDialog
+            key={
+              session.openDialog
+            }
+            session={
+              session
+            }
+            tab={
+              session.openDialog
+            }
+          />
+        ) : null}
+        {sharedLink.token ? (
+          <OpenSharedDialog
+            token={sharedLink.token}
+            session={session}
+            onClose={sharedLink.dismiss}
+          />
+        ) : null}
+        {session.conflict ? (
+          <ProjectConflictDialog
+            conflict={
+              session.conflict
+            }
+            session={
+              session
+            }
+          />
+        ) : null}
+      </>
+    );
+
   // ─── Mobile Layout ──────────────────────────────────────────────────────
   if (
     isMobile
@@ -1188,6 +1253,9 @@ export default function StudioShell() {
       >
         <TransportBar
           compact
+          session={
+            session
+          }
           onSettingsToggle={() =>
             setSettingsOpen(
               !settingsOpen,
@@ -1217,6 +1285,9 @@ export default function StudioShell() {
             settingsOpen
           }
         />
+        {
+          projectDialogs
+        }
       </div>
     );
   }
@@ -1228,13 +1299,20 @@ export default function StudioShell() {
       data-fluid-press-scope
     >
       <TransportBar
+        session={
+          session
+        }
         onSettingsToggle={() =>
           setSettingsOpen(
             !settingsOpen,
           )
         }
       />
-      <Toolbar />
+      <Toolbar
+        session={
+          session
+        }
+      />
 
       <div className="flex-1 overflow-hidden">
         <ResizablePanelGroup orientation="horizontal">
@@ -1321,6 +1399,9 @@ export default function StudioShell() {
           Studio
         </div>
       </div>
+      {
+        projectDialogs
+      }
     </div>
   );
 }

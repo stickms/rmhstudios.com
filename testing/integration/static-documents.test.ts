@@ -25,7 +25,7 @@ function staticRoutes(dir = ROUTES): string[] {
       const src = readFileSync(file, 'utf8');
       if (!/staticDocument:\s*true/.test(src)) continue;
       const path = /createFileRoute\(\s*'([^']+)'/.exec(src)?.[1];
-      if (path && !path.includes('$')) out.push(path.replace(/^\/_site/, '') || '/');
+      if (path && !path.includes('$')) out.push(path.replace(/^\/_site/, '').replace(/(.)\/$/, '$1') || '/');
     }
   }
   return out.sort();
@@ -44,13 +44,24 @@ describe('static documents', () => {
   const routes = staticRoutes();
 
   it('finds the opted-in routes', () => {
-    expect(routes).toEqual(expect.arrayContaining(['/cookies', '/copyright', '/privacy', '/terms']));
+    expect(routes).toEqual(
+      expect.arrayContaining(['/cookies', '/copyright', '/privacy', '/terms', '/quotes', '/ventures', '/services']),
+    );
   });
 
   it.each(routes)('%s ships no client JavaScript, and still its text and pre-paint', async (path) => {
     const h = await html(path);
     expect(moduleScripts(h)).toEqual([]);
     expect(modulePreloads(h)).toEqual([]);
+    // Links are real document loads, so the page warms the next one (lib/static-document.ts).
+    expect(h).toContain('type="speculationrules"');
+    expect(h).toContain('@view-transition');
+    // And the shell offers nothing that cannot work without the app: no cookie banner (nothing loads that needs consent),
+    // no back-to-top button, and the globe is a real link to the sections page.
+    expect(h).not.toContain('data-floating="cookie"');
+    expect(h).not.toContain('fab-lane');
+    expect(h).toMatch(/<a class="globe-nav__fallback" href="\/sections">/);
+    expect(h).not.toMatch(/<noscript><a class="globe-nav__fallback"/);
     expect(h).toContain('id="rmh-prepaint"');
     expect(h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').length).toBeGreaterThan(2000);
   });
@@ -58,6 +69,15 @@ describe('static documents', () => {
   it('an ordinary page still boots the app', async () => {
     const h = await html('/games');
     expect(moduleScripts(h).length).toBeGreaterThan(0);
+    // The app's links are client-side navigations: no speculation rules (see __root.tsx).
+    expect(h).not.toContain('type="speculationrules"');
     expect(modulePreloads(h).length).toBeGreaterThan(0);
+  });
+
+  it('an ordinary page under the site shell keeps its normal shell: the cookie banner, and the globe link in <noscript>', async () => {
+    const h = await html('/news');
+    expect(h).toContain('data-floating="cookie"');
+    expect(h).toMatch(/<noscript><a class="globe-nav__fallback" href="\/sections">/);
+    expect(h).toContain('fab-lane');
   });
 });

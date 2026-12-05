@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { placePoints } from '@/lib/globe/points';
 
@@ -20,6 +21,10 @@ vi.mock('@tanstack/react-router', () => ({
     return createElement('a', { href: to, ...props }, children);
   },
   useNavigate: () => () => {},
+  // The world's host preloads Explore from the home page once idle (components/world/WorldHost.tsx).
+  useRouter: () => ({ preloadRoute: () => Promise.resolve() }),
+  // No static document is matched here: the shell draws its normal, app-running form (lib/static-document.ts).
+  useMatches: ({ select }: { select?: (matches: unknown[]) => unknown } = {}) => (select ? select([]) : []),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
     select({
       location: { pathname: state.pathname, href: state.pathname },
@@ -55,8 +60,14 @@ const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 function html(pathname = '/', unread = 0): string {
   state.pathname = pathname;
   state.unread = unread;
+  // The app renders the shell inside Providers' QueryClientProvider; the sidebar's risk-surface query (s14-16) needs
+  // one, and with no session it never fetches.
   return renderToString(
-    createElement(SiteShell, null, createElement('p', { id: 'page-content' }, 'The page')),
+    createElement(
+      QueryClientProvider,
+      { client: new QueryClient() },
+      createElement(SiteShell, null, createElement('p', { id: 'page-content' }, 'The page')),
+    ),
   );
 }
 
@@ -92,9 +103,9 @@ describe('SiteShell renders complete without client hooks (B1, L1, L2)', () => {
 
 describe('the sidebar never scrolls: the lists give way to the globe and the foot (owner, 2026-11-12)', () => {
   const shell = read('components/shell/site-shell.css');
-  it('is, top to bottom: the words, the other places, the globe, the primary, the handle', () => {
+  it('is, top to bottom: the words, the other places, the globe, the handle', () => {
     const out = html();
-    const order = ['site-sidebar__sections', 'site-sidebar__more', 'site-sidebar__globe-space', 'site-sidebar__write', 'site-sidebar__account'].map(
+    const order = ['site-sidebar__sections', 'site-sidebar__more', 'site-sidebar__globe-space', 'site-sidebar__account'].map(
       (name) => out.indexOf(name),
     );
     expect(order.every((at) => at > 0)).toBe(true);
@@ -112,11 +123,11 @@ describe('the sidebar never scrolls: the lists give way to the globe and the foo
     expect(shell).toMatch(/flex-flow: column wrap;/);
   });
 
-  it('places the globe above the foot: 26px plus the primary, the handle and their gaps', () => {
+  it('places the globe above the foot: 26px plus the handle and its gaps', () => {
     const css = read('components/shell/globe-nav.css');
     const desktop = /@media \(min-width: 1024px\) \{\s*\.globe-nav \{([^}]*)\}/.exec(css)![1]!;
-    expect(desktop).toContain('--globe-bottom: 130px');
-    expect(shell).toMatch(/\.site-sidebar__write \{[^}]*block-size: 36px/);
+    expect(desktop).toContain('--globe-bottom: 94px');
+    expect(shell).not.toContain('site-sidebar__write');
     expect(shell).toMatch(/\.site-sidebar__account \{[^}]*margin-block-start: 14px;\s*block-size: 36px/);
     expect(shell).toMatch(/\.site-sidebar__globe-space \{[^}]*margin-block-end: 18px/);
   });
@@ -167,22 +178,23 @@ describe('on desktop the docked globe is part of the sidebar, not a fixed layer 
 });
 
 describe('the sidebar lists the sections as words, and "You" is the account row (L4; owner, 2026-11-13)', () => {
-  it('Feed, Explore, Games, Inbox, as words, in that order: no "You"', () => {
+  it('Feed, Inbox, Explore, Create, as words, in that order: no "You", and Games leads the places below', () => {
     // "You" is still a section (`/sections` lists it, and a profile knows where it is); the sidebar does not name it.
-    expect(SECTIONS.map((s) => s.id)).toEqual(['front', 'explore', 'games', 'inbox', 'you']);
-    expect(SIDEBAR_SECTIONS.map((s) => s.id)).toEqual(['front', 'explore', 'games', 'inbox']);
+    // Games is a section too, but the sidebar lists it first among the places (owner, 2026-12-02).
+    expect(SECTIONS.map((s) => s.id)).toEqual(['front', 'inbox', 'explore', 'create', 'games', 'you']);
+    expect(SIDEBAR_SECTIONS.map((s) => s.id)).toEqual(['front', 'inbox', 'explore', 'create']);
     const out = html();
     const nav = /<nav class="site-sidebar__sections" aria-label="Sections">([\s\S]*?)<\/nav>/.exec(out)![1]!;
     const labels = [...nav.matchAll(/<a [^>]*>([^<]+)</g)].map((m) => m[1]);
-    expect(labels).toEqual(['Feed', 'Explore', 'Games', 'Inbox']);
+    expect(labels).toEqual(['Feed', 'Inbox', 'Explore', 'Create']);
     // Nothing in the sidebar's lists is current on a profile: the account row is.
     expect(/<nav class="site-sidebar__sections"[\s\S]*?<\/nav>/.exec(html('/u/rmh'))![0]).not.toContain('aria-current');
   });
 
-  it('signed out, the account row is Sign in and the way to every section', () => {
+  it('signed out, the account row is just Sign in: "All sections" is the last tab of Explore', () => {
     const row = /<div class="site-sidebar__account">([\s\S]*?)<\/div>/.exec(html())![1]!;
     expect(row).toMatch(/<a [^>]*href="\/login"[^>]*>Sign in<\/a>/);
-    expect(row).toMatch(/href="\/sections"/);
+    expect(row).not.toMatch(/href="\/sections"/);
   });
 
   it('knows the viewer\'s own pages from anyone else\'s', () => {
@@ -196,9 +208,11 @@ describe('the sidebar lists the sections as words, and "You" is the account row 
     const out = html('/library');
     const nav = /<nav class="site-sidebar__more" aria-label="More places">([\s\S]*?)<\/nav>/.exec(out)![1]!;
     const hrefs = [...nav.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
-    for (const href of ['/create', '/library', '/communities', '/store']) expect(hrefs).toContain(href);
-    // Nothing the five words already lead to, and nothing that needs an account or an admin when signed out.
-    for (const href of ['/', '/explore', '/games', '/messages', '/admin']) expect(hrefs).not.toContain(href);
+    for (const href of ['/games', '/library', '/communities', '/store', '/rmexchange']) expect(hrefs).toContain(href);
+    // Games leads the places (owner, 2026-12-02).
+    expect(hrefs[0]).toBe('/games');
+    // Nothing the four words already lead to, and nothing that needs an account or an admin when signed out.
+    for (const href of ['/', '/explore', '/create', '/messages', '/admin']) expect(hrefs).not.toContain(href);
     expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
     expect(nav).not.toMatch(/<svg/);
   });
@@ -210,22 +224,23 @@ describe('the sidebar lists the sections as words, and "You" is the account row 
     expect(/href="\/explore"[^>]*aria-current="page"/.test(nav)).toBe(true);
   });
 
-  it('puts the primary button, no icons beside the words, and no top bar anywhere', () => {
+  // The one top bar is the Editions bar (owner, 2026-12-05: "copy shopify 1:1"), as shopify.com/editions sets its own.
+  it('puts no icons beside the words, no sidebar button (it moved to the margin), and only the Editions bar on top', () => {
     const out = html();
     const nav = /<nav class="site-sidebar__sections" aria-label="Sections">([\s\S]*?)<\/nav>/.exec(out)![1]!;
     expect(nav).not.toContain('<svg');
-    expect(out).toContain('Write a post');
-    expect(out).not.toContain('<header');
+    expect(out).toContain('site-margin__actions');
+    expect(out).not.toMatch(/<a [^>]*data-variant="\w+"[^>]*>Write a post/);
+    expect(out.match(/<header/g) ?? []).toHaveLength(1);
+    expect(out).toContain('<header class="ed-bar">');
   });
 
-  it('the sidebar button is the primary only where the page has none of its own (R4)', () => {
-    const write = (path: string) => /<a [^>]*data-variant="(\w+)"[^>]*>Write a post/.exec(html(path))?.[1];
-    expect(write('/')).toBe('default');
-    expect(write('/u/rmh/post/abc')).toBe('default');
-    expect(write('/explore')).toBe('primary');
-    expect(write('/u/rmh')).toBe('primary');
+  it('knows which pages own the primary button (R4)', () => {
     expect(pageOwnsPrimary('/u/rmh/post/abc')).toBe(true);
     expect(pageOwnsPrimary('/u/rmh')).toBe(false);
+    expect(pageOwnsPrimary('/news/some-headline-abc1234')).toBe(true);
+    expect(pageOwnsPrimary('/news')).toBe(false);
+    expect(pageOwnsPrimary('/news/stories/a-story')).toBe(false);
   });
 
   it('maps paths to sections', () => {

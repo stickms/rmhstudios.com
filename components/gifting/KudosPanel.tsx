@@ -5,22 +5,23 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { formatDistanceToNow } from 'date-fns';
 import { toast } from '@/lib/toast';
 import { Heart, Trash2 } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { apiJson } from '@/components/wallet/api';
 import { KUDOS_REASON_MAX, type KudosPage } from '@/lib/gifting/kudos';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
-export default function KudosPanel({ ownerId, isOwner }: { ownerId: string; isOwner: boolean }) {
+import { Handle } from '@/components/ui/handle';
+export default function KudosPanel({ ownerId, isOwner }: { ownerId: string; isOwner: boolean }) { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('f-gifting');
   const { data: session } = useSession();
   const me = session?.user?.id ?? null;
@@ -80,51 +81,41 @@ export default function KudosPanel({ ownerId, isOwner }: { ownerId: string; isOw
     if (next) setPage({ ...next, total: page.total, kudos: [...page.kudos, ...next.kudos] });
   }
 
+  // A signed-in visitor on someone else's profile can usually give kudos, so the form (disabled) holds its place while
+  // the notes load; only the list is a skeleton. It used to be one spinner for both.
   if (!page) {
     return (
-      <div className="flex justify-center py-12">
-        <Spinner />
+      <div className="space-y-3 p-4">
+        {me && !isOwner ? <KudosForm draft="" busy={false} disabled /> : null}
+        <ul
+          className="space-y-2"
+          role="status"
+          aria-label={t('kudos-loading', { defaultValue: 'Loading kudos…' })}
+        >
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="flex items-start gap-3 rounded-site-sm p-3" aria-hidden>
+              <Skeleton className="size-8 shrink-0 rounded-full" />
+              <div className="min-w-0 flex-1">
+                <SkeletonText variant="t-body" widths={['70%']} />
+                <SkeletonText variant="t-meta" widths={['35%']} className="mt-0.5" />
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }
 
   return (
-    <div className={cn('space-y-3 p-4', arrival)}>
+    <div className="space-y-3 p-4">
       {page.canGive ? (
-        <div className="space-y-2 p-3">
-          <Textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value.slice(0, KUDOS_REASON_MAX))}
-            rows={2}
-            placeholder={t('kudos-placeholder', {
-              defaultValue: 'Thanks for… (helped me with my chart)',
-            })}
-            aria-label={t('kudos-placeholder', {
-              defaultValue: 'Thanks for… (helped me with my chart)',
-            })}
-          />
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-site-text-muted">
-              {t('kudos-note', { defaultValue: 'Free, one per person per day.' })}
-            </p>
-            <Button
-              variant="default"
-              size="sm"
-              loading={busy}
-              disabled={draft.trim().length < 3}
-              onClick={give}
-            >
-              <Heart />
-              {t('kudos-give', { defaultValue: 'Give kudos' })}
-            </Button>
-          </div>
-        </div>
+        <KudosForm draft={draft} onDraft={setDraft} busy={busy} onGive={give} />
       ) : null}
 
       {page.kudos.length === 0 ? (
-        <EmptyState icon={Heart} title={t('kudos-empty', { defaultValue: 'No kudos yet' })} />
+        <EmptyState className={arrival} icon={Heart} title={t('kudos-empty', { defaultValue: 'No kudos yet' })} />
       ) : (
-        <ul className="space-y-2">
+        <ul className={cn('space-y-2', arrival)}>
           {page.kudos.map((k) => (
             <li
               key={k.id}
@@ -145,12 +136,12 @@ export default function KudosPanel({ ownerId, isOwner }: { ownerId: string; isOw
                       params={{ userid: k.from.handle }}
                       className="hover:underline"
                     >
-                      @{k.from.handle}
+                      <Handle handle={k.from.handle} />
                     </Link>
                   ) : (
                     (k.from.name ?? '')
                   )}{' '}
-                  · {formatDistanceToNow(new Date(k.createdAt), { addSuffix: true })}
+                  · {fmt.relative(new Date(k.createdAt))}
                 </p>
               </div>
               {isOwner || k.from.id === me ? (
@@ -171,6 +162,54 @@ export default function KudosPanel({ ownerId, isOwner }: { ownerId: string; isOw
           {t('kudos-more', { defaultValue: 'Show more' })}
         </Button>
       ) : null}
+    </div>
+  );
+}
+
+/** The give-kudos form; drawn disabled while the notes load. */
+function KudosForm({
+  draft,
+  onDraft,
+  busy,
+  onGive,
+  disabled,
+}: {
+  draft: string;
+  onDraft?: (v: string) => void;
+  busy: boolean;
+  onGive?: () => void;
+  disabled?: boolean;
+}) {
+  const { t } = useTranslation('f-gifting');
+  return (
+    <div className="space-y-2 p-3">
+      <Textarea
+        value={draft}
+        disabled={disabled}
+        onChange={(e) => onDraft?.(e.target.value.slice(0, KUDOS_REASON_MAX))}
+        rows={2}
+        placeholder={t('kudos-placeholder', {
+          defaultValue: 'Thanks for… (helped me with my chart)',
+        })}
+        aria-label={t('kudos-placeholder', {
+          defaultValue: 'Thanks for… (helped me with my chart)',
+        })}
+      />
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-site-text-muted">
+          {t('kudos-note', { defaultValue: 'Free, one per person per day.' })}
+        </p>
+        <Button
+          variant="default"
+          size="sm"
+          loading={busy}
+          disabled={disabled || draft.trim().length < 3}
+          onClick={onGive}
+        >
+          <Heart />
+          {t('kudos-give', { defaultValue: 'Give kudos' })}
+        </Button>
+      </div>
     </div>
   );
 }

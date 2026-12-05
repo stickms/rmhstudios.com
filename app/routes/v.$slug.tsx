@@ -62,6 +62,11 @@ import { useSession } from '@/components/Providers';
 import { VibePostComposer } from '@/components/rmhvibe/VibePostComposer';
 import { AdminModerateButton } from '@/components/moderation/moderation-ui';
 import { VIBE_REMOVED_STATUS } from '@/lib/rmhvibe/vibe-status';
+import { formatDateTime } from '@/lib/core/format';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { IconButton } from '@/components/ui/icon-button';
+import { Textarea } from '@/components/ui/textarea';
+import { orFallback } from '@/lib/errors/settle';
 
 // Background-build polling cadence + guards (see the generating-status effect).
 const MAX_COLLECTED_ERRORS = 3;
@@ -155,6 +160,7 @@ export const Route = createFileRoute('/v/$slug')({
 
 function VibeViewer() {
   const { t } = useTranslation('pages');
+  const { locale } = useLocaleFormat();
   const {
     id: pageId,
     slug,
@@ -657,7 +663,7 @@ function VibeViewer() {
   async function handlePost() {
     let versionId = activeVersionId;
     if (!versionId) {
-      const list = versions ?? (await fetchVibeVersions({ data: slug }).catch(() => null));
+      const list = versions ?? (await orFallback(fetchVibeVersions({ data: slug }), null, { source: 'route:vibe-versions' }));
       versionId = list && list.length ? list[list.length - 1].id : null;
     }
     if (!versionId) return;
@@ -720,14 +726,7 @@ function VibeViewer() {
             {copied ? <Check size={17} /> : <Share2 size={16} />}
           </button>
           {session && (
-            <button
-              type="button"
-              onClick={() => void handlePost()}
-              aria-label={t('post-vibe', { defaultValue: 'Post to the feed' })}
-              className="vibe-toolbar__icon"
-            >
-              <Send size={16} />
-            </button>
+            <IconButton icon={Send} label={t('post-vibe', { defaultValue: 'Post to the feed' })} size="icon-sm" onClick={() => void handlePost()} />
           )}
           <button
             type="button"
@@ -763,16 +762,7 @@ function VibeViewer() {
             </button>
           )}
           {pageErrors.length > 0 && (
-            <button
-              type="button"
-              onClick={handleFix}
-              disabled={busy}
-              aria-label={t('fix-it', { defaultValue: 'Fix it' })}
-              title={pageErrors[pageErrors.length - 1]}
-              className="vibe-toolbar__icon"
-            >
-              <Wrench size={17} />
-            </button>
+            <IconButton icon={Wrench} label={t('fix-it', { defaultValue: 'Fix it' })} size="icon-sm" onClick={handleFix} disabled={busy} />
           )}
           <button type="button" onClick={() => setPanelOpen((v) => !v)} className="vibe-toolbar__cta">
             {canEdit ? <Pencil size={15} /> : <GitFork size={15} />}
@@ -847,14 +837,7 @@ function VibeViewer() {
               <p className="vibe-panel__title">
                 {t('version-history', { defaultValue: 'Version history' })}
               </p>
-              <button
-                type="button"
-                onClick={() => setHistoryOpen(false)}
-                aria-label={t('close-history', { defaultValue: 'Close history' })}
-                className="vibe-panel__close"
-              >
-                <X size={16} />
-              </button>
+              <IconButton icon={X} label={t('close-history', { defaultValue: 'Close history' })} size="icon-sm" onClick={() => setHistoryOpen(false)} />
             </div>
 
             <div className={cn('vibe-history__list flex-1 overflow-y-auto', versionsArrival)}>
@@ -898,7 +881,7 @@ function VibeViewer() {
                               </span>
                             )}
                           </span>
-                          <time className="vibe-history__time">{formatVersionDate(v.createdAt)}</time>
+                          <time className="vibe-history__time">{formatVersionDate(v.createdAt, locale)}</time>
                         </div>
                         <p className="vibe-history__prompt">{v.title || v.prompt}</p>
                       </button>
@@ -931,14 +914,7 @@ function VibeViewer() {
               </p>
               <div className="flex items-center gap-2">
                 <ModelSelect value={model} onChange={setModel} disabled={busy} />
-                <button
-                  type="button"
-                  onClick={() => setPanelOpen(false)}
-                  aria-label={t('close', { defaultValue: 'Close' })}
-                  className="vibe-panel__close"
-                >
-                  <X size={16} />
-                </button>
+                <IconButton icon={X} label={t('close', { defaultValue: 'Close' })} size="icon-sm" onClick={() => setPanelOpen(false)} />
               </div>
             </div>
 
@@ -962,35 +938,28 @@ function VibeViewer() {
                       })
                     : t('editing-element', { defaultValue: 'Editing: {{tag}}', tag: selection.tag })}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setSelection(null)}
-                  aria-label={t('remove-selection', { defaultValue: 'Remove selection' })}
-                  className="vibe-panel__close"
-                >
-                  <X size={14} />
-                </button>
+                <IconButton icon={X} label={t('remove-selection', { defaultValue: 'Remove selection' })} size="icon-sm" onClick={() => setSelection(null)} />
               </div>
             )}
 
             <div className="flex items-end gap-2">
-              <textarea
-                ref={inputRef}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    void handleCustomize();
-                  }
-                }}
-                rows={2}
-                placeholder={t('customize-placeholder', {
-                  defaultValue: 'Make it darker, add a pricing section, more neon…',
-                })}
-                disabled={busy}
-                className="vibe-panel__input min-h-11 flex-1"
-              />
+              <Textarea aria-label={t('field-prompt', { defaultValue: 'Describe the change' })}
+        ref={inputRef}
+        value={prompt}
+        onChange={(e) => setPrompt(e.target.value)}
+        onKeyDown={(e) => {
+         if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          void handleCustomize();
+         }
+        }}
+        rows={2}
+        placeholder={t('customize-placeholder', {
+         defaultValue: 'Make it darker, add a pricing section, more neon…',
+        })}
+        disabled={busy}
+        className="min-h-11 flex-1"
+       />
               <button
                 type="button"
                 onClick={() => void handleCustomize()}
@@ -1016,10 +985,10 @@ function VibeViewer() {
 }
 
 /** Compact, locale-aware "Jun 13, 2026, 2:41 PM" style stamp for a version. */
-function formatVersionDate(iso: string): string {
+function formatVersionDate(iso: string, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString(undefined, {
+  return formatDateTime(d, locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

@@ -8,12 +8,10 @@ import { useSession } from '@/components/Providers';
 import { ListingForm } from '@/components/homes/ListingForm';
 import type { Listing } from '@/lib/homes/types';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
-import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { api } from '@/lib/contract/client';
 import { getHomeListingApi } from '@/lib/homes/homes.contract';
 import { useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/_site/homes/submit')({
   head: () => ({ meta: [{ title: 'RMHHomes — Post a listing' }] }),
@@ -26,7 +24,8 @@ function HomesSubmitPage() {
   const { data: session, isPending } = useSession();
   const { edit: editId } = Route.useSearch();
   const [listing, setListing] = useState<Listing | null>(null);
-  const [loading, setLoading] = useState(false);
+  // Editing starts loading: false here showed "You can only edit your own listings." for a frame before the fetch.
+  const [loading, setLoading] = useState(Boolean(editId));
   const arrival = useArrival(!isPending);
   const listingArrival = useArrival(!(Boolean(editId) && loading));
 
@@ -48,19 +47,13 @@ function HomesSubmitPage() {
   const isEditing = Boolean(editId);
   const title = isEditing ? 'Edit listing' : 'Post a listing';
 
-  if (isPending) {
-    return (
-      <PageLayout title={title} backTo="/homes" wide>
-        <div className="grid place-items-center py-24 text-site-text-muted">
-          <Spinner />
-        </div>
-      </PageLayout>
-    );
-  }
+  // A new listing needs no data, so the form renders while the session resolves; an edit renders the same form,
+  // disabled, until its listing arrives (it used to be a spinner in place of the whole form, twice).
+  const formPending = isPending || (isEditing && loading);
 
-  if (!session) {
+  if (!isPending && !session) {
     return (
-      <PageLayout title={title} backTo="/homes" wide>
+      <PageLayout title={title} backTo="/homes">
         {/* The sentence is still untranslated English, exactly as it was — this
             whole route has no `useTranslation`, and minting a key here means
             landing it in all 16 catalogs to keep the parity gate green. Left as
@@ -77,18 +70,19 @@ function HomesSubmitPage() {
   }
 
   return (
-    <PageLayout title={title} backTo="/homes" backLabel="Back to browse" wide>
-      <div className={cn('w-full max-w-2xl', arrival)}>
-        {isEditing && loading ? (
-          <div className="grid place-items-center py-20 text-site-text-muted">
-            <Spinner />
-          </div>
-        ) : isEditing && !listing ? (
+    <PageLayout title={title} backTo="/homes" backLabel="Back to browse">
+      <div className="w-full max-w-2xl">
+        {isEditing && !formPending && !listing ? (
           <EmptyState className={listingArrival} title="You can only edit your own listings." />
         ) : (
-          <div className={listingArrival}>
-            <ListingForm listing={listing ?? undefined} />
-          </div>
+          <fieldset
+            disabled={formPending}
+            aria-busy={formPending || undefined}
+            className="m-0 min-w-0 border-0 p-0"
+          >
+            {/* Keyed so the form takes the listing's values when it lands (its fields read them once). */}
+            <ListingForm key={listing?.id ?? 'new'} listing={listing ?? undefined} />
+          </fieldset>
         )}
       </div>
     </PageLayout>

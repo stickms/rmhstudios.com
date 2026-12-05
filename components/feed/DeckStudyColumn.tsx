@@ -1,13 +1,15 @@
-/* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
 import { useEffect, useState, useCallback, useRef } from'react';
 import { toast } from '@/lib/toast';
 import { Link, useNavigate } from'@tanstack/react-router';
-import { Loader2, ArrowLeft, Plus, Trash2, RotateCcw, GraduationCap, Check } from'lucide-react';
+import { ArrowLeft, Plus, Trash2, RotateCcw, GraduationCap } from'lucide-react';
 import { Spinner } from'@/components/ui/spinner';
 import { Button } from'@/components/ui/button';
 import { EmptyState } from'@/components/ui/empty-state';
 import { useConfirm } from'@/components/ui/confirm-dialog';
 import { useTranslation } from'react-i18next';
+import { lazy, Suspense } from 'react';
+import { Flag } from 'lucide-react';
+import { deckGradeLabels } from '@/components/feed/deck-grade-labels';
 import { api } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
 import { reviewCardApi } from '@/lib/study/decks.contract';
@@ -18,26 +20,66 @@ import {
  getDeckApi,
 } from '@/lib/study/decks.contract';
 import { useArrival } from '@/components/ui/arrive';
+import { EditDeckLink } from '@/components/study/EditDeckLink';
+import { DeckUpdatesLine } from '@/components/study/DeckUpdatesLine';
+import type { UpdatesSummary } from '@/lib/study/deck-sync';
+import { ExportMenu } from '@/components/study/ExportMenu';
+import { DeckPageFolderMenu } from '@/components/study/MoveToFolderMenu';
+import { DeckStatsSummary } from '@/components/study/DeckStatsSummary';
+import { DeckPace } from '@/components/study/DeckPace';
+import { DeckRatingBlock } from '@/components/study/DeckRating';
+import type { RatingDisplay } from '@/lib/study/deck-ratings';
+import { ListenControls } from '@/components/study/ListenControls';
+import { useCardListen } from '@/components/study/useCardListen';
+import { useReviewKeys } from '@/components/study/useReviewKeys';
+import { PracticeTestLink } from '@/components/study/PracticeTestLink';
+import { TestHistory } from '@/components/study/TestHistory';
+import { CardForm, type CardFormValue } from '@/components/study/CardForm';
+import { CardPicture, usePreloadPicture } from '@/components/study/CardPicture';
+import { ClozeText } from '@/components/study/ClozeText';
+import { OcclusionReview } from '@/components/study/OcclusionReview';
+import { DeckCardList } from '@/components/study/DeckCardList';
+import { DeckEditors, DeckInvitationLine } from '@/components/study/DeckEditors';
+import type { DeckInvitation } from '@/lib/study/deck-editors';
+import type { DeckRole } from '@/lib/study/deck-access';
+import { isReverseCard } from '@/lib/study/card-types';
+import type { DeckCard as Card } from '@/lib/study.server';
+import { IconButton } from '@/components/ui/icon-button';
+// s12-16 member-reports: the dialog carries a zod schema, so it loads only when a member opens it.
+const ReportDialog = lazy(() =>
+ import('@/components/moderation/ReportDialog').then((m) => ({ default: m.ReportDialog })),
+);
 
-interface Card {
- id: string;
- front: string;
- back: string;
-}
 interface Deck {
  id: string;
  title: string;
  description: string | null;
  isPublic: boolean;
+ /** A moderator took this deck down (only its owner and editors load it). */
+ removedByModerator?: boolean;
  isOwner: boolean;
+ /** `owner`, `editor` (an accepted editor: cards and study, nothing of the settings) or null (s11-10). */
+ role?: DeckRole | null;
+ /** A copy of another member's deck: it takes no editors. */
+ isCopy?: boolean;
  cardCount: number;
+ /** The owner's private folder (owner only). */
+ folderId?: string | null;
+ /** The languages the fronts and backs are written in, for Listen (s11-17); absent or null: the site's. */
+ frontLang?: string | null;
+ backLang?: string | null;
+ /** A public deck's owner and its number of editors, no names. */
+ byline?: { owner: { name: string; handle: string | null }; editors: number };
+ /** A public deck's ratings and copies (s12-08): the aggregate only. */
+ rating?: RatingDisplay;
+ copyCount?: number;
 }
 
-const GRADES: { grade: number; label: string; cls: string }[] = [
- { grade: 0, label:'Again', cls:'text-site-danger'},
- { grade: 1, label:'Hard', cls:'text-site-warning'},
- { grade: 2, label:'Good', cls:'text-site-accent'},
- { grade: 3, label:'Easy', cls:'text-site-success'},
+const GRADES: { grade: number; cls: string }[] = [
+ { grade: 0, cls:'text-site-danger'},
+ { grade: 1, cls:'text-site-warning'},
+ { grade: 2, cls:'text-site-accent'},
+ { grade: 3, cls:'text-site-success'},
 ];
 
 export function DeckStudyColumn({
@@ -50,9 +92,20 @@ export function DeckStudyColumn({
  * private for this viewer; `undefined`means no loader supplied one → the
  * column fetches on mount.
  */
- initialData?: { deck: Deck; cards: Card[]; dueCount: number; signedIn: boolean } | null;
+ initialData?: {
+ deck: Deck;
+ cards: Card[];
+ reviewCount: number;
+ dueCount: number;
+ signedIn: boolean;
+ updates?: UpdatesSummary | null;
+ invitation?: DeckInvitation;
+ } | null;
 }) {
  const { t } = useTranslation('feed');
+ const { t: ts } = useTranslation('flashcard-types');
+ const gradeLabels = deckGradeLabels(t);
+ const [reporting, setReporting] = useState(false);
  const confirm = useConfirm();
  const navigate = useNavigate();
  // Seed from the loader when it ran (even a `null`result is a resolved
@@ -61,7 +114,13 @@ export function DeckStudyColumn({
  const [deck, setDeck] = useState<Deck | null>(initialData?.deck ?? null);
  const [cards, setCards] = useState<Card[]>(initialData?.cards ?? []);
  const [dueCount, setDueCount] = useState(initialData?.dueCount ?? 0);
+ // Cards a member studies: the authored ones plus the generated reverse and cloze cards.
+ const [reviewCount, setReviewCount] = useState(initialData?.reviewCount ?? 0);
  const [signedIn, setSignedIn] = useState(initialData?.signedIn ?? false);
+ // What the author of the original changed (owner of a copy only).
+ const [updates, setUpdates] = useState<UpdatesSummary | null>(initialData?.updates ?? null);
+ // The viewer's open invitation to edit this deck (s11-10).
+ const [invitation, setInvitation] = useState<DeckInvitation | null>(initialData?.invitation ?? null);
  const [loading, setLoading] = useState(initialData === undefined);
  const [notFound, setNotFound] = useState(initialData === null);
 
@@ -83,10 +142,21 @@ export function DeckStudyColumn({
  setQueue(null);
  };
 
- // Add card
- const [front, setFront] = useState('');
- const [back, setBack] = useState('');
- const [adding, setAdding] = useState(false);
+ // Listen (s11-17): off, it starts nothing and this review is exactly as before. On, each side is said in the
+ // deck's language for it and the answer is shown by itself after the member's delay; it never grades.
+ const listenCard = queue?.[idx] ?? null;
+ const listen = useCardListen({
+ card: listenCard,
+ deck: { frontLang: deck?.frontLang ?? null, backLang: deck?.backLang ?? null },
+ revealed,
+ onReveal: () => setRevealed(true),
+ });
+ // Keys while Listening, for a review with the eyes off the screen: Space or Enter shows the answer, 1-4 grade it
+ // (Again to Easy), `a` plays the side again. Not bound at all when Listen is off.
+ const keysRef = useReviewKeys();
+ const lastKeyRef = useRef('');
+ const lastKeyAtRef = useRef(0);
+
  // Steel M9: a deck fetched here replaces the spinner; the loader's is there on first paint.
  const arrival = useArrival(!loading);
 
@@ -96,7 +166,10 @@ export function DeckStudyColumn({
  setDeck(data.deck);
  setCards(data.cards ?? []);
  setDueCount(data.dueCount ?? 0);
+ setReviewCount(data.reviewCount ?? 0);
  setSignedIn(!!data.signedIn);
+ setUpdates(data.updates ?? null);
+ setInvitation(data.invitation ?? null);
  } catch (err) {
  // 404 is the not-found state; any other failure leaves the page as it was.
  if (err instanceof HttpError && err.status === 404) setNotFound(true);
@@ -117,6 +190,9 @@ export function DeckStudyColumn({
  active = false;
  };
  }, [load]);
+
+ // The review fetches the next card's picture ahead of time (that card's only, never the whole deck's).
+ usePreloadPicture(queue?.[idx + 1]?.frontImage);
 
  async function startReview() {
  if (startingReview) return;
@@ -167,21 +243,16 @@ export function DeckStudyColumn({
  }
  }
 
- async function addCard() {
- if (!front.trim() || !back.trim()) return;
- setAdding(true);
+ async function addCard(card: CardFormValue): Promise<boolean> {
  try {
- const data = await api(addDeckCardApi, {
- params: { id: deckId },
- body: { front: front.trim(), back: back.trim() },
- });
+ const data = await api(addDeckCardApi, { params: { id: deckId }, body: card });
  setCards((c) => [...c, data.card]);
- setFront('');
- setBack('');
+ // A reversible or cloze card adds generated cards: the review and due counts move with it.
+ void load();
+ return true;
  } catch {
- /* the draft stays in the fields so it can be resent */
- } finally {
- setAdding(false);
+ /* the draft stays in the form so it can be resent */
+ return false;
  }
  }
 
@@ -222,9 +293,64 @@ export function DeckStudyColumn({
  );
  }
 
+ // The owner and an accepted editor may edit the cards (s11-10); everything else of the deck's settings stays the owner's.
+ const role: DeckRole | null = deck.role ?? (deck.isOwner ? 'owner' : null);
+ const canEdit = role !== null;
+
+ // A member who has only been invited to edit a private deck reads the invitation and nothing else of it.
+ if (invitation && role === null && !deck.isPublic) {
+ return (
+ <div className={arrival}>
+ <header className="surface-chrome site-sticky-chrome flex items-center gap-3 px-4 py-3">
+ <Link to="/study"className="text-site-text-muted hover:text-site-text"aria-label={t('back-to-decks', { defaultValue:'Back to decks'})}>
+ <ArrowLeft className="h-5 w-5"/>
+ </Link>
+ <h1 dir="auto" className="truncate text-lg font-semibold text-site-text">{deck.title}</h1>
+ </header>
+ <div className="p-4">
+ <DeckInvitationLine
+ invitation={invitation}
+ onAnswered={(accepted) => {
+ if (accepted) void load();
+ else navigate({ to:'/study'});
+ }}
+ />
+ </div>
+ </div>
+ );
+ }
+
  // Review mode
  if (queue && queue.length > 0) {
  const card = queue[idx];
+ keysRef.current = listen.on
+ ? (e) => {
+ const afterG = lastKeyRef.current === 'g' && e.timeStamp - lastKeyAtRef.current < 1500;
+ lastKeyRef.current = e.key;
+ lastKeyAtRef.current = e.timeStamp;
+ if (e.metaKey || e.ctrlKey || e.altKey) return;
+ const el = e.target as HTMLElement | null;
+ const tag = el?.tagName;
+ if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
+ if (e.key === 'a' && !afterG) {
+ e.preventDefault();
+ listen.replay();
+ return;
+ }
+ if (!revealed) {
+ if ((e.key === ' ' || e.key === 'Enter') && tag !== 'BUTTON' && tag !== 'A') {
+ e.preventDefault();
+ setRevealed(true);
+ }
+ return;
+ }
+ const n = Number(e.key);
+ if (n >= 1 && n <= 4 && !reviewBusy) {
+ e.preventDefault();
+ void grade(n - 1);
+ }
+ }
+ : null;
  return (
  <div>
  <header className="surface-chrome site-sticky-chrome flex items-center gap-3 px-4 py-3">
@@ -240,12 +366,33 @@ export function DeckStudyColumn({
  </span>
  </header>
  <div className="p-4">
- <div className="flex min-h-64 flex-col items-center justify-center rounded-site relative p-8 text-center">
+ <ListenControls listen={listen} />
+ <div className="flex min-h-64 flex-col items-center justify-center relative py-8 text-center">
+ {isReverseCard(card) && <p className="t-meta mb-2">{ts('reverse-label', { defaultValue:'Reverse'})}</p>}
+ {card.kind === 'occlusion' && card.occlusionReview && card.frontImage ? (
+ <OcclusionReview image={card.frontImage} prompt={card.front} data={card.occlusionReview} revealed={revealed}/>
+ ) : card.clozeIndex !== null ? (
+ <>
+ <ClozeText text={card.front} index={card.clozeIndex} reveal={false} className="text-lg text-site-text"/>
+ {revealed && (
+ <>
+ <div className="my-4 h-px w-16 bg-site-border"/>
+ <ClozeText text={card.front} index={card.clozeIndex} reveal className="text-site-text"/>
+ {card.backImage && <CardPicture image={card.backImage} eager className="mt-4"/>}
+ </>
+ )}
+ </>
+ ) : (
+ <>
+ {card.frontImage && <CardPicture image={card.frontImage} eager className="mb-4"/>}
  <p className="text-lg font-semibold text-site-text">{card.front}</p>
  {revealed && (
  <>
  <div className="my-4 h-px w-16 bg-site-border"/>
+ {card.backImage && <CardPicture image={card.backImage} eager className="mb-4"/>}
  <p className="whitespace-pre-wrap text-site-text-muted">{card.back}</p>
+ </>
+ )}
  </>
  )}
  </div>
@@ -259,7 +406,7 @@ export function DeckStudyColumn({
  onClick={() => grade(g.grade)}
  className={`flex-col ${g.cls}`}
  >
- {t(`grade-${g.grade}`, { defaultValue: g.label })}
+ {gradeLabels[g.grade]}
  </Button>
  ))}
  </div>
@@ -282,28 +429,75 @@ export function DeckStudyColumn({
  <div className="min-w-0 flex-1">
  <h1 className="truncate text-lg font-semibold text-site-text">{deck.title}</h1>
  {deck.description && (
- <p className="truncate text-xs text-site-text-muted">{deck.description}</p>
+ <p dir="auto" className="truncate text-xs text-site-text-muted">{deck.description}</p>
+ )}
+ {deck.byline && (
+ <p className="t-meta truncate">
+ {t('byline', { ns:'deck-coeditors', defaultValue:'By'})}{' '}
+ <bdi dir="auto">{deck.byline.owner.name}</bdi>
+ {deck.byline.editors > 0 &&
+ ` ${t('byline-editors', {
+ ns:'deck-coeditors',
+ count: deck.byline.editors,
+ defaultValue_one:'with {{count}} editor',
+ defaultValue:'with {{count}} editors',
+ })}`}
+ </p>
  )}
  </div>
+ {canEdit && <EditDeckLink deckId={deckId} />}
+ {deck.isOwner && <DeckPageFolderMenu deckId={deckId} folderId={deck.folderId ?? null} onMoved={() => void load()} />}
+ {/* Anyone may export a public deck; the owner exports from the editor. */}
+ {!canEdit && cards.length > 0 && (
+ <ExportMenu deck={{ title: deck.title, description: deck.description ?? null, cards }} />
+ )}
+ {signedIn && !canEdit && deck.isPublic && (
+ <IconButton icon={Flag} label={t('report-deck', { ns: 'member-reports', defaultValue: 'Report this deck'})} size="icon-sm" onClick={() => setReporting(true)} />
+ )}
  {deck.isOwner && (
- <button
- onClick={deleteDeck}
- className="text-site-text-muted hover:text-site-danger"
- title={t('delete-deck', { defaultValue:'Delete deck'})}
- aria-label={t('delete-deck', { defaultValue:'Delete deck'})}
- >
- <Trash2 className="h-4 w-4"/>
- </button>
+ <IconButton icon={Trash2} label={t('delete-deck', { defaultValue:'Delete deck'})} size="icon-sm" onClick={deleteDeck} />
  )}
  </header>
 
  <div className="space-y-4 p-4">
+ {deck.removedByModerator && (
+ <p className="t-body border-b border-site-border pb-3 text-site-text-muted">
+ {t('removed-deck', { ns: 'member-reports', defaultValue: 'Removed by a moderator. It is private and cannot be made public again; you can still study it.'})}
+ </p>
+ )}
+ {reporting && (
+ <Suspense fallback={null}>
+ <ReportDialog open onOpenChange={setReporting} entityType="study-deck" entityId={deckId}/>
+ </Suspense>
+ )}
+ {invitation && role === null && (
+ <DeckInvitationLine
+ invitation={invitation}
+ onAnswered={(accepted) => {
+ if (accepted) void load();
+ else setInvitation(null);
+ }}
+ />
+ )}
+ {deck.isPublic && deck.rating && (
+ <DeckRatingBlock
+ deckId={deckId}
+ rating={deck.rating}
+ copyCount={deck.copyCount ?? 0}
+ viewerCanRate={signedIn && role === null}
+ />
+ )}
+ {role === 'owner' && !deck.isCopy && <DeckEditors deckId={deckId} perspective="owner"/>}
+ {role === 'editor' && <DeckEditors deckId={deckId} perspective="editor"onLeft={() => navigate({ to:'/study'})} />}
+ {deck.isOwner && updates && <DeckUpdatesLine deckId={deckId} summary={updates} onChanged={() => void load()} />}
+ {signedIn && <DeckStatsSummary deckId={deckId} />}
+ {deck.isOwner && <DeckPace deckId={deckId} />}
  {signedIn && (
  <div>
  <Button
  variant="default"
  className="w-full gap-2"
- disabled={cards.length === 0}
+ disabled={reviewCount === 0}
  loading={startingReview}
  onClick={startReview}
  >
@@ -318,44 +512,15 @@ export function DeckStudyColumn({
  </div>
  )}
 
- {deck.isOwner && (
- <div className={`rounded-site relative p-4`}>
+ {cards.length > 0 && <PracticeTestLink deckId={deckId} />}
+ {signedIn && <TestHistory deckId={deckId} />}
+
+ {canEdit && (
+ <div className="relative py-4">
  <p className="mb-2 flex items-center gap-1.5 site-section-label">
  <Plus className="h-3.5 w-3.5"/> {t('add-a-card', { defaultValue:'Add a card'})}
  </p>
- <div className="space-y-2">
- <input
- value={front}
- onChange={(e) => setFront(e.target.value)}
- placeholder={t('front-placeholder', { defaultValue:'Front (question)'})}
- maxLength={500}
- className="surface-field border w-full rounded-site-sm px-3 py-2 text-sm text-site-text outline-none focus:border-site-accent"
- />
- <textarea
- value={back}
- onChange={(e) => setBack(e.target.value)}
- placeholder={t('back-placeholder', { defaultValue:'Back (answer)'})}
- maxLength={500}
- rows={2}
- className="surface-field border w-full resize-none rounded-site-sm px-3 py-2 text-sm text-site-text outline-none focus:border-site-accent"
- />
- <div className="flex justify-end">
- <Button
- size="sm"
- variant="default"
- disabled={adding || !front.trim() || !back.trim()}
- onClick={addCard}
- className="gap-1"
- >
- {adding ? (
- <Loader2 className="h-3.5 w-3.5 animate-spin"/>
- ) : (
- <Check className="h-3.5 w-3.5"/>
- )}{''}
- {t('add', { defaultValue:'Add'})}
- </Button>
- </div>
- </div>
+ <CardForm submitLabel={t('add', { defaultValue:'Add'})} resetOnSave allowSound={deck.isOwner} onSubmit={addCard}/>
  </div>
  )}
 
@@ -364,17 +529,10 @@ export function DeckStudyColumn({
  <RotateCcw className="h-3.5 w-3.5"/>{''}
  {t('card-count', { count: cards.length, defaultValue_one:'{{count}} card', defaultValue:'{{count}} cards'})}
  </h2>
- <div className="space-y-1">
- {cards.map((c) => (
- <div
- key={c.id}
- className={`rounded-site-sm relative p-3`}
- >
- <p className="text-sm font-medium text-site-text">{c.front}</p>
- <p className="mt-0.5 text-sm text-site-text-muted">{c.back}</p>
- </div>
- ))}
- </div>
+ <p className="t-meta mb-2">
+ {ts('review-count', { count: reviewCount, defaultValue:'{{count}} to review'})}
+ </p>
+ <DeckCardList deckId={deckId} cards={cards} isOwner={canEdit} signedIn={signedIn} onChanged={() => void load()} />
  </section>
  </div>
  </div>

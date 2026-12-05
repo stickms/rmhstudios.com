@@ -24,7 +24,7 @@
  * A `<link rel="preload">` for a `.woff2` URL from a `?url` import, e.g.
  *
  * ```ts
- * import outfitLatin from '@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url';
+ * import outfitLatin from '@/app/fonts/vendor/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url';
  * links: [preloadFont(outfitLatin)]
  * ```
  *
@@ -32,15 +32,12 @@
  * and a preload without it is a second, uncredentialed fetch instead of a warm
  * cache hit. The literal types matter for TanStack's `head().links`.
  */
-export function preloadFont(
-  href: string,
-) {
+export function preloadFont(href: string) {
   return {
     rel: 'preload',
     as: 'font',
     type: 'font/woff2',
     href,
-    crossOrigin:
-      'anonymous',
+    crossOrigin: 'anonymous',
   } as const;
 }

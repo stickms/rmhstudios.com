@@ -55,7 +55,7 @@
   /* The bottom bar's height, which it keeps pinned (below) and the sticky sidebar leaves room for. */
   --stm-bottom-h: calc(40px + env(safe-area-inset-bottom));
 
-  font-family: var(--font-geist), 'Motiva Sans', Arial, Helvetica, sans-serif;
+  font-family: var(--site-font-body), 'Motiva Sans', Arial, Helvetica, sans-serif;
   font-size: 14px;
   line-height: 1.4;
   color: var(--stm-text);
@@ -65,6 +65,16 @@
   flex-direction: column;
   -webkit-font-smoothing: antialiased;
   scrollbar-color: var(--stm-scroll) transparent;
+}
+
+/* A loading placeholder (components/ui/skeleton.tsx) on Steam's panes: a raised block in Steam's palette, not the site's
+   Day `--site-bg-subtle`, which painted light bars on the dark pane. */
+.steam [data-slot='skeleton'] {
+  background-color: var(--stm-raised);
+}
+/* On a row that is itself raised (a card's heading), one step up so the placeholder still reads. */
+.steam .stm-card-head [data-slot='skeleton'] {
+  background-color: var(--stm-hover);
 }
 
 .steam *,
@@ -328,9 +338,14 @@ html.ios-webkit .steam {
   border-radius: var(--stm-radius);
   color: var(--stm-muted);
 }
-.stm-search:focus-within {
+/* The box is the field: it draws the one ring, and the bare input inside draws none (`.steam :focus-visible` would
+   otherwise put a second ring round the text, which Firefox shows on every focus). */
+.stm-search:has(input:focus-visible) {
   outline: 2px solid var(--stm-blue);
-  outline-offset: 0;
+  outline-offset: -1px;
+}
+.stm-search input:focus-visible {
+  outline: none;
 }
 .stm-search svg {
   width: 16px;
@@ -372,6 +387,98 @@ html.ios-webkit .steam {
   color: var(--stm-bright);
   background: var(--stm-hover);
   border-color: transparent;
+}
+
+.stm-access-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* The access filters: two drop-down multi-selects, drawn like the "Show" buttons beside them. The panel is the
+   collections menu's (`.stm-collmenu-panel`), stretched to the sidebar's width. */
+.stm-filtermenu > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  background: transparent;
+  border: 1px solid var(--stm-line);
+  border-radius: var(--stm-radius);
+  color: var(--stm-muted);
+  font-size: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+.stm-filtermenu > summary::-webkit-details-marker {
+  display: none;
+}
+.stm-filtermenu > summary > span:first-child {
+  flex: 1;
+  text-align: start;
+}
+.stm-filtermenu > summary:hover,
+.stm-filtermenu[open] > summary {
+  color: var(--stm-bright);
+  background: var(--stm-raised);
+}
+.stm-filtermenu[data-active] > summary {
+  color: var(--stm-bright);
+  background: var(--stm-hover);
+  border-color: transparent;
+}
+.stm-filtermenu-count {
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: rgba(103, 193, 245, 0.2);
+  color: var(--stm-link);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+.stm-filtermenu > .stm-collmenu-panel {
+  inset-inline-end: 0;
+  width: auto;
+  max-width: none;
+}
+.stm-filtermenu-clear {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+@media (pointer: coarse) {
+  .stm-filtermenu > summary,
+  .stm-filtermenu .stm-collmenu-row {
+    min-height: 44px;
+  }
+}
+
+.stm-access {
+  padding: 4px 16px 0;
+}
+.stm-access h3 {
+  margin: 12px 0 4px;
+  color: var(--stm-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.stm-access ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stm-access li,
+.stm-access p {
+  margin: 0;
+  padding: 2px 0;
+  color: var(--stm-text);
+  font-size: 13px;
+}
+.stm-access a {
+  color: var(--stm-link);
 }
 
 .stm-list {
@@ -2482,11 +2589,39 @@ html[dir='rtl'] .stm-drawer-panel {
     box-shadow var(--stm-dur) var(--stm-ease),
     opacity var(--stm-dur) var(--stm-ease);
 }
+/* Capsule tilt: the capsule leans toward the cursor in 3D and a specular highlight follows it, the way a glossy card
+   catches a light. `tilt.ts` only writes --tilt-x/-y and --glare-x/-y on pointer move; the transform and the glare
+   are compositor work (transform and opacity), so nothing runs per frame and a capsule at rest costs nothing. */
 .stm-capsule {
-  transition: transform var(--stm-dur) var(--stm-ease);
+  position: relative;
+  transition: transform 320ms var(--stm-ease);
 }
-.stm-capsule:hover {
-  transform: translateY(-2px);
+.stm-capsule::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--stm-radius);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms linear;
+  background: radial-gradient(
+    circle at var(--glare-x, 50%) var(--glare-y, 30%),
+    rgb(255 255 255 / 0.55),
+    rgb(255 255 255 / 0.12) 38%,
+    transparent 62%
+  );
+  mix-blend-mode: soft-light;
+}
+@media (hover: hover) and (pointer: fine) {
+  .stm-capsule:hover {
+    z-index: 1;
+    transform: perspective(700px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1.06);
+    transition: transform 90ms linear;
+  }
+  .stm-capsule:hover::after {
+    opacity: 1;
+  }
 }
 
 /* In-page links (Achievements, Reviews, ...) land between the pinned bars, not under either. */
@@ -2601,4 +2736,124 @@ html[dir='rtl'] .stm-drawer-panel {
 }
 .stm-shop > p {
   margin: 0 0 16px;
+}
+
+/* ─── Game updates (patch notes) ──────────────────────────────────────────── */
+
+.stm-updates {
+  margin: 0;
+  padding: 0;
+}
+.stm-update {
+  padding: 12px 16px;
+  border-top: 1px solid var(--stm-line);
+}
+.stm-update:first-child {
+  border-top: 0;
+}
+.stm-update-title {
+  margin: 0;
+  color: var(--stm-bright);
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.stm-update-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 2px 0 0;
+  color: var(--stm-muted);
+  font-size: 12px;
+}
+.stm-update-body {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.stm-updates-page .stm-updates {
+  background: var(--stm-pane-deep);
+  border-radius: var(--stm-radius);
+}
+.stm-updates-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 12px;
+}
+.stm-updates-bar p {
+  margin: 0;
+}
+.stm-updates-more {
+  display: flex;
+  justify-content: center;
+  padding: 16px 0 0;
+}
+.stm-capsule-action {
+  width: 100%;
+  margin-top: 6px;
+}
+
+/* Your bests (sprint 05 #04): the record history card on a game's page. */
+.stm-pb {
+  --chart-ink: var(--stm-text);
+  --chart-ink-2: var(--stm-muted);
+  --chart-rule: var(--stm-line);
+  padding: 12px 16px 0;
+}
+.stm-pb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+}
+.stm-pb-best {
+  color: var(--stm-bright);
+  font-size: 22px;
+  font-weight: 600;
+}
+.stm-pb-note {
+  color: var(--stm-muted);
+  font-size: 13px;
+}
+.stm-pb-rows {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.stm-pb-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: baseline;
+  min-height: 36px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--stm-line);
+  font-size: 13px;
+}
+.stm-pb-date {
+  color: var(--stm-muted);
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+}
+.stm-pb-score {
+  color: var(--stm-bright);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stm-pb-change {
+  min-width: 6ch;
+  color: var(--stm-muted);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.stm-pb-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 0 0;
 }

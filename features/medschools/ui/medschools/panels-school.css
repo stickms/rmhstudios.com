@@ -1,0 +1,733 @@
+/* ── Panels and rows ─────────────────────────────────────────────────────── */
+/* One level only: a panel never holds another bordered panel. Inside, groups are separated by rules and space. */
+.medapp-panel {
+  box-sizing: border-box;
+  background-color: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-med-radius-lg);
+  padding-block: var(--app-med-space-1);
+  padding-inline: var(--app-med-panel-pad);
+}
+.medapp-panel--padded {
+  padding: var(--app-med-panel-pad);
+}
+/* The rail scrolls inside itself; its heading and filters stay at the top (`.medapp-rail-top`, sticky inside the
+   panel, on the paper), so the panel has no top padding of its own. */
+.medapp-panel--rail {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--app-med-space-4) var(--app-med-space-4);
+}
+/* "Nothing matches yet": centred both ways in the space under the filters, not hung from their rule. */
+.medapp-rail-empty {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  max-inline-size: none;
+}
+.medapp-rail-top {
+  position: sticky;
+  inset-block-start: 0;
+  /* Above a hovered or focused row, which lifts to 2 so its time tooltip clears the next row: the rows scroll under the
+     filters and must never paint over them. */
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-med-space-2);
+  /* Out to the panel's edges, so a row's hover fill (8px past the content) is covered too, not just its content; the
+     rule under the filters stays at the content's width. */
+  margin-inline: calc(-1 * var(--app-med-space-4));
+  padding: var(--app-med-space-4) var(--app-med-space-4) var(--app-med-space-3);
+  background-color: var(--app-surface);
+}
+.medapp-rail-top::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--app-med-space-4);
+  inset-block-end: 0;
+  border-bottom: 1px solid var(--app-border);
+}
+/* The search and its Filter button on one row (owner 2026-12-04); the panel hangs from the row's full width. */
+.medapp-rail-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--app-med-space-2);
+}
+.medapp-rail-search__field {
+  flex: 1 1 auto;
+}
+/* While a filter narrows the feed the button is the ink fill and grows to say how many: the icon and the count. */
+.medapp-round.medapp-railfilter__on {
+  inline-size: auto;
+  gap: 6px;
+  padding-inline: 12px 14px;
+  border-radius: calc(var(--app-med-control) / 2);
+  font-size: var(--app-med-text-secondary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.medapp-railfilter__panel {
+  position: absolute;
+  inset-block-start: calc(100% + var(--app-med-space-1));
+  inset-inline: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-med-space-3);
+  max-block-size: min(36rem, calc(100dvh - 12rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--app-med-space-3) var(--app-med-space-4);
+  border-radius: var(--app-med-radius);
+  border: 1px solid var(--app-border);
+  background-color: var(--app-surface);
+  box-shadow: var(--app-shadow);
+}
+.medapp-railfilter__panel[hidden] {
+  display: none;
+}
+.medapp-railfilter__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.medapp-railfilter__group--grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--app-med-space-3);
+}
+.medapp-railfilter__legend {
+  grid-column: 1 / -1;
+  margin-block-end: var(--app-med-space-1);
+  padding: 0;
+  font-size: var(--app-med-text-meta);
+  font-weight: 600;
+  color: var(--app-text-muted);
+}
+/* `.medapp-checkrow` is 44px and 15px everywhere; here the rows are at the control height (40px with a fine pointer,
+   44px on touch) and the panel's 14px. */
+.medapp-checkrow.medapp-railfilter__row {
+  min-block-size: var(--app-med-control);
+  gap: var(--app-med-space-2);
+  font-size: var(--app-med-text-secondary);
+}
+.medapp-railfilter__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--app-med-space-2);
+  padding-block-start: var(--app-med-space-3);
+  border-block-start: 1px solid var(--app-border);
+}
+.medapp-rows {
+  margin: 0;
+  list-style: none;
+}
+.medapp-rows:not(.medapp-panel) {
+  padding: 0;
+}
+.medapp-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--app-med-space-3);
+  padding-block: var(--app-med-row-pad);
+  border-bottom: 1px solid var(--app-border);
+}
+.medapp-rows > .medapp-row:last-child {
+  border-bottom: 0;
+}
+.medapp-row__body {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.medapp-row__name {
+  margin: 0;
+  font-size: var(--app-med-text-body);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--app-text);
+}
+.medapp-row__name a {
+  color: inherit;
+  text-decoration: none;
+}
+/* One hover for every ruled row that opens something (index schools, live and rail events, the Today column): the whole
+   row takes the tonal fill, drawn by `::before` inset from the rules above and below (`--app-med-space-1`) and 8px past
+   the content on each side, so it never touches a rule and every row reads the same. The name's link is stretched over
+   the row (`::after`), so the whole row is the target; the row's other controls (`.medapp-round`, the time) sit above it.
+   The fill lives behind the content (`isolation` + z-index -1); a hovered or focused row lifts so its time tooltip
+   clears the next row. Hover only where a pointer hovers; keyboard focus shows the same fill. */
+.medapp-row__name a::after,
+.medapp-today__name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.medapp-row:has(.medapp-row__name a),
+.medapp-today__item:has(.medapp-today__name, .medapp-today__btn) {
+  position: relative;
+  isolation: isolate;
+}
+.medapp-row:has(.medapp-row__name a)::before,
+.medapp-today__item:has(.medapp-today__name, .medapp-today__btn)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block: var(--app-med-space-1);
+  inset-inline: calc(-1 * var(--app-med-space-2));
+  border-radius: var(--app-med-radius-sm);
+  background-color: transparent;
+  pointer-events: none;
+  transition: background-color 90ms var(--app-ease);
+}
+@media (hover: hover) {
+  .medapp-row:has(.medapp-row__name a):hover::before,
+  .medapp-today__item:has(.medapp-today__name, .medapp-today__btn):hover::before {
+    background-color: var(--app-med-tonal-hover);
+  }
+}
+.medapp-row:has(.medapp-row__name a:focus-visible)::before,
+.medapp-today__item:has(.medapp-today__name:focus-visible)::before {
+  background-color: var(--app-med-tonal-hover);
+}
+.medapp-today__item:has(.medapp-today__btn[aria-pressed='true'])::before {
+  background-color: var(--app-med-tonal);
+}
+.medapp-row:has(.medapp-row__name a):hover,
+.medapp-row:has(.medapp-row__name a):focus-within,
+.medapp-today__item:has(.medapp-today__name):hover,
+.medapp-today__item:has(.medapp-today__name):focus-within {
+  z-index: 2;
+}
+/* The row's own controls stay clickable above the stretched link. */
+.medapp-row > .medapp-round,
+.medapp-row > .medapp-when,
+.medapp-row .medapp-liverow__when,
+.medapp-today__item .medapp-latest {
+  position: relative;
+  z-index: 1;
+}
+.medapp-row__status {
+  margin: 2px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--app-med-text-secondary);
+  line-height: 1.35;
+}
+.medapp-row__meta {
+  margin: 2px 0 0;
+  font-size: var(--app-med-text-meta);
+  line-height: 1.45;
+  color: var(--app-text-muted);
+}
+.medapp-row--compact .medapp-row__name {
+  font-size: 15px;
+}
+/* A live event (the live page and the rail, one component): crest with the status badge | the words | the time, the
+   time at the end on the row's centre line. The rail (`--compact`) has no meta line. */
+.medapp-liverow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--app-med-space-3);
+}
+.medapp-row--compact {
+  padding-block: var(--app-med-space-3);
+}
+/* On a phone the live page's time goes under the words (past the crest), so the school's name keeps the width. */
+@media (max-width: 479px) {
+  .medapp-liverow:not(.medapp-row--compact) {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .medapp-liverow:not(.medapp-row--compact) > .medapp-crestbadge {
+    grid-row: span 2;
+  }
+  .medapp-liverow:not(.medapp-row--compact) > .medapp-liverow__end {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    gap: var(--app-med-space-2);
+    justify-self: start;
+    margin-block-start: 2px;
+  }
+  .medapp-liverow:not(.medapp-row--compact) > .medapp-liverow__end .medapp-when__tip {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
+}
+/* The row's end: the time, and a PhD tag 6px under it, centred together on the row's centre line, so on a two-line row
+   the time sits level with the name and the tag with the status words. */
+.medapp-liverow__end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.medapp-liverow__when {
+  font-size: var(--app-med-text-meta);
+  color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* A combined-degree event's program ("MD-PhD", "DO-PhD") as a tag (K9's shape) under the time, in a pale yellow
+   (owner 2026-12-04). */
+.medapp-progbadge {
+  padding: 1px 6px;
+  border: 1px solid var(--app-med-phd-tag-border);
+  border-radius: 4px;
+  background-color: var(--app-med-phd-tag-bg);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--app-med-phd-tag-text);
+  white-space: nowrap;
+}
+/* The crest with the decision as a small badge on its top-right corner, ringed in the paper so it reads on any crest. */
+.medapp-crestbadge {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+}
+.medapp-crestbadge__badge {
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-end: -6px;
+  box-shadow: 0 0 0 2px var(--app-surface);
+}
+
+/* ── Status: a swatch disc with an icon, and the words in the same hue ──── */
+.medapp-status--accept {
+  --medapp-st-swatch: var(--app-med-accept-swatch);
+  --medapp-st-ink: var(--app-med-accept-ink);
+  --medapp-st-text: var(--app-med-accept-text);
+}
+.medapp-status--reject {
+  --medapp-st-swatch: var(--app-med-reject-swatch);
+  --medapp-st-ink: var(--app-med-reject-ink);
+  --medapp-st-text: var(--app-med-reject-text);
+}
+.medapp-status--hold {
+  --medapp-st-swatch: var(--app-med-hold-swatch);
+  --medapp-st-ink: var(--app-med-hold-ink);
+  --medapp-st-text: var(--app-med-hold-text);
+}
+.medapp-status--secondary {
+  --medapp-st-swatch: var(--app-med-secondary-swatch);
+  --medapp-st-ink: var(--app-med-secondary-ink);
+  --medapp-st-text: var(--app-med-secondary-text);
+}
+.medapp-status--waitlist {
+  --medapp-st-swatch: var(--app-med-waitlist-swatch);
+  --medapp-st-ink: var(--app-med-waitlist-ink);
+  --medapp-st-text: var(--app-med-waitlist-text);
+}
+.medapp-status--matric {
+  --medapp-st-swatch: var(--app-med-matric-swatch);
+  --medapp-st-ink: var(--app-med-matric-ink);
+  --medapp-st-text: var(--app-med-matric-text);
+}
+.medapp-status--interview {
+  --medapp-st-swatch: var(--app-med-interview-swatch);
+  --medapp-st-ink: var(--app-med-interview-ink);
+  --medapp-st-text: var(--app-med-interview-text);
+}
+.medapp-status--withdrawn {
+  --medapp-st-swatch: var(--app-med-withdrawn-swatch);
+  --medapp-st-ink: var(--app-med-withdrawn-ink);
+  --medapp-st-text: var(--app-med-withdrawn-text);
+}
+/* A step with no status colour (application submitted, complete): the same disc, in the quiet ground and muted ink, so
+   every step in a list has the same shape. Its words stay in the body colour. */
+.medapp-status--plain {
+  --medapp-st-swatch: var(--app-bg-subtle);
+  --medapp-st-ink: var(--app-text-muted);
+  --medapp-st-text: var(--app-text);
+}
+.medapp-status-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 50%;
+  /* A true circle: the app tier's squircle default would draw a rounded square. */
+  corner-shape: round;
+  background-color: var(--medapp-st-swatch);
+  color: var(--medapp-st-ink);
+}
+.medapp-status-icon--sm {
+  inline-size: 28px;
+  block-size: 28px;
+}
+.medapp-status-icon--sm svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.medapp-status-icon--xs {
+  inline-size: 20px;
+  block-size: 20px;
+}
+.medapp-status-icon--xs svg {
+  inline-size: 11px;
+  block-size: 11px;
+  stroke-width: 2.8;
+}
+.medapp-status-text {
+  color: var(--medapp-st-text);
+  font-weight: 600;
+}
+
+/* ── School crest, notes, toolbars ───────────────────────────────────────── */
+.medapp-crest {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: var(--app-bg-subtle);
+  border: 1px solid var(--app-border);
+  color: var(--app-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.medapp-crest--20 {
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 6px;
+}
+.medapp-crest--24 {
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 8px;
+}
+.medapp-crest--40 {
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--app-med-radius-sm);
+}
+.medapp-crest img {
+  object-fit: contain;
+}
+.medapp-note {
+  margin: 0;
+  font-size: var(--app-med-text-secondary);
+  line-height: 1.5;
+  color: var(--app-text-muted);
+}
+.medapp-note a,
+.medapp-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* A filter toolbar: the fields share one height and one centre line. A phone puts the search on its own line and the
+   rest beside each other; from 768px it is one row. */
+.medapp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-med-space-2);
+}
+.medapp-toolbar > * {
+  flex: 1 1 140px;
+  min-inline-size: 0;
+}
+.medapp-toolbar > .medapp-toolbar__grow {
+  flex-basis: 100%;
+}
+@media (min-width: 768px) {
+  .medapp-toolbar > .medapp-toolbar__grow {
+    flex: 1 1 280px;
+  }
+  .medapp-toolbar > :not(.medapp-toolbar__grow, .medapp-toolbar__full) {
+    flex: 1 1 150px;
+    max-inline-size: 220px;
+  }
+}
+/* A search on a row of its own above the toolbar's selects (the live page: four selects already fill a row). */
+.medapp-toolbar > .medapp-toolbar__full {
+  flex-basis: 100%;
+}
+/* The filters of a page (toolbar, program pills, the preferences line) as one group, 12px apart. */
+.medapp-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-med-space-3);
+  min-width: 0;
+}
+.medapp-skeleton {
+  display: block;
+  border-radius: var(--app-med-radius-sm);
+  background-color: var(--app-bg-subtle);
+}
+/* Round placeholders (a status disc, a round button, a generic row's disc). This sheet loads after the ones that define
+   `.medapp-skeleton--disc` and `.medapp-round`, so without the doubled class `.medapp-skeleton`'s radius won and a disc
+   placeholder drew as a rounded square. */
+.medapp-skeleton.medapp-skeleton--disc,
+.medapp-skeleton.medapp-skeleton--round,
+.medapp-skeleton.medapp-round {
+  border-radius: 50%;
+}
+.medapp-empty {
+  margin: 0;
+  text-align: center;
+  font-size: var(--app-med-text-body);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--app-text);
+}
+.medapp-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.medapp-rail-head h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+}
+.medapp-rail-head h2 svg {
+  color: var(--app-text-muted);
+}
+
+/* ── School page: header, section pills, key facts ───────────────────────── */
+/* The crest's top lines up with the name's first line, whatever the name's length (owner 2026-11-24): top-aligned, and
+   4px down so it meets the cap height rather than the line box. */
+.medapp-pagehead--school {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--app-med-space-4);
+}
+.medapp-pagehead--school > .medapp-crest {
+  margin-block-start: var(--app-med-space-1);
+}
+.medapp-pagehead--school > .medapp-pagehead__actions {
+  align-self: center;
+}
+.medapp-pagehead__text {
+  display: flex;
+  flex: 1 1 220px;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--app-med-space-1);
+}
+.medapp-pagehead--school h1 {
+  font-size: clamp(26px, 6vw, 36px);
+  line-height: 1.12;
+}
+.medapp-pagehead--school .medapp-sub {
+  font-size: 15px;
+}
+.medapp-pagehead__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-med-space-2);
+}
+.medapp-crest--76 {
+  inline-size: 76px;
+  block-size: 76px;
+  border-radius: var(--app-med-radius-lg);
+  font-family: var(--app-font-display);
+  font-size: 30px;
+}
+@media (max-width: 479px) {
+  .medapp-crest--76 {
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: var(--app-med-radius);
+    font-size: 22px;
+  }
+}
+/* The section navigation: the segmented container of links, the current one on paper. Not a tablist: each is a link to
+   the same page with another `tab`, so it is a `nav` with `aria-current`. One line that scrolls sideways on a phone. */
+.medapp-pills {
+  display: flex;
+  gap: 2px;
+  box-sizing: border-box;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  border-radius: var(--app-med-radius);
+  background-color: var(--app-med-tonal);
+  scrollbar-width: none;
+}
+.medapp-pills::-webkit-scrollbar {
+  display: none;
+}
+.medapp-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: calc(var(--app-med-control) - 8px);
+  padding-inline: var(--app-med-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--app-med-radius-sm);
+  color: var(--app-text-muted);
+  font-size: var(--app-med-text-secondary);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 90ms var(--app-ease);
+}
+.medapp-pill:hover {
+  background-color: var(--app-med-tonal);
+  color: var(--app-text);
+}
+.medapp-pill[aria-current='page'] {
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+  color: var(--app-text);
+  font-weight: 600;
+}
+.medapp-school-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-med-space-5);
+}
+/* A section's body, under the section links: at least a screen tall, so switching to a shorter section (or one still
+   loading) never shortens the document under the reader and clamps the scroll back up the page. */
+.medapp-tabbody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-med-space-5);
+  min-block-size: 100dvh;
+}
+.medapp-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-med-space-5);
+}
+/* The school's key facts: wash tiles side by side from 640px; on a phone one wash panel of label / value rows, so three
+   short facts do not stack into three tall cards. */
+.medapp-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--app-med-space-3);
+  margin: 0;
+}
+.medapp-tile {
+  padding: var(--app-med-space-4) 20px;
+  border-radius: var(--app-med-radius-lg);
+  background-color: var(--app-med-wash-2);
+  color: var(--app-med-on-wash);
+  overflow-wrap: anywhere;
+}
+.medapp-tile:nth-child(3n + 2) {
+  background-color: var(--app-med-wash-1);
+}
+.medapp-tile:nth-child(3n) {
+  background-color: var(--app-med-wash-4);
+}
+.medapp-tile dt {
+  margin: 0;
+  font-size: var(--app-med-text-body);
+  font-weight: 600;
+}
+.medapp-tile dd {
+  margin: var(--app-med-space-1) 0 0;
+  font-size: var(--app-med-text-meta);
+  font-weight: 500;
+  line-height: 1.3;
+}
+.medapp-tile a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The facts block: the info tiles, then the school's pages as link buttons in the same wash colours. */
+.medapp-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-med-space-3);
+}
+.medapp-tilelinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-med-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.medapp-tilelink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-med-space-2);
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding-inline: 20px;
+  border-radius: var(--app-med-radius);
+  background-color: var(--app-med-wash-2);
+  color: var(--app-med-on-wash);
+  font-size: var(--app-med-text-body);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background-color 90ms var(--app-ease);
+}
+.medapp-tilelinks li:nth-child(3n + 2) .medapp-tilelink {
+  background-color: var(--app-med-wash-1);
+}
+.medapp-tilelinks li:nth-child(3n) .medapp-tilelink {
+  background-color: var(--app-med-wash-4);
+}
+.medapp-tilelink:hover {
+  background-image: linear-gradient(var(--app-med-tonal), var(--app-med-tonal));
+}
+.medapp-tilelink:active {
+  background-image: linear-gradient(var(--app-med-tonal-hover), var(--app-med-tonal-hover));
+}
+/* The arrow says the page opens elsewhere; it is decoration (an empty alternative text), so it is not read out. */
+.medapp-tilelink::after {
+  content: '\2197' / '';
+  opacity: 0.7;
+}
+@media (max-width: 639px) {
+  .medapp-tiles {
+    display: block;
+    padding-inline: var(--app-med-space-4);
+    border-radius: var(--app-med-radius-lg);
+    background-color: var(--app-med-wash-2);
+    color: var(--app-med-on-wash);
+  }
+  .medapp-tile,
+  .medapp-tile:nth-child(3n + 2),
+  .medapp-tile:nth-child(3n) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--app-med-space-4);
+    padding: var(--app-med-space-3) 0;
+    border-radius: 0;
+    background-color: transparent;
+    border-bottom: 1px solid color-mix(in srgb, var(--app-med-on-wash) 14%, transparent);
+  }
+  .medapp-tile:last-child {
+    border-bottom: 0;
+  }
+  .medapp-tile dt {
+    flex: none;
+  }
+  .medapp-tile dd {
+    margin: 0;
+    min-inline-size: 0;
+    text-align: end;
+    font-size: var(--app-med-text-meta);
+  }
+}

@@ -14,6 +14,7 @@ import { EmojiPickerButton } from '@/components/shared/EmojiPickerButton';
 import { useEmojiInsert } from '@/lib/emoji/use-emoji-insert';
 import { useEmojiShortcodes } from '@/lib/emoji/use-emoji-shortcodes';
 import ChatMediaEmbed, { stripEmbedUrls } from './ChatMediaEmbed';
+import { IconButton } from '@/components/ui/icon-button';
 
 // ─── Types ───────────────────────────────────────────────────────
 
@@ -289,22 +290,7 @@ export default function ChatPanel({
                 backgroundColor: `var(--${themePrefix}-bg)`,
               }}
             >
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (reactionPickerMessageId === hoveredMessageId) {
-                    setReactionPickerMessageId(null);
-                    setPickerPos(null);
-                  } else {
-                    openReactionPicker(hoveredMessageId);
-                  }
-                }}
-                className="p-1 rounded transition-colors"
-                title={t('react', { defaultValue: 'React' })}
-                style={{ color: `var(--${themePrefix}-text-muted)` }}
-              >
-                <SmilePlus className="h-3.5 w-3.5" />
-              </button>
+              <IconButton icon={SmilePlus} label={t('react', { defaultValue: 'React' })} size="icon-sm" onClick={(e) => { e.stopPropagation(); if (reactionPickerMessageId === hoveredMessageId) { setReactionPickerMessageId(null); setPickerPos(null); } else { openReactionPicker(hoveredMessageId); } }} style={{ color: `var(--${themePrefix}-text-muted)` }} />
             </div>,
             document.body,
           );
@@ -353,7 +339,7 @@ export default function ChatPanel({
         }}
       >
         <div className="relative flex-1 min-w-0">
-          <input
+          <input aria-label={t('field-chat-message', { defaultValue: 'Chat message' })}
             ref={inputRef}
             type="text"
             value={message}

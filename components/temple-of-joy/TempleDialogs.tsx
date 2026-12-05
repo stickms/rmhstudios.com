@@ -7,7 +7,7 @@
  * — rather than showing one number that could have come from anywhere.
  */
 
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as DialogPrimitive from '@/components/ui/dialog-primitive';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTempleStore } from '@/lib/temple-of-joy/store';
@@ -78,7 +78,7 @@ function VigilDialog() {
               <span>
                 {t('vigil-sinners', {
                   count: vigil.sinners,
-                  defaultValue: '{{count}} Sinners, holding',
+                  defaultValue_one: '{{count}} Sinner, holding', defaultValue: '{{count}} Sinners, holding',
                 })}
               </span>
               <strong>{vigil.sinnerText}</strong>

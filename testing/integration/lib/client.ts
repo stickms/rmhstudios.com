@@ -15,6 +15,11 @@ export const BASE_URL = (process.env.INTEGRATION_BASE_URL ?? 'http://localhost:7
 /** Shared by every test user; strong enough for any password rule. */
 export const PASSWORD = 'Integ-pass-123!';
 
+let counter = 0;
+/** The public responses sit behind a 30 s shared cache and an in-process micro cache keyed by URL; a unique query defeats both. */
+export const freshPath = (path: string) =>
+  `${path}${path.includes('?') ? '&' : '?'}cb=${Date.now().toString(36)}${(counter += 1)}`;
+
 let pool: pg.Pool | null = null;
 export function db(): pg.Pool {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required (the throwaway DB the server uses)');
@@ -58,7 +63,7 @@ export class Client {
   async request<T = JsonBody>(
     method: string,
     path: string,
-    opts: { json?: unknown; headers?: Record<string, string> } = {},
+    opts: { json?: unknown; form?: FormData; headers?: Record<string, string> } = {},
   ): Promise<Res<T>> {
     const headers: Record<string, string> = { origin: BASE_URL, ...opts.headers };
     if (this.jar.size) headers.cookie = [...this.jar].map(([k, v]) => `${k}=${v}`).join('; ');
@@ -66,7 +71,7 @@ export class Client {
     const res = await fetch(`${BASE_URL}${path}`, {
       method,
       headers,
-      body: opts.json === undefined ? undefined : JSON.stringify(opts.json),
+      body: opts.form ?? (opts.json === undefined ? undefined : JSON.stringify(opts.json)),
       redirect: 'manual',
     });
     for (const line of res.headers.getSetCookie()) {
@@ -93,6 +98,10 @@ export class Client {
   }
   post<T = JsonBody>(path: string, json?: unknown, headers?: Record<string, string>) {
     return this.request<T>('POST', path, { json: json ?? {}, headers });
+  }
+  /** A multipart POST (the field names and files are the caller's); no content-type, fetch adds the boundary. */
+  postForm<T = JsonBody>(path: string, form: FormData, headers?: Record<string, string>) {
+    return this.request<T>('POST', path, { form, headers });
   }
   delete<T = JsonBody>(path: string, headers?: Record<string, string>) {
     return this.request<T>('DELETE', path, { headers });

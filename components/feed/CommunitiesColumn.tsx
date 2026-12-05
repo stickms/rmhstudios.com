@@ -1,3 +1,4 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback';
 import { useTranslation } from 'react-i18next';
@@ -26,7 +27,6 @@ import { LockedCommunityHeader, RequestToJoin } from '@/components/communities/L
 import { ColumnHeader } from './ColumnHeader';
 import { toast } from '@/lib/toast';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import { cn } from '@/lib/utils';
 import { createCommunityApi, listCommunitiesApi } from '@/lib/communities/communities.contract';
 
@@ -67,6 +67,7 @@ export function CommunitiesColumn({
 }) {
   const navigate = useNavigate();
   const { t } = useTranslation('feed');
+  const refusalText = useRefusalText();
   const { data: session } = useSession();
   const [items, setItems] = useState<Community[]>(initialCommunities);
   // The route loader already provided the first page, so we start resolved —
@@ -125,7 +126,7 @@ export function CommunitiesColumn({
       navigate({ to: `/c/${data.slug}` as string });
     } catch (err) {
       toast.error(
-        serverError(err) || t('community-create-error', { defaultValue: 'Could not create community' }),
+        refusalText.maybe(err) || t('community-create-error', { defaultValue: 'Could not create community' }),
       );
     } finally {
       setSubmitting(false);
@@ -220,8 +221,8 @@ export function CommunitiesColumn({
             if (c.locked) {
               // Listed + locked: metadata and the way in, nothing of the content.
               return (
-                <li key={c.id}>
-                  <div className="flex flex-col gap-3 rounded-site relative p-5">
+                <li key={c.id} className="rule-row py-3">
+                  <div className="flex flex-col gap-3 relative">
                     <Link
                       to={`/c/${c.slug}` as string}
                       className="row-hover block"
@@ -246,7 +247,7 @@ export function CommunitiesColumn({
                     ? t('joined-badge', { defaultValue: 'Joined' })
                     : null;
             return (
-              <li key={c.id}>
+              <li key={c.id} className="rule-row">
                 <DirectoryItem
                   to={`/c/${c.slug}`}
                   media={c.icon || '👥'}
@@ -288,14 +289,14 @@ export function CommunitiesColumn({
               {t('create-community-title', { defaultValue: 'Create a community' })}
             </DialogTitle>
           </DialogHeader>
-          <input
+          <input aria-label={t('field-community-name', { defaultValue: 'Community name' })}
             className={inputCls}
             placeholder={t('name-placeholder', { defaultValue: 'Name' })}
             value={name}
             maxLength={60}
             onChange={(e) => setName(e.target.value)}
           />
-          <textarea
+          <textarea aria-label={t('field-community-description', { defaultValue: 'Community description' })}
             className={inputCls}
             placeholder={t('description-placeholder', { defaultValue: 'Description (optional)' })}
             rows={2}
@@ -303,7 +304,7 @@ export function CommunitiesColumn({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
-          <input
+          <input aria-label={t('field-community-icon', { defaultValue: 'Community emoji icon' })}
             className={inputCls}
             placeholder={t('icon-placeholder', { defaultValue: 'Emoji icon (optional, e.g. 🎮)' })}
             value={icon}

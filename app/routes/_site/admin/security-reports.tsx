@@ -4,9 +4,8 @@ import { PageLayout } from '@/components/feed/PageLayout';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '@/components/ui/confirm-dialog';
-import { formatDistanceToNow } from 'date-fns';
 import { ShieldAlert, Trash2 } from 'lucide-react';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -27,6 +26,7 @@ import {
 } from '@/lib/security-report-schema';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 export const Route = createFileRoute('/_site/admin/security-reports')({
   head: () => ({ meta: [{ title: 'Security Reports | RMH Studios' }] }),
@@ -149,9 +149,15 @@ function AdminSecurityReportsPage() {
 
       <AdminBody>
         {loading ? (
-          <div className="flex justify-center py-16">
-            <Spinner />
-          </div>
+          <AdminRowsSkeleton
+            label={t('security-reports-loading', { defaultValue: 'Loading security reports' })}
+            rows={4}
+            lines={['t-meta', 't-heading', 't-body']}
+            widths={['30%', '50%', '85%']}
+            actions={2}
+            listClassName="divide-y divide-site-border"
+            rowClassName="space-y-3 py-4 first:pt-0 last:pb-0"
+          />
         ) : items.length === 0 ? (
           <EmptyState
             className={arrival}
@@ -189,7 +195,7 @@ function ReportCard({
   onStatus: (id: string, next: SecurityReportStatus) => void;
   onNotes: (id: string, notes: string) => void;
   onDelete: (id: string) => void;
-}) {
+}) { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('admin');
   const [notes, setNotes] = useState(report.adminNotes ?? '');
 
@@ -206,7 +212,7 @@ function ReportCard({
           <h3 className="t-heading text-site-text break-words">{report.title}</h3>
         </div>
         <span className="t-meta whitespace-nowrap">
-          {formatDistanceToNow(new Date(report.createdAt), { addSuffix: true })}
+          {fmt.relative(new Date(report.createdAt))}
         </span>
       </div>
 
@@ -234,7 +240,7 @@ function ReportCard({
         </p>
       ) : null}
 
-      <Textarea
+      <Textarea aria-label={t('field-triage-notes', { defaultValue: 'Triage notes' })}
         rows={2}
         placeholder={t('triage-notes-placeholder', { defaultValue: 'Internal triage notes…' })}
         value={notes}

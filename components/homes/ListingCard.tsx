@@ -15,10 +15,12 @@
  * media chip; the tenure and type that used to be badges in the opposite corner are words in the caption
  * now, so nothing shares the picture with it. In a row it sits at the end of the row.
  */
+import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Globe, ImageOff, Sparkles } from 'lucide-react';
+import { ImageOff, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Listing } from '@/lib/homes/types';
+import { coverAlt } from '@/lib/homes/photos';
 import {
   formatBaths,
   formatBeds,
@@ -31,6 +33,7 @@ import {
 } from '@/lib/homes/format';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { formatUsd } from './PriceHistory';
 import { FavoriteButton } from './FavoriteButton';
 
 interface ListingCardProps {
@@ -41,6 +44,10 @@ interface ListingCardProps {
   /** Show status pill for non-active listings (used on the manage page). */
   showStatus?: boolean;
   layout?: 'card' | 'row';
+  /** Asked before the save control unsaves this listing (see `FavoriteButton`). */
+  confirmUnsave?: () => Promise<boolean>;
+  /** Content under the caption, inside the same row (the Saved tab's note and Compare tick). */
+  footer?: ReactNode;
 }
 
 export function ListingCard({
@@ -50,8 +57,10 @@ export function ListingCard({
   onHover,
   showStatus,
   layout = 'card',
+  confirmUnsave,
+  footer,
 }: ListingCardProps) {
-  const { t } = useTranslation('site');
+  const { t, i18n } = useTranslation('site');
   const location = formatLocation(listing);
   const posted = formatPostedAt(listing.createdAt, Date.now());
   const cover = listing.images[0];
@@ -89,7 +98,7 @@ export function ListingCard({
           )}
         >
           {cover ? (
-            <img src={cover} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <img src={cover} alt={coverAlt(listing)} loading="lazy" className="h-full w-full object-cover" />
           ) : (
             <div className="grid h-full w-full place-items-center text-site-text-muted">
               <ImageOff className={row ? 'size-5' : 'size-7'} aria-hidden />
@@ -99,20 +108,6 @@ export function ListingCard({
             <span className="absolute start-2 bottom-2 inline-flex items-center gap-1 rounded-site-sm bg-site-media-scrim-strong px-1.5 py-0.5 text-micro font-medium text-site-media-ink">
               <Sparkles className="size-3" aria-hidden />
               {t('homes-ai-image', { defaultValue: 'AI' })}
-            </span>
-          )}
-          {listing.source === 'EXTERNAL' && !row && (
-            <span
-              className="absolute end-2 bottom-2 inline-flex max-w-[70%] items-center gap-1 rounded-site-sm bg-site-media-scrim-strong px-1.5 py-0.5 text-micro font-medium text-site-media-ink"
-              title={
-                listing.sourceName ??
-                t('homes-source-aggregated', { defaultValue: 'Aggregated listing' })
-              }
-            >
-              <Globe className="size-3 shrink-0" aria-hidden />
-              <span className="truncate">
-                {listing.sourceName ?? t('homes-source-web', { defaultValue: 'Web' })}
-              </span>
             </span>
           )}
         </div>
@@ -129,6 +124,16 @@ export function ListingCard({
               <Badge variant="warning">{statusLabel(listing.status)}</Badge>
             )}
           </div>
+
+          {listing.reducedByCents != null && (
+            <p className="t-meta mt-0.5 whitespace-nowrap">
+              {t('reduced-amount', {
+                ns: 'listing-prices',
+                defaultValue: 'Reduced {{amount}}',
+                amount: formatUsd(listing.reducedByCents / 100, i18n.language || 'en'),
+              })}
+            </p>
+          )}
 
           <p className="t-body mt-1 line-clamp-2 font-medium break-words text-site-text">
             {listing.title}
@@ -161,9 +166,11 @@ export function ListingCard({
           favorited={listing.favorited}
           compact
           onMedia={!row}
+          confirmUnsave={confirmUnsave}
           onChange={(f) => onFavoriteChange?.(listing.id, f)}
         />
       </div>
+      {footer}
     </article>
   );
 }

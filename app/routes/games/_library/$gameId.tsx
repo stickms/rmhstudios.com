@@ -14,8 +14,18 @@ import { GAMES_INDEX_PATH, appHubHead } from '@/lib/seo-catalog';
 import { aiAvailable } from '@/lib/developer/ai.server';
 import { listReviews, getRatingAgg, listGuides } from '@/lib/games/meta.server';
 import type { ReviewView, RatingAgg, GuideSummary } from '@/lib/games/reviews';
+import { getFollowState, latestPatchNotes, updatesGame } from '@/lib/arcade/updates.server';
+import type { PatchNoteItem } from '@/lib/arcade/updates';
+import type { FollowState } from '@/lib/arcade/updates.contract';
 import { getTrickOfTheWeek } from '@/lib/trick-week/trick-week.server';
 import type { TrickView } from '@/lib/trick-week/trick-week';
+import { boardForGame } from '@/lib/replays.server';
+import type { BoardReplay } from '@/lib/game/replay-library';
+import { orFallback } from '@/lib/errors/settle';
+import { listPersonalBests } from '@/lib/game/personal-bests.server';
+import { getGameScoreRules, scoredGameIds } from '@/lib/game/registry';
+import type { PersonalBestsData } from '@/components/steam/GamePage';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 interface HubPayload {
   gameId: string;
@@ -43,6 +53,16 @@ interface HubPayload {
   extras: LibraryExtras;
   /** Titles people who play this also play (public players, totals only). */
   alsoPlayed: AlsoPlayed[];
+  /** The latest three patch notes and the viewer's follow state; null for an app or an off-site title. */
+  updates: { notes: PatchNoteItem[]; follow: FollowState } | null;
+  /** The game's top public replays; null when the title records no replays (no Replays section). */
+  replays: BoardReplay[] | null;
+  /**
+   * The signed-in player's record history in a scored game, so "Your bests" is decided on the server (drawn with its
+   * rows, or not at all) instead of a client skeleton that then vanished for a player with no records. Null when it
+   * does not apply or the read failed; the card then asks for itself.
+   */
+  personalBests: PersonalBestsData | null;
 }
 
 const NO_RATINGS: RatingAgg = { average: 0, count: 0 };
@@ -59,13 +79,33 @@ const fetchHub = createServerFn({ method: 'GET' })
     const kind = game ? 'game' : 'app';
     const session = await getRequestSession();
     const viewerId = session?.user.id ?? null;
-    const [reviews, agg, guides, trickOfTheWeek, extras, alsoPlayed] = await Promise.all([
+    const hasUpdates = kind === 'game' && !!updatesGame(gameId);
+    const scoreRules =
+      viewerId && kind === 'game' && scoredGameIds().includes(gameId) ? getGameScoreRules(gameId) : undefined;
+    const [reviews, agg, guides, trickOfTheWeek, extras, alsoPlayed, updates, replays, personalBests] = await Promise.all([
       kind === 'game' ? listReviews(gameId, viewerId) : [],
       kind === 'game' ? getRatingAgg(gameId) : NO_RATINGS,
       kind === 'game' ? listGuides(gameId, viewerId) : [],
-      gameId === 'nightrail' ? getTrickOfTheWeek().catch(() => null) : null,
+      gameId === 'nightrail' ? orFallback(getTrickOfTheWeek(), null, { source: 'route:game-trick' }) : null,
       getLibraryExtras(viewerId, gameId),
       getAlsoPlayed(gameId),
+      hasUpdates
+        ? Promise.all([latestPatchNotes(gameId, 3), getFollowState(viewerId, gameId)]).then(([notes, follow]) => ({
+            notes,
+            follow,
+          }))
+        : null,
+      kind === 'game' ? boardForGame(gameId, viewerId) : null,
+      viewerId && scoreRules
+        ? orFallback(
+            listPersonalBests(viewerId, scoreRules.id).then((rows) => ({
+              lowerIsBetter: scoreRules.direction === 'lower-is-better',
+              rows,
+            })),
+            null,
+            { source: 'route:game-personal-bests' },
+          )
+        : null,
     ]);
     return {
       gameId,
@@ -87,6 +127,9 @@ const fetchHub = createServerFn({ method: 'GET' })
       trickOfTheWeek,
       extras,
       alsoPlayed,
+      updates,
+      replays,
+      personalBests,
     };
   });
 
@@ -151,6 +194,8 @@ export const Route = createFileRoute('/games/_library/$gameId')({
         },
   loader: ({ params }) => fetchHub({ data: params.gameId }),
   component: GameHubPage,
+  // The hero, Play button, hub links and About card are catalog data: they draw while the hub's data loads.
+  pendingComponent: gamePagePending('GamePagePending'),
 });
 
 function GameHubPage() {

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "insufficient_funds",
+    "message": "Not enough available cash."
+  }
+}

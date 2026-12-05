@@ -2,8 +2,10 @@
  * Create · Storefront styles.
  *
  * The store layout used across every Create tab: a hero banner, a rail of a few
- * featured items, and a catalog mosaic where `.is-wide` tiles span two columns.
- * Mobile-first: the mosaic starts at two columns.
+ * featured items, and the catalog grid. The rail and the catalog share one grid
+ * (`--store-tile-min`), so every tile on the page is the same size: one column on a
+ * phone, two in the site's content column, three only when the container is wide
+ * enough (about 1100px) for three readable tiles.
  *
  * A tile is a picture with a caption under it (S3): the art carries the 1px border
  * and the 8px radius, the caption sits on the page. Hover, focus and press change
@@ -14,6 +16,12 @@
  */
 
 .store {
+  /* The narrowest a tile may be. Two fit in the ~770px content column, three need
+     ~1100px of container, never four (the store caps at 1400px). Titles wrap to two
+     lines at this width instead of truncating after a word or two. */
+  --store-tile-min: 21.5rem;
+  --store-gap-x: 24px;
+  --store-gap-y: 28px;
   max-width: 1400px;
   margin: 0 auto;
   padding: 0; /* the page gutter (.cstudio-body) already insets the store */
@@ -26,22 +34,35 @@
    Grid/flex children default to min-width:auto, which lets unbreakable content
    (e.g. a long vibe-page title that's one giant word) force horizontal overflow
    past the viewport. Pin everything to min-width:0 and let long titles wrap. */
-.store-rail,
-.store-mosaic,
-.store-card,
-.store-spot,
+.store-rows,
+.store-row,
 .store-hero {
   min-width: 0;
 }
-.store-rail__track {
-  max-width: 100%;
-}
 .store-hero__title,
-.store-spot__title,
-.store-card__title,
+.store-row__title,
 .store-hero__desc,
-.store-spot__desc,
-.store-card__desc {
+.store-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+/* The badge (a category, a like count) is a small chip in the text line, not an overlay on the picture: the picture
+   is only 6rem wide and the chip covered most of its corner. */
+.store-row__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  font-weight: 500;
+  color: var(--site-text);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-sm);
+  white-space: nowrap;
+}
+
+.store-row__desc {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -273,158 +294,73 @@
   }
 }
 
-/* ── Spotlight rail ─────────────────────────────────────────────────────────── */
-.store-rail {
-  margin-bottom: 26px;
+/* ── Story rows ─────────────────────────────────────────────────────────────── */
+/* The catalogue reads like the news front page (components/news/NewsStoryRow.tsx): a row on a rule with the title and
+   description on the start side and a small picture at the end, the whole row one link. Two to a row where the
+   container is wide enough; a row whose description is long (data-wide, set by layoutRows in storefront.tsx) takes the
+   full width instead. The rules are the inset, floating ones of steel-rules.css (--rule-inset, --rule-gap). */
+.store-rows-wrap {
+  container-type: inline-size;
+  margin-bottom: var(--store-gap-y);
 }
 
-.store-rail__track {
-  /* A wrapping grid rather than a horizontal scroller. The mobile drawer reserves
-     horizontal swipes (touch-action: pan-y) for opening the sidebar, which also
-     disables horizontal touch-scrolling of nested carousels — a scroll rail here
-     would leave its off-screen cards permanently cut off and unreachable on
-     mobile. Wrapping keeps every featured card visible without any sideways
-     scroll. */
+.store-rows {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
-  padding-bottom: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-@media (min-width: 640px) {
-  /* Room for the whole featured set on one row. */
-  .store-rail__track {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
-.store-spot__link {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  text-decoration: none;
-  color: inherit;
-}
-
-.store-spot__art {
-  aspect-ratio: 16 / 9;
-}
-
-/* The one hover, focus and press cue of a tile: its picture's border turns ink (M1). */
-.store-spot__link:is(:hover, :focus-visible, :active) .store-art,
-.store-card__link:is(:hover, :focus-visible, :active) .store-art {
-  border-color: var(--site-text);
-}
-
-.store-spot__body {
-  padding: 8px 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  flex: 1;
-}
-
-.store-spot__title {
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--site-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.store-spot__desc {
-  font-size: 0.78rem;
-  line-height: 1.42;
-  color: var(--site-text-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.store-spot__meta {
-  margin-top: auto;
-  padding-top: 4px;
-  font-size: 0.7rem;
-  color: var(--site-text-muted);
-}
-
-/* ── Catalog mosaic ─────────────────────────────────────────────────────────── */
-.store-mosaic {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  grid-auto-flow: dense;
-  gap: clamp(12px, 1.8vw, 20px);
-  /* Cards keep their natural height (portrait narrow vs 16:9 wide). Without
-     this the grid stretches shorter cards to the row height, leaving an
-     awkward empty band under their caption. */
-  align-items: start;
-}
-
-@media (min-width: 640px) {
-  .store-mosaic {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-@media (min-width: 980px) {
-  .store-mosaic {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-@media (min-width: 1320px) {
-  .store-mosaic {
-    grid-template-columns: repeat(5, 1fr);
-  }
-}
-
-/* Wide tiles span two columns and read landscape. */
-.store-card.is-wide {
-  grid-column: span 2;
-}
-
-.store-card {
+.store-row {
+  --row-end: 0px;
   position: relative;
+  min-width: 0;
+}
+.store-row::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: var(--rule-inset, 0.75rem);
+  block-size: 1px;
+  background: var(--site-border);
+}
+.store-row:last-child::after {
+  display: none;
 }
 
-.store-card__link {
+.store-row__link {
   display: flex;
-  flex-direction: column;
-  height: 100%;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-block: 1rem;
+  padding-inline: var(--rule-inset, 0.75rem);
   text-decoration: none;
   color: inherit;
 }
 
-.store-card__art {
-  aspect-ratio: 3 / 4;
-}
-.store-card.is-wide .store-card__art {
-  aspect-ratio: 16 / 9;
-}
-
-.store-card__body {
-  padding: 8px 0 0;
+.store-row__text {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
+  min-width: 0;
 }
 
-.store-card__title {
-  font-size: 0.86rem;
-  font-weight: 600;
+.store-row__title {
   color: var(--site-text);
-  line-height: 1.3;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* The one hover, focus and press cue of a row is its title underlined, as on the news page (M1). */
+.store-row__link:is(:hover, :focus-visible, :active) .store-row__title {
+  text-decoration: underline;
+}
 
-.store-card__desc {
-  font-size: 0.78rem;
-  line-height: 1.45;
+.store-row__desc {
   color: var(--site-text-muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -432,18 +368,66 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-
-.store-card__meta {
-  margin-top: 2px;
-  font-size: 0.7rem;
-  color: var(--site-text-muted);
+.store-row[data-wide] .store-row__desc {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 
-/* ⓘ details button (curated builds), top corner of the art. */
-.store-card__details {
+.store-row__art {
+  flex: none;
+  width: 6rem;
+  aspect-ratio: 4 / 3;
+}
+/* Generated art is square (persona avatars are 512 x 512): show all of it, not a landscape crop of the middle. */
+.store-row__art[data-shape='square'] {
+  width: 5rem;
+  aspect-ratio: 1 / 1;
+}
+@container (min-width: 36rem) {
+  .store-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .store-row[data-wide] {
+    grid-column: 1 / -1;
+  }
+  .store-row[data-wide] .store-row__art {
+    width: 9rem;
+  }
+  .store-row[data-wide] .store-row__art[data-shape='square'] {
+    width: 7rem;
+  }
+  /* A pair shares a row: the first row of the pair keeps a gap before the rule, the second a gap after it. */
+  .store-row[data-col='0']:not([data-wide]) {
+    --row-end: 1rem;
+    padding-inline-end: 1rem;
+  }
+  .store-row[data-col='1']:not([data-wide]) {
+    padding-inline-start: 1rem;
+  }
+  .store-row[data-col='1']:not([data-wide])::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--rule-gap, 0.75rem);
+    inset-inline-start: 0;
+    inline-size: 1px;
+    background: var(--site-border);
+  }
+  /* The last row, which is one or two items, draws no rule under it. */
+  .store-row[data-last]::after {
+    display: none;
+  }
+}
+
+/* A group another list follows (the featured rows above the catalogue) keeps the rule under its last row. */
+.store-rows-wrap[data-trailing] .store-row:is(:last-child, [data-last])::after {
+  display: block;
+}
+
+/* ⓘ details button (curated builds), over the corner of the picture. */
+.store-row__details {
   position: absolute;
-  top: 8px;
-  inset-inline-end: 8px;
+  inset-block-start: calc(1rem + 6px);
+  inset-inline-end: calc(var(--row-end) + 6px);
   z-index: 4;
   display: grid;
   place-items: center;
@@ -457,15 +441,15 @@
   opacity: 0;
   transition: opacity 90ms linear;
 }
-.store-card:hover .store-card__details,
-.store-card:focus-within .store-card__details {
+.store-row:hover .store-row__details,
+.store-row:focus-within .store-row__details {
   opacity: 1;
 }
-.store-card__details:hover {
+.store-row__details:hover {
   background: var(--site-surface-hover);
 }
 @media (hover: none) {
-  .store-card__details {
+  .store-row__details {
     opacity: 1;
   }
 }
@@ -476,22 +460,6 @@
   display: flex;
   justify-content: flex-end;
   margin-bottom: 14px;
-}
-
-.store-personas__mine {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
-@media (min-width: 640px) {
-  .store-personas__mine {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-@media (min-width: 1100px) {
-  .store-personas__mine {
-    grid-template-columns: repeat(3, 1fr);
-  }
 }
 
 .store-persona-meta {

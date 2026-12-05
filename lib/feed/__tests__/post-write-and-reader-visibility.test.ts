@@ -90,6 +90,8 @@ vi.mock('@/lib/prisma.server', () => {
       findMany: find(() => h.posts as Row[]),
       update: write('post.update'),
     },
+    // Per-conversation mute lookups for the mentioned users: nobody has muted anything here.
+    conversationPref: { findMany: async () => [] },
     community: {
       findUnique: async (a: { where: { id: string } }) => {
         const p = posts().find((x) => x.communityId === a.where.id);
@@ -117,8 +119,17 @@ vi.mock('@/lib/prisma.server', () => {
       findMany: async () => [{ id: 's1', entityId: 'p1', entityType: 'rmhark', createdAt: new Date(), folderId: null }],
       create: write('save.create'),
       delete: write('save.delete'),
+      // Un-bookmarking deletes by id and owner and leaves a sync tombstone (s09-10).
+      deleteMany: async () => {
+        h.writes.push('save.delete');
+        return { count: 1 };
+      },
       upsert: write('save.upsert'),
     },
+    syncTombstone: { create: write('tombstone.create') },
+    // The vote runs under the poll's advisory lock and re-reads its end (s04-08): an open poll.
+    $executeRaw: async () => 1,
+    rMHarkPoll: { findUnique: async () => ({ closesAt: null, closedAt: null }) },
     rMHarkPollOption: {
       findUnique: async () => ({ id: 'o1', poll: { rmheetId: 'p1', multiSelect: true, id: 'poll1', closesAt: null } }),
       findMany: async () => [{ id: 'o1', voteCount: 1 }],

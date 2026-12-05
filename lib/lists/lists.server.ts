@@ -5,17 +5,38 @@
  * `readFeedPage` every feed uses (posts from the members, honoring audience,
  * blocks and mutes).
  */
+import { previewTextFor } from '@/lib/feed/content-warning';
 import { prisma } from '@/lib/prisma.server';
+import { lockKey } from '@/lib/db/advisory-lock.server';
+import { isDeletedAccount } from '@/lib/account-lifecycle';
 import {
   feedSourceSelect,
   readFeedPage,
   readableByOthers,
+  setFeedPeople,
   toFeedSource,
 } from '@/lib/feeds/feeds.server';
 import { resolveUser, userDisplaySelect, type ResolvedUser } from '@/lib/user-display';
 import { MAX_LISTS, MAX_MEMBERS, MAX_PINNED, type ListView } from '@/lib/lists/constants';
 
 export class ListError extends Error {}
+
+/** The lock a list's membership writes take: the cap, the leave check and the block check all happen under it. */
+export const listMembersLockKey = (listId: string) => `list-members:${listId}`;
+
+/** An account nobody may add to a list: erased, with a deletion scheduled, or banned now. */
+function unaddableAccount(u: {
+  id?: string;
+  banReason?: string | null;
+  bannedUntil?: Date | null;
+  deletionScheduledAt?: Date | null;
+}): boolean {
+  return (
+    isDeletedAccount(u) ||
+    u.deletionScheduledAt != null ||
+    (u.bannedUntil != null && u.bannedUntil.getTime() > Date.now())
+  );
+}
 
 export async function getUserLists(
   ownerId: string,
@@ -108,18 +129,73 @@ export async function deleteList(ownerId: string, listId: string): Promise<void>
   if (res.count === 0) throw new ListError('NOT_FOUND');
 }
 
+/**
+ * Add a member (the owner's write). The leave, block, ban and deletion checks and the cap all run inside one
+ * transaction under the list's membership lock, so a block or a leave that committed first always wins. Every reason
+ * for a refusal is the one `MEMBER_REFUSED`, so a refusal reveals nothing about which it was.
+ */
 export async function addMember(ownerId: string, listId: string, userId: string): Promise<void> {
   const list = await prisma.customFeed.findFirst({
     where: { id: listId, ownerId, kind: 'list' },
     select: { id: true },
   });
   if (!list) throw new ListError('NOT_FOUND');
-  const count = await prisma.customFeedMember.count({ where: { feedId: listId } });
-  if (count >= MAX_MEMBERS) throw new ListError('MEMBER_LIMIT');
-  await prisma.customFeedMember.upsert({
-    where: { feedId_userId: { feedId: listId, userId } },
-    create: { feedId: listId, userId },
-    update: {},
+  await prisma.$transaction(async (tx) => {
+    await lockKey(tx, listMembersLockKey(listId));
+    const left = await tx.listLeave.findUnique({
+      where: { feedId_userId: { feedId: listId, userId } },
+      select: { userId: true },
+    });
+    const block = await tx.userBlock.findFirst({
+      where: {
+        OR: [
+          { blockerId: ownerId, blockedId: userId },
+          { blockerId: userId, blockedId: ownerId },
+        ],
+      },
+      select: { id: true },
+    });
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: { id: true, banReason: true, bannedUntil: true, deletionScheduledAt: true },
+    });
+    if (left || block || !user || unaddableAccount(user)) throw new ListError('MEMBER_REFUSED');
+    const count = await tx.customFeedMember.count({ where: { feedId: listId } });
+    if (count >= MAX_MEMBERS) throw new ListError('MEMBER_LIMIT');
+    await tx.customFeedMember.upsert({
+      where: { feedId_userId: { feedId: listId, userId } },
+      create: { feedId: listId, userId },
+      update: {},
+    });
+  });
+}
+
+/**
+ * Replace a list's members with exactly `userIds` (the developer API's one list write). Ownership and kind are
+ * checked here, the cap applies to the whole set, and `setFeedPeople` does the delete-and-insert. Members who left
+ * the list are dropped under the membership lock and returned (the caller reports them); who else may be a member
+ * (blocks, bans, deleted accounts) is the caller's decision: this only stores the ids it is given.
+ */
+export async function replaceListMembers(ownerId: string, listId: string, userIds: string[]): Promise<string[]> {
+  const list = await prisma.customFeed.findFirst({
+    where: { id: listId, ownerId, kind: 'list' },
+    select: { id: true },
+  });
+  if (!list) throw new ListError('NOT_FOUND');
+  const unique = [...new Set(userIds)];
+  if (unique.length > MAX_MEMBERS) throw new ListError('MEMBER_LIMIT');
+  return prisma.$transaction(async (tx) => {
+    await lockKey(tx, listMembersLockKey(listId));
+    const left = unique.length
+      ? await tx.listLeave.findMany({ where: { feedId: listId, userId: { in: unique } }, select: { userId: true } })
+      : [];
+    const gone = new Set(left.map((l) => l.userId));
+    await setFeedPeople(
+      listId,
+      unique.filter((id) => !gone.has(id)),
+      tx,
+    );
+    return [...gone];
   });
 }
 
@@ -181,21 +257,6 @@ export async function getListDetail(
   };
 }
 
-export async function listsUserIsOn(
-  userId: string,
-): Promise<{ id: string; name: string; ownerHandle: string | null }[]> {
-  const rows = await prisma.customFeedMember.findMany({
-    where: { userId, feed: { kind: 'list' } },
-    select: { feed: { select: { id: true, name: true, owner: { select: { handle: true } } } } },
-    take: 100,
-  });
-  return rows.map((r) => ({
-    id: r.feed.id,
-    name: r.feed.name,
-    ownerHandle: r.feed.owner?.handle ?? null,
-  }));
-}
-
 export interface ListTimelinePost {
   id: string;
   content: string;
@@ -223,7 +284,7 @@ export async function listTimeline(
   if (!page.length) return { items: [], nextCursor: null };
   const rows = await prisma.rMHark.findMany({
     where: { id: { in: page.map((p) => p.id) } },
-    select: { id: true, content: true, createdAt: true, user: { select: userDisplaySelect } },
+    select: { id: true, content: true, contentWarning: true, createdAt: true, user: { select: userDisplaySelect } },
   });
   const byId = new Map(rows.map((r) => [r.id, r]));
   return {
@@ -232,7 +293,8 @@ export async function listTimeline(
       .filter((r): r is NonNullable<typeof r> => !!r)
       .map((r) => ({
         id: r.id,
-        content: r.content,
+        // A list row cannot be revealed: a content warning reason stands in for the text (sprint 06 #16).
+        content: previewTextFor(r) ?? '',
         createdAt: r.createdAt.toISOString(),
         author: resolveUser(r.user),
       })),

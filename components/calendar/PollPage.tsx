@@ -207,8 +207,23 @@ export default function PollPage({ id }: { id: string }) {
 
   if (isPending || (signedIn && state === 'loading')) {
     return (
-      <div className="space-y-3 px-4 pt-4 pb-12" aria-busy>
-        <Skeleton className="h-8 w-2/3" />
+      // The poll's header in its lines (title, description, organiser, and the timezone note, which is the viewer's
+      // own and so real), then the grid's frame.
+      <div className="space-y-[var(--site-section-gap)] px-4 pt-4 pb-12" aria-busy="true">
+        <div className="space-y-1">
+          <div className="flex h-7 items-center">
+            <Skeleton className="h-5 w-2/3" />
+          </div>
+          <div className="flex h-5 items-center">
+            <Skeleton className="h-3.5 w-1/2" />
+          </div>
+          <div className="flex h-4 items-center">
+            <Skeleton className="h-3 w-40" />
+          </div>
+          <p className="text-xs text-site-text-muted">
+            {t('poll-tz', { defaultValue: 'Times are shown in your timezone ({{tz}}).', tz })}
+          </p>
+        </div>
         <Skeleton className="h-96 w-full" />
       </div>
     );
@@ -308,7 +323,7 @@ export default function PollPage({ id }: { id: string }) {
       </header>
 
       {locked && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-site p-5">
+        <section className="flex flex-wrap items-center justify-between gap-3 py-5">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-xs font-medium text-site-text-muted">
               <Lock className="size-3.5" aria-hidden />
@@ -357,7 +372,7 @@ export default function PollPage({ id }: { id: string }) {
       </div>
 
       {tab === 'mine' && !locked && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-site p-4">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 py-4">
           <Tabs
             tabs={[
               { id: '1', label: t('brush-yes', { defaultValue: 'Available' }), icon: Check },
@@ -411,7 +426,7 @@ export default function PollPage({ id }: { id: string }) {
       />
 
       {tab === 'group' && selected != null && (
-        <section className="rounded-site p-4"aria-live="polite">
+        <section className="py-4" aria-live="polite">
           <h3 className="site-section-label">
             {new Intl.DateTimeFormat(i18n.language, {
               weekday: 'long',
@@ -455,11 +470,11 @@ export default function PollPage({ id }: { id: string }) {
               : t('shortlist-empty', { defaultValue: 'No times yet. Mark when you are free.' })}
           </p>
         ) : (
-          <ol className="space-y-2">
+          <ol>
             {ranked.runs.map((run, i) => (
               <li
                 key={run.startMin}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-site p-4"
+                className="rule-row flex flex-wrap items-center justify-between gap-3 py-4"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-site-text">
@@ -650,7 +665,7 @@ function LockDialog({
             <Select value={String(effLen)} onChange={(e) => setLen(Number(e.target.value))}>
               {Array.from({ length: maxLen }, (_, i) => (
                 <option key={i} value={i + 1}>
-                  {t('lock-minutes', { defaultValue: '{{count}} minutes', count: (i + 1) * slot })}
+                  {t('lock-minutes', { defaultValue_one: '{{count}} minute', defaultValue: '{{count}} minutes', count: (i + 1) * slot })}
                 </option>
               ))}
             </Select>

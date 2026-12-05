@@ -14,7 +14,7 @@ import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { daysLeftInYear, paceFor } from '@/lib/reading/goal';
@@ -42,7 +42,25 @@ export default function ChallengePanel({ compact = false }: { compact?: boolean 
       />
     );
   }
-  if (isPending) return <Skeleton className="h-24 w-full" />;
+  if (isPending) {
+    // The section and its heading are static; only the goal (its progress, or the form to set one) waits.
+    return (
+      <section
+        aria-label={t('challenge-heading', { year, defaultValue: '{{year}} reading challenge' })}
+        aria-busy="true"
+        className="rule-section"
+      >
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-site-text">
+          <Target className="size-4 text-site-accent" aria-hidden />
+          {t('challenge-heading', { year, defaultValue: '{{year}} reading challenge' })}
+        </h2>
+        <div aria-hidden className="mt-3 space-y-2">
+          <Skeleton className="h-2 w-full" />
+          <SkeletonText variant="t-meta" widths={['12rem']} />
+        </div>
+      </section>
+    );
+  }
 
   const goal = data?.goal ?? null;
   const form = !goal || editing;
@@ -65,7 +83,7 @@ export default function ChallengePanel({ compact = false }: { compact?: boolean 
   return (
     <section
       aria-label={t('challenge-heading', { year, defaultValue: '{{year}} reading challenge' })}
-      className={cn('rounded-site p-5', arrival)}
+      className={cn('rule-section', arrival)}
     >
       <h2 className="flex items-center gap-2 text-lg font-semibold text-site-text">
         <Target className="size-4 text-site-accent" aria-hidden />

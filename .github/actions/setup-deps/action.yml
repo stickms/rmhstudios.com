@@ -22,34 +22,39 @@
 # clean install.
 # ─────────────────────────────────────────────────────────────────────────────
 name: Set up Node + dependencies
-description: pnpm, Node 26.13.1, and node_modules (cached by lockfile + schema)
+description: pnpm, Node (from .nvmrc), and node_modules (cached by lockfile + schema)
 
 runs:
   using: composite
   steps:
     - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-    # Node 26.13.1 to match the production Dockerfile. No `cache: pnpm` here:
+    # Node from .nvmrc, which matches the production Dockerfile. No `cache: pnpm` here:
     # the store is only needed on a node_modules miss, restored below.
-    - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
-        node-version: 26.13.1
+        node-version-file: .nvmrc
+    # Restore everywhere, SAVE only from main. Each saved tree is ~1.9 GB, so every PR or merge-queue run
+    # that changed the lockfile used to add an entry and push main's own entries toward the 10 GB repository
+    # cap, which is what turned the next main run cold (setup-deps 2-3 min instead of ~25 s, run 46097008590).
+    # PR and merge-queue runs can still READ main's entries; on a miss they install and discard the result.
     - name: Restore node_modules
       id: nm
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           node_modules
           rmhcode/node_modules
           docs/*/build/node_modules
-        key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-node26.13.1-${{ hashFiles('pnpm-lock.yaml', 'package.json', 'rmhcode/package.json', 'docs/*/build/package.json', '.npmrc', 'pnpm-workspace.yaml', 'patches/*.patch', 'prisma/schema/**', 'prisma.config.ts') }}
+        key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml', 'package.json', 'rmhcode/package.json', 'docs/*/build/package.json', '.npmrc', 'pnpm-workspace.yaml', 'patches/*.patch', 'prisma/schema/**', 'prisma.config.ts') }}
     - name: Locate the pnpm store
       if: steps.nm.outputs.cache-hit != 'true'
       id: store
       shell: bash
       run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
     - name: Restore the pnpm store
+      id: store-cache
       if: steps.nm.outputs.cache-hit != 'true'
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.store.outputs.path }}
         key: pnpm-store-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -60,3 +65,24 @@ runs:
       if: steps.nm.outputs.cache-hit != 'true'
       shell: bash
       run: pnpm install --frozen-lockfile
+    - name: Save node_modules (main only)
+      if: steps.nm.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          node_modules
+          rmhcode/node_modules
+          docs/*/build/node_modules
+        key: ${{ steps.nm.outputs.cache-primary-key }}
+    - name: Save the pnpm store (main only)
+      if: steps.nm.outputs.cache-hit != 'true' && steps.store-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: pnpm-store-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+    # The generated modules that are not in git (route tree, pre-paint script; .gitignore).
+    # Every job needs them, and a node_modules cache hit skips the install, so the install's
+    # own postinstall cannot be what writes them. Writes only what differs; a few seconds.
+    - name: Generate untracked sources
+      shell: bash
+      run: pnpm run gen:code

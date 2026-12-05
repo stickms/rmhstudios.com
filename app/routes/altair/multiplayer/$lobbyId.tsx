@@ -182,7 +182,7 @@ function AltairLobbyPage() {
     return (
       <ArrivalSuspense fallback={
         <div className="fixed inset-0 bg-(--altair-bg) flex items-center justify-center">
-          <div className="text-(--altair-accent) font-mono tracking-widest animate-pulse text-sm">
+          <div role="status" className="text-(--altair-accent) font-mono tracking-widest text-sm">
             {t("loading-game", { defaultValue: "LOADING GAME..." })}
           </div>
         </div>

@@ -18,6 +18,7 @@
  */
 
 import OpenAI from 'openai';
+import { DEEPSEEK_FLASH } from '@/lib/ai/deepseek-models';
 import { prisma } from '@/lib/prisma.server';
 import { getPuzzleNumber } from './seed';
 import {
@@ -32,20 +33,19 @@ import {
     type AnyPuzzle,
     type DailyPuzzleMode,
 } from './generate-core';
-import { timedAiFetch } from '../ai/timed-fetch.server';
+import { meteredAiFetch } from '../ai/metered-fetch.server';
 
 export { AI_PUZZLE_MODES, isAIPuzzleMode };
 export type { DailyPuzzleMode };
 
 // maxRetries: 0 so there is no automatic retry loop — reliability comes from the
 // deterministic fallback, not from retrying a slow/failing upstream.
-const deepseek = new OpenAI({ fetch: timedAiFetch,
+const deepseek = new OpenAI({ fetch: meteredAiFetch('daily-puzzle'),
     apiKey: process.env.DEEPSEEK_API_KEY || 'missing',
     baseURL: 'https://api.deepseek.com/v1',
     maxRetries: 0,
     timeout: 30_000,
 });
-const MODEL = process.env.RMHARK_AI_MODEL || 'deepseek-chat';
 
 function isConfigured(): boolean {
     return Boolean(process.env.DEEPSEEK_API_KEY);
@@ -53,7 +53,7 @@ function isConfigured(): boolean {
 
 async function callDeepSeek(system: string, user: string, maxTokens: number): Promise<string> {
     const res = await deepseek.chat.completions.create({
-        model: MODEL,
+        ...DEEPSEEK_FLASH,
         messages: [
             { role: 'system', content: system },
             { role: 'user', content: user },
@@ -66,7 +66,8 @@ async function callDeepSeek(system: string, user: string, maxTokens: number): Pr
     return res.choices[0]?.message?.content?.trim() ?? '';
 }
 
-async function generateForMode(
+/** Generate one puzzle without touching the table: the model, else the deterministic fallback. Never throws. */
+export async function generateForMode(
     mode: DailyPuzzleMode,
     dateKey: string,
 ): Promise<{ data: AnyPuzzle; source: 'deepseek' | 'fallback' }> {

@@ -1,16 +1,20 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { plural } from '@/lib/core/format';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
 import { CommunityColumn } from '@/components/feed/CommunityColumn';
 import { LockedCommunityPreview } from '@/components/communities/LockedCommunity';
 import { getRequestSession } from '@/lib/auth-session.server';
-import { buildCanonical, buildMeta } from '@/lib/seo';
+import { SITE_URL, buildCanonical, buildMeta } from '@/lib/seo';
 import {
   getCommunity,
   getCommunityFeed,
   type CommunityDetail,
   type CommunityFeedResult,
 } from '@/lib/communities/detail.server';
+import { getCommunityExtras } from '@/lib/communities/extras.server';
+import type { CommunityExtrasDTO } from '@/lib/communities/plus';
+import { orFallback } from '@/lib/errors/settle';
 
 // Prefetch the community details + first page of posts server-side so the page
 // is present at first paint / prefetched on intent instead of a two-request
@@ -22,13 +26,24 @@ const fetchCommunityPage = createServerFn({ method: 'GET' })
   .handler(
     async ({
       data: slug,
-    }): Promise<{ community: CommunityDetail | null; feed: CommunityFeedResult | null }> => {
+    }): Promise<{
+      community: CommunityDetail | null;
+      feed: CommunityFeedResult | null;
+      extras: CommunityExtrasDTO | null;
+    }> => {
       const session = await getRequestSession();
       const viewerId = session?.user?.id ?? null;
       const community = await getCommunity(slug, viewerId);
       // A locked (private, non-member) viewer gets metadata only: no feed query.
-      const feed = community?.locked ? null : await getCommunityFeed(slug, viewerId);
-      return { community, feed };
+      if (!community || community.locked) return { community, feed: null, extras: null };
+      // The page's "extras" (rules, related communities, flairs, the mod log switch, the member's roles) ride with the
+      // page: fetched after paint, up to six blocks were inserted above the tabs and the posts, one by one. A failure
+      // falls back to the page's own client fetch.
+      const [feed, extras] = await Promise.all([
+        getCommunityFeed(slug, viewerId, { withPins: true }),
+        orFallback(getCommunityExtras(slug, viewerId), null, { source: 'route:community-extras' }),
+      ]);
+      return { community, feed, extras };
     },
   );
 
@@ -48,7 +63,11 @@ export const Route = createFileRoute('/_site/c/$slug')({
     loaderData,
     params,
   }: {
-    loaderData?: { community: CommunityDetail | null; feed: CommunityFeedResult | null };
+    loaderData?: {
+      community: CommunityDetail | null;
+      feed: CommunityFeedResult | null;
+      extras: CommunityExtrasDTO | null;
+    };
     params: { slug: string };
   }) => {
     const community = loaderData?.community;
@@ -67,27 +86,40 @@ export const Route = createFileRoute('/_site/c/$slug')({
         title: `${community.name} — community | RMH Studios`,
         description:
           community.description ||
-          `${community.name} on RMH Studios — ${community.memberCount} members and ${community.postCount} posts.`,
+          `${community.name} on RMH Studios — ${community.memberCount} ${plural(community.memberCount, 'member', 'members')} and ${community.postCount} ${plural(community.postCount, 'post', 'posts')}.`,
         path,
         image: community.icon || undefined,
         imageAlt: community.icon ? `${community.name}'s community icon.` : undefined,
         imageSize: community.icon ? null : undefined,
       }),
-      links: [buildCanonical(path)],
+      links: [
+        buildCanonical(path),
+        {
+          rel: 'alternate',
+          type: 'application/rss+xml',
+          title: `${community.name} — RMH Studios`,
+          href: `${SITE_URL}${path}/rss.xml`,
+        },
+      ],
     };
   },
+  // `?tab=events` opens the Events tab; any other value is dropped.
+  validateSearch: (search: Record<string, unknown>): { tab?: 'events' } =>
+    search.tab === 'events' ? { tab: 'events' } : {},
   loader: ({ params }) => fetchCommunityPage({ data: params.slug }),
   component: CommunityPage,
 });
 
 function CommunityPage() {
   const { slug } = Route.useParams();
+  const { tab } = Route.useSearch();
   // createServerFn's `.validator` + FeedItem's recursive `original` type defeat
   // loader-data inference (it collapses to `undefined`); the runtime shape is
   // exactly the loader's return, so assert it.
-  const { community, feed } = Route.useLoaderData() as unknown as {
+  const { community, feed, extras } = Route.useLoaderData() as unknown as {
     community: CommunityDetail | null;
     feed: CommunityFeedResult | null;
+    extras: CommunityExtrasDTO | null;
   };
   if (community?.locked) {
     // A private community the viewer is not in: metadata only (the loader never
@@ -106,6 +138,9 @@ function CommunityPage() {
         slug={slug}
         initialCommunity={community}
         initialItems={feed?.items ?? null}
+        initialPinned={feed?.pinned ?? null}
+        initialExtras={extras}
+        initialTab={tab}
       />
     </PageFrame>
   );

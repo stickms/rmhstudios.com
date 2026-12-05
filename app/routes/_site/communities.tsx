@@ -1,15 +1,8 @@
-import { useCallback, useLayoutEffect } from 'react';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { createServerFn } from '@tanstack/react-start';
-import { useTranslation } from 'react-i18next';
-import { Users, CalendarDays, Radio } from 'lucide-react';
-import { PageLayout } from '@/components/feed/PageLayout';
-import { Tabs, type TabItem } from '@/components/ui/tabs';
-import { PageTabs } from '@/components/feed/PageTabs';
 import { CommunitiesColumn } from '@/components/feed/CommunitiesColumn';
-import { CommunitiesSkeleton } from '@/components/feed/CommunitiesSkeleton';
-import { markRouteArrival } from '@/components/ui/arrive';
+import { CommunitiesShell, CommunitiesTabs } from '@/components/feed/CommunitiesPending';
 import { EventsColumn } from '@/components/events/EventsColumn';
 import { SpacesColumn } from '@/components/spaces/SpacesColumn';
 import { getRequestSession } from '@/lib/auth-session.server';
@@ -50,69 +43,11 @@ export const Route = createFileRoute('/_site/communities')({
   // Cold navigations (loader not yet prefetched) show a layout-matched skeleton
   // rather than the generic route fallback, so the real page swaps in without a
   // shift.
-  pendingComponent: CommunitiesPending,
+  // In its own module and loaded lazily: a route's pendingComponent is not split out of the route module, so a static
+  // one would sit in the entry chunk every page downloads. The router preloads it with the route.
+  pendingComponent: lazyRouteComponent(() => import('@/components/feed/CommunitiesPending'), 'CommunitiesPending'),
   component: CommunitiesPage,
 });
-
-function CommunitiesShell({ children }: { children: React.ReactNode }) {
-  const { t } = useTranslation('site');
-  return (
-    <PageLayout
-      title={t('communities-title', { defaultValue: 'Communities' })}
-      description={t('communities-subtitle', {
-        defaultValue: 'Groups to join, events to RSVP to, and live rooms to drop into.',
-      })}
-    >
-      {children}
-    </PageLayout>
-  );
-}
-
-/**
- * Top-of-page section switcher between the three surfaces. §16.2: this is the
- * shared `Tabs` sheet+capsule grammar (was a bare tab row buried in a
- * `surface-chrome border-b` header — the §5.45 "never in header chrome" violation
- * the owner flagged). It sits BELOW the page title, on its own floating pill,
- * exactly like /store and /services. The title itself comes from `PageLayout`
- * now rather than a capsule this page drew for itself. `?tab=` mirroring + the
- * aria-controls tabpanel wiring (idBase="communities" → `communities-tab-*` /
- * `communities-panel-*`) are unchanged; each embedded column stays header-less.
- */
-function CommunitiesTabs({ active }: { active: CommunitiesTab }) {
-  const { t } = useTranslation('site');
-  const navigate = useNavigate();
-
-  const tabs: TabItem[] = [
-    {
-      id: 'communities',
-      label: t('communities-tab-communities', { defaultValue: 'Communities' }),
-      icon: Users,
-    },
-    {
-      id: 'events',
-      label: t('communities-tab-events', { defaultValue: 'Events' }),
-      icon: CalendarDays,
-    },
-    { id: 'spaces', label: t('communities-tab-spaces', { defaultValue: 'Spaces' }), icon: Radio },
-  ];
-
-  const setTab = useCallback(
-    (next: string) => {
-      void navigate({ to: '/communities', search: { tab: next as CommunitiesTab }, replace: true });
-    },
-    [navigate],
-  );
-
-  return (
-    <PageTabs
-      tabs={tabs}
-      value={active}
-      onChange={setTab}
-      idBase="communities"
-      aria-label={t('communities-sections', { defaultValue: 'Community sections' })}
-    />
-  );
-}
 
 function CommunitiesPage() {
   const { communities } = Route.useLoaderData();
@@ -141,16 +76,6 @@ function CommunitiesPage() {
           <SpacesColumn />
         </div>
       )}
-    </CommunitiesShell>
-  );
-}
-
-function CommunitiesPending() {
-  // Steel M9: as RoutePending does, fade the page in when this skeleton gives way to it.
-  useLayoutEffect(() => () => markRouteArrival('site'), []);
-  return (
-    <CommunitiesShell>
-      <CommunitiesSkeleton />
     </CommunitiesShell>
   );
 }

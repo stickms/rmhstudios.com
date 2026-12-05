@@ -11,17 +11,18 @@
  * hidden once graduated/dismissed (see integration notes).
  */
 
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import { claimFirstWeekApi } from '@/lib/onboarding.contract';
 import { CheckCircle2, Circle, GraduationCap, Lock, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CoinIcon } from '@/components/ui/CoinIcon';
 import { useCelebration } from '@/hooks/useCelebration';
+import { IconButton } from '@/components/ui/icon-button';
 
 /** Mirrors the server `FirstWeekStatus` shape (kept local — server module is
  *  stubbed out of the client bundle, so it can't be imported here). */
@@ -52,6 +53,7 @@ interface FirstWeekCardProps {
 
 export function FirstWeekCard({ status, onDismiss, className }: FirstWeekCardProps) {
   const { t } = useTranslation('site');
+  const refusalText = useRefusalText();
   const celebrate = useCelebration();
   const [graduated, setGraduated] = useState(status.graduated);
   const [claiming, setClaiming] = useState(false);
@@ -83,7 +85,7 @@ export function FirstWeekCard({ status, onDismiss, className }: FirstWeekCardPro
       }
     } catch (e) {
       toast.error(
-        serverError(e) || t('first-week-graduate-error', { defaultValue: 'Could not claim yet' }),
+        refusalText.maybe(e) || t('first-week-graduate-error', { defaultValue: 'Could not claim yet' }),
       );
     } finally {
       setClaiming(false);
@@ -100,14 +102,7 @@ export function FirstWeekCard({ status, onDismiss, className }: FirstWeekCardPro
           <Sparkles className="h-5 w-5 text-site-accent" aria-hidden />
           {t('first-week-title', { defaultValue: 'Your first week' })}
         </h2>
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label={t('first-week-dismiss', { defaultValue: 'Dismiss for now' })}
-          className="rounded-site-sm p-1 text-site-text-muted transition-colors hover:bg-site-surface-hover hover:text-site-text"
-        >
-          <X className="h-4 w-4" aria-hidden />
-        </button>
+        <IconButton icon={X} label={t('first-week-dismiss', { defaultValue: 'Dismiss for now' })} size="icon-sm" onClick={onDismiss} />
       </div>
 
       <p className="mb-3 text-sm text-site-text-muted">

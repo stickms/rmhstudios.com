@@ -52,6 +52,7 @@
     --slice-primary: #2db3f0;
     --slice-accent: #f4509f;
     --slice-danger: #f4509f;
+    --slice-warning: #f5c542;
 
     /* Lanes: cyan on top, pink below — the same two inks as the key art. */
     --slice-lane-top: #2db3f0;
@@ -541,34 +542,19 @@ a.neumorphic-sm:hover,
   border-radius: 0;
 }
 
-/* The shape of content that has not arrived: a well with a sweep across it. */
+/* The shape of content that has not arrived: a still well (Steel M6: no sweep, no pulse). */
 .slice-skeleton {
-  position: relative;
-  overflow: hidden;
   border-radius: 0;
   background: var(--slice-input-bg);
   border: 1px solid var(--slice-input-border);
 }
 
-.slice-skeleton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(240, 241, 246, 0.08), transparent);
-  animation: slice-skeleton-sheen 1.6s linear infinite;
-}
-
-@keyframes slice-skeleton-sheen {
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .slice-skeleton::after {
-    animation: none;
-  }
+/* The shared placeholder (components/ui/skeleton.tsx) on the game's ground: the same well, not the site's Day
+   `--site-bg-subtle`, which painted a light bar on the dark slice ground (the editor's heat row). Dialogs portal out of
+   `.slice-theme` and keep the site's own tint, matching their site surface. */
+.slice-theme [data-slot='skeleton'] {
+  border-radius: 0;
+  background-color: var(--slice-input-bg);
 }
 
 /* ─── HUD ───────────────────────────────────────────────────────────────────

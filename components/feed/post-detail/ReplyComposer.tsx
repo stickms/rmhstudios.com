@@ -12,7 +12,8 @@ import { canSubmitReply, remainingReplyChars } from './post-detail-state';
 import type { ReplyComposerState } from './useReplyComposer';
 
 interface ReplyComposerProps {
-  post: FeedItem;
+  /** Only who may reply is read from it; `null` while the post's body is still loading (the field is usable then too). */
+  post: Pick<FeedItem, 'replyControl'> | null;
   postId: string;
   /** The signed-in user, or null for the sign-in prompt. */
   sessionUser: { id: string; name?: string | null; image?: string | null } | null;
@@ -40,7 +41,7 @@ export function ReplyComposer({
 
   if (!sessionUser) {
     return (
-      <SpineItem dot={false} className="flex flex-wrap items-center justify-between gap-3">
+      <SpineItem dot={false} data-fly="composer" className="flex flex-wrap items-center justify-between gap-3">
         <p className="t-body text-site-text-muted">
           {t('sign-in-to-reply', { defaultValue: 'Sign in to reply' })}
         </p>
@@ -54,8 +55,8 @@ export function ReplyComposer({
   }
 
   return (
-    <SpineItem as="section" dot={false} aria-label={t('reply', { defaultValue: 'Reply' })}>
-      {post.replyControl && post.replyControl !== 'EVERYONE' && (
+    <SpineItem as="section" dot={false} data-fly="composer" aria-label={t('reply', { defaultValue: 'Reply' })}>
+      {post?.replyControl && post.replyControl !== 'EVERYONE' && (
         <p className="t-meta mb-3">
           {post.replyControl === 'FOLLOWING'
             ? t('reply-limited-following', {
@@ -77,7 +78,7 @@ export function ReplyComposer({
           linkToProfile={false}
         />
         <div className="min-w-0 flex-1">
-          <MentionTextarea
+          <MentionTextarea aria-label={t('field-reply', { defaultValue: 'Your reply' })}
             id={REPLY_INPUT_ID}
             value={commentContent}
             onChange={setCommentContent}

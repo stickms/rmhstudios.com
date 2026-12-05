@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { Plus, X } from 'lucide-react';
 import { MAX_POLL_OPTIONS, type PollDraft } from './group-chat-state';
+import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 
 export function PollComposer({
   draft,
@@ -21,16 +23,9 @@ export function PollComposer({
     <div className="border-t border-site-border bg-site-surface/40 p-3">
       <div className="mb-2 flex items-center justify-between">
         <span className="site-section-label">{t('poll', { defaultValue: 'Poll' })}</span>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="text-site-text-muted hover:text-site-text"
-          aria-label={t('cancel-button', { defaultValue: 'Cancel' })}
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <IconButton icon={X} label={t('cancel-button', { defaultValue: 'Cancel' })} size="icon-sm" onClick={onCancel} />
       </div>
-      <input
+      <input aria-label={t('field-poll-question', { defaultValue: 'Poll question' })}
         value={draft.question}
         onChange={(e) => onChange({ ...draft, question: e.target.value })}
         maxLength={300}
@@ -39,7 +34,7 @@ export function PollComposer({
       />
       <div className="flex flex-col gap-1.5">
         {draft.options.map((o, i) => (
-          <input
+          <input aria-label={t('field-poll-option', { defaultValue: 'Poll option {{index}}', index: i + 1 })}
             key={i}
             value={o}
             onChange={(e) => setOption(i, e.target.value)}
@@ -53,13 +48,9 @@ export function PollComposer({
         ))}
       </div>
       {draft.options.length < MAX_POLL_OPTIONS && (
-        <button
-          type="button"
-          onClick={() => onChange({ ...draft, options: [...draft.options, ''] })}
-          className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-site-accent hover:underline"
-        >
+        <Button variant="ghost" size="xs" onClick={() => onChange({ ...draft, options: [...draft.options, ''] })}>
           <Plus className="h-3.5 w-3.5" /> {t('add-option', { defaultValue: 'Add option' })}
-        </button>
+        </Button>
       )}
     </div>
   );

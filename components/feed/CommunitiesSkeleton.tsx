@@ -1,58 +1,48 @@
-import { Skeleton } from'@/components/ui/skeleton';
-import { ColumnHeader } from'./ColumnHeader';
+import { useTranslation } from 'react-i18next';
+import { Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { SearchField } from '@/components/ui/search-field';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
+import { DirectoryListSkeleton } from '@/components/ui/skeletons/DirectoryItemSkeleton';
+import { useSession } from '@/components/Providers';
 
-/** A single community card placeholder — mirrors the real card's layout. */
-function CommunityCardSkeleton() {
- return (
- <li className="flex items-start gap-4 rounded-site p-5">
- <Skeleton className="h-14 w-14 shrink-0 rounded-site"/>
- <div className="min-w-0 flex-1 space-y-2">
- <Skeleton className="h-4 w-40"/>
- <Skeleton className="h-3.5 w-full"/>
- <Skeleton className="h-3.5 w-2/3"/>
- <div className="mt-1 flex gap-4">
- <Skeleton className="h-3 w-16"/>
- <Skeleton className="h-3 w-16"/>
- </div>
- </div>
- </li>
- );
-}
-
-/** A run of community card placeholders. */
+/** The communities list before it arrives: directory items on rules, in the list's own `ul`. */
 export function CommunityListSkeleton({ count = 6 }: { count?: number }) {
- return (
- <ul className="flex flex-col gap-3 px-4 pb-12"role="status"aria-label="Loading communities">
- {Array.from({ length: count }, (_, i) => (
- <CommunityCardSkeleton key={i} />
- ))}
- <span className="sr-only">Loading…</span>
- </ul>
- );
+  const { t } = useTranslation('feed');
+  return (
+    <div aria-busy="true">
+      <LoadingStatus label={t('loading-communities', { defaultValue: 'Loading communities…' })} />
+      <DirectoryListSkeleton count={count} />
+    </div>
+  );
 }
 
 /**
- * Full-page communities skeleton, matching the header + search chrome and card
- * list. Used as the route's `pendingComponent`so a cold navigation (one whose
- * loader data wasn't already prefetched on hover) shows this exact shape and the
- * real page swaps in with no layout shift.
+ * The /communities tab's body while the route's loader runs (its `pendingComponent`, under the real title and tab
+ * strip): the column's real toolbar (the search field, and New for a member) and the list as directory items. It used to
+ * draw a sticky header capsule the embedded column does not have, skip the tab strip, and inset 16px rows with gaps
+ * where the real ones are flush rows on rules.
  */
 export function CommunitiesSkeleton() {
- return (
- <div>
- {/* Real ColumnHeader, skeleton contents: the drawer button is live and
- usable while the page loads, and the header doesn't shift when the real
- one swaps in. */}
- <ColumnHeader actions={<Skeleton className="h-8 w-16 rounded-site-sm"/>}>
- <div className="flex items-center gap-2">
- <Skeleton className="h-5 w-5 rounded"/>
- <Skeleton className="h-6 w-32"/>
- </div>
- </ColumnHeader>
- <div className="px-4 pb-3">
- <Skeleton className="h-9 w-full rounded-site-sm"/>
- </div>
- <CommunityListSkeleton />
- </div>
- );
+  const { t } = useTranslation('feed');
+  const { data: session } = useSession();
+  return (
+    <div>
+      <div className="flex items-center gap-2 px-4 pb-3">
+        <SearchField
+          containerClassName="flex-1"
+          value=""
+          onValueChange={() => {}}
+          placeholder={t('search-communities', { defaultValue: 'Search communities' })}
+          aria-label={t('search-communities', { defaultValue: 'Search communities' })}
+        />
+        {session && (
+          <Button size="sm" variant="default" disabled>
+            <Plus className="h-4 w-4" /> {t('new-button', { defaultValue: 'New' })}
+          </Button>
+        )}
+      </div>
+      <CommunityListSkeleton />
+    </div>
+  );
 }

@@ -101,6 +101,33 @@ model DailyPuzzle {
   @@map("daily_puzzle")
 }
 
+/// s14-06: a member's report that a model-written daily puzzle is wrong (two answers fit, the clue contradicts
+/// itself). One per member per puzzle; sending again replaces the kind and the note. Not a ContentReport: a puzzle
+/// has no member author and nothing to take down for others.
+model DailyPuzzleReport {
+  id        String   @id @default(cuid())
+  userId    String
+  gameMode  String // alibi | spectrum | outcast | chainlink | impostor
+  dateKey   String // YYYY-MM-DD (America/New_York)
+  kind      String // two-answers | wrong-answer | unclear | other
+  note      String? // up to 300 characters
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  /// s15-07: when an admin reviewed this report; null while it is open. A conditional update on null claims it once.
+  reviewedAt    DateTime?
+  /// s15-07: fault | stands. The one outcome the admin gave the day's reports.
+  reviewOutcome String? @db.VarChar(8)
+  /// s15-07: the admin's note to the reporters (up to 300 characters).
+  reviewNote    String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameMode, dateKey])
+  @@index([gameMode, dateKey])
+  @@index([userId])
+  @@map("daily_puzzle_report")
+}
+
 // Slice It Player Model
 model Player {
   id       String @id @default(cuid())
@@ -218,6 +245,28 @@ model GameSave {
   @@map("game_save")
 }
 
+/// A previous version of a `GameSave`, kept so a bad autosave, a restore or a delete can be undone.
+///
+/// Taken inside the same transaction as the write that replaces the live blob
+/// (`lib/game-saves/snapshots.server.ts`): at most one automatic snapshot per
+/// game per six hours, plus one before every restore and delete, ten kept per
+/// game. `sizeBytes` is stored so lists never have to read `saveData`.
+model GameSaveSnapshot {
+  id        BigInt   @id @default(autoincrement())
+  userId    String
+  gameId    String   @db.VarChar(48)
+  saveData  Json
+  sizeBytes Int
+  /// `auto`, `before-restore` or `before-delete`.
+  reason    String   @db.VarChar(16)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, gameId, createdAt(sort: Desc)])
+  @@map("game_save_snapshot")
+}
+
 model NeonDriftwayPlayer {
   id           String   @id @default(uuid())
   username     String   @unique
@@ -310,9 +359,16 @@ model DreamRiftCoopRun {
   hostUserId    String?
   hostUser      User?    @relation(fields: [hostUserId], references: [id], onDelete: SetNull)
   createdAt     DateTime @default(now())
+  // s15-09: the hub starts the run and the host finishes it once. `startedAt` is null on rows written before the
+  // feature; `finishedAt` is null until the host posts. `memberIds` holds the signed-in members' ids by lobby slot
+  // (a guest or an empty slot is ''), taken from the hub's session, never from a client.
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  memberIds     String[] @default([])
 
   @@index([difficulty, combinedScore(sort: Desc)], map: "idx_dream_rift_coop_score")
   @@index([difficulty, timeSurvived(sort: Desc)], map: "idx_dream_rift_coop_time")
+  @@index([memberIds], type: Gin)
 }
 
 // ─── Gabriel's Horn ───────────────────────────────────────────────
@@ -495,6 +551,9 @@ model GameReview {
   body      String?  @db.VarChar(2000)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  /// s14-08: a moderator removed this review after a report. Readers show it to nobody but its author, who can
+  /// neither edit nor delete it (deleting and writing again would bring it back).
+  moderatedAt DateTime?
 
   user  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   votes GameReviewVote[]
@@ -525,6 +584,8 @@ model GameGuide {
   published Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  /// s14-08: a moderator removed this guide after a report (the rule of `GameReview.moderatedAt`).
+  moderatedAt DateTime?
 
   author    User                @relation(fields: [authorId], references: [id], onDelete: Cascade)
   revisions GameGuideRevision[]
@@ -570,6 +631,28 @@ model GameStat {
   @@unique([gameId, userId])
   @@index([gameId, score(sort: Desc)])
   @@map("game_stat")
+}
+
+/// One row each time a score through `submitGameScore` set a first score or a new personal best
+/// (sprint 05 #04). The adapters keep only the current best; this is the history of how it moved.
+/// Private to the member: no endpoint reads another member's rows. At most 100 per (user, game);
+/// `lib/game/personal-bests.server.ts` prunes the oldest on insert. The unique key makes a retried
+/// submission a no-op, because a score can only be a new best once.
+model GamePersonalBest {
+  id        BigInt   @id @default(autoincrement())
+  userId    String
+  gameId    String   @db.VarChar(60)
+  score     Int
+  /// The best before this run; null for the first score.
+  previous  Int?
+  progress  Int?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameId, score])
+  @@index([userId, gameId, createdAt(sort: Desc)])
+  @@map("game_personal_best")
 }
 
 // ─── Rebar & Rutabaga — reservations (W1, 2026-09-19) ─────────────────────
@@ -749,6 +832,20 @@ model GamePatchNote {
   @@map("game_patch_note")
 }
 
+/// A member following a game: told in-site when it gets a patch note or a new published guide (s03-10).
+/// `gameId` is a catalogue id, not a relation (the catalogue is code).
+model GameFollow {
+  userId    String
+  gameId    String   @db.VarChar(64)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, gameId])
+  @@index([gameId])
+  @@map("game_follow")
+}
+
 // ── P19 canvas: Z5 community pixel canvas, X3 context notes ──
 // One row per event; `state` is width*height bytes (one palette index per pixel)
 // so a snapshot is a single read. The placement log is the history for the replay.
@@ -817,6 +914,11 @@ model ConnectionsGrid {
   dailyDate   String?  @unique @db.VarChar(10)
   hidden      Boolean  @default(false)
   createdAt   DateTime @default(now())
+  // s12 06: a draft is private to its author and counts toward the cap; publishedAt is stamped when it goes public
+  // (the migration backfills existing rows from createdAt); updatedAt is set by an edit.
+  draft       Boolean   @default(false)
+  publishedAt DateTime?
+  updatedAt   DateTime?
 
   author User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
   plays  ConnectionsPlay[]
@@ -844,6 +946,48 @@ model ConnectionsPlay {
   @@unique([gridId, userId])
   @@index([userId])
   @@map("connections_play")
+}
+
+// s11 05: a member-made Lights Out board. `shape` is the stored shape (a rectangle, a triangle, or a daily masked shape
+// by label); `cells` is the lit cells as a row-major string of 0/1 over the shape's active cells; `optimalMoves` is the
+// exact minimum from the GF(2) solver, computed by the server at publish.
+model LightsOutBoard {
+  id           String   @id @default(cuid())
+  authorId     String
+  title        String   @db.VarChar(60)
+  shape        Json
+  cells        String   @db.VarChar(64)
+  optimalMoves Int
+  playCount    Int      @default(0)
+  solveCount   Int      @default(0)
+  hidden       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  author User                 @relation("LightsOutBoards", fields: [authorId], references: [id], onDelete: Cascade)
+  plays  LightsOutBoardPlay[]
+
+  @@index([hidden, createdAt])
+  @@index([hidden, playCount])
+  @@index([authorId, createdAt])
+  @@map("lights_out_board")
+}
+
+// s11 05: one row per member per board; `bestMoves` is the fewest presses of a solve the server replayed.
+model LightsOutBoardPlay {
+  id        String    @id @default(cuid())
+  boardId   String
+  userId    String
+  bestMoves Int?
+  solvedAt  DateTime?
+  updatedAt DateTime  @updatedAt
+
+  board LightsOutBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user  User           @relation("LightsOutBoardPlays", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([boardId, userId])
+  @@index([userId])
+  @@index([boardId, bestMoves])
+  @@map("lights_out_board_play")
 }
 
 // ── P25 action: R5 ──

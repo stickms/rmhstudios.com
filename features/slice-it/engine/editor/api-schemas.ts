@@ -12,6 +12,7 @@ import { z } from 'zod';
 import {
   DIFFICULTIES,
   MAX_SONG_DURATION_SEC,
+  REVISION_LABEL_MAX,
   SLICE_TYPES,
 } from '@features/slice-it/engine/constants';
 
@@ -24,221 +25,55 @@ export const MAX_LANE = 5;
  */
 export const MAX_NOTES_PER_CHART = 18_000;
 
-export const SliceZ =
-  z.object(
-    {
-      id: z
-        .string()
-        .min(
-          1,
-        )
-        .max(
-          64,
-        ),
-      time: z
-        .number()
-        .min(
-          0,
-        )
-        .max(
-          MAX_SONG_DURATION_SEC,
-        ),
-      type: z.enum(
-        SLICE_TYPES,
-      ),
-      lane: z
-        .number()
-        .int()
-        .min(
-          0,
-        )
-        .max(
-          MAX_LANE,
-        ),
-      duration:
-        z
-          .number()
-          .min(
-            0,
-          )
-          .max(
-            60,
-          )
-          .optional(),
-      speedMultiplier:
-        z
-          .number()
-          .min(
-            0.1,
-          )
-          .max(
-            8,
-          )
-          .optional(),
-    },
-  );
+export const SliceZ = z.object({
+  id: z.string().min(1).max(64),
+  time: z.number().min(0).max(MAX_SONG_DURATION_SEC),
+  type: z.enum(SLICE_TYPES),
+  lane: z.number().int().min(0).max(MAX_LANE),
+  duration: z.number().min(0).max(60).optional(),
+  speedMultiplier: z.number().min(0.1).max(8).optional(),
+});
 
-export const TimingPointZ =
-  z.object(
-    {
-      time: z
-        .number()
-        .min(
-          0,
-        )
-        .max(
-          MAX_SONG_DURATION_SEC,
-        ),
-      bpm: z
-        .number()
-        .min(
-          20,
-        )
-        .max(
-          400,
-        ),
-      meter:
-        z
-          .number()
-          .int()
-          .min(
-            1,
-          )
-          .max(
-            16,
-          ),
-    },
-  );
+export const TimingPointZ = z.object({
+  time: z.number().min(0).max(MAX_SONG_DURATION_SEC),
+  bpm: z.number().min(20).max(400),
+  meter: z.number().int().min(1).max(16),
+});
 
-export const SvPointZ =
-  z.object(
-    {
-      time: z
-        .number()
-        .min(
-          0,
-        )
-        .max(
-          MAX_SONG_DURATION_SEC,
-        ),
-      multiplier:
-        z
-          .number()
-          .min(
-            0.1,
-          )
-          .max(
-            8,
-          ),
-    },
-  );
+export const SvPointZ = z.object({
+  time: z.number().min(0).max(MAX_SONG_DURATION_SEC),
+  multiplier: z.number().min(0.1).max(8),
+});
 
-export const RevisionKindZ =
-  z.enum(
-    [
-      'autosave',
-      'manual',
-      'publish',
-    ],
-  );
+export const RevisionKindZ = z.enum(['autosave', 'manual', 'publish']);
 
 /** `POST /api/slice-it/charts` — seed the four difficulties from `analysisData`. */
-export const ChartSeedZ =
-  z.object(
-    {
-      songId:
-        z
-          .string()
-          .min(
-            1,
-          )
-          .max(
-            64,
-          ),
-      /** 2 today. Present so a 4K seed is a parameter rather than a new endpoint. */
-      keys: z
-        .number()
-        .int()
-        .min(
-          1,
-        )
-        .max(
-          6,
-        )
-        .default(
-          2,
-        ),
-    },
-  );
-export type ChartSeedInput =
-  z.infer<
-    typeof ChartSeedZ
-  >;
+export const ChartSeedZ = z.object({
+  songId: z.string().min(1).max(64),
+  /** 2 today. Present so a 4K seed is a parameter rather than a new endpoint. */
+  keys: z.number().int().min(1).max(6).default(2),
+});
+export type ChartSeedInput = z.infer<typeof ChartSeedZ>;
 
 /** `GET /api/slice-it/charts?songId=…` */
-export const ChartListQueryZ =
-  z.object(
-    {
-      songId:
-        z
-          .string()
-          .min(
-            1,
-          )
-          .max(
-            64,
-          ),
-    },
-  );
+export const ChartListQueryZ = z.object({
+  songId: z.string().min(1).max(64),
+});
 
 /** `PATCH /api/slice-it/charts/$id` — the autosave payload. */
-export const ChartPatchZ =
-  z.object(
-    {
-      notes:
-        z
-          .array(
-            SliceZ,
-          )
-          .max(
-            MAX_NOTES_PER_CHART,
-          ),
-      timingPoints:
-        z
-          .array(
-            TimingPointZ,
-          )
-          .max(
-            2_000,
-          )
-          .optional(),
-      svPoints:
-        z
-          .array(
-            SvPointZ,
-          )
-          .max(
-            2_000,
-          )
-          .optional(),
-      kind: RevisionKindZ.optional(),
-      /** Optional rename — "Expert (Vocal)" for an alternate take. */
-      name: z
-        .string()
-        .trim()
-        .min(
-          1,
-        )
-        .max(
-          64,
-        )
-        .optional(),
-    },
-  );
-export type ChartPatchInput =
-  z.infer<
-    typeof ChartPatchZ
-  >;
+export const ChartPatchZ = z
+  .object({
+    notes: z.array(SliceZ).max(MAX_NOTES_PER_CHART),
+    timingPoints: z.array(TimingPointZ).max(2_000).optional(),
+    svPoints: z.array(SvPointZ).max(2_000).optional(),
+    kind: RevisionKindZ.optional(),
+    /** Optional rename — "Expert (Vocal)" for an alternate take. */
+    name: z.string().trim().min(1).max(64).optional(),
+    /** The name of a saved version: 1–120 characters, and only on a `manual` save. */
+    label: z.string().trim().min(1).max(REVISION_LABEL_MAX).optional(),
+  })
+  .refine((body) => body.label === undefined || body.kind === 'manual', { path: ['label'] });
+export type ChartPatchInput = z.infer<typeof ChartPatchZ>;
 
 /** What the API returns for one chart. `notes` is present only on the reads. */
 export interface ChartDto {
@@ -249,36 +84,54 @@ export interface ChartDto {
   keys: number;
   name: string;
   status: string;
-  rating:
-    | number
-    | null;
+  rating: number | null;
   isGenerated: boolean;
-  generatorVersion:
-    | number
-    | null;
+  generatorVersion: number | null;
   chartHash: string;
   updatedAt: string;
-  notes?: z.infer<
-    typeof SliceZ
-  >[];
-  timingPoints?:
-    | z.infer<
-        typeof TimingPointZ
-      >[]
-    | null;
-  svPoints?:
-    | z.infer<
-        typeof SvPointZ
-      >[]
-    | null;
+  notes?: z.infer<typeof SliceZ>[];
+  timingPoints?: z.infer<typeof TimingPointZ>[] | null;
+  svPoints?: z.infer<typeof SvPointZ>[] | null;
+}
+
+/**
+ * Where players miss a chart (`GET /api/slice-it/charts/$id/misses`, the author only).
+ *
+ * Over the chart's current hash and the sampled runs on it. Under the minimum of sampled runs `buckets` and `notes`
+ * are empty: a rate over a handful of runs is not shown.
+ */
+export interface ChartMissesDto {
+  chartHash: string;
+  /** The most runs any note of this chart's current hash was counted over. */
+  sampledRuns: number;
+  buckets: {
+    /** Bucket start and end, seconds. */
+    from: number;
+    to: number;
+    attempts: number;
+    misses: number;
+    /** Null when nothing reached the bucket. */
+    rate: number | null;
+  }[];
+  notes: {
+    noteMs: number;
+    rate: number;
+  }[];
 }
 
 export interface ChartRevisionDto {
   id: string;
   kind: string;
-  label:
-    | string
-    | null;
+  label: string | null;
   noteCount: number;
   createdAt: string;
+}
+
+/** One revision with its notes (`GET /api/slice-it/charts/$id/revisions/$revisionId`). */
+export interface ChartRevisionDetailDto {
+  id: string;
+  kind: string;
+  label: string | null;
+  createdAt: string;
+  notes: z.infer<typeof SliceZ>[];
 }

@@ -7,7 +7,7 @@ Build on RMH Studios programmatically — read your account and the public feed,
 | **Base URL** | `https://rmhstudios.com` |
 | **Version** | `v1` — breaking changes ship under a new version prefix |
 | **Format** | JSON request/response bodies, UTF-8. Writes accept `application/json` |
-| **Availability** | An active **HARD-R** subscription or higher. Entitlement is re-checked on **every** request, so access tracks your subscription in real time |
+| **Availability** | An active **Pro** subscription or higher. Entitlement is re-checked on **every** request, so access tracks your subscription in real time |
 | **OpenAPI** | [`/api/v1/openapi.json`](https://rmhstudios.com/api/v1/openapi.json) — point your codegen at it |
 
 ## Quickstart
@@ -63,6 +63,13 @@ The `type`/`code` taxonomy, the error envelope, and every code we return.
 Keyset paging: `limit`, `cursor`, and the `{ data, nextCursor }` envelope.
 :::
 
+:::{grid-item-card} Syncing
+:link: syncing
+:link-type: doc
+
+Keeping an app's copy in step: what changed, what was deleted, and the 90-day window.
+:::
+
 :::{grid-item-card} Idempotency
 :link: idempotency
 :link-type: doc
@@ -102,6 +109,7 @@ scopes
 rate-limits
 errors
 pagination
+syncing
 idempotency
 webhooks
 endpoints/index

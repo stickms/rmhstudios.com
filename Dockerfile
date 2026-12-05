@@ -30,7 +30,7 @@
 #   - server-builder is decoupled from app source → only rebuilds when
 #     server/ or lib/ change, NOT on app/component/public changes (and it runs
 #     in parallel with vite-builder, so even a rebuild costs no wall-clock)
-#   - server-builder is env-agnostic → 100% cache hit between prod/staging
+#   - server-builder is env-agnostic → 100% cache hit between builds
 #   - node_modules copied from prisma-generate (not builder) → stable layer
 #     that includes @prisma/client and only rebuilds on lockfile/schema changes
 #   - Optional shared/remote layer cache: set DEPLOY_BUILDKIT_CACHE so a fresh or
@@ -82,8 +82,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store,sharin
 # esbuild runs in <3s and produces CJS bundles for the six Node services.
 # Copies server/ + lib/ and nothing else — app/, components/ and public/ stay
 # out, so a page or component change does NOT invalidate this stage.
-# Because this stage has NO build args, it caches perfectly when deploying
-# staging right after production (or vice versa) with the same source code.
+# Because this stage has NO build args, it caches perfectly across builds of
+# the same source code.
 #
 # WHY `COPY lib` AND NOT A FILE-BY-FILE LIST: this block used to be 83 separate
 # `COPY lib/<one thing>` lines, each with a comment explaining which handler
@@ -112,9 +112,13 @@ COPY server ./server/
 COPY lib ./lib/
 # Feature-sliced code (redesign A1): socket handlers and engines live in features/<id>/.
 COPY features ./features/
+# medschools-worker imports its seed JSON statically; esbuild inlines it, so only these files
+# are needed here (the runtime image carries no data lookup for it).
+COPY data/medschools/schools.json data/medschools/cycles.json data/medschools/admit-aliases.json ./data/medschools/
+COPY data/medschools/sdn-aliases.json data/medschools/sdn-forums.json data/medschools/school-pages.json data/medschools/msar-reports.json data/medschools/mdphd-programs.json data/medschools/mstp-t32.json data/medschools/class-profiles.json ./data/medschools/
 
-# Only the Node services still served by compose (socket/rmhbox/rmhtube/rmhos-net +
-# ladder-worker + homes-worker + jobs) are bundled here.
+# Only the Node services still served by compose (socket/rmhbox/rmhtube +
+# ladder-worker + medschools-worker + jobs) are bundled here.
 # status is the Go status binary (built in the go-builder stage); recap, doctrine, the
 # streak-saver, the bot-worker, the vibe thumbnail worker and the Discord bot live in the jobs
 # bundle (D3).
@@ -122,9 +126,8 @@ RUN pnpm exec esbuild \
     server/socket-server/index.ts \
     server/rmhbox/index.ts \
     server/rmhtube/index.ts \
-    server/rmhos-net/index.ts \
     server/ladder-worker/index.ts \
-    server/homes-worker/index.ts \
+    server/medschools-worker/index.ts \
     server/jobs/index.ts \
     --bundle --platform=node --target=node26 \
     --outdir=dist-server --outbase=. \
@@ -134,9 +137,8 @@ RUN pnpm exec esbuild \
 RUN test -f dist-server/server/socket-server/index.cjs && \
     test -f dist-server/server/rmhbox/index.cjs && \
     test -f dist-server/server/rmhtube/index.cjs && \
-    test -f dist-server/server/rmhos-net/index.cjs && \
     test -f dist-server/server/ladder-worker/index.cjs && \
-    test -f dist-server/server/homes-worker/index.cjs && \
+    test -f dist-server/server/medschools-worker/index.cjs && \
     test -f dist-server/server/jobs/index.cjs
 
 # ── Stage 2b: Pre-build the hosted vibe packages (cached as a layer) ──────────
@@ -152,13 +154,15 @@ RUN test -f dist-server/server/socket-server/index.cjs && \
 # invalidates this layer and it rebuilds correctly. Output is COPYd into vite-builder.
 #
 # Runs FROM prisma-generate (full node_modules incl. the devDep bundlers three/
-# pixi/p5), not prod-deps (which prunes them; esbuild is kept there). node_modules + package.json
+# framer-motion; pixi/p5 and the other sandbox-only libs are vendored bundles), not prod-deps (which prunes them; esbuild is kept there). node_modules + package.json
 # are already present from that base; we add only the three inputs the bundler reads.
 FROM prisma-generate AS vibe-builder
 
 COPY tsconfig.json ./
 COPY scripts/build-vibe-packages.ts ./scripts/build-vibe-packages.ts
 COPY lib/rmhvibe/vibe-packages.ts ./lib/rmhvibe/vibe-packages.ts
+# The sandbox-only libraries (pixi, p5, d3, …) are committed as built bundles, not installed: copied in as-is.
+COPY vendor/vibe-packages ./vendor/vibe-packages
 
 # The assertion that the runner used to make with a RUN of its own, next to the
 # COPY that places these files. It lives here now because the runner's COPYs are
@@ -224,7 +228,7 @@ COPY public ./public/
 # server/nitro (referenced by vite.config.ts) and server/rmhbox (reachable via
 # lib/rmhbox) are intentionally kept.
 COPY --exclude=go-services \
-     --exclude=server/socket-server --exclude=server/rmhtube --exclude=server/rmhos-net \
+     --exclude=server/socket-server --exclude=server/rmhtube \
      --exclude=server/recap \
      --exclude=server/bot-worker --exclude=server/doctrine-worker \
      --exclude=server/status --exclude=server/vibe-worker \
@@ -344,6 +348,10 @@ RUN rm -rf .output \
     # set, so if the files were absent the art would not fall back to the master,
     # it would fail outright. That is why `pnpm build` chains images:variants
     # before `vite build`, and why the COPY above is not removable.
+    # The two generated modules that are not in git (.gitignore): the pre-paint script
+    # bundle (lib/prepaint/generated.ts, whose sha256 the CSP carries) and the route tree.
+    # The checkout comes without them, and `pnpm install --ignore-scripts` did not make them.
+    && pnpm run gen:code \
     # The islands first (redesign audit B1, vite.islands.config.ts): the site build
     # inlines their manifest into the server bundle and Nitro copies their output
     # into .output/public/islands, so it must exist before `vite build` starts.
@@ -363,20 +371,19 @@ RUN test -d /app/.output && \
     test -f /app/.output/public/robots.txt
 
 # ── Slim runtime image: drop assets that Apache serves off the host disk ──────
-# In production, Apache serves /library, /music, /models and /sprites directly
-# from the host's public/ checkout (see deploy/apache/rmhstudios.com.conf), so
-# these requests never reach the Node app — the container's own copy is dead
-# weight (~500 MB, mostly public/library). Prune them from the Nitro output
-# AFTER the validation above (which needs models/) and AFTER library cover
-# generation (which already ran in `library:metadata`). Everything still served
+# In production, Apache serves /music, /models and /sprites directly from the
+# host's public/ checkout (see deploy/apache/rmhstudios.com.conf), so these
+# requests never reach the Node app — the container's own copy is dead weight.
+# Prune them from the Nitro output AFTER the validation above (which needs
+# models/). (There is no public/library any more: the library lives in object
+# storage.) Everything still served
 # by Node — public/images (default avatar, read server-side), favicon, brand,
 # etc. — is intentionally kept. (`public/vibe-packages` is not in this stage's
 # .output at all any more: the runner copies it straight from vibe-builder, so
 # there is nothing here to prune or preserve.) (music/ and sprites/ are already
 # excluded from the build context via .dockerignore; the rm is a harmless no-op
 # for them.)
-RUN rm -rf /app/.output/public/library \
-           /app/.output/public/models \
+RUN rm -rf /app/.output/public/models \
            /app/.output/public/music \
            /app/.output/public/sprites
 

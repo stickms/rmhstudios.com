@@ -12,6 +12,7 @@ import {
 } from'lucide-react';
 import { Button } from'@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { IconButton } from '@/components/ui/icon-button';
 
 interface ImageCropModalProps {
  imageSrc: string;
@@ -180,24 +181,8 @@ export function ImageCropModal({
 
  {/* Action buttons */}
  <div className="flex items-center justify-center gap-2">
- <button
- type="button"
- onClick={() => setRotation((r) => r - 90)}
- className="p-3 rounded-site-sm text-site-text-muted hover:text-site-text hover:bg-site-surface-hover transition-colors"
- title={t('rotate-left', { defaultValue:'Rotate left'})}
- aria-label={t('rotate-left', { defaultValue:'Rotate left'})}
- >
- <RotateCcw className="w-5 h-5"/>
- </button>
- <button
- type="button"
- onClick={() => setRotation((r) => r + 90)}
- className="p-3 rounded-site-sm text-site-text-muted hover:text-site-text hover:bg-site-surface-hover transition-colors"
- title={t('rotate-right', { defaultValue:'Rotate right'})}
- aria-label={t('rotate-right', { defaultValue:'Rotate right'})}
- >
- <RotateCw className="w-5 h-5"/>
- </button>
+ <IconButton icon={RotateCcw} label={t('rotate-left', { defaultValue:'Rotate left'})} size="icon-sm" onClick={() => setRotation((r) => r - 90)} />
+ <IconButton icon={RotateCw} label={t('rotate-right', { defaultValue:'Rotate right'})} size="icon-sm" onClick={() => setRotation((r) => r + 90)} />
  <button
  type="button"
  onClick={() => setFlipH((f) => !f)}

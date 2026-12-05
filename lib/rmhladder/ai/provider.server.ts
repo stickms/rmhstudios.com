@@ -1,6 +1,6 @@
-import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
-import { timedAiFetch } from '../../ai/timed-fetch.server';
+import { DEEPSEEK_FLASH } from '@/lib/ai/deepseek-models';
+import { meteredAiFetch } from '../../ai/metered-fetch.server';
 
 export type LadderAiProviderName = 'deepseek' | 'openai' | 'anthropic';
 
@@ -34,9 +34,11 @@ function openAiCompatibleProvider(args: {
   apiKey: string | undefined;
   baseURL?: string;
   model: string;
+  /** Provider-specific request fields (DeepSeek's `thinking` switch). */
+  extraBody?: Record<string, unknown>;
 }): LadderAiProvider {
   if (!args.apiKey) throw new LadderAiConfigurationError(args.name);
-  const client = new OpenAI({ fetch: timedAiFetch,
+  const client = new OpenAI({ fetch: meteredAiFetch('ladder'),
     apiKey: args.apiKey,
     baseURL: args.baseURL,
     maxRetries: 1,
@@ -48,6 +50,7 @@ function openAiCompatibleProvider(args: {
     async completeJson({ system, prompt, maxTokens = 2600 }) {
       const response = await client.chat.completions.create({
         model: args.model,
+        ...args.extraBody,
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: prompt },
@@ -62,24 +65,30 @@ function openAiCompatibleProvider(args: {
   };
 }
 
+/** Anthropic's Messages API, called directly: Ladder is the only user, so it needs no SDK. */
 function anthropicProvider(): LadderAiProvider {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new LadderAiConfigurationError('anthropic');
   const model = process.env.LADDER_ANTHROPIC_MODEL ?? 'claude-sonnet-4-5-20250929';
-  const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 45_000 });
   return {
     name: 'anthropic',
     model,
     async completeJson({ system, prompt, maxTokens = 2600 }) {
-      const response = await client.messages.create({
-        model,
-        system,
-        messages: [{ role: 'user', content: prompt }],
-        // @anthropic-ai/sdk 1.x (API 2026-10-21) no longer accepts sampling params, so no `temperature`.
-        max_tokens: maxTokens,
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+        },
+        // No `temperature`: current Claude models no longer accept sampling parameters.
+        body: JSON.stringify({ model, system, messages: [{ role: 'user', content: prompt }], max_tokens: maxTokens }),
+        signal: AbortSignal.timeout(45_000),
       });
-      const text = response.content.find((block) => block.type === 'text');
-      return jsonFromModelText(text?.type === 'text' ? text.text : '');
+      if (!response.ok) throw new Error(`Anthropic request failed: ${response.status}`);
+      const body = (await response.json()) as { content?: { type: string; text?: string }[] };
+      const text = body.content?.find((block) => block.type === 'text');
+      return jsonFromModelText(text?.text ?? '');
     },
   };
 }
@@ -93,7 +102,8 @@ export function configuredLadderAiProvider(
       name: 'deepseek',
       apiKey: process.env.DEEPSEEK_API_KEY,
       baseURL: 'https://api.deepseek.com/v1',
-      model: process.env.LADDER_DEEPSEEK_MODEL ?? 'deepseek-chat',
+      model: DEEPSEEK_FLASH.model,
+      extraBody: { thinking: DEEPSEEK_FLASH.thinking },
     });
   }
   if (requested === 'openai') {

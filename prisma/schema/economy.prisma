@@ -63,6 +63,7 @@ model PredictionPosition {
   yesShares    Float   @default(0)
   noShares     Float   @default(0)
   spent        Int     @default(0) // net coins spent (cost basis)
+  received     Int     @default(0) // coins taken out by selling shares back before resolution
   settled      Boolean @default(false)
   lastP        Float? // implied P(YES) right after the member's latest trade (forecast for scoring)
 
@@ -178,6 +179,21 @@ model UserAchievement {
   @@unique([userId, achievementId])
   @@index([userId, unlockedAt])
   @@map("user_achievement")
+}
+
+/// An achievement a member pinned to work toward (at most five, never a secret
+/// one). `notifiedPct` is the highest milestone (50 or 90) already announced, so
+/// each threshold notifies once. The row is removed when the achievement unlocks.
+model AchievementTrack {
+  userId        String
+  achievementId String   @db.VarChar(64) // matches a catalog key
+  notifiedPct   Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, achievementId])
+  @@map("achievement_track")
 }
 
 /// Idempotency key for drops: a drop is granted once per (user, title, dropIndex).
@@ -409,6 +425,32 @@ model CoinTransaction {
   /// Drives the economy dashboard: supply by type over a time window.
   @@index([createdAt(sort: Desc), type])
   @@map("coin_transaction")
+}
+
+/// One signed, reasoned admin adjustment of a member's coins (s04-06). The coins
+/// themselves move through the ledger (`CoinTransaction`, type ADMIN, linked by
+/// `transactionId`); this row says who, why, and the one-time reversal link. It
+/// is a financial record, so it outlives the member's erasure (only `note` is
+/// cleared). `reversesId` / `reversedById` are plain ids, claimed with a
+/// conditional update, so two reversals can never both apply.
+model CoinAdjustment {
+  id            String   @id @default(cuid())
+  userId        String
+  adminId       String?
+  /// Signed: positive credits the member, negative debits.
+  delta         Int
+  reason        String   @db.VarChar(24)
+  note          String?  @db.VarChar(280)
+  transactionId String   @unique
+  reversesId    String?  @unique
+  reversedById  String?  @unique
+  createdAt     DateTime @default(now())
+
+  user  User  @relation("CoinAdjustmentUser", fields: [userId], references: [id], onDelete: Cascade)
+  admin User? @relation("CoinAdjustmentAdmin", fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("coin_adjustment")
 }
 
 // ─── Progression: Quests ──────────────────────────────────────────────────
@@ -686,21 +728,23 @@ model WishlistEntry {
 
 /// Per-call AI metering (A2). One row per model call, append-only.
 model AiUsage {
-  id         BigInt   @id @default(autoincrement())
-  userId     String?
+  id             BigInt   @id @default(autoincrement())
+  userId         String?
   /// An `AiTask` from lib/ai/provider.server.ts.
-  task       String   @db.VarChar(40)
-  provider   String   @db.VarChar(20)
-  model      String   @db.VarChar(60)
+  task           String   @db.VarChar(40)
+  provider       String   @db.VarChar(20)
+  model          String   @db.VarChar(60)
   /// Prompt id + version from the registry, so a quality regression is a query.
-  promptId   String?  @db.VarChar(60)
-  promptVer  Int?
-  inTokens   Int      @default(0)
-  outTokens  Int      @default(0)
+  promptId       String?  @db.VarChar(60)
+  promptVer      Int?
+  inTokens       Int      @default(0)
+  outTokens      Int      @default(0)
+  /// The part of `inTokens` DeepSeek served from its context cache (billed at a fraction).
+  cacheHitTokens Int      @default(0)
   /// Micro-dollars — integer, so a month's SUM has no float drift.
-  costMicros Int      @default(0)
-  ok         Boolean  @default(true)
-  createdAt  DateTime @default(now())
+  costMicros     Int      @default(0)
+  ok             Boolean  @default(true)
+  createdAt      DateTime @default(now())
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
@@ -1026,6 +1070,8 @@ model AchievementTip {
   body          String   @db.VarChar(500)
   votes         Int      @default(0)
   createdAt     DateTime @default(now())
+  /// s14-08: a moderator removed this tip after a report (the rule of `GameReview.moderatedAt`).
+  moderatedAt   DateTime?
 
   user User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   vote AchievementTipVote[]

@@ -102,9 +102,9 @@ describe('iOS edge contract: invariants', () => {
     expect(cssFindings(globe, hiddenOnIos(globe))).toEqual([]);
   });
 
-  it('the page fade under the globe is hidden on iOS: a flat layer at the bottom edge is what Safari tints its strip from', () => {
-    expect(globe).toMatch(/html\.ios-webkit \.globe-nav__fade \{\s*display:\s*none;/);
-    expect(hiddenOnIos(globe).has('globe-nav__fade')).toBe(true);
+  it('there is no page fade under the globe: a layer at the bottom edge shows as a band, and is what Safari tints its strip from', () => {
+    expect(globe).not.toContain('globe-nav__fade');
+    expect(read('components/shell/GlobeNav.tsx')).not.toContain('globe-nav__fade');
   });
 
   it('the veil paints past every edge (negative inset), takes nothing while closed, and is the ground colour', () => {
@@ -115,7 +115,8 @@ describe('iOS edge contract: invariants', () => {
     // The old design mirrored the veil's tint onto the root's canvas so the strips behind the bars matched the menu.
     // With a flat `--site-bg` ground and a `--site-bg` veil there is nothing to mirror, and no rule may bring a root
     // background-image back (it is the band).
-    for (const css of [shell, globe]) expect(css).not.toMatch(/html\.ios-webkit[^{]*:has\(|--site-canvas/);
+    for (const css of [shell, globe]) // Root-targeting `:has()` only: a descendant rule like `.site-main:has(~ .globe-nav[data-open])` tints nothing at an edge.
+    expect(css).not.toMatch(/html\.ios-webkit(\.[\w-]+)*:has\(|--site-canvas/);
   });
 });
 
@@ -134,6 +135,12 @@ describe('iOS edge contract: the scanner', () => {
     const css = '.deco { position: fixed; inset: 0; } html.ios-webkit .deco { display: none; }';
     expect(cssFindings(css, hiddenOnIos(css))).toEqual([]);
     expect(cssFindings('.deco { position: fixed; inset: 0; }', hiddenOnIos(''))).toEqual(['.deco']);
+  });
+  it('exempts a layer that html.ios-webkit puts back in the document (absolute, relative or static)', () => {
+    const css = '.bar { position: fixed; top: 0; } html.ios-webkit .bar { position: absolute; }';
+    expect(cssFindings(css, hiddenOnIos(css))).toEqual([]);
+    const still = '.bar { position: fixed; top: 0; } html.ios-webkit .bar { position: sticky; }';
+    expect(cssFindings(still, hiddenOnIos(still))).toEqual(['.bar']);
   });
   it('counts a Tailwind fixed/sticky with a flush edge token, not a floated one', () => {
     expect(twFindings('<div className="fixed inset-0 z-50" />')).toBe(1);
@@ -170,7 +177,11 @@ function walk(dir: string, exts: RegExp, out: string[] = []): string[] {
 const EDGE_ZERO = /^(0|0px|0rem|calc\(0.*\))$/;
 const EDGE_PROPS = new Set(['top', 'bottom', 'inset-block-start', 'inset-block-end']);
 
-/** Classes that `html.ios-webkit … { display: none }` removes from iOS: those layers can never tint a bar there. */
+/**
+ * Classes that `html.ios-webkit … { display: none }` removes from iOS, or that it puts back in the document with
+ * `position: absolute | relative | static` (the Editions bar, owner 2026-12-05: "copy shopify 1:1"): neither is a
+ * fixed or sticky layer on iOS, so neither can tint a bar there.
+ */
 function hiddenOnIos(css: string): Set<string> {
   const hidden = new Set<string>();
   postcss.parse(css).walkRules((rule) => {
@@ -178,6 +189,9 @@ function hiddenOnIos(css: string): Set<string> {
     let none = false;
     rule.walkDecls('display', (d) => {
       if (d.value.trim().replace(/\s*!important$/, '') === 'none') none = true;
+    });
+    rule.walkDecls('position', (d) => {
+      if (/^(absolute|relative|static)$/.test(d.value.trim().replace(/\s*!important$/, ''))) none = true;
     });
     if (!none) return;
     // The classes of the LAST compound of each selector (what the rule hides), looking inside `:is()` / `:where()`.

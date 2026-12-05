@@ -6,23 +6,22 @@
  * Select) out of the route's code-split chunk, which the production bundler
  * only resolves for primitives already shared across many routes.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   Bath,
   BedDouble,
   CalendarClock,
-  ExternalLink,
   Eye,
-  Globe,
+  Flag,
   Home,
   MapPin,
   MessageCircle,
   PawPrint,
   Pencil,
   Ruler,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
@@ -35,9 +34,12 @@ import { Select } from '@/components/ui/select';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { ListingsMap } from '@/components/homes/ListingsMap';
 import { FavoriteButton } from '@/components/homes/FavoriteButton';
+import { ListingGallery } from '@/components/homes/ListingGallery';
+import { FavoriteNote } from '@/components/homes/FavoriteNote';
+import { PriceHistory } from '@/components/homes/PriceHistory';
 import { RentSplitPanel } from '@/components/homes/RentSplitPanel';
 import { RoommateMatch } from '@/components/homes/RoommateMatch';
-import type { Listing, ListingStatus } from '@/lib/homes/types';
+import type { Listing, ListingStatus, ListingType } from '@/lib/homes/types';
 import {
   formatAvailable,
   formatBaths,
@@ -51,7 +53,7 @@ import {
   statusLabel,
 } from '@/lib/homes/format';
 import { useBackOrFallback } from '@/hooks/useBackOrFallback';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/contract/client';
@@ -63,10 +65,26 @@ import {
   setHomeListingStatusApi,
 } from '@/lib/homes/homes.contract';
 
-export function ListingDetailView({ id }: { id: string }) {
+// s12-16 member-reports: the dialog carries a zod schema, so it loads only when a member opens it.
+const ReportDialog = lazy(() =>
+  import('@/components/moderation/ReportDialog').then((m) => ({ default: m.ReportDialog })),
+);
+
+/** What the route's meta loader already knows about the listing, so the page can draw it before the full fetch. */
+export type ListingSeed = {
+  title: string;
+  price: number;
+  beds: number;
+  baths: number;
+  listingType: ListingType;
+  image: string | null;
+};
+
+export function ListingDetailView({ id, seed = null }: { id: string; seed?: ListingSeed | null }) {
   const goBack = useBackOrFallback();
   const { data: session } = useSession();
   const confirm = useConfirm();
+  const { t } = useTranslation('homes-compare');
   const navigate = useNavigate();
 
   const [listing, setListing] = useState<Listing | null>(null);
@@ -75,6 +93,7 @@ export function ListingDetailView({ id }: { id: string }) {
   const [activeImage, setActiveImage] = useState(0);
   const [messaging, setMessaging] = useState(false);
   const [savingStatus, setSavingStatus] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const arrival = useArrival(!loading);
 
   useEffect(() => {
@@ -161,15 +180,7 @@ export function ListingDetailView({ id }: { id: string }) {
     }
   }, [listing, navigate, confirm]);
 
-  if (loading) {
-    return (
-      <PageLayout title="Listing" backTo="/homes" wide>
-        <div className="grid place-items-center py-24 text-site-text-muted">
-          <Spinner size={32} className="text-site-text-muted" />
-        </div>
-      </PageLayout>
-    );
-  }
+  if (loading) return <ListingPending seed={seed} />;
 
   if (notFound || !listing) {
     return (
@@ -190,12 +201,10 @@ export function ListingDetailView({ id }: { id: string }) {
     );
   }
 
-  const images = listing.images;
   const location = formatLocation(listing);
   const sqft = formatSqft(listing.sqft);
   const posted = formatPostedAt(listing.createdAt, Date.now());
   const available = formatAvailable(listing.availableFrom);
-  const isExternal = listing.source === 'EXTERNAL';
   const authorName = listing.author?.name || listing.author?.handle || 'RMH member';
 
   return (
@@ -205,9 +214,17 @@ export function ListingDetailView({ id }: { id: string }) {
         {listing.isOwner && (
           <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-site-border pb-3">
             <span className="t-body text-site-text-muted">You posted this</span>
+            {listing.removedByModerator && (
+              <span className="t-body text-site-text-muted">
+                {t('removed-listing', {
+                  ns: 'member-reports',
+                  defaultValue: 'Removed by a moderator. It cannot be made active again.',
+                })}
+              </span>
+            )}
             <Select
               value={listing.status}
-              disabled={savingStatus}
+              disabled={savingStatus || listing.removedByModerator === true}
               onChange={(e) => changeStatus(e.target.value as ListingStatus)}
               controlSize="sm"
               containerClassName="w-36"
@@ -232,46 +249,7 @@ export function ListingDetailView({ id }: { id: string }) {
         )}
 
         {/* Gallery */}
-        {images.length > 0 && (
-          <div className="mb-4">
-            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-site border border-site-border bg-site-bg-subtle">
-              <img
-                src={images[activeImage]}
-                alt={listing.title}
-                className="h-full w-full object-cover"
-              />
-              {listing.aiImages.includes(images[activeImage]) && (
-                <span className="absolute end-3 bottom-3 inline-flex items-center gap-1 rounded-site-sm bg-site-media-scrim-strong px-2 py-1 text-xs font-medium text-site-media-ink">
-                  <Sparkles className="h-3.5 w-3.5" /> Generated by AI
-                </span>
-              )}
-            </div>
-            {images.length > 1 && (
-              <div className="mt-2 flex gap-2 overflow-x-auto">
-                {images.map((img, i) => (
-                  <button
-                    key={img}
-                    type="button"
-                    onClick={() => setActiveImage(i)}
-                    aria-pressed={i === activeImage}
-                    className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-site-sm border bg-site-bg-subtle transition-colors duration-(--m1) ${
-                      i === activeImage
-                        ? 'border-site-text'
-                        : 'border-site-border hover:border-site-text'
-                    }`}
-                  >
-                    <img src={img} alt="" className="h-full w-full object-cover" />
-                    {listing.aiImages.includes(img) && (
-                      <span className="absolute bottom-0.5 right-0.5 grid h-4 w-4 place-items-center rounded-full bg-site-media-scrim-strong text-site-media-ink">
-                        <Sparkles className="h-2.5 w-2.5" />
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        <ListingGallery listing={listing} activeImage={activeImage} onSelect={setActiveImage} />
 
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -292,14 +270,41 @@ export function ListingDetailView({ id }: { id: string }) {
               <span className="min-w-0 break-words">{listing.address || location}</span>
             </div>
           </div>
+          {session && !listing.isOwner && (
+            <Button variant="ghost" size="sm" onClick={() => setReporting(true)}>
+              <Flag className="h-4 w-4" aria-hidden />
+              {t('report-listing', { ns: 'member-reports', defaultValue: 'Report this listing' })}
+            </Button>
+          )}
           {!listing.isOwner && (
             <FavoriteButton
               listingId={listing.id}
               favorited={listing.favorited}
-              onChange={(f) => setListing({ ...listing, favorited: f })}
+              priceAlerts={listing.priceAlerts}
+              confirmUnsave={async () =>
+                !listing.note ||
+                (await confirm({
+                  title: t('unsave-title', { defaultValue: 'Remove this saved home?' }),
+                  description: t('unsave-desc', { defaultValue: 'Your note on it is deleted with it.' }),
+                  confirmLabel: t('unsave-confirm', { defaultValue: 'Remove and delete note' }),
+                  danger: true,
+                }))
+              }
+              onChange={(f) => setListing({ ...listing, favorited: f, note: null })}
             />
           )}
         </div>
+
+        <PriceHistory listingId={listing.id} />
+
+        {!listing.isOwner && listing.favorited && (
+          <FavoriteNote
+            listingId={listing.id}
+            note={listing.note ?? null}
+            onChange={(note) => setListing({ ...listing, note })}
+            className="mt-4"
+          />
+        )}
 
         {/* Specs */}
         <div className="mt-4 grid grid-cols-2 gap-x-4 border-y border-site-border sm:grid-cols-4">
@@ -327,33 +332,7 @@ export function ListingDetailView({ id }: { id: string }) {
           )}
         </div>
 
-        {/* Poster / source card */}
-        {isExternal ? (
-          <div className="mt-4 flex flex-wrap items-center gap-3 border-y border-site-border py-3.5">
-            <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-site-border bg-site-bg-subtle text-site-text">
-              <Globe className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <div className="text-xs text-site-text-muted">Aggregated from</div>
-              <div className="truncate font-medium text-site-text">
-                {listing.sourceName ?? 'the web'}
-              </div>
-            </div>
-            {listing.externalUrl && (
-              <a
-                href={listing.externalUrl}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                className="ms-auto"
-              >
-                <Button>
-                  <ExternalLink className="h-4 w-4" />
-                  View original
-                </Button>
-              </a>
-            )}
-          </div>
-        ) : (
+        {/* Poster card */}
           <div className="mt-4 flex flex-wrap items-center gap-3 border-y border-site-border py-3.5">
             <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-site-border bg-site-bg-subtle text-site-text">
               {listing.author?.image ? (
@@ -380,16 +359,6 @@ export function ListingDetailView({ id }: { id: string }) {
               </Button>
             )}
           </div>
-        )}
-
-        {/* Aggregation disclaimer for third-party listings */}
-        {isExternal && (
-          <p className="mt-3 text-xs text-site-text-muted">
-            This is a third-party listing aggregated from {listing.sourceName ?? 'a public feed'}.
-            Details may be out of date — always confirm on the original posting. RMHHomes isn’t
-            affiliated with the source and can’t verify it.
-          </p>
-        )}
 
         {/* Description */}
         <div className="mt-4">
@@ -416,8 +385,7 @@ export function ListingDetailView({ id }: { id: string }) {
         {/* Roommate-wanted rooms: lifestyle match with the poster (F9). */}
         {listing.listingType === 'RENT' &&
           listing.propertyType === 'ROOM' &&
-          !listing.isOwner &&
-          !isExternal && (
+          !listing.isOwner && (
             <RoommateMatch listingId={listing.id} isSignedIn={Boolean(session?.user)} />
           )}
 
@@ -438,7 +406,101 @@ export function ListingDetailView({ id }: { id: string }) {
           />
         </div>
       </div>
+      {reporting && (
+        <Suspense fallback={null}>
+          <ReportDialog open onOpenChange={setReporting} entityType="home-listing" entityId={listing.id} />
+        </Suspense>
+      )}
     </PageLayout>
+  );
+}
+
+/**
+ * The listing before the full fetch lands (and what SSR renders): the route's meta loader already has the title, the
+ * first photo, the price and the bed and bath counts, so those are real, in the loaded page's places. Only the address,
+ * size, type, the meta line, the poster and the description wait, as lines of their size. It used to be the title
+ * "Listing" and a spinner, so the title, the back label and the whole page swapped in after.
+ */
+function ListingPending({ seed }: { seed: ListingSeed | null }) {
+  const { t } = useTranslation('homes-compare');
+  const line = (width: string) => <SkeletonText variant="t-body" widths={[width]} />;
+  return (
+    <PageLayout title={seed?.title ?? 'Listing'} backTo="/homes" backLabel="Back to browse" wide>
+      <div data-slot="homes-detail" className="w-full max-w-4xl" aria-busy="true">
+        <p role="status" className="sr-only">
+          {t('listing-loading', { defaultValue: 'Loading the listing…' })}
+        </p>
+        {seed?.image ? (
+          <div className="mb-4">
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-site border border-site-border bg-site-bg-subtle">
+              <img src={seed.image} alt="" className="h-full w-full object-cover" />
+            </div>
+          </div>
+        ) : null}
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            {seed ? (
+              <>
+                <span className="t-heading whitespace-nowrap">{formatPrice(seed.price, seed.listingType)}</span>
+                <span className="t-meta whitespace-nowrap">{listingTypeLabel(seed.listingType)}</span>
+              </>
+            ) : (
+              <SkeletonText variant="t-heading" widths={['8rem']} />
+            )}
+          </div>
+          <div aria-hidden className="mt-1 flex items-center gap-1.5">
+            <MapPin className="size-4 shrink-0 text-site-text-muted" aria-hidden />
+            {line('14rem')}
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-x-4 border-y border-site-border sm:grid-cols-4">
+          {seed ? (
+            <>
+              <Spec icon={BedDouble} label={formatBeds(seed.beds)} sub="Bedrooms" />
+              <Spec icon={Bath} label={formatBaths(seed.baths)} sub="Bathrooms" />
+            </>
+          ) : (
+            <>
+              <SpecPending icon={BedDouble} sub="Bedrooms" />
+              <SpecPending icon={Bath} sub="Bathrooms" />
+            </>
+          )}
+          <SpecPending icon={Ruler} sub="Size" />
+          <SpecPending icon={Home} sub="Type" />
+        </div>
+        <div aria-hidden className="mt-3">
+          {line('16rem')}
+        </div>
+        <div aria-hidden className="mt-4 flex items-center gap-3 border-y border-site-border py-3.5">
+          <Skeleton className="size-11 shrink-0 rounded-full" />
+          <div className="min-w-0">
+            <div className="text-xs text-site-text-muted">Posted by</div>
+            {line('8rem')}
+          </div>
+        </div>
+        <div className="mt-4">
+          <h2 className="mb-2 site-section-label">About this place</h2>
+          <SkeletonText
+            variant="t-prose"
+            lines={4}
+            widths={['100%', '100%', '94%', '60%']}
+            className="max-w-[640px]"
+          />
+        </div>
+      </div>
+    </PageLayout>
+  );
+}
+
+function SpecPending({ icon: Icon, sub }: { icon: typeof Home; sub: string }) {
+  return (
+    <div className="flex items-center gap-2.5 py-3">
+      <Icon className="size-5 shrink-0 text-site-text-muted" aria-hidden />
+      <div className="min-w-0">
+        <SkeletonText variant="t-body" widths={['4rem']} />
+        <div className="t-meta">{sub}</div>
+      </div>
+    </div>
   );
 }
 

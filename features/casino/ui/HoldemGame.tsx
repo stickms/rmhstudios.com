@@ -59,10 +59,11 @@ export function HoldemGame({ coins, setCoins }: Props) {
   }, [setCoins]);
 
   if (connectionStatus === 'connecting') {
+    // One announcement: the spinner's status carries the words; the visible line is not read a second time.
     return (
       <div className="flex items-center justify-center py-12">
-        <Spinner size={24} />
-        <span className="ml-2 text-sm text-site-text-muted">{t("connecting", { defaultValue: "Connecting..." })}</span>
+        <Spinner size={24} label={t("connecting", { defaultValue: "Connecting..." })} />
+        <span aria-hidden className="ms-2 text-sm text-site-text-muted">{t("connecting", { defaultValue: "Connecting..." })}</span>
       </div>
     );
   }
@@ -118,11 +119,11 @@ export function HoldemGame({ coins, setCoins }: Props) {
       </div>
 
       <div className="w-full flex flex-col lg:flex-row lg:items-start gap-4">
-        <div className="surface-panel flex-1 min-w-0 rounded-site-sm p-3 sm:p-5">
+        <div className="flex-1 min-w-0 p-3 sm:p-5">
           <HoldemTable />
         </div>
         <div className="w-full lg:w-80 shrink-0 flex flex-col gap-3">
-          <div className="surface-panel rounded-site-sm p-3 sm:p-4">
+          <div className="p-3 sm:p-4">
             <HoldemControls />
           </div>
           <HoldemSessionStats />

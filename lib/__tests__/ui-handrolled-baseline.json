@@ -1,0 +1,684 @@
+{
+  "app/routes/_site/admin/albums/$id.tsx": {
+    "button": 1
+  },
+  "app/routes/_site/rideshare/index.tsx": {
+    "input": 1
+  },
+  "app/routes/_site/rmhladder/pipeline.tsx": {
+    "button": 1
+  },
+  "app/routes/_site/rmhladder/settings.tsx": {
+    "button": 2,
+    "input": 1
+  },
+  "app/routes/login.tsx": {
+    "button": 1
+  },
+  "app/routes/v.$slug.tsx": {
+    "button": 8
+  },
+  "app/routes/v.new.tsx": {
+    "button": 1
+  },
+  "components/access/CaptionFileButton.tsx": {
+    "button": 1
+  },
+  "components/admin/LookupResults.tsx": {
+    "button": 1
+  },
+  "components/admin/perf/DataTable.tsx": {
+    "button": 1
+  },
+  "components/arcade/AchievementTipsDialog.tsx": {
+    "button": 1
+  },
+  "components/awards/PostAwards.tsx": {
+    "button": 1
+  },
+  "components/calendar/PersonPicker.tsx": {
+    "button": 1
+  },
+  "components/canvas/CanvasPage.tsx": {
+    "button": 1
+  },
+  "components/canvas/CanvasReplay.tsx": {
+    "input": 1
+  },
+  "components/chat-plus/ChatFoldersSection.tsx": {
+    "input": 1
+  },
+  "components/chat-plus/ChatOptionsSheet.tsx": {
+    "button": 2
+  },
+  "components/chat-plus/ChatPinnedBar.tsx": {
+    "button": 1
+  },
+  "components/chat-plus/ChatRichBody.tsx": {
+    "button": 2
+  },
+  "components/chat-plus/ChecklistComposer.tsx": {
+    "button": 1,
+    "input": 2
+  },
+  "components/chat-plus/ForwardSheet.tsx": {
+    "button": 1
+  },
+  "components/chat-plus/ManageFoldersDialog.tsx": {
+    "input": 2
+  },
+  "components/chat-plus/MessageBadges.tsx": {
+    "button": 1
+  },
+  "components/chat-plus/MessagePlusItems.tsx": {
+    "button": 1
+  },
+  "components/chat-plus/ThreadSheet.tsx": {
+    "textarea": 1
+  },
+  "components/circle/CircleManager.tsx": {
+    "button": 1
+  },
+  "components/code-embed/CodeEmbedCompose.tsx": {
+    "button": 1
+  },
+  "components/communities/CommunityRules.tsx": {
+    "button": 1
+  },
+  "components/communities/ModFlairs.tsx": {
+    "button": 1
+  },
+  "components/communities/SanctionDialog.tsx": {
+    "button": 1
+  },
+  "components/competitive/JamTeamPanel.tsx": {
+    "button": 1
+  },
+  "components/create/PagesTab.tsx": {
+    "textarea": 1
+  },
+  "components/developer/WebhooksConsole.tsx": {
+    "button": 1
+  },
+  "components/developer/explorer/EndpointList.tsx": {
+    "button": 1
+  },
+  "components/events/CohostInvite.tsx": {
+    "button": 1
+  },
+  "components/feed/AIGenerateButton.tsx": {
+    "button": 1
+  },
+  "components/feed/AIImageButton.tsx": {
+    "button": 1
+  },
+  "components/feed/AchievementBadgeStrip.tsx": {
+    "button": 1
+  },
+  "components/feed/CommunitiesColumn.tsx": {
+    "input": 2,
+    "textarea": 1
+  },
+  "components/feed/CommunityColumn.tsx": {
+    "button": 1,
+    "textarea": 1
+  },
+  "components/feed/ComposeModal.tsx": {
+    "input": 2,
+    "textarea": 1
+  },
+  "components/feed/DeckMarketplaceColumn.tsx": {
+    "input": 1
+  },
+  "components/feed/DeckStudyColumn.tsx": {
+    "button": 1
+  },
+  "components/feed/EditHistory.tsx": {
+    "button": 1
+  },
+  "components/feed/EditPostModal.tsx": {
+    "button": 1
+  },
+  "components/feed/FlashcardsColumn.tsx": {
+    "button": 1,
+    "input": 3
+  },
+  "components/feed/GhostTextArea.tsx": {
+    "textarea": 1
+  },
+  "components/feed/GifPicker.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/feed/HandleInput.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/feed/HomeComposerSignedIn.tsx": {
+    "textarea": 1
+  },
+  "components/feed/ImageCropModal.tsx": {
+    "button": 2,
+    "input": 1
+  },
+  "components/feed/MentionTextarea.tsx": {
+    "button": 3,
+    "textarea": 1
+  },
+  "components/feed/MessageImages.tsx": {
+    "button": 1
+  },
+  "components/feed/MessagesColumn.tsx": {
+    "input": 1
+  },
+  "components/feed/NotificationsColumn.tsx": {
+    "button": 1
+  },
+  "components/feed/PendingMessageImages.tsx": {
+    "button": 1
+  },
+  "components/feed/PlaylistsColumn.tsx": {
+    "button": 1,
+    "box": 1
+  },
+  "components/feed/PollDisplay.tsx": {
+    "button": 2
+  },
+  "components/feed/PostDetail.tsx": {
+    "button": 1
+  },
+  "components/feed/QuizPollView.tsx": {
+    "button": 1
+  },
+  "components/feed/SensitiveMedia.tsx": {
+    "button": 1
+  },
+  "components/feed/SmartReplies.tsx": {
+    "button": 1
+  },
+  "components/feed/SocialListModal.tsx": {
+    "button": 1
+  },
+  "components/feed/SpotifySongSearch.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/feed/StatusEditor.tsx": {
+    "button": 2
+  },
+  "components/feed/TagSuggest.tsx": {
+    "button": 1
+  },
+  "components/feed/TakeCompose.tsx": {
+    "button": 1
+  },
+  "components/feed/TakeMeter.tsx": {
+    "button": 2
+  },
+  "components/feed/VinylRecord.tsx": {
+    "button": 1
+  },
+  "components/feed/compose/ImagePreviewStrip.tsx": {
+    "button": 1
+  },
+  "components/feed/compose/PickerDialogs.tsx": {
+    "button": 1
+  },
+  "components/feed/compose/PollEditor.tsx": {
+    "button": 2,
+    "input": 3
+  },
+  "components/feed/conversation/ComposerBar.tsx": {
+    "button": 1
+  },
+  "components/feed/group-chat/GroupComposerBar.tsx": {
+    "button": 1
+  },
+  "components/feed/group-chat/GroupInfoDialog.tsx": {
+    "button": 1
+  },
+  "components/feed/group-chat/PollComposer.tsx": {
+    "input": 2
+  },
+  "components/feed/group-chat/PollView.tsx": {
+    "button": 1
+  },
+  "components/feed/profile-edit/AvatarField.tsx": {
+    "button": 1
+  },
+  "components/feed/profile-edit/CoverField.tsx": {
+    "button": 1
+  },
+  "components/feedback/SendFeedback.tsx": {
+    "button": 1
+  },
+  "components/games/GuideHistory.tsx": {
+    "button": 1
+  },
+  "components/games/PhotoMode.tsx": {
+    "button": 2
+  },
+  "components/games/ResultMoment.tsx": {
+    "button": 1
+  },
+  "components/games/StarRating.tsx": {
+    "button": 1
+  },
+  "components/gifting/AdventCalendar.tsx": {
+    "button": 1
+  },
+  "components/gifting/GiftCoinsButton.tsx": {
+    "button": 1
+  },
+  "components/groupcall/GroupCallInviteDialog.tsx": {
+    "button": 2
+  },
+  "components/homes/FavoriteButton.tsx": {
+    "button": 1
+  },
+  "components/homes/ImageUploader.tsx": {
+    "button": 1
+  },
+  "components/homes/ListingGallery.tsx": {
+    "button": 1
+  },
+  "components/homes/ListingsMap.tsx": {
+    "button": 1
+  },
+  "components/kaikai-debt/stats/DebtSurface3D.tsx": {
+    "button": 1
+  },
+  "components/kaikai-debt/stats/chart-kit.tsx": {
+    "button": 2
+  },
+  "components/library/AlbumViewer.tsx": {
+    "button": 5
+  },
+  "components/library/Book3DViewer.tsx": {
+    "button": 2
+  },
+  "components/library/BookReader.tsx": {
+    "button": 17
+  },
+  "components/library/EpubReader.tsx": {
+    "button": 5
+  },
+  "components/library/FindPanel.tsx": {
+    "button": 1
+  },
+  "components/library/LibraryCollections.tsx": {
+    "button": 9
+  },
+  "components/library/LibraryContextMenu.tsx": {
+    "button": 1
+  },
+  "components/library/LibraryEditControls.tsx": {
+    "button": 3
+  },
+  "components/library/ReaderDetails.tsx": {
+    "button": 1
+  },
+  "components/library/UploadModal.tsx": {
+    "button": 9
+  },
+  "components/lists/AddToListSheet.tsx": {
+    "button": 1
+  },
+  "components/messages/MessageActions.tsx": {
+    "button": 1
+  },
+  "components/messages/MessageEditor.tsx": {
+    "textarea": 1
+  },
+  "components/party/ConnectionsPages.tsx": {
+    "button": 1
+  },
+  "components/party/ConnectionsPractice.tsx": {
+    "button": 1
+  },
+  "components/party/ControllerPad.tsx": {
+    "button": 6
+  },
+  "components/party/PhoneControllerHost.tsx": {
+    "button": 1
+  },
+  "components/posts-plus/PostsPlusCompose.tsx": {
+    "button": 3
+  },
+  "components/posts-plus/PostsPlusPanels.tsx": {
+    "button": 4
+  },
+  "components/profile/ImpersonationReportDialog.tsx": {
+    "box": 1
+  },
+  "components/profile/ProfileHero.tsx": {
+    "button": 1
+  },
+  "components/profile/ProfileShowcase.tsx": {
+    "button": 1
+  },
+  "components/profile/plus/StampWallModule.tsx": {
+    "button": 1
+  },
+  "components/profile/plus/settings/StampSettings.tsx": {
+    "button": 1
+  },
+  "components/reading/ArticleNotes.tsx": {
+    "button": 1
+  },
+  "components/reading/HighlightsSection.tsx": {
+    "button": 1
+  },
+  "components/reading/MakeCardDialog.tsx": {
+    "button": 1
+  },
+  "components/reading/ReaderReadingTools.tsx": {
+    "button": 4
+  },
+  "components/rebar-rutabaga/BookingForm.tsx": {
+    "button": 2,
+    "input": 3,
+    "select": 2
+  },
+  "components/rebar-rutabaga/TastingMenu.tsx": {
+    "button": 1
+  },
+  "components/replays/GameReplayPlayer.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/rideshare/RideClassPicker.tsx": {
+    "button": 1
+  },
+  "components/rideshare/TipPrompt.tsx": {
+    "button": 1
+  },
+  "components/rideshare/cars/CarFamily.tsx": {
+    "button": 1
+  },
+  "components/rmhcalculator/GraphingCalculator.tsx": {
+    "button": 2
+  },
+  "components/rmhcalculator/NotebookTab.tsx": {
+    "textarea": 1
+  },
+  "components/rmhcalculator/ReasoningStream.tsx": {
+    "button": 1
+  },
+  "components/rmhcalculator/SavedGraphs.tsx": {
+    "button": 1
+  },
+  "components/rmhcalculator/ScientificCalculator.tsx": {
+    "button": 5,
+    "textarea": 1
+  },
+  "components/rmhcode/TokenGenerator.tsx": {
+    "input": 1
+  },
+  "components/rmhcoins/PlinkoGame.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/rmhfashion/FashionStudio.tsx": {
+    "button": 2
+  },
+  "components/rmhladder/JobsTable.tsx": {
+    "button": 2
+  },
+  "components/rmhladder/PipelineLadder.tsx": {
+    "button": 1
+  },
+  "components/settings/ThemePicker.tsx": {
+    "input": 1
+  },
+  "components/share/ShareMomentSheet.tsx": {
+    "button": 4
+  },
+  "components/shared/AppHeader.tsx": {
+    "button": 2
+  },
+  "components/shared/BanListModal.tsx": {
+    "button": 2
+  },
+  "components/shared/ChatPanel.tsx": {
+    "button": 3,
+    "input": 1
+  },
+  "components/shared/ConnectionStatus.tsx": {
+    "button": 2
+  },
+  "components/shared/EmojiPickerButton.tsx": {
+    "button": 1
+  },
+  "components/shared/EmojiPickerPanel.tsx": {
+    "button": 3,
+    "input": 1
+  },
+  "components/shared/GameErrorBoundary.tsx": {
+    "button": 1
+  },
+  "components/shared/ReactionChips.tsx": {
+    "button": 1
+  },
+  "components/shared/ReactionMenu.tsx": {
+    "button": 1
+  },
+  "components/shared/SaveConflictDialog.tsx": {
+    "button": 2
+  },
+  "components/shared/SignInRequiredDialog.tsx": {
+    "button": 1
+  },
+  "components/shared/WebGLUnavailable.tsx": {
+    "button": 1
+  },
+  "components/shell/FabLane.tsx": {
+    "button": 1
+  },
+  "components/shell/GlobeBar.tsx": {
+    "button": 2
+  },
+  "components/shell/GlobeNav.tsx": {
+    "button": 1
+  },
+  "components/shell/MarginActions.tsx": {
+    "button": 1
+  },
+  "components/shop/ProductTile.tsx": {
+    "button": 1
+  },
+  "components/site/CommandPalette.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/site/FriendsSheet.tsx": {
+    "button": 1
+  },
+  "components/site/LanguageFirstRunModal.tsx": {
+    "button": 1
+  },
+  "components/site/LanguageSwitcher.tsx": {
+    "button": 2
+  },
+  "components/site/MutedWordsPanel.tsx": {
+    "button": 1
+  },
+  "components/site/NotificationsPopover.tsx": {
+    "button": 2
+  },
+  "components/speedrun/SubmitRunPanel.tsx": {
+    "button": 1
+  },
+  "components/studio/ExportForChallenge.tsx": {
+    "button": 3
+  },
+  "components/studio/ExportMixDialog.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/studio/ImportMidiDialog.tsx": {
+    "button": 1
+  },
+  "components/studio/KeybindSettings.tsx": {
+    "button": 2
+  },
+  "components/studio/OpenProjectDialog.tsx": {
+    "button": 1
+  },
+  "components/studio/ProjectConflictDialog.tsx": {
+    "button": 1
+  },
+  "components/studio/ProjectsMenu.tsx": {
+    "button": 1
+  },
+  "components/studio/RecordingPopover.tsx": {
+    "button": 2,
+    "input": 1
+  },
+  "components/studio/SampleBrowser.tsx": {
+    "button": 1,
+    "input": 1
+  },
+  "components/studio/StudioShell.tsx": {
+    "button": 13,
+    "input": 2
+  },
+  "components/studio/arrangement/ArrangementView.tsx": {
+    "button": 2
+  },
+  "components/studio/arrangement/TrackHeader.tsx": {
+    "button": 5
+  },
+  "components/studio/creative/StudioCreativeButtons.tsx": {
+    "button": 2
+  },
+  "components/studio/mixer/ChannelStrip.tsx": {
+    "button": 2
+  },
+  "components/studio/pattern/PatternView.tsx": {
+    "button": 2
+  },
+  "components/study/CardPicture.tsx": {
+    "button": 1
+  },
+  "components/study/questions/Matching.tsx": {
+    "button": 1
+  },
+  "components/themes/ThemeEditor.tsx": {
+    "input": 1
+  },
+  "components/themes/ThemeMiniShell.tsx": {
+    "box": 1
+  },
+  "components/themes/ThemeStudio.tsx": {
+    "button": 1
+  },
+  "components/toolbox/contrast/ContrastTool.tsx": {
+    "input": 1,
+    "box": 1
+  },
+  "components/user-builds/BuildCard.tsx": {
+    "button": 1
+  },
+  "components/user-builds/BuildForm.tsx": {
+    "button": 2
+  },
+  "components/user-builds/BuildIssues.tsx": {
+    "button": 1
+  },
+  "components/user-builds/ScreenshotStrip.tsx": {
+    "button": 1
+  },
+  "components/voice/VoicePlayer.tsx": {
+    "button": 2,
+    "input": 1
+  },
+  "components/wallet/GiftSubDialog.tsx": {
+    "button": 2
+  },
+  "components/wallet/TipDialog.tsx": {
+    "button": 1
+  },
+  "features/balatro/ui/BalatroPage.tsx": {
+    "button": 5
+  },
+  "features/balatro/ui/mp/InviteFriends.tsx": {
+    "button": 1
+  },
+  "features/balatro/ui/mp/InvitePopover.tsx": {
+    "button": 1
+  },
+  "features/balatro/ui/mp/MpToolbar.tsx": {
+    "button": 1
+  },
+  "features/casino/ui/BaccaratControls.tsx": {
+    "button": 2
+  },
+  "features/casino/ui/BaccaratGame.tsx": {
+    "button": 1
+  },
+  "features/casino/ui/BaccaratLobby.tsx": {
+    "button": 1,
+    "input": 2
+  },
+  "features/casino/ui/BlackjackControls.tsx": {
+    "input": 1
+  },
+  "features/casino/ui/BlackjackGame.tsx": {
+    "button": 1
+  },
+  "features/casino/ui/BlackjackLobby.tsx": {
+    "button": 1,
+    "input": 2
+  },
+  "features/casino/ui/BlackjackSessionStats.tsx": {
+    "button": 1
+  },
+  "features/casino/ui/HoldemControls.tsx": {
+    "input": 1
+  },
+  "features/casino/ui/HoldemGame.tsx": {
+    "button": 1
+  },
+  "features/casino/ui/HoldemLobby.tsx": {
+    "button": 1,
+    "input": 3
+  },
+  "features/casino/ui/HoldemSessionStats.tsx": {
+    "button": 1
+  },
+  "features/casino/ui/RouletteControls.tsx": {
+    "button": 1
+  },
+  "features/casino/ui/RouletteGame.tsx": {
+    "button": 1
+  },
+  "features/casino/ui/RouletteLobby.tsx": {
+    "button": 1,
+    "input": 2
+  },
+  "features/casino/ui/RouletteTable.tsx": {
+    "button": 8
+  },
+  "features/rmhcharacters/ui/Recommendations.tsx": {
+    "button": 1
+  },
+  "features/rmhcharacters/ui/RollBar.tsx": {
+    "input": 1
+  },
+  "features/rmhcharacters/ui/RollButton.tsx": {
+    "button": 1
+  },
+  "features/rmhcharacters/ui/Roster.tsx": {
+    "button": 1
+  },
+  "features/rmhcharacters/ui/controls.tsx": {
+    "button": 5
+  },
+  "features/rmhcharacters/ui/dnd5e/Build5e.tsx": {
+    "select": 5
+  },
+  "features/rmhcharacters/ui/pf2e/BuildPf2e.tsx": {
+    "select": 1
+  }
+}

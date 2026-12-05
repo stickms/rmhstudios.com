@@ -1,6 +1,6 @@
 # rmhstudios deploy — Docker Compose (VPS)
 
-Production and staging both run as **Docker Compose** stacks on a VPS behind
+Production runs as a **Docker Compose** stack on a VPS behind
 **Apache** (TLS terminated at **Cloudflare**). The web tier deploys **blue/green**
 with a health-gated Apache port flip. This directory holds the Apache vhosts,
 the blue/green hotswap script, Postgres/backup helpers, systemd units, and the
@@ -22,28 +22,39 @@ Terraform DNS config.
 | `docker/`                        | Docker daemon config / helpers                                      |
 | `postgres/`                      | Postgres tuning + host setup (DB runs on the host, reached via `host.docker.internal`) |
 | `backup/`                        | DB backup scripts (driven by the systemd timer)                    |
-| `systemd/`                       | units: `rmh-db-backup.{service,timer}`, `rmh-disk-cleanup.{service,timer}`, `rmh-host-check.{service,timer}`, `rmhstudios-perf-tuning.service`, `rmhos-net-firewall.service`, `rmhos-net-recover.{service,timer}` (optional) |
+| `systemd/`                       | units: `rmh-db-backup.{service,timer}`, `rmh-disk-cleanup.{service,timer}`, `rmh-disk-cleanup-urgent.{path,service}`, `rmh-host-check.{service,timer}`, `rmhstudios-perf-tuning.service` |
 | `terraform/`                     | Cloudflare **DNS** as code — see [`terraform/README.md`](./terraform/README.md) |
-| `apply-cloudflare-cache-rules.sh`, `apply-perf-tuning.sh` | idempotent host/CDN tuning helpers with `VERIFY_ONLY=1` drift checks |
+| `apply-perf-tuning.sh` | idempotent host tuning helper with a `VERIFY_ONLY=1` drift check |
+| `apply-cloudflare-cache-rules.sh` | the written reference for the Cloudflare cache rules; not run by the deploy or CI (the rules are managed by hand) |
 | `disk-report.sh`, `move-docker-storage.sh` | disk diagnostics + moving Docker's data-root onto a separate volume |
 | `disk-cleanup.sh`                | host-side cleanup between deploys, run by `rmh-disk-cleanup.timer` every 6h (see *Disk space*) |
 
 ## The deploy pipeline (push → production)
 
-1. **Push to `main`** → `.github/workflows/deploy.yml` builds the **two images**
+1. **Push to `main`** → `.github/workflows/deploy.yml` publishes `public/{music,models,sprites}`
+   to R2 (the `assets` job, content-addressed under `static/<hash>/`, then checks the CDN serves
+   them) and builds the **two images**
    (`rmhstudios-app` slim + `rmhstudios-app-full`) on a native ARM64 runner from
    one `Dockerfile`, pushes them to **GHCR** tagged with the commit SHA, then
    POSTs an **HMAC-signed** request to the VPS webhook listener.
 2. The listener (`webhook-server.cjs`, `127.0.0.1:7002`) runs
    `./deploy.sh production <sha>`.
-3. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord +
-   GitHub commit status): `git reset --hard <sha>` → **pull** the two GHCR
-   images → sync static assets/avatars to R2 (background) →
+   The listener is **one self-contained file** (no imports beside it): the host runs it from the home directory,
+   outside the checkout, and `deploy.sh`'s `git reset --hard` does not update it. After a change to
+   `webhook-server.cjs`, copy it over and restart its unit; the `release-status` workflow proves the new one is live.
+   **Restart it only between deploys.** The listener spawns `deploy.sh` detached (its own process group) and
+   `unref()`s it, so the deploy outlives the node process, but it stays in the listener unit's cgroup: with systemd's
+   default `KillMode=control-group`, restarting or stopping the unit kills a running deploy. The unit file lives only on
+   the host; `KillMode=process` in its `[Service]` section lets a deploy survive a listener restart. Nothing in
+   `deploy.sh` restarts the listener. Since the exchange now starts in the services stage, a deploy cut short after that
+   no longer leaves it uncreated.
+3. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord): `git reset --hard <sha>` → **pull** the two GHCR
+   images →
    `prisma migrate deploy` in a throwaway container → `docker compose up -d
    --scale web=0` (everything except web) → **blue/green web hotswap**
    (`hotswap-web.sh`) → health checks → prune stale/rollback images.
 
-`deploy.sh` takes `production` or `staging` and an optional SHA (no SHA deploys
+`deploy.sh` takes `production` and an optional SHA (no SHA deploys
 the branch tip). It can also be run directly on the VPS.
 
 ## Automated deploys — CI build → GHCR → VPS pull
@@ -54,7 +65,7 @@ them to GHCR tagged with the commit SHA, then POSTs an HMAC-signed request to th
 VPS webhook listener (`webhook-server.cjs`). The listener runs
 `./deploy.sh production <sha>`, which **pulls** those images (no on-host build),
 migrates, and blue/green-swaps. The listener self-serializes via `deploy.sh`'s
-flock, and `deploy.sh` owns the `deploy/production` commit status.
+flock, and `deploy.sh` reports the outcome to Discord (it holds no GitHub token: the `release-completion` job in `deploy.yml` waits for the host's validated outcome and sets the `deploy/production` commit status with the built-in token, `pending` while deploying and `success`, `failure` or, if a newer push cancelled the run, `error`. It is on by default; set the repository variable `DEPLOY_WAIT_FOR_RELEASE` to `false` to turn it off).
 
 Why the listener is triggered by CI (not by GitHub's raw push webhook): the image
 must exist in GHCR *before* the deploy runs, so the deploy is sequenced after the
@@ -87,11 +98,21 @@ One-time setup:
    or export a token with `read:packages` for the deploy user (the listener's
    systemd unit / `.env`):
    ```bash
-   GHCR_TOKEN=<PAT with read:packages>   # defaults to $GITHUB_TOKEN if that's set
+   GHCR_TOKEN=<classic PAT with read:packages>
    GHCR_USER=stickms
    ```
-   `deploy.sh` also uses `GITHUB_TOKEN` (with `repo`/`repo:status`) for the commit
-   status — a single classic PAT with `repo` + `read:packages` covers both.
+   The host needs no `GITHUB_TOKEN`: the commit status is set from Actions (see above). If the
+   packages are public, which they are today, no token is needed at all.
+
+### Image layer compression (zstd)
+
+Images and the reusable stage caches are compressed with **zstd** by default (`IMAGE_COMPRESSION` in
+`docker-bake.hcl`, overridable with the repo variable `DEPLOY_IMAGE_COMPRESSION`). It shrinks the push and the VPS
+pull/unpack, but the VPS must run Docker Engine ≥ 23.0 to pull it.
+
+If a pull ever fails on zstd, `deploy.sh` stops at the pull step, before containers on the host change, and logs a
+hint. Set `DEPLOY_IMAGE_COMPRESSION=gzip` (Settings → Variables) and re-run the deploy. The first zstd build also
+re-exports the cached layers, so it can be slower than later ones.
 
 Manual runs: Actions → deploy → "Run workflow" (rebuilds + re-triggers), or on the
 VPS directly `./deploy.sh production <sha>` (or with no SHA to deploy the branch
@@ -104,25 +125,35 @@ run log lives on the VPS (`/home/rmhstudios/webhook.log`).
 ### Library covers
 
 No special handling — the static bundled-PDF library was retired. The catalogue
-JSON (`data/library-metadata.json`) is empty, the bundled PDFs were removed from
-the repo, and `lib/library.server.ts` now reads `LibraryDocument` rows (DB) with
+JSON and the bundled PDFs have been removed from the repo, and
+`lib/library/library.server.ts` reads `LibraryDocument` rows (DB) with
 covers served from R2 (`coverKey` → `asset()`). Nothing about the library depends
 on where the image is built, so moving the build to CI changes nothing here. (The
 old host-side cover-render step in `deploy.sh` was a no-op and has been removed.)
 
 ## Rollback
 
-**Automatic (web):** after the flip, `hotswap-web.sh` bakes the new web container
-for `BAKE_SECONDS` (default 300) with the old one stopped beside it. Three
-consecutive failed `smoke-test.sh` rounds (`BAKE_FAIL_THRESHOLD`, every
-`BAKE_INTERVAL`=20s), or the new container dying/restarting, flips Apache back
-to the old container and fails the deploy as "auto-rolled back". It will not
-flip back to an old container that is not itself healthy (that points at a
-shared dependency — DB, Redis, disk — so the new one stays live and the deploy
-fails as "ROLLBACK FAILED"). It is web-only and runs after migrations: keep
-each release's schema change backward-compatible with the previous web
-(expand/contract). `BAKE_SECONDS=0` in the deploy env skips the bake (the
-one-shot smoke gate still runs).
+**Automatic (web):** after the flip, `hotswap-web.sh` runs the smoke gate (a 4-minute budget, `GATE_BUDGET_SECONDS`,
+not a fixed number of tries) and then bakes the new web container for `BAKE_SECONDS` (default 300) with the old one
+stopped beside it. The policy for when that rolls back lives in `deploy/bake-policy.sh` and is built not to roll back a
+healthy release that is merely slow:
+
+- the first `BAKE_GRACE_SECONDS` (90) of the bake are a startup grace: failed rounds are logged, not counted;
+- `smoke-test.sh` exits 1 for a **broken** response (a 4xx/500, or a 200 without the page) and 2 for a **slow or
+  unreachable** one (a timeout, no connection, a 502/503/504). Broken rolls back after `BAKE_FAIL_THRESHOLD` (3) in a row;
+  slow only after `BAKE_SOFT_FAIL_THRESHOLD` (9) in a row, about three minutes at the 20 s `BAKE_INTERVAL`;
+- up to `BAKE_RESTARTS_TOLERATED` (1) container restart is tolerated if it is running again, and a container seen down
+  once is retried a round before it counts.
+
+It will not flip back to an old container that is not itself healthy (that points at a shared dependency, so the new
+one stays live and the deploy fails as "ROLLBACK FAILED"). The new container also gets `HEALTH_TIMEOUT` (120 s) to start
+before the deploy gives up on it, which moves no traffic. It is web-only and runs after migrations: keep each release's
+schema change backward-compatible with the previous web (expand/contract). `BAKE_SECONDS=0` skips the bake.
+
+**Automatic (everything else):** `deploy.sh` health-checks the hubs (`/health`, `HTTP_HEALTH_TRIES` x 5 s, 5 minutes)
+and watches the workers for a crash loop. A failed wave is not final: it watches `HEALTH_RECHECK_SECONDS` (90) more
+with a fresh worker baseline and only then restores the non-web services to the previous release, so a hub that was slow
+or a worker that flapped and settled is not rolled back. `HEALTH_RECHECK_SECONDS=0` restores the old first-failure rule.
 
 **Manual:** `deploy.sh` keeps the previous SHA-tagged images (one per env). To roll back,
 re-run `./deploy.sh <env> <previous-sha>` on the VPS — it pulls (or reuses) that
@@ -147,23 +178,6 @@ docker system df                          # Docker's own split: images vs cache
 ./deploy/disk-report.sh                   # read-only summary
 ```
 
-**rmhOS relay hub firewall (required before the hub starts).** The `rmhos-net` container
-is only started when `deploy/rmhos-net/probe-firewall.sh` proves its egress drops exist; the
-root unit installs them (and re-installs after a reboot, before Docker starts):
-
-```bash
-sudo cp deploy/systemd/rmhos-net-firewall.service /etc/systemd/system/   # fix the repo path first
-sudo systemctl daemon-reload && sudo systemctl enable --now rmhos-net-firewall.service
-```
-
-Without it the deploy still succeeds; the hub stays stopped and the log says so. The probe needs
-two things from the rules, not one: a sentinel `REJECT` in `RMHOS-EGRESS` that answers (refuses) a
-connection to `192.0.2.1:9`, and a timeout to the host's gateway. Once installed, run
-`sudo systemctl start rmhos-net-recover.service` once by hand (see
-`deploy/systemd/rmhos-net-recover.service`): the optional `rmhos-net-recover.timer` re-proves the
-firewall every two minutes and stops a running hub when the proof fails. Day-to-day operation
-(secret, cutting off a user, logs, rollback) is in [`docs/rmhos.md`](../docs/rmhos.md).
-
 **Automatic cleanup between deploys.** `deploy.sh` can only clean Docker's data (the
 webhook is sandboxed) and only runs on a push, so a root timer covers the rest:
 
@@ -181,6 +195,33 @@ never touches `:latest`, `:rollback`, a running container's image or anything in
 directory, and does nothing while a deploy holds the lock. Builds happen on GitHub's runners
 with a registry cache, so none of this slows a build or a pull. Anything it cannot safely
 automate is listed in the journal (`journalctl -u rmh-disk-cleanup.service`).
+
+**Deploys ask for more space themselves.** The webhook's sandbox stops `deploy.sh` from
+touching host files (core dumps, journald, the apt cache, stale deploy temp files), so a
+second pair of units lets a deploy that is short of disk request a root cleanup:
+
+```bash
+sudo cp deploy/systemd/rmh-disk-cleanup-urgent.{path,service} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now rmh-disk-cleanup-urgent.path
+```
+
+When free space is under `DEPLOY_HEADROOM_GB + DEPLOY_PULL_RESERVE_GB` after the gentle
+pass (and again if a pull dies on "no space left"), `deploy.sh` steps through these tiers
+and stops the moment the target is free, logging the free space after each:
+
+1. all BuildKit cache;
+2. host cleanup as root (`.deploy-run/disk-request` → `rmh-disk-cleanup-urgent.path` →
+   `disk-cleanup-urgent.sh` → `disk-cleanup.sh` with `DISK_CLEANUP_TARGET_GB`), itself
+   progressive: BuildKit cache, every core dump, journald down to 200M, apt clean, stale
+   deploy temp files (not the live lock or the running deploy's log), SHA release images
+   beyond the newest 2 per repository, then beyond the newest 1;
+3. rollback images trimmed to 1;
+4. every unused image (last resort; removes `:rollback`).
+
+The deploy waits up to `DEPLOY_HOST_CLEANUP_WAIT_SECONDS` (300) for the answer in
+`.deploy-run/disk-done`. The request is validated as `<integer> <hex nonce>` and the target
+is clamped to the disk size, so the root side can only ever run the safe cleanup. If the
+path unit is not installed the deploy logs the install line and carries on with tiers 1, 3
+and 4 as before. A refusal ("insufficient disk") names the host-cleanup outcome.
 
 The usual real culprit is non-Docker cruft in `/home` (dev-tool caches like
 `~/.vscode-server`, `~/.cache`, `~/.npm`, `~/go`) that `docker system df` won't
@@ -208,3 +249,33 @@ single-instance. `web` runs multiple Nitro cluster workers in one container; the
 Horizontal scaling of the realtime hubs would need sticky sessions plus a shared
 backplane first — see the scalability audit in
 [`../docs/archive/2026/scalability-audit-2026-07-17.md`](../docs/archive/2026/scalability-audit-2026-07-17.md).
+
+## Enabling RMexcHange (rmx-server)
+
+The exchange has one switch: a non-empty `RMX_INTERNAL_SECRET=<a long random string>` in `.env.production`. Web and
+rmx-server share it. While it is empty, every `/api/v1/exchange/*` route answers 503, the page shows "Exchange
+offline", and deploy.sh leaves the `exchange` compose service alone (a failed exchange image pull only warns).
+
+Once it is set, every production deploy (deploy.sh step 5d, after the site is healthy):
+
+1. pulls the exchange image by its release digest with web and full. A failed pull now fails the deploy, as theirs do;
+2. runs `docker compose --profile exchange up -d --no-build exchange`. That starts the service the first time and
+   recreates it when `rmhstudios-prod-exchange:latest` moved; an unchanged image is left running;
+3. waits up to `DEPLOY_EXCHANGE_WAIT_SECONDS` (120) for its healthcheck, and stops waiting early on a crash loop.
+
+That step is best-effort: an exchange that does not start or stay healthy is logged with its last 30 log lines. The
+site release is kept either way, and the page shows "Exchange offline" until the engine is healthy. On restart
+rmx-server recovers from its latest snapshot plus the journal.
+
+`/health` (also `https://rmhstudios.com/exchange-ws/health`) answers 503 while Postgres has fallen behind the
+engine: writes failing for over 15 s, or more than 1,200 batches queued. Member orders are refused with
+`exchange_unavailable` and the market's agents pause until the backlog is written.
+
+`RMX_FLOW_MULT` in `.env.production` (optional) sets how busy the background traders are: 1 is the original
+calibration, empty means the default (4), and values are clamped to 0.5-10. Busier flow means more trade rows and a
+larger journal. It is read when rmx-server starts, so recreate the container to apply it:
+`docker compose -p rmhstudios-prod --env-file .env.production --profile exchange up -d --no-build --force-recreate exchange`.
+Replay stays exact at any level: bot orders are journaled like members' and replay never re-runs the agents.
+
+To turn it off again, empty `RMX_INTERNAL_SECRET` and run
+`docker compose -p rmhstudios-prod --env-file .env.production --profile exchange stop exchange`.

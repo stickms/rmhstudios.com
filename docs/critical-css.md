@@ -1,0 +1,123 @@
+# First-visit critical CSS
+
+A visit that has nothing cached waits for the HTML, then for the render-blocking stylesheets, before anything is painted.
+The server sends those stylesheets **inside** the HTML for that first visit, so the page
+paints from the bytes it already has. Returning visitors, who have the sheets cached, get the normal page.
+
+It is **on by default** (since 2026-12-01; `INLINE_CRITICAL_CSS=0` turns it off). Apply the cache rule under "Turning it on" with, or before, the deploy that carries it.
+
+## What it measured
+
+Cold phone (390px, 3x, slow 4G, 4x CPU), same server, cookie-less (inline) against cookie-holder (plain links), seven
+interleaved runs per page, median first paint (= largest paint on these pages):
+
+| Page                      | Links | Inline | Gain       |
+| ------------------------- | ----: | -----: | ---------- |
+| `/`                       | 1120  | 764    | 356 ms     |
+| `/blog/<slug>`            | 1136  | 796    | 340 ms     |
+
+Read these as an **upper bound**. The local HTTP/2 proxy ignores stream priorities, so the stylesheet and the preloaded
+font split the link evenly; behind Cloudflare the stylesheet is scheduled first. The real gain is what `--by-css`
+(below) reports from real visitors. A page rendered from the inline copy is pixel-identical to the normal one (whole-page
+screenshots, phone and desktop, six routes: at most 0.11% of pixels differ, the noise between two loads of the same
+page), and the repo's FOUC audit (`docs/fouc.md`) finds no late stylesheet, root restyle or ground flash on it.
+
+## How it works
+
+`app/server.ts` is the server entry (Start's default with one wrapper). `lib/critical-css/stream.server.ts` rewrites the
+document's `<head>` as it streams, only when all of these hold:
+
+- the flag is on, the request is a `GET`, the response is a 200 `text/html`;
+- the page has the shared `site-tier-<hash>.css` sheet (the version), and the request has no `rmh-css=<hash>` cookie for
+  it;
+- the page boots the app (it has module preloads). A static document (`lib/static-document.ts`) has no script that
+  could set the cookie, so it keeps its links.
+
+For each `<link rel="stylesheet" href="/assets/x.css">` in the head it puts an inline `<style data-rmh-css="/assets/x.css">`
+exactly where the link was (the cascade order is unchanged) and keeps the link as `media="print" data-rmh-defer`: it no
+longer blocks first paint, it still downloads and fills the HTTP cache, and React still finds the element it expects for
+a precedence stylesheet when it hydrates. One small nonce'd script then sets `rmh-css=<hash>` (a year, `SameSite=Lax`)
+once every deferred sheet has loaded, so the cookie means "this browser has the current CSS".
+
+Safety, by construction:
+
+- A stylesheet that cannot be read from the build output keeps its original link. A head with nothing to inline is
+  returned unchanged. A failure inside the rewrite, a marker that does not appear within 256 KB, or any exception
+  passes the original bytes through: it can lose the optimisation, never the page.
+- The transform works on bytes up to an ASCII marker, so a multi-byte character split across chunks is never decoded in
+  the middle (`lib/critical-css/__tests__/stream.test.ts` cuts the stream at every byte).
+- Streaming is not delayed: the head is held until `</head>` and every later chunk passes straight through.
+- Hydration does not wait on the deferred sheets (checked with the sheets held back four seconds past hydration).
+- Nothing is inlined for the app-tier stylesheet (`app-tier-*.css`, 368 KB): games and apps keep their links.
+
+## Turning it on
+
+Order matters, because the two variants of an anonymous page are two renders of one URL and must not share a cached copy.
+
+1. **Apply the cache rule first.** `deploy/apply-cloudflare-cache-rules.sh` now bypasses the edge cache when the
+   `rmh-css=` cookie is present (like `rmh-lang=` and `rmh-fonts=`), because a cache key on a cookie is Enterprise-only.
+   A first-time visitor (no cookie) is served the inline page from the edge; a returning visitor goes to the origin and
+   gets the plain-link page. The origin independently refuses to mark such a response shareable
+   (`server/nitro/anon-html-cache.ts`), so a stale edge rule cannot leak a variant.
+2. **Deploy.** Nothing to set: it is on unless `INLINE_CRITICAL_CSS=0`. Until the rule is applied the worst case is a returning visitor being handed the edge's cached inline copy: heavier, never wrong.
+3. **Read the result** from real visitors:
+
+   ```bash
+   node scripts/ci/rum-slo-report.mjs --by-css --min-samples=100 web.log
+   ```
+
+   Every RUM sample carries `css: inline | link`. Compare FCP and LCP p75 by form factor; a returning visitor (`link`)
+   must not have got slower.
+
+What to watch for: returning anonymous visitors now bypass the edge cache, so their HTML comes from the origin. If TTFB
+for `link` samples rises more than the first-visit gain, that trade is not worth it for your traffic; set `INLINE_CRITICAL_CSS=0`.
+
+### By hand in the dashboard
+
+The rules are managed by hand now (the script is the written reference). Open **Caching > Cache Rules**, edit the rule named
+**Cache anonymous default-locale public HTML**, and make sure its expression ends with the `rmh-css=` clause. The whole
+expression, as the script writes it:
+
+```
+(http.request.method eq "GET" and (http.request.uri.path in {"/" "/games" "/apps" "/news" "/library" "/rmh-research/reports/optimization" "/security" "/privacy" "/terms" "/cookies" "/copyright"} or starts_with(http.request.uri.path, "/blog/") or starts_with(http.request.uri.path, "/news/")) and not (http.cookie contains "session_token") and not (http.cookie contains "rmh-lang=") and not (http.cookie contains "rmh-data-saver=on") and not any(http.request.headers["save-data"][*] eq "on")) and not (http.cookie contains "rmh-fonts=") and not (http.cookie contains "rmh-css=")
+```
+
+Only the last clause is new. Everything else in the rule is unchanged: Cache eligibility **Eligible for cache**, Edge TTL
+**Use cache-control header if present, bypass cache if not**, Browser TTL **Respect origin**.
+
+Check it from outside after the deploy (a plain `curl` has no cookies, so it is a first visit):
+
+```bash
+# 1. A first visit, from the edge. After the flag: the stylesheet is inside the page (a <style data-rmh-css=...> block).
+curl -s https://rmhstudios.com/ | grep -c 'data-rmh-css='
+# 2. A returning visitor must bypass the edge: expect cf-cache-status: BYPASS (or DYNAMIC), never HIT.
+curl -sI -H 'Cookie: rmh-css=anything' https://rmhstudios.com/ | grep -i 'cf-cache-status'
+# 3. The first-visit copy is the one the edge may store: a second plain request should report HIT.
+curl -sI https://rmhstudios.com/ | grep -i 'cf-cache-status'
+```
+
+The same rule serves `STATIC_ARTICLES` ([static-articles.md](static-articles.md)): every condition that turns that variant
+off is a cookie, a header or a language this rule already bypasses, so the edge only ever holds the anonymous copy.
+
+## Turning it off
+
+Set `INLINE_CRITICAL_CSS=0`. A browser that still holds the cookie would keep bypassing the edge cache for a year, so while the flag
+is off the server answers each such request's HTML with `Set-Cookie: rmh-css=; Max-Age=0`, retiring it on the next page.
+The cache rule can stay.
+
+## Limits
+
+- Site tier only (`site-tier-*.css`). The app tier is larger and its pages load heavier assets anyway.
+- First visits only, and only visits that can run the script. A browser with scripting off never gets the cookie and so
+  always gets the inline page.
+- Every deploy that changes the shared stylesheet changes its hash, so every cookie goes stale and the next visit gets the
+  inline page again, which is correct: the new sheet is not cached.
+- A deferred `media="print"` link is fetched at low priority. Chrome does not apply it to the screen, so it cannot
+  restyle anything; the FOUC audit's `late-css` detector ignores sheets whose media does not match the screen for that
+  reason (`testing/e2e/fouc-instrument.mjs`, `appliesToScreen`), and its `--self-test` still proves a real late
+  stylesheet is caught.
+
+## Tests
+
+`lib/critical-css/__tests__/` (the transform and the byte-level stream), `lib/__tests__/anon-html-cache.test.ts` (the
+cookie bypass at origin and in the Cloudflare rule), `lib/__tests__/rum-schema.test.ts` (the `css` field).

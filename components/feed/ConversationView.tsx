@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Spinner } from '@/components/ui/spinner';
 import { ARRIVE, useArrival, useArrivingKeys } from '@/components/ui/arrive';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/components/Providers';
@@ -19,6 +18,7 @@ import { ConversationHeader } from './conversation/ConversationHeader';
 import { MessageRow } from './conversation/MessageRow';
 import { TypingBubble } from './conversation/TypingBubble';
 import { ComposerBar } from './conversation/ComposerBar';
+import { ConversationThreadSkeleton } from './conversation/ThreadSkeleton';
 import { useTypingIndicator } from './conversation/useTypingIndicator';
 import { useConversationThread } from './conversation/useConversationThread';
 import { useMessageActions } from './conversation/useMessageActions';
@@ -57,6 +57,8 @@ export function ConversationView({
     loadingOlder,
     otherUser,
     notFound,
+    requestState,
+    setRequestState,
     historyIds,
     applyMutation,
     handleLoadOlder,
@@ -118,6 +120,8 @@ export function ConversationView({
     chatRef,
     handleTyping,
     stopTyping,
+    requestState,
+    onRequestSent: () => setRequestState('sent'),
   });
 
   const shownMessages = useExpiring(messages);
@@ -174,17 +178,13 @@ export function ConversationView({
       {/* Messages: one spine. Their messages hang on it, yours are right aligned, days are stations. */}
       <div ref={messagesContainerRef} className="conversation__thread" style={chatTheme.wallpaper}>
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Spinner size={32} />
-          </div>
+          <ConversationThreadSkeleton label={t('loading-messages', { defaultValue: 'Loading messages…' })} />
         ) : (
           <Spine className={arrival}>
             {hasOlder && (
               <SpineItem dot={false} className="spine-item--tight">
-                <Button variant="ghost" onClick={handleLoadOlder} disabled={loadingOlder}>
-                  {loadingOlder
-                    ? t('loading', { defaultValue: 'Loading…' })
-                    : t('load-older-messages', { defaultValue: 'Load older messages' })}
+                <Button variant="ghost" onClick={handleLoadOlder} loading={loadingOlder}>
+                  {t('load-older-messages', { defaultValue: 'Load older messages' })}
                 </Button>
               </SpineItem>
             )}
@@ -235,6 +235,8 @@ export function ConversationView({
         chatRef={chatRef}
         composer={composer}
         replyToMessageId={replyToMessageId}
+        requestState={requestState}
+        recipientName={otherUser?.name ?? null}
       />
 
       <ChatPlusHost viewerId={session.user.id} />

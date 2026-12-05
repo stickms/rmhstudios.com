@@ -7,8 +7,8 @@ import { api } from '@/lib/contract/client';
 import { getSavedMessagesApi, openSavedMessagesApi } from '@/lib/messages/messages.contract';
 import { toast } from '@/lib/toast';
 import { useIdleReady } from '@/hooks/useIdleReady';
-import { SpineItem } from '@/components/ui/spine';
 import { InboxAvatar } from '@/components/feed/InboxAvatar';
+import { ListRow } from '@/components/ui/list-row';
 
 /**
  * M2 — Saved Messages, pinned above the conversation list. It is a note-to-self
@@ -57,12 +57,8 @@ export function SavedMessagesRow() {
           : t('saved-empty', { defaultValue: 'Notes, links and media just for you' });
 
   return (
-    <SpineItem dot={false} className="row-hover">
-      <button
-        type="button"
-        onClick={() => void open()}
-        className="flex w-full items-start gap-3 text-start after:absolute after:inset-x-0 after:-inset-y-px after:content-['']"
-      >
+    <div className="rule-row row-hover py-3.5">
+      <ListRow className="items-start gap-3" onClick={() => void open()}>
         <InboxAvatar icon={Bookmark} />
         <span className="min-w-0 flex-1">
           <span className="t-body block font-medium text-site-text">
@@ -70,8 +66,8 @@ export function SavedMessagesRow() {
           </span>
           <span className="t-body block truncate text-site-text-muted">{preview}</span>
         </span>
-      </button>
-    </SpineItem>
+      </ListRow>
+    </div>
   );
 }
 

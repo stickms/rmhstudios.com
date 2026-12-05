@@ -3,21 +3,24 @@ import { Link } from '@tanstack/react-router';
 import { House, Search, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { listCuratedBuilds, type CuratedBuild } from '@/lib/builds/curated';
-import { filterRail, groupRail, type LibraryKind } from '@/lib/games/library';
+import { filterRail, type LibraryKind } from '@/lib/games/library';
 import { useKeepScroll } from '@/hooks/useKeepScroll';
 import { useLibraryCollections } from '@/hooks/useLibraryCollections';
 import { FAVORITES, type Collection } from '@/lib/games/collections';
 import { TitleArt } from './TitleArt';
+import { AccessEmpty, AccessFilters } from './AccessFilters';
+import { isAccessFilterActive, type AccessFilter } from '@/lib/games/access-filter';
 
 /**
  * The library's left list, the way Steam's is: Home, a search box, a kind filter,
- * then one list under small caps headings — Favorites, Recent, everything else A to
- * Z. The open title is the highlighted row.
+ * then one list under small caps headings — Favorites, your collections, everything
+ * else A to Z. The open title is the highlighted row.
  */
 export function LibraryList({
   kind,
   onKindChange,
-  recentIds,
+  accessFilter,
+  onAccessChange,
   collections: serverCollections,
   signedIn,
   activeId,
@@ -25,7 +28,8 @@ export function LibraryList({
 }: {
   kind: LibraryKind;
   onKindChange: (k: LibraryKind) => void;
-  recentIds: string[];
+  accessFilter: AccessFilter;
+  onAccessChange: (next: AccessFilter) => void;
   collections: Collection[];
   signedIn: boolean;
   activeId: string | null;
@@ -41,15 +45,14 @@ export function LibraryList({
   const custom = collections.filter((c) => c.name !== FAVORITES);
 
   const all = useMemo(() => listCuratedBuilds(), []);
-  const visible = useMemo(() => filterRail(all, { kind, search }), [all, kind, search]);
+  const visible = useMemo(
+    () => filterRail(all, { kind, search, access: accessFilter }),
+    [all, kind, search, accessFilter],
+  );
   const favorites = useMemo(() => visible.filter((b) => favoriteIds.includes(b.id)), [visible, favoriteIds]);
-  const { recent, rest } = useMemo(
-    () =>
-      groupRail(
-        visible.filter((b) => !favoriteIds.includes(b.id)),
-        recentIds,
-      ),
-    [visible, favoriteIds, recentIds],
+  const rest = useMemo(
+    () => visible.filter((b) => !favoriteIds.includes(b.id)).sort((a, b) => a.title.localeCompare(b.title)),
+    [visible, favoriteIds],
   );
 
   const kinds: { id: LibraryKind; label: string }[] = [
@@ -81,6 +84,7 @@ export function LibraryList({
           <span className="stm-sr">{t('steam-search', { defaultValue: 'Search games and apps' })}</span>
           <input
             type="search"
+            className="field-bare"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('steam-search', { defaultValue: 'Search games and apps' })}
@@ -93,6 +97,7 @@ export function LibraryList({
             </button>
           ))}
         </div>
+        <AccessFilters filter={accessFilter} onChange={onAccessChange} matches={visible.length} />
       </div>
 
       <div className="stm-list" ref={listRef}>
@@ -101,10 +106,13 @@ export function LibraryList({
           const items = visible.filter((b) => c.ids.includes(b.id)).sort((a, b) => a.title.localeCompare(b.title));
           return <Section key={c.name} label={c.name} items={items} {...{ activeId, favoriteIds, toggle }} />;
         })}
-        <Section label={t('steam-section-recent', { defaultValue: 'Recent' })} items={recent} {...{ activeId, favoriteIds, toggle }} />
         <Section label={restLabel} items={rest} {...{ activeId, favoriteIds, toggle }} />
         {visible.length === 0 ? (
-          <p className="stm-empty">{t('steam-empty', { defaultValue: 'Nothing matches that search.' })}</p>
+          <p className="stm-empty">{isAccessFilterActive(accessFilter) ? (
+            <AccessEmpty />
+          ) : (
+            t('steam-empty', { defaultValue: 'Nothing matches that search.' })
+          )}</p>
         ) : null}
       </div>
     </nav>
@@ -142,7 +150,7 @@ function Section({
                 className="stm-row"
                 aria-current={b.id === activeId ? 'page' : undefined}
               >
-                <TitleArt build={b} width={22} height={22} />
+                <TitleArt build={b} width={22} height={22} icon />
                 <span>{b.title}</span>
               </Link>
               <button

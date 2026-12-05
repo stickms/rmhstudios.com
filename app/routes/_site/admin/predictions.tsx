@@ -2,6 +2,7 @@
  * Admin — Prediction Markets moderation + resolution.
  */
 
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,10 +12,9 @@ import { toast } from '@/lib/toast';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import {
   adminModeratePredictionApi,
   adminPredictionQueueApi,
@@ -22,6 +22,8 @@ import {
 } from '@/lib/predictions/predictions.contract';
 import type { SerializedMarket } from '@/lib/predictions/predictions.server';
 import { useArrival } from '@/components/ui/arrive';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { Handle } from '@/components/ui/handle';
 
 type AdminMarket = SerializedMarket;
 
@@ -30,8 +32,9 @@ export const Route = createFileRoute('/_site/admin/predictions')({
   component: AdminPredictionsPage,
 });
 
-function AdminPredictionsPage() {
+function AdminPredictionsPage() { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('admin');
+  const refusalText = useRefusalText();
   const confirm = useConfirm();
   const [pending, setPending] = useState<AdminMarket[]>([]);
   const [open, setOpen] = useState<AdminMarket[]>([]);
@@ -60,7 +63,7 @@ function AdminPredictionsPage() {
       try {
         await api(adminModeratePredictionApi, { params: { id }, body: { action } });
       } catch (e) {
-        toast.error(serverError(e) || t('action-failed', { defaultValue: 'Action failed.' }));
+        toast.error(refusalText.maybe(e) || t('action-failed', { defaultValue: 'Action failed.' }));
         return;
       }
       toast.success(
@@ -84,7 +87,7 @@ function AdminPredictionsPage() {
       try {
         data = await api(adminResolvePredictionApi, { params: { id }, body: { outcome } });
       } catch (e) {
-        toast.error(serverError(e) || t('action-failed', { defaultValue: 'Action failed.' }));
+        toast.error(refusalText.maybe(e) || t('action-failed', { defaultValue: 'Action failed.' }));
         return;
       }
       toast.success(t('resolved-paid', { defaultValue: 'Resolved {{outcome}} — paid {{payouts}} coins', outcome, payouts: data.payouts }));
@@ -94,6 +97,20 @@ function AdminPredictionsPage() {
     }
   }
 
+  // A market row: title, a detail line, a meta line, and the two decision buttons.
+  const marketRowsSkeleton = (
+    <AdminRowsSkeleton
+      label={t('predictions-loading', { defaultValue: 'Loading markets' })}
+      rows={2}
+      lines={['t-heading', 't-body', 't-body']}
+      widths={['50%', '75%', '40%']}
+      lineClassName="mt-1"
+      actions={2}
+      listClassName=""
+      rowClassName="border-t border-site-border py-4"
+    />
+  );
+
   return (
     <PageLayout
       title={t('predictions-title', { defaultValue: 'Prediction Markets' })}
@@ -102,28 +119,28 @@ function AdminPredictionsPage() {
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
     >
       <AdminBody>
-        {loading ? (
-          <div className="flex justify-center py-16">
-            <Spinner size={28} />
-          </div>
-        ) : (
-          <>
+        {/* Both sections and their headings draw from the first frame; the counts and rows wait. */}
+        <>
             {/* Pending approval */}
-            <section className={arrival}>
+            <section>
               <h2 className="t-heading pb-3 text-site-text">
-                {t('pending-approval', { defaultValue: 'Pending approval' })} ({pending.length})
+                {t('pending-approval', { defaultValue: 'Pending approval' })}
+                {loading ? null : ` (${pending.length})`}
               </h2>
-              {pending.length === 0 ? (
-                <EmptyState title={t('none-pending', { defaultValue: 'Nothing waiting for review.' })} />
+              {loading ? (
+                marketRowsSkeleton
+              ) : pending.length === 0 ? (
+                <EmptyState className={arrival} title={t('none-pending', { defaultValue: 'Nothing waiting for review.' })} />
               ) : (
-                pending.map((m) => (
+                <div className={arrival}>
+                {pending.map((m) => (
                   <div key={m.id} className="flex flex-col gap-3 border-t border-site-border py-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
                       <h3 className="t-heading text-site-text">{m.title}</h3>
                       {m.description && <p className="mt-1 t-body text-site-text-muted">{m.description}</p>}
                       <p className="mt-2 t-body text-site-text-muted">
-                        {m.creator ? `@${m.creator.handle ?? m.creator.name ?? t('user-fallback', { defaultValue: 'user' })}` : t('system', { defaultValue: 'system' })}
-                        {m.closesAt ? ` · ${t('closes-at', { defaultValue: 'closes {{time}}', time: new Date(m.closesAt).toLocaleString() })}` : ''}
+                        {m.creator ? <Handle handle={m.creator.handle ?? m.creator.name ?? t('user-fallback', { defaultValue: 'user' })} /> : t('system', { defaultValue: 'system' })}
+                        {m.closesAt ? ` · ${t('closes-at', { defaultValue: 'closes {{time}}', time: fmt.dateTime(new Date(m.closesAt)) })}` : ''}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2 sm:shrink-0">
@@ -135,19 +152,24 @@ function AdminPredictionsPage() {
                       </Button>
                     </div>
                   </div>
-                ))
+                ))}
+                </div>
               )}
             </section>
 
             {/* Open markets — resolve */}
-            <section className={arrival}>
+            <section>
               <h2 className="t-heading pb-3 text-site-text">
-                {t('open-markets', { defaultValue: 'Open markets' })} ({open.length})
+                {t('open-markets', { defaultValue: 'Open markets' })}
+                {loading ? null : ` (${open.length})`}
               </h2>
-              {open.length === 0 ? (
-                <EmptyState title={t('none-open', { defaultValue: 'No open markets.' })} />
+              {loading ? (
+                marketRowsSkeleton
+              ) : open.length === 0 ? (
+                <EmptyState className={arrival} title={t('none-open', { defaultValue: 'No open markets.' })} />
               ) : (
-                open.map((m) => (
+                <div className={arrival}>
+                {open.map((m) => (
                   <div key={m.id} className="flex flex-col gap-3 border-t border-site-border py-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
                       <h3 className="flex items-center gap-2 t-heading text-site-text">
@@ -156,7 +178,7 @@ function AdminPredictionsPage() {
                       </h3>
                       <p className="mt-1 t-body text-site-text-muted">
                         {t('market-stats', { defaultValue: '{{percent}}% YES · {{volume}} vol', percent: m.yesPercent, volume: m.volume })}
-                        {m.closesAt ? ` · ${t('closes-at', { defaultValue: 'closes {{time}}', time: new Date(m.closesAt).toLocaleString() })}` : ''}
+                        {m.closesAt ? ` · ${t('closes-at', { defaultValue: 'closes {{time}}', time: fmt.dateTime(new Date(m.closesAt)) })}` : ''}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2 sm:shrink-0">
@@ -168,11 +190,11 @@ function AdminPredictionsPage() {
                       </Button>
                     </div>
                   </div>
-                ))
+                ))}
+                </div>
               )}
             </section>
-          </>
-        )}
+        </>
       </AdminBody>
     </PageLayout>
   );

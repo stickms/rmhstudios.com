@@ -1,0 +1,88 @@
+/**
+ * Read the page being shown into the world's blocks (docs/world.md). The world is built from the page itself, not from
+ * a copy of its data: every post, heading, picture and link in the main column becomes a slab where it sits, so the
+ * world of the feed is the feed, and the world of Explore is Explore.
+ *
+ * A block is the outermost element of a kind the world knows (a feed row, an article, a heading, a figure, a
+ * paragraph), so a post is one slab and not a slab per line. A page with few of those falls back to its list items and
+ * links. The road covers the first `MAX_LENGTH` pixels of the page, so a long feed is a road of a few minutes' scrolling.
+ */
+import type { BlockKind, WorldBlock, WorldPage } from './page';
+
+export const MAX_LENGTH = 7000;
+const MAX_BLOCKS = 240;
+const PRIMARY =
+  '.spine-item, article, [data-fly]:not([data-fly="station"]), h1, h2, h3, .spine-station, figure, .page-heading, p, blockquote, pre, table';
+const FALLBACK = 'li, a[href], img, button';
+
+const words = (s: string) => (s.match(/\S+/g) ?? []).length;
+const tidy = (s: string | null | undefined, n: number) => (s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+function kindOf(el: Element, text: string, img: HTMLImageElement | null): BlockKind {
+  if (el.matches('h1, h2, h3, .page-heading, .spine-station')) return 'heading';
+  if (img && words(text) < 12) return 'media';
+  if (el.matches('a[href], button') && words(text) < 6) return 'link';
+  return 'text';
+}
+
+/** Every element of `selector` in `root` that is not inside another one already taken. */
+function outermost(root: Element, selector: string): Element[] {
+  const out: Element[] = [];
+  for (const el of root.querySelectorAll(selector)) if (!out.some((o) => o.contains(el))) out.push(el);
+  return out;
+}
+
+export function collectPage(doc: Document = document): WorldPage | null {
+  const main = doc.querySelector('#main-content') ?? doc.querySelector('main');
+  if (!main) return null;
+  const column = main.querySelector('[data-slot="site-main-column"]') ?? main;
+  const colRect = column.getBoundingClientRect();
+  const top = colRect.top + (doc.defaultView?.scrollY ?? 0);
+  const width = Math.round(colRect.width);
+  if (width < 120) return null;
+
+  let picked = outermost(column, PRIMARY);
+  if (picked.length < 6) picked = outermost(column, `${PRIMARY}, ${FALLBACK}`);
+
+  const blocks: WorldBlock[] = [];
+  for (const el of picked) {
+    if (blocks.length >= MAX_BLOCKS) break;
+    if (el.closest('[aria-hidden="true"], [hidden], .fly-gate, .sr-only')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 24 || r.height < 12) continue;
+    const y = r.top + (doc.defaultView?.scrollY ?? 0) - top;
+    if (y > MAX_LENGTH) break;
+    const text = tidy((el as HTMLElement).innerText ?? el.textContent, 600);
+    const img = (el.matches('img') ? el : el.querySelector('img')) as HTMLImageElement | null;
+    const heading = el.matches('h1, h2, h3') ? el : el.querySelector('h1, h2, h3, h4, strong, a');
+    const title = tidy((heading as HTMLElement | null)?.innerText ?? heading?.textContent, 90) || tidy(text, 90);
+    const link = (el.matches('a[href]') ? el : el.querySelector('a[href]')) as HTMLAnchorElement | null;
+    // A picture still on its way (lazy, or the world opened as the page arrived) is taken too: the face loads its own copy.
+    const src = img ? img.currentSrc || img.src : undefined;
+    const kind = kindOf(el, text, img);
+    blocks.push({
+      id: blocks.length,
+      kind,
+      x: Math.max(0, Math.round(r.left - colRect.left)),
+      y: Math.round(y),
+      w: Math.round(Math.min(r.width, width)),
+      h: Math.round(Math.min(r.height, 900)),
+      title,
+      body: text.startsWith(title) ? text.slice(title.length).trim() : text,
+      words: words(text),
+      image: src && /^(https?:|\/)/.test(src) ? src : undefined,
+      href: link?.getAttribute('href') ?? undefined,
+      ...(kind === 'heading'
+        ? { fontSize: parseFloat(getComputedStyle(el.querySelector('h1, h2, h3, .t-title') ?? el).fontSize) || 32, level: el.matches('h1, .page-heading') ? (1 as const) : (2 as const) }
+        : {}),
+    });
+  }
+  if (blocks.length === 0) return null;
+
+  const length = Math.min(MAX_LENGTH, Math.max(...blocks.map((b) => b.y + b.h)) + 120);
+  const sections = [...doc.querySelectorAll('.site-sidebar__sections a')].map((a) => tidy(a.textContent, 24)).filter(Boolean);
+  const title = tidy(doc.querySelector('.page-heading .t-title, h1')?.textContent, 80) || tidy(doc.title, 80);
+  const win = doc.defaultView;
+  const view = Math.max(0, Math.min(length, (win?.scrollY ?? 0) + (win?.innerHeight ?? 0) / 2 - top));
+  return { width, left: Math.round(colRect.left), length, title, sections, blocks, view };
+}

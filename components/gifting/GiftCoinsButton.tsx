@@ -4,12 +4,13 @@
  * /api/coins/gift. Reusable on profiles and the DM composer.
  */
 
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Gift } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { api } from '@/lib/contract/client';
-import { HttpError, serverError } from '@/lib/http';
+import { HttpError } from '@/lib/http';
 import { coinGiftApi } from '@/lib/gifting/gift.contract';
 import {
   Dialog,
@@ -23,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { CoinIcon } from '@/components/ui/CoinIcon';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const QUICK_AMOUNTS = [10, 25, 50, 100, 250];
 const MIN = 10;
@@ -49,6 +51,7 @@ export function GiftCoinsButton({
   onSent,
 }: GiftCoinsButtonProps) {
   const { t } = useTranslation('site');
+  const refusalText = useRefusalText();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(50);
   const [note, setNote] = useState('');
@@ -74,7 +77,7 @@ export function GiftCoinsButton({
           toast.error(t('gift-coins-sign-in', { defaultValue: 'Please sign in to gift coins.' }));
         } else {
           toast.error(
-            serverError(e) || t('gift-coins-error', { defaultValue: 'Could not send gift' }),
+            refusalText.maybe(e) || t('gift-coins-error', { defaultValue: 'Could not send gift' }),
           );
         }
         return null;
@@ -83,7 +86,7 @@ export function GiftCoinsButton({
       if (data.ok) {
         toast.success(
           t('gift-coins-success', {
-            defaultValue: 'Sent {{amount}} coins{{recipient}} 🎁',
+            count: Number(amount), defaultValue_one: 'Sent {{amount}} coin{{recipient}} 🎁', defaultValue: 'Sent {{amount}} coins{{recipient}} 🎁',
             amount,
             recipient: recipientName ? ` to ${recipientName}` : '',
           }),
@@ -164,7 +167,7 @@ export function GiftCoinsButton({
             />
           </label>
 
-          <Textarea
+          <Textarea aria-label={t('field-gift-message', { defaultValue: 'Gift message' })}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={280}
@@ -176,11 +179,8 @@ export function GiftCoinsButton({
           />
 
           <label className="flex items-center gap-2 text-sm text-site-text-muted">
-            <input
-              type="checkbox"
-              checked={isPublic}
+            <Checkbox checked={isPublic}
               onChange={(e) => setIsPublic(e.target.checked)}
-              className="h-4 w-4 rounded border-site-border text-site-accent focus:ring-site-accent"
             />
             {t('gift-coins-public', {
               defaultValue: 'Make it public (they can show it off)',

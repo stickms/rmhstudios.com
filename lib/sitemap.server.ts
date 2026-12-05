@@ -17,7 +17,10 @@
 
 import { researchSitemapRoutes } from '@/lib/rmh-research/sitemap';
 import { prisma } from '@/lib/prisma.server';
+import { discoverableCommunityWhere } from '@/lib/communities/discovery';
+import { publishedLogWhere } from '@/lib/blog/publication';
 import { cachedSWR } from '@/lib/cached.server';
+import { catalogJobWhere } from '@/lib/rmhladder/own-jobs';
 import type { Prisma } from '@prisma/client';
 import { PUBLIC_POST_WHERE } from '@/lib/feed/rss.server';
 import {
@@ -45,6 +48,7 @@ const CAPS = {
   community: 50_000,
   jobs: 50_000,
   homes: 50_000,
+  medschools: 1_000,
 } as const;
 
 /** Rows per query for the sections that are large enough to need `batch`. */
@@ -169,31 +173,34 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
       Promise.resolve([...STATIC_ROUTES, ...catalogRoutes(), ...researchSitemapRoutes()].slice(skip, skip + take)),
   },
 
-  /** Long-form: blog, news, library documents and albums, game guides. */
+  /** Long-form: blog, news, library documents and albums, game guides, public communities' wiki pages. */
   content: {
     cap: CAPS.content,
     count: async () => {
-      const [blog, news, docs, albums, guides] = await Promise.all([
-        prisma.blogPost.count(),
-        prisma.newsArticle.count({ where: { status: 'PUBLISHED' } }),
+      const [blog, news, docs, albums, guides, wiki] = await Promise.all([
+        prisma.blogPost.count({ where: publishedLogWhere(new Date()) }),
+        prisma.newsArticle.count({ where: { status: 'PUBLISHED', origin: 'EDITORIAL' } }),
         prisma.libraryDocument.count({ where: { hidden: false, reported: false } }),
         prisma.album.count(),
-        prisma.gameGuide.count({ where: { published: true } }),
+        prisma.gameGuide.count({ where: { published: true, moderatedAt: null } }),
+        prisma.communityPage.count({ where: { community: discoverableCommunityWhere({ isPrivate: false }) } }),
       ]);
-      return blog + news + docs + albums + guides;
+      return blog + news + docs + albums + guides + wiki;
     },
     page: async (skip, take) => {
       // Small enough to assemble whole and slice: the five sources together are
       // in the low thousands, and interleaving them by date would cost a union
       // query for no crawler-visible benefit.
-      const [blog, news, docs, albums, guides] = await Promise.all([
+      const [blog, news, docs, albums, guides, wiki] = await Promise.all([
         prisma.blogPost.findMany({
+          where: publishedLogWhere(new Date()),
           select: { slug: true, updatedAt: true },
           orderBy: { updatedAt: 'desc' },
           take: CAPS.content,
         }),
+        // Wire headlines (RMH News) are `noindex`: the story is the publisher's, so only editorial articles are listed.
         prisma.newsArticle.findMany({
-          where: { status: 'PUBLISHED' },
+          where: { status: 'PUBLISHED', origin: 'EDITORIAL' },
           select: { slug: true, updatedAt: true },
           orderBy: { updatedAt: 'desc' },
           take: CAPS.content,
@@ -210,8 +217,15 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
           take: CAPS.content,
         }),
         prisma.gameGuide.findMany({
-          where: { published: true },
+          where: { published: true, moderatedAt: null },
           select: { id: true, gameId: true, updatedAt: true },
+          orderBy: { updatedAt: 'desc' },
+          take: CAPS.content,
+        }),
+        // A private community's pages are for its members and never listed (s09-04).
+        prisma.communityPage.findMany({
+          where: { community: discoverableCommunityWhere({ isPrivate: false }) },
+          select: { slug: true, updatedAt: true, community: { select: { slug: true } } },
           orderBy: { updatedAt: 'desc' },
           take: CAPS.content,
         }),
@@ -247,6 +261,12 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
           lastmod: g.updatedAt,
           changefreq: 'monthly' as const,
           priority: 0.5,
+        })),
+        ...wiki.map((w) => ({
+          loc: `/c/${w.community.slug}/wiki/${w.slug}`,
+          lastmod: w.updatedAt,
+          changefreq: 'weekly' as const,
+          priority: 0.4,
         })),
       ];
       return entries.slice(skip, skip + take);
@@ -355,7 +375,7 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
     cap: CAPS.community,
     count: async () => {
       const [communities, personas, decks, tournaments] = await Promise.all([
-        prisma.community.count({ where: { isPrivate: false } }),
+        prisma.community.count({ where: discoverableCommunityWhere({ isPrivate: false }) }),
         prisma.aiPersona.count({ where: { isPublic: true } }),
         prisma.flashcardDeck.count({ where: { isPublic: true } }),
         prisma.tournament.count({ where: { visibility: 'public' } }),
@@ -365,7 +385,7 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
     page: async (skip, take) => {
       const [communities, personas, decks, tournaments] = await Promise.all([
         prisma.community.findMany({
-          where: { isPrivate: false },
+          where: discoverableCommunityWhere({ isPrivate: false }),
           select: { slug: true, createdAt: true },
           orderBy: { createdAt: 'desc' },
           take: CAPS.community,
@@ -482,10 +502,33 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
         }));
     },
   },
+
+  /** Active med schools: a few hundred rows at most, so one page. */
+  medschools: {
+    cap: CAPS.medschools,
+    count: () => prisma.medSchool.count({ where: { active: true } }),
+    page: async (skip, take) => {
+      const rows = await prisma.medSchool.findMany({
+        where: { active: true },
+        select: { slug: true, updatedAt: true },
+        orderBy: { slug: 'asc' },
+        skip,
+        take,
+      });
+      return rows.map((s) => ({
+        loc: `/med/${s.slug}`,
+        lastmod: s.updatedAt,
+        changefreq: 'daily' as const,
+        priority: 0.5,
+      }));
+    },
+  },
 };
 
 function ladderJobWhere(): Prisma.LadderJobWhereInput {
   return {
+    // A member's own job is never a public page, so it is never in the sitemap.
+    ...catalogJobWhere(),
     status: 'active',
     earlyCareerClassification: { in: ['yes', 'probable'] },
     company: { enabled: true },

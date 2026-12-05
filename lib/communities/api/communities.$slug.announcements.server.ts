@@ -1,7 +1,9 @@
+import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@/lib/communities/communities.contract';
 import { prisma } from '@/lib/prisma.server';
+import { logModAction } from '@/lib/communities/modlog.server';
 import { getCommunityBySlug, getRole, canModerate } from '@/lib/communities/access.server';
 import { createAnnouncementBody } from '@/lib/communities/communities-schema';
 
@@ -57,16 +59,26 @@ export const route = apiRoute('/api/communities/$slug/announcements', {
 
       const role = await getRole(community.id, session.user.id);
       if (!canModerate(role))
-        return Response.json({ error: 'Only mods can post announcements' }, { status: 403 });
+        return Response.json({ ...refusalBody('COMMUNITY_ANNOUNCE_MODS_ONLY') }, { status: 403 });
 
-      const created = await prisma.communityAnnouncement.create({
-        data: { communityId: community.id, authorId: session.user.id, body: body.body },
-        select: {
-          id: true,
-          body: true,
-          createdAt: true,
-          author: { select: { name: true, handle: true, image: true } },
-        },
+      const created = await prisma.$transaction(async (tx) => {
+        const row = await tx.communityAnnouncement.create({
+          data: { communityId: community.id, authorId: session.user.id, body: body.body },
+          select: {
+            id: true,
+            body: true,
+            createdAt: true,
+            author: { select: { name: true, handle: true, image: true } },
+          },
+        });
+        await logModAction(tx, {
+          communityId: community.id,
+          actorId: session.user.id,
+          action: 'announcement_posted',
+          targetType: 'announcement',
+          targetId: row.id,
+        });
+        return row;
       });
       return Response.json(
         { announcement: { ...created, createdAt: created.createdAt.toISOString() } },

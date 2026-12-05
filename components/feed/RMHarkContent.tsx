@@ -17,10 +17,7 @@ const SPOILER_REGEX = /\|\|([\s\S]+?)\|\|/g;
 const MARKDOWN_REGEX =
  /(\*\*([^*]+?)\*\*|~~([^~]+?)~~|\*([^*\s][^*]*?)\*|_([^_\s][^_]*?)_)/;
 
-export function extractFirstUrl(text: string): string | null {
- const match = text.match(/https?:\/\/[^\s<>"']+/i);
- return match ? match[0] : null;
-}
+export { extractFirstUrl } from '@/lib/feed/first-link';
 
 /** Render plain text with @mentions, #hashtags, and links linkified. */
 function renderTokens(text: string, keyPrefix: string): React.ReactNode {
@@ -150,5 +147,5 @@ export function RMHarkContent({ text, className }: RMHarkContentProps) {
  segments.push(<span key={`t-${segIdx}`}>{renderInline(text.slice(last), `t-${segIdx}`)}</span>);
  }
 
- return <p className={className}>{segments.length > 0 ? segments : text}</p>;
+ return <p dir="auto" className={className}>{segments.length > 0 ? segments : text}</p>;
 }

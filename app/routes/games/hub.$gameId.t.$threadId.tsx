@@ -4,6 +4,7 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { getThreadPage } from '@/lib/games/hub.server';
 import { ThreadPage } from '@/components/steam/ThreadPage';
 import { noindexHead } from '@/lib/seo';
+import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
 const fetchThread = createServerFn({ method: 'GET' })
   .validator((input: { gameId: string; threadId: string }) => input)
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/games/hub/$gameId/t/$threadId')({
     noindexHead(loaderData ? loaderData.thread.title : 'Discussion'),
   loader: ({ params }) => fetchThread({ data: params }),
   component: ThreadRoute,
+  pendingComponent: gamePagePending('CommunityPending'),
 });
 
 function ThreadRoute() {

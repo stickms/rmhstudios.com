@@ -1,12 +1,11 @@
-/* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
 import { useEffect, useState, useCallback, useRef } from'react';
 import { useTranslation } from'react-i18next';
-import { Hash, Loader2 } from'lucide-react';
+import { Hash } from'lucide-react';
 import { VirtualPostList } from'./VirtualPostList';
 import { ColumnHeader } from'./ColumnHeader';
 import { useArrival } from '@/components/ui/arrive';
 import { Button } from'@/components/ui/button';
-import { Spinner } from'@/components/ui/spinner';
+import { VirtualPostListSkeleton } from './RMHarkCardSkeleton';
 import { EmptyState } from'@/components/ui/empty-state';
 import type { FeedItem } from'@/lib/feed-types';
 
@@ -27,7 +26,7 @@ export function TagColumn({
  const [hasMore, setHasMore] = useState(!!initialData?.hasMore);
  const [loading, setLoading] = useState(!seeded.current);
  const [loadingMore, setLoadingMore] = useState(false);
- // Steel M9: posts fetched here replace the spinner; the loader's first page is there on first paint.
+ // Steel M9: posts fetched here replace their skeleton cards; the loader's first page is there on first paint.
  const arrival = useArrival(!loading);
 
  const load = useCallback(
@@ -68,14 +67,10 @@ export function TagColumn({
  };
 
  return (
- <div>
+ <div data-flyover-surface="discovery">
  <ColumnHeader icon={Hash} title={tag} />
 
- {loading && (
- <div className="flex justify-center px-4 pt-4 pb-12">
- <Spinner />
- </div>
- )}
+ {loading && <VirtualPostListSkeleton label={t('loading-posts', { defaultValue: 'Loading posts…' })} />}
  {!loading &&
  (items.length === 0 ? (
  <EmptyState
@@ -89,14 +84,10 @@ export function TagColumn({
  <VirtualPostList items={items} className={arrival} />
  ))}
 
- {hasMore && (
+ {hasMore && !loading && (
  <div className="flex justify-center px-4 pt-4 pb-12">
- <Button variant="default"size="sm"onClick={loadMore} disabled={loadingMore}>
- {loadingMore ? (
- <Loader2 className="h-4 w-4 animate-spin"/>
- ) : (
- t('load-more', { defaultValue:'Load more'})
- )}
+ <Button variant="default" size="sm" onClick={loadMore} loading={loadingMore}>
+ {t('load-more', { defaultValue:'Load more'})}
  </Button>
  </div>
  )}

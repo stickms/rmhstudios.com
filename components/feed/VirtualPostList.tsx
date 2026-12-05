@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, memo } from'react';
 import { useWindowVirtualizer } from'@tanstack/react-virtual';
 import type { FeedItem } from'@/lib/feed-types';
 import { RMHarkCard } from'./RMHarkCard';
+import { focusPost, registerWindowedList } from'./feed-nav';
 import { useStableListMotion } from'@/hooks/useStableListMotion';
+import type { SurfaceKind } from'@/lib/flyover/types';
 
 // useLayoutEffect warns during SSR; use useEffect on the server so the render
 // stays quiet, and keep pre-paint timing on the client (scrollMargin must be
@@ -29,6 +31,8 @@ interface VirtualPostListProps {
  items: FeedItem[];
  /** Applied to the list container (both the plain and windowed variants). */
  className?: string;
+ /** Marks the list as a flyover surface of this kind (`data-flyover-surface`): its rows tilt at the screen's edges (components/flyover/flyover.css). */
+ flyover?: SurfaceKind;
 }
 
 /**
@@ -43,7 +47,7 @@ interface VirtualPostListProps {
  * gutters + pt-3 first-card gap) exactly like the home feed. The caller keeps its
  * headers, empty states, infinite-scroll sentinel, and"load more"controls.
  */
-export function VirtualPostList({ items, className }: VirtualPostListProps) {
+export function VirtualPostList({ items, className, flyover }: VirtualPostListProps) {
  const parentRef = useRef<HTMLDivElement>(null);
  const [scrollMargin, setScrollMargin] = useState(0);
  const enteringIds = useStableListMotion(
@@ -88,6 +92,32 @@ export function VirtualPostList({ items, className }: VirtualPostListProps) {
  };
  }, [virtualized]);
 
+ // Keyboard (feed-nav.tsx): `focusIndex(i)` focuses the post at row i, or scrolls the row into the window and records
+ // `pendingFocusId`, which the row's ref callback consumes when it mounts. No timer and no requestAnimationFrame.
+ const pendingFocusId = useRef<string | null>(null);
+ const live = useRef({ items, virtualized, scrollToIndex: virtualizer.scrollToIndex });
+ useEffect(() => {
+ live.current = { items, virtualized, scrollToIndex: virtualizer.scrollToIndex };
+ });
+ useEffect(
+ () =>
+ registerWindowedList({
+ contains: (el) => !!parentRef.current?.contains(el),
+ indexOf: (el) => Number(el.closest<HTMLElement>('[data-index]')?.dataset.index ?? -1),
+ count: () => live.current.items.length,
+ focusIndex: (i) => {
+ const id = live.current.items[i]?.id;
+ if (!id) return;
+ const mounted = parentRef.current?.querySelector<HTMLElement>(`[data-index="${i}"] [data-feed-post]`);
+ if (mounted) return focusPost(mounted);
+ if (!live.current.virtualized) return;
+ pendingFocusId.current = id;
+ live.current.scrollToIndex(i, { align:'auto'});
+ },
+ }),
+ [],
+ );
+
  const virtualRows = virtualizer.getVirtualItems();
  const windowed = virtualized && virtualRows.length > 0;
  const rows = windowed
@@ -100,6 +130,7 @@ export function VirtualPostList({ items, className }: VirtualPostListProps) {
  return (
  <div
  ref={parentRef}
+ data-flyover-surface={flyover}
  className={`${windowed ? 'relative ' : ''}w-full ${className ?? ''}`.trim()}
  style={windowed ? { height: `${virtualizer.getTotalSize()}px`} : undefined}
  >
@@ -111,7 +142,20 @@ export function VirtualPostList({ items, className }: VirtualPostListProps) {
  <div
  key={row.key}
  data-index={row.index}
- ref={windowed ? virtualizer.measureElement : undefined}
+ ref={
+ windowed
+ ? pendingFocusId.current === item.id
+ ? (el: HTMLDivElement | null) => {
+ virtualizer.measureElement(el);
+ const post = el?.querySelector<HTMLElement>('[data-feed-post]');
+ if (post && pendingFocusId.current === item.id) {
+ pendingFocusId.current = null;
+ focusPost(post);
+ }
+ }
+ : virtualizer.measureElement
+ : undefined
+ }
  style={
  windowed
  ? {
@@ -125,6 +169,7 @@ export function VirtualPostList({ items, className }: VirtualPostListProps) {
  }
  >
  <div
+ data-fly="row"
  className={`px-3 pt-3 ${!windowed && !entering ?'feed-card-cv':''} ${entering ?'arrive':''}`.trim()}
  >
  <MemoRMHarkCard item={item} />

@@ -23,41 +23,18 @@
  * suite budgets its requests under them rather than switching them off, so the
  * build it tests is the build that ships.
  */
+import { workspaceAliases } from './vitest.aliases.mjs';
 import { defineConfig } from 'vitest/config';
-import path from 'node:path';
 
-export default defineConfig(
-  {
-    test: {
-      environment:
-        'node',
-      include:
-        [
-          'testing/integration/**/*.test.ts',
-        ],
-      globalSetup:
-        [
-          'testing/integration/global-setup.ts',
-        ],
-      fileParallelism: false,
-      testTimeout: 30_000,
-      hookTimeout: 60_000,
-      pool: 'forks',
-    },
-    resolve:
-      {
-        alias:
-          {
-            '@': path.resolve(
-              __dirname,
-              '.',
-            ),
-            '@features':
-              path.resolve(
-                __dirname,
-                'features',
-              ),
-          },
-      },
+export default defineConfig({
+  test: {
+    environment: 'node',
+    include: ['testing/integration/**/*.test.ts'],
+    globalSetup: ['testing/integration/global-setup.ts'],
+    fileParallelism: false,
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
+    pool: 'forks',
   },
-);
+  resolve: { alias: workspaceAliases },
+});

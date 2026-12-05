@@ -28,7 +28,6 @@ function JamsPage() {
       description={t('jams-desc', {
         defaultValue: 'A secret theme, a deadline, and a build to ship.',
       })}
-      wide
     >
       <JamsList />
     </PageLayout>

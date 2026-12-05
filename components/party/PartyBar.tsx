@@ -15,6 +15,7 @@ import { useSession } from '@/components/Providers';
 import { VoiceRoomBanner } from '@/components/groupcall/VoiceRoomBanner';
 import { AnchoredMenu } from '@/components/ui/anchored-menu';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { MenuItem } from '@/components/ui/menu';
 import { useParty } from '@/hooks/useParty';
 import type { PartyMemberView } from '@/lib/party/types';
@@ -357,25 +358,13 @@ export function PartyBar({
           </AnchoredMenu>
         </div>
 
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={
-            leave
-          }
-          aria-label={t(
-            'party-leave',
-            {
-              defaultValue:
-                'Leave party',
-            },
-          )}
-        >
-          <LogOut
-            className="h-4 w-4"
-            aria-hidden
-          />
-        </Button>
+        <IconButton
+          icon={LogOut}
+          onClick={leave}
+          label={t('party-leave', {
+            defaultValue: 'Leave party',
+          })}
+        />
       </>
     );
 
@@ -386,9 +375,9 @@ export function PartyBar({
     // below `sm`. As one unwrapped row the sentence took the width and left
     // "Party up" about 40px, which rendered as "Party" over "up". (Comment here
     // rather than in the JSX: a `{/* … */}` immediately before a `t()` call
-    // makes i18next-parser skip that key.)
+    // makes i18next-cli skip that key.)
     return (
-      <section className="relative rounded-site px-4 py-3">
+      <section className="relative py-3">
         <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-2">
           <Users
             className="h-4 w-4 shrink-0 text-site-accent"

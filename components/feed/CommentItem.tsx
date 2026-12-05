@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useSession } from '@/components/Providers';
 import { Link } from '@tanstack/react-router';
 import { useReconsider } from '@/components/safety/use-reconsider';
+import { FeedAction } from '@/components/ui/feed-action';
 import { PostMenuTrigger } from './PostMenuTrigger';
 import {
   Heart,
@@ -13,6 +14,8 @@ import {
   ShieldCheck,
   ShieldAlert,
   Languages,
+  Pin,
+  PinOff,
   Image as ImageIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -50,6 +53,7 @@ import { ReactionMenu } from '@/components/shared/ReactionMenu';
 import { ReactionChips } from '@/components/shared/ReactionChips';
 import { useReactionTrigger } from '@/lib/emoji/use-reaction-trigger';
 import { HideReplyMenuItem, HiddenRepliesGroup } from './HiddenReplies';
+import { SupporterMark } from './SupporterMark';
 
 const ModerateContentDialog = lazy(() =>
   import('@/components/moderation/moderation-ui').then((m) => ({ default: m.ModerateContentDialog })),
@@ -64,7 +68,11 @@ import { AI_TIMEOUT_MS, api } from '@/lib/contract/client';
 import { translateCommentApi } from '@/lib/ai/ai.contract';
 
 import { createCommentApi } from '@/lib/feed/rmhark-actions.contract';
+import { useSanctionRefusal } from '@/components/communities/useSanctionRefusal';
+import { pinReplyApi, unpinReplyApi } from '@/lib/feed/conversation-controls.contract';
 import { ARRIVE } from '@/components/ui/arrive';
+import { toast } from '@/lib/toast';
+import { isolateText } from '@/lib/i18n/user-text';
 export interface Comment {
   id: string;
   content: string;
@@ -91,6 +99,8 @@ export interface Comment {
   hidden?: boolean;
   /** Grouped-by-emoji reaction summary (server-side via `groupReactions`). */
   reactions?: ReactionSummary[];
+  /** Present (and `true`) only when the post's author is viewing and this replier is their active supporter. */
+  supporter?: true;
   /** Client-only: optimistic comment awaiting its server round-trip. */
   pending?: boolean;
 }
@@ -118,6 +128,10 @@ interface CommentItemProps {
   postAuthorId?: string;
   /** Called after the author hides/unhides a reply so the page can regroup it. */
   onHiddenChange?: (commentId: string, hidden: boolean) => void;
+  /** The reply the post's author pinned; this row is labelled when it is the one. */
+  pinnedReplyId?: string | null;
+  /** Called after the author pins this reply (its id) or unpins it (null). */
+  onPinnedChange?: (replyId: string | null) => void;
 }
 
 export function CommentItem({
@@ -130,8 +144,11 @@ export function CommentItem({
   replyingTo = null,
   postAuthorId,
   onHiddenChange,
+  pinnedReplyId,
+  onPinnedChange,
 }: CommentItemProps) {
   const { t } = useTranslation('feed');
+  const { t: ts } = useTranslation('conversation-controls');
   const confirm = useConfirm();
   const locale = useLocaleStore((s) => s.locale);
   const freshCommentUser = useFreshUser(comment.user) ?? comment.user;
@@ -306,6 +323,7 @@ export function CommentItem({
   );
 
   const reconsider = useReconsider();
+  const sanctionRefusalText = useSanctionRefusal();
   const handleSubmitReply = async () => {
     if (!replyContent.trim() || submitting) return;
     setSubmitting(true);
@@ -325,9 +343,29 @@ export function CommentItem({
       setReplyContent('');
       setReplyOpen(false);
     } catch (error) {
-      console.error('Reply error:', error);
+      const refused = sanctionRefusalText(error);
+      if (refused) toast.error(refused);
+      else console.error('Reply error:', error);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const pinnedHere =
+    !!pinnedReplyId && pinnedReplyId === comment.id && !comment.deletedAt && !comment.hidden;
+  const togglePinned = async () => {
+    try {
+      const next = pinnedHere
+        ? await api(unpinReplyApi, { params: { id: postId } })
+        : await api(pinReplyApi, { params: { id: postId }, body: { commentId: comment.id } });
+      onPinnedChange?.(next.pinnedReplyId);
+      toast.success(
+        pinnedHere
+          ? ts('toast-unpinned', { defaultValue: 'Reply unpinned.' })
+          : ts('toast-pinned', { defaultValue: 'Reply pinned to the top.' }),
+      );
+    } catch {
+      toast.error(ts('error-pin', { defaultValue: 'Could not update the pinned reply.' }));
     }
   };
 
@@ -337,6 +375,12 @@ export function CommentItem({
     // A reply is a spine item (Steel section 10, Post and replies): one dot, no card. The replies under it are ONE nested
     // spine inside this row, indented 8px (P2), flattened however deep they were written.
     <SpineItem as="article" {...(comment.deletedAt || comment.pending ? {} : reactionTrigger)}>
+      {pinnedHere && (
+        <p className="t-meta mb-2 flex items-center gap-1">
+          <Pin className="size-3 shrink-0" aria-hidden />
+          {ts('pinned-label', { defaultValue: 'Pinned by the author' })}
+        </p>
+      )}
       <div className="flex items-center gap-2.5">
         <UserAvatar user={freshCommentUser} size="sm" />
         <div className="min-w-0">
@@ -344,7 +388,7 @@ export function CommentItem({
             to={`/u/${freshCommentUser.handle || freshCommentUser.id}` as string}
             className="t-body flex items-center gap-1 font-semibold text-site-text hover:underline"
           >
-            <span className="truncate">{displayName}</span>
+            <bdi className="truncate">{displayName}</bdi>
             {freshCommentUser.isVerified && (
               <>
                 <BadgeCheck className="size-3.5 shrink-0" aria-hidden />
@@ -362,13 +406,14 @@ export function CommentItem({
             {freshCommentUser.handle ? <bdi>{`@${freshCommentUser.handle}`}</bdi> : null}
             {freshCommentUser.handle ? ' · ' : ''}
             <RelativeTime date={comment.createdAt} format={relativeTimeShort} />
+            {comment.supporter ? <SupporterMark /> : null}
           </span>
         </div>
       </div>
 
       {replyingTo && (
         <p className="t-meta mt-2">
-          {t('replying-to', { handle: replyingTo, defaultValue: 'Replying to {{handle}}' })}
+          {t('replying-to', { handle: isolateText(replyingTo), defaultValue: 'Replying to {{handle}}' })}
         </p>
       )}
 
@@ -398,45 +443,28 @@ export function CommentItem({
       {/* K8 (as amended 2026-11-13): an icon and its count; the three dots open the menu. "On" is ink, never a colour. */}
       {!comment.deletedAt && (
         <div className="feed-actions">
-          <button
-            type="button"
+          <FeedAction
+            icon={Heart}
+            fill
+            label={t('like', { defaultValue: 'Like' })}
+            count={formatCount(likeCount)}
+            pressed={liked}
             onClick={toggleLike}
-            aria-pressed={liked}
-            data-on={liked ? '' : undefined}
-            className="feed-action"
-            title={t('like', { defaultValue: 'Like' })}
-          >
-            <Heart className="feed-action__icon" data-fill="" aria-hidden />
-            <span className="sr-only">{t('like', { defaultValue: 'Like' })}</span>
-            {formatCount(likeCount) && (
-              <span className="feed-action__count">{formatCount(likeCount)}</span>
-            )}
-          </button>
-          <button
-            type="button"
+          />
+          <FeedAction
+            icon={Repeat2}
+            label={t('action-repost', { defaultValue: 'Repost' })}
+            count={formatCount(repostCount)}
+            pressed={reposted}
             onClick={toggleRepost}
-            aria-pressed={reposted}
-            data-on={reposted ? '' : undefined}
-            className="feed-action"
-            title={t('action-repost', { defaultValue: 'Repost' })}
-          >
-            <Repeat2 className="feed-action__icon" aria-hidden />
-            <span className="sr-only">{t('action-repost', { defaultValue: 'Repost' })}</span>
-            {formatCount(repostCount) && (
-              <span className="feed-action__count">{formatCount(repostCount)}</span>
-            )}
-          </button>
+          />
           {sessionUser && (
-            <button
-              type="button"
-              onClick={() => setReplyOpen((v) => !v)}
+            <FeedAction
+              icon={MessageCircle}
+              label={t('reply', { defaultValue: 'Reply' })}
               aria-expanded={replyOpen}
-              className="feed-action"
-              title={t('reply', { defaultValue: 'Reply' })}
-            >
-              <MessageCircle className="feed-action__icon" aria-hidden />
-              <span className="sr-only">{t('reply', { defaultValue: 'Reply' })}</span>
-            </button>
+              onClick={() => setReplyOpen((v) => !v)}
+            />
           )}
           <div className="relative">
             <PostMenuTrigger
@@ -490,6 +518,24 @@ export function CommentItem({
                   onDone={() => setMenuOpen(false)}
                 />
               )}
+              {!!sessionUser?.id &&
+                sessionUser.id === postAuthorId &&
+                depth === 0 &&
+                !comment.pending &&
+                !comment.hidden &&
+                !comment.deletedAt && (
+                  <MenuItem
+                    icon={pinnedHere ? PinOff : Pin}
+                    onSelect={() => {
+                      setMenuOpen(false);
+                      void togglePinned();
+                    }}
+                  >
+                    {pinnedHere
+                      ? ts('unpin-reply', { defaultValue: 'Unpin reply' })
+                      : ts('pin-reply', { defaultValue: 'Pin reply' })}
+                  </MenuItem>
+                )}
               {isAuthor && (
                 <MenuItem
                   icon={Trash2}
@@ -533,7 +579,7 @@ export function CommentItem({
           </div>
           {viewCount > 0 && (
             <span className="feed-actions__views t-meta">
-              {t('post-views', { n: formatCount(viewCount), defaultValue: '{{n}} views' })}
+              {t('post-views', { n: formatCount(viewCount), count: Number(formatCount(viewCount)), defaultValue_one: '{{n}} view', defaultValue: '{{n}} views' })}
             </span>
           )}
         </div>
@@ -552,7 +598,7 @@ export function CommentItem({
             linkToProfile={false}
           />
           <div className="min-w-0 flex-1">
-            <MentionTextarea
+            <MentionTextarea aria-label={t('field-reply', { defaultValue: 'Your reply' })}
               ref={replyRef}
               autoFocus
               value={replyContent}
@@ -582,17 +628,15 @@ export function CommentItem({
                 >
                   {remaining}
                 </span>
-                <button
-                  type="button"
+                <FeedAction
                   onClick={() => {
                     setReplyOpen(false);
                     setReplyContent('');
                     setShowGifPicker(false);
                   }}
-                  className="feed-action"
                 >
                   {t('cancel', { defaultValue: 'Cancel' })}
-                </button>
+                </FeedAction>
               </div>
               <div className="flex items-center gap-2">
                 <AIGenerateButton
@@ -632,7 +676,7 @@ export function CommentItem({
               <GifPicker
                 className="mt-2"
                 onClose={() => setShowGifPicker(false)}
-                onSelect={(u) => {
+                onSelect={({ url: u }) => {
                   setReplyContent((c) => (c ? `${c} ${u}` : u));
                   setShowGifPicker(false);
                 }}

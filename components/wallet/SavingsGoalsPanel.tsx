@@ -13,7 +13,6 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { CoinIcon } from '@/components/ui/CoinIcon';
@@ -22,11 +21,13 @@ import { SAVINGS_CUSTOM_MAX } from '@/lib/economy/savings-goal-schema';
 import { apiJson, errorCode } from './api';
 import { ItemPicker, type PickedItem } from './ItemPicker';
 import { ProgressRing } from './ProgressRing';
+import { GoalsIntro, GoalsPanelPending } from './WalletPanelPending';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 const KEY = ['economy-plus', 'savings-goals'] as const;
 type Kind = 'shop_item' | 'market_cosmetic' | 'custom';
 
-export default function SavingsGoalsPanel() {
+export default function SavingsGoalsPanel() { const fmt = useLocaleFormat(); 
   const { t, i18n } = useTranslation('f-economy-plus');
   const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
@@ -106,33 +107,23 @@ export default function SavingsGoalsPanel() {
       });
     }
     return t('goals-eta', {
-      defaultValue: 'About {{days}} days · around {{date}} · +{{perDay}}/day',
+      count: Number(p.daysLeft), defaultValue_one: 'About {{days}} day · around {{date}} · +{{perDay}}/day', defaultValue: 'About {{days}} days · around {{date}} · +{{perDay}}/day',
       days: p.daysLeft,
       date: g.etaDate ? fmtDate.format(new Date(`${g.etaDate}T00:00:00Z`)) : '',
-      perDay: Math.round(p.perDay).toLocaleString(),
+      perDay: fmt.number(Math.round(p.perDay)),
     });
   }
 
-  if (isLoading || !data) {
-    return (
-      <div className="space-y-3 px-3 pb-12">
-        <Skeleton className="h-28 w-full" />
-        <Skeleton className="h-28 w-full" />
-      </div>
-    );
-  }
+  // The intro is static and stays put; goal-shaped rows hold the list (WalletPanelPending.tsx).
+  if (isLoading || !data) return <GoalsPanelPending />;
 
   return (
-    <div className={cn('space-y-3 px-3 pb-12', arrival)}>
-      <p className="px-1 text-sm text-site-text-muted">
-        {t('goals-intro', {
-          defaultValue:
-            'Pick something you want and watch your balance close in on it. Goals never lock your coins — they just show how far away you are.',
-        })}
-      </p>
+    <div className="space-y-3 px-3 pb-12">
+      <GoalsIntro />
 
       {data.goals.length === 0 && !adding ? (
         <EmptyState
+          className={arrival}
           icon={Target}
           title={t('goals-empty-title', { defaultValue: 'No goals yet' })}
           description={t('goals-empty-desc', {
@@ -145,7 +136,7 @@ export default function SavingsGoalsPanel() {
           }
         />
       ) : (
-        <ul className="space-y-3">
+        <ul className={cn('space-y-3', arrival)}>
           {data.goals.map((g) => (
             <li key={g.id} className="flex items-center gap-4 p-4">
               <ProgressRing value={g.progress} label={`${Math.floor(g.progress * 100)}%`} />
@@ -153,8 +144,8 @@ export default function SavingsGoalsPanel() {
                 <p className="truncate text-sm font-semibold text-site-text">{g.title}</p>
                 <p className="mt-0.5 flex items-center gap-1 text-xs tabular-nums text-site-text-muted">
                   <CoinIcon className="size-3.5" />
-                  {Math.min(data.balance, g.targetCoins).toLocaleString()} /{' '}
-                  {g.targetCoins.toLocaleString()}
+                  {fmt.number(Math.min(data.balance, g.targetCoins))} /{' '}
+                  {fmt.number(g.targetCoins)}
                 </p>
                 <p className="mt-1 text-xs text-site-text-muted">{eta(g)}</p>
                 {g.projection.status === 'reached' && g.kind !== 'custom' ? (

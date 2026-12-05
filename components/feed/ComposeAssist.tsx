@@ -1,11 +1,13 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { AI_TIMEOUT_MS, api } from '@/lib/contract/client';
-import { HttpError, serverError } from '@/lib/http';
+import { HttpError } from '@/lib/http';
 import { transformTextApi } from '@/lib/feed/compose-assist.contract';
 /* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
 import { useState } from'react';
 import { Sparkles, Loader2 } from'lucide-react';
 import { toast } from '@/lib/toast';
 import { useTranslation } from'react-i18next';
+import { Button } from '@/components/ui/button';
 
 export type AssistAction ='improve'|'shorten'|'expand'|'fix'|'casual'|'formal';
 export const ASSIST_ACTIONS: AssistAction[] = ['improve','fix','shorten','expand','casual','formal'];
@@ -28,6 +30,7 @@ const feedRewrite: AssistRewrite = async (text, action) =>
 
 export function useComposeAssist(value: string, onChange: (v: string) => void, rewrite: AssistRewrite = feedRewrite) {
  const { t } = useTranslation('feed');
+ const refusalText = useRefusalText();
  const [busy, setBusy] = useState<AssistAction | null>(null);
 
  const labels: Record<AssistAction, string> = {
@@ -49,7 +52,7 @@ export function useComposeAssist(value: string, onChange: (v: string) => void, r
  if (e instanceof HttpError && e.status === 503) {
  toast.error(t('ai-unavailable', { defaultValue:'AI assist is unavailable right now.'}));
  } else {
- toast.error(serverError(e) || t('could-not-rewrite', { defaultValue:'Could not rewrite'}));
+ toast.error(refusalText.maybe(e) || t('could-not-rewrite', { defaultValue:'Could not rewrite'}));
  }
  } finally {
  setBusy(null);
@@ -81,16 +84,10 @@ export function ComposeAssist({
  <Sparkles className="h-3.5 w-3.5 text-site-accent"/> AI
  </span>
  {ASSIST_ACTIONS.map((id) => (
- <button
- key={id}
- type="button"
- disabled={busy !== null}
- onClick={() => run(id)}
- className="inline-flex items-center gap-1 rounded-full border border-site-border px-3 py-1 text-xs text-site-text-muted transition-colors hover:bg-site-surface-hover hover:text-site-text disabled:opacity-50"
- >
+ <Button variant="default" size="xs" className="rounded-full" key={id} disabled={busy !== null} onClick={() => run(id)}>
  {busy === id ? <Loader2 className="h-3 w-3 animate-spin"/> : null}
  {labels[id]}
- </button>
+ </Button>
  ))}
  </div>
  );

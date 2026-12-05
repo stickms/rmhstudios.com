@@ -17,22 +17,25 @@
  *    GPU and JS memory and renders nearest-first so fast flipping never pauses.
  */
 
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { readerQualityLabels } from '@/components/library/reader-quality-labels';
 import { Link } from '@tanstack/react-router';
 import {
   ArrowLeft,
   Bookmark,
   BookmarkCheck,
   Check,
+  ChevronDown,
   Download,
   Info,
   List,
-  Loader2,
   Maximize2,
   Minimize2,
+  MoreHorizontal,
   Minus,
   Plus,
+  Search,
   SlidersHorizontal,
   StickyNote,
   Trash2,
@@ -40,17 +43,27 @@ import {
 import type { LibraryBook } from '@/lib/library/library';
 import { liquidVTName } from '@/lib/view-transition';
 import { PageStore } from '@/lib/library/page-store';
-import { isReaderKeyBlocked } from '@/lib/library/reader-keys';
-import { useBookState, type Bookmark as BookmarkT, type Note } from '@/lib/library/reader-store';
+import { isFindShortcut, isReaderKeyBlocked, shouldOpenFind } from '@/lib/library/reader-keys';
+import type { FindTarget } from '@/lib/library/find';
+import type { FindSource } from '@/lib/library/find-index';
+import { useSyncedBookState, type Bookmark as BookmarkT, type Note } from '@/lib/library/reader-store';
+import { useSession } from '@/components/Providers';
+import { ContinuedNotice } from './ContinuedNotice';
 import { usePopPresence } from '@/hooks/usePopPresence';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { BookCanvas } from './BookCanvas';
 import { ReaderDetails } from './ReaderDetails';
+import { ReaderStagePlaceholder } from './ReaderShell';
+import { Slider } from '@/components/ui/slider';
+import { FindPanel } from './FindPanel';
 import { ReaderReadingTools, type ReaderTextSource } from '@/components/reading/ReaderReadingTools';
 import { pdfItemsToText, type PdfTextItem } from '@/lib/reading/pdf-text';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import '@/components/library/library.css';
-import '@/components/rmhvibe/vibe.css';
+import { IconButton } from '@/components/ui/icon-button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 // Minimal shape of the pdfjs document we use — avoids a hard type dep on pdfjs.
 type OutlineNode = { title: string; dest: string | unknown[] | null; items: OutlineNode[] };
@@ -83,11 +96,6 @@ const QUALITY_CAP: Record<PageQuality, number> = {
   low: 1600,
   medium: 2600,
   high: 3600,
-};
-const QUALITY_LABEL: Record<PageQuality, string> = {
-  low: 'Low',
-  medium: 'Medium',
-  high: 'High',
 };
 const QUALITY_ORDER: PageQuality[] = ['high', 'medium', 'low'];
 const DEFAULT_QUALITY: PageQuality = 'high';
@@ -151,8 +159,9 @@ async function buildChapters(pdf: PdfDoc): Promise<Chapter[]> {
   return out;
 }
 
-export function BookReader({ book }: { book: LibraryBook }) {
+export function BookReader({ book, startPage }: { book: LibraryBook; startPage?: number | undefined }) {
   const { t } = useTranslation("c-library");
+  const { t: ts } = useTranslation('find-in-book');
   const readerRef = useRef<HTMLElement>(null);
   const [numPages, setNumPages] = useState(0);
   const [aspect, setAspect] = useState(0.72); // page width / height (from page 1)
@@ -176,11 +185,16 @@ export function BookReader({ book }: { book: LibraryBook }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const detailsTriggerRef = useRef<HTMLElement | null>(null);
+  // Find in book: the panel, the request to focus its field, and the match last chosen.
+  const [findOpen, setFindOpen] = useState(false);
+  const [findFocus, setFindFocus] = useState(0);
+  const [findJump, setFindJump] = useState<FindTarget | null>(null);
 
   const hasToc = book.toc.length > 0;
 
-  // The reader's personal, device-local state for this book.
-  const marks = useBookState(book.slug);
+  // The reader's personal state for this book: on the device first, synced to their account when signed in.
+  const session = useSession();
+  const marks = useSyncedBookState(book.slug, { signedIn: Boolean(session.data), pages: numPages });
 
   // The page-raster pipeline. Created once the PDF is open; owns all page textures.
   const storeRef = useRef<PageStore | null>(null);
@@ -221,7 +235,6 @@ export function BookReader({ book }: { book: LibraryBook }) {
         const pdfjs = await import('pdfjs-dist');
         const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
         pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-        const version = pdfjs.version;
         task = pdfjs.getDocument({
           url: book.url,
           // Lazy, range-based loading: pull only the bytes needed for the pages being
@@ -231,9 +244,9 @@ export function BookReader({ book }: { book: LibraryBook }) {
           disableAutoFetch: true,
           disableStream: false,
           rangeChunkSize: 262144, // 256KB range chunks
-          cMapUrl: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${version}/cmaps/`,
+          cMapUrl: '/vendor/pdfjs/cmaps/',
           cMapPacked: true,
-          standardFontDataUrl: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${version}/standard_fonts/`,
+          standardFontDataUrl: '/vendor/pdfjs/standard_fonts/',
         });
         const pdf = (await task.promise) as unknown as PdfDoc;
         if (cancelled) return; // cleanup destroys the task
@@ -292,9 +305,10 @@ export function BookReader({ book }: { book: LibraryBook }) {
   useEffect(() => {
     if (resumed.current || status !== 'ready' || !marks.ready) return;
     resumed.current = true;
-    const p = marks.state.page;
-    if (p > 1 && p <= numPages) requestAnimationFrame(() => goToPage(p));
-  }, [status, marks.ready, marks.state.page, numPages, goToPage]);
+    // A link that names a page (a read-along's part) wins over the saved place.
+    const p = startPage ?? marks.state.page;
+    if ((startPage !== undefined ? p >= 1 : p > 1) && p <= numPages) requestAnimationFrame(() => goToPage(p));
+  }, [status, marks.ready, marks.state.page, numPages, goToPage, startPage]);
 
   const onPageChange = useCallback(
     ({ label, page }: { label: string; page: number; k: number }) => {
@@ -307,6 +321,12 @@ export function BookReader({ book }: { book: LibraryBook }) {
     [marks],
   );
 
+  const loadPageText = useCallback(async (n: number) => {
+    const page = await pdfRef.current?.getPage(n);
+    if (!page) return '';
+    return pdfItemsToText((await page.getTextContent()).items);
+  }, []);
+
   // P13 reading (L1): the selectable-text view reads text a page at a time via pdf.js.
   const textSource = useMemo<ReaderTextSource | null>(
     () =>
@@ -316,14 +336,36 @@ export function BookReader({ book }: { book: LibraryBook }) {
             count: numPages,
             current: curPage,
             unitKey: (n) => `p${n}`,
-            load: async (n) => {
-              const page = await pdfRef.current?.getPage(n);
-              if (!page) return '';
-              return pdfItemsToText((await page.getTextContent()).items);
-            },
+            load: loadPageText,
           }
         : null,
-    [status, numPages, curPage],
+    [status, numPages, curPage, loadPageText],
+  );
+
+  // Find in book searches the same page text. Stable per document so the index survives page turns.
+  const findSource = useMemo<FindSource | null>(
+    () => (status === 'ready' && numPages > 0 ? { count: numPages, load: loadPageText } : null),
+    [status, numPages, loadPageText],
+  );
+  const openFind = useCallback(() => {
+    setFindOpen(true);
+    setFindFocus((n) => n + 1);
+  }, []);
+  const findButtonRef = useRef<HTMLButtonElement>(null);
+  const closeFind = useCallback((open: boolean) => {
+    setFindOpen(open);
+    if (!open) {
+      setFindJump(null);
+      // The panel unmounts with focus inside it; hand focus back to the button that opened it.
+      setTimeout(() => findButtonRef.current?.focus(), 0);
+    }
+  }, []);
+  const selectFind = useCallback(
+    (target: FindTarget) => {
+      setFindJump(target);
+      goToPage(target.unit);
+    },
+    [goToPage],
   );
 
   const bookmarked = marks.state.bookmarks.some((b) => b.page === curPage);
@@ -372,105 +414,211 @@ export function BookReader({ book }: { book: LibraryBook }) {
     setZoom(Math.max(0.8, Math.min(1.5, Math.round(next * 10) / 10)));
   }, []);
 
+  const compact = useMediaQuery('(max-width: 800px)');
   const openDetails = useCallback((trigger: HTMLElement) => {
     detailsTriggerRef.current = trigger;
     setDetailsOpen(true);
   }, []);
 
+  // Header pieces: one set of elements, laid out inline on desktop and folded into the
+  // ⋯ menu on a phone, so the two layouts can't drift apart.
+  const chapterMenu = (
+    <>
+      {status === 'ready' && chapters.length > 0 && (
+    <ChapterMenu chapters={chapters} curPage={curPage} onJump={goToPage} />
+  )}
+    </>
+  );
+  const pageCounter = (
+    <>
+      {status === 'ready' &&
+    (editingPage ? (
+      <PageJump
+        numPages={numPages}
+        curPage={curPage}
+        onJump={(p) => {
+          goToPage(p);
+          setEditingPage(false);
+        }}
+        onCancel={() => setEditingPage(false)}
+      />
+    ) : (
+      pageLabel && (
+        <button
+          type="button"
+          className="lib-reader__count lib-reader__count--btn"
+          onClick={() => setEditingPage(true)}
+          title={t("jump-to-page", { defaultValue: "Jump to page" })}
+          aria-label={t("jump-to-a-page", { defaultValue: "Jump to a page" })}
+        >
+          {pageLabel}
+        </button>
+      )
+    ))}
+    </>
+  );
+  const bookmarkButton = (
+    <>
+      {status === 'ready' && (
+    <button
+      type="button"
+      className={`lib-reader__btn${bookmarked ? ' is-on' : ''}`}
+      onClick={toggleBookmark}
+      aria-keyshortcuts="B"
+      aria-pressed={bookmarked}
+      title={bookmarked ? t('remove-bookmark', { defaultValue: 'Remove bookmark' }) : t('add-bookmark', { defaultValue: 'Bookmark this page' })}
+      aria-label={bookmarked ? t('remove-bookmark', { defaultValue: 'Remove bookmark' }) : t('add-bookmark', { defaultValue: 'Bookmark this page' })}
+    >
+      {bookmarked ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
+    </button>
+  )}
+    </>
+  );
+  const findButton = (
+    <>
+      {status === 'ready' && (
+    <button
+      ref={findButtonRef}
+      type="button"
+      className={`lib-reader__btn${findOpen ? ' is-on' : ''}`}
+      onClick={() => (findOpen ? closeFind(false) : openFind())}
+      aria-keyshortcuts="Control+F Meta+F"
+      aria-pressed={findOpen}
+      title={ts('panel-title', { defaultValue: 'Find in book' })}
+      aria-label={ts('panel-title', { defaultValue: 'Find in book' })}
+    >
+      <Search size={16} />
+    </button>
+  )}
+    </>
+  );
+  const marksMenu = (
+    <>
+      {status === 'ready' && (
+    <MarksMenu
+      bookmarks={marks.state.bookmarks}
+      notes={marks.state.notes}
+      curPage={curPage}
+      onJump={goToPage}
+      onRemoveBookmark={marks.removeBookmark}
+      onAddNote={marks.addNote}
+      onRemoveNote={marks.removeNote}
+    />
+  )}
+    </>
+  );
+  const readingTools = (
+    <ReaderReadingTools
+    book={book}
+    source={textSource}
+    numPages={numPages}
+    curPage={curPage}
+    ready={status === 'ready'}
+    stageEl={readerRef.current?.querySelector<HTMLElement>('.lib-reader__stage') ?? null}
+    findJump={findJump}
+    Dropdown={Dropdown}
+  />
+  );
+  const qualityMenu = <>{status === 'ready' && <QualityMenu quality={quality} onChange={setQuality} />}</>;
+
   return (
-    <main ref={readerRef} className="vibe-screen lib-reader">
+    <main
+      ref={readerRef}
+      tabIndex={-1}
+      className="lib-reader"
+      onKeyDown={(e) => {
+        // Mod+F finds in the book only while focus is inside the reader; elsewhere the browser keeps it.
+        if (status !== 'ready' || !isFindShortcut(e.nativeEvent) || !shouldOpenFind(e.target)) return;
+        e.preventDefault();
+        openFind();
+      }}
+    >
       <header className="lib-reader__bar">
-        <Link to="/library" aria-label={t("back-to-library", { defaultValue: "Back to library" })} className="vibe-toolbar__icon transition-transform duration-site-fast active:scale-90">
+        <Link to="/library" aria-label={t("back-to-library", { defaultValue: "Back to library" })} className="lib-reader__btn">
           <ArrowLeft size={17} />
         </Link>
         <button type="button" className="lib-reader__identity" onClick={(event) => openDetails(event.currentTarget)} aria-label={t('show-book-details', { defaultValue: 'Show book details' })}>
-          <span className="lib-reader__eyebrow">{t('now-reading', { defaultValue: 'Now reading' })}</span>
           <span className="lib-reader__title" title={book.title}>{book.title}</span>
         </button>
         <div className="lib-reader__actions">
-          {status === 'ready' && chapters.length > 0 && (
-            <ChapterMenu chapters={chapters} curPage={curPage} onJump={goToPage} />
+          {!compact && chapterMenu}
+          {pageCounter}
+          {bookmarkButton}
+          {compact ? (
+            <MoreMenu label={t('more-actions', { defaultValue: 'More actions' })}>
+              {(close) => (
+                <>
+                  {chapterMenu}
+                  {status === 'ready' && (
+                    <button
+                      type="button"
+                      className="lib-reader__row"
+                      onClick={() => {
+                        close();
+                        openFind();
+                      }}
+                    >
+                      <Search size={16} />
+                      <span>{ts('panel-title', { defaultValue: 'Find in book' })}</span>
+                    </button>
+                  )}
+                  {marksMenu}
+                  {readingTools}
+                  {qualityMenu}
+                  <button
+                    type="button"
+                    className="lib-reader__row"
+                    onClick={(event) => {
+                      const trigger = event.currentTarget;
+                      close();
+                      openDetails(trigger);
+                    }}
+                  >
+                    <Info size={16} />
+                    <span>{t('book-details', { defaultValue: 'Book details' })}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="lib-reader__row"
+                    onClick={() => {
+                      close();
+                      toggleFullscreen();
+                    }}
+                  >
+                    {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                    <span>{fullscreen ? t('exit-fullscreen', { defaultValue: 'Exit fullscreen' }) : t('enter-fullscreen', { defaultValue: 'Enter fullscreen' })}</span>
+                  </button>
+                  <a href={book.url} download className="lib-reader__row" onClick={close}>
+                    <Download size={16} />
+                    <span>{t("download-pdf", { defaultValue: "Download PDF" })}</span>
+                  </a>
+                </>
+              )}
+            </MoreMenu>
+          ) : (
+            <>
+              {findButton}
+              {marksMenu}
+              {readingTools}
+              {qualityMenu}
+              <IconButton icon={Info} label={t('book-details', { defaultValue: 'Book details' })} size="icon-sm" onClick={(event) => openDetails(event.currentTarget)} />
+              <button type="button" className="lib-reader__btn lib-reader__desktop-action" onClick={toggleFullscreen} aria-keyshortcuts="F" aria-label={fullscreen ? t('exit-fullscreen', { defaultValue: 'Exit fullscreen' }) : t('enter-fullscreen', { defaultValue: 'Enter fullscreen' })} title={fullscreen ? t('exit-fullscreen', { defaultValue: 'Exit fullscreen' }) : t('enter-fullscreen', { defaultValue: 'Enter fullscreen' })}>
+                {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              </button>
+              <a href={book.url} download className="lib-reader__btn" aria-label={t("download-pdf", { defaultValue: "Download PDF" })}>
+                <Download size={16} />
+              </a>
+            </>
           )}
-          {status === 'ready' &&
-            (editingPage ? (
-              <PageJump
-                numPages={numPages}
-                curPage={curPage}
-                onJump={(p) => {
-                  goToPage(p);
-                  setEditingPage(false);
-                }}
-                onCancel={() => setEditingPage(false)}
-              />
-            ) : (
-              pageLabel && (
-                <button
-                  type="button"
-                  className="lib-reader__count lib-reader__count--btn"
-                  onClick={() => setEditingPage(true)}
-                  title={t("jump-to-page", { defaultValue: "Jump to page" })}
-                  aria-label={t("jump-to-a-page", { defaultValue: "Jump to a page" })}
-                >
-                  {pageLabel}
-                </button>
-              )
-            ))}
-          {status === 'ready' && (
-            <button
-              type="button"
-              className={`vibe-toolbar__icon transition-transform duration-site-fast active:scale-90${bookmarked ? ' is-on' : ''}`}
-              onClick={toggleBookmark}
-              aria-keyshortcuts="B"
-              aria-pressed={bookmarked}
-              title={bookmarked ? t('remove-bookmark', { defaultValue: 'Remove bookmark' }) : t('add-bookmark', { defaultValue: 'Bookmark this page' })}
-              aria-label={bookmarked ? t('remove-bookmark', { defaultValue: 'Remove bookmark' }) : t('add-bookmark', { defaultValue: 'Bookmark this page' })}
-            >
-              {bookmarked ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
-            </button>
-          )}
-          {status === 'ready' && (
-            <MarksMenu
-              bookmarks={marks.state.bookmarks}
-              notes={marks.state.notes}
-              curPage={curPage}
-              onJump={goToPage}
-              onRemoveBookmark={marks.removeBookmark}
-              onAddNote={marks.addNote}
-              onRemoveNote={marks.removeNote}
-            />
-          )}
-          <ReaderReadingTools
-            book={book}
-            source={textSource}
-            numPages={numPages}
-            curPage={curPage}
-            ready={status === 'ready'}
-            stageEl={readerRef.current?.querySelector<HTMLElement>('.lib-reader__stage') ?? null}
-            Dropdown={Dropdown}
-          />
-          {status === 'ready' && <QualityMenu quality={quality} onChange={setQuality} />}
-          <button type="button" className="vibe-toolbar__icon lib-reader__desktop-action" onClick={(event) => openDetails(event.currentTarget)} aria-label={t('book-details', { defaultValue: 'Book details' })} title={t('book-details', { defaultValue: 'Book details' })}>
-            <Info size={16} />
-          </button>
-          <button type="button" className="vibe-toolbar__icon lib-reader__desktop-action" onClick={toggleFullscreen} aria-keyshortcuts="F" aria-label={fullscreen ? t('exit-fullscreen', { defaultValue: 'Exit fullscreen' }) : t('enter-fullscreen', { defaultValue: 'Enter fullscreen' })} title={fullscreen ? t('exit-fullscreen', { defaultValue: 'Exit fullscreen' }) : t('enter-fullscreen', { defaultValue: 'Enter fullscreen' })}>
-            {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-          </button>
-          <a href={book.url} download className="vibe-toolbar__icon transition-transform duration-site-fast active:scale-90" aria-label={t("download-pdf", { defaultValue: "Download PDF" })}>
-            <Download size={16} />
-          </a>
         </div>
       </header>
+      <ContinuedNotice page={marks.continuedFrom} />
 
       {/* §5.48 liquid-open hero — the shelf book cover morphs into this stage
           (no DOM cover in the WebGL reader, so the stage container is the closest
           stable hero; naming only, no restyle). */}
       <div className="lib-reader__stage" style={{ viewTransitionName: liquidVTName('book', book.slug) }}>
-        {status === 'loading' && (
-          <div className="lib-reader__status" role="status" aria-live="polite">
-            <Loader2 className="lib-spin" size={22} />
-            <span>{t("opening-book", { defaultValue: "Opening book…" })}</span>
-          </div>
-        )}
+        {status === 'loading' && <ReaderStagePlaceholder book={book} />}
         {status === 'error' && (
           <div className={cn('lib-reader__status', arrival)} role="alert">
             <span>{t("couldnt-open-pdf", { defaultValue: "Couldn't open this PDF." })}</span>
@@ -481,7 +629,7 @@ export function BookReader({ book }: { book: LibraryBook }) {
         )}
         {status === 'ready' && (
           <>
-            <div className={cn('lib-reader__viewport', arrival)}>
+            <div className={cn('lib-reader__viewport', zoom <= 1 && 'is-fit', arrival)}>
               <BookCanvas
                 aspect={aspect}
                 single={single}
@@ -507,6 +655,14 @@ export function BookReader({ book }: { book: LibraryBook }) {
           </>
         )}
       </div>
+      <FindPanel
+        source={findSource}
+        unitLabel="page"
+        open={findOpen}
+        onOpenChange={closeFind}
+        onSelect={selectFind}
+        focusRequest={findFocus}
+      />
       {detailsOpen && (
         <ReaderDetails
           book={book}
@@ -516,6 +672,7 @@ export function BookReader({ book }: { book: LibraryBook }) {
           returnFocus={detailsTriggerRef.current}
           onJump={goToPage}
           onClose={() => setDetailsOpen(false)}
+          sync={marks.sync}
         />
       )}
     </main>
@@ -546,9 +703,9 @@ export function ScrubBar({
   return (
     <div className="lib-reader__scrub">
       <div className="lib-reader__zoom" aria-label={t('page-size', { defaultValue: 'Page size' })}>
-        <button type="button" onClick={() => onZoom(zoom - 0.1)} disabled={zoom <= 0.8} aria-label={t('make-pages-smaller', { defaultValue: 'Make pages smaller' })}><Minus size={14} /></button>
+        <IconButton icon={Minus} label={t('make-pages-smaller', { defaultValue: 'Make pages smaller' })} size="icon-sm" onClick={() => onZoom(zoom - 0.1)} disabled={zoom <= 0.8} />
         <button type="button" className="lib-reader__zoom-value" onClick={() => onZoom(1)} aria-label={t('reset-page-size', { defaultValue: 'Reset page size' })}>{Math.round(zoom * 100)}%</button>
-        <button type="button" onClick={() => onZoom(zoom + 0.1)} disabled={zoom >= 1.5} aria-label={t('make-pages-larger', { defaultValue: 'Make pages larger' })}><Plus size={14} /></button>
+        <IconButton icon={Plus} label={t('make-pages-larger', { defaultValue: 'Make pages larger' })} size="icon-sm" onClick={() => onZoom(zoom + 0.1)} disabled={zoom >= 1.5} />
       </div>
       <span className="lib-reader__scrub-num" aria-hidden="true">
         {Math.min(curPage, numPages)}
@@ -562,13 +719,13 @@ export function ScrubBar({
             aria-hidden="true"
           />
         ))}
-        <input
-          type="range"
+        <Slider
           min={1}
           max={numPages}
-          value={Math.min(curPage, numPages)}
-          onChange={(e) => onScrub(Number(e.target.value))}
-          className="lib-reader__scrub-input"
+          step={1}
+          value={[Math.min(curPage, numPages)]}
+          onValueChange={([page]) => onScrub(page ?? 1)}
+          className="lib-reader__scrub-slider"
           aria-label={t('scrub-pages', { defaultValue: 'Scrub through pages' })}
         />
       </div>
@@ -617,46 +774,119 @@ function PageJump({
         commit();
       }}
     >
-      <input
-        ref={ref}
-        type="number"
-        min={1}
-        max={numPages}
-        inputMode="numeric"
-        value={val}
-        onChange={(e) => setVal(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            done.current = true;
-            onCancel();
-          }
-        }}
-        onBlur={commit}
-        aria-label={t("go-to-page", { defaultValue: "Go to page (1–{{numPages}})", numPages })}
-        className="lib-reader__jump-input"
-      />
+      <Input
+    ref={ref}
+    type="number"
+    min={1}
+    max={numPages}
+    inputMode="numeric"
+    value={val}
+    onChange={(e) => setVal(e.target.value)}
+    onKeyDown={(e) => {
+     if (e.key === 'Escape') {
+      done.current = true;
+      onCancel();
+     }
+    }}
+    onBlur={commit}
+    aria-label={t("go-to-page", { defaultValue: "Go to page (1–{{numPages}})", numPages })}
+    
+   />
       <span className="lib-reader__jump-total">/ {numPages}</span>
     </form>
   );
 }
 
-/** A reusable dropdown shell: a toolbar icon button that toggles a popover menu and
- *  closes on outside-click / Escape. */
-export function Dropdown({
-  icon,
-  label,
-  on,
-  children,
-  wide,
-  panelRole = 'menu',
-}: {
+/** True inside the phone ⋯ menu, where each Dropdown folds open in place instead of
+ *  floating a second popover over the first (which would run off a narrow screen). */
+const InlineMenuContext = createContext(false);
+
+type DropdownProps = {
   icon: React.ReactNode;
   label: string;
   on?: boolean;
   children: (close: () => void) => React.ReactNode;
   wide?: boolean;
   panelRole?: 'menu' | 'dialog';
-}) {
+};
+
+/** A reusable dropdown shell: a toolbar icon button that toggles a popover menu and
+ *  closes on outside-click / Escape. Inside {@link MoreMenu} it renders as a fold-out row. */
+export function Dropdown(props: DropdownProps) {
+  const inline = useContext(InlineMenuContext);
+  return inline ? <FoldRow {...props} /> : <PopoverDropdown {...props} />;
+}
+
+function FoldRow({ icon, label, on, children }: DropdownProps) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="lib-reader__fold">
+      <button
+        type="button"
+        className={`lib-reader__row${on ? ' is-on' : ''}`}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {icon}
+        <span>{label}</span>
+        <ChevronDown size={14} className="lib-reader__row-chevron" data-open={open || undefined} />
+      </button>
+      {open && <div className="lib-reader__fold-body">{children(() => setOpen(false))}</div>}
+    </div>
+  );
+}
+
+/** The phone header's ⋯ button and the panel it opens. Its children render as rows. */
+function MoreMenu({ label, children }: { label: string; children: (close: () => void) => React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const { present, state } = usePopPresence(open);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="lib-reader__chapters" ref={ref}>
+      <button
+        type="button"
+        className={`lib-reader__btn${open ? ' is-on' : ''}`}
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
+      >
+        <MoreHorizontal size={18} />
+      </button>
+      {present && (
+        <div
+          className="lib-reader__chapters-menu lib-reader__more-menu"
+          data-motion="pop"
+          data-state={state}
+          role="menu"
+          aria-label={label}
+        >
+          <InlineMenuContext.Provider value>{children(() => setOpen(false))}</InlineMenuContext.Provider>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PopoverDropdown({ icon, label, on, children, wide, panelRole = 'menu' }: DropdownProps) {
   const [open, setOpen] = useState(false);
   // Held mounted for its close (globals.css §7.1); the dismiss listeners below
   // stay on `open`, so a panel on its way out no longer behaves like one.
@@ -683,7 +913,7 @@ export function Dropdown({
     <div className="lib-reader__chapters" ref={ref}>
       <button
         type="button"
-        className={`vibe-toolbar__icon transition-transform duration-site-fast active:scale-90${on ? ' is-on' : ''}`}
+        className={`lib-reader__btn${on ? ' is-on' : ''}`}
         onClick={() => setOpen((o) => !o)}
         aria-haspopup={panelRole}
         aria-expanded={open}
@@ -758,14 +988,7 @@ export function MarksMenu({
                       <span className="lib-marks__item-title">{b.label}</span>
                       <span className="lib-marks__item-page">{b.page}</span>
                     </button>
-                    <button
-                      type="button"
-                      className="lib-marks__del"
-                      onClick={() => onRemoveBookmark(b.id)}
-                      aria-label={t('remove-bookmark', { defaultValue: 'Remove bookmark' })}
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <IconButton icon={Trash2} label={t('remove-bookmark', { defaultValue: 'Remove bookmark' })} size="icon-sm" onClick={() => onRemoveBookmark(b.id)} />
                   </li>
                 ))}
               </ul>
@@ -783,13 +1006,13 @@ export function MarksMenu({
                 setDraft('');
               }}
             >
-              <textarea
-                className="lib-marks__textarea"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder={t('note-placeholder', { page: curPage, defaultValue: 'Add a note for page {{page}}…' })}
-                rows={2}
-              />
+              <Textarea aria-label={t('field-page-note', { defaultValue: 'Note for this page' })}
+        
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        placeholder={t('note-placeholder', { page: curPage, defaultValue: 'Add a note for page {{page}}…' })}
+        rows={2}
+       />
               <button type="submit" className="lib-marks__add" disabled={!draft.trim()}>
                 <Plus size={14} /> {t('add-note', { defaultValue: 'Add note' })}
               </button>
@@ -809,14 +1032,7 @@ export function MarksMenu({
                       <span className="lib-marks__note-text">{n.text}</span>
                       <span className="lib-marks__item-page">{t('page-n', { page: n.page, defaultValue: 'Page {{page}}' })}</span>
                     </button>
-                    <button
-                      type="button"
-                      className="lib-marks__del"
-                      onClick={() => onRemoveNote(n.id)}
-                      aria-label={t('remove-note', { defaultValue: 'Remove note' })}
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <IconButton icon={Trash2} label={t('remove-note', { defaultValue: 'Remove note' })} size="icon-sm" onClick={() => onRemoveNote(n.id)} />
                   </li>
                 ))}
               </ul>
@@ -831,6 +1047,7 @@ export function MarksMenu({
 /** Dropdown to pick the page raster quality (sharpness vs. memory). Defaults high. */
 function QualityMenu({ quality, onChange }: { quality: PageQuality; onChange: (q: PageQuality) => void }) {
   const { t } = useTranslation("c-library");
+  const qualityLabels = readerQualityLabels(t);
   return (
     <Dropdown icon={<SlidersHorizontal size={16} />} label={t('page-quality', { defaultValue: 'Page quality' })}>
       {(close) => (
@@ -847,7 +1064,7 @@ function QualityMenu({ quality, onChange }: { quality: PageQuality; onChange: (q
                   close();
                 }}
               >
-                <span className="lib-reader__chapter-title">{t(`quality-${q}`, { defaultValue: QUALITY_LABEL[q] })}</span>
+                <span className="lib-reader__chapter-title">{qualityLabels[q]}</span>
                 {q === quality && <Check size={14} className="lib-reader__chapter-page" />}
               </button>
             </li>

@@ -4,8 +4,8 @@
  * `lib/rmhark-schema.ts` re-exports these for the API routes, but client code
  * imports them from HERE. The schema module is zod, and the composers, the
  * comment box and the post page only need the numbers — importing the schema
- * for them put zod (~17 KB brotli) on the post-detail route and in the chunk
- * the lazy composer (`ComposeBoxLazy`) exists to keep small.
+ * for them put zod (~17 KB brotli) on the post-detail route and in the light
+ * composer row the home feed draws before the full composer's chunk.
  */
 export const MAX_RMHARK_LENGTH = 280;
 export const MAX_RMHARK_IMAGES = 4;

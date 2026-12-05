@@ -36,6 +36,7 @@ model RMHboxMatch {
   @@index([minigameId])
   @@index([startedAt(sort: Desc)])
   @@index([lobbyId])
+  @@index([winnerUserId])
   @@map("rmhbox_match")
 }
 
@@ -75,6 +76,10 @@ model RmhboxPack {
   featured    Boolean  @default(false)
   hidden      Boolean  @default(false)
   reportCount Int      @default(0)
+  /// s13-16: a moderator removed the pack; its owner cannot unhide or feature it again.
+  moderatedAt DateTime?
+  /// s13-16: the reports hid the pack (three open ones); dismissing the last restores it. An admin's own hide clears it.
+  autoHiddenAt DateTime?
   createdAt   DateTime @default(now())
 
   owner   User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
@@ -98,4 +103,23 @@ model RmhboxPackReport {
   @@unique([packId, reporterId])
   @@index([reporterId])
   @@map("rmhbox_pack_report")
+}
+
+/// A host's named settings for one minigame. `values` is validated against the minigame's
+/// own schema on save and again on apply; at most one row per (user, minigame) is the default.
+model RmhboxSettingsPreset {
+  id         String   @id @default(cuid())
+  userId     String
+  minigameId String   @db.VarChar(40)
+  name       String   @db.VarChar(40)
+  values     Json
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, minigameId, name])
+  @@index([userId, minigameId])
+  @@map("rmhbox_settings_preset")
 }

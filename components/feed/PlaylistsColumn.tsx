@@ -1,3 +1,4 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
@@ -18,9 +19,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { usePrompt } from '@/components/ui/prompt-dialog';
 import { ColumnHeader } from './ColumnHeader';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import {
   addPlaylistCollaboratorApi,
   createPlaylistApi,
@@ -36,6 +37,8 @@ import '@/components/library/library.css';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 
+import { Handle } from '@/components/ui/handle';
+import { IconButton } from '@/components/ui/icon-button';
 interface Summary {
   id: string;
   name: string;
@@ -73,7 +76,9 @@ export function PlaylistsColumn({
   searchQuery?: string;
 }) {
   const { t } = useTranslation('feed');
+  const refusalText = useRefusalText();
   const confirm = useConfirm();
+  const prompt = usePrompt();
   const [playlists, setPlaylists] = useState<Summary[]>(initialData.playlists ?? []);
   const signedIn = initialData.playlists !== null;
   const [newName, setNewName] = useState('');
@@ -113,7 +118,7 @@ export function PlaylistsColumn({
       await refresh();
     } catch (err) {
       toast.error(
-        serverError(err) ??
+        refusalText.maybe(err) ??
           t('playlist-create-failed', { defaultValue: 'Could not create playlist.' }),
       );
     } finally {
@@ -149,10 +154,10 @@ export function PlaylistsColumn({
   };
 
   const rename = async (pl: Summary) => {
-    const name = window.prompt(
-      t('playlist-rename-prompt', { defaultValue: 'Rename playlist' }),
-      pl.name,
-    );
+    const name = await prompt({
+      title: t('playlist-rename-prompt', { defaultValue: 'Rename playlist' }),
+      initialValue: pl.name,
+    });
     if (name == null) return;
     const trimmed = name.trim();
     if (!trimmed || trimmed === pl.name) return;
@@ -189,7 +194,7 @@ export function PlaylistsColumn({
         await api(addPlaylistCollaboratorApi, { params: { id: playlistId }, body: { handle } });
       } catch (err) {
         toast.error(
-          serverError(err) ??
+          refusalText.maybe(err) ??
             t('playlist-collab-add-failed', { defaultValue: 'Could not add collaborator.' }),
         );
         return;
@@ -314,7 +319,7 @@ export function PlaylistsColumn({
               }
             />
           ) : (
-            <div className="space-y-2">
+            <div className={embedded ? undefined : 'space-y-2'}>
               {visiblePlaylists.map((pl) => {
                 const open = openId === pl.id;
                 return (
@@ -322,12 +327,11 @@ export function PlaylistsColumn({
                     key={pl.id}
                     className={
                       embedded
-                        ?'surface-press lib-orbit-card'
+                        ? 'rule-row'
                         : 'rounded-site border border-site-border bg-site-surface'
                     }
-                    data-library-orbit={embedded ? '' : undefined}
                   >
-                    <div className="flex items-center gap-2 p-3">
+                    <div className={cn('flex items-center gap-2', embedded ? 'py-3' : 'p-3')}>
                       <button
                         type="button"
                         onClick={() => toggle(pl.id)}
@@ -351,7 +355,7 @@ export function PlaylistsColumn({
                           </span>
                           <span className="block text-xs text-site-text-muted">
                             {t('playlist-item-count', {
-                              defaultValue: '{{n}} items',
+                              count: Number(pl.itemCount), defaultValue_one: '{{n}} item', defaultValue: '{{n}} items',
                               n: pl.itemCount,
                             })}
                             {''}· {pl.kind}
@@ -362,22 +366,8 @@ export function PlaylistsColumn({
                       </button>
                       {pl.role === 'owner' && (
                         <>
-                          <button
-                            type="button"
-                            onClick={() => rename(pl)}
-                            aria-label={t('playlist-rename', { defaultValue: 'Rename' })}
-                            className="rounded-site-sm p-1.5 text-site-text-muted hover:bg-site-surface-hover hover:text-site-text"
-                          >
-                            <Pencil className="h-4 w-4" aria-hidden />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => remove(pl)}
-                            aria-label={t('playlist-delete', { defaultValue: 'Delete' })}
-                            className="rounded-site-sm p-1.5 text-site-text-muted hover:bg-site-surface-hover hover:text-site-danger"
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden />
-                          </button>
+                          <IconButton icon={Pencil} label={t('playlist-rename', { defaultValue: 'Rename' })} size="icon-sm" onClick={() => rename(pl)} />
+                          <IconButton icon={Trash2} label={t('playlist-delete', { defaultValue: 'Delete' })} size="icon-sm" onClick={() => remove(pl)} />
                         </>
                       )}
                     </div>
@@ -434,16 +424,9 @@ export function PlaylistsColumn({
                                     <ExternalLink className="h-4 w-4" aria-hidden />
                                   </a>
                                 )}
-                                <button
-                                  type="button"
-                                  onClick={() => removeItem(pl.id, it.id)}
-                                  aria-label={t('playlist-remove-item', {
+                                <IconButton icon={Trash2} label={t('playlist-remove-item', {
                                     defaultValue: 'Remove from playlist',
-                                  })}
-                                  className="rounded-site-sm p-1.5 text-site-text-muted hover:text-site-danger"
-                                >
-                                  <Trash2 className="h-4 w-4" aria-hidden />
-                                </button>
+                                  })} size="icon-sm" onClick={() => removeItem(pl.id, it.id)} />
                               </li>
                             ))}
                           </ul>
@@ -460,17 +443,10 @@ export function PlaylistsColumn({
                                   key={c.userId}
                                   className="flex items-center gap-1 rounded-site-sm px-2 py-1 text-xs text-site-text hover:bg-site-surface-hover"
                                 >
-                                  <span>@{c.handle ?? c.name ?? c.userId}</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => removeCollaborator(pl.id, c.userId)}
-                                    aria-label={t('playlist-collab-remove', {
+                                  <span><Handle handle={c.handle ?? c.name ?? c.userId} /></span>
+                                  <IconButton icon={X} label={t('playlist-collab-remove', {
                                       defaultValue: 'Remove collaborator',
-                                    })}
-                                    className="rounded-site-sm p-0.5 text-site-text-muted hover:text-site-danger"
-                                  >
-                                    <X className="h-3.5 w-3.5" aria-hidden />
-                                  </button>
+                                    })} size="icon-sm" onClick={() => removeCollaborator(pl.id, c.userId)} />
                                 </li>
                               ))}
                             </ul>

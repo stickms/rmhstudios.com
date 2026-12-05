@@ -1,0 +1,96 @@
+/* The world (components/world/, docs/world.md): a full-window layer over the page while it is open. Two canvases fill
+   it: the 3D one and, over it, the 2D one for rulers and labels, which takes no pointer. On iOS the layer is absolute at
+   the scroll position instead of fixed (the iOS edge contract: a fixed full-window layer tints Safari's bars), and
+   the page cannot scroll under it either way. */
+
+html[data-world='open'] {
+  overflow: hidden;
+}
+
+.world {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  background: var(--site-bg);
+  color: var(--site-text);
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  overscroll-behavior: contain;
+}
+html.ios-webkit .world {
+  position: absolute;
+  inset-block-start: var(--world-top, 0px);
+  block-size: 100lvh;
+}
+
+.world__canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.world__ink {
+  pointer-events: none;
+}
+
+.world__panel {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-inline-size: min(440px, calc(100% - 48px));
+  text-align: center;
+}
+.world__panel:dir(rtl) {
+  translate: 50% -50%;
+}
+
+.world__big {
+  margin: 0;
+  font-family: var(--site-font-sans);
+  font-size: clamp(28px, 4vw, 48px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+/* The scroll hint at the bottom centre, until the reader first moves the page. It sits over the near end of the
+   sheet, which is the page's own ground, so it takes the page's ink. */
+.world__hint {
+  position: absolute;
+  inset-block-end: 24px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  transition: opacity 240ms linear;
+}
+.world__hint:dir(rtl) {
+  translate: 50% 0;
+}
+.world__hint[data-hidden] {
+  opacity: 0;
+}
+.world__hint svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+/* Back sits low on the start edge, 10px in and 96px up, as the edition's corner button does. */
+.world__back {
+  position: absolute;
+  inset-block-end: 96px;
+  inset-inline-start: 10px;
+}

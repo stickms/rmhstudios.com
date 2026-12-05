@@ -98,6 +98,7 @@ function navigationTraceId(): string | undefined {
  *   mem/cores   quantised   the low-end capability inputs (`lib/low-end.ts`), so that signal is auditable
  *   net         5 values    whether request count or CPU is the binding cost
  *   saveData    boolean     an explicit "send me less" from the visitor
+ *   css         2 values    how the stylesheets arrived: `inline` (first-visit critical CSS) or `link`
  *
  * That is enough to answer "is mobile slower, and is it CPU or network", and
  * not enough to single anyone out.
@@ -110,6 +111,7 @@ interface RumDevice {
   cores?: number;
   net?: string;
   saveData?: boolean;
+  css?: 'inline' | 'link';
 }
 
 /** The `navigator.connection` shape read below — none of it is standard. */
@@ -179,6 +181,8 @@ function deviceContext(): RumDevice {
     const connection = nav.connection;
     if (typeof connection?.effectiveType === 'string') device.net = connection.effectiveType;
     if (connection?.saveData === true) device.saveData = true;
+    // Set by lib/critical-css when the server inlined this page's stylesheets; the `link` side is every other visit.
+    device.css = document.querySelector('style[data-rmh-css]') ? 'inline' : 'link';
   } catch {
     /* telemetry must never throw */
   }
@@ -197,12 +201,25 @@ function deviceContext(): RumDevice {
  * ("did this navigation go well?") and because a second endpoint would mean a
  * second rate-limit bucket and a second schema to keep in step.
  */
-interface RumSample {
-  name: Metric['name'] | 'BFCACHE';
+export interface RumSample {
+  name: Metric['name'] | 'BFCACHE' | 'FLYOVER';
   value: number;
   rating?: Metric['rating'];
   id?: string;
   navigationType?: string;
+  /** Replaces the page's pathname (a sample that must carry less than the full path, e.g. `/feed` for `/feed/abc`). */
+  path?: string;
+}
+
+/**
+ * The flyover's own sample (Sprint 16, 23): what ran, why not, at which tier. Whole numbers and short enums only; the
+ * sample's `value` is the p95 frame cost in whole milliseconds (built by the retired script engine; nothing sends it now, and the server still accepts it from pages loaded before).
+ */
+export interface RumFlyover {
+  event: 'active' | 'off' | 'fallback' | 'tier';
+  reason?: string;
+  tier?: 0 | 1 | 2 | 3;
+  driver?: 'scroll' | 'frame';
 }
 
 /**
@@ -227,6 +244,8 @@ interface RumAttribution {
   shifted?: string;
   /* bfcache */
   reasons?: string;
+  /* the flyover (FLYOVER) */
+  flyover?: RumFlyover;
 }
 
 /**
@@ -253,6 +272,10 @@ function clip(value: unknown, max: number): string | undefined {
   return trimmed ? trimmed.slice(0, max) : undefined;
 }
 
+export function sendRumSample(sample: RumSample, attribution: RumAttribution = {}): void {
+  send(sample, attribution);
+}
+
 function send(sample: RumSample, attribution: RumAttribution = {}): void {
   try {
     // Absent fields are omitted entirely — `JSON.stringify` drops `undefined`
@@ -264,7 +287,7 @@ function send(sample: RumSample, attribution: RumAttribution = {}): void {
       rating: sample.rating,
       id: sample.id,
       navigationType: sample.navigationType,
-      path: window.location.pathname.slice(0, 200),
+      path: (sample.path ?? window.location.pathname).slice(0, 200),
       ts: new Date().toISOString(),
       traceId: navigationTraceId(),
       // Spread BEFORE the attribution so a future attribution field can never

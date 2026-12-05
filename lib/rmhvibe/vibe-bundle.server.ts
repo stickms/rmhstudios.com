@@ -429,6 +429,15 @@ export function hasVibeEntry(files: Record<string, string>): boolean {
   }
 }
 
+/**
+ * True when `files` holds a conventional entry (`index.tsx`, `main.tsx`, `App.tsx`, ...) with real source. The
+ * in-progress previewer waits for one: `pickEntry` would also accept the first helper the model finished (`util.ts`),
+ * and a preview bundled from a helper is a blank page. The finished page keeps `pickEntry`'s fallback.
+ */
+export function hasConventionalVibeEntry(files: Record<string, string>): boolean {
+  return ENTRY_CANDIDATES.some((c) => hasSource(files, c));
+}
+
 function loaderFor(p: string): 'ts' | 'tsx' | 'jsx' | 'js' | 'css' | 'json' {
   if (p.endsWith('.tsx')) return 'tsx';
   if (p.endsWith('.ts')) return 'ts';
@@ -528,8 +537,8 @@ function virtualFilesPlugin(
       build.onLoad({ filter: /.*/, namespace: 'vfs' }, (args) => {
         const contents = files[args.path];
         if (contents === undefined) return { errors: [{ text: `Missing file '${args.path}'` }] };
-        // resolveDir lets esbuild resolve the model's bare 'inline' imports (clsx,
-        // zustand, …) from the app's node_modules — VFS files have no real
+        // resolveDir lets esbuild resolve the model's bare 'inline' imports (zustand,
+        // zod) from the app's node_modules — VFS files have no real
         // directory of their own. process.cwd() is the app root in dev and the
         // /app working dir in production, both of which hold the inline deps.
         return { contents, loader: loaderFor(args.path), resolveDir: process.cwd() };

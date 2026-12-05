@@ -22,385 +22,140 @@
  * URL, often for weeks, so a card redrawn under the same URL keeps unfurling
  * in the old design. Bump this when the look of the cards changes (not when
  * one card's content does: the renderers key that themselves) and every page's
- * og:image becomes a new URL. `steel` is the Steel redesign of 2026-11-15.
+ * og:image becomes a new URL. `steel` is the Steel redesign of 2026-11-15; `steel-2` (2026-11-23) draws the mark
+ * larger and as a vector, and sets every footer at the post card's size.
  */
-export const OG_CARD_VERSION =
-  'steel';
+export const OG_CARD_VERSION = 'steel-2';
+
+/**
+ * A card family drawn in an app's own design (L8) carries its own version, so redrawing it moves only its URLs and
+ * leaves every other card's preview cache alone. `med-1` (2026-11-25): the RMH Med Schools cards in the app's look
+ * (`lib/og/med-card.server.tsx`).
+ */
+export const MED_CARD_VERSION = 'med-1';
+
+/**
+ * The post card's own version, so a change to how a post is drawn moves only post URLs. `post-1` (2026-12-04): a
+ * post that is only a picture or a GIF gives it the larger column instead of a "view this post" placeholder, and a
+ * quote-repost keeps its quote beside the picture (`lib/og/post-image.server.tsx`).
+ */
+export const POST_CARD_VERSION = 'post-1';
+
+/** By section card file or dynamic card kind; everything else is `OG_CARD_VERSION`. */
+const CARD_VERSIONS: Readonly<Record<string, string>> = {
+  post: POST_CARD_VERSION,
+  med: MED_CARD_VERSION,
+  'med-live': MED_CARD_VERSION,
+  'med-school': MED_CARD_VERSION,
+};
+
+/** The `?v=` a card URL carries: its family's own version, or the site's. */
+export function cardVersionFor(fileOrKind: string): string {
+  return CARD_VERSIONS[fileOrKind] ?? OG_CARD_VERSION;
+}
 
 /** `[path prefix, card file]`, in `STATIC_CARDS` order. */
-export const STATIC_CARD_INDEX: readonly (readonly [
-  string,
-  string,
-])[] =
-  [
-    [
-      '/',
-      'default',
-    ],
-    [
-      '/games',
-      'games',
-    ],
-    [
-      '/apps',
-      'apps',
-    ],
-    [
-      '/blog',
-      'blog',
-    ],
-    [
-      '/elections',
-      'elections',
-    ],
-    [
-      '/news',
-      'news',
-    ],
-    [
-      '/rmhladder',
-      'rmhladder',
-    ],
-    [
-      '/library',
-      'library',
-    ],
-    [
-      '/daily',
-      'daily',
-    ],
-    [
-      '/market',
-      'market',
-    ],
-    [
-      '/store',
-      'pricing',
-    ],
-    [
-      '/leaderboard',
-      'leaderboard',
-    ],
-    [
-      '/rmh-capital',
-      'rmh-capital',
-    ],
-    [
-      '/rmh-datacenter',
-      'rmh-datacenter',
-    ],
-    [
-      '/rmh-research',
-      'rmh-research',
-    ],
-    [
-      '/rmh-pmc',
-      'rmh-pmc',
-    ],
-    [
-      '/ventures',
-      'ventures',
-    ],
-    [
-      '/communities',
-      'communities',
-    ],
-    [
-      '/groups',
-      'groups',
-    ],
-    [
-      '/create/builds',
-      'user-builds',
-    ],
-    [
-      '/create/personas',
-      'personas',
-    ],
-    [
-      '/create',
-      'create',
-    ],
-    [
-      '/create/builds',
-      'user-builds',
-    ],
-    [
-      '/builds',
-      'user-builds',
-    ],
-    [
-      '/developer',
-      'developer',
-    ],
-    [
-      '/rmh-research/psychology',
-      'psychology',
-    ],
-    [
-      '/site-history',
-      'site-history',
-    ],
-    [
-      '/progress',
-      'progress',
-    ],
-    [
-      '/arcade',
-      'arcade',
-    ],
-    [
-      '/compete',
-      'compete',
-    ],
-    [
-      '/connections',
-      'connections',
-    ],
-    [
-      '/quotes',
-      'quotes',
-    ],
-    [
-      '/rmhbox-packs',
-      'rmhbox-packs',
-    ],
-    [
-      '/kaikaidebtcounter',
-      'kaikaidebtcounter',
-    ],
-    [
-      '/explore',
-      'explore',
-    ],
-    [
-      '/sections',
-      'sections',
-    ],
-    [
-      '/strategies',
-      'strategies',
-    ],
-    [
-      '/controller',
-      'controller',
-    ],
-    [
-      '/help',
-      'help',
-    ],
-    [
-      '/roadmap',
-      'roadmap',
-    ],
-    [
-      '/jams',
-      'jams',
-    ],
-    [
-      '/rings',
-      'rings',
-    ],
-    [
-      '/services/cars',
-      'cars',
-    ],
-    [
-      '/services/fashion',
-      'fashion',
-    ],
-    [
-      '/services/rebar-rutabaga',
-      'rebar-rutabaga',
-    ],
-    [
-      '/services',
-      'services',
-    ],
-    [
-      '/homes/rent-split',
-      'rent-split',
-    ],
-    [
-      '/homes',
-      'homes',
-    ],
-    [
-      '/rideshare',
-      'rideshare',
-    ],
-    [
-      '/tf2/play',
-      'tf2-play',
-    ],
-    [
-      '/tf2/workshop',
-      'tf2-workshop',
-    ],
-    [
-      '/tf2/loadout',
-      'tf2-loadout',
-    ],
-    [
-      '/tf2/hud-editor',
-      'tf2-hud-editor',
-    ],
-    [
-      '/tf2',
-      'tf2',
-    ],
-    [
-      '/predictions',
-      'predictions',
-    ],
-    [
-      '/qotd',
-      'qotd',
-    ],
-    [
-      '/photo-of-the-day',
-      'photo-of-the-day',
-    ],
-    [
-      '/calendar',
-      'calendar',
-    ],
-    [
-      '/when',
-      'when',
-    ],
-    [
-      '/canvas',
-      'canvas',
-    ],
-    [
-      '/museum',
-      'museum',
-    ],
-    [
-      '/emoji-packs',
-      'emoji-packs',
-    ],
-    [
-      '/study',
-      'study',
-    ],
-    [
-      '/slice-it',
-      'slice-it',
-    ],
-    [
-      '/rmhbox',
-      'rmhbox',
-    ],
-    [
-      '/rmhcalculator',
-      'rmhcalculator',
-    ],
-    [
-      '/dunesday',
-      'dunesday',
-    ],
-    [
-      '/design',
-      'design',
-    ],
-    [
-      '/adaptive-intelligence',
-      'adaptive-intelligence',
-    ],
-    [
-      '/terms',
-      'legal',
-    ],
-    [
-      '/privacy',
-      'legal',
-    ],
-    [
-      '/cookies',
-      'legal',
-    ],
-    [
-      '/copyright',
-      'legal',
-    ],
-  ];
+export const STATIC_CARD_INDEX: readonly (readonly [string, string])[] = [
+  ['/', 'default'],
+  ['/games', 'games'],
+  ['/apps', 'apps'],
+  ['/blog', 'blog'],
+  ['/elections', 'elections'],
+  ['/news', 'news'],
+  ['/news/stories', 'news-stories'],
+  ['/rmhladder', 'rmhladder'],
+  ['/library', 'library'],
+  ['/daily', 'daily'],
+  ['/market', 'market'],
+  ['/store', 'pricing'],
+  ['/leaderboard', 'leaderboard'],
+  ['/rmh-capital', 'rmh-capital'],
+  ['/rmh-datacenter', 'rmh-datacenter'],
+  ['/rmh-research', 'rmh-research'],
+  ['/rmh-pmc', 'rmh-pmc'],
+  ['/ventures', 'ventures'],
+  ['/med', 'med'],
+  ['/med/live', 'med-live'],
+  ['/communities', 'communities'],
+  ['/groups', 'groups'],
+  ['/create/builds', 'user-builds'],
+  ['/create/personas', 'personas'],
+  ['/create', 'create'],
+  ['/create/builds', 'user-builds'],
+  ['/builds', 'user-builds'],
+  ['/developer', 'developer'],
+  ['/rmh-research/psychology', 'psychology'],
+  ['/site-history', 'site-history'],
+  ['/progress', 'progress'],
+  ['/arcade', 'arcade'],
+  ['/compete', 'compete'],
+  ['/connections', 'connections'],
+  ['/lights-out/boards', 'lights-out-boards'],
+  ['/quotes', 'quotes'],
+  ['/rmhbox-packs', 'rmhbox-packs'],
+  ['/kaikaidebtcounter', 'kaikaidebtcounter'],
+  ['/explore', 'explore'],
+  ['/sections', 'sections'],
+  ['/strategies', 'strategies'],
+  ['/controller', 'controller'],
+  ['/help', 'help'],
+  ['/roadmap', 'roadmap'],
+  ['/jams', 'jams'],
+  ['/rings', 'rings'],
+  ['/services/cars', 'cars'],
+  ['/services/fashion', 'fashion'],
+  ['/services/rebar-rutabaga', 'rebar-rutabaga'],
+  ['/services', 'services'],
+  ['/homes/rent-split', 'rent-split'],
+  ['/homes', 'homes'],
+  ['/rideshare', 'rideshare'],
+  ['/tf2/play', 'tf2-play'],
+  ['/tf2/workshop', 'tf2-workshop'],
+  ['/tf2/loadout', 'tf2-loadout'],
+  ['/tf2/hud-editor', 'tf2-hud-editor'],
+  ['/tf2', 'tf2'],
+  ['/predictions', 'predictions'],
+  ['/qotd', 'qotd'],
+  ['/tools', 'tools'],
+  ['/photo-of-the-day', 'photo-of-the-day'],
+  ['/calendar', 'calendar'],
+  ['/when', 'when'],
+  ['/canvas', 'canvas'],
+  ['/museum', 'museum'],
+  ['/emoji-packs', 'emoji-packs'],
+  ['/study', 'study'],
+  ['/slice-it', 'slice-it'],
+  ['/rmhbox', 'rmhbox'],
+  ['/rmhcalculator', 'rmhcalculator'],
+  ['/dunesday', 'dunesday'],
+  ['/design', 'design'],
+  ['/adaptive-intelligence', 'adaptive-intelligence'],
+  ['/terms', 'legal'],
+  ['/privacy', 'legal'],
+  ['/cookies', 'legal'],
+  ['/copyright', 'legal'],
+  ['/security', 'legal'],
+];
 
 /** Longest path first, so the most specific match wins. */
-const BY_LENGTH =
-  [
-    ...STATIC_CARD_INDEX,
-  ].sort(
-    (
-      a,
-      b,
-    ) =>
-      b[0]
-        .length -
-      a[0]
-        .length,
-  );
+const BY_LENGTH = [...STATIC_CARD_INDEX].sort((a, b) => b[0].length - a[0].length);
 
 /**
  * The card file a path should share, or null when nothing matches. `/` is
  * exact-matched: without that, every path would "match" the home card by prefix.
  */
-export function staticCardFileFor(
-  path: string,
-):
-  | string
-  | null {
-  const clean =
-    path
-      .split(
-        /[?#]/,
-      )[0]
-      .replace(
-        /\/+$/,
-        '',
-      ) ||
-    '/';
-  if (
-    clean ===
-    '/'
-  )
-    return (
-      BY_LENGTH.find(
-        ([
-          p,
-        ]) =>
-          p ===
-          '/',
-      )?.[1] ??
-      null
-    );
-  return (
-    BY_LENGTH.find(
-      ([
-        p,
-      ]) =>
-        p !==
-          '/' &&
-        (clean ===
-          p ||
-          clean.startsWith(
-            `${p}/`,
-          )),
-    )?.[1] ??
-    null
-  );
+export function staticCardFileFor(path: string): string | null {
+  const clean = path.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  if (clean === '/') return BY_LENGTH.find(([p]) => p === '/')?.[1] ?? null;
+  return BY_LENGTH.find(([p]) => p !== '/' && (clean === p || clean.startsWith(`${p}/`)))?.[1] ?? null;
 }
 
 /**
  * Where a card file's image lives. Only `default` is a committed PNG; every other
  * section card is rendered on request by `/api/og/section/$file`.
  */
-export function staticCardImageFor(
-  file: string,
-): string {
-  return file ===
-    'default'
+export function staticCardImageFor(file: string): string {
+  return file === 'default'
     ? `/images/og/default.png?v=${OG_CARD_VERSION}`
-    : `/api/og/section/${file}?v=${OG_CARD_VERSION}`;
+    : `/api/og/section/${file}?v=${cardVersionFor(file)}`;
 }

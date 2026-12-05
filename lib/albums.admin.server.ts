@@ -8,7 +8,7 @@
  * the admin upload endpoints and the one-off asset migration script.
  */
 
-import { nanoid } from 'nanoid';
+import { nanoid } from '@/lib/toolbox/ids';
 import sharp from 'sharp';
 import { prisma } from '@/lib/prisma.server';
 import { putObject, deleteObject } from '@/lib/storage/s3.server';
@@ -53,7 +53,6 @@ export async function uniqueAlbumSlug(title: string): Promise<string> {
   const base = slugifyAlbum(title);
   if (!(await prisma.album.findUnique({ where: { slug: base }, select: { id: true } }))) return base;
   let n = 2;
-  // eslint-disable-next-line no-await-in-loop
   while (await prisma.album.findUnique({ where: { slug: `${base}-${n}` }, select: { id: true } })) n++;
   return `${base}-${n}`;
 }

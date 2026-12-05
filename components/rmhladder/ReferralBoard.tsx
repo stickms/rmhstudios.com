@@ -6,11 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { Textarea } from '@/components/ui/textarea';
 import { REFERRAL_MAX_CAPACITY } from '@/lib/rmhladder/community';
@@ -129,7 +128,40 @@ export function ReferralBoard() {
       </header>
 
       {isLoading || !data ? (
-        <Skeleton className="h-40 w-full" />
+        // The open-offers board is always there, so its heading and filter render over offer rows in the row's shape
+        // (company and roles, the referrer line, the ask button). Your own offers and requests show only if you have
+        // any, so they are not held.
+        <section aria-labelledby="rb-board" aria-busy="true" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="rb-board" className="site-section-label">
+              {t('rb-board', { defaultValue: 'Open offers' })}
+            </h2>
+            <Input
+              type="search"
+              className="max-w-xs"
+              value={q}
+              maxLength={120}
+              placeholder={t('rb-search', { defaultValue: 'Filter by company…' })}
+              aria-label={t('rb-search-label', { defaultValue: 'Filter offers by company' })}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </div>
+          <ul aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="rule-row py-5">
+                <div className="flex items-center gap-2">
+                  <SkeletonText variant="t-body" widths={[i % 2 ? '7rem' : '9rem']} />
+                  <Skeleton className="h-3.5 w-28" />
+                  <Skeleton className="h-5 w-20" />
+                </div>
+                <div className="mt-1 flex h-5 items-center">
+                  <Skeleton className="h-3.5 w-36" />
+                </div>
+                <Skeleton className="mt-3 h-9 w-32 pointer-coarse:h-11" />
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : (
         <>
           {data.mine.length > 0 && (
@@ -138,12 +170,12 @@ export function ReferralBoard() {
                 {t('rb-mine', { defaultValue: 'Your offers' })}
               </h2>
               {data.mine.map((o) => (
-                <Card key={o.id} className="gap-3 py-4">
-                  <CardHeader className="flex-row items-center justify-between gap-2 px-5">
-                    <CardTitle className="text-base">
+                <div key={o.id} className="grid gap-3 border-b border-site-border py-4">
+                  <div className="flex flex-row items-center justify-between gap-2">
+                    <div className="text-base font-semibold tracking-tight">
                       {o.companyName}{' '}
                       <span className="font-normal text-site-text-muted">· {o.roles}</span>
-                    </CardTitle>
+                    </div>
                     <div className="flex items-center gap-2">
                       <Badge variant={o.status === 'open' ? 'success' : 'default'}>
                         {o.status === 'open'
@@ -163,8 +195,8 @@ export function ReferralBoard() {
                         </Button>
                       )}
                     </div>
-                  </CardHeader>
-                  <CardContent className="space-y-2 px-5">
+                  </div>
+                  <div className="space-y-2">
                     {o.requests.length === 0 ? (
                       <p className="text-sm text-site-text-muted">
                         {t('rb-no-requests', { defaultValue: 'No requests yet.' })}
@@ -208,8 +240,8 @@ export function ReferralBoard() {
                         </div>
                       ))
                     )}
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               ))}
             </section>
           )}
@@ -278,15 +310,15 @@ export function ReferralBoard() {
                 })}
               />
             ) : (
-              <ul className="space-y-3">
+              <ul>
                 {data.offers.map((o) => (
-                  <li key={o.id} className="rounded-site p-5">
+                  <li key={o.id} className="rule-row py-5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-site-text">{o.companyName}</span>
                       <span className="text-sm text-site-text-muted">{o.roles}</span>
                       <Badge variant="default">
                         {t('rb-spots', {
-                          defaultValue: '{{count}} spots left',
+                          defaultValue_one: '{{count}} spot left', defaultValue: '{{count}} spots left',
                           count: o.spotsLeft,
                         })}
                       </Badge>
@@ -358,7 +390,7 @@ function OfferForm({ onDone }: { onDone: () => void }) {
   });
   return (
     <form
-      className="mt-3 space-y-3 rounded-site p-5"
+      className="mt-3 space-y-3 py-5"
       onSubmit={(e) => {
         e.preventDefault();
         create.mutate();

@@ -48,11 +48,24 @@ export function StreakColumn({ hideHeader = false }: { hideHeader?: boolean } = 
  };
  }, []);
 
+ // The column's own title is there from the first frame; only its body waits.
  if (loading) {
  return (
+ <>
+ {!hideHeader && (
+ <ColumnHeader>
+ <div className="flex items-center gap-2">
+ <Flame className="h-5 w-5 text-site-warning"/>
+ <h1 className="text-lg font-semibold text-site-text">
+ {t('streak-title', { defaultValue:'Streak'})}
+ </h1>
+ </div>
+ </ColumnHeader>
+ )}
  <div className="flex justify-center px-4 pt-4 pb-12">
  <Spinner />
  </div>
+ </>
  );
  }
  if (!streak) {
@@ -85,7 +98,7 @@ export function StreakColumn({ hideHeader = false }: { hideHeader?: boolean } = 
  <div className="space-y-8 p-4">
  {/* Current streak hero */}
  <div>
- <section className="flex flex-col items-center gap-3 rounded-site p-6 text-center">
+ <section className="flex flex-col items-center gap-3 py-6 text-center">
  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-site-warning/15">
  <Flame className="h-10 w-10 fill-site-warning/30 text-site-warning"/>
  </div>
@@ -116,7 +129,7 @@ export function StreakColumn({ hideHeader = false }: { hideHeader?: boolean } = 
  <div className="grid grid-cols-2 gap-3">
  <div>
  <div
- className={`rounded-site p-5`}
+ className={`py-5`}
  >
  <div className="flex items-center gap-1.5 site-section-label">
  <Trophy className="h-3.5 w-3.5"/>{''}
@@ -132,7 +145,7 @@ export function StreakColumn({ hideHeader = false }: { hideHeader?: boolean } = 
  </div>
  <div>
  <div
- className={`rounded-site p-5`}
+ className={`py-5`}
  >
  <div className="flex items-center gap-1.5 site-section-label">
  <CalendarCheck className="h-3.5 w-3.5"/>{''}
@@ -150,7 +163,7 @@ export function StreakColumn({ hideHeader = false }: { hideHeader?: boolean } = 
  {/* Next milestone */}
  {next && (
  <div>
- <section className="rounded-site p-5">
+ <section className="py-5">
  <div className="mb-2 flex items-center justify-between">
  <h2 className="text-sm font-semibold text-site-text">
  {t('next-milestone', { defaultValue:'Next milestone'})}

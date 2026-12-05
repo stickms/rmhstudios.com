@@ -20,11 +20,12 @@
 
 import { VIBE_REMOVED_STATUS } from '@/lib/rmhvibe/vibe-status';
 import OpenAI from 'openai';
+import { DEEPSEEK_PRO_MODEL, DEEPSEEK_REASONING } from '@/lib/ai/deepseek-models';
 import { userChipSelect } from '@/lib/user-display';
 import { planVibeWrite } from '@/lib/rmhvibe/ownership';
 import type { VibeSelection } from '@/lib/rmhvibe/bridge';
 import { formatEarlierRequests, formatSelectionBlock } from '@/lib/rmhvibe/vibe-selection';
-import { nanoid } from 'nanoid';
+import { nanoid } from '@/lib/toolbox/ids';
 import { prisma } from '@/lib/prisma.server';
 import type { VibeStreamEvent, VibeModel, VibeProvider } from '@/lib/rmhvibe/vibe-types';
 import { DEFAULT_VIBE_MODEL, VIBE_MODEL_META, VIBE_PROVIDER_LABELS } from '@/lib/rmhvibe/vibe-types';
@@ -32,7 +33,7 @@ import {
   parseVibeProject,
   buildVibeHtml,
   buildVibePreview,
-  hasVibeEntry,
+  hasConventionalVibeEntry,
   BundleError,
   injectVibeStorageShim,
 } from '@/lib/rmhvibe/vibe-bundle.server';
@@ -89,8 +90,10 @@ function getClient(provider: VibeProvider): OpenAI {
 const VIBE_MODEL_IDS: Record<VibeModel, string> = {
   'kimi-k2': 'kimi-k2.7-code',
   'kimi-k2-turbo': 'kimi-k2.7-code-highspeed',
-  'deepseek-flash': 'deepseek-v4-flash',
-  'deepseek-pro': 'deepseek-v4-pro',
+  // DeepSeek ids from lib/ai/deepseek-models.ts. Builds leave thinking at the
+  // API default (on): the build prompt plans in its reasoning before writing.
+  'deepseek-flash': DEEPSEEK_REASONING.model,
+  'deepseek-pro': DEEPSEEK_PRO_MODEL,
 };
 
 // When a selected model isn't available on the configured account (e.g. Kimi's
@@ -100,7 +103,7 @@ const VIBE_MODEL_IDS: Record<VibeModel, string> = {
 // here have no fallback (they're already the safe, GA option).
 const MODEL_FALLBACK_IDS: Partial<Record<VibeModel, string>> = {
   'kimi-k2-turbo': 'kimi-k2.7-code', // HighSpeed → base K2.7 Code
-  'deepseek-pro': 'deepseek-v4-flash', // Pro → Flash
+  'deepseek-pro': DEEPSEEK_REASONING.model, // Pro → Flash
 };
 
 const VIBE_SYSTEM_PROMPT = `You are a world-class creative web developer and designer. Given a user's prompt, build a COMPLETE, polished, INTERACTIVE web app that captures the vibe of their request, written as a small multi-file React + TypeScript project. The result must look finished and shippable, never a rough draft.
@@ -119,7 +122,7 @@ How your code is built and run (this is different from a single HTML file — re
 - React 19 and react-dom are ALWAYS available — import them directly (\`import React, { useState, useEffect } from 'react'\`, \`import { createRoot } from 'react-dom/client'\`). Do NOT list react/react-dom in DEPS.
 
 npm packages — this is a real strength, use it:
-- You can import ANY browser-compatible npm package. A curated set is PRE-INSTALLED and served from our own servers, so it loads instantly and reliably (no third-party CDN) — PREFER these whenever they fit: three, @react-three/fiber, @react-three/drei, pixi.js, p5, matter-js, konva, d3, chart.js, gsap, framer-motion, tone, zustand, immer, lodash-es, date-fns, nanoid, zod, clsx, tailwind-merge, uuid. (react and react-dom are always available — see above.)
+- You can import ANY browser-compatible npm package. A curated set is PRE-INSTALLED and served from our own servers, so it loads instantly and reliably (no third-party CDN) — PREFER these whenever they fit: three, @react-three/fiber, @react-three/drei, pixi.js, p5, matter-js, konva, d3, chart.js, gsap, framer-motion, tone, zustand, zod. (react and react-dom are always available — see above.)
 - Any other browser-compatible package still works too; it resolves at runtime from esm.sh as a fallback. Lean on the curated list first for speed and reliability, and reach for others when you genuinely need them.
 - For EVERY bare npm package you import (other than react/react-dom), list it on the DEPS line with a PINNED version, comma-separated: \`DEPS: three@0.183, @react-three/fiber@9, gsap@3\`. Subpath imports such as \`three/examples/jsm/controls/OrbitControls.js\` are fine — just list the base package (\`three@0.183\`) in DEPS.
 
@@ -919,7 +922,7 @@ export function createPreviewer(edit?: EditBase) {
       title = partial.title ?? '';
       if (partial.writing) pending.push(partial.writing);
     }
-    if (!hasVibeEntry(files)) return;
+    if (!hasConventionalVibeEntry(files)) return;
     lastDone = partial.done.length;
     inflight = true;
     try {

@@ -10,6 +10,8 @@ import { createServerFn } from '@tanstack/react-start';
 import { ListingDetailView } from '@/components/homes/ListingDetailView';
 import { getListing } from '@/lib/homes/listings.server';
 import { buildCanonical, buildMeta } from '@/lib/seo';
+import { currentDocumentLocale, formatNumber } from '@/lib/core/format';
+import { orFallback } from '@/lib/errors/settle';
 
 /**
  * A meta-only loader. `ListingDetailView` still fetches the listing itself
@@ -22,7 +24,7 @@ import { buildCanonical, buildMeta } from '@/lib/seo';
 const fetchListingMeta = createServerFn({ method: 'GET' })
   .validator((id: string) => id)
   .handler(async ({ data: id }) => {
-    const listing = await getListing(id, null, false).catch(() => null);
+    const listing = await orFallback(getListing(id, null, false), null, { source: 'route:homes-listing' });
     if (!listing) return null;
     return {
       title: listing.title,
@@ -49,7 +51,7 @@ export const Route = createFileRoute('/_site/homes/listing/$id')({
     }
     const { title, city, state, price, beds, baths, listingType, status } = loaderData;
     const rent = listingType === 'RENT' ? '/mo' : '';
-    const summary = `${beds} bed · ${baths} bath · $${price.toLocaleString()}${rent} · ${city}, ${state}.`;
+    const summary = `${beds} bed · ${baths} bath · $${formatNumber(price, currentDocumentLocale())}${rent} · ${city}, ${state}.`;
     const body = loaderData.description.replace(/\s+/g, ' ').trim();
     return {
       meta: [
@@ -74,5 +76,7 @@ export const Route = createFileRoute('/_site/homes/listing/$id')({
 
 function ListingDetailRoute() {
   const { id } = Route.useParams();
-  return <ListingDetailView id={id} />;
+  // The meta loader's title, first photo, price and counts seed the page while the full listing loads.
+  const seed = Route.useLoaderData();
+  return <ListingDetailView id={id} seed={seed} />;
 }

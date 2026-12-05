@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { ScrollText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { NoteBody } from '@/components/devplatform/NoteBody';
 import type { ReleaseNoteView } from '@/lib/developer/release-notes';
 import { api } from '@/lib/contract/client';
 import { releaseNotesApi } from '@/lib/site-reads.contract';
 import { useArrival } from '@/components/ui/arrive';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 /**
  * The published release notes, newest first, as rows on rules. It is the
@@ -17,6 +18,7 @@ import { useArrival } from '@/components/ui/arrive';
  * press away.
  */
 export function ChangelogList({ limit }: { limit?: number }) {
+  const fmt = useLocaleFormat();
   const { t } = useTranslation('f-devplatform');
   const [notes, setNotes] = useState<ReleaseNoteView[] | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -30,8 +32,18 @@ export function ChangelogList({ limit }: { limit?: number }) {
 
   if (notes === null) {
     return (
-      <div className="flex justify-center py-12">
-        <Spinner />
+      <div role="status" aria-label={t('changelog-loading', { defaultValue: 'Loading release notes' })}>
+        <ol aria-hidden className="border-t border-site-border">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="border-b border-site-border py-4">
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <SkeletonText variant="t-heading" widths={['14rem']} />
+                <SkeletonText variant="t-meta" widths={['5rem']} />
+              </div>
+              <SkeletonText variant="t-body" lines={2} widths={['90%', '60%']} />
+            </li>
+          ))}
+        </ol>
       </div>
     );
   }
@@ -57,7 +69,7 @@ export function ChangelogList({ limit }: { limit?: number }) {
               <h3 className="t-heading text-site-text">{n.title}</h3>
               <span className="t-meta shrink-0">
                 {n.version}
-                {n.publishedAt ? ` · ${new Date(n.publishedAt).toLocaleDateString()}` : ''}
+                {n.publishedAt ? ` · ${fmt.date(new Date(n.publishedAt))}` : ''}
               </span>
             </div>
             <NoteBody body={n.body} />

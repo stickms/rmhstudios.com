@@ -21,7 +21,9 @@ import {
   type NotifyMatrix,
 } from '@/lib/notify/categories';
 import { holdNotification } from '@/lib/notify/held.server';
-import type { NotificationType } from '@prisma/client';
+import { getConversationPref, shouldDeliver } from '@/lib/notify/conversation-prefs.server';
+import { Prisma, type NotificationType } from '@prisma/client';
+import { noticeFallbackText, type NoticePreview } from '@/lib/notifications/notice-keys';
 
 /**
  * Denormalized per-user unread-notification counter in Redis. The unread badge
@@ -74,6 +76,9 @@ export interface NotificationListItem {
   entityType: string | null;
   entityId: string | null;
   preview: string | null;
+  /** A site-written notice's translation key and params (the inbox renders them; `preview` is the English). */
+  previewKey: string | null;
+  previewParams: unknown;
   link: string | null;
   read: boolean;
   createdAt: string;
@@ -87,11 +92,24 @@ export interface NotificationListItem {
  */
 export async function listNotifications(
   userId: string,
-  opts: { cursor?: string | null; limit?: number } = {},
+  opts: {
+    cursor?: string | null;
+    limit?: number;
+    /** Only these types (a filter's types). */
+    types?: NotificationType[];
+    /** The inbox's Unread view: rows unread now, plus these ids (unread when the inbox opened). Scoped to the caller. */
+    unread?: { alsoIds: string[] };
+  } = {},
 ): Promise<{ items: NotificationListItem[]; nextCursor: string | null }> {
   const limit = pageSize(opts.limit);
   const rows = await prisma.notification.findMany({
-    where: { userId },
+    where: {
+      userId,
+      ...(opts.types ? { type: { in: opts.types } } : {}),
+      ...(opts.unread
+        ? { OR: [{ read: false }, ...(opts.unread.alsoIds.length ? [{ id: { in: opts.unread.alsoIds } }] : [])] }
+        : {}),
+    },
     orderBy: { createdAt: 'desc' },
     take: limit + 1,
     ...(opts.cursor ? { skip: 1, cursor: { id: opts.cursor } } : {}),
@@ -104,6 +122,8 @@ export async function listNotifications(
     entityType: n.entityType,
     entityId: n.entityId,
     preview: n.preview,
+    previewKey: n.previewKey,
+    previewParams: n.previewParams,
     link: n.link,
     read: n.read,
     createdAt: n.createdAt.toISOString(),
@@ -120,7 +140,11 @@ export interface CreateNotificationInput {
   type: NotificationType;
   entityType?: string | null;
   entityId?: string | null;
-  preview?: string | null;
+  /**
+   * The English text, or a key-based notice (`notice('key', params)`): the key and params are stored for the inbox to
+   * render in the reader's language, and the English fallback is the stored `preview` that push and e-mail send.
+   */
+  preview?: string | NoticePreview | null;
   link?: string | null;
   /** §16 batching key — rows sharing it collapse in the list/badge. */
   groupKey?: string | null;
@@ -142,6 +166,23 @@ export interface CreateNotificationInput {
    * toggles so a user un-liking and re-liking doesn't spam the recipient.
    */
   dedupeUnread?: boolean;
+  /**
+   * With `dedupeUnread`: collapse on recipient + type + entity whoever the actor is, so a recipient holds one unread
+   * row per entity however many people act (a mention in a game thread). The refresh moves the row's actor and link to
+   * the newest. Absent (every other caller): the actor is part of the key, as before.
+   */
+  dedupeAnyActor?: boolean;
+  /**
+   * The conversation this is about (`scopeKeyFor('post', rootId)`). Present: the recipient's per-conversation
+   * All / Mentions only / None choice is applied first, exactly as `dispatch()` does for chats. Absent (every other
+   * caller): nothing changes.
+   */
+  conversationKey?: string;
+  /**
+   * Whether the recipient was personally addressed (a direct reply to their reply, an @mention): the input to
+   * "Mentions only". Only read with `conversationKey`; defaults to `type === 'MENTION'`.
+   */
+  addressed?: boolean;
 }
 
 /** Which preference column governs each notification type. */
@@ -284,18 +325,39 @@ export function invalidateNotificationPrefs(userId: string): void {
 }
 
 export async function createNotification(input: CreateNotificationInput): Promise<void> {
+  await deliverNotification(input);
+}
+
+/**
+ * {@link createNotification}, answering whether the recipient now holds the notice: true when a row was written or an
+ * unread one refreshed, false when the actor is the recipient, a conversation mute, a preference or a failure dropped
+ * it. A caller that skips a second notice for the members the first one told uses this.
+ */
+export async function deliverNotification(input: CreateNotificationInput): Promise<boolean> {
   // Never notify someone about their own action.
-  if (input.actorId && input.actorId === input.userId) return;
+  if (input.actorId && input.actorId === input.userId) return false;
+
+  // A key-based notice stores its key and params; push and e-mail read the English fallback (no reader locale here).
+  const previewText = noticeFallbackText(input.preview);
+  const noticed = typeof input.preview === 'object' && input.preview !== null ? input.preview : null;
+  const previewKey = noticed?.key ?? null;
+  const previewParams = noticed ? noticed.params : undefined;
 
   try {
+    // The conversation gate runs before anything is read or written: a muted thread is not a notification source.
+    if (input.conversationKey && !isUnmutable(input)) {
+      const pref = await getConversationPref(input.userId, input.conversationKey);
+      if (!shouldDeliver(pref, input.addressed ?? input.type === 'MENTION')) return false;
+    }
+
     const prefs = await loadPrefs(input.userId);
-    if (isMuted(input, prefs)) return;
+    if (isMuted(input, prefs)) return false;
 
     if (input.dedupeUnread) {
       const existing = await prisma.notification.findFirst({
         where: {
           userId: input.userId,
-          actorId: input.actorId ?? null,
+          ...(input.dedupeAnyActor ? {} : { actorId: input.actorId ?? null }),
           type: input.type,
           entityType: input.entityType ?? null,
           entityId: input.entityId ?? null,
@@ -308,9 +370,19 @@ export async function createNotification(input: CreateNotificationInput): Promis
         // refreshes deliberately do NOT re-push — the device was already told.
         await prisma.notification.update({
           where: { id: existing.id },
-          data: { createdAt: new Date(), preview: input.preview ?? undefined },
+          data: {
+            createdAt: new Date(),
+            ...(input.dedupeAnyActor ? { actorId: input.actorId ?? null, link: input.link ?? null } : {}),
+            preview: previewText ?? undefined,
+            // A refresh with a different preview replaces the key too: a stale key would render the old sentence.
+            ...(previewText !== null
+              ? previewKey
+                ? { previewKey, previewParams }
+                : { previewKey: null, previewParams: Prisma.DbNull }
+              : {}),
+          },
         });
-        return;
+        return true;
       }
     }
 
@@ -322,7 +394,9 @@ export async function createNotification(input: CreateNotificationInput): Promis
         type: input.type,
         entityType: input.entityType ?? null,
         entityId: input.entityId ?? null,
-        preview: input.preview?.slice(0, 280) ?? null,
+        preview: previewText?.slice(0, 280) ?? null,
+        previewKey,
+        previewParams,
         link: input.link ?? null,
         groupKey: input.groupKey ?? null,
       },
@@ -335,7 +409,7 @@ export async function createNotification(input: CreateNotificationInput): Promis
     // Mirror to Web Push (no-op unless the user enabled push on a device and
     // VAPID keys are configured). Fire-and-forget: never delays the caller.
     const push = pushDecision(input, prefs);
-    if (push === 'drop') return;
+    if (push === 'drop') return true;
     const tag = input.entityType && input.entityId ? `${input.entityType}:${input.entityId}` : undefined;
     if (push === 'hold') {
       void holdNotification({
@@ -344,7 +418,7 @@ export async function createNotification(input: CreateNotificationInput): Promis
         channel: 'push',
         payload: {
           title: pushTitleFor(input.type),
-          ...(input.preview ? { body: input.preview } : {}),
+          ...(previewText ? { body: previewText } : {}),
           url: input.link ?? '/notifications',
           ...(tag ? { tag } : {}),
         },
@@ -354,18 +428,20 @@ export async function createNotification(input: CreateNotificationInput): Promis
             ? `${input.type}:${input.entityType}:${input.entityId}`
             : null),
       });
-      return;
+      return true;
     }
     void sendPushToUser(input.userId, {
       title: pushTitleFor(input.type),
-      body: input.preview ?? undefined,
+      body: previewText ?? undefined,
       url: input.link ?? '/notifications',
       tag,
       nid: created.id,
       actions: pushActionsFor(input.type, input.entityType),
     });
+    return true;
   } catch (err) {
     console.error('[notifications] failed to create notification:', err);
+    return false;
   }
 }
 

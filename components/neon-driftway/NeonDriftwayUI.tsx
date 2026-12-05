@@ -2,7 +2,8 @@ import { LiveryEditorButton } from './LiveryEditor';
 import { useCallback, useEffect, useState } from 'react';
 import { parseScoreMoment, ResultMomentSlot, useScoreMoment } from '@/components/games/result-moment-slot';
 import { SessionHighlight } from '@/components/games/SessionHighlight';
-import { GHOST_MODES, type GhostMode, type GhostTrace } from '@/lib/neon-driftway/ghost';
+import { nextGhostMode, readGhostFriend, writeGhostFriend, type GhostFriend, type GhostMode, type GhostTrace } from '@/lib/neon-driftway/ghost';
+import { FriendGhostPicker } from './FriendGhostPicker';
 import { useTranslation } from 'react-i18next';
 import { neonDriftwayLeaderboardApi } from '@/lib/neon-driftway/neon-driftway.contract';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,9 @@ import { submitNeonDriftwayScoreApi } from '@/lib/game/score.contract';
 import { saveGhostApi } from '@/lib/game/replay.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { parseRanked } from '@/components/games/assist-run-island';
+import { AssistMenuLines, AssistedNotRanked } from './assist-ui';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 type LeaderboardEntry = {
   username: string;
@@ -69,15 +73,33 @@ export function NeonDriftwayUI({
   onGhostModeChange: (mode: GhostMode) => void;
   /** The run just finished, as a ghost trace (null if too short). */
   getGhostTrace: () => GhostTrace | null;
-} & VrProps) {
+} & VrProps) { const fmt = useLocaleFormat(); 
   const { t } = useTranslation("c-neon-driftway");
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const lbArrival = useArrival(leaderboard.length > 0);
   const [scoreSubmitted, setScoreSubmitted] = useState(false);
+  // The server's verdict on the run: false when it was assisted and so kept off the board.
+  const [ranked, setRanked] = useState<boolean | null>(null);
   const [scoreMoment, takeScoreMoment, clearScoreMoment] = useScoreMoment();
   const session = useSession();
   const navigate = useNavigate();
   const quit = useQuitGame();
+  // The level whose friend is being picked ("A friend" ghost mode); null while the picker is closed.
+  const [friendPickLevel, setFriendPickLevel] = useState<LevelId | null>(null);
+  const [rememberedFriend, setRememberedFriend] = useState<GhostFriend | null>(null);
+  const openFriendPicker = useCallback((id: LevelId) => {
+    setRememberedFriend(readGhostFriend(id));
+    setFriendPickLevel(id);
+  }, []);
+  const chooseFriend = useCallback(
+    (friend: GhostFriend) => {
+      if (friendPickLevel === null) return;
+      writeGhostFriend(friendPickLevel, friend);
+      setFriendPickLevel(null);
+      onStartLevel(friendPickLevel);
+    },
+    [friendPickLevel, onStartLevel],
+  );
 
   const fetchLeaderboard = useCallback(async () => {
     try {
@@ -110,10 +132,12 @@ export function NeonDriftwayUI({
           if (e instanceof HttpError) return null;
           throw e;
         });
+        setRanked(parseRanked(body));
         void takeScoreMoment(body);
         // A new personal best becomes this level's ghost (U9). Only on a best,
         // so a player stores one trace per level however often they play.
-        const trace = parseScoreMoment(body) ? getGhostTrace() : null;
+        // An assisted run is not a record, so its ghost is never saved.
+        const trace = parseScoreMoment(body) && parseRanked(body) !== false ? getGhostTrace() : null;
         if (trace) {
           void api(saveGhostApi, {
             body: {
@@ -134,6 +158,7 @@ export function NeonDriftwayUI({
   useEffect(() => {
     if (uiState === 'playing') {
       setScoreSubmitted(false);
+      setRanked(null);
       clearScoreMoment();
     }
   }, [uiState, clearScoreMoment]);
@@ -251,6 +276,7 @@ export function NeonDriftwayUI({
                   {t("play", { defaultValue: "Play" })}
                 </Button>
                 <LiveryEditorButton />
+                <AssistMenuLines signedIn />
                 {onGoToMultiplayer && (
                   <Button
                     onClick={onGoToMultiplayer}
@@ -284,7 +310,7 @@ export function NeonDriftwayUI({
                 {leaderboard.slice(0, 5).map((e, i) => (
                   <div key={`${e.username}-${i}`} className="flex justify-between text-xs">
                     <span className="text-zinc-400">#{i + 1} {e.username}</span>
-                    <span className="text-cyan-300 font-bold tabular-nums">{e.highScore.toLocaleString()}</span>
+                    <span className="text-cyan-300 font-bold tabular-nums">{fmt.number(e.highScore)}</span>
                   </div>
                 ))}
               </div>
@@ -317,7 +343,7 @@ export function NeonDriftwayUI({
 
           <button
             type="button"
-            onClick={() => onGhostModeChange(GHOST_MODES[(GHOST_MODES.indexOf(ghostMode) + 1) % GHOST_MODES.length])}
+            onClick={() => onGhostModeChange(nextGhostMode(ghostMode))}
             className="mx-auto flex items-center gap-2 rounded-full border border-zinc-600 bg-zinc-900/80 px-3 py-1.5 pointer-coarse:min-h-11 text-xs text-zinc-300 transition-colors hover:border-cyan-500 hover:text-white"
             aria-label={t("ghost-toggle-aria", { defaultValue: "Change race ghost" })}
           >
@@ -326,7 +352,9 @@ export function NeonDriftwayUI({
               ? t("ghost-mode-pb", { defaultValue: "Ghost: your best" })
               : ghostMode === 'top'
                 ? t("ghost-mode-top", { defaultValue: "Ghost: world #1" })
-                : t("ghost-mode-off", { defaultValue: "Ghost: off" })}
+                : ghostMode === 'friend'
+                  ? t("ghost-mode", { ns: "friend-ghosts", defaultValue: "Ghost: a friend" })
+                  : t("ghost-mode-off", { defaultValue: "Ghost: off" })}
           </button>
 
           <div className="grid gap-3">
@@ -336,7 +364,7 @@ export function NeonDriftwayUI({
               return (
                 <button
                   key={id}
-                  onClick={() => unlocked && onStartLevel(id)}
+                  onClick={() => unlocked && (ghostMode === 'friend' ? openFriendPicker(id) : onStartLevel(id))}
                   disabled={!unlocked}
                   className={`relative text-left p-4 rounded-lg border transition-colors ${unlocked
                     ? 'border-zinc-600 hover:border-cyan-500 bg-zinc-900/80 cursor-pointer'
@@ -364,6 +392,14 @@ export function NeonDriftwayUI({
               );
             })}
           </div>
+
+          <FriendGhostPicker
+            level={friendPickLevel}
+            signedIn={!!session.data}
+            current={rememberedFriend}
+            onChoose={chooseFriend}
+            onClose={() => setFriendPickLevel(null)}
+          />
 
           <p className="text-[10px] sm:text-xs text-zinc-600 text-center">
             {t("unlock-hint", { defaultValue: "Drive 1,500m on a level to complete it and unlock the next" })}
@@ -397,14 +433,14 @@ export function NeonDriftwayUI({
             <div className="text-center">
               <div className="text-xs text-zinc-400 uppercase tracking-wider">{t("score", { defaultValue: "Score" })}</div>
               <div className="text-3xl font-black text-cyan-400 tabular-nums">
-                {runStats.score.toLocaleString()}
+                {fmt.number(runStats.score)}
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-center">
               <div>
                 <div className="text-xs text-zinc-500">{t("distance", { defaultValue: "Distance" })}</div>
-                <div className="text-lg font-bold text-white">{runStats.distance.toLocaleString()}m</div>
+                <div className="text-lg font-bold text-white">{fmt.number(runStats.distance)}m</div>
               </div>
               <div>
                 <div className="text-xs text-zinc-500">{t("time", { defaultValue: "Time" })}</div>
@@ -434,9 +470,10 @@ export function NeonDriftwayUI({
             </Button>
           ) : (
             <p className="text-xs text-green-400 text-center">
-              {scoreSubmitted ? t("score-submitted", { defaultValue: "Score submitted!" }) : t("submitting-score", { defaultValue: "Submitting score…" })}
+              {ranked === false ? null : scoreSubmitted ? t("score-submitted", { defaultValue: "Score submitted!" }) : t("submitting-score", { defaultValue: "Submitting score…" })}
             </p>
           )}
+          <AssistedNotRanked ranked={ranked} />
 
           <div className="flex gap-2">
             <Button
@@ -465,7 +502,7 @@ export function NeonDriftwayUI({
                 {leaderboard.slice(0, 10).map((e, i) => (
                   <div key={`${e.username}-${i}`} className="flex justify-between text-xs">
                     <span className="text-zinc-400">#{i + 1} {e.username}</span>
-                    <span className="text-cyan-300 font-bold tabular-nums">{e.highScore.toLocaleString()}</span>
+                    <span className="text-cyan-300 font-bold tabular-nums">{fmt.number(e.highScore)}</span>
                   </div>
                 ))}
               </div>
@@ -491,14 +528,14 @@ export function NeonDriftwayUI({
             <div className="text-center">
               <div className="text-xs text-zinc-400 uppercase tracking-wider">{t("score", { defaultValue: "Score" })}</div>
               <div className="text-3xl font-black text-cyan-400 tabular-nums">
-                {runStats.score.toLocaleString()}
+                {fmt.number(runStats.score)}
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-center">
               <div>
                 <div className="text-xs text-zinc-500">{t("distance", { defaultValue: "Distance" })}</div>
-                <div className="text-lg font-bold text-white">{runStats.distance.toLocaleString()}m</div>
+                <div className="text-lg font-bold text-white">{fmt.number(runStats.distance)}m</div>
               </div>
               <div>
                 <div className="text-xs text-zinc-500">{t("time", { defaultValue: "Time" })}</div>
@@ -521,9 +558,10 @@ export function NeonDriftwayUI({
 
           {session.data && (
             <p className="text-xs text-green-400 text-center">
-              {scoreSubmitted ? t("score-submitted", { defaultValue: "Score submitted!" }) : t("submitting-score", { defaultValue: "Submitting score…" })}
+              {ranked === false ? null : scoreSubmitted ? t("score-submitted", { defaultValue: "Score submitted!" }) : t("submitting-score", { defaultValue: "Submitting score…" })}
             </p>
           )}
+          <AssistedNotRanked ranked={ranked} />
 
           <div className="flex gap-2">
             <Button

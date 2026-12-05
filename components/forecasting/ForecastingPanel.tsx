@@ -150,7 +150,7 @@ function CalibrationCard() {
       );
   }, []);
   return (
-    <section className="rounded-site p-5 flex flex-col gap-3">
+    <section className="py-5 flex flex-col gap-3">
       <h2 className="site-section-label">
         {t(
           'calibration',
@@ -298,7 +298,7 @@ function SeasonCard({
         null,
     );
   return (
-    <section className="rounded-site p-5 flex flex-col gap-3">
+    <section className="py-5 flex flex-col gap-3">
       <h2 className="site-section-label">
         {t(
           'season',
@@ -340,7 +340,9 @@ function SeasonCard({
             {t(
               'season-meta',
               {
-                defaultValue:
+                count: Number(board
+                    .season
+                    .marketCount), defaultValue_one: '{{title}}: {{resolved}} of {{total}} market resolved. Points only, no coins.', defaultValue:
                   '{{title}}: {{resolved}} of {{total}} markets resolved. Points only, no coins.',
                 title:
                   board
@@ -396,13 +398,15 @@ function SeasonCard({
                         1}
                     </span>
                     <span className="flex-1 min-w-0 truncate">
-                      {r
-                        .user
-                        ?.name ??
-                        r
+                      <bdi>
+                        {r
                           .user
-                          ?.handle ??
-                        ''}
+                          ?.name ??
+                          r
+                            .user
+                            ?.handle ??
+                          ''}
+                      </bdi>
                     </span>
                     <span className="text-xs text-site-text-muted tabular-nums">
                       {t(

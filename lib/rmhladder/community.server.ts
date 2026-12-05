@@ -1,3 +1,4 @@
+import { notice } from '@/lib/notifications/notice-keys';
 import { prisma } from '@/lib/prisma.server';
 import { createNotification } from '@/lib/notifications.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -5,6 +6,7 @@ import { normalizeCompanyName } from './normalize';
 import { MAX_REPORTS_PER_COMPANY, REFERRAL_MAX_OPEN_OFFERS, REFERRAL_MAX_PENDING_REQUESTS } from './community';
 import { type createInterviewReportSchema, type createOfferSchema } from './community-schema';
 import type { z } from 'zod';
+import { catalogCompanyWhere } from './own-jobs';
 
 export type Result<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
 const fail = (status: number, error: string): { ok: false; status: number; error: string } => ({
@@ -171,7 +173,7 @@ export async function createRequest(
       type: 'SYSTEM',
       entityType: 'referral',
       entityId: request.id,
-      preview: `New referral request for ${offer.companyName}`,
+      preview: notice('referral-request-new', { company: offer.companyName }),
       link: '/rmhladder/referrals',
       dedupeUnread: true,
     });
@@ -247,8 +249,8 @@ export async function respondToRequest(
     entityId: requestId,
     preview:
       action === 'accept'
-        ? `Your referral request for ${request.offer.companyName} was accepted`
-        : `Your referral request for ${request.offer.companyName} was passed on`,
+        ? notice('referral-request-accepted', { company: request.offer.companyName })
+        : notice('referral-request-passed', { company: request.offer.companyName }),
     link: '/rmhladder/referrals',
   });
   return { ok: true, value: { status } };
@@ -257,7 +259,8 @@ export async function respondToRequest(
 /* ── F8 · interview reports ──────────────────────────────────────────────── */
 
 export async function listInterviewReports(companyId: string) {
-  const where = { companyId, status: 'visible' };
+  // Reports hang from catalogue companies only: a member's own company has none, and none is ever listed for it.
+  const where = { companyId, status: 'visible', company: catalogCompanyWhere() };
   const [reports, agg] = await Promise.all([
     prisma.ladderInterviewReport.findMany({
       where,
@@ -291,8 +294,9 @@ export async function createInterviewReport(
   userId: string,
   input: z.infer<typeof createInterviewReportSchema>,
 ): Promise<Result<{ id: string }>> {
-  const company = await prisma.ladderCompany.findUnique({
-    where: { id: input.companyId },
+  // An own company ("a job found elsewhere") is not a company anyone can report on: it is "not found".
+  const company = await prisma.ladderCompany.findFirst({
+    where: { id: input.companyId, ...catalogCompanyWhere() },
     select: { id: true },
   });
   if (!company) return fail(404, 'Company not found.');

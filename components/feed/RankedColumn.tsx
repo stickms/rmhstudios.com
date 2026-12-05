@@ -1,7 +1,12 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useEffect, useState, useCallback, useRef } from'react';
 import { useTranslation } from'react-i18next';
+import { tierName } from '@/components/feed/tier-names';
+import { useQueryClient } from '@tanstack/react-query';
+import { RankedStanding, RANKED_STANDING_QUERY_KEY } from './RankedStanding';
 import { Swords, Trophy, Check, X, Flag } from'lucide-react';
 import { Button } from'@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { EmptyState } from'@/components/ui/empty-state';
 import { Spinner } from'@/components/ui/spinner';
 import { toast } from '@/lib/toast';
@@ -11,7 +16,6 @@ import { HandleInput } from'./HandleInput';
 import { ColumnHeader } from'./ColumnHeader';
 import type { RankTier } from'@/lib/ranked/tiers';
 import { api } from'@/lib/contract/client';
-import { serverError } from'@/lib/http';
 import {
  actOnRankedChallengeApi,
  createRankedChallengeApi,
@@ -20,7 +24,7 @@ import {
  type RankedChallengeAction,
 } from'@/lib/ranked/ranked.contract';
 import { useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 interface Rating {
  game: string;
@@ -50,10 +54,9 @@ interface LbRow {
  user: { id: string; name: string | null; handle: string | null; image: string | null };
 }
 
-const fmt = (n: number) => n.toLocaleString();
-
 /** Small colored pill for a ranked tier (Bronze → Master). */
 function TierBadge({ tier }: { tier?: RankTier }) {
+ const { t } = useTranslation('ranked-standing');
  if (!tier) return null;
  return (
  <span
@@ -64,7 +67,7 @@ function TierBadge({ tier }: { tier?: RankTier }) {
  border: `1px solid ${tier.color}40`,
  }}
  >
- {tier.label}
+ {tierName(t, tier.key, tier.label)}
  </span>
  );
 }
@@ -83,7 +86,7 @@ export function RankedColumn({
  incoming: ChallengeRow[];
  outgoing: ChallengeRow[];
  } | null;
-} = {}) {
+} = {}) { const fmt = useLocaleFormat().number; 
  // Seed from the loader when provided so the page paints immediately.
  const seeded = useRef(initialData !== undefined && initialData !== null);
  const [games, setGames] = useState<GameDef[]>(initialData?.games ?? []);
@@ -95,6 +98,8 @@ export function RankedColumn({
  const [busy, setBusy] = useState<string | null>(null);
 
  const { t } = useTranslation('feed');
+ const refusalText = useRefusalText();
+ const queryClient = useQueryClient();
 
  // Challenge form
  const [game, setGame] = useState(initialData?.games?.[0]?.id ??'');
@@ -173,7 +178,7 @@ export function RankedColumn({
  body: { game, opponent: opponent.trim().replace(/^@/,'') },
  });
  } catch (e) {
- setFormMsg(serverError(e) ?? t('could-not-send', { defaultValue:'Could not send'}));
+ setFormMsg(refusalText.maybe(e) ?? t('could-not-send', { defaultValue:'Could not send'}));
  return;
  }
  setOpponent('');
@@ -191,10 +196,12 @@ export function RankedColumn({
  try {
  await api(actOnRankedChallengeApi, { params: { id }, body });
  } catch (e) {
- const message = serverError(e);
+ const message = refusalText.maybe(e);
  if (message) toast.error(message);
  return;
  }
+ // A reported result moves ratings and places: read the standing again.
+ if (body.action ==='report') void queryClient.invalidateQueries({ queryKey: RANKED_STANDING_QUERY_KEY });
  await load();
  } finally {
  setBusy(null);
@@ -203,11 +210,15 @@ export function RankedColumn({
 
  const nameOf = (id: string) => games.find((g) => g.id === id)?.name ?? id;
 
+ // The column's own title is there from the first frame; only its body waits.
  if (loading) {
  return (
+ <>
+ {!hideHeader && <ColumnHeader icon={Swords} title={t('ranked', { defaultValue:'Ranked'})} />}
  <div className="flex justify-center px-4 pt-4 pb-12">
  <Spinner />
  </div>
+ </>
  );
  }
 
@@ -219,7 +230,7 @@ export function RankedColumn({
  {signedIn && (
  <>
  {/* Issue a challenge */}
- <section className={`rounded-site p-5`}>
+ <section className={`py-5`}>
  <h2 id="ranked-challenge-heading"className="site-section-label mb-3">
  {t('challenge-a-player', { defaultValue:'Challenge a player'})}
  </h2>
@@ -237,7 +248,7 @@ export function RankedColumn({
  ))}
  </Select>
  <div className="flex-1">
- <HandleInput
+ <HandleInput aria-label={t('field-handle', { defaultValue: 'Handle' })}
  value={opponent}
  onChange={setOpponent}
  placeholder={t('handle-placeholder', { defaultValue:'@handle'})}
@@ -263,11 +274,11 @@ export function RankedColumn({
  <h2 className="site-section-label mb-3">
  {t('challenges-for-you', { defaultValue:'Challenges for you'})}
  </h2>
- <div className="space-y-2">
+ <div>
  {incoming.map((c) => (
  <div
  key={c.id}
- className={`flex items-center gap-2 rounded-site px-3 py-3`}
+ className={`flex items-center gap-2 rule-row py-3`}
  >
  <UserAvatar user={c.user} />
  <div className="min-w-0 flex-1">
@@ -291,16 +302,14 @@ export function RankedColumn({
  <Check className="h-3.5 w-3.5"aria-hidden />{''}
  {t('accept', { defaultValue:'Accept'})}
  </Button>
- <Button
- size="sm"
- variant="ghost"
+ <IconButton
+ icon={X}
+ size="icon-sm"
  disabled={busy !== null}
  onClick={() => act(c.id, { action:'decline'}, `a:${c.id}`)}
  className="text-site-text-muted hover:text-site-danger"
- aria-label={t('decline-challenge', { defaultValue:'Decline challenge'})}
- >
- <X className="h-3.5 w-3.5"aria-hidden />
- </Button>
+ label={t('decline-challenge', { defaultValue:'Decline challenge'})}
+ />
  </div>
  ) : (
  <ReportButtons id={c.id} busy={busy} act={act} />
@@ -317,11 +326,11 @@ export function RankedColumn({
  <h2 className="site-section-label mb-3">
  {t('your-challenges', { defaultValue:'Your challenges'})}
  </h2>
- <div className="space-y-2">
+ <div>
  {outgoing.map((c) => (
  <div
  key={c.id}
- className={`flex items-center gap-2 rounded-site px-3 py-3`}
+ className={`flex items-center gap-2 rule-row py-3`}
  >
  <UserAvatar user={c.user} />
  <div className="min-w-0 flex-1">
@@ -347,11 +356,11 @@ export function RankedColumn({
  <h2 className="site-section-label mb-3">
  {t('your-ratings', { defaultValue:'Your ratings'})}
  </h2>
- <div className="space-y-2">
+ <div>
  {ratings.map((r) => (
  <div
  key={r.game}
- className={`flex items-center justify-between gap-2 rounded-site px-3 py-3`}
+ className={`flex items-center justify-between gap-2 rule-row py-3`}
  >
  <span className="flex min-w-0 items-center gap-2">
  <span className="truncate text-sm font-medium text-site-text">
@@ -370,6 +379,8 @@ export function RankedColumn({
  )}
  </>
  )}
+
+ <RankedStanding signedIn={signedIn} />
 
  {/* Leaderboard */}
  <section>
@@ -397,11 +408,11 @@ export function RankedColumn({
  ) : lb.length === 0 ? (
  <EmptyState className={lbArrival} icon={Trophy} title={t('no-ranked-players', { defaultValue:'No ranked players yet.'})} />
  ) : (
- <div className={cn('space-y-2', lbArrival)}>
+ <div className={lbArrival}>
  {lb.map((row) => (
  <div
  key={row.user.id}
- className={`flex items-center gap-3 rounded-site px-3 py-3`}
+ className={`flex items-center gap-3 rule-row py-3`}
  >
  <span className="w-5 text-center text-xs font-semibold text-site-text-muted">
  {row.rank}

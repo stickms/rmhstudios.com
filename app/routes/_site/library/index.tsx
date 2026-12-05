@@ -7,10 +7,10 @@
  * shows its DeepSeek-generated title + description and links to the custom
  * book-flip reader at /library/$slug.
  *
- * Admins can flip on an edit mode to reorder, edit, curate, hide or delete books
- * and to migrate the bundled catalog into object storage.
+ * Admins can flip on an edit mode to reorder, edit, curate, hide or delete books.
  */
 
+import { Cells } from '@/components/ui/rules';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { buildCanonical, buildMeta } from '@/lib/seo';
@@ -18,14 +18,12 @@ import { runLiquidOpen, liquidVTName } from '@/lib/view-transition';
 import { createServerFn } from '@tanstack/react-start';
 import {
   BookOpen,
-  CloudUpload,
   Disc3,
   FileText,
   LayoutGrid,
   Highlighter,
   ListVideo,
   Newspaper,
-  Rotate3d,
   Upload,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -45,6 +43,7 @@ import { PlaylistsColumn } from '@/components/feed/PlaylistsColumn';
 import { LibraryBlogRow } from '@/components/library/LibraryBlogRow';
 import { BookLeaves } from '@/components/library/BookLeaves';
 import { LibraryReadingMount } from '@/components/reading/LibraryReadingMount';
+import { ContinueReading } from '@/components/library/ContinueReading';
 import { MyReadingView } from '@/components/reading/MyReadingView';
 import { parseReadingTab, type ReadingTab } from '@/lib/reading/tabs';
 import { LibraryRevealProvider, useReveal } from '@/components/library/LibraryReveal';
@@ -54,7 +53,6 @@ import { useSession } from '@/components/Providers';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { suppressNextScrollReset } from '@/hooks/useScrollRestoration';
 import { UploadModal } from '@/components/library/UploadModal';
-import { Book3DViewer } from '@/components/library/Book3DViewer';
 import { BookContextMenu, LibraryEditModal } from '@/components/library/LibraryEditControls';
 import { useContextMenu } from '@/components/library/LibraryContextMenu';
 import { LibraryCollections } from '@/components/library/LibraryCollections';
@@ -67,9 +65,10 @@ import { api } from '@/lib/contract/client';
 import { listLibraryCollectionsApi } from '@/lib/library/collections.contract';
 import {
   adminLibraryListApi,
-  adminLibraryMigrateApi,
   adminLibraryReorderApi,
 } from '@/lib/library/admin-library.contract';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { orFallback } from '@/lib/errors/settle';
 
 const fetchBooks = createServerFn({ method: 'GET' }).handler(async () => ({
   books: await listAllBooks(),
@@ -179,6 +178,7 @@ function Library() {
   const [view, setActiveView] = useState<LibraryView>(routeView);
   const [hasFiltered, setHasFiltered] = useState(false);
   const reducedMotion = useReducedMotion();
+  // Flyover (26): the shelves arrive with the loader's data, so the page has ended once it has hydrated.
 
   useEffect(() => setActiveView(routeView), [routeView]);
 
@@ -316,9 +316,6 @@ function Library() {
   const [query, setQuery] = useState('');
   const [uploadOpen, setUploadOpen] = useState(false);
   const [editing, setEditing] = useState<LibraryBook | null>(null);
-  // The book currently being turned over in the 3D viewer, if any.
-  const [inspecting, setInspecting] = useState<LibraryBook | null>(null);
-  const [migrating, setMigrating] = useState(false);
 
   // Admins load the full list (including hidden books) so they can manage
   // everything via the per-item right-click menu; everyone else mirrors the
@@ -326,13 +323,13 @@ function Library() {
   const refresh = useMemo(
     () => async () => {
       if (isAdmin) {
-        const data = await api(adminLibraryListApi).catch(() => null);
+        const data = await orFallback(api(adminLibraryListApi), null, { source: 'route:library-admin' });
         if (data?.books) {
           setBooks(data.books);
           return;
         }
       }
-      const data = await fetchBooks().catch(() => null);
+      const data = await orFallback(fetchBooks(), null, { source: 'route:library-books' });
       if (data?.books) setBooks(data.books);
     },
     [isAdmin],
@@ -348,7 +345,9 @@ function Library() {
   // can hide books that already live in a collection, and stay in sync after edits.
   const refreshCollections = useMemo(
     () => async () => {
-      const data = await api(listLibraryCollectionsApi, { retries: 0 }).catch(() => null);
+      const data = await orFallback(api(listLibraryCollectionsApi, { retries: 0 }), null, {
+        source: 'route:library-collections',
+      });
       if (data?.collections) setCollections(data.collections);
     },
     [],
@@ -423,28 +422,6 @@ function Library() {
     commitOrder(section, next);
   }
 
-  async function runMigration() {
-    setMigrating(true);
-    const summary = await api(adminLibraryMigrateApi).catch(() => null);
-    setMigrating(false);
-    if (summary) {
-      const base = t('migrate-done', {
-        migrated: summary.migrated,
-        skipped: summary.skipped,
-        failed: summary.failed,
-        defaultValue: 'Migrated {{migrated}}, skipped {{skipped}}, failed {{failed}}.',
-      });
-      const reasons =
-        Array.isArray(summary.errors) && summary.errors.length
-          ? `\n\n${summary.errors.join('\n')}`
-          : '';
-      window.alert(base + reasons);
-      void refresh();
-    }
-  }
-
-  const hasUnmigrated = useMemo(() => books.some((b) => !b.id), [books]);
-
   return (
     <>
       <VibeStyles />
@@ -460,9 +437,7 @@ function Library() {
           // The page's one control, in the shared header's action slot. It used to
           // sit in a bespoke `.lib-head` bar above a full-width hero slab; the bar
           // and the hero are gone so this page opens exactly like every other one.
-          // The playground, the explorer and the shelves below are untouched — and
-          // so is the per-book 3D inspect button, which is where turning a volume
-          // over with the phone lives now.
+          // The playground, the explorer and the shelves below are untouched.
           //
           // The shared `Button`, labelled at every width. It was a bespoke
           // `.lib-upload__open` pill whose label collapsed below 640px, which left
@@ -475,7 +450,11 @@ function Library() {
           ) : undefined
         }
       >
-        <div className="vibe-screen lib lib--glass-playground">
+        <div
+          className="vibe-screen lib lib--glass-playground"
+          data-flyover-surface="reading"
+         
+        >
           {/* The strip sits OUTSIDE `.lib-playground`. The playground is the 3D
               stage for the shelf — it owns the perspective, the orbit handlers and
               its own `--lib-gutter` inset — and page chrome inside it inherited
@@ -539,6 +518,8 @@ function Library() {
             }
           />
 
+          {shows('books') ? <ContinueReading /> : null}
+
           {shows('books') ? <LibraryReadingMount /> : null}
 
           {shows('reading') ? <MyReadingView tab={readingTab} /> : null}
@@ -546,28 +527,6 @@ function Library() {
           <div className="lib-playground" data-library-layout="shelves" ref={playgroundRef}>
             <LibraryRevealProvider instant={hasFiltered}>
               {shows('reads') && <LibraryBlogRow posts={blogPosts} query={query} />}
-
-              {shows('books') && isAdmin && hasUnmigrated && (
-                <div className="lib-edit__migrate">
-                  <span>
-                    {t('migrate-prompt', {
-                      defaultValue:
-                        'Some books are still bundled on disk. Move them to object storage to manage them.',
-                    })}
-                  </span>
-                  <button
-                    type="button"
-                    className="lib-upload__btn lib-upload__btn--primary"
-                    onClick={runMigration}
-                    disabled={migrating}
-                  >
-                    <CloudUpload size={14} aria-hidden="true" />
-                    {migrating
-                      ? t('migrate-running', { defaultValue: 'Migrating…' })
-                      : t('migrate-button', { defaultValue: 'Migrate to S3' })}
-                  </button>
-                </div>
-              )}
 
               {shows('albums') && <LibraryAlbums albums={albums} query={query} isAdmin={isAdmin} />}
 
@@ -584,7 +543,7 @@ function Library() {
               )}
 
               {shows('playlists') && (
-                <section className="lib__section lib__section--catalog lib__section--playlists relative lib-section-shell">
+                <section className="lib__section lib__section--catalog lib__section--playlists relative lib-section-shell rule-section">
                   <div className="lib__section-head">
                     <h2 className="lib__section-title">
                       {t('section-playlists', { defaultValue: 'Playlists' })}
@@ -593,7 +552,7 @@ function Library() {
                       <span className="lib__section-count">
                         {t('playlist-count', {
                           count: playlists.length,
-                          defaultValue: '{{count}} playlists',
+                          defaultValue_one: '{{count}} playlist', defaultValue: '{{count}} playlists',
                         })}
                       </span>
                     )}
@@ -639,7 +598,6 @@ function Library() {
                       books={curated}
                       isAdmin={isAdmin}
                       onEdit={setEditing}
-                      onInspect={setInspecting}
                       onMove={(book, dir) => move(curated, book, dir)}
                       onReorder={(draggedId, targetId) =>
                         reorderWithin(curated, draggedId, targetId)
@@ -651,7 +609,6 @@ function Library() {
                       books={community}
                       isAdmin={isAdmin}
                       onEdit={setEditing}
-                      onInspect={setInspecting}
                       onMove={(book, dir) => move(community, book, dir)}
                       onReorder={(draggedId, targetId) =>
                         reorderWithin(community, draggedId, targetId)
@@ -678,7 +635,6 @@ function Library() {
         {editing && (
           <LibraryEditModal book={editing} onClose={() => setEditing(null)} onSaved={refresh} />
         )}
-        {inspecting && <Book3DViewer book={inspecting} onClose={() => setInspecting(null)} />}
       </PageLayout>
     </>
   );
@@ -701,7 +657,6 @@ function Section({
   books,
   isAdmin,
   onEdit,
-  onInspect,
   onMove,
   onReorder,
   onChanged,
@@ -711,7 +666,6 @@ function Section({
   books: LibraryBook[];
   isAdmin: boolean;
   onEdit: (book: LibraryBook) => void;
-  onInspect: (book: LibraryBook) => void;
   onMove: (book: LibraryBook, dir: -1 | 1) => void;
   onReorder: (draggedId: string, targetId: string) => void;
   onChanged: () => void;
@@ -748,14 +702,14 @@ function Section({
       : undefined;
 
   return (
-    <section className="lib__section lib__section--catalog relative lib-section-shell">
+    <section className="lib__section lib__section--catalog relative lib-section-shell rule-section">
       <div className="lib__section-head">
         <h2 className="lib__section-title">{title}</h2>
         <span className="lib__section-count">
-          {t('book-count', { count: books.length, defaultValue: '{{count}} books' })}
+          {t('book-count', { count: books.length, defaultValue_one: '{{count}} book', defaultValue: '{{count}} books' })}
         </span>
       </div>
-      <div className="lib__shelf lib__shelf--catalog" role="list">
+      <Cells columns={3} className="lib-cells">
         {books.map((book) => {
           const managedIdx = managed.findIndex((b) => b.id === book.id);
           return (
@@ -768,13 +722,12 @@ function Section({
               canMoveDown={managedIdx >= 0 && managedIdx < managed.length - 1}
               onMove={(dir) => onMove(book, dir)}
               onEdit={() => onEdit(book)}
-              onInspect={() => onInspect(book)}
               onChanged={onChanged}
               dnd={dndFor(book)}
             />
           );
         })}
-      </div>
+      </Cells>
     </section>
   );
 }
@@ -787,10 +740,11 @@ function BookSpine({
   canMoveDown,
   onMove,
   onEdit,
-  onInspect,
   onChanged,
   dnd,
+  ...rest
 }: {
+  'data-last-row'?: string;
   book: LibraryBook;
   isAdmin: boolean;
   showAttribution?: boolean;
@@ -798,10 +752,9 @@ function BookSpine({
   canMoveDown: boolean;
   onMove: (dir: -1 | 1) => void;
   onEdit: () => void;
-  onInspect: () => void;
   onChanged: () => void;
   dnd?: BookDnd;
-}) {
+}) { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('library');
   const revealRef = useReveal();
   const menu = useContextMenu();
@@ -813,7 +766,7 @@ function BookSpine({
   const uploader = book.uploadedBy?.handle
     ? `@${book.uploadedBy.handle}`
     : (book.uploadedBy?.name ?? null);
-  const date = book.createdAt ? new Date(book.createdAt).toLocaleDateString() : null;
+  const date = book.createdAt ? fmt.date(new Date(book.createdAt)) : null;
 
   const wrapClass = [
     'lib-book__wrap',
@@ -828,10 +781,10 @@ function BookSpine({
     .join(' ');
 
   return (
-    <div
+    <li
+      {...rest}
       ref={revealRef}
       className={wrapClass}
-      role="listitem"
       draggable={dnd?.draggable}
       onDragStart={dnd?.onDragStart}
       onDragEnter={dnd?.onDragEnter}
@@ -844,8 +797,7 @@ function BookSpine({
       <Link
         to="/library/$slug"
         params={{ slug: book.slug }}
-        className="lib-book surface-press lib-orbit-card"
-        data-library-orbit=""
+        className="lib-book"
         style={style}
         draggable={dnd?.draggable ? false : undefined}
         // §5.48: the book cover liquidly expands into the reader's hero stage.
@@ -871,14 +823,14 @@ function BookSpine({
                 fit="cover"
                 width={380}
                 sizes="(max-width: 560px) 148px, 184px"
+                // Lazy images inside the cover's preserve-3d / will-change layer never
+                // intersect on iOS Safari, so mobile covers stayed blank.
+                loading="eager"
                 className="absolute inset-0 z-0 h-full w-full rounded-[3px_6px_6px_3px]"
                 imgClassName="h-full w-full object-top"
               />
             ) : (
               <span className="lib-book__title">{book.title}</span>
-            )}
-            {book.pages > 0 && (
-              <span className="lib-book__pages-badge">{book.pages.toLocaleString()} pp</span>
             )}
             {!book.coverUrl && <span className="lib-book__mark">RMH</span>}
             {book.reported && isAdmin && (
@@ -896,7 +848,7 @@ function BookSpine({
             <span>
               <FileText size={12} aria-hidden="true" />
               {book.pages > 0
-                ? t('page-count', { count: book.pages, defaultValue: '{{count}} pages' })
+                ? t('page-count', { count: book.pages, defaultValue_one: '{{count}} page', defaultValue: '{{count}} pages' })
                 : book.format.toUpperCase()}
             </span>
             <span>{book.format.toUpperCase()}</span>
@@ -917,17 +869,6 @@ function BookSpine({
           )}
         </div>
       </Link>
-      {/* A sibling of the Link, not a child: a button inside an anchor is
-          invalid, and this has to be reachable on a phone where the card's own
-          hover 3D never fires. */}
-      <button
-        type="button"
-        className="lib-book__inspect"
-        onClick={onInspect}
-        aria-label={t('book3d-open', { title: book.title, defaultValue: 'View {{title}} in 3D' })}
-      >
-        <Rotate3d size={15} aria-hidden="true" />
-      </button>
       {isAdmin && (
         <BookContextMenu
           book={book}
@@ -940,6 +881,6 @@ function BookSpine({
           onChanged={onChanged}
         />
       )}
-    </div>
+    </li>
   );
 }

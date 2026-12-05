@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { apiJson } from '@/lib/rmhladder/community-client';
@@ -117,7 +117,7 @@ export function RoommateMatch({
     !isSignedIn
   ) {
     return (
-      <section className="mt-4 rounded-site p-5">
+      <section className="mt-4 py-5">
         {
           heading
         }
@@ -157,8 +157,14 @@ export function RoommateMatch({
   if (
     isLoading
   )
+    // The section the answer lands in (every match the page asks for applies, bar a listing gone inactive): its
+    // heading, a line for the score or the prompt and the quiz button's slot.
     return (
-      <Skeleton className="mt-4 h-24 w-full" />
+      <section className="mt-4 py-5" aria-busy="true">
+        {heading}
+        <SkeletonText variant="t-body" widths={['85%']} />
+        <Skeleton aria-hidden className="mt-3 h-11 w-36" />
+      </section>
     );
   if (
     !data ||
@@ -170,7 +176,7 @@ export function RoommateMatch({
   return (
     <section
       className={cn(
-        'mt-4 rounded-site p-5',
+        'mt-4 py-5',
         arrival,
       )}
     >
@@ -589,7 +595,7 @@ function Quiz({
 
   return (
     <form
-      className="mt-3 space-y-3 rounded-site p-5"
+      className="mt-3 space-y-3 py-5"
       onSubmit={(
         e,
       ) => {

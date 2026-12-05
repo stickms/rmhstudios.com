@@ -3,6 +3,7 @@
  * media is bulk-uploaded. Admin-gated by the parent /_site/admin route.
  */
 
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useEffect, useState } from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Images, Plus, Video } from 'lucide-react';
@@ -13,12 +14,12 @@ import { PageLayout } from '@/components/feed/PageLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import { adminAlbumCreate, adminAlbumsList } from '@/lib/admin/albums.contract';
+import { orFallback } from '@/lib/errors/settle';
 
 export const Route = createFileRoute('/_site/admin/albums/')({
   head: () => ({ meta: [{ title: 'Library Albums | Admin' }] }),
@@ -37,6 +38,7 @@ type AdminAlbum = {
 
 function AdminAlbumsPage() {
   const { t } = useTranslation('admin');
+  const refusalText = useRefusalText();
   const navigate = useNavigate();
   const [albums, setAlbums] = useState<AdminAlbum[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,7 +49,7 @@ function AdminAlbumsPage() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const data = await api(adminAlbumsList).catch(() => null);
+      const data = await orFallback(api(adminAlbumsList), null, { source: 'route:admin-albums' });
       if (active && data?.albums) setAlbums(data.albums as AdminAlbum[]);
       if (active) setLoading(false);
     })();
@@ -64,7 +66,7 @@ function AdminAlbumsPage() {
     try {
       const data = await api(adminAlbumCreate, { body: { title: trimmed } }).catch((e: unknown) => {
         throw new Error(
-          serverError(e) || t('album-create-failed', { defaultValue: 'Failed to create album' }),
+          refusalText.maybe(e) || t('album-create-failed', { defaultValue: 'Failed to create album' }),
         );
       });
       toast.success(
@@ -100,7 +102,7 @@ function AdminAlbumsPage() {
       <AdminBody>
         {/* Create — a singular action panel gets the L2 glass pane. */}
         <form onSubmit={createAlbum} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Input
+          <Input aria-label={t('field-new-album-title', { defaultValue: 'New album title' })}
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -114,9 +116,21 @@ function AdminAlbumsPage() {
         </form>
 
         {loading ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="aspect-4/3 rounded-site" />
+          // Six cards (whole rows at two and three columns), each the real card's cover and its three caption lines.
+          <div
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+            role="status"
+            aria-label={t('albums-loading', { defaultValue: 'Loading albums' })}
+          >
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} aria-hidden className="flex min-w-0 flex-col">
+                <Skeleton className="aspect-4/3 w-full rounded-site" />
+                <div className="flex flex-col gap-1 py-2">
+                  <SkeletonText variant="t-body" widths={['70%']} />
+                  <SkeletonText variant="t-meta" widths={['85%']} />
+                  <SkeletonText variant="t-meta" widths={['40%']} />
+                </div>
+              </div>
             ))}
           </div>
         ) : albums.length === 0 ? (

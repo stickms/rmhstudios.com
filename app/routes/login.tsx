@@ -10,7 +10,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { authClient } from '@/lib/auth-client';
 import { useSession } from '@/components/Providers';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, type ComponentType } from 'react';
 import {
   DiscordIcon,
   GithubIcon,
@@ -21,17 +21,21 @@ import {
   XIcon,
 } from '@/components/ui/brand-icons';
 import type { SignInProviderId } from '@/lib/auth/providers';
-import { getSignInProviders } from '@/lib/auth/sign-in-providers.functions';
+import { balanceProviderRows } from '@/lib/auth/provider-rows';
+import { getLoginConfig } from '@/lib/auth/sign-in-providers.functions';
+import { CAPTCHA_HEADER } from '@/lib/auth/turnstile';
 import { safeInternalPath } from '@/lib/auth/redirect';
 import { Mail, Lock, User, Camera, Fingerprint, Loader2, ArrowLeft } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { ImageCropModal } from '@/components/feed/ImageCropModal';
+import { TwoFactorSetup } from '@/components/settings/TwoFactorSetup';
+import { Switch } from '@/components/ui/switch';
+import { TurnstileWidget, type TurnstileHandle } from '@/components/site/TurnstileWidget';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { CookieConsent } from '@/components/site/CookieConsent';
 import { cn } from '@/lib/utils';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { api } from '@/lib/contract/client';
 import { uploadAvatarApi } from '@/lib/profile.contract';
 import { useArrival } from '@/components/ui/arrive';
@@ -51,7 +55,7 @@ export const Route = createFileRoute('/login')({
   }),
   // Which provider buttons to draw depends on which providers this deploy has
   // credentials for (lib/auth/provider-config.server.ts).
-  loader: () => getSignInProviders(),
+  loader: () => getLoginConfig(),
   component: LoginPage,
 });
 
@@ -59,10 +63,12 @@ export const Route = createFileRoute('/login')({
 type Pending = 'passkey' | SignInProviderId | 'email' | null;
 
 function LoginPage() {
-  const isCard = useMediaQuery('(min-width: 640px)');
   const { t } = useTranslation('pages');
   const { callbackURL: rawCallback, error: linkError } = Route.useSearch();
-  const enabledProviders = Route.useLoaderData();
+  const { providers: enabledProviders, turnstileSiteKey } = Route.useLoaderData();
+  // Cloudflare Turnstile on sign-up and "Forgot password?", when the server has keys for it (null otherwise).
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstile = useRef<TurnstileHandle>(null);
 
   const [callbackURL, setCallbackURL] = useState(() => safeInternalPath(rawCallback));
 
@@ -80,19 +86,43 @@ function LoginPage() {
   }, [rawCallback]);
 
   const { data: session, isPending } = useSession();
-  const arrival = useArrival(!(isPending || session?.user));
+  // Right after an email sign-up the page stays (signed in) to offer two-step verification once: `hold` from the
+  // moment the code is sent until the answer is known, then `offer` or `setup`. Optional; "Not now" moves on.
+  const [offer2fa, setOffer2fa] = useState<'hold' | 'offer' | 'setup' | null>(null);
+  const forwarding = (isPending || !!session?.user) && offer2fa === null;
+  const arrival = useArrival(!forwarding);
 
   useEffect(() => {
-    if (!isPending && session?.user) {
+    if (!isPending && session?.user && offer2fa === null) {
       window.location.href = callbackURL;
     }
-  }, [isPending, session, callbackURL]);
+  }, [isPending, session, callbackURL, offer2fa]);
+
+  // Two-step verification: a correct password on an account with it on asks for a code next (`backup` when the
+  // person uses one of their backup codes instead of the app).
+  const [twoFactor, setTwoFactor] = useState<{ backup: boolean } | null>(null);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [trustDevice, setTrustDevice] = useState(false);
+  const [verifyingTwoFactor, setVerifyingTwoFactor] = useState(false);
 
   const [isSignUp, setIsSignUp] = useState(false);
   // Progressive disclosure: on sign-in the email form is hidden behind a button
   // so the first view is just passkey + providers. Sign-up shows it outright.
   const [showEmail, setShowEmail] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
+
+  // The painting beside the form (components/auth/LoginPainting.tsx) is loaded after hydration instead of imported here:
+  // every route module is part of the client entry, so what this file imports at the top costs every page of the site.
+  const [Painting, setPainting] = useState<ComponentType | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import('@/components/auth/LoginPainting').then((m) => {
+      if (live) setPainting(() => m.LoginPainting);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   const busy = pending !== null;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -114,6 +144,19 @@ function LoginPage() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // `handleSocial` stays pending on success, on the assumption the page is about
+  // to unload. If the reader presses Back from the provider, the browser restores
+  // this page from its back/forward cache with the React state intact, so the
+  // provider button would spin forever. A restored page means the redirect was
+  // abandoned: unlock it.
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setPending(null);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -236,9 +279,13 @@ function LoginPage() {
     }
     setVerifying(true);
     setError(null);
+    const afterSignUp = awaitingEmail.after === 'sign-up';
+    // The code signs the new account in; keep the page here for the two-step offer instead of forwarding.
+    if (afterSignUp) setOffer2fa('hold');
     try {
       const res = await authClient.emailOtp.verifyEmail({ email: awaitingEmail.email, otp: value });
       if (res.error) {
+        if (afterSignUp) setOffer2fa(null);
         setError(
           res.error.code === 'OTP_EXPIRED' || res.error.code === 'TOO_MANY_ATTEMPTS'
             ? t('code-expired', { defaultValue: 'That code has expired. Send a new one.' })
@@ -256,11 +303,28 @@ function LoginPage() {
           // The account is confirmed; the picture is best-effort.
         }
       }
+      if (afterSignUp) {
+        setVerifying(false);
+        setOffer2fa('offer');
+        return;
+      }
       window.location.href = callbackURL;
     } catch {
+      if (afterSignUp) setOffer2fa(null);
       setError(t('generic-error', { defaultValue: 'Something went wrong. Please try again.' }));
       setVerifying(false);
     }
+  };
+
+  /**
+   * The bot-check header for a protected request, or null (and a message) while the check has not finished.
+   * Without Turnstile configured it is an empty set of headers.
+   */
+  const captchaHeaders = (): Record<string, string> | null => {
+    if (!turnstileSiteKey) return {};
+    if (captchaToken) return { [CAPTCHA_HEADER]: captchaToken };
+    setError(t('captcha-wait', { defaultValue: 'Checking your browser. Try again in a moment.' }));
+    return null;
   };
 
   const handleForgotSubmit = async (e: React.FormEvent) => {
@@ -271,9 +335,15 @@ function LoginPage() {
       setError(t('validation-email', { defaultValue: 'Enter a valid email address.' }));
       return;
     }
+    const headers = captchaHeaders();
+    if (!headers) return;
     setSendingReset(true);
     try {
-      const res = await authClient.requestPasswordReset({ email: trimmedEmail, redirectTo: '/reset-password' });
+      const res = await authClient.requestPasswordReset({
+        email: trimmedEmail,
+        redirectTo: '/reset-password',
+        fetchOptions: { headers },
+      });
       if (res.error) {
         setError(res.error.message ?? t('generic-error', { defaultValue: 'Something went wrong. Please try again.' }));
       } else {
@@ -283,6 +353,7 @@ function LoginPage() {
       setError(t('generic-error', { defaultValue: 'Something went wrong. Please try again.' }));
     } finally {
       setSendingReset(false);
+      turnstile.current?.reset();
     }
   };
 
@@ -343,10 +414,14 @@ function LoginPage() {
       return;
     }
 
+    const headers = isSignUp ? captchaHeaders() : {};
+    if (!headers) return;
     setPending('email');
 
     try {
       if (isSignUp) {
+        // Without email confirmation the sign-up signs in at once: hold the page for the two-step offer.
+        setOffer2fa('hold');
         await authClient.signUp.email(
           {
             email,
@@ -357,10 +432,13 @@ function LoginPage() {
             callbackURL: returnHere,
           },
           {
+            headers,
+            onResponse: () => turnstile.current?.reset(),
             onSuccess: async (ctx) => {
               // No session yet means the address has to be confirmed first.
               if (!(ctx.data as { token?: string | null } | null)?.token) {
                 setPending(null);
+                setOffer2fa(null);
                 setAwaitingEmail({ email: email.trim(), after: 'sign-up' });
                 return;
               }
@@ -373,10 +451,12 @@ function LoginPage() {
                   // Account creation succeeded; avatar upload is best-effort.
                 }
               }
-              window.location.href = callbackURL;
+              setPending(null);
+              setOffer2fa('offer');
             },
             onError: (ctx) => {
               setPending(null);
+              setOffer2fa(null);
               setError(ctx.error.message);
             },
           },
@@ -385,7 +465,14 @@ function LoginPage() {
         await authClient.signIn.email(
           { email, password, callbackURL: returnHere },
           {
-            onSuccess: () => {
+            onSuccess: (ctx) => {
+              // Two-step verification is on for this account: the password was right, now the code.
+              if ((ctx.data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) {
+                setPending(null);
+                setTwoFactorCode('');
+                setTwoFactor({ backup: false });
+                return;
+              }
               window.location.href = callbackURL;
             },
             onError: (ctx) => {
@@ -402,11 +489,64 @@ function LoginPage() {
       }
     } catch {
       setPending(null);
+      setOffer2fa(null);
       setError(t('generic-error', { defaultValue: 'Something went wrong. Please try again.' }));
     }
   };
 
-  if (isPending || session?.user) {
+  /** The second step of a password sign-in: a code from the app, or a backup code. */
+  const verifyTwoFactor = async (value: string) => {
+    if (!twoFactor || verifyingTwoFactor) return;
+    const clean = twoFactor.backup ? value.trim() : value.replace(/\D/g, '');
+    if (!twoFactor.backup && !/^\d{6}$/.test(clean)) {
+      setError(t('two-factor-code-format', { defaultValue: 'Enter the 6-digit code from your app.' }));
+      return;
+    }
+    if (twoFactor.backup && clean.length < 10) {
+      setError(t('two-factor-backup-format', { defaultValue: 'Enter one of your backup codes, like abcde-12345.' }));
+      return;
+    }
+    setVerifyingTwoFactor(true);
+    setError(null);
+    try {
+      const res = twoFactor.backup
+        ? await authClient.twoFactor.verifyBackupCode({ code: clean, trustDevice })
+        : await authClient.twoFactor.verifyTotp({ code: clean, trustDevice });
+      if (res.error) {
+        const c = res.error.code;
+        if (c === 'INVALID_TWO_FACTOR_COOKIE' || c === 'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE') {
+          // The challenge is over (ten minutes passed, or five wrong codes): start again from the password.
+          setTwoFactor(null);
+          setPassword('');
+          setError(
+            t('two-factor-restart', {
+              defaultValue: 'That sign-in timed out or had too many wrong codes. Sign in again.',
+            }),
+          );
+        } else if (c === 'ACCOUNT_TEMPORARILY_LOCKED') {
+          setError(t('two-factor-locked', { defaultValue: 'Too many wrong codes. Try again in 15 minutes.' }));
+        } else {
+          setError(
+            twoFactor.backup
+              ? t('two-factor-backup-wrong', { defaultValue: 'That backup code is not right, or it was already used.' })
+              : t('two-factor-sign-in-wrong', { defaultValue: 'That code is not right. Try the newest code in your app.' }),
+          );
+        }
+        setVerifyingTwoFactor(false);
+        return;
+      }
+      window.location.href = callbackURL;
+    } catch {
+      setVerifyingTwoFactor(false);
+      setError(t('generic-error', { defaultValue: 'Something went wrong. Please try again.' }));
+    }
+  };
+
+  const finishSignUp = () => {
+    window.location.href = callbackURL;
+  };
+
+  if (forwarding) {
     return (
       <div className="min-h-dvh flex items-center justify-center">
         <Spinner label={t('loading', { defaultValue: 'Loading…' })} />
@@ -445,9 +585,9 @@ function LoginPage() {
     },
   };
   const providers = enabledProviders.map((id) => ({ id, ...providerButtons[id] }));
-  // Two or three in one row; from four up, rows of four.
-  const providerGrid =
-    providers.length <= 2 ? 'grid-cols-2' : providers.length === 3 ? 'grid-cols-3' : 'grid-cols-4';
+  // Up to four in one row; more are spread evenly (five is three above two), each row centred.
+  const { rows: providerRows, columns: providerColumns } = balanceProviderRows(providers);
+  const providerCellWidth = `calc((100% - ${(providerColumns - 1) * 0.5}rem) / ${providerColumns})`;
 
   // A sign-in or an email link that came back here without finishing.
   const linkNotice = !linkError
@@ -474,12 +614,7 @@ function LoginPage() {
       {isSignUp && (
         <div className="space-y-3">
           <div className="flex flex-col items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              aria-label={t('choose-avatar', { defaultValue: 'Choose a profile picture' })}
-              className="surface-field relative flex size-20 items-center justify-center rounded-full border-dashed hover:border-site-text transition-colors"
-            >
+            <Button variant="default" size="xs" className="rounded-full" onClick={() => fileInputRef.current?.click()}>
               <img
                 src={avatarPreview || '/images/social/default_avatar.png'}
                 alt={t('avatar-preview-alt', { defaultValue: 'Avatar preview' })}
@@ -491,8 +626,8 @@ function LoginPage() {
               <span className="absolute -bottom-0.5 -right-0.5 flex size-7 items-center justify-center rounded-full bg-site-accent text-site-accent-fg">
                 <Camera className="size-3.5" aria-hidden />
               </span>
-            </button>
-            <input
+            </Button>
+            <input aria-label={t('field-avatar-file', { defaultValue: 'Choose an avatar picture' })}
               ref={fileInputRef}
               type="file"
               accept="image/png,image/jpeg,image/gif,image/webp"
@@ -506,7 +641,7 @@ function LoginPage() {
 
           <div className="relative">
             <User className={fieldIcon} aria-hidden />
-            <Input
+            <Input aria-label={t('display-name-placeholder', { defaultValue: 'Display name' })}
               type="text"
               placeholder={t('display-name-placeholder', { defaultValue: 'Display name' })}
               value={displayName}
@@ -521,7 +656,7 @@ function LoginPage() {
 
       <div className="relative">
         <Mail className={fieldIcon} aria-hidden />
-        <Input
+        <Input aria-label={t('email-placeholder', { defaultValue: 'Email address' })}
           type="email"
           placeholder={t('email-placeholder', { defaultValue: 'Email address' })}
           value={email}
@@ -538,7 +673,7 @@ function LoginPage() {
 
       <div className="relative">
         <Lock className={fieldIcon} aria-hidden />
-        <Input
+        <Input aria-label={t('password-placeholder', { defaultValue: 'Password' })}
           type="password"
           placeholder={t('password-placeholder', { defaultValue: 'Password' })}
           value={password}
@@ -554,18 +689,15 @@ function LoginPage() {
 
       {!isSignUp && (
         <div className="text-end">
-          <button
-            type="button"
-            onClick={() => {
-              setForgot('form');
-              setError(null);
-            }}
-            className="inline-flex min-h-11 items-center px-1 text-sm text-site-text-muted underline underline-offset-4 hover:text-site-text"
-          >
+          <Button variant="ghost" size="sm" onClick={() => { setForgot('form'); setError(null); }}>
             {t('forgot-password-link', { defaultValue: 'Forgot password?' })}
-          </button>
+          </Button>
         </div>
       )}
+
+      {isSignUp && turnstileSiteKey ? (
+        <TurnstileWidget ref={turnstile} siteKey={turnstileSiteKey} action="sign-up" onToken={setCaptchaToken} />
+      ) : null}
 
       {error && (
         <div
@@ -594,28 +726,59 @@ function LoginPage() {
   );
 
   return (
-    // Phones get one calm, edge-to-edge auth surface; larger screens retain the
-    // floating flagship card over the aurora. The card owns mobile safe areas so
-    // long sign-up content can scroll naturally without clipped controls.
+    // A split page from the lg breakpoint (a tablet is too narrow for a half-width picture): the painting takes the first half (the start side, so it swaps in `ar`) and
+    // the form the second. Below lg there is no split: the painting fills the whole page behind the form, which is a bottom
+    // sheet over it. The painting is absolute inside <main>, not fixed (nothing is pinned to a screen edge, ios-edge-contract),
+    // and sharp once loaded, because the site tier has no blur (Steel B2). The sheet is in the flow, so the page scrolls and a
+    // long sign-up never clips a control.
     // <main> because /login renders outside the _site shell, which is where the
     // site's landmark and skip link live; a deep-linked visit had neither.
-    <main
-      className={cn('flex min-h-dvh flex-col items-center justify-center sm:px-4 sm:py-8', arrival)}
-    >
-      {/* The sign-in form: a plain block, full-viewport on a phone and a narrow column from the sm breakpoint. */}
+    // The top padding below lg keeps room for the back pill and the logo above the sheet, so a sheet taller than the screen
+    // (sign-up) grows the page downward instead of covering them.
+    <main className={cn('relative flex min-h-dvh flex-col justify-end pt-[max(8.5rem,calc(env(safe-area-inset-top)+7.5rem))] lg:grid lg:grid-cols-2 lg:pt-0', arrival)}>
+      {/* Decoration, so it is hidden from assistive tech and nothing depends on it loading (the flat placeholder is the fallback).
+          Below lg the painting fills the whole page behind the sign-in sheet: absolute inside <main>, never fixed, so the page
+          still scrolls as a document (ios-edge-contract). From lg up it is the first half of the split; a picture takes a 1px
+          border (Steel R3), which there is the rule between the two halves. */}
       <div
-        className={cn(
-          'relative flex min-h-dvh w-full max-w-none flex-col justify-center rounded-none px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:min-h-0 sm:max-w-sm sm:rounded-site sm:p-8',
-          isCard && 'surface-panel',
-        )}
+        aria-hidden="true"
+        className="absolute inset-0 overflow-hidden bg-site-bg-subtle lg:relative lg:inset-auto lg:border-e lg:border-site-border"
       >
+        {Painting ? <Painting /> : null}
+        {/* One flat veil in the page colour (light in Day, dark in Night) keeps the brand above the sheet readable over every painting. */}
+        <div className="absolute inset-0 bg-site-bg/30 lg:hidden" />
+      </div>
+
+      {/* Below lg the logo sits on the painting above the sheet (its own light disc keeps it readable over any painting). A second
+          copy of the one in the sheet header, so it is hidden from assistive tech; from lg up only the sheet's copy shows. The
+          "RMH Studios" name stays in the sheet: a flat veil could not keep it readable over every painting in Night. */}
+      <img
+        src="/favicon.svg"
+        alt=""
+        width={48}
+        height={48}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem))] mx-auto size-12 lg:hidden"
+      />
+
+      {/* Below lg, "Back to home" is a pill over the painting (the start corner, below the status bar); from lg up it stays at the foot of the form. */}
+      <Link
+        to="/"
+        className="surface-overlay absolute start-4 top-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] z-10 inline-flex min-h-11 items-center gap-1.5 rounded-site px-3 text-sm text-site-text transition-colors hover:bg-site-bg-subtle lg:hidden"
+      >
+        <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+        {t('back-to-home', { defaultValue: 'Back to home' })}
+      </Link>
+
+      <div className="relative z-10 flex justify-center lg:items-center lg:px-4 lg:py-8">
+      {/* The sign-in form: a bottom sheet over the painting below lg (full width on a phone, capped on a tablet), and a plain narrow column from lg up. */}
+      <div className="surface-overlay relative flex w-full max-w-md flex-col justify-center rounded-b-none rounded-t-site border-b-0 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 lg:max-w-sm lg:rounded-none lg:border-0 lg:bg-transparent lg:px-0 lg:py-8 lg:shadow-none">
+        <div aria-hidden="true" className="mx-auto mb-4 h-1 w-9 rounded-site-sm bg-site-border lg:hidden" />
         {/* Brand + heading */}
-        <div className="mb-6 flex flex-col items-center text-center">
-          <div className="surface-field mb-3 flex size-12 items-center justify-center rounded-site">
-            <span className="font-display text-lg font-bold tracking-tight text-site-text">R</span>
-          </div>
+        <div className="mb-5 flex flex-col text-start lg:mb-6 lg:items-center lg:text-center">
+          <img src="/favicon.svg" alt="" width={48} height={48} className="mb-3 hidden size-12 lg:block" />
           <p className="site-kicker">RMH Studios</p>
-          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-site-text">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-site-text mt-1 lg:mt-2">
             {isSignUp
               ? t('create-account-heading', { defaultValue: 'Create your account' })
               : t('welcome-back', { defaultValue: 'Welcome back' })}
@@ -628,14 +791,126 @@ function LoginPage() {
         </div>
 
         {linkNotice ? (
-          <p role="status" className="mb-4 text-center text-sm text-site-text">
+          <p role="status" className="mb-4 text-start lg:text-center text-sm text-site-text">
             {linkNotice}
           </p>
         ) : null}
 
-        {forgot ? (
+        {offer2fa === 'offer' || offer2fa === 'setup' ? (
+          <div className="space-y-3">
+            <h2 className="t-heading text-start lg:text-center">
+              {t('two-factor-offer-title', { defaultValue: 'Add two-step verification?' })}
+            </h2>
+            {offer2fa === 'offer' ? (
+              <>
+                <p className="text-start lg:text-center text-sm text-site-text-muted">
+                  {t('two-factor-offer-body', {
+                    defaultValue:
+                      'When you sign in with your password, we also ask for a code from an authenticator app on your phone. It is optional, and you can turn it on later in Settings, Security.',
+                  })}
+                </p>
+                <Button type="button" variant="primary" size="lg" className="w-full" onClick={() => setOffer2fa('setup')}>
+                  {t('two-factor-offer-set-up', { defaultValue: 'Set up' })}
+                </Button>
+                <Button type="button" size="lg" className="w-full" onClick={finishSignUp}>
+                  {t('two-factor-offer-skip', { defaultValue: 'Not now' })}
+                </Button>
+              </>
+            ) : (
+              <TwoFactorSetup
+                password={password}
+                onDone={finishSignUp}
+                onCancel={finishSignUp}
+                cancelLabel={t('two-factor-offer-skip', { defaultValue: 'Not now' })}
+                layout="page"
+              />
+            )}
+          </div>
+        ) : twoFactor ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void verifyTwoFactor(twoFactorCode);
+            }}
+            noValidate
+            className="space-y-3 text-start lg:text-center"
+          >
+            <h2 className="t-heading">
+              {twoFactor.backup
+                ? t('two-factor-backup-title', { defaultValue: 'Enter a backup code' })
+                : t('two-factor-code-title', { defaultValue: 'Enter your code' })}
+            </h2>
+            <p className="text-sm text-site-text-muted">
+              {twoFactor.backup
+                ? t('two-factor-backup-body', {
+                    defaultValue: 'Use one of the backup codes you saved when you turned on two-step verification. Each works once.',
+                  })
+                : t('two-factor-code-body', {
+                    defaultValue: 'Open your authenticator app and enter the 6-digit code for RMH Studios.',
+                  })}
+            </p>
+            <label htmlFor="two-factor-code" className="sr-only">
+              {twoFactor.backup
+                ? t('two-factor-backup-label', { defaultValue: 'Backup code' })
+                : t('two-factor-code-label', { defaultValue: 'Authenticator code' })}
+            </label>
+            <Input
+              id="two-factor-code"
+              name={twoFactor.backup ? 'backup-code' : 'otp'}
+              type="text"
+              inputMode={twoFactor.backup ? 'text' : 'numeric'}
+              autoComplete={twoFactor.backup ? 'off' : 'one-time-code'}
+              autoCapitalize="off"
+              spellCheck={false}
+              maxLength={twoFactor.backup ? 11 : 6}
+              autoFocus
+              value={twoFactorCode}
+              onChange={(e) => {
+                if (twoFactor.backup) {
+                  setTwoFactorCode(e.target.value.slice(0, 11));
+                  return;
+                }
+                // Six digits submit on their own, as the email code does.
+                const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
+                setTwoFactorCode(digits);
+                if (digits.length === 6) void verifyTwoFactor(digits);
+              }}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'two-factor-error' : undefined}
+              className="h-12 text-center font-mono text-lg tracking-[0.3em]"
+            />
+            {error && (
+              <p id="two-factor-error" role="alert" className="text-sm text-site-danger">
+                {error}
+              </p>
+            )}
+            <div className="flex items-center justify-center gap-3">
+              <Switch
+                checked={trustDevice}
+                onCheckedChange={setTrustDevice}
+                aria-labelledby="trust-device-label"
+              />
+              <span id="trust-device-label" className="text-sm text-site-text">
+                {t('two-factor-trust', { defaultValue: 'Trust this device for 30 days' })}
+              </span>
+            </div>
+            <Button type="submit" variant="primary" size="lg" loading={verifyingTwoFactor} className="w-full">
+              {t('two-factor-verify', { defaultValue: 'Verify' })}
+            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-x-4">
+              <Button variant="ghost" size="sm" onClick={() => { setTwoFactor({ backup: !twoFactor.backup }); setTwoFactorCode(''); setError(null); }}>
+                {twoFactor.backup
+                  ? t('two-factor-use-app', { defaultValue: 'Use your authenticator app' })
+                  : t('two-factor-use-backup', { defaultValue: 'Use a backup code' })}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => { setTwoFactor(null); setTwoFactorCode(''); setError(null); }}>
+                {t('check-inbox-back', { defaultValue: 'Back to sign in' })}
+              </Button>
+            </div>
+          </form>
+        ) : forgot ? (
           forgot === 'sent' ? (
-            <div className="space-y-3 text-center">
+            <div className="space-y-3 text-start lg:text-center">
               <h2 className="t-heading">{t('check-inbox-title', { defaultValue: 'Check your inbox' })}</h2>
               <p className="text-sm text-site-text-muted">
                 {t('forgot-sent', {
@@ -644,30 +919,23 @@ function LoginPage() {
                   email: email.trim(),
                 })}
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setForgot(null);
-                  setError(null);
-                }}
-                className="inline-flex min-h-11 items-center justify-center px-3 text-sm text-site-text-muted transition-colors hover:text-site-text"
-              >
+              <Button variant="ghost" size="sm" onClick={() => { setForgot(null); setError(null); }}>
                 {t('check-inbox-back', { defaultValue: 'Back to sign in' })}
-              </button>
+              </Button>
             </div>
           ) : (
             <form onSubmit={handleForgotSubmit} noValidate className="space-y-3">
-              <h2 className="t-heading text-center">
+              <h2 className="t-heading text-start lg:text-center">
                 {t('forgot-title', { defaultValue: 'Reset your password' })}
               </h2>
-              <p className="text-center text-sm text-site-text-muted">
+              <p className="text-start lg:text-center text-sm text-site-text-muted">
                 {t('forgot-desc', {
                   defaultValue: 'Enter the email you sign in with and we will send you a link to choose a new password.',
                 })}
               </p>
               <div className="relative">
                 <Mail className={fieldIcon} aria-hidden />
-                <Input
+                <Input aria-label={t('email-placeholder', { defaultValue: 'Email address' })}
                   type="email"
                   placeholder={t('email-placeholder', { defaultValue: 'Email address' })}
                   value={email}
@@ -685,20 +953,21 @@ function LoginPage() {
                   {error}
                 </p>
               )}
+              {turnstileSiteKey ? (
+                <TurnstileWidget
+                  ref={turnstile}
+                  siteKey={turnstileSiteKey}
+                  action="password-reset"
+                  onToken={setCaptchaToken}
+                />
+              ) : null}
               <Button type="submit" variant="primary" size="lg" loading={sendingReset} className="w-full">
                 {t('forgot-submit', { defaultValue: 'Send reset link' })}
               </Button>
               <div className="text-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setForgot(null);
-                    setError(null);
-                  }}
-                  className="inline-flex min-h-11 items-center justify-center px-3 text-sm text-site-text-muted transition-colors hover:text-site-text"
-                >
+                <Button variant="ghost" size="sm" onClick={() => { setForgot(null); setError(null); }}>
                   {t('check-inbox-back', { defaultValue: 'Back to sign in' })}
-                </button>
+                </Button>
               </div>
             </form>
           )
@@ -709,7 +978,7 @@ function LoginPage() {
               void verifyCode(code);
             }}
             noValidate
-            className="space-y-3 text-center"
+            className="space-y-3 text-start lg:text-center"
           >
             <h2 className="t-heading">{t('check-inbox-title', { defaultValue: 'Check your inbox' })}</h2>
             <p className="text-sm text-site-text-muted">
@@ -757,25 +1026,12 @@ function LoginPage() {
               {t('code-submit', { defaultValue: 'Confirm email' })}
             </Button>
             <div className="flex flex-wrap items-center justify-center gap-x-4">
-              <button
-                type="button"
-                onClick={resendVerification}
-                disabled={resending}
-                className="inline-flex min-h-11 items-center justify-center px-3 text-sm text-site-text-muted underline underline-offset-4 hover:text-site-text"
-              >
+              <Button variant="ghost" size="sm" onClick={resendVerification} disabled={resending}>
                 {t('code-resend', { defaultValue: 'Send a new code' })}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAwaitingEmail(null);
-                  setCode('');
-                  setError(null);
-                }}
-                className="inline-flex min-h-11 items-center justify-center px-3 text-sm text-site-text-muted hover:text-site-text"
-              >
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => { setAwaitingEmail(null); setCode(''); setError(null); }}>
                 {t('check-inbox-back', { defaultValue: 'Back to sign in' })}
-              </button>
+              </Button>
             </div>
           </form>
         ) : (
@@ -800,25 +1056,30 @@ function LoginPage() {
 
           {/* Providers: a compact row of glass chips — brand glyphs keep full
               colour (they are content, not chrome). Labelled for assistive tech. */}
-          <div className={cn('grid gap-2', providerGrid)}>
-            {providers.map((p) => (
-              <Button
-                key={p.id}
-                type="button"
-                variant="default"
-                size="lg"
-                onClick={handleSocial(p.id)}
-                disabled={busy}
-                aria-label={p.label}
-                title={p.label}
-                className="w-full"
-              >
-                {pending === p.id ? (
-                  <Loader2 className="size-5 animate-spin" aria-hidden />
-                ) : (
-                  p.icon
-                )}
-              </Button>
+          <div className="space-y-2">
+            {providerRows.map((row) => (
+              <div key={row[0]?.id} className="flex justify-center gap-2">
+                {row.map((p) => (
+                  <Button
+                    key={p.id}
+                    type="button"
+                    variant="default"
+                    size="lg"
+                    onClick={handleSocial(p.id)}
+                    disabled={busy}
+                    aria-label={p.label}
+                    title={p.label}
+                    className="shrink-0"
+                    style={{ width: providerCellWidth }}
+                  >
+                    {pending === p.id ? (
+                      <Loader2 className="size-5 animate-spin" aria-hidden />
+                    ) : (
+                      p.icon
+                    )}
+                  </Button>
+                ))}
+              </div>
             ))}
           </div>
 
@@ -872,15 +1133,15 @@ function LoginPage() {
           </div>
         </div>
         )}
-        {/* Back to the site — kept inside the mobile full-screen surface so it
-            participates in the same spacing and never creates a second viewport. */}
+        {/* Back to the site from lg up; below lg the pill over the painting does this job. */}
         <Link
           to="/"
-          className="mt-5 inline-flex min-h-11 items-center justify-center gap-1.5 text-sm text-site-text-muted transition-colors hover:text-site-text"
+          className="mt-5 hidden min-h-11 items-center justify-center gap-1.5 text-sm text-site-text-muted transition-colors hover:text-site-text lg:inline-flex"
         >
           <ArrowLeft className="size-4" aria-hidden />
           {t('back-to-home', { defaultValue: 'Back to home' })}
         </Link>
+      </div>
       </div>
 
       {cropSrc && (

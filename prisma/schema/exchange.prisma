@@ -1,0 +1,271 @@
+// RMexcHange: the simulated exchange (docs/superpowers/specs/2026-12-03-rmexchange-design.md).
+//
+// rmx-server (Rust, sqlx) owns every row in these tables: it alone writes them, and the TypeScript edge never
+// reads them to compute a balance or match an order (it forwards to rmx-server). Prisma only defines them so
+// production gets them through committed migrations. Columns are mapped to snake_case for sqlx.
+//
+// Units, all integers: prices and cash in cents of RMHUSD; quantities in units of 10^-qtyDecimals of the
+// instrument (stocks 0, crypto 4). Every money and quantity column is BIGINT. Timestamps are timestamptz.
+// `userId` is not a foreign key: bot accounts have none, and rmx-server must be able to write without the
+// site's user table being involved.
+
+/// One monthly season. Every hidden simulation parameter is drawn from `seed`; at season end member accounts
+/// reset and a new row starts.
+model ExchangeSeason {
+  id        BigInt   @id @default(autoincrement())
+  /// RNG seed for the season's hidden parameters. Never served to clients.
+  seed      BigInt
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime @map("ends_at") @db.Timestamptz(3)
+  /// `active` or `ended`.
+  status    String   @default("active") @db.VarChar(16)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  accounts ExchangeAccount[]
+
+  @@index([status])
+  @@map("exchange_season")
+}
+
+/// A trading account for one member (or one bot) in one season. `cash` includes `reserved`: available cash is
+/// `cash - reserved`, where `reserved` is held by open buy orders.
+model ExchangeAccount {
+  id        BigInt   @id @default(autoincrement())
+  /// The member's User.id; null for bot accounts.
+  userId    String?  @map("user_id")
+  /// Market makers and background traders. Excluded from the leaderboard.
+  isBot     Boolean  @default(false) @map("is_bot")
+  /// The market-making firm this bot account belongs to (e.g. `rmh-river`); null for members and other bots.
+  firmId    String?  @map("firm_id") @db.VarChar(32)
+  seasonId  BigInt   @map("season_id")
+  cash      BigInt
+  reserved  BigInt   @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  season    ExchangeSeason     @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  positions ExchangePosition[]
+
+  @@unique([seasonId, userId])
+  @@index([userId])
+  @@map("exchange_account")
+}
+
+/// Holdings of one instrument in one account. `reserved` is held by open sell orders; no shorting, so `qty`
+/// never goes below zero. `avgPx` is the average entry price in cents.
+model ExchangePosition {
+  accountId BigInt   @map("account_id")
+  symbol    String   @db.VarChar(8)
+  qty       BigInt
+  reserved  BigInt   @default(0)
+  avgPx     BigInt   @default(0) @map("avg_px")
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  account ExchangeAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, symbol])
+  @@map("exchange_position")
+}
+
+/// Every order ever accepted or rejected. `id` is the engine's OrderId (assigned by rmx-server, not the
+/// database). `price` is null for market orders.
+model ExchangeOrder {
+  id            BigInt   @id
+  accountId     BigInt   @map("account_id")
+  symbol        String   @db.VarChar(8)
+  /// `buy` or `sell`.
+  side          String   @db.VarChar(4)
+  /// `limit` or `market`.
+  type          String   @db.VarChar(8)
+  price         BigInt?
+  qty           BigInt
+  filledQty     BigInt   @default(0) @map("filled_qty")
+  /// `gtc`, `ioc` or `day`.
+  tif           String   @db.VarChar(4)
+  postOnly      Boolean  @default(false) @map("post_only")
+  clientOrderId String?  @map("client_order_id") @db.VarChar(64)
+  /// `open`, `filled`, `cancelled`, `expired` or `rejected`.
+  status        String   @db.VarChar(16)
+  /// The error code when `status` is `rejected` (e.g. `insufficient_funds`).
+  rejectReason  String?  @map("reject_reason") @db.VarChar(32)
+  createdAt     DateTime @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @map("updated_at") @db.Timestamptz(3)
+
+  @@index([accountId, status])
+  @@index([accountId, createdAt])
+  @@map("exchange_order")
+}
+
+/// One side of a trade, as the account that took part sees it. Bot fills are kept 1 day, member fills forever.
+model ExchangeFill {
+  id        BigInt   @id
+  orderId   BigInt   @map("order_id")
+  accountId BigInt   @map("account_id")
+  tradeId   BigInt   @map("trade_id")
+  symbol    String   @db.VarChar(8)
+  side      String   @db.VarChar(4)
+  price     BigInt
+  qty       BigInt
+  /// Fee charged in cents (taker 10 bp, maker 0). Fees leave the system.
+  fee       BigInt
+  /// `maker` or `taker`.
+  liquidity String   @db.VarChar(5)
+  ts        DateTime @db.Timestamptz(3)
+
+  @@index([accountId, ts])
+  @@index([accountId, symbol, ts])
+  @@map("exchange_fill")
+}
+
+/// The public tape: every trade, without account ids. Kept 7 days.
+model ExchangeTrade {
+  id           BigInt   @id
+  /// Global engine sequence number of the trade event.
+  seq          BigInt
+  symbol       String   @db.VarChar(8)
+  price        BigInt
+  qty          BigInt
+  /// `buy` or `sell`: the taker's side.
+  aggressor    String   @db.VarChar(4)
+  makerOrderId BigInt   @map("maker_order_id")
+  takerOrderId BigInt   @map("taker_order_id")
+  ts           DateTime @db.Timestamptz(3)
+
+  @@index([symbol, id])
+  @@index([ts])
+  @@map("exchange_trade")
+}
+
+/// OHLCV bars per instrument (and the RMH20 index) per interval, keyed by bar open time `t`. Kept forever.
+model ExchangeCandle {
+  symbol   String   @db.VarChar(8)
+  /// `1m`, `5m`, `15m`, `1h` or `1d`.
+  interval String   @db.VarChar(3)
+  t        DateTime @db.Timestamptz(3)
+  o        BigInt
+  h        BigInt
+  l        BigInt
+  c        BigInt
+  /// Volume in quantity units.
+  v        BigInt
+
+  @@id([symbol, interval, t])
+  @@map("exchange_candle")
+}
+
+/// Headlines emitted with value jumps. `symbols` is empty for a market-wide item.
+model ExchangeNews {
+  id       BigInt   @id @default(autoincrement())
+  ts       DateTime @db.Timestamptz(3)
+  symbols  String[]
+  headline String   @db.VarChar(280)
+
+  @@index([ts])
+  @@map("exchange_news")
+}
+
+/// Append-only log of every engine event, in order. Restart replays it on top of the latest snapshot. Kept 7 days.
+model ExchangeJournal {
+  seq   BigInt   @id
+  ts    DateTime @db.Timestamptz(3)
+  event Json
+
+  @@index([ts])
+  @@map("exchange_journal")
+}
+
+/// Periodic full engine state. `state` is opaque to everything but rmx-server; `seq` is the last journal entry
+/// it includes.
+model ExchangeSnapshot {
+  id        BigInt   @id @default(autoincrement())
+  seq       BigInt
+  state     Bytes
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([seq])
+  @@map("exchange_snapshot")
+}
+
+/// A member's traded notional per UTC day (maker + taker, all instruments), in cents. The fee tier is the sum
+/// over the last 30 days. Keyed by member, not by account, because the tier carries across seasons (each
+/// season opens a new account). Bot accounts have no rows: they are always on Tier 3.
+model ExchangeVolumeDaily {
+  userId   String   @map("user_id")
+  day      DateTime @db.Date
+  notional BigInt
+
+  @@id([userId, day])
+  @@map("exchange_volume_daily")
+}
+
+/// Periodic samples of each market-making firm's public stats (spec "Market-making firms"). Served 15 minutes
+/// late; positions are never stored here. Money in cents; `marketShare` in basis points of season notional.
+model ExchangeFirmStats {
+  id          BigInt   @id @default(autoincrement())
+  firmId      String   @map("firm_id") @db.VarChar(32)
+  ts          DateTime @db.Timestamptz(3)
+  equity      BigInt
+  pnlDay      BigInt   @map("pnl_day")
+  pnlSeason   BigInt   @map("pnl_season")
+  volume      BigInt
+  marketShare BigInt   @map("market_share")
+  avgSpreadBp Float    @map("avg_spread_bp")
+
+  @@index([firmId, ts])
+  @@map("exchange_firm_stats")
+}
+
+/// One verified object of the research archive in R2 (spec "Research archive"): `exchange/<dataset>/YYYY/MM/<day>.csv.gz`.
+/// The site's exchange.archive job writes the row only after a HEAD matched the uploaded size and MD5; rmx-server
+/// deletes a day's trades (past 7 days) and local book segments only once its row exists.
+model ExchangeArchive {
+  /// trades | bbo | depth | news | firms
+  dataset    String   @db.VarChar(16)
+  day        DateTime @db.Date
+  key        String   @db.VarChar(128)
+  bytes      BigInt
+  /// Hex MD5 of the object (its single-part ETag).
+  md5        String   @db.VarChar(32)
+  rows       BigInt
+  verifiedAt DateTime @default(now()) @map("verified_at") @db.Timestamptz(3)
+
+  @@id([dataset, day])
+  @@map("exchange_archive")
+}
+
+/// A trade a member shared to the feed (R10): a snapshot frozen at share time, computed by the site from the member's
+/// own fills (rmx-server `/v1/fills`), never from numbers a client sent. Immutable: nothing updates a row, and it goes
+/// with its post (`onDelete: Cascade`). Unlike the tables above, the site writes this one; rmx-server never reads it.
+/// Prices and P&L in cents; `qty` in units of 10^-qtyDecimals.
+model ExchangeTradeShare {
+  id            String   @id @default(cuid())
+  postId        String   @unique @map("post_id")
+  /// The member who shared it (the post's author). Plain column, erased with the account.
+  userId        String   @map("user_id")
+  seasonId      BigInt   @map("season_id")
+  symbol        String   @db.VarChar(8)
+  /// `closed` (a FIFO round trip) or `open` (unrealized at the mid when shared).
+  status        String   @db.VarChar(8)
+  qty           BigInt
+  qtyDecimals   Int      @map("qty_decimals")
+  entryPx       BigInt   @map("entry_px")
+  /// The average exit price, or the mid when an open position was shared.
+  exitPx        BigInt   @map("exit_px")
+  entryAt       DateTime @map("entry_at") @db.Timestamptz(3)
+  exitAt        DateTime @map("exit_at") @db.Timestamptz(3)
+  pnl           BigInt
+  /// P&L over cost basis in basis points; shown on every card.
+  pnlBp         Int      @map("pnl_bp")
+  /// Whether the card shows the RMHUSD amount as well as the percentage.
+  showAmount    Boolean  @map("show_amount")
+  /// `1m`, `5m` or `1h`.
+  chartInterval String   @map("chart_interval") @db.VarChar(3)
+  /// `[[t ms, close cents], ...]`, at most 120 points.
+  chart         Json
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  post RMHark @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("exchange_trade_share")
+}

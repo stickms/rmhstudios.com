@@ -7,9 +7,12 @@ import { useSession } from '@/components/Providers';
 import { globeKeyAction } from './globe-nav-state';
 import { SIDEBAR_NAV, isNavGroup, isNavLeafActive, type NavLeaf } from '@/lib/sidebar-nav';
 import { usePathname } from './shell-router-state';
+import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
+import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
 import { useSectionLabels } from './use-section-labels';
 import { useInboxCount } from './use-inbox-count';
 import { useGlobeView } from './use-globe-view';
+import { useIsBareDocument } from '@/lib/static-document';
 import './globe-nav.css';
 
 /** The open globe's diameter and the docked one's, px, phone and desktop (globe-nav.css holds the same numbers). */
@@ -30,14 +33,18 @@ const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
  *    the reticle is locked and names itself; hold and its ring fills; let go with the ring full and you go there. A
  *    plain tap on a pin is a link, and Tab turns the globe to each one. A press ripples and dents the ball.
  *  - Accessibility (G7): a `<button aria-expanded aria-controls>`; the pins are a `<nav>` of real links; while open,
- *    Tab stays inside and focus returns to the button on close; Escape, the veil or the globe closes it. With
- *    scripting off the same place is a link to `/sections`.
+ *    Tab stays inside and focus returns to the button on close; Escape, the veil (a press off the globe) or a pin closes
+ *    it. A tap or click on the open globe itself keeps it open (owner, 2026-11-20): the ball is where you turn it, so
+ *    a press that does not travel far enough to count as a drag must not throw the menu away. The button is still a
+ *    toggle from the keyboard (Enter or Space, a click with `detail` 0), so its "Close navigation" name stays true.
+ *    With scripting off the same place is a link to `/sections`.
  *  - UNDER IT, WHILE OPEN, is the account bar (GlobeBar, G3a): the profile or Sign in, search, settings, the edition,
  *    every section as a list, and Sign out. It replaced the "Write a post" and "All sections" text links.
  *  - It has no canvas, worker or simulation of its own: the one shared renderer (lib/chrome) draws the ball, and the
  *    physics is an idle chunk (`data-globe-live` on the root once it has landed; the pins wait for it).
  */
 export function GlobeNav() {
+  const bare = useIsBareDocument();
   const { t } = useTranslation('feed');
   const pathname = usePathname();
   const { data: session } = useSession();
@@ -45,6 +52,8 @@ export function GlobeNav() {
   const labels = useSectionLabels();
   const isAdmin = Boolean((session?.user as { isAdmin?: boolean } | undefined)?.isAdmin);
   const signedIn = Boolean(session);
+  // A self-excluded member does not get the coin games as a pin (W8).
+  const riskHidden = useRiskSurfacesHidden();
 
   // Every destination, flattened, as the liquid globe had them. Placement on the sphere is deterministic from the
   // list, so the same account always finds the same page in the same place.
@@ -54,8 +63,13 @@ export function GlobeNav() {
       if (isNavGroup(item)) out.push(...item.children);
       else out.push(item);
     }
-    return out.filter((leaf) => (!leaf.requiresAuth || signedIn) && (!leaf.requiresAdmin || isAdmin));
-  }, [signedIn, isAdmin]);
+    return out.filter(
+      (leaf) =>
+        (!leaf.requiresAuth || signedIn) &&
+        (!leaf.requiresAdmin || isAdmin) &&
+        !(riskHidden && isRiskSurfacePath(leaf.href)),
+    );
+  }, [signedIn, isAdmin, riskHidden]);
   const active = nodes.findIndex((n) => isNavLeafActive(pathname, n));
   // Nothing is current on, say, /terms: the first destination faces the viewer without claiming `aria-current`.
   const centreIndex = Math.max(0, active);
@@ -176,7 +190,6 @@ export function GlobeNav() {
       // The floating stack (cookie notice, mini-player) lifts clear of the docked globe (comfort-suite.css).
       data-floating="hub"
     >
-      <div className="globe-nav__fade" aria-hidden />
       <div ref={veilRef} className="globe-nav__veil" onClick={() => setOpenAnd(false)} aria-hidden />
 
       <div className="globe-nav__dock">
@@ -194,7 +207,11 @@ export function GlobeNav() {
               ? t('shell-globe-close', { defaultValue: 'Close navigation' })
               : t('shell-globe-open', { defaultValue: 'Open navigation' })
           }
-          onClick={() => setOpenAnd(!open)}
+          onClick={(event) => {
+            // A pointer press on the open globe is a touch of the ball, not a close; the keyboard still toggles.
+            if (open && event.detail > 0) return;
+            setOpenAnd(!open);
+          }}
         >
           <GlobeFirstPaint points={nodes.length} />
         </button>
@@ -203,11 +220,19 @@ export function GlobeNav() {
             <span className="sr-only">{unreadText}</span>
           </span>
         )}
-        <noscript>
+        {bare ? (
+          // A page served without the app: scripting is on but nothing will run, so <noscript> would never show.
+          // The same link, drawn for real, lies over the globe and opens the sections page.
           <a className="globe-nav__fallback" href="/sections">
             {t('shell-globe-open', { defaultValue: 'Open navigation' })}
           </a>
-        </noscript>
+        ) : (
+          <noscript>
+            <a className="globe-nav__fallback" href="/sections">
+              {t('shell-globe-open', { defaultValue: 'Open navigation' })}
+            </a>
+          </noscript>
+        )}
       </div>
 
       <nav

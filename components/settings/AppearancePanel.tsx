@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLoaderData } from '@tanstack/react-router';
 
 import { Switch } from '@/components/ui/switch';
 import { SettingsSelectRow } from '@/components/settings/SettingsSelectRow';
@@ -7,13 +9,14 @@ import type { UserThemeView } from '@/lib/themes/tokens';
 import { useThemeStore } from '@/stores/themeStore';
 import {
   COLOR_VISION_MODES,
-  COLOR_VISION_LABELS,
-  COLOR_VISION_HINTS,
   type ColorVisionMode,
   JELLY_MOTION_LEVELS,
   isJellyMotion,
   type JellyMotion,
+  type FlyoverSetting,
 } from '@/lib/appearance/prefs';
+import { FlyoverRow } from '@/components/settings/FlyoverRow';
+import { colorVisionText } from '@/components/settings/color-vision-labels';
 import { TiltEffectsRow } from '@/components/settings/TiltEffectsRow';
 import { SettingsSection } from '@/components/settings/SettingsSection';
 import {
@@ -21,6 +24,11 @@ import {
   type AppearancePrefsInput,
 } from '@/lib/preferences/preferences.contract';
 import { api } from '@/lib/contract/client';
+import { toast } from '@/lib/toast';
+import { getAppearancePrefsApi } from '@/lib/preferences/preferences.contract';
+import { useSession } from '@/components/Providers';
+import { FONT_CATALOGUE, type FontChoice } from '@/lib/appearance/fonts';
+import { chooseFont, disableAppearanceSync, enableAppearanceSync } from '@/components/settings/appearance-actions';
 import {
   DATA_SAVER_PREFERENCES,
   useDataSaverPreference,
@@ -30,6 +38,14 @@ import {
 async function persist(body: AppearancePrefsInput) {
   await api(setAppearancePrefsApi, { body }).catch(() => {});
 }
+
+/** Saved to the account only while this device syncs appearance (owner, 2026-11-23). */
+async function persistIfSynced(body: AppearancePrefsInput) {
+  if (useThemeStore.getState().appearanceSync) await persist(body);
+}
+
+const TEXT_FACES = FONT_CATALOGUE.filter((f) => f.kind !== 'mono');
+const MONO_FACES = FONT_CATALOGUE.filter((f) => f.kind === 'mono');
 
 
 /**
@@ -41,20 +57,37 @@ async function persist(body: AppearancePrefsInput) {
 export function AppearancePanel({ ownedThemes = [] }: { ownedThemes?: UserThemeView[] }) {
   const { t } = useTranslation('settings-appearance');
   const store = useThemeStore();
+  const { data: session } = useSession();
+  // Before the store has read this device's storage it still holds the default (on), so the switch shows what the
+  // server saw in the request's cookie instead; no flip on a direct load of Settings for a sync-off device.
+  const rootData = useLoaderData({ from: '__root__' });
+  const syncOn = store.appearanceHydrated ? store.appearanceSync : !rootData?.appearanceSyncOff;
+  // Turning sync on reads and may write the account; the switch waits for it, so a second press cannot start a second
+  // merge.
+  const [syncPending, setSyncPending] = useState(false);
+  // A line set in the face it describes: the picker's own preview (a native select cannot draw its options in their
+  // faces, and drawing every option would fetch every face).
+  const sample = t('font-sample', { defaultValue: 'The quick brown fox jumps over the lazy dog.' });
 
   function setReadableFont(value: boolean) {
     store.setReadableFont(value);
-    void persist({ readableFont: value });
+    void persistIfSynced({ readableFont: value });
   }
   function setColorVision(value: ColorVisionMode) {
     store.setColorVision(value);
-    void persist({ colorVision: value });
+    void persistIfSynced({ colorVision: value });
   }
   function setJellyMotion(value: JellyMotion) {
     store.setJellyMotion(value);
-    void persist({ jellyMotion: value });
+    void persistIfSynced({ jellyMotion: value });
   }
 
+  function setFlyover(value: FlyoverSetting) {
+    store.setFlyover(value);
+    void persistIfSynced({ flyover: value });
+  }
+
+  const colorVision = colorVisionText(t);
   const globeMotionLabels: Record<JellyMotion, string> = {
     lively: t('globe-motion-on', { defaultValue: 'On' }),
     still: t('globe-motion-still', { defaultValue: 'Still' }),
@@ -64,6 +97,37 @@ export function AppearancePanel({ ownedThemes = [] }: { ownedThemes?: UserThemeV
 
   return (
     <>
+      {session ? (
+        <Section title={t('sync', { defaultValue: 'Sync' })}>
+          <ToggleRow
+            label={t('appearance-sync', { defaultValue: 'Sync appearance across devices' })}
+            description={t('appearance-sync-hint', {
+              defaultValue: 'Off: this device keeps its own theme and fonts.',
+            })}
+            checked={syncPending || syncOn}
+            disabled={syncPending || !store.appearanceHydrated}
+            onChange={(on) => {
+              if (on) {
+                setSyncPending(true);
+                // A failed read or save leaves sync off rather than overwriting either side (appearance-actions).
+                void enableAppearanceSync({
+                  get: () => api(getAppearancePrefsApi),
+                  persist: async (body) => {
+                    await api(setAppearancePrefsApi, { body });
+                  },
+                }).then((ok) => {
+                  setSyncPending(false);
+                  if (!ok) {
+                    toast.error(t('appearance-sync-failed', { defaultValue: 'Could not turn sync on. Try again.' }));
+                  }
+                });
+              } else {
+                disableAppearanceSync();
+              }
+            }}
+          />
+        </Section>
+      ) : null}
       <Section
         title={t('display', { defaultValue: 'Display' })}
         description={t('display-desc', { defaultValue: 'How the page reads on this device.' })}
@@ -71,14 +135,12 @@ export function AppearancePanel({ ownedThemes = [] }: { ownedThemes?: UserThemeV
         <ThemePicker owned={ownedThemes} />
         <SettingsSelectRow
           label={t('color-vision', { defaultValue: 'Colour vision' })}
-          hint={t(`color-vision-${store.colorVision}-hint`, {
-            defaultValue: COLOR_VISION_HINTS[store.colorVision],
-          })}
+          hint={colorVision[store.colorVision].hint}
           value={store.colorVision}
           onChange={(v) => setColorVision(v as ColorVisionMode)}
           options={COLOR_VISION_MODES.map((mode) => ({
             value: mode,
-            label: t(`color-vision-${mode}`, { defaultValue: COLOR_VISION_LABELS[mode] }),
+            label: colorVision[mode].label,
           }))}
         />
         <ToggleRow
@@ -88,6 +150,33 @@ export function AppearancePanel({ ownedThemes = [] }: { ownedThemes?: UserThemeV
           })}
           checked={store.readableFont}
           onChange={setReadableFont}
+        />
+      </Section>
+
+      <Section title={t('fonts', { defaultValue: 'Fonts' })}>
+        <SettingsSelectRow
+          label={t('font-main', { defaultValue: 'Main font' })}
+          hint={<span style={{ fontFamily: 'var(--site-font-body)' }}>{sample}</span>}
+          value={store.fonts.main}
+          onChange={(v) => void chooseFont('main', v as FontChoice['main'], { persist })}
+          options={TEXT_FACES.map((f) => ({ value: f.id, label: f.label }))}
+        />
+        <SettingsSelectRow
+          label={t('font-reading', { defaultValue: 'Reading font' })}
+          hint={<span style={{ fontFamily: 'var(--site-font-reading)' }}>{sample}</span>}
+          value={store.fonts.reading}
+          onChange={(v) => void chooseFont('reading', v as FontChoice['reading'], { persist })}
+          options={[
+            { value: 'same', label: t('font-same-as-main', { defaultValue: 'Same as main font' }) },
+            ...TEXT_FACES.map((f) => ({ value: f.id, label: f.label })),
+          ]}
+        />
+        <SettingsSelectRow
+          label={t('font-mono', { defaultValue: 'Mono font' })}
+          hint={<span style={{ fontFamily: 'var(--site-font-mono)' }}>{sample}</span>}
+          value={store.fonts.mono}
+          onChange={(v) => void chooseFont('mono', v as FontChoice['mono'], { persist })}
+          options={MONO_FACES.map((f) => ({ value: f.id, label: f.label }))}
         />
       </Section>
 
@@ -104,6 +193,7 @@ export function AppearancePanel({ ownedThemes = [] }: { ownedThemes?: UserThemeV
           }}
           options={JELLY_MOTION_LEVELS.map((id) => ({ value: id, label: globeMotionLabels[id] }))}
         />
+        <FlyoverRow value={store.flyover} still={store.jellyMotion === 'still'} onChange={setFlyover} />
         {/* Tilt effects (§5.5x C.3): only renders where iOS gates device orientation behind a prompt. */}
         <TiltEffectsRow />
       </Section>

@@ -4,13 +4,13 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState, useEffect } from 'react';
-import { Boxes, Plus, Edit, Trash2, Eye } from 'lucide-react';
+import { Boxes, Plus, Edit, Trash2, Eye, ChartColumn } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useConfirm } from '@/components/ui/confirm-dialog';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import type { Build } from '@/lib/user-builds-types';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
@@ -18,7 +18,6 @@ import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { api } from '@/lib/contract/client';
 import { deleteUserBuildApi, listUserBuildsApi } from '@/lib/user-builds.contract';
 import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/_site/create_/builds/manage')({
   // `noindex`: one account's own builds (and `Disallow`ed in robots.txt).
@@ -75,19 +74,21 @@ function ManageContent() {
     }
   };
 
+  // While the session resolves, the page is its signed-in self (header, description, "New Build") over build rows in
+  // their shape. It used to drop the description and the button, then grow the header when the session landed.
   if (isPending) {
     return (
-      <PageLayout title={t('my-builds', { defaultValue: 'My Builds' })} backTo="/create/builds" wide>
-        <div className="flex min-h-[40dvh] items-center justify-center">
-          <Spinner size={32} />
+      <ManageFrame>
+        <div className="px-4 pt-4 pb-12">
+          <BuildRowsSkeleton />
         </div>
-      </PageLayout>
+      </ManageFrame>
     );
   }
 
   if (!session) {
     return (
-      <PageLayout title={t('my-builds', { defaultValue: 'My Builds' })} backTo="/create/builds" wide>
+      <PageLayout title={t('my-builds', { defaultValue: 'My Builds' })} backTo="/create/builds">
         <SignedOutPrompt
           className={sessionArrival}
           icon={Boxes}
@@ -106,24 +107,10 @@ function ManageContent() {
     // The hand-rolled `<h1>` + subtitle + action row becomes the frame's own
     // title/description/headerRight, so this page's header is the same object as
     // every other route's instead of a lookalike at a different size.
-    <PageLayout
-      title={t('my-builds', { defaultValue: 'My Builds' })}
-      description={t('manage-subtitle', { defaultValue: 'Manage your published and draft builds' })}
-      backTo="/create/builds"
-      wide
-      headerRight={
-        <Button asChild variant="default">
-          <Link to="/create/builds/submit">
-            <Plus aria-hidden /> {t('new-build', { defaultValue: 'New Build' })}
-          </Link>
-        </Button>
-      }
-    >
-      <div className={cn('px-4 pt-4 pb-12', sessionArrival)}>
+    <ManageFrame>
+      <div className="px-4 pt-4 pb-12">
         {loading ? (
-          <div className="flex justify-center py-20">
-            <Spinner size={32} />
-          </div>
+          <BuildRowsSkeleton />
         ) : builds.length === 0 ? (
           <EmptyState
             className={arrival}
@@ -141,11 +128,11 @@ function ManageContent() {
             }
           />
         ) : (
-          <div className={cn('space-y-3', arrival)}>
+          <div className={arrival}>
             {builds.map((build) => (
               <div
                 key={build.id}
-                className={`flex items-center gap-3 rounded-site px-4 py-3`}
+                className="rule-row flex items-center gap-3 py-3"
               >
                 {build.thumbnailUrl ? (
                   <img
@@ -179,10 +166,10 @@ function ManageContent() {
                       {build.visibility}
                     </Badge>
                     <span>
-                      {t('like-count', { count: build.likeCount, defaultValue: '{{count}} likes' })}
+                      {t('like-count', { count: build.likeCount, defaultValue_one: '{{count}} like', defaultValue: '{{count}} likes' })}
                     </span>
                     <span>
-                      {t('view-count', { count: build.viewCount, defaultValue: '{{count}} views' })}
+                      {t('view-count', { count: build.viewCount, defaultValue_one: '{{count}} view', defaultValue: '{{count}} views' })}
                     </span>
                   </div>
                 </div>
@@ -194,6 +181,16 @@ function ManageContent() {
                       title={t('view', { defaultValue: 'View' })}
                     >
                       <Eye aria-hidden />
+                    </Link>
+                  </Button>
+                  <Button asChild variant="ghost" size="icon">
+                    <Link
+                      to="/create/builds/$slug/insights"
+                      params={{ slug: build.slug }}
+                      aria-label={t('link', { ns: 'build-insights', defaultValue: 'Insights' })}
+                      title={t('link', { ns: 'build-insights', defaultValue: 'Insights' })}
+                    >
+                      <ChartColumn aria-hidden />
                     </Link>
                   </Button>
                   <Button asChild variant="ghost" size="icon">
@@ -224,7 +221,55 @@ function ManageContent() {
           </div>
         )}
       </div>
+    </ManageFrame>
+  );
+}
+
+/** The page's header, the same in every state that is not signed out. */
+function ManageFrame({ children }: { children?: React.ReactNode }) {
+  const { t } = useTranslation('user-builds');
+  return (
+    <PageLayout
+      title={t('my-builds', { defaultValue: 'My Builds' })}
+      description={t('manage-subtitle', { defaultValue: 'Manage your published and draft builds' })}
+      backTo="/create/builds"
+      headerRight={
+        <Button asChild variant="default">
+          <Link to="/create/builds/submit">
+            <Plus aria-hidden /> {t('new-build', { defaultValue: 'New Build' })}
+          </Link>
+        </Button>
+      }
+    >
+      {children}
     </PageLayout>
+  );
+}
+
+/** Three build rows before the list lands: the thumbnail, title, description and meta lines, the four action slots. */
+function BuildRowsSkeleton() {
+  return (
+    <div aria-busy="true">
+      {[0, 1, 2].map((i) => (
+        <div key={i} aria-hidden className="rule-row flex items-center gap-3 py-3">
+          <Skeleton className="h-14 w-20 shrink-0 rounded-site-sm" />
+          <div className="min-w-0 flex-1">
+            <SkeletonText variant="t-body" widths={[i % 2 ? '9rem' : '12rem']} />
+            <div className="flex h-5 items-center">
+              <Skeleton className="h-3.5 w-3/5" />
+            </div>
+            <div className="mt-1 flex h-5 items-center">
+              <Skeleton className="h-3 w-32" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {[0, 1, 2, 3].map((j) => (
+              <Skeleton key={j} className="size-9 pointer-coarse:size-11" />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -232,9 +277,11 @@ function ManageBuildsPage() {
   return (
     <ArrivalSuspense
       fallback={
-        <div className="flex min-h-[60dvh] items-center justify-center">
-          <Spinner size={32} />
-        </div>
+        <ManageFrame>
+          <div className="px-4 pt-4 pb-12">
+            <BuildRowsSkeleton />
+          </div>
+        </ManageFrame>
       }
     >
       <ManageContent />

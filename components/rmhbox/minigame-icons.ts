@@ -11,7 +11,7 @@
  * `icons-*` chunk into the bundle graph.
  *
  * So the map is explicit, the same way `CommandPalette`'s `DESTINATION_ICONS`
- * already does it. Only the nine lucide
+ * already does it. Only the thirteen lucide
  * names the registry actually uses are imported; registry entries whose `icon`
  * is an emoji resolve to `null` here and the caller renders the character.
  *
@@ -23,11 +23,15 @@ import {
   Clapperboard,
   Flame,
   Globe,
+  Grid2x2,
+  Keyboard,
   ListCollapse,
+  ListOrdered,
   MicVocal,
   Pencil,
   ShieldCheck,
   Swords,
+  UserSearch,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -41,27 +45,18 @@ import {
  * expression on a module-scope constant is the shape the rule accepts, and it is
  * what the callers used before (`icons[pascalName]`).
  */
-export const MINIGAME_ICONS: Record<
-  string,
-  LucideIcon
-> =
-  {
-    brush:
-      Brush,
-    clapperboard:
-      Clapperboard,
-    flame:
-      Flame,
-    globe:
-      Globe,
-    'list-collapse':
-      ListCollapse,
-    'mic-vocal':
-      MicVocal,
-    pencil:
-      Pencil,
-    'shield-check':
-      ShieldCheck,
-    swords:
-      Swords,
-  };
+export const MINIGAME_ICONS: Record<string, LucideIcon> = {
+  brush: Brush,
+  clapperboard: Clapperboard,
+  flame: Flame,
+  globe: Globe,
+  'grid-2x2': Grid2x2,
+  keyboard: Keyboard,
+  'list-collapse': ListCollapse,
+  'list-ordered': ListOrdered,
+  'mic-vocal': MicVocal,
+  pencil: Pencil,
+  'shield-check': ShieldCheck,
+  swords: Swords,
+  'user-search': UserSearch,
+};

@@ -1,23 +1,26 @@
 import type { FeedItem, FeedItemUser } from '@/lib/feed-types';
 import { RMHarkActions } from './RMHarkActions';
+import { usePostAction } from './feed-nav';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useNavigate, useRouter } from '@tanstack/react-router';
-import { BadgeCheck, ShieldCheck } from 'lucide-react';
+import { BadgeCheck, Pin, ShieldCheck } from 'lucide-react';
 import { AutomatedBadge } from './AutomatedBadge';
 import { toast } from '@/lib/toast';
 import { RMHarkOverflowMenu } from './RMHarkOverflowMenu';
 import { PostLockedCard } from './PostLockedCard';
 import { Link } from '@tanstack/react-router';
-import { RMHarkContent, extractFirstUrl } from './RMHarkContent';
+import { RMHarkContent } from './RMHarkContent';
 import { ProfileHoverCard } from './ProfileHoverCard';
 import { PollDisplay } from './PollDisplay';
 import { TakeMeterLazy } from './TakeMeterLazy';
 import { ContextNotesLazy } from '@/components/context-notes/ContextNotesLazy';
 import { RunnableEmbed } from '@/components/code-embed/RunnableEmbed';
 import { VibeEmbedCardLazy } from '@/components/rmhvibe/VibeEmbedCardLazy';
+import { TradeShareCardLazy } from '@/components/feed/TradeShareCardLazy';
 import { PostPlusBadges } from '@/components/posts-plus/PostPlusBadgesLazy';
 import { GifEmbed } from './GifEmbedLazy';
 import { LinkPreview } from './LinkPreview';
+import { postLinkPreviewUrl, textWithoutPreviewedLink } from '@/lib/feed/first-link';
 import { PostImageGrid } from './PostImageGrid';
 import { SensitiveMedia } from './SensitiveMedia';
 import { postMediaVTName } from '@/lib/view-transition';
@@ -43,8 +46,10 @@ import { reactToPostApi, viewPostApi } from '@/lib/feed/rmhark-actions.contract'
 import { AI_TIMEOUT_MS, api } from '@/lib/contract/client';
 import { translatePostApi } from '@/lib/ai/ai.contract';
 import { ARRIVE } from '@/components/ui/arrive';
+import { ContentWarningCover } from '@/components/feed/ContentWarningCover';
 import { BadgeMark } from '@/components/shop/art/BadgeMark';
 
+import { Handle } from '@/components/ui/handle';
 interface RMHarkCardProps {
   item: FeedItem;
 }
@@ -143,11 +148,12 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
     }
   };
 
-  const linkPreviewUrl = useMemo(() => {
-    if (item.poll || item.gifUrl || (item.imageUrls && item.imageUrls.length > 0) || !item.content)
-      return null;
-    return extractFirstUrl(item.content);
-  }, [item.poll, item.gifUrl, item.imageUrls, item.content]);
+  // One regex over the post body: cheap enough to run per render.
+  const linkPreviewUrl = postLinkPreviewUrl(item);
+  // The card carries a lone trailing link, so the text drops it (X does the same); a card that
+  // cannot load puts the link back.
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const bodyText = previewFailed ? (item.content ?? '') : textWithoutPreviewedLink(item.content ?? '', linkPreviewUrl);
 
   // Track view when the card actually scrolls into (near) the viewport. Skip
   // optimistic (pending) posts — their temp id isn't a real post yet.
@@ -236,6 +242,13 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
   // could not open a thread from the feed at all. Same `role="link"` + Enter/Space
   // contract the quoted-original block below already uses.
   const openable = !item.pending && !item.deletedAt;
+  // `o` on the focused post (feed-nav.tsx): the card click, minus the selection and link checks.
+  usePostAction(
+    item.id,
+    'open',
+    () => navigate({ to: postHref(item.user, actualId), resetScroll: false }),
+    openable,
+  );
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     // Let a focused link/button inside the card handle its own activation.
@@ -252,7 +265,9 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
       ref={cardRef}
       {...(item.pending || item.deletedAt ? {} : reactionTrigger)}
       role={openable ? 'link' : undefined}
-      tabIndex={openable ? 0 : undefined}
+      // The current post of the feed keys (j / k): a real focus target, in the Tab order when the card opens.
+      data-feed-post={item.id}
+      tabIndex={openable ? 0 : -1}
       className={item.pending ? 'pointer-events-none opacity-60 select-none' : 'cursor-pointer'}
       onClick={item.pending ? undefined : handleCardClick}
       onKeyDown={openable ? handleCardKeyDown : undefined}
@@ -266,7 +281,12 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
         <span aria-hidden className="post-flair" style={{ background: postFlair }} />
       ) : null}
       {/* Pinned and reposted-by labels: plain `t-meta` lines above the author. */}
-      {item.pinned && <p className="t-meta mb-2">{t('pinned', { defaultValue: 'Pinned' })}</p>}
+      {item.pinned && (
+        <p className="t-meta mb-2 inline-flex items-center gap-1">
+          <Pin className="h-3 w-3" aria-hidden />
+          {t('pinned-label', { ns: 'profile-pins', defaultValue: 'Pinned' })}
+        </p>
+      )}
       {freshRepostedBy && (
         <p className="t-meta mb-2">
           <Link to={userProfileHref(freshRepostedBy)} className="hover:underline">
@@ -302,6 +322,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                   className="flex min-w-0 items-center gap-1.5 hover:underline"
                 >
                   <span
+                    data-slot="author-name"
                     className="truncate font-semibold text-site-text"
                     style={
                       displayUser?.cosmetics?.nameColor?.gradient
@@ -337,7 +358,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                       <span className="sr-only">{t('admin-title', { defaultValue: 'Admin' })}</span>
                     </>
                   )}
-                  {item.user.handle && <span className="t-meta truncate">@{item.user.handle}</span>}
+                  {item.user.handle && <span className="t-meta truncate"><Handle handle={item.user.handle} /></span>}
                 </Link>
               </ProfileHoverCard>
             ) : (
@@ -385,10 +406,14 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
           ) : (
             <>
               {item.communityFlair && <FlairChip flair={item.communityFlair} className="mt-2" />}
-              {/* Content */}
-              {item.content && (
+              {/* Content: a post with a content warning reason is covered whole (text, poll, media) until shown */}
+              <ContentWarningCover
+                postId={item.id}
+                post={{ isSensitive: item.isSensitive, contentWarning: item.contentWarning, userId: item.user?.id }}
+              >
+              {bodyText && (
                 <RMHarkContent
-                  text={item.content}
+                  text={bodyText}
                   className="t-post mt-1 break-words whitespace-pre-wrap text-site-text"
                 />
               )}
@@ -443,6 +468,10 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                 <VibeEmbedCardLazy key={item.actualId ?? item.id} postId={item.actualId ?? item.id} />
               )}
 
+              {/* Trade card (RMexcHange): a member's shared trade, frozen when shared. The server answers no card for a
+                  locked or unreadable post, so the client checks nothing more (the critical path has a byte budget). */}
+              {item.hasTrade && <TradeShareCardLazy postId={item.actualId ?? item.id} />}
+
               {/* Context note (X3): loads lazily, only for posts with a visible note */}
               {item.hasNote && !item.locked && !item.pending && (
                 <ContextNotesLazy postId={item.actualId ?? item.id} hasNote />
@@ -460,7 +489,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
               {/* Image / GIF: hidden behind a content warning when marked sensitive */}
               {(item.gifUrl || (item.imageUrls && item.imageUrls.length > 0)) && (
                 <SensitiveMedia sensitive={item.isSensitive} className="mt-3">
-                  {item.gifUrl && <GifEmbed url={item.gifUrl} />}
+                  {item.gifUrl && <GifEmbed url={item.gifUrl} gifAlt={item.gifAlt ?? null} />}
                   {item.imageUrls && item.imageUrls.length > 0 && (
                     <PostImageGrid
                       urls={item.imageUrls}
@@ -472,7 +501,10 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
               )}
 
               {/* Link preview: only when no poll, gif, or image */}
-              {linkPreviewUrl && <LinkPreview url={linkPreviewUrl} className="mt-3" />}
+              {linkPreviewUrl && (
+                <LinkPreview url={linkPreviewUrl} className="mt-3" onUnavailable={() => setPreviewFailed(true)} />
+              )}
+              </ContentWarningCover>
             </>
           )}
 
@@ -530,7 +562,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                       </>
                     )}
                     {freshOriginalUser.handle && (
-                      <span className="t-meta truncate">@{freshOriginalUser.handle}</span>
+                      <span className="t-meta truncate"><Handle handle={freshOriginalUser.handle} /></span>
                     )}
                   </Link>
                 ) : (
@@ -539,12 +571,20 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                   </span>
                 )}
               </div>
+              <ContentWarningCover
+                post={{
+                  isSensitive: item.original.isSensitive,
+                  contentWarning: item.original.contentWarning,
+                  userId: item.original.user?.id,
+                }}
+              >
               <RMHarkContent
                 text={item.original.content ?? ''}
                 className="t-body break-words whitespace-pre-wrap text-site-text"
               />
-              {/* Original's media (server omits these for paid/non-public posts) */}
-              {item.original.gifUrl && <GifEmbed url={item.original.gifUrl} className="mt-2" />}
+              {/* Original's media (server omits these for paid/non-public posts); a warning without a reason covers it alone */}
+              <SensitiveMedia sensitive={item.original.isSensitive}>
+              {item.original.gifUrl && <GifEmbed url={item.original.gifUrl} gifAlt={item.original.gifAlt ?? null} className="mt-2" />}
               {!item.original.gifUrl &&
                 item.original.imageUrls &&
                 item.original.imageUrls.length > 0 && (
@@ -554,6 +594,8 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                     className="mt-2"
                   />
                 )}
+              </SensitiveMedia>
+              </ContentWarningCover>
             </div>
           )}
 

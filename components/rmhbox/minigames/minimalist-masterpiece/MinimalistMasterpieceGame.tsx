@@ -460,7 +460,7 @@ export default function MinimalistMasterpieceGame({ playerId: _playerId, playerN
             disabled={drawingSubmitted}
           />
 
-          {/* Stroke color: palette swatches + react-colorful picker */}
+          {/* Stroke color: palette swatches + custom colour picker */}
           <ColorPalette
             colors={colorPalette}
             selectedColor={selectedColor}
@@ -521,7 +521,7 @@ export default function MinimalistMasterpieceGame({ playerId: _playerId, playerN
             })()}
           </div>
 
-          {/* Background color: preset swatches + react-colorful picker */}
+          {/* Background color: preset swatches + custom colour picker */}
           <ColorPalette
             colors={BG_COLORS}
             selectedColor={backgroundColor}
@@ -573,7 +573,7 @@ export default function MinimalistMasterpieceGame({ playerId: _playerId, playerN
           <p className="text-sm text-app-text-muted">
             {t("auction-remaining", { defaultValue: "Remaining: {{currency}} coins • Time: {{seconds}}s", currency, seconds: timeRemaining })}
             {bidSubmitStatus && (
-              <span className="ml-2" aria-label={t("bid-submit-aria", { defaultValue: "{{submitted}} of {{total}} players submitted bids", submitted: bidSubmitStatus.submitted, total: bidSubmitStatus.total })}>
+              <span className="ml-2" aria-label={t("bid-submit-aria", { count: Number(bidSubmitStatus.total), defaultValue_one: "{{submitted}} of {{total}} player submitted bids", defaultValue: "{{submitted}} of {{total}} players submitted bids", submitted: bidSubmitStatus.submitted, total: bidSubmitStatus.total })}>
                 {t("bid-submit-status", { defaultValue: "• {{submitted}}/{{total}} submitted", submitted: bidSubmitStatus.submitted, total: bidSubmitStatus.total })}
               </span>
             )}

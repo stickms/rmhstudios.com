@@ -7,26 +7,28 @@
  * above the public showcase, which is ranked (Best by default; lib/ranking/best.ts).
  */
 
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSession } from '@/components/Providers';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Bot, Plus, MessageSquare, X, Globe, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Spinner } from '@/components/ui/spinner';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
-import { Storefront, type StoreItem } from '@/components/create/storefront';
+import { Storefront, layoutRows, type StoreItem } from '@/components/create/storefront';
+import { Section } from '@/components/ui/rules';
 import { SortSelect, useCreationSortOptions } from '@/components/create/SortSelect';
 import { DEFAULT_CREATION_SORT, type CreationSort } from '@/lib/ranking/best';
 import '@/components/builds/builds.css';
 import { runLiquidOpen, liquidVTName } from '@/lib/view-transition';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import { createPersonaApi, listPersonasApi } from '@/lib/personas/personas.contract';
 import '@/components/create/storefront.css';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 interface Persona {
   id: string;
@@ -39,15 +41,15 @@ interface Persona {
   isPublic?: boolean;
 }
 
-const fmt = (n: number) => n.toLocaleString();
-
-export function PersonasTab() {
+export function PersonasTab() { const fmt = useLocaleFormat().number; 
   const { t } = useTranslation('feed');
+  const refusalText = useRefusalText();
   const navigate = useNavigate();
   const [personas, setPersonas] = useState<Persona[]>([]);
   const [mine, setMine] = useState<Persona[]>([]);
   const [signedIn, setSignedIn] = useState(false);
   const [loading, setLoading] = useState(true);
+  const { data: session } = useSession();
   const arrival = useArrival(!loading);
   const [sort, setSort] = useState<CreationSort>(DEFAULT_CREATION_SORT);
   const sortOptions = useCreationSortOptions();
@@ -106,7 +108,7 @@ export function PersonasTab() {
       setShowForm(false);
       await load();
     } catch (e) {
-      setError(serverError(e) ?? t('could-not-create', { defaultValue: 'Could not create' }));
+      setError(refusalText.maybe(e) ?? t('could-not-create', { defaultValue: 'Could not create' }));
     } finally {
       setBusy(false);
     }
@@ -139,7 +141,7 @@ export function PersonasTab() {
         )}
       </span>
     ),
-    [t],
+    [t, fmt],
   );
 
   const items: StoreItem[] = useMemo(
@@ -151,29 +153,27 @@ export function PersonasTab() {
         coverUrl: p.avatarUrl ?? null,
         emoji: p.emoji,
         cta: t('chat', { defaultValue: 'Chat' }),
+        shape: 'square' as const,
         to: `/personas/${p.id}`,
         meta: personaMeta(p, true),
       })),
     [personas, t, personaMeta],
   );
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-20">
-        <Spinner />
-      </div>
-    );
-  }
+  // The tab renders while the gallery loads: the Create bar (for a session that is signed in), the sort toolbar and
+  // the storefront's own skeleton. It used to be a spinner in place of all three.
+  const showBar = loading ? Boolean(session) : signedIn;
 
   const validForm = form.name.trim().length >= 2 && form.systemPrompt.trim().length >= 10;
 
   return (
-    <div className={cn('store-personas', arrival)}>
-      {signedIn && (
+    <div className="store-personas">
+      {showBar && (
         <div className="store-personas__bar">
           <Button
             size="sm"
             variant="default"
+            disabled={loading}
             aria-expanded={showForm}
             onClick={() => setShowForm((v) => !v)}
           >
@@ -183,7 +183,7 @@ export function PersonasTab() {
       )}
 
       {showForm && (
-        <div className="mb-6 space-y-3 rounded-site p-5">
+        <Section className="mb-6 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="site-section-label">
               {t('new-persona', { defaultValue: 'New persona' })}
@@ -273,63 +273,70 @@ export function PersonasTab() {
               </Button>
             </div>
           </div>
-        </div>
+        </Section>
       )}
 
       {mine.length > 0 && (
-        <section className="mb-6 space-y-3">
-          <h2 className="site-section-label">
-            {t('your-personas', { defaultValue: 'Your personas' })}
-          </h2>
-          <div className="store-personas__mine">
-            {mine.map((p) => (
-              <Link
-                key={p.id}
-                to={`/personas/${p.id}` as string}
-                // §5.48: the tile avatar liquidly expands into the chat header
-                // avatar. Name set only at click time (tag the avatar child).
-                onClick={(e) => {
-                  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                  e.preventDefault();
-                  const avatar = e.currentTarget.querySelector(
-                    '[data-persona-avatar]',
-                  ) as HTMLElement | null;
-                  runLiquidOpen(avatar, liquidVTName('persona', p.id), () =>
-                    navigate({ to: `/personas/${p.id}` } as never),
-                  );
-                }}
-                className="surface-press flex items-center gap-3 rounded-site border border-site-border p-3 hover:bg-site-bg-subtle"
-              >
-                <div
-                  data-persona-avatar
-                  className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-site bg-site-bg-subtle text-xl"
-                >
-                  {p.avatarUrl ? (
-                    <img
-                      src={p.avatarUrl}
-                      alt=""
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                  ) : (
-                    p.emoji || <Bot className="size-5 text-site-accent" aria-hidden />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-site-text">{p.name}</p>
-                  {p.tagline && (
-                    <p className="truncate text-xs text-site-text-muted">{p.tagline}</p>
-                  )}
-                  <p className="mt-0.5 text-xs text-site-text-muted">{personaMeta(p, false)}</p>
-                </div>
-              </Link>
-            ))}
+        <Section title={t('your-personas', { defaultValue: 'Your personas' })} className={cn('mb-6', arrival)}>
+          <div className="store-rows-wrap">
+            <ul className="store-rows">
+              {layoutRows(
+                mine.map((p) => ({ id: p.id, title: p.name, description: p.tagline ?? undefined })),
+              ).map(({ item, wide, col, last }) => {
+                const p = mine.find((m) => m.id === item.id);
+                if (!p) return null;
+                return (
+                  <li
+                    key={p.id}
+                    className="store-row"
+                    data-wide={wide ? '' : undefined}
+                    data-col={col}
+                    data-last={last ? '' : undefined}
+                  >
+                    <Link
+                      to={`/personas/${p.id}` as string}
+                      // §5.48: the tile avatar liquidly expands into the chat header
+                      // avatar. Name set only at click time (tag the avatar child).
+                      onClick={(e) => {
+                        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        e.preventDefault();
+                        const avatar = e.currentTarget.querySelector(
+                          '[data-persona-avatar]',
+                        ) as HTMLElement | null;
+                        runLiquidOpen(avatar, liquidVTName('persona', p.id), () =>
+                          navigate({ to: `/personas/${p.id}` } as never),
+                        );
+                      }}
+                      className="store-row__link"
+                    >
+                      <div className="store-row__text">
+                        <p className="store-row__meta t-meta">{personaMeta(p, false)}</p>
+                        <p className="store-row__title t-heading">{p.name}</p>
+                        {p.tagline && <p className="store-row__desc t-body">{p.tagline}</p>}
+                      </div>
+                      <div
+                        data-persona-avatar
+                        data-shape="square"
+                        className="store-art store-row__art flex items-center justify-center text-3xl"
+                      >
+                        {p.avatarUrl ? (
+                          <img src={p.avatarUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+                        ) : (
+                          p.emoji || <Bot className="size-7 text-site-accent" aria-hidden />
+                        )}
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-        </section>
+        </Section>
       )}
 
       <Storefront
         items={items}
+        loading={loading}
         featured={sort === DEFAULT_CREATION_SORT}
         toolbar={
           <div data-slot="page-controls" className="builds-toolbar">

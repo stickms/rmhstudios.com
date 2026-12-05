@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useState } from'react';
-import * as HoverCard from'@radix-ui/react-hover-card';
+import * as HoverCard from '@/components/ui/hover-card';
 import { Link, useNavigate } from'@tanstack/react-router';
 import { useTranslation } from'react-i18next';
 import { BadgeCheck, ShieldCheck } from'lucide-react';
@@ -20,7 +20,9 @@ import { notifyFollowChanged } from '@/lib/discovery/margin-query';
 import { toggleFollowApi } from '@/lib/profile/follow.contract';
 import { getProfileApi } from '@/lib/profile/profile.contract';
 import { useArrival } from '@/components/ui/arrive';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
+import { Handle } from '@/components/ui/handle';
 interface HoverProfile {
  id: string;
  name: string | null;
@@ -43,7 +45,7 @@ export function ProfileHoverCard({
  /** User id or handle — anything /api/profile/$id resolves. */
  userId: string;
  children: React.ReactNode;
-}) {
+}) { const fmt = useLocaleFormat(); 
  const { t } = useTranslation('feed');
  const navigate = useNavigate();
  const { data: session } = useSession();
@@ -98,7 +100,6 @@ export function ProfileHoverCard({
  return (
  <HoverCard.Root openDelay={450} closeDelay={150} onOpenChange={load}>
  <HoverCard.Trigger asChild>{children}</HoverCard.Trigger>
- <HoverCard.Portal>
  <HoverCard.Content
  side="bottom"
  align="start"
@@ -148,25 +149,24 @@ export function ProfileHoverCard({
  {profile.isVerified && <BadgeCheck className="h-4 w-4 shrink-0 text-site-success"aria-hidden />}
  {profile.isAdmin && <ShieldCheck className="h-4 w-4 shrink-0 text-site-accent"aria-hidden />}
  </p>
- {profile.handle && <p className="text-sm text-site-text-muted">@{profile.handle}</p>}
+ {profile.handle && <p className="text-sm text-site-text-muted"><Handle handle={profile.handle} /></p>}
  </Link>
  {profile.bio && (
- <p className="mt-2 line-clamp-3 text-sm text-site-text-muted">{profile.bio}</p>
+ <p dir="auto" className="mt-2 line-clamp-3 text-sm text-site-text-muted">{profile.bio}</p>
  )}
  <div className="mt-2 flex gap-4 text-sm">
  <span>
- <AnimatedCount value={profile.followingCount} format={(n) => n.toLocaleString()} className="font-semibold text-site-text"/>{' '}
+ <AnimatedCount value={profile.followingCount} format={(n) => fmt.number(n)} className="font-semibold text-site-text"/>{' '}
  <span className="text-site-text-muted">{t('following-label', { defaultValue:'Following'})}</span>
  </span>
  <span>
- <AnimatedCount value={profile.followerCount} format={(n) => n.toLocaleString()} className="font-semibold text-site-text"/>{' '}
+ <AnimatedCount value={profile.followerCount} format={(n) => fmt.number(n)} className="font-semibold text-site-text"/>{' '}
  <span className="text-site-text-muted">{t('followers-label', { defaultValue:'Followers'})}</span>
  </span>
  </div>
  </div>
  )}
  </HoverCard.Content>
- </HoverCard.Portal>
  </HoverCard.Root>
  );
 }

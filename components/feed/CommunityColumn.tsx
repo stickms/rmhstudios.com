@@ -1,3 +1,4 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useEffect, useState, useCallback, useRef } from'react';
 import { Link } from'@tanstack/react-router';
 import {
@@ -12,10 +13,22 @@ import {
  Send,
  Gamepad2,
 } from'lucide-react';
-import { formatDistanceToNow } from'date-fns';
 import { CommunityPlusBody } from'@/components/communities/CommunityPlusBody';
+import type { CommunityExtrasDTO } from '@/lib/communities/plus';
+import { MemberSanctionMenu } from'@/components/communities/SanctionDialog';
+import { CommunityStandingNotice, useMyStanding } from'@/components/communities/CommunityStandingNotice';
+import { listSanctionsApi } from'@/lib/communities/bans.contract';
+import { MemberNotesDialog, NotesButton } from'@/components/communities/MemberNotesDialog';
+import { noteCountsApi } from'@/lib/communities/member-notes.contract';
+import { NOTE_COUNTS_MAX_IDS } from'@/lib/communities/member-notes';
+import { PostAlertsControl } from'@/components/communities/PostAlertsControl';
+import { RulesAgreementDialog } from'@/components/communities/CommunityRules';
+import { getRulesApi } from'@/lib/communities/rules.contract';
+import type { CommunityRuleDTO } from'@/lib/communities/rules';
 import { VoiceRoomBanner } from'@/components/groupcall/VoiceRoomBanner';
 import { Spinner } from'@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingStatus } from '@/components/ui/skeletons/LoadingStatus';
 import { EmptyState } from'@/components/ui/empty-state';
 import { Button } from'@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from'@/components/ui/dialog';
@@ -28,8 +41,9 @@ import { useOptimisticAction } from'@/hooks/useOptimisticAction';
 import type { FeedItem } from'@/lib/feed-types';
 import { WatchControl } from'@/components/discovery/WatchControl';
 import { FindATimeLink } from'@/components/calendar/FindATimeLink';
+import { RssLink } from '@/components/feed/RssLink';
+import { WikiRow } from '@/components/communities/wiki/WikiRow';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import {
  communityFeedApi,
  communityMembersApi,
@@ -43,6 +57,9 @@ import {
 import { useArrival } from '@/components/ui/arrive';
 import { AdminModerateButton } from '@/components/moderation/moderation-ui';
 import { cn } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { useSanctionRefusal } from '@/components/communities/useSanctionRefusal';
+import { IconButton } from '@/components/ui/icon-button';
 
 interface Announcement {
  id: string;
@@ -85,22 +102,37 @@ export function CommunityColumn({
  slug,
  initialCommunity,
  initialItems,
+ initialPinned,
+ initialExtras,
+ initialTab,
 }: {
+ /** s10-07: the route's `?tab=` (only `events` is read). */
+ initialTab?: string | undefined;
  slug: string;
  /** Community details prefetched by the route loader; `null`if not found. */
  initialCommunity?: CommunityData | null;
  /** First page of posts prefetched by the route loader. */
  initialItems?: FeedItem[] | null;
-}) {
+ /** s09-06: the pinned posts the loader read with the first page. */
+ initialPinned?: FeedItem[] | null;
+ /** The page's extras (rules, related, flairs, roles) the loader read with it, so they are in the first paint. */
+ initialExtras?: CommunityExtrasDTO | null;
+}) { const fmt = useLocaleFormat(); 
  const { t } = useTranslation('feed');
+ const refusalText = useRefusalText();
  const { data: session } = useSession();
+ // s06-01: the caller's own ban or timeout, for the notice and the locked composer / Join button.
+ const standing = useMyStanding(slug, !!session);
  const seeded = useRef(initialCommunity !== undefined);
  const [community, setCommunity] = useState<CommunityData | null>(initialCommunity ?? null);
  const [items, setItems] = useState<FeedItem[]>(initialItems ?? []);
  const [loading, setLoading] = useState(initialCommunity === undefined);
  const { run: runJoin, pending: joining } = useOptimisticAction();
+ const sanctionRefusalText = useSanctionRefusal();
  const [announceOpen, setAnnounceOpen] = useState(false);
  const [membersOpen, setMembersOpen] = useState(false);
+ // s03-13: the rules a joiner must tick first, when the community requires agreement.
+ const [agreeRules, setAgreeRules] = useState<CommunityRuleDTO[] | null>(null);
  // Steel M9: a community fetched here replaces the spinner; the loader's is there on first paint.
  const arrival = useArrival(!loading);
 
@@ -126,7 +158,23 @@ export function CommunityColumn({
  Promise.all([loadCommunity(), loadFeed()]).finally(() => setLoading(false));
  }, [loadCommunity, loadFeed]);
 
- const toggleJoin = () => {
+ const toggleJoin = async () => {
+ if (!community) return;
+ if (!community.joined) {
+ try {
+ const rules = await api(getRulesApi, { params: { slug } });
+ if (rules.requireAgreement && rules.rules.length > 0) {
+ setAgreeRules(rules.rules);
+ return;
+ }
+ } catch {
+ // Rules unavailable: try the join; the server still enforces agreement.
+ }
+ }
+ commitJoin(false);
+ };
+
+ const commitJoin = (acceptRules: boolean) => {
  if (!community) return;
  const willJoin = !community.joined;
  runJoin({
@@ -139,14 +187,18 @@ export function CommunityColumn({
  (c) => c && { ...c, joined: !willJoin, memberCount: c.memberCount + (willJoin ? -1 : 1) },
  ),
  commit: async () => {
- const data = await api(joinCommunityApi, { params: { slug }, body: {} });
+ const data = await api(joinCommunityApi, {
+ params: { slug },
+ body: acceptRules ? { acceptRules: true } : {},
+ });
  // Trust the server's authoritative membership flag.
  if (typeof data.joined ==='boolean')
  setCommunity((c) => c && { ...c, joined: data.joined });
  },
  onError: (err) => {
  toast.error(
- serverError(err) ??
+ sanctionRefusalText(err) ??
+ refusalText.maybe(err) ??
  t('could-not-update-membership', { defaultValue:'Could not update membership'}),
  );
  },
@@ -194,30 +246,32 @@ export function CommunityColumn({
  >
  <ArrowLeft className="h-5 w-5"/>
  </Link>
- <h1 className="truncate text-lg font-semibold text-site-text">{community.name}</h1>
+ <h1 dir="auto" className="t-heading truncate text-site-text">{community.name}</h1>
  </header>
 
- <div className="border-b border-site-border p-4">
+ {/* The identity (icon, name, counts), what it is about, then one row of actions that wraps. The actions used to
+ sit beside the name with shrink-0, so a moderator's six controls crushed the name into a column and ran over it. */}
+ <div className="border-b border-site-border px-4 py-4">
  <div className="flex items-start gap-3">
  <div
- className="flex h-14 w-14 shrink-0 items-center justify-center rounded-site text-2xl"
- style={{ background: (community.color ||'var(--site-accent)') +'22'}}
+ aria-hidden
+ className="flex h-12 w-12 shrink-0 items-center justify-center rounded-site border border-site-border bg-site-bg-subtle text-2xl"
  >
  {community.icon ||'👥'}
  </div>
  <div className="min-w-0 flex-1">
- <h2 className="text-xl font-semibold text-site-text">{community.name}</h2>
- <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-site-text-muted">
- <span className="inline-flex items-center gap-1">
- <Users className="h-3.5 w-3.5"/>{''}
+ <h2 dir="auto" className="t-title break-words text-site-text">{community.name}</h2>
+ <div className="t-meta mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+ <span className="inline-flex items-center gap-1 whitespace-nowrap">
+ <Users className="h-3.5 w-3.5" aria-hidden />
  {t('members-stat', {
  count: community.memberCount,
  formatted: community.memberCount,
  defaultValue:'{{formatted}} members',
  })}
  </span>
- <span className="inline-flex items-center gap-1">
- <MessageSquare className="h-3.5 w-3.5"/>{''}
+ <span className="inline-flex items-center gap-1 whitespace-nowrap">
+ <MessageSquare className="h-3.5 w-3.5" aria-hidden />
  {t('posts-stat', {
  count: community.postCount,
  formatted: community.postCount,
@@ -239,22 +293,27 @@ export function CommunityColumn({
  )}
  </div>
  </div>
- <div className="flex shrink-0 items-center gap-2">
+ </div>
+ {community.description && (
+ <p dir="auto" className="t-body mt-3 text-site-text-muted">{community.description}</p>
+ )}
+ <div className="mt-3 flex flex-wrap items-center gap-2">
  {session && community.joined && (
  <FindATimeLink communityId={community.id} variant="button"/>
  )}
  {session && community.joined && <WatchControl kind="community"targetId={community.id}/>}
+ {session && community.joined && <PostAlertsControl slug={slug} />}
  {session && (
  <Button size="sm"variant="default"onClick={() => setMembersOpen(true)}>
  {t('members-button', { defaultValue:'Members'})}
  </Button>
  )}
- {session && (
+ {session && standing?.kind !=='ban'&& (
  <Button
  size="sm"
  variant={community.joined ?'default':'default'}
  disabled={joining}
- onClick={toggleJoin}
+ onClick={() => void toggleJoin()}
  >
  {community.joined
  ? t('joined', { defaultValue:'Joined'})
@@ -270,12 +329,12 @@ export function CommunityColumn({
  else window.location.reload();
  }}
  />
- </div>
- </div>
- {community.description && (
- <p className="mt-2 text-sm text-site-text-muted">{community.description}</p>
+ {!community.isPrivate && (
+ <RssLink href={`/c/${slug}/rss.xml`} className="t-label ms-auto min-h-9 text-site-text-muted hover:text-site-text [@media(pointer:coarse)]:min-h-11" />
  )}
  </div>
+ </div>
+ <WikiRow slug={slug} />
 
  {community.joined && (
  <VoiceRoomBanner
@@ -287,7 +346,7 @@ export function CommunityColumn({
 
  {/* Pinned announcements */}
  {(community.announcements.length > 0 || isMod) && (
- <div className="border-b border-site-border bg-site-bg-subtle/30 p-4">
+ <div className="border-b border-site-border p-4">
  <div className="mb-2 flex items-center justify-between">
  <h3 className="flex items-center gap-1.5 text-sm font-semibold text-site-text">
  <Megaphone className="h-4 w-4 text-site-accent"/>{''}
@@ -304,11 +363,11 @@ export function CommunityColumn({
  {t('no-announcements', { defaultValue:'No announcements yet.'})}
  </p>
  ) : (
- <ul className="flex flex-col gap-2">
+ <ul className="divide-y divide-site-border">
  {community.announcements.map((a) => (
  <li
  key={a.id}
- className="rounded-site relative p-4"
+ className="relative py-3"
  >
  <div className="flex items-start gap-2">
  <UserAvatar
@@ -328,7 +387,7 @@ export function CommunityColumn({
  </span>
  <span>·</span>
  <span>
- {formatDistanceToNow(new Date(a.createdAt), { addSuffix: true })}
+ {fmt.relative(new Date(a.createdAt))}
  </span>
  </div>
  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-site-text">
@@ -336,14 +395,7 @@ export function CommunityColumn({
  </p>
  </div>
  {isMod && (
- <button
- type="button"
- onClick={() => removeAnnouncement(a.id)}
- className="shrink-0 rounded-site-sm p-1 text-site-text-muted hover:bg-site-surface-hover hover:text-site-text"
- aria-label={t('delete', { defaultValue:'Delete'})}
- >
- <X className="h-4 w-4"/>
- </button>
+ <IconButton icon={X} label={t('delete', { defaultValue:'Delete'})} size="icon-sm" className="shrink-0" onClick={() => removeAnnouncement(a.id)} />
  )}
  </div>
  </li>
@@ -354,10 +406,32 @@ export function CommunityColumn({
  )}
 
  {/* Composer, tabs (posts · hall of fame · challenge · census · top · mod tools) */}
- <CommunityPlusBody community={community} items={items} setItems={setItems} />
+ <CommunityStandingNotice standing={standing} />
+ <CommunityPlusBody
+ community={community}
+ items={items}
+ setItems={setItems}
+ initialPinned={initialPinned ?? null}
+ initialExtras={initialExtras ?? null}
+ initialTab={initialTab}
+ composerLocked={standing?.kind ==='timeout'}
+ />
 
  {announceOpen && (
  <AnnounceDialog slug={slug} onClose={() => setAnnounceOpen(false)} onPosted={onAnnounced} />
+ )}
+ {agreeRules && (
+ <RulesAgreementDialog
+ open
+ communityName={community.name}
+ rules={agreeRules}
+ busy={joining}
+ onCancel={() => setAgreeRules(null)}
+ onConfirm={() => {
+ setAgreeRules(null);
+ commitJoin(true);
+ }}
+ />
  )}
  {membersOpen && (
  <MembersDialog
@@ -380,6 +454,7 @@ function AnnounceDialog({
  onPosted: (a: Announcement) => void;
 }) {
  const { t } = useTranslation('feed');
+ const refusalText = useRefusalText();
  const [body, setBody] = useState('');
  const [submitting, setSubmitting] = useState(false);
 
@@ -398,7 +473,7 @@ function AnnounceDialog({
  toast.error(t('could-not-post', { defaultValue:'Could not post'}));
  }
  } catch (err) {
- toast.error(serverError(err) || t('could-not-post', { defaultValue:'Could not post'}));
+ toast.error(refusalText.maybe(err) || t('could-not-post', { defaultValue:'Could not post'}));
  } finally {
  setSubmitting(false);
  }
@@ -412,7 +487,7 @@ function AnnounceDialog({
  {t('post-announcement-title', { defaultValue:'Post an announcement'})}
  </DialogTitle>
  </DialogHeader>
- <textarea
+ <textarea aria-label={t('field-announcement', { defaultValue: 'Announcement' })}
  autoFocus
  value={body}
  maxLength={2000}
@@ -448,9 +523,16 @@ function MembersDialog({
  viewerId: string | null;
  onClose: () => void;
 }) {
- const { t } = useTranslation('feed');
+ const { t } = useTranslation(['feed', 'community-bans']);
+ const refusalText = useRefusalText();
+ const fmt = useLocaleFormat();
  const confirm = useConfirm();
+ // s06-01: who is timed out until when (moderators only).
+ const [timedOut, setTimedOut] = useState<Record<string, string>>({});
  const [members, setMembers] = useState<Member[]>([]);
+ // s06-02: moderator notes. One grouped counts request per page of the roster, never one per row.
+ const [noteCounts, setNoteCounts] = useState<Record<string, number>>({});
+ const [notesFor, setNotesFor] = useState<Member | null>(null);
  const [viewerRole, setViewerRole] = useState<string | null>(null);
  const [createdById, setCreatedById] = useState<string | null>(null);
  const [loading, setLoading] = useState(true);
@@ -474,6 +556,46 @@ function MembersDialog({
  void load();
  }, [load]);
 
+ const loadTimeouts = useCallback(async () => {
+ try {
+ const data = await api(listSanctionsApi, { params: { slug }, query: { status:'active'} });
+ const next: Record<string, string> = {};
+ for (const s of data.sanctions) {
+ if (s.kind ==='timeout'&& s.endsAt && s.member) next[s.member.id] = s.endsAt;
+ }
+ setTimedOut(next);
+ } catch {
+ // The marker is a convenience; the Bans tab has the full list.
+ }
+ }, [slug]);
+
+ useEffect(() => {
+ if (viewerRole ==='ADMIN'|| viewerRole ==='MOD') void loadTimeouts();
+ }, [viewerRole, loadTimeouts]);
+
+ useEffect(() => {
+ if ((viewerRole !=='ADMIN'&& viewerRole !=='MOD') || members.length === 0) return;
+ let live = true;
+ const chunks: string[][] = [];
+ for (let i = 0; i < members.length; i += NOTE_COUNTS_MAX_IDS) {
+ chunks.push(members.slice(i, i + NOTE_COUNTS_MAX_IDS).map((x) => x.id));
+ }
+ void Promise.all(
+ chunks.map((ids) =>
+ api(noteCountsApi, { params: { slug }, query: { userIds: ids.join(',') } }).then((r) => r.counts),
+ ),
+ )
+ .then((all) => {
+ if (live) setNoteCounts(Object.assign({}, ...all));
+ })
+ .catch(() => {
+ // The count is a convenience; the roster works without it.
+ });
+ return () => {
+ live = false;
+ };
+ }, [viewerRole, members, slug]);
+
  const setRole = async (m: Member, role:'MEMBER'|'MOD') => {
  setBusy(m.id);
  try {
@@ -481,7 +603,7 @@ function MembersDialog({
  await api(setCommunityMemberRoleApi, { params: { slug, userId: m.id }, body: { role } });
  setMembers((prev) => prev.map((x) => (x.id === m.id ? { ...x, role } : x)));
  } catch (err) {
- toast.error(serverError(err) || t('action-failed', { defaultValue:'Action failed'}));
+ toast.error(refusalText.maybe(err) || t('action-failed', { defaultValue:'Action failed'}));
  }
  } finally {
  setBusy(null);
@@ -505,7 +627,7 @@ function MembersDialog({
  await api(removeCommunityMemberApi, { params: { slug, userId: m.id } });
  setMembers((prev) => prev.filter((x) => x.id !== m.id));
  } catch (err) {
- toast.error(serverError(err) || t('action-failed', { defaultValue:'Action failed'}));
+ toast.error(refusalText.maybe(err) || t('action-failed', { defaultValue:'Action failed'}));
  }
  } finally {
  setBusy(null);
@@ -529,8 +651,25 @@ function MembersDialog({
  <DialogTitle>{t('members-title', { defaultValue:'Members'})}</DialogTitle>
  </DialogHeader>
  {loading ? (
- <div className="flex justify-center py-10">
- <Spinner size={20} />
+ // The member rows in their own classes: a divided list of py-2.5 rows, a 32px avatar beside a text-sm name
+ // and a text-xs role.
+ <div aria-busy="true">
+ <LoadingStatus label={t('members-loading', { defaultValue:'Loading members…'})} />
+ <ul className="divide-y divide-site-border" aria-hidden>
+ {['45%','30%','55%','38%','50%'].map((w) => (
+ <li key={w} className="flex items-center gap-3 py-2.5">
+ <Skeleton className="size-8 shrink-0 rounded-full" />
+ <div className="min-w-0 flex-1">
+ <div className="flex h-5 items-center">
+ <Skeleton className="h-3.5" style={{ inlineSize: w }} />
+ </div>
+ <div className="flex h-4 items-center">
+ <Skeleton className="h-3 w-14" />
+ </div>
+ </div>
+ </li>
+ ))}
+ </ul>
  </div>
  ) : (
  <ul
@@ -559,7 +698,33 @@ function MembersDialog({
  (m.handle ? `@${m.handle}`: t('someone', { defaultValue:'Someone'}))}
  </p>
  <p className="text-xs text-site-text-muted">{roleLabel(m.role)}</p>
+ {isMod && timedOut[m.id] && (
+ <p className="t-meta">
+ {t('timed-out-until', {
+ ns: 'community-bans',
+ date: fmt.dateTime(timedOut[m.id]!),
+ defaultValue:'Timed out until {{date}}',
+ })}
+ </p>
+ )}
  </div>
+ {isMod && (
+ <NotesButton
+ member={{ id: m.id, name: m.name, handle: m.handle }}
+ count={noteCounts[m.id] ?? 0}
+ onClick={() => setNotesFor(m)}
+ />
+ )}
+ {canAlterMod && (
+ <MemberSanctionMenu
+ slug={slug}
+ member={{ id: m.id, name: m.name, handle: m.handle }}
+ onDone={(member, kind) => {
+ if (kind ==='ban') setMembers((prev) => prev.filter((x) => x.id !== member.id));
+ else void loadTimeouts();
+ }}
+ />
+ )}
  {canAlterMod && (
  <button
  type="button"
@@ -580,20 +745,20 @@ function MembersDialog({
  </button>
  )}
  {canTouch && (m.role ==='MEMBER'|| isAdmin) && (
- <button
- type="button"
- disabled={busy === m.id}
- onClick={() => kick(m)}
- className="rounded-site-sm p-1.5 text-site-text-muted hover:bg-site-danger/15 hover:text-site-danger disabled:opacity-50"
- title={t('remove-member', { defaultValue:'Remove'})}
- >
- <UserX className="h-4 w-4"/>
- </button>
+ <IconButton icon={UserX} label={t('remove-member', { defaultValue:'Remove'})} size="icon-sm" disabled={busy === m.id} onClick={() => kick(m)} />
  )}
  </li>
  );
  })}
  </ul>
+ )}
+ {notesFor && (
+ <MemberNotesDialog
+ slug={slug}
+ member={{ id: notesFor.id, name: notesFor.name, handle: notesFor.handle }}
+ onClose={() => setNotesFor(null)}
+ onCount={(count) => setNoteCounts((prev) => ({ ...prev, [notesFor.id]: count }))}
+ />
  )}
  </DialogContent>
  </Dialog>

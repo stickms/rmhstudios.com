@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useId, useRef } from'react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import * as DialogPrimitive from '@/components/ui/dialog-primitive';
 import { DialogTitle } from '@/components/ui/dialog';
 import { X, ChevronLeft, ChevronRight } from'lucide-react';
 import { useTranslation } from'react-i18next';
@@ -7,6 +7,7 @@ import { BlurImage } from'@/components/ui/BlurImage';
 import { knownSize, rememberSize } from'@/lib/image-aspect';
 import { runLiquidOpen, liquidVTName } from'@/lib/view-transition';
 import { AltChip } from './AltChip';
+import { IconButton } from '@/components/ui/icon-button';
 
 interface PostImageGridProps {
  urls: string[];
@@ -25,6 +26,11 @@ interface PostImageGridProps {
  * pass it.
  */
  priority?: boolean;
+ /**
+ * Draw the visual ALT chip on described images (default). A message row turns it
+ * off because it renders its own ALT button, which names itself and shows the text.
+ */
+ altChip?: boolean;
 }
 
 // A lone image is capped at this share of the viewport height, matching the
@@ -38,6 +44,7 @@ export function PostImageGrid({
  className ='',
  heroName,
  priority = false,
+ altChip = true,
 }: PostImageGridProps) {
  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
  // §5.48: liquidly expand the clicked thumbnail into the lightbox (same-document
@@ -62,6 +69,7 @@ export function PostImageGrid({
  // Only the first tile — a second priority image would halve the
  // bandwidth advantage this one was granted.
  priority={priority && i === 0}
+ altChip={altChip}
  onOpen={(el) => runLiquidOpen(el, imgVTName(i), () => setLightboxIndex(i))}
  />
  ))}
@@ -87,6 +95,7 @@ function GridImage({
  single,
  heroName,
  priority = false,
+ altChip = true,
  onOpen,
 }: {
  url: string;
@@ -94,6 +103,7 @@ function GridImage({
  single: boolean;
  heroName?: string;
  priority?: boolean;
+ altChip?: boolean;
  onOpen: (el: HTMLElement) => void;
 }) {
  const { t } = useTranslation('feed');
@@ -118,6 +128,7 @@ function GridImage({
  // Multi-image cells are always square, so they already reserve their space.
  if (!single) {
  return (
+ // ui-handrolled-ok: the whole picture is the button (an image tile); no primitive wraps media
  <button
  type="button"
  onClick={(e) => {
@@ -139,7 +150,7 @@ function GridImage({
  imgClassName="transition-transform duration-site group-hover:scale-[1.02]"
  priority={priority}
  />
- <AltChip alt={alt} />
+ {altChip && <AltChip alt={alt} />}
  </button>
  );
  }
@@ -149,6 +160,7 @@ function GridImage({
  if (size) {
  const ratio = size.width / size.height;
  return (
+ // ui-handrolled-ok: the whole picture is the button (an image tile); no primitive wraps media
  <button
  type="button"
  onClick={(e) => {
@@ -169,7 +181,7 @@ function GridImage({
  className="w-full"
  priority={priority}
  />
- <AltChip alt={alt} />
+ {altChip && <AltChip alt={alt} />}
  </button>
  );
  }
@@ -177,6 +189,7 @@ function GridImage({
  // Single image, size unknown (legacy): render at natural size as before, but
  // learn the size on load so subsequent renders take the reserved path above.
  return (
+ // ui-handrolled-ok: the whole picture is the button (an image tile); no primitive wraps media
  <button
  type="button"
  onClick={(e) => {
@@ -198,7 +211,7 @@ function GridImage({
  onNaturalSize={onNaturalSize}
  priority={priority}
  />
- <AltChip alt={alt} />
+ {altChip && <AltChip alt={alt} />}
  </button>
  );
 }
@@ -306,39 +319,18 @@ function Lightbox({ urls, alts, index, vtName, onIndexChange, onClose }: Lightbo
  <DialogTitle className="sr-only">
  {t('image-viewer', { defaultValue:'Image viewer'})}
  </DialogTitle>
- <button
- type="button"
- onClick={onClose}
- className="absolute right-4 top-4 rounded-full bg-site-media-scrim p-2 text-site-media-ink/90 transition-colors hover:bg-site-media-scrim-hover hover:text-site-media-ink"
- aria-label={t('close', { defaultValue:'Close'})}
- >
- <X className="h-6 w-6"/>
- </button>
+ <IconButton icon={X} label={t('close', { defaultValue:'Close'})} onClick={onClose} variant="ghost" size="icon" showTooltip={false} className="absolute right-4 top-4 rounded-full bg-site-media-scrim [&_svg]:size-6 text-site-media-ink/90 transition-colors hover:bg-site-media-scrim-hover hover:text-site-media-ink" />
 
  {hasMultiple && (
  <>
- <button
- type="button"
- onClick={(e) => {
+ <IconButton icon={ChevronLeft} label={t('previous-image', { defaultValue:'Previous image'})} onClick={(e) => {
  e.stopPropagation();
  prev();
- }}
- className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-site-media-scrim p-2 text-site-media-ink/90 transition-colors hover:bg-site-media-scrim-hover hover:text-site-media-ink"
- aria-label={t('previous-image', { defaultValue:'Previous image'})}
- >
- <ChevronLeft className="h-7 w-7"/>
- </button>
- <button
- type="button"
- onClick={(e) => {
+ }} variant="ghost" size="icon" showTooltip={false} className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-site-media-scrim [&_svg]:size-7 text-site-media-ink/90 transition-colors hover:bg-site-media-scrim-hover hover:text-site-media-ink" />
+ <IconButton icon={ChevronRight} label={t('next-image', { defaultValue:'Next image'})} onClick={(e) => {
  e.stopPropagation();
  next();
- }}
- className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-site-media-scrim p-2 text-site-media-ink/90 transition-colors hover:bg-site-media-scrim-hover hover:text-site-media-ink"
- aria-label={t('next-image', { defaultValue:'Next image'})}
- >
- <ChevronRight className="h-7 w-7"/>
- </button>
+ }} variant="ghost" size="icon" showTooltip={false} className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-site-media-scrim [&_svg]:size-7 text-site-media-ink/90 transition-colors hover:bg-site-media-scrim-hover hover:text-site-media-ink" />
  </>
  )}
 

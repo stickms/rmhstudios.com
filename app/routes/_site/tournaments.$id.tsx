@@ -1,20 +1,26 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { useRefusalText } from '@/components/errors/useRefusalText';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { plural } from '@/lib/core/format';
 import { createServerFn } from '@tanstack/react-start';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Coins, Users, Play, Trophy, Medal } from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useSession } from '@/components/Providers';
-import { BracketView } from '@/components/tournaments/BracketView';
+import { BracketViewSwitch } from '@/components/tournaments/BracketViewSwitch';
+import { parseBracketView, type BracketViewChoice } from '@/lib/tournaments/rounds-view';
+import { DisputesPanel } from '@/components/tournaments/DisputesPanel';
+import { CheckInPanel, EntrantCheckIn, useStartRefusal } from '@/components/tournaments/CheckInPanel';
+import { SeedingPanel } from '@/components/tournaments/SeedingPanel';
+import { TournamentLoading } from '@/components/tournaments/TournamentLoading';
+import { DeadlineSettings, YourNextMatch } from '@/components/tournaments/MatchSchedule';
 import { SwissStandings } from '@/components/competitive/SwissStandings';
 import { PickemPanel } from '@/components/competitive/PickemPanel';
 import type { SerializedTournament } from '@/lib/tournaments/tournament.server';
@@ -23,8 +29,8 @@ import { getTournamentApi } from '@/lib/tournaments/tournaments.contract';
 import { prisma } from '@/lib/prisma.server';
 import { getWagerGame } from '@/lib/wager/eligible-games';
 import { buildCanonical, buildMeta } from '@/lib/seo';
-import { serverError } from '@/lib/http';
 import { reportTournamentMatchApi } from '@/lib/tournaments/tournaments.contract';
+import { orFallback } from '@/lib/errors/settle';
 
 /**
  * A meta-only loader.
@@ -41,8 +47,8 @@ const fetchTournamentMeta = createServerFn({ method: 'GET' })
   .handler(async ({ data: id }) => {
     // A direct select rather than `getTournament`, which pulls every entrant,
     // match and payout — none of which a `<title>` needs.
-    const t = await prisma.tournament
-      .findUnique({
+    const t = await orFallback(
+      prisma.tournament.findUnique({
         where: { id },
         select: {
           name: true,
@@ -52,8 +58,10 @@ const fetchTournamentMeta = createServerFn({ method: 'GET' })
           prizePoolCoins: true,
           _count: { select: { entrants: true } },
         },
-      })
-      .catch(() => null);
+      }),
+      null,
+      { source: 'route:tournament-meta' },
+    );
     if (!t) return null;
     return {
       name: t.name,
@@ -81,18 +89,30 @@ export const Route = createFileRoute('/_site/tournaments/$id')({
     return {
       meta: buildMeta({
         title: `${loaderData.name} — ${game} tournament | RMH Studios`,
-        description: `A ${game} tournament on RMH Studios: ${loaderData.playerCount} of ${loaderData.maxPlayers} players, ${loaderData.prizePoolCoins} coins in the prize pool.`,
+        description: `A ${game} tournament on RMH Studios: ${loaderData.playerCount} of ${loaderData.maxPlayers} ${plural(loaderData.maxPlayers, 'player', 'players')}, ${loaderData.prizePoolCoins} ${plural(loaderData.prizePoolCoins, 'coin', 'coins')} in the prize pool.`,
         path,
       }),
       links: [buildCanonical(path)],
     };
   },
+  validateSearch: (search: Record<string, unknown>): { view?: BracketViewChoice } => {
+    const view = parseBracketView(search.view);
+    return view ? { view } : {};
+  },
   component: TournamentDetailPage,
+  // Lazy: a pendingComponent is not split out of the route module, so a static one would ride in every page's entry.
+  pendingComponent: lazyRouteComponent(() => import('@/components/tournaments/TournamentLoading'), 'TournamentPending'),
 });
+
 
 function TournamentDetailPage() {
   const { t } = useTranslation('c-tournaments');
+  const refusalText = useRefusalText();
+  const startRefusal = useStartRefusal();
   const { id } = Route.useParams();
+  const meta = Route.useLoaderData();
+  const { view } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { data: session } = useSession();
   const viewerId = session?.user?.id ?? null;
   const isAdmin = (session?.user as { isAdmin?: boolean } | undefined)?.isAdmin ?? false;
@@ -123,7 +143,11 @@ function TournamentDetailPage() {
       const res = await fetch(path, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(data.error ?? t('failed', { defaultValue: 'Something went wrong' }));
+        toast.error(
+          startRefusal(data.code, data.details) ??
+            data.error ??
+            t('failed', { defaultValue: 'Something went wrong' }),
+        );
         return;
       }
       toast.success(okMsg);
@@ -145,19 +169,13 @@ function TournamentDetailPage() {
       else toast.success(t('result-recorded', { defaultValue: 'Result recorded' }));
       await load();
     } catch (e) {
-      toast.error(serverError(e) ?? t('failed', { defaultValue: 'Something went wrong' }));
+      toast.error(refusalText.maybe(e) ?? t('failed', { defaultValue: 'Something went wrong' }));
     } finally {
       setReportingId(null);
     }
   };
 
-  if (loading) {
-    return (
-      <PageLayout title={t('title-tournaments-id', { defaultValue: 'Tournament' })} backTo="/compete?tab=tournaments" wide>
-        <Skeleton className="h-64 rounded-site" />
-      </PageLayout>
-    );
-  }
+  if (loading) return <TournamentLoading meta={meta} />;
   if (!tourney) {
     return (
       <PageLayout title={t('title-tournaments-id', { defaultValue: 'Tournament' })} backTo="/compete?tab=tournaments" wide>
@@ -175,6 +193,8 @@ function TournamentDetailPage() {
   const canReport = (isHost || isAdmin) && tourney.status === 'LIVE';
   const full = tourney.playerCount >= tourney.maxPlayers;
   const winner = tourney.entrants?.find((e) => e.placement === 1);
+  // What each paid place won, by member (the payouts `getTournament` already returns).
+  const prizeOf = new Map((tourney.payouts ?? []).map((p) => [p.userId, p.amountCoins]));
 
   return (
     <PageLayout
@@ -204,7 +224,7 @@ function TournamentDetailPage() {
     >
       <div className={cn('max-w-4xl space-y-4', arrival)}>
         {/* Summary */}
-        <Card className="flex-row flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4" pane>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-site-border py-4">
           <div>
             <div className="text-xs font-medium text-site-text-muted">
               {t('game', { defaultValue: 'Game' })}
@@ -235,15 +255,15 @@ function TournamentDetailPage() {
             </div>
             <div className="font-medium">
               {tourney.entryFeeCoins > 0
-                ? t('n-coins', { defaultValue: '{{n}} coins', n: tourney.entryFeeCoins })
+                ? t('n-coins', { count: Number(tourney.entryFeeCoins), defaultValue_one: '{{n}} coin', defaultValue: '{{n}} coins', n: tourney.entryFeeCoins })
                 : t('free', { defaultValue: 'Free' })}
             </div>
           </div>
-        </Card>
+        </div>
 
         {/* Winner banner */}
         {tourney.status === 'COMPLETE' && winner && (
-          <Card className="flex-row items-center gap-3 px-4 py-4" pane>
+          <div className="flex items-center gap-3 border-b border-site-border py-4">
             <Trophy className="size-8 shrink-0 text-site-warning" aria-hidden />
             <div>
               <div className="text-xs font-medium text-site-text-muted">
@@ -251,7 +271,7 @@ function TournamentDetailPage() {
               </div>
               <div className="text-lg font-semibold">{winner.user?.name}</div>
             </div>
-          </Card>
+          </div>
         )}
 
         {/* Actions */}
@@ -320,6 +340,12 @@ function TournamentDetailPage() {
           )}
         </div>
 
+        <CheckInPanel tourney={tourney} viewerId={viewerId} canManage={canManage} onChanged={load} />
+
+        <SeedingPanel tourney={tourney} canManage={canManage} onChanged={load} />
+
+        <DeadlineSettings tourney={tourney} canManage={canManage} onChanged={load} />
+
         {/* Bracket (live / complete, or cancelled after it started: its open matches read "Cancelled") */}
         {(tourney.status === 'LIVE' ||
           tourney.status === 'COMPLETE' ||
@@ -328,11 +354,17 @@ function TournamentDetailPage() {
             <h2 className="site-section-label mb-3">
               {t('bracket-tournaments-id', { defaultValue: 'Bracket' })}
             </h2>
-            <BracketView
+            <YourNextMatch tourney={tourney} viewerId={viewerId} />
+            {canReport && <DisputesPanel tournament={tourney} onChanged={load} />}
+            <BracketViewSwitch
               tournament={tourney}
               canReport={canReport}
               reportingId={reportingId}
               onReport={report}
+              viewerId={viewerId}
+              onChanged={load}
+              urlView={view ?? null}
+              onViewChange={(next) => void navigate({ search: { view: next }, replace: true })}
             />
             {canReport && (
               <p className="mt-3 text-xs text-site-text-muted">
@@ -352,14 +384,39 @@ function TournamentDetailPage() {
           <PickemPanel tournament={tourney} signedIn={!!viewerId} />
         )}
 
+        {tourney.status === 'CANCELLED' && (
+          <p className="t-body border-b border-site-border py-4">
+            {t('cancelled-refunded', {
+              ns: 'tournament-prizes',
+              defaultValue: 'Cancelled — entry fees were refunded',
+            })}
+          </p>
+        )}
+
         {/* Entrants */}
         <div>
           <h2 className="site-section-label mb-3">
             {t('entrants', { defaultValue: 'Entrants' })} ({tourney.playerCount})
           </h2>
+          {tourney.status === 'COMPLETE' && tourney.prizePoolCoins > 0 && (
+            <p className="t-meta mb-3">
+              {tourney.rakeBps
+                ? t('pool-rake', {
+                    ns: 'tournament-prizes',
+                    defaultValue: 'Prize pool: {{n}} coins, rake {{pct}}%',
+                    n: tourney.prizePoolCoins,
+                    pct: tourney.rakeBps / 100,
+                  })
+                : t('pool', {
+                    ns: 'tournament-prizes',
+                    defaultValue: 'Prize pool: {{n}} coins',
+                    n: tourney.prizePoolCoins,
+                  })}
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             {(tourney.entrants ?? []).map((e) => (
-              <div key={e.id} className="flex items-center gap-2 rounded-site px-4 py-3">
+              <div key={e.id} className="rule-row flex items-center gap-2 py-3">
                 {e.placement ? (
                   <span className="w-5 text-center text-sm font-semibold text-site-text-muted">
                     {e.placement === 1 ? (
@@ -382,8 +439,27 @@ function TournamentDetailPage() {
                   fallbackName={e.user?.name ?? '?'}
                 />
                 <span className="truncate text-sm">{e.user?.name}</span>
+                {e.placement != null && e.seed != null && (tourney.format === 'SINGLE_ELIM' || tourney.format === 'DOUBLE_ELIM') && (
+                  <span className="t-meta">
+                    {t('seed-label', { ns: 'tournament-seeding', defaultValue: 'Seed {{seed}}', seed: e.seed })}
+                  </span>
+                )}
+                <EntrantCheckIn tourney={tourney} entrant={e} canManage={canManage} onChanged={load} />
+                {tourney.status === 'COMPLETE' && (
+                  <span className="t-meta ml-auto shrink-0">
+                    {prizeOf.get(e.user?.id ?? '') != null
+                      ? t('prize-won', {
+                          ns: 'tournament-prizes',
+                          count: prizeOf.get(e.user?.id ?? '') ?? 0,
+                          n: prizeOf.get(e.user?.id ?? '') ?? 0,
+                          defaultValue_one: '{{n}} coin',
+                          defaultValue: '{{n}} coins',
+                        })
+                      : t('prize-none', { ns: 'tournament-prizes', defaultValue: '—' })}
+                  </span>
+                )}
                 {(tourney.status === 'LIVE' || tourney.status === 'COMPLETE') && (
-                  <span className="ml-auto text-xs text-site-text-muted">
+                  <span className={cn('text-xs text-site-text-muted', tourney.status === 'COMPLETE' ? 'shrink-0' : 'ml-auto')}>
                     {e.wins}–{e.losses}
                   </span>
                 )}

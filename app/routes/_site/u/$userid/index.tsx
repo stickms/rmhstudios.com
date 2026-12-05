@@ -3,7 +3,7 @@
  * Accepts a handle or id (with optional legacy @ prefix) and renders the profile.
  */
 
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
 import { ProfileColumn } from '@/components/feed/ProfileColumn';
@@ -12,8 +12,10 @@ import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogCardPath, SITE_URL } from '@/lib/seo
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getProfile } from '@/lib/profile.server';
 import { listAchievements } from '@/lib/achievements.server';
+import { getProfileActivity } from '@/lib/profile/activity.server';
 import { pickAchievementStrip } from '@/lib/achievements/strip';
 import { prefetchProfilePosts } from '@/lib/feed/profile-prefetch';
+import { orFallback } from '@/lib/errors/settle';
 
 const fetchProfileData = createServerFn({ method: 'GET' })
   .validator((id: string) => id)
@@ -22,7 +24,7 @@ const fetchProfileData = createServerFn({ method: 'GET' })
     // Resolve the session once, then fetch the complete viewer-aware profile
     // together. The same payload seeds the first paint and SEO,
     // avoiding the old duplicate user lookup + client refetch.
-    const session = await getRequestSession().catch(() => null);
+    const session = await orFallback(getRequestSession(), null, { source: 'route:profile-session' });
     const viewer = {
       id: session?.user?.id ?? null,
       isAdmin: Boolean((session?.user as { isAdmin?: boolean } | undefined)?.isAdmin),
@@ -33,11 +35,19 @@ const fetchProfileData = createServerFn({ method: 'GET' })
     // after hydration and growing the header under the reader (see
     // lib/achievements/strip.ts). A failure here just means the strip falls
     // back to its own client fetch.
-    const achievements = found ? await listAchievements(found.id).catch(() => null) : null;
+    // The activity heatmap rides with it for the same reason: fetched after paint, it was ~180px inserted above the tab
+    // bar, pushing the tabs and the posts down. A failure falls back to the heatmap's own client fetch.
+    const [achievements, activity] = found
+      ? await Promise.all([
+          orFallback(listAchievements(found.id), null, { source: 'route:profile-achievements' }),
+          orFallback(getProfileActivity(found.id, viewer.id), null, { source: 'route:profile-activity' }),
+        ])
+      : [null, null];
     const profile = found
       ? {
           ...found,
           achievementStrip: achievements ? pickAchievementStrip(achievements) : undefined,
+          activity: activity ? { days: activity.days, total: activity.total } : undefined,
         }
       : null;
 
@@ -141,6 +151,14 @@ export const Route = createFileRoute('/_site/u/$userid/')({
       : [],
   }),
   component: ProfilePage,
+  // The profile's own shape while the loader runs (hero, tab bar, posts), the same one ProfileColumn draws, instead of
+  // the generic page.
+  // Lazily, from its own module: a route's pendingComponent is not split out of the route module, so a static one would
+  // sit in the entry chunk every page downloads. The router preloads it with the route.
+  pendingComponent: lazyRouteComponent(
+    () => import('@/components/feed/profile-column/ProfilePending'),
+    'ProfileRoutePending',
+  ),
 });
 
 function ProfilePage() {

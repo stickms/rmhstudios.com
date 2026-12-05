@@ -137,7 +137,7 @@ export const GAME_CAPABILITIES: Record<string, GameCapabilities> = {
     sessionMinutes: [20, 90],
     engine: 'webgl',
     demanding: true,
-    save: 'local-only',
+    save: 'shared-table',
     accessibility: [],
   },
   rmhbox: {
@@ -231,7 +231,7 @@ export const GAME_CAPABILITIES: Record<string, GameCapabilities> = {
     demanding: false,
     // SynapseStormPlayer is a score row (lib/game/adapters.server.ts), not progress.
     save: 'none',
-    accessibility: [],
+    accessibility: ['assist-mode', 'reduced-flashing', 'colorblind-safe', 'no-timed-input'],
     descriptors: ['flashing'],
     partyCapable: true,
   },
@@ -292,7 +292,10 @@ export const GAME_CAPABILITIES: Record<string, GameCapabilities> = {
     engine: 'webgl',
     demanding: true,
     save: 'shared-table',
-    accessibility: [],
+    // Solo honours calm visuals, colour-safe and the speed floor (assist-profile.ts); online races
+    // apply only calm visuals and colour-safe, locally. Assisted runs stay off the board. The
+    // default experience still flashes, so the descriptor stays.
+    accessibility: ['assist-mode', 'reduced-flashing', 'colorblind-safe'],
     descriptors: ['flashing'],
   },
   'laundry-sort': {
@@ -304,7 +307,10 @@ export const GAME_CAPABILITIES: Record<string, GameCapabilities> = {
     engine: 'webgl',
     demanding: true,
     save: 'none',
-    accessibility: [],
+    // Colour-safe pattern glyphs on garments and bins, and an untimed solo match ended with
+    // "Finish" (engine/assist-profile.ts). Online versus applies colour-safe only. No flash or
+    // shake exists to remove and there is no quick-tap input, so no reduced-flashing entry.
+    accessibility: ['assist-mode', 'colorblind-safe', 'no-timed-input'],
     partyCapable: true,
   },
   'void-breaker': {
@@ -315,7 +321,7 @@ export const GAME_CAPABILITIES: Record<string, GameCapabilities> = {
     engine: 'webgl',
     demanding: true,
     save: 'shared-table',
-    accessibility: [],
+    accessibility: ['assist-mode', 'reduced-flashing', 'colorblind-safe', 'no-timed-input'],
     descriptors: ['flashing'],
   },
   'kowloon-knockout': {
@@ -339,7 +345,9 @@ export const GAME_CAPABILITIES: Record<string, GameCapabilities> = {
     sessionMinutes: [20, 90],
     engine: '2d-canvas',
     demanding: false,
-    save: 'local-only',
+    // The run (classic and New Game+) is one row on the shared table; the local copy stays first
+    // (`lib/house-always-wins/cloud.ts`). A guest's run stays on the device until they sign in.
+    save: 'shared-table',
     accessibility: [],
     // Depicts a casino; no real staking. Distinct from the coin-staked surfaces.
     descriptors: ['gambling-themes'],
@@ -354,7 +362,9 @@ export const GAME_CAPABILITIES: Record<string, GameCapabilities> = {
     demanding: false,
     // Score-attack: DreamRiftPlayer holds high scores, there is no run to resume.
     save: 'none',
-    accessibility: [],
+    // Solo, practice and the seeded daily honour all five assists (assist-profile.ts); co-op
+    // applies only calm visuals and colour-safe, locally. Assisted runs stay off every board.
+    accessibility: ['assist-mode', 'reduced-flashing', 'colorblind-safe', 'no-timed-input'],
     descriptors: ['flashing'],
   },
   'gabriels-horn': {
@@ -383,14 +393,62 @@ export const GAME_CAPABILITIES: Record<string, GameCapabilities> = {
     sessionMinutes: [5, 20],
     engine: 'webgl',
     demanding: true,
-    // Level unlocks are `localStorage` under `nightrail.unlocks`. The
-    // `NightrailPlayer` row is a leaderboard record, not progress the game
-    // reads back, so `own-table` would overstate what following your account
-    // actually gets you.
-    save: 'local-only',
-    accessibility: [],
+    // The opened lines are one row on the shared table, merged as a union across devices
+    // (`features/nightrail/engine/cloud.ts`); the local copy under `nightrail.unlocks` stays first. The
+    // `NightrailPlayer` row is still only a leaderboard record, not progress the game reads back.
+    save: 'shared-table',
+    accessibility: ['assist-mode', 'reduced-flashing', 'colorblind-safe', 'no-timed-input'],
     // Neon signage, bloom, drift sparks and the crash burst all strobe.
     descriptors: ['flashing'],
+  },
+  // The three former Vault games (design: docs/superpowers/specs/2026-11-23-vault-games-migration-design.md). These are
+  // the stub claims of the migration plumbing, true of the code today; each game's own build revisits them.
+  vega: {
+    genre: ['strategy'],
+    players: ['single', 'async-leaderboard'],
+    // Pointer events place and select (a touch previews on the first tap and places on the second); the whole
+    // game is also playable from the keyboard alone (board cursor, digits, Space), so no one input is required.
+    input: { supported: ['keyboard', 'mouse', 'touch'], required: [] },
+    // A run to containment (wave 40) is 30-60 minutes; a lost run is often 10-20.
+    sessionMinutes: [15, 60],
+    engine: '2d-canvas',
+    demanding: false,
+    // Best score and wave ride the player's own VegaPlayer row; the run in progress is kept in localStorage
+    // between waves (resume from the menu).
+    save: 'own-table',
+    // Shared assists (features/vega/engine/assist-profile.ts): a slower run clock, calm visuals (no leak flash,
+    // stains or muzzle flashes), a colour-safe palette with an outline glyph per specimen, and a paused run
+    // that can still place, sell and upgrade. An assisted run stays off the board.
+    accessibility: ['assist-mode', 'reduced-flashing', 'colorblind-safe', 'no-timed-input'],
+    // Clinical body horror: specimens burst and stain the board when they die.
+    descriptors: ['violence'],
+  },
+  'signal-forge': {
+    genre: ['card', 'strategy'],
+    players: ['single', 'async-leaderboard'],
+    // DOM buttons and SVG (the 2026-11-23 rework): click, tap or keys (1-9, V, E, Q, Tab/Enter) all play.
+    input: { supported: ['keyboard', 'mouse', 'touch'], required: [] },
+    sessionMinutes: [20, 50],
+    engine: 'dom',
+    demanding: false,
+    // Cloud saves of a run in progress and the ascension progress, on the game's own table and routes.
+    save: 'own-table',
+    // Steady mode removes the beat: every on-phrase card counts as Good, no timed input anywhere. Waveforms are
+    // shape-coded glyphs as well as colours. Nothing strobes (the old canvas title and glow effects are gone).
+    accessibility: ['no-timed-input', 'colorblind-safe'],
+  },
+  'cursed-logic': {
+    genre: ['strategy', 'card'],
+    players: ['single'],
+    // Turn-based with tap targets of 44 px+; the clash minigames take a tap or a hold, and can be turned off.
+    input: { supported: ['keyboard', 'mouse', 'touch'], required: [] },
+    sessionMinutes: [8, 25],
+    engine: 'dom',
+    demanding: false,
+    // An unfinished run and the tutorial flag live in localStorage; scores go to the board through the score route.
+    save: 'local-only',
+    // Turn-based throughout; the only timed inputs are the clash minigames, which the menu turns off.
+    accessibility: ['no-timed-input'],
   },
 };
 

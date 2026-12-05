@@ -20,97 +20,76 @@
  * upgrade that changes the tag set flows through untouched. The only thing that
  * differs from `HeadContent` is {@link deprioritizeModulePreloads}.
  */
-import {
-  Asset,
-  type RouterManagedTag,
-  useRouter,
-  useTags,
-} from '@tanstack/react-router';
+import { Asset, type RouterManagedTag, useRouter, useTags } from '@tanstack/react-router';
 import { useIsStaticDocument } from '@/lib/static-document';
 
+/** A tag that loads an island (lib/islands/reading-island.server.ts marks them `data-rmh-island`). */
+function isIslandTag(tag: RouterManagedTag): boolean {
+  return (tag.attrs as Record<string, unknown> | undefined)?.['data-rmh-island'] !== undefined;
+}
+
 /** Adds `fetchPriority: 'low'` to modulepreload links; every other tag is returned as-is. */
-export function deprioritizeModulePreloads(
-  tags: readonly RouterManagedTag[],
-): RouterManagedTag[] {
-  return tags.map(
-    (
-      tag,
-    ) =>
-      tag.tag ===
-        'link' &&
-      tag
-        .attrs
-        ?.rel ===
-        'modulepreload' &&
-      tag
-        .attrs
-        .fetchPriority ===
-        undefined
-        ? {
-            ...tag,
-            attrs:
-              {
-                ...tag.attrs,
-                fetchPriority:
-                  'low',
-              },
-          }
-        : tag,
+export function deprioritizeModulePreloads(tags: readonly RouterManagedTag[]): RouterManagedTag[] {
+  return tags.map((tag) =>
+    tag.tag === 'link' && tag.attrs?.rel === 'modulepreload' && tag.attrs.fetchPriority === undefined
+      ? {
+          ...tag,
+          attrs: {
+            ...tag.attrs,
+            fetchPriority: 'low',
+          },
+        }
+      : tag,
+  );
+}
+
+/**
+ * Marks every stylesheet link with a React 19 `precedence`, which makes it a resource React loads
+ * BEFORE it commits the render that needs it.
+ *
+ * Why. A route links its own sheet from `head()` (`import css from './x.css?url'`). A plain
+ * `<link rel="stylesheet">` does not gate the commit, so on a client navigation the new page
+ * rendered and painted unstyled for a frame (or many, on a slow link) before its sheet arrived and
+ * the layout snapped into place: services to med schools, anywhere to games. With a precedence the
+ * router's transition suspends until the sheet is in, so the old page stays on screen and the new
+ * one's first paint is styled; `RoutePending` takes over after 400 ms as for a slow loader. Hard
+ * loads are unchanged (the sheet is in the server HTML and render-blocking, and React hydrates it
+ * as the same resource). Every sheet shares the one group, so their order is the order the router
+ * emits them. React keeps a precedence sheet once it has inserted it, as Vite's chunk CSS already
+ * is, so a route's sheet stays loaded after you leave it.
+ */
+export function gateStylesheets(tags: readonly RouterManagedTag[]): RouterManagedTag[] {
+  return tags.map((tag) =>
+    tag.tag === 'link' && tag.attrs?.rel === 'stylesheet' && tag.attrs.href && tag.attrs.precedence === undefined
+      ? {
+          ...tag,
+          attrs: {
+            ...tag.attrs,
+            precedence: 'default',
+          },
+        }
+      : tag,
   );
 }
 
 export function SiteHeadContent() {
-  const staticDocument =
-    useIsStaticDocument();
-  const all =
-    deprioritizeModulePreloads(
-      useTags(),
-    );
+  const staticDocument = useIsStaticDocument();
+  const all = gateStylesheets(deprioritizeModulePreloads(useTags()));
   // A static document (lib/static-document.ts) boots no client app: no entry
-  // module and nothing preloaded for one.
-  const tags =
-    staticDocument
-      ? all.filter(
-          (
-            tag,
-          ) =>
-            !(
-              tag.tag ===
-                'link' &&
-              tag
-                .attrs
-                ?.rel ===
-                'modulepreload'
-            ) &&
-            !(
-              tag.tag ===
-                'script' &&
-              tag
-                .attrs
-                ?.src
-            ),
-        )
-      : all;
-  const nonce =
-    useRouter()
-      .options
-      .ssr
-      ?.nonce;
+  // module and nothing preloaded for one. Except an island's own tags (a Log served with the reading island).
+  const tags = staticDocument
+    ? all.filter(
+        (tag) =>
+          isIslandTag(tag) ||
+          (!(tag.tag === 'link' && tag.attrs?.rel === 'modulepreload') && !(tag.tag === 'script' && tag.attrs?.src)),
+      )
+    : all;
+  const nonce = useRouter().options.ssr?.nonce;
   return (
     <>
-      {tags.map(
-        (
-          tag,
-        ) => (
-          <Asset
-            {...tag}
-            key={`tsr-meta-${JSON.stringify(tag)}`}
-            nonce={
-              nonce
-            }
-          />
-        ),
-      )}
+      {tags.map((tag) => (
+        <Asset {...tag} key={`tsr-meta-${JSON.stringify(tag)}`} nonce={nonce} />
+      ))}
     </>
   );
 }

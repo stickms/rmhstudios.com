@@ -8,6 +8,7 @@
  * guestbook from becoming a chat.
  */
 
+import { blockedEitherWay } from '@/lib/moderation/user-block.server';
 import { prisma } from '@/lib/prisma.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { getHiddenAuthorIds } from '@/lib/moderation.server';
@@ -27,19 +28,6 @@ async function modeOf(ownerId: string): Promise<GuestbookMode> {
     select: { guestbookMode: true },
   });
   return isGuestbookMode(row?.guestbookMode) ? row.guestbookMode : 'off';
-}
-
-async function blockedEitherWay(a: string, b: string): Promise<boolean> {
-  const hit = await prisma.userBlock.findFirst({
-    where: {
-      OR: [
-        { blockerId: a, blockedId: b },
-        { blockerId: b, blockedId: a },
-      ],
-    },
-    select: { id: true },
-  });
-  return !!hit;
 }
 
 /** Whether `viewerId` may sign `ownerId`'s guestbook under its current mode. */
@@ -108,7 +96,8 @@ export async function readGuestbook(
   };
 }
 
-export type SignResult = { ok: true; id: string } | { ok: false; status: number; error: string };
+/** A refusal is a taxonomy code (`lib/errors/codes.ts`); the route answers `refusalBody(code)`, the panel renders it. */
+export type SignResult = { ok: true; id: string } | { ok: false; code: 'GUESTBOOK_CLOSED' | 'GUESTBOOK_DAILY_LIMIT' };
 
 export async function signGuestbook(
   ownerId: string,
@@ -118,14 +107,14 @@ export async function signGuestbook(
 ): Promise<SignResult> {
   const mode = await modeOf(ownerId);
   if (!(await maySign(ownerId, authorId, mode))) {
-    return { ok: false, status: 403, error: 'This guestbook is not open to you' };
+    return { ok: false, code: 'GUESTBOOK_CLOSED' };
   }
   const recent = await prisma.guestbookEntry.findFirst({
     where: { authorId, ownerId, createdAt: { gt: new Date(now.getTime() - DAY_MS) } },
     select: { id: true },
   });
   if (recent) {
-    return { ok: false, status: 429, error: 'You can sign this guestbook once a day' };
+    return { ok: false, code: 'GUESTBOOK_DAILY_LIMIT' };
   }
   const row = await prisma.guestbookEntry.create({
     data: { ownerId, authorId, body },

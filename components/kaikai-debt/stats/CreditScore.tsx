@@ -58,6 +58,7 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { cn } from '@/lib/utils';
 import { ChartToggle, Readout, ReadoutRow, makePlot, pointerInViewBox } from './chart-kit';
 import { BAND_SERIES, CreditDial, bandLabel } from './CreditDial';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 /* -------------------------------------------------------------------------- */
 /* Geometry                                                                   */
@@ -102,7 +103,7 @@ function factorValue(factor: CreditFactor, t: TFunction): string {
       });
     case 'age':
       return t('credit.value.age', {
-        defaultValue: '{{years}} years on file',
+        count: Number(factor.value.toFixed(1)), defaultValue_one: '{{years}} year on file', defaultValue: '{{years}} years on file',
         years: factor.value.toFixed(1),
       });
     case 'mix':
@@ -128,7 +129,7 @@ interface CreditScoreProps {
   asOfMs: number;
 }
 
-export function CreditScore({ inputs, asOfMs }: CreditScoreProps) {
+export function CreditScore({ inputs, asOfMs }: CreditScoreProps) { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('c-kaikai-debt');
   const reduced = useReducedMotion();
 
@@ -272,7 +273,7 @@ export function CreditScore({ inputs, asOfMs }: CreditScoreProps) {
   const band = creditBand(summary.score);
 
   return (
-    <section className="surface-panel flex flex-col gap-4 rounded-site p-4 sm:p-4">
+    <section className="rule-section flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h3 className="font-display text-base font-semibold text-site-text">
@@ -447,7 +448,7 @@ export function CreditScore({ inputs, asOfMs }: CreditScoreProps) {
                 />
                 <ReadoutRow
                   label={t('credit.readoutAgo', { defaultValue: 'Seconds ago' })}
-                  value={Math.round((summary.atMs - scrub.atMs) / 1000).toLocaleString('en-US')}
+                  value={fmt.number(Math.round((summary.atMs - scrub.atMs) / 1000))}
                 />
               </Readout>
             )}
@@ -491,7 +492,7 @@ export function CreditScore({ inputs, asOfMs }: CreditScoreProps) {
                 <span className="text-site-text-muted">{factorValue(factor, t)}</span>
                 <span className="shrink-0 font-medium text-site-text tabular-nums">
                   {t('credit.penalty', {
-                    defaultValue: '−{{points}} pts',
+                    count: Number(Math.round(factor.penaltyPoints)), defaultValue_one: '−{{points}} pt', defaultValue: '−{{points}} pts',
                     points: Math.round(factor.penaltyPoints),
                   })}
                 </span>
@@ -521,7 +522,7 @@ export function CreditScore({ inputs, asOfMs }: CreditScoreProps) {
 
 function Mini({ label, value }: { label: string; value: string }) {
   return (
-    <div className="surface-card flex flex-col gap-0.5 rounded-site-sm px-2.5 py-2">
+    <div className="flex flex-col gap-0.5 px-2.5 py-2">
       <dt className="text-xs text-site-text-muted">{label}</dt>
       <dd className="font-display text-sm font-semibold text-site-text tabular-nums">{value}</dd>
     </div>

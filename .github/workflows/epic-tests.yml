@@ -48,7 +48,7 @@ jobs:
       # Node 26.13.1 to match the production Dockerfile (as in web-ci.yml).
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26.13.1
+          node-version-file: .nvmrc
           cache: pnpm
 
       # postinstall runs `prisma generate` (schema-only, no DB needed).
@@ -56,10 +56,12 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # paginate.ts measures leaf overflow by laying the page out in a real
-      # browser; without this the three layout tests fail at chromium.launch().
-      # `--with-deps` pulls the shared libraries the runner image lacks.
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      # browser; without one the three layout tests fail at chromium.launch().
+      # The runner image already ships Google Chrome with its shared libraries, and
+      # scripts/epic/browser.ts launches whatever CHROME_PATH names, so there is no
+      # Playwright browser download and no `--with-deps` apt install.
+      - name: Use the runner's Chrome
+        uses: ./.github/actions/use-system-chrome
 
       - name: Epic suite
         run: pnpm test:epic

@@ -29,6 +29,7 @@ import { Input } from '@/components/ui/input';
 import { PageTabs } from '@/components/feed/PageTabs';
 import { Select } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface FiltersBarProps {
   filters: SearchFilters;
@@ -39,7 +40,6 @@ interface FiltersBarProps {
 
 const BED_OPTIONS = [0, 1, 2, 3, 4];
 const SORT_ORDERS: SortOrder[] = ['newest', 'price_asc', 'price_desc'];
-const SOURCES: SearchFilters['source'][] = ['any', 'community', 'external'];
 
 export function FiltersBar({ filters, onChange, search }: FiltersBarProps) {
   const { t } = useTranslation('site');
@@ -50,13 +50,7 @@ export function FiltersBar({ filters, onChange, search }: FiltersBarProps) {
     price_asc: t('homes-sort-price-asc', { defaultValue: 'Price: low to high' }),
     price_desc: t('homes-sort-price-desc', { defaultValue: 'Price: high to low' }),
   };
-  const sourceLabels: Record<SearchFilters['source'], string> = {
-    any: t('homes-source-any', { defaultValue: 'All sources' }),
-    community: t('homes-source-community', { defaultValue: 'Member posts' }),
-    external: t('homes-source-external', { defaultValue: 'Aggregated' }),
-  };
   const bedsLabel = t('homes-filter-beds', { defaultValue: 'Bedrooms' });
-  const sourceLabel = t('homes-filter-source', { defaultValue: 'Source' });
   const sortLabel = t('homes-filter-sort', { defaultValue: 'Sort' });
 
   function togglePropertyType(type: PropertyType) {
@@ -73,7 +67,8 @@ export function FiltersBar({ filters, onChange, search }: FiltersBarProps) {
     (filters.maxPrice != null ? 1 : 0) +
     (filters.minBaths != null ? 1 : 0) +
     filters.propertyTypes.length +
-    (filters.petsAllowed ? 1 : 0);
+    (filters.petsAllowed ? 1 : 0) +
+    (filters.reduced ? 1 : 0);
 
   return (
     <div data-slot="homes-filters">
@@ -105,20 +100,6 @@ export function FiltersBar({ filters, onChange, search }: FiltersBarProps) {
               {b === 0
                 ? t('homes-beds-studio', { defaultValue: 'Studio+' })
                 : t('homes-beds-min', { defaultValue: '{{n}}+ beds', n: b })}
-            </option>
-          ))}
-        </Select>
-
-        <Select
-          controlSize="sm"
-          value={filters.source}
-          onChange={(e) => onChange({ source: e.target.value as SearchFilters['source'] })}
-          aria-label={sourceLabel}
-          containerClassName="min-w-0 sm:w-40"
-        >
-          {SOURCES.map((source) => (
-            <option key={source} value={source}>
-              {sourceLabels[source]}
             </option>
           ))}
         </Select>
@@ -257,13 +238,17 @@ export function FiltersBar({ filters, onChange, search }: FiltersBarProps) {
           </div>
 
           <label className="t-body flex min-h-11 cursor-pointer items-center gap-2 sm:col-span-2">
-            <input
-              type="checkbox"
-              checked={Boolean(filters.petsAllowed)}
+            <Checkbox checked={Boolean(filters.petsAllowed)}
               onChange={(e) => onChange({ petsAllowed: e.target.checked ? true : undefined })}
-              className="h-4 w-4 accent-site-accent"
             />
             {t('homes-pets-only', { defaultValue: 'Pet-friendly only' })}
+          </label>
+
+          <label className="t-body flex min-h-11 cursor-pointer items-center gap-2 sm:col-span-2">
+            <Checkbox checked={Boolean(filters.reduced)}
+              onChange={(e) => onChange({ reduced: e.target.checked ? true : undefined })}
+            />
+            {t('filter-reduced', { ns: 'listing-prices', defaultValue: 'Reduced in the last 30 days' })}
           </label>
         </div>
       )}

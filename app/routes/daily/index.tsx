@@ -8,10 +8,10 @@
 // (non-3D) Daily Puzzles hub, unchanged; the strip sits at the top of its column.
 
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useCallback } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GameErrorBoundary } from '@/components/shared/GameErrorBoundary';
-import { GameLoadingFallback } from '@/components/shared/GameLoadingFallback';
+import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { PuzzlePage } from '@/components/daily-puzzles/PuzzleShell';
@@ -66,11 +66,9 @@ function DailyIndex() {
   if (tab === 'puzzles') {
     return (
       <GameErrorBoundary gameName="Daily Puzzles">
-        <ArrivalSuspense
-          fallback={
-            <GameLoadingFallback background="var(--site-bg)" foreground="var(--site-text)" />
-          }
-        >
+        {/* The section strip is chrome: it stays while anything in the hub suspends, over a placeholder of the hub's
+            own hero and progress tiles. It used to disappear into a centred spinner. */}
+        <ArrivalSuspense fallback={<DailyHubPending strip={strip} />}>
           <DailyPuzzlesHub sectionTabs={strip} panelId="daily-panel-puzzles" />
         </ArrivalSuspense>
       </GameErrorBoundary>
@@ -99,10 +97,11 @@ export const Route = createFileRoute('/daily/')({
     DAILY_TABS.includes(search.tab as DailyTab) && search.tab !== 'puzzles'
       ? { tab: search.tab as DailyTab }
       : {},
-  loaderDeps: ({ search }) => ({ tab: search.tab ?? 'puzzles' }),
-  // The mutator's board is seeded here, as `/daily-mutator` did, so it paints with the page.
-  loader: async ({ context, deps }) => {
-    if (deps.tab === 'mutator') {
+  // The mutator's board is seeded here, as `/daily-mutator` did, so it paints with the page. `?tab=` is read from the
+  // location rather than through `loaderDeps`: a dep made every tab click a new match, and the full-screen pending page
+  // replaced the tab strip being used. A tab clicked later keeps the page; the mutator then loads its own board.
+  loader: async ({ context, location }) => {
+    if ((location.search as { tab?: unknown }).tab === 'mutator') {
       await prefetchRouteQuery(context.queryClient, dailyMutatorQuery());
     }
   },
@@ -117,3 +116,33 @@ export const Route = createFileRoute('/daily/')({
   }),
   component: DailyIndex,
 });
+
+/** The puzzle hub while a part of it suspends: its frame, the section strip, and its hero and tiles as wells. */
+function DailyHubPending({ strip }: { strip: ReactNode }) {
+  const { t } = useTranslation('c-daily-puzzles');
+  return (
+    <PuzzlePage width="lg">
+      <div className="flex flex-col gap-4 sm:gap-6">
+        {strip}
+        <div role="tabpanel" id="daily-panel-puzzles" aria-labelledby="daily-tab-puzzles" aria-busy="true">
+          <p role="status" className="sr-only">
+            {t('daily-hub-loading', { defaultValue: 'Loading today’s puzzles…' })}
+          </p>
+          <div aria-hidden className="flex flex-col gap-4 sm:gap-6">
+            <div className="flex flex-col items-center gap-2">
+              <SkeletonText variant="t-meta" widths={['7rem']} className="text-sm" />
+              <SkeletonText variant="t-title" widths={['14rem']} className="text-3xl sm:text-4xl" />
+              <SkeletonText variant="t-meta" widths={['10rem']} className="text-sm" />
+              <Skeleton className="h-9 w-48 rounded-full" />
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {Array.from({ length: 4 }, (_, i) => (
+                <Skeleton key={i} className="h-[4.25rem]" />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </PuzzlePage>
+  );
+}

@@ -1,33 +1,28 @@
 /* eslint-disable no-console -- CLI script */
-// Counts jsx-a11y findings across app/ and components/ with the repo's own ESLint config.
+// Counts jsx-a11y findings across app/ and components/ with the repo's own oxlint config.
 // Usage: node scripts/count-jsx-a11y.mjs   (prints the count and the time it took).
 //
 // Ratchet (redesign audit F8): `node scripts/count-jsx-a11y.mjs --check` fails if the count rises above
 // scripts/jsx-a11y-baseline.json, and tells you to lower the baseline when it falls. One-directional.
-// Takes ~2.5 min cold (cached afterwards), so it is a script, not part of `pnpm test`.
-//
-// The cache lives under `.cache/`, which CI restores between runs (ci-checks.yml), and is keyed on file
-// content rather than mtime, because a fresh checkout gives every file a new mtime and would miss it.
-// jsx-a11y rules look at one file at a time, so a per-file cache cannot hide a new finding.
+// oxlint does the whole tree in a few seconds, so there is no cache and it runs on every CI push.
+import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { ESLint } from 'eslint';
+import path from 'node:path';
 
-export async function countJsxA11y() {
-  const eslint = new ESLint({
-    cache: true,
-    cacheLocation: '.cache/eslint-a11y/eslintcache',
-    cacheStrategy: 'content',
-  });
-  const results = await eslint.lintFiles(['app/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}']);
-  let n = 0;
-  for (const r of results) for (const m of r.messages) if (m.ruleId?.startsWith('jsx-a11y/')) n++;
-  return n;
+export function countJsxA11y() {
+  const run = spawnSync(
+    process.execPath,
+    [path.join('node_modules', 'oxlint', 'bin', 'oxlint'), '-c', '.oxlintrc.json', '-f', 'json', 'app', 'components'],
+    { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
+  );
+  if (run.error || !run.stdout) throw new Error(`oxlint did not run: ${run.error?.message ?? run.stderr}`);
+  return JSON.parse(run.stdout).diagnostics.filter((d) => d.code.startsWith('jsx-a11y(')).length;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const t = Date.now();
-  const n = await countJsxA11y();
-  console.log(n, `jsx-a11y findings in ${Math.round((Date.now() - t) / 1000)}s`);
+  const n = countJsxA11y();
+  console.log(n, `jsx-a11y findings in ${Math.round((Date.now() - t) / 100) / 10}s`);
   if (process.argv.includes('--check')) {
     const file = new URL('./jsx-a11y-baseline.json', import.meta.url);
     const { max } = JSON.parse(readFileSync(file, 'utf8'));

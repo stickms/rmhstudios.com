@@ -13,6 +13,10 @@ import { isBirthdayOn } from '@/lib/gifting/birthday';
 import { filterOnlineUsers } from '@/lib/hot-counters.server';
 import { getActivity } from '@/lib/presence.server';
 import type { ProfilePresence } from '@/lib/presence-types';
+import { inPresenceAudience } from '@/lib/profile/audience';
+import { canSeeFollowLists } from '@/lib/social/follow-list-privacy.server';
+import { normalizeFollowListVisibility, type FollowListVisibility } from '@/lib/social/follow-list-privacy';
+import { activeMuteWhere } from '@/lib/moderation/mute-expiry';
 
 /**
  * Coerce the JSON `links` column into a validated ProfileLink[]. Defends the
@@ -50,8 +54,10 @@ const profileSelect = {
       website: true,
       links: true,
       showLikes: true,
+      showSupporterMarks: true,
       guestbookMode: true,
       dmPrivacy: true,
+      dmRequests: true,
       profileSongSpotifyId: true,
       profileSongTitle: true,
       profileSongArtist: true,
@@ -62,6 +68,7 @@ const profileSelect = {
       statusExpires: true,
       presenceVisibility: true,
       presenceDetail: true,
+      followListVisibility: true,
       tipGoal: true,
       tipGoalLabel: true,
       membershipPriceCoins: true,
@@ -108,11 +115,19 @@ export interface ProfilePayload {
   links: ProfileLink[];
   bannerUrl: string | null;
   showLikes: boolean;
+  /** The creator's switch for supporter marks on replies (sprint 14 #13); sent to the owner only. */
+  showSupporterMarks?: boolean;
   /** Plan U15 — 'off' | 'following' | 'everyone'. */
   guestbookMode: string;
   /** G1 — true only on the owner's opted-in birthday (UTC). */
   birthdayToday: boolean;
   dmPrivacy: string;
+  /** Takes message requests when DM privacy refuses a sender (sprint 04 #16). */
+  dmRequests: boolean;
+  /** Who may browse the followers and following lists (lib/social/follow-list-privacy). */
+  followListVisibility: FollowListVisibility;
+  /** Whether THIS viewer may browse them; the counts above are public either way. */
+  canSeeFollowLists: boolean;
   profileSongSpotifyId: string | null;
   profileSongTitle: string | null;
   profileSongArtist: string | null;
@@ -131,6 +146,10 @@ export interface ProfilePayload {
   followingCount: number;
   rmharkCount: number;
   isFollowing: boolean;
+  /** The viewer has an active (unexpired) mute on this account. False for a signed-out viewer and on one's own profile. */
+  viewerHasMuted: boolean;
+  /** The viewer has blocked this account. False for a signed-out viewer and on one's own profile. */
+  viewerHasBlocked: boolean;
   isOwnProfile: boolean;
   handleCooldownMs?: number;
   hasCustomAvatar?: boolean;
@@ -151,11 +170,8 @@ const profileMissKey = (idOrHandle: string) => hashTagged('profile-miss', idOrHa
  *
  * Call from every path that makes a handle start resolving: signup's
  * auto-handle (`lib/auth.ts`), `changeHandle` (`lib/handles/history.server.ts`),
- * and the handle backfill sweep. `lib/api/routes/profile.server.ts` still renames
- * handles directly instead of delegating to `changeHandle` (noted in
- * `lib/handles/history.server.ts`), so a rename through that route is not
- * announced here; the exposure is bounded by `NEGATIVE_TTL_MS` (10s) and closes
- * when that route delegates.
+ * and the handle backfill sweep. Every rename (the profile form, `/api/handles/change`, the
+ * admin rename) goes through `changeHandle`, which calls this.
  */
 export function invalidateProfileLookup(idOrHandle: string | null | undefined): void {
   if (!idOrHandle) return;
@@ -238,6 +254,22 @@ export async function getProfile(
     ? Boolean((user as Record<string, unknown>).followers) &&
       ((user as Record<string, unknown>).followers as unknown[]).length > 0
     : false;
+  // The profile menu reads "Unmute" / "Unblock" when these apply. A mute counts only while it is in force (an expired
+  // row is absent for every reader), so it goes through the same predicate the other mute readers use.
+  const [viewerMute, viewerBlock] =
+    viewerId && !isOwnProfile
+      ? await Promise.all([
+          prisma.userMute.findFirst({
+            where: { muterId: viewerId, mutedId: user.id, ...activeMuteWhere(new Date()) },
+            select: { id: true },
+          }),
+          prisma.userBlock.findUnique({
+            where: { blockerId_blockedId: { blockerId: viewerId, blockedId: user.id } },
+            select: { id: true },
+          }),
+        ])
+      : [null, null];
+  const followListVisibility = normalizeFollowListVisibility(user.profile?.followListVisibility);
   const presence = await resolveProfilePresence({
     userId: user.id,
     viewerId,
@@ -275,9 +307,13 @@ export async function getProfile(
     links: parseProfileLinks(user.profile?.links),
     bannerUrl: user.profile?.bannerUrl ?? null,
     showLikes: user.profile?.showLikes ?? false,
+    ...(isOwnProfile ? { showSupporterMarks: user.profile?.showSupporterMarks ?? true } : {}),
     guestbookMode: user.profile?.guestbookMode ?? 'off',
     birthdayToday: !!user.birthday && isBirthdayOn(user.birthday.month, user.birthday.day, new Date()),
     dmPrivacy: user.profile?.dmPrivacy ?? 'EVERYONE',
+    dmRequests: user.profile?.dmRequests ?? false,
+    followListVisibility,
+    canSeeFollowLists: await canSeeFollowLists(viewerId, user.id, followListVisibility),
     profileSongSpotifyId: user.profile?.profileSongSpotifyId ?? null,
     profileSongTitle: user.profile?.profileSongTitle ?? null,
     profileSongArtist: user.profile?.profileSongArtist ?? null,
@@ -293,6 +329,8 @@ export async function getProfile(
     followingCount: user.followingCount,
     rmharkCount: user.postCount,
     isFollowing,
+    viewerHasMuted: viewerMute !== null,
+    viewerHasBlocked: viewerBlock !== null,
     isOwnProfile,
     ...(isOwnProfile
       ? {
@@ -327,14 +365,22 @@ async function resolveProfilePresence(p: {
   // online dot and when you were last seen (settings audit, 2026-11-19). `followers` is anyone who follows the
   // profile owner; `mutuals` also needs the owner to follow them back.
   const inAudience = async (): Promise<boolean> => {
-    if (p.isOwnProfile) return true;
-    if (!p.viewerId || p.visibility === 'nobody' || !p.isFollowing) return false;
-    if (p.visibility === 'followers') return true;
-    const back = await prisma.follow.findFirst({
-      where: { followerId: p.userId, followingId: p.viewerId },
-      select: { id: true },
+    // The owner follows the viewer back only matters for `mutuals`, so the lookup runs only then.
+    const needsBack =
+      !p.isOwnProfile && !!p.viewerId && p.isFollowing && p.visibility === 'mutuals';
+    const back = needsBack
+      ? await prisma.follow.findFirst({
+          where: { followerId: p.userId, followingId: p.viewerId as string },
+          select: { id: true },
+        })
+      : null;
+    return inPresenceAudience({
+      visibility: p.visibility,
+      isOwnProfile: p.isOwnProfile,
+      hasViewer: !!p.viewerId,
+      viewerFollowsOwner: p.isFollowing,
+      ownerFollowsViewer: back !== null,
     });
-    return back !== null;
   };
   if (!(await inAudience())) return { state: 'offline' };
   if (!p.isOnline) {

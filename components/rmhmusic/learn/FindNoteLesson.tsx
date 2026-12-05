@@ -17,7 +17,11 @@
  * `useQuestionSession`, as in the flashcards, and so are the sheet, the focus moves and the
  * held-Enter guard (`QuestionSession.tsx`).
  *
- * Boxes: the sheet (title line, the staff card in its low range, the sentence line) and below it
+ * Learning or Test mode (`PracticeModeToggle`): after a wrong answer the sentence says what was found
+ * and where the target is, and in Learning mode the same target comes back (Next reads "Try again")
+ * until it is found; only a first-try answer scores. The mode is read at every answer.
+ *
+ * Boxes: the toggle, the sheet (title line, the staff card in its low range, the sentence line) and below it
  * the board (`.rmm-find__board`, one height on both instruments) and one input line, all fixed and
  * the same as LessonScreen's FindNoteSkeleton, so nothing moves from loading to the result. The
  * lesson needs no instrument: tapping always answers.
@@ -39,63 +43,33 @@ import {
   type FindNoteMode,
   type Target,
 } from '@/lib/rmhmusic/learn/machines/find-note';
+import { grandStaffLayout } from '@/lib/rmhmusic/learn/grand-staff-layout';
 import { midiToName } from '@/lib/rmhmusic/learn/pitch/notes';
-import {
-  starsFor,
-  scoreFrom,
-} from '@/lib/rmhmusic/learn/scoring/stars';
+import { getPracticeMode } from '@/lib/rmhmusic/learn/practice-mode';
+import { starsFor, scoreFrom } from '@/lib/rmhmusic/learn/scoring/stars';
 import type { Instrument } from '@/lib/rmhmusic/learn/schemas';
 import type { PlayOptions } from '@/lib/rmhmusic/learn/audio/voice';
 import { useLearnStore } from '@/lib/rmhmusic/learn/store';
-import {
-  noteLetter,
-  type NoteLetter,
-} from '@/lib/rmhmusic/learn/theory/clef';
-import {
-  FIRST_FRETS,
-  positionsOf,
-  stringNumber,
-  type FretPosition,
-} from '@/lib/rmhmusic/learn/theory/fretboard';
+import { noteLetter, type NoteLetter } from '@/lib/rmhmusic/learn/theory/clef';
+import { FIRST_FRETS, positionsOf, stringNumber, type FretPosition } from '@/lib/rmhmusic/learn/theory/fretboard';
 import { cn } from '@/lib/utils';
 import { TEXT_BUTTON } from './buttons';
 import { FretboardView } from './FretboardView';
 import { LessonResult } from './LessonParts';
 import { OnScreenKeyboard } from './OnScreenKeyboard';
-import {
-  SessionFrame,
-  SessionSheet,
-  cardStateOf,
-  sessionTitle,
-  useQuestionSession,
-} from './QuestionSession';
-import {
-  STAFF_BOX,
-  STAFF_LOW_ASPECT,
-  StaffCard,
-} from './StaffCard';
-import {
-  chooseInput,
-  useInputPhases,
-  useLessonInputStart,
-  useNoteEvents,
-  useNoteSound,
-} from './useLearnInput';
+import { PracticeModeToggle, usePracticeMode } from './PracticeModeToggle';
+import { SessionFrame, SessionSheet, cardStateOf, sessionTitle, useQuestionSession } from './QuestionSession';
+import { STAFF_BOX, STAFF_GRAND_ASPECT, STAFF_LOW_ASPECT, StaffCard } from './StaffCard';
+import { useStaffSpotText } from './staff-spot-text';
+import { chooseInput, useInputPhases, useLessonInputStart, useNoteEvents, useNoteSound } from './useLearnInput';
 
 /** The control focus returns to after Next: the fretboard's roving cell, or the first piano key. */
-const FOCUS_FIRST: Record<
-  Instrument,
-  string
-> =
-  {
-    guitar:
-      '.rmm-fret__cell[tabindex="0"]',
-    piano:
-      '.rmm-keys__bed button:not([tabindex="-1"])',
-    // A singer opening a note finder (not on their path) gets the piano's keys.
-    voice:
-      '.rmm-keys__bed button:not([tabindex="-1"])',
-  };
+const FOCUS_FIRST: Record<Instrument, string> = {
+  guitar: '.rmm-fret__cell[tabindex="0"]',
+  piano: '.rmm-keys__bed button:not([tabindex="-1"])',
+  // A singer opening a note finder (not on their path) gets the piano's keys.
+  voice: '.rmm-keys__bed button:not([tabindex="-1"])',
+};
 
 export function FindNoteLesson({
   lessonId,
@@ -108,716 +82,319 @@ export function FindNoteLesson({
   /** How the learner's notes are voiced (the lesson's sound); the synth when absent. */
   sound?: PlayOptions;
 }) {
-  const {
-    t,
-  } =
-    useTranslation(
-      'c-rmhmusic',
-    );
+  const { t } = useTranslation('c-rmhmusic');
   // Read once: the board and the targets are dealt for the instrument the lesson opened with.
-  const [
-    instrument,
-  ] =
-    useState<Instrument>(
-      () =>
-        useLearnStore.getState()
-          .profile
-          ?.instrument ??
-        'piano',
-    );
+  const [learnerInstrument] = useState<Instrument>(() => useLearnStore.getState().profile?.instrument ?? 'piano');
+  const lessonMode = getLesson(lessonId)?.mode;
   const mode: FindNoteMode =
-    getLesson(
-      lessonId,
-    )
-      ?.mode ===
-    'fretboard'
-      ? 'fretboard'
-      : 'keyboard-map';
-  const input =
-    useLearnStore(
-      (
-        s,
-      ) =>
-        s
-          .profile
-          ?.input ??
-        'screen',
-    );
-  const guitar =
-    instrument ===
-    'guitar';
+    lessonMode === 'fretboard' ? 'fretboard' : lessonMode === 'grand-staff-find' ? 'grand-staff-find' : 'keyboard-map';
+  // Play what you read: the target is drawn on the grand staff and the keys are the answer, whoever opened it
+  // (the unit is on the piano path only; a guitarist who follows a link to it plays it on the keys).
+  const grandStaff = mode === 'grand-staff-find';
+  const instrument: Instrument = grandStaff ? 'piano' : learnerInstrument;
+  const spotText = useStaffSpotText();
+  const input = useLearnStore((s) => s.profile?.input ?? 'screen');
+  const guitar = instrument === 'guitar';
+  const practiceMode = usePracticeMode();
 
-  const session =
-    useQuestionSession<
-      Target,
-      Answer
-    >(
-      {
-        machine:
-          () =>
-            createFindNoteMachine(
-              dealTargets(
-                findNotePool(
-                  mode,
-                  instrument,
-                ),
-                FIND_NOTE_TARGETS,
-                Math.random,
-              ),
-            ),
-        save: (
-          fx,
-        ) =>
-          useLearnStore
-            .getState()
-            .completeLesson(
-              lessonId,
-              fx.stars,
-              fx.score,
-            ),
-        paused,
-        focusFirst:
-          FOCUS_FIRST[
-            instrument
-          ],
-      },
-    );
-  const {
-    lesson,
-    total,
-    answer,
-    answerGroup,
-  } =
-    session;
-  const inSession =
-    lesson.kind ===
-      'asking' ||
-    lesson.kind ===
-      'feedback';
-  const phases =
-    useInputPhases();
-  useNoteSound(
-    !paused,
-    sound,
-  );
+  const session = useQuestionSession<Target, Answer>({
+    machine: () =>
+      createFindNoteMachine(
+        dealTargets(findNotePool(mode, instrument), FIND_NOTE_TARGETS, Math.random),
+        () => getPracticeMode() === 'learning',
+      ),
+    save: (fx) => useLearnStore.getState().completeLesson(lessonId, fx.stars, fx.score),
+    paused,
+    focusFirst: FOCUS_FIRST[instrument],
+  });
+  const { lesson, total, answer, answerGroup } = session;
+  const inSession = lesson.kind === 'asking' || lesson.kind === 'feedback';
+  const phases = useInputPhases();
+  useNoteSound(!paused, sound);
   useLessonInputStart();
 
   // Every played note answers by its sounding pitch (the on-screen piano included).
-  useNoteEvents(
-    (
-      e,
-    ) => {
-      if (
-        e.type ===
-        'on'
-      )
-        answer(
-          {
-            kind: 'midi',
-            midi: e.midi,
-            tapped:
-              e.source ===
-              'screen',
-          },
-        );
-    },
+  useNoteEvents((e) => {
+    if (e.type === 'on')
+      answer({
+        kind: 'midi',
+        midi: e.midi,
+        tapped: e.source === 'screen',
+      });
+  });
+
+  const target = session.card;
+  const name = target ? midiToName(target.midi) : '';
+
+  const title = sessionTitle(
+    session,
+    inSession
+      ? t('find-count', {
+          n: lesson.index + 1,
+          total,
+          defaultValue: 'Note {{n}} of {{total}}',
+        })
+      : '',
+    t('lesson-complete', {
+      defaultValue: 'Lesson complete',
+    }),
+    t('lesson-not-saved', {
+      defaultValue: 'Not saved yet',
+    }),
   );
 
-  const target =
-    session.card;
-  const name =
-    target
-      ? midiToName(
-          target.midi,
-        )
-      : '';
-
-  const title =
-    sessionTitle(
-      session,
-      inSession
-        ? t(
-            'find-count',
-            {
-              n:
-                lesson.index +
-                1,
-              total,
-              defaultValue:
-                'Note {{n}} of {{total}}',
-            },
-          )
-        : '',
-      t(
-        'lesson-complete',
-        {
-          defaultValue:
-            'Lesson complete',
-        },
-      ),
-      t(
-        'lesson-not-saved',
-        {
-          defaultValue:
-            'Not saved yet',
-        },
-      ),
-    );
-
   // "Or play it" only where it is true: the computer keys reach C4 to C5, not the low notes.
-  const plays =
-    target
-      ? playHintFits(
-          input,
-          target.midi,
-        )
-      : input !==
-        'screen';
-  const pianoGroupHint =
-    (
-      letter: NoteLetter,
-    ): string => {
-      switch (
-        letter
-      ) {
-        case 'C':
-          return t(
-            'find-group-c',
-            {
-              defaultValue:
-                'C is just left of the two black keys.',
-            },
-          );
-        case 'D':
-          return t(
-            'find-group-d',
-            {
-              defaultValue:
-                'D sits between the two black keys.',
-            },
-          );
-        case 'E':
-          return t(
-            'find-group-e',
-            {
-              defaultValue:
-                'E is just right of the two black keys.',
-            },
-          );
-        case 'F':
-          return t(
-            'find-group-f',
-            {
-              defaultValue:
-                'F is just left of the three black keys.',
-            },
-          );
-        case 'G':
-          return t(
-            'find-group-g',
-            {
-              defaultValue:
-                'G sits between the first two of the three black keys.',
-            },
-          );
-        case 'A':
-          return t(
-            'find-group-a',
-            {
-              defaultValue:
-                'A sits between the last two of the three black keys.',
-            },
-          );
-        default:
-          return t(
-            'find-group-b',
-            {
-              defaultValue:
-                'B is just right of the three black keys.',
-            },
-          );
-      }
-    };
+  const plays = target ? playHintFits(input, target.midi) : input !== 'screen';
+  const pianoGroupHint = (letter: NoteLetter): string => {
+    switch (letter) {
+      case 'C':
+        return t('find-group-c', {
+          defaultValue: 'C is just left of the two black keys.',
+        });
+      case 'D':
+        return t('find-group-d', {
+          defaultValue: 'D sits between the two black keys.',
+        });
+      case 'E':
+        return t('find-group-e', {
+          defaultValue: 'E is just right of the two black keys.',
+        });
+      case 'F':
+        return t('find-group-f', {
+          defaultValue: 'F is just left of the three black keys.',
+        });
+      case 'G':
+        return t('find-group-g', {
+          defaultValue: 'G sits between the first two of the three black keys.',
+        });
+      case 'A':
+        return t('find-group-a', {
+          defaultValue: 'A sits between the last two of the three black keys.',
+        });
+      default:
+        return t('find-group-b', {
+          defaultValue: 'B is just right of the three black keys.',
+        });
+    }
+  };
   let hint: string;
-  if (
-    guitar
-  ) {
+  if (guitar) {
     hint =
-      mode ===
-      'keyboard-map'
-        ? t(
-            'find-hint-open',
-            {
-              defaultValue:
-                'The open strings are the column left of the nut.',
-            },
-          )
+      mode === 'keyboard-map'
+        ? t('find-hint-open', {
+            defaultValue: 'The open strings are the column left of the nut.',
+          })
         : plays
-          ? t(
-              'find-hint-guitar-play',
-              {
-                defaultValue:
-                  'Find it on the fretboard, or play it.',
-              },
-            )
-          : t(
-              'find-hint-guitar',
-              {
-                defaultValue:
-                  'Find it on the fretboard.',
-              },
-            );
-  } else if (
-    mode ===
-      'keyboard-map' &&
-    target
-  ) {
-    hint =
-      pianoGroupHint(
-        noteLetter(
-          target.midi,
-        ),
-      );
+          ? t('find-hint-guitar-play', {
+              defaultValue: 'Find it on the fretboard, or play it.',
+            })
+          : t('find-hint-guitar', {
+              defaultValue: 'Find it on the fretboard.',
+            });
+  } else if (mode === 'keyboard-map' && target) {
+    hint = pianoGroupHint(noteLetter(target.midi));
   } else {
-    hint =
-      plays
-        ? t(
-            'find-hint-piano-play',
-            {
-              defaultValue:
-                'Find that key, or play it.',
-            },
-          )
-        : t(
-            'find-hint-piano',
-            {
-              defaultValue:
-                'Find that key on the piano below.',
-            },
-          );
+    hint = plays
+      ? t('find-hint-piano-play', {
+          defaultValue: 'Find that key, or play it.',
+        })
+      : t('find-hint-piano', {
+          defaultValue: 'Find that key on the piano below.',
+        });
   }
 
   // After a wrong answer: what was found (tapped or played), and where the target is — on guitar
   // the lowest place on the board that sounds it, on piano the key marked on the keyboard.
-  const answered =
-    lesson.kind ===
-    'feedback'
-      ? lesson.answer
-      : null;
-  const playedMidi =
-    answered
-      ? answerMidi(
-          answered,
-        )
-      : null;
+  const answered = lesson.kind === 'feedback' ? lesson.answer : null;
+  const playedMidi = answered ? answerMidi(answered) : null;
   const rightPlaces: FretPosition[] =
-    guitar &&
-    target &&
-    lesson.kind ===
-      'feedback'
-      ? positionsOf(
-          target.midi,
-          FIRST_FRETS,
-        )
-      : [];
-  let line =
-    '';
-  let lineKey =
-    'hint';
-  if (
-    lesson.kind ===
-    'asking'
-  ) {
-    line =
-      hint;
-  } else if (
-    lesson.kind ===
-    'feedback'
-  ) {
+    guitar && target && lesson.kind === 'feedback' ? positionsOf(target.midi, FIRST_FRETS) : [];
+  let line = '';
+  let lineKey = 'hint';
+  if (lesson.kind === 'asking') {
+    line = hint;
+  } else if (lesson.kind === 'feedback') {
     lineKey = `fb-${lesson.index}`;
-    if (
-      !lesson.right &&
-      target
-    ) {
-      const played =
-        playedMidi ===
-        null
-          ? '?'
-          : midiToName(
-              playedMidi,
-            );
+    if (!lesson.right && target) {
+      const played = playedMidi === null ? '?' : midiToName(playedMidi);
       const found =
-        answered?.kind ===
-          'position' ||
-        (answered?.kind ===
-          'midi' &&
-          answered.tapped)
-          ? t(
-              'find-that-is',
-              {
-                note: played,
-                defaultValue:
-                  'That is {{note}}.',
-              },
-            )
-          : t(
-              'first-note-played',
-              {
-                note: played,
-                defaultValue:
-                  'You played {{note}}.',
-              },
-            );
+        answered?.kind === 'position' || (answered?.kind === 'midi' && answered.tapped)
+          ? t('find-that-is', {
+              note: played,
+              defaultValue: 'That is {{note}}.',
+            })
+          : t('first-note-played', {
+              note: played,
+              defaultValue: 'You played {{note}}.',
+            });
       let where: string;
-      if (
-        guitar
-      ) {
-        const place =
-          [
-            ...rightPlaces,
-          ].sort(
-            (
-              a,
-              b,
-            ) =>
-              a.fret -
-              b.fret,
-          )[0];
-        where =
-          !place
-            ? ''
-            : place.fret ===
-                0
-              ? t(
-                  'find-where-open',
-                  {
-                    note: name,
-                    n: stringNumber(
-                      place.string,
-                    ),
-                    defaultValue:
-                      '{{note}} is string {{n}}, open.',
-                  },
-                )
-              : t(
-                  'find-where-fret',
-                  {
-                    note: name,
-                    n: stringNumber(
-                      place.string,
-                    ),
-                    fret: place.fret,
-                    defaultValue:
-                      '{{note}} is on string {{n}}, fret {{fret}}.',
-                  },
-                );
+      if (guitar) {
+        const place = [...rightPlaces].sort((a, b) => a.fret - b.fret)[0];
+        where = !place
+          ? ''
+          : place.fret === 0
+            ? t('find-where-open', {
+                note: name,
+                n: stringNumber(place.string),
+                defaultValue: '{{note}} is string {{n}}, open.',
+              })
+            : t('find-where-fret', {
+                note: name,
+                n: stringNumber(place.string),
+                fret: place.fret,
+                defaultValue: '{{note}} is on string {{n}}, fret {{fret}}.',
+              });
       } else {
-        where =
-          t(
-            'find-where-key',
-            {
-              note: name,
-              defaultValue:
-                '{{note}} is marked.',
-            },
-          );
+        where = t('find-where-key', {
+          note: name,
+          defaultValue: '{{note}} is marked.',
+        });
       }
-      line =
-        `${found} ${where}`.trim();
+      line = `${found} ${where}`.trim();
     }
   } else {
-    lineKey =
-      'score';
-    line =
-      t(
-        'find-score',
-        {
-          correct:
-            lesson.correct,
-          total,
-          defaultValue:
-            'You found {{correct}} of {{total}} notes.',
-        },
-      );
+    lineKey = 'score';
+    line = t('find-score', {
+      correct: lesson.correct,
+      total,
+      count: Number(total),
+      defaultValue_one: 'You found {{correct}} of {{total}} note.',
+      defaultValue: 'You found {{correct}} of {{total}} notes.',
+    });
   }
 
   const said =
-    lesson.kind ===
-    'feedback'
+    lesson.kind === 'feedback'
       ? lesson.right
-        ? t(
-            'flash-right-sr',
-            {
-              note: name,
-              defaultValue:
-                'Right: {{note}}.',
-            },
-          )
+        ? t('flash-right-sr', {
+            note: name,
+            defaultValue: 'Right: {{note}}.',
+          })
         : line
-      : lesson.kind ===
-          'asking'
+      : lesson.kind === 'asking'
         ? session.announce
           ? `${title}. ${name}.`
           : ''
         : line;
 
   // The staff card: the target, drawn where its music is written, its name pencilled beside it.
-  let question: ReactNode =
-    null;
-  if (
-    target
-  ) {
-    const staff =
-      targetStaff(
-        target.midi,
-        instrument,
-      );
-    const written =
-      midiToName(
-        staff.midi,
-      );
-    const label =
-      guitar
-        ? t(
-            'find-staff-guitar',
-            {
-              note: name,
-              written,
-              defaultValue:
-                '{{note}}, written as {{written}} on the treble staff',
-            },
-          )
-        : staff.clef ===
-            'bass'
-          ? t(
-              'flash-card-named-bass',
-              {
-                note: name,
-                defaultValue:
-                  '{{note}} on the bass staff',
-              },
-            )
-          : t(
-              'flash-card-named-treble',
-              {
-                note: name,
-                defaultValue:
-                  '{{note}} on the treble staff',
-              },
-            );
-    question =
-      (
-        <StaffCard
-          card={{
-            id: `${instrument}:${target.midi}`,
-            clef: staff.clef,
-            midi: staff.midi,
-          }}
-          state={cardStateOf(
-            session,
-          )}
-          range="low"
-          octaveClef={
-            guitar
-          }
-          caption={
-            name
-          }
-          label={
-            label
-          }
-        />
-      );
+  let question: ReactNode = null;
+  if (target) {
+    const staff = targetStaff(target.midi, instrument);
+    const written = midiToName(staff.midi);
+    const staffLabel = guitar
+      ? t('find-staff-guitar', {
+          note: name,
+          written,
+          defaultValue: '{{note}}, written as {{written}} on the treble staff',
+        })
+      : staff.clef === 'bass'
+        ? t('flash-card-named-bass', {
+            note: name,
+            defaultValue: '{{note}} on the bass staff',
+          })
+        : t('flash-card-named-treble', {
+            note: name,
+            defaultValue: '{{note}} on the treble staff',
+          });
+    // On the grand staff the image names the staff and where the note sits on it.
+    const label = grandStaff
+      ? spotText.named(name, staff.clef, grandStaffLayout(staff.clef, staff.midi).step, true)
+      : staffLabel;
+    question = (
+      <StaffCard
+        card={{
+          id: `${instrument}:${target.midi}`,
+          clef: staff.clef,
+          midi: staff.midi,
+        }}
+        state={cardStateOf(session)}
+        range="low"
+        grand={grandStaff}
+        octaveClef={guitar}
+        caption={name}
+        label={label}
+      />
+    );
   }
 
   let answers: ReactNode;
-  if (
-    !inSession
-  ) {
-    const stars =
-      lesson.kind ===
-      'saved'
-        ? lesson.stars
-        : starsFor(
-            scoreFrom(
-              lesson.correct,
-              total,
-            ),
-          );
-    answers =
-      (
-        <LessonResult
-          kind={
-            lesson.kind
-          }
-          stars={
-            stars
-          }
-          returnTo={`/rmhmusic/lesson/${lessonId}`}
-          onRetry={
-            session.retry
-          }
-          className="flex-1"
-        />
-      );
+  if (!inSession) {
+    const stars = lesson.kind === 'saved' ? lesson.stars : starsFor(scoreFrom(lesson.correct, total));
+    answers = (
+      <LessonResult
+        kind={lesson.kind}
+        stars={stars}
+        returnTo={`/rmhmusic/lesson/${lessonId}`}
+        onRetry={session.retry}
+        className="flex-1"
+      />
+    );
   } else {
-    const asking =
-      lesson.kind ===
-      'asking';
-    const board =
-      guitar ? (
-        <FretboardView
-          asking={
-            asking
-          }
-          voice={
-            sound
-          }
-          onAnswer={(
-            p,
-          ) =>
-            answer(
-              {
-                kind: 'position',
-                string:
-                  p.string,
-                fret: p.fret,
-              },
-            )
-          }
-          right={
-            rightPlaces
-          }
-          wrong={
-            lesson.kind ===
-              'feedback' &&
-            !lesson.right &&
-            answered?.kind ===
-              'position'
-              ? answered
-              : null
-          }
-          className="h-full"
-        />
-      ) : (
-        <OnScreenKeyboard
-          tall
-          // The letters would give the answer away: the learner finds the key by its place.
-          hideLabels
-          // The two-octave lesson asks C3 to B4: open on C3, so a wide screen shows all of it.
-          startOctave={
-            mode ===
-            'fretboard'
-              ? 3
-              : 4
-          }
-          rightKey={
-            lesson.kind ===
-              'feedback' &&
-            target
-              ? target.midi
-              : null
-          }
-          wrongKey={
-            lesson.kind ===
-              'feedback' &&
-            !lesson.right
-              ? playedMidi
-              : null
-          }
-        />
-      );
-    answers =
-      (
-        <>
-          {/* Under 360px the board bleeds into the page gutter, so six 44px frets (or seven 44px
+    const asking = lesson.kind === 'asking';
+    const board = guitar ? (
+      <FretboardView
+        asking={asking}
+        voice={sound}
+        onAnswer={(p) =>
+          answer({
+            kind: 'position',
+            string: p.string,
+            fret: p.fret,
+          })
+        }
+        right={rightPlaces}
+        wrong={lesson.kind === 'feedback' && !lesson.right && answered?.kind === 'position' ? answered : null}
+        className="h-full"
+      />
+    ) : (
+      <OnScreenKeyboard
+        tall
+        // The letters would give the answer away: the learner finds the key by its place.
+        hideLabels
+        // The two-octave lesson asks C3 to B4 and the grand staff lesson A2 to E4: open on C3, so a wide
+        // screen shows nearly all of it (the octave buttons reach A2 and B2).
+        startOctave={mode === 'keyboard-map' ? 4 : 3}
+        rightKey={lesson.kind === 'feedback' && target ? target.midi : null}
+        wrongKey={lesson.kind === 'feedback' && !lesson.right ? playedMidi : null}
+      />
+    );
+    answers = (
+      <>
+        {/* Under 360px the board bleeds into the page gutter, so six 44px frets (or seven 44px
             white keys) fit; wider, it lines up with the sheet above. */}
-          <div
-            ref={
-              answerGroup
-            }
-            className="rmm-find__board max-[359px]:-mx-2 max-[332px]:-mx-3.5"
-          >
-            {
-              board
-            }
-          </div>
-          <DeviceLine
-            input={
-              input
-            }
-            phase={
-              input ===
-              'screen'
-                ? 'active'
-                : phases[
-                    input
-                  ]
-            }
-          />
-        </>
-      );
+        <div ref={answerGroup} className="rmm-find__board max-[359px]:-mx-2 max-[332px]:-mx-3.5">
+          {board}
+        </div>
+        <DeviceLine input={input} phase={input === 'screen' ? 'active' : phases[input]} />
+      </>
+    );
   }
 
   return (
     <SessionFrame className="rmm-find space-y-4">
+      <PracticeModeToggle />
       <SessionSheet
-        session={
-          session
-        }
-        title={
-          title
-        }
-        question={
-          question ?? (
-            <FindNoteStaffBox />
-          )
-        }
-        line={
-          line
-        }
-        lineKey={
-          lineKey
-        }
-        said={
-          said
-        }
+        session={session}
+        title={title}
+        question={question ?? <FindNoteStaffBox grand={grandStaff} />}
+        line={line}
+        lineKey={lineKey}
+        said={said}
+        retry={practiceMode === 'learning' && lesson.kind === 'feedback' && !lesson.right}
       />
-      <div
-        ref={
-          session.answersBox
-        }
-        className="rmm-find__answers"
-      >
-        {
-          answers
-        }
+      <div ref={session.answersBox} className="rmm-find__answers">
+        {answers}
       </div>
     </SessionFrame>
   );
 }
 
-/** The staff card's box with nothing in it: the low card's aspect (its name is drawn inside it). */
-export function FindNoteStaffBox({
-  skeleton = false,
-}: {
-  skeleton?: boolean;
-}) {
+/** The staff card's box with nothing in it: the low card's aspect, or the grand staff's (its name is drawn inside it). */
+export function FindNoteStaffBox({ skeleton = false, grand = false }: { skeleton?: boolean; grand?: boolean }) {
   return (
-    <div
-      aria-hidden="true"
-      className={
-        STAFF_BOX
-      }
-    >
-      <div
-        className={cn(
-          skeleton &&
-            'app-skeleton',
-          STAFF_LOW_ASPECT,
-          'w-full',
-        )}
-      />
+    <div aria-hidden="true" className={STAFF_BOX}>
+      <div className={cn(skeleton && 'app-skeleton', grand ? STAFF_GRAND_ASPECT : STAFF_LOW_ASPECT, 'w-full')} />
     </div>
   );
 }
@@ -830,147 +407,57 @@ export function DeviceLine({
   input,
   phase,
 }: {
-  input:
-    | 'screen'
-    | 'keys'
-    | 'mic'
-    | 'midi';
-  phase:
-    | 'idle'
-    | 'starting'
-    | 'active'
-    | 'stopping';
+  input: 'screen' | 'keys' | 'mic' | 'midi';
+  phase: 'idle' | 'starting' | 'active' | 'stopping';
 }) {
-  const {
-    t,
-  } =
-    useTranslation(
-      'c-rmhmusic',
-    );
-  const [
-    failed,
-    setFailed,
-  ] =
-    useState(
-      false,
-    );
-  let body: ReactNode =
-    null;
-  if (
-    input ===
-    'keys'
-  ) {
-    body =
-      t(
-        'find-keys-line',
-        {
-          defaultValue:
-            'Keys A to K on your computer play C4 to C5.',
-        },
-      );
-  } else if (
-    input ===
-      'mic' ||
-    input ===
-      'midi'
-  ) {
-    if (
-      phase ===
-      'active'
-    ) {
+  const { t } = useTranslation('c-rmhmusic');
+  const [failed, setFailed] = useState(false);
+  let body: ReactNode = null;
+  if (input === 'keys') {
+    body = t('find-keys-line', {
+      defaultValue: 'Keys A to K on your computer play C4 to C5.',
+    });
+  } else if (input === 'mic' || input === 'midi') {
+    if (phase === 'active') {
       body =
-        input ===
-        'mic'
-          ? t(
-              'first-note-listening-mic',
-              {
-                defaultValue:
-                  'Listening to your microphone.',
-              },
-            )
-          : t(
-              'first-note-listening-midi',
-              {
-                defaultValue:
-                  'Listening to your MIDI controller.',
-              },
-            );
-    } else if (
-      phase ===
-      'starting'
-    ) {
-      body =
-        t(
-          'input-starting',
-          {
-            defaultValue:
-              'Starting…',
-          },
-        );
-    } else if (
-      failed
-    ) {
-      body =
-        t(
-          'find-start-failed',
-          {
-            defaultValue:
-              "Couldn't start it. Change input shows why.",
-          },
-        );
+        input === 'mic'
+          ? t('first-note-listening-mic', {
+              defaultValue: 'Listening to your microphone.',
+            })
+          : t('first-note-listening-midi', {
+              defaultValue: 'Listening to your MIDI controller.',
+            });
+    } else if (phase === 'starting') {
+      body = t('input-starting', {
+        defaultValue: 'Starting…',
+      });
+    } else if (failed) {
+      body = t('find-start-failed', {
+        defaultValue: "Couldn't start it. Change input shows why.",
+      });
     } else {
-      body =
-        (
-          <button
-            type="button"
-            className={
-              TEXT_BUTTON
-            }
-            onClick={() => {
-              void chooseInput(
-                input,
-              ).then(
-                (
-                  ok,
-                ) =>
-                  setFailed(
-                    !ok,
-                  ),
-              );
-            }}
-          >
-            {input ===
-            'mic'
-              ? t(
-                  'find-start-mic',
-                  {
-                    defaultValue:
-                      'Turn on the microphone',
-                  },
-                )
-              : t(
-                  'find-start-midi',
-                  {
-                    defaultValue:
-                      'Connect your MIDI controller',
-                  },
-                )}
-          </button>
-        );
+      body = (
+        <button
+          type="button"
+          className={TEXT_BUTTON}
+          onClick={() => {
+            void chooseInput(input).then((ok) => setFailed(!ok));
+          }}
+        >
+          {input === 'mic'
+            ? t('find-start-mic', {
+                defaultValue: 'Turn on the microphone',
+              })
+            : t('find-start-midi', {
+                defaultValue: 'Connect your MIDI controller',
+              })}
+        </button>
+      );
     }
   }
   return (
     <div className="rmm-find__device flex items-center justify-center text-center">
-      {typeof body ===
-      'string' ? (
-        <p className="text-sm leading-5 text-app-text-muted">
-          {
-            body
-          }
-        </p>
-      ) : (
-        body
-      )}
+      {typeof body === 'string' ? <p className="text-sm leading-5 text-app-text-muted">{body}</p> : body}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { OfficeHoursProfileButton } from '@/components/calendar/OfficeHoursProfileButton';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { BadgeCheck, CalendarDays, Coins, Gift, Link2, MapPin, ShieldCheck } from 'lucide-react';
+import { BadgeCheck, CalendarDays, ChartColumn, Coins, Eye, Gift, Link2, MapPin, Palette, ShieldCheck } from 'lucide-react';
 import { AutomatedBadge } from '@/components/feed/AutomatedBadge';
 
 import { AchievementBadgeStrip } from '@/components/feed/AchievementBadgeStrip';
@@ -14,23 +14,30 @@ import { AddToListSheet } from '@/components/lists/AddToListSheet';
 import { WishButton } from '@/components/wishlist/WishButton';
 import { AnimatedCount } from '@/components/ui/AnimatedCount';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { CallButton } from '@/components/call/CallButton';
 import { GroupCallButton } from '@/components/groupcall/GroupCallButton';
 import { CopyButton } from '@/components/ui/copy-button';
 import { ProfileStorefrontStrip } from '@/components/profile/ProfileStorefrontStrip';
-import { CoinIcon } from '@/components/ui/CoinIcon';
 import { buildOptimizedUrl } from '@/components/ui/OptimizedImage';
 import { safeHref } from '@/lib/url-safety';
 import { getFeaturedProfileLink } from '@/lib/profile/featured-links';
 import { SITE_URL } from '@/lib/seo';
 import { ProfileIdentityExtras, ProfileShareCardButton } from './plus/ProfileIdentityExtras';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { PresenceDot } from './PresenceDot';
+import { AwayStatusLine } from '@/components/messages/AwayLine';
 import { BadgeMark } from '@/components/shop/art/BadgeMark';
 import { PetMark } from '@/components/shop/art/PetMark';
-import type { ProfileData } from './profile-types';
+import { CompareProfileLink } from '@/components/achievements/CompareProfileLink';
+import type { ProfileData, ProfileViewerPatch } from './profile-types';
+import { ProfileMenu } from './ProfileMenu';
 import { ProfileBanner } from './ProfileBanner';
 import './profile.css';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 
+import { Handle } from '@/components/ui/handle';
 const DEFAULT_AVATAR = '/images/social/default_avatar.png';
 
 function ProfileAvatar({
@@ -128,6 +135,35 @@ export interface ProfileHeroProps {
   onJoinMembership: () => void;
   onShowSocial: (type: 'followers' | 'following') => void;
   onShowAchievements: () => void;
+  /** The profile menu changed the viewer's mute or block of this account (the page's copy of the profile follows). */
+  onViewerChange?: (patch: ProfileViewerPatch) => void;
+}
+
+/** A public count. It opens its list only when `onOpen` is given: a viewer who may not browse the list sees the number as text. */
+function SocialCount({
+  value,
+  label,
+  format,
+  onOpen,
+}: {
+  value: number;
+  label: string;
+  format: (n: number) => string;
+  onOpen?: () => void;
+}) {
+  const body = (
+    <>
+      <AnimatedCount value={value} format={format} className="font-semibold text-site-text" />{' '}
+      <span className="text-site-text-muted">{label}</span>
+    </>
+  );
+  return onOpen ? (
+    <button type="button" onClick={onOpen} className="text-start">
+      {body}
+    </button>
+  ) : (
+    <span>{body}</span>
+  );
 }
 
 export function ProfileHero({
@@ -148,15 +184,16 @@ export function ProfileHero({
   onJoinMembership,
   onShowSocial,
   onShowAchievements,
-}: ProfileHeroProps) {
+  onViewerChange,
+}: ProfileHeroProps) { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('feed');
+  // The coin count links to the coin hub; a self-excluded viewer sees it as text only (W8).
+  const riskHidden = useRiskSurfacesHidden();
   const name = displayName || profile.username || t('user', { defaultValue: 'User' });
   // The banner box holds the uploaded picture; without one, the equipped banner cosmetic, or else the equipped theme's
   // backdrop. Steel phase 5 dropped the element that drew this value and left the line that computed it.
   const headerBackdrop = profile.cosmetics?.banner?.gradient ?? profile.cosmetics?.theme?.gradient;
-  const joined = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(
-    new Date(profile.createdAt),
-  );
+  const joined = fmt.date(new Date(profile.createdAt), { month: 'long', year: 'numeric' });
   const shareUrl = `${SITE_URL}/u/${profile.handle || profile.id}`;
   // A link the site pins to this profile, distinct from the owner-editable
   // `profile.links`. Null for everyone who isn't in the registry.
@@ -175,7 +212,7 @@ export function ProfileHero({
     : profile.cosmetics?.nameColor?.color
       ? { color: profile.cosmetics.nameColor.color }
       : undefined;
-  const count = (n: number) => n.toLocaleString();
+  const count = (n: number) => fmt.number(n);
 
   // The head row ends in a column: the profile song, then the share card and the link copy under it, or in the song's
   // place when there is none. The facts line (location, website, joined) leads each fact with a decorative icon.
@@ -183,12 +220,14 @@ export function ProfileHero({
   // (the one primary) and Message. No banner box, no stat tiles, no chips: what is left is words. The person's history
   // is the spine below (ProfileColumn).
   return (
-    <header className="profile-head">
+    // Two columns: everything hangs in the first, and the song / share column sits beside it in the second, spanning
+    // down the side, so it never pushes the bio below its own height (the bio follows the avatar row directly).
+    <header className="profile-head grid sm:grid-cols-[1fr_auto] sm:gap-x-4">
       {profile.bannerUrl || headerBackdrop ? (
         <ProfileBanner
           src={profile.bannerUrl}
           backdrop={headerBackdrop}
-          className="profile-head__banner"
+          className="profile-head__banner col-span-full"
         />
       ) : null}
 
@@ -202,58 +241,64 @@ export function ProfileHero({
           {profile.presence ? (
             <PresenceDot presence={profile.presence} className="absolute end-0 bottom-0" />
           ) : null}
-          {/* The equipped pet keeps the avatar company at its lower start corner; the presence dot has the other one. */}
-          <PetMark
-            pet={profile.cosmetics?.pet}
-            size={36}
-            title={t('equipped-pet', { defaultValue: 'Equipped pet' })}
-            className="pointer-events-none absolute -start-4 -bottom-3"
-          />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
-            <h1 className="t-title truncate" style={nameStyle}>
+            <h1 dir="auto" className="t-title truncate" style={nameStyle}>
               <EmojiText>{name}</EmojiText>
             </h1>
             <IdentityBadges profile={profile} />
+            {/* The equipped pet sits after the name and its badges, in the row, not on the avatar's edge. */}
+            <PetMark
+              pet={profile.cosmetics?.pet}
+              size={28}
+              title={t('equipped-pet', { defaultValue: 'Equipped pet' })}
+              className="pointer-events-none shrink-0"
+            />
           </div>
           {profile.handle ? (
             <p className="t-meta mt-1" dir="ltr">
-              @{profile.handle}
+              <Handle handle={profile.handle} />
             </p>
           ) : null}
+          {profile.isOwnProfile ? null : <AwayStatusLine userId={profile.id} context="profile" />}
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          {profile.profileSongSpotifyId && profile.profileSongAlbumArt ? (
-            <VinylRecord
-              albumArt={profile.profileSongAlbumArt}
-              title={profile.profileSongTitle ?? t('unknown', { defaultValue: 'Unknown' })}
-              artist={profile.profileSongArtist ?? t('unknown', { defaultValue: 'Unknown' })}
-              isPlaying={isPlaying}
-              onToggle={onTogglePlay}
-            />
-          ) : null}
+      </div>
+      <div className="flex items-center gap-3 sm:col-start-2 sm:row-span-[20] sm:shrink-0 sm:flex-col sm:items-end sm:gap-1 sm:self-start">
+        {profile.profileSongSpotifyId && profile.profileSongAlbumArt ? (
+          <VinylRecord
+            albumArt={profile.profileSongAlbumArt}
+            title={profile.profileSongTitle ?? t('unknown', { defaultValue: 'Unknown' })}
+            artist={profile.profileSongArtist ?? t('unknown', { defaultValue: 'Unknown' })}
+            isPlaying={isPlaying}
+            onToggle={onTogglePlay}
+          />
+        ) : null}
+        {/* The two icon actions share one row; each names itself in a tooltip. */}
+        <div className="flex items-center gap-1">
           <ProfileShareCardButton profile={profile} />
-          <CopyButton value={shareUrl} variant="ghost" size="xs">
-            {t('copy-profile-link-short', { defaultValue: 'Copy link' })}
-          </CopyButton>
+          <Tooltip content={t('copy-profile-link-short', { defaultValue: 'Copy link' })}>
+            <CopyButton
+              value={shareUrl}
+              icon={Link2}
+              variant="ghost"
+              label={t('copy-profile-link-short', { defaultValue: 'Copy link' })}
+              title={undefined}
+            />
+          </Tooltip>
         </div>
       </div>
 
       {profile.bio ? (
-        <p className="t-body mt-3 max-w-2xl whitespace-pre-wrap break-words">
+        <p dir="auto" className="t-body mt-3 max-w-2xl whitespace-pre-wrap break-words">
           <EmojiText>{profile.bio}</EmojiText>
         </p>
       ) : profile.isOwnProfile ? (
-        <button
-          type="button"
-          onClick={onEdit}
-          className="t-body mt-3 text-site-text-muted underline"
-        >
+        <Button variant="ghost" size="sm" onClick={onEdit}>
           {t('add-profile-bio', {
             defaultValue: 'Add a bio so people know what you make and love.',
           })}
-        </button>
+        </Button>
       ) : null}
 
       <ProfileIdentityExtras profile={profile} name={name} />
@@ -264,16 +309,24 @@ export function ProfileHero({
             <Button variant="default" onClick={onEdit}>
               {t('edit-profile', { defaultValue: 'Edit profile' })}
             </Button>
-            <Button asChild variant="ghost">
+            <IconButton asChild label={t('creator-analytics', { defaultValue: 'Creator analytics' })}>
               <Link to="/analytics">
-                {t('creator-analytics', { defaultValue: 'Creator analytics' })}
+                <ChartColumn aria-hidden />
               </Link>
-            </Button>
-            <Button asChild variant="ghost">
+            </IconButton>
+            <IconButton asChild label={t('profile-cosmetics-title', { defaultValue: 'Profile customization' })}>
               <Link to="/settings/profile">
-                {t('profile-cosmetics-title', { defaultValue: 'Profile customization' })}
+                <Palette aria-hidden />
               </Link>
-            </Button>
+            </IconButton>
+            <IconButton
+              asChild
+              label={t('preview-profile', { ns: 'profile-preview', defaultValue: 'Preview as others see it' })}
+            >
+              <Link to="/settings/preview">
+                <Eye aria-hidden />
+              </Link>
+            </IconButton>
           </>
         ) : signedIn ? (
           <>
@@ -308,12 +361,15 @@ export function ProfileHero({
               }}
             />
             <OfficeHoursProfileButton userId={profile.id} />
-            <Button variant="ghost" onClick={onTip}>
-              {t('send-a-tip', { defaultValue: 'Send a tip' })}
-            </Button>
-            <Button variant="ghost" onClick={onGift}>
-              {t('gift-a-membership', { defaultValue: 'Gift a membership' })}
-            </Button>
+            <CompareProfileLink handle={profile.handle} id={profile.id} />
+            <IconButton icon={Coins} label={t('send-a-tip', { defaultValue: 'Send a tip' })} onClick={onTip} />
+            <IconButton
+              icon={Gift}
+              label={t('gift-a-membership', { defaultValue: 'Gift a membership' })}
+              onClick={onGift}
+            />
+            {/* Mute, block, report and "pretending to be someone": someone else's profile only. */}
+            <ProfileMenu profile={profile} name={name} signedIn={signedIn} onChange={onViewerChange} />
           </>
         ) : (
           <Button asChild variant="primary">
@@ -342,26 +398,18 @@ export function ProfileHero({
         className="t-body mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1"
         aria-label={t('profile-stats', { defaultValue: 'Profile stats' })}
       >
-        <button type="button" onClick={() => onShowSocial('followers')} className="text-start">
-          <AnimatedCount
-            value={profile.followerCount}
-            format={count}
-            className="font-semibold text-site-text"
-          />{' '}
-          <span className="text-site-text-muted">
-            {t('followers-label', { defaultValue: 'Followers' })}
-          </span>
-        </button>
-        <button type="button" onClick={() => onShowSocial('following')} className="text-start">
-          <AnimatedCount
-            value={profile.followingCount}
-            format={count}
-            className="font-semibold text-site-text"
-          />{' '}
-          <span className="text-site-text-muted">
-            {t('following-label', { defaultValue: 'Following' })}
-          </span>
-        </button>
+        <SocialCount
+          value={profile.followerCount}
+          label={t('followers-label', { defaultValue: 'Followers' })}
+          format={count}
+          onOpen={profile.canSeeFollowLists === false ? undefined : () => onShowSocial('followers')}
+        />
+        <SocialCount
+          value={profile.followingCount}
+          label={t('following-label', { defaultValue: 'Following' })}
+          format={count}
+          onOpen={profile.canSeeFollowLists === false ? undefined : () => onShowSocial('following')}
+        />
         <span>
           <AnimatedCount
             value={profile.rmharkCount}
@@ -372,21 +420,27 @@ export function ProfileHero({
             {t('rmharks-label', { defaultValue: 'RMHarks' })}
           </span>
         </span>
-        <Link
-          to="/predictions"
-          className="text-site-text-muted"
-          title={t('rmh-coins-count', {
+        {(() => {
+          const coins = (
+            <>
+              <AnimatedCount value={profile.coins} format={count} className="font-semibold text-site-text" />{' '}
+              {t('rmh-coins-label', { defaultValue: 'coins' })}
+            </>
+          );
+          const coinsTitle = t('rmh-coins-count', {
             count: profile.coins,
             defaultValue: '{{count}} RMH Coins',
-          })}
-        >
-          <AnimatedCount
-            value={profile.coins}
-            format={count}
-            className="font-semibold text-site-text"
-          />{' '}
-          {t('rmh-coins-label', { defaultValue: 'coins' })}
-        </Link>
+          });
+          return riskHidden ? (
+            <span className="text-site-text-muted" title={coinsTitle}>
+              {coins}
+            </span>
+          ) : (
+            <Link to="/predictions" className="text-site-text-muted" title={coinsTitle}>
+              {coins}
+            </Link>
+          );
+        })()}
       </div>
 
       <div className="t-meta mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -473,7 +527,7 @@ export function ProfileHero({
               {t('creator-member-summary', {
                 count: profile.memberCount ?? 0,
                 price: profile.membershipPriceCoins,
-                defaultValue: '{{count}} members · {{price}} coins/month',
+                defaultValue_one: '{{count}} member · {{price}} coins/month', defaultValue: '{{count}} members · {{price}} coins/month',
               })}
             </p>
           ) : profile.isMember ? (
@@ -485,7 +539,7 @@ export function ProfileHero({
               <p className="t-body mt-1 text-site-text-muted">
                 {t('membership-pitch', {
                   price: profile.membershipPriceCoins,
-                  defaultValue: 'Support this creator for {{price}} coins/month.',
+                  count: Number(profile.membershipPriceCoins), defaultValue_one: 'Support this creator for {{price}} coin/month.', defaultValue: 'Support this creator for {{price}} coins/month.',
                 })}
               </p>
               <Button
@@ -509,7 +563,7 @@ export function ProfileHero({
               {profile.tipGoalLabel || t('tip-goal', { defaultValue: 'Tip goal' })}
             </h2>
             <span className="t-meta tabular-nums">
-              {(profile.tipsThisMonth ?? 0).toLocaleString()} / {profile.tipGoal.toLocaleString()}
+              {fmt.number((profile.tipsThisMonth ?? 0))} / {fmt.number(profile.tipGoal)}
             </span>
           </div>
           <div

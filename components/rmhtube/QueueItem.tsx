@@ -3,14 +3,7 @@
  * voting (Phase 3.5), and remove button.
  */
 
-import {
-  X,
-  GripVertical,
-  Play,
-  ThumbsUp,
-  ListPlus,
-  Radio,
-} from 'lucide-react';
+import { X, GripVertical, Play, ThumbsUp, ListPlus, Radio, Captions } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatDuration } from '@/lib/rmhtube/utils';
 import type { ClientQueueItem } from '@/lib/rmhtube/types';
@@ -26,6 +19,8 @@ interface QueueItemProps {
   onPlay: () => void;
   onVote: () => void;
   onAddToPlaylist?: () => void;
+  /** Present only when this viewer may attach subtitles (the adder or the host) and the item can take them. */
+  onAddSubtitles?: () => void;
 }
 
 export default function QueueItem({
@@ -38,19 +33,13 @@ export default function QueueItem({
   onPlay,
   onVote,
   onAddToPlaylist,
+  onAddSubtitles,
 }: QueueItemProps) {
-  const {
-    t,
-  } =
-    useTranslation(
-      'c-rmhtube',
-    );
+  const { t } = useTranslation('c-rmhtube');
   return (
     <div
       className={`flex items-center gap-3 p-2 rounded-app-sm transition-colors ${
-        isActive
-          ? 'bg-app-accent-dim border border-app-accent/30'
-          : 'bg-app-bg hover:bg-app-surface-hover'
+        isActive ? 'bg-app-accent-dim border border-app-accent/30' : 'bg-app-bg hover:bg-app-surface-hover'
       }`}
     >
       {/* Drag handle */}
@@ -62,13 +51,7 @@ export default function QueueItem({
 
       {/* Thumbnail */}
       {item.thumbnailUrl ? (
-        <img
-          src={
-            item.thumbnailUrl
-          }
-          alt=""
-          className="shrink-0 w-16 h-9 rounded-app-sm object-cover bg-app-surface"
-        />
+        <img src={item.thumbnailUrl} alt="" className="shrink-0 w-16 h-9 rounded-app-sm object-cover bg-app-surface" />
       ) : (
         <div className="shrink-0 w-16 h-9 rounded-app-sm bg-app-surface flex items-center justify-center">
           <Play className="h-4 w-4 text-app-text-dim" />
@@ -78,106 +61,82 @@ export default function QueueItem({
       {/* Info */}
       <div
         className="flex-1 min-w-0"
-        onClick={
-          canControl
-            ? onPlay
-            : undefined
-        }
-        role={
-          canControl
-            ? 'button'
-            : undefined
-        }
+        onClick={canControl ? onPlay : undefined}
+        role={canControl ? 'button' : undefined}
       >
         <p
           className={`text-sm font-medium truncate ${canControl ? 'cursor-pointer hover:text-app-accent' : ''} text-app-text`}
         >
-          {
-            item.title
-          }
+          {item.title}
         </p>
         <p className="flex items-center gap-1.5 text-xs text-app-text-dim">
-          <span className="truncate">
-            {
-              item.addedByName
-            }
-          </span>
-          <span
-            aria-hidden
-          >
-            ·
-          </span>
+          <span className="truncate">{item.addedByName}</span>
+          <span aria-hidden>·</span>
           {/* A broadcast has no runtime to show, and `--:--` reads as missing
               data rather than as what it is. */}
           {item.live ? (
             <span className="inline-flex items-center gap-1 font-semibold uppercase tracking-wide text-app-danger">
-              <Radio
-                className="h-3 w-3"
-                aria-hidden
-              />
-              {t(
-                'live',
-                {
-                  defaultValue:
-                    'Live',
-                },
-              )}
+              <Radio className="h-3 w-3" aria-hidden />
+              {t('live', {
+                defaultValue: 'Live',
+              })}
             </span>
           ) : (
-            <span>
-              {formatDuration(
-                item.duration,
-              )}
-            </span>
+            <span>{formatDuration(item.duration)}</span>
           )}
         </p>
+        {item.subtitles && item.subtitles.length > 0 && (
+          <p className="truncate text-xs text-app-text-dim">
+            {t('queue-subtitles', { ns: 'rmhtube-subtitles', defaultValue: 'Subtitles' })}
+            {': '}
+            {item.subtitles.map((track, i) => (
+              <span key={track.id}>
+                {i > 0 && ', '}
+                <bdi>{track.label}</bdi>
+              </span>
+            ))}
+          </p>
+        )}
       </div>
 
       {/* Vote (Phase 3.5) */}
       {queueVoting && (
         <button
-          onClick={
-            onVote
-          }
+          onClick={onVote}
           className={`shrink-0 flex items-center gap-1 rounded-app-sm px-1.5 py-1 text-xs transition-colors ${
             item.votedByMe
               ? 'text-app-accent bg-app-accent-dim'
               : 'text-app-text-dim hover:text-app-accent hover:bg-app-accent-dim'
           }`}
-          title={t(
-            'vote-for-this-item',
-            {
-              defaultValue:
-                'Vote for this item',
-            },
-          )}
+          title={t('vote-for-this-item', {
+            defaultValue: 'Vote for this item',
+          })}
         >
           <ThumbsUp className="h-3.5 w-3.5" />
-          {item.votes >
-            0 && (
-            <span>
-              {
-                item.votes
-              }
-            </span>
-          )}
+          {item.votes > 0 && <span>{item.votes}</span>}
+        </button>
+      )}
+
+      {/* Add subtitles (the adder or the host) */}
+      {onAddSubtitles && (
+        <button
+          onClick={onAddSubtitles}
+          className="shrink-0 rounded-app-sm p-1 transition-colors text-app-text-dim hover:text-app-accent hover:bg-app-accent-dim"
+          title={t('add-subtitles', { ns: 'rmhtube-subtitles', defaultValue: 'Add subtitles' })}
+          aria-label={t('add-subtitles', { ns: 'rmhtube-subtitles', defaultValue: 'Add subtitles' })}
+        >
+          <Captions className="h-3.5 w-3.5" aria-hidden />
         </button>
       )}
 
       {/* Add to playlist */}
       {onAddToPlaylist && (
         <button
-          onClick={
-            onAddToPlaylist
-          }
+          onClick={onAddToPlaylist}
           className="shrink-0 rounded-app-sm p-1 transition-colors text-app-text-dim hover:text-app-accent hover:bg-app-accent-dim"
-          title={t(
-            'add-to-playlist',
-            {
-              defaultValue:
-                'Add to playlist',
-            },
-          )}
+          title={t('add-to-playlist', {
+            defaultValue: 'Add to playlist',
+          })}
         >
           <ListPlus className="h-3.5 w-3.5" />
         </button>
@@ -186,17 +145,11 @@ export default function QueueItem({
       {/* Remove */}
       {canRemove && (
         <button
-          onClick={
-            onRemove
-          }
+          onClick={onRemove}
           className="shrink-0 rounded-app-sm p-1 transition-colors text-app-text-dim hover:text-app-danger hover:bg-app-danger-dim"
-          title={t(
-            'remove-from-queue',
-            {
-              defaultValue:
-                'Remove from queue',
-            },
-          )}
+          title={t('remove-from-queue', {
+            defaultValue: 'Remove from queue',
+          })}
         >
           <X className="h-3.5 w-3.5" />
         </button>

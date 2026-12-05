@@ -10,6 +10,8 @@ import { Clock, Quote } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 export const Route = createFileRoute('/_site/quotes')({
+  // Static text and links: the first load ships no JavaScript (lib/static-document.ts).
+  staticData: { staticDocument: true },
   head: definePage({
     path: '/quotes',
     title: 'Steve Jobs Quotes | RMH Studios',
@@ -212,7 +214,7 @@ function QuotesPage() {
           </div>
           <div className="relative flex justify-center">
             <span className="bg-site-bg px-3 font-mono text-xs text-site-text-muted">
-              {t('quotes-count', { count: quotes.length, defaultValue: '{{count}} Quotes' })}
+              {t('quotes-count', { count: quotes.length, defaultValue_one: '{{count}} Quote', defaultValue: '{{count}} Quotes' })}
             </span>
           </div>
         </div>

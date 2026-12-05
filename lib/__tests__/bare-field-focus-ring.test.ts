@@ -32,14 +32,12 @@ const BASELINE: Record<string, number> = {
   'components/elections/elections.css': 2,
   'components/kowloon-knockout/kk-menu.css': 1,
   'components/library/album-viewer.css': 1,
-  'components/library/library/catalog-reader.css': 4,
   'components/rmhcalculator/rmhcalculator.css': 3,
   'components/shell/site-shell.css': 1,
   'components/steam/steam.css': 1,
   'components/tf2-game/tf2-game.css': 1,
   'components/tf2-hud/tf2-hud.css': 1,
   'features/balatro/ui/balatro.css': 1,
-  'features/rmhos/ui/rmhos.css': 1,
   'features/synapse-storm/ui/SynapseStorm.css': 1,
 };
 

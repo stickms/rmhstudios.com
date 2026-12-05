@@ -14,7 +14,11 @@ const read = (name: string) => readFileSync(join(__dirname, '..', name), 'utf8')
 describe('the post menu trigger', () => {
   it('is an icon-only button that names itself and says it opens a menu', () => {
     const out = renderToString(createElement(PostMenuTrigger, { label: 'Post actions', open: false }));
-    expect(out).toMatch(/^<button type="button" aria-label="Post actions" title="Post actions" aria-haspopup="menu" aria-expanded="false"/);
+    // One shared control (`FeedAction`), so the markup is its; the contract is these attributes, in any order.
+    expect(out).toMatch(/^<button type="button"/);
+    for (const attr of ['aria-label="Post actions"', 'title="Post actions"', 'aria-haspopup="menu"', 'aria-expanded="false"']) {
+      expect(out).toContain(attr);
+    }
     // The glyph is decoration; the name is the label.
     expect(out).toMatch(/<svg[^>]*aria-hidden="true"/);
     expect(out).not.toMatch(/>More</);
@@ -55,7 +59,10 @@ describe('where the dots are', () => {
       expect(i, needle).toBeGreaterThan(-1);
       return i;
     };
-    expect(at('icon={Pin}')).toBeLessThan(at('icon={Trash2} tone="danger"'));
+    // The pin rows live in PinMenuItems (s05-19 profile-pins: up to three, with Move up / Move down); the group
+    // still ends with Delete.
+    expect(at('<PinMenuItems')).toBeLessThan(at('icon={Trash2} tone="danger"'));
+    expect(read('PinMenuItems.tsx')).toMatch(/icon=\{\s*Pin\s*\}/);
     expect(at('icon={Flag}')).toBeLessThan(at('icon={VolumeX}'));
     expect(at('icon={VolumeX}')).toBeLessThan(at('icon={Ban} tone="danger"'));
   });
@@ -63,15 +70,20 @@ describe('where the dots are', () => {
 
 describe('the action row leads with icons and keeps its names (K8 as amended)', () => {
   it('Like, Repost and Reply are an icon, a hidden word and a count', () => {
+    // Each is a `FeedAction` given its icon, its name and its count; the control draws the icon, the hidden word and the
+    // count the same way everywhere (components/ui/feed-action.tsx).
     const src = read('RMHarkActions.tsx');
-    for (const [icon, label] of [
-      ['Heart', 'likeLabel'],
-      ['Repeat2', 'repostLabel'],
-      ['MessageCircle', 'replyLabel'],
+    for (const [icon, label, count] of [
+      ['Heart', 'likeLabel', 'likeCount'],
+      ['Repeat2', 'repostLabel', 'repostCount'],
+      ['MessageCircle', 'replyLabel', 'commentCount'],
     ]) {
       expect(src).toMatch(
-        new RegExp(`<${icon} className="feed-action__icon"[^>]*aria-hidden />\\s*<span className="sr-only">\\{${label}\\}</span>`),
+        new RegExp(`<FeedAction[^>]*icon=\\{${icon}\\}[^>]*label=\\{${label}\\}[^>]*count=\\{formatCount\\(${count}\\)\\}`),
       );
     }
+    const action = readFileSync(join(__dirname, '..', '..', 'ui', 'feed-action.tsx'), 'utf8');
+    expect(action).toMatch(/<Icon className="feed-action__icon"[^>]*aria-hidden \/>/);
+    expect(action).toMatch(/<span className="sr-only">\{label\}<\/span>/);
   });
 });

@@ -2,6 +2,7 @@
 /**
  * RMH Rideshare — request a ride (/rideshare/ride)
  */
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createFileRoute } from '@tanstack/react-router';
@@ -14,13 +15,15 @@ import {
   CheckCircle2,
   CalendarClock,
   Clock,
+  RefreshCw,
   XCircle,
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
-import { format } from 'date-fns';
+import { formatWeekdayDateTime } from '@/lib/format-date';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
@@ -32,12 +35,14 @@ import { RideMap } from '@/components/rideshare/RideMap';
 import { RideClassPicker } from '@/components/rideshare/RideClassPicker';
 import { FareBreakdown } from '@/components/rideshare/FareBreakdown';
 import { ActiveRidePanel } from '@/components/rideshare/ActiveRidePanel';
+import { ReportTripButton } from '@/components/rideshare/RideSafety';
+import { withinRideReportWindow } from '@/lib/rideshare/report-window';
 import { SavedPlaces } from '@/components/rideshare/SavedPlaces';
 import { estimateFareCents, formatDistance, formatUsd, type RidePlace } from '@/lib/rideshare/geo';
 import { RIDE_CLASSES, rideClassName, type RideClassId } from '@/lib/rideshare/classes';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { api } from '@/lib/contract/client';
-import { HttpError, serverError } from '@/lib/http';
+import { HttpError } from '@/lib/http';
 import {
   createRideApi,
   listRidesApi,
@@ -77,6 +82,9 @@ interface Ride {
   durationSeconds: number | null;
   requestedAt: string;
   scheduledFor: string | null;
+  acceptedAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
   driver: (RidePerson & { rideshareDriver: RideVehicle | null }) | null;
 }
 
@@ -102,6 +110,7 @@ function minScheduleValue(): string {
 
 function RequestRidePage() {
   const { t } = useTranslation('rideshare');
+  const refusalText = useRefusalText();
   const { data: session, isPending } = useSession();
 
   const [pickup, setPickup] = useState<RidePlace | null>(null);
@@ -272,7 +281,7 @@ function RequestRidePage() {
     } catch (e) {
       if (e instanceof HttpError) {
         toast.error(
-          serverError(e) || t('error-request-failed', { defaultValue: 'Could not request your ride.' }),
+          refusalText.maybe(e) || t('error-request-failed', { defaultValue: 'Could not request your ride.' }),
         );
       } else {
         toast.error(t('error-generic', { defaultValue: 'Something went wrong. Please try again.' }));
@@ -288,7 +297,7 @@ function RequestRidePage() {
       toast.success(t('success-ride-cancelled', { defaultValue: 'Scheduled ride cancelled.' }));
       loadRides();
     } catch (e) {
-      toast.error(serverError(e) || t('error-cancel-failed', { defaultValue: 'Could not cancel.' }));
+      toast.error(refusalText.maybe(e) || t('error-cancel-failed', { defaultValue: 'Could not cancel.' }));
     }
   }
 
@@ -324,7 +333,7 @@ function RequestRidePage() {
 
   return (
     <PageLayout title={t('page-title', { defaultValue: 'Request a ride' })} wide>
-      <div className={cn('w-full max-w-4xl space-y-6 px-4 pt-4 pb-12', arrival)}>
+      <div className={cn('mx-auto w-full max-w-4xl space-y-6 px-4 pt-4 pb-12', arrival)}>
         {focusRideId ? (
           /* Live trip takes over the page while a ride is in flight. */
           <ActiveRidePanel
@@ -340,7 +349,7 @@ function RequestRidePage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {/* Left: form */}
             <div className="space-y-4">
-              <div className="relative rounded-site p-5">
+              <div className="relative py-5">
                 <h2 className="site-section-label mb-3">
                   {t('where-to-heading', { defaultValue: 'Where to?' })}
                 </h2>
@@ -373,7 +382,7 @@ function RequestRidePage() {
                 )}
               </div>
 
-              <div className="relative rounded-site p-5">
+              <div className="relative py-5">
                 <h2 className="site-section-label mb-3">
                   {t('pick-your-ride-heading', { defaultValue: 'Pick your ride' })}
                 </h2>
@@ -392,7 +401,7 @@ function RequestRidePage() {
                 />
               )}
 
-              <div className="relative rounded-site p-5">
+              <div className="relative py-5">
                 <label htmlFor="ride-notes" className="mb-2 block text-sm font-medium text-site-text">
                   {t('notes-label', { defaultValue: 'Notes for your driver (optional)' })}
                 </label>
@@ -410,7 +419,7 @@ function RequestRidePage() {
               </div>
 
               {/* Schedule for later */}
-              <div className="relative rounded-site p-5">
+              <div className="relative py-5">
                 <div className="flex items-center justify-between gap-3">
                   <span
                     id="ride-schedule-label"
@@ -472,13 +481,13 @@ function RequestRidePage() {
               <CalendarClock className="h-4 w-4 text-site-accent" aria-hidden />{' '}
               {t('upcoming-rides-heading', { defaultValue: 'Upcoming rides' })}
             </h2>
-            <ul className="space-y-3">
+            <ul>
               {upcomingRides.map((ride) => (
                 <motion.li
                   key={ride.id}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="flex items-center justify-between gap-3 relative rounded-site p-5"
+                  className="rule-row flex items-center justify-between gap-3 relative py-5"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 text-sm font-semibold text-site-text">
@@ -486,7 +495,7 @@ function RequestRidePage() {
                       {ride.scheduledFor && (
                         <span className="flex items-center gap-1 text-xs font-normal text-site-accent">
                           <Clock className="h-3 w-3" />{' '}
-                          {format(new Date(ride.scheduledFor), 'EEE d MMM, h:mm a')}
+                          {formatWeekdayDateTime(new Date(ride.scheduledFor))}
                         </span>
                       )}
                     </div>
@@ -518,9 +527,13 @@ function RequestRidePage() {
             <h2 className="site-section-label">
               {t('ride-history-heading', { defaultValue: 'Ride history' })}
             </h2>
-            <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={loadRides}>
-              {t('refresh-button', { defaultValue: 'Refresh' })}
-            </Button>
+            <IconButton
+              type="button"
+              icon={RefreshCw}
+              size="icon-xs"
+              label={t('refresh-button', { defaultValue: 'Refresh' })}
+              onClick={loadRides}
+            />
           </div>
 
           {loadingRides ? (
@@ -546,7 +559,7 @@ function RequestRidePage() {
                   key={ride.id}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="relative rounded-site p-5"
+                  className="rule-row relative py-5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-site-text">
@@ -583,6 +596,9 @@ function RequestRidePage() {
                       </span>
                     )}
                   </div>
+                  {ride.driver && ride.acceptedAt && withinRideReportWindow(ride.completedAt ?? ride.cancelledAt) && (
+                    <ReportTripButton rideId={ride.id} className="mt-2" />
+                  )}
                 </motion.li>
               ))}
             </ul>

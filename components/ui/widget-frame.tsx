@@ -2,9 +2,9 @@ import * as React from 'react';
 import type { LucideIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
-import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useTranslation } from 'react-i18next';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 
 /**
@@ -22,7 +22,8 @@ import { useArrival } from '@/components/ui/arrive';
  * {items.length ? <Grid items={items} /> : null}
  * </WidgetFrame>
  * ```
- * Pass `loading` for the skeleton, or `empty` (+ optional `emptyIcon`/
+ * Pass `loading` for the skeleton (and `skeleton` for one in the body's own shape: a grid of tiles, one big number,
+ * a paragraph; the default is three lines of body text), or `empty` (+ optional `emptyIcon`/
  * `emptyDescription`) to render the zero state when the block has no content.
  */
 export interface WidgetFrameProps {
@@ -34,6 +35,13 @@ export interface WidgetFrameProps {
   action?: React.ReactNode;
   /** Show the loading skeleton instead of children. */
   loading?: boolean;
+  /**
+   * The first load's placeholder, in the body's own shape (built from `Skeleton` / `SkeletonText` and the body's
+   * classes). Defaults to three lines of body text. Drawn inside a labelled status, so it needs no role of its own.
+   */
+  skeleton?: React.ReactNode;
+  /** The status's name while loading. Defaults to "Loading". */
+  loadingLabel?: string;
   /** Render the empty state instead of children. */
   empty?: boolean;
   emptyIcon?: LucideIcon;
@@ -50,6 +58,8 @@ export function WidgetFrame({
   icon: Icon,
   action,
   loading = false,
+  skeleton,
+  loadingLabel,
   empty = false,
   emptyIcon,
   emptyTitle,
@@ -61,94 +71,44 @@ export function WidgetFrame({
   // Once a widget has real content, background refreshes keep that subtree
   // mounted. This protects charts/media/local state from restarting just because
   // the widget is fetching a fresher snapshot.
-  const hasResolved =
-    React.useRef(
-      !loading,
-    );
-  if (
-    !loading
-  )
-    hasResolved.current = true;
-  const initialLoading =
-    loading &&
-    !hasResolved.current;
+  const hasResolved = React.useRef(!loading);
+  if (!loading) hasResolved.current = true;
+  const initialLoading = loading && !hasResolved.current;
   // Steel M9: the body replaces the first skeleton with a fade, opacity only.
-  const arrival =
-    useArrival(
-      !initialLoading,
-    );
+  const arrival = useArrival(!initialLoading);
+  const { t } = useTranslation('c-ui');
 
   return (
-    <Card
-      data-slot="widget-frame"
-      className={cn(
-        'gap-0 py-0 overflow-hidden',
-        className,
-      )}
-    >
+    <div data-slot="widget-frame" className={cn('flex flex-col overflow-hidden text-site-text', className)}>
       <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-site-border">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-site-text">
-          {Icon ? (
-            <Icon
-              className="h-4 w-4 text-site-text-muted"
-              aria-hidden
-            />
-          ) : null}
-          <span className="truncate">
-            {
-              title
-            }
-          </span>
+          {Icon ? <Icon className="h-4 w-4 text-site-text-muted" aria-hidden /> : null}
+          <span className="truncate">{title}</span>
         </h3>
-        {action ? (
-          <div className="shrink-0">
-            {
-              action
-            }
-          </div>
-        ) : null}
+        {action ? <div className="shrink-0">{action}</div> : null}
       </div>
 
-      <div
-        className="px-4 py-3"
-        aria-busy={
-          loading
-        }
-      >
+      <div className="px-4 py-3" aria-busy={loading}>
         {initialLoading ? (
-          <div
-            className="space-y-2"
-            aria-hidden
-          >
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-4 w-1/2" />
-            <Skeleton className="h-4 w-2/3" />
+          <div role="status" aria-label={loadingLabel ?? t('widget-loading', { defaultValue: 'Loading' })}>
+            <div aria-hidden>
+              {skeleton ?? <SkeletonText variant="t-body" lines={3} widths={['75%', '50%', '66%']} />}
+            </div>
           </div>
         ) : (
           <div
             className={cn(
               'transition-opacity duration-site-fast',
-              loading &&
-                hasResolved.current &&
-                'opacity-70',
+              loading && hasResolved.current && 'opacity-70',
               arrival,
             )}
           >
             {empty ? (
               <EmptyState
-                icon={
-                  emptyIcon ??
-                  Icon
-                }
-                title={
-                  emptyTitle
-                }
-                description={
-                  emptyDescription
-                }
-                action={
-                  emptyAction
-                }
+                icon={emptyIcon ?? Icon}
+                title={emptyTitle}
+                description={emptyDescription}
+                action={emptyAction}
                 className="py-8"
               />
             ) : (
@@ -157,6 +117,6 @@ export function WidgetFrame({
           </div>
         )}
       </div>
-    </Card>
+    </div>
   );
 }

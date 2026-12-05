@@ -48,7 +48,7 @@ function DiscordLightsOutPage() {
         <ArrivalSuspense
             fallback={
                 <div className="min-h-dvh bg-[#313338] flex items-center justify-center">
-                    <div className="animate-pulse text-[#b5bac1]">{t("loading-game", { defaultValue: "Loading game..." })}</div>
+                    <div role="status" className="text-[#b5bac1]">{t("loading-game", { defaultValue: "Loading game..." })}</div>
                 </div>
             }
         >

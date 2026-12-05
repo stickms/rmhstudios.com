@@ -24,6 +24,7 @@
  * rest of the site in.
  */
 
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { createFileRoute } from '@tanstack/react-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -45,10 +46,10 @@ import { PageTabs } from '@/components/feed/PageTabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 
 import { api } from '@/lib/contract/client';
-import { HttpError, serverError } from '@/lib/http';
+import { HttpError } from '@/lib/http';
 import {
   listRankingApi,
   rankChartActionApi,
@@ -77,6 +78,7 @@ export const Route = createFileRoute('/_site/admin/slice-it')({
 
 function AdminSliceItRankingPage() {
   const { t } = useTranslation('r-slice-it');
+  const refusalText = useRefusalText();
   const [status, setStatus] = useState<RankStatus>('qualified');
   const [rows, setRows] = useState<RankingRow[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -109,7 +111,7 @@ function AdminSliceItRankingPage() {
       } catch (error) {
         if (!(error instanceof HttpError)) throw error;
         toast.error(
-          serverError(error) ??
+          refusalText.maybe(error) ??
             t('admin-rank-action-failed', { defaultValue: 'That did not go through.' }),
         );
         // A 409 means this list is stale, which is exactly the case where
@@ -170,10 +172,16 @@ function AdminSliceItRankingPage() {
       />
       <AdminBody width="wide">
         {loading ? (
-          <div className="flex flex-col items-center gap-3 py-16 text-site-text-muted">
-            <Spinner />
-            <span>{t('admin-rank-loading', { defaultValue: 'Reading the pool…' })}</span>
-          </div>
+          <AdminRowsSkeleton
+            label={t('admin-rank-loading', { defaultValue: 'Reading the pool…' })}
+            rows={4}
+            lines={['t-heading', 't-body']}
+            widths={['40%', '60%']}
+            lineClassName="mt-1"
+            actions={2}
+            listClassName="divide-y divide-site-border"
+            rowClassName="py-4 first:pt-0 last:pb-0"
+          />
         ) : rows.length === 0 ? (
           <EmptyState
             className={arrival}

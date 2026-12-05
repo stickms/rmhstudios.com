@@ -21,28 +21,22 @@
  * - `fretboard` (First frets): on guitar every natural some string sounds in frets 0–5 (E2…A4, so
  *   each target has at least one position on the board shown); on piano the naturals of the two
  *   octaves from C3 (C3…B4), which take the octave buttons on a phone.
+ * - `grand-staff-find` (Play what you read): the naturals A2 to E4, each drawn on the grand staff and
+ *   played on the keys, MIDI, computer keys or microphone; piano at pitch, so a target below middle C is
+ *   written on the bass staff and middle C and above on the treble.
  * Naturals only (Phase 2), so no enharmonic naming. Ten targets are dealt with `dealRounds`: the
  * whole pool before any repeat, never the same target twice in a row.
+ *
+ * Learning or Test mode (`practice-mode.ts`): in Test mode one answer settles a target; in Learning
+ * mode a wrong answer shows its feedback and the same target comes back until it is found (only a
+ * first-try answer scores). `createFindNoteMachine` takes either, or a getter read at every event.
  */
 import { dealRounds } from '../content/decks';
 import { inKeysRange } from '../input/keyboard-map';
-import type {
-  Instrument,
-  VoiceRange,
-} from '../schemas';
-import {
-  resolveVoiceRange,
-  voiceStaff,
-} from '../voice/range';
+import type { Instrument, VoiceRange } from '../schemas';
+import { resolveVoiceRange, voiceStaff } from '../voice/range';
 import type { Clef } from '../theory/clef';
-import {
-  FIRST_FRETS,
-  STANDARD_TUNING,
-  fretMidi,
-  isPosition,
-  naturalsInFrets,
-  writtenMidi,
-} from '../theory/fretboard';
+import { FIRST_FRETS, STANDARD_TUNING, fretMidi, isPosition, naturalsInFrets, writtenMidi } from '../theory/fretboard';
 import type { Machine } from './runner';
 import {
   createSessionMachine,
@@ -74,161 +68,77 @@ export type Answer =
       tapped?: boolean;
     };
 
-export type State =
-  SessionState<
-    Target,
-    Answer
-  >;
-export type Event =
-  SessionEvent<Answer>;
-export type Effect =
-  SessionEffect;
+export type State = SessionState<Target, Answer>;
+export type Event = SessionEvent<Answer>;
+export type Effect = SessionEffect;
 
 /** The lessons the note finder runs (their `LessonMode`). */
-export type FindNoteMode =
-  | 'keyboard-map'
-  | 'fretboard';
+export type FindNoteMode = 'keyboard-map' | 'fretboard' | 'grand-staff-find';
+
+/** The lowest and highest pitches of the grand-staff lesson: the naturals A2 to E4, around middle C. */
+export const GRAND_FIND_LOW = 45;
+export const GRAND_FIND_HIGH = 64;
 
 /** The pitch an answer sounds, or null for a place that is not on the board. */
-export function answerMidi(
-  answer: Answer,
-):
-  | number
-  | null {
-  if (
-    answer.kind ===
-    'midi'
-  )
-    return Number.isFinite(
-      answer.midi,
-    )
-      ? answer.midi
-      : null;
-  return isPosition(
-    answer.string,
-    answer.fret,
-  )
-    ? fretMidi(
-        answer.string,
-        answer.fret,
-      )
-    : null;
+export function answerMidi(answer: Answer): number | null {
+  if (answer.kind === 'midi') return Number.isFinite(answer.midi) ? answer.midi : null;
+  return isPosition(answer.string, answer.fret) ? fretMidi(answer.string, answer.fret) : null;
 }
 
 /** Whether `answer` sounds `target`. */
-export function isRight(
-  target: Target,
-  answer: Answer,
-): boolean {
-  const midi =
-    answerMidi(
-      answer,
-    );
-  return (
-    midi !==
-      null &&
-    midi ===
-      target.midi
-  );
+export function isRight(target: Target, answer: Answer): boolean {
+  const midi = answerMidi(answer);
+  return midi !== null && midi === target.midi;
 }
 
-export const step =
-  sessionStep<
-    Target,
-    Answer
-  >(
-    isRight,
-  );
+/** One step in Test mode: one answer per target, right or wrong, then on to the next. */
+export const step = sessionStep<Target, Answer>(isRight);
 
-export function initial(
-  targets: Target[],
-): State {
-  return sessionInitial(
-    targets,
-  );
+/** One step in Learning mode: a wrong answer brings the same target back (`session.ts`). */
+export const learningStep = sessionStep<Target, Answer>(isRight, { learning: true });
+
+export function initial(targets: Target[]): State {
+  return sessionInitial(targets);
 }
 
-export const findNoteMachine =
-  {
-    initial,
-    step,
-  };
+export const findNoteMachine = {
+  initial,
+  step,
+};
 
+/**
+ * The machine for one lesson's targets, in the shape `createRunner` takes. `learning` is Learning
+ * mode or Test mode, or a getter read at every event, so a learner who switches mode mid-lesson is
+ * obeyed from the next answer.
+ */
 export function createFindNoteMachine(
   targets: Target[],
-): Machine<
-  State,
-  Event,
-  Effect
-> {
+  learning: boolean | (() => boolean) = false,
+): Machine<State, Event, Effect> {
   return createSessionMachine(
     targets,
-    step,
+    typeof learning === 'function'
+      ? (s, e) => (learning() ? learningStep : step)(s, e)
+      : learning
+        ? learningStep
+        : step,
   );
 }
 
-const naturalsBetween =
-  (
-    low: number,
-    high: number,
-  ): number[] => {
-    const out: number[] =
-      [];
-    for (
-      let m =
-        low;
-      m <=
-      high;
-      m++
-    )
-      if (
-        [
-          0,
-          2,
-          4,
-          5,
-          7,
-          9,
-          11,
-        ].includes(
-          m %
-            12,
-        )
-      )
-        out.push(
-          m,
-        );
-    return out;
-  };
+const naturalsBetween = (low: number, high: number): number[] => {
+  const out: number[] = [];
+  for (let m = low; m <= high; m++) if ([0, 2, 4, 5, 7, 9, 11].includes(m % 12)) out.push(m);
+  return out;
+};
 
 /** The sounding pitches a lesson asks for, for the learner's instrument (see the header). */
-export function findNotePool(
-  mode: FindNoteMode,
-  instrument: Instrument,
-): number[] {
-  if (
-    instrument ===
-    'guitar'
-  ) {
-    return mode ===
-      'keyboard-map'
-      ? [
-          ...STANDARD_TUNING,
-        ]
-      : naturalsInFrets(
-          FIRST_FRETS,
-        );
+export function findNotePool(mode: FindNoteMode, instrument: Instrument): number[] {
+  // Read on the grand staff and played at pitch: piano only, so the guitar's tuning has no say.
+  if (mode === 'grand-staff-find') return naturalsBetween(GRAND_FIND_LOW, GRAND_FIND_HIGH);
+  if (instrument === 'guitar') {
+    return mode === 'keyboard-map' ? [...STANDARD_TUNING] : naturalsInFrets(FIRST_FRETS);
   }
-  return mode ===
-    'keyboard-map'
-    ? naturalsBetween(
-        60,
-        71,
-      )
-    : naturalsBetween(
-        48,
-        71,
-      );
+  return mode === 'keyboard-map' ? naturalsBetween(60, 71) : naturalsBetween(48, 71);
 }
 
 /**
@@ -245,59 +155,29 @@ export function targetStaff(
   clef: Clef;
   midi: number;
 } {
-  if (
-    instrument ===
-    'voice'
-  ) {
-    const staff =
-      voiceStaff(
-        midi,
-        resolveVoiceRange(
-          range,
-        ),
-      );
+  if (instrument === 'voice') {
+    const staff = voiceStaff(midi, resolveVoiceRange(range));
     return {
       clef: staff.clef,
       midi: staff.midi,
     };
   }
-  if (
-    instrument ===
-    'guitar'
-  )
+  if (instrument === 'guitar')
     return {
       clef: 'treble',
-      midi: writtenMidi(
-        midi,
-      ),
+      midi: writtenMidi(midi),
     };
   return {
-    clef:
-      midi <
-      60
-        ? 'bass'
-        : 'treble',
+    clef: midi < 60 ? 'bass' : 'treble',
     midi,
   };
 }
 
 /** Deal `count` targets from `pool`: the whole pool before any repeat, never one twice in a row. */
-export function dealTargets(
-  pool: readonly number[],
-  count: number,
-  rand: () => number,
-): Target[] {
-  return dealRounds(
-    pool,
-    count,
-    rand,
-  ).map(
-    (
-      midi,
-    ) => ({
-      midi,
-    }),
-  );
+export function dealTargets(pool: readonly number[], count: number, rand: () => number): Target[] {
+  return dealRounds(pool, count, rand).map((midi) => ({
+    midi,
+  }));
 }
 
 /**
@@ -305,23 +185,7 @@ export function dealTargets(
  * play anything, the computer keys only reach C4 to C5, and the on-screen input has nothing to
  * play (the board is the input).
  */
-export function playHintFits(
-  input:
-    | 'screen'
-    | 'keys'
-    | 'mic'
-    | 'midi',
-  midi: number,
-): boolean {
-  if (
-    input ===
-    'screen'
-  )
-    return false;
-  return input ===
-    'keys'
-    ? inKeysRange(
-        midi,
-      )
-    : true;
+export function playHintFits(input: 'screen' | 'keys' | 'mic' | 'midi', midi: number): boolean {
+  if (input === 'screen') return false;
+  return input === 'keys' ? inKeysRange(midi) : true;
 }

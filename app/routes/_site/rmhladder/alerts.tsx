@@ -13,6 +13,7 @@ import { formatRelativeTime } from '@/lib/i18n/relative-time';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ListRow } from '@/components/ui/list-row';
 
 const queriesPrisma = prisma as unknown as QueriesPrisma;
 const actionsPrisma = prisma as unknown as ActionsPrisma & {
@@ -122,16 +123,9 @@ function AlertsPage() {
                     {content}
                   </a>
                 ) : (
-                  <button
-                    type="button"
-                    className="flex min-h-24 w-full items-start gap-3 p-4 text-left transition-colors hover:bg-site-surface-hover"
-                    onClick={async () => {
-                      await doMarkRead({ data: { alertId: alert.id as string } });
-                      await router.invalidate();
-                    }}
-                  >
+                  <ListRow className="items-start gap-3" onClick={async () => { await doMarkRead({ data: { alertId: alert.id as string } }); await router.invalidate(); }}>
                     {content}
-                  </button>
+                  </ListRow>
                 )}
               </li>
             );

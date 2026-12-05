@@ -1,6 +1,6 @@
 /* ==========================================================================
    PROJECT VEGA ISLAND SHEET (redesign audit B1) — the one render-blocking
-   stylesheet of the island document `app/routes/secret/vega.tsx` serves.
+   stylesheet of the island document `app/routes/vega.tsx` serves.
 
    The shared design body (`app/globals.css`) plus Tailwind's utilities for THIS
    island's own module graph and nothing else.
@@ -13,6 +13,7 @@
 @import '../../app/globals.css';
 
 @source "./";
+@source "../../components/games/assist-run-island.tsx";
 @source "../../components/i18n/AppI18nProvider.tsx";
 @source "../../components/motion/LazyMotionProvider.tsx";
 @source "../../components/shared/GameErrorBoundary.tsx";

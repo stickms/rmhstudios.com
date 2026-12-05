@@ -1,3 +1,4 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -6,8 +7,9 @@ import { CoinIcon } from '@/components/ui/CoinIcon';
 import { Gift } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { api } from '@/lib/contract/client';
-import { HttpError, serverError } from '@/lib/http';
+import { HttpError } from '@/lib/http';
 import { giftSubApi } from '@/lib/gifting/gift.contract';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 interface GiftSubDialogProps {
   open: boolean;
@@ -20,8 +22,9 @@ interface GiftSubDialogProps {
 const PRICES = { starter: 600, pro: 1800 } as const;
 const MONTH_OPTIONS = [1, 3, 6, 12];
 
-export function GiftSubDialog({ open, onOpenChange, recipientId, recipientName }: GiftSubDialogProps) {
+export function GiftSubDialog({ open, onOpenChange, recipientId, recipientName }: GiftSubDialogProps) { const fmt = useLocaleFormat(); 
   const { t } = useTranslation("c-economy");
+  const refusalText = useRefusalText();
   const [tier, setTier] = useState<'starter' | 'pro'>('starter');
   const [months, setMonths] = useState(1);
   const [submitting, setSubmitting] = useState(false);
@@ -35,15 +38,15 @@ export function GiftSubDialog({ open, onOpenChange, recipientId, recipientName }
       await api(giftSubApi, { body: { recipient: recipientId, tier, months } });
       toast.success(
         recipientName
-          ? t('gift-success-named', { defaultValue: 'Gifted {{months}} month{{s}} of {{tier}} to {{name}}!', months, s: months > 1 ? 's' : '', tier: tier === 'pro' ? 'Pro' : 'HARD-R', name: recipientName })
-          : t('gift-success', { defaultValue: 'Gifted {{months}} month{{s}} of {{tier}}!', months, s: months > 1 ? 's' : '', tier: tier === 'pro' ? 'Pro' : 'HARD-R' })
+          ? t('gift-success-named', { defaultValue: 'Gifted {{months}} month{{s}} of {{tier}} to {{name}}!', months, s: months > 1 ? 's' : '', tier: tier === 'pro' ? 'Max' : 'Pro', name: recipientName })
+          : t('gift-success', { defaultValue: 'Gifted {{months}} month{{s}} of {{tier}}!', months, s: months > 1 ? 's' : '', tier: tier === 'pro' ? 'Max' : 'Pro' })
       );
       onOpenChange(false);
     } catch (e) {
       if (e instanceof HttpError && e.status === 401) {
         toast.error(t('gift-sign-in', { defaultValue: 'Please sign in to gift a membership.' }));
       } else {
-        toast.error(serverError(e) || t('gift-error', { defaultValue: 'Could not gift membership' }));
+        toast.error(refusalText.maybe(e) || t('gift-error', { defaultValue: 'Could not gift membership' }));
       }
     } finally {
       setSubmitting(false);
@@ -79,9 +82,9 @@ export function GiftSubDialog({ open, onOpenChange, recipientId, recipientName }
                     tier === tierOpt ? 'border-site-accent bg-site-accent/10 text-site-text' : 'border-site-border text-site-text-muted hover:text-site-text'
                   }`}
                 >
-                  {tierOpt === 'pro' ? 'Pro' : 'HARD-R'}
+                  {tierOpt === 'pro' ? 'Pro' : 'Pro'}
                   <span className="mt-0.5 flex items-center justify-center gap-0.5 text-caption text-site-text-muted">
-                    <CoinIcon className="h-3 w-3" /> {PRICES[tierOpt].toLocaleString()}/mo
+                    <CoinIcon className="h-3 w-3" /> {fmt.number(PRICES[tierOpt])}/mo
                   </span>
                 </button>
               ))}
@@ -111,7 +114,7 @@ export function GiftSubDialog({ open, onOpenChange, recipientId, recipientName }
         <DialogFooter>
           <Button variant="default" loading={submitting} onClick={submit} className="gap-1.5">
             {!submitting && <Gift className="h-4 w-4" />}
-            {t('gift-for', { defaultValue: 'Gift for' })} <CoinIcon className="h-4 w-4" /> {cost.toLocaleString()}
+            {t('gift-for', { defaultValue: 'Gift for' })} <CoinIcon className="h-4 w-4" /> {fmt.number(cost)}
           </Button>
         </DialogFooter>
       </DialogContent>

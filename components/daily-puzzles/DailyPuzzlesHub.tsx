@@ -13,8 +13,9 @@
  * server first so progress follows them across devices.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import { toast } from '@/lib/toast';
@@ -31,6 +32,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import { DESK_MODES, type DeskMode } from '@/lib/daily-puzzles/desk-modes';
+import { deskModeText } from '@/components/daily-puzzles/mode-labels';
 import { formatDateKey, getTodayEST, getPuzzleNumber } from '@/lib/daily-puzzles/seed';
 import {
   getResult,
@@ -52,7 +54,14 @@ import { Tabs } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PuzzlePage } from '@/components/daily-puzzles/PuzzleShell';
+import { StatsLink } from '@/components/daily-puzzles/StatsLink';
 import { useSession } from '@/components/Providers';
+import { apiQuery } from '@/lib/contract/client';
+import { getDailyFollowingSummaryApi, type FollowingSummaryMode } from '@/lib/daily-puzzles/following.contract';
+import { FollowingSummaryLine } from '@/components/daily-puzzles/FollowingBoard';
+import { readLightsOutResult } from '@/lib/daily-puzzles/result-shapes';
+import { getDailyStatsApi } from '@/lib/daily-puzzles/stats.contract';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 const LIGHTS_OUT = 'lights-out';
 const GENERIC_MODES = DESK_MODES.filter((m) => m.id !== LIGHTS_OUT);
@@ -123,8 +132,9 @@ function readStatus(modeId: string, dateKey: string): ModeStatus {
     // Fall through to the generic store (populated by a server sync on other devices).
     const g = getResult(LIGHTS_OUT, dateKey);
     if (g) {
-      const moves = g.resultJson?.moves ?? g.score;
-      return { completed: true, label: g.resultJson?.dnf ? 'DNF' : `${moves}` };
+      const shape = readLightsOutResult(g.resultJson);
+      const moves = shape.moves ?? g.score;
+      return { completed: true, label: shape.dnf ? 'DNF' : `${moves}` };
     }
     return { completed: false, label: null };
   }
@@ -162,8 +172,9 @@ export function DailyPuzzlesHub({
   sectionTabs?: ReactNode;
   /** The tabpanel id the strip's Puzzles tab controls. */
   panelId?: string;
-} = {}) {
+} = {}) { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('c-daily-puzzles');
+  const modeText = deskModeText(t);
   const navigate = useNavigate();
   const quit = useQuitGame();
   const reduced = useReducedMotion();
@@ -176,14 +187,29 @@ export function DailyPuzzlesHub({
   const todayKey = useMemo(() => formatDateKey(today), [today]);
   const puzzleNumber = useMemo(() => getPuzzleNumber(today), [today]);
   const dateLabel = useMemo(
-    () => today.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }),
-    [today],
+    () => fmt.date(today, { weekday: 'long', month: 'long', day: 'numeric' }),
+    [today, fmt],
   );
 
   const [mounted, setMounted] = useState(false);
   const [statusMap, setStatusMap] = useState<Record<string, ModeStatus>>({});
-  const [streak, setStreak] = useState(0);
-  const [allTime, setAllTime] = useState(0);
+  const [localStreak, setLocalStreak] = useState(0);
+  const [localAllTime, setLocalAllTime] = useState(0);
+  // Signed in, the streak and the all-time total are the server's (they follow the member
+  // across devices); the local figures stand in while it loads, and for guests.
+  const serverStats = useQuery({
+    ...apiQuery(getDailyStatsApi, {}),
+    enabled: !!session.data,
+    retry: false,
+  }).data;
+  // One line per mode on how the viewer's friends did today (mutual follows; signed in only).
+  const friendsToday = useQuery({
+    ...apiQuery(getDailyFollowingSummaryApi, { query: { date: todayKey } }),
+    enabled: !!session.data,
+    retry: false,
+  }).data;
+  const streak = serverStats?.currentStreak ?? localStreak;
+  const allTime = serverStats?.totalSolves ?? localAllTime;
   const [countdown, setCountdown] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const celebratedRef = useRef(false);
@@ -192,8 +218,8 @@ export function DailyPuzzlesHub({
     const map: Record<string, ModeStatus> = {};
     for (const m of DESK_MODES) map[m.id] = readStatus(m.id, todayKey);
     setStatusMap(map);
-    setStreak(computeStreak(collectCompletedDates()));
-    setAllTime(countAllTimeSolves());
+    setLocalStreak(computeStreak(collectCompletedDates()));
+    setLocalAllTime(countAllTimeSolves());
   }, [todayKey]);
 
   // Mount: read local progress immediately, then (signed-in) reconcile with server.
@@ -449,6 +475,7 @@ export function DailyPuzzlesHub({
               <Share2 aria-hidden />
               {t('share-today', { defaultValue: 'Share today' })}
             </Button>
+            <StatsLink />
             <Button type="button" variant="ghost" size="sm" onClick={quit}>
               <LogOut aria-hidden />
               {t('quit', { defaultValue: 'Quit' })}
@@ -497,8 +524,9 @@ export function DailyPuzzlesHub({
                   labelMoves={t('moves-suffix', { defaultValue: 'moves' })}
                   ctaPlay={t('play', { defaultValue: 'Play' })}
                   ctaView={t('view-results-short', { defaultValue: 'View' })}
-                  title={t(`mode-title-${mode.id}`, { defaultValue: mode.title })}
-                  description={t(mode.descriptionKey, { defaultValue: mode.descriptionDefault })}
+                  friendSummary={friendsToday?.modes.find((f) => f.gameMode === mode.id) ?? null}
+                  title={modeText[mode.id]?.title ?? mode.title}
+                  description={modeText[mode.id]?.description ?? mode.descriptionDefault}
                 />
               </motion.div>
             ))}
@@ -591,6 +619,7 @@ function PuzzleCard({
   labelMoves,
   ctaPlay,
   ctaView,
+  friendSummary,
   title,
   description,
 }: {
@@ -603,10 +632,13 @@ function PuzzleCard({
   labelMoves: string;
   ctaPlay: string;
   ctaView: string;
+  friendSummary: FollowingSummaryMode | null;
   title: string;
   description: string;
 }) {
   const done = mounted && status.completed;
+  // The label names the card and overrides its content, so the friends line is attached as its description.
+  const summaryId = useId();
   const isLightsOut = mode.id === LIGHTS_OUT;
   const scoreText =
     status.label == null
@@ -621,6 +653,7 @@ function PuzzleCard({
       onClick={onOpen}
       className="surface-card surface-press group relative flex h-full w-full flex-col gap-2 overflow-hidden rounded-site px-4 py-4 text-left"
       aria-label={`${title} — ${done ? ctaView : ctaPlay}`}
+      aria-describedby={friendSummary ? summaryId : undefined}
     >
       {/* Accent top edge — decoration only; the per-mode accent is data. */}
       <span
@@ -650,6 +683,7 @@ function PuzzleCard({
 
       <h3 className="text-lg font-bold text-site-text">{title}</h3>
       <p className="flex-1 text-sm text-site-text-muted">{description}</p>
+      {friendSummary && <FollowingSummaryLine id={summaryId} summary={friendSummary} />}
 
       {/* The LABEL takes the card's ink; the accent is carried by the arrow.
           Painting the label itself in the raw per-mode accent put it at

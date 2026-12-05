@@ -224,7 +224,7 @@ export function UserBuildsTab() {
           ),
         meta:
           b.viewCount > 0
-            ? t('views-count', { count: b.viewCount, defaultValue: '{{count}} views' })
+            ? t('views-count', { count: b.viewCount, defaultValue_one: '{{count}} view', defaultValue: '{{count}} views' })
             : undefined,
       })),
     [userItems, t],
@@ -270,14 +270,13 @@ export function UserBuildsTab() {
         items={items}
         featured={!query.trim() && userSort === 'best'}
         toolbar={toolbar}
+        loading={!isEmpty}
         emptyLabel={
-          isEmpty
-            ? query.trim()
-              ? t('empty-user-search', { defaultValue: 'No user builds match that search.' })
-              : t('empty-user-no-builds', {
-                  defaultValue: 'No user builds yet — be the first to submit one.',
-                })
-            : t('loading', { defaultValue: 'Loading…' })
+          query.trim()
+            ? t('empty-user-search', { defaultValue: 'No user builds match that search.' })
+            : t('empty-user-no-builds', {
+                defaultValue: 'No user builds yet — be the first to submit one.',
+              })
         }
       />
       <div ref={sentinelRef} aria-hidden="true" className="h-px w-full" />

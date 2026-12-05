@@ -1,9 +1,10 @@
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { createFileRoute } from '@tanstack/react-router';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { useEffect, useState, useCallback } from 'react';
 import { Coins, Store } from 'lucide-react';
-import { Spinner } from '@/components/ui/spinner';
+import { AdminRowsSkeleton } from '@/components/admin/AdminRowsSkeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -11,11 +12,13 @@ import { toast } from '@/lib/toast';
 import { useTranslation } from 'react-i18next';
 import { formatRelativeTime } from '@/lib/i18n/relative-time';
 import { api } from '@/lib/contract/client';
-import { HttpError, serverError } from '@/lib/http';
+import { HttpError } from '@/lib/http';
 import { listAdminHeldListingsApi, resolveAdminHeldListingApi } from '@/lib/admin/admin-ops.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
+import { Handle } from '@/components/ui/handle';
 export const Route = createFileRoute('/_site/admin/market')({
   head: () => ({ meta: [{ title: 'Marketplace Review | RMH Studios' }] }),
   component: AdminMarketPage,
@@ -41,8 +44,9 @@ type Action = 'release' | 'cancel';
  * reviewed price (the frozen buy is not replayed); cancel closes it and returns
  * the item to the seller.
  */
-function AdminMarketPage() {
+function AdminMarketPage() { const fmt = useLocaleFormat(); 
   const { t, i18n } = useTranslation('admin');
+  const refusalText = useRefusalText();
   const [rows, setRows] = useState<HeldListingRow[]>([]);
   const [loading, setLoading] = useState(true);
   const arrival = useArrival(!loading);
@@ -57,7 +61,7 @@ function AdminMarketPage() {
       setRows(data.listings ?? []);
     } catch (e) {
       toast.error(
-        serverError(e) ??
+        refusalText.maybe(e) ??
           t('market-review-load-failed', { defaultValue: "Couldn't load held listings" }),
       );
       // An HTTP refusal empties the list; a network failure leaves it as it was.
@@ -65,7 +69,7 @@ function AdminMarketPage() {
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, refusalText]);
 
   useEffect(() => {
     void load();
@@ -78,7 +82,7 @@ function AdminMarketPage() {
       try {
         await api(resolveAdminHeldListingApi, { params: { id }, body: { action } });
       } catch (e) {
-        toast.error(serverError(e) ?? t('action-failed-appeals', { defaultValue: 'Action failed' }));
+        toast.error(refusalText.maybe(e) ?? t('action-failed-appeals', { defaultValue: 'Action failed' }));
         // 409: someone else resolved it (or the seller cancelled) — drop it.
         if (e instanceof HttpError && e.status === 409) {
           setRows((prev) => prev.filter((r) => r.id !== id));
@@ -111,9 +115,15 @@ function AdminMarketPage() {
     >
       <AdminBody width="narrow">
         {loading ? (
-          <div className="flex justify-center py-16">
-            <Spinner />
-          </div>
+          <AdminRowsSkeleton
+            label={t('market-loading', { defaultValue: 'Loading listings' })}
+            rows={4}
+            lines={['t-heading', 't-body', 't-body']}
+            widths={['40%', '55%', '70%']}
+            actions={1}
+            listClassName="divide-y divide-site-border"
+            rowClassName="space-y-3 py-4 first:pt-0 last:pb-0"
+          />
         ) : rows.length === 0 ? (
           <EmptyState
             className={arrival}
@@ -130,7 +140,7 @@ function AdminMarketPage() {
                     <div className="min-w-0">
                       <div className="t-heading break-words text-site-text">{name}</div>
                       <div className="t-body text-site-text-muted">
-                        @{r.seller.handle ?? r.seller.name ?? r.seller.id.slice(0, 6)}
+                        <Handle handle={r.seller.handle ?? r.seller.name ?? r.seller.id.slice(0, 6)} />
                         {' · '}
                         {t('market-review-listed', {
                           defaultValue: 'listed {{when}}',
@@ -142,7 +152,7 @@ function AdminMarketPage() {
                       variant="default"
                       icon={<Coins className="text-site-warning" aria-hidden />}
                     >
-                      {r.priceCoins.toLocaleString()}
+                      {fmt.number(r.priceCoins)}
                     </Badge>
                   </div>
                   <p className="t-body text-site-text-muted break-words">
@@ -152,7 +162,7 @@ function AdminMarketPage() {
                         })
                       : t('market-review-median', {
                           defaultValue: '30-day median {{median}} coins over {{sales}} sales',
-                          median: Math.round(r.medianCoins).toLocaleString(),
+                          median: fmt.number(Math.round(r.medianCoins)),
                           sales: r.recentSales,
                         })}
                   </p>

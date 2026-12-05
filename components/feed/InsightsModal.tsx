@@ -8,6 +8,7 @@ import { postInsightsApi } from '@/lib/feed/rmhark-actions.contract';
 import { api } from '@/lib/contract/client';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 interface Insights {
  createdAt: string;
@@ -30,9 +31,7 @@ interface InsightsModalProps {
  postId: string;
 }
 
-const fmt = (n: number) => n.toLocaleString();
-
-export function InsightsModal({ open, onClose, postId }: InsightsModalProps) {
+export function InsightsModal({ open, onClose, postId }: InsightsModalProps) { const lfmt = useLocaleFormat(); const fmt = lfmt.number; 
  const { t } = useTranslation('feed');
  const [data, setData] = useState<Insights | null>(null);
  // Mounted open: loading from the first render, so "Could not load" never flashes before the fetch starts.
@@ -88,13 +87,13 @@ export function InsightsModal({ open, onClose, postId }: InsightsModalProps) {
  <div className={arrival}>
  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
  {stats.map((s) => (
- <div key={s.label} className="rounded-site p-4">
+ <div key={s.label} className="py-4">
  <s.icon className="h-4 w-4 text-site-text-muted"/>
  <p className="mt-1 text-lg font-semibold text-site-text">{fmt(s.value)}</p>
  <p className="text-xs text-site-text-muted">{s.label}</p>
  </div>
  ))}
- <div className="rounded-site p-4">
+ <div className="py-4">
  <TrendingUp className="h-4 w-4 text-site-text-muted"/>
  <p className="mt-1 text-lg font-semibold text-site-text">
  {(data.engagementRate * 100).toFixed(1)}%
@@ -104,11 +103,11 @@ export function InsightsModal({ open, onClose, postId }: InsightsModalProps) {
  </div>
 
  {data.isPaid && (
- <div className="mt-3 flex items-center justify-between rounded-site p-4">
+ <div className="mt-3 flex items-center justify-between py-4">
  <div className="flex items-center gap-2">
  <Unlock className="h-4 w-4 text-site-accent"/>
  <div>
- <p className="text-sm font-semibold text-site-text">{t('unlocks-count', { count: fmt(data.unlocks), defaultValue:'{{count}} unlocks'})}</p>
+ <p className="text-sm font-semibold text-site-text">{t('unlocks-count', { count: fmt(data.unlocks), defaultValue_one: '{{count}} unlock', defaultValue:'{{count}} unlocks'})}</p>
  <p className="text-xs text-site-text-muted">{t('unlock-price-each', { price: data.unlockPrice, defaultValue:'at {{price}} each'})}</p>
  </div>
  </div>
@@ -135,11 +134,11 @@ export function InsightsModal({ open, onClose, postId }: InsightsModalProps) {
  transform: `scaleY(${maxTrend > 0 ? d.count / maxTrend : 0})`,
  minHeight: d.count > 0 ? 4 : 0,
  }}
- title={t('bar-likes-count', { count: d.count, defaultValue:'{{count}} likes'})}
+ title={t('bar-likes-count', { count: d.count, defaultValue_one: '{{count}} like', defaultValue:'{{count}} likes'})}
  />
  </div>
  <span className="text-tiny text-site-text-muted">
- {new Date(d.date).toLocaleDateString(undefined, { weekday:'narrow'})}
+ {lfmt.date(new Date(d.date), { weekday:'narrow'})}
  </span>
  </div>
  ))}
@@ -147,7 +146,7 @@ export function InsightsModal({ open, onClose, postId }: InsightsModalProps) {
  </div>
 
  <p className="mt-4 text-center text-xs text-site-text-muted">
- {t('posted-date', { date: new Date(data.createdAt).toLocaleString(), defaultValue:'Posted {{date}}'})}
+ {t('posted-date', { date: lfmt.dateTime(new Date(data.createdAt)), defaultValue:'Posted {{date}}'})}
  </p>
  </div>
  )}

@@ -1,12 +1,12 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Check, Hourglass, MessageCircleQuestion, Package, X } from 'lucide-react';
-import { useQotdAnswering } from '@/lib/posts-plus/qotd-store';
+import { BookOpen, Check, Hourglass, Package, X } from 'lucide-react';
 import type { PostTtl } from '@/lib/posts-plus/constants';
+import { Button } from '@/components/ui/button';
 
 /**
- * posts-plus composer pieces: post expiry (X8), add-to-series (X5), the
- * question-of-the-day tag (X4) and the time-capsule entry (Z7).
+ * posts-plus composer pieces: post expiry (X8), add-to-series (X5) and the
+ * time-capsule entry (Z7).
  *
  * This file is what the (hot) composer imports, so it stays small: the state
  * hook, three menu rows and three chips. The dialogs - which fetch series and
@@ -24,8 +24,6 @@ export interface PostsPlusCompose {
   setSeries: (s: { id: string; title: string } | null) => void;
   panel: PostsPlusPanel | null;
   setPanel: (p: PostsPlusPanel | null) => void;
-  answering: { dayKey: string; text: string } | null;
-  clearAnswering: () => void;
   /** Extra fields for POST /api/rmharks. */
   bodyFields: Record<string, unknown>;
   /** Clear everything after a successful post. */
@@ -34,7 +32,6 @@ export interface PostsPlusCompose {
   restore: (d: {
     ttl: PostTtl | null;
     series: { id: string; title: string } | null;
-    answering: { dayKey: string; text: string } | null;
   }) => void;
 }
 
@@ -42,34 +39,25 @@ export function usePostsPlusCompose(): PostsPlusCompose {
   const [ttl, setTtl] = useState<PostTtl | null>(null);
   const [series, setSeries] = useState<{ id: string; title: string } | null>(null);
   const [panel, setPanel] = useState<PostsPlusPanel | null>(null);
-  const answering = useQotdAnswering((s) => s.answering);
-  const clearAnswering = useQotdAnswering((s) => s.clear);
 
   const bodyFields = useMemo<Record<string, unknown>>(
     () => ({
       ...(ttl ? { ttl } : {}),
       ...(series ? { seriesId: series.id } : {}),
-      ...(answering ? { qotdDay: answering.dayKey } : {}),
     }),
-    [ttl, series, answering],
+    [ttl, series],
   );
 
   const reset = useCallback(() => {
     setTtl(null);
     setSeries(null);
     setPanel(null);
-    clearAnswering();
-  }, [clearAnswering]);
+  }, []);
 
-  const startAnswering = useQotdAnswering((s) => s.start);
-  const restore = useCallback<PostsPlusCompose['restore']>(
-    (d) => {
-      setTtl(d.ttl);
-      setSeries(d.series);
-      if (d.answering) startAnswering(d.answering);
-    },
-    [startAnswering],
-  );
+  const restore = useCallback<PostsPlusCompose['restore']>((d) => {
+    setTtl(d.ttl);
+    setSeries(d.series);
+  }, []);
 
   return {
     ttl,
@@ -78,8 +66,6 @@ export function usePostsPlusCompose(): PostsPlusCompose {
     setSeries,
     panel,
     setPanel,
-    answering,
-    clearAnswering,
     bodyFields,
     reset,
     restore,
@@ -139,23 +125,19 @@ function Chip({
   onRemove: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onRemove}
-      className="inline-flex max-w-full items-center gap-1 rounded-full border border-site-accent/40 bg-site-accent/10 px-3 py-1 text-xs font-medium text-site-accent transition-colors hover:bg-site-accent/20"
-    >
+    <Button variant="default" size="xs" className="rounded-full" onClick={onRemove}>
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
       <span className="truncate">{label}</span>
       <X className="h-3 w-3 shrink-0" aria-hidden />
       <span className="sr-only">{removeLabel}</span>
-    </button>
+    </Button>
   );
 }
 
 /** Removable chips under the text for whatever is set. */
 export function PostsPlusChips({ pp }: { pp: PostsPlusCompose }) {
   const { t } = useTranslation('f-posts-plus');
-  if (!pp.ttl && !pp.series && !pp.answering) return null;
+  if (!pp.ttl && !pp.series) return null;
   const ttlLabel: Record<PostTtl, string> = {
     '1h': t('ttl-1h', { defaultValue: '1 hour' }),
     '24h': t('ttl-24h', { defaultValue: '24 hours' }),
@@ -163,17 +145,6 @@ export function PostsPlusChips({ pp }: { pp: PostsPlusCompose }) {
   };
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
-      {pp.answering && (
-        <Chip
-          icon={MessageCircleQuestion}
-          label={t('chip-answering', {
-            defaultValue: 'Answering: {{question}}',
-            question: pp.answering.text,
-          })}
-          removeLabel={t('chip-answering-remove', { defaultValue: 'Stop answering the question' })}
-          onRemove={pp.clearAnswering}
-        />
-      )}
       {pp.ttl && (
         <Chip
           icon={Hourglass}

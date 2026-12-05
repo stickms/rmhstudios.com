@@ -10,6 +10,8 @@
  * by the page (which owns the collection list so the main shelf can hide books that
  * already live in a collection) and calls `onChanged` after each change.
  */
+import { Cells } from '@/components/ui/rules';
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useEffect, useMemo, useState } from 'react';
 import { BookLeaves } from './BookLeaves';
 import { LibraryDialogShell } from './LibraryDialogShell';
@@ -22,10 +24,11 @@ import { useReveal } from './LibraryReveal';
 import { LibraryContextMenu, useContextMenu, type MenuItem } from './LibraryContextMenu';
 import { BlurImage } from '@/components/ui/BlurImage';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { usePrompt } from '@/components/ui/prompt-dialog';
+import { toast } from '@/lib/toast';
 import '@/components/library/library.css';
 import '@/components/rmhvibe/vibe.css';
 import { api } from '@/lib/contract/client';
-import { serverError } from '@/lib/http';
 import {
   addLibraryCollectionBookApi,
   createLibraryCollectionApi,
@@ -34,6 +37,9 @@ import {
   removeLibraryCollectionBookApi,
   updateLibraryCollectionApi,
 } from '@/lib/library/collections.contract';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 /** Cover image styled to fill the 3D book cover (absolute inset-0), with blur-up. */
 const COVER_WRAP = 'absolute inset-0 z-0 h-full w-full rounded-[3px_6px_6px_3px]';
@@ -57,7 +63,9 @@ export function LibraryCollections({
   query?: string;
 }) {
   const { t } = useTranslation('library');
+  const refusalText = useRefusalText();
   const confirm = useConfirm();
+  const prompt = usePrompt();
   const [creating, setCreating] = useState(false);
   const [addingTo, setAddingTo] = useState<CollectionView | null>(null);
   const [opened, setOpened] = useState<CollectionView | null>(null);
@@ -104,10 +112,10 @@ export function LibraryCollections({
   }
 
   async function renameCollection(c: CollectionView) {
-    const title = window.prompt(
-      t('collection-rename-prompt', { defaultValue: 'Collection name' }),
-      c.title,
-    );
+    const title = await prompt({
+      title: t('collection-rename-prompt', { defaultValue: 'Collection name' }),
+      initialValue: c.title,
+    });
     if (title === null) return;
     const ok = await api(updateLibraryCollectionApi, { params: { id: c.id }, body: { title } }).then(
       () => true,
@@ -152,8 +160,8 @@ export function LibraryCollections({
     if (ok) {
       await onChanged();
     } else {
-      window.alert(
-        serverError(failure) ?? t('cover-failed', { defaultValue: 'Could not generate a cover.' }),
+      toast.error(
+        refusalText.maybe(failure) ?? t('cover-failed', { defaultValue: 'Could not generate a cover.' }),
       );
     }
   }
@@ -165,7 +173,7 @@ export function LibraryCollections({
   const userMade = visible.filter((c) => !c.official);
 
   const renderGroup = (group: CollectionView[]) => (
-    <div className="lib__shelf" role="list">
+    <Cells columns={3} className="lib-cells">
       {group.map((c) => (
         <CollectionTile
           key={c.id}
@@ -178,7 +186,7 @@ export function LibraryCollections({
           onCover={() => generateCover(c)}
         />
       ))}
-    </div>
+    </Cells>
   );
 
   // Live versions of the collections referenced by open modals (so edits reflect).
@@ -186,7 +194,7 @@ export function LibraryCollections({
   const openedLive = opened ? (collections.find((c) => c.id === opened.id) ?? opened) : null;
 
   return (
-    <section className="lib__section lib-collections relative lib-section-shell">
+    <section className="lib__section lib-collections relative lib-section-shell rule-section">
       <div className="lib-collections__head">
         <h2 className="lib__section-title">
           {t('section-collections', { defaultValue: 'Collections' })}
@@ -266,7 +274,9 @@ function CollectionTile({
   onRename,
   onDelete,
   onCover,
+  ...rest
 }: {
+  'data-last-row'?: string;
   collection: CollectionView;
   generating: boolean;
   onOpen: () => void;
@@ -279,7 +289,7 @@ function CollectionTile({
   const revealRef = useReveal();
   const menu = useContextMenu();
   const count = c.books.length;
-  const countLabel = t('book-count', { count, defaultValue: '{{count}} books' });
+  const countLabel = t('book-count', { count, defaultValue_one: '{{count}} book', defaultValue: '{{count}} books' });
 
   const items: MenuItem[] = [
     { type: 'label', label: c.title },
@@ -311,21 +321,40 @@ function CollectionTile({
   ];
 
   return (
-    <div
+    <li
+      {...rest}
       ref={revealRef}
       className="lib-book__wrap lib-coll-tile lib-reveal"
-      role="listitem"
       onContextMenu={c.canEdit ? menu.openAt : undefined}
     >
       <button
         type="button"
-        className="lib-book lib-coll-tile__btn surface-press lib-orbit-card"
-        data-library-orbit=""
+        className="lib-book lib-coll-tile__btn"
         onClick={onOpen}
         aria-label={t('open-collection', { title: c.title, defaultValue: 'Open {{title}}' })}
       >
         <div className="lib-book__3d">
-          <span className="lib-coll-tile__stack" aria-hidden="true" />
+          {/* Up to two more books fanned out behind the cover, so the collection reads as three. */}
+          {c.books.slice(0, Math.min(2, Math.max(count - 1, 0))).map((b, i) => (
+            <span
+              key={b.slug}
+              className={`lib-coll-tile__back lib-coll-tile__back--${i + 1}`}
+              aria-hidden="true"
+            >
+              {b.coverUrl && (
+                <BlurImage
+                  src={b.coverUrl}
+                  alt=""
+                  fit="cover"
+                  width={150}
+                  sizes="150px"
+                  loading="eager"
+                  className="absolute inset-0 h-full w-full rounded-[3px_6px_6px_3px]"
+                  imgClassName="h-full w-full object-top"
+                />
+              )}
+            </span>
+          ))}
           <div className={`lib-book__cover ${c.coverUrl ? 'has-cover' : ''}`}>
             <span className="lib-book__edge" aria-hidden="true" />
             {c.coverUrl ? (
@@ -366,7 +395,7 @@ function CollectionTile({
           label={t('manage', { defaultValue: 'Manage' })}
         />
       )}
-    </div>
+    </li>
   );
 }
 
@@ -430,7 +459,7 @@ function ViewModal({
 }
 
 /** A compact, non-editable book card (link to the reader). */
-function BookCard({ book, onNavigate }: { book: LibraryBook; onNavigate?: () => void }) {
+function BookCard({ book, onNavigate }: { book: LibraryBook; onNavigate?: () => void }) { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('library');
   const style = { '--book-hue': String(book.hue) } as React.CSSProperties;
   return (
@@ -453,6 +482,7 @@ function BookCard({ book, onNavigate }: { book: LibraryBook; onNavigate?: () => 
               fit="cover"
               width={150}
               sizes="150px"
+              loading="eager"
               className={COVER_WRAP}
               imgClassName={COVER_IMG}
             />
@@ -460,7 +490,7 @@ function BookCard({ book, onNavigate }: { book: LibraryBook; onNavigate?: () => 
             <span className="lib-book__title">{book.title}</span>
           )}
           {book.pages > 0 && (
-            <span className="lib-book__pages-badge">{book.pages.toLocaleString()} pp</span>
+            <span className="lib-book__pages-badge">{fmt.number(book.pages)} pp</span>
           )}
           {!book.coverUrl && <span className="lib-book__mark">RMH</span>}
         </div>
@@ -511,26 +541,26 @@ function CreateModal({
         <div className="lib-upload__fields">
           <label className="lib-upload__label">
             {t('label-title', { defaultValue: 'Title' })}
-            <input
-              className="surface-field lib-upload__input"
-              value={title}
-              maxLength={120}
-              autoFocus
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t('collection-title-placeholder', {
-                defaultValue: 'e.g. My reading list',
-              })}
-            />
+            <Input
+       
+       value={title}
+       maxLength={120}
+       autoFocus
+       onChange={(e) => setTitle(e.target.value)}
+       placeholder={t('collection-title-placeholder', {
+        defaultValue: 'e.g. My reading list',
+       })}
+      />
           </label>
           <label className="lib-upload__label">
             {t('label-description', { defaultValue: 'Description' })}
-            <textarea
-              className="surface-field lib-upload__input lib-upload__textarea"
-              value={description}
-              maxLength={500}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={t('collection-desc-placeholder', { defaultValue: 'Optional' })}
-            />
+            <Textarea
+       
+       value={description}
+       maxLength={500}
+       onChange={(e) => setDescription(e.target.value)}
+       placeholder={t('collection-desc-placeholder', { defaultValue: 'Optional' })}
+      />
           </label>
         </div>
         <div className="lib-upload__actions">
@@ -605,12 +635,12 @@ function AddBooksModal({
             ×
           </button>
         </div>
-        <input
-          className="surface-field lib-upload__input"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('search-your-books', { defaultValue: 'Search your books…' })}
-        />
+        <Input aria-label={t('field-search-books', { defaultValue: 'Search your books' })}
+     
+     value={query}
+     onChange={(e) => setQuery(e.target.value)}
+     placeholder={t('search-your-books', { defaultValue: 'Search your books…' })}
+    />
         <ul className="lib-collections__picker">
           {candidates.length === 0 ? (
             <li className="lib-collections__picker-empty">

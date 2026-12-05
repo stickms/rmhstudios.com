@@ -1,14 +1,11 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # rmhstudios.com — Docker Compose
 #
-# Used for BOTH production and staging via --project-name and --env-file:
+# Production, via --project-name and --env-file:
 #
-#   Production:  docker compose -p rmhstudios-prod  --env-file .env.production  up -d
-#   Staging:     docker compose -p rmhstudios-staging --env-file .env.staging   up -d
+#   docker compose -p rmhstudios-prod --env-file .env.production up -d
 #
-# Port assignments are set in the respective .env files:
-#   Production:  7005 / 7001 / 7676 / 7003
-#   Staging:     8005 / 8001 / 8676 / 8003
+# Port assignments are set in .env.production: 7005 / 7001 / 7676 / 7003
 #
 # TWO images are built from the SAME Dockerfile + build args (only the target
 # stage differs):
@@ -102,7 +99,7 @@ services:
   #
   # WHY: Postgres allocates a backend process (~10 MB) per connection, and this
   # fleet opens seven independent Prisma pools — web, socket, rmhbox, rmhtube,
-  # ladder-worker, homes-worker, jobs — plus pg-boss's own. Blue/green runs TWO
+  # ladder-worker, medschools-worker, jobs — plus pg-boss's own. Blue/green runs TWO
   # web containers at once during every hotswap, so the largest pool doubles
   # exactly when traffic is being cut over. Transaction pooling multiplexes all
   # of that onto DEFAULT_POOL_SIZE real backends.
@@ -243,9 +240,10 @@ services:
       # containers at once = 88. Everything else, worst case: socket/rmhbox/rmhtube
       # hubs 3 x (SERVER_DB_POOL_SIZE 5 + AUTH_DB_POOL_SIZE 4) = 27, jobs 16 + pg-boss
       # 8 = 24 (the Discord bot runs in jobs and shares its Prisma pool), ladder-worker 3
-      # (own client) + 3 (alerts pool) = 6, homes-worker 3, status probe 2 (+2 slack),
+      # (own client) + 3 (alerts pool) = 6, medschools-worker 3 (own client) + 1 (the AI metering pool,
+      # lib/prisma.server via lib/ai/provider.server), status probe 2 (+2 slack),
       # admin/psql/migrate ~10, the wiki's 8 Apache workers (deploy/mediawiki):
-      # 88 + 27 + 24 + 6 + 3 + 4 + 10 + 8 = 170 < 197 usable at 200.
+      # 88 + 27 + 24 + 6 + 3 + 1 + 4 + 10 + 8 = 171 < 197 usable at 200.
       # (The Go supervisor's GO_DB_POOL_SIZE 3 left with it.)
       #
       # A STOCK host (100) cannot hold that, and applying the tuning is a root
@@ -301,6 +299,10 @@ services:
       # `x-internal-token` header and the web tier send it.
       - RMHBOX_INTERNAL_URL=http://rmhbox:${PORT_RMHBOX:-7676}
       - RMHTUBE_INTERNAL_URL=http://rmhtube:${PORT_RMHTUBE:-7003}
+      # RMexcHange: web's /api/v1/exchange/* forwards to rmx-server with this shared secret
+      # (lib/exchange/client.server.ts); the same secret signs the stream tokens rmx-server verifies.
+      - RMX_URL=${RMX_URL:-http://exchange:${PORT_EXCHANGE:-7020}}
+      - RMX_INTERNAL_SECRET=${RMX_INTERNAL_SECRET:-}
     healthcheck:
       # Hit the cheap liveness endpoint, not `/` — curling `/` every 30s renders
       # the full homepage through SSR on the single web event loop (perf audit
@@ -407,103 +409,71 @@ services:
       retries: 3
       start_period: 15s
 
-  # ─── rmhOS network relay hub (SANDBOXED) ───────────────────────────────────
-  # Forwards the in-browser Linux guest's TCP streams to the internet, so it is
-  # the one service that makes outbound connections on behalf of strangers.
-  # It is therefore written out explicitly instead of merging *common: no
-  # env_file, no database/auth/storage secrets, no host.docker.internal alias,
-  # no /app/db volume, and it is the ONLY member of the `rmhos-egress` network,
-  # which deploy/rmhos-net/egress-firewall.sh walls off from every private
-  # range (RFC1918, loopback, link-local, CGNAT) before this service starts.
-  # server/rmhos-net/__tests__/compose-sandbox.test.ts pins all of this.
-  rmhos-net:
-    # Behind a profile so the fleet `up` never starts it and never creates its network (a
-    # subnet clash can then only fail the hub's own start). deploy.sh starts it with
-    # `--profile rmhos-net` once deploy/rmhos-net/probe-firewall.sh proves the egress firewall.
-    profiles: ['rmhos-net']
-    image: ${COMPOSE_PROJECT_NAME:-rmhstudios}-app:latest
-    # Stamped by deploy.sh: a hash of what the hub runs (bundle + configuration). A deploy that
-    # finds it unchanged leaves the container, and every user's network session, alone.
-    labels:
-      rmhos.hub-fingerprint: ${RMHOS_HUB_FINGERPRINT:-}
-    container_name: ${COMPOSE_PROJECT_NAME:-rmhstudios}-rmhos-net
-    # Never auto-restart: after a reboot or daemon restart the hub must not come back before
-    # the firewall is re-proven. The next deploy starts it again.
-    restart: 'no'
+  # ─── Exchange (RMexcHange engine, rmx-server) ──────────────────────────────
+  # The Rust exchange (exchange/, spec docs/superpowers/specs/2026-12-03-rmexchange-design.md): matching
+  # engine, simulated market and market-making firms, internal HTTP API for web's /api/v1/exchange/* and
+  # the public market-data WebSocket, which Apache routes at /exchange-ws/ to the loopback port below.
+  # It keeps everything in Postgres (exchange_* tables, Prisma migrations) and rebuilds from its
+  # snapshot + journal on restart.
+  #
+  # The image is built in CI (docker-bake.hcl target `exchange`, pushed as ghcr.io/stickms/rmhstudios-exchange)
+  # and deploy.sh pulls and tags it like web/full; it is never built on the VPS. The service stays behind the
+  # `exchange` profile, so the deploy's `up` leaves it off until RMX_INTERNAL_SECRET is set on the host; meanwhile
+  # web answers 503 exchange_unavailable on /api/v1/exchange/* and /rmexchange shows "Exchange offline".
+  # To start it:
+  #   docker compose -p rmhstudios-prod --env-file .env.production --profile exchange up -d --no-build exchange
+  exchange:
+    image: ${COMPOSE_PROJECT_NAME:-rmhstudios}-exchange:latest
+    profiles: ['exchange']
+    container_name: ${COMPOSE_PROJECT_NAME:-rmhstudios}-exchange
+    restart: unless-stopped
     init: true
-    user: '65534:65534'
     read_only: true
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
-    pids_limit: 256
-    mem_limit: 256m
-    cpus: 0.5
-    tmpfs:
-      - /tmp
-    networks:
-      - rmhos-egress
-    # The embedded resolver forwards to these from inside the sandbox network;
-    # they must be public because the firewall drops private destinations.
-    dns:
-      - 1.1.1.1
-      - 9.9.9.9
+    pids_limit: 128
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    # Resource limits — starting point. One engine thread plus the simulator; the books and the
+    # hub's per-connection buffers are the memory. Latency-sensitive like the hubs: default weight.
+    mem_limit: 512m
+    mem_reservation: 128m
+    cpus: 1.0
+    ulimits: *hub-ulimits
     ports:
-      - '127.0.0.1:${PORT_RMHOS_NET:-7009}:7009'
+      - '127.0.0.1:${PORT_EXCHANGE:-7020}:${PORT_EXCHANGE:-7020}'
+    # Only what rmx-server reads, not the whole env_file. sqlx caches named prepared statements, which
+    # PgBouncer's transaction mode breaks, so it takes the direct URL when there is one.
     environment:
-      - RMHOS_NET_PORT=7009
-      # Unset/empty = on; `0` switches the relay off (the hub then answers 503).
-      - RMHOS_NET_ENABLED=${RMHOS_NET_ENABLED:-}
-      # Its own secret, shared only with the web tier that mints tickets.
-      - RMHOS_NET_TICKET_SECRET=${RMHOS_NET_TICKET_SECRET:-}
-      - RMHOS_NET_DENIED_PORTS=${RMHOS_NET_DENIED_PORTS:-25,465,587,2525}
-      # Optional allow-list: when set, ONLY these ports pass and the deny-list is ignored.
-      - RMHOS_NET_ALLOWED_PORTS=${RMHOS_NET_ALLOWED_PORTS:-}
-      - RMHOS_NET_DOH_UPSTREAM=${RMHOS_NET_DOH_UPSTREAM:-}
-      - RMHOS_NET_CORS_ORIGIN=${RMHOS_NET_CORS_ORIGIN:-}
-      # Per-user caps.
-      - RMHOS_NET_MAX_STREAMS=${RMHOS_NET_MAX_STREAMS:-}
-      - RMHOS_NET_BYTES_PER_SECOND=${RMHOS_NET_BYTES_PER_SECOND:-}
-      - RMHOS_NET_BYTES_PER_DAY=${RMHOS_NET_BYTES_PER_DAY:-}
-      - RMHOS_NET_MAX_DESTINATIONS_PER_10MIN=${RMHOS_NET_MAX_DESTINATIONS_PER_10MIN:-}
-      # Hub-wide caps.
-      - RMHOS_NET_MAX_SESSIONS=${RMHOS_NET_MAX_SESSIONS:-}
-      - RMHOS_NET_GLOBAL_BYTES_PER_SECOND=${RMHOS_NET_GLOBAL_BYTES_PER_SECOND:-}
-      - RMHOS_NET_GLOBAL_BYTES_PER_DAY=${RMHOS_NET_GLOBAL_BYTES_PER_DAY:-}
-      # Cutting off one account: ids here are read at start; ids in the file are re-read on SIGHUP and
-      # every 60 s, with no restart (docs/rmhos.md, "Cut off one user"). The file lives in the one
-      # read-only mount below. A reload never lifts a block by accident: a deleted or unreadable file
-      # keeps the last list (and logs one warning when it goes missing); a file whose list changed within
-      # 2 s of its last write (empty, shorter, cut mid-line) is re-read once, 2 s later; a file emptied
-      # on purpose (older than 2 s) clears the list and the hub logs how many entries went. Only at start does a missing file mean an empty list.
-      - RMHOS_NET_DENY_USERS=${RMHOS_NET_DENY_USERS:-}
-      - RMHOS_NET_DENY_FILE=${RMHOS_NET_DENY_FILE:-/deny/users.txt}
-    # The ONE mount: a directory (not a file, so an editor that replaces the file's inode is still
-    # seen) holding the optional deny-list. Read-only; the hub cannot write to the host.
+      DATABASE_URL: ${DATABASE_DIRECT_URL:-${DATABASE_URL:-}}
+      RMX_INTERNAL_SECRET: ${RMX_INTERNAL_SECRET:-}
+      RMX_PORT: ${PORT_EXCHANGE:-7020}
+      RMX_BIND: 0.0.0.0
+      RMX_ARCHIVE_DIR: /var/lib/rmx/archive
+      # Background flow level (empty = the built-in default); read at engine start.
+      RMX_FLOW_MULT: ${RMX_FLOW_MULT:-}
+    # Research-archive segments (spec "Research archive"): hourly gzip files of the public top-of-book and depth feed,
+    # a few MB an hour, written off the engine thread. A named volume, so they survive restarts despite read_only; the
+    # image creates the mount point owned by nonroot, which a new volume inherits. The jobs worker mounts it
+    # read-only, uploads each finished day to R2 (exchange.archive) and rmx-server deletes a day once it is verified.
     volumes:
-      - ./deploy/rmhos-net/deny:/deny:ro
-    command: ['node', '--max-old-space-size=128', 'dist-server/server/rmhos-net/index.cjs']
-    # journald, not json-file: the stream log is the abuse-tracing record, and json-file lives and
-    # dies with the container (recreated by every deploy that changes the hub, and removed by
-    # `container prune`). Lines stay JSON on stdout; `journalctl -t rmhos-net` reads them back and
-    # `docker compose logs` still works. Retention is journald's (SystemMaxUse), see docs/rmhos.md.
-    logging:
-      driver: journald
-      options:
-        tag: rmhos-net
+      - exchange-archive:/var/lib/rmx/archive
+    # SIGTERM writes a final snapshot after the journal flushes.
+    stop_grace_period: 30s
     healthcheck:
-      # node, not curl: the image's curl is not guaranteed for uid 65534, and node
-      # is certainly present. /health answers even when the relay is switched off.
-      test:
-        - CMD
-        - node
-        - -e
-        - "fetch('http://127.0.0.1:7009/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      # The image is distroless (no curl): the binary probes its own /health.
+      test: ['CMD', '/usr/local/bin/rmx-server', 'health']
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 10s
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
 
   # ─── Ladder Worker (RMHLadder job-discovery cron) ──────────────────────────
   # Node cron process: self-bootstraps an empty DB (seed → probe → run), then
@@ -532,21 +502,33 @@ services:
       - NODE_OPTIONS=--max-old-space-size=576
     command: ['node', 'dist-server/server/ladder-worker/index.cjs']
 
-  # ─── Homes Worker (RMHHomes external-listing scraper cron) ─────────────────
-  # Node cron process: self-bootstraps an empty DB (seed sources → scrape), then
-  # aggregates public housing feeds on HOMES_CRON_SCHEDULE (default every 6h).
-  # No port. Disable entirely with HOMES_SCRAPE_ENABLED=false.
-  homes-worker:
+  # ─── Med Schools Worker (RMH Med Schools CycleTrack ingest) ────────────────
+  # Node pg-boss consumer: seeds the school registry, then hourly CycleTrack count diffs
+  # (queue medschools.cycletrack) and a resumable one-time historical backfill
+  # (medschools.backfill). Both share one polite host, so they never overlap on CycleTrack.
+  # No port. Disable the scraping with MEDSCHOOLS_CYCLETRACK_ENABLED=false.
+  medschools-worker:
     <<: *common
-    container_name: ${COMPOSE_PROJECT_NAME:-rmhstudios}-homes-worker
-    # Resource limits — starting point (audit §5.2). Scraper cron; no inbound sockets.
-    mem_limit: 384m
+    container_name: ${COMPOSE_PROJECT_NAME:-rmhstudios}-medschools-worker
+    # Resource limits — sized for a backfill that parses ~170 school pages.
+    mem_limit: 512m
     mem_reservation: 128m
     cpus: 0.5
     # Batch scraper cron — deprioritized below web (initial-load audit).
     cpu_shares: 256
     env_file: ${ENV_FILE:-.env.production}
-    command: ['node', 'dist-server/server/homes-worker/index.cjs']
+    environment:
+      # Two pools, both counted in scripts/db-connection-budget.mjs: the worker's own client (3, set in
+      # server/medschools-worker/index.ts) and lib/prisma.server, which lib/ai/provider.server pulls in to meter
+      # each model call (one aiUsage insert at a time), sized here. The pool only connects when it is used.
+      - DATABASE_POOL_SIZE=1
+      # The live signal (features/medschools/live-signal.server.ts): after committing new Admit or SDN events the
+      # worker publishes a bare "new events" hint on the realtime bus, which web's /api/medschools/live/stream relays
+      # to open /med pages. Same cache-plane Redis as web; unset or unreachable, the pages keep polling.
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
+      # 75% of mem_limit, the repo's heap rule (see the ladder-worker block).
+      - NODE_OPTIONS=--max-old-space-size=384
+    command: ['node', 'dist-server/server/medschools-worker/index.cjs']
 
   # ─── Jobs Worker (pg-boss async backbone — rewrite R2) ─────────────────────
   # Drains the Postgres-backed job queues (engagement progression today). Owns
@@ -603,6 +585,11 @@ services:
       - SOCKET_INTERNAL_URL=http://socket:${PORT_SOCKET:-7001}
       - RMHBOX_INTERNAL_URL=http://rmhbox:${PORT_RMHBOX:-7676}
       - RMHTUBE_INTERNAL_URL=http://rmhtube:${PORT_RMHTUBE:-7003}
+      # RMexcHange research archive: the exchange's book segments, read-only here (lib/exchange/archive.server.ts).
+      - EXCHANGE_ARCHIVE_DIR=/var/lib/rmx/archive
+    volumes:
+      - ${STORAGE_PATH:-./db}:/app/db
+      - exchange-archive:/var/lib/rmx/archive:ro
     command: ['node', 'dist-server/server/jobs/index.cjs']
 
   # ─── Status Page (status.rmhstudios.com) ───────────────────────────────────
@@ -637,14 +624,13 @@ services:
       # internal container health: the website row hits "/" here, and /api/ready,
       # /blog/rss.xml and /sitemap.xml exercise the database, the render path and
       # the SEO surface through the same route a visitor takes. cmd/status derives
-      # the origin from this one value (e.g. point it at the staging host on the
-      # staging stack).
+      # the origin from this one value (e.g. point it at another origin).
       - STATUS_WEBSITE_URL=${STATUS_WEBSITE_URL:-https://rmhstudios.com/}
       # The three realtime hubs are probed on their OWN /health over compose DNS,
       # not at the public /socket/health · /rmhbox-ws/health · /rmhtube-ws/health
       # paths. Those exist only as rewrites in deploy/apache/rmhstudios.conf — a
-      # file the deploy never installs (it is hand-copied to /etc/apache2 on the
-      # VPS) — so probing them reported a permanent 404 outage for three hubs that
+      # file that was then hand-copied to /etc/apache2 (deploy/apache/README.md
+      # now syncs it) — so probing them reported a permanent 404 outage for three hubs that
       # were serving traffic fine. The edge is still covered by the four public
       # probes above, which traverse exactly the same path. These ports must match
       # the socket / rmhbox / rmhtube services above; STATUS_SOCKET_URL,
@@ -653,6 +639,10 @@ services:
       - SOCKET_PORT=${PORT_SOCKET:-7001}
       - RMHBOX_PORT=${PORT_RMHBOX:-7676}
       - RMHTUBE_PORT=${PORT_RMHTUBE:-7003}
+      # RMexcHange's engine (service `exchange`, behind its compose profile). Unset = no tile. deploy.sh sets it to
+      # http://exchange:${PORT_EXCHANGE:-7020}/health whenever the exchange is on (RMX_INTERNAL_SECRET in the env file);
+      # an explicit value in the env file wins.
+      - STATUS_EXCHANGE_URL=${STATUS_EXCHANGE_URL:-}
       # Gateway, RMHmusic and the Go `assets` origin are not probed: the first two
       # were deleted with the Go realtime topology, and the media `assets` was
       # written to serve now lives in Cloudflare R2 behind cdn.rmhstudios.com
@@ -690,8 +680,8 @@ services:
   mediawiki:
     build:
       context: ./deploy/mediawiki
-    # Built on the host, never pulled. The tag names the LTS line the Dockerfile pins.
-    image: rmhstudios-mediawiki:1.43
+    # Built on the host, never pulled. The tag names the exact MediaWiki release the Dockerfile pins.
+    image: rmhstudios-mediawiki:1.43.11
     pull_policy: build
     container_name: ${COMPOSE_PROJECT_NAME:-rmhstudios}-mediawiki
     restart: unless-stopped
@@ -955,15 +945,6 @@ services:
       "
     restart: 'no'
 
-# The relay hub's private network. Nothing else joins it. The subnet is pinned
-# because deploy/rmhos-net/egress-firewall.sh matches on it; keep the two equal.
-networks:
-  rmhos-egress:
-    driver: bridge
-    # Pinned off: the firewall script only covers IPv6 when RMHOS_EGRESS_IPV6_SUBNET is set, and a
-    # daemon-wide IPv6 default must not hand the hub an unfirewalled address family.
-    enable_ipv6: false
-    name: ${COMPOSE_PROJECT_NAME:-rmhstudios}-rmhos-egress
-    ipam:
-      config:
-        - subnet: 172.31.86.0/24
+volumes:
+  # RMexcHange research-archive segments (exchange writes, jobs reads); see the exchange service.
+  exchange-archive:

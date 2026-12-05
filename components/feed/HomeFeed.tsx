@@ -8,12 +8,11 @@ import { useSession } from '@/components/Providers';
 import { usePreloadedSitewideAnnouncement } from '@/hooks/useSitewideAnnouncement';
 import { ArrivalSuspense, useArrival, useArrivingKeys, useSuspenseArrival } from '@/components/ui/arrive';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { FeedRowSkeleton } from './FeedRowSkeleton';
 import { Spine, SpineItem } from '@/components/ui/spine';
 import { Tabs } from '@/components/ui/tabs';
 import { useDeferOnNavigate } from '@/components/ui/defer-on-navigate';
 import { QotdCardLazy } from '@/components/posts-plus/QotdCardLazy';
-import { FortuneCardLazy } from '@/components/delight/FortuneCardLazy';
 import type { FeedItem } from '@/lib/feed-types';
 import type { SitewideAnnouncementResponse } from '@/lib/sitewide-announcement';
 import { CaughtUpDivider } from './CaughtUpDivider';
@@ -37,10 +36,9 @@ export interface InitialFeed {
   announcementState?: SitewideAnnouncementResponse | undefined;
 }
 
-/** X4: the question-of-the-day card follows this many posts. */
-const QOTD_AFTER = 3;
-/** Z4: the fortune cookie sits further down, safely below the fold. */
-const FORTUNE_AFTER = 6;
+/** X4: the question-of-the-day card follows a random number of posts, between these two, never first. */
+const QOTD_AFTER_MIN = 4;
+const QOTD_AFTER_MAX = 12;
 /**
  * Rows built inside a page switch's own commit; the rest of the page of results follows in a time-sliced transition
  * (`useDeferOnNavigate`). Four covers the first screen at every width, so nothing the reader can see arrives late.
@@ -137,7 +135,11 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
   // X4 slot only for signed-in members on the plain For You view: signed-out visitors can't answer.
   const { data: session } = useSession();
   const showQotd = !!session && filter === 'all' && !search;
-  const showFortune = filter === 'all' && !search;
+  // Chosen after mount so server and client render the same feed; the card itself only mounts after idle anyway.
+  const [qotdAfter, setQotdAfter] = useState<number | null>(null);
+  useEffect(() => {
+    setQotdAfter(QOTD_AFTER_MIN + Math.floor(Math.random() * (QOTD_AFTER_MAX - QOTD_AFTER_MIN + 1)));
+  }, []);
 
   const entries = useMemo<Entry[]>(
     () =>
@@ -147,15 +149,14 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
           item.id === caughtUpBeforeId
             ? [{ id: 'caught-up-divider', node: <CaughtUpDivider /> }, row]
             : [row];
-        // X4: today's question sits after the third post, never above the composer. It mounts after idle, and anything
-        // that appears after paint at the top of the feed shoves the column down; three rows in, it only moves what is
+        // X4: today's question lands a random number of posts down, never first. It mounts after idle, and anything
+        // that appears after paint at the top of the feed shoves the column down; this far in, it only moves what is
         // below the fold.
-        if (showQotd && i === QOTD_AFTER - 1) out.push({ id: 'qotd-card', node: <QotdCardLazy /> });
-        if (showFortune && i === FORTUNE_AFTER - 1)
-          out.push({ id: 'fortune-card', node: <FortuneCardLazy /> });
+        if (showQotd && qotdAfter !== null && i === qotdAfter - 1)
+          out.push({ id: 'qotd-card', node: <QotdCardLazy /> });
         return out;
       }),
-    [items, caughtUpBeforeId, showQotd, showFortune],
+    [items, caughtUpBeforeId, showQotd, qotdAfter],
   );
 
   // On a page switch, the first screen of the feed is built in the click's own commit and the rest a moment later in a
@@ -200,54 +201,55 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
     />
   );
 
+  // The announcement and the composer keep their place whatever the posts below them are doing. A tab switch empties
+  // the store and refetches; drawing the skeleton as a whole new column then unmounted both and built them again, so
+  // the announcement vanished and came back and the composer lost its state (owner, 2026-11-23: "switching between
+  // for you/following tab also resets announcements ... and the compose box"). Only the posts area changes.
+  let posts: React.ReactNode;
   if (entries.length === 0) {
     if (error && initialized) {
-      return (
-        <Spine>
-          {pinned}
-          <HomeComposer />
-          <SpineItem dot={false}>
-            <p className="t-body">{t('feed-error', { defaultValue: 'Could not load the feed.' })}</p>
-            <Button className="mt-3" onClick={() => retry()}>
-              {t('retry', { defaultValue: 'Try again' })}
-            </Button>
-          </SpineItem>
-        </Spine>
+      posts = (
+        <SpineItem dot={false}>
+          <p className="t-body">{t('feed-error', { defaultValue: 'Could not load the feed.' })}</p>
+          <Button className="mt-3" onClick={() => retry()}>
+            {t('retry', { defaultValue: 'Try again' })}
+          </Button>
+        </SpineItem>
       );
-    }
-    if (initialized && !loading) {
+    } else if (initialized && !loading) {
       // An empty timeline: the composer is the first move.
-      return (
-        <Spine>
-          {pinned}
-          <HomeComposer />
-          <ResumeRail />
-        </Spine>
-      );
+      posts = null;
+    } else {
+      posts = <FeedSkeletonRows />;
     }
-    return <FeedSkeleton />;
+  } else {
+    posts = (
+      <>
+        {/* A virtual item (the question card, the caught-up row) renders its own spine item, or nothing. */}
+        {/* The server's class stays through hydration, which renders without the streamed fallback. */}
+        <div role="feed" aria-label={label} className={feedArrival} suppressHydrationWarning>
+          {shown.map((entry) =>
+            arrived(entry.id) ? (
+              <div key={entry.id} className="arrive-group">
+                {entry.node}
+              </div>
+            ) : (
+              <Fragment key={entry.id}>{entry.node}</Fragment>
+            ),
+          )}
+        </div>
+        <div ref={sentinelRef} aria-hidden />
+        {!ready && <div aria-hidden data-slot="defer-placeholder" style={{ minHeight: '100vh' }} />}
+      </>
+    );
   }
 
   return (
-    <Spine>
+    <Spine flyover="feed">
       {pinned}
       <HomeComposer />
       <ResumeRail />
-      {/* A virtual item (the question card, the fortune, the caught-up row) renders its own spine item, or nothing. */}
-      {/* The server's class stays through hydration, which renders without the streamed fallback. */}
-      <div role="feed" aria-label={label} className={feedArrival} suppressHydrationWarning>
-        {shown.map((entry) =>
-          arrived(entry.id) ? (
-            <div key={entry.id} className="arrive-group">
-              {entry.node}
-            </div>
-          ) : (
-            <Fragment key={entry.id}>{entry.node}</Fragment>
-          ),
-        )}
-      </div>
-      <div ref={sentinelRef} aria-hidden />
-      {!ready && <div aria-hidden data-slot="defer-placeholder" style={{ minHeight: '100vh' }} />}
+      {posts}
     </Spine>
   );
 }
@@ -257,25 +259,23 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
  * `--site-bg-subtle` block (M6): nothing shimmers.
  */
 function FeedSkeleton() {
+  return (
+    <Spine flyover="feed">
+      <HomeComposer />
+      <FeedSkeletonRows />
+    </Spine>
+  );
+}
+
+/** The skeleton's rows alone: what stands in for the posts while a tab switch refetches them. */
+function FeedSkeletonRows() {
   const { t } = useTranslation('feed');
   return (
-    <Spine aria-busy="true" aria-label={t('loading-feed', { defaultValue: 'Loading feed' })}>
-      <HomeComposer />
-      {[0, 1, 2].map((i) => (
-        <SpineItem key={i} aria-hidden>
-          <div className="flex items-center gap-2.5">
-            <Skeleton className="size-7 shrink-0 rounded-full" />
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <Skeleton className="h-3.5 w-1/3" />
-              <Skeleton className="h-3 w-1/4" />
-            </div>
-          </div>
-          <Skeleton className="mt-3 h-3.5 w-full" />
-          <Skeleton className="mt-2 h-3.5 w-11/12" />
-          <Skeleton className="mt-2 h-3.5 w-2/3" />
-        </SpineItem>
+    <div role="status" aria-busy="true" aria-label={t('loading-feed', { defaultValue: 'Loading feed' })} className="contents">
+      {[0, 1, 2, 3].map((i) => (
+        <FeedRowSkeleton key={i} lines={i % 2 ? 2 : 3} />
       ))}
-    </Spine>
+    </div>
   );
 }
 

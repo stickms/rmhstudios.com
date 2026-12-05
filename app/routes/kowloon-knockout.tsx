@@ -3,7 +3,7 @@ import { gameRouteHead } from '@/lib/seo-catalog';
 // Press Start 2P, self-hosted with `font-display: optional` (app/fonts/) and
 // preloaded: the HUD is set in it — lib/fonts/self-hosted.ts.
 import pressStart2pCss from '@/app/fonts/press-start-2p.css?url';
-import pressStart2pLatin from '@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2?url';
+import pressStart2pLatin from '@/app/fonts/vendor/@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2?url';
 
 function KowloonKnockoutLayout() {
   return (

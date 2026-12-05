@@ -113,6 +113,21 @@ async function localExists(key: string): Promise<boolean> {
   }
 }
 
+async function localListEntries(prefix: string, limit: number): Promise<ObjectEntry[]> {
+  const keys = await localList(prefix, limit);
+  const out: ObjectEntry[] = [];
+  for (const key of keys) {
+    try {
+      const stat = await fs.stat(localPath(key));
+      out.push({ key, lastModified: stat.mtime });
+    } catch {
+      // Gone between the listing and the stat: no time, so the entry carries none.
+      out.push({ key, lastModified: null });
+    }
+  }
+  return out;
+}
+
 async function localList(prefix: string, limit: number): Promise<string[]> {
   const root = localPath(prefix.endsWith("/") ? prefix : `${prefix}/`);
   try {
@@ -253,7 +268,7 @@ export async function getObject(
  */
 export async function getObjectEncoded(
   key: string
-): Promise<{ body: Buffer; contentType: string; contentEncoding?: string } | null> {
+): Promise<{ body: Buffer; contentType: string; contentEncoding?: string | undefined } | null> {
   if (!s3Configured()) return localGet(key);
   try {
     const res = await getClient().send(
@@ -414,6 +429,41 @@ export async function listObjects(prefix: string, limit = 5000): Promise<string[
   return keys;
 }
 
+/** An object's key and the time storage last modified it (null when storage gave none). */
+export interface ObjectEntry {
+  key: string;
+  lastModified: Date | null;
+}
+
+/**
+ * {@link listObjects} with each object's last-modified time (S3's `LastModified`; the local
+ * fallback uses the file's modification time). Bounded by `limit` the same way, and the same
+ * rule holds: a caller that reaches `limit` has seen a truncated listing, so anything it
+ * deletes it must first prove unreferenced some other way. An entry storage gave no time
+ * for has `lastModified: null`; callers that decide by age skip it.
+ */
+export async function listObjectEntries(prefix: string, limit = 5000): Promise<ObjectEntry[]> {
+  if (!s3Configured()) return localListEntries(prefix, limit);
+
+  const entries: ObjectEntry[] = [];
+  let token: string | undefined;
+  do {
+    const page = await getClient().send(
+      new ListObjectsV2Command({
+        Bucket: getBucket(),
+        Prefix: prefix,
+        ContinuationToken: token,
+        MaxKeys: Math.min(1000, limit - entries.length),
+      })
+    );
+    for (const object of page.Contents ?? []) {
+      if (object.Key) entries.push({ key: object.Key, lastModified: object.LastModified ?? null });
+    }
+    token = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (token && entries.length < limit);
+  return entries;
+}
+
 export async function objectExists(key: string): Promise<boolean> {
   if (!s3Configured()) return localExists(key);
   try {
@@ -424,6 +474,32 @@ export async function objectExists(key: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * Write bytes exactly as given (no storage-side compression) with a Content-MD5 the store checks on receipt, then
+ * HEAD the object: true only when the stored size and the single-part ETag (the body's MD5) match. Used where a
+ * caller deletes its own copy once the object is proven (the RMexcHange research archive). S3 only: the local
+ * fallback has no ETag to compare, so it throws rather than report an unproven write as verified.
+ */
+export async function putObjectVerified(
+  key: string,
+  body: Buffer,
+  contentType: string,
+  md5Hex: string
+): Promise<boolean> {
+  if (!s3Configured()) throw new Error("putObjectVerified needs object storage (S3_*)");
+  await getClient().send(
+    new PutObjectCommand({
+      Bucket: getBucket(),
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      ContentMD5: Buffer.from(md5Hex, "hex").toString("base64"),
+    })
+  );
+  const head = await getClient().send(new HeadObjectCommand({ Bucket: getBucket(), Key: key }));
+  return head.ContentLength === body.length && head.ETag?.replace(/"/g, "").toLowerCase() === md5Hex;
 }
 
 export { getBucket };

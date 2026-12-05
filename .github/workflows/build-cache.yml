@@ -29,4 +29,7 @@ jobs:
       # Fingerprints are BuildKit's complete input graph, not HEAD^1. An earlier
       # cancelled update therefore cannot leave the cache permanently stale.
       - name: Publish reusable stage caches (no Vite build)
-        run: docker buildx bake -f docker-bake.hcl cache-deps cache-prisma cache-prod cache-media cache-vibe cache-go
+        # The same compression as the image build, so the cached layers need no conversion when they are exported.
+        env:
+          IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}
+        run: docker buildx bake -f docker-bake.hcl cache-deps cache-prisma cache-prod cache-media cache-vibe cache-go cache-exchange

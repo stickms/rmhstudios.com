@@ -52,11 +52,10 @@ export const saveNoteSchema = z.object({
   note: z.string().trim().max(MAX_SAVE_NOTE).nullable(),
 });
 
-/* ------------------------ X4/X5/X8 · compose payload --------------------- */
+/* ------------------------ X5/X8 · compose payload --------------------- */
 
 /** Fields the composer adds to POST /api/rmharks. */
 export const postsPlusComposeFields = {
   ttl: postTtlSchema.optional(),
   seriesId: z.string().max(64).optional(),
-  qotdDay: dayKeySchema.optional(),
 };

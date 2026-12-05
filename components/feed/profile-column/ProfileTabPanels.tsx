@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 import { ArrivalSuspense } from '@/components/ui/arrive';
 import { Spinner } from '@/components/ui/spinner';
+import { GuestbookSkeleton } from '@/components/profile/GuestbookSkeleton';
 import type { ProfileData } from '@/components/profile/profile-types';
 import { AchievementsColumn } from '../AchievementsColumn';
 import type { ProfileTab } from './profile-column-state';
@@ -12,6 +13,7 @@ const GuestbookPanel = lazy(() => import('@/components/profile/GuestbookPanel'))
 const KudosPanel = lazy(() => import('@/components/gifting/KudosPanel'));
 const ProfileShelvesPanel = lazy(() => import('@/components/reading/ProfileShelves'));
 
+/** The kudos and shelves chunks (their panels draw their own shapes once loaded). */
 function PanelFallback() {
   return (
     <div className="flex justify-center py-12">
@@ -42,7 +44,7 @@ export function ProfileTabPanels({
       )}
 
       {tab === 'guestbook' && (
-        <ArrivalSuspense fallback={<PanelFallback />}>
+        <ArrivalSuspense fallback={<GuestbookSkeleton />}>
           <GuestbookPanel ownerId={profile.id} onModeChange={onGuestbookModeChange} />
         </ArrivalSuspense>
       )}

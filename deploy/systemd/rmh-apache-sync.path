@@ -1,0 +1,24 @@
+# rmhstudios — install the release's Apache vhost when a deploy asks for it.
+#
+# deploy.sh runs sandboxed (ProtectSystem=strict, NoNewPrivileges): it cannot write /etc or reload Apache, and
+# sudo does not work under NoNewPrivileges. When deploy/apache/rmhstudios.conf differs from the live vhost it
+# writes a request file here — a directory inside the repo checkout, which the sandbox can write and root can
+# read — and rmh-apache-sync.service installs the vhost as root (configtest first, restore on failure).
+#
+# ── Install (once, as root, from the checkout) ───────────────────────────────
+#   sudo install -o root -g root -m 0755 deploy/apache/sync-vhost.sh /usr/local/sbin/rmh-apache-sync
+#   sudo cp deploy/systemd/rmh-apache-sync.{path,service} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now rmh-apache-sync.path
+# Re-run the first line whenever deploy/apache/sync-vhost.sh changes.
+# ─────────────────────────────────────────────────────────────────────────────
+[Unit]
+Description=rmhstudios Apache vhost sync requested by a deploy
+
+[Path]
+# Repo checkout path on the VPS (deploy.sh REPO_DIR) + /.deploy-run (gitignored).
+PathExists=/home/rmhstudios/rmhstudios.com/.deploy-run/apache-request
+Unit=rmh-apache-sync.service
+
+[Install]
+WantedBy=multi-user.target

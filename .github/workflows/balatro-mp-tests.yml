@@ -155,17 +155,10 @@ jobs:
 
       - uses: ./.github/actions/setup-deps
 
-      # The headless shell is all the suite launches (chromium.launch, headless). The
-      # download is cached by the lockfile (it pins Playwright); --with-deps still installs
-      # the shared libraries the runner image lacks.
-      - name: Restore Playwright's Chromium
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-shell-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps --only-shell chromium
+      # The suite launches Chromium headless through testing/balatro-e2e/lib/chromium.ts, which
+      # uses CHROME_PATH: the runner's own Chrome, so no browser download or apt install.
+      - name: Use the runner's Chrome
+        uses: ./.github/actions/use-system-chrome
 
       - name: E2E machinery (harness project)
         run: pnpm test:balatro:e2e --project harness
@@ -193,14 +186,8 @@ jobs:
 
       - uses: ./.github/actions/setup-deps
 
-      - name: Restore Playwright's Chromium
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-shell-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Use the runner's Chrome
+        uses: ./.github/actions/use-system-chrome
 
       - name: Full UI sweep (every chunk in a fresh boot)
         run: node_modules/.bin/tsx testing/balatro-e2e/engine/sweep.ts
@@ -243,20 +230,14 @@ jobs:
 
       - uses: ./.github/actions/setup-deps
 
-      - name: Restore Playwright's Chromium
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-shell-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Use the runner's Chrome
+        uses: ./.github/actions/use-system-chrome
 
       # Vite's dependency pre-bundle for `vite dev`: restored, the first /balatro page load
       # skips the optimizer run. Vite checks its own lockfile/config hash and re-optimizes
       # when it differs, so a partial key match is safe.
       - name: Restore the Vite dep pre-bundle
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.vite/deps
           key: vite-deps-v1-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'vite.config.ts') }}

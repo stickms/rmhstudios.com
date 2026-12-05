@@ -1,7 +1,8 @@
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { TableSkeletonRows } from '@/components/admin/AdminRowsSkeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import type { HeapReport, PerfOverview, RedisPlaneReport } from '@/lib/perf/admin-types';
@@ -91,6 +92,25 @@ function HeapSection() {
   const { t } = useTranslation('f-perf');
   const { data, loading, failed, reload } = useLazyJson<HeapReport>('/api/admin/perf/heap');
   const arrival = useArrival(!(loading && !data));
+  const heapHead = (
+    <thead>
+      <tr>
+        <th scope="col" className="py-2 pe-4 last:pe-0 text-start t-label">
+          {t('col-space', { defaultValue: 'Space' })}
+        </th>
+        <th scope="col" className="py-2 pe-4 last:pe-0 text-end t-label">
+          {t('col-used', { defaultValue: 'Used' })}
+        </th>
+        <th scope="col" className="py-2 pe-4 last:pe-0 text-end t-label">
+          {t('col-size', { defaultValue: 'Size' })}
+        </th>
+        <th scope="col" className="py-2 pe-4 last:pe-0 text-end t-label">
+          {t('col-available', { defaultValue: 'Available' })}
+        </th>
+      </tr>
+    </thead>
+  );
+
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -103,7 +123,17 @@ function HeapSection() {
         </Button>
       </div>
       {loading && !data ? (
-        <Spinner />
+        <div role="status" aria-label={t('heap-loading', { defaultValue: 'Loading heap statistics' })}>
+          <SkeletonText variant="t-body" widths={['60%']} />
+          <div aria-hidden className="-mx-[var(--site-page-gutter)] mt-3 overflow-x-auto px-[var(--site-page-gutter)]">
+            <table className="t-body w-full min-w-max">
+              {heapHead}
+              <tbody>
+                <TableSkeletonRows columns={4} rows={8} variant="t-body" cellClassName="py-2 pe-4 last:pe-0" />
+              </tbody>
+            </table>
+          </div>
+        </div>
       ) : failed || !data ? (
         <p className={cn('t-body text-site-text-muted', arrival)}>
           {t('heap-failed', { defaultValue: 'Could not load heap statistics.' })}
@@ -125,22 +155,7 @@ function HeapSection() {
             )}
           >
             <table className="t-body w-full min-w-max">
-              <thead>
-                <tr>
-                  <th scope="col" className="py-2 pe-4 last:pe-0 text-start t-label">
-                    {t('col-space', { defaultValue: 'Space' })}
-                  </th>
-                  <th scope="col" className="py-2 pe-4 last:pe-0 text-end t-label">
-                    {t('col-used', { defaultValue: 'Used' })}
-                  </th>
-                  <th scope="col" className="py-2 pe-4 last:pe-0 text-end t-label">
-                    {t('col-size', { defaultValue: 'Size' })}
-                  </th>
-                  <th scope="col" className="py-2 pe-4 last:pe-0 text-end t-label">
-                    {t('col-available', { defaultValue: 'Available' })}
-                  </th>
-                </tr>
-              </thead>
+              {heapHead}
               <tbody>
                 {data.spaces.map((s) => (
                   <tr key={s.space_name} className="border-t border-site-border">
@@ -246,7 +261,7 @@ export function RuntimeTab({ overview }: { overview: PerfOverview }) {
                       [
                         t('cg-cpu-quota', { defaultValue: 'CPU quota' }),
                         c.cpuCores
-                          ? t('cg-cores', { defaultValue: '{{count}} cores', count: c.cpuCores })
+                          ? t('cg-cores', { defaultValue_one: '{{count}} core', defaultValue: '{{count}} cores', count: c.cpuCores })
                           : t('no-limit-short', { defaultValue: 'no limit' }),
                       ],
                       [
@@ -254,7 +269,7 @@ export function RuntimeTab({ overview }: { overview: PerfOverview }) {
                         c.cpuCoresUsedLastMinute === null
                           ? '—'
                           : t('cg-cores', {
-                              defaultValue: '{{count}} cores',
+                              defaultValue_one: '{{count}} core', defaultValue: '{{count}} cores',
                               count: c.cpuCoresUsedLastMinute,
                             }),
                       ],
