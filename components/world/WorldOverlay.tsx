@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useRouter } from '@tanstack/react-router';
 import { Box, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { orFallback } from '@/lib/errors/settle';
 import { isWorldRoute } from '@/lib/world/where';
 import { collectPage } from './collect';
 import type { World } from './engine';
@@ -64,26 +65,48 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
     const seen = new WeakSet<Element>();
     const page = collectPage(document, { seen, maxLength });
     const taken = new Set<string>();
-    for (const b of page?.blocks ?? []) if (b.href) taken.add(b.href);
+    for (const b of page?.blocks ?? []) if (b.key) taken.add(b.key);
     let count = page?.blocks.length ?? 0;
-    // Near the end the flat page under the world is asked for its next page, one request at a time; once it has
-    // nothing more, the world stops asking until it reopens.
+    // Near the end the flat page under the world is asked for its next page, one request at a time. A page that is
+    // busy is asked again shortly; one with nothing more, or that keeps growing without new posts, ends the asking
+    // until the world reopens.
+    const abort = new AbortController();
     let asking = false;
     let drained = false;
+    let notBefore = 0;
+    let busyTicks = 0;
+    let emptyTicks = 0;
+    const later = (ms: number) => (notBefore = Date.now() + ms);
     const askMore = async () => {
       const main = document.querySelector('#main-content') ?? document.querySelector('main');
       const column = main?.querySelector('[data-slot="site-main-column"]') ?? main;
       asking = true;
       try {
-        if (!column || !(await requestMore(document, column))) {
+        const got = column ? await requestMore(column, undefined, abort.signal) : 'done';
+        if (cancelled) return;
+        if (got === 'done') {
           drained = true;
           return;
         }
+        if (got === 'busy') {
+          busyTicks++;
+          if (busyTicks > 10) drained = true;
+          else later(500);
+          return;
+        }
+        busyTicks = 0;
         const next = collectPage(document, { seen, maxLength });
-        if (cancelled || !next || !worldRef.current) return;
-        const blocks = newOnly(next.blocks, taken, count);
+        const blocks = next ? newOnly(next.blocks, taken, count) : [];
+        if (!next || !blocks.length) {
+          // It grew but gave the world nothing: wait before pressing again, and give up after a few of these.
+          emptyTicks++;
+          if (emptyTicks >= 3) drained = true;
+          else later(1000);
+          return;
+        }
+        emptyTicks = 0;
         count += blocks.length;
-        worldRef.current.extend(blocks, next.length);
+        worldRef.current?.extend(blocks, next.length);
       } finally {
         asking = false;
       }
@@ -112,7 +135,9 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
             onState: ({ row, end }) => {
               if (startRow < 0) startRow = row;
               if (Math.abs(row - startRow) > 40) setMoved(true);
-              if (!asking && !drained && end - row < window.innerHeight) void askMore();
+              if (!asking && !drained && Date.now() >= notBefore && end - row < window.innerHeight) {
+                void orFallback(askMore(), undefined, { source: 'world-more' });
+              }
             },
           });
           backRef.current?.focus();
@@ -121,6 +146,7 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
     }
     return () => {
       cancelled = true;
+      abort.abort();
       worldRef.current?.dispose();
       worldRef.current = null;
       window.removeEventListener('keydown', onKey);

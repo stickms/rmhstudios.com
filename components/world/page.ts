@@ -19,6 +19,8 @@ export interface WorldBlock {
   words: number;
   image?: string;
   href?: string;
+  /** The post this block belongs to (its `data-feed-post` id), so a later collect can tell a row it already holds. */
+  key?: string;
   /** A heading's font size in px, and whether it is the page's own title (h1), which lies flat. */
   fontSize?: number;
   level?: 1 | 2;

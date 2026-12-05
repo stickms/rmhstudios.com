@@ -85,6 +85,7 @@ export function collectPage(doc: Document = document, { seen, maxLength = MAX_LE
       words: words(text),
       image: src && /^(https?:|\/)/.test(src) ? src : undefined,
       href: link?.getAttribute('href') ?? undefined,
+      key: (el.closest('[data-feed-post]') ?? el.querySelector('[data-feed-post]'))?.getAttribute('data-feed-post') ?? undefined,
       ...(kind === 'heading'
         ? { fontSize: parseFloat(getComputedStyle(el.querySelector('h1, h2, h3, .t-title') ?? el).fontSize) || 32, level: el.matches('h1, .page-heading') ? (1 as const) : (2 as const) }
         : {}),
