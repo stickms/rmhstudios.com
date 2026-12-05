@@ -3,6 +3,7 @@ import { useRouter } from '@tanstack/react-router';
 import { readString, writeString } from '@/lib/core/persist';
 import { whenIdle } from '@/lib/shared/platform';
 import { shouldSpeculate } from '@/lib/network-quality';
+import { orFallback } from '@/lib/errors/settle';
 import { WORLD_EVENT, worldAvailable, type WorldRequest } from '@/lib/world/open';
 import { useRenderedPathname } from '@/components/shell/shell-router-state';
 
@@ -77,8 +78,12 @@ export function WorldHost() {
   useEffect(() => {
     if (!worldWelcome() || !shouldSpeculate()) return;
     return whenIdle(() => {
-      void warmWorld().catch(() => {});
-      if (pathname === '/') void router.preloadRoute({ to: '/explore', search: { q: '', tab: 'top' } }).catch(() => {});
+      void orFallback(warmWorld(), null, { source: 'world:warm' });
+      if (pathname === '/') {
+        void orFallback(router.preloadRoute({ to: '/explore', search: { q: '', tab: 'top' } }), null, {
+          source: 'world:preload-explore',
+        });
+      }
     }, 3000);
   }, [pathname, router]);
 
@@ -97,11 +102,9 @@ export function WorldHost() {
     // is shown: reading the page measures it, which lays it out. Warmed ahead, there is nothing to wait for.
     let cancelled = false;
     let id = 0;
-    void warmWorld()
-      .catch(() => {})
-      .then(() => {
-        if (!cancelled) id = window.setTimeout(() => worldAvailable() && setOpen(true), 0);
-      });
+    void orFallback(warmWorld(), null, { source: 'world:warm' }).then(() => {
+      if (!cancelled) id = window.setTimeout(() => worldAvailable() && setOpen(true), 0);
+    });
     return () => {
       cancelled = true;
       window.clearTimeout(id);
