@@ -10,8 +10,9 @@ gate's constellation, Explore's starbursts) is drawn on canvas while you scroll,
 Rows turned in and out of the depth at the screen's edges until 2026-12-05, when the owner asked for the 3D to be more
 like Shopify's ("its still not 'perfect' like the 3d effect isnt like shopifys enough"); Shopify's panels never turn.
 
-Appearance → Motion → "Flyover: On / Off" turns it off. Reduced motion and Globe motion "Still" also turn it off. `~`
-turns it off or back on for the current page view.
+Appearance → Motion → "Flyover: On / Off" turns it off. Reduced motion and Globe motion "Still" also turn it off. The
+dock button turns it off or back on for the current page view. (`~` did too until 2026-12-05; it now opens the page in
+3D, [docs/world.md](world.md).)
 
 The Steel amendments the flyover runs under are in the plan's section "Flyover (owner, 2026-12-01)" in
 [the Steel plan](plans/2026-11-11-steel-design-implementation.md). The original Sprint 16 design is in
@@ -85,7 +86,7 @@ forced layout. The stylesheet holds the 16.7 ms frame budget at the p95.
 | Switch                             | How                                                                                                                                                                                     |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Setting Off, reduced motion, Still | `lib/prepaint/flyover.ts` stamps `html[data-flyover='off']` before the first paint; `lib/appearance/prefs.ts` keeps it live                                                             |
-| This page view                     | `~` (`lib/shortcuts/registry.ts` → `toggleFlyoverPage` in `lib/flyover/page-toggle.ts`) stamps `html[data-flyover-page='off']`; the dock button does the same; a route change clears it |
+| This page view                     | The dock button (`toggleFlyoverPage` in `lib/flyover/page-toggle.ts`) stamps `html[data-flyover-page='off']`; a route change clears it. `~` opens the world instead (docs/world.md) |
 | Full-screen apps                   | `html.app-route` never flies                                                                                                                                                            |
 
 The page toggle announces itself with a toast (`components/flyover/announce.ts`), loaded on the first toggle.

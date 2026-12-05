@@ -239,13 +239,13 @@ describe('shortcuts never fire in editable fields', () => {
   });
 });
 
-describe('the flyover page toggle (Sprint 16, 03; Shift + ~)', () => {
-  const entry = () => SITE_SHORTCUTS.find((s) => s.id === 'site.flyover-page')!;
+describe('~ opens the page in 3D (docs/world.md), behind the flyover toggle\'s guard', () => {
+  const entry = () => SITE_SHORTCUTS.find((s) => s.id === 'site.world')!;
 
   it('is declared once, as ~, with a guard and a handler, and conflicts with nothing', () => {
     expect(entry().keys).toEqual(['~']);
     expect(entry().scope).toBe('global');
-    expect(entry().ns).toBe('flyover-settings');
+    expect(entry().ns).toBe('feed');
     expect(entry().when).toBeTypeOf('function');
     expect(entry().run).toBeTypeOf('function');
     expect(findShortcutConflicts()).toEqual([]);
@@ -265,7 +265,7 @@ describe('the flyover page toggle (Sprint 16, 03; Shift + ~)', () => {
     (globalThis as Record<string, unknown>).Element = FakeNode;
     (globalThis as Record<string, unknown>).document = {
       querySelector: (sel: string) => {
-        if (sel === '[data-flyover-surface]') return opts.surface ? {} : null;
+        if (sel === '#main-content') return opts.surface ? {} : null;
         return opts.modalOpen ? {} : null;
       },
       documentElement: {
@@ -282,7 +282,7 @@ describe('the flyover page toggle (Sprint 16, 03; Shift + ~)', () => {
     (globalThis as Record<string, unknown>).Element = realElement;
   });
 
-  it('is live only on a flyover surface and never in a full-screen app', () => {
+  it('is live on a site page and never in a full-screen app', () => {
     page({ surface: true });
     expect(entry().when!()).toBe(true);
     page({ surface: false });
@@ -304,27 +304,43 @@ describe('the flyover page toggle (Sprint 16, 03; Shift + ~)', () => {
       ...over,
     }) as unknown as KeyboardEvent;
 
-  // The guard in lib/flyover/page-toggle.ts decides; a toggle is heard through `onFlyoverPage`.
+  // The guard in lib/flyover/page-toggle.ts decides; a request is heard as the world's event.
   async function raised(event: KeyboardEvent): Promise<number> {
-    const { onFlyoverPage } = await import('@/lib/flyover/page-toggle');
+    const { WORLD_EVENT } = await import('@/lib/world/open');
     let n = 0;
-    const off = onFlyoverPage(() => {
+    const target = new EventTarget();
+    const realWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as Record<string, unknown>).window = target;
+    const on = () => {
       n += 1;
-    });
-    entry().run!(event);
-    off();
+    };
+    target.addEventListener(WORLD_EVENT, on);
+    try {
+      entry().run!(event);
+    } finally {
+      target.removeEventListener(WORLD_EVENT, on);
+      (globalThis as Record<string, unknown>).window = realWindow;
+    }
     return n;
   }
 
-  it('flips html[data-flyover-page] for this page view, never the stored setting', () => {
+  it('asks for the world, and a press while it is open closes it past the modal guard', async () => {
+    const attrs = page({ surface: true, modalOpen: true });
+    expect(await raised(press())).toBe(0);
+    attrs.set('data-world', 'open');
+    expect(await raised(press())).toBe(1);
+  });
+
+  it('the flyover\'s one-page switch stays on the dock button (no keystroke)', async () => {
     const attrs = page({ surface: true });
-    entry().run!(press());
+    const { toggleFlyoverPage } = await import('@/lib/flyover/page-toggle');
+    toggleFlyoverPage(undefined, document as unknown as Document);
     expect(attrs.get('data-flyover-page')).toBe('off');
-    entry().run!(press());
+    toggleFlyoverPage(undefined, document as unknown as Document);
     expect(attrs.has('data-flyover-page')).toBe(false);
   });
 
-  it('toggles on a plain press, and is ignored on repeat, in IME composition, with other modifiers', async () => {
+  it('asks on a plain press, and is ignored on repeat, in IME composition, with other modifiers', async () => {
     page({ surface: true });
     expect(await raised(press())).toBe(1);
     expect(await raised(press({ repeat: true }))).toBe(0);

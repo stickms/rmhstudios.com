@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ShellLayoutContext } from '@/components/feed/shell-context';
 import { flyCanvas } from '@/components/flyover/canvas/ref';
+import { WorldHost } from '@/components/world/WorldHost';
 import { EditionsBar } from './EditionsBar';
 import { EditionsPhone } from './EditionsPhone';
 import { FabLane } from './FabLane';
@@ -55,6 +56,8 @@ export function SiteShell({ children, overlays }: SiteShellProps) {
           </div>
           <ShellEffects />
           <FabLane />
+          {/* The page in 3D, on ~, ?world or Explore (components/world/, docs/world.md). Nothing until asked. */}
+          <WorldHost />
           {overlays}
         </div>
       </MarginSlotProvider>

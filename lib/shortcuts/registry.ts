@@ -19,7 +19,8 @@
  * Ctrl elsewhere), `alt+` or `shift+`.
  */
 
-import { toggleFlyoverPage } from '@/lib/flyover/page-toggle';
+import { pageToggleAllowed } from '@/lib/flyover/page-toggle';
+import { requestWorld, worldAvailable } from '@/lib/world/open';
 
 export type ShortcutScope = 'global' | 'feed' | 'app' | `game:${string}`;
 
@@ -116,21 +117,20 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
-/** The page toggle is live only on a page with a flyover surface and never in a full-screen game or app (V-28). */
-export function flyoverPageToggleLive(): boolean {
-  if (typeof document === 'undefined') return false;
-  return (
-    document.querySelector('[data-flyover-surface]') !== null && !document.documentElement.classList.contains('app-route')
-  );
+/** The world is live on every site page, never in a full-screen game or app. */
+export function worldShortcutLive(): boolean {
+  return worldAvailable();
 }
 
 /**
- * `Shift + ~`: switch the flyover on or off for this page view (never the stored setting). The guard (a held key, a
- * press inside a dialog, menu or popover) is `lib/flyover/page-toggle.ts`; the shell's margin hears the change and says
- * what happened (`MarginActions`).
+ * `~`: open the page in 3D, or close it (docs/world.md). The guard is the flyover toggle's (a held key, IME, other
+ * modifiers, a press inside a dialog, menu or popover); the world's own layer answers the request.
  */
-export function runFlyoverPageToggle(event: KeyboardEvent): void {
-  toggleFlyoverPage(event);
+export function runWorldShortcut(event: KeyboardEvent): void {
+  if (typeof document === 'undefined' || event.repeat) return;
+  // The world is itself a modal, so the guard would refuse the press that closes it.
+  if (document.documentElement.getAttribute('data-world') === 'open') return requestWorld('close');
+  if (pageToggleAllowed(event, document)) requestWorld('toggle');
 }
 
 /* ------------------------------------------------------------------ */
@@ -208,18 +208,19 @@ export const SITE_SHORTCUTS: readonly Shortcut[] = Object.freeze([
     label: 'Show this overlay',
     ns: 'feed',
   },
-  // The flyover's page toggle (Sprint 16, 03). `global` so the guard, not the scope, decides: it is inert and unlisted
-  // wherever there is no flyover surface (games, full-screen apps), V-28. The label's key is declared in
-  // `components/flyover/announce.ts`, where the extractor can see it.
+  // The world (owner, 2026-12-05: Shopify's edition opens its New Dimension on ~): `~` turns the page into the 3D world
+  // and its game, and closes it again (docs/world.md). `global` so the guard decides: never in a full-screen game or
+  // app, and never from inside a dialog, menu or popover (`pageToggleAllowed`). It replaced the flyover's one-page
+  // switch, which stays on the margin's dock button.
   {
-    id: 'site.flyover-page',
+    id: 'site.world',
     keys: ['~'],
     scope: 'global',
-    labelKey: 'setting-shortcut',
-    label: 'Flyover on this page',
-    ns: 'flyover-settings',
-    when: flyoverPageToggleLive,
-    run: runFlyoverPageToggle,
+    labelKey: 'world-shortcut',
+    label: 'Open this page in 3D',
+    ns: 'feed',
+    when: worldShortcutLive,
+    run: runWorldShortcut,
   },
   ...GO.map(([key, id, labelKey, label]): Shortcut => ({
     id,

@@ -8,7 +8,7 @@
    Rows stand on the page's own ground, so the sky passes behind them and never behind a line of text.
 
    Off: the setting Off, reduced motion or Globe motion Still stamp `html[data-flyover='off']` before the first paint
-   (lib/prepaint/flyover.ts), and ~ stamps `html[data-flyover-page='off']` for one page view. Browsers without
+   (lib/prepaint/flyover.ts), and the dock button stamps `html[data-flyover-page='off']` for one page view. Browsers without
    scroll-driven animations get the flat page. Full-screen apps (`html.app-route`) never fly.
 
    `view(0px)`, never a bare `view()`: a bare one takes the root's `scroll-padding` as its inset (114px at the top, for

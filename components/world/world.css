@@ -1,0 +1,135 @@
+/* The world (components/world/, docs/world.md): a full-window layer over the page while it is open. The canvas fills
+   it, and the words over the canvas are the edition's mono notes in the theme's ink. On iOS the layer is absolute at
+   the scroll position instead of fixed (the iOS edge contract: a fixed full-window layer tints Safari's bars), and
+   the page cannot scroll under it either way. */
+
+html[data-world='open'] {
+  overflow: hidden;
+}
+
+.world {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--site-bg);
+  color: var(--site-text);
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  overscroll-behavior: contain;
+}
+html.ios-webkit .world {
+  position: absolute;
+  inset-block-start: var(--world-top, 0px);
+  block-size: 100lvh;
+}
+
+.world__canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.world__panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-inline-size: min(440px, calc(100% - 48px));
+}
+.world__panel--center {
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+  align-items: center;
+  text-align: center;
+}
+.world__panel--center:dir(rtl) {
+  translate: 50% -50%;
+}
+
+.world__big {
+  margin: 0;
+  font-family: var(--site-font-sans);
+  font-size: clamp(28px, 4vw, 48px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.world__meta {
+  margin: 0;
+  color: color-mix(in oklab, var(--site-text) 70%, var(--site-bg));
+}
+
+.world__hud,
+.world__keys,
+.world__result {
+  margin: 0;
+  display: grid;
+  gap: 4px 16px;
+}
+.world__hud div,
+.world__keys div,
+.world__result div {
+  display: contents;
+}
+.world__hud dt,
+.world__keys dd,
+.world__result dt {
+  color: color-mix(in oklab, var(--site-text) 62%, var(--site-bg));
+}
+.world__hud dd,
+.world__keys dt,
+.world__result dd {
+  margin: 0;
+}
+
+.world__hud {
+  position: absolute;
+  inset-block-start: 24px;
+  inset-inline-start: 24px;
+  grid-template-columns: auto auto;
+  font-size: 14px;
+  line-height: 22px;
+}
+.world__keys {
+  position: absolute;
+  inset-block-end: 24px;
+  inset-inline-end: 24px;
+  grid-template-columns: auto auto;
+  text-align: end;
+}
+.world__result {
+  grid-template-columns: auto auto;
+  text-align: start;
+}
+.world__grade {
+  font-family: var(--site-font-sans);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1;
+}
+.world__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.world__back {
+  position: absolute;
+  inset-block-end: 20px;
+  inset-inline-start: 20px;
+}
+
+/* A phone has no keys: the legend gives way to the touch hint in the intro, and the HUD shrinks. */
+@media (pointer: coarse) {
+  .world__keys {
+    display: none;
+  }
+  .world__hud {
+    font-size: 12px;
+    line-height: 18px;
+  }
+}
