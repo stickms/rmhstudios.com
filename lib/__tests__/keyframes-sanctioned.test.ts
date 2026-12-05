@@ -77,7 +77,6 @@ export const SANCTIONED: Record<string, string> = {
   // --- the flyover (docs/flyover.md) ---
   // Scroll-driven, not timed: each runs on `animation-timeline: view()`, so its progress IS the scroll position and it
   // cannot run at rest. A transition cannot be driven by a scroll timeline, so these must be keyframes.
-  'ed-phone-turn': 'editions: the phone beside the feed turns toward the reader across the scroll (scroll timeline)',
   'flyover-floor': 'flyover: a row lies back into the floor below the fold and stands up as it reaches it (scroll timeline)',
   'flyover-rise': 'flyover: a section heading rises into place as it arrives (scroll timeline)',
   'flyover-title': "flyover: a flying page's display title sinks back as it leaves the top edge (scroll timeline)",
