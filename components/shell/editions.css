@@ -198,6 +198,37 @@ html.ios-webkit .ed-bar {
      globe-nav.css's; a short window takes a smaller ball so it never meets the words. */
 }
 
+/* ── A wide window: the frame comes in from the edges ─────────────────────────────────────────────────────────────── */
+
+/* The index and the notes no longer sit at the window's edges on a wide screen (owner, 2026-12-05: "the sidebars are
+   too far out, move them closer to the center"). The frame is capped at 1680px (the 172px index, the 1080px column
+   with its 40px either side, the 320px notes, and a little air) and centred; --ed-inset is what that leaves on each
+   side, so the globe (placed from the window's edge, globe-nav.css "DESKTOP") and the bar's ends come in by as much. */
+@media (min-width: 1024px) {
+  html:has(.site-shell) {
+    --ed-frame-max: 1680px;
+    --ed-inset: max(0px, (100vw - var(--ed-frame-max)) / 2);
+  }
+  .site-shell__frame {
+    max-inline-size: var(--ed-frame-max);
+    margin-inline: auto;
+  }
+  .site-shell .globe-nav {
+    --globe-start: calc(20px + var(--ed-inset));
+  }
+  .ed-bar {
+    padding-inline: calc(14px + var(--ed-inset)) calc(12px + var(--ed-inset));
+  }
+}
+/* A page with no notes (Explore, and every <NoMargin /> page) gets an empty end column as wide as the index, so its
+   content centres on the window rather than sitting right of centre (owner, 2026-12-05: "the explore page needs to be
+   centered as well"). */
+@media (min-width: 1280px) {
+  .site-shell__frame:has([data-shell-margin='off']) {
+    grid-template-columns: var(--shell-nav) minmax(0, 1fr) var(--shell-nav);
+  }
+}
+
 @media (min-width: 1024px) and (max-height: 860px) {
   .globe-nav {
     --globe-d: 96px;
