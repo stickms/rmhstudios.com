@@ -249,7 +249,8 @@ try {
       await page.evaluate(() => window.scrollTo(0, Math.round(document.documentElement.scrollHeight * 0.3)));
       await page.waitForTimeout(400);
       const rows = await page.evaluate(() => {
-        const els = [...new Set(document.getAnimations().filter((a) => a.animationName === 'flyover-arrive').map((a) => a.effect.target))];
+        // Rows lie flat (Shopify's panels never turn); the depth is the sky canvas behind them (docs/flyover.md).
+        const els = [...document.querySelectorAll('[data-flyover-surface] .spine-item')];
         const mid = els.filter((el) => {
           const r = el.getBoundingClientRect();
           return r.top > innerHeight * 0.3 && r.bottom < innerHeight * 0.7;
@@ -262,8 +263,8 @@ try {
         });
         return { rows: els.length, mid: mid.length, bent: bent.length };
       });
-      log(`flyover    ${c.name}: ${rows.rows} rows fly, ${rows.mid} in the reading band, ${rows.bent} of those turned or faded`);
-      assert.ok(rows.rows > 0, `flyover ${c.name}: no row carries the scroll-driven animation`);
+      log(`flyover    ${c.name}: ${rows.rows} rows, ${rows.mid} in the reading band, ${rows.bent} of those turned or faded`);
+      assert.ok(rows.rows > 0, `flyover ${c.name}: no row on the flying surface`);
       assert.equal(rows.bent, 0, `flyover ${c.name}: a row in the reading band is turned or faded`);
       const cdp = await context.newCDPSession(page);
       if (c.throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: c.throttle });

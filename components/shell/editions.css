@@ -192,10 +192,96 @@ html.ios-webkit .ed-bar {
     font-size: 12px;
     font-weight: 400;
   }
-  /* The edition has no ball; the globe stays the phone's navigator. */
+  /* The globe docks in the empty foot of the index column, below the words and above the account row (owner,
+     2026-12-05: "you could also place the liquid globe where the empty space is"). Its desktop geometry is
+     globe-nav.css's; a short window takes a smaller ball so it never meets the words. */
+}
+
+@media (min-width: 1024px) and (max-height: 860px) {
   .globe-nav {
-    display: none;
+    --globe-d: 96px;
+    --globe-scale: 4.583;
   }
+}
+
+/* ── A wide window: the globe in the gap beside the feed ─────────────────────────────────────────────────────────── */
+
+/* From 1760px the middle cell is wider than a feed needs (owner, 2026-12-05: "theres a bunch between the feed and the
+   right sidebar, which could use the liquid globe on wider screens"). The column moves to the start of the cell, at
+   most 1080px and always 260px short of it, and the globe docks in the gap that leaves, centred across it and halfway
+   down the window, so opening it travels only sideways. It applies where the margin is shown and the page's column is
+   not `wide`; elsewhere the ball stays at the foot of the index. --ed-cell is the middle cell's width: the window less
+   the index (172px) and the margin (320px). */
+@media (min-width: 1760px) {
+  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column']:not([data-wide])) {
+    --ed-cell: calc(100vw - 492px);
+    --ed-col: min(1080px, var(--ed-cell) - 300px);
+    /* From the cell's end: the main's 40px padding, then half of what the column leaves. */
+    --ed-gap-mid: calc(40px + (var(--ed-cell) - 40px - var(--ed-col)) / 2);
+  }
+  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column']:not([data-wide]))
+    .site-main
+    [data-slot='site-main-column']:not([data-wide]) {
+    max-inline-size: var(--ed-col);
+    margin-inline: 0 auto;
+  }
+  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column']:not([data-wide]))
+    .globe-nav {
+    --globe-bottom: calc(50dvh - var(--globe-d) / 2);
+    /* From the ball's centre (172px of index, then the cell less --ed-gap-mid) to the window's. */
+    --globe-shift: calc(50vw - 172px - var(--ed-cell) + var(--ed-gap-mid));
+    grid-column: 2;
+  }
+  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column']:not([data-wide]))
+    .globe-nav
+    .globe-nav__dock {
+    inset-inline-start: auto;
+    inset-inline-end: calc(var(--ed-gap-mid) - var(--globe-d) / 2);
+  }
+  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column']:not([data-wide]))
+    .globe-nav
+    .globe-nav__pins {
+    inset-inline-start: auto;
+    inset-inline-end: var(--ed-gap-mid);
+  }
+}
+
+/* ── The sky: a graph in depth behind the page ───────────────────────────────────────────────────────────────────── */
+
+/* Shopify's panels lie flat over a graph the reader flies through (components/flyover/canvas/stage.ts, "Sky"). The
+   canvas covers the window behind the frame, from 1024px, while the flyover is on; it takes no pointer. iOS never
+   renders it (a fixed full-window layer tints Safari's bars) and keeps the sky's tiles, as do phones. */
+.site-shell {
+  position: relative;
+  isolation: isolate;
+}
+.ed-sky {
+  display: none;
+}
+@supports (animation-timeline: view()) {
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    html:not([data-flyover='off'], [data-flyover-page='off'], .ios-webkit) .ed-sky {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      inline-size: 100%;
+      block-size: 100%;
+      pointer-events: none;
+      color: var(--site-text);
+    }
+    html:not([data-flyover='off'], [data-flyover-page='off'], .ios-webkit)
+      .site-shell[data-fly-canvas-live]
+      .site-main::before,
+    html:not([data-flyover='off'], [data-flyover-page='off'], .ios-webkit)
+      .site-shell[data-fly-canvas-live]
+      .site-main::after {
+      display: none;
+    }
+  }
+}
+html.ios-webkit .ed-sky {
+  display: none;
 }
 
 /* ── Content: panels ──────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -411,6 +497,8 @@ html.ios-webkit .ed-bar {
 .site-margin__group {
   padding: 8px 12px;
   border: 1px solid var(--ed-hair);
+  /* The notes are solid, as Shopify's are, so the sky's lines pass behind them and never under their words. */
+  background: var(--site-bg);
 }
 
 /* ── Explore ──────────────────────────────────────────────────────────────────────────────────────────────────────── */

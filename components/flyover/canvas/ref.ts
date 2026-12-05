@@ -4,14 +4,14 @@
  * The stage that draws (`./stage`) loads on the first canvas that mounts, off the critical path; the server render and
  * a browser without script keep the plain page, where the canvas is an empty, transparent box.
  */
-type Kind = 'gate' | 'dust';
+type Kind = 'gate' | 'dust' | 'sky';
 
 let stage: Promise<typeof import('./stage')> | undefined;
 
 export function flyCanvas(canvas: HTMLCanvasElement | null): (() => void) | undefined {
   if (!canvas) return undefined;
   const kind = canvas.dataset.flyCanvas as Kind | undefined;
-  if (kind !== 'gate' && kind !== 'dust') return undefined;
+  if (kind !== 'gate' && kind !== 'dust' && kind !== 'sky') return undefined;
   let release: (() => void) | undefined;
   let gone = false;
   stage ??= import('./stage');

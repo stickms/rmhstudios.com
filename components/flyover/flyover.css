@@ -1,14 +1,11 @@
-/* Flyover, in CSS (docs/flyover.md). A long page flies: its rows rise out of the depth as they arrive at the bottom of
-   the screen and fold away into the distance as they leave at the top, over a constellation sky that drifts behind the
-   page in two layers at different speeds, under a display-size title that sinks back as the page moves on. Nothing here
-   runs a script: the browser drives `transform` and `opacity` from the scroll position on the compositor, so a scroll
-   frame costs what a flat page's does.
+/* Flyover, in CSS (docs/flyover.md). A long page flies the way shopify.com/editions does: its rows stay flat (owner,
+   2026-12-05: the 3D "isnt like shopifys enough", and Shopify's panels never turn) while the depth is behind them, in
+   the graph the canvas stage draws (components/flyover/canvas/stage.ts) or, where it does not run, a constellation sky
+   that drifts in two layers at different speeds. Section headings rise into place, gates fly through a constellation
+   between sections, and a display-size title sinks back as the page moves on. The browser drives `transform` and
+   `opacity` from the scroll position on the compositor.
 
-   Readability first. A row turns only while it is crossing the top or bottom edge of the screen: it finishes arriving
-   as its last line comes on screen and starts leaving as its first line goes off, so a row that is wholly on screen is
-   exactly `transform: none` and fully opaque, at rest at the top of a page too. A row taller than the screen turns only
-   in its first and last `--fly-band` px of travel, so a long post does not turn while it is being read. Rows stand on the
-   page's own ground, so the sky passes behind them and never behind a line of text.
+   Rows stand on the page's own ground, so the sky passes behind them and never behind a line of text.
 
    Off: the setting Off, reduced motion or Globe motion Still stamp `html[data-flyover='off']` before the first paint
    (lib/prepaint/flyover.ts), and ~ stamps `html[data-flyover-page='off']` for one page view. Browsers without
@@ -29,12 +26,10 @@
   @media (prefers-reduced-motion: no-preference) {
     :root {
       --fly-band: 260px;
-      --fly-depth: 900px;
     }
     @media (max-width: 640px) {
       :root {
         --fly-band: 170px;
-        --fly-depth: 700px;
       }
     }
 
@@ -141,28 +136,6 @@
       }
     }
 
-    /* The rows. A row is the outermost row-like element inside a surface (a spine item, a list item, an article, or an
-       element a list marks with `data-fly`), so a reply inside a post or an item inside a row never turns on its own; a
-       direct child of the surface that holds no row (a hero, a heading, a paragraph of an article) is a row too. A
-       windowed list's outer rows carry the virtualizer's inline translate, so its inner `data-fly='row'` body turns. */
-    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
-      :is(
-        [data-flyover-surface]
-          :is(.spine-item, li, article, [data-fly]):not(
-            [data-flyover-surface] :is(.spine-item, li, article, [data-fly]) *,
-            [data-fly='station']
-          ),
-        [data-flyover-surface]
-          > :not(:has(.spine-item, li, article, [data-fly], .spine-station), .spine-station, h2, h3)
-      ) {
-      animation-name: flyover-arrive, flyover-leave;
-      animation-timing-function: linear;
-      animation-fill-mode: backwards, forwards;
-      animation-timeline: view(0px), view(0px);
-      animation-range:
-        entry 0% entry min(100%, var(--fly-band)),
-        exit max(0%, calc(100% - var(--fly-band))) exit 100%;
-    }
     /* Rows stand on the page's own ground, so the sky passes behind them, never behind text. Zero specificity, so a
        row's own fill (its hover, a selected row) still wins. */
     :where(html:not([data-flyover='off'], [data-flyover-page='off'], .app-route))
@@ -207,33 +180,6 @@
   }
 }
 
-/* Every keyframe in a pair has the same list of functions, so the browser interpolates them function by function (a
-   matrix pair would be decomposed). The translations put the hinge on the edge the row shares with its neighbour that is
-   still in the reading band: the top edge on arrival, the bottom edge on leaving. A row arrives from deep below,
-   steeply turned and small, and leaves folding back into the distance. The recession (`translateZ`, `scale`) is applied
-   outside the hinge, so it pulls the row toward its own centre and never over the neighbour it is hinged to. */
-@keyframes flyover-arrive {
-  from {
-    transform: perspective(var(--fly-depth)) translateZ(-160px) translateY(-50%) rotateX(-64deg) translateY(50%)
-      scale(0.9);
-    opacity: 0.08;
-  }
-  to {
-    transform: perspective(var(--fly-depth)) translateZ(0px) translateY(-50%) rotateX(0deg) translateY(50%) scale(1);
-    opacity: 1;
-  }
-}
-@keyframes flyover-leave {
-  from {
-    transform: perspective(var(--fly-depth)) translateZ(0px) translateY(50%) rotateX(0deg) translateY(-50%) scale(1);
-    opacity: 1;
-  }
-  to {
-    transform: perspective(var(--fly-depth)) translateZ(-220px) translateY(50%) rotateX(74deg) translateY(-50%)
-      scale(0.88);
-    opacity: 0.05;
-  }
-}
 @keyframes flyover-rise {
   from {
     transform: translateY(48px) scale(0.96);

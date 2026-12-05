@@ -77,8 +77,6 @@ export const SANCTIONED: Record<string, string> = {
   // --- the flyover (docs/flyover.md) ---
   // Scroll-driven, not timed: each runs on `animation-timeline: view()`, so its progress IS the scroll position and it
   // cannot run at rest. A transition cannot be driven by a scroll timeline, so these must be keyframes.
-  'flyover-arrive': 'flyover: a row tilts up into the page as it arrives at the bottom edge (scroll timeline)',
-  'flyover-leave': 'flyover: a row lies back into the page as it leaves at the top edge (scroll timeline)',
   'flyover-rise': 'flyover: a section heading rises into place as it arrives (scroll timeline)',
   'flyover-title': "flyover: a flying page's display title sinks back as it leaves the top edge (scroll timeline)",
   'xi-arrive': "flyover: Explore's map straightens out of depth as it arrives (scroll timeline)",
