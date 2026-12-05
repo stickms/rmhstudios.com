@@ -759,16 +759,8 @@ Where it conflicts with a rule above, this section wins on the site tier:
   Shopify's panels lie flat. The depth is a graph behind the page that the reader flies through (the sky canvas, from
   1024px, not on iOS), with leader lines from the current section's dot to the panels level with it; the margin's
   notes are solid so the lines pass behind them. docs/flyover.md has the mechanics.
-- **The globe in the gap (owner, 2026-12-05: "theres a bunch between the feed and the right sidebar, which could use
-  the liquid globe on wider screens").** From 1760px the feed sits at the start of the middle cell (at most 1080px,
-  260px short of the cell) and the globe docks centred in the gap beside it, halfway down the window. Narrower, it
-  docks at the foot of the index (a 96px ball when the window is 860px tall or less).
-- **The phone in the gap (owner, 2026-12-05: "add the iphone as well from the shopify page put it in the empty space
-  along with the liquid globe").** Where the globe docks in the gap, a handset of our own, drawn in CSS
-  (`components/shell/EditionsPhone.tsx`: an ink frame, a slab for its thickness, a screen of RMH's sections as real
-  links), stands sticky near the top of the gap, turned 35deg toward the feed, and turns to -8deg across the page's
-  scroll (`ed-phone-turn`, on `scroll(root)`, only while the flyover is on). The globe then docks 48px off the window's
-  foot, below it. Narrower than 1760px the phone is `display: none`. It is not Shopify's phone model or picture.
+- **The column is centred (owner, 2026-12-05: remove the phone, centre the feed).** The column is centred in the middle
+  cell at every width and the globe stays at the foot of the index; there is no phone in the gap.
 - **The margin stays (owner, 2026-12-05: "the right sidebar doesnt stay sticky now").** From 1280px the margin is one
   window tall and sticky under the bar, its actions and foot at its bottom; a margin taller than that scrolls inside
   itself with no scrollbar.

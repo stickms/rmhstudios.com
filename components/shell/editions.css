@@ -116,7 +116,8 @@ html.ios-webkit .ed-bar {
   }
   .site-main {
     padding-block-start: calc(var(--ed-bar) + 24px);
-    padding-inline: 0 40px;
+    /* Even on both sides, so the column centres in the middle cell (owner, 2026-12-05: "center the feed"). */
+    padding-inline: 40px;
   }
   .site-sidebar__inner {
     inset-block-start: var(--ed-bar);
@@ -204,206 +205,6 @@ html.ios-webkit .ed-bar {
   }
 }
 
-/* ── A wide window: the globe in the gap beside the feed ─────────────────────────────────────────────────────────── */
-
-/* From 1760px the middle cell is wider than a feed needs (owner, 2026-12-05: "theres a bunch between the feed and the
-   right sidebar, which could use the liquid globe on wider screens"). The column moves to the start of the cell, at
-   most 1080px and always 260px short of it, and the globe docks in the gap that leaves, centred across it and halfway
-   down the window, so opening it travels only sideways. It applies where the margin is shown and the page's column is
-   not `wide`; elsewhere the ball stays at the foot of the index. --ed-cell is the middle cell's width: the window less
-   the index (172px) and the margin (320px). */
-@media (min-width: 1760px) {
-  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column']:not([data-wide])) {
-    --ed-cell: calc(100vw - 492px);
-    --ed-col: min(1080px, var(--ed-cell) - 300px);
-    /* From the cell's end: the main's 40px padding, then half of what the column leaves. */
-    --ed-gap-mid: calc(40px + (var(--ed-cell) - 40px - var(--ed-col)) / 2);
-  }
-  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column']:not([data-wide]))
-    .site-main
-    [data-slot='site-main-column']:not([data-wide]) {
-    max-inline-size: var(--ed-col);
-    margin-inline: 0 auto;
-  }
-  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column']:not([data-wide]))
-    .globe-nav {
-    --globe-bottom: calc(50dvh - var(--globe-d) / 2);
-    /* From the ball's centre (172px of index, then the cell less --ed-gap-mid) to the window's. */
-    --globe-shift: calc(50vw - 172px - var(--ed-cell) + var(--ed-gap-mid));
-    grid-column: 2;
-  }
-  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column']:not([data-wide]))
-    .globe-nav
-    .globe-nav__dock {
-    inset-inline-start: auto;
-    inset-inline-end: calc(var(--ed-gap-mid) - var(--globe-d) / 2);
-  }
-  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column']:not([data-wide]))
-    .globe-nav
-    .globe-nav__pins {
-    inset-inline-start: auto;
-    inset-inline-end: var(--ed-gap-mid);
-  }
-
-  /* The phone stands in the gap above the globe, so the ball docks low, 48px off the window's foot. */
-  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column']:not([data-wide]))
-    .globe-nav {
-    --globe-bottom: 48px;
-  }
-  .site-shell__frame:not(:has([data-shell-margin='off'])):has([data-slot='site-main-column']:not([data-wide]))
-    .ed-phone {
-    display: block;
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
-    align-self: start;
-    position: sticky;
-    inset-block-start: calc(var(--ed-bar) + 40px);
-    margin-block-start: 40px;
-    margin-inline-end: calc(var(--ed-gap-mid) - var(--ed-phone-w) / 2);
-  }
-}
-
-/* ── The phone (EditionsPhone.tsx) ───────────────────────────────────────────────────────────────────────────────── */
-
-/* Our own handset, drawn in CSS: a frame in the theme's ink, a slab behind it for its thickness, and a screen on the
-   page's ground. It stands turned 35° toward the feed, the way the edition holds its phone, and on a flying page it
-   turns to face the reader across the whole scroll. The pose and turn mirror in a right-to-left page. */
-.ed-phone {
-  --ed-phone-w: 216px;
-  --ed-phone-dir: 1;
-  display: none;
-  inline-size: var(--ed-phone-w);
-  z-index: 2;
-  perspective: 1400px;
-}
-.ed-phone:dir(rtl) {
-  --ed-phone-dir: -1;
-}
-.ed-phone__body {
-  position: relative;
-  aspect-ratio: 9 / 19;
-  transform-style: preserve-3d;
-  transform: rotateY(calc(var(--ed-phone-dir) * -35deg)) rotateX(6deg);
-}
-.ed-phone__side,
-.ed-phone__screen {
-  position: absolute;
-  inset: 0;
-  border-radius: calc(var(--ed-phone-w) * 0.16);
-  corner-shape: round;
-}
-.ed-phone__side {
-  background: color-mix(in oklab, var(--site-text) 70%, var(--site-bg));
-  transform: translateZ(-14px);
-}
-.ed-phone__screen {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 44px 16px 18px;
-  border: 7px solid var(--site-text);
-  background: var(--site-bg);
-  color: var(--ed-ink);
-  overflow: clip;
-}
-.ed-phone__speaker {
-  position: absolute;
-  inset-block-start: 10px;
-  inset-inline-start: 50%;
-  inline-size: 64px;
-  block-size: 18px;
-  translate: -50% 0;
-  border-radius: 999px;
-  corner-shape: round;
-  background: var(--site-text);
-}
-.ed-phone__speaker:dir(rtl) {
-  translate: 50% 0;
-}
-.ed-phone__brand {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-}
-.ed-phone__lede {
-  margin: 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--ed-soft);
-}
-.ed-phone__ask {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border-radius: 999px;
-  corner-shape: round;
-  background: var(--ed-pill);
-  color: var(--ed-ink);
-  font-size: 12px;
-  text-decoration: none;
-}
-.ed-phone__apps {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: auto 0 0;
-  padding: 0;
-  list-style: none;
-}
-.ed-phone__app {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px;
-  background: var(--ed-panel);
-  color: var(--ed-ink);
-  font-size: 12px;
-  text-decoration: none;
-}
-.ed-phone__icon {
-  display: grid;
-  place-items: center;
-  inline-size: 36px;
-  block-size: 36px;
-  background: var(--ed-solid);
-  color: var(--ed-on-solid);
-}
-.ed-phone__ask:focus-visible,
-.ed-phone__app:focus-visible {
-  outline: 2px solid var(--site-text);
-  outline-offset: 2px;
-}
-.ed-phone__home {
-  align-self: center;
-  inline-size: 72px;
-  block-size: 4px;
-  border-radius: 999px;
-  corner-shape: round;
-  background: var(--ed-faint);
-}
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route) .ed-phone__body {
-      animation-name: ed-phone-turn;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: scroll(root);
-    }
-  }
-}
-@keyframes ed-phone-turn {
-  from {
-    transform: rotateY(calc(var(--ed-phone-dir) * -35deg)) rotateX(6deg);
-  }
-  to {
-    transform: rotateY(calc(var(--ed-phone-dir) * -8deg)) rotateX(0deg);
-  }
-}
-
 /* ── The sky: a graph in depth behind the page ───────────────────────────────────────────────────────────────────── */
 
 /* Shopify's panels lie flat over a graph the reader flies through (components/flyover/canvas/stage.ts, "Sky"). The
@@ -445,8 +246,9 @@ html.ios-webkit .ed-sky {
 /* ── Content: panels ──────────────────────────────────────────────────────────────────────────────────────────────── */
 
 .site-main [data-slot='site-main-column']:not([data-wide]) {
-  /* The column fills the middle cell up to 1080px and sits centred in it, so a wide window has no strip of empty
-     ground beside the feed (owner, 2026-12-05: "also lots of empty space"). */
+  /* The column fills the middle cell up to 1080px and sits centred in it at every width, so a wide window has no strip
+     of empty ground beside the feed (owner, 2026-12-05: "also lots of empty space") and the feed is never pushed to
+     the start of the cell (owner, 2026-12-05: "center the feed"). The globe stays at the foot of the index. */
   max-inline-size: 1080px;
   margin-inline: auto;
 }
