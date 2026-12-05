@@ -264,3 +264,26 @@
 .rmhp-root .umb-others { display: grid; gap: 20px; }
 .rmhp-root .umb-others-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px 40px; }
 @media (max-width: 760px) { .rmhp-root .umb-strip-many { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* === Home === */
+.rmhp-root .home-hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: flex-end; background: var(--p-gunmetal); overflow: hidden; }
+.rmhp-root .home-hero-inner { position: relative; z-index: 1; padding-top: calc(var(--p-nav-h) + env(safe-area-inset-top,0px) + 48px); padding-bottom: clamp(72px, 10vw, 128px); display: grid; gap: 32px; }
+.rmhp-root .hero-line { max-width: 14ch; }
+.rmhp-root .hero-row { display: block; }
+.rmhp-root .hero-word { display: inline-block; margin-inline-end: 0.22em; }
+.rmhp-root .home-status { display: flex; align-items: center; gap: 10px; color: var(--p-white); }
+.rmhp-root .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--p-sodium); flex: none; }
+.rmhp-root .home-cue { position: absolute; z-index: 1; inset-inline-end: var(--p-pad); bottom: clamp(24px, 4vw, 48px); color: var(--p-white); }
+.rmhp-root .home-mission { display: grid; gap: clamp(32px, 4vw, 64px); }
+.rmhp-root .home-caps-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: clamp(32px, 4vw, 56px); }
+.rmhp-root .home-caps-head > * { grid-column: auto; }
+.rmhp-root .home-ops { display: grid; gap: clamp(40px, 5vw, 80px); align-items: end; }
+.rmhp-root .home-ops-copy { display: grid; gap: 24px; justify-items: start; }
+.rmhp-root .home-stats { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; border-top: 1px solid var(--p-rule); padding-top: 24px; }
+.rmhp-root .home-stat { display: grid; gap: 8px; }
+.rmhp-root .home-stat dd { margin: 0; }
+.rmhp-root .home-news { display: grid; gap: clamp(24px, 3vw, 48px); }
+.rmhp-root .home-news-all { justify-self: start; }
+.rmhp-root .home-close { display: grid; gap: 40px; justify-items: start; }
+.rmhp-root .home-close .t-section { max-width: 16ch; }
+@media (max-width: 640px) { .rmhp-root .home-stats { grid-template-columns: 1fr; } }
