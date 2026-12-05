@@ -103,9 +103,10 @@ by the recipes (P4); do not invent a meaning.
 
 ## 6. The shell
 
-`components/shell/SiteShell.tsx` mounts every `_site` page: a 220px sidebar of the sections and the docked globe on
-desktop, the docked globe alone on a phone, an optional 320px margin (`NoMargin` opts a page out). Top-level routes
-(games, login, legal) are full-screen and outside it. `PageLayout` supplies the title block, the optional back link and
+`components/shell/SiteShell.tsx` mounts every `_site` page: a 176px column of the sections and the docked globe at the
+window's left edge on desktop, with no rule beside it and the page running the rest of the width (Shopify-style, L2),
+the docked globe alone on a phone, an optional 320px margin (`NoMargin` opts a page out). Top-level routes (games,
+login, legal) are full-screen and outside it. `PageLayout` supplies the title block, the optional back link and
 breadcrumbs, and the content column; `PageFrame` supplies the column for a page whose content already names itself.
 
 ## 7. Motion

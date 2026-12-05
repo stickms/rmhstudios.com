@@ -9,7 +9,6 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { listExplore } from '@/lib/explore.server';
 import { buildExploreIndex } from '@/lib/explore-index.server';
 import { NoMargin } from '@/components/shell/NoMargin';
-import { FullFrame } from '@/components/shell/FullFrame';
 import { getSidebarData } from '@/lib/sidebar-data';
 import { isExploreTab, type ExploreTabId } from '@/components/feed/explore-tabs';
 
@@ -91,11 +90,10 @@ function ExplorePage() {
         defaultValue: 'Search people, posts, builds and writing across RMH Studios.',
       })}
     >
-      {/* The index needs the width, as Shopify's does: no margin column, the column fills the frame (wide), and the
-          frame widens to 1680px. Search results keep a reading measure (explore-index.css). The margin's Trending and
-          "Who to follow" are drawn in the index itself. */}
+      {/* The index needs the width, as Shopify's does: no margin column, and the column fills the window (wide). Search
+          results keep a reading measure (explore-index.css). The margin's Trending and "Who to follow" are drawn in the
+          index itself. */}
       <NoMargin />
-      <FullFrame />
       <SavedSearches currentQuery={q} />
       <ExploreColumn
         index={index}
