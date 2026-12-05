@@ -1,0 +1,59 @@
+// @vitest-environment node
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (_k: string, o?: { defaultValue?: string }) => o?.defaultValue ?? _k,
+  }),
+}));
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children, className }: { to: string; children?: unknown; className?: string }) =>
+    createElement('a', { href: to, className }, children as never),
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/rmh-pmc/newsroom' } }),
+  notFound: () => new Error('notFound'),
+  createServerFn: () => ({ validator: () => ({ handler: () => () => undefined }), handler: () => () => undefined }),
+}));
+vi.mock('@tanstack/react-start', () => ({
+  createServerFn: () => ({ validator: () => ({ handler: () => () => undefined }), handler: () => () => undefined }),
+}));
+vi.mock('@/lib/blog', () => ({ getPostsByBusiness: vi.fn(), getPostBySlug: vi.fn() }));
+vi.mock('../motion/gsap', () => ({ gsap: { context: vi.fn() }, ScrollTrigger: {} }));
+
+const { NewsroomPage } = await import('../NewsroomPage');
+const { assertPmcPost } = await import('@/lib/rmh-pmc/newsroom');
+
+describe('NewsroomPage', () => {
+  it('shows the empty state when there are no posts', () => {
+    const html = renderToString(createElement(NewsroomPage, { posts: [] }));
+    expect(html).toContain('No statements cleared for release yet.');
+  });
+
+  it('lists each post linking to its newsroom page', () => {
+    const html = renderToString(
+      createElement(NewsroomPage, {
+        posts: [
+          { slug: 'one', title: 'First statement', date: '2026-12-05', description: 'd1' },
+          { slug: 'two', title: 'Second statement', date: '2026-12-04', description: 'd2' },
+        ],
+      }),
+    );
+    expect(html).toContain('First statement');
+    expect(html).toContain('Second statement');
+    expect(html).toContain('href="/rmh-pmc/newsroom/one"');
+    expect(html).toContain('href="/rmh-pmc/newsroom/two"');
+    expect(html).not.toContain('No statements cleared');
+  });
+});
+
+describe('assertPmcPost', () => {
+  it('passes a PMC post through', () => {
+    const post = { business: 'rmh-pmc', title: 't' };
+    expect(assertPmcPost(post)).toBe(post);
+  });
+  it('throws not-found for another business', () => {
+    expect(() => assertPmcPost({ business: 'rmh-studios' })).toThrow();
+    expect(() => assertPmcPost({ business: null })).toThrow();
+  });
+});

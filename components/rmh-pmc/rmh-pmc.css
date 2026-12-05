@@ -198,3 +198,36 @@
 .rmhp-root .footer-h { margin: 0 0 6px; }
 .rmhp-root .footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 24px; border-top: 1px solid var(--p-rule); }
 .rmhp-root .footer-bottom, .rmhp-root .footer-cols { grid-column: 1 / -1; }
+
+/* === Newsroom === */
+.rmhp-root .newsroom-list { list-style: none; margin: 0; padding: 0; }
+.rmhp-root .newsroom-row { border-top: 1px solid var(--p-rule); }
+.rmhp-root .newsroom-row:last-child { border-bottom: 1px solid var(--p-rule); }
+.rmhp-root .newsroom-link { display: grid; grid-template-columns: minmax(96px, 1fr) minmax(0, 5fr); gap: 16px 32px; padding-block: clamp(24px, 3vw, 40px); }
+.rmhp-root .newsroom-text { display: grid; gap: 12px; }
+.rmhp-root .newsroom-title { justify-self: start; }
+.rmhp-root .newsroom-desc { color: var(--p-concrete); }
+.rmhp-root .newsroom-link:hover .newsroom-title, .rmhp-root .newsroom-link:focus-visible .newsroom-title { background-size: 100% 1px; }
+.rmhp-root .newsroom-empty { padding-block: 48px; }
+@media (max-width: 640px) { .rmhp-root .newsroom-link { grid-template-columns: 1fr; } }
+
+/* === Article === */
+.rmhp-root .article-head { padding-top: calc(var(--p-nav-h) + env(safe-area-inset-top,0px) + clamp(48px, 8vw, 128px)); padding-bottom: clamp(40px, 5vw, 72px); display: grid; gap: 20px; }
+.rmhp-root .article-title { max-width: 18ch; }
+.rmhp-root .article-foot { padding-bottom: clamp(64px, 8vw, 120px); }
+.rmhp-root .rmhp-article { max-width: 68ch; font-stretch: 100%; font-size: 17px; line-height: 1.6; }
+.rmhp-root .rmhp-article > * + * { margin-top: 1.2em; }
+.rmhp-root .rmhp-article h2, .rmhp-root .rmhp-article h3 { font-stretch: 112%; font-weight: 600; line-height: 1.15; font-size: clamp(24px, 2.4vw, 36px); margin-top: 2em; }
+.rmhp-root .rmhp-article a { color: var(--p-white); text-decoration: underline; text-underline-offset: 3px; }
+.rmhp-root .rmhp-article ul, .rmhp-root .rmhp-article ol { padding-inline-start: 1.4em; }
+.rmhp-root .rmhp-article li + li { margin-top: 0.4em; }
+.rmhp-root .rmhp-article hr { border: 0; border-top: 1px solid var(--p-rule); margin-block: 2.4em; }
+.rmhp-root .rmhp-article img { max-width: 100%; height: auto; }
+.rmhp-root .rmhp-article blockquote {
+  margin: 2em 0; padding: 0; max-width: none;
+  font-stretch: 125%; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em;
+  font-size: clamp(28px, 4vw, 56px); color: var(--p-white);
+}
+.rmhp-root .rmhp-article blockquote p { margin: 0; }
+.rmhp-root .rmhp-article table { border-collapse: collapse; width: 100%; font-size: 15px; }
+.rmhp-root .rmhp-article th, .rmhp-root .rmhp-article td { border-bottom: 1px solid var(--p-rule); padding: 10px 12px 10px 0; text-align: start; }
