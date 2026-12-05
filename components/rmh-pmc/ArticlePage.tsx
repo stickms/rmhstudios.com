@@ -24,7 +24,8 @@ export function ArticlePage({ post }: { post: PmcPost }) {
       <Still media="still-newsroom" ratio="21 / 9" priority />
       <article className="wrap sec article-body">
         <div className="rmhp-article">
-          <ReactMarkdown>{post.content}</ReactMarkdown>
+          {/* The page title is the one h1; a body heading `#` becomes an h2. */}
+          <ReactMarkdown components={{ h1: 'h2' }}>{post.content}</ReactMarkdown>
         </div>
       </article>
       <div className="wrap article-foot">

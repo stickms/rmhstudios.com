@@ -34,5 +34,5 @@ export const Route = createFileRoute('/rmh-pmc/capabilities/$id')({
 
 function Umbrella() {
   const { id } = Route.useParams();
-  return isUmbrellaId(id) ? <UmbrellaPage id={id} /> : null;
+  return isUmbrellaId(id) ? <UmbrellaPage key={id} id={id} /> : null;
 }

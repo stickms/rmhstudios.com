@@ -4,6 +4,7 @@
  */
 import { notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
 import { getPostBySlug, getPostsByBusiness } from '@/lib/blog';
 
 export const PMC_BUSINESS = 'rmh-pmc';
@@ -27,8 +28,11 @@ export function assertPmcPost<T extends { business?: unknown }>(post: T): T {
   return post;
 }
 
+const PostsInput = z.object({ limit: z.number().int().min(1).max(50).optional() });
+const SlugInput = z.string().min(1).max(200);
+
 export const fetchPmcPosts = createServerFn({ method: 'GET' })
-  .validator((input: { limit?: number } | undefined) => input ?? {})
+  .validator((input: unknown) => PostsInput.parse(input ?? {}))
   .handler(async ({ data }): Promise<PmcPostSummary[]> => {
     const rows = await getPostsByBusiness(PMC_BUSINESS, ['slug', 'title', 'date', 'description', 'image'], data.limit);
     return rows.map((r) => ({
@@ -41,7 +45,11 @@ export const fetchPmcPosts = createServerFn({ method: 'GET' })
   });
 
 export const fetchPmcPost = createServerFn({ method: 'GET' })
-  .validator((slug: string) => slug)
+  .validator((input: unknown) => {
+    const slug = SlugInput.safeParse(input);
+    if (!slug.success) throw notFound();
+    return slug.data;
+  })
   .handler(async ({ data: slug }): Promise<PmcPost> => {
     let post: Awaited<ReturnType<typeof getPostBySlug>>;
     try {

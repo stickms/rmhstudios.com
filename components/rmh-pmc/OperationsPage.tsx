@@ -64,7 +64,6 @@ export function OperationsPage() {
         media="operations"
         title={t('ops-title', { defaultValue: 'Los Sueños: order restored' })}
         line={t('ops-hero-line', { defaultValue: 'The city under curfew, 20:00 to 05:00. Three nights. Three operations.' })}
-        redact
       />
 
       <section className="wrap sec ops-bottom">

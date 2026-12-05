@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MEDIA } from '../media';
+import { mediaAlt } from '../media-alt';
 import type { PmcMediaId } from '../media';
 import { useGsapScope } from './useGsapScope';
 
@@ -30,7 +31,7 @@ export function Still({
 }) {
   const { t } = useTranslation('c-rmh-pmc');
   const m = MEDIA[media];
-  const alt = t(m.alt.key, { defaultValue: m.alt.default });
+  const alt = mediaAlt(t, media);
   const [failed, setFailed] = useState(false);
   const ref = useGsapScope<HTMLElement>(({ gsap, reduced }) => {
     const img = ref.current?.querySelector('img');

@@ -166,7 +166,7 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
       <SectionRule />
 
       <section className="wrap sec home-close">
-        <RedactReveal className="t-section" text={t('home-close', { defaultValue: 'Warriors, not apologies.' })} />
+        <h2 className="t-section">{t('home-close', { defaultValue: 'Warriors, not apologies.' })}</h2>
         <Rise>
           <Cta to="/rmh-pmc/contact">{t('home-close-cta', { defaultValue: 'Request a briefing' })}</Cta>
         </Rise>

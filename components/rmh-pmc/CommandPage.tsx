@@ -27,7 +27,6 @@ export function CommandPage() {
         media="command"
         title={t('command-title', { defaultValue: 'One command. One standard.' })}
         line={t('command-hero-line', { defaultValue: 'Operators, an intelligence department and a logistics tail under unified control. Our posture is excellent.' })}
-        redact
       />
 
       <section className="wrap sec command-mission">

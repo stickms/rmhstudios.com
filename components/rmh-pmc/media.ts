@@ -5,8 +5,9 @@
  * consumer degrades to the poster, then to a gunmetal block, never a broken
  * element.
  *
- * `alt` is an i18n key plus its English default; resolve it with
- * `t(media.alt.key, { defaultValue: media.alt.default })`. A video entry also
+ * `alt` is an i18n key plus its English default. Resolve it with `mediaAlt` /
+ * `mediaPosterAlt` (`media-alt.ts`), which write each key as a literal `t()` call
+ * so the extractor sees it; a test keeps those defaults equal to these. A video entry also
  * has `posterAlt`, because its poster is a borrowed still, not a frame of the
  * footage; show whichever element is on screen with its own description.
  */

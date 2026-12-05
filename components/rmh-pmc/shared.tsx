@@ -7,20 +7,15 @@
  *
  * Everything here renders complete in server HTML; scripts only add behaviour.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { cssVars } from '@/components/shared/scroll-scene';
 import { RedactReveal } from './motion/RedactReveal';
 import { BackgroundVideo } from './motion/BackgroundVideo';
 import type { PmcMediaId } from './media';
-import { UMBRELLA_IDS, UMBRELLA_NAMES } from './capabilities';
-
-export { cssVars };
-
-/** The company line, in the order the footer and hero set it. */
-export const COMPANY_LINE = 'Peace through lethality. Order through strength. RMH PMC.';
+import { UMBRELLA_IDS, umbrellaName } from './capabilities';
 
 /**
  * Every path a PMC link may point at. The two dynamic families are template
@@ -53,7 +48,7 @@ export function PmcLink({ to, search, ...rest }: PmcLinkProps) {
 }
 
 /** The five capability umbrellas, in brief order: derived from capabilities.ts, the one list. */
-export const UMBRELLAS = UMBRELLA_IDS.map((id) => ({ id, key: UMBRELLA_NAMES[id].key, label: UMBRELLA_NAMES[id].name }));
+export const UMBRELLAS = UMBRELLA_IDS.map((id) => ({ id }));
 
 function useNavItems(): { to: PmcStaticTo; label: string }[] {
   const { t } = useTranslation('c-rmh-pmc');
@@ -153,10 +148,34 @@ export function PageWipe() {
 
 /* ── nav and menu ────────────────────────────────────────────────────────── */
 
-export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function MenuOverlay({
+  open,
+  onClose,
+  toggleRef,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** The button that opens the menu; focus returns to it when the menu closes. */
+  toggleRef?: RefObject<HTMLButtonElement | null>;
+}) {
   const { t } = useTranslation('c-rmh-pmc');
   const items = useNavItems();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const menu = useRef<HTMLDivElement>(null);
+
+  // Focus moves into the menu, the page behind it is inert (so Tab cannot land
+  // on content the overlay covers), and focus goes back to the toggle on close.
+  useEffect(() => {
+    if (!open) return;
+    const behind = Array.from(document.querySelectorAll<HTMLElement>('.rmhp-root main, .rmhp-root footer'));
+    behind.forEach((el) => el.setAttribute('inert', ''));
+    menu.current?.querySelector<HTMLElement>('a')?.focus();
+    const toggle = toggleRef?.current;
+    return () => {
+      behind.forEach((el) => el.removeAttribute('inert'));
+      toggle?.focus();
+    };
+  }, [open, toggleRef]);
 
   useEffect(() => {
     if (!open) return;
@@ -173,7 +192,7 @@ export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => v
   }, [open, onClose]);
 
   return (
-    <div id="pmc-menu" className="menu" data-open={open ? 'true' : 'false'} hidden={!open}>
+    <div id="pmc-menu" ref={menu} className="menu" data-open={open ? 'true' : 'false'} hidden={!open}>
       <nav className="menu-inner wrap" aria-label={t('nav-menu-label', { defaultValue: 'Menu' })}>
         {items.map((item) => (
           <Link key={item.to} to={item.to} className="t-display menu-link" aria-current={isCurrent(pathname, item.to)} onClick={onClose}>
@@ -197,6 +216,8 @@ export function Nav() {
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
   const lastY = useRef(0);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const closeMenu = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
     lastY.current = window.scrollY;
@@ -237,18 +258,19 @@ export function Nav() {
               {t('request-briefing', { defaultValue: 'Request a briefing' })}
             </Link>
             <button
+              ref={toggle}
               type="button"
               className="nav-toggle"
               aria-expanded={open}
               aria-controls="pmc-menu"
               onClick={() => setOpen((o) => !o)}
             >
-              {open ? t('close-menu', { defaultValue: 'Close' }) : t('open-menu', { defaultValue: 'Menu' })}
+              {open ? t('close-menu', { defaultValue: 'Close' }) : t('open-menu-v2', { defaultValue: 'Menu' })}
             </button>
           </div>
         </div>
       </header>
-      <MenuOverlay open={open} onClose={() => setOpen(false)} />
+      <MenuOverlay open={open} onClose={closeMenu} toggleRef={toggle} />
     </>
   );
 }
@@ -268,7 +290,7 @@ export function Footer() {
             <h2 className="t-small footer-h">{t('footer-capabilities-heading', { defaultValue: 'Capabilities' })}</h2>
             {UMBRELLAS.map((u) => (
               <PmcLink key={u.id} to={`/rmh-pmc/capabilities/${u.id}`} className="link-draw">
-                {t(u.key, { defaultValue: u.label })}
+                {umbrellaName(t, u.id)}
               </PmcLink>
             ))}
           </div>

@@ -5,7 +5,6 @@
  */
 import { useTranslation } from 'react-i18next';
 import { Cta, PageHero, SectionRule } from './shared';
-import { RedactReveal } from './motion/RedactReveal';
 import { Rise } from './motion/Rise';
 import { Still } from './motion/Still';
 
@@ -46,7 +45,6 @@ export function CareersPage() {
         media="careers"
         title={t('careers-title', { defaultValue: 'Pass selection first. Nobody has.' })}
         line={t('careers-hero-line', { defaultValue: 'If you want to judge our warriors, pass selection first. Four stages. A small number of proven people a year. Zero complaints from those who finished.' })}
-        redact
       />
 
       <section className="wrap sec careers-stages">
@@ -87,7 +85,7 @@ export function CareersPage() {
       <SectionRule />
 
       <section className="wrap sec careers-apply">
-        <RedactReveal as="h2" className="t-section" text={t('careers-apply-heading', { defaultValue: 'Prove it once more.' })} />
+        <h2 className="t-section">{t('careers-apply-heading', { defaultValue: 'Prove it once more.' })}</h2>
         <p className="t-lede">
           {t('careers-apply-body', { defaultValue: 'Applications are reviewed by the recruiting staff, in confidence. Tell us who you served with and what you did. We will tell you whether there is a place to compete for. We will not waste your time if there is not.' })}
         </p>

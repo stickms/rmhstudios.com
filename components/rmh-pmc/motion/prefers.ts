@@ -9,3 +9,12 @@ export function hasFinePointer(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return window.matchMedia('(pointer: fine)').matches;
 }
+
+/** Where a pinned scene may pin: room for a full step on one screen, and motion allowed. */
+export const PIN_QUERY = '(min-width: 768px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)';
+
+/** The complement of `PIN_QUERY` for motion-allowed visitors: the stacked layout. */
+export const STACK_QUERY = '(max-width: 767px), (max-height: 699px)';
+
+/** Dispatched on a `.pin-step` when scrolling makes it the current step. */
+export const STEP_CURRENT_EVENT = 'pmc:step-current';

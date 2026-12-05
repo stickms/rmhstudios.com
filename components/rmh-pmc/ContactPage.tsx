@@ -1,6 +1,7 @@
 /**
  * Contact: a pretend inquiry form on the dark system. Submitting shows a
- * confirmation and makes no network request. `?type=` preselects the inquiry.
+ * confirmation and makes no network request (`method="post"` so a submit before
+ * hydration cannot put personal data in the URL). `?type=` preselects the inquiry.
  * The form renders in server HTML; labels are visible; controls are 44px on touch.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -9,6 +10,7 @@ import { Link } from '@tanstack/react-router';
 import { PageHero, SectionRule } from './shared';
 import { Rise } from './motion/Rise';
 import { Still } from './motion/Still';
+import type { PmcT } from './media-alt';
 
 export const INQUIRY_TYPES = [
   'General',
@@ -21,27 +23,39 @@ export const INQUIRY_TYPES = [
   'Media',
 ] as const;
 
-/** Option values are stable English identifiers (`?type=` uses them); labels go through t(). */
-export const INQUIRY_LABELS: Record<(typeof INQUIRY_TYPES)[number], { key: string; label: string }> = {
-  General: { key: 'inquiry-general', label: 'General' },
-  'Special Operations': { key: 'inquiry-special-operations', label: 'Special Operations' },
-  Intelligence: { key: 'inquiry-intelligence', label: 'Intelligence' },
-  Influence: { key: 'inquiry-influence', label: 'Influence' },
-  'Protective Services': { key: 'inquiry-protective-services', label: 'Protective Services' },
-  'Sovereign Solutions': { key: 'inquiry-sovereign-solutions', label: 'Sovereign Solutions' },
-  Selection: { key: 'inquiry-selection', label: 'Selection' },
-  Media: { key: 'inquiry-media', label: 'Media' },
-};
+/** Option values are stable English identifiers (`?type=` uses them); labels go through t() as literal keys. */
+export function inquiryLabel(t: PmcT, type: (typeof INQUIRY_TYPES)[number]): string {
+  switch (type) {
+    case 'General':
+      return t('inquiry-general', { defaultValue: 'General' });
+    case 'Special Operations':
+      return t('inquiry-special-operations', { defaultValue: 'Special Operations' });
+    case 'Intelligence':
+      return t('inquiry-intelligence', { defaultValue: 'Intelligence' });
+    case 'Influence':
+      return t('inquiry-influence', { defaultValue: 'Influence' });
+    case 'Protective Services':
+      return t('inquiry-protective-services', { defaultValue: 'Protective Services' });
+    case 'Sovereign Solutions':
+      return t('inquiry-sovereign-solutions', { defaultValue: 'Sovereign Solutions' });
+    case 'Selection':
+      return t('inquiry-selection', { defaultValue: 'Selection' });
+    case 'Media':
+      return t('inquiry-media', { defaultValue: 'Media' });
+  }
+}
 
 /**
  * What submitting does: stop the browser, show the confirmation, reset the form.
  * Pure of React and the network, so it is tested directly. Nothing is sent.
  */
 export function handleInquirySubmit(
-  e: { preventDefault: () => void; currentTarget: { reset: () => void } },
+  e: { preventDefault: () => void; currentTarget: { reset: () => void; reportValidity?: () => boolean } },
   set: { setSent: (v: boolean) => void; setType: (v: string) => void },
 ) {
   e.preventDefault();
+  // An incomplete form shows the browser's own prompts and confirms nothing.
+  if (e.currentTarget.reportValidity && !e.currentTarget.reportValidity()) return;
   set.setSent(true);
   e.currentTarget.reset();
   set.setType('General');
@@ -104,13 +118,13 @@ export function ContactPage({ initialType }: { initialType?: string }) {
           <p ref={statusRef} className={`contact-success t-heading${sent ? ' show' : ''}`} id="form-success" role="status" tabIndex={-1}>
             {sent ? t('form-success-msg-v2', { defaultValue: 'Channel opened. A member of our liaison staff will be in touch. We already know where you are.' }) : null}
           </p>
-          <form id="inquiry-form" className="contact-form" noValidate onSubmit={onSubmit}>
+          <form id="inquiry-form" className="contact-form" method="post" onSubmit={onSubmit}>
             <div className="field">
               <label htmlFor="inquiry-type">{t('inquiry-type-label', { defaultValue: 'Inquiry type' })}</label>
               <select id="inquiry-type" name="inquiry-type" required value={type} onChange={(e) => setType(e.target.value)}>
                 {INQUIRY_TYPES.map((x) => (
                   <option key={x} value={x}>
-                    {t(INQUIRY_LABELS[x].key, { defaultValue: INQUIRY_LABELS[x].label })}
+                    {inquiryLabel(t, x)}
                   </option>
                 ))}
               </select>

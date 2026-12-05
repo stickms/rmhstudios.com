@@ -4,7 +4,7 @@ import type { PmcTo } from '../shared';
 import { useTranslation } from 'react-i18next';
 import { MEDIA } from '../media';
 import type { PmcMediaId } from '../media';
-import { hasFinePointer } from './prefers';
+import { hasFinePointer, prefersReducedMotion } from './prefers';
 
 export interface RailItem {
   href: PmcTo;
@@ -18,7 +18,7 @@ function RailPanel({ item }: { item: RailItem }) {
   const vid = useRef<HTMLVideoElement>(null);
   const play = () => {
     const v = vid.current;
-    if (v && hasFinePointer()) void v.play().catch(() => {});
+    if (v && hasFinePointer() && !prefersReducedMotion()) void v.play().catch(() => {});
   };
   const stop = () => vid.current?.pause();
   return (
@@ -71,6 +71,7 @@ export function Rail({ items, className = '' }: { items: RailItem[]; className?:
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
+    let idle = 0;
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
       const max = el.scrollWidth - el.clientWidth;
@@ -79,10 +80,20 @@ export function Rail({ items, className = '' }: { items: RailItem[]; className?:
       const atEnd = el.scrollLeft >= max - 1;
       if ((e.deltaY < 0 && atStart) || (e.deltaY > 0 && atEnd)) return;
       e.preventDefault();
-      el.scrollLeft += e.deltaY;
+      // Mandatory snap would pull a ~100px nudge straight back to the panel it
+      // started on, so snapping is off while the wheel is turning and returns
+      // 150ms after the last tick (the browser then settles on the nearest panel).
+      el.classList.add('is-wheeling');
+      window.clearTimeout(idle);
+      idle = window.setTimeout(() => el.classList.remove('is-wheeling'), 150);
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientWidth : 1;
+      el.scrollLeft += e.deltaY * unit;
     };
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    return () => {
+      window.clearTimeout(idle);
+      el.removeEventListener('wheel', onWheel);
+    };
   }, []);
 
   return (

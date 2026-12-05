@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MEDIA } from '../media';
+import { mediaAlt, mediaPosterAlt } from '../media-alt';
 import type { PmcMediaId } from '../media';
 import { prefersReducedMotion } from './prefers';
 
@@ -33,8 +34,8 @@ export function BackgroundVideo({
 }) {
   const { t } = useTranslation('c-rmh-pmc');
   const m = MEDIA[media];
-  const videoAlt = t(m.alt.key, { defaultValue: m.alt.default });
-  const posterAlt = m.posterAlt ? t(m.posterAlt.key, { defaultValue: m.posterAlt.default }) : videoAlt;
+  const videoAlt = mediaAlt(t, media);
+  const posterAlt = mediaPosterAlt(t, media) ?? videoAlt;
   const root = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);

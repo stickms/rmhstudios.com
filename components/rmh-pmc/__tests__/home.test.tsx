@@ -38,6 +38,14 @@ describe('HomePage', () => {
     expect(html).toContain('Los Sueños: curfew in force, 20:00–05:00');
   });
 
+  it('keeps the hero words apart in the accessible name and copied text', () => {
+    const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? '';
+    // Strip tags with '' (not ' '): visual gaps do not count, real spaces must.
+    const text = h1.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, '');
+    expect(text).toContain('Peace through lethality.');
+    expect(text).toContain('Order through strength.');
+  });
+
   it('links the five umbrellas and operations', () => {
     for (const id of ['special-operations', 'intelligence', 'influence', 'protective-services', 'sovereign-solutions']) {
       expect(html).toContain(`href="/rmh-pmc/capabilities/${id}"`);

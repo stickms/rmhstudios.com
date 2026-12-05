@@ -83,6 +83,21 @@ describe('ContactPage submit', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
+  it('confirms nothing while the form is incomplete', () => {
+    const preventDefault = vi.fn();
+    const reset = vi.fn();
+    const setSent = vi.fn();
+    const setType = vi.fn();
+    handleInquirySubmit({ preventDefault, currentTarget: { reset, reportValidity: () => false } }, { setSent, setType });
+    expect(preventDefault).toHaveBeenCalled();
+    expect(setSent).not.toHaveBeenCalled();
+    expect(reset).not.toHaveBeenCalled();
+  });
+  it('posts, so a submit before hydration cannot put the inquiry in the URL', () => {
+    const html = clean(renderToString(createElement(ContactPage, {})));
+    expect(html).toMatch(/<form[^>]*method="post"/);
+    expect(html).not.toMatch(/<form[^>]*novalidate/i);
+  });
   it('keeps the live region mounted, empty and focusable before submit', () => {
     const html = clean(renderToString(createElement(ContactPage, {})));
     expect(html).toMatch(/<p[^>]*role="status"[^>]*tabindex="-1"[^>]*><\/p>|<p[^>]*tabindex="-1"[^>]*role="status"[^>]*><\/p>/);

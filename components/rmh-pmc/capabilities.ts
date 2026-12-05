@@ -7,6 +7,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import type { PmcMediaId } from './media';
+import type { PmcT } from './media-alt';
 
 export type UmbrellaId =
   | 'special-operations'
@@ -45,19 +46,38 @@ export interface Umbrella {
   capabilities: Capability[];
 }
 
-/** English names, for places that need a label without a hook (footer, menu). */
-export const UMBRELLA_NAMES: Record<UmbrellaId, { key: string; name: string }> = {
-  'special-operations': { key: 'umbrella-special-operations', name: 'Special Operations' },
-  intelligence: { key: 'umbrella-intelligence', name: 'Intelligence' },
-  influence: { key: 'umbrella-influence', name: 'Influence' },
-  'protective-services': { key: 'umbrella-protective-services', name: 'Protective Services' },
-  'sovereign-solutions': { key: 'umbrella-sovereign-solutions', name: 'Sovereign Solutions' },
+/** English names, for places that need a label without a hook (route head). */
+export const UMBRELLA_NAMES: Record<UmbrellaId, { name: string }> = {
+  'special-operations': { name: 'Special Operations' },
+  intelligence: { name: 'Intelligence' },
+  influence: { name: 'Influence' },
+  'protective-services': { name: 'Protective Services' },
+  'sovereign-solutions': { name: 'Sovereign Solutions' },
 };
+
+/**
+ * An umbrella's translated name. Every key is a literal `t()` call so
+ * i18next-parser extracts it; `t` is passed in so this is callable anywhere.
+ */
+export function umbrellaName(t: PmcT, id: UmbrellaId): string {
+  switch (id) {
+    case 'special-operations':
+      return t('umbrella-special-operations', { defaultValue: 'Special Operations' });
+    case 'intelligence':
+      return t('umbrella-intelligence', { defaultValue: 'Intelligence' });
+    case 'influence':
+      return t('umbrella-influence', { defaultValue: 'Influence' });
+    case 'protective-services':
+      return t('umbrella-protective-services', { defaultValue: 'Protective Services' });
+    case 'sovereign-solutions':
+      return t('umbrella-sovereign-solutions', { defaultValue: 'Sovereign Solutions' });
+  }
+}
 
 /** The five umbrellas, translated, in brief order. Deliberately no other hooks: callable in tests. */
 export function useUmbrellas(): Umbrella[] {
   const { t } = useTranslation('c-rmh-pmc');
-  const n = (id: UmbrellaId) => t(UMBRELLA_NAMES[id].key, { defaultValue: UMBRELLA_NAMES[id].name });
+  const n = (id: UmbrellaId) => umbrellaName(t, id);
 
   return [
     {

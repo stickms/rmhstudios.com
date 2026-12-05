@@ -104,6 +104,8 @@
 }
 .rmhp-root .nav[data-solid='true'] { background: var(--p-black); border-bottom: 1px solid var(--p-rule); }
 .rmhp-root .nav[data-hidden='true'] { transform: translateY(-100%); }
+/* Never hide the bar while a keyboard user is inside it. */
+.rmhp-root .nav[data-hidden='true']:focus-within { transform: none; }
 .rmhp-root .nav-inner {
   height: var(--p-nav-h); max-width: 1440px; margin-inline: auto; padding-inline: var(--p-pad);
   display: flex; align-items: center; gap: 32px;
@@ -154,7 +156,7 @@
 
 /* ── redaction reveal ── */
 .rmhp-root .rx { display: block; }
-.rmhp-root .rx-line { display: block; position: relative; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.rmhp-root .rx-line { display: block; width: fit-content; max-width: 100%; position: relative; overflow: hidden; padding: 0.12em 0.04em 0.1em; margin: -0.12em -0.04em -0.1em; }
 .rmhp-root .rx-bar { position: absolute; inset: 0; background: var(--p-white); will-change: transform; }
 
 /* ── pinned steps ── */
@@ -170,6 +172,7 @@
   scrollbar-width: none; overscroll-behavior-x: contain;
 }
 .rmhp-root .rail::-webkit-scrollbar { display: none; }
+.rmhp-root .rail.is-wheeling { scroll-snap-type: none; }
 .rmhp-root .rail.is-dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; }
 .rmhp-root .rail-panel {
   position: relative; flex: 0 0 min(78vw, 420px); aspect-ratio: 3 / 4.4; scroll-snap-align: start;
@@ -177,6 +180,10 @@
 }
 .rmhp-root .rail-poster, .rmhp-root .rail-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .rmhp-root .rail-video { opacity: 0; transition: opacity 160ms; }
+/* Reduced motion shows posters only: the server HTML autoplays the footage before scripts can say otherwise. */
+@media (prefers-reduced-motion: reduce) {
+  .rmhp-root .bgv-video, .rmhp-root .rail-video { display: none; }
+}
 .rmhp-root .rail-panel:hover .rail-video, .rmhp-root .rail-panel:focus-visible .rail-video { opacity: 1; }
 .rmhp-root .rail-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); }
 .rmhp-root .rail-copy { position: relative; padding: 24px; display: grid; gap: 8px; }
