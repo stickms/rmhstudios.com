@@ -34,6 +34,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | Route | Methods | Source |
 | ----- | ------- | ------ |
 | `/api/blog/:slug/comments` | `GET` `POST` | `lib/blog/api/blog.$slug.comments.server.ts` |
+| `/api/blog/:slug/related` | `GET` | `lib/blog/api/blog.$slug.related.server.ts` |
 | `/api/blog/comments/:id` | `DELETE` | `lib/blog/api/blog.comments.$id.server.ts` |
 | `/api/blog/media/:filename` | `GET` | `lib/media/api/blog.media.$filename.server.ts` |
 
