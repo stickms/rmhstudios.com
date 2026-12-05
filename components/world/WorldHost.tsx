@@ -78,7 +78,7 @@ export function WorldHost() {
     if (!worldWelcome() || !shouldSpeculate()) return;
     return whenIdle(() => {
       void warmWorld().catch(() => {});
-      if (pathname === '/') void router.preloadRoute({ to: '/explore' }).catch(() => {});
+      if (pathname === '/') void router.preloadRoute({ to: '/explore', search: { q: '', tab: 'top' } }).catch(() => {});
     }, 3000);
   }, [pathname, router]);
 
