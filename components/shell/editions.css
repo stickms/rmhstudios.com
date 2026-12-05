@@ -1,39 +1,28 @@
-/* Editions: the site in shopify.com/editions' look (owner, 2026-12-05: "the feed still looks bad, what about 'copy
-   shopify 1:1' dont you understand? ignore the existing 'rules'"). It supersedes Steel's look on every site page:
-   the whole page stands on one saturated colour, content sits in translucent panels with a hairline and square corners,
-   the sections are a small monospace index at the left edge with a dot each, the margin is notes, and a thin bar with
-   one white pill runs across the top. Values measured from the edition page (fall 2026): ground #051daa, panel white at
-   8% with a white 10% hairline, title 18/22 500 white, body 18/22 500 at 70% white, pills on #071047, bar 50px.
+/* Editions: the site in shopify.com/editions' layout (owner, 2026-12-05: "copy shopify 1:1"), in the reader's own
+   colour theme (owner, 2026-12-05: "keep our color themes though"). Content sits in translucent panels with a hairline
+   and square corners, the sections are a small monospace index at the left edge with a dot each, the margin is notes,
+   and a thin bar with one pill runs across the top. Proportions measured from the edition page (fall 2026): panel
+   ink at 8% with an ink 10% hairline, title 18/22 500, body 18/22 500 at the muted ink, bar 50px.
 
-   It works by re-inking the site's own tokens inside the shell, so every page and primitive follows; overlays render
-   outside the shell and keep the reader's theme. */
+   Every colour here is mixed from the theme's --site-* tokens, so Day, Night and every curated theme apply. */
 
 html:has(.site-shell) {
-  --ed-panel: rgb(255 255 255 / 0.08);
-  --ed-hair: rgb(255 255 255 / 0.1);
-  --ed-hair-strong: rgb(255 255 255 / 0.28);
-  --ed-soft: rgb(255 255 255 / 0.7);
-  --ed-faint: rgb(255 255 255 / 0.45);
+  --ed-ground: var(--site-bg);
+  --ed-ink: var(--site-text);
+  --ed-soft: var(--site-text-muted);
+  --ed-faint: color-mix(in srgb, var(--site-text) 45%, transparent);
+  --ed-panel: color-mix(in srgb, var(--site-text) 6%, transparent);
+  --ed-hair: var(--site-border);
+  --ed-hair-strong: color-mix(in srgb, var(--site-text) 28%, transparent);
+  /* The bar's pill and the primary button: the ink as a fill, the ground as its text. */
+  --ed-solid: var(--site-text);
+  --ed-on-solid: var(--site-bg);
+  /* The quiet pill (a post's actions, secondary buttons): a step off the ground toward the ink. */
+  --ed-pill: color-mix(in srgb, var(--site-text) 10%, var(--site-bg));
   --ed-bar: 50px;
-  color-scheme: dark;
-  background-color: var(--ed-ground);
-}
-html:has(.site-shell) body {
-  background: var(--ed-ground);
 }
 
 .site-shell {
-  --site-bg: var(--ed-ground);
-  --site-bg-subtle: var(--ed-panel);
-  --site-surface: var(--ed-raised);
-  --site-text: var(--ed-ink);
-  --site-text-muted: var(--ed-soft);
-  --site-border: var(--ed-hair);
-  --site-accent: var(--ed-ink);
-  --site-accent-fg: var(--ed-ink-on-white);
-  --site-inverse-bg: var(--ed-ink);
-  --site-inverse-text: var(--ed-ink-on-white);
-  --site-accent-fill: none;
   color: var(--ed-ink);
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -88,8 +77,8 @@ html:has(.site-shell) body {
   padding: 0 14px;
   border-radius: 999px;
   corner-shape: round;
-  background: var(--ed-ink);
-  color: var(--ed-ink-on-white);
+  background: var(--ed-solid);
+  color: var(--ed-on-solid);
   text-decoration: none;
 }
 /* iOS Safari tints the strip behind its status bar from a fixed layer at the top edge (lib/__tests__/ios-edge-contract
@@ -212,7 +201,10 @@ html.ios-webkit .ed-bar {
 /* ── Content: panels ──────────────────────────────────────────────────────────────────────────────────────────────── */
 
 .site-main [data-slot='site-main-column']:not([data-wide]) {
-  max-inline-size: 920px;
+  /* The column fills the middle cell up to 1080px and sits centred in it, so a wide window has no strip of empty
+     ground beside the feed (owner, 2026-12-05: "also lots of empty space"). */
+  max-inline-size: 1080px;
+  margin-inline: auto;
 }
 .site-shell .t-title {
   font-weight: 500;
@@ -274,7 +266,7 @@ html.ios-webkit .ed-bar {
   color: var(--ed-ink);
 }
 .site-shell [data-flyover-surface] .spine-item :is(.t-post, .t-body) {
-  max-inline-size: 560px;
+  max-inline-size: 720px;
   font-family: var(--site-font-body);
   font-size: 18px;
   font-weight: 500;
@@ -304,16 +296,24 @@ html.ios-webkit .ed-bar {
   }
 }
 @media (min-width: 1024px) {
-  .site-shell [data-flyover-surface] .spine-item:has(> :is(.arrive-group, a.rounded-site)):not(:has([data-fly='media'])) {
+  .site-shell
+    [data-flyover-surface]
+    .spine-item:has(> :is(.arrive-group:not(:empty), a.rounded-site)):not(:has([data-fly='media'])) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 32px;
     align-items: start;
   }
-  .site-shell [data-flyover-surface] .spine-item:has(> :is(.arrive-group, a.rounded-site)):not(:has([data-fly='media'])) > * {
+  .site-shell
+    [data-flyover-surface]
+    .spine-item:has(> :is(.arrive-group:not(:empty), a.rounded-site)):not(:has([data-fly='media']))
+    > * {
     grid-column: 1;
   }
-  .site-shell [data-flyover-surface] .spine-item:not(:has([data-fly='media'])) > :is(.arrive-group, a.rounded-site) {
+  .site-shell
+    [data-flyover-surface]
+    .spine-item:not(:has([data-fly='media']))
+    > :is(.arrive-group:not(:empty), a.rounded-site) {
     grid-column: 2;
     grid-row: 1 / span 3;
     margin-block-start: 0;
@@ -323,7 +323,12 @@ html.ios-webkit .ed-bar {
   }
 }
 /* Square corners inside a panel, as the edition's pictures. */
-.site-shell [data-flyover-surface] .spine-item :is(img:not(.emoji):not([data-slot='automated-badge'] *), video, .rounded-site, [class*='rounded-site']):not([data-slot='button']) {
+.site-shell
+  [data-flyover-surface]
+  .spine-item
+  :is(img:not(.emoji):not([data-slot='automated-badge'] *), video, .rounded-site, [class*='rounded-site']):not(
+    [data-slot='button']
+  ) {
   border-radius: 0;
 }
 .site-shell [data-flyover-surface] .spine-item a.rounded-site :is(.t-body, .t-heading) {
@@ -358,8 +363,8 @@ html.ios-webkit .ed-bar {
   corner-shape: round;
 }
 .site-shell [data-slot='button'][data-variant='primary'] {
-  background: var(--ed-ink);
-  color: var(--ed-ink-on-white);
+  background: var(--ed-solid);
+  color: var(--ed-on-solid);
 }
 .site-shell [data-slot='button'][data-variant='default'],
 .site-shell [data-slot='button'][data-variant='secondary'],
@@ -408,27 +413,12 @@ html.ios-webkit .ed-bar {
   border: 1px solid var(--ed-hair);
 }
 
-/* ── Explore's map is the edition's deep panel ───────────────────────────────────────────────────────────────────── */
+/* ── Explore ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-.site-shell .xi {
-  --xi-ground: var(--ed-deep);
-  --xi-ink: var(--ed-ink);
-  --xi-muted: rgb(140 160 255 / 0.85);
-  --xi-subtle: rgb(255 255 255 / 0.06);
-  --xi-rule: var(--ed-hair);
-}
 .site-shell .xi-map {
   border-radius: 0;
 }
 .site-shell .xi-index {
   border-radius: 0;
   font-weight: 400;
-}
-
-/* The sky's tiles are one grey made for white and near-black grounds; on the edition's colour they read as the
-   edition's own pale lines. */
-.site-main::before,
-.site-main::after {
-  mix-blend-mode: screen;
-  opacity: 0.8;
 }
