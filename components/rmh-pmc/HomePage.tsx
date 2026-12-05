@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import type { PmcPostSummary } from '@/lib/rmh-pmc/newsroom';
 import { useUmbrellas } from './capabilities';
 import { Cta, SectionRule } from './shared';
+import { NewsroomList } from './NewsroomRow';
 import { BackgroundVideo } from './motion/BackgroundVideo';
 import { Counter } from './motion/Counter';
 import { Rail } from './motion/Rail';
@@ -32,9 +33,9 @@ function HeroLine({ lines }: { lines: string[] }) {
     });
   });
   return (
-    <h1 ref={ref} className="t-display hero-line" aria-label={lines.join(' ')}>
+    <h1 ref={ref} className="t-display hero-line">
       {lines.map((line) => (
-        <span className="hero-row" key={line} aria-hidden="true">
+        <span className="hero-row" key={line}>
           {line.split(' ').map((word, i) => (
             <span className="hero-word" key={`${word}-${i}`}>
               {word}
@@ -155,27 +156,7 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
         <Rise>
           <h2 className="t-section">{t('home-news-title', { defaultValue: 'Newsroom' })}</h2>
         </Rise>
-        {posts.length === 0 ? (
-          <p className="t-lede newsroom-empty">{t('newsroom-empty', { defaultValue: 'No statements cleared for release yet.' })}</p>
-        ) : (
-          <ol className="newsroom-list">
-            {posts.map((post) => (
-              <li key={post.slug} className="newsroom-row">
-                <Rise>
-                  <Link to={`/rmh-pmc/newsroom/${post.slug}` as '/rmh-pmc'} className="newsroom-link">
-                    <time className="t-small newsroom-date" dateTime={post.date}>
-                      {post.date}
-                    </time>
-                    <span className="newsroom-text">
-                      <span className="t-heading newsroom-title link-draw">{post.title}</span>
-                      {post.description ? <span className="t-body newsroom-desc">{post.description}</span> : null}
-                    </span>
-                  </Link>
-                </Rise>
-              </li>
-            ))}
-          </ol>
-        )}
+        <NewsroomList posts={posts} />
         <Link to={'/rmh-pmc/newsroom' as '/rmh-pmc'} className="link-draw t-body home-news-all">
           {t('home-news-all', { defaultValue: 'All statements' })}
         </Link>

@@ -32,8 +32,9 @@ describe('HomePage', () => {
   const html = renderToString(createElement(HomePage, { posts }));
 
   it('sets the company line and status in server HTML', () => {
-    expect(html).toContain('Peace through lethality.');
-    expect(html).toContain('Order through strength.');
+    const text = html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    expect(text).toContain('Peace through lethality.');
+    expect(text).toContain('Order through strength.');
     expect(html).toContain('Los Sueños: curfew in force, 20:00–05:00');
   });
 
@@ -54,5 +55,15 @@ describe('HomePage', () => {
   it('shows the empty state with no posts', () => {
     const empty = renderToString(createElement(HomePage, { posts: [] }));
     expect(empty).toContain('No statements cleared for release yet.');
+  });
+});
+
+describe('safePmcPosts', () => {
+  it('returns [] when the loader throws, and passes posts through otherwise', async () => {
+    const { safePmcPosts } = await import('@/lib/rmh-pmc/safe-posts');
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await safePmcPosts(() => Promise.reject(new Error('db down')))).toEqual([]);
+    expect(await safePmcPosts(() => Promise.resolve(posts))).toEqual(posts);
+    spy.mockRestore();
   });
 });
