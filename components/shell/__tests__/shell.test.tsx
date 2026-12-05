@@ -222,13 +222,15 @@ describe('the sidebar lists the sections as words, and "You" is the account row 
     expect(/href="\/explore"[^>]*aria-current="page"/.test(nav)).toBe(true);
   });
 
-  it('puts no icons beside the words, no sidebar button (it moved to the margin), and no top bar anywhere', () => {
+  // The one top bar is the Editions bar (owner, 2026-12-05: "copy shopify 1:1"), as shopify.com/editions sets its own.
+  it('puts no icons beside the words, no sidebar button (it moved to the margin), and only the Editions bar on top', () => {
     const out = html();
     const nav = /<nav class="site-sidebar__sections" aria-label="Sections">([\s\S]*?)<\/nav>/.exec(out)![1]!;
     expect(nav).not.toContain('<svg');
     expect(out).toContain('site-margin__actions');
     expect(out).not.toMatch(/<a [^>]*data-variant="\w+"[^>]*>Write a post/);
-    expect(out).not.toContain('<header');
+    expect(out.match(/<header/g) ?? []).toHaveLength(1);
+    expect(out).toContain('<header class="ed-bar">');
   });
 
   it('knows which pages own the primary button (R4)', () => {

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ShellLayoutContext } from '@/components/feed/shell-context';
+import { EditionsBar } from './EditionsBar';
 import { FabLane } from './FabLane';
 import { GlobeNav } from './GlobeNav';
 import { MarginColumn } from './MarginColumn';
@@ -8,6 +9,7 @@ import { ShellEffects } from './ShellEffects';
 import { Sidebar } from './Sidebar';
 import { SkipLink } from './SkipLink';
 import './site-shell.css';
+import './editions.css';
 
 interface SiteShellProps {
   children: ReactNode;
@@ -35,6 +37,7 @@ export function SiteShell({ children, overlays }: SiteShellProps) {
       <MarginSlotProvider>
         <div className="vibe-app site-shell">
           <SkipLink />
+          <EditionsBar />
           <div className="site-shell__frame">
             <Sidebar />
             <main id="main-content" tabIndex={-1} className="site-main page-root">

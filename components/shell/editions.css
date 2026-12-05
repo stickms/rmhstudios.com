@@ -1,0 +1,434 @@
+/* Editions: the site in shopify.com/editions' look (owner, 2026-12-05: "the feed still looks bad, what about 'copy
+   shopify 1:1' dont you understand? ignore the existing 'rules'"). It supersedes Steel's look on every site page:
+   the whole page stands on one saturated colour, content sits in translucent panels with a hairline and square corners,
+   the sections are a small monospace index at the left edge with a dot each, the margin is notes, and a thin bar with
+   one white pill runs across the top. Values measured from the edition page (fall 2026): ground #051daa, panel white at
+   8% with a white 10% hairline, title 18/22 500 white, body 18/22 500 at 70% white, pills on #071047, bar 50px.
+
+   It works by re-inking the site's own tokens inside the shell, so every page and primitive follows; overlays render
+   outside the shell and keep the reader's theme. */
+
+html:has(.site-shell) {
+  --ed-panel: rgb(255 255 255 / 0.08);
+  --ed-hair: rgb(255 255 255 / 0.1);
+  --ed-hair-strong: rgb(255 255 255 / 0.28);
+  --ed-soft: rgb(255 255 255 / 0.7);
+  --ed-faint: rgb(255 255 255 / 0.45);
+  --ed-bar: 50px;
+  color-scheme: dark;
+  background-color: var(--ed-ground);
+}
+html:has(.site-shell) body {
+  background: var(--ed-ground);
+}
+
+.site-shell {
+  --site-bg: var(--ed-ground);
+  --site-bg-subtle: var(--ed-panel);
+  --site-surface: var(--ed-raised);
+  --site-text: var(--ed-ink);
+  --site-text-muted: var(--ed-soft);
+  --site-border: var(--ed-hair);
+  --site-accent: var(--ed-ink);
+  --site-accent-fg: var(--ed-ink-on-white);
+  --site-inverse-bg: var(--ed-ink);
+  --site-inverse-text: var(--ed-ink-on-white);
+  --site-accent-fill: none;
+  color: var(--ed-ink);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* ── The bar ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.ed-bar {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: var(--z-floating);
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  block-size: var(--ed-bar);
+  padding: 8px 12px 8px 14px;
+  background: var(--ed-ground);
+  border-block-end: 1px solid var(--ed-hair);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 14px;
+  letter-spacing: -0.01em;
+}
+.ed-bar__brand {
+  color: var(--ed-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ed-bar__links {
+  display: flex;
+  gap: 40px;
+}
+.ed-bar__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ed-ink);
+  text-decoration: none;
+}
+.ed-bar__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ed-bar__pill {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: auto;
+  block-size: 34px;
+  min-inline-size: 84px;
+  justify-content: center;
+  padding: 0 14px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--ed-ink);
+  color: var(--ed-ink-on-white);
+  text-decoration: none;
+}
+/* iOS Safari tints the strip behind its status bar from a fixed layer at the top edge (lib/__tests__/ios-edge-contract
+   .test.ts). There the bar sits at the top of the document and scrolls away with it, so no band appears. */
+html.ios-webkit .ed-bar {
+  position: absolute;
+  padding-block-start: env(safe-area-inset-top, 0px);
+  block-size: calc(var(--ed-bar) + env(safe-area-inset-top, 0px));
+}
+
+.ed-bar__pill[data-pending] {
+  visibility: hidden;
+}
+@media (max-width: 1023.98px) {
+  html:has(.site-shell) {
+    --ed-bar: 60px;
+  }
+  .ed-bar {
+    padding-inline: 16px;
+  }
+  .ed-bar__links {
+    display: none;
+  }
+}
+
+.site-main {
+  padding-block-start: calc(var(--ed-bar) + 16px + env(safe-area-inset-top, 0px));
+}
+
+/* ── The index: the column of words, as the edition's section index ───────────────────────────────────────────────── */
+
+@media (min-width: 1024px) {
+  .site-shell__frame {
+    --shell-nav: 172px;
+  }
+  .site-main {
+    padding-block-start: calc(var(--ed-bar) + 24px);
+    padding-inline: 0 40px;
+  }
+  .site-sidebar__inner {
+    inset-block-start: var(--ed-bar);
+    margin-block-start: var(--ed-bar);
+    block-size: calc(100dvh - var(--ed-bar));
+    padding: 0 16px 16px;
+    justify-content: center;
+  }
+  .site-sidebar__brand,
+  .site-sidebar__globe-space {
+    display: none;
+  }
+  .site-sidebar__sections,
+  .site-sidebar__more {
+    flex: 0 1 auto;
+  }
+  .site-sidebar__list,
+  .site-sidebar__list--more {
+    margin: 0;
+  }
+  .site-sidebar__more {
+    margin-block-start: 0;
+  }
+  .site-sidebar__link,
+  .site-sidebar__list--more .site-sidebar__link {
+    position: relative;
+    padding-block: 3px;
+    padding-inline-end: 28px;
+    font-family: var(--site-font-mono);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+    letter-spacing: 0;
+    color: var(--ed-soft);
+  }
+  /* Each word has its dot at the end of the column: hollow, filled where you are. */
+  .site-sidebar__link::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: 12px;
+    inset-block-start: 50%;
+    inline-size: 4px;
+    block-size: 4px;
+    margin-block-start: -2px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    corner-shape: round;
+  }
+  .site-sidebar__link:hover,
+  .site-sidebar__link[aria-current='page'] {
+    color: var(--ed-ink);
+    font-weight: 400;
+  }
+  .site-sidebar__link[aria-current='page']::after {
+    background: currentColor;
+  }
+  .site-sidebar__count {
+    position: absolute;
+    inset-inline-end: 20px;
+    inset-block-start: 50%;
+    margin-block-start: -3px;
+    inline-size: 6px;
+    block-size: 6px;
+  }
+  .site-sidebar__account {
+    position: absolute;
+    inset-block-end: 16px;
+    inset-inline: 16px;
+    font-family: var(--site-font-mono);
+    font-size: 12px;
+  }
+  .site-sidebar__handle {
+    font-size: 12px;
+    font-weight: 400;
+  }
+  /* The edition has no ball; the globe stays the phone's navigator. */
+  .globe-nav {
+    display: none;
+  }
+}
+
+/* ── Content: panels ──────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.site-main [data-slot='site-main-column']:not([data-wide]) {
+  max-inline-size: 920px;
+}
+.site-shell .t-title {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.site-shell .t-meta {
+  color: var(--ed-faint);
+}
+
+/* The spine gives way to panels: no line, no dots, no rules between rows. */
+.site-shell .spine {
+  padding-inline-start: 0;
+}
+.site-shell .spine::before,
+.site-shell .spine .spine-item::before {
+  display: none;
+}
+.site-shell .spine-station {
+  padding-inline-start: 0;
+  margin-block: 40px 12px;
+  font-family: var(--site-font-mono);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ed-soft);
+}
+.site-shell .spine-station::before {
+  display: none;
+}
+
+/* A row is a panel: white at 8%, a 10% hairline, square corners, 24px in, 16px between. A small hollow square marks
+   it in the gutter, as the edition marks each of its panels. */
+.site-shell [data-flyover-surface] .spine-item,
+.site-shell [data-flyover-surface] > article {
+  position: relative;
+  margin-block-end: 16px;
+  padding: 22px 24px 24px;
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-hair);
+  border-radius: 0;
+}
+.site-shell [data-flyover-surface] .spine-item:last-child {
+  border-block-end: 1px solid var(--ed-hair);
+}
+.site-shell [data-flyover-surface] .spine-item::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 9px;
+  inset-block-start: 29px;
+  inline-size: 5px;
+  block-size: 5px;
+  border: 1px solid var(--ed-ink);
+}
+.site-shell [data-flyover-surface] .spine-item .t-heading,
+.site-shell [data-flyover-surface] .spine-item [data-slot='author-name'] {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 22px;
+  letter-spacing: 0.01em;
+  color: var(--ed-ink);
+}
+.site-shell [data-flyover-surface] .spine-item :is(.t-post, .t-body) {
+  max-inline-size: 560px;
+  font-family: var(--site-font-body);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 22px;
+  letter-spacing: 0.01em;
+  color: var(--ed-soft);
+}
+.site-shell [data-flyover-surface] .spine-item [data-slot='avatar'] {
+  border-radius: 0;
+}
+
+/* A post with a picture or a link card is two columns on a wide screen, words left and the picture right. */
+@media (min-width: 1024px) {
+  .site-shell [data-flyover-surface] .spine-item:has([data-fly='media']) > a.block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 32px;
+    align-items: start;
+  }
+  .site-shell [data-flyover-surface] .spine-item:has([data-fly='media']) > a.block > * {
+    grid-column: 1;
+  }
+  .site-shell [data-flyover-surface] .spine-item:has([data-fly='media']) > a.block > [data-fly='media'] {
+    grid-column: 2;
+    grid-row: 1 / span 8;
+    margin-block-start: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .site-shell [data-flyover-surface] .spine-item:has(> :is(.arrive-group, a.rounded-site)):not(:has([data-fly='media'])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 32px;
+    align-items: start;
+  }
+  .site-shell [data-flyover-surface] .spine-item:has(> :is(.arrive-group, a.rounded-site)):not(:has([data-fly='media'])) > * {
+    grid-column: 1;
+  }
+  .site-shell [data-flyover-surface] .spine-item:not(:has([data-fly='media'])) > :is(.arrive-group, a.rounded-site) {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin-block-start: 0;
+  }
+  .site-shell [data-flyover-surface] .spine-item > :is(.arrive-group, a.rounded-site) > * {
+    margin-block-start: 0;
+  }
+}
+/* Square corners inside a panel, as the edition's pictures. */
+.site-shell [data-flyover-surface] .spine-item :is(img:not(.emoji):not([data-slot='automated-badge'] *), video, .rounded-site, [class*='rounded-site']):not([data-slot='button']) {
+  border-radius: 0;
+}
+.site-shell [data-flyover-surface] .spine-item a.rounded-site :is(.t-body, .t-heading) {
+  font-size: 15px;
+  line-height: 19px;
+}
+
+/* Actions are the edition's dark pills. */
+.site-shell .feed-actions {
+  gap: 8px;
+  margin-block-start: 18px;
+}
+.site-shell .feed-action:not(.feed-action--icon) {
+  block-size: 30px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--ed-pill);
+  color: var(--ed-ink);
+  font-family: var(--site-font-mono);
+  font-size: 13px;
+  font-weight: 400;
+}
+.site-shell .feed-actions__views {
+  margin-inline-start: auto;
+  font-family: var(--site-font-mono);
+}
+
+/* Buttons: the primary is the white pill, the others the dark pill. */
+.site-shell [data-slot='button'] {
+  border-radius: 999px;
+  corner-shape: round;
+}
+.site-shell [data-slot='button'][data-variant='primary'] {
+  background: var(--ed-ink);
+  color: var(--ed-ink-on-white);
+}
+.site-shell [data-slot='button'][data-variant='default'],
+.site-shell [data-slot='button'][data-variant='secondary'],
+.site-shell [data-slot='button'][data-variant='outline'] {
+  border-color: transparent;
+  background: var(--ed-pill);
+  color: var(--ed-ink);
+  font-family: var(--site-font-mono);
+  font-weight: 400;
+}
+
+/* Fields are hairline boxes on the ground. */
+.site-shell .surface-field,
+.site-shell [data-slot='input'] {
+  border-radius: 0;
+  background: transparent;
+  border-color: var(--ed-hair-strong);
+}
+
+/* Tabs: monospace, a white rule under the current one. */
+.site-shell [data-slot='liquid-tabs'] button {
+  font-family: var(--site-font-mono);
+  font-weight: 400;
+}
+
+/* ── The margin is notes ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+@media (min-width: 1280px) {
+  .site-shell__frame:not(:has([data-shell-margin='off'])) .site-margin {
+    padding-block-start: calc(var(--ed-bar) + 22px);
+  }
+}
+.site-margin {
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  font-weight: 400;
+}
+.site-margin :is(h2, h3, .t-label) {
+  font-family: var(--site-font-mono);
+  font-size: 11px;
+  font-weight: 300;
+  color: var(--ed-soft);
+}
+.site-margin__group {
+  padding: 8px 12px;
+  border: 1px solid var(--ed-hair);
+}
+
+/* ── Explore's map is the edition's deep panel ───────────────────────────────────────────────────────────────────── */
+
+.site-shell .xi {
+  --xi-ground: var(--ed-deep);
+  --xi-ink: var(--ed-ink);
+  --xi-muted: rgb(140 160 255 / 0.85);
+  --xi-subtle: rgb(255 255 255 / 0.06);
+  --xi-rule: var(--ed-hair);
+}
+.site-shell .xi-map {
+  border-radius: 0;
+}
+.site-shell .xi-index {
+  border-radius: 0;
+  font-weight: 400;
+}
+
+/* The sky's tiles are one grey made for white and near-black grounds; on the edition's colour they read as the
+   edition's own pale lines. */
+.site-main::before,
+.site-main::after {
+  mix-blend-mode: screen;
+  opacity: 0.8;
+}

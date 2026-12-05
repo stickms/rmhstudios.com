@@ -819,3 +819,14 @@ html[data-color-vision='tritanopia'] {
   --globeset-dot-blue: #0f7d86;
   --globeset-dot-purple: #6a3d9a;
 }
+
+/* Editions palette (owner, 2026-12-05: "copy shopify 1:1"): the domain-fixed colours of the site's editions look,
+   measured from shopify.com/editions (fall 2026). components/shell/editions.css paints with them. */
+:root {
+  --ed-ground: #051daa;
+  --ed-ink: #fff;
+  --ed-ink-on-white: #000;
+  --ed-raised: #182eb0;
+  --ed-pill: #071047;
+  --ed-deep: #010419;
+}

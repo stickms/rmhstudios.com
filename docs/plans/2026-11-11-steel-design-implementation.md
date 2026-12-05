@@ -730,6 +730,34 @@ holds unchanged and every gate passes as before.
   ink, type and content; the gates are decoration (`aria-hidden`) and scroll-linked like the rest. The owner then had
   the gates' constellation and Explore's starbursts drawn on canvas in true depth (FA2).
 
+## Editions (owner, 2026-12-05)
+
+The owner, 2026-12-05: "the feed still looks bad, what about 'copy shopify 1:1' dont you understand? ignore the
+existing 'rules'". Every site page now wears shopify.com/editions' look (fall 2026), with RMH's own name, words and
+pictures; Shopify's logo, imagery and copy are not used. `components/shell/editions.css` re-inks the `--site-*` tokens
+inside `.site-shell`, so every page and primitive follows; overlays render outside the shell and keep the reader's theme.
+Where it conflicts with a rule above, this section wins on the site tier:
+
+- **Ground and panels (supersedes S1, S2, R3 for the feed).** The page stands on one colour (`--ed-ground`, #051daa).
+  A post, an announcement and a link card are panels: white at 8%, a white 10% hairline, square corners, 16px apart, the
+  column at most 920px, a 5px hollow square at the start. From 1024px a post with a picture or a link preview has two
+  columns, the media on the second.
+- **Type.** Titles and names 18/22, weight 500, white; body 18/22 at 70% white; meta, actions and the index in the mono
+  face.
+- **Bar (supersedes L1's "no top bar" and the phone shell's "no fixed header").** One bar runs across the top
+  (`EditionsBar`): the name, Explore and Search, and one white pill (Sign in, or Create). It is 50px tall (60px below
+  1024px) and fixed; on iOS it is `position: absolute` and scrolls away, so Safari's status-bar strip is never tinted
+  (`ios-edge-contract.test.ts` exempts a layer `html.ios-webkit` puts back in the document).
+- **Index.** From 1024px the sections are a mono list at the left edge, each with a 4px hollow dot, filled for the
+  current page; the globe is not docked there.
+- **Pills (supersede K1 and K2's shapes).** The primary button is a white pill with black text; other buttons and a post's
+  actions are dark pills (`--ed-pill`) in mono.
+- **Colours are a scoped group.** The palette is `--ed-*` in `app/globals/tokens-themes.css`, the domain-fixed group
+  `design-consistency.test.ts` asks for; editions.css writes no hex.
+- **The sky** blends onto the ground (`mix-blend-mode: screen`), with no `filter` (B2 still holds).
+- The Day and Night editions no longer change the site tier's colours; the setting still applies to overlays and to the
+  full-screen apps.
+
 ## 12. Accessibility
 
 - A1. Every text pair meets 4.5:1 and every control boundary 3:1, in both editions.
