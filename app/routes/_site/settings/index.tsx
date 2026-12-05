@@ -99,7 +99,6 @@ function SettingsPage() {
       description={t('settings-subtitle', {
         defaultValue: 'Appearance, language, notifications, and your account.',
       })}
-      wide
     >
       <div data-slot="page-controls" className="mb-2 max-w-md">
         <SearchField

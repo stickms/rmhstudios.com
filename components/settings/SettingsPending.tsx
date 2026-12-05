@@ -1,7 +1,7 @@
 /**
  * Pending views for the settings routes that have a loader (app/routes/_site/settings/*). The router's generic
  * fallback drew an untitled column at the default measure; these draw each page's real `PageLayout` (title,
- * description, back link, breadcrumbs, the `wide` measure) over the settings spine, with only the groups' rows as
+ * description, back link, breadcrumbs, the page measure) over the settings spine, with only the groups' rows as
  * skeletons. Each route loads its own export with `lazyRouteComponent`, so none of this is in the entry chunk.
  */
 import { useTranslation } from 'react-i18next';
@@ -68,7 +68,6 @@ function SettingsSubPagePending({
     <PageLayout
       title={title}
       description={description}
-      wide
       backTo={backTo}
       backLabel={backLabel ?? settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}
@@ -86,7 +85,6 @@ export function SettingsIndexPending() {
       description={t('settings-subtitle', {
         defaultValue: 'Appearance, language, notifications, and your account.',
       })}
-      wide
     >
       <div data-slot="page-controls" className="mb-2 max-w-md">
         <SearchField

@@ -44,7 +44,6 @@ function DeveloperHome() {
   return (
     <PageLayout
       title={t('developer-title', { defaultValue: 'Developer API' })}
-      wide
       headerRight={
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-[480px]:gap-x-6">
           <Button asChild variant="ghost" size="sm">

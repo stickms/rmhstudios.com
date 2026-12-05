@@ -114,7 +114,7 @@ function DrivePage() {
 
   if (isPending || loading) {
     return (
-      <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })} wide>
+      <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
         <div className="flex justify-center py-20">
           <Spinner className="text-site-text-muted" />
         </div>
@@ -124,7 +124,7 @@ function DrivePage() {
 
   if (!session) {
     return (
-      <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })} wide>
+      <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
         <SignedOutPrompt
           className={arrival}
           icon={Car}
@@ -139,8 +139,8 @@ function DrivePage() {
   }
 
   return (
-    <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })} wide>
-      <div className={cn('w-full max-w-4xl px-4 pt-4 pb-12', arrival)}>
+    <PageLayout title={t('drive-page-title', { defaultValue: 'Drive with RMH' })}>
+      <div className={cn('w-full px-4 pt-4 pb-12', arrival)}>
         {driver?.status === 'APPROVED' ? (
           <DriverDashboard driver={driver} currentUserId={session.user.id} onDriverChange={loadDriver} />
         ) : driver?.status === 'PENDING' ? (

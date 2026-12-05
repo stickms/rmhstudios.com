@@ -28,7 +28,6 @@ function ListsOnPage() {
       description={t('page-description', {
         defaultValue: 'The public and unlisted lists other members have put you on, and leaving them.',
       })}
-      wide
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}

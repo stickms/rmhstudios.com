@@ -32,7 +32,6 @@ function FeedbackRoute() {
       description={t('mine-description', {
         defaultValue: 'What you sent us, newest first, with where it stands and any reply.',
       })}
-      wide
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[

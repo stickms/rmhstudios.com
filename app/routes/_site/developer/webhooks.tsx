@@ -28,7 +28,6 @@ function WebhooksPage() {
       })}
       backTo="/developer"
       backLabel={t('page-back', { defaultValue: 'Developer API' })}
-      wide
     >
       <div className="px-4 pt-4 pb-12">
         {isPending ? (

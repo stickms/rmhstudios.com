@@ -28,7 +28,6 @@ function ReplaysPage() {
       description={t('page-description', {
         defaultValue: 'The runs you saved: make one public or unlisted, or delete it.',
       })}
-      wide
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}
