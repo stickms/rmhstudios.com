@@ -454,18 +454,105 @@ function drawSky(e: Entry): void {
     }
     ctx.stroke();
   }
+  clearBehindContent(e, r);
   drawLeaders(e, r);
   ctx.globalAlpha = 1;
 }
 
+// ── Content over the sky: cleared ground, and leaders to every block ──────────────────────────────────────────────
+
+/** A feed panel: it draws its own bullet (editions.css, the panel's `::after` 9px in and 29px down). */
+const PANEL = '[data-flyover-surface] .spine-item, [data-flyover-surface] > article';
 /**
- * Shopify's leader lines: from the dot of the section you are in, at the left edge, to the bullet of every panel level
- * with it. The dot and the bullets are the stylesheet's (editions.css: the link's `::after` 12px from its end, the
- * panel's 9px in and 29px down); this only reads their boxes.
+ * The blocks of any other page a leader reaches: each top-level block of the main column, the rules primitives' groups,
+ * their rows and cells, a station and the page's headings. The sky draws their bullet in the gutter before their start
+ * edge, since they have none of their own.
+ */
+const BLOCK = [
+  "[data-slot='site-main-column'] > *",
+  '.rule-section, .rule-notice, .rule-cols, .rule-cells, .rule-defs, .rule-row',
+  ':is(.rule-section, .rule-cols, .rule-cells, .rule-defs) > *',
+  '.spine-station, h1, h2, h3',
+].join(', ');
+/**
+ * Everything in the main column that carries words or a picture, never a wrapper round several (that would clear the
+ * gaps between them too). The sky is cleared behind each of their boxes, so a
+ * line never runs under text on any page (owner, 2026-12-05: the graph "will conflict with the text"). The sky shows
+ * in the gaps between them and in the margins, as Shopify's does between its panels.
+ */
+const CONTENT = [
+  PANEL,
+  '.rule-row, .rule-notice, :is(.rule-cols, .rule-cells, .rule-defs) > *, .spine-station',
+  'h1, h2, h3, h4, p, li, dt, dd, label, blockquote, pre, table, figure, img, video',
+  "[data-slot='button'], [data-slot='input'], [data-slot='avatar']",
+].join(', ');
+/** Around a box, the cleared ground runs this far past it, so a line stops short of the words rather than at them. */
+const CLEAR_PAD = 6;
+
+/**
+ * The main column's content, found again only after its DOM changes (a MutationObserver marks it stale), so a frame
+ * reads boxes but never searches the document.
+ */
+let content: { panels: HTMLElement[]; blocks: HTMLElement[]; clear: HTMLElement[] } | undefined;
+let contentRoot: Element | null = null;
+let contentMo: MutationObserver | undefined;
+
+function readContent(): NonNullable<typeof content> {
+  const main = document.querySelector('.site-main');
+  if (main !== contentRoot) {
+    contentMo?.disconnect();
+    contentRoot = main;
+    content = undefined;
+    if (main) {
+      contentMo = new MutationObserver(() => {
+        content = undefined;
+      });
+      contentMo.observe(main, { childList: true, subtree: true });
+    }
+  }
+  if (content) return content;
+  const all = (sel: string) => (main ? [...main.querySelectorAll<HTMLElement>(sel)] : []);
+  // A block inside a panel is the panel's; the panel already has its bullet.
+  content = { panels: all(PANEL), blocks: all(BLOCK).filter((el) => !el.closest(PANEL)), clear: all(CONTENT) };
+  return content;
+}
+
+/**
+ * Cuts the sky away behind the page's words: the main column's content (`CONTENT`), the margin's notes and the index's
+ * words. The index's dots are left out of the cut, so the leaders, drawn after this, meet them.
+ */
+function clearBehindContent(e: Entry, r: DOMRect): void {
+  const ctx = e.ctx;
+  const rtl = document.documentElement.dir === 'rtl';
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  const cut = (b: DOMRect, inlineEndTrim = 0) => {
+    if (b.width < 4 || b.height < 4 || b.bottom < -CLEAR_PAD || b.top > r.height + CLEAR_PAD) return;
+    const left = rtl ? b.left + inlineEndTrim : b.left;
+    const width = b.width - inlineEndTrim;
+    ctx.rect(left - CLEAR_PAD, b.top - CLEAR_PAD, width + CLEAR_PAD * 2, b.height + CLEAR_PAD * 2);
+  };
+  for (const el of readContent().clear) cut(el.getBoundingClientRect());
+  for (const el of document.querySelectorAll<HTMLElement>('.site-margin__group, .site-sidebar__account')) {
+    cut(el.getBoundingClientRect());
+  }
+  // A word of the index, up to its dot (the link's last 22px: the dot sits 12px from its end).
+  for (const el of document.querySelectorAll<HTMLElement>('.site-sidebar__link')) cut(el.getBoundingClientRect(), 22);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Shopify's leader lines: from the dot of the section you are in, at the left edge, to the bullet of every panel or
+ * block level with it, on every page. A feed panel's bullet and the index's dots are the stylesheet's (editions.css: the
+ * link's `::after` 12px from its end, the panel's 9px in and 29px down); any other block's bullet is drawn here, a
+ * hollow square of the same size in the gutter 14px before its start edge, level with its first line.
  */
 function drawLeaders(e: Entry, r: DOMRect): void {
   if (r.width < 1024) return;
-  const link = document.querySelector<HTMLElement>('.site-sidebar__sections a[aria-current="page"]');
+  const link = document.querySelector<HTMLElement>('.site-sidebar a[aria-current="page"]');
   if (!link) return;
   const rtl = document.documentElement.dir === 'rtl';
   const lr = link.getBoundingClientRect();
@@ -473,24 +560,46 @@ function drawLeaders(e: Entry, r: DOMRect): void {
   const dx = rtl ? lr.left + 14 : lr.right - 14;
   const dy = lr.top + lr.height / 2;
   const reach = r.height * 0.3;
+  const targets: { x: number; y: number; own: boolean }[] = [];
+  const { panels, blocks } = readContent();
+  for (const item of panels) {
+    const ir = item.getBoundingClientRect();
+    if (ir.width === 0 || ir.bottom < 0 || ir.top > r.height) continue;
+    targets.push({ x: rtl ? ir.right - 11.5 : ir.left + 11.5, y: ir.top + 31.5, own: true });
+  }
+  const seen: DOMRect[] = [];
+  for (const item of blocks) {
+    const ir = item.getBoundingClientRect();
+    // A heading kept for screen readers only is a 1px box: it gets no bullet.
+    if (ir.width < 4 || ir.height < 4 || ir.bottom < 0 || ir.top > r.height) continue;
+    seen.push(ir);
+  }
+  // Only a block that starts at the column's start edge, so a leader never crosses the cell beside it in a grid.
+  const edge = rtl ? Math.max(...seen.map((b) => b.right)) : Math.min(...seen.map((b) => b.left));
+  for (const ir of seen) {
+    if (Math.abs((rtl ? ir.right : ir.left) - edge) > 24) continue;
+    const line = Math.min(ir.height, 24);
+    targets.push({ x: rtl ? ir.right + 14 : ir.left - 14, y: ir.top + line / 2, own: false });
+  }
+  // The nearest first, at most four, and never two on one line (a group and its first row start level).
+  targets.sort((a, b) => Math.abs(a.y - dy) - Math.abs(b.y - dy));
   const ctx = e.ctx;
   ctx.strokeStyle = e.ink;
   ctx.lineWidth = 1;
-  let drawn = 0;
-  for (const item of document.querySelectorAll<HTMLElement>('[data-flyover-surface] .spine-item')) {
-    const ir = item.getBoundingClientRect();
-    if (ir.bottom < 0) continue;
-    if (ir.top > r.height || drawn >= 4) break;
-    const by = ir.top + 31.5;
-    const off = Math.abs(by - dy);
-    if (off > reach) continue;
-    const bx = rtl ? ir.right - 11.5 : ir.left + 11.5;
+  const used: number[] = [];
+  for (const t of targets) {
+    if (used.length >= 4) break;
+    const off = Math.abs(t.y - dy);
+    if (off > reach) break;
+    if (used.some((y) => Math.abs(y - t.y) < 12)) continue;
+    used.push(t.y);
     ctx.globalAlpha = 0.75 * Math.sqrt(1 - off / reach);
     ctx.beginPath();
     ctx.moveTo(dx, dy);
-    ctx.lineTo(bx, by);
+    // A drawn bullet is a 5px hollow square; the line stops at its side.
+    ctx.lineTo(t.own ? t.x : t.x + (rtl ? 3 : -3), t.y);
+    if (!t.own) ctx.rect(t.x - 2.5, t.y - 2.5, 5, 5);
     ctx.stroke();
-    drawn++;
   }
 }
 
@@ -564,7 +673,10 @@ function stop(): void {
   io?.disconnect();
   ro?.disconnect();
   mo?.disconnect();
-  io = ro = mo = undefined;
+  contentMo?.disconnect();
+  io = ro = mo = contentMo = undefined;
+  content = undefined;
+  contentRoot = null;
   removeEventListener('scroll', schedule);
   removeEventListener('resize', schedule);
   if (frame) cancelAnimationFrame(frame);
