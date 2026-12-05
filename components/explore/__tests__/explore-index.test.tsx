@@ -6,7 +6,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => String(o?.defaultValue ?? k) }),
+  useTranslation: () => ({
+    t: (k: string, o: Record<string, unknown> = {}) =>
+      String((o.count === 1 && o.defaultValue_one) || o.defaultValue || k).replace(/\{\{(\w+)\}\}/g, (_, v) =>
+        String(o[v]),
+      ),
+  }),
 }));
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, search, ...rest }: { children: unknown; to: string; search?: Record<string, string> }) => (
@@ -88,16 +93,17 @@ describe('ExploreIndex', () => {
         model={{
           ...model,
           stats: [
-            { id: 'people', value: 24 },
+            { id: 'people', value: 1284 },
             { id: 'games', value: 1 },
           ],
         }}
       />,
     );
     expect(withStats.match(/class="xi-stat"/g)).toHaveLength(2);
-    // The mocked t() returns the default as written; the caption is the people one, the large number its value.
-    expect(withStats).toContain('<p class="xi-stat__caption">{{count}} people on RMH</p>');
-    expect(withStats).toContain('<p class="xi-stat__value" aria-hidden="true">24</p>');
+    // The caption groups the number as the language writes it and picks the plural; the large copy is compact.
+    expect(withStats).toContain('<p class="xi-stat__caption">1,284 people on RMH</p>');
+    expect(withStats).toContain('<p class="xi-stat__caption">1 game or app</p>');
+    expect(withStats).toContain('<p class="xi-stat__value" aria-hidden="true">1.3K</p>');
     expect(withStats).toContain('data-stat="games"');
   });
 

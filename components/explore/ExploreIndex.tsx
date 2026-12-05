@@ -16,6 +16,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { formatCount } from '@/lib/utils';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import {
   TALL_H,
   WIDE_H,
@@ -149,27 +150,36 @@ function Cluster({ hub, label }: { hub: IndexHub; label: string }) {
   );
 }
 
-/** The stat cards' captions. Each states the real number it was given (no invented figures). */
+/**
+ * The stat cards' captions. Each states the real number it was given (no invented figures), grouped as the reader's
+ * language writes it ("1,284"); `count` picks the plural.
+ */
 function useStatCaption(): (stat: ExploreStat) => string {
   const { t } = useTranslation('site');
-  return ({ id, value }) =>
-    id === 'people'
+  const fmt = useLocaleFormat();
+  return ({ id, value }) => {
+    const formatted = fmt.number(value);
+    return id === 'people'
       ? t('explore-stat-people', {
           count: value,
-          defaultValue: '{{count}} people on RMH',
-          defaultValue_one: '{{count}} person on RMH',
+          formatted,
+          defaultValue: '{{formatted}} people on RMH',
+          defaultValue_one: '{{formatted}} person on RMH',
         })
       : id === 'posts'
         ? t('explore-stat-posts', {
             count: value,
-            defaultValue: '{{count}} posts this week',
-            defaultValue_one: '{{count}} post this week',
+            formatted,
+            defaultValue: '{{formatted}} posts this week',
+            defaultValue_one: '{{formatted}} post this week',
           })
         : t('explore-stat-games', {
             count: value,
-            defaultValue: '{{count}} games and apps',
-            defaultValue_one: '{{count}} game or app',
+            formatted,
+            defaultValue: '{{formatted}} games and apps',
+            defaultValue_one: '{{formatted}} game or app',
           });
+  };
 }
 
 export function ExploreIndex({ model }: { model: ExploreIndexModel }) {

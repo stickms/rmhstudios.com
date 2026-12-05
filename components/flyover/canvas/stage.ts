@@ -1,8 +1,7 @@
 /**
  * The flyover's canvas stage (docs/flyover.md "Canvas"). It draws the flyover's 3D decoration: the graph behind every
  * page that the reader flies through as they scroll (the sky) with its leader lines from the section index to the
- * panels, the constellations a gate flies through, and the starbursts on Explore's map, which turn in depth. Text is
- * never drawn here: posts, titles and labels stay HTML.
+ * panels, and the constellations a gate flies through. Text is never drawn here: posts, titles and labels stay HTML.
  *
  * Every frame is scroll-linked (R5: nothing moves at rest). One passive scroll listener schedules at most one
  * animation frame, and that frame redraws only the canvases an IntersectionObserver reports on screen. Each frame reads
@@ -13,25 +12,15 @@
 import { clamp, clamp01 } from '@/lib/core/math';
 import { mulberry32 } from '@/lib/core/rng';
 
-type Kind = 'gate' | 'dust' | 'sky';
+type Kind = 'gate' | 'sky';
 
 interface Entry {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   kind: Kind;
   ink: string;
-  lit: string;
   /** Mirrors a gate's field, so neighbouring gates differ. */
   flip: number;
-  hubs: Hub[];
-  active: string | null;
-  cleanup: () => void;
-}
-
-interface Hub {
-  id: string;
-  x: number;
-  y: number;
 }
 
 const entries = new Map<HTMLCanvasElement, Entry>();
@@ -53,12 +42,6 @@ let gates = 0;
 let io: IntersectionObserver | undefined;
 let ro: ResizeObserver | undefined;
 let mo: MutationObserver | undefined;
-
-function hash(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
 
 function flying(): boolean {
   const html = document.documentElement;
@@ -202,74 +185,6 @@ function drawGate(e: Entry): void {
       ctx.rect(px[i] - size / 2, py[i] - size / 2, size, size);
     }
     ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-}
-
-// ── Dust: each hub's starburst on Explore's map, turning in depth ─────────────────────────────────────────────────
-
-const SPOKES = 30;
-
-function readHubs(e: Entry): void {
-  const map = e.canvas.parentElement;
-  if (!map) return;
-  const box = e.canvas.getBoundingClientRect();
-  e.hubs = [...map.querySelectorAll<HTMLElement>('.xi-hub__mark')].flatMap((mark) => {
-    const id = mark.closest<HTMLElement>('[data-hub]')?.dataset.hub;
-    const m = mark.getBoundingClientRect();
-    if (!id || m.width === 0) return [];
-    return [{ id, x: m.left + m.width / 2 - box.left, y: m.top + m.height / 2 - box.top }];
-  });
-}
-
-function drawDust(e: Entry): void {
-  const r = e.canvas.getBoundingClientRect();
-  if (!fit(e, r)) return;
-  if (e.hubs.length === 0) readHubs(e);
-  const tall = r.height > r.width;
-  const near = (r.width * (tall ? 70 : 34)) / 1000;
-  const far = (r.width * (tall ? 200 : 118)) / 1000;
-  const turn = flying() ? progress(r) * Math.PI * 1.6 : 0.6;
-  const tilt = 0.42;
-  const ct = Math.cos(tilt);
-  const st = Math.sin(tilt);
-  const persp = far * 4;
-  const ctx = e.ctx;
-  for (const [h, hub] of e.hubs.entries()) {
-    const lit = e.active === hub.id;
-    const dim = e.active !== null && !lit;
-    const rand = mulberry32(hash(hub.id));
-    const a0 = turn * (h % 2 ? -1 : 1) + h;
-    const ca = Math.cos(a0);
-    const sa = Math.sin(a0);
-    ctx.strokeStyle = lit ? e.lit : e.ink;
-    ctx.fillStyle = lit ? e.lit : e.ink;
-    ctx.lineWidth = 1;
-    for (let i = 0; i < SPOKES; i++) {
-      // A direction on the sphere and a radius, fixed per hub, then turned about the vertical axis and tilted.
-      const u = rand() * 2 - 1;
-      const t = rand() * Math.PI * 2;
-      const rad = near + rand() ** 0.7 * (far - near);
-      const q = Math.sqrt(1 - u * u);
-      let x = q * Math.cos(t) * rad;
-      const y0 = u * rad;
-      let z = q * Math.sin(t) * rad;
-      [x, z] = [x * ca + z * sa, z * ca - x * sa];
-      const y = y0 * ct - z * st;
-      z = y0 * st + z * ct;
-      const s = persp / (persp + z);
-      const depth = clamp01(0.5 - z / (2 * rad));
-      ctx.globalAlpha = (dim ? 0.3 : 1) * (lit ? 0.5 + depth * 0.5 : 0.15 + depth * 0.35);
-      ctx.beginPath();
-      ctx.moveTo(hub.x, hub.y);
-      ctx.lineTo(hub.x + x * s, hub.y + y * s);
-      ctx.stroke();
-      const dot = 1.2 + depth * 1.6 * s;
-      ctx.globalAlpha = (dim ? 0.3 : 1) * (0.4 + depth * 0.6);
-      ctx.beginPath();
-      ctx.arc(hub.x + x * s, hub.y + y * s, dot, 0, Math.PI * 2);
-      ctx.fill();
-    }
   }
   ctx.globalAlpha = 1;
 }
@@ -498,8 +413,7 @@ function drawLeaders(e: Entry, r: DOMRect): void {
 
 function draw(e: Entry): void {
   if (e.kind === 'gate') drawGate(e);
-  else if (e.kind === 'sky') drawSky(e);
-  else drawDust(e);
+  else drawSky(e);
 }
 
 function adapt(now: number): void {
@@ -530,7 +444,6 @@ function schedule(): void {
 
 function readInks(e: Entry): void {
   e.ink = getComputedStyle(e.canvas).color;
-  e.lit = e.canvas.parentElement ? getComputedStyle(e.canvas.parentElement).color : e.ink;
 }
 
 function start(): void {
@@ -543,13 +456,7 @@ function start(): void {
     }
     schedule();
   });
-  ro = new ResizeObserver((records) => {
-    for (const rec of records) {
-      const e = entries.get(rec.target as HTMLCanvasElement);
-      if (e) e.hubs = [];
-    }
-    schedule();
-  });
+  ro = new ResizeObserver(() => schedule());
   // A theme, an edition or the flyover switch changes the root's attributes: re-read the inks and redraw.
   mo = new MutationObserver(() => {
     for (const e of entries.values()) readInks(e);
@@ -571,33 +478,6 @@ function stop(): void {
   frame = 0;
 }
 
-/** Explore lights a hub's burst while its cluster or its index row is pointed at or focused, as the CSS lights its lines. */
-function follow(e: Entry): () => void {
-  const root = e.canvas.closest('.xi');
-  if (!root) return () => {};
-  const pick = (el: EventTarget | null) => {
-    const id =
-      el instanceof Element
-        ? (el.closest<HTMLElement>('a')?.closest<HTMLElement>('[data-hub]')?.dataset.hub ?? null)
-        : null;
-    if (id === e.active) return;
-    e.active = id;
-    draw(e);
-  };
-  const over = (ev: Event) => pick(ev.target);
-  const out = (ev: Event) => pick((ev as PointerEvent | FocusEvent).relatedTarget);
-  root.addEventListener('pointerover', over);
-  root.addEventListener('pointerout', out);
-  root.addEventListener('focusin', over);
-  root.addEventListener('focusout', out);
-  return () => {
-    root.removeEventListener('pointerover', over);
-    root.removeEventListener('pointerout', out);
-    root.removeEventListener('focusin', over);
-    root.removeEventListener('focusout', out);
-  };
-}
-
 export function register(canvas: HTMLCanvasElement, kind: Kind): () => void {
   const ctx = canvas.getContext('2d');
   if (!ctx || entries.has(canvas)) return () => {};
@@ -607,21 +487,15 @@ export function register(canvas: HTMLCanvasElement, kind: Kind): () => void {
     ctx,
     kind,
     ink: '',
-    lit: '',
     flip: gates++ % 2 ? -1 : 1,
-    hubs: [],
-    active: null,
-    cleanup: () => {},
   };
   readInks(e);
-  if (kind === 'dust') e.cleanup = follow(e);
   entries.set(canvas, e);
   io?.observe(canvas);
   ro?.observe(canvas);
-  // The page can drop its own fallback (Explore's SVG dust) once a canvas is drawing.
+  // The page can drop its own stand-in once a canvas is drawing (editions.css hides the sky's CSS tiles).
   canvas.parentElement?.setAttribute('data-fly-canvas-live', '');
   return () => {
-    e.cleanup();
     io?.unobserve(canvas);
     ro?.unobserve(canvas);
     visible.delete(e);

@@ -44,26 +44,43 @@
 }
 
 /* The page's name, across the top of the hero on a phone: display type sized to the column so the word fills about 95%
-   of it. Measured in the title's own font, every shipped Latin-script title is 3.16 to 3.30 em wide ("Explore",
-   "Entdecken", "Explorar", "Esplora"), so 29cqi; the Arabic page's font sets its word wider (24cqi fills 91%), Russian
-   narrower, and the CJK titles are two glyphs. */
+   of it. Measured in the title's own face (DM Sans 600 at -0.045em, and the OS face for other scripts), the shipped
+   titles run: "Explore" 3.30 em, "Explorar" (es, pt) 3.64, "Explorer" (fr) 3.65, "Обзор" 2.89, "استكشف" 3.90,
+   "एक्सप्लोर करें" 4.17 and "探索" 1.91. Each size assumes a little more than that (another platform's face), so 95cqi
+   over 3.3, 3.75, 3.0, 4.0, 4.5 and 2.0 em. The sizes are variables on the hero, read only here, so the wide layout's
+   own size below never competes with them. A title longer than the column still wraps (Hindi's is two words), and a
+   single word that cannot fit breaks rather than overflows. */
+@media (max-width: 1023.98px) {
+  .xi {
+    --xi-p: 29cqi;
+  }
+  .xi:is(:lang(es), :lang(pt), :lang(fr)) {
+    --xi-p: 25cqi;
+  }
+  .xi:lang(ru) {
+    --xi-p: 32cqi;
+  }
+  .xi:lang(ar) {
+    --xi-p: 24cqi;
+  }
+  .xi:lang(hi) {
+    --xi-p: 21cqi;
+    /* Devanagari's vowel signs sit above and below the line: room for them if the two words wrap. */
+    --xi-pl: 1.25;
+  }
+  .xi:is(:lang(ja), :lang(zh), :lang(ko)) {
+    --xi-p: 44cqi;
+  }
+}
 .xi-title {
   margin: 0;
-  font-size: min(29cqi, 300px);
+  font-size: min(var(--xi-p, 29cqi), 300px);
   font-weight: 600;
-  line-height: 0.95;
+  line-height: var(--xi-pl, 0.95);
   letter-spacing: -0.045em;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  text-wrap: balance;
   color: var(--ed-ink, var(--site-text));
-}
-.xi-title:lang(ar) {
-  font-size: min(24cqi, 300px);
-}
-.xi-title:lang(ru) {
-  font-size: min(32cqi, 300px);
-}
-.xi-title:is(:lang(ja), :lang(zh), :lang(ko)) {
-  font-size: min(44cqi, 300px);
 }
 /* The hero's line under the name, small and in mono like the edition's. */
 .xi-kicker {
@@ -434,10 +451,16 @@
    width is named physically): the map is what is left beside the name (its line box, 0.8 em, and 0.18 em on its right
    for the descenders, which hang that side in either direction), its line and the 188px column with their gaps (240px
    in all), and stands as tall as it is wide (the reference's panel is a little wider than tall; the column's index and
-   cards need the height). In DM Sans at 600 and -0.045em, "Explore" is 3.30 em and "Explorar" 3.64; a word of 3.45 em
-   fills 95% of that height, so f = 0.217 (W - 240px). Arabic's word is about 3.9 em and its glyphs stand taller, on a
-   1.2 em line box: f = 0.182 (W - 240px). The CJK titles are two square glyphs (1.9 em) on a 1 em line box:
-   f = 0.313 (W - 240px). The name and its line
+   cards need the height). With L the word's length in em (the phone's measures above, with the same margin) and lh its
+   line box, f = (0.95 / L) (W - 240px - (lh + 0.18) f), so f = k (W - 240px):
+     en      L 3.45 (Explore, 3.30)        lh 0.8   k 0.217
+     es pt fr L 3.75 (Explorar, 3.65)      lh 0.8   k 0.203
+     ru      L 3.0  (Обзор, 2.89)          lh 0.8   k 0.242
+     ar      L 4.0  (استكشف, 3.90)         lh 1.2   k 0.179  (taller glyphs)
+     hi      L 4.5  (एक्सप्लोर करें, 4.17)    lh 1.1   k 0.166  (vowel signs above and below)
+     ja zh ko L 2.0 (探索, 1.91)            lh 1     k 0.304
+   The hero is never shorter than the map's own height (W - 240px - the name's width), so a word no longer than its L
+   always fits. The name and its line
    take no part in the hero's height (`contain: size`, then stretched to the row), so a face that sets the word longer
    than measured is cut at the top rather than stretching the hero; the column can still make the hero taller than
    the map's own height, and the map then stretches with it (its SVG and links scale to its box). */
@@ -455,12 +478,22 @@
     overflow: clip;
     overflow-clip-margin: 8px;
   }
+  .xi:is(:lang(es), :lang(pt), :lang(fr)) {
+    --xi-f: calc(20.3cqw - 49px);
+  }
+  .xi:lang(ru) {
+    --xi-f: calc(24.2cqw - 58px);
+  }
   .xi:lang(ar) {
-    --xi-f: calc(18.2cqw - 44px);
+    --xi-f: calc(17.9cqw - 43px);
     --xi-lh: 1.2;
   }
+  .xi:lang(hi) {
+    --xi-f: calc(16.6cqw - 40px);
+    --xi-lh: 1.1;
+  }
   .xi:is(:lang(ja), :lang(zh), :lang(ko)) {
-    --xi-f: calc(31.3cqw - 75px);
+    --xi-f: calc(30.4cqw - 73px);
     --xi-lh: 1;
   }
   /* Both read up from the foot of the hero in every language (the word itself keeps its own direction); a word longer
@@ -482,6 +515,7 @@
     padding-right: calc(0.18 * var(--xi-f));
     font-size: var(--xi-f);
     line-height: var(--xi-lh);
+    white-space: nowrap;
   }
   .xi-kicker {
     grid-area: kicker;
