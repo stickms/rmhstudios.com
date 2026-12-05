@@ -3,9 +3,8 @@
  * link to its own page. Footage plays on hover in the home rail; here the
  * stills carry the panels so the grid stays quiet.
  */
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { COMPANY_LINE, Cta, PageHero, SectionRule } from './shared';
+import { Cta, PmcLink, PageHero, SectionRule } from './shared';
 import { useUmbrellas } from './capabilities';
 import { Rise } from './motion/Rise';
 import { Still } from './motion/Still';
@@ -28,7 +27,7 @@ export function CapabilitiesPage() {
           {umbrellas.map((u, i) => (
             <li key={u.id} className={`cap-panel${i === 0 ? ' cap-panel-lead' : ''}`}>
               <Rise>
-                <Link to={`/rmh-pmc/capabilities/${u.id}` as '/rmh-pmc'} className="cap-link">
+                <PmcLink to={`/rmh-pmc/capabilities/${u.id}`} className="cap-link">
                   <span className="cap-media">
                     <Still media={u.media} fill />
                     <span className="cap-dim" aria-hidden="true" />
@@ -39,7 +38,7 @@ export function CapabilitiesPage() {
                     <span className="t-lede cap-catch">{u.catchphrase}</span>
                     <span className="t-body cap-summary">{u.summary}</span>
                   </span>
-                </Link>
+                </PmcLink>
               </Rise>
             </li>
           ))}
@@ -47,7 +46,7 @@ export function CapabilitiesPage() {
       </section>
       <SectionRule />
       <section className="wrap sec cap-close">
-        <p className="t-section">{t('company-line', { defaultValue: COMPANY_LINE })}</p>
+        <p className="t-section">{t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}</p>
         <div>
           <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
         </div>

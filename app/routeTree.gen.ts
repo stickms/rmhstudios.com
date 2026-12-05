@@ -148,10 +148,11 @@ import { Route as RmhCapitalFirmRouteImport } from './routes/rmh-capital/firm'
 import { Route as RmhCapitalInsightsRouteImport } from './routes/rmh-capital/insights'
 import { Route as RmhInternalAffairsPageRouteImport } from './routes/rmh-internal-affairs.$page'
 import { Route as RmhPmcIndexRouteImport } from './routes/rmh-pmc/index'
-import { Route as RmhPmcCapabilitiesRouteImport } from './routes/rmh-pmc/capabilities'
+import { Route as RmhPmcCareersRouteImport } from './routes/rmh-pmc/careers'
 import { Route as RmhPmcCommandRouteImport } from './routes/rmh-pmc/command'
 import { Route as RmhPmcContactRouteImport } from './routes/rmh-pmc/contact'
 import { Route as RmhPmcIntelligenceRouteImport } from './routes/rmh-pmc/intelligence'
+import { Route as RmhPmcOperationsRouteImport } from './routes/rmh-pmc/operations'
 import { Route as RmhPmcOperatorsRouteImport } from './routes/rmh-pmc/operators'
 import { Route as RmhResearchIndexRouteImport } from './routes/rmh-research/index'
 import { Route as RmhResearchArchiveRouteImport } from './routes/rmh-research/archive'
@@ -378,6 +379,10 @@ import { Route as GamesMarketIndexRouteImport } from './routes/games/market.inde
 import { Route as GamesProfileIdRouteImport } from './routes/games/profile.$id'
 import { Route as GamesTradesIndexRouteImport } from './routes/games/trades.index'
 import { Route as LibraryAlbumsAlbumIdRouteImport } from './routes/library.albums.$albumId'
+import { Route as RmhPmcCapabilitiesIndexRouteImport } from './routes/rmh-pmc/capabilities/index'
+import { Route as RmhPmcCapabilitiesIdRouteImport } from './routes/rmh-pmc/capabilities/$id'
+import { Route as RmhPmcNewsroomIndexRouteImport } from './routes/rmh-pmc/newsroom/index'
+import { Route as RmhPmcNewsroomSlugRouteImport } from './routes/rmh-pmc/newsroom/$slug'
 import { Route as RmhResearchAuthorsIndexRouteImport } from './routes/rmh-research/authors/index'
 import { Route as RmhResearchAuthorsAuthorIdRouteImport } from './routes/rmh-research/authors/$authorId'
 import { Route as RmhResearchFieldsIndexRouteImport } from './routes/rmh-research/fields/index'
@@ -1192,9 +1197,9 @@ const RmhPmcIndexRoute = RmhPmcIndexRouteImport.update({
   path: '/',
   getParentRoute: () => RmhPmcRoute,
 } as any)
-const RmhPmcCapabilitiesRoute = RmhPmcCapabilitiesRouteImport.update({
-  id: '/capabilities',
-  path: '/capabilities',
+const RmhPmcCareersRoute = RmhPmcCareersRouteImport.update({
+  id: '/careers',
+  path: '/careers',
   getParentRoute: () => RmhPmcRoute,
 } as any)
 const RmhPmcCommandRoute = RmhPmcCommandRouteImport.update({
@@ -1210,6 +1215,11 @@ const RmhPmcContactRoute = RmhPmcContactRouteImport.update({
 const RmhPmcIntelligenceRoute = RmhPmcIntelligenceRouteImport.update({
   id: '/intelligence',
   path: '/intelligence',
+  getParentRoute: () => RmhPmcRoute,
+} as any)
+const RmhPmcOperationsRoute = RmhPmcOperationsRouteImport.update({
+  id: '/operations',
+  path: '/operations',
   getParentRoute: () => RmhPmcRoute,
 } as any)
 const RmhPmcOperatorsRoute = RmhPmcOperatorsRouteImport.update({
@@ -2354,6 +2364,26 @@ const LibraryAlbumsAlbumIdRoute = LibraryAlbumsAlbumIdRouteImport.update({
   path: '/library/albums/$albumId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RmhPmcCapabilitiesIndexRoute = RmhPmcCapabilitiesIndexRouteImport.update({
+  id: '/capabilities/',
+  path: '/capabilities/',
+  getParentRoute: () => RmhPmcRoute,
+} as any)
+const RmhPmcCapabilitiesIdRoute = RmhPmcCapabilitiesIdRouteImport.update({
+  id: '/capabilities/$id',
+  path: '/capabilities/$id',
+  getParentRoute: () => RmhPmcRoute,
+} as any)
+const RmhPmcNewsroomIndexRoute = RmhPmcNewsroomIndexRouteImport.update({
+  id: '/newsroom/',
+  path: '/newsroom/',
+  getParentRoute: () => RmhPmcRoute,
+} as any)
+const RmhPmcNewsroomSlugRoute = RmhPmcNewsroomSlugRouteImport.update({
+  id: '/newsroom/$slug',
+  path: '/newsroom/$slug',
+  getParentRoute: () => RmhPmcRoute,
+} as any)
 const RmhResearchAuthorsIndexRoute = RmhResearchAuthorsIndexRouteImport.update({
   id: '/authors/',
   path: '/authors/',
@@ -3104,10 +3134,11 @@ export interface FileRoutesByFullPath {
   '/rmh-capital/firm': typeof RmhCapitalFirmRoute
   '/rmh-capital/insights': typeof RmhCapitalInsightsRoute
   '/rmh-internal-affairs/$page': typeof RmhInternalAffairsPageRoute
-  '/rmh-pmc/capabilities': typeof RmhPmcCapabilitiesRoute
+  '/rmh-pmc/careers': typeof RmhPmcCareersRoute
   '/rmh-pmc/command': typeof RmhPmcCommandRoute
   '/rmh-pmc/contact': typeof RmhPmcContactRoute
   '/rmh-pmc/intelligence': typeof RmhPmcIntelligenceRoute
+  '/rmh-pmc/operations': typeof RmhPmcOperationsRoute
   '/rmh-pmc/operators': typeof RmhPmcOperatorsRoute
   '/rmh-research/archive': typeof RmhResearchArchiveRoute
   '/rmh-research/psychology': typeof RmhResearchPsychologyRoute
@@ -3311,6 +3342,8 @@ export interface FileRoutesByFullPath {
   '/games/groups/$slug': typeof GamesGroupsSlugRoute
   '/games/profile/$id': typeof GamesProfileIdRoute
   '/library/albums/$albumId': typeof LibraryAlbumsAlbumIdRoute
+  '/rmh-pmc/capabilities/$id': typeof RmhPmcCapabilitiesIdRoute
+  '/rmh-pmc/newsroom/$slug': typeof RmhPmcNewsroomSlugRoute
   '/rmh-research/authors/$authorId': typeof RmhResearchAuthorsAuthorIdRoute
   '/rmh-research/fields/$fieldId': typeof RmhResearchFieldsFieldIdRoute
   '/rmh-research/paper/$paperId': typeof RmhResearchPaperPaperIdRoute
@@ -3365,6 +3398,8 @@ export interface FileRoutesByFullPath {
   '/games/': typeof GamesLibraryIndexRoute
   '/games/market/': typeof GamesMarketIndexRoute
   '/games/trades/': typeof GamesTradesIndexRoute
+  '/rmh-pmc/capabilities/': typeof RmhPmcCapabilitiesIndexRoute
+  '/rmh-pmc/newsroom/': typeof RmhPmcNewsroomIndexRoute
   '/rmh-research/authors/': typeof RmhResearchAuthorsIndexRoute
   '/rmh-research/fields/': typeof RmhResearchFieldsIndexRoute
   '/rmhbox/minigames/': typeof RmhboxMinigamesIndexRoute
@@ -3565,10 +3600,11 @@ export interface FileRoutesByTo {
   '/rmh-capital/firm': typeof RmhCapitalFirmRoute
   '/rmh-capital/insights': typeof RmhCapitalInsightsRoute
   '/rmh-internal-affairs/$page': typeof RmhInternalAffairsPageRoute
-  '/rmh-pmc/capabilities': typeof RmhPmcCapabilitiesRoute
+  '/rmh-pmc/careers': typeof RmhPmcCareersRoute
   '/rmh-pmc/command': typeof RmhPmcCommandRoute
   '/rmh-pmc/contact': typeof RmhPmcContactRoute
   '/rmh-pmc/intelligence': typeof RmhPmcIntelligenceRoute
+  '/rmh-pmc/operations': typeof RmhPmcOperationsRoute
   '/rmh-pmc/operators': typeof RmhPmcOperatorsRoute
   '/rmh-research/archive': typeof RmhResearchArchiveRoute
   '/rmh-research/psychology': typeof RmhResearchPsychologyRoute
@@ -3772,6 +3808,8 @@ export interface FileRoutesByTo {
   '/games/groups/$slug': typeof GamesGroupsSlugRoute
   '/games/profile/$id': typeof GamesProfileIdRoute
   '/library/albums/$albumId': typeof LibraryAlbumsAlbumIdRoute
+  '/rmh-pmc/capabilities/$id': typeof RmhPmcCapabilitiesIdRoute
+  '/rmh-pmc/newsroom/$slug': typeof RmhPmcNewsroomSlugRoute
   '/rmh-research/authors/$authorId': typeof RmhResearchAuthorsAuthorIdRoute
   '/rmh-research/fields/$fieldId': typeof RmhResearchFieldsFieldIdRoute
   '/rmh-research/paper/$paperId': typeof RmhResearchPaperPaperIdRoute
@@ -3825,6 +3863,8 @@ export interface FileRoutesByTo {
   '/altair/multiplayer': typeof AltairMultiplayerIndexRoute
   '/games/market': typeof GamesMarketIndexRoute
   '/games/trades': typeof GamesTradesIndexRoute
+  '/rmh-pmc/capabilities': typeof RmhPmcCapabilitiesIndexRoute
+  '/rmh-pmc/newsroom': typeof RmhPmcNewsroomIndexRoute
   '/rmh-research/authors': typeof RmhResearchAuthorsIndexRoute
   '/rmh-research/fields': typeof RmhResearchFieldsIndexRoute
   '/rmhbox/minigames': typeof RmhboxMinigamesIndexRoute
@@ -4053,10 +4093,11 @@ export interface FileRoutesById {
   '/rmh-capital/firm': typeof RmhCapitalFirmRoute
   '/rmh-capital/insights': typeof RmhCapitalInsightsRoute
   '/rmh-internal-affairs/$page': typeof RmhInternalAffairsPageRoute
-  '/rmh-pmc/capabilities': typeof RmhPmcCapabilitiesRoute
+  '/rmh-pmc/careers': typeof RmhPmcCareersRoute
   '/rmh-pmc/command': typeof RmhPmcCommandRoute
   '/rmh-pmc/contact': typeof RmhPmcContactRoute
   '/rmh-pmc/intelligence': typeof RmhPmcIntelligenceRoute
+  '/rmh-pmc/operations': typeof RmhPmcOperationsRoute
   '/rmh-pmc/operators': typeof RmhPmcOperatorsRoute
   '/rmh-research/archive': typeof RmhResearchArchiveRoute
   '/rmh-research/psychology': typeof RmhResearchPsychologyRoute
@@ -4261,6 +4302,8 @@ export interface FileRoutesById {
   '/games/groups/$slug': typeof GamesGroupsSlugRoute
   '/games/profile/$id': typeof GamesProfileIdRoute
   '/library/albums/$albumId': typeof LibraryAlbumsAlbumIdRoute
+  '/rmh-pmc/capabilities/$id': typeof RmhPmcCapabilitiesIdRoute
+  '/rmh-pmc/newsroom/$slug': typeof RmhPmcNewsroomSlugRoute
   '/rmh-research/authors/$authorId': typeof RmhResearchAuthorsAuthorIdRoute
   '/rmh-research/fields/$fieldId': typeof RmhResearchFieldsFieldIdRoute
   '/rmh-research/paper/$paperId': typeof RmhResearchPaperPaperIdRoute
@@ -4315,6 +4358,8 @@ export interface FileRoutesById {
   '/games/_library/': typeof GamesLibraryIndexRoute
   '/games/market/': typeof GamesMarketIndexRoute
   '/games/trades/': typeof GamesTradesIndexRoute
+  '/rmh-pmc/capabilities/': typeof RmhPmcCapabilitiesIndexRoute
+  '/rmh-pmc/newsroom/': typeof RmhPmcNewsroomIndexRoute
   '/rmh-research/authors/': typeof RmhResearchAuthorsIndexRoute
   '/rmh-research/fields/': typeof RmhResearchFieldsIndexRoute
   '/rmhbox/minigames/': typeof RmhboxMinigamesIndexRoute
@@ -4543,10 +4588,11 @@ export interface FileRouteTypes {
     | '/rmh-capital/firm'
     | '/rmh-capital/insights'
     | '/rmh-internal-affairs/$page'
-    | '/rmh-pmc/capabilities'
+    | '/rmh-pmc/careers'
     | '/rmh-pmc/command'
     | '/rmh-pmc/contact'
     | '/rmh-pmc/intelligence'
+    | '/rmh-pmc/operations'
     | '/rmh-pmc/operators'
     | '/rmh-research/archive'
     | '/rmh-research/psychology'
@@ -4750,6 +4796,8 @@ export interface FileRouteTypes {
     | '/games/groups/$slug'
     | '/games/profile/$id'
     | '/library/albums/$albumId'
+    | '/rmh-pmc/capabilities/$id'
+    | '/rmh-pmc/newsroom/$slug'
     | '/rmh-research/authors/$authorId'
     | '/rmh-research/fields/$fieldId'
     | '/rmh-research/paper/$paperId'
@@ -4804,6 +4852,8 @@ export interface FileRouteTypes {
     | '/games/'
     | '/games/market/'
     | '/games/trades/'
+    | '/rmh-pmc/capabilities/'
+    | '/rmh-pmc/newsroom/'
     | '/rmh-research/authors/'
     | '/rmh-research/fields/'
     | '/rmhbox/minigames/'
@@ -5004,10 +5054,11 @@ export interface FileRouteTypes {
     | '/rmh-capital/firm'
     | '/rmh-capital/insights'
     | '/rmh-internal-affairs/$page'
-    | '/rmh-pmc/capabilities'
+    | '/rmh-pmc/careers'
     | '/rmh-pmc/command'
     | '/rmh-pmc/contact'
     | '/rmh-pmc/intelligence'
+    | '/rmh-pmc/operations'
     | '/rmh-pmc/operators'
     | '/rmh-research/archive'
     | '/rmh-research/psychology'
@@ -5211,6 +5262,8 @@ export interface FileRouteTypes {
     | '/games/groups/$slug'
     | '/games/profile/$id'
     | '/library/albums/$albumId'
+    | '/rmh-pmc/capabilities/$id'
+    | '/rmh-pmc/newsroom/$slug'
     | '/rmh-research/authors/$authorId'
     | '/rmh-research/fields/$fieldId'
     | '/rmh-research/paper/$paperId'
@@ -5264,6 +5317,8 @@ export interface FileRouteTypes {
     | '/altair/multiplayer'
     | '/games/market'
     | '/games/trades'
+    | '/rmh-pmc/capabilities'
+    | '/rmh-pmc/newsroom'
     | '/rmh-research/authors'
     | '/rmh-research/fields'
     | '/rmhbox/minigames'
@@ -5491,10 +5546,11 @@ export interface FileRouteTypes {
     | '/rmh-capital/firm'
     | '/rmh-capital/insights'
     | '/rmh-internal-affairs/$page'
-    | '/rmh-pmc/capabilities'
+    | '/rmh-pmc/careers'
     | '/rmh-pmc/command'
     | '/rmh-pmc/contact'
     | '/rmh-pmc/intelligence'
+    | '/rmh-pmc/operations'
     | '/rmh-pmc/operators'
     | '/rmh-research/archive'
     | '/rmh-research/psychology'
@@ -5699,6 +5755,8 @@ export interface FileRouteTypes {
     | '/games/groups/$slug'
     | '/games/profile/$id'
     | '/library/albums/$albumId'
+    | '/rmh-pmc/capabilities/$id'
+    | '/rmh-pmc/newsroom/$slug'
     | '/rmh-research/authors/$authorId'
     | '/rmh-research/fields/$fieldId'
     | '/rmh-research/paper/$paperId'
@@ -5753,6 +5811,8 @@ export interface FileRouteTypes {
     | '/games/_library/'
     | '/games/market/'
     | '/games/trades/'
+    | '/rmh-pmc/capabilities/'
+    | '/rmh-pmc/newsroom/'
     | '/rmh-research/authors/'
     | '/rmh-research/fields/'
     | '/rmhbox/minigames/'
@@ -7007,11 +7067,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RmhPmcIndexRouteImport
       parentRoute: typeof RmhPmcRoute
     }
-    '/rmh-pmc/capabilities': {
-      id: '/rmh-pmc/capabilities'
-      path: '/capabilities'
-      fullPath: '/rmh-pmc/capabilities'
-      preLoaderRoute: typeof RmhPmcCapabilitiesRouteImport
+    '/rmh-pmc/careers': {
+      id: '/rmh-pmc/careers'
+      path: '/careers'
+      fullPath: '/rmh-pmc/careers'
+      preLoaderRoute: typeof RmhPmcCareersRouteImport
       parentRoute: typeof RmhPmcRoute
     }
     '/rmh-pmc/command': {
@@ -7033,6 +7093,13 @@ declare module '@tanstack/react-router' {
       path: '/intelligence'
       fullPath: '/rmh-pmc/intelligence'
       preLoaderRoute: typeof RmhPmcIntelligenceRouteImport
+      parentRoute: typeof RmhPmcRoute
+    }
+    '/rmh-pmc/operations': {
+      id: '/rmh-pmc/operations'
+      path: '/operations'
+      fullPath: '/rmh-pmc/operations'
+      preLoaderRoute: typeof RmhPmcOperationsRouteImport
       parentRoute: typeof RmhPmcRoute
     }
     '/rmh-pmc/operators': {
@@ -8617,6 +8684,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LibraryAlbumsAlbumIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rmh-pmc/capabilities/': {
+      id: '/rmh-pmc/capabilities/'
+      path: '/capabilities'
+      fullPath: '/rmh-pmc/capabilities/'
+      preLoaderRoute: typeof RmhPmcCapabilitiesIndexRouteImport
+      parentRoute: typeof RmhPmcRoute
+    }
+    '/rmh-pmc/capabilities/$id': {
+      id: '/rmh-pmc/capabilities/$id'
+      path: '/capabilities/$id'
+      fullPath: '/rmh-pmc/capabilities/$id'
+      preLoaderRoute: typeof RmhPmcCapabilitiesIdRouteImport
+      parentRoute: typeof RmhPmcRoute
+    }
+    '/rmh-pmc/newsroom/': {
+      id: '/rmh-pmc/newsroom/'
+      path: '/newsroom'
+      fullPath: '/rmh-pmc/newsroom/'
+      preLoaderRoute: typeof RmhPmcNewsroomIndexRouteImport
+      parentRoute: typeof RmhPmcRoute
+    }
+    '/rmh-pmc/newsroom/$slug': {
+      id: '/rmh-pmc/newsroom/$slug'
+      path: '/newsroom/$slug'
+      fullPath: '/rmh-pmc/newsroom/$slug'
+      preLoaderRoute: typeof RmhPmcNewsroomSlugRouteImport
+      parentRoute: typeof RmhPmcRoute
+    }
     '/rmh-research/authors/': {
       id: '/rmh-research/authors/'
       path: '/authors'
@@ -10020,21 +10115,31 @@ const RmhInternalAffairsRouteWithChildren =
   RmhInternalAffairsRoute._addFileChildren(RmhInternalAffairsRouteChildren)
 
 interface RmhPmcRouteChildren {
-  RmhPmcCapabilitiesRoute: typeof RmhPmcCapabilitiesRoute
+  RmhPmcCareersRoute: typeof RmhPmcCareersRoute
   RmhPmcCommandRoute: typeof RmhPmcCommandRoute
   RmhPmcContactRoute: typeof RmhPmcContactRoute
   RmhPmcIntelligenceRoute: typeof RmhPmcIntelligenceRoute
+  RmhPmcOperationsRoute: typeof RmhPmcOperationsRoute
   RmhPmcOperatorsRoute: typeof RmhPmcOperatorsRoute
   RmhPmcIndexRoute: typeof RmhPmcIndexRoute
+  RmhPmcCapabilitiesIdRoute: typeof RmhPmcCapabilitiesIdRoute
+  RmhPmcNewsroomSlugRoute: typeof RmhPmcNewsroomSlugRoute
+  RmhPmcCapabilitiesIndexRoute: typeof RmhPmcCapabilitiesIndexRoute
+  RmhPmcNewsroomIndexRoute: typeof RmhPmcNewsroomIndexRoute
 }
 
 const RmhPmcRouteChildren: RmhPmcRouteChildren = {
-  RmhPmcCapabilitiesRoute: RmhPmcCapabilitiesRoute,
+  RmhPmcCareersRoute: RmhPmcCareersRoute,
   RmhPmcCommandRoute: RmhPmcCommandRoute,
   RmhPmcContactRoute: RmhPmcContactRoute,
   RmhPmcIntelligenceRoute: RmhPmcIntelligenceRoute,
+  RmhPmcOperationsRoute: RmhPmcOperationsRoute,
   RmhPmcOperatorsRoute: RmhPmcOperatorsRoute,
   RmhPmcIndexRoute: RmhPmcIndexRoute,
+  RmhPmcCapabilitiesIdRoute: RmhPmcCapabilitiesIdRoute,
+  RmhPmcNewsroomSlugRoute: RmhPmcNewsroomSlugRoute,
+  RmhPmcCapabilitiesIndexRoute: RmhPmcCapabilitiesIndexRoute,
+  RmhPmcNewsroomIndexRoute: RmhPmcNewsroomIndexRoute,
 }
 
 const RmhPmcRouteWithChildren =

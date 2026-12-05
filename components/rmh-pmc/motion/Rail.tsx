@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { Link } from '@tanstack/react-router';
+import { PmcLink } from '../shared';
+import type { PmcTo } from '../shared';
 import { useTranslation } from 'react-i18next';
 import { MEDIA } from '../media';
 import type { PmcMediaId } from '../media';
 import { hasFinePointer } from './prefers';
 
 export interface RailItem {
-  href: string;
+  href: PmcTo;
   media: PmcMediaId;
   title: string;
   line: string;
@@ -21,9 +22,8 @@ function RailPanel({ item }: { item: RailItem }) {
   };
   const stop = () => vid.current?.pause();
   return (
-    <Link
-      // Routes under /rmh-pmc/* are added by later tasks; the tree is regenerated then.
-      to={item.href as '/rmh-pmc'}
+    <PmcLink
+      to={item.href}
       className="rail-panel"
       onPointerEnter={play}
       onPointerLeave={stop}
@@ -50,7 +50,7 @@ function RailPanel({ item }: { item: RailItem }) {
         <span className="t-heading">{item.title}</span>
         <span className="t-body">{item.line}</span>
       </span>
-    </Link>
+    </PmcLink>
   );
 }
 

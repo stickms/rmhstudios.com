@@ -8,7 +8,7 @@
  * Everything here renders complete in server HTML; scripts only add behaviour.
  */
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { cssVars } from '@/components/shared/scroll-scene';
@@ -23,16 +23,39 @@ export { cssVars };
 export const COMPANY_LINE = 'Peace through lethality. Order through strength. RMH PMC.';
 
 /**
- * Routes under /rmh-pmc/* arrive with the later tasks, so the generated route
- * tree does not know them all yet. One cast, here, instead of one per link.
+ * Every path a PMC link may point at. The two dynamic families are template
+ * types; `PmcLink` resolves them to the typed `$id` / `$slug` routes, so there
+ * is one place that knows the route params and no cast.
  */
-export type PmcTo = string;
-const asTo = (to: PmcTo) => to as '/rmh-pmc';
+export type PmcStaticTo =
+  | '/rmh-pmc'
+  | '/rmh-pmc/capabilities'
+  | '/rmh-pmc/operations'
+  | '/rmh-pmc/newsroom'
+  | '/rmh-pmc/careers'
+  | '/rmh-pmc/command'
+  | '/rmh-pmc/contact';
+export type PmcTo = PmcStaticTo | `/rmh-pmc/capabilities/${string}` | `/rmh-pmc/newsroom/${string}`;
+
+type PmcLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
+  to: PmcTo;
+  search?: Record<string, string>;
+};
+
+/** A `Link` for any `PmcTo`; dynamic paths become the matching `$param` route. */
+export function PmcLink({ to, search, ...rest }: PmcLinkProps) {
+  const cap = /^\/rmh-pmc\/capabilities\/([^/]+)$/.exec(to);
+  if (cap) return <Link to="/rmh-pmc/capabilities/$id" params={{ id: cap[1]! }} {...rest} />;
+  const art = /^\/rmh-pmc\/newsroom\/([^/]+)$/.exec(to);
+  if (art) return <Link to="/rmh-pmc/newsroom/$slug" params={{ slug: art[1]! }} {...rest} />;
+  if (to === '/rmh-pmc/contact') return <Link to="/rmh-pmc/contact" search={search as { type?: string }} {...rest} />;
+  return <Link to={to as PmcStaticTo} {...rest} />;
+}
 
 /** The five capability umbrellas, in brief order: derived from capabilities.ts, the one list. */
 export const UMBRELLAS = UMBRELLA_IDS.map((id) => ({ id, key: UMBRELLA_NAMES[id].key, label: UMBRELLA_NAMES[id].name }));
 
-function useNavItems() {
+function useNavItems(): { to: PmcStaticTo; label: string }[] {
   const { t } = useTranslation('c-rmh-pmc');
   return [
     { to: '/rmh-pmc/capabilities', label: t('nav-capabilities', { defaultValue: 'Capabilities' }) },
@@ -64,9 +87,9 @@ export function Cta({
   onClick?: () => void;
 }) {
   return (
-    <Link to={asTo(to)} search={search as never} className={`cta cta-${variant}`} onClick={onClick}>
+    <PmcLink to={to} search={search} className={`cta cta-${variant}`} onClick={onClick}>
       {children}
-    </Link>
+    </PmcLink>
   );
 }
 
@@ -153,11 +176,11 @@ export function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => v
     <div id="pmc-menu" className="menu" data-open={open ? 'true' : 'false'} hidden={!open}>
       <nav className="menu-inner wrap" aria-label={t('nav-menu-label', { defaultValue: 'Menu' })}>
         {items.map((item) => (
-          <Link key={item.to} to={asTo(item.to)} className="t-display menu-link" aria-current={isCurrent(pathname, item.to)} onClick={onClose}>
+          <Link key={item.to} to={item.to} className="t-display menu-link" aria-current={isCurrent(pathname, item.to)} onClick={onClose}>
             {item.label}
           </Link>
         ))}
-        <Link to={asTo('/rmh-pmc/contact')} className="t-heading menu-link menu-contact" onClick={onClose}>
+        <Link to="/rmh-pmc/contact" className="t-heading menu-link menu-contact" onClick={onClose}>
           {t('request-briefing', { defaultValue: 'Request a briefing' })}
         </Link>
       </nav>
@@ -199,18 +222,18 @@ export function Nav() {
     <>
       <header className="nav" data-solid={solid || open ? 'true' : 'false'} data-hidden={hidden && !open ? 'true' : 'false'}>
         <div className="nav-inner">
-          <Link className="nav-brand t-heading" to={asTo('/rmh-pmc')} aria-label={t('rmh-pmc-home', { defaultValue: 'RMH PMC home' })}>
+          <Link className="nav-brand t-heading" to="/rmh-pmc" aria-label={t('rmh-pmc-home', { defaultValue: 'RMH PMC home' })}>
             {t('brand-name', { defaultValue: 'RMH PMC' })}
           </Link>
           <nav className="nav-links" aria-label={t('nav-primary-label', { defaultValue: 'Primary' })}>
             {items.map((item) => (
-              <Link key={item.to} to={asTo(item.to)} className="link-draw" aria-current={isCurrent(pathname, item.to)}>
+              <Link key={item.to} to={item.to} className="link-draw" aria-current={isCurrent(pathname, item.to)}>
                 {item.label}
               </Link>
             ))}
           </nav>
           <div className="nav-right">
-            <Link className="cta cta-line nav-cta" to={asTo('/rmh-pmc/contact')}>
+            <Link className="cta cta-line nav-cta" to="/rmh-pmc/contact">
               {t('request-briefing', { defaultValue: 'Request a briefing' })}
             </Link>
             <button
@@ -238,24 +261,24 @@ export function Footer() {
     <footer className="footer">
       <div className="wrap">
         <p className="t-display footer-line">
-          {t('company-line', { defaultValue: COMPANY_LINE })}
+          {t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}
         </p>
         <div className="footer-cols">
           <div className="footer-col">
             <h2 className="t-small footer-h">{t('footer-capabilities-heading', { defaultValue: 'Capabilities' })}</h2>
             {UMBRELLAS.map((u) => (
-              <Link key={u.id} to={asTo(`/rmh-pmc/capabilities/${u.id}`)} className="link-draw">
+              <PmcLink key={u.id} to={`/rmh-pmc/capabilities/${u.id}`} className="link-draw">
                 {t(u.key, { defaultValue: u.label })}
-              </Link>
+              </PmcLink>
             ))}
           </div>
           <div className="footer-col">
             <h2 className="t-small footer-h">{t('footer-company-heading', { defaultValue: 'Company' })}</h2>
-            <Link to={asTo('/rmh-pmc/operations')} className="link-draw">{t('footer-operations', { defaultValue: 'Operations' })}</Link>
-            <Link to={asTo('/rmh-pmc/newsroom')} className="link-draw">{t('footer-newsroom', { defaultValue: 'Newsroom' })}</Link>
-            <Link to={asTo('/rmh-pmc/careers')} className="link-draw">{t('footer-careers', { defaultValue: 'Careers' })}</Link>
-            <Link to={asTo('/rmh-pmc/command')} className="link-draw">{t('footer-command', { defaultValue: 'Command' })}</Link>
-            <Link to={asTo('/rmh-pmc/contact')} className="link-draw">{t('footer-contact', { defaultValue: 'Contact' })}</Link>
+            <Link to="/rmh-pmc/operations" className="link-draw">{t('footer-operations', { defaultValue: 'Operations' })}</Link>
+            <Link to="/rmh-pmc/newsroom" className="link-draw">{t('footer-newsroom', { defaultValue: 'Newsroom' })}</Link>
+            <Link to="/rmh-pmc/careers" className="link-draw">{t('footer-careers', { defaultValue: 'Careers' })}</Link>
+            <Link to="/rmh-pmc/command" className="link-draw">{t('footer-command', { defaultValue: 'Command' })}</Link>
+            <Link to="/rmh-pmc/contact" className="link-draw">{t('footer-contact', { defaultValue: 'Contact' })}</Link>
           </div>
         </div>
         <div className="footer-bottom">

@@ -9,8 +9,8 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ to, children, className }: { to: string; children?: unknown; className?: string }) =>
-    createElement('a', { href: to, className }, children as never),
+  Link: ({ to, params, children, className }: { to: string; params?: Record<string, string>; children?: unknown; className?: string }) =>
+    createElement('a', { href: to.replace(/\$(\w+)/g, (_, k: string) => params?.[k] ?? ''), className }, children as never),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/rmh-pmc' } }),
   notFound: () => new Error('notFound'),
   createServerFn: () => ({ validator: () => ({ handler: () => () => undefined }), handler: () => () => undefined }),

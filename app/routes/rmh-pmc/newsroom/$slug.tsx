@@ -14,8 +14,9 @@ export const Route = createFileRoute('/rmh-pmc/newsroom/$slug')({
       meta: buildMeta({
         title: `${title} — RMH PMC`,
         description,
-        // The article's canonical lives on /blog so the two URLs are not duplicate content.
-        path: `/blog/${params.slug}`,
+        // og:url is the page the reader is on; the canonical link below points at /blog
+        // so the two URLs are not duplicate content.
+        path: `/rmh-pmc/newsroom/${params.slug}`,
         image: image || ogCardPath('blog', params.slug),
         imageAlt: image ? title : `${title}, a statement from RMH PMC.`,
         imageSize: image ? null : undefined,

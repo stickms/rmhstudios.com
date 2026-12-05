@@ -155,7 +155,7 @@ export function ContactPage({ initialType }: { initialType?: string }) {
             </p>
             <p className="t-small">
               {t('form-existing-contact-v2', { defaultValue: 'Already in contact with a desk? Continue through your assigned liaison.' })}{' '}
-              <Link className="link-draw" to={'/rmh-pmc/capabilities' as '/rmh-pmc'}>
+              <Link className="link-draw" to="/rmh-pmc/capabilities">
                 {t('review-capabilities', { defaultValue: 'Review capabilities' })}
               </Link>
             </p>

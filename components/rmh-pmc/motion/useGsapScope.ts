@@ -1,7 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { gsap, ScrollTrigger } from './gsap';
 import { prefersReducedMotion } from './prefers';
+
+/**
+ * Layout effect on the client so start states (redaction bars, Rise offsets)
+ * apply before first paint and nothing flashes; plain effect on the server,
+ * where React warns about layout effects and nothing runs anyway.
+ */
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export interface GsapScopeContext {
   gsap: typeof gsap;
@@ -21,11 +28,10 @@ export function useGsapScope<T extends HTMLElement = HTMLElement>(
   deps: unknown[] = [],
 ): RefObject<T | null> {
   const ref = useRef<T>(null);
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
     const reduced = prefersReducedMotion();
     const ctx = gsap.context(() => setup({ gsap, ScrollTrigger, reduced }), ref.current ?? undefined);
     return () => ctx.revert();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return ref;
 }

@@ -223,6 +223,16 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Not-found branch of a news article.',
   },
+  '/rmh-pmc/capabilities/$id': {
+    path: '/rmh-pmc/capabilities/special-operations',
+    fidelity: 'full',
+    why: 'The five umbrellas are checked-in data (components/rmh-pmc/capabilities.ts), so the real page renders with no database.',
+  },
+  '/rmh-pmc/newsroom/$slug': {
+    path: '/rmh-pmc/newsroom/fouc-audit-no-such-statement',
+    fidelity: 'shell',
+    why: 'Not-found branch of a newsroom statement; a real one needs a seeded rmh-pmc blog post.',
+  },
   '/news/stories/$slug': {
     path: '/news/stories/fouc-audit-no-such-story',
     fidelity: 'shell',

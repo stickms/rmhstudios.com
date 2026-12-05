@@ -5,7 +5,7 @@
 import { useTranslation } from 'react-i18next';
 import type { PmcPostSummary } from '@/lib/rmh-pmc/newsroom';
 import { PageHero } from './shared';
-import { NewsroomList } from './NewsroomRow';
+import { NewsroomList } from './NewsroomList';
 import { Still } from './motion/Still';
 
 export function NewsroomPage({ posts }: { posts: PmcPostSummary[] }) {

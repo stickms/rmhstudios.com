@@ -4,10 +4,9 @@
  * with its own media, a still strip (Special Operations: the dark SWAT
  * stills), the company line, and a way out.
  */
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { COMPANY_LINE, Cta, PageHero, SectionRule } from './shared';
-import { UMBRELLA_IDS, useUmbrellas } from './capabilities';
+import { Cta, PmcLink, PageHero, SectionRule } from './shared';
+import { useUmbrellas } from './capabilities';
 import type { UmbrellaId } from './capabilities';
 import type { PmcMediaId } from './media';
 import { PinnedSteps } from './motion/PinnedSteps';
@@ -59,7 +58,7 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
         ))}
       </section>
       <section className="wrap sec umb-close">
-        <p className="t-section">{t('company-line', { defaultValue: COMPANY_LINE })}</p>
+        <p className="t-section">{t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}</p>
         <div>
           <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
         </div>
@@ -70,9 +69,9 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
         <ul className="umb-others-list">
           {others.map((u) => (
             <li key={u.id}>
-              <Link to={`/rmh-pmc/capabilities/${u.id}` as '/rmh-pmc'} className="t-heading link-draw">
+              <PmcLink to={`/rmh-pmc/capabilities/${u.id}`} className="t-heading link-draw">
                 {u.name}
-              </Link>
+              </PmcLink>
             </li>
           ))}
         </ul>
@@ -81,5 +80,4 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
   );
 }
 
-export { UMBRELLA_IDS };
 export default UmbrellaPage;

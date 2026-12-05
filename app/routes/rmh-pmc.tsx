@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
 import RmhPmcLayout from '@/components/rmh-pmc/Layout';
-import '@fontsource-variable/archivo/wdth.css';
 import rmhPmcCss from '@/components/rmh-pmc/rmh-pmc.css?url';
 
 // Archivo (variable, width axis) sets the whole microsite, which is dark only

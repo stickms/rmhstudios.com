@@ -27,8 +27,12 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ to, children, className, ...rest }: { to: string; children?: unknown; className?: string }) =>
-    createElement('a', { href: to, className, 'aria-current': (rest as Record<string, string>)['aria-current'] }, children as never),
+  Link: ({ to, params, children, className, ...rest }: { to: string; params?: Record<string, string>; children?: unknown; className?: string }) =>
+    createElement(
+      'a',
+      { href: to.replace(/\$(\w+)/g, (_, k: string) => params?.[k] ?? ''), className, 'aria-current': (rest as Record<string, string>)['aria-current'] },
+      children as never,
+    ),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/rmh-pmc' } }),
   Outlet: () => null,
 }));

@@ -19,7 +19,7 @@ export function RedactReveal({
   className?: string;
 }) {
   const lines = text.split('\n');
-  const ref = useGsapScope<HTMLElement>(({ gsap, ScrollTrigger, reduced }) => {
+  const ref = useGsapScope<HTMLElement>(({ gsap, reduced }) => {
     const root = ref.current;
     if (!root || reduced) return;
     const els = Array.from(root.querySelectorAll<HTMLElement>('.rx-line'));

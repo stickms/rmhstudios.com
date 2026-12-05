@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import type { PmcPostSummary } from '@/lib/rmh-pmc/newsroom';
 import { useUmbrellas } from './capabilities';
 import { Cta, SectionRule } from './shared';
-import { NewsroomList } from './NewsroomRow';
+import { NewsroomList } from './NewsroomList';
 import { BackgroundVideo } from './motion/BackgroundVideo';
 import { Counter } from './motion/Counter';
 import { Rail } from './motion/Rail';
@@ -98,7 +98,7 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
             <h2 className="t-section">{t('home-caps-title', { defaultValue: 'Capabilities' })}</h2>
           </Rise>
           <Rise>
-            <Link to={'/rmh-pmc/capabilities' as '/rmh-pmc'} className="link-draw t-body">
+            <Link to="/rmh-pmc/capabilities" className="link-draw t-body">
               {t('home-caps-all', { defaultValue: 'All capabilities' })}
             </Link>
           </Rise>
@@ -157,7 +157,7 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
           <h2 className="t-section">{t('home-news-title', { defaultValue: 'Newsroom' })}</h2>
         </Rise>
         <NewsroomList posts={posts} />
-        <Link to={'/rmh-pmc/newsroom' as '/rmh-pmc'} className="link-draw t-body home-news-all">
+        <Link to="/rmh-pmc/newsroom" className="link-draw t-body home-news-all">
           {t('home-news-all', { defaultValue: 'All statements' })}
         </Link>
       </section>
