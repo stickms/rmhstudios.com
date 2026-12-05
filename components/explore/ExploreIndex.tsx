@@ -7,8 +7,8 @@
  * trending tags, books, writing and the posts people are talking about.
  *
  * The server lays the graph out (`lib/explore-index.ts`), so this is markup and links only: no state and no effect. The
- * panel holds an empty canvas (`data-xw-canvas="hero"`) for the web to be drawn on over the SVG; until something draws
- * it, and always without script, the SVG is the web. Pointing at or focusing a hub, a leaf or an index row lights its cluster and dims the
+ * panel's canvas (`data-xw-canvas="hero"`) is drawn by a ref callback whose stage loads off the critical path
+ * (`./web`); until it has drawn, and always without script, the SVG is the web. Pointing at or focusing a hub, a leaf or an index row lights its cluster and dims the
  * rest, all in CSS. Every node is a real link in reading order (a hub, then its leaves), so the keyboard and a screen
  * reader get the same index as a list.
  */
@@ -29,6 +29,7 @@ import {
   type IndexHub,
   type Point,
 } from '@/lib/explore-index';
+import { webCanvas } from './web/ref';
 import './explore-index.css';
 
 type NodeStyle = CSSProperties & Record<'--x' | '--y' | '--tx' | '--ty', number>;
@@ -208,9 +209,10 @@ export function ExploreIndex({ model }: { model: ExploreIndexModel }) {
         ))}
       </ol>
       <nav className="xi-map" aria-label={t('explore-index-map', { defaultValue: 'Map of the site' })}>
-        {/* Where the web is drawn in the edition's colours, over the SVG below. Until something draws it, and always
-            without script, it is an empty, transparent box and the SVG is the web. */}
-        <canvas className="xi-canvas" data-xw-canvas="hero" aria-hidden="true" />
+        {/* Where the web is drawn in the edition's colours (./web). Until it has drawn, and always without script, it is
+            an empty, transparent box and the SVG below is the web; once drawn, the map is marked `data-drawn` and the
+            SVG is hidden. */}
+        <canvas className="xi-canvas" data-xw-canvas="hero" aria-hidden="true" ref={webCanvas(model, 'hero')} />
         <svg className="xi-ties xi-lines--wide" viewBox={`0 0 1000 ${WIDE_H}`} preserveAspectRatio="none" aria-hidden>
           <path d={tiePath(model, 'wide')} />
         </svg>

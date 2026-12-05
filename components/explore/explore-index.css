@@ -1,9 +1,10 @@
 /* Explore's hero (components/explore/ExploreIndex.tsx), laid out like the base page of shopify.com/editions (fall
    2026): the page's name set sideways up the full height of the hero, a column holding the numbered index and the stat
    cards, and the site's map on a dark navy panel filling the rest. On a phone it stacks: the name across the top, the
-   index, the map in its tall layout, the cards. No script. Map positions arrive as unitless numbers in the layout's
-   space (1000 wide by --h tall; lib/explore-index.ts), wide from 720px and tall below; a link at (--x, --y) sits on
-   the end of its line because the nodes and the SVG both scale to the map's box.
+   index, the map in its tall layout, the cards. Map positions arrive as unitless numbers in the layout's space (1000
+   wide by --h tall; lib/explore-index.ts), wide from 720px and tall below; a link at (--x, --y) sits on the end of its
+   line because the nodes, the SVG and the web's canvas (components/explore/web/) all scale to the map's box. The canvas
+   is the one script here, and the page is whole without it: the SVG is the web until the canvas has drawn.
 
    The page, the index and the cards keep the reader's theme (--site-*, --ed-*), as every Editions page does. The map
    is the edition's in every theme (owner, 2026-12-05, option B: "make it look like shopify's"): the --xw-* palette
@@ -193,13 +194,22 @@
   /* A drawing: its positions are physical, the same in Arabic. */
   direction: ltr;
 }
-/* The web's canvas: over the SVG web, under the links. Empty and transparent until something draws it. */
+/* The web's canvas: over the SVG web, under the links. Empty and transparent until the stage draws it. */
 .xi-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+/* Once the canvas has drawn the web (components/explore/web/stage.ts marks the map), it is the web: the SVG under it
+   goes, and the links' own marks stand clear so the canvas's squares and dots show (a leaf's dot keeps its box, so its
+   hover ring still draws). Without script the map is never marked and the SVG stays. */
+.xi-map[data-drawn] :is(.xi-lines, .xi-ties) {
+  display: none;
+}
+.xi-map[data-drawn] :is(.xi-hub__mark, .xi-leaf__dot) {
+  background: transparent;
 }
 .xi-lines,
 .xi-ties {

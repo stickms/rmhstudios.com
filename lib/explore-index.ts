@@ -1,8 +1,9 @@
 /**
  * Explore's index (the page's landing view with no query): every kind of place on the site as a hub, and the things in
- * it as leaves, drawn as one node graph in the site's ink. This module is the model and the layout, pure and free of
- * React, so the server lays the graph out once and the page only places links where it says: the drawing is markup and
- * CSS (`components/explore/explore-index.css`), with no script.
+ * it as leaves, drawn as one node graph on the edition's navy panel. This module is the model and the layout, pure and
+ * free of React, so the server lays the graph out once and the page only places links where it says. The web is drawn
+ * twice from it: as SVG in the markup (`components/explore/ExploreIndex.tsx`), which is the web without script, and on
+ * a canvas over it (`components/explore/web/`) once that has loaded.
  *
  * Positions are in a fixed coordinate space, 1000 wide by `WIDE_H` (desktop) or `TALL_H` (phone) tall, which the map
  * and its SVG share (`preserveAspectRatio="none"` over a box of the same aspect ratio), so a percentage on a link and a
@@ -243,25 +244,39 @@ export function spokePath(hub: IndexHub, layout: 'wide' | 'tall'): string {
   return hub.leaves.map((leaf) => `M${c.x} ${c.y}L${leaf[layout].x} ${leaf[layout].y}`).join('');
 }
 
-/** How many dust spokes a hub throws, and how far, in each layout's units (the tall map is narrow on screen). */
-export const DUST = { count: 26, wide: [34, 118], tall: [70, 200] } as const;
+/**
+ * How many dust spokes a hub throws, and how far, in each layout's units (the tall map is narrow on screen). Tuned to
+ * the edition's capture at 1440 x 900: its starbursts are sparse, about 10 to 20 spokes a hub, and reach a fifth of
+ * the panel's width, so a dozen dust spokes from a little past the hub's square out to past its leaves, rather than a
+ * dense, short burst.
+ */
+export const DUST = { count: 14, wide: [40, 165], tall: [70, 210] } as const;
 
 /**
  * A hub's dust: fine spokes to small dots around it, like the starbursts on shopify.com/editions' index. Decoration
- * only (no link, no label), deterministic from the hub's id, so the server and every browser draw the same burst.
- * `lines` is the spokes; `dots` is a zero-length segment per dot, drawn as a round cap.
+ * only (no link, no label), deterministic from the hub's id, so the server and every browser draw the same burst. The
+ * points are the dots; each has a spoke from the hub.
  */
-export function dustPath(hub: IndexHub, layout: 'wide' | 'tall'): { lines: string; dots: string } {
+export function dustPoints(hub: IndexHub, layout: 'wide' | 'tall'): Point[] {
   const c = hub[layout];
   const [near, far] = DUST[layout];
   const h = layout === 'wide' ? WIDE_H : TALL_H;
-  let lines = '';
-  let dots = '';
-  for (let i = 0; i < DUST.count; i++) {
+  return Array.from({ length: DUST.count }, (_, i) => {
     const a = (hash(`${hub.id}:${layout}:a:${i}`) % 3600) / 3600 * Math.PI * 2;
     const r = near + ((hash(`${hub.id}:${layout}:r:${i}`) % 1000) / 1000) ** 0.7 * (far - near);
-    const x = Math.round(Math.min(996, Math.max(4, c.x + Math.cos(a) * r)));
-    const y = Math.round(Math.min(h - 4, Math.max(4, c.y + Math.sin(a) * r)));
+    return {
+      x: Math.round(Math.min(996, Math.max(4, c.x + Math.cos(a) * r))),
+      y: Math.round(Math.min(h - 4, Math.max(4, c.y + Math.sin(a) * r))),
+    };
+  });
+}
+
+/** `dustPoints` as SVG paths: `lines` is the spokes; `dots` is a zero-length segment per dot, drawn as a round cap. */
+export function dustPath(hub: IndexHub, layout: 'wide' | 'tall'): { lines: string; dots: string } {
+  const c = hub[layout];
+  let lines = '';
+  let dots = '';
+  for (const { x, y } of dustPoints(hub, layout)) {
     lines += `M${c.x} ${c.y}L${x} ${y}`;
     dots += `M${x} ${y}h0`;
   }
