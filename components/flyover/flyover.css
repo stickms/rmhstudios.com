@@ -37,9 +37,12 @@
         [data-flyover-surface]
           > :not(:has(.spine-item, li, article, [data-fly], .spine-station), .spine-station, h2, h3)
       ) {
-      animation:
-        flyover-arrive linear backwards,
-        flyover-leave linear forwards;
+      /* Longhands, never the `animation` shorthand: the build's minifier (Lightning CSS) folds a separate
+         `animation-timeline` into the shorthand, which browsers reject whole, and the rows would never move
+         (lib/__tests__/scroll-timeline-minify.test.ts). */
+      animation-name: flyover-arrive, flyover-leave;
+      animation-timing-function: linear;
+      animation-fill-mode: backwards, forwards;
       animation-timeline: view(), view();
       animation-range:
         cover 0px cover var(--fly-band),
@@ -49,7 +52,9 @@
     /* Section headings rise into place as they arrive: a reveal of the words, finished well before the reading band. */
     html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
       :is([data-flyover-surface] :is(.spine-station, [data-fly='station']), [data-flyover-surface] > :is(h2, h3)) {
-      animation: flyover-rise linear backwards;
+      animation-name: flyover-rise;
+      animation-timing-function: linear;
+      animation-fill-mode: backwards;
       animation-timeline: view();
       animation-range: cover 0px cover calc(var(--fly-band) * 0.8);
     }
