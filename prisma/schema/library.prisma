@@ -18,6 +18,9 @@ model BlogPost {
   business              String    @default("rmh-studios") @db.VarChar(40)
   announcedAt           DateTime?
   announcementExpiresAt DateTime?
+  // When the announcement was sent to the `announcements` mailing list (lib/blog/announcement-email.server.ts); null
+  // until then. Set once: a post is emailed at most once, even if it is announced again.
+  announcementEmailedAt DateTime?
   // Legacy: the announcer-authored RMHark older announcements were discussed under. Nothing creates, backfills or
   // links to it any more (the discussion is `comments` below); the column stays so no data changes.
   announcementPostId    String?
