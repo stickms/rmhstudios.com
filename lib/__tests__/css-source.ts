@@ -17,6 +17,7 @@ import {
   join,
   resolve,
   basename,
+  sep,
 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -53,7 +54,9 @@ export function readCss(
       ),
       stem,
     ) +
-    '/';
+    // `sep`, not '/': `resolve()` below returns backslash paths on Windows, so a
+    // '/' prefix never matched there and no partial was ever inlined.
+    sep;
   return text.replace(
     /^@import\s+['"](\.\/[^'"]+\.css)['"]\s*;[ \t]*$/gm,
     (
