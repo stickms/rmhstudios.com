@@ -171,6 +171,12 @@ few borders, no wall of identical cards, no pill soup, no panels in panels.
   is the paper fill and weight 600, never colour alone; one line that scrolls sideways when it does not fit. Filters
   with many values are `MedMultiSelect` (a field-shaped trigger that says "All events", "3 types", "MD, MD-PhD" and a
   panel of native checkboxes, in the HTML while closed): `ProgramMultiSelect` and `EventTypeMultiSelect`.
+- **Dropdowns (owner 2026-12-05):** every list that drops from a control is the multi-select's panel: paper, a 1px
+  rule, the 14px radius, 6px padding, rows 40px (44px on touch) with the 10px radius and the tonal hover, the chosen row
+  in weight 600. The shared `AnchoredMenu` portals to `<body>`, so each one in this feature carries `.medapp-menu`
+  (`--pop` for the source popover); `MedSelect`'s list portals into the app root and is drawn under `.medapp-theme`
+  ("Dropdowns" in `sources-menus-zoom.css`). No selector in the sheet starts at the shared `.app-theme`: the sheet stays
+  loaded after a client navigation to another app. `ui-rules.test.ts` holds both.
 - **Surfaces:** one level of panel. Inside a panel, groups are rules and space (`.medapp-subrule`, `.medapp-group`,
   `.medapp-rows`); a list or prose may sit on the wash with no panel. Empty, failed and signed-out states are `MedEmpty`
   / `MedSignedOut`: centred, a 16px line, a 14px line, one action.
