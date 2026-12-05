@@ -57,7 +57,8 @@ export function collectPage(doc: Document = document): WorldPage | null {
     const heading = el.matches('h1, h2, h3') ? el : el.querySelector('h1, h2, h3, h4, strong, a');
     const title = tidy((heading as HTMLElement | null)?.innerText ?? heading?.textContent, 90) || tidy(text, 90);
     const link = (el.matches('a[href]') ? el : el.querySelector('a[href]')) as HTMLAnchorElement | null;
-    const src = img && img.naturalWidth > 0 ? img.currentSrc || img.src : undefined;
+    // A picture still on its way (lazy, or the world opened as the page arrived) is taken too: the face loads its own copy.
+    const src = img ? img.currentSrc || img.src : undefined;
     const kind = kindOf(el, text, img);
     blocks.push({
       id: blocks.length,
