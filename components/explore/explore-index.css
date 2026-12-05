@@ -1,102 +1,174 @@
-/* Explore's index (components/explore/ExploreIndex.tsx): a node graph of the site in its own ink, laid out on the
-   server and drawn here. No script. Positions arrive as unitless numbers in the layout's space (1000 wide by --h tall;
-   lib/explore-index.ts), wide on a desktop and tall on a phone; the map has the same aspect ratio, so a link at
-   (--x, --y) sits exactly on the end of its line.
+/* Explore's hero (components/explore/ExploreIndex.tsx), laid out like the base page of shopify.com/editions (fall
+   2026): the page's name set sideways up the full height of the hero, a column holding the numbered index and the stat
+   cards, and the site's map on a dark navy panel filling the rest. On a phone it stacks: the name across the top, the
+   index, the map in its tall layout, the cards. No script. Map positions arrive as unitless numbers in the layout's
+   space (1000 wide by --h tall; lib/explore-index.ts), wide from 720px and tall below; a link at (--x, --y) sits on
+   the end of its line because the nodes and the SVG both scale to the map's box.
+
+   The page, the index and the cards keep the reader's theme (--site-*, --ed-*), as every Editions page does. The map
+   is the edition's in every theme (owner, 2026-12-05, option B: "make it look like shopify's"): the --xw-* palette
+   below, the site's one set of fixed colours, defined here once and used only by the map and its canvases.
 
    Interaction is CSS only: pointing at or focusing anything in a cluster (or its row in the index) lights the cluster's
-   lines and labels and dims the other clusters. Opacity and colour only, under 200 ms, and nothing moves at rest (R5). */
+   spokes green and dims the other clusters. Opacity and colour only, under 200 ms, and nothing moves at rest (R5). */
 
-/* Explore's column fills the wide frame for the index; the rest (the AI slot, results, recommendations) keeps a
-   measure that reads as rows, not lines across the screen, centred under the map so the page stays centred as it
-   scrolls (owner, 2026-12-05: "it should be centered all the way through"). */
+/* Explore's column fills the wide frame for the hero; the rest (the AI slot, results, recommendations) keeps a measure
+   that reads as rows, not lines across the screen, centred under the hero so the page stays centred as it scrolls
+   (owner, 2026-12-05: "it should be centered all the way through"). */
 .explore-column > :not(.xi, [data-slot='page-controls']) {
   max-inline-size: 880px;
   margin-inline: auto;
 }
 
+/* The edition's web palette (owner amendment, 2026-12-05: the web panel is the reference's navy in every theme;
+   docs/superpowers/specs/2026-12-05-explore-edition-and-feed-world-design.md, "Design system", and the Steel plan beside
+   "Editions"). Measured from the reference capture at 1440 x 900: the panel's ground, the
+   hub squares, the spokes at full strength, the lit cluster's green and the labels' white. Scoped to the map and to the
+   web's canvases (`data-xw-canvas`), which read these to draw; nothing else uses them. */
+.xi-map,
+[data-xw-canvas] {
+  --xw-panel: oklch(0.13 0.05 266);
+  --xw-hub: oklch(0.63 0.19 274);
+  --xw-spoke: oklch(0.56 0.19 273);
+  --xw-lit: oklch(0.85 0.15 152);
+  --xw-label: oklch(0.95 0.005 286);
+}
+
 .xi {
+  /* The phone's stack, in reading order: the name, its line, the index, the map, the cards. */
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 12px;
   margin-block: 4px 28px;
   container-type: inline-size;
-  /* The map is a deep panel, like the night sky Shopify sets its index on: in a light theme it takes the text ink as its
-     ground and the page's ground as its ink; in a dark theme it lifts a step off the page. These capture the values
-     here (light-dark() keys on each theme's color-scheme), and the map re-scopes the site's tokens to them, so
-     everything inside it, the focus ring included, re-inks itself. */
-  --xi-ink: light-dark(var(--site-bg), var(--site-text));
-  --xi-muted: light-dark(color-mix(in oklab, var(--site-bg) 64%, var(--site-text)), var(--site-text-muted));
-  --xi-ground: light-dark(var(--site-text), var(--site-bg-subtle));
-  --xi-subtle: light-dark(color-mix(in oklab, var(--site-bg) 12%, var(--site-text)), var(--site-bg));
-  --xi-rule: light-dark(color-mix(in oklab, var(--site-bg) 26%, var(--site-text)), var(--site-border));
-  --xi-inverse-bg: light-dark(var(--site-bg), var(--site-inverse-bg));
-  --xi-inverse-text: light-dark(var(--site-text), var(--site-inverse-text));
 }
 
-/* The page's name up the side of the index: only in the wide layout (below). */
+/* The page's name, across the top of the hero on a phone: display type sized to the column so the word fills about 95%
+   of it. Measured in the title's own font, every shipped Latin-script title is 3.16 to 3.30 em wide ("Explore",
+   "Entdecken", "Explorar", "Esplora"), so 29cqi; the Arabic page's font sets its word wider (24cqi fills 91%), Russian
+   narrower, and the CJK titles are two glyphs. */
 .xi-title {
-  display: none;
+  margin: 0;
+  font-size: min(29cqi, 300px);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  color: var(--ed-ink, var(--site-text));
+}
+.xi-title:lang(ar) {
+  font-size: min(24cqi, 300px);
+}
+.xi-title:lang(ru) {
+  font-size: min(32cqi, 300px);
+}
+.xi-title:is(:lang(ja), :lang(zh), :lang(ko)) {
+  font-size: min(44cqi, 300px);
+}
+/* The hero's line under the name, small and in mono like the edition's. */
+.xi-kicker {
+  margin: 0;
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: 0;
+  color: var(--ed-soft, var(--site-text-muted));
 }
 
-/* The index: the hubs as a numbered list in mono, like a table of contents, in a hairline frame. */
+/* The index and the cards are the theme's Editions panels: its ink at 6% over the ground, its hairline, square
+   corners. */
+.xi-index,
+.xi-stat {
+  border: 1px solid var(--ed-hair-strong, var(--site-border));
+  background: var(--ed-panel, transparent);
+}
+
+/* The index: the hubs as a numbered list in mono, like a table of contents. Each row's number steps a little further
+   in than the one above, the edition's staircase down the list. */
 .xi-index {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 24px;
+  column-gap: 16px;
   align-self: start;
   margin: 0;
-  padding: 2px 10px;
-  border: 1px solid var(--site-border);
-  border-radius: var(--site-radius-sm);
+  padding: 4px 6px;
   list-style: none;
   font-family: var(--site-font-mono);
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 400;
   line-height: 1.2;
+  letter-spacing: 0;
 }
 .xi-index__row {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   min-height: 32px;
   align-items: center;
-  border-block-end: 1px solid var(--site-border);
-  color: var(--site-text);
+  color: var(--ed-ink, var(--site-text));
   text-decoration: none;
-}
-/* The frame closes the list: no rule under the last row (the last two, in the phone's two columns). */
-.xi-index li:last-child .xi-index__row {
-  border-block-end: 0;
-}
-@media (max-width: 719px) {
-  .xi-index li:nth-last-child(2):nth-child(odd) .xi-index__row {
-    border-block-end: 0;
-  }
 }
 .xi-index__row:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .xi-index__num {
-  color: var(--site-text-muted);
+  color: var(--ed-soft, var(--site-text-muted));
   font-variant-numeric: tabular-nums;
 }
 
-/* The map. */
+/* The stat cards: the caption in mono at the top, the number large at the foot, where the edition puts its picture. */
+.xi-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.xi-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 96px;
+  padding: 4px 6px 6px;
+}
+.xi-stat__caption {
+  margin: 0;
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: 0;
+  color: var(--ed-ink, var(--site-text));
+}
+.xi-stat__value {
+  margin: 0;
+  font-size: clamp(32px, 4.4cqi, 52px);
+  font-weight: 500;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ed-ink, var(--site-text));
+}
+
+/* The map: the edition's navy panel. The site's tokens are re-scoped to the palette inside it, so everything in it, the
+   focus ring (K10, drawn in --site-text) included, inks itself in the panel's colours. */
 .xi-map {
   --h: 1500;
-  --site-text: var(--xi-ink);
-  --site-text-muted: var(--xi-muted);
-  --site-bg: var(--xi-ground);
-  --site-bg-subtle: var(--xi-subtle);
-  --site-border: var(--xi-rule);
-  --site-inverse-bg: var(--xi-inverse-bg);
-  --site-inverse-text: var(--xi-inverse-text);
+  --site-text: var(--xw-label);
+  --site-text-muted: color-mix(in oklab, var(--xw-label) 62%, var(--xw-panel));
+  --site-bg: var(--xw-panel);
+  --site-bg-subtle: color-mix(in oklab, var(--xw-label) 8%, var(--xw-panel));
+  --site-border: color-mix(in oklab, var(--xw-spoke) 55%, var(--xw-panel));
+  --site-inverse-bg: var(--xw-label);
+  --site-inverse-text: var(--xw-panel);
   position: relative;
   aspect-ratio: 1000 / 1500;
-  background-color: var(--site-bg);
-  color: var(--site-text);
-  border: 1px solid var(--site-border);
-  border-radius: var(--site-radius-sm);
+  background-color: var(--xw-panel);
+  color: var(--xw-label);
   overflow: hidden;
   contain: layout paint;
   /* Nodes grow with the map (cqi), so a wide screen gets a bigger drawing, not a sparser one. */
@@ -104,18 +176,13 @@
   /* A drawing: its positions are physical, the same in Arabic. */
   direction: ltr;
 }
-/* The starbursts in depth (components/flyover/canvas/stage.ts): under the nodes, in the muted ink; the map's own ink is
-   the lit cluster's. Once it draws, the SVG dust it replaces is hidden. */
+/* The web's canvas: over the SVG web, under the links. Empty and transparent until something draws it. */
 .xi-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  color: var(--site-text-muted);
   pointer-events: none;
-}
-.xi-map[data-fly-canvas-live] :is(.xi-dust, .xi-dust__dots) {
-  display: none;
 }
 .xi-lines,
 .xi-ties {
@@ -129,29 +196,29 @@
 .xi-lines--wide {
   display: none;
 }
+/* Spokes: blue hairlines from each hub to its leaves. */
 .xi-lines path {
-  stroke: var(--site-text-muted);
+  stroke: var(--xw-spoke);
   stroke-width: 1;
-  stroke-opacity: 0.45;
+  stroke-opacity: 0.8;
   vector-effect: non-scaling-stroke;
-  transition: stroke-opacity 160ms ease-out;
+  transition: stroke 160ms ease-out;
 }
-/* A hub's dust: fine spokes to small dots, the starbursts of Shopify's index. Decoration in the muted ink, lit with the
-   cluster (the rules below set every line in a lit cluster to the text ink; the opacity here keeps the dust beneath the
-   spokes). */
+/* A hub's dust: short spokes to unlabelled dots, fainter than the spokes to its leaves. */
 .xi-lines .xi-dust {
-  opacity: 0.4;
+  stroke-opacity: 0.45;
 }
 .xi-lines .xi-dust__dots {
-  stroke-width: 3;
+  stroke: var(--xw-hub);
+  stroke-width: 2.5;
   stroke-linecap: round;
-  stroke-opacity: 1;
-  opacity: 0.75;
+  stroke-opacity: 0.85;
 }
+/* The faint long lines between hubs. */
 .xi-ties path {
-  stroke: var(--site-border);
+  stroke: var(--xw-spoke);
   stroke-width: 1;
-  stroke-dasharray: 2 4;
+  stroke-opacity: 0.28;
   vector-effect: non-scaling-stroke;
 }
 
@@ -169,7 +236,7 @@
   /* A 32px target around a small mark (the K6 floor is met by the index rows, which name every hub). */
   min-width: 32px;
   min-height: 32px;
-  color: var(--site-text);
+  color: var(--xw-label);
   text-decoration: none;
   outline-offset: 2px;
 }
@@ -177,27 +244,42 @@
 .xi-hub {
   z-index: 2;
 }
+/* A hub is a small blue square. */
 .xi-hub__mark {
-  width: clamp(8px, 0.9cqi, 12px);
-  height: clamp(8px, 0.9cqi, 12px);
-  background: var(--site-text);
+  width: clamp(6px, 0.75cqi, 9px);
+  height: clamp(6px, 0.75cqi, 9px);
+  background: var(--xw-hub);
 }
+/* Its name in white mono beside it, a little above, with its size as a superscript ("People 24"). The panel's own
+   colour behind the words keeps the spokes from crossing them. */
 .xi-hub__label {
   position: absolute;
-  left: calc(50% + 10px);
-  bottom: calc(50% + 4px);
+  left: calc(50% + 6px);
+  bottom: calc(50% - 4px);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35em;
   white-space: nowrap;
   font-family: var(--site-font-mono);
-  font-size: clamp(12px, 1.15cqi, 15px);
+  font-size: clamp(12px, 1.25cqi, 14px);
+  font-weight: 400;
   line-height: 1;
+  letter-spacing: 0;
   padding: 2px 3px;
-  background: var(--site-bg);
+  background: var(--xw-panel);
+  color: var(--xw-label);
+}
+.xi-hub[data-flip-tall] .xi-hub__label {
+  left: auto;
+  right: calc(50% + 6px);
 }
 .xi-hub__count {
-  margin-inline-start: 4px;
-  font-size: 10px;
-  vertical-align: super;
-  color: var(--site-text-muted);
+  /* Raised by the label's top alignment rather than by an offset, so it stays inside the label's box and the panel's
+     colour behind the words covers it too. */
+  position: static;
+  font-size: 0.7em;
+  line-height: 1;
+  color: color-mix(in oklab, var(--xw-label) 62%, var(--xw-panel));
 }
 
 .xi-leaf {
@@ -206,27 +288,34 @@
 .xi-leaf:is(:hover, :focus-visible) {
   z-index: 3;
 }
+/* A leaf with no picture is a dot. */
 .xi-leaf__dot {
-  width: clamp(5px, 0.6cqi, 8px);
-  height: clamp(5px, 0.6cqi, 8px);
+  width: clamp(4px, 0.45cqi, 6px);
+  height: clamp(4px, 0.45cqi, 6px);
   border-radius: 50%;
   corner-shape: round;
-  background: var(--site-text-muted);
+  background: var(--xw-hub);
+}
+/* A leaf with a picture sits in a small box outlined in 1px white, the picture inset in it. */
+.xi-leaf__box {
+  display: block;
+  padding: 2px;
+  border: 1px solid var(--xw-label);
+  background: var(--xw-panel);
 }
 .xi-leaf__pic {
   display: block;
-  width: clamp(22px, 2.9cqi, 40px);
-  height: clamp(22px, 2.9cqi, 40px);
+  width: clamp(14px, 1.9cqi, 24px);
+  height: clamp(14px, 1.9cqi, 24px);
   object-fit: cover;
-  border: 1px solid var(--site-border);
-  background: var(--site-bg-subtle);
+  background: color-mix(in oklab, var(--xw-label) 8%, var(--xw-panel));
 }
 .xi-leaf__pic--round {
   border-radius: 50%;
   corner-shape: round;
 }
-.xi-leaf:hover :is(.xi-leaf__pic, .xi-leaf__dot) {
-  outline: 1px solid var(--site-text);
+.xi-leaf:hover :is(.xi-leaf__box, .xi-leaf__dot) {
+  outline: 1px solid var(--xw-lit);
   outline-offset: 2px;
 }
 /* A leaf's name shows where it is pointed at or focused; it is always in the accessibility tree. */
@@ -239,12 +328,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
   line-height: 1.3;
   padding: 3px 6px;
-  color: var(--site-inverse-text);
-  background: var(--site-inverse-bg);
-  border-radius: var(--site-radius-sm);
+  color: var(--xw-panel);
+  background: var(--xw-label);
   direction: auto;
   unicode-bidi: plaintext;
   opacity: 0;
@@ -260,13 +351,12 @@
   right: calc(50% + clamp(14px, 1.8cqi, 24px));
 }
 
-/* One cluster lit, the rest dimmed: from the map, and from the index. */
+/* One cluster lit, the rest dimmed: from the map, and from the index. The lit cluster's spokes turn green. */
 .xi-map:has(.xi-cluster :is(a:hover, a:focus-visible)) .xi-cluster:not(:has(a:hover, a:focus-visible)) {
   opacity: 0.3;
 }
-.xi-cluster:has(a:hover, a:focus-visible) .xi-lines path {
-  stroke: var(--site-text);
-  stroke-opacity: 1;
+.xi-cluster:has(a:hover, a:focus-visible) .xi-lines path:not(.xi-dust__dots) {
+  stroke: var(--xw-lit);
 }
 .xi:has(.xi-index [data-hub='games'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='games']),
 .xi:has(.xi-index [data-hub='apps'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='apps']),
@@ -278,27 +368,22 @@
 .xi:has(.xi-index [data-hub='posts'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='posts']) {
   opacity: 0.3;
 }
-.xi:has(.xi-index [data-hub='games'] a:is(:hover, :focus-visible)) [data-hub='games'] .xi-lines path,
-.xi:has(.xi-index [data-hub='apps'] a:is(:hover, :focus-visible)) [data-hub='apps'] .xi-lines path,
-.xi:has(.xi-index [data-hub='people'] a:is(:hover, :focus-visible)) [data-hub='people'] .xi-lines path,
-.xi:has(.xi-index [data-hub='communities'] a:is(:hover, :focus-visible)) [data-hub='communities'] .xi-lines path,
-.xi:has(.xi-index [data-hub='tags'] a:is(:hover, :focus-visible)) [data-hub='tags'] .xi-lines path,
-.xi:has(.xi-index [data-hub='library'] a:is(:hover, :focus-visible)) [data-hub='library'] .xi-lines path,
-.xi:has(.xi-index [data-hub='writing'] a:is(:hover, :focus-visible)) [data-hub='writing'] .xi-lines path,
-.xi:has(.xi-index [data-hub='posts'] a:is(:hover, :focus-visible)) [data-hub='posts'] .xi-lines path {
-  stroke: var(--site-text);
-  stroke-opacity: 1;
+.xi:has(.xi-index [data-hub='games'] a:is(:hover, :focus-visible)) [data-hub='games'] .xi-lines path:not(.xi-dust__dots),
+.xi:has(.xi-index [data-hub='apps'] a:is(:hover, :focus-visible)) [data-hub='apps'] .xi-lines path:not(.xi-dust__dots),
+.xi:has(.xi-index [data-hub='people'] a:is(:hover, :focus-visible)) [data-hub='people'] .xi-lines path:not(.xi-dust__dots),
+.xi:has(.xi-index [data-hub='communities'] a:is(:hover, :focus-visible))
+  [data-hub='communities']
+  .xi-lines
+  path:not(.xi-dust__dots),
+.xi:has(.xi-index [data-hub='tags'] a:is(:hover, :focus-visible)) [data-hub='tags'] .xi-lines path:not(.xi-dust__dots),
+.xi:has(.xi-index [data-hub='library'] a:is(:hover, :focus-visible)) [data-hub='library'] .xi-lines path:not(.xi-dust__dots),
+.xi:has(.xi-index [data-hub='writing'] a:is(:hover, :focus-visible)) [data-hub='writing'] .xi-lines path:not(.xi-dust__dots),
+.xi:has(.xi-index [data-hub='posts'] a:is(:hover, :focus-visible)) [data-hub='posts'] .xi-lines path:not(.xi-dust__dots) {
+  stroke: var(--xw-lit);
 }
 
-/* Desktop: the index beside a wide map. */
+/* From 720px the map takes its wide layout. */
 @media (min-width: 720px) {
-  .xi {
-    grid-template-columns: 176px minmax(0, 1fr);
-    align-items: start;
-  }
-  .xi-index {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .xi-map {
     --h: 700;
     aspect-ratio: 1000 / 700;
@@ -321,105 +406,115 @@
     left: auto;
     right: calc(50% + clamp(14px, 1.8cqi, 24px));
   }
-}
-
-/* The page's name, when Explore opens on the index: display type across the whole column, like the title of Shopify's
-   index. The flyover sets display titles (components/flyover/flyover.css reads --fly-title-size); Explore sizes its
-   own to the heading's width so the word fills about 95% of the column. Measured in the title's own font, every
-   shipped Latin-script title is 3.16 to 3.30 em wide ("Explore", "Entdecken", "Explorar", "Esplora"), so 29cqi; the
-   Arabic page's font sets its word wider (24cqi fills 91%), Russian narrower, and the CJK titles are two glyphs. A
-   word longer than the column wraps (the title's span breaks words), it never overflows. */
-.site-main:has(.xi) .page-heading {
-  container-type: inline-size;
-  --fly-title-size: min(29cqi, 300px);
-}
-.site-main:has(.xi) .page-heading:lang(ar) {
-  --fly-title-size: min(24cqi, 300px);
-}
-.site-main:has(.xi) .page-heading:lang(ru) {
-  --fly-title-size: min(32cqi, 300px);
-}
-.site-main:has(.xi) .page-heading:is(:lang(ja), :lang(zh), :lang(ko)) {
-  --fly-title-size: min(44cqi, 300px);
-}
-
-/* With the flyover on, the map arrives lying back like a plane seen in depth and straightens as it comes wholly on
-   screen; as it leaves the top it dives toward you, growing from its bottom edge and fading, the way Shopify's index flies into a section.
-   Scroll-linked, compositor-only, and off with the flyover (docs/flyover.md). The index's own box clips the dive, so it
-   never widens the page. Longhands only (lib/__tests__/scroll-timeline-minify.test.ts). */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route) .xi {
-      overflow: clip;
-      overflow-clip-margin: 8px;
-    }
-    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route) .xi-map {
-      animation-name: xi-arrive, xi-dive;
-      animation-timing-function: linear, ease-in;
-      animation-fill-mode: backwards, forwards;
-      animation-timeline: view(0px), view(0px);
-      animation-range:
-        entry 0% entry 100%,
-        exit 0% exit 100%;
-    }
+  .xi-hub[data-flip-tall] .xi-hub__label {
+    left: calc(50% + 6px);
+    right: auto;
   }
-}
-@keyframes xi-arrive {
-  from {
-    transform: perspective(1400px) translateY(-50%) rotateX(-42deg) translateY(50%) scale(0.92);
-    opacity: 0.35;
-  }
-  to {
-    transform: perspective(1400px) translateY(-50%) rotateX(0deg) translateY(50%) scale(1);
-    opacity: 1;
-  }
-}
-/* The dive grows from the map's bottom edge (the translations move the origin there), so it spreads up and out, over
-   what has already gone by, and never down over the section below. */
-@keyframes xi-dive {
-  from {
-    transform: translateY(50%) scale(1) translateY(-50%);
-    opacity: 1;
-  }
-  to {
-    transform: translateY(50%) scale(2.2) translateY(-50%);
-    opacity: 0;
+  .xi-hub[data-flip-wide] .xi-hub__label {
+    left: auto;
+    right: calc(50% + 6px);
   }
 }
 
-/* Wide: the page's name runs up the side of the index and the map, as tall as the map, and the heading's copy of it is
-   kept for screen readers only. The size is solved from the column (100cqi = .xi): the map is what is left beside the
-   title (0.78 em wide) and the index, it is 0.7 as tall as it is wide, and a title of about 3.3 em fills 95% of that
-   height: f = 0.2 (W - 208px) / 1.156. Arabic sets its word wider, and the CJK titles are two glyphs. */
-@media (min-width: 1100px) {
+/* The hero carries the page's name, so the heading's copy of it is kept for screen readers only: the <h1> stays the
+   page's heading. */
+.site-main:has(.xi) .page-heading .t-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Wide: the edition's hero, left to right (right to left in Arabic, where the grid mirrors): the name set sideways up
+   the full height, its line beside it, one column of the index over the cards, and the map filling the rest.
+
+   The name's size is solved from the hero's width (W = 100cqw: the sideways name's own inline axis is vertical, so its
+   width is named physically): the map is what is left beside the name (its line box, 0.8 em, and 0.18 em on its right
+   for the descenders, which hang that side in either direction), its line and the 188px column with their gaps (240px
+   in all), and stands as tall as it is wide (the reference's panel is a little wider than tall; the column's index and
+   cards need the height). In DM Sans at 600 and -0.045em, "Explore" is 3.30 em and "Explorar" 3.64; a word of 3.45 em
+   fills 95% of that height, so f = 0.217 (W - 240px). Arabic's word is about 3.9 em and its glyphs stand taller, on a
+   1.2 em line box: f = 0.182 (W - 240px). The CJK titles are two square glyphs (1.9 em) on a 1 em line box:
+   f = 0.313 (W - 240px). The name and its line
+   take no part in the hero's height (`contain: size`, then stretched to the row), so a face that sets the word longer
+   than measured is cut at the top rather than stretching the hero; the column can still make the hero taller than
+   the map's own height, and the map then stretches with it (its SVG and links scale to its box). */
+@media (min-width: 1024px) {
   .xi {
-    grid-template-columns: auto 176px minmax(0, 1fr);
+    --xi-f: calc(21.7cqw - 52px);
+    --xi-lh: 0.8;
+    grid-template-columns: auto auto 188px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'title kicker index map'
+      'title kicker stats map';
+    gap: 12px;
+    /* A face that draws the name's glyphs past its line box never pushes them out of the column. */
+    overflow: clip;
+    overflow-clip-margin: 8px;
+  }
+  .xi:lang(ar) {
+    --xi-f: calc(18.2cqw - 44px);
+    --xi-lh: 1.2;
+  }
+  .xi:is(:lang(ja), :lang(zh), :lang(ko)) {
+    --xi-f: calc(31.3cqw - 75px);
+    --xi-lh: 1;
+  }
+  /* Both read up from the foot of the hero in every language (the word itself keeps its own direction); a word longer
+     than the hero is cut at the top, and a face whose glyphs stand wider than the line box still shows them whole. */
+  .xi-title,
+  .xi-kicker {
+    align-self: stretch;
+    contain: size;
+    overflow-x: visible;
+    overflow-y: clip;
+    writing-mode: sideways-lr;
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: start;
   }
   .xi-title {
-    display: block;
-    align-self: end;
-    margin: 0;
-    writing-mode: sideways-lr;
-    font-size: calc(17.3cqi - 36px);
-    font-weight: 600;
-    line-height: 0.78;
-    letter-spacing: -0.045em;
+    grid-area: title;
+    width: calc((var(--xi-lh) + 0.18) * var(--xi-f));
+    padding-right: calc(0.18 * var(--xi-f));
+    font-size: var(--xi-f);
+    line-height: var(--xi-lh);
+  }
+  .xi-kicker {
+    grid-area: kicker;
+    width: 16px;
     white-space: nowrap;
-    color: var(--site-text);
+    text-overflow: ellipsis;
   }
-  .xi-title:lang(ar) {
-    font-size: calc(14.3cqi - 30px);
+  .xi-index {
+    grid-area: index;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .xi-title:is(:lang(ja), :lang(zh), :lang(ko)) {
-    font-size: calc(26cqi - 54px);
+  /* The pointer's rows: the edition's compact list, each row still a 24px target. */
+  .xi-index__row {
+    min-height: 24px;
+    justify-content: flex-start;
   }
-  .site-main:has(.xi) .page-heading .t-title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+  .xi-index__num {
+    margin-inline-start: auto;
+    margin-inline-end: calc(var(--i, 0) * 10px);
+  }
+  .xi-stats {
+    grid-area: stats;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  .xi-stat {
+    min-block-size: 80px;
+  }
+  .xi-map {
+    grid-area: map;
+    aspect-ratio: auto;
+    align-self: stretch;
+    min-block-size: calc(100cqw - 240px - (var(--xi-lh) + 0.18) * var(--xi-f));
   }
 }
 

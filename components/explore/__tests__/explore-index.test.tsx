@@ -71,6 +71,39 @@ describe('ExploreIndex', () => {
   });
 
   it('renders nothing when there is nothing to map', () => {
-    expect(renderToString(<ExploreIndex model={{ hubs: [], ties: [] }} />)).toBe('');
+    expect(renderToString(<ExploreIndex model={{ hubs: [], stats: [], ties: [] }} />)).toBe('');
+  });
+
+  it('labels each hub with its real size as a superscript', () => {
+    const withTotal = layoutExploreIndex([
+      { id: 'people', href: '/explore?tab=people', leaves: [{ key: 'u', title: 'Ana', href: '/u/ana' }], total: 24 },
+    ]);
+    expect(renderToString(<ExploreIndex model={withTotal} />)).toMatch(/People(<!-- -->)? <sup class="xi-hub__count">24<\/sup>/);
+  });
+
+  it('draws a stat card for each known number, and no stats block without one', () => {
+    expect(html).not.toContain('xi-stats');
+    const withStats = renderToString(
+      <ExploreIndex
+        model={{
+          ...model,
+          stats: [
+            { id: 'people', value: 24 },
+            { id: 'games', value: 1 },
+          ],
+        }}
+      />,
+    );
+    expect(withStats.match(/class="xi-stat"/g)).toHaveLength(2);
+    // The mocked t() returns the default as written; the caption is the people one, the large number its value.
+    expect(withStats).toContain('<p class="xi-stat__caption">{{count}} people on RMH</p>');
+    expect(withStats).toContain('<p class="xi-stat__value" aria-hidden="true">24</p>');
+    expect(withStats).toContain('data-stat="games"');
+  });
+
+  it('leaves the web canvas for its stage, with the SVG web as the fallback', () => {
+    expect(html).toContain('<canvas class="xi-canvas" data-xw-canvas="hero" aria-hidden="true"></canvas>');
+    expect(html).not.toContain('data-fly-canvas');
+    expect(html).toContain('class="xi-lines xi-lines--wide"');
   });
 });
