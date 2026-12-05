@@ -485,7 +485,8 @@ page.
 } /* the station: a hollow dot */
 ```
 
-- P1. The spine is pure CSS. It measures nothing and runs no script.
+- P1. The spine is pure CSS. It measures nothing and runs no script. (A gate's canvas, which `SpineStation` can render,
+  belongs to the flyover: FA2.)
 - P2. One spine per column. A nested spine is allowed only for replies to a reply, indented 8px, at most one level deep.
 - P3. A dot marks a discrete item (a post, a row, a message from someone else). Running prose and forms hang without a
   dot (`.nb`).
@@ -694,8 +695,14 @@ holds unchanged and every gate passes as before.
 - FA1 (R5, M5). Rows tilt and fade as they scroll through the top and bottom edge bands. This is scroll-linked, not
   timed: it moves only while the page scrolls and is still at rest, so the 360 ms cap does not apply. Nothing moves
   ambiently.
-- FA2 (B3). No `requestAnimationFrame`, observer, worker or canvas. The browser runs the CSS scroll timelines on the
-  compositor (`transform` and `opacity` only).
+- FA2 (B3; owner, 2026-12-05, retiring the "pure CSS, no script" rule: "we dont need that rule anymore", "if canvas
+  makes it optimized and look like shopify"). Rows, titles and every line of text move by CSS scroll timelines on the
+  compositor (`transform` and `opacity` only). The 3D decoration (a gate's constellation, Explore's starbursts) is drawn
+  on canvases by `components/flyover/canvas/stage.ts`, loaded by a ref callback off the critical path. It draws no text,
+  draws only while the page scrolls (one `requestAnimationFrame` loop that stops 150 ms after the last scroll event, and
+  only for canvases on screen), clamps its DPR to 2, and lowers its resolution when its own frames run slow. Drawing the
+  rows themselves into a canvas was measured and set aside: snapshotting a post's HTML costs 100 to 230 ms per post, and
+  Chrome's native HTML-in-canvas would draw the same tilt the compositor already gives the real rows.
 - FA3 (R1, B2). No shadow, gradient, blur, filter, mask or blend. The rows keep their own `--site-*` ink. The sky's
   tiles are flat hairlines and squares in one grey with its own opacity, because a background image cannot read the
   theme (FA7).
@@ -720,7 +727,8 @@ holds unchanged and every gate passes as before.
   on Explore's Top tab open with a gate (a screen-tall fly-through of constellation planes in perspective, the section
   name arriving from depth as an outline that turns solid), and from 1100px Explore takes Shopify's index layout (a
   vertical display title, a hairline index box, the map on an inverted deep panel). Mechanics only, in the site's own
-  ink, type and content; the gates are decoration (`aria-hidden`) and scroll-linked like the rest.
+  ink, type and content; the gates are decoration (`aria-hidden`) and scroll-linked like the rest. The owner then had
+  the gates' constellation and Explore's starbursts drawn on canvas in true depth (FA2).
 
 ## 12. Accessibility
 

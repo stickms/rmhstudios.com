@@ -15,8 +15,8 @@ import { join, posix } from 'node:path';
  *   - IDLE-AT-REST — everything (Steel R5).
  *   - IDLE-WHEN-UNSEEN — exactly ONE exception: the chrome globe's idle drift (`lib/globe/view.ts`):
  *     a 15 Hz tick (7 on handhelds) that stops when the tab is hidden or unfocused, the globe is off screen, or
- *     motion is Still or reduced (Steel G5a, bounded by `testing/e2e/steel-rest.mjs`). The flyover requests no
- *     frame at all: it is a stylesheet on the scroll timeline (`components/flyover/flyover.css`). This test
+ *     motion is Still or reduced (Steel G5a, bounded by `testing/e2e/steel-rest.mjs`). The flyover's rows request no
+ *     frame (a stylesheet on the scroll timeline); its canvas decoration is idle at rest (below). This test
  * enumerates every source that calls `requestAnimationFrame` and asserts the set
  * exactly matches {@link ALLOW}. When it fails:
  *   - a NEW file appears → prove it has a settle/stop condition (idle-at-rest for
@@ -293,6 +293,9 @@ const ALLOW = new Set<string>([
   'components/ui/anchored-menu.tsx',
   'components/ui/tabs.tsx',
   'components/ui/use-popper.ts',
+  // The flyover's canvas decoration (Steel FA2): IDLE-AT-REST. A scroll event schedules the loop, which redraws only
+  // canvases on screen and stops 150 ms after the last scroll event; unregistering the last canvas cancels the frame.
+  'components/flyover/canvas/stage.ts',
   'components/velum2099/game/main.ts',
   'features/void-breaker/ui/VoidBreakerGame.tsx',
   'hooks/fluid-drag-settle.ts',
