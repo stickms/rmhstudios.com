@@ -1,4 +1,5 @@
-import type { ComponentPropsWithoutRef, ComponentPropsWithRef, CSSProperties, ElementType, ReactNode } from 'react';
+import type { ComponentPropsWithoutRef, ComponentPropsWithRef, ElementType, ReactNode } from 'react';
+import { flyCanvas } from '@/components/flyover/canvas/ref';
 import type { SurfaceKind } from '@/lib/flyover/types';
 import { cn } from '@/lib/utils';
 import './spine.css';
@@ -52,17 +53,14 @@ export function SpineItem<T extends SpineItemTag = 'div'>({ dot = true, as, clas
   return <Tag className={cn('spine-item', className)} data-dot={dot ? undefined : 'false'} {...props} />;
 }
 
-/** The constellation planes a gate flies through: three, staggered on the timeline so at most two are drawn at once. */
-const GATE_PLANES = [0, 1, 2];
-
 /**
  * A section heading on the spine, with a hollow dot. It renders a real `<h2>` so the page outline is correct for screen
  * readers (the page's `<h1>` is its title).
  *
  * `gate` opens the section with a flyover gate (docs/flyover.md): a screen-tall passage before the heading where the
- * reader flies through planes of the constellation and the section's name comes out of the depth, the way
- * shopify.com/editions opens a section. Decoration only (`aria-hidden`), drawn and moved entirely by
- * `components/flyover/flyover.css` on the scroll timeline, and not shown at all unless the section is on a flying page.
+ * reader flies through a constellation in depth (drawn on a canvas by `components/flyover/canvas/stage.ts`) and the
+ * section's name comes out of the depth (HTML, moved by `components/flyover/flyover.css`), the way shopify.com/editions
+ * opens a section. Decoration only (`aria-hidden`), and not shown at all unless the section is on a flying page.
  */
 export function SpineStation({
   children,
@@ -77,19 +75,7 @@ export function SpineStation({
     <>
       {gate && (
         <div className="fly-gate" aria-hidden="true">
-          {GATE_PLANES.map((k) => (
-            <img
-              key={k}
-              className="fly-gate__plane"
-              src="/flyover/gate-plane.webp"
-              alt=""
-              width={2000}
-              height={1500}
-              loading="lazy"
-              decoding="async"
-              style={{ '--k': k } as CSSProperties}
-            />
-          ))}
+          <canvas className="fly-gate__canvas" data-fly-canvas="gate" ref={flyCanvas} />
           <span className="fly-gate__word fly-gate__word--line">{children}</span>
           <span className="fly-gate__word fly-gate__word--solid">{children}</span>
         </div>

@@ -4,14 +4,15 @@
  * tags, books, writing and the posts people are talking about. It draws as one node graph in the site's own ink, with a
  * numbered index of the hubs beside it.
  *
- * The server lays the graph out (`lib/explore-index.ts`), so this is markup and links only: no state, no effect, no
- * script. Pointing at or focusing a hub, a leaf or an index row lights its cluster and dims the rest, all in CSS
+ * The server lays the graph out (`lib/explore-index.ts`), so this is markup and links only: no state and no effect. One
+ * canvas draws the starbursts in depth on top of that (a ref callback loads the flyover's canvas stage). Pointing at or focusing a hub, a leaf or an index row lights its cluster and dims the rest, all in CSS
  * (`explore-index.css`). Every node is a real link in reading order (a hub, then its leaves), so the keyboard and a
  * screen reader get the same index as a list.
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { flyCanvas } from '@/components/flyover/canvas/ref';
 import {
   TALL_H,
   WIDE_H,
@@ -161,6 +162,9 @@ export function ExploreIndex({ model }: { model: ExploreIndexModel }) {
         ))}
       </ol>
       <nav className="xi-map" aria-label={t('explore-index-map', { defaultValue: 'Map of the site' })}>
+        {/* The hubs' starbursts in depth, turning with the scroll (components/flyover/canvas/stage.ts). Until it draws,
+            and without script, the SVG dust in each cluster stands in. */}
+        <canvas className="xi-canvas" data-fly-canvas="dust" ref={flyCanvas} aria-hidden="true" />
         <svg className="xi-ties xi-lines--wide" viewBox={`0 0 1000 ${WIDE_H}`} preserveAspectRatio="none" aria-hidden>
           <path d={tiePath(model, 'wide')} />
         </svg>

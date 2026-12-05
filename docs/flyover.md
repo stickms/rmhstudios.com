@@ -3,8 +3,9 @@
 Flyover is the default way to read the home feed and the site's other long scrolling pages. As a row arrives at the
 bottom of the screen it rises out of the depth, steeply turned and small. As it leaves at the top it folds back into the
 distance. Behind the column a constellation drifts in two layers at different speeds, and the page's name is display
-type that sinks back as the page moves on. Every row that is wholly on screen is flat and fully opaque. It is pure CSS:
-scroll-driven animations on `transform` and `opacity`, run by the browser's compositor. No script runs while you scroll.
+type that sinks back as the page moves on. Every row that is wholly on screen is flat and fully opaque. Rows and text
+move by CSS scroll-driven animations on `transform` and `opacity`, run by the browser's compositor. The 3D decoration (a
+gate's constellation, Explore's starbursts) is drawn on canvas while you scroll, and never at rest.
 
 Appearance → Motion → "Flyover: On / Off" turns it off. Reduced motion and Globe motion "Still" also turn it off. `~`
 turns it off or back on for the current page view.
@@ -53,10 +54,19 @@ forced layout. The stylesheet holds the 16.7 ms frame budget at the p95.
   spokes to dots, decoration only), Shopify's starbursts in the site's ink.
 - **Gates.** `<SpineStation gate>` opens a section with a gate, as shopify.com/editions does between sections: a
   screen-tall passage (86svh, 72svh at 640px and below) before the heading, `aria-hidden` and `display: none` unless the
-  section is on a flying page. Three constellation planes (`public/flyover/gate-plane.webp`, written by the same script)
-  rush from `translateZ(-1800px)` past the reader under a 600px perspective, staggered on the timeline so at most two
-  draw at once (three overlapping full-stage planes doubled the frame time on desktop). The section's name comes out of
-  the depth as an outline and turns solid as it lands. Explore's Top tab uses gates on every section.
+  section is on a flying page. The reader flies through a constellation in depth, drawn on the gate's canvas (below).
+  The section's name, HTML, comes out of the depth as an outline and turns solid as it lands. Explore's Top tab uses
+  gates on every section.
+- **Canvas.** `components/flyover/canvas/stage.ts` draws two things. A gate's constellation is 420 seeded stars, each
+  tied to its two nearest neighbours, that the camera crosses while the gate crosses the screen; near stars are heavy,
+  far ones faint, and every ninth is a hub's square. Explore's starbursts are each hub's 30 spokes on a sphere, turning
+  in depth with the scroll and lit with their cluster on hover or focus (the map's SVG dust stands in until the canvas
+  draws, and without script). A component puts `ref={flyCanvas}` (`./canvas/ref.ts`) on a `<canvas data-fly-canvas>`, so
+  markup-only components need no hook; the stage loads on the first one. It draws no text, only on the scroll (one frame
+  loop that stops 150 ms after the last scroll event, for canvases on screen), in the CSS ink of the canvas and its
+  parent, at a DPR clamped to 2. Its resolution steps down by a quarter, to half a CSS pixel at least, when two of any
+  twenty frames miss 60 Hz: a GPU stays sharp, and the headless software compositor, where uploading the gate's canvas
+  is the cost, steps down on desktop and holds the 16.7 ms p95.
 - **Explore's index.** From 1100px Explore is laid out like Shopify's edition index: the title runs up the left edge
   (`.xi-title`, `writing-mode: sideways-lr`, sized to the column's height in `cqi`; the page heading's own title stays
   in the outline, visually hidden), the index sits in a hairline box, and the map is a deep panel. On Day the panel
@@ -87,7 +97,7 @@ page renders (the loading skeleton included), so rows tilt from the first paint.
 
 ## Budget
 
-No `requestAnimationFrame`, observer, worker or canvas. The keyframes are listed in
+The rows need no script. The canvas stage is the only script ("Canvas" above). The keyframes are listed in
 `lib/__tests__/keyframes-sanctioned.test.ts` with the reason "scroll timeline". `testing/e2e/steel-rest.mjs` checks
 three things: the page is at rest under reduced motion, rows in the reading band are untransformed, and the scroll frame
 p95 at 1280px and at 390px with 4× CPU throttling (asserted under `STEEL_REST_STRICT_FRAMES`).
