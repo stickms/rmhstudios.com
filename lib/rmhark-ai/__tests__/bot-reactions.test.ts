@@ -55,7 +55,7 @@ import {
   type BotAi,
   type BotDeps,
   type BotRepo,
-  type BotThreadComment,
+  type DiscussionComment,
   type BotUserRow,
   type CommentRow,
   type LiveAnnouncement,
@@ -115,7 +115,7 @@ const ANN: LiveAnnouncement = {
   slug: 'new-arcade-room',
   business: 'rmh-studios',
   announcedAt: NOW - HOUR,
-  discussionPostId: 'post-ann',
+  content: 'Play them now.',
 };
 
 const headline = (key: string, ageH: number): Headline => ({
@@ -730,32 +730,37 @@ describe('runPostTick with reactions', () => {
   });
 });
 
-// ─── the announcement thread ────────────────────────────────────────────────
+// ─── the announcement discussion ────────────────────────────────────────────
 
 describe('seedAnnouncementThread', () => {
-  const comment = (id: string, userId: string, minutesAgo: number): BotThreadComment => ({
+  const comment = (
+    id: string,
+    userId: string,
+    minutesAgo: number,
+    over: Partial<DiscussionComment> = {},
+  ): DiscussionComment => ({
     id,
     userId,
-    parentId: null,
+    isBot: true,
+    handle: userId,
+    content: `says ${id}`,
     createdAt: new Date(NOW - minutesAgo * 60_000),
+    ...over,
   });
 
   function setup(
     o: {
-      comments?: BotThreadComment[];
+      comments?: DiscussionComment[];
       bots?: string[];
       random?: () => number;
       announcement?: LiveAnnouncement | null;
       multiplier?: number;
-      post?: {
-        content: string;
-        quotedContent: string;
-      } | null;
     } = {},
   ) {
-    const insertComment = vi.fn(async (_r: string, _u: string, _c: string, _p: string | null) => {});
+    let next = 0;
+    const insertDiscussionComment = vi.fn(async (_postId: string, _userId: string, _content: string) => `new${next++}`);
     const reply = vi.fn<BotAi['reply']>(async () => 'my two cents');
-    const botCommentsOnPost = vi.fn(async () => o.comments ?? []);
+    const announcementDiscussion = vi.fn(async (_postId: string) => o.comments ?? []);
     const d = deps({
       random: o.random ?? (() => 0),
       announcement: async () => (o.announcement === undefined ? ANN : o.announcement),
@@ -768,34 +773,14 @@ describe('seedAnnouncementThread', () => {
           maxPostsPerTick: 5,
           updatedAt: new Date(NOW),
         }),
-        botCommentsOnPost,
-        postForReply: async () =>
-          o.post === undefined
-            ? {
-                content: 'RMH Studios announcement: …',
-                quotedContent: '',
-              }
-            : o.post,
+        announcementDiscussion,
+        insertDiscussionComment,
         botsExcept: async () => (o.bots ?? ['b1', 'b2', 'b3']).map(bot),
-        commentAlreadyAnswered: async () => false,
-        buildReplyContext: async () => ({
-          postContent: 'RMH Studios announcement: …',
-          quotedPostContent: '',
-          thread: ['first!'],
-        }),
         botPersona: async (id) => `THEME: ${id}.`,
-        insertComment,
       },
-      ai: {
-        reply,
-      },
+      ai: { reply },
     });
-    return {
-      d,
-      insertComment,
-      reply,
-      botCommentsOnPost,
-    };
+    return { d, insertDiscussionComment, reply, announcementDiscussion };
   }
 
   // 1h old, 5-minute reply tick: lambda = (0.4 + 7e^(-1/6)) / 12 ~ 0.527, so e^-lambda ~ 0.590.
@@ -811,88 +796,86 @@ describe('seedAnnouncementThread', () => {
       let total = 0;
       const N = 3000;
       for (let i = 0; i < N; i++) {
-        const { d, insertComment } = setup({
+        const { d, insertDiscussionComment } = setup({
           random: rnd,
           multiplier,
           bots: ['b1', 'b2', 'b3', 'b4'],
         });
         await seedAnnouncementThread(d);
-        total += insertComment.mock.calls.length;
+        total += insertDiscussionComment.mock.calls.length;
       }
       expect(Math.abs(total / N - expected)).toBeLessThan(0.06 * multiplier);
     }
   });
 
-  it('a top-level comment on the discussion post when no other bot has commented', async () => {
-    const { d, insertComment, reply } = setup({
+  it('comments on the announcement itself when nobody has spoken yet', async () => {
+    const { d, insertDiscussionComment, reply, announcementDiscussion } = setup({
       random: seq([...poisson(1), 0]),
     });
     expect(await seedAnnouncementThread(d)).toBe(1);
-    expect(insertComment).toHaveBeenCalledWith('post-ann', 'b1', 'my two cents', null);
+    // The blog post behind the announcement, not an RMHark.
+    expect(announcementDiscussion).toHaveBeenCalledWith('blog1');
+    expect(insertDiscussionComment).toHaveBeenCalledWith('blog1', 'b1', 'my two cents');
     expect(reply).toHaveBeenCalledWith(
       expect.objectContaining({
-        postContent: 'RMH Studios announcement: …',
+        postContent: expect.stringContaining('The arcade has a new room'),
         thread: [],
       }),
     );
   });
 
-  it("threaded: answers another bot's comment (the newest when the draw is 0) with the real thread", async () => {
-    const { d, insertComment, reply } = setup({
+  it("threaded: answers someone else's comment (the newest when the draw is 0), @-mentioning them, with the comments before it", async () => {
+    const { d, insertDiscussionComment, reply } = setup({
       comments: [comment('old', 'b1', 50), comment('new', 'b3', 5)],
       // n=1; pick b2 (index 1 of 3); threaded (0.1 < 0.45); target draw 0 = newest.
       random: seq([...poisson(1), 0.4, 0.1, 0]),
     });
     expect(await seedAnnouncementThread(d)).toBe(1);
-    expect(insertComment).toHaveBeenCalledWith('post-ann', 'b2', 'my two cents', 'new');
-    expect(reply).toHaveBeenCalledWith(
-      expect.objectContaining({
-        thread: ['first!'],
-      }),
-    );
+    expect(insertDiscussionComment).toHaveBeenCalledWith('blog1', 'b2', '@b3 my two cents');
+    expect(reply).toHaveBeenCalledWith(expect.objectContaining({ thread: ['says old', 'says new'] }));
+  });
+
+  it("answers humans' comments too", async () => {
+    const { d, insertDiscussionComment } = setup({
+      comments: [comment('h1', 'human', 3, { isBot: false, handle: 'alex' })],
+      random: seq([...poisson(1), 0, 0.1, 0]),
+    });
+    expect(await seedAnnouncementThread(d)).toBe(1);
+    expect(insertDiscussionComment).toHaveBeenCalledWith('blog1', 'b1', '@alex my two cents');
   });
 
   it('top-level instead when the thread draw is above THREAD_REPLY_PROB', async () => {
-    const { d, insertComment } = setup({
+    const { d, insertDiscussionComment } = setup({
       comments: [comment('c1', 'b1', 5)],
       random: seq([...poisson(1), 0.4, 0.6]),
     });
     await seedAnnouncementThread(d);
-    expect(insertComment).toHaveBeenCalledWith('post-ann', 'b2', 'my two cents', null);
+    expect(insertDiscussionComment).toHaveBeenCalledWith('blog1', 'b2', 'my two cents');
   });
 
-  it('never replies to its own comment', async () => {
-    // Only b1 exists and only b1 has commented: nobody else to answer, so top-level only.
-    const solo = setup({
-      bots: ['b1'],
-      comments: [comment('c1', 'b1', 5)],
-      random: () => 0,
-    });
+  it('never answers its own comment', async () => {
+    // Only b1 exists and only b1 has commented: nobody else to answer, so no @-mention.
+    const solo = setup({ bots: ['b1'], comments: [comment('c1', 'b1', 5)], random: () => 0 });
     await seedAnnouncementThread(solo.d);
-    for (const call of solo.insertComment.mock.calls) expect(call[3]).toBeNull();
+    for (const call of solo.insertDiscussionComment.mock.calls) expect(call[2]).not.toMatch(/^@/);
 
-    // Many seeded runs with several authors: a threaded comment never answers its own author.
     const comments = [comment('x1', 'b1', 30), comment('x2', 'b2', 20), comment('x3', 'b3', 10)];
-    const author = new Map(comments.map((c) => [c.id, c.userId]));
     const rnd = mulberry32(5);
     let threaded = 0;
     for (let i = 0; i < 400; i++) {
-      const { d, insertComment } = setup({
-        comments,
-        random: rnd,
-        multiplier: 10,
-      });
+      const { d, insertDiscussionComment } = setup({ comments, random: rnd, multiplier: 10 });
       await seedAnnouncementThread(d);
-      for (const [, userId, , parentId] of insertComment.mock.calls) {
-        if (parentId === null) continue;
+      for (const [, userId, content] of insertDiscussionComment.mock.calls) {
+        const m = /^@(\S+) /.exec(content);
+        if (!m) continue;
         threaded++;
-        expect(author.get(parentId)).not.toBe(userId);
+        expect(m[1]).not.toBe(userId);
       }
     }
     expect(threaded).toBeGreaterThan(0);
   });
 
-  it('caps: one bot says at most 2 per thread; nothing past 40 bot comments', async () => {
+  it('caps: one bot says at most 2 per thread; nothing past 40 bot comments; humans do not count', async () => {
     // b1 already has 2; only b2 can speak, and only twice, however many the draw asks for.
     const capped = setup({
       bots: ['b1', 'b2'],
@@ -900,80 +883,45 @@ describe('seedAnnouncementThread', () => {
       random: seq([...poisson(5)], 0.9),
     });
     expect(await seedAnnouncementThread(capped.d)).toBe(2);
-    expect(capped.insertComment.mock.calls.every((c) => c[1] === 'b2')).toBe(true);
+    expect(capped.insertDiscussionComment.mock.calls.every((c) => c[1] === 'b2')).toBe(true);
 
-    const full = Array.from(
-      {
-        length: 40,
-      },
-      (_, i) => comment(`c${i}`, `x${i % 20}`, i),
-    );
-    const atCap = setup({
-      comments: full,
-      random: seq(poisson(5)),
-    });
+    const full = Array.from({ length: 40 }, (_, i) => comment(`c${i}`, `x${i % 20}`, i));
+    const atCap = setup({ comments: full, random: seq(poisson(5)) });
     expect(await seedAnnouncementThread(atCap.d)).toBe(0);
-    expect(atCap.insertComment).not.toHaveBeenCalled();
+    expect(atCap.insertDiscussionComment).not.toHaveBeenCalled();
 
-    const nearCap = setup({
-      comments: full.slice(0, 39),
-      random: seq(poisson(5), 0.9),
-    });
+    const nearCap = setup({ comments: full.slice(0, 39), random: seq(poisson(5), 0.9) });
     expect(await seedAnnouncementThread(nearCap.d)).toBe(1);
+
+    const humans = Array.from({ length: 60 }, (_, i) => comment(`h${i}`, `human${i}`, i, { isBot: false }));
+    const busy = setup({ comments: humans, random: seq(poisson(1), 0.9) });
+    expect(await seedAnnouncementThread(busy.d)).toBe(1);
   });
 
-  it('nothing without an announcement, a discussion post, inside the window, or when paused/off', async () => {
+  it('nothing without an announcement, outside the window, or when paused/off', async () => {
     const cases = [
-      setup({
-        announcement: null,
-      }),
-      setup({
-        announcement: {
-          ...ANN,
-          discussionPostId: null,
-        },
-      }),
-      setup({
-        announcement: {
-          ...ANN,
-          announcedAt: NOW - 73 * HOUR,
-        },
-      }),
-      setup({
-        multiplier: 0,
-      }),
+      setup({ announcement: null }),
+      setup({ announcement: { ...ANN, announcedAt: NOW - 73 * HOUR } }),
+      setup({ multiplier: 0 }),
     ];
-    for (const { d, insertComment, botCommentsOnPost } of cases) {
+    for (const { d, insertDiscussionComment, announcementDiscussion } of cases) {
       d.random = seq(poisson(5));
       expect(await seedAnnouncementThread(d)).toBe(0);
-      expect(insertComment).not.toHaveBeenCalled();
-      expect(botCommentsOnPost).not.toHaveBeenCalled();
+      expect(insertDiscussionComment).not.toHaveBeenCalled();
+      expect(announcementDiscussion).not.toHaveBeenCalled();
     }
-    const off = setup({
-      random: seq(poisson(5)),
-    });
-    off.d.cfg = loadBotConfig({
-      BOT_REACTIONS_ENABLED: 'off',
-    });
+    const off = setup({ random: seq(poisson(5)) });
+    off.d.cfg = loadBotConfig({ BOT_REACTIONS_ENABLED: 'off' });
     expect(await seedAnnouncementThread(off.d)).toBe(0);
-
-    const deleted = setup({
-      post: null,
-      random: seq(poisson(5)),
-    });
-    expect(await seedAnnouncementThread(deleted.d)).toBe(0);
-    expect(deleted.insertComment).not.toHaveBeenCalled();
   });
 
   it('a failing comment is isolated and the reply tick never throws', async () => {
-    const { d, insertComment } = setup({
-      random: seq([...poisson(2)], 0.9),
-    });
-    insertComment.mockRejectedValueOnce(new Error('db down'));
+    const { d, insertDiscussionComment } = setup({ random: seq([...poisson(2)], 0.9) });
+    insertDiscussionComment.mockRejectedValueOnce(new Error('db down'));
     expect(await seedAnnouncementThread(d)).toBe(1);
 
     const broken = setup();
-    broken.d.repo.botCommentsOnPost = async () => Promise.reject(new Error('db down'));
+    broken.d.repo.announcementDiscussion = async () => Promise.reject(new Error('db down'));
     broken.d.repo.recentComments = async () => [];
     broken.d.repo.recentBotPosts = async () => [];
     broken.d.random = seq(poisson(3));
@@ -1076,9 +1024,7 @@ describe('liveAnnouncement (default announcement source)', () => {
       slug: 's',
       business: 'rmh-capital',
       announcedAt: NOW,
-      // #1693: the discussion is blog comments now, which the bots do not write, so the adapter drops the
-      // legacy thread id even when the source still carries one.
-      discussionPostId: null,
+      content: 'body',
     });
     currentMock.mockResolvedValueOnce(null);
     expect(await liveAnnouncement()).toBeNull();
