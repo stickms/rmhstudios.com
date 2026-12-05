@@ -810,6 +810,8 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   // another page. Nothing about the route file's name says so.
   '/psychology': 'redirect', // → /rmh-research/psychology
   '/search': 'redirect', // → /explore (the two pages were merged)
+  '/rmh-pmc/intelligence': 'redirect', // → /rmh-pmc/newsroom (the 2026-12 redesign)
+  '/rmh-pmc/operators': 'redirect', // → /rmh-pmc/careers (the 2026-12 redesign)
   // Admin-gated: signed-in non-admins are redirected to /rmhladder.
   '/rmhladder/companies': 'admin',
 
@@ -909,6 +911,8 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmh-research/fields/$fieldId': 'pages', // the RMH Research catalogue (lib/rmh-research/sitemap.ts), not the DB
   '/rmh-research/authors/$authorId': 'pages',
   '/rmh-research/paper/$paperId': 'pages',
+  '/rmh-pmc/capabilities/$id': 'pages', // the five umbrellas, from UMBRELLA_IDS (lib/rmh-pmc/sitemap.ts)
+  '/rmh-pmc/newsroom/$slug': null, // a PMC-styled copy of a blog post; its canonical is /blog/$slug, which the content section lists
   '/games/$gameId/guides/$guideId': 'content',
   '/games/profile/$id': null, // a second, noindex view of /u/$userid
   '/games/hub/$gameId': null, // per-title discussions; the game page and guides stay the indexed ones

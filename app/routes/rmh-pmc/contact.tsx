@@ -5,7 +5,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
 const PATH = '/rmh-pmc/contact';
 const TITLE = 'Contact — RMH PMC';
 const DESC =
-  'Request a briefing from RMH PMC. Route your inquiry to protective services, intelligence, logistics, the sovereign desk, recruiting, or media.';
+  'Open a channel with RMH PMC. Route your inquiry to special operations, intelligence, influence, protective services, sovereign solutions, selection or media. We already know where you are.';
 
 export const Route = createFileRoute('/rmh-pmc/contact')({
   validateSearch: (search: Record<string, unknown>): { type?: string } => ({

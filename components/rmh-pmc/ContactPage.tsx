@@ -1,170 +1,188 @@
 /**
- * RMH PMC contact. The page head is the one stage; the stations and the inquiry
- * form follow on paper: stations as rows on hairlines, the form as plain fields.
+ * Contact: a pretend inquiry form on the dark system. Submitting shows a
+ * confirmation and makes no network request (`method="post"` so a submit before
+ * hydration cannot put personal data in the URL). `?type=` preselects the inquiry.
+ * The form renders in server HTML; labels are visible; controls are 44px on touch.
  */
-import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Select } from '@/components/ui/select';
-import { Arrow, PageHead } from './shared';
+import { Link } from '@tanstack/react-router';
+import { PageHero, SectionRule } from './shared';
+import { Rise } from './motion/Rise';
+import { Still } from './motion/Still';
+import type { PmcT } from './media-alt';
 
-const INQUIRY_TYPES = [
+export const INQUIRY_TYPES = [
   'General',
-  'Protective Services',
-  'Static Guarding',
+  'Special Operations',
   'Intelligence',
-  'Logistics',
-  'Strategic Advisory',
+  'Influence',
+  'Protective Services',
   'Sovereign Solutions',
-  'Recruiting',
+  'Selection',
   'Media',
 ] as const;
 
-export default function ContactPage({ initialType }: { initialType?: string }) {
+/** Option values are stable English identifiers (`?type=` uses them); labels go through t() as literal keys. */
+export function inquiryLabel(t: PmcT, type: (typeof INQUIRY_TYPES)[number]): string {
+  switch (type) {
+    case 'General':
+      return t('inquiry-general', { defaultValue: 'General' });
+    case 'Special Operations':
+      return t('inquiry-special-operations', { defaultValue: 'Special Operations' });
+    case 'Intelligence':
+      return t('inquiry-intelligence', { defaultValue: 'Intelligence' });
+    case 'Influence':
+      return t('inquiry-influence', { defaultValue: 'Influence' });
+    case 'Protective Services':
+      return t('inquiry-protective-services', { defaultValue: 'Protective Services' });
+    case 'Sovereign Solutions':
+      return t('inquiry-sovereign-solutions', { defaultValue: 'Sovereign Solutions' });
+    case 'Selection':
+      return t('inquiry-selection', { defaultValue: 'Selection' });
+    case 'Media':
+      return t('inquiry-media', { defaultValue: 'Media' });
+  }
+}
+
+/**
+ * What submitting does: stop the browser, show the confirmation, reset the form.
+ * Pure of React and the network, so it is tested directly. Nothing is sent.
+ */
+export function handleInquirySubmit(
+  e: { preventDefault: () => void; currentTarget: { reset: () => void; reportValidity?: () => boolean } },
+  set: { setSent: (v: boolean) => void; setType: (v: string) => void },
+) {
+  e.preventDefault();
+  // An incomplete form shows the browser's own prompts and confirms nothing.
+  if (e.currentTarget.reportValidity && !e.currentTarget.reportValidity()) return;
+  set.setSent(true);
+  e.currentTarget.reset();
+  set.setType('General');
+}
+
+export function ContactPage({ initialType }: { initialType?: string }) {
   const { t } = useTranslation('c-rmh-pmc');
   const [type, setType] = useState<string>(
-    initialType && INQUIRY_TYPES.includes(initialType as (typeof INQUIRY_TYPES)[number]) ? initialType : 'General',
+    initialType && (INQUIRY_TYPES as readonly string[]).includes(initialType) ? initialType : 'General',
   );
   const [sent, setSent] = useState(false);
 
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setSent(true);
-    e.currentTarget.reset();
-    setType('General');
-    // One frame later the confirmation is laid out; bring it into view.
-    requestAnimationFrame(() => {
-      document.getElementById('form-success')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-  };
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  // Moving focus to the confirmation announces it and scrolls it into view, with no rAF.
+  useEffect(() => {
+    if (sent) statusRef.current?.focus();
+  }, [sent]);
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => handleInquirySubmit(e, { setSent, setType });
 
   return (
-    <div className="pg-contact">
-      <PageHead
-        seed={13}
-        meta={[
-          [t('field-file', { defaultValue: 'File' }), 'CONTACT'],
-          [t('field-class', { defaultValue: 'Class' }), 'OPEN CHANNEL'],
-          [t('field-status', { defaultValue: 'Status' }), 'MONITORED'],
-        ]}
-        desig={t('contact-desig', { defaultValue: 'Contact // Request a Briefing' })}
+    <>
+      <PageHero
+        media="command"
         title={t('open-a-channel-heading', { defaultValue: 'Open a channel.' })}
-        lede={t('contact-lede', { defaultValue: "Tell us what you need protected, secured, or understood, and we'll route the inquiry to the desk that owns it. Every engagement begins with vetting — sanctions screening, jurisdictional review, and a hard look at the task. Nothing is taken on without it." })}
+        line={t('contact-lede-v2', { defaultValue: 'Tell us what you need protected, secured or understood and we will route it to the desk that owns it. Every engagement begins with vetting. Nothing is taken on without it.' })}
       />
 
-      <section className="sec">
-        <div className="wrap split">
-          {/* stations */}
-          <div className="rv">
-            <span className="desig">{t('stations-desig', { defaultValue: 'Stations' })}</span>
-            <div className="rows" style={{ marginTop: 24 }}>
-              <div className="row row--2">
-                <h3 className="row-t">{t('ops-center-title', { defaultValue: 'Operations Center' })}</h3>
-                <p className="row-d">
-                  {t('ops-center-desc', { defaultValue: 'Undisclosed location' })}
-                  <br />
-                  {t('ops-center-hours', { defaultValue: 'Manned 24/7 · secure watch floor' })}
-                  <br />
-                  {t('ops-center-liaison', { defaultValue: 'Standby liaison for active clients' })}
-                </p>
-              </div>
-              <div className="row row--2">
-                <h3 className="row-t">{t('reg-office-title', { defaultValue: 'Registered Office' })}</h3>
-                <p className="row-d">
-                  RMH PMC (Holdings) Ltd.
-                  <br />
-                  Dubai International Financial Centre
-                  <br />
-                  United Arab Emirates
-                </p>
-              </div>
-              <div className="row row--2">
-                <h3 className="row-t">{t('selection-recruiting-title', { defaultValue: 'Selection & Recruiting' })}</h3>
-                <p className="row-d">
-                  {t('selection-recruiting-desc', { defaultValue: 'By referral and direct application' })}
-                  <br />
-                  {t('cleared-candidates', { defaultValue: 'Cleared candidates only' })}
-                  <br />
-                  <span className="meta ink">select@rmhpmc.example</span>
-                </p>
-              </div>
-              <div className="row row--2">
-                <h3 className="row-t">{t('media-affairs-title', { defaultValue: 'Media & Public Affairs' })}</h3>
-                <p className="row-d">
-                  {t('media-affairs-desc', { defaultValue: 'On-record inquiries only' })}
-                  <br />
-                  <span className="meta ink">press@rmhpmc.example</span>
-                </p>
-              </div>
+      <section className="wrap sec contact-body">
+        <Rise className="contact-stations">
+          <h2 className="t-heading">{t('stations-desig', { defaultValue: 'Stations' })}</h2>
+          <dl className="contact-list">
+            <div className="contact-row">
+              <dt className="t-heading">{t('ops-center-title-v2', { defaultValue: 'Operations Centre' })}</dt>
+              <dd className="t-body">{t('ops-center-desc-v2', { defaultValue: 'Undisclosed location. Manned 24/7. Standby liaison for active clients.' })}</dd>
             </div>
-            <p className="form-note">
-              {t('station-note', { defaultValue: 'Detailed station locations, callsigns, and secure contact channels are shared after vetting.' })}
-            </p>
-          </div>
+            <div className="contact-row">
+              <dt className="t-heading">{t('reg-office-title', { defaultValue: 'Registered Office' })}</dt>
+              <dd className="t-body">
+                {t('reg-office-address', { defaultValue: 'RMH PMC (Holdings) Ltd., Dubai International Financial Centre, United Arab Emirates' })}
+              </dd>
+            </div>
+            <div className="contact-row">
+              <dt className="t-heading">{t('selection-recruiting-title-v2', { defaultValue: 'Selection' })}</dt>
+              <dd className="t-body">
+                {t('selection-recruiting-desc-v2', { defaultValue: 'By referral and direct application. Cleared candidates only.' })}{' '}
+                {t('selection-email', { defaultValue: 'select@rmhpmc.example' })}
+              </dd>
+            </div>
+            <div className="contact-row">
+              <dt className="t-heading">{t('media-affairs-title', { defaultValue: 'Media & Public Affairs' })}</dt>
+              <dd className="t-body">{t('media-affairs-desc-v2', { defaultValue: 'On-record inquiries only. Statements are issued by the Department of Propaganda.' })}{' '}
+                {t('press-email', { defaultValue: 'press@rmhpmc.example' })}</dd>
+            </div>
+          </dl>
+          <p className="t-small">{t('station-note-v2', { defaultValue: 'Detailed station locations, callsigns and secure channels are shared after vetting.' })}</p>
+        </Rise>
 
-          {/* form */}
-          <div className="rv">
-            <span className="desig">{t('open-channel-desig', { defaultValue: 'Open a Channel' })}</span>
-            <div style={{ marginTop: 24 }}>
-              <div className={`form-success${sent ? ' show' : ''}`} id="form-success" role="status">
-                {t('form-success-msg', { defaultValue: 'Channel opened. A member of our liaison staff will reach out through secure contact.' })}
-              </div>
-              <form id="inquiry-form" noValidate onSubmit={onSubmit}>
-                <div className="form-field">
-                  <label htmlFor="inquiry-type">{t('inquiry-type-label', { defaultValue: 'Inquiry type' })}</label>
-                  <Select id="inquiry-type" name="inquiry-type" required value={type} onChange={(e) => setType(e.target.value)}>
-                    {INQUIRY_TYPES.map((x) => (
-                      <option key={x} value={x}>
-                        {x}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <div className="form-row">
-                  <div className="form-field">
-                    <label htmlFor="name">{t('full-name-label', { defaultValue: 'Full name' })}</label>
-                    <input id="name" name="name" type="text" autoComplete="name" required />
-                  </div>
-                  <div className="form-field">
-                    <label htmlFor="org">{t('organization-label', { defaultValue: 'Organization' })}</label>
-                    <input id="org" name="org" type="text" autoComplete="organization" />
-                  </div>
-                </div>
-                <div className="form-row">
-                  <div className="form-field">
-                    <label htmlFor="email">{t('email-label', { defaultValue: 'Email' })}</label>
-                    <input id="email" name="email" type="email" autoComplete="email" required />
-                  </div>
-                  <div className="form-field">
-                    <label htmlFor="theater">{t('theater-label', { defaultValue: 'Country / theater of operation' })}</label>
-                    <input id="theater" name="theater" type="text" autoComplete="country-name" required />
-                  </div>
-                </div>
-                <div className="form-field">
-                  <label htmlFor="message">{t('brief-us-label', { defaultValue: 'Brief us' })}</label>
-                  <textarea
-                    id="message"
-                    name="message"
-                    required
-                    placeholder={t('message-placeholder', { defaultValue: "Outline the task, the environment, and your timeline. Share only what you're comfortable sending unencrypted." })}
-                  />
-                </div>
-                <button className="btn" type="submit">
-                  {t('submit-btn', { defaultValue: 'Open channel' })} <Arrow />
-                </button>
-                <p className="form-note">
-                  {t('form-disclaimer', { defaultValue: 'Submissions are screened before any reply. Treat this form as an open channel — do not transmit classified, proprietary, or operationally sensitive detail until a secure line is established. RMH PMC engages only after vetting, and reserves the right to decline any inquiry without explanation.' })}
-                </p>
-                <p className="form-note">
-                  {t('form-existing-contact', { defaultValue: 'Already in contact with a desk? Continue through your assigned liaison rather than this form.' })}{' '}
-                  <Link to="/rmh-pmc/capabilities">{t('review-capabilities', { defaultValue: 'Review capabilities' })}</Link>{' '}
-                  {t('form-unsure', { defaultValue: "first if you're unsure which line you need." })}
-                </p>
-              </form>
+        <div className="contact-formwrap">
+          <h2 className="t-heading">{t('open-channel-desig-v2', { defaultValue: 'Open a channel' })}</h2>
+          <p ref={statusRef} className={`contact-success t-heading${sent ? ' show' : ''}`} id="form-success" role="status" tabIndex={-1}>
+            {sent ? t('form-success-msg-v2', { defaultValue: 'Channel opened. A member of our liaison staff will be in touch. We already know where you are.' }) : null}
+          </p>
+          <form id="inquiry-form" className="contact-form" method="post" onSubmit={onSubmit}>
+            <div className="field">
+              <label htmlFor="inquiry-type">{t('inquiry-type-label', { defaultValue: 'Inquiry type' })}</label>
+              <select id="inquiry-type" name="inquiry-type" required value={type} onChange={(e) => setType(e.target.value)}>
+                {INQUIRY_TYPES.map((x) => (
+                  <option key={x} value={x}>
+                    {inquiryLabel(t, x)}
+                  </option>
+                ))}
+              </select>
             </div>
-          </div>
+            <div className="field-row">
+              <div className="field">
+                <label htmlFor="name">{t('full-name-label', { defaultValue: 'Full name' })}</label>
+                <input id="name" name="name" type="text" autoComplete="name" required />
+              </div>
+              <div className="field">
+                <label htmlFor="org">{t('organization-label', { defaultValue: 'Organization' })}</label>
+                <input id="org" name="org" type="text" autoComplete="organization" />
+              </div>
+            </div>
+            <div className="field-row">
+              <div className="field">
+                <label htmlFor="email">{t('email-label', { defaultValue: 'Email' })}</label>
+                <input id="email" name="email" type="email" autoComplete="email" required />
+              </div>
+              <div className="field">
+                <label htmlFor="theater">{t('theater-label-v2', { defaultValue: 'Country or theatre of operation' })}</label>
+                <input id="theater" name="theater" type="text" autoComplete="country-name" required />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="message">{t('brief-us-label', { defaultValue: 'Brief us' })}</label>
+              <textarea
+                id="message"
+                name="message"
+                rows={6}
+                required
+                placeholder={t('message-placeholder-v2', { defaultValue: "Outline the task, the environment and your timeline. Share only what you're comfortable sending unencrypted." })}
+              />
+            </div>
+            <div>
+              <button className="cta cta-ink" type="submit">
+                {t('submit-btn', { defaultValue: 'Open channel' })}
+              </button>
+            </div>
+            <p className="t-small">
+              {t('form-disclaimer-v2', { defaultValue: 'Submissions are screened before any reply. Do not transmit classified or operationally sensitive detail until a secure line is established. RMH PMC reserves the right to decline any inquiry without explanation.' })}
+            </p>
+            <p className="t-small">
+              {t('form-existing-contact-v2', { defaultValue: 'Already in contact with a desk? Continue through your assigned liaison.' })}{' '}
+              <Link className="link-draw" to="/rmh-pmc/capabilities">
+                {t('review-capabilities', { defaultValue: 'Review capabilities' })}
+              </Link>
+            </p>
+          </form>
         </div>
       </section>
-    </div>
+
+      <SectionRule />
+      <section className="contact-still">
+        <Still media="still-contact" ratio="21 / 9" />
+      </section>
+    </>
   );
 }
+
+export default ContactPage;

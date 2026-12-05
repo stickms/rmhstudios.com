@@ -1,21 +1,28 @@
 /**
- * RMH PMC layout shell — scopes the system under `.rmhp-root` and renders the
- * glass command capsule and the footer around the page.
- *
- * Motion is CSS (rmh-pmc.css); the only script on a page is the mercury
- * renderer behind <Mercury/>, which is idle at rest.
+ * RMH PMC layout shell — scopes the system under `.rmhp-root` (dark only) and
+ * renders the nav, the route-change wipe, the page, the footer and the cursor.
+ * `children` stands in for the page when the route's error or not-found page renders.
  */
+import type { ReactNode } from 'react';
 import { Outlet } from '@tanstack/react-router';
-import { CommandBar, SiteFooter } from './shared';
+import { useTranslation } from 'react-i18next';
+import { Footer, Nav, PageWipe } from './shared';
+import { Cursor } from './motion/Cursor';
 
-export default function RmhPmcLayout() {
+export default function RmhPmcLayout({ children }: { children?: ReactNode }) {
+  const { t } = useTranslation('c-rmh-pmc');
   return (
     <div className="rmhp-root">
-      <CommandBar />
-      <main>
-        <Outlet />
+      <a className="skip-link" href="#main">
+        {t('skip-to-content', { defaultValue: 'Skip to content' })}
+      </a>
+      <Nav />
+      <PageWipe />
+      <main id="main">
+        {children ?? <Outlet />}
       </main>
-      <SiteFooter />
+      <Footer />
+      <Cursor />
     </div>
   );
 }

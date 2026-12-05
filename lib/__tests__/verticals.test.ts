@@ -18,7 +18,7 @@ import { join, resolve } from 'node:path';
  */
 
 import { VERTICALS, verticalPaths, verticalPriority, verticalsForHub } from '@/lib/verticals';
-import { STATIC_ROUTES } from '@/lib/sitemap';
+import { EXCLUDED_ROUTES, STATIC_ROUTES } from '@/lib/sitemap';
 
 const ROUTES_DIR = resolve(process.cwd(), 'app/routes');
 
@@ -72,8 +72,11 @@ describe('every vertical route is a declared page', () => {
 
     it(`${v.id} — no page on disk is missing from the registry`, () => {
       const declared = new Set(v.pages.map((p) => p.segment));
-      // `route.tsx` is a layout, not a page.
-      const undeclared = onDisk.filter((seg) => seg !== 'route' && !declared.has(seg));
+      // `route.tsx` is a layout, not a page; a file that only redirects (an
+      // EXCLUDED_ROUTES 'redirect') is an old address kept working, not a page.
+      const undeclared = onDisk.filter(
+        (seg) => seg !== 'route' && !declared.has(seg) && EXCLUDED_ROUTES[`${v.base}/${seg}`] !== 'redirect',
+      );
       expect(undeclared).toEqual([]);
     });
   }
