@@ -5,7 +5,9 @@
  *
  * A block is the outermost element of a kind the world knows (a feed row, an article, a heading, a figure, a
  * paragraph), so a post is one slab and not a slab per line. A page with few of those falls back to its list items and
- * links. The road covers the first `MAX_LENGTH` pixels of the page, so a long feed is a road of a few minutes' scrolling.
+ * links. The road covers the first `MAX_LENGTH` pixels of the page, so a long feed is a road of a few minutes' scrolling,
+ * unless the caller asks for more (`maxLength`). A page that loads more as it is read is collected again with the same
+ * `seen` set, which gives only the blocks not taken before, for the world's `extend`.
  */
 import type { BlockKind, WorldBlock, WorldPage } from './page';
 
@@ -32,7 +34,17 @@ function outermost(root: Element, selector: string): Element[] {
   return out;
 }
 
-export function collectPage(doc: Document = document): WorldPage | null {
+export interface CollectOptions {
+  /**
+   * The elements already in the world. Each element turned into a block is added to it, and one already in it is
+   * skipped: a virtualised list drops and re-renders rows, so a block is new by identity, not by where it sits.
+   */
+  seen?: WeakSet<Element>;
+  /** How far down the page to read, in page pixels: `MAX_LENGTH` unless the caller asks for more. */
+  maxLength?: number;
+}
+
+export function collectPage(doc: Document = document, { seen, maxLength = MAX_LENGTH }: CollectOptions = {}): WorldPage | null {
   const main = doc.querySelector('#main-content') ?? doc.querySelector('main');
   if (!main) return null;
   const column = main.querySelector('[data-slot="site-main-column"]') ?? main;
@@ -47,11 +59,11 @@ export function collectPage(doc: Document = document): WorldPage | null {
   const blocks: WorldBlock[] = [];
   for (const el of picked) {
     if (blocks.length >= MAX_BLOCKS) break;
-    if (el.closest('[aria-hidden="true"], [hidden], .fly-gate, .sr-only')) continue;
+    if (seen?.has(el) || el.closest('[aria-hidden="true"], [hidden], .fly-gate, .sr-only')) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 24 || r.height < 12) continue;
     const y = r.top + (doc.defaultView?.scrollY ?? 0) - top;
-    if (y > MAX_LENGTH) break;
+    if (y > maxLength) break;
     const text = tidy((el as HTMLElement).innerText ?? el.textContent, 600);
     const img = (el.matches('img') ? el : el.querySelector('img')) as HTMLImageElement | null;
     const heading = el.matches('h1, h2, h3') ? el : el.querySelector('h1, h2, h3, h4, strong, a');
@@ -60,6 +72,7 @@ export function collectPage(doc: Document = document): WorldPage | null {
     // A picture still on its way (lazy, or the world opened as the page arrived) is taken too: the face loads its own copy.
     const src = img ? img.currentSrc || img.src : undefined;
     const kind = kindOf(el, text, img);
+    seen?.add(el);
     blocks.push({
       id: blocks.length,
       kind,
@@ -79,7 +92,7 @@ export function collectPage(doc: Document = document): WorldPage | null {
   }
   if (blocks.length === 0) return null;
 
-  const length = Math.min(MAX_LENGTH, Math.max(...blocks.map((b) => b.y + b.h)) + 120);
+  const length = Math.min(maxLength, Math.max(...blocks.map((b) => b.y + b.h)) + 120);
   const sections = [...doc.querySelectorAll('.site-sidebar__sections a')].map((a) => tidy(a.textContent, 24)).filter(Boolean);
   const title = tidy(doc.querySelector('.page-heading .t-title, h1')?.textContent, 80) || tidy(doc.title, 80);
   const win = doc.defaultView;
