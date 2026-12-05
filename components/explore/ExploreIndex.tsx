@@ -92,7 +92,7 @@ function Lines({ hub, layout }: { hub: IndexHub; layout: 'wide' | 'tall' }) {
     <svg
       className={`xi-lines xi-lines--${layout}`}
       viewBox={`0 0 1000 ${layout === 'wide' ? WIDE_H : TALL_H}`}
-      preserveAspectRatio="none"
+      preserveAspectRatio="xMidYMid meet"
       aria-hidden
     >
       <path className="xi-dust" d={dust.lines} />
@@ -213,10 +213,10 @@ export function ExploreIndex({ model }: { model: ExploreIndexModel }) {
             an empty, transparent box and the SVG below is the web; once drawn, the map is marked `data-drawn` and the
             SVG is hidden. */}
         <canvas className="xi-canvas" data-xw-canvas="hero" aria-hidden="true" ref={webCanvas(model, 'hero')} />
-        <svg className="xi-ties xi-lines--wide" viewBox={`0 0 1000 ${WIDE_H}`} preserveAspectRatio="none" aria-hidden>
+        <svg className="xi-ties xi-lines--wide" viewBox={`0 0 1000 ${WIDE_H}`} preserveAspectRatio="xMidYMid meet" aria-hidden>
           <path d={tiePath(model, 'wide')} />
         </svg>
-        <svg className="xi-ties xi-lines--tall" viewBox={`0 0 1000 ${TALL_H}`} preserveAspectRatio="none" aria-hidden>
+        <svg className="xi-ties xi-lines--tall" viewBox={`0 0 1000 ${TALL_H}`} preserveAspectRatio="xMidYMid meet" aria-hidden>
           <path d={tiePath(model, 'tall')} />
         </svg>
         {model.hubs.map((hub) => (

@@ -46,14 +46,16 @@ export function wholeCamera(layout: Layout): Camera {
 }
 
 /**
- * Model units to CSS pixels, as `px = ox + x * kx`, `py = oy + y * ky`. With the whole camera this is `x / 1000` of
- * the box's width and `y / H` of its height: the links' percentages (`left: calc(var(--x) / 1000 * 100%)`) and the
- * SVG's viewBox under `preserveAspectRatio="none"`, so a drawn point sits exactly under its link.
+ * Model units to CSS pixels, as `px = ox + x * k`, `py = oy + y * k`: one scale on both axes, so a burst stays round
+ * on a box of any shape, with the camera's point at the box's centre. With the whole camera the space spans the box's
+ * width and is centred from top to bottom (`k = W / 1000`), exactly as the links (`left: calc(50% + (var(--x) - 500) *
+ * var(--k))`, `--k` the width over 1000) and the SVG (a box of the space's shape, centred) place it, so a drawn point
+ * sits under its link. The map is never wider than its space (explore-index.css, `.xi-node`), so this is the fit
+ * `xMidYMid meet` makes.
  */
-export function projection(view: View, camera: Camera): { kx: number; ky: number; ox: number; oy: number } {
-  const kx = (view.width / 1000) * camera.scale;
-  const ky = (view.height / spaceHeight(view.layout)) * camera.scale;
-  return { kx, ky, ox: view.width / 2 - camera.x * kx, oy: view.height / 2 - camera.y * ky };
+export function projection(view: View, camera: Camera): { k: number; ox: number; oy: number } {
+  const k = (view.width / 1000) * camera.scale;
+  return { k, ox: view.width / 2 - camera.x * k, oy: view.height / 2 - camera.y * k };
 }
 
 /**
@@ -119,20 +121,20 @@ const ALPHA = { spoke: 0.62, dust: 0.42, tie: 0.32, cross: 0.2 } as const;
 const DIM = 0.3;
 
 /**
- * Draws the web. The context's transform must be CSS pixels; the box is cleared first. `lit` is the hub the reader is
- * pointing at or focused on (its cluster runs green and the rest dim), or null.
+ * Draws the web. The context's transform must be CSS pixels; the box is cleared first. `lit` holds the hubs the reader
+ * is pointing at or focused on, on the map or in the index (their clusters run green and the rest dim); empty, none.
  */
 export function drawWeb(
   g: CanvasRenderingContext2D,
   model: ExploreIndexModel,
   camera: Camera,
-  lit: HubId | null,
+  lit: ReadonlySet<HubId>,
   palette: Palette,
   view: View,
 ): void {
-  const { kx, ky, ox, oy } = projection(view, camera);
-  const X = (p: Point) => ox + p.x * kx;
-  const Y = (p: Point) => oy + p.y * ky;
+  const { k, ox, oy } = projection(view, camera);
+  const X = (p: Point) => ox + p.x * k;
+  const Y = (p: Point) => oy + p.y * k;
   const geo = geometryOf(model, view.layout);
   const L = view.layout;
   g.clearRect(0, 0, view.width, view.height);
@@ -152,7 +154,7 @@ export function drawWeb(
     g.lineTo(X(b), Y(b));
   }
   g.stroke();
-  g.globalAlpha = ALPHA.cross * (lit ? DIM : 1);
+  g.globalAlpha = ALPHA.cross * (lit.size > 0 ? DIM : 1);
   g.beginPath();
   for (const [a, b] of geo.cross) {
     g.moveTo(X(a), Y(a));
@@ -165,14 +167,14 @@ export function drawWeb(
   const dot = Math.min(6, Math.max(4, view.width * 0.0045)) * Math.sqrt(camera.scale);
   const grain = Math.min(2.2, Math.max(1.5, view.width * 0.0022)) * Math.sqrt(camera.scale);
 
-  // The lit cluster last, over the rest.
+  // The lit clusters last, over the rest.
   const order = model.hubs.map((hub, i) => i);
-  if (lit) order.sort((a, b) => Number(model.hubs[a]!.id === lit) - Number(model.hubs[b]!.id === lit));
+  order.sort((a, b) => Number(lit.has(model.hubs[a]!.id)) - Number(lit.has(model.hubs[b]!.id)));
   for (const i of order) {
     const hub = model.hubs[i]!;
     const dust = geo.dust[i]!;
-    const on = hub.id === lit;
-    const a = lit && !on ? DIM : 1;
+    const on = lit.has(hub.id);
+    const a = lit.size > 0 && !on ? DIM : 1;
     const hx = X(hub[L]);
     const hy = Y(hub[L]);
     if (on) {

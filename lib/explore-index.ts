@@ -5,16 +5,22 @@
  * twice from it: as SVG in the markup (`components/explore/ExploreIndex.tsx`), which is the web without script, and on
  * a canvas over it (`components/explore/web/`) once that has loaded.
  *
- * Positions are in a fixed coordinate space, 1000 wide by `WIDE_H` (desktop) or `TALL_H` (phone) tall, which the map
- * and its SVG share (`preserveAspectRatio="none"` over a box of the same aspect ratio), so a percentage on a link and a
- * point on a line always meet. The layout is deterministic: the same input draws the same graph on the server and in
- * every browser.
+ * Positions are in a fixed coordinate space, 1000 wide by `WIDE_H` (from 720px) or `TALL_H` (phone) tall. The links,
+ * the SVG and the canvas all fit that space into the map's box with one scale on both axes, centred (the links' `--k`,
+ * the SVG's `xMidYMid meet`, the canvas's `projection`), so a link and the end of its line always meet and a cluster
+ * stays round on a box of any shape. The layout is deterministic: the same input draws the same graph on the server and
+ * in every browser.
  */
 
 export const HUB_IDS = ['games', 'apps', 'people', 'communities', 'tags', 'library', 'writing', 'posts'] as const;
 export type HubId = (typeof HUB_IDS)[number];
 
-export const WIDE_H = 700;
+/**
+ * The wide space is square: from 1152px the map is as tall as it is wide (the hero's row is never shorter than the
+ * map's width), and at 1024px a little taller (411 x 478), so a square space fills it with no band at the sides and a
+ * thin one above and below. From 720px to 1023px the map takes this shape outright.
+ */
+export const WIDE_H = 1000;
 export const TALL_H = 1500;
 
 export interface IndexLeafInput {
@@ -82,17 +88,18 @@ export interface ExploreIndexModel {
 /** The most leaves a hub draws: enough to read as a cluster, few enough to stay a drawing. */
 export const MAX_LEAVES = 18;
 
-// Hand-placed hub seats, as fractions of the space, in `HUB_IDS` order. The wide seats scatter like a constellation;
+// Hand-placed hub seats, as fractions of the space, in `HUB_IDS` order. The wide seats scatter like a constellation,
+// the three clusters of pictures (games, apps, people) on staggered rows so their thumbnails do not crowd one band;
 // the tall ones zigzag down the phone.
 const WIDE_SEATS: Record<HubId, Point> = {
-  games: { x: 0.45, y: 0.22 },
-  apps: { x: 0.8, y: 0.25 },
-  people: { x: 0.14, y: 0.24 },
-  communities: { x: 0.62, y: 0.55 },
-  tags: { x: 0.3, y: 0.58 },
-  library: { x: 0.88, y: 0.72 },
-  writing: { x: 0.58, y: 0.86 },
-  posts: { x: 0.13, y: 0.84 },
+  games: { x: 0.47, y: 0.3 },
+  apps: { x: 0.82, y: 0.17 },
+  people: { x: 0.16, y: 0.19 },
+  communities: { x: 0.7, y: 0.55 },
+  tags: { x: 0.27, y: 0.6 },
+  library: { x: 0.86, y: 0.8 },
+  writing: { x: 0.55, y: 0.84 },
+  posts: { x: 0.15, y: 0.86 },
 };
 const TALL_SEATS: Record<HubId, Point> = {
   games: { x: 0.32, y: 0.1 },
@@ -155,11 +162,28 @@ function spread(
   });
 }
 
+/** A box no leaf may sit in: a hub's name. */
+interface Box {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
 /**
  * Push apart nodes that sit closer than `gap` (and leaves off every hub), a fixed number of rounds, in a fixed order, so
- * no node covers another one's target. Hubs stay put; leaves move.
+ * no node covers another one's target, and push leaves up or down out of every hub's name (`boxes`), the shorter way.
+ * Hubs stay put; leaves move.
  */
-function relax(hubs: Point[], leaves: Point[], gap: number, w: number, h: number, margin: number): void {
+function relax(
+  hubs: Point[],
+  leaves: Point[],
+  boxes: Box[],
+  gap: number,
+  w: number,
+  h: number,
+  margin: number,
+): void {
   for (let round = 0; round < 40; round++) {
     let moved = false;
     for (let i = 0; i < leaves.length; i++) {
@@ -178,6 +202,13 @@ function relax(hubs: Point[], leaves: Point[], gap: number, w: number, h: number
         a.y = Math.min(h - margin, Math.max(margin, a.y + uy * push));
         moved = true;
       }
+      for (const b of boxes) {
+        if (a.x <= b.x0 || a.x >= b.x1 || a.y <= b.y0 || a.y >= b.y1) continue;
+        const up = a.y - b.y0 < b.y1 - a.y;
+        a.y = up ? b.y0 : b.y1;
+        if (a.y < margin || a.y > h - margin) a.y = up ? b.y1 : b.y0;
+        moved = true;
+      }
     }
     if (!moved) break;
   }
@@ -191,6 +222,37 @@ function relax(hubs: Point[], leaves: Point[], gap: number, w: number, h: number
 const WIDE_MARGIN = 32;
 const TALL_MARGIN = 56;
 
+/** The hubs' names in English, in characters, to size the box each name covers (`nameBox`). */
+const NAME_CHARS: Record<HubId, number> = {
+  games: 5,
+  apps: 4,
+  people: 6,
+  communities: 11,
+  tags: 8,
+  library: 7,
+  writing: 7,
+  posts: 5,
+};
+
+/**
+ * The box a hub's name covers (`.xi-hub__label`: 12px mono beside the hub, from 12px above its centre to 4px below, its
+ * count after it), grown by half a leaf's picture (10px) so no picture's centre comes near it, in the layout's units
+ * at a small map of that layout (`px`: CSS pixels per unit; 0.45 at 1024px, 0.34 on a 390px phone), where the name is
+ * largest in units. It is on the hub's right, or its left where the stylesheet flips it (`data-flip-wide`,
+ * `data-flip-tall`). Other languages' names differ in length; English sets the size.
+ */
+function nameBox(hub: Point, id: HubId, total: number, px: number, flip: boolean): Box {
+  const width = 7.2 * NAME_CHARS[id] + 5 * String(total).length + 10;
+  const near = (6 - 10) / px;
+  const far = (6 + width + 10) / px;
+  return {
+    x0: flip ? hub.x - far : hub.x + near,
+    x1: flip ? hub.x - near : hub.x + far,
+    y0: hub.y - 22 / px,
+    y1: hub.y + 14 / px,
+  };
+}
+
 export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
   const hubs: IndexHub[] = input
     .filter((hub) => hub.leaves.length > 0)
@@ -199,7 +261,7 @@ export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
       const keys = leaves.map((l) => `${hub.id}:${l.key}`);
       const wideSeat = { x: WIDE_SEATS[hub.id].x * 1000, y: WIDE_SEATS[hub.id].y * WIDE_H };
       const tallSeat = { x: TALL_SEATS[hub.id].x * 1000, y: TALL_SEATS[hub.id].y * TALL_H };
-      const wide = spread(wideSeat, keys, 1000, WIDE_H, 34, 26, WIDE_MARGIN);
+      const wide = spread(wideSeat, keys, 1000, WIDE_H, 40, 30, WIDE_MARGIN);
       const tall = spread(tallSeat, keys, 1000, TALL_H, 70, 60, TALL_MARGIN);
       return {
         id: hub.id,
@@ -216,7 +278,8 @@ export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
   relax(
     hubs.map((h) => h.wide),
     hubs.flatMap((h) => h.leaves.map((l) => l.wide)),
-    40,
+    hubs.map((h) => nameBox(h.wide, h.id, h.total, 0.45, h.wide.x > 800)),
+    50,
     1000,
     WIDE_H,
     WIDE_MARGIN,
@@ -224,6 +287,7 @@ export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
   relax(
     hubs.map((h) => h.tall),
     hubs.flatMap((h) => h.leaves.map((l) => l.tall)),
+    hubs.map((h) => nameBox(h.tall, h.id, h.total, 0.34, h.tall.x > 600)),
     92,
     1000,
     TALL_H,

@@ -3,6 +3,7 @@ import {
   DUST,
   MAX_LEAVES,
   dustPath,
+  dustPoints,
   TALL_H,
   WIDE_H,
   layoutExploreIndex,
@@ -67,6 +68,8 @@ describe('the explore index layout', () => {
           expect(Number(x)).toBeLessThanOrEqual(1000);
           expect(Number(y)).toBeLessThanOrEqual(layout === 'wide' ? WIDE_H : TALL_H);
         }
+        // The SVG's dust and the canvas's are the same points.
+        expect(dots.map(([, x, y]) => ({ x: Number(x), y: Number(y) }))).toEqual(dustPoints(hub, layout));
       }
     }
   });

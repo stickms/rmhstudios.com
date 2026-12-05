@@ -1,19 +1,19 @@
 /**
- * Explore's web stage: sizes each web canvas, keeps its lit hub in step with the page, and draws it (`./draw`). It
+ * Explore's web stage: sizes each web canvas, keeps its lit hubs in step with the page, and draws it (`./draw`). It
  * loads from `webCanvas` (`./ref`), off the critical path; until it has drawn, and always without script, the map's SVG
  * is the web.
  *
  * Nothing moves at rest (Steel R5; the spec's anti-goal "anything that animates at rest"). The loop runs only after
  * something that can change the drawing: the canvas first coming into sight, a resize, the pointer moving over the
  * panel (a passive listener on the panel only), the pointer entering or leaving a link or the index, and focus moving.
- * It stops 150 ms after the last of these, and a frame redraws only when its size, layout or lit hub changed, so
+ * It stops 150 ms after the last of these, and a frame redraws only when its size, DPR, layout or lit hubs changed, so
  * pointing around inside one cluster draws once. The `'hero'` mode shows the whole web and has no camera to move; the
  * `'sections'` mode (a scroll-driven camera into each hub's cluster) arrives with Explore's sections. With OS reduced
  * motion or Globe motion Still the drawing is the same still picture: a lit change redraws it, nothing animates.
  *
- * Each frame reads the lit hub from the page (the link under the pointer or with focus, as the stylesheet's `:has()`
- * does) and the size the ResizeObserver last reported, so it causes no layout. The backing store is clamped to a DPR
- * of 2 and reallocated only when the box changes size.
+ * Each frame reads the lit hubs from the page (the link under the pointer and the one with focus, as the stylesheet's
+ * `:has()` does) and the size the ResizeObserver last reported, so it causes no layout. The backing store is clamped to
+ * a DPR of 2 and reallocated only when the box changes size; a change of DPR alone (another screen) redraws too.
  */
 import { TALL_H, type ExploreIndexModel, type HubId } from '@/lib/explore-index';
 import { drawWeb, readPalette, wholeCamera, type Layout, type Palette } from './draw';
@@ -37,7 +37,7 @@ interface Entry {
   height: number;
   layout: Layout;
   seen: boolean;
-  /** What the canvas last drew: its size, layout and lit hub. */
+  /** What the canvas last drew: its size, DPR, layout and lit hubs. */
   drawn: string;
   unlisten: () => void;
 }
@@ -47,18 +47,38 @@ let frame = 0;
 let until = 0;
 let io: IntersectionObserver | undefined;
 let ro: ResizeObserver | undefined;
+/** Matches the screen's DPR; its change (the window moved to another screen, a zoom) redraws, and it re-arms. */
+let dppx: MediaQueryList | undefined;
 
-/** The hub whose link (on the map or in the index) is under the pointer, else the one with keyboard focus. */
-function litHub(host: HTMLElement): HubId | null {
-  const a = host.querySelector('[data-hub] a:hover') ?? host.querySelector('[data-hub] a:focus-visible');
-  return (a?.closest<HTMLElement>('[data-hub]')?.dataset.hub as HubId | undefined) ?? null;
+function onDpr(): void {
+  watchDpr();
+  schedule();
+}
+
+function watchDpr(): void {
+  dppx?.removeEventListener('change', onDpr);
+  dppx = matchMedia(`(resolution: ${devicePixelRatio || 1}dppx)`);
+  dppx.addEventListener('change', onDpr);
+}
+
+/**
+ * The hubs lit as the stylesheet lights them: the one whose link (on the map or in the index) is under the pointer, and
+ * the one whose link has keyboard focus.
+ */
+function litHubs(host: HTMLElement): Set<HubId> {
+  const lit = new Set<HubId>();
+  for (const a of [host.querySelector('[data-hub] a:hover'), host.querySelector('[data-hub] a:focus-visible')]) {
+    const hub = a?.closest<HTMLElement>('[data-hub]')?.dataset.hub as HubId | undefined;
+    if (hub) lit.add(hub);
+  }
+  return lit;
 }
 
 function paint(e: Entry): void {
   if (!e.seen || e.width < 1 || e.height < 1) return;
-  const lit = litHub(e.host);
+  const lit = litHubs(e.host);
   const dpr = Math.min(devicePixelRatio || 1, 2);
-  const key = `${e.width}x${e.height}@${dpr}:${e.layout}:${lit}`;
+  const key = `${e.width}x${e.height}@${dpr}:${e.layout}:${[...lit].sort().join()}`;
   if (key === e.drawn) return;
   e.drawn = key;
   const w = Math.round(e.width * dpr);
@@ -104,12 +124,15 @@ function start(): void {
     }
     schedule();
   });
+  watchDpr();
 }
 
 function stop(): void {
   io?.disconnect();
   ro?.disconnect();
   io = ro = undefined;
+  dppx?.removeEventListener('change', onDpr);
+  dppx = undefined;
   if (frame) cancelAnimationFrame(frame);
   frame = 0;
 }

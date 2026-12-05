@@ -296,9 +296,10 @@ const ALLOW = new Set<string>([
   // The flyover's canvas decoration (Steel FA2): IDLE-AT-REST. A scroll event schedules the loop, which redraws only
   // canvases on screen and stops 150 ms after the last scroll event; unregistering the last canvas cancels the frame.
   'components/flyover/canvas/stage.ts',
-  // Explore's web (components/explore/web): IDLE-AT-REST. First sight, a resize, the pointer moving over the panel and
-  // a pointer or focus change in the hero schedule the loop; a frame redraws only when the size, layout or lit hub
-  // changed, and the loop stops 150 ms after the last event. Unregistering the last canvas cancels the frame.
+  // Explore's web (components/explore/web): IDLE-AT-REST. First sight, a resize, a change of DPR, the pointer moving
+  // over the panel and a pointer or focus change in the hero schedule the loop; a frame redraws only when the size, DPR,
+  // layout or lit hubs changed, and the loop stops 150 ms after the last event. Unregistering the last canvas cancels
+  // the frame.
   'components/explore/web/stage.ts',
   // The page in 3D (docs/world.md): a game's loop. It runs only while the world is open and the tab is visible, and
   // `dispose()` (the overlay's unmount) cancels the frame.

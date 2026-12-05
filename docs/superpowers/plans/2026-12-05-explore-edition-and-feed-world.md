@@ -265,9 +265,13 @@ describe('flat marks', () => {
 - Consumes: Task 6's markup; the `ExploreIndexModel` the component already has, handed to `webCanvas` (no copy in
   the DOM).
 - Produces: `webCanvas(model: ExploreIndexModel, mode: 'hero' | 'sections'): (canvas: HTMLCanvasElement | null) =>
-  (() => void) | undefined`. `type Camera = { x: number; y: number; scale: number }` in model units (1000 × `WIDE_H`).
-  `drawWeb(g: CanvasRenderingContext2D, model, camera: Camera, lit: HubId | null, palette: Palette): void`, where
-  `Palette` is read once from the canvas's computed `--xw-*` values.
+  (() => void) | undefined`. `type Camera = { x: number; y: number; scale: number }` in model units (1000 × `WIDE_H`,
+  or 1000 × `TALL_H` on a phone): the point at the box's centre and a zoom, mapped with one uniform scale
+  (`projection(view, camera)`, the SVG's `xMidYMid meet` and the links' `--k`). `drawWeb(g: CanvasRenderingContext2D,
+  model, camera: Camera, lit: ReadonlySet<HubId>, palette: Palette, view: View): void`, where `lit` is every hub lit by
+  the pointer or by focus (empty: none), `View = { width; height; layout: 'wide' | 'tall' }` is the box in CSS pixels and
+  the layout the stylesheet chose (the map's `--h`), and `Palette` is read once from the canvas's computed `--xw-*`
+  values.
 - The stage draws on: first sight, resize, a scroll that moves the camera, and pointer movement over the panel
   (`pointermove` on the panel only, passive). It stops 150 ms after the last of these. DPR clamped to 2.
 

@@ -3,7 +3,8 @@
    cards, and the site's map on a dark navy panel filling the rest. On a phone it stacks: the name across the top, the
    index, the map in its tall layout, the cards. Map positions arrive as unitless numbers in the layout's space (1000
    wide by --h tall; lib/explore-index.ts), wide from 720px and tall below; a link at (--x, --y) sits on the end of its
-   line because the nodes, the SVG and the web's canvas (components/explore/web/) all scale to the map's box. The canvas
+   line because the nodes, the SVG and the web's canvas (components/explore/web/) all fit that space into the map's box
+   with the same single scale, centred (--k on .xi-node). The canvas
    is the one script here, and the page is whole without it: the SVG is the web until the canvas has drawn.
 
    The page, the index and the cards keep the reader's theme (--site-*, --ed-*), as every Editions page does. The map
@@ -211,12 +212,17 @@
 .xi-map[data-drawn] :is(.xi-hub__mark, .xi-leaf__dot) {
   background: transparent;
 }
+/* The SVG web: the layout's space at the links' scale (--k), centred in the map like them. Its box has the space's
+   shape, so `xMidYMid meet` maps it exactly; where container units are missing, the box falls back to the whole map and
+   meet still keeps the bursts round. */
 .xi-lines,
 .xi-ties {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  height: calc(var(--h) * 100cqi / 1000);
+  margin-block: auto;
   pointer-events: none;
   fill: none;
 }
@@ -253,10 +259,18 @@
   transition: opacity 160ms ease-out;
 }
 
+/* A node at (--x, --y) in the layout's space (1000 by --h), drawn with one scale on both axes and centred: --k is the
+   length of one unit, the map's width over 1000, so a cluster stays round on a map of any shape. The map is never
+   wider than its space (below 1024px its aspect ratio is the space's; from 1024px it is at least as tall as it is wide,
+   and the wide space is square), so the space always fits across and centres from top to bottom: the fit that
+   `xMidYMid meet` makes. The SVG (above) and the canvas's projection (web/draw.ts) place the same point. The height's
+   share is not taken into a min() here: `cqb` reads 0 inside this map in Chromium, whose height comes from a
+   `min-block-size` in container units. */
 .xi-node {
+  --k: calc(100cqi / 1000);
   position: absolute;
-  left: calc(var(--tx) / 1000 * 100%);
-  top: calc(var(--ty) / var(--h) * 100%);
+  left: calc(50% + (var(--tx) - 500) * var(--k));
+  top: calc(50% + (var(--ty) - var(--h) / 2) * var(--k));
   translate: -50% -50%;
   display: grid;
   place-items: center;
@@ -378,22 +392,26 @@
   right: calc(50% + clamp(14px, 1.8cqi, 24px));
 }
 
-/* One cluster lit, the rest dimmed: from the map, and from the index. The lit cluster's spokes turn green. */
-.xi-map:has(.xi-cluster :is(a:hover, a:focus-visible)) .xi-cluster:not(:has(a:hover, a:focus-visible)) {
+/* The clusters lit, the rest dimmed: a cluster is lit by its own link under the pointer or with focus, on the map or
+   in the index, so the pointer on one cluster and focus on another light both (as the web's canvas does,
+   components/explore/web/stage.ts). Anything lit dims every cluster, then the lit ones are restored (the restoring
+   rules are as specific or more, and later). The lit clusters' spokes turn green. */
+.xi:has([data-hub] a:is(:hover, :focus-visible)) .xi-cluster {
   opacity: 0.3;
+}
+.xi .xi-map .xi-cluster:has(a:hover, a:focus-visible),
+.xi:has(.xi-index [data-hub='games'] a:is(:hover, :focus-visible)) .xi-map .xi-cluster[data-hub='games'],
+.xi:has(.xi-index [data-hub='apps'] a:is(:hover, :focus-visible)) .xi-map .xi-cluster[data-hub='apps'],
+.xi:has(.xi-index [data-hub='people'] a:is(:hover, :focus-visible)) .xi-map .xi-cluster[data-hub='people'],
+.xi:has(.xi-index [data-hub='communities'] a:is(:hover, :focus-visible)) .xi-map .xi-cluster[data-hub='communities'],
+.xi:has(.xi-index [data-hub='tags'] a:is(:hover, :focus-visible)) .xi-map .xi-cluster[data-hub='tags'],
+.xi:has(.xi-index [data-hub='library'] a:is(:hover, :focus-visible)) .xi-map .xi-cluster[data-hub='library'],
+.xi:has(.xi-index [data-hub='writing'] a:is(:hover, :focus-visible)) .xi-map .xi-cluster[data-hub='writing'],
+.xi:has(.xi-index [data-hub='posts'] a:is(:hover, :focus-visible)) .xi-map .xi-cluster[data-hub='posts'] {
+  opacity: 1;
 }
 .xi-cluster:has(a:hover, a:focus-visible) .xi-lines path:not(.xi-dust__dots) {
   stroke: var(--xw-lit);
-}
-.xi:has(.xi-index [data-hub='games'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='games']),
-.xi:has(.xi-index [data-hub='apps'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='apps']),
-.xi:has(.xi-index [data-hub='people'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='people']),
-.xi:has(.xi-index [data-hub='communities'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='communities']),
-.xi:has(.xi-index [data-hub='tags'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='tags']),
-.xi:has(.xi-index [data-hub='library'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='library']),
-.xi:has(.xi-index [data-hub='writing'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='writing']),
-.xi:has(.xi-index [data-hub='posts'] a:is(:hover, :focus-visible)) .xi-cluster:not([data-hub='posts']) {
-  opacity: 0.3;
 }
 .xi:has(.xi-index [data-hub='games'] a:is(:hover, :focus-visible)) [data-hub='games'] .xi-lines path:not(.xi-dust__dots),
 .xi:has(.xi-index [data-hub='apps'] a:is(:hover, :focus-visible)) [data-hub='apps'] .xi-lines path:not(.xi-dust__dots),
@@ -412,8 +430,8 @@
 /* From 720px the map takes its wide layout. */
 @media (min-width: 720px) {
   .xi-map {
-    --h: 700;
-    aspect-ratio: 1000 / 700;
+    --h: 1000;
+    aspect-ratio: 1000 / 1000;
   }
   .xi-lines--wide {
     display: block;
@@ -422,8 +440,8 @@
     display: none;
   }
   .xi-node {
-    left: calc(var(--x) / 1000 * 100%);
-    top: calc(var(--y) / var(--h) * 100%);
+    left: calc(50% + (var(--x) - 500) * var(--k));
+    top: calc(50% + (var(--y) - var(--h) / 2) * var(--k));
   }
   .xi-leaf[data-flip-tall] .xi-leaf__label {
     left: calc(50% + clamp(14px, 1.8cqi, 24px));
@@ -473,7 +491,8 @@
    always fits. The name and its line
    take no part in the hero's height (`contain: size`, then stretched to the row), so a face that sets the word longer
    than measured is cut at the top rather than stretching the hero; the column can still make the hero taller than
-   the map's own height, and the map then stretches with it (its SVG and links scale to its box). */
+   the map's own height, and the map then stretches with it (its SVG, canvas and links keep one scale and centre in
+   it). */
 @media (min-width: 1024px) {
   .xi {
     --xi-f: calc(21.7cqw - 52px);
