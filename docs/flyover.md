@@ -1,8 +1,9 @@
 # Flyover
 
 Flyover is the default way to read the home feed and the site's other long scrolling pages. As a row arrives at the
-bottom of the screen it tilts up out of the page. As it leaves at the top it lies back into the page. In between, where
-people read, every row is flat and fully opaque. It is pure CSS: scroll-driven animations on `transform` and `opacity`,
+bottom of the screen it rises out of the depth, steeply turned and small. As it leaves at the top it folds back into the
+distance. Behind the column a constellation drifts in two layers at different speeds, and the page's name is display
+type that sinks back as the page moves on. Every row that is wholly on screen is flat and fully opaque. It is pure CSS: scroll-driven animations on `transform` and `opacity`,
 run by the browser's compositor. No script runs while you scroll.
 
 Appearance → Motion → "Flyover: On / Off" turns it off. Reduced motion and Globe motion "Still" also turn it off. `~`
@@ -26,16 +27,36 @@ forced layout. The stylesheet holds the 16.7 ms frame budget at the p95.
   an element marked `data-fly`. A direct child of the surface that holds no row also counts, such as a hero or a
   paragraph of an article. Nothing inside a row turns on its own. A windowed list's outer rows carry the virtualizer's
   inline translate, so its inner `data-fly="row"` box turns instead. Stations (`.spine-station`, `data-fly="station"`)
-  and a surface's `h2`/`h3` only rise 14px into place.
-- **Two animations, one property.** `flyover-arrive` (fill backwards) runs over the first `--fly-band` of the row's
-  `view()` timeline. `flyover-leave` (fill forwards) runs over the last `--fly-band`. Both write `transform` with the
-  same function list (`perspective() translateY() rotateX() translateY()`), which hinges the row on its top or bottom
-  edge.
-- **Readability first.** The bands are lengths (220px, 150px at 640px and below), not percentages of the row. A post
-  taller than the screen therefore never turns while its first lines are being read. Outside the bands a row is
-  `transform: none` at full opacity. At the steepest point a row is still at 50% opacity. The visual harness checks that
-  no text is turned or faded in the middle 60% of the viewport. It also checks contrast in Day and Night at 390px and
-  1280px and in Arabic, and that hover underlines and colour changes still hit-test on tilted rows.
+  and a surface's `h2`/`h3` only rise 48px into place.
+- **Two animations, one property.** `flyover-arrive` (fill backwards) runs while the row crosses the bottom edge
+  (`entry`), and `flyover-leave` (fill forwards) while it crosses the top edge (`exit`), each capped at `--fly-band`
+  (260px, 170px at 640px and below) for a row taller than that. Both write `transform` with the same function list
+  (`perspective() translateZ() translateY() rotateX() translateY() scale()`): the middle three hinge the row on the
+  edge it shares with its on-screen neighbour, and the recession outside them pulls it toward its own centre, so a
+  turning row never draws over a flat one. A row arrives from 64° and 8% opacity and leaves to 74° and 5%.
+- **`view(0px)`, never `view()`.** A bare `view()` takes the root's `scroll-padding` (114px at the top) as its inset,
+  which would count the rows near the top of a page as already leaving at rest.
+- **The sky.** `.site-main`'s `::before` and `::after`, on a page that has a surface, paint the constellation tiles in
+  `public/flyover/` (`node scripts/gen-flyover-sky.mjs` writes them) behind the column. They are as tall as the column
+  and move on the root scroll timeline (`scroll(root)`), the far layer at about 30% of the page's speed and the near one
+  at about 60%. No markup, no script, and the tiles load as images off the critical path. A background image cannot
+  read the theme, so the ink is one grey with its own opacity, which reads on Day and Night.
+- **The ground.** Rows stand on `--site-bg` (zero specificity, so a row's hover or selected fill still wins), so the sky
+  passes behind them and never behind a line of a row's text.
+- **The title.** A flying page's `.page-heading .t-title` is display type (`clamp(44px, 7vw, 104px)`, tight leading and
+  tracking), and `flyover-title` sinks and fades it as it leaves the top edge.
+- **Explore.** Explore's title fills the column (`--fly-title-size` from `components/explore/explore-index.css`: 29cqi
+  for every Latin-script title, measured at 3.16 to 3.30 em, with lines for Arabic, Russian and the CJK titles, capped
+  at 300px). Its map arrives lying back 42° and straightens as it comes wholly on screen (`xi-arrive`), then dives
+  toward the reader as it leaves the top, growing from its bottom edge to 2.2× and fading (`xi-dive`), clipped by the
+  index's box so it never widens the page. Every hub throws a burst of dust (`dustPath` in `lib/explore-index.ts`,
+  26 spokes to dots, decoration only), Shopify's starbursts in the site's ink.
+- **Readability first.** Outside the edges a row is `transform: none` at full opacity, at rest at the top of a page
+  too. A post taller than the screen turns only in its first and last `--fly-band`, so it never turns while it is being
+  read. The visual harness checks that no text is turned or faded in the middle 60% of the viewport, that no turning
+  row's drawn box overhangs its layout box (it overhung by 190px before the recession moved outside the hinge), contrast
+  in Day and Night at 390px and 1280px and in Arabic, and that hover underlines and colour changes still hit-test on
+  tilted rows.
 
 ## Off switches
 

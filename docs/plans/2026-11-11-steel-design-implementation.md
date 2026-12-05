@@ -696,14 +696,25 @@ holds unchanged and every gate passes as before.
   ambiently.
 - FA2 (B3). No `requestAnimationFrame`, observer, worker or canvas. The browser runs the CSS scroll timelines on the
   compositor (`transform` and `opacity` only).
-- FA3 (R1, B2). No shadow, gradient, blur, filter, mask or blend. The rows keep their own `--site-*` ink.
+- FA3 (R1, B2). No shadow, gradient, blur, filter, mask or blend. The rows keep their own `--site-*` ink. The sky's
+  tiles are flat hairlines and squares in one grey with its own opacity, because a background image cannot read the
+  theme (FA7).
 - FA4 (M7). OS `prefers-reduced-motion: reduce` and Globe motion Still turn the flyover off entirely, live (O-16-3). The
   Appearance row "Flyover: On / Off" (default On) is a feature setting: it switches this one presentation, nothing
   else reads it, and it is not the retired reduce-motion setting, whose column stays retired.
-- FA5 (B5). The stylesheet is about 4 KB unminified (mostly comments) and ships with the router chunk. The critical path also gains the pre-paint
+- FA5 (B5). The stylesheet is about 9 KB unminified (mostly comments, 3.7 KB minified) and ships in the router chunk's own sheet, not the site sheet; the sky's two tiles (3 KB) load as images. The critical path also gains the pre-paint
   flag (under 300 B).
 - FA6 (L1, G1). The globe and the chrome never turn. Nothing the flyover adds is fixed or sticky, so the iOS edge
   contract holds unchanged.
+- FA7 (owner, 2026-12-05: "It's still much too tame, look at how baroque and awe inspiring shopifys page is we need
+  that"). On a flying page, as on shopify.com/editions: a constellation sky drifts behind the column in two parallax
+  layers (`.site-main::before`/`::after`, `scroll(root)`, absolute, never fixed); rows stand on `--site-bg` so the sky
+  never passes behind their text; rows arrive from and leave to a steep turn with recession (64° and 74°, down to 8% and
+  5% opacity) while they cross a screen edge, and are flat whenever wholly on screen; the page's `t-title` is display
+  type (up to 104px, an exception to the type scale for this one element on flying pages) that sinks back as it leaves.
+  All of it is scroll-linked (FA1) and compositor-only (FA2). The owner then asked for this "especially [on] their
+  explore page" and on mobile "just as well": Explore's title fills its column at every width (up to 300px), its map
+  arrives in depth and dives out as it leaves, and each hub carries a starburst of decorative dust (docs/flyover.md).
 
 ## 12. Accessibility
 

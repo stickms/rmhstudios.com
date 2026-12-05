@@ -1,25 +1,82 @@
-/* Flyover, in CSS (docs/flyover.md). The long pages' rows tilt into the page as they arrive at the bottom of the screen and
-   lie back into it as they leave at the top, on the document's own scroll timeline. Nothing here runs a script: the
-   browser drives `transform` and `opacity` from the scroll position on the compositor, so a scroll frame costs what a
-   flat page's does.
+/* Flyover, in CSS (docs/flyover.md). A long page flies: its rows rise out of the depth as they arrive at the bottom of
+   the screen and fold away into the distance as they leave at the top, over a constellation sky that drifts behind the
+   page in two layers at different speeds, under a display-size title that sinks back as the page moves on. Nothing here
+   runs a script: the browser drives `transform` and `opacity` from the scroll position on the compositor, so a scroll
+   frame costs what a flat page's does.
 
-   Readability first. A row is exactly `transform: none` and fully opaque everywhere but the two edge bands (`--fly-band`
-   px tall), so text is never drawn turned or faded where anyone reads it. The bands are lengths, not percentages of the
-   row, so a post taller than the screen does not start to turn while its first lines are being read.
+   Readability first. A row turns only while it is crossing the top or bottom edge of the screen: it finishes arriving
+   as its last line comes on screen and starts leaving as its first line goes off, so a row that is wholly on screen is
+   exactly `transform: none` and fully opaque, at rest at the top of a page too. A row taller than the screen turns only
+   in its first and last `--fly-band` px of travel, so a long post does not turn while it is being read. Rows stand on the
+   page's own ground, so the sky passes behind them and never behind a line of text.
 
    Off: the setting Off, reduced motion or Globe motion Still stamp `html[data-flyover='off']` before the first paint
-   (lib/prepaint/flyover.ts), and Shift + ~ stamps `html[data-flyover-page='off']` for one page view. Browsers without
-   scroll-driven animations get the flat page. Full-screen apps (`html.app-route`) never fly. */
+   (lib/prepaint/flyover.ts), and ~ stamps `html[data-flyover-page='off']` for one page view. Browsers without
+   scroll-driven animations get the flat page. Full-screen apps (`html.app-route`) never fly.
+
+   `view(0px)`, never a bare `view()`: a bare one takes the root's `scroll-padding` as its inset (114px at the top, for
+   anchor jumps), which would count a row near the top of the page as already leaving at rest.
+
+   Longhands, never the `animation` shorthand: the build's minifier (Lightning CSS) folds a separate
+   `animation-timeline` into the shorthand, which browsers reject whole (lib/__tests__/scroll-timeline-minify.test.ts). */
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     :root {
-      --fly-band: 220px;
-      --fly-depth: 1400px;
+      --fly-band: 260px;
+      --fly-depth: 900px;
     }
     @media (max-width: 640px) {
       :root {
-        --fly-band: 150px;
+        --fly-band: 170px;
+        --fly-depth: 700px;
+      }
+    }
+
+    /* The sky: two layers of a constellation behind the page's column (the tiles in public/flyover/, written by
+       scripts/gen-flyover-sky.mjs), drifting slower than the page, the far one slowest, so the page reads as panels
+       passing over a deep network. They are the main column's own ::before and ::after: no markup, no script, and the
+       tiles load as images off the critical path. Each is as tall as the column and moves down a share of its height
+       across the whole scroll: the far one at about 30% of the page's speed, the near one at about 60%. Absolute, never
+       fixed, so nothing is pinned to a screen edge (the iOS edge contract). */
+    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route) .site-main:has([data-flyover-surface]) {
+      position: relative;
+      isolation: isolate;
+    }
+    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
+      .site-main:has([data-flyover-surface])::before,
+    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
+      .site-main:has([data-flyover-surface])::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root);
+    }
+    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
+      .site-main:has([data-flyover-surface])::before {
+      background-image: url('/flyover/sky-far.svg');
+      background-size: 600px 840px;
+      animation-name: fly-sky-far;
+    }
+    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
+      .site-main:has([data-flyover-surface])::after {
+      background-image: url('/flyover/sky-near.svg');
+      background-size: 1000px 1400px;
+      animation-name: fly-sky-near;
+    }
+    /* A phone's column is narrow: smaller tiles keep the same number of stars across it. */
+    @media (max-width: 640px) {
+      html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
+        .site-main:has([data-flyover-surface])::before {
+        background-size: 330px 462px;
+      }
+      html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
+        .site-main:has([data-flyover-surface])::after {
+        background-size: 560px 784px;
       }
     }
 
@@ -37,16 +94,25 @@
         [data-flyover-surface]
           > :not(:has(.spine-item, li, article, [data-fly], .spine-station), .spine-station, h2, h3)
       ) {
-      /* Longhands, never the `animation` shorthand: the build's minifier (Lightning CSS) folds a separate
-         `animation-timeline` into the shorthand, which browsers reject whole, and the rows would never move
-         (lib/__tests__/scroll-timeline-minify.test.ts). */
       animation-name: flyover-arrive, flyover-leave;
       animation-timing-function: linear;
       animation-fill-mode: backwards, forwards;
-      animation-timeline: view(), view();
+      animation-timeline: view(0px), view(0px);
       animation-range:
-        cover 0px cover var(--fly-band),
-        cover calc(100% - var(--fly-band)) cover 100%;
+        entry 0% entry min(100%, var(--fly-band)),
+        exit max(0%, calc(100% - var(--fly-band))) exit 100%;
+    }
+    /* Rows stand on the page's own ground, so the sky passes behind them, never behind text. Zero specificity, so a
+       row's own fill (its hover, a selected row) still wins. */
+    :where(html:not([data-flyover='off'], [data-flyover-page='off'], .app-route))
+      :where(
+        [data-flyover-surface]
+          :is(.spine-item, li, article, [data-fly]):not(
+            [data-flyover-surface] :is(.spine-item, li, article, [data-fly]) *
+          ),
+        [data-flyover-surface] > *
+      ) {
+      background-color: var(--site-bg);
     }
 
     /* Section headings rise into place as they arrive: a reveal of the words, finished well before the reading band. */
@@ -55,42 +121,91 @@
       animation-name: flyover-rise;
       animation-timing-function: linear;
       animation-fill-mode: backwards;
-      animation-timeline: view();
+      animation-timeline: view(0px);
       animation-range: cover 0px cover calc(var(--fly-band) * 0.8);
+    }
+
+    /* The title: a flying page's name is display type, the way Shopify's sections open, and it sinks back and fades as
+       it leaves the top of the screen. */
+    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
+      .site-main:has([data-flyover-surface])
+      .page-heading
+      .t-title {
+      font-size: var(--fly-title-size, clamp(44px, 7vw, 104px));
+      line-height: 0.95;
+      letter-spacing: -0.045em;
+      /* Room for a descender at display size, so it never touches the line below. */
+      margin-block-end: 0.1em;
+      transform-origin: 50% 100%;
+      animation-name: flyover-title;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view(0px);
+      animation-range: exit 0% exit 100%;
     }
   }
 }
 
 /* Every keyframe in a pair has the same list of functions, so the browser interpolates them function by function (a
    matrix pair would be decomposed). The translations put the hinge on the edge the row shares with its neighbour that is
-   still in the reading band: the top edge on arrival, the bottom edge on leaving. */
+   still in the reading band: the top edge on arrival, the bottom edge on leaving. A row arrives from deep below,
+   steeply turned and small, and leaves folding back into the distance. The recession (`translateZ`, `scale`) is applied
+   outside the hinge, so it pulls the row toward its own centre and never over the neighbour it is hinged to. */
 @keyframes flyover-arrive {
   from {
-    transform: perspective(var(--fly-depth)) translateY(-50%) rotateX(-26deg) translateY(50%);
-    opacity: 0.55;
+    transform: perspective(var(--fly-depth)) translateZ(-160px) translateY(-50%) rotateX(-64deg) translateY(50%)
+      scale(0.9);
+    opacity: 0.08;
   }
   to {
-    transform: perspective(var(--fly-depth)) translateY(-50%) rotateX(0deg) translateY(50%);
+    transform: perspective(var(--fly-depth)) translateZ(0px) translateY(-50%) rotateX(0deg) translateY(50%) scale(1);
     opacity: 1;
   }
 }
 @keyframes flyover-leave {
   from {
-    transform: perspective(var(--fly-depth)) translateY(50%) rotateX(0deg) translateY(-50%);
+    transform: perspective(var(--fly-depth)) translateZ(0px) translateY(50%) rotateX(0deg) translateY(-50%) scale(1);
     opacity: 1;
   }
   to {
-    transform: perspective(var(--fly-depth)) translateY(50%) rotateX(38deg) translateY(-50%);
-    opacity: 0.5;
+    transform: perspective(var(--fly-depth)) translateZ(-220px) translateY(50%) rotateX(74deg) translateY(-50%)
+      scale(0.88);
+    opacity: 0.05;
   }
 }
 @keyframes flyover-rise {
   from {
-    transform: translateY(14px);
+    transform: translateY(48px) scale(0.96);
     opacity: 0;
   }
   to {
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
     opacity: 1;
+  }
+}
+@keyframes flyover-title {
+  from {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(40%) scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes fly-sky-far {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(70%);
+  }
+}
+@keyframes fly-sky-near {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(40%);
   }
 }

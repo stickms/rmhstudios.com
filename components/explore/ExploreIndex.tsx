@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import {
   TALL_H,
   WIDE_H,
+  dustPath,
   spokePath,
   tiePath,
   type ExploreIndexModel,
@@ -77,15 +78,28 @@ function useHubLabels(): Record<HubId, string> {
   };
 }
 
+/** A hub's lines in one layout: its dust (spokes to dots, decoration only) under its spokes to its leaves. */
+function Lines({ hub, layout }: { hub: IndexHub; layout: 'wide' | 'tall' }) {
+  const dust = dustPath(hub, layout);
+  return (
+    <svg
+      className={`xi-lines xi-lines--${layout}`}
+      viewBox={`0 0 1000 ${layout === 'wide' ? WIDE_H : TALL_H}`}
+      preserveAspectRatio="none"
+      aria-hidden
+    >
+      <path className="xi-dust" d={dust.lines} />
+      <path className="xi-dust__dots" d={dust.dots} />
+      <path d={spokePath(hub, layout)} />
+    </svg>
+  );
+}
+
 function Cluster({ hub, label }: { hub: IndexHub; label: string }) {
   return (
     <div className="xi-cluster" data-hub={hub.id}>
-      <svg className="xi-lines xi-lines--wide" viewBox={`0 0 1000 ${WIDE_H}`} preserveAspectRatio="none" aria-hidden>
-        <path d={spokePath(hub, 'wide')} />
-      </svg>
-      <svg className="xi-lines xi-lines--tall" viewBox={`0 0 1000 ${TALL_H}`} preserveAspectRatio="none" aria-hidden>
-        <path d={spokePath(hub, 'tall')} />
-      </svg>
+      <Lines hub={hub} layout="wide" />
+      <Lines hub={hub} layout="tall" />
       <NodeLink href={hub.href} className="xi-node xi-hub" style={place(hub.wide, hub.tall)}>
         <span className="xi-hub__mark" aria-hidden />
         <span className="xi-hub__label">

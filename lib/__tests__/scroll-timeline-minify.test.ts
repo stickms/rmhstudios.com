@@ -50,6 +50,15 @@ describe('scroll-driven animations after minifying', () => {
     expect(code.match(MERGED) ?? []).toEqual([]);
   });
 
+  it("gives the flyover's view timelines an explicit inset", () => {
+    // A bare `view()` takes the root's `scroll-padding` (114px at the top) as its inset, so a row near the top of a page
+    // counted as already leaving and lay folded at rest (2026-12-05). Strip the comments, then look at the timelines.
+    const css = readFileSync(join(root, 'components/flyover/flyover.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const timelines = [...css.matchAll(/animation-timeline:([^;{}]+);/g)].map((m) => m[1]!.trim());
+    expect(timelines.length).toBeGreaterThan(0);
+    expect(timelines.filter((t) => /view\(\s*\)/.test(t))).toEqual([]);
+  });
+
   it('catches the shape that broke (the detector is not vacuous)', () => {
     const code = transform({
       filename: 'x.css',
