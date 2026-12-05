@@ -397,7 +397,12 @@ const BUDGETS = {
   // state (lazy pendingComponents from the page modules `component` already splits into, so only the records are in
   // the entry) and RMHCharacters' server-drawn roster frame. 724.8 KB on a plain `vite build` with main at 6cdb53f5;
   // CI measures about 1.2 KB more, and the line keeps about 1 KB of headroom over that.
-  entryRaw: 744_500,
+  // Feeds in the world (2026-12-05): entry RAISED 744,500 -> 746,600 B raw (OPT-01, named in the PR body). The feature
+  // that bought the bytes is the world opening on the feed pages: the shell's WorldHost now reads the route list and
+  // the session's read-flat pages (lib/world/where.ts) on arrival, and the feed frames carry the "Open in 3D" button.
+  // The world's engine and overlay stay lazy chunks, warmed on idle. CI measured 728.1 KB (745,574 B); the line keeps
+  // about 1 KB of headroom.
+  entryRaw: 746_600,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -427,7 +432,9 @@ const BUDGETS = {
   // (OPT-01, named in the PR body); CI measured 940.0 KB against 939.8 KB. Brotli stays under its line.
   // Loading-state audit, full-screen apps (2026-12-04): critical path RAISED 962,700 -> 966,400 B raw for the same route
   // records as the entry line (OPT-01, named in the PR body); 941.5 KB on a plain `vite build`.
-  criticalPathRaw: 966_400,
+  // Feeds in the world (2026-12-05): critical path RAISED 966,400 -> 968,500 B raw for the same bytes as the entry line
+  // (OPT-01, named in the PR body); CI measured 944.8 KB (967,475 B). Brotli stays under its line.
+  criticalPathRaw: 968_500,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
