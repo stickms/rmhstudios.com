@@ -323,7 +323,7 @@ export const RESTRICTION_WRITERS: readonly RestrictionWriter[] = [
   },
   {
     path: 'lib/rmhark-ai/bot-worker.server.ts',
-    models: ['rMHarkComment', 'chatMessage'],
+    models: ['rMHarkComment', 'chatMessage', 'blogComment'],
     enforcedBy: { exempt: 'The RMHark bot accounts reply, not a member; there is no member to time out.' },
   },
 
