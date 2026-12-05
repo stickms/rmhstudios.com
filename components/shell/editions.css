@@ -87,6 +87,7 @@ html:has(.site-shell) body {
   justify-content: center;
   padding: 0 14px;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--ed-ink);
   color: var(--ed-ink-on-white);
   text-decoration: none;
@@ -173,6 +174,7 @@ html.ios-webkit .ed-bar {
     margin-block-start: -2px;
     border: 1px solid currentColor;
     border-radius: 50%;
+    corner-shape: round;
   }
   .site-sidebar__link:hover,
   .site-sidebar__link[aria-current='page'] {
@@ -338,6 +340,7 @@ html.ios-webkit .ed-bar {
   block-size: 30px;
   padding-inline: 12px;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--ed-pill);
   color: var(--ed-ink);
   font-family: var(--site-font-mono);
@@ -352,6 +355,7 @@ html.ios-webkit .ed-bar {
 /* Buttons: the primary is the white pill, the others the dark pill. */
 .site-shell [data-slot='button'] {
   border-radius: 999px;
+  corner-shape: round;
 }
 .site-shell [data-slot='button'][data-variant='primary'] {
   background: var(--ed-ink);
