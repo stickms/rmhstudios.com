@@ -38,10 +38,13 @@ loaded, but this world now follows its mechanics and its numbers:
 - **The 2D layer** is a canvas over the 3D one, projected with the same camera every frame, and it fades in with the
   rise. It draws:
   - rulers along both sheet edges: a tick every 100 rows and a numbered one every 500;
-  - the page's headings named at the start edge;
+  - the page's headings named at the start edge, out on the floor where there is room and just inside the sheet where
+    there is not;
   - a label for each block at least 180px wide, on a leader line out and 38.4px up from its far corner, in 24px type
-    that perspective scales, at most two lines, kept 8px inside the window, faded at the edges and left out where it
-    would overlap another;
+    that perspective scales (left out below 11px, where it could not be read), at most two lines, kept 8px inside the
+    window, faded at the edges and left out where it would overlap another. Each letter has a halo of the ground behind
+    it, and a label that runs across the sheet's edge sits on a plate of the page's ground in its ink, so no label is
+    half lost on the floor;
   - curves plotted on the floor every 700 rows, 110px out from an edge, whose phase φ follows the scroll.
 - **Beside the sheet**, every 2000 rows on alternate sides 0.145 windows out, a wireframe solid 0.23 windows across
   bobs and turns: torus, icosahedron, trefoil, sphere, Möbius strip, helix, saddle, tesseract. Patches of 5×4 cells
@@ -63,8 +66,10 @@ its title, text and picture, because the canvas element-image API is not in brow
   Explore's "Open in 3D" button brings the world back. (The owner chose "Both": `~` everywhere and Explore by default.)
 - **The world is the page.** `components/world/collect.ts` reads the main column into blocks at their real places:
   each post, picture and paragraph becomes a slab, and each heading becomes letters. A block's face shows its title,
-  text and picture (a picture only when its server allows it to be read into a canvas). The world covers the first
-  7,000px of the page.
+  text and picture (a picture only when its server allows it to be read into a canvas), laid out as the page lays a
+  row: the picture at the start edge in its own shape (round when it is a small square, as an avatar is) and the text
+  beside it, sized to the block's height. Only a picture with little text in a block under three times as wide as it
+  is tall fills the face. The world covers the first 7,000px of the page.
 - **Moving.** The wheel, with 0.75s of smoothing (0.1s for a trackpad), a drag, the arrow keys (40px), Page Up and Page
   Down and space (0.875H), Home and End all slide the page. At the end, a run-out of `0.7H − min(250, 0.34H)` past the
   last row lets the page settle. A chevron hint at the bottom centre goes once you move; **Back** sits low on the start
@@ -76,7 +81,7 @@ its title, text and picture, because the canvas element-image API is not in brow
 | ------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `lib/world/open.ts`                   | The one request event (`requestWorld`) and where the world may open (`worldAvailable`)      |
 | `lib/shortcuts/registry.ts`           | `site.world`: `~`, behind the flyover toggle's guard                                       |
-| `components/world/WorldHost.tsx`      | In the shell; opens on the event, `?world` or Explore's default; lets closing play out      |
+| `components/world/WorldHost.tsx`      | In the shell; warms the world (and Explore) when idle; opens on the event, `?world` or Explore's default |
 | `components/world/WorldOverlay.tsx`   | The modal layer: the 3D and 2D canvases, scroll hint, Back; follows clicked links (lazy)    |
 | `components/world/collect.ts`         | Page → blocks                                                                              |
 | `components/world/page.ts`            | The block and page types                                                                   |
@@ -85,9 +90,14 @@ its title, text and picture, because the canvas element-image API is not in brow
 
 ## Rules it keeps
 
-- Nothing loads until the world opens: the host is a few lines; the overlay, the engine and three.js are separate chunks.
+- The host is a few lines; the overlay, the engine and three.js are separate chunks. They are fetched once the first
+  page is idle, only on a window 1024px or wider with motion on and a connection fit to speculate (`shouldSpeculate`,
+  lib/network-quality.ts), and the home page preloads Explore's route (data and chunk, kept good for five minutes)
+  at the same time. So Explore opens in the world as soon as it has rendered, with no download in between, as the
+  edition's does. Anywhere else, or on a thin link, they load when the world first opens.
 - The loop runs only while the world is open and the tab is visible; closing disposes the renderer, every geometry,
   material and texture (`lib/__tests__/raf-loop-allowlist.test.ts`).
 - The layer is portalled to `<body>` at the dialog band (`var(--z-dialog)`, `stacking-consistency`, `z-index-literals`); on iOS it is absolute at
   the scroll position, not fixed (`ios-edge-contract`); the page behind is `inert` and cannot scroll.
-- DPR is clamped (1.75, 1.5 on touch); a block's face is at most 1,024px a side; letters are drawn at twice the page's resolution.
+- DPR is clamped (1.75, 1.5 on touch); a block's face is drawn at up to 2.5× and at most 2,048px a side, with up to 16×
+  anisotropic filtering, so text on slabs seen at a slant stays sharp; letters are drawn at twice the page's resolution.

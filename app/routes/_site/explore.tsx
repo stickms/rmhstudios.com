@@ -53,6 +53,10 @@ export const Route = createFileRoute('/_site/explore')({
   // LOAD-1). Stripping them makes `/explore` its own canonical address.
   search: { middlewares: [stripSearchParams({ q: '', tab: 'top' as ExploreTabId })] },
   loader: () => fetchExplore(),
+  // The home page preloads this route once it is idle (components/world/WorldHost.tsx), so Explore arrives with its
+  // data in hand. Discovery moves on the scale of minutes, so that preload stays good for five rather than the
+  // router's thirty seconds, and a reader who browses the feed a while still lands on Explore without a wait.
+  preloadStaleTime: 5 * 60_000,
   head: () => ({
     meta: buildMeta({
       title: 'Explore | RMH Studios',

@@ -119,9 +119,37 @@ function wrapLines(g: CanvasRenderingContext2D, text: string, maxW: number, maxL
   return out;
 }
 
-/** A block's face: the page's ground with the block's title, text and picture on it, as the page shows them. */
+/** `text` cut to `maxW`, with an ellipsis when it had to be cut. */
+function fitLine(g: CanvasRenderingContext2D, text: string, maxW: number): string {
+  if (g.measureText(text).width <= maxW) return text;
+  let lo = 0;
+  let hi = text.length;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (g.measureText(`${text.slice(0, mid).trimEnd()}…`).width <= maxW) lo = mid;
+    else hi = mid - 1;
+  }
+  return `${text.slice(0, lo).trimEnd()}…`;
+}
+
+/** Wrapped to `maxLines`, the last line ending in an ellipsis when the text ran on past it. */
+function wrapFit(g: CanvasRenderingContext2D, text: string, maxW: number, maxLines: number): string[] {
+  if (maxLines < 1 || !text) return [];
+  const lines = wrapLines(g, text, maxW, maxLines);
+  const shown = lines.join(' ').length;
+  const last = lines.length - 1;
+  if (last >= 0 && shown < text.trim().length) lines[last] = fitLine(g, `${lines[last]}…`, maxW);
+  return lines.map((l) => fitLine(g, l, maxW));
+}
+
+/**
+ * A block's face: the page's ground with the block's title, text and picture on it, laid out as the page lays a row.
+ * The picture keeps its own shape at the start edge (round when it is a small square, as an avatar is), and the text
+ * beside it is sized to the block's height, so a person's row reads as a face and a name, not as a stretched sliver of
+ * their picture. Only a picture with little text in a block not much wider than tall fills the face.
+ */
 function blockTexture(b: WorldBlock, t: Theme, anisotropy: number): THREE.CanvasTexture {
-  const scale = Math.min(2, 1024 / b.w, 1024 / b.h);
+  const scale = Math.min(2.5, 2048 / b.w, 2048 / b.h);
   const cw = Math.max(32, Math.round(b.w * scale));
   const ch = Math.max(16, Math.round(b.h * scale));
   const c = document.createElement('canvas');
@@ -132,32 +160,68 @@ function blockTexture(b: WorldBlock, t: Theme, anisotropy: number): THREE.Canvas
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = anisotropy;
+  const rtl = t.dir === 'rtl';
+  const pad = Math.min(12, Math.max(4, b.h * 0.14)) * scale;
   const draw = (img?: HTMLImageElement) => {
     g.fillStyle = rgba(t.paper);
     g.fillRect(0, 0, cw, ch);
-    let textW = cw - 24 * scale;
-    if (img) {
-      const iw = b.kind === 'media' ? cw : cw * 0.42;
-      const ratio = Math.max(iw / img.naturalWidth, ch / img.naturalHeight);
-      const sw = iw / ratio;
-      const sh = ch / ratio;
-      g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, cw - iw, 0, iw, ch);
-      textW = cw - iw - 24 * scale;
+    let textX0 = pad;
+    let textX1 = cw - pad;
+    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      const aspect = img.naturalWidth / img.naturalHeight;
+      const fill = b.kind === 'media' && b.w / b.h < 3;
+      // Where the picture goes: the whole face, or a box at the start edge in the picture's own shape.
+      let bx = 0;
+      let by = 0;
+      let bw = cw;
+      let bh = ch;
+      if (!fill) {
+        bh = ch - 2 * pad;
+        bw = Math.min(bh * clamp(aspect, 0.75, 1.8), cw * 0.42);
+        by = pad;
+        bx = rtl ? cw - pad - bw : pad;
+        if (rtl) textX1 = bx - pad;
+        else textX0 = bx + bw + pad;
+      }
+      const ratio = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);
+      const sw = bw / ratio;
+      const sh = bh / ratio;
+      g.save();
+      if (!fill && Math.abs(bw - bh) < 2 && b.h < 140) {
+        g.beginPath();
+        g.arc(bx + bw / 2, by + bh / 2, bw / 2, 0, Math.PI * 2);
+        g.clip();
+      }
+      g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, bx, by, bw, bh);
+      g.restore();
+      if (fill) return void (tex.needsUpdate = true);
     }
+    const textW = textX1 - textX0;
     if (textW > 40) {
-      const size = 15 * scale;
-      const x = t.dir === 'rtl' ? cw - 12 * scale : 12 * scale;
+      // A short row gets one large line, sized to its height; a taller block a heading and wrapped text.
+      const short = b.h < 110;
+      const size = (short ? clamp(b.h * 0.42, 15, 28) : 21) * scale;
+      const small = Math.max(13 * scale, size * 0.78);
+      const x = rtl ? textX1 : textX0;
+      g.textAlign = rtl ? 'right' : 'left';
       g.textBaseline = 'top';
+      g.font = `600 ${size}px ${t.font}`;
+      const headRoom = Math.max(1, Math.floor((ch - 2 * pad + size * 0.25) / (size * 1.25)));
+      const head = wrapFit(g, b.title, textW, Math.min(short ? 1 : 2, headRoom));
+      const bodyTop = pad + head.length * size * 1.25 + small * 0.15;
+      const rows = Math.floor((ch - pad - bodyTop + small * 0.2) / (small * 1.3));
+      g.font = `400 ${small}px ${t.font}`;
+      const body = wrapFit(g, b.body, textW, rows);
+      // Centred down a short row, as the page centres a row's text on its picture.
+      const used = head.length * size * 1.25 + (body.length ? small * 0.15 + body.length * small * 1.3 : 0);
+      const y0 = short ? Math.max(pad * 0.5, (ch - used) / 2) : pad;
       g.fillStyle = rgba(t.ink);
       g.font = `600 ${size}px ${t.font}`;
-      const head = wrapLines(g, b.title, textW, 2);
-      head.forEach((l, i) => g.fillText(l, x, 10 * scale + i * size * 1.3));
-      const small = 14 * scale;
-      g.fillStyle = rgba(t.ink, 0.7);
+      head.forEach((l, i) => g.fillText(l, x, y0 + i * size * 1.25));
+      g.fillStyle = rgba(t.ink, 0.78);
       g.font = `400 ${small}px ${t.font}`;
-      const top = 14 * scale + head.length * size * 1.3;
-      const rows = Math.floor((ch - top - 8 * scale) / (small * 1.4));
-      if (rows > 0) wrapLines(g, b.body, textW, rows).forEach((l, i) => g.fillText(l, x, top + i * small * 1.4));
+      const by0 = y0 + head.length * size * 1.25 + small * 0.15;
+      body.forEach((l, i) => g.fillText(l, x, by0 + i * small * 1.3));
     }
     tex.needsUpdate = true;
   };
@@ -402,7 +466,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   renderer.setPixelRatio(dpr);
   renderer.setSize(VW, H, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const aniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   const g2 = ink.getContext('2d')!;
   ink.width = Math.round(VW * dpr);
   ink.height = Math.round(H * dpr);
@@ -1067,24 +1131,35 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
         }
       }
     }
-    // The page's headings, named at the start edge.
-    g2.font = `500 12px ${t.mono}`;
-    g2.textAlign = 'right';
+    // The page's headings, named at the start edge: out on the floor in white where there is room, else just inside
+    // the sheet in its ink, each over a halo of what lies behind it so it reads on either.
+    g2.font = `600 13px ${t.mono}`;
+    g2.lineJoin = 'round';
     for (const hd of headings) {
       if (hd.row < rowFar || hd.row > rowNear) continue;
       const q = project(-VW / 2, hd.row, 0.5);
       if (!q.front) continue;
       const name = hd.b.title.slice(0, 32);
       const nw = g2.measureText(name).width;
-      if (!free(q.x - 20 - nw, q.y - 7, q.x, q.y + 7)) continue;
-      boxes.push([q.x - 20 - nw, q.y - 7, q.x, q.y + 7]);
-      g2.strokeStyle = white(0.53);
+      const out = q.x - 20 - nw >= 8;
+      const bx0 = out ? q.x - 20 - nw : Math.max(8, q.x) + 20;
+      const bx1 = out ? q.x : bx0 + nw;
+      if (bx1 > VW - 8 || !free(bx0, q.y - 8, bx1, q.y + 8)) continue;
+      boxes.push([bx0, q.y - 8, bx1, q.y + 8]);
+      const ink = out ? t.white : t.ink;
+      const halo = out ? new THREE.Color(0, 0, 0) : t.paper;
+      g2.strokeStyle = rgba(ink, 0.6 * alpha);
       g2.beginPath();
-      g2.moveTo(q.x, q.y);
-      g2.lineTo(q.x - 16, q.y);
+      g2.moveTo(out ? q.x : bx0 - 4, q.y);
+      g2.lineTo(out ? q.x - 16 : bx0 - 18, q.y);
       g2.stroke();
-      g2.fillStyle = white(0.7);
-      g2.fillText(name, q.x - 20, q.y);
+      g2.textAlign = 'left';
+      g2.lineWidth = 4;
+      g2.strokeStyle = rgba(halo, 0.85 * alpha);
+      g2.strokeText(name, bx0, q.y);
+      g2.lineWidth = 1;
+      g2.fillStyle = rgba(ink, 0.92 * alpha);
+      g2.fillText(name, bx0, q.y);
     }
 
     // Plotted curves lying on the floor every 700 rows, 110px out from an edge; their phase follows the scroll.
@@ -1131,7 +1206,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       const bq = project(ax + side * 38.4, s.b.y, h + 38.4);
       if (!a.front || !bq.front) continue;
       const size = 24 * bq.scale;
-      if (size < 8) continue;
+      // Smaller than this a label cannot be read, so it is not drawn at all.
+      if (size < 11) continue;
       g2.font = `600 ${size}px ${t.font}`;
       const lines = wrapLines(g2, s.b.title, 14 * size, 2);
       const w = Math.max(...lines.map((l) => g2.measureText(l).width));
@@ -1145,11 +1221,25 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       const y0 = bq.y - lines.length * size * 1.15 - 4;
       if (!free(ux0, y0, ux0 + w + 10, bq.y)) continue;
       boxes.push([ux0, y0, ux0 + w + 10, bq.y]);
-      // Over the sheet the label takes the page's ink; out over the floor, white.
-      const mid = ux0 + (w + 10) / 2;
+      // Over the sheet the label takes the page's ink; out over the floor, white. One that runs across the sheet's
+      // edge would be half lost on whichever side its ink does not suit, so it sits on a plate of the page's ground
+      // and keeps the ink.
       const ty = bq.y - (lines.length * size * 1.15) / 2;
-      const onSheet = mid > sheetEdgeAt(ty, -1) && mid < sheetEdgeAt(ty, 1);
+      const eL = sheetEdgeAt(ty, -1);
+      const eR = sheetEdgeAt(ty, 1);
+      const inside = (x: number) => x > eL && x < eR;
+      const startIn = inside(ux0);
+      const endIn = inside(ux0 + w + 10);
+      const plate = startIn !== endIn;
+      const onSheet = plate || (startIn && endIn);
       const c = onSheet ? t.ink : t.white;
+      const halo = onSheet ? t.paper : new THREE.Color(0, 0, 0);
+      if (plate) {
+        g2.fillStyle = rgba(t.paper, 0.94 * la * rise);
+        g2.beginPath();
+        g2.roundRect(ux0, y0 - 2, w + 10, bq.y - y0 - 1, 4);
+        g2.fill();
+      }
       g2.strokeStyle = rgba(c, la * rise);
       g2.fillStyle = rgba(c, la * rise);
       g2.beginPath();
@@ -1165,6 +1255,12 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       g2.stroke();
       g2.textAlign = 'left';
       g2.textBaseline = 'bottom';
+      // A halo of the ground behind the letters, so slabs and pictures under a label do not break it up.
+      g2.lineJoin = 'round';
+      g2.lineWidth = Math.max(3, size * 0.22);
+      g2.strokeStyle = rgba(halo, 0.85 * la * rise);
+      lines.forEach((l, i) => g2.strokeText(l, ux0 + 5, bq.y - 4 - (lines.length - 1 - i) * size * 1.15));
+      g2.lineWidth = 1;
       lines.forEach((l, i) => g2.fillText(l, ux0 + 5, bq.y - 4 - (lines.length - 1 - i) * size * 1.15));
       g2.textBaseline = 'middle';
     }
