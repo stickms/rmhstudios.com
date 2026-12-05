@@ -394,18 +394,18 @@
   html:where(:not([data-jelly-motion='still'])) {
     @supports (animation-timeline: view()) {
       /* ── view: as an element crosses the viewport ── */
-      .rmhr-root .rv { animation: rr-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+      .rmhr-root .rv { animation-name: rr-rise; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
       .rmhr-root .rv.d1 { animation-range: entry 8% entry 48%; }
       .rmhr-root .rv.d2 { animation-range: entry 16% entry 56%; }
       .rmhr-root .rv.d3 { animation-range: entry 24% entry 64%; }
-      .rmhr-root .rv-rule { animation: rr-draw linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
-      .rmhr-root .rv-ink { animation: rr-ink linear both; animation-timeline: view(); animation-range: entry 40% cover 46%; }
+      .rmhr-root .rv-rule { animation-name: rr-draw; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+      .rmhr-root .rv-ink { animation-name: rr-ink; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 40% cover 46%; }
 
       /* ── scene: the pinned scroll scene ── */
       .rmhr-root .scene { height: calc(var(--len, 3) * 100svh); view-timeline: --scene block; view-timeline-inset: 0px; }
       .rmhr-root .scene-pin {
         position: sticky; top: 0; height: 100svh; overflow: clip;
-        animation: rr-p linear both; animation-timeline: --scene; animation-range: contain 0% contain 100%;
+        animation-name: rr-p; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --scene; animation-range: contain 0% contain 100%;
       }
       .rmhr-root .scene-dots { display: flex; }
       .rmhr-root .scene-rail { display: block; }

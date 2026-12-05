@@ -607,38 +607,39 @@
      timeline can undo them, so a browser that cannot animate hides nothing. ── */
   @supports (animation-timeline: view()) {
     html:not([data-jelly-motion='still']) .rmhc-root .rv {
-      animation: rc-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 42%;
+      animation-name: rc-rise; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 0% entry 42%;
     }
     /* A range shift, not a delay: a scroll timeline has no clock. */
     html:not([data-jelly-motion='still']) .rmhc-root .rv.d1 { animation-range: entry 8% entry 50%; }
     html:not([data-jelly-motion='still']) .rmhc-root .rv.d2 { animation-range: entry 16% entry 58%; }
     html:not([data-jelly-motion='still']) .rmhc-root .rv.d3 { animation-range: entry 24% entry 66%; }
     html:not([data-jelly-motion='still']) .rmhc-root .rv-rule {
-      animation: rc-draw linear both; animation-timeline: view(); animation-range: entry 0% entry 90%;
+      animation-name: rc-draw; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 0% entry 90%;
     }
     html:not([data-jelly-motion='still']) .rmhc-root .rv-wipe {
-      animation: rc-wipe linear both; animation-timeline: view(); animation-range: entry 0% entry 70%;
+      animation-name: rc-wipe; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 0% entry 70%;
     }
     html:not([data-jelly-motion='still'])[dir='rtl'] .rmhc-root .rv-wipe { animation-name: rc-wipe-rtl; }
 
     /* ── chrome: reflections travel as the surface crosses the viewport ── */
     html:not([data-jelly-motion='still']) .rmhc-root .chrome {
-      animation: rc-drift linear both; animation-timeline: view(); animation-range: cover 0% cover 100%;
+      animation-name: rc-drift; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: cover 0% cover 100%;
     }
     /* The hero's two surfaces carry their load animation and the drift together. */
     html:not([data-jelly-motion='still']) .rmhc-root :is(.hero-slab, .pagehead-slab).chrome {
-      animation: rc-slab-in 1s var(--ease) both, rc-drift linear both;
-      animation-timeline: auto, view(); animation-range: normal, cover 0% cover 100%;
+      animation-name: rc-slab-in, rc-drift; animation-duration: 1s, auto; animation-timing-function: var(--ease), linear;
+      animation-fill-mode: both; animation-timeline: auto, view(); animation-range: normal, cover 0% cover 100%;
     }
     html:not([data-jelly-motion='still'])[dir='rtl'] .rmhc-root :is(.hero-slab, .pagehead-slab).chrome {
       animation-name: rc-slab-in-rtl, rc-drift;
     }
     html:not([data-jelly-motion='still']) .rmhc-root .hero-step .plate.chrome {
-      animation: rc-plate-in 1.3s var(--ease) 0.12s both, rc-drift linear both;
-      animation-timeline: auto, view(); animation-range: normal, cover 0% cover 100%;
+      animation-name: rc-plate-in, rc-drift; animation-duration: 1.3s, auto; animation-timing-function: var(--ease), linear;
+      animation-delay: 0.12s, 0s; animation-fill-mode: both; animation-timeline: auto, view();
+      animation-range: normal, cover 0% cover 100%;
     }
     html:not([data-jelly-motion='still']) .rmhc-root .topnav::after {
-      animation: rc-draw linear both; animation-timeline: scroll(root block);
+      animation-name: rc-draw; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root block);
     }
   }
 }
