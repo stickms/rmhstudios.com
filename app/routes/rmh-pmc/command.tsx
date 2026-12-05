@@ -5,7 +5,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
 const PATH = '/rmh-pmc/command';
 const TITLE = 'Command — RMH PMC';
 const DESC =
-  'How RMH PMC is built: a single integrated command drawn from the world’s tier-one special operations forces, organized for judgment, discretion, and decisive effect.';
+  'One command, one standard and six binding principles. How RMH PMC is run, and why the operations centre never goes dark.';
 
 export const Route = createFileRoute('/rmh-pmc/command')({
   head: () => ({

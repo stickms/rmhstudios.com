@@ -66,11 +66,16 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-internal-affairs` | — | public | `app/routes/rmh-internal-affairs.ts` |
 | `/rmh-internal-affairs/:page` | — | public | `app/routes/rmh-internal-affairs.$page.ts` |
 | `/rmh-pmc` | — | public | `app/routes/rmh-pmc/index.tsx` |
-| `/rmh-pmc/capabilities` | — | public | `app/routes/rmh-pmc/capabilities.tsx` |
+| `/rmh-pmc/capabilities` | — | public | `app/routes/rmh-pmc/capabilities/index.tsx` |
+| `/rmh-pmc/capabilities/:id` | — | public | `app/routes/rmh-pmc/capabilities/$id.tsx` |
+| `/rmh-pmc/careers` | — | public | `app/routes/rmh-pmc/careers.tsx` |
 | `/rmh-pmc/command` | — | public | `app/routes/rmh-pmc/command.tsx` |
 | `/rmh-pmc/contact` | — | public | `app/routes/rmh-pmc/contact.tsx` |
-| `/rmh-pmc/intelligence` | — | public | `app/routes/rmh-pmc/intelligence.tsx` |
-| `/rmh-pmc/operators` | — | public | `app/routes/rmh-pmc/operators.tsx` |
+| `/rmh-pmc/intelligence` | redirects to `/rmh-pmc/newsroom` | public | `app/routes/rmh-pmc/intelligence.tsx` |
+| `/rmh-pmc/newsroom` | — | public | `app/routes/rmh-pmc/newsroom/index.tsx` |
+| `/rmh-pmc/newsroom/:slug` | — | public | `app/routes/rmh-pmc/newsroom/$slug.tsx` |
+| `/rmh-pmc/operations` | — | public | `app/routes/rmh-pmc/operations.tsx` |
+| `/rmh-pmc/operators` | redirects to `/rmh-pmc/careers` | public | `app/routes/rmh-pmc/operators.tsx` |
 | `/rmh-research` | — | public | `app/routes/rmh-research/index.tsx` |
 | `/rmh-research/archive` | — | public | `app/routes/rmh-research/archive.tsx` |
 | `/rmh-research/authors` | — | public | `app/routes/rmh-research/authors/index.tsx` |

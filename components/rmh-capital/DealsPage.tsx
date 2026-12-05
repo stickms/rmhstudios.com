@@ -48,8 +48,8 @@ export default function DealsPage() {
                 })}
               </p>
               <h2 className="h2 rv" id="deals-rmhs-heading">
-                {t('deals-rmhs-heading', {
-                  defaultValue: 'Investing in RMH Studios',
+                {t('deals-rmhs-heading-leads', {
+                  defaultValue: 'RMHCombinator leads $50 PIPE in RMH Studios',
                 })}
               </h2>
               <p className="lede rv d1">
