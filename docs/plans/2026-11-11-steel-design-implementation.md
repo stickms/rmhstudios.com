@@ -751,10 +751,18 @@ Where it conflicts with a rule above, this section wins on the site tier:
   1024px) and fixed; on iOS it is `position: absolute` and scrolls away, so Safari's status-bar strip is never tinted
   (`ios-edge-contract.test.ts` exempts a layer `html.ios-webkit` puts back in the document).
 - **Index.** From 1024px the sections are a mono list at the left edge, each with a 4px hollow dot, filled for the
-  current page; the globe is not docked there.
+  current page.
 - **Pills (supersede K1 and K2's shapes).** The primary button is a pill in the ink with the ground as its text; other
   buttons and a post's actions are quiet pills (`--ed-pill`, the ink at 10% over the ground) in mono.
 - **Colours.** `--ed-*` are mixes of `--site-*` (`color-mix`), so editions.css writes no hex and every theme applies.
+- **Depth (owner, 2026-12-05: "the 3d effect isnt like shopifys enough").** Rows no longer turn at the screen's edges:
+  Shopify's panels lie flat. The depth is a graph behind the page that the reader flies through (the sky canvas, from
+  1024px, not on iOS), with leader lines from the current section's dot to the panels level with it; the margin's
+  notes are solid so the lines pass behind them. docs/flyover.md has the mechanics.
+- **The globe in the gap (owner, 2026-12-05: "theres a bunch between the feed and the right sidebar, which could use
+  the liquid globe on wider screens").** From 1760px the feed sits at the start of the middle cell (at most 1080px,
+  260px short of the cell) and the globe docks centred in the gap beside it, halfway down the window. Narrower, it
+  docks at the foot of the index (a 96px ball when the window is 860px tall or less).
 
 ## 12. Accessibility
 
