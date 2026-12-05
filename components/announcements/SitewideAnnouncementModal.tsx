@@ -40,6 +40,9 @@ const AnnouncementPost = lazy(() => loadBody().then((m) => ({ default: m.Announc
 const AnnouncementDiscussion = lazy(() =>
   loadBody().then((m) => ({ default: m.AnnouncementDiscussion })),
 );
+const AnnouncementRelatedPosts = lazy(() =>
+  loadBody().then((m) => ({ default: m.AnnouncementRelatedPosts })),
+);
 
 function readStorage(key: string) {
   try {
@@ -182,11 +185,14 @@ export function SitewideAnnouncementModal() {
           )}
         </div>
 
-        {/* The discussion follows the post inside the same scrolling content. Posting here does not dismiss. */}
+        {/* The discussion, then the related posts, follow the post inside the same scrolling content. Posting here does not dismiss. */}
         {content !== undefined && !isError ? (
           <div className="px-5 pb-5 sm:px-6">
             <Suspense fallback={null}>
               <AnnouncementDiscussion slug={announcement.slug} />
+              <div className="mt-5">
+                <AnnouncementRelatedPosts slug={announcement.slug} />
+              </div>
             </Suspense>
           </div>
         ) : null}

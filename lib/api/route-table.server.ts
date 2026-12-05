@@ -225,6 +225,7 @@ import { route as r_lib_battlepass_api_battlepass_unlock } from '@/lib/battlepas
 import { route as r_lib_gifting_api_birthday } from '@/lib/gifting/api/birthday.server';
 import { route as r_lib_gifting_api_birthday_next } from '@/lib/gifting/api/birthday.next.server';
 import { route as r_lib_blog_api_blog_slug_comments } from '@/lib/blog/api/blog.$slug.comments.server';
+import { route as r_lib_blog_api_blog_slug_related } from '@/lib/blog/api/blog.$slug.related.server';
 import { route as r_lib_blog_api_blog_comments_id } from '@/lib/blog/api/blog.comments.$id.server';
 import { route as r_lib_media_api_blog_media_filename } from '@/lib/media/api/blog.media.$filename.server';
 import { route as r_lib_builds_api_builds_id_issues } from '@/lib/builds/api/builds.$id.issues.server';
@@ -1504,6 +1505,7 @@ const API_ROUTES_B: readonly ApiRoute[] = [
   r_lib_gifting_api_birthday, // /api/birthday
   r_lib_gifting_api_birthday_next, // /api/birthday/next
   r_lib_blog_api_blog_slug_comments, // /api/blog/$slug/comments
+  r_lib_blog_api_blog_slug_related, // /api/blog/$slug/related
   r_lib_blog_api_blog_comments_id, // /api/blog/comments/$id
   r_lib_media_api_blog_media_filename, // /api/blog/media/$filename
   r_lib_builds_api_builds_id_issues, // /api/builds/$id/issues
