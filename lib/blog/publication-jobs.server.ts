@@ -1,8 +1,10 @@
 /**
  * The pg-boss cron that publishes scheduled Logs (s03-05): every minute, so a Log scheduled for 10:00 is live
- * by 10:01. Registered once from the jobs worker (`server/jobs/index.ts`).
+ * by 10:01. The same run then mails the live sitewide announcement to its mailing list if it has not been mailed
+ * (`./announcement-email.server.ts`). Registered once from the jobs worker (`server/jobs/index.ts`).
  */
 import { publishDueLogs } from '@/lib/blog/publication.server';
+import { emailLiveAnnouncement } from '@/lib/blog/announcement-email.server';
 
 export const BLOG_PUBLISH_DUE_QUEUE = 'blog.publish-due';
 
@@ -29,5 +31,12 @@ export async function registerBlogPublicationJobs(boss: {
   );
   await boss.work(BLOG_PUBLISH_DUE_QUEUE, async () => {
     await publishDueLogs();
+    // After publishing, so an announcement scheduled for this minute is mailed in the same run. A failed send is
+    // logged, not thrown: the claim is released and the next minute tries again, and publishing never retries for it.
+    try {
+      await emailLiveAnnouncement();
+    } catch (error) {
+      console.error('[blog] announcement email failed:', error);
+    }
   });
 }
