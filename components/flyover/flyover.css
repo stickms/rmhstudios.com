@@ -1,5 +1,5 @@
-/* Flyover, in CSS (docs/flyover.md). A long page flies the way shopify.com/editions does: its rows stay flat (owner,
-   2026-12-05: the 3D "isnt like shopifys enough", and Shopify's panels never turn) while the depth is behind them, in
+/* Flyover, in CSS (docs/flyover.md). A long page flies the way shopify.com/editions does: below the fold its rows lie
+   back into a floor that runs toward a horizon and stand up flat as they reach the fold, while the depth behind them is in
    the graph the canvas stage draws (components/flyover/canvas/stage.ts) or, where it does not run, a constellation sky
    that drifts in two layers at different speeds. Section headings rise into place, gates fly through a constellation
    between sections, and a display-size title sinks back as the page moves on. The browser drives `transform` and
@@ -26,10 +26,14 @@
   @media (prefers-reduced-motion: no-preference) {
     :root {
       --fly-band: 260px;
+      --fly-floor-angle: -64deg;
+      --fly-floor-depth: 1100px;
     }
     @media (max-width: 640px) {
       :root {
         --fly-band: 170px;
+        --fly-floor-angle: -50deg;
+        --fly-floor-depth: 800px;
       }
     }
 
@@ -136,6 +140,30 @@
       }
     }
 
+    /* The floor (owner, 2026-12-05: "i want the feed to scroll just like that make it so 3d we forget whats real and
+       whats fake"). Shopify's edition, drawn in WebGPU, bends the page below the fold down into a floor that runs off
+       toward a horizon, so the next panels are seen lying ahead. Here a row past the fold (70% of the window) lies
+       back on its top edge, steeper the lower it is, and stands up flat as it reaches the fold, so everything in the
+       window's upper 70% is flat and fully opaque and nothing turns while it is read. A row is the outermost row-like
+       element inside a surface; a windowed list's outer rows carry the virtualizer's translate, so its inner
+       `data-fly='row'` body turns instead. */
+    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
+      :is(
+        [data-flyover-surface]
+          :is(.spine-item, li, article, [data-fly]):not(
+            [data-flyover-surface] :is(.spine-item, li, article, [data-fly]) *,
+            [data-fly='station']
+          ),
+        [data-flyover-surface]
+          > :not(:has(.spine-item, li, article, [data-fly], .spine-station), .spine-station, h2, h3)
+      ) {
+      transform-origin: 50% 0;
+      animation-name: flyover-floor;
+      animation-timing-function: linear;
+      animation-fill-mode: backwards;
+      animation-timeline: view(0px);
+      animation-range: cover 0px cover 30vh;
+    }
     /* Rows stand on the page's own ground, so the sky passes behind them, never behind text. Zero specificity, so a
        row's own fill (its hover, a selected row) still wins. */
     :where(html:not([data-flyover='off'], [data-flyover-page='off'], .app-route))
@@ -180,6 +208,18 @@
   }
 }
 
+/* A row lies back from its top edge into the floor and stands up as it reaches the fold. The recession and the
+   lean are one function list in both keyframes, so they interpolate function by function. */
+@keyframes flyover-floor {
+  from {
+    transform: perspective(var(--fly-floor-depth)) translateZ(-90px) rotateX(var(--fly-floor-angle)) scale(0.94);
+    opacity: 0.55;
+  }
+  to {
+    transform: perspective(var(--fly-floor-depth)) translateZ(0px) rotateX(0deg) scale(1);
+    opacity: 1;
+  }
+}
 @keyframes flyover-rise {
   from {
     transform: translateY(48px) scale(0.96);

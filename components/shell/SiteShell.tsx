@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ShellLayoutContext } from '@/components/feed/shell-context';
 import { flyCanvas } from '@/components/flyover/canvas/ref';
 import { EditionsBar } from './EditionsBar';
+import { EditionsPhone } from './EditionsPhone';
 import { FabLane } from './FabLane';
 import { GlobeNav } from './GlobeNav';
 import { MarginColumn } from './MarginColumn';
@@ -47,6 +48,8 @@ export function SiteShell({ children, overlays }: SiteShellProps) {
               {children}
             </main>
             <MarginColumn />
+            {/* A handset in the gap beside the feed from 1760px, above the globe (editions.css). */}
+            <EditionsPhone />
             {/* Inside the frame: on desktop the globe's box is a grid item laid over the sidebar's cell (globe-nav.css). */}
             <GlobeNav />
           </div>

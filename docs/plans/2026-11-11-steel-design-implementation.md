@@ -763,6 +763,14 @@ Where it conflicts with a rule above, this section wins on the site tier:
   the liquid globe on wider screens").** From 1760px the feed sits at the start of the middle cell (at most 1080px,
   260px short of the cell) and the globe docks centred in the gap beside it, halfway down the window. Narrower, it
   docks at the foot of the index (a 96px ball when the window is 860px tall or less).
+- **The phone in the gap (owner, 2026-12-05: "add the iphone as well from the shopify page put it in the empty space
+  along with the liquid globe").** Where the globe docks in the gap, a handset of our own, drawn in CSS
+  (`components/shell/EditionsPhone.tsx`: an ink frame, a slab for its thickness, a screen of RMH's sections as real
+  links), stands sticky near the top of the gap, turned 35deg toward the feed, and turns to -8deg across the page's
+  scroll (`ed-phone-turn`, on `scroll(root)`, only while the flyover is on). The globe then docks 48px off the window's
+  foot, below it. Narrower than 1760px the phone is `display: none`. It is not Shopify's phone model or picture.
+- **The floor.** Below the fold the feed's panels lie back into a floor and stand up as they reach it (docs/flyover.md,
+  "The floor"); the reading band above stays flat.
 
 ## 12. Accessibility
 
