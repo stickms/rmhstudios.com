@@ -1,5 +1,5 @@
 /**
- * The RMHarks related to a sitewide announcement, shown under it beside the discussion. Server-only.
+ * The RMHarks related to the most recent sitewide announcement, shown under it beside the discussion. Server-only.
  * Contract: ./announcement-related.contract.ts
  *
  * A post is related when it
@@ -26,13 +26,17 @@ export function linksToLog(content: string, slug: string): boolean {
   return new RegExp(`/blog/${escaped}(?![A-Za-z0-9_-])`, 'i').test(content);
 }
 
-/** The related posts, newest first; null when `slug` is not a published announcement. */
+/**
+ * The related posts, newest first; null unless `slug` is the most recent published announcement. Only that one has
+ * them (owner, 2026-12-05): older announcements keep their discussion but show no related posts.
+ */
 export async function listAnnouncementRelatedPosts(slug: string, viewerId: string | null): Promise<FeedItem[] | null> {
   const post = await prisma.blogPost.findFirst({
-    where: { slug, announcement: true, ...publishedLogWhere(new Date()) },
-    select: { id: true, announcedAt: true, createdAt: true, announcementPostId: true },
+    where: { announcement: true, announcedAt: { not: null }, ...publishedLogWhere(new Date()) },
+    orderBy: [{ announcedAt: 'desc' }, { id: 'desc' }],
+    select: { id: true, slug: true, announcedAt: true, createdAt: true, announcementPostId: true },
   });
-  if (!post) return null;
+  if (!post || post.slug !== slug) return null;
 
   const reactions = await prisma.botReaction.findMany({
     where: { kind: 'announcement', refKey: post.id, postId: { not: null } },

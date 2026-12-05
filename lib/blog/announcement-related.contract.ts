@@ -1,6 +1,6 @@
 /**
  * Contract for the posts related to a sitewide announcement. Client-safe: types only.
- * Only a blog post with `announcement: true` has them; any other slug answers 404.
+ * Only the most recent announcement has them; any other slug answers 404.
  */
 import { endpoint } from '@/lib/contract/endpoint';
 import type { FeedItem } from '@/lib/feed-types';
