@@ -3,7 +3,8 @@
 Owner, 2026-12-05: "the feed should scroll in '3d' like the explore page, and the explore page should look like the
 https://www.shopify.com/editions/fall2026 base page (with all the graphs/webs). basically all the other scrolling pages
 should look like what the explore page does now, and the explore page looks like the web/graph." Then: "the feed like
-ones should be 3D, back only that page", approach A (below), and "make it look like shopify's".
+ones should be 3D, back only that page", approach A (below), "make it look like shopify's", and option B for colour
+(the page keeps the reader's theme; the web panel is the reference's navy in every theme).
 
 ## Intent
 
@@ -26,18 +27,22 @@ look and mechanics, never its code, fonts, images or words.
 - On a window 1024px or wider, with motion on, these routes open in the world on arrival: `/` (home feed),
   `/u/$userid` (a profile's own page, not its posts), `/c/$slug`, `/tag/$tag`, `/feeds/$id`, `/lists/$id`, `/news`
   (the index) and `/saves`. `?world` and `~` keep working everywhere they do today.
-- **Back is per page.** Pressing Back (or Escape, or `~`) in the world on one of those pages keeps that page flat for
-  the rest of the session; every other page still opens in the world. A second visit to the same path in the session
-  stays flat. The page's own "Open in 3D" button brings it back, as Explore's does now.
+- **Back is per page.** Pressing Back, Escape or `~` in the world marks that path flat for the rest of the session, so
+  it stays flat when the reader comes back to it; every other path still opens in the world. Following a link out of
+  the world does not mark anything: browser Back from a post returns to the feed in the world. A page's "Open in 3D"
+  button (Explore's `WorldButton`, added to these pages) brings the world back and clears the mark.
 - **A feed in the world does not end after the first page.** Near the end of what is loaded, the world has the page
   load its next page and extends the sheet with the new posts, as the flat feed does, until the page has no more.
-- **Explore's landing view looks like the reference's base page**, in its palette, in both Day and Night: deep blue page,
-  dark navy panel, blue hub marks, blue hairline spokes with the lit cluster's spokes tinted green, mono labels with a
-  superscript count ("People 24"), thumbnails in small outlined boxes, dots for leaves with no picture, and unlabelled
-  "dust" dots on short spokes.
-- **Explore scrolls like the reference.** After the hero, each hub has a section: the web zooms into that hub's cluster
-  with the hub's name as a giant outlined title, then the hub's items follow as cards. A sticky rail at the start edge
-  lists the sections with a marker on the current one, joined to it by a hairline.
+- **Explore's landing view looks like the reference's base page.** The page, the bar and the site's index keep the
+  reader's colour theme (Day, Night or a bought theme), as every page does since the Editions amendment ("keep our color
+  themes though"). The web panel is the reference's in every theme: a dark navy panel, blue hub marks, blue hairline
+  spokes with the lit cluster's spokes tinted green, white mono labels with a superscript count ("People 24"),
+  thumbnails in small outlined boxes, dots for leaves with no picture, and unlabelled "dust" dots on short spokes. The
+  giant outlined section titles and the sections' cards are in the theme's ink.
+- **Explore scrolls like the reference.** After the hero, each hub has a section: the web (on its navy panel) zooms into
+  that hub's cluster with the hub's name as a giant outlined title, then the hub's items follow as cards. The hero's
+  numbered index sticks at the start of Explore's column as the page's own rail, with a marker on the current section
+  joined to it by a hairline. It sits beside the site's section index, not in its place.
 - Every node in the hero web stays a real link in reading order (as `ExploreIndex` is today), so the keyboard and screen
   readers get the same index as a list, and the page renders complete with scripting off (the SVG web stands in for the
   canvas).
@@ -45,7 +50,8 @@ look and mechanics, never its code, fonts, images or words.
 ## Non-goals
 
 - No 3D web on Explore (approach B below). The world is no longer Explore's default, though `~` still opens it there.
-- No change to Explore's search results view: a query shows results in the site's own tokens, as today.
+- No change to Explore's search results view, or to its tabs other than Top: a query or another tab shows what it
+  shows today.
 - No world on phones or narrow windows (< 1024px), as today. On a phone, Explore gets the palette, the hero and the tall
   web, and its sections stack without the zoom (see Constraints, iOS).
 - Nothing of the reference's beyond its look and mechanics: no code, fonts, images, copy, store scenes or product props.
@@ -61,11 +67,13 @@ look and mechanics, never its code, fonts, images or words.
 
 ## Constraints
 
-- **Design system.** Steel (`docs/plans/2026-11-11-steel-design-implementation.md`) allows only the theme's tokens on
-  the site tier. The edition palette is an owner amendment, recorded in that plan as an "Explore edition" section beside
-  "Flyover", scoped to the Explore landing view (the components that draw it and their one stylesheet). Its colours are
-  named custom properties defined once in that stylesheet, with the design gate's exception recorded where the gate
-  reads exceptions, so no raw colour appears anywhere else. Outside that scope every Steel rule holds.
+- **Design system.** The site tier follows the "Editions" section of the Steel plan
+  (`docs/plans/2026-11-11-steel-design-implementation.md`), whose colours are all mixed from the theme's `--site-*`
+  tokens. The web panel's navy, blue and green are the one exception, an owner amendment recorded in that plan beside
+  "Editions", scoped to the web panel (the canvas, its SVG fallback and its links). They are named custom properties
+  defined once in Explore's stylesheet, with the design gate's exception recorded where the gate reads exceptions, so no
+  raw colour appears anywhere else. The hero stays inside the shell's grid (Explore already takes the full width with
+  `NoMargin`); the shell's CSS does not change.
 - **Motion.** OS reduced motion and Globe motion Still: the world never opens by itself (as today), and Explore's web
   does not zoom; each section shows its cluster still. The canvas loop needs a row in
   `lib/__tests__/raf-loop-allowlist.test.ts` with its stop condition (stops when scrolling and pointer movement stop).
@@ -104,8 +112,10 @@ rule is about where the world opens, and it belongs in the one place that opens 
 - The routes above, and per-page Back for the session (owner).
 - Approach A, in the reference's palette, in both Day and Night (owner).
 - My calls, open to change:
-  - The search field stays at the top of Explore. Typing a query swaps the landing view for results in site tokens, as
-    today.
+  - "Landing view" is Explore with no query on the Top tab. What sits above it today stays, in the same order: the
+    page's title, the search field, the tabs, saved searches, "Open in 3D" and the ask box. The page's `<h1>` stays the
+    heading; the vertical title is decoration, as `xi-title` is now. On Top, the hub sections replace
+    `ExploreRecommendations` and its section gates.
   - The hero, left to right on a wide window: the vertical title, then one column holding the numbered index and three
     stat cards, then the web panel filling the rest. On a phone it stacks: title, index, web (the tall layout), cards.
   - Sections come in the index's order. Each section's cards reuse what Explore already renders for that kind of thing
@@ -113,10 +123,15 @@ rule is about where the world opens, and it belongs in the one place that opens 
     to the palette.
   - The hero web's hub count is the hub's real total where it is cheap (catalog sizes, tag counts), otherwise the number
     of leaves shown.
-  - Loading more in the world: when the camera is within about a window of the end and the page has more, the world
-    scrolls the hidden page to its end so the page's own infinite-scroll sentinel fires. It waits for the column to
-    grow, reads only the new blocks (those below the old length), and appends them. This works for every feed without
-    touching each feed's code. A page with no sentinel simply has no more.
+  - Loading more in the world: each feed marks the control that loads its next page with one attribute
+    (`data-world-more`): the infinite-scroll sentinel on home and profiles, the "Load more" button on tags, custom
+    feeds, lists and saves. When the camera is within about a window of the end, the world triggers that control
+    (scrolls the hidden page to the sentinel, or clicks the button), waits for the column to grow, reads the blocks it
+    has not seen before and appends them. "Not seen" is by element identity, not by position, because tags and
+    communities render through `VirtualPostList`, which takes rows scrolled past out of the DOM. Communities and news
+    load one page today, so in the world they end where the flat page ends.
+  - The per-path memory and the route list are one small pure module (which paths open in the world, which are marked
+    flat), tested on its own.
 
 ## Left to the builder
 
