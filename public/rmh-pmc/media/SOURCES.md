@@ -30,4 +30,14 @@ All photos are from Pexels (Pexels License: free to use, no attribution required
 | u-expeditionary-logistics | https://www.pexels.com/photo/4940218/ | griffinw | Pexels License |
 | u-strategic-advisory | https://www.pexels.com/photo/2736135/ | adrien-olichon-1257089 | Pexels License |
 | u-foreign-internal-defense | https://www.pexels.com/photo/30180509/ | amar | Pexels License |
-| op-exodus | https://www.pexels.com/photo/30252121/ | pieter-van-der-sandt | Pexels License |
+
+| op-overdrive | AI (Grok via rmhstudios.com admin image tool) | RMH Studios | Owned |
+| op-no-reservations | AI (Grok via rmhstudios.com admin image tool) | RMH Studios | Owned |
+| op-exodus | AI (Grok via rmhstudios.com admin image tool) | RMH Studios | Owned |
+| um-influence | AI (Grok via rmhstudios.com admin image tool) | RMH Studios | Owned |
+| u-information-operations | AI (Grok via rmhstudios.com admin image tool) | RMH Studios | Owned |
+| u-civil-affairs | AI (Grok via rmhstudios.com admin image tool) | RMH Studios | Owned |
+| u-unconventional-warfare | AI (Grok via rmhstudios.com admin image tool) | RMH Studios | Owned |
+| um-sovereign-solutions | AI (Grok via rmhstudios.com admin image tool) | RMH Studios | Owned |
+| u-close-protection | AI (Grok via rmhstudios.com admin image tool) | RMH Studios | Owned |
+| pg-contact-band | AI (Grok via rmhstudios.com admin image tool) | RMH Studios | Owned |
