@@ -1,0 +1,54 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { MEDIA } from '../media';
+import type { PmcMediaId } from '../media';
+import { useGsapScope } from './useGsapScope';
+
+/**
+ * A framed still from the manifest. Radius 0, gunmetal block behind it (shown if
+ * the file 404s), and a slow scrubbed 1.0 -> 1.06 scale while in view (none under
+ * reduced motion or on the server).
+ *
+ * Props: `media` (any PmcMediaId; uses its poster), `ratio` (CSS aspect-ratio,
+ * default '16 / 9'; ignored when `fill`), `fill` (fill the parent instead),
+ * `priority` (eager load), `caption` (optional visible caption), `className`.
+ */
+export function Still({
+  media,
+  ratio = '16 / 9',
+  fill = false,
+  priority = false,
+  caption,
+  className = '',
+}: {
+  media: PmcMediaId;
+  ratio?: string;
+  fill?: boolean;
+  priority?: boolean;
+  caption?: string;
+  className?: string;
+}) {
+  const { t } = useTranslation('c-rmh-pmc');
+  const m = MEDIA[media];
+  const alt = t(m.alt.key, { defaultValue: m.alt.default });
+  const [failed, setFailed] = useState(false);
+  const ref = useGsapScope<HTMLElement>(({ gsap, reduced }) => {
+    const img = ref.current?.querySelector('img');
+    if (!img || reduced) return;
+    gsap.fromTo(
+      img,
+      { scale: 1 },
+      { scale: 1.06, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top bottom', end: 'bottom top', scrub: true } },
+    );
+  });
+  return (
+    <figure ref={ref} className={`still${fill ? ' still-fill' : ''} ${className}`.trim()} style={fill ? undefined : { aspectRatio: ratio }}>
+      {failed ? (
+        <span className="still-fallback" role="img" aria-label={alt} />
+      ) : (
+        <img src={m.poster} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} />
+      )}
+      {caption ? <figcaption className="t-small">{caption}</figcaption> : null}
+    </figure>
+  );
+}

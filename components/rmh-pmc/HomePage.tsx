@@ -5,7 +5,6 @@
  */
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Mercury } from './Mercury';
 import { Arrow, CtaBand, MetaLine, SecHead, Words, cssVars } from './shared';
 
 const UNITS = ['SAS', 'SBS', 'DELTA', 'DEVGRU', 'SAYERET MATKAL', 'SHAYETET 13', 'GIGN', 'KSK', 'JTF2', 'GROM', 'SASR', 'JW KOMANDOSÓW', 'SOG', 'RECON'];
@@ -40,7 +39,6 @@ export default function HomePage() {
     <div className="pg-home">
       {/* ══ HERO — the one object ══ */}
       <section className="stage hero">
-        <Mercury className="hero-orb" />
         <div className="hero-copy">
           <MetaLine
             fields={[
@@ -66,7 +64,6 @@ export default function HomePage() {
       </section>
 
       {/* The metal pours off the foot of the stage. */}
-      <Mercury mode="drip" seed={3} />
 
       {/* ══ FIGURES ══ */}
       <section className="sec">

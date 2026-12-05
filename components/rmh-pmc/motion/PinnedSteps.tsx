@@ -1,0 +1,60 @@
+import type { ReactNode } from 'react';
+import { BackgroundVideo } from './BackgroundVideo';
+import { useGsapScope } from './useGsapScope';
+import type { PmcMediaId } from '../media';
+
+export interface PinnedStep {
+  id: string;
+  media: PmcMediaId;
+  content: ReactNode;
+}
+
+/**
+ * A pinned scene that steps through its items, crossfading media and copy.
+ *
+ * Server HTML, no-JS and reduced motion: the steps are stacked vertically, each
+ * with its media above its copy. With motion allowed the root gains `.is-pinned`
+ * (CSS stacks the steps on top of each other at 100vh) and a scrubbed
+ * ScrollTrigger pins it for one viewport of scroll per step.
+ */
+export function PinnedSteps({ steps, className = '' }: { steps: PinnedStep[]; className?: string }) {
+  const ref = useGsapScope<HTMLElement>(({ gsap, reduced }) => {
+    const root = ref.current;
+    if (!root || reduced || steps.length < 2) return;
+    const els = Array.from(root.querySelectorAll<HTMLElement>('.pin-step'));
+    root.classList.add('is-pinned');
+    gsap.set(els.slice(1), { opacity: 0 });
+    const tl = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: {
+        trigger: root,
+        start: 'top top',
+        end: () => `+=${(els.length - 1) * 100}%`,
+        scrub: true,
+        pin: true,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+      },
+    });
+    els.forEach((el, i) => {
+      if (i === 0) return;
+      tl.to(els[i - 1]!, { opacity: 0, duration: 0.35 }, i - 0.35).to(el, { opacity: 1, duration: 0.35 }, i - 0.35);
+    });
+    tl.to({}, { duration: 0.4 });
+    return () => {
+      root.classList.remove('is-pinned');
+      gsap.set(els, { clearProps: 'opacity' });
+    };
+  }, [steps.length]);
+
+  return (
+    <section ref={ref} className={`pin ${className}`.trim()}>
+      {steps.map((s, i) => (
+        <div className="pin-step" id={s.id} key={s.id}>
+          <BackgroundVideo media={s.media} priority={i === 0} />
+          <div className="pin-copy">{s.content}</div>
+        </div>
+      ))}
+    </section>
+  );
+}
