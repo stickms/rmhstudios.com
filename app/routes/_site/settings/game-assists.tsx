@@ -32,7 +32,6 @@ function GameAssistsPage() {
       description={t('page-description', {
         defaultValue: 'Settings that supporting games honour: calmer visuals, a slower clock and no timed input.',
       })}
-      wide
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[

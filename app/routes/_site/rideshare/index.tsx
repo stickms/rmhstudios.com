@@ -89,7 +89,7 @@ function RideshareLanding() {
   const { t } = useTranslation('rideshare');
   return (
     <PageLayout title="RMH Rideshare" wide>
-      <div className="flex w-full max-w-4xl flex-col gap-6 pt-4 pb-12">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 pt-4 pb-12">
         {/* Hero */}
         <motion.section
           initial={{ opacity: 0, y: 20 }}

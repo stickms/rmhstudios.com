@@ -88,7 +88,7 @@ function ManageContent() {
 
   if (!session) {
     return (
-      <PageLayout title={t('my-builds', { defaultValue: 'My Builds' })} backTo="/create/builds" wide>
+      <PageLayout title={t('my-builds', { defaultValue: 'My Builds' })} backTo="/create/builds">
         <SignedOutPrompt
           className={sessionArrival}
           icon={Boxes}
@@ -233,7 +233,6 @@ function ManageFrame({ children }: { children?: React.ReactNode }) {
       title={t('my-builds', { defaultValue: 'My Builds' })}
       description={t('manage-subtitle', { defaultValue: 'Manage your published and draft builds' })}
       backTo="/create/builds"
-      wide
       headerRight={
         <Button asChild variant="default">
           <Link to="/create/builds/submit">

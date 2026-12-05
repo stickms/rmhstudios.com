@@ -61,7 +61,6 @@ function SecuritySettingsPage() {
       description={t('security-subtitle-sessions', {
         defaultValue: 'How you sign in, where you are signed in, and your account standing.',
       })}
-      wide
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}

@@ -283,6 +283,18 @@ html.ios-webkit .ed-sky {
   max-inline-size: 1080px;
   margin-inline: auto;
 }
+/* Only a page of panels (the feed, a profile, a thread, a collection: a `data-flyover-surface` other than reading) uses
+   that width. Every other page was laid out for Steel's reading measure (L5), so its content capped near 640px sat
+   against the start of a 1080px column. It takes a 720px column, centred, and its content centres with it (owner,
+   2026-12-05: "perform a sitewide centering audit"). Desktop only; a phone's column is the window. */
+@media (min-width: 1024px) {
+  .site-main
+    [data-slot='site-main-column']:not([data-wide]):not(
+      :has([data-flyover-surface]:not([data-flyover-surface='reading']))
+    ) {
+    max-inline-size: 720px;
+  }
+}
 .site-shell .t-title {
   font-weight: 500;
   letter-spacing: -0.02em;

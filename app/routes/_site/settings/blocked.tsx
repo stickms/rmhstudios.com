@@ -28,7 +28,6 @@ function BlockedRoute() {
       description={t('page-description', {
         defaultValue: 'Everyone you blocked or muted, newest first. Unblock or unmute them here.',
       })}
-      wide
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}

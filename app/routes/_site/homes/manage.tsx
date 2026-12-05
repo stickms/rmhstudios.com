@@ -221,7 +221,7 @@ function HomesManagePage() {
             role="tabpanel"
             id="homes-manage-panel-alerts"
             aria-labelledby="homes-manage-tab-alerts"
-            className="w-full max-w-3xl"
+            className="mx-auto w-full max-w-3xl"
           >
             <p className="mb-4 text-sm text-site-text-muted">
               {t('homes-alerts-hint', {

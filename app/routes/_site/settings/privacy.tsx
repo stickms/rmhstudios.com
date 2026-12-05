@@ -67,7 +67,6 @@ function PrivacySettingsPage() {
       description={t('privacy-subtitle-full', {
         defaultValue: 'Who sees you and can reach you, and the data tied to your account.',
       })}
-      wide
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}

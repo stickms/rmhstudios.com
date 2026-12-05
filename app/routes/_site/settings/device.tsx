@@ -27,7 +27,6 @@ function DevicePage() {
       description={t('page-description', {
         defaultValue: 'What this site has stored in this browser, and how to clear it.',
       })}
-      wide
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[

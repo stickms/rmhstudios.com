@@ -29,7 +29,6 @@ function ProfilePreviewPage() {
         defaultValue:
           'Your header and first posts as someone signed out, or signed in without following you, would see them.',
       })}
-      wide
       backTo="/settings"
       backLabel={settingsLabel}
       breadcrumbs={[{ label: settingsLabel, to: '/settings' }, { label: title }]}

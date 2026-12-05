@@ -53,7 +53,7 @@ function HomesSubmitPage() {
 
   if (!isPending && !session) {
     return (
-      <PageLayout title={title} backTo="/homes" wide>
+      <PageLayout title={title} backTo="/homes">
         {/* The sentence is still untranslated English, exactly as it was — this
             whole route has no `useTranslation`, and minting a key here means
             landing it in all 16 catalogs to keep the parity gate green. Left as
@@ -70,7 +70,7 @@ function HomesSubmitPage() {
   }
 
   return (
-    <PageLayout title={title} backTo="/homes" backLabel="Back to browse" wide>
+    <PageLayout title={title} backTo="/homes" backLabel="Back to browse">
       <div className="w-full max-w-2xl">
         {isEditing && !formPending && !listing ? (
           <EmptyState className={listingArrival} title="You can only edit your own listings." />

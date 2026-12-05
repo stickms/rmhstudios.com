@@ -333,7 +333,7 @@ function RequestRidePage() {
 
   return (
     <PageLayout title={t('page-title', { defaultValue: 'Request a ride' })} wide>
-      <div className={cn('w-full max-w-4xl space-y-6 px-4 pt-4 pb-12', arrival)}>
+      <div className={cn('mx-auto w-full max-w-4xl space-y-6 px-4 pt-4 pb-12', arrival)}>
         {focusRideId ? (
           /* Live trip takes over the page while a ride is in flight. */
           <ActiveRidePanel

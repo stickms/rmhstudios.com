@@ -114,7 +114,6 @@ function CompetePage() {
       description={t('compete-description', {
         defaultValue: 'Ladders, brackets, records and stakes across every game.',
       })}
-      wide
     >
       <PageTabs
         tabs={tabs}

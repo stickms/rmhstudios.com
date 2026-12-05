@@ -22,7 +22,7 @@ function AnalyticsPage() {
   const arrival = useArrival(!isPending);
 
   return (
-    <PageLayout title={t('creator-analytics', { defaultValue: 'Creator analytics' })} wide>
+    <PageLayout title={t('creator-analytics', { defaultValue: 'Creator analytics' })}>
       <div className={cn('min-w-0 px-4 pt-4 pb-[var(--site-page-bottom-space)]', arrival)}>
         {isPending ? (
           <div className="flex justify-center py-12">

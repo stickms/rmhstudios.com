@@ -62,7 +62,6 @@ function SubmitBuildContent() {
       <PageLayout
         title={t('submit-a-build', { defaultValue: 'Submit a Build' })}
         backTo="/create/builds"
-        wide
       >
         <SignedOutPrompt
           className={arrival}
@@ -83,7 +82,6 @@ function SubmitBuildContent() {
       <PageLayout
         title={t('submit-a-build', { defaultValue: 'Submit a Build' })}
         backTo="/create/builds"
-        wide
       >
         <EmptyState
           className={arrival}
@@ -130,7 +128,6 @@ function SubmitBuildContent() {
           ? t('back-to-my-builds', { defaultValue: 'Back to My Builds' })
           : t('back-to-builds', { defaultValue: 'Back to Builds' })
       }
-      wide
     >
       <div className="space-y-[var(--site-section-gap)] pt-4 pb-12">
         <fieldset
@@ -172,7 +169,6 @@ function SubmitBuildFallback() {
       })}
       backTo="/create/builds"
       backLabel={t('back-to-builds', { defaultValue: 'Back to Builds' })}
-      wide
     >
       {null}
     </PageLayout>
