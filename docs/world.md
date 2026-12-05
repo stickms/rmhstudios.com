@@ -41,6 +41,6 @@ build of the same idea: our words, our pages, three.js, no Shopify code or asset
 - Nothing loads until the world opens: the host is a few lines; the overlay, the engine and three.js are separate chunks.
 - The loop runs only while the world is open and the tab is visible; closing disposes the renderer, every geometry,
   material and texture (`lib/__tests__/raf-loop-allowlist.test.ts`).
-- The layer is portalled to `<body>` at the dialog band (z-index 50, `stacking-consistency`); on iOS it is absolute at
+- The layer is portalled to `<body>` at the dialog band (`var(--z-dialog)`, `stacking-consistency`, `z-index-literals`); on iOS it is absolute at
   the scroll position, not fixed (`ios-edge-contract`); the page behind is `inert` and cannot scroll.
 - DPR is clamped (1.75, 1.5 on touch); textures are at most 512px a side.

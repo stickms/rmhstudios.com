@@ -10,7 +10,7 @@ html[data-world='open'] {
 .world {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: var(--z-dialog);
   background: var(--site-bg);
   color: var(--site-text);
   font-family: var(--site-font-mono);
