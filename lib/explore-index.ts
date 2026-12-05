@@ -30,6 +30,8 @@ export interface IndexHubInput {
   id: HubId;
   href: string;
   leaves: IndexLeafInput[];
+  /** The hub's real size where it is known and larger than the leaves loaded. Absent: the leaves are all of it. */
+  total?: number;
 }
 
 export interface Point {
@@ -47,13 +49,31 @@ export interface IndexHub {
   href: string;
   /** How many things the hub holds (its leaves). */
   count: number;
+  /** The hub's real size (a catalog's length, a head count), for its label; `count` when only the leaves are known. */
+  total: number;
   wide: Point;
   tall: Point;
   leaves: IndexLeaf[];
 }
 
+export type ExploreStatId = 'people' | 'posts' | 'games';
+
+export interface ExploreStat {
+  id: ExploreStatId;
+  value: number;
+}
+
+/** The stat cards, in reading order, keeping only the numbers that are known and above zero (no invented figures). */
+export function exploreStats(values: Partial<Record<ExploreStatId, number | null>>): ExploreStat[] {
+  return (['people', 'posts', 'games'] as const).flatMap((id): ExploreStat[] => {
+    const value = values[id];
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? [{ id, value }] : [];
+  });
+}
+
 export interface ExploreIndexModel {
   hubs: IndexHub[];
+  stats: ExploreStat[];
   /** Faint hub-to-hub ties, as index pairs into `hubs`. */
   ties: Array<[number, number]>;
 }
@@ -184,6 +204,7 @@ export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
         id: hub.id,
         href: hub.href,
         count: hub.leaves.length,
+        total: Math.max(hub.total ?? 0, hub.leaves.length),
         wide: { x: round1(wideSeat.x), y: round1(wideSeat.y) },
         tall: { x: round1(tallSeat.x), y: round1(tallSeat.y) },
         leaves: leaves.map((leaf, i) => ({ ...leaf, wide: wide[i]!, tall: tall[i]! })),
@@ -213,7 +234,7 @@ export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
     const j = at.get(b);
     return i === undefined || j === undefined ? [] : [[i, j]];
   });
-  return { hubs, ties };
+  return { hubs, stats: [], ties };
 }
 
 /** One SVG path drawing a hub's spokes in one layout. */

@@ -8,6 +8,7 @@ import { buildCanonical, buildMeta } from '@/lib/seo';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { listExplore } from '@/lib/explore.server';
 import { buildExploreIndex } from '@/lib/explore-index.server';
+import { getExploreStats } from '@/lib/explore-stats.server';
 import { NoMargin } from '@/components/shell/NoMargin';
 import { WorldButton } from '@/components/world/WorldButton';
 import { getSidebarData } from '@/lib/sidebar-data';
@@ -30,12 +31,13 @@ import { isExploreTab, type ExploreTabId } from '@/components/feed/explore-tabs'
 // a blocking loader.
 const fetchExplore = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await getRequestSession();
-  const [discovery, sidebar] = await Promise.all([
+  const [discovery, sidebar, stats] = await Promise.all([
     listExplore(session?.user?.id ?? null),
     getSidebarData(),
+    getExploreStats(),
   ]);
   // The landing view's map of the site, laid out once here so the catalog never reaches the client bundle.
-  const index = buildExploreIndex(discovery, sidebar.blogPosts);
+  const index = buildExploreIndex(discovery, sidebar.blogPosts, stats);
   return { discovery, sidebar, index };
 });
 

@@ -6,6 +6,7 @@ import {
   TALL_H,
   WIDE_H,
   layoutExploreIndex,
+  exploreStats,
   spokePath,
   tiePath,
   type IndexHubInput,
@@ -68,5 +69,29 @@ describe('the explore index layout', () => {
         }
       }
     }
+  });
+});
+
+describe('the explore index totals and stats', () => {
+  it('a hub with no leaves is left out of hubs', () => {
+    expect(layoutExploreIndex(input).hubs.some((h) => h.id === 'tags')).toBe(false);
+  });
+
+  it('total falls back to count, and honours a larger real total', () => {
+    const model = layoutExploreIndex([
+      { id: 'games', href: '/games', leaves: leaves(20, 'g') },
+      { id: 'people', href: '/explore?tab=people', leaves: leaves(5, 'p'), total: 1200 },
+    ]);
+    expect(model.hubs[0]!.total).toBe(20);
+    expect(model.hubs[1]!.total).toBe(1200);
+    expect(model.hubs[1]!.count).toBe(5);
+  });
+
+  it('stats drops a null or zero value', () => {
+    expect(exploreStats({ people: null, posts: 0, games: 3 })).toEqual([{ id: 'games', value: 3 }]);
+  });
+
+  it('stats keeps the order people, posts, games', () => {
+    expect(exploreStats({ games: 9, posts: 5, people: 7 }).map((s) => s.id)).toEqual(['people', 'posts', 'games']);
   });
 });
