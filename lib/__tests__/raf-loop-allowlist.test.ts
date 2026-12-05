@@ -296,6 +296,9 @@ const ALLOW = new Set<string>([
   // The flyover's canvas decoration (Steel FA2): IDLE-AT-REST. A scroll event schedules the loop, which redraws only
   // canvases on screen and stops 150 ms after the last scroll event; unregistering the last canvas cancels the frame.
   'components/flyover/canvas/stage.ts',
+  // The page in 3D (docs/world.md): a game's loop. It runs only while the world is open and the tab is visible, and
+  // `dispose()` (the overlay's unmount) cancels the frame.
+  'components/world/engine.ts',
   'components/velum2099/game/main.ts',
   'features/void-breaker/ui/VoidBreakerGame.tsx',
   'hooks/fluid-drag-settle.ts',

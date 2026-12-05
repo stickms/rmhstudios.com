@@ -9,6 +9,7 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { listExplore } from '@/lib/explore.server';
 import { buildExploreIndex } from '@/lib/explore-index.server';
 import { NoMargin } from '@/components/shell/NoMargin';
+import { WorldButton } from '@/components/world/WorldButton';
 import { getSidebarData } from '@/lib/sidebar-data';
 import { isExploreTab, type ExploreTabId } from '@/components/feed/explore-tabs';
 
@@ -94,6 +95,8 @@ function ExplorePage() {
           results keep a reading measure (explore-index.css). The margin's Trending and "Who to follow" are drawn in the
           index itself. */}
       <NoMargin />
+      {/* Explore opens in the 3D world on a wide window (components/world/WorldHost.tsx); this brings it back. */}
+      <WorldButton />
       <SavedSearches currentQuery={q} />
       <ExploreColumn
         index={index}
