@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DUST,
   MAX_LEAVES,
+  dustPath,
   TALL_H,
   WIDE_H,
   layoutExploreIndex,
@@ -49,5 +51,22 @@ describe('the explore index layout', () => {
     expect(spokePath(model.hubs[1]!, 'wide').match(/M/g)).toHaveLength(5);
     expect(model.ties).toEqual([[0, 1]]);
     expect(tiePath(model, 'tall').startsWith('M')).toBe(true);
+  });
+
+  it("draws each hub's dust inside its map, the same on every run", () => {
+    for (const hub of layoutExploreIndex(input).hubs) {
+      for (const layout of ['wide', 'tall'] as const) {
+        const dust = dustPath(hub, layout);
+        expect(dust).toEqual(dustPath(hub, layout));
+        const dots = [...dust.dots.matchAll(/M([\d.]+) ([\d.]+)h0/g)];
+        expect(dots).toHaveLength(DUST.count);
+        expect(dust.lines.match(/M/g)).toHaveLength(DUST.count);
+        for (const [, x, y] of dots) {
+          expect(Number(x)).toBeGreaterThanOrEqual(0);
+          expect(Number(x)).toBeLessThanOrEqual(1000);
+          expect(Number(y)).toBeLessThanOrEqual(layout === 'wide' ? WIDE_H : TALL_H);
+        }
+      }
+    }
   });
 });

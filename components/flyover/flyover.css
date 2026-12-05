@@ -68,6 +68,17 @@
       background-size: 1000px 1400px;
       animation-name: fly-sky-near;
     }
+    /* A phone's column is narrow: smaller tiles keep the same number of stars across it. */
+    @media (max-width: 640px) {
+      html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
+        .site-main:has([data-flyover-surface])::before {
+        background-size: 330px 462px;
+      }
+      html:not([data-flyover='off'], [data-flyover-page='off'], .app-route)
+        .site-main:has([data-flyover-surface])::after {
+        background-size: 560px 784px;
+      }
+    }
 
     /* The rows. A row is the outermost row-like element inside a surface (a spine item, a list item, an article, or an
        element a list marks with `data-fly`), so a reply inside a post or an item inside a row never turns on its own; a
@@ -120,9 +131,11 @@
       .site-main:has([data-flyover-surface])
       .page-heading
       .t-title {
-      font-size: clamp(44px, 7vw, 104px);
+      font-size: var(--fly-title-size, clamp(44px, 7vw, 104px));
       line-height: 0.95;
       letter-spacing: -0.045em;
+      /* Room for a descender at display size, so it never touches the line below. */
+      margin-block-end: 0.1em;
       transform-origin: 50% 100%;
       animation-name: flyover-title;
       animation-timing-function: linear;

@@ -222,6 +222,31 @@ export function spokePath(hub: IndexHub, layout: 'wide' | 'tall'): string {
   return hub.leaves.map((leaf) => `M${c.x} ${c.y}L${leaf[layout].x} ${leaf[layout].y}`).join('');
 }
 
+/** How many dust spokes a hub throws, and how far, in each layout's units (the tall map is narrow on screen). */
+export const DUST = { count: 26, wide: [34, 118], tall: [70, 200] } as const;
+
+/**
+ * A hub's dust: fine spokes to small dots around it, like the starbursts on shopify.com/editions' index. Decoration
+ * only (no link, no label), deterministic from the hub's id, so the server and every browser draw the same burst.
+ * `lines` is the spokes; `dots` is a zero-length segment per dot, drawn as a round cap.
+ */
+export function dustPath(hub: IndexHub, layout: 'wide' | 'tall'): { lines: string; dots: string } {
+  const c = hub[layout];
+  const [near, far] = DUST[layout];
+  const h = layout === 'wide' ? WIDE_H : TALL_H;
+  let lines = '';
+  let dots = '';
+  for (let i = 0; i < DUST.count; i++) {
+    const a = (hash(`${hub.id}:${layout}:a:${i}`) % 3600) / 3600 * Math.PI * 2;
+    const r = near + ((hash(`${hub.id}:${layout}:r:${i}`) % 1000) / 1000) ** 0.7 * (far - near);
+    const x = Math.round(Math.min(996, Math.max(4, c.x + Math.cos(a) * r)));
+    const y = Math.round(Math.min(h - 4, Math.max(4, c.y + Math.sin(a) * r)));
+    lines += `M${c.x} ${c.y}L${x} ${y}`;
+    dots += `M${x} ${y}h0`;
+  }
+  return { lines, dots };
+}
+
 /** The ties between hubs in one layout. */
 export function tiePath(model: ExploreIndexModel, layout: 'wide' | 'tall'): string {
   return model.ties

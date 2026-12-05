@@ -81,6 +81,8 @@ export const SANCTIONED: Record<string, string> = {
   'flyover-leave': 'flyover: a row lies back into the page as it leaves at the top edge (scroll timeline)',
   'flyover-rise': 'flyover: a section heading rises into place as it arrives (scroll timeline)',
   'flyover-title': "flyover: a flying page's display title sinks back as it leaves the top edge (scroll timeline)",
+  'xi-arrive': "flyover: Explore's map straightens out of depth as it arrives (scroll timeline)",
+  'xi-dive': "flyover: Explore's map dives toward the reader as it leaves the top edge (scroll timeline)",
   'fly-sky-far': "flyover: the sky's far constellation drifts behind the page (root scroll timeline)",
   'fly-sky-near': "flyover: the sky's near constellation drifts behind the page (root scroll timeline)",
 };

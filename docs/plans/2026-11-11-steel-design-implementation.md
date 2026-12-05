@@ -712,7 +712,9 @@ holds unchanged and every gate passes as before.
   never passes behind their text; rows arrive from and leave to a steep turn with recession (64° and 74°, down to 8% and
   5% opacity) while they cross a screen edge, and are flat whenever wholly on screen; the page's `t-title` is display
   type (up to 104px, an exception to the type scale for this one element on flying pages) that sinks back as it leaves.
-  All of it is scroll-linked (FA1) and compositor-only (FA2).
+  All of it is scroll-linked (FA1) and compositor-only (FA2). The owner then asked for this "especially [on] their
+  explore page" and on mobile "just as well": Explore's title fills its column at every width (up to 300px), its map
+  arrives in depth and dives out as it leaves, and each hub carries a starburst of decorative dust (docs/flyover.md).
 
 ## 12. Accessibility
 

@@ -83,6 +83,18 @@
   vector-effect: non-scaling-stroke;
   transition: stroke-opacity 160ms ease-out;
 }
+/* A hub's dust: fine spokes to small dots, the starbursts of Shopify's index. Decoration in the muted ink, lit with the
+   cluster (the rules below set every line in a lit cluster to the text ink; the opacity here keeps the dust beneath the
+   spokes). */
+.xi-lines .xi-dust {
+  opacity: 0.4;
+}
+.xi-lines .xi-dust__dots {
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-opacity: 1;
+  opacity: 0.75;
+}
 .xi-ties path {
   stroke: var(--site-border);
   stroke-width: 1;
@@ -255,6 +267,70 @@
   .xi-leaf[data-flip-wide] .xi-leaf__label {
     left: auto;
     right: calc(50% + clamp(14px, 1.8cqi, 24px));
+  }
+}
+
+/* The page's name, when Explore opens on the index: display type across the whole column, like the title of Shopify's
+   index. The flyover sets display titles (components/flyover/flyover.css reads --fly-title-size); Explore sizes its
+   own to the heading's width so the word fills about 95% of the column. Measured in the title's own font, every
+   shipped Latin-script title is 3.16 to 3.30 em wide ("Explore", "Entdecken", "Explorar", "Esplora"), so 29cqi; the
+   Arabic page's font sets its word wider (24cqi fills 91%), Russian narrower, and the CJK titles are two glyphs. A
+   word longer than the column wraps (the title's span breaks words), it never overflows. */
+.site-main:has(.xi) .page-heading {
+  container-type: inline-size;
+  --fly-title-size: min(29cqi, 300px);
+}
+.site-main:has(.xi) .page-heading:lang(ar) {
+  --fly-title-size: min(24cqi, 300px);
+}
+.site-main:has(.xi) .page-heading:lang(ru) {
+  --fly-title-size: min(32cqi, 300px);
+}
+.site-main:has(.xi) .page-heading:is(:lang(ja), :lang(zh), :lang(ko)) {
+  --fly-title-size: min(44cqi, 300px);
+}
+
+/* With the flyover on, the map arrives lying back like a plane seen in depth and straightens as it comes wholly on
+   screen; as it leaves the top it dives toward you, growing from its bottom edge and fading, the way Shopify's index flies into a section.
+   Scroll-linked, compositor-only, and off with the flyover (docs/flyover.md). The index's own box clips the dive, so it
+   never widens the page. Longhands only (lib/__tests__/scroll-timeline-minify.test.ts). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route) .xi {
+      overflow: clip;
+      overflow-clip-margin: 8px;
+    }
+    html:not([data-flyover='off'], [data-flyover-page='off'], .app-route) .xi-map {
+      animation-name: xi-arrive, xi-dive;
+      animation-timing-function: linear, ease-in;
+      animation-fill-mode: backwards, forwards;
+      animation-timeline: view(0px), view(0px);
+      animation-range:
+        entry 0% entry 100%,
+        exit 0% exit 100%;
+    }
+  }
+}
+@keyframes xi-arrive {
+  from {
+    transform: perspective(1400px) translateY(-50%) rotateX(-42deg) translateY(50%) scale(0.92);
+    opacity: 0.35;
+  }
+  to {
+    transform: perspective(1400px) translateY(-50%) rotateX(0deg) translateY(50%) scale(1);
+    opacity: 1;
+  }
+}
+/* The dive grows from the map's bottom edge (the translations move the origin there), so it spreads up and out, over
+   what has already gone by, and never down over the section below. */
+@keyframes xi-dive {
+  from {
+    transform: translateY(50%) scale(1) translateY(-50%);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(50%) scale(2.2) translateY(-50%);
+    opacity: 0;
   }
 }
 

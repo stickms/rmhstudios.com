@@ -45,6 +45,12 @@ forced layout. The stylesheet holds the 16.7 ms frame budget at the p95.
   passes behind them and never behind a line of a row's text.
 - **The title.** A flying page's `.page-heading .t-title` is display type (`clamp(44px, 7vw, 104px)`, tight leading and
   tracking), and `flyover-title` sinks and fades it as it leaves the top edge.
+- **Explore.** Explore's title fills the column (`--fly-title-size` from `components/explore/explore-index.css`: 29cqi
+  for every Latin-script title, measured at 3.16 to 3.30 em, with lines for Arabic, Russian and the CJK titles, capped
+  at 300px). Its map arrives lying back 42° and straightens as it comes wholly on screen (`xi-arrive`), then dives
+  toward the reader as it leaves the top, growing from its bottom edge to 2.2× and fading (`xi-dive`), clipped by the
+  index's box so it never widens the page. Every hub throws a burst of dust (`dustPath` in `lib/explore-index.ts`,
+  26 spokes to dots, decoration only), Shopify's starbursts in the site's ink.
 - **Readability first.** Outside the edges a row is `transform: none` at full opacity, at rest at the top of a page
   too. A post taller than the screen turns only in its first and last `--fly-band`, so it never turns while it is being
   read. The visual harness checks that no text is turned or faded in the middle 60% of the viewport, that no turning
