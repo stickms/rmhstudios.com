@@ -13,6 +13,7 @@ import { Turntable } from './Turntable';
 import { useModels } from './models';
 import type { ModelSlug } from '@/lib/rmh-cars/site';
 import { formatMetres } from '@/lib/rmh-cars/specs';
+import { BodyDust, BrassForge, WheelCylinder } from './fx/effects';
 
 export function ShowroomPage() {
   const { t } = useTranslation('c-rmh-cars');
@@ -69,6 +70,10 @@ export function ShowroomPage() {
         </div>
       </section>
 
+      <WheelCylinder />
+
+      <BodyDust />
+
       <section className="rmhc-sec rmhc-sec-dark rmhc-roll">
         <div className="rmhc-wrap">
           <SectionHead
@@ -122,6 +127,8 @@ export function ShowroomPage() {
           </ul>
         </div>
       </section>
+
+      <BrassForge />
 
       <ClosingBand
         line={t('showroom-closing', { defaultValue: 'Seen enough coachwork? Ride in it.' })}

@@ -11,6 +11,7 @@ import { useMewsMotion } from './motion/useMewsMotion';
 import { ClosingBand, Cta, PageHero, SectionHead } from './shared';
 import { FrameOrnament } from './ornament';
 import { useModels } from './models';
+import { AgenticBuild } from '@/components/venture-fx';
 
 export function OwnershipPage() {
   const { t } = useTranslation('c-rmh-cars');
@@ -136,9 +137,18 @@ export function OwnershipPage() {
               defaultValue: 'General practice for a car in daily hire work. Your maker’s handbook and your local rules come first.',
             })}
           />
+          <AgenticBuild
+            className="rmhc-build"
+            agents={[
+              { name: t('agent-mechanic', { defaultValue: 'Mechanic' }), color: '#b0172f', ink: '#fff3cf' },
+              { name: t('agent-trimmer', { defaultValue: 'Trimmer' }), color: '#d4af5a', ink: '#14070a' },
+              { name: t('agent-painter', { defaultValue: 'Painter' }), color: '#2f7f68', ink: '#fff3cf' },
+              { name: t('agent-gilder', { defaultValue: 'Gilder' }), color: '#f2d98f', ink: '#14070a' },
+            ]}
+          >
           <ol className="rmhc-steps">
             {care.map((c, i) => (
-              <li key={i} data-rise="">
+              <li key={i} data-fx-build="">
                 <span className="rmhc-step-num" aria-hidden="true">
                   {['I', 'II', 'III', 'IV'][i]}
                 </span>
@@ -147,6 +157,7 @@ export function OwnershipPage() {
               </li>
             ))}
           </ol>
+          </AgenticBuild>
         </div>
       </section>
 

@@ -14,6 +14,9 @@ import { FLEET_VIEW_BOX, buildSilhouette } from '@/lib/rideshare/car-hull';
 
 const PAD = 0.06;
 
+/** Rounded so the server's and the browser's trigonometry print the same digits (no hydration mismatch). */
+const spoke = (n: number) => Math.round(n * 1e4) / 1e4;
+
 export function CoachSilhouette({
   spec,
   frame,
@@ -72,10 +75,10 @@ export function CoachSilhouette({
                 return (
                   <line
                     key={k}
-                    x1={Math.cos(a) * w.r * 0.18}
-                    y1={Math.sin(a) * w.r * 0.18}
-                    x2={Math.cos(a) * w.r * 0.9}
-                    y2={Math.sin(a) * w.r * 0.9}
+                    x1={spoke(Math.cos(a) * w.r * 0.18)}
+                    y1={spoke(Math.sin(a) * w.r * 0.18)}
+                    x2={spoke(Math.cos(a) * w.r * 0.9)}
+                    y2={spoke(Math.sin(a) * w.r * 0.9)}
                     stroke="#d4af5a"
                     strokeWidth={0.9}
                     vectorEffect="non-scaling-stroke"

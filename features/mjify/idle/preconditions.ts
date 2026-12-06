@@ -46,7 +46,9 @@ export function typingInProgress(): boolean {
 /** Every condition FR-I8 lists, evaluated now. Cheap checks come first. */
 export function idlePreconditionsOk(): boolean {
   const root = document.documentElement;
-  if (document.visibilityState !== 'visible' || !document.hasFocus()) return false;
+  // A window without focus still takes part: the visitor may be looking at it from another window. A hidden
+  // document cannot draw.
+  if (document.visibilityState !== 'visible') return false;
   if (document.fullscreenElement) return false;
   if (mediaPlaying()) return false;
   if (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking) return false;
