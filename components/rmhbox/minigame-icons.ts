@@ -11,7 +11,7 @@
  * `icons-*` chunk into the bundle graph.
  *
  * So the map is explicit, the same way `CommandPalette`'s `DESTINATION_ICONS`
- * already does it. Only the thirteen lucide
+ * already does it. Only the fourteen lucide
  * names the registry actually uses are imported; registry entries whose `icon`
  * is an emoji resolve to `null` here and the caller renders the character.
  *
@@ -31,6 +31,7 @@ import {
   Pencil,
   ShieldCheck,
   Swords,
+  Target,
   UserSearch,
   type LucideIcon,
 } from 'lucide-react';
@@ -58,5 +59,6 @@ export const MINIGAME_ICONS: Record<string, LucideIcon> = {
   pencil: Pencil,
   'shield-check': ShieldCheck,
   swords: Swords,
+  target: Target,
   'user-search': UserSearch,
 };

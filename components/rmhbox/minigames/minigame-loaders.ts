@@ -30,6 +30,7 @@ export const MINIGAME_LOADERS: Record<string, () => Promise<MinigameModule>> = {
   'sequence-sam': () => import('./sequence-sam/SequenceSamGame'),
   'identity-crisis': () => import('./identity-crisis/IdentityCrisisGame'),
   'human-keyboard': () => import('./human-keyboard/HumanKeyboardGame'),
+  'cursor-curling': () => import('./cursor-curling/CursorCurlingGame'),
 };
 
 /** Load a minigame's code. Resolves (never rejects) once it is loaded or has failed. */

@@ -18,7 +18,7 @@ import RMHboxHeader from '@/components/rmhbox/RMHboxHeader';
 import { MINIGAME_REGISTRY } from '@/lib/rmhbox/minigame-registry';
 // From `history-display`, not the bare registry: it loads the registrations
 // too, and keeps them with this route's component chunk (see that module).
-import { getHistoryDisplay, type GameLog } from '@/lib/rmhbox/history-display';
+import { getHistoryDisplay, type GameLog } from '@/components/rmhbox/minigames/history-display';
 import { api } from '@/lib/contract/client';
 import { listRmhboxMatchesApi, type RmhboxMatchSummary } from '@/lib/rmhbox/rmhbox-reads.contract';
 import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
