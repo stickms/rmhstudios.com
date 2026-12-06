@@ -110,7 +110,7 @@ export function ListItemRow({
             onClose={() => setMenu(false)}
             anchorRef={triggerRef}
             label={t('lists-item-actions-menu', { defaultValue: 'School actions' })}
-            className="w-48"
+            className="medapp-menu w-48"
           >
             <MenuItem
               icon={Pencil}

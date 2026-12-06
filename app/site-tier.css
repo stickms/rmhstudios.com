@@ -151,6 +151,7 @@
 @source not "../components/rmh-capital";
 @source not "../components/rmh-pmc";
 @source not "../components/rmh-research";
+@source not "../lib/rmh-pmc";
 @source not "../lib/rmh-research";
 /* Its one consumer is RMH Research's Psychology section since /psychology moved there. */
 @source not "../lib/psychology";

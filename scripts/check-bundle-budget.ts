@@ -397,12 +397,18 @@ const BUDGETS = {
   // state (lazy pendingComponents from the page modules `component` already splits into, so only the records are in
   // the entry) and RMHCharacters' server-drawn roster frame. 724.8 KB on a plain `vite build` with main at 6cdb53f5;
   // CI measures about 1.2 KB more, and the line keeps about 1 KB of headroom over that.
-  // Feeds in the world (2026-12-05): entry RAISED 744,500 -> 746,600 B raw (OPT-01, named in the PR body). The feature
+  // RMH PMC redesign (2026-12-05): entry RAISED 744,500 -> 748,800 B raw (OPT-01, named in the PR body). The feature that
+  // bought the bytes is the RMH PMC microsite: eight route records under /rmh-pmc with their head() titles and
+  // descriptions, the two redirect records (intelligence -> newsroom, operators -> careers), the newsroom server-function
+  // stubs and the capabilities route's English names and summaries. The pages, GSAP and the media are lazy chunks; the
+  // server functions validate with plain checks rather than zod so no schema ships. 728.6 KB on a plain `vite build`;
+  // the line keeps CI's usual 1.2 KB plus about 1 KB of headroom.
+  // Feeds in the world (2026-12-05): entry RAISED 748,800 -> 750,900 B raw (OPT-01, named in the PR body). The feature
   // that bought the bytes is the world opening on the feed pages: the shell's WorldHost now reads the route list and
   // the session's read-flat pages (lib/world/where.ts) on arrival, and the feed frames carry the "Open in 3D" button.
   // The world's engine and overlay stay lazy chunks, warmed on idle. CI measured 728.1 KB (745,574 B); the line keeps
-  // about 1 KB of headroom.
-  entryRaw: 746_600,
+  // about 1 KB of headroom. Rebased onto the RMH PMC raise: its 748,800 plus this change's 2,100.
+  entryRaw: 750_900,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -432,9 +438,11 @@ const BUDGETS = {
   // (OPT-01, named in the PR body); CI measured 940.0 KB against 939.8 KB. Brotli stays under its line.
   // Loading-state audit, full-screen apps (2026-12-04): critical path RAISED 962,700 -> 966,400 B raw for the same route
   // records as the entry line (OPT-01, named in the PR body); 941.5 KB on a plain `vite build`.
-  // Feeds in the world (2026-12-05): critical path RAISED 966,400 -> 968,500 B raw for the same bytes as the entry line
+  // RMH PMC redesign (2026-12-05): critical path RAISED 966,400 -> 970,700 B raw for the same route records as the entry
+  // line (OPT-01, named in the PR body); 945.3 KB on a plain `vite build`.
+  // Feeds in the world (2026-12-05): critical path RAISED 970,700 -> 972,800 B raw for the same bytes as the entry line
   // (OPT-01, named in the PR body); CI measured 944.8 KB (967,475 B). Brotli stays under its line.
-  criticalPathRaw: 968_500,
+  criticalPathRaw: 972_800,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -456,7 +464,9 @@ const BUDGETS = {
   // imports one small scroll-timeline stylesheet (components/flyover/flyover.css). The build measured 244.5 KB brotli.
   // Loading-state audit, full-screen apps (2026-12-04): RAISED 250,600 -> 251,200 B (OPT-01, named in the PR body) for
   // the same /med and RMHCharacters route records as the raw lines; CI measured 244.7 KB against 244.7 KB (+0.0%).
-  criticalPathBrotli: 251_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH PMC redesign (2026-12-05): RAISED 251,200 -> 251,900 B (OPT-01, named in the PR body) for the same /rmh-pmc route
+  // records; 245.1 KB on a plain `vite build`, which leaves CI's usual margin no room under the old line.
+  criticalPathBrotli: 251_900, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

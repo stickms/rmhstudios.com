@@ -106,6 +106,22 @@ describe('medschools ui rules', () => {
     expect(css).not.toMatch(/var\(--site-/);
   });
 
+  it('draws every dropdown in the app\'s own design: each AnchoredMenu carries .medapp-menu, and no rule reaches another app', () => {
+    // The shared menu portals to <body>, outside the app root, so only this class gives it the app's panel and rows
+    // (sources-menus-zoom.css, "Dropdowns"); without it a menu falls back to the Steel site's shape.
+    let menus = 0;
+    for (const f of uiFiles) {
+      for (const m of read(f).matchAll(/<AnchoredMenu\b[\s\S]*?>[ \t]*\n/g)) {
+        menus += 1;
+        expect(m[0], f).toMatch(/className="[^"]*\bmedapp-menu\b/);
+      }
+    }
+    expect(menus).toBeGreaterThan(0);
+    // The sheet stays loaded after a client navigation to another app, so no selector may start at the shared `.app-theme`.
+    const css = readCss('features/medschools/ui/medschools.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).not.toMatch(/(?:^|[,}]\s*)\.app-theme(?![\w.-])/m);
+  });
+
   it('draws a raw <table only in charts, ActivityTab and InterviewsTab', () => {
     for (const f of uiFiles) {
       if (/\/charts\/|ActivityTab|InterviewsTab/.test(f)) continue;

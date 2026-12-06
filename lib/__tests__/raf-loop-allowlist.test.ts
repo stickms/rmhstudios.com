@@ -264,18 +264,10 @@ const ALLOW = new Set<string>([
   'components/rmh-capital/ContactPage.tsx',
   // `components/rmh-capital/shared.tsx` came OUT on 2026-08-12: its rAF was the
   // deferred `querySelectorAll` inside `useReveal(key)`, and the reveal is now a
-  // scroll-driven CSS animation with no JS at all. (`rmh-pmc/shared.tsx` stays —
-  // it lost the same hook, but has a separate counter tick that still uses rAF.)
+  // scroll-driven CSS animation with no JS at all.
   // See docs/archive/2026/performance-audit-2026-08-12.md §1.4.
-  'components/rmh-pmc/ContactPage.tsx',
-  'components/rmh-pmc/shared.tsx',
-  // The PMC hero's liquid mercury. IDLE-AT-REST, not idle-when-unseen: the
-  // droplets' clock only runs on input energy (a scroll, a nearby fine pointer,
-  // arriving on screen) that decays over ~1.5s, and `tick` stops rescheduling
-  // once that energy, the scroll-stretch spring and the pointer probe have all
-  // settled. Also stops off screen, in a hidden tab and under Globe motion:
-  // Still (one still frame); the unmount cleanup cancels the frame.
-  'components/rmh-pmc/mercury-renderer.ts',
+  // `rmh-pmc/shared.tsx` and `rmh-pmc/mercury-renderer.ts` came OUT on 2026-12-05
+  // with the Anduril-style rewrite (Decrypt and the liquid mercury are gone).
   'components/rmhcalculator/ScientificCalculator.tsx',
   'components/rmhcoins/PlinkoGame.tsx',
   'components/rmhtech/RmhtechLanding.tsx',

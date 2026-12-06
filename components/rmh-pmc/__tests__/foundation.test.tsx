@@ -1,0 +1,158 @@
+// @vitest-environment node
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const direct = vi.hoisted(() => ({ on: false, cleanup: undefined as undefined | (() => void) }));
+const revert = vi.hoisted(() => vi.fn());
+const context = vi.hoisted(() => vi.fn());
+
+vi.mock('react', async (orig) => {
+  const actual = await orig<typeof import('react')>();
+  return {
+    ...actual,
+    default: actual,
+    useRef: (v: unknown) => (direct.on ? { current: v } : actual.useRef(v)),
+    useEffect: (fn: () => void | (() => void), deps?: unknown[]) => {
+      if (direct.on) direct.cleanup = fn() as undefined | (() => void);
+      else actual.useEffect(fn, deps);
+    },
+  };
+});
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (_k: string, o?: { defaultValue?: string }) => o?.defaultValue ?? _k,
+  }),
+}));
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, params, children, className, ...rest }: { to: string; params?: Record<string, string>; children?: unknown; className?: string }) =>
+    createElement(
+      'a',
+      { href: to.replace(/\$(\w+)/g, (_, k: string) => params?.[k] ?? ''), className, 'aria-current': (rest as Record<string, string>)['aria-current'] },
+      children as never,
+    ),
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/rmh-pmc' } }),
+  Outlet: () => null,
+}));
+vi.mock('../motion/gsap', () => ({
+  gsap: { context },
+  ScrollTrigger: {},
+}));
+
+const { RedactReveal } = await import('../motion/RedactReveal');
+const { prefersReducedMotion } = await import('../motion/prefers');
+const { useGsapScope } = await import('../motion/useGsapScope');
+const { MEDIA } = await import('../media');
+const { Footer } = await import('../shared');
+const { BackgroundVideo } = await import('../motion/BackgroundVideo');
+const { PinnedSteps } = await import('../motion/PinnedSteps');
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  direct.on = false;
+  revert.mockReset();
+  context.mockReset();
+});
+
+describe('RedactReveal', () => {
+  it('renders every line as plain text with no bars in server HTML', () => {
+    const html = renderToString(createElement(RedactReveal, { text: 'Peace through lethality.\nOrder through strength.' }));
+    expect(html).toContain('Peace through lethality.');
+    expect(html).toContain('Order through strength.');
+    expect(html).not.toContain('rx-bar');
+  });
+});
+
+describe('prefersReducedMotion', () => {
+  it('is false when window is undefined', () => {
+    expect(typeof window).toBe('undefined');
+    expect(prefersReducedMotion()).toBe(false);
+  });
+  it('mirrors matchMedia', () => {
+    const mm = vi.fn((q: string) => ({ matches: q === '(prefers-reduced-motion: reduce)' }));
+    vi.stubGlobal('window', { matchMedia: mm });
+    expect(prefersReducedMotion()).toBe(true);
+    expect(mm).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+    expect(prefersReducedMotion()).toBe(false);
+  });
+});
+
+describe('useGsapScope', () => {
+  it('runs gsap.context and reverts it on unmount', () => {
+    context.mockReturnValue({ revert });
+    direct.on = true;
+    const setup = vi.fn();
+    useGsapScope(setup);
+    expect(context).toHaveBeenCalledTimes(1);
+    expect(revert).not.toHaveBeenCalled();
+    direct.cleanup?.();
+    expect(revert).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('MEDIA manifest', () => {
+  it('gives every entry a poster under /rmh-pmc/media/ and an alt key', () => {
+    const entries = Object.entries(MEDIA);
+    expect(entries.length).toBeGreaterThanOrEqual(27);
+    for (const [id, m] of entries) {
+      expect(m.poster, id).toMatch(/^\/rmh-pmc\/media\/.+\.jpg$/);
+      if (m.video) expect(m.video, id).toMatch(/^\/rmh-pmc\/media\/.+\.mp4$/);
+      expect(m.alt.key, id).toBeTruthy();
+      expect(m.alt.default, id).toBeTruthy();
+      if (m.video) {
+        expect(m.posterAlt?.key, id).toBeTruthy();
+        expect(m.posterAlt?.default, id).toBeTruthy();
+      } else {
+        expect(m.posterAlt, id).toBeUndefined();
+      }
+    }
+    for (const m of entries.map(([, e]) => e)) {
+      for (const f of [m.poster, m.video].filter(Boolean) as string[]) {
+        expect(existsSync(join(process.cwd(), 'public', f)), f).toBe(true);
+      }
+    }
+    for (const id of ['still-home', 'still-contact', 'swat-6']) expect(MEDIA).toHaveProperty(id);
+  });
+});
+
+describe('Footer', () => {
+  it('carries the company line and the fiction disclaimer in server HTML', () => {
+    const html = renderToString(createElement(Footer));
+    expect(html).toContain('Peace through lethality.');
+    expect(html).toContain('RMH PMC is a work of fiction.');
+    expect(html).toContain('/rmh-pmc/capabilities/special-operations');
+  });
+});
+
+describe('BackgroundVideo', () => {
+  it('labels the frame with the video alt and no poster alt text duplicated', () => {
+    const html = renderToString(createElement(BackgroundVideo, { media: 'hero' }));
+    expect(html).toContain('aria-label="A city at night from a drone, in black and white"');
+    expect(html).toContain('<video');
+  });
+  it('a paused video does not autoplay or preload', () => {
+    const html = renderToString(createElement(BackgroundVideo, { media: 'hero', paused: true }));
+    expect(html).toContain('preload="none"');
+    expect(html).not.toMatch(/autoplay/i);
+  });
+});
+
+describe('PinnedSteps', () => {
+  it('server HTML is stacked and nothing is inert', () => {
+    const html = renderToString(
+      createElement(PinnedSteps, {
+        steps: [
+          { id: 'a', media: 'hero', content: 'First' },
+          { id: 'b', media: 'aviation', content: 'Second' },
+        ],
+      }),
+    );
+    expect(html).toContain('First');
+    expect(html).toContain('Second');
+    expect(html).not.toContain('inert');
+    expect(html).not.toContain('aria-hidden="true" class="pin-step"');
+  });
+});

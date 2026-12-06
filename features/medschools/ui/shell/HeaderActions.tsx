@@ -84,7 +84,7 @@ function ProfileButton({ pathname, href }: { pathname: string; href: string }) {
       >
         {image ? <img src={image} alt="" width={44} height={44} /> : <UserRound aria-hidden="true" size={18} />}
       </button>
-      <AnchoredMenu open={open} onClose={() => setOpen(false)} anchorRef={ref} label={label} className="w-60">
+      <AnchoredMenu open={open} onClose={() => setOpen(false)} anchorRef={ref} label={label} className="medapp-menu w-60">
         {MINE.map((m) => {
           const current = !m.hash && pathname.startsWith(m.to);
           return (
