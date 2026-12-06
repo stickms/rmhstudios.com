@@ -19,12 +19,14 @@ import { MINIGAME_REGISTRY } from '@/lib/rmhbox/minigame-registry';
 // From `history-display`, not the bare registry: it loads the registrations
 // too, and keeps them with this route's component chunk (see that module).
 import { getHistoryDisplay, type GameLog } from '@/lib/rmhbox/history-display';
+import { registerCursorCurlingHistory } from '@/components/rmhbox/minigames/cursor-curling/history-registration';
 import { api } from '@/lib/contract/client';
 import { listRmhboxMatchesApi, type RmhboxMatchSummary } from '@/lib/rmhbox/rmhbox-reads.contract';
 import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
+registerCursorCurlingHistory();
 
 type SortKey = 'date' | 'score' | 'rank' | 'duration';
 type SortDir = 'asc' | 'desc';

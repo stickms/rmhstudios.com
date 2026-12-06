@@ -49,6 +49,7 @@ import { RANKING_FILE_SETTINGS } from './ranking-file/settings';
 import { SEQUENCE_SAM_SETTINGS } from './sequence-sam/settings';
 import { IDENTITY_CRISIS_SETTINGS } from './identity-crisis/settings';
 import { HUMAN_KEYBOARD_SETTINGS } from './human-keyboard/settings';
+import { CURSOR_CURLING_SETTINGS } from './cursor-curling/settings';
 
 // ─── Per-Minigame Settings Schemas ───────────────────────────────
 
@@ -688,21 +689,23 @@ export const MINIGAME_REGISTRY: Record<string, MinigameDefinition> = {
     tags: ['action', 'cooperative'],
     settingsSchema: HUMAN_KEYBOARD_SETTINGS,
   },
-  // 'cursor-curling': {
-  //   id: 'cursor-curling',
-  //   displayName: 'Cursor Curling',
-  //   description: 'Slide your cursor stone closest to the target on a digital rink.',
-  //   category: 'action',
-  //   icon: '🥌',
-  //   minPlayers: 2,
-  //   maxPlayers: 8,
-  //   estimatedDurationSeconds: 150,
-  //   supportsTeams: false,
-  //   instructionDurationSeconds: 15,
-  //   preloadAssets: { images: [], sounds: [], data: [], estimatedSizeBytes: 0 },
-  //   joinInProgressPolicy: 'spectate_only',
-  //   tags: ['action', 'physics'],
-  // },
+  'cursor-curling': {
+    id: 'cursor-curling',
+    displayName: 'Cursor Curling',
+    description:
+      'Take turns sliding a stone at the target. Everyone else can sweep a moving stone to carry it further. Closest to the button scores most.',
+    category: 'action',
+    icon: 'target',
+    minPlayers: 2,
+    maxPlayers: 8,
+    estimatedDurationSeconds: 150,
+    supportsTeams: false,
+    instructionDurationSeconds: 15,
+    preloadAssets: { images: [], sounds: [], data: [], estimatedSizeBytes: 0 },
+    joinInProgressPolicy: 'spectate_only',
+    tags: ['action', 'physics'],
+    settingsSchema: CURSOR_CURLING_SETTINGS,
+  },
   // 'human-tetris': {
   //   id: 'human-tetris',
   //   displayName: 'Human Tetris',
