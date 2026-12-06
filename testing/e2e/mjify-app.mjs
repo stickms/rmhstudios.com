@@ -193,6 +193,23 @@ async function setResolution(page, how) {
   }
 }
 
+/**
+ * A solve at the default size can finish between two polls of a locator, so the progress bar is watched from
+ * inside the page: `window.__sawProgress` turns true when one is in the document.
+ */
+async function watchProgress(page) {
+  await page.evaluate(() => {
+    window.__sawProgress = false;
+    window.__progressWatch?.disconnect();
+    const seen = () => {
+      if (document.querySelector('[role="progressbar"]')) window.__sawProgress = true;
+    };
+    window.__progressWatch = new MutationObserver(seen);
+    window.__progressWatch.observe(document.body, { childList: true, subtree: true });
+    seen();
+  });
+}
+
 async function waitReady(page) {
   await page.waitForFunction(() => document.querySelector('[data-testid="mjify-play"]')?.disabled === false, null, {
     timeout: 60_000 * K,
@@ -290,14 +307,15 @@ try {
       true,
     );
   });
+  await watchProgress(page);
   await page.evaluate(() => {
     window.__startAt = performance.now();
     document.querySelector('[data-testid="mjify-start"]').click();
   });
-  await page.getByRole('progressbar').first().waitFor({ timeout: 10_000 * K });
   await page.waitForFunction(() => document.querySelector('[data-testid="mjify-play"]')?.disabled === false, null, {
     timeout: 30_000 * K,
   });
+  assert.ok(await page.evaluate(() => window.__sawProgress), 'the first solve showed its progress bar');
   const focusAfterSolve = await page.evaluate(() => ({
     active: document.activeElement?.getAttribute('data-testid') ?? null,
     startAt: window.__startAt,
@@ -382,11 +400,12 @@ try {
   await page.getByTestId('mjify-new').click();
   await page.getByTestId('mjify-start').waitFor();
   await setResolution(page, 'default');
+  await watchProgress(page);
   await page.getByTestId('mjify-start').click();
-  await page.getByRole('progressbar').first().waitFor({ timeout: 10_000 * K });
   await page.waitForFunction(() => document.querySelector('[data-testid="mjify-play"]')?.disabled === false, null, {
     timeout: 30_000 * K,
   });
+  assert.ok(await page.evaluate(() => window.__sawProgress), 'the second solve showed its progress bar');
   assert.notEqual((await page.getByTestId('mjify-preset').innerText()).trim(), previous, 'second solve selected its preset');
   // clean up the visitor presets this run made
   await page.getByTestId('mjify-delete').click();
