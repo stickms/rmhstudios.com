@@ -1875,6 +1875,7 @@
   "system-label-deletion-drafts-waited": "Scheduled posts waited",
   "system-label-dm": "Message",
   "system-label-event_cohost": "Events",
+  "system-label-event_invite": "Events",
   "system-label-event_occurrence": "Events",
   "system-label-event_update": "Event updates",
   "system-label-event_waitlist": "Events",

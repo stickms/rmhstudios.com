@@ -322,6 +322,7 @@ export const NOTICE_TEMPLATES = {
   // s17-05 tournament-series
 
   // s17-10 game-nights
+  'event-invite': '{{name}} invited you to {{event}}',
 
   // s17-14 party-sessions
 
@@ -656,6 +657,7 @@ export interface NoticeParamTypes {
   // s17-05 tournament-series
 
   // s17-10 game-nights
+  'event-invite': { name: string | number; event: string | number };
 
   // s17-14 party-sessions
 

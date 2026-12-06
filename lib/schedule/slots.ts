@@ -74,6 +74,8 @@ export interface Occurrence {
    * UTC+14 or UTC-12 sees it on its own day.
    */
   allDayKey?: string;
+  /** s17-10: the entry is on the member's calendar because they were invited to it and have not answered. */
+  invited?: boolean;
 }
 
 const DAY_MS = 86_400_000;

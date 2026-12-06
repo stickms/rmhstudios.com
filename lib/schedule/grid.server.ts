@@ -27,6 +27,7 @@ import { OVERRIDE_MARGIN_MS, applyOverrides } from '@/lib/events/occurrences';
 import { overridesForEvents } from '@/lib/events/occurrences.server';
 import { myEventInputs } from '@/lib/calendar/my-events.server';
 import { ladderCalendarFor } from '@/lib/rmhladder/calendar-entries.server';
+import { INVITED_EVENTS_HREF } from '@/lib/events/invites';
 import {
   buildGrid,
   groupByDay,
@@ -89,7 +90,8 @@ export function eventHref(e: {
   community: { slug: string } | null;
 }): string | null {
   if (e.href) return e.href;
-  if (e.kind === GAME_NIGHT_KIND) return '/calendar#game-night';
+  // The platform's own nights (no host) have their board; a member's night (s17-10) is found with the other events.
+  if (e.kind === GAME_NIGHT_KIND && !e.hostId) return '/calendar#game-night';
   if (e.kind === OFFICE_HOURS_KIND && e.hostId) return `/office-hours/${e.hostId}`;
   if (e.pollId) return `/when/${e.pollId}`;
   if (e.community) return `/c/${e.community.slug}`;
@@ -213,9 +215,11 @@ export async function getMyGrid(userId: string, from: Date = new Date(), days = 
         slotId: e.id,
         kind: gridKind(e.kind),
         title,
-        href,
+        // An invite opens the member's own events list, where they answer it (s17-10).
+        href: input.implicit === 'invited' ? INVITED_EVENTS_HREF : href,
         startsAt,
         endsAt: new Date(startsAt.getTime() + span),
+        ...(input.implicit === 'invited' ? { invited: true } : {}),
       });
     }
   }

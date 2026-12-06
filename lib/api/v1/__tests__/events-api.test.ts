@@ -119,6 +119,8 @@ vi.mock('@/lib/prisma.server', () => {
           }) => h.rsvps.filter((r) => r.eventId === where.eventId && r.userId === where.userId).length,
         ),
       },
+      // s17-10: the private rule counts invites; nobody here was invited.
+      eventInvite: { findMany: async () => [], count: async () => 0 },
       eventCohost: {
         findMany: vi.fn(
           async ({

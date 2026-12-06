@@ -3,7 +3,7 @@
  * (platform expansion §6). Server-only: touches Prisma, the pg-boss queue, and
  * notifications.
  *
- * Rows are the one `Event` model (kind 'event', owner COMMUNITY or USER) and
+ * Rows are the one `Event` model (kind 'event' or a member's 'game-night', owner COMMUNITY or USER) and
  * answers the one `Rsvp` model; an answer about the event as a whole carries
  * `occurrenceAt = WHOLE_EVENT` (lib/calendar/event-model.ts). The grid, the
  * calendar feed, office hours and game nights read the same tables.
@@ -46,10 +46,12 @@ import {
   upcomingOccurrenceEventIds,
   type RecurrenceInput,
 } from '@/lib/calendar/recurring-events.server';
-import { overridesFor } from '@/lib/events/occurrences.server';
+import { overridesFor, overridesForEvents } from '@/lib/events/occurrences.server';
 import { effectiveStart } from '@/lib/events/occurrences';
 import type { EventRecurrenceDTO } from '@/lib/calendar/types';
-import { EVENT_KIND, WHOLE_EVENT } from '@/lib/calendar/event-model';
+import { EVENT_KIND, GAME_NIGHT_KIND, WHOLE_EVENT } from '@/lib/calendar/event-model';
+import { defaultNightMinutes, gameNightView, type EventGameNightDTO } from '@/lib/events/game-night';
+import { knownGames } from '@/lib/events/game-night-schema';
 import { SITE_URL } from '@/lib/seo';
 import { canManageEvent } from '@/lib/events/cohosts.server';
 import { resolveRole, type CohostPersonDTO, type EventViewerRole } from '@/lib/events/cohosts';
@@ -121,6 +123,12 @@ export interface EventDTO {
   cohosts: CohostPersonDTO[];
   /** What the viewer is to this event: host, accepted co-host, invited co-host, or nothing. */
   viewerRole: EventViewerRole;
+  /** PRIVATE: only the host, co-hosts, invitees and people with an RSVP see it. */
+  visibility?: 'PUBLIC' | 'PRIVATE';
+  /** The viewer holds an invite to this event (s17-10). */
+  viewerInvited?: boolean;
+  /** Set on a member game night: its rotation, and the game on now with its lobby code for those who may see it. */
+  gameNight?: EventGameNightDTO | null;
 }
 
 export interface RsvpResult {
@@ -144,10 +152,12 @@ export interface CreateEventInput {
   capacity?: number | null;
   /** K4 — make the event repeat weekly or monthly, with an optional host rotation. */
   recurrence?: RecurrenceInput | null;
-  /** PRIVATE: only the host and the people with an RSVP see it (a poll's event). */
+  /** PRIVATE: only the host, co-hosts, invitees and the people with an RSVP see it (a poll's event, an invite-only one). */
   visibility?: 'PUBLIC' | 'PRIVATE';
   /** The availability poll this event is locked in from. */
   pollId?: string | null;
+  /** s17-10 — make it a weekly game night: the rotation (the repeat rule must be weekly, in the host's zone). */
+  gameNight?: { games: string[]; minutesPerGame: number } | null;
 }
 
 export interface UpdateEventInput {
@@ -293,12 +303,12 @@ const eventInclude = {
 } as const;
 
 /**
- * The rows these surfaces show: a member's event (kind 'event') — never a
- * platform grid slot, a game night or an office-hours booking, which the
- * calendar page lists in their own words — and never a DRAFT.
+ * The rows these surfaces show: a member's event (kind 'event') or weekly game night (kind 'game-night', s17-10) —
+ * never a platform grid slot or game night, or an office-hours booking, which the calendar page lists in their own
+ * words (the platform's nights have owner PLATFORM) — and never a DRAFT.
  */
 const memberEventWhere = {
-  kind: EVENT_KIND,
+  kind: { in: [EVENT_KIND, GAME_NIGHT_KIND] },
   owner: { in: ['COMMUNITY', 'USER'] },
   visibility: { not: 'DRAFT' },
 } satisfies Prisma.EventWhereInput;
@@ -315,8 +325,8 @@ function fetchEventRow(id: string) {
 }
 
 /**
- * A PRIVATE event (a poll's) is the host's and its invitees': the people with
- * an RSVP, and the poll's organiser, invitees and respondents.
+ * A PRIVATE event is the host's and its guests': co-hosts, people invited to it (s17-10), the people with
+ * an RSVP, and a poll's organiser, invitees and respondents.
  */
 async function canViewPrivateEvent(
   row: { id: string; hostId: string | null; pollId: string | null },
@@ -326,6 +336,8 @@ async function canViewPrivateEvent(
   if (row.hostId === viewerId) return true;
   // A co-host (invited or accepted) sees the event they were asked to help run, and nobody else gains sight of it.
   if ((await prisma.eventCohost.count({ where: { eventId: row.id, userId: viewerId } })) > 0) return true;
+  // An invite (s17-10) opens the event to its invitee until they decline or the host takes it back.
+  if ((await prisma.eventInvite.count({ where: { eventId: row.id, inviteeId: viewerId } })) > 0) return true;
   const answered = await prisma.rsvp.count({ where: { eventId: row.id, userId: viewerId } });
   if (answered > 0) return true;
   if (!row.pollId) return false;
@@ -479,7 +491,44 @@ async function attachAndMap(
     };
   });
   // K4 — repeating events show their next occurrence (time, host, attendance).
-  return rows.some((r) => r.recurrence) ? decorateRecurring(mapped, rows, viewerId) : mapped;
+  const decorated = rows.some((r) => r.recurrence) ? await decorateRecurring(mapped, rows, viewerId) : mapped;
+  return addMemberFields(decorated, rows, viewerId);
+}
+
+/**
+ * s17-10 — what the card needs beyond the counts: whether the event is invite-only, whether the viewer holds an invite,
+ * and, on a member game night, the rotation and the game on now. The lobby code goes only to the host, co-hosts,
+ * people going and people invited; for everyone else it is null. One bounded read for the invites, one for the
+ * overrides of the repeating nights.
+ */
+async function addMemberFields(
+  dtos: EventDTO[],
+  rows: NonNullable<EventRow>[],
+  viewerId: string | null,
+): Promise<EventDTO[]> {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const invited = new Set<string>();
+  if (viewerId) {
+    const mine = await prisma.eventInvite.findMany({
+      where: { eventId: { in: rows.map((r) => r.id) }, inviteeId: viewerId },
+      select: { eventId: true },
+      take: rows.length,
+    });
+    for (const i of Array.isArray(mine) ? mine : []) invited.add(i.eventId);
+  }
+  const nights = rows.filter((r) => r.kind === GAME_NIGHT_KIND);
+  const overridesBy = await overridesForEvents(nights.filter((r) => r.recurrence).map((r) => r.id));
+  const now = new Date();
+  return dtos.map((dto) => {
+    const row = byId.get(dto.id);
+    if (!row) return dto;
+    const viewerInvited = invited.has(dto.id);
+    const base = { ...dto, visibility: row.visibility === 'PRIVATE' ? ('PRIVATE' as const) : ('PUBLIC' as const), viewerInvited };
+    if (row.kind !== GAME_NIGHT_KIND) return base;
+    const maySeeCode =
+      dto.viewerRole === 'host' || dto.viewerRole === 'cohost' || dto.viewerRsvp === 'going' || viewerInvited;
+    return { ...base, gameNight: gameNightView(row, overridesBy.get(row.id) ?? [], maySeeCode, now) };
+  });
 }
 
 async function summarize(eventId: string, userId: string): Promise<RsvpResult> {
@@ -562,7 +611,7 @@ export async function getEvent(
  * - `upcoming`: all public upcoming events (profile-hosted or from public
  *   communities), soonest first.
  * - `community`: upcoming events for one community.
- * - `mine`: upcoming events the viewer has RSVP'd to (going or maybe).
+ * - `mine`: upcoming events the viewer has RSVP'd to (going or maybe) or was invited to, and the game nights they host.
  */
 export async function listEvents(opts: {
   scope: EventScope;
@@ -595,6 +644,37 @@ export async function listEvents(opts: {
         rsvps.map(async (r) => ((await canViewCommunityEvents(r.event.communityId, viewerId)) ? r.event : null)),
       )
     ).filter((e): e is NonNullable<typeof e> => e !== null);
+    // s17-10 — events the viewer was invited to (an RSVP is the answer, so those they answered are above already) and
+    // the game nights they host, which a host does not RSVP to.
+    const [invitedRows, hostedNights] = await Promise.all([
+      prisma.eventInvite.findMany({
+        where: {
+          inviteeId: viewerId,
+          event: { ...memberEventWhere, canceledAt: null, OR: [{ startsAt: { gte: now } }, activeSeriesWhere(now)] },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 60,
+        select: { event: { include: eventInclude } },
+      }),
+      prisma.event.findMany({
+        where: {
+          ...memberEventWhere,
+          kind: GAME_NIGHT_KIND,
+          hostId: viewerId,
+          canceledAt: null,
+          OR: [{ startsAt: { gte: now } }, activeSeriesWhere(now)],
+        },
+        orderBy: { startsAt: 'asc' },
+        take: 20,
+        include: eventInclude,
+      }),
+    ]);
+    const have = new Set(rows.map((r) => r.id));
+    for (const e of [...(Array.isArray(invitedRows) ? invitedRows.map((i) => i.event) : []), ...(Array.isArray(hostedNights) ? hostedNights : [])]) {
+      if (have.has(e.id) || !(await canViewCommunityEvents(e.communityId, viewerId))) continue;
+      have.add(e.id);
+      rows.push(e);
+    }
     // K4 — one-off RSVPs to a single occurrence of a repeating event.
     const seen = new Set(rows.map((r) => r.id));
     const occurrenceIds = (await upcomingOccurrenceEventIds(viewerId, now)).filter((id) => !seen.has(id));
@@ -719,6 +799,20 @@ export async function createEvent(input: CreateEventInput): Promise<EventDTO> {
     if (!canModerate(role)) throw new EventError('FORBIDDEN');
   }
 
+  // s17-10 — a member game night: 2-12 known games, weekly, and an end that fits the rotation.
+  const night = input.gameNight ?? null;
+  if (night) {
+    if (!(night.games.length >= 2 && night.games.length <= 12 && knownGames(night.games))) {
+      throw new EventError('INVALID_GAME_NIGHT');
+    }
+    if (!(Number.isInteger(night.minutesPerGame) && night.minutesPerGame >= 5 && night.minutesPerGame <= 120)) {
+      throw new EventError('INVALID_GAME_NIGHT');
+    }
+    if (input.recurrence?.rule !== 'W') throw new EventError('INVALID_RECURRENCE');
+  }
+  const nightEnd =
+    night && !end ? new Date(start.getTime() + defaultNightMinutes(night.games.length, night.minutesPerGame) * 60_000) : end;
+
   let venueRef = input.venueRef?.trim() || null;
   if (input.venueKind === 'URL') {
     if (!venueRef) throw new EventError('INVALID_VENUE_URL');
@@ -738,7 +832,10 @@ export async function createEvent(input: CreateEventInput): Promise<EventDTO> {
   const data: Prisma.EventUncheckedCreateInput = {
     ...(recurrenceData?.ok ? recurrenceData.data : {}),
     owner: input.communityId ? 'COMMUNITY' : 'USER',
-    kind: EVENT_KIND,
+    kind: night ? GAME_NIGHT_KIND : EVENT_KIND,
+    ...(night
+      ? { meta: { games: night.games, minutesPerGame: night.minutesPerGame, lobbyCodes: {}, lobbyOccurrence: null } }
+      : {}),
     visibility: input.visibility ?? 'PUBLIC',
     pollId: input.pollId ?? null,
     hostId: input.hostId,
@@ -746,7 +843,7 @@ export async function createEvent(input: CreateEventInput): Promise<EventDTO> {
     title: input.title.trim(),
     description: input.description?.trim() ?? '',
     startsAt: start,
-    endsAt: end,
+    endsAt: nightEnd,
     venueKind: input.venueKind,
     venueRef,
     capacity: input.capacity ?? null,

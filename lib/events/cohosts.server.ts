@@ -34,9 +34,9 @@ const COHOST_ENTITY = 'event_cohost';
 
 const lockName = (eventId: string): string => `event-cohost:${eventId}`;
 
-/** What a member event looks like to this module: the rows `lib/events.server.ts` calls member events. */
+/** What a member event looks like to this module: the rows `lib/events.server.ts` calls member events (events and member game nights). */
 const memberEvent = {
-  kind: 'event',
+  kind: { in: ['event', 'game-night'] },
   owner: { in: ['COMMUNITY', 'USER'] },
   visibility: { not: 'DRAFT' },
 } satisfies Prisma.EventWhereInput;

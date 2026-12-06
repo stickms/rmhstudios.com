@@ -112,12 +112,19 @@ vi.mock('@/lib/prisma.server', () => {
       return [];
     },
   };
+  // s17-10: the card asks which of the listed events the viewer was invited to.
+  const eventInvite = {
+    async findMany() {
+      return [];
+    },
+  };
   const db = {
     eventCohost,
     event,
     user,
     userBlock,
     rsvp,
+    eventInvite,
     async $executeRaw(strings: TemplateStringsArray, ...values: unknown[]) {
       if (!strings.join('?').includes('pg_advisory_xact_lock')) return 0;
       return 1 + 0 * values.length;
