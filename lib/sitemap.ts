@@ -296,11 +296,6 @@ export const STATIC_ROUTES: SitemapEntry[] = [
     priority: 0.4,
   },
   {
-    loc: '/rideshare',
-    changefreq: 'weekly',
-    priority: 0.5,
-  },
-  {
     loc: '/roadmap',
     changefreq: 'weekly',
     priority: 0.5,
@@ -309,11 +304,6 @@ export const STATIC_ROUTES: SitemapEntry[] = [
     loc: '/services',
     changefreq: 'monthly',
     priority: 0.6,
-  },
-  {
-    loc: '/services/cars',
-    changefreq: 'monthly',
-    priority: 0.4,
   },
   {
     loc: '/services/fashion',
@@ -599,8 +589,8 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   '/trash': 'personal',
   '/homes/manage': 'personal',
   '/homes/submit': 'auth-gated',
-  '/rideshare/drive': 'auth-gated',
-  '/rideshare/ride': 'auth-gated',
+  '/rmh-cars/drive': 'auth-gated', // the driver app, behind sign-in
+  '/rmh-cars/ride': 'auth-gated', // the rider app, behind sign-in
   '/rmhladder/alerts': 'personal',
   '/rmhladder/health': 'personal',
   '/rmhladder/pipeline': 'personal',
@@ -913,6 +903,8 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmh-research/authors/$authorId': 'pages',
   '/rmh-research/paper/$paperId': 'pages',
   '/rmh-pmc/capabilities/$id': 'pages', // the five umbrellas, from UMBRELLA_IDS (lib/rmh-pmc/sitemap.ts)
+  '/rmh-cars/models/$model': 'pages', // the seven bodies, from MODEL_SLUGS (lib/rmh-cars/sitemap.ts)
+  '/rmh-cars/$page': 'pages', // the five editorial pages, from PAGE_SLUGS (lib/rmh-cars/sitemap.ts)
   '/rmh-pmc/newsroom/$slug': null, // a PMC-styled copy of a blog post; its canonical is /blog/$slug, which the content section lists
   '/rmh-capital/businesses/$id': 'pages', // the six businesses, from BUSINESS_IDS (lib/rmh-capital/sitemap.ts)
   '/rmh-capital/deals/$id': 'pages', // the four transactions, from DEAL_IDS
