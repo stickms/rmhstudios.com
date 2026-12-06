@@ -43,7 +43,7 @@ export function CropPane({ heading, engine, image, crop, onCrop, onChangeImage, 
   ];
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-3" data-testid={testId ? `${testId.replace('mjify-crop-', 'mjify-pane-')}` : undefined}>
       <p className="t-label text-site-text">{heading}</p>
       <div
         className="surface-field flex items-center justify-center overflow-hidden"
@@ -65,11 +65,10 @@ export function CropPane({ heading, engine, image, crop, onCrop, onChangeImage, 
           </span>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div>
         <Button size="sm" onClick={onChangeImage}>
           {changeLabel}
         </Button>
-        {extra}
       </div>
       {rows.map((row) => (
         <div key={row.key} className="flex flex-col gap-1">
@@ -85,6 +84,7 @@ export function CropPane({ heading, engine, image, crop, onCrop, onChangeImage, 
           />
         </div>
       ))}
+      {extra ? <div>{extra}</div> : null}
     </div>
   );
 }

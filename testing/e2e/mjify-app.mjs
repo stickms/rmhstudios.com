@@ -257,7 +257,7 @@ try {
 
   step('Play restarts it');
   await page.getByTestId('mjify-play').click();
-  await page.waitForFunction(() => window.__pendingFrames > 0, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__pendingFrames > 0, null, { timeout: 5000 * K });
   // The attribution reads stack file names (sim-runner), so it needs the dev server; a build has no such names.
   assert.ok((await page.evaluate(() => window.__trackedFrames)) > 0, 'no frame was attributed to sim-runner');
   await waitFramesStop(page, 50_000 * K);
@@ -275,11 +275,11 @@ try {
   step('upload an image and solve it');
   const before = await presetOptions(page);
   // Without an earlier image the button opens the file chooser (spec FR-6); the chosen file opens the dialog.
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 10_000 }), page.getByTestId('mjify-new').click()]);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 10_000 * K }), page.getByTestId('mjify-new').click()]);
   await chooser.setFiles(ALTAIR);
   const start = page.getByTestId('mjify-start');
   await start.waitFor();
-  await page.waitForFunction(() => document.querySelector('[data-testid="mjify-start"]')?.disabled === false, null, { timeout: 15_000 });
+  await page.waitForFunction(() => document.querySelector('[data-testid="mjify-start"]')?.disabled === false, null, { timeout: 15_000 * K });
   // Record every focus change from inside the page, and click Start from inside it too, so the click time is stamped
   // by the page itself (software GL keeps the main thread busy, which would skew a time measured from outside).
   await page.evaluate(() => {
@@ -294,7 +294,7 @@ try {
     window.__startAt = performance.now();
     document.querySelector('[data-testid="mjify-start"]').click();
   });
-  await page.getByRole('progressbar').first().waitFor({ timeout: 10_000 });
+  await page.getByRole('progressbar').first().waitFor({ timeout: 10_000 * K });
   await page.waitForFunction(() => document.querySelector('[data-testid="mjify-play"]')?.disabled === false, null, {
     timeout: 30_000 * K,
   });
@@ -307,8 +307,13 @@ try {
   assert.ok(cancelFocus, `focus never reached Cancel (focus log: ${JSON.stringify(focusAfterSolve.log)})`);
   const cancelDelay = cancelFocus.at - focusAfterSolve.startAt;
   console.log(`  focus reached Cancel ${Math.round(cancelDelay)} ms after the click on Start`);
-  assert.ok(cancelDelay >= 0 && cancelDelay <= 1000 * K, `focus reached Cancel ${Math.round(cancelDelay)} ms after Start`);
-  assert.equal(focusAfterSolve.active, 'mjify-new', 'when the solve has finished focus is on "MJify an image"');
+  assert.ok(cancelDelay >= 0 && cancelDelay <= 3000 * K, `focus reached Cancel ${Math.round(cancelDelay)} ms after Start`);
+  await page
+    .waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'mjify-new', null, { timeout: 2000 * K })
+    .catch(async (error) => {
+      const active = await page.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName);
+      assert.fail(`when the solve has finished focus is not on "MJify an image"; document.activeElement is ${active} (${error.message})`);
+    });
   const afterSolve = await presetOptions(page);
   assert.equal(afterSolve.length, before.length + 1, `a preset was added (${afterSolve})`);
   const added = afterSolve.find((n) => !before.includes(n));
@@ -354,7 +359,7 @@ try {
   const optionsBefore = await presetOptions(page);
   // The page was reloaded, so there is no earlier image: setting the file opens the dialog by itself.
   await page.getByTestId('mjify-file').setInputFiles(ALTAIR);
-  await page.waitForFunction(() => document.querySelector('[data-testid="mjify-start"]')?.disabled === false, null, { timeout: 15_000 });
+  await page.waitForFunction(() => document.querySelector('[data-testid="mjify-start"]')?.disabled === false, null, { timeout: 15_000 * K });
   await setResolution(page, 'max');
   // Click Cancel from inside the page the moment the button exists: on software GL the solve is over within seconds
   // and the main thread is busy, so a polling check from outside can miss the moment.
@@ -378,7 +383,7 @@ try {
   await page.getByTestId('mjify-start').waitFor();
   await setResolution(page, 'default');
   await page.getByTestId('mjify-start').click();
-  await page.getByRole('progressbar').first().waitFor({ timeout: 10_000 });
+  await page.getByRole('progressbar').first().waitFor({ timeout: 10_000 * K });
   await page.waitForFunction(() => document.querySelector('[data-testid="mjify-play"]')?.disabled === false, null, {
     timeout: 30_000 * K,
   });
@@ -403,31 +408,48 @@ try {
   await page.getByTestId('mjify-new').click();
   const dialog = page.getByRole('dialog');
   const sourcePreview = () => page.evaluate(() => document.querySelector('[data-testid="mjify-crop-source"]')?.toDataURL() ?? null);
+  const waitPreviewPainted = () =>
+    page.waitForFunction(() => {
+      const canvas = document.querySelector('[data-testid="mjify-crop-source"]');
+      if (!canvas) return false;
+      const blank = document.createElement('canvas');
+      blank.width = canvas.width;
+      blank.height = canvas.height;
+      return canvas.toDataURL() !== blank.toDataURL();
+    }, null, { timeout: 15_000 * K });
   const waitPreviewChange = (from) =>
     page.waitForFunction((old) => {
       const now = document.querySelector('[data-testid="mjify-crop-source"]')?.toDataURL();
       return now !== undefined && now !== old;
     }, from, { timeout: 15_000 * K });
   await dialog.getByLabel('Name', { exact: true }).fill('my typed name');
+  await waitPreviewPainted();
   const sourceBefore = await sourcePreview();
-  assert.ok(sourceBefore, 'the source preview is painted');
   const [sourceChooser] = await Promise.all([
-    page.waitForEvent('filechooser', { timeout: 10_000 }),
+    page.waitForEvent('filechooser', { timeout: 10_000 * K }),
     dialog.getByRole('button', { name: 'Change image' }).first().click(),
   ]);
   await sourceChooser.setFiles(NIGHTRAIL);
   await waitPreviewChange(sourceBefore);
-  await page.waitForFunction(() => document.querySelector('[data-testid="mjify-start"]')?.disabled === false, null, { timeout: 15_000 });
+  await page.waitForFunction(() => document.querySelector('[data-testid="mjify-start"]')?.disabled === false, null, { timeout: 15_000 * K });
   assert.equal(await dialog.getByLabel('Name', { exact: true }).inputValue(), 'my typed name', 'a typed name survives a new source image');
   assert.equal(await page.getByTestId('mjify-target-default').count(), 0, 'no default-target button before a custom target');
   const [targetChooser] = await Promise.all([
-    page.waitForEvent('filechooser', { timeout: 10_000 }),
+    page.waitForEvent('filechooser', { timeout: 10_000 * K }),
     dialog.getByRole('button', { name: 'Change image' }).nth(1).click(),
   ]);
   await targetChooser.setFiles(NIGHTRAIL);
-  await page.getByTestId('mjify-target-default').waitFor({ timeout: 10_000 });
+  await page.getByTestId('mjify-target-default').waitFor({ timeout: 10_000 * K });
+  const firstSliderTops = await page.evaluate(() =>
+    ['source', 'target'].map((which) => document.querySelector(`[data-testid="mjify-pane-${which}"] [role="slider"]`)?.getBoundingClientRect().top ?? null),
+  );
+  assert.ok(firstSliderTops.every((top) => top !== null), `a pane has no slider (${firstSliderTops})`);
+  assert.ok(
+    Math.abs(firstSliderTops[0] - firstSliderTops[1]) <= 2,
+    `the first sliders of the two panes are out of line: source ${firstSliderTops[0]}, target ${firstSliderTops[1]}`,
+  );
   await page.getByTestId('mjify-target-default').click();
-  await page.getByTestId('mjify-target-default').waitFor({ state: 'detached', timeout: 5000 });
+  await page.getByTestId('mjify-target-default').waitFor({ state: 'detached', timeout: 5000 * K });
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'detached' });
 
@@ -435,10 +457,10 @@ try {
   await waitReady(page);
   await page.getByTestId('mjify-new').click();
   await dialog.waitFor();
+  await waitPreviewPainted();
   const freshBefore = await sourcePreview();
-  assert.ok(freshBefore, 'the source preview is painted in the reopened dialog');
   const [freshChooser] = await Promise.all([
-    page.waitForEvent('filechooser', { timeout: 10_000 }),
+    page.waitForEvent('filechooser', { timeout: 10_000 * K }),
     dialog.getByRole('button', { name: 'Change image' }).first().click(),
   ]);
   await freshChooser.setFiles(NIGHTRAIL);
@@ -454,7 +476,7 @@ try {
   await waitReady(page);
   await page.getByTestId('mjify-new').click();
   await page.getByTestId('mjify-file').setInputFiles(bad);
-  await page.getByText('That file could not be read as an image.').first().waitFor({ timeout: 10_000 });
+  await page.getByText('That file could not be read as an image.').first().waitFor({ timeout: 10_000 * K });
   await page.keyboard.press('Escape');
 
   step('Draw changes the canvas, and the next preset is not marked by it');

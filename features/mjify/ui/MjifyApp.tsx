@@ -128,11 +128,20 @@ export default function MjifyApp() {
           onPickFile={pick}
           onStart={() => void mj.startSolve()}
           onClose={mj.closeDialog}
+          // Focus once the dialog has closed: Cancel if a solve is running, else "MJify an image" if enabled, else the
+          // default restore. (A dialog opened by dropping a file has no opener, so that left focus on the body.)
           onCloseFocus={() => {
             const cancel = document.querySelector<HTMLElement>('[data-testid="mjify-cancel"]');
-            if (!cancel) return false;
-            cancel.focus();
-            return true;
+            if (cancel) {
+              cancel.focus();
+              return true;
+            }
+            const fresh = document.querySelector<HTMLButtonElement>('[data-testid="mjify-new"]');
+            if (fresh && !fresh.disabled) {
+              fresh.focus();
+              return true;
+            }
+            return false;
           }}
         />
       ) : null}
