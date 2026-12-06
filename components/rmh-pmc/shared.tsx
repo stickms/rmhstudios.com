@@ -14,6 +14,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { RedactReveal } from './motion/RedactReveal';
 import { BackgroundVideo } from './motion/BackgroundVideo';
+import { Aperture } from './motion/Aperture';
 import type { PmcMediaId } from './media';
 import { UMBRELLA_IDS, umbrellaName } from './capabilities';
 
@@ -110,7 +111,9 @@ export function PageHero({
 }) {
   return (
     <section className="phero" data-cursor="video">
-      <BackgroundVideo media={media} priority dim={0.55} />
+      <Aperture fill>
+        <BackgroundVideo media={media} priority dim={0.55} />
+      </Aperture>
       <div className="phero-inner wrap">
         {redact ? <RedactReveal as="h1" className="t-display" text={title} /> : <h1 className="t-display">{title}</h1>}
         {line ? <p className="t-lede">{line}</p> : null}

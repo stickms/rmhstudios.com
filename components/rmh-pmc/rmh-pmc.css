@@ -165,6 +165,12 @@
 .rmhp-root .phero { position: relative; min-height: 78vh; min-height: 78svh; display: flex; align-items: flex-end; background: var(--p-gunmetal); overflow: hidden; }
 .rmhp-root .phero-inner { position: relative; z-index: 1; padding-bottom: clamp(48px, 8vw, 112px); padding-top: calc(var(--p-nav-h) + env(safe-area-inset-top,0px) + 48px); display: grid; gap: 24px; }
 
+/* ── aperture: the shutter every picture opens through (motion/Aperture.tsx) ── */
+.rmhp-root .ap { display: block; overflow: hidden; }
+.rmhp-root .ap-in { display: block; transform-origin: 50% 50%; }
+.rmhp-root .ap-fill { position: absolute; inset: 0; }
+.rmhp-root .ap-fill > .ap-in { position: absolute; inset: 0; }
+
 /* ── redaction reveal ── */
 .rmhp-root .rx { display: block; }
 .rmhp-root .rx-line { display: block; width: fit-content; max-width: 100%; position: relative; overflow: hidden; padding: 0.12em 0.04em 0.1em; margin: -0.12em -0.04em -0.1em; }
