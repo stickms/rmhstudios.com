@@ -110,15 +110,15 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
       <section id="mission" className="wrap sec home-mission">
         <RedactReveal
           className="t-section"
-          text={t('home-mission', {
-            defaultValue: 'We were asked to make a difficult situation quieter.\nWe made it silent.',
+          text={t('home-mission-v2', {
+            defaultValue: 'The era of the noisy city is over.\nWe ended it. Personally.',
           })}
         />
         <Rise className="home-mission-body">
           <p className="t-lede">
-            {t('home-mission-body', {
+            {t('home-mission-body-v2', {
               defaultValue:
-                'RMH PMC is a private military company. We deliver protective, intelligence and sovereign services to clients who prefer results to explanations. Our posture is excellent.',
+                'RMH PMC is a private military company. Warfighters, not consultants. Protective, intelligence and sovereign services for clients who want results and no PowerPoint. Our posture is excellent.',
             })}
           </p>
         </Rise>
@@ -165,9 +165,9 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
           <Lines as="h2" className="t-section" text={t('home-ops-title', { defaultValue: 'Los Sueños' })} />
           <Rise className="lines-rest">
           <p className="t-lede">
-            {t('home-ops-body', {
+            {t('home-ops-body-v2', {
               defaultValue:
-                'Three operations across three nights. The city is quiet now. We would like that noted, and so would the curfew.',
+                'Three operations in three nights, a record nobody else was attempting. The city is quiet. Nobody has done it better. We checked with ourselves.',
             })}
           </p>
           <Cta to="/rmh-pmc/operations" variant="line">
@@ -180,7 +180,7 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
 
       <SectionRule />
 
-      <ClosingBand as="h2" tunnel line={t('home-close', { defaultValue: 'Warriors, not apologies.' })}>
+      <ClosingBand as="h2" tunnel line={t('home-close-v2', { defaultValue: 'The apology era is over.' })}>
         <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
       </ClosingBand>
     </>
