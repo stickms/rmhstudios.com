@@ -172,9 +172,11 @@ async function loadSeries(tx: Pick<Prisma.TransactionClient, 'event'>, eventId: 
       recurUntil: true,
       recurTz: true,
       canceledAt: true,
+      moderatedAt: true,
     },
   });
-  if (!event) throw new EventError('NOT_FOUND');
+  // s17-16: a removed event's dates are frozen, and a change would tell its guests.
+  if (!event || event.moderatedAt) throw new EventError('NOT_FOUND');
   const series = seriesOf(event);
   if (!series) throw new EventError('NOT_FOUND');
   if (event.canceledAt) throw new OccurrenceChangeError('CANCELED');

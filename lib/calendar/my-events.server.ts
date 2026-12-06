@@ -22,6 +22,7 @@ import { overridesForEvents } from '@/lib/events/occurrences.server';
 import { latestUpdatesFor } from '@/lib/events/updates.server';
 import { invitedEventIds } from '@/lib/events/invites.server';
 import { canViewEvent } from '@/lib/events.server';
+import { eventVisibleWhere } from '@/lib/events/takedown';
 
 const DAY_MS = 86_400_000;
 
@@ -57,7 +58,9 @@ const feedEventSelect = {
 } as const;
 
 export async function myEventInputs(userId: string, from: Date, to: Date): Promise<FeedInput[]> {
+  // s17-16: never an event a moderator took down; the RSVPs stay, so a restore brings it back.
   const inWindow = {
+    ...eventVisibleWhere,
     visibility: { not: 'DRAFT' as const },
     AND: [liveWhere(from), { startsAt: { lte: to } }],
   };
@@ -88,7 +91,7 @@ export async function myEventInputs(userId: string, from: Date, to: Date): Promi
       },
     }),
     prisma.event.findMany({
-      where: { hostId: userId, kind: OFFICE_HOURS_KIND, startsAt: { gte: from, lte: to } },
+      where: { hostId: userId, kind: OFFICE_HOURS_KIND, ...eventVisibleWhere, startsAt: { gte: from, lte: to } },
       take: 100,
       select: {
         ...feedEventSelect,
@@ -140,7 +143,7 @@ export async function myEventInputs(userId: string, from: Date, to: Date): Promi
         kind: { in: [EVENT_KIND, GAME_NIGHT_KIND] },
       },
       take: 100,
-      select: { ...feedEventSelect, visibility: true, communityId: true },
+      select: { ...feedEventSelect, visibility: true, communityId: true, moderatedAt: true },
     });
     for (const e of invitedEvents) {
       if (inputs.has(e.id) || !(await canViewEvent(e, userId))) continue;

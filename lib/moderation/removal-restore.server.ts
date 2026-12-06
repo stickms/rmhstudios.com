@@ -73,6 +73,15 @@ export async function restoreRemovedItem(db: Db, type: ReversibleRemovalType, id
     }
 
     // s17-16 event-reports
+    case 'event':
+    case 'event-update': {
+      // The RSVPs, invites and co-hosts were never touched by the takedown, so clearing the stamp brings the event back whole.
+      const done =
+        type === 'event'
+          ? await db.event.updateMany({ where: stamped, data: cleared })
+          : await db.eventUpdate.updateMany({ where: stamped, data: cleared });
+      return done.count === 1;
+    }
   }
 }
 
@@ -168,7 +177,32 @@ export async function removedItemTitles(
     for (const r of entries) out.set(key('party-journal-entry', r.id), r.title);
   }
 
-  // s17-16 event-reports
+  // s17-16 event-reports: the event's title, and an update's opening words with the event it was on, so a moderator
+  // sees what a restore puts back and the host (or the update's author) which item was removed. Their own items only on
+  // their own list; a removed row is read whatever its state, since that is the point of the list.
+  const eventIds = idsOf('event');
+  const updateIds = idsOf('event-update');
+  const [events, updates] = await Promise.all([
+    eventIds.length
+      ? prisma.event.findMany({
+          where: { id: { in: eventIds }, ...(authorId ? { hostId: authorId } : {}) },
+          take: eventIds.length,
+          select: { id: true, title: true },
+        })
+      : [],
+    updateIds.length
+      ? prisma.eventUpdate.findMany({
+          where: { id: { in: updateIds }, ...(authorId ? { authorId } : {}) },
+          take: updateIds.length,
+          select: { id: true, body: true, event: { select: { title: true } } },
+        })
+      : [],
+  ]);
+  for (const r of events) out.set(key('event', r.id), r.title);
+  for (const r of updates) {
+    const words = r.body.length > 60 ? `${r.body.slice(0, 59)}…` : r.body;
+    out.set(key('event-update', r.id), `${r.event.title}: ${words}`);
+  }
 
   return out;
 }

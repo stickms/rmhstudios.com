@@ -279,6 +279,11 @@ export async function takedownReportedContent(entityType: string, entityId: stri
   }
 
   // s17-16 event-reports
+  if (entityType === 'event' || entityType === 'event-update') {
+    // s17-16: the event or update is stamped `moderatedAt`: every reader hides it, reminders and update notices skip it,
+    // and its RSVPs stay so a restore brings it back whole. Idempotent, so a repeated decision is harmless.
+    await (await import('@/lib/moderation/event-reports.server')).takeDownEventItem(entityType, entityId, now);
+  }
 }
 
 export interface Decision {
@@ -832,6 +837,16 @@ async function previewsFor(targets: readonly DecideTarget[]): Promise<Map<string
       : Promise.resolve(),
 
     // s17-16 event-reports
+    // The title, host, place and words of each reported event, or the words of each reported update, whatever its state.
+    ...(['event', 'event-update'] as const).map((type) =>
+      idsOf(type).length
+        ? import('@/lib/moderation/event-reports.server')
+            .then((m) => m.eventPreviews(type, idsOf(type)))
+            .then((texts) => {
+              for (const [id, text] of texts) out.set(groupKey(type, id), snippet(text, 420));
+            })
+        : Promise.resolve(),
+    ),
   ]);
   for (const bi of buildIssues)
     out.set(groupKey('build-issue', bi.id), snippet(`${bi.build.title}: ${bi.title}. ${bi.body}`, 160));

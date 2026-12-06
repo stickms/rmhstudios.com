@@ -14,6 +14,7 @@ import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getRole } from '@/lib/communities/access.server';
 import { createNotification } from '@/lib/notifications.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
+import { eventVisibleWhere } from '@/lib/events/takedown';
 import {
   canManage,
   hasRoom,
@@ -34,11 +35,16 @@ const COHOST_ENTITY = 'event_cohost';
 
 const lockName = (eventId: string): string => `event-cohost:${eventId}`;
 
-/** What a member event looks like to this module: the rows `lib/events.server.ts` calls member events (events and member game nights). */
+/**
+ * What a member event looks like to this module: the rows `lib/events.server.ts` calls member events (events and member
+ * game nights), and never one a moderator took down (s17-16), so no co-host invite (whose notice carries the title) goes
+ * out for a removed event.
+ */
 const memberEvent = {
   kind: { in: ['event', 'game-night'] },
   owner: { in: ['COMMUNITY', 'USER'] },
   visibility: { not: 'DRAFT' },
+  ...eventVisibleWhere,
 } satisfies Prisma.EventWhereInput;
 
 interface EventFacts {

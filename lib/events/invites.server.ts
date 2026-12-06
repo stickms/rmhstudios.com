@@ -18,6 +18,7 @@ import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { canViewCommunityEvents } from '@/lib/events.server';
 import { canManageEvent } from '@/lib/events/cohosts.server';
 import { EVENT_KIND, GAME_NIGHT_KIND } from '@/lib/calendar/event-model';
+import { eventVisibleWhere } from '@/lib/events/takedown';
 import type { ErrorCode } from '@/lib/errors/codes';
 import {
   INVITED_EVENTS_HREF,
@@ -45,11 +46,15 @@ const INVITE_ENTITY = 'event_invite';
 
 export const inviteLockName = (eventId: string): string => `event-invite:${eventId}`;
 
-/** The rows an invite can be to: a member's event or game night, never a platform slot, booking or draft. */
+/**
+ * The rows an invite can be to: a member's event or game night, never a platform slot, booking or draft, and never one a
+ * moderator took down (s17-16): no new invite (whose notice carries the title) and no pending invite in anyone's list.
+ */
 const invitableEvent = {
   kind: { in: [EVENT_KIND, GAME_NIGHT_KIND] },
   owner: { in: ['COMMUNITY', 'USER'] },
   visibility: { not: 'DRAFT' },
+  ...eventVisibleWhere,
 } satisfies Prisma.EventWhereInput;
 
 const inviteeSelect = { id: true, createdAt: true, invitee: { select: userDisplaySelect } } as const;

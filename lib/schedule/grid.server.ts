@@ -25,6 +25,7 @@ import {
 import { attendanceBetween } from '@/lib/calendar/feed-entries';
 import { OVERRIDE_MARGIN_MS, applyOverrides } from '@/lib/events/occurrences';
 import { overridesForEvents } from '@/lib/events/occurrences.server';
+import { eventVisibleWhere } from '@/lib/events/takedown';
 import { myEventInputs } from '@/lib/calendar/my-events.server';
 import { ladderCalendarFor } from '@/lib/rmhladder/calendar-entries.server';
 import { INVITED_EVENTS_HREF } from '@/lib/events/invites';
@@ -107,6 +108,7 @@ export function eventHref(e: {
 async function eventOccurrences(from: Date, to: Date): Promise<Occurrence[]> {
   const rows = await prisma.event.findMany({
     where: {
+      ...eventVisibleWhere,
       visibility: 'PUBLIC',
       canceledAt: null,
       // Public schedule: events of private communities are members-only.

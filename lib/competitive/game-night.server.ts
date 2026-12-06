@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma.server';
 import { games } from '@/lib/catalog';
 import { GAME_NIGHT_KIND, gameNightDef, gameNightMeta } from '@/lib/calendar/event-model';
 import { rotation } from './game-night';
+import { eventVisibleWhere } from '@/lib/events/takedown';
 
 export const GAME_IDS: ReadonlySet<string> = new Set(games.map((g) => g.id));
 
@@ -14,7 +15,7 @@ export const gameNightWhere = { owner: 'PLATFORM', kind: GAME_NIGHT_KIND } as co
 
 export async function listGameNights() {
   const rows = await prisma.event.findMany({
-    where: { ...gameNightWhere, visibility: 'PUBLIC', canceledAt: null },
+    where: { ...gameNightWhere, ...eventVisibleWhere, visibility: 'PUBLIC', canceledAt: null },
     orderBy: { createdAt: 'asc' },
     take: 20,
     select: { id: true, title: true, startsAt: true, endsAt: true, meta: true },

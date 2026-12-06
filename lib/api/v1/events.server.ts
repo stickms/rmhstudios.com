@@ -29,6 +29,7 @@ import { attendanceBetween } from '@/lib/calendar/feed-entries';
 import { effectiveAttendance, hostFor, occurrenceIndexOf } from '@/lib/calendar/recurrence';
 import { OVERRIDE_MARGIN_MS, applyOverrides, upcomingOccurrences } from '@/lib/events/occurrences';
 import { overridesForEvents } from '@/lib/events/occurrences.server';
+import { eventVisibleWhere, updateVisibleWhere } from '@/lib/events/takedown';
 import type { rsvpBody, createEventBody, updateEventBody, postUpdateApiBody } from '@/lib/api/v1/events-schema';
 import { denyText } from '@/lib/communities/bans';
 import {
@@ -346,6 +347,7 @@ async function serialise(slots: Slot[], ownerId: string): Promise<ApiEvent[]> {
 
 /** Events in a window that could be listed at all (the scan bound; visibility is applied after). */
 const inWindowWhere = (from: Date, to: Date): Prisma.EventWhereInput => ({
+  ...eventVisibleWhere,
   kind: EVENT_KIND,
   owner: {
     in: ['COMMUNITY', 'USER'],
@@ -594,6 +596,7 @@ async function loadVisible(id: string, ownerId: string): Promise<Row | null> {
   const row = await prisma.event.findFirst({
     where: {
       id,
+      ...eventVisibleWhere,
       kind: EVENT_KIND,
       owner: {
         in: ['COMMUNITY', 'USER'],
@@ -673,6 +676,7 @@ export async function getEventForKey(id: string, ownerId: string, now = new Date
       where: {
         eventId: row.id,
         deletedAt: null,
+        ...updateVisibleWhere,
       },
       orderBy: {
         createdAt: 'desc',
