@@ -335,7 +335,7 @@ try {
   await page.getByTestId('mjify-start').click();
   await page.waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'mjify-cancel', null, {
     timeout: 1000 * K,
-  });
+  }).catch(async (e) => { console.log('DIAG', await page.evaluate(() => [document.activeElement?.outerHTML.slice(0,120), !!document.querySelector('[data-testid=mjify-cancel]'), !!document.querySelector('[role=dialog]'), document.body.innerText.slice(0,200)].join(' | '))); throw e; });
   // Click from inside the page the moment the progress row appears: a click that waits for actionability can
   // arrive after a short solve has finished.
   await page.waitForFunction(
