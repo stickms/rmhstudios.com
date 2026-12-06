@@ -33,9 +33,15 @@ know what to beat and can watch the best run's replay.
     board uses, and not excluded by the song board's suspicion rule. One row per player: their best score (ties broken
     by accuracy, then the earlier run).
   - **Shape:** top 50 plus the viewer's own best and place if they are outside it. Names through the existing name
-    batch; blocked (either way), banned and board-hidden players are left out (their place is not counted).
+    batch; banned and board-hidden players are left out of the shared answer (their place is not counted), as the song
+    board does.
+  - **Blocks without breaking the cache (validation fix):** the cached public answer cannot know the viewer, so it
+    carries each row's `handle` and the private "me" answer also returns `hiddenHandles`: the handles among the 50 the
+    viewer has blocked or is blocked by (one `UserBlock` read over at most 50 ids). The client drops those rows and
+    renumbers the places it shows; the viewer's own place is computed on the server over the same exclusions. A test
+    pins that a blocked player is absent from what the viewer sees and that no viewer data enters the cached answer.
   - **Endpoints:** a public GET for the top 50 (`cache:` a short public preset, `liveList`) and a private GET for the
-    viewer's own row (`private`, uncached), so the public answer is cacheable.
+    viewer's own row and `hiddenHandles` (`private`, uncached), so the public answer is cacheable.
   - **Query:** a `DISTINCT ON ("userId")` raw query over `slice_run` for one `chartId` and hash, ordered by score; it is
     backed by a new index `slice_run_chartId_score_idx` on `("chartId", "score" DESC)`, built `CONCURRENTLY` in its own
     migration with an `_ensure_valid` follow-up (`20270125010300_s17_slice_run_chart_score_index`,
@@ -75,7 +81,8 @@ know what to beat and can watch the best run's replay.
 
 - [ ] Opening a chart lists the best run per player on that chart, and a player sees their own place.
 - [ ] A chart edited after runs were played starts a new board and says how many runs were on earlier versions.
-- [ ] A player who hid themselves from boards, or who blocked the viewer, is not listed.
+- [ ] A player who hid themselves from boards is not listed for anyone; a player blocked either way is not shown to
+  the viewer, and the public cached answer is the same for every viewer.
 
 ## Out of scope
 

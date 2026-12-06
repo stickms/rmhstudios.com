@@ -31,21 +31,26 @@ Saturday's cup, Sunday's film club — so that I see my week in one place withou
 - **Decisions:**
   - **The agenda** `weekAhead(userId, from)` merges, for `[from, from + 7 days)`: event occurrences the member is going
     to or invited to (from the calendar reader, so overrides, cancellations, takedowns (16) and private-event rules
-    apply), watch parties they RSVPed to, and tournaments they entered that start in the window (with check-in time if
-    any). Sorted by start; at most 30 items.
+    apply), watch parties they RSVPed to (11's weekly parties as their occurrence in the window), and tournaments they
+    entered that start in the window (with check-in time if any). Sorted by start; at most 30 items.
   - **On `/calendar`:** a "This week" list above the grid (rows on rules, day headings, times in the viewer's zone,
     formatted in UTC until mount); empty state "Nothing on your calendar this week."
   - **The notice** `week-ahead` (`{{count}} things on your calendar this week`, linking to `/calendar`), sent Monday
-    between 08:00 and 08:59 in the member's zone (`NotificationPreference.tz`, else UTC), only when the week has at least
+    between 08:00 and 09:59 in the member's zone (one rule everywhere; the validation pass removed the 08:59 variant),
+    the zone being `NotificationPreference.tz`, else the opt-in `ProfilePlus.timezone`, else `America/New_York` (the
+    desk's zone, the site's default day; UTC would send Sunday night to the Americas), only when the week has at least
     one item, in the `events` category (so its channels apply), once a week: claimed by a compare-and-set on
     `NotificationPreference.weekAheadSentKey` (the Monday's date key).
   - **A switch** "Monday summary of your week" (on by default) in notification settings
     (`NotificationPreference.weekAhead`). A member without a preference row gets the default; the job creates the row
     with the claim (upsert) the first time.
   - **The job** `week-ahead` runs hourly. Candidates are members with something in the coming week: distinct `userId`s
-    from `Rsvp` on live events in the window and from `EventInvite` (10), `RmhTubeRoomRsvp` of rooms scheduled in it, and
-    `TournamentEntrant` of tournaments starting in it — each read bounded and batched (500), then filtered to those whose
-    local time is Monday 08:xx.
+    from `Rsvp` on live events with an occurrence in the window and from `EventInvite` (10), `RmhTubeRoomRsvp` of rooms
+    scheduled in it, and `TournamentEntrant` of tournaments starting in it — each read bounded and batched (500), then
+    filtered to those whose local time is Monday 08:00–09:59. **Recurring series (validation):** an event series whose
+    first `startsAt` is long past still has occurrences this week, so the event candidate read selects live events whose
+    `startsAt` is in the window **or** whose `recurrence` is set and `recurUntil` is null or after the window's start,
+    and `weekAhead` (through `feedEntries`) decides; a test covers a weekly series started a year ago.
 
 ## Functional requirements
 
@@ -63,9 +68,10 @@ Saturday's cup, Sunday's film club — so that I see my week in one place withou
 - **Exactly once a week:** the claim is one `updateMany` (or `upsert` on a missing row inside a transaction under
   `lockKey`) whose `where` repeats `weekAheadSentKey` not equal to this Monday; the notice is created only after a
   successful claim.
-- **Bounded:** candidate reads batched; the job processes at most 5,000 members a run and resumes next hour (the window
-  is an hour per zone, so a large zone finishes over two runs; the Monday 08:xx test allows the next hour too, 08:00–09:59,
-  recorded as the tolerance).
+- **Bounded:** candidate reads batched; the job processes at most 5,000 members a run and resumes next hour (the send
+  window is 08:00–09:59, two hourly runs per zone, so a large zone finishes over both).
+- **DST:** "Monday 08:00 local" and the week key are computed with `lib/calendar/tz.ts` in the member's zone; tests run
+  the Monday of each DST change in `America/New_York`, `Europe/London` and `Australia/Adelaide` (half-hour offset).
 - **No new route:** `/calendar` exists; the component is lazy below the fold only if the budget asks.
 
 ## Testing requirements

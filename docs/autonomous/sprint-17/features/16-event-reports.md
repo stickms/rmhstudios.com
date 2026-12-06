@@ -37,9 +37,12 @@ As a moderator, I want to take down an event (or one abusive update) without del
   - **Takedown** stamps `moderatedAt` on the row. A taken-down event is treated as not found by every reader except its
     host (who sees "Removed by a moderator" on their own event page) and admins; RSVPs stay (a restore brings it back
     whole); reminders and update notices skip it. A taken-down update is hidden the same way.
-  - **Every reader** listed in `EVENT_TAKEDOWN_READ_PATHS` (`lib/events/takedown.ts`, built from 10's private-reader
-    list plus the public listing paths), held by a source-scan test requiring `moderatedAt: null` (or the shared
-    `eventVisibleWhere`) in each.
+  - **Every reader** listed in `EVENT_TAKEDOWN_READ_PATHS` (`lib/events/takedown.ts`), which is 10's derived reader set
+    (`PRIVATE_EVENT_READ_PATHS`, found by 10's source scan of every event-table read, so a new reader fails both tests)
+    plus every reader of `eventUpdate` (the same scan pattern for the update table: `lib/events/updates.server.ts`, the
+    update notices, `EventUpdates.tsx`'s endpoint); held by a source-scan test requiring `moderatedAt: null` (or the
+    shared `eventVisibleWhere`) in each, with `PRIVATE_EVENT_EXEMPT`'s admin paths exempt here too (admins see removed
+    rows, marked).
   - **Reversible:** `event` and `event-update` join `REVERSIBLE_REMOVAL_TYPES` with restore branches.
   - **Community moderators** keep their own tools (they can already delete community events); the platform takedown is
     for site moderators through the reports queue.

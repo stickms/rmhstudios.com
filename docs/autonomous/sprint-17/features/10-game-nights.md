@@ -23,7 +23,9 @@ one click.
     `communityId`), `Rsvp`, `EventCohost`, `EventOccurrenceOverride`, `EventUpdate`; `lib/events.server.ts`
     (`createEvent`, `updateEvent`, `canViewEvent`, the private rule in `canViewPrivateEvent`: "only the host and the
     people with an RSVP see it", `listEvents`, `rsvp`); UI `components/events/EventComposer.tsx`, `EventCard.tsx`,
-    `RsvpButton.tsx`, `CohostsPanel.tsx`.
+    `RsvpButton.tsx`, `CohostsPanel.tsx`. (Validation: the private rule also admits invitees of the event's
+    `AvailabilityPoll`; that stays.) Member listings go through `memberEventWhere`, which pins `kind: 'event'`, so a
+    member game night would be invisible on every member listing unless that filter widens.
   - Game nights: `GAME_NIGHT_KIND`, `GameNightMeta` (`games`, `minutesPerGame`, `lobbyCodes`), `gameNightMeta`,
     `gameNightEventData` (`lib/calendar/event-model.ts`); the rotation maths `lib/competitive/game-night.ts`
     (`rotation`, `lastStart`); the admin-only endpoint `lib/competitive/api/game-night.server.ts` (POST and PATCH are
@@ -64,10 +66,24 @@ one click.
 3. FR-3 `lib/events.server.ts`: `createEvent` accepts `kind: 'game-night'` with its meta for USER and COMMUNITY owners;
    `canViewPrivateEvent` accepts invitees. `lib/events/game-night-lobby.server.ts` and
    `lib/events/api/events.$id.lobby.server.ts` (PATCH, host and cohosts).
-4. FR-4 `lib/events/private-readers.ts`: `PRIVATE_EVENT_READ_PATHS`, every server path that returns a private event
-   (`lib/events.server.ts`, `lib/calendar/my-events.server.ts`, `lib/calendar/feed.server.ts`,
-   `lib/competitive/game-night.server.ts`, the digest's `lib/digest/assemble.server.ts`), held by a source-scan test
-   that each calls `canViewEvent` or reads only events the member RSVPed to or was invited to.
+4. FR-4 `lib/events/private-readers.ts`: `PRIVATE_EVENT_READ_PATHS` (path → the one-line evidence of how it applies the
+   private rule) and `PRIVATE_EVENT_EXEMPT` (path → why it may skip it: admin-only). **The test derives the list, it does
+   not trust it:** it scans every non-test `.ts` under `lib/`, `app/`, `server/` and `features/` for a read of the event
+   table (`prisma.event.`, `tx.event.`, `db.event.` followed by `find`, `count`, `groupBy` or `aggregate`, a raw
+   `"event"` table name, or an `include`/`select` of `event:` from `rsvp`, `eventInvite` or `eventUpdate`) and fails on
+   any file in neither list. At validation (`28fdca9515`) that scan finds `lib/events.server.ts`,
+   `lib/events/{cohosts,occurrences,updates,waitlist}.server.ts`, `lib/calendar/{my-events,feed,polls,office-hours}.server.ts`,
+   `lib/competitive/game-night.server.ts`, `lib/competitive/api/game-night.server.ts`, `lib/schedule/grid.server.ts`,
+   `lib/api/v1/events.server.ts`, `app/routes/api/events/$id/ics.ts`, `lib/communities/modlog.server.ts`,
+   `lib/digest/assemble.server.ts` (through `rsvp`), and the admin-only `lib/admin/lookup.server.ts` and
+   `lib/schedule/api/schedule.admin.server.ts` (exempt). Each listed reader calls `canViewEvent`, or reads only events
+   the viewer hosts, co-hosts, RSVPed to or was invited to, or only `PUBLIC` rows; a test per reader holds it.
+   (Verified absent, so nothing to filter: no event OG card in `lib/og/`, no events in `lib/search/`, no event pages in
+   `lib/sitemap.ts`; the scan makes adding one without the rule a failing test.)
+4a. FR-4a `memberEventWhere` (`lib/events.server.ts`) admits `kind in ['event', 'game-night']` for USER and COMMUNITY
+   owners, so member game nights appear on profile and community event lists and `/calendar`; platform game nights
+   (owner PLATFORM) keep their own board. Every caller of `memberEventWhere` is checked to render a game night (the
+   card shows its games; nothing assumes `kind === 'event'`).
 5. FR-5 `lib/calendar/my-events.server.ts` lists invited events (marked "Invited") so they reach `/calendar` and the ICS
    feed; `components/events/EventComposer.tsx` gains "Game night" (games and minutes per game); `InvitePanel.tsx` (new,
    person picker from `components/calendar/PersonPicker.tsx`); `EventCard.tsx` shows the current game and "Join".
@@ -75,8 +91,10 @@ one click.
 
 ## Non-functional requirements
 
-- **Read paths:** a private event must never appear to someone who is not host, cohost, RSVPed or invited; the registry
-  test and a test per reader hold it.
+- **Read paths:** a private event must never appear to someone who is not host, cohost, RSVPed or invited (or an
+  invitee of its availability poll, the existing rule); the derived registry test and a test per reader hold it,
+  including the ICS endpoint, `/api/v1/me/events` and the calendar feed. Invite and update notices go only to people
+  who can view the event at send time.
 - **Query shapes:** `@@unique([eventId, inviteeId])` makes a repeat invite a no-op (`upsert` or `createMany` with
   `skipDuplicates`); the invite list is `take: 50`.
 - **Dates:** occurrence times render in UTC until mount, then the viewer's zone (`components/events/EventTime.tsx`).
@@ -87,7 +105,8 @@ one click.
 - Main suite `lib/events/__tests__/invites.test.ts` (`shapeChecked`, `assertJsonSafe`): eligibility (mutual follow,
   community member), blocks and bans refused, the cap under the lock, a private event visible to an invitee and not to
   a stranger, decline removes it, the notice once.
-- Main suite `lib/events/__tests__/private-readers.test.ts` (the registry scan).
+- Main suite `lib/events/__tests__/private-readers.test.ts` (the derived scan: a fixture file that reads
+  `prisma.event.findMany` and is in neither list fails it).
 - Main suite `lib/events/__tests__/member-game-night.test.ts`: create, lobby code posting only by host or cohost and only
   during the slot, cleared after.
 - `lib/account/__tests__/event-invites-erasure.test.ts`; the notice and refusal catalogue tests; the calendar feed tests.

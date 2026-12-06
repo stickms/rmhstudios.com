@@ -1,28 +1,28 @@
-# Brief 17 — RMHBox in the developer API
+# Brief 08 — Season standings for tournament series
 
 You are a fresh implementer with no other context. This brief and the files it names are everything you need. Build the
 feature completely — UI, server, persistence and tests as specified — commit it on your feature branch, and report back.
 
 |                |                                                                            |
 | -------------- | -------------------------------------------------------------------------- |
-| Specification  | `docs/autonomous/sprint-17/features/17-api-rmhbox.md` |
-| Wave           | 7 (slot A) |
-| Branch         | `autonomous/s17-api-rmhbox` (from `claude/autonomous-sprint-17`) |
-| Worktree       | `/home/user/wt/s17-api-rmhbox` |
-| i18n namespace | none (the API's English docs; `docs/developer-api/`) |
-| Schema         | none |
+| Specification  | `docs/autonomous/sprint-17/features/08-series-standings.md` |
+| Wave           | 5 (slot C) |
+| Branch         | `autonomous/s17-series-standings` (from `claude/autonomous-sprint-17`) |
+| Worktree       | `/home/user/wt/s17-series-standings` |
+| i18n namespace | `series-standings` |
+| Schema         | one column on `TournamentSeries` (`seasonStarts Int[]`, constant default) |
 | Client build   | required (§Sprint 16 and 17 additions) |
 | Adds a route   | no |
 
 ## Who else is working
 
-Built at the same time in other worktrees (do not edit their files; if you find you need to, stop and report it): 19 Your week ahead (`week-ahead`).
+Built at the same time in other worktrees (do not edit their files; if you find you need to, stop and report it): 20 Study circles in RMHStudy (`study-circles`), 15 Community packs for Fact or Friction and Undercover Agent (`trivia-packs`).
 
-Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file) and 10 `game-nights`, 01 `cursor-curling`, 03 `chart-boards`, 02 `party-journal`, 04 `nonogram`, 11 `tube-weekly`, 16 `event-reports`, 09 `seeded-roguelikes`, 13 `party-rmhbox`, 14 `party-sessions`, 07 `desk-week`, 05 `tournament-series`, 20 `s15-gaps`, 15 `trivia-packs`, 08 `api-desk`, 06 `horn-tables`, 18 `arcade-friends`, 12 `recap-apps` (see `plan.md` §Waves).
+Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file) and 10 `game-nights`, 01 `cursor-curling`, 03 `chart-boards`, 02 `party-journal`, 04 `nonogram`, 11 `tube-weekly`, 16 `event-reports`, 09 `seeded-roguelikes`, 13 `party-rmhbox`, 14 `party-sessions`, 07 `desk-week`, 05 `tournament-series` (see `plan.md` §Waves).
 
 ## Read first (in this order)
 
-1. The specification: `docs/autonomous/sprint-17/features/17-api-rmhbox.md`. It is the contract; its acceptance criteria
+1. The specification: `docs/autonomous/sprint-17/features/08-series-standings.md`. It is the contract; its acceptance criteria
    are what review checks.
 2. `CLAUDE.md` at the repo root (commit gate, conventions), then `app/CLAUDE.md`, `lib/CLAUDE.md` and
    `components/CLAUDE.md` (and `features/CLAUDE.md` if you touch `features/`, `server/CLAUDE.md` if you touch
@@ -91,7 +91,8 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
   the event handler.
 - **i18n:** every user-facing string is `t('key', { defaultValue: 'English' })` with a literal key and a literal default
   (interpolate with `{{name}}`, never `${}`; never build a key at run time — sprint 04's computed-key ratchet fails it).
-  You add no UI strings: the developer API speaks English in its v1 envelope, and its docs are generated. Never put a `{/* … */}` JSX comment immediately before a `t()` call (the
+  Your namespace is **`series-standings`**, already registered in `lib/i18n/config.ts` with its `locales/en/series-standings.json`
+  (Wave 0): `useTranslation('series-standings')`. Never put a `{/* … */}` JSX comment immediately before a `t()` call (the
   extractor skips it). Do not edit `lib/i18n/config.ts`. `pnpm i18n:extract` scans `app/**`, `components/**` and
   `features/**` (not tests), so every `t()` call lives there: `lib/` code returns data and i18n keys, and components
   translate them. Changing the wording of a shipped string needs a new key.
@@ -280,8 +281,8 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
 - **i18n:** plain `t` with literal keys and literal defaults; hand-add keys if `i18n:extract` churns other catalogues.
 - **Client code:** zod stays off hot client routes; reads through React Query, never a `useEffect` fetch; islands use no
   React Query or router; `lib/` never imports `components/`; no import cycles.
-- **`/api/v1`** is changed this sprint by 08 (daily puzzles) and 17 (RMHBox) only, both under the Wave 0 anchors; any
-  other feature that finds it needs `/api/v1` stops and reports. Changes are additive only; run `pnpm sdk:generate`, `pnpm docs:api` (integration
+- **`/api/v1`** is not changed this sprint (the validation pass replaced the two developer-API features); a feature
+  that finds it needs `/api/v1` stops and reports. Changes are additive only; run `pnpm sdk:generate`, `pnpm docs:api` (integration
   also runs `pnpm docs:site`), and remember `NULLABLE` in `scripts/generate-sdk.ts` applies by field name across the
   whole SDK.
 - **Migrations:** every migration has real SQL; a `CREATE INDEX CONCURRENTLY` goes alone in its migration with an
@@ -330,7 +331,7 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
   mandatory). Common type errors integration had to fix last sprint: a Prisma filter written
   `as const` becomes readonly and is rejected (`OR`): write `satisfies Prisma.<Model>WhereInput` instead; a test double
   typed `any` is a new lint warning (type it).
-- **The report path is anchored again** (sprint 17: 02, 16, 20, one per wave; each also adds a `REVERSIBLE_REMOVAL_TYPES` entry and its restore branch):
+- **The report path is anchored again** (sprint 17: 02 and 16, one per wave; each also adds a `REVERSIBLE_REMOVAL_TYPES` entry and its restore branch):
   `report-constants.ts` (three lists), `moderation.report.server.ts`, `triage.server.ts`, `my-reports.server.ts`,
   `MyReportsPanel.tsx` and `components/feed/report-kind-label.ts` carry `// s17-NN` lines. Open
   `components/moderation/ReportDialog.tsx` with your entity type; nobody edits it this sprint. A removable type needs
@@ -394,7 +395,7 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
   `flock -o /home/user/wt/.s17-build.lock sh -c 'pnpm build:frontend && pnpm -s exec tsx scripts/check-bundle-budget.ts'`. Sprint 14's 17 re-exported an inline type from a server
   module and broke the build in a way no test saw (`export { …, type X }` became `export const type X` in the client
   stub); `lib/__tests__/server-stub-exports.test.ts` now holds that one case, the build holds the rest. Then delete the
-  build output it leaves (`git status` must be clean). Yours adds `lib/api/v1/rmhbox.server.ts` and v1 route files; run the build.
+  build output it leaves (`git status` must be clean). Yours adds `lib/tournaments/standings.server.ts` and two registered modules; run the build.
 - **Cross-feature gates broke at sprint 14's integration; run them yourself.** `lib/__tests__/style-tiers.test.ts`
   fails a site page that imports from a folder `app/site-tier.css` excludes whole (sprint 14's fix made
   `components/steam/`, `components/daily-puzzles/` and `lib/daily-puzzles/` per-file; make any new exclusion per-file the
@@ -469,66 +470,67 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
 
 ```bash
 cd /home/user/rmhstudios.com
-git worktree add /home/user/wt/s17-api-rmhbox -b autonomous/s17-api-rmhbox claude/autonomous-sprint-17
-cd /home/user/wt/s17-api-rmhbox
+git worktree add /home/user/wt/s17-series-standings -b autonomous/s17-series-standings claude/autonomous-sprint-17
+cd /home/user/wt/s17-series-standings
 pnpm install --frozen-lockfile --offline   # ~40 s; hard-links from the store, runs prisma generate
 ```
 
 This gives the worktree its own `node_modules` (and its own generated Prisma client), so nothing you generate affects
-the other implementers. Work only in `/home/user/wt/s17-api-rmhbox`; never edit `/home/user/rmhstudios.com`. Every Bash
-call starts in a fresh shell: use absolute paths or `cd /home/user/wt/s17-api-rmhbox && …`.
+the other implementers. Work only in `/home/user/wt/s17-series-standings`; never edit `/home/user/rmhstudios.com`. Every Bash
+call starts in a fresh shell: use absolute paths or `cd /home/user/wt/s17-series-standings && …`.
 
 ## What you are building
 
-Add RMHBox to the developer API: under the new scope `read:rmhbox` the key owner's matches (other players counted, never named) and stats, and for any key the public packs list and a pack's lines (trivia questions withheld); registry, scope, SDK, docs and explorer group included.
+Add season standings to 05's tournament series: points per completed edition's finish (10/7/5/4/2/1/0), a season table on every edition's page with the viewer's own line, past seasons with their champions, and a host-pressed "Start a new season" that takes effect at the next edition, serialised with 05's "Run again" on the same lock.
 
 ## Files
 
 Create:
 
-- `lib/api/v1/rmhbox.server.ts`
-- `app/routes/api/v1/me/rmhbox/matches.ts`, `app/routes/api/v1/me/rmhbox/stats.ts`
-- `app/routes/api/v1/rmhbox/packs.ts`, `app/routes/api/v1/rmhbox/packs/$code.ts`
+- `lib/tournaments/standings.ts`, `standings.server.ts`, `standings.contract.ts`
+- `lib/tournaments/api/tournaments.$id.standings.server.ts`, `tournaments.$id.season.server.ts`
+- `components/tournaments/SeriesStandings.tsx` (lazy)
 - tests below
 
 Modify:
 
-- `lib/developer/explorer.ts` (`DOCUMENTED_GROUPS`)
+- `prisma/schema/competitive.prisma` (`TournamentSeries.seasonStarts Int[] @default([1])`)
+- `components/tournaments/SeriesPanel.tsx` (05's; the Standings view beside the editions list) and, only if 05 put the section there, `app/routes/_site/tournaments.$id.tsx`
+- `lib/tournaments/series.server.ts` (05's `runAgain`: read `seasonStarts` so the new edition's page can say a season starts with it; no other change)
+
+Migrations (names exact; `plan.md` §Migration timestamps):
+
+- `prisma/migrations/20270125050300_s17_series_seasons/migration.sql` (`ALTER TABLE "tournament_series" ADD COLUMN "seasonStarts" INTEGER[] NOT NULL DEFAULT ARRAY[1]::INTEGER[];`; a constant default, so no rewrite)
 
 ## Anchored shared files
 
 Wave 0 put one comment line per feature in these files:
 
-- `lib/api/registry.ts`
-- `lib/api/scopes.ts` (`read:rmhbox`)
-- `scripts/generate-sdk.ts`
-- `docs/developer-api/changelog.md`
+- `lib/i18n/user-text.ts` (`SeriesStandings.tsx` renders names)
 
-In each, find the line that starts with `s17-17 api-rmhbox` (as `// s17-17 api-rmhbox`, `{/* s17-17 api-rmhbox */}`
+In each, find the line that starts with `s17-08 series-standings` (as `// s17-08 series-standings`, `{/* s17-08 series-standings */}`
 or `<!-- … -->`), keep it, and add your code directly below it, before the blank line that separates it from the
 next anchor. Do not touch any other line of those files (other features edit theirs in parallel; this is what keeps
 the merges clean). If your anchor is missing, stop and report it — do not invent one.
 
-`locales/en/errors.json` and `locales/en/notice-language.json` cannot hold comments: add your keys in sorted place;
-integration merges them by taking both sides. The erasure registry (`lib/account/erasure-registry.ts`) is
-alphabetical, not anchored: add your entry in its sorted place (one feature a wave edits it).
-
 ## Patterns to copy
 
-- 08's `lib/api/v1/daily-puzzles.server.ts` (wave 5)
-- `lib/rmhbox/player-stats.server.ts` (`getPlayerStats` with the owner as viewer)
-- `lib/party/packs.server.ts` (`listPacks`; hidden and taken-down rules)
+- 05's `lib/tournaments/series.server.ts` and `SeriesPanel.tsx` (the series reads, the visibility rule, the "A player" naming, the lock key `tournament-series:<root id>`)
+- `lib/tournaments/mine.server.ts` (entrant reads)
+- `features/synapse-storm/engine/rivals.server.ts` (batched names after one aggregate)
 
 ## Gotchas
 
-- RMHBox per-minigame history privacy is an open owner decision: return only the key owner's own matches and name no other player.
-- Never return `RMHboxMatch.results` raw.
-- Trivia pack lines are withheld (15).
-- Additive only; `git diff packages/sdk` shows no existing field changing type.
+- Only `COMPLETED` editions count; `placement` is optional (an entrant with no placement who played a match scores 1, one with no match 0).
+- The standings answer depends on the viewer (blocks); declare **no** cache policy. Blocked either way, banned and board-hidden players are "A player" with their points kept, so nobody else's place moves.
+- "Start a new season" only marks the **next** edition; pressing twice before it exists is a no-op. It takes 05's lock (`lockKey(tx, 'tournament-series:<root id>')`).
+- At most 100 editions a season; one `groupBy` over their entrants, never a row list.
+- Server-rendered dates in UTC until mount; existing Tailwind utilities only (site tier, B5).
 
 ## Tests to write
 
-- `lib/api/v1/__tests__/rmhbox.test.ts`
+- `lib/tournaments/__tests__/standings.test.ts`
+- `lib/tournaments/__tests__/standings.product.test.ts`
 
 What each must cover is in the specification's "Testing requirements". Main-suite tests never touch a real database
 (mock Prisma, wrapped in `shapeChecked` from `lib/db/query-shape.ts`, with `assertJsonSafe` on every body); product
@@ -544,9 +546,10 @@ lock. Do **not** run prettier (or `pnpm format`) over files that existed before 
 lines causes merge conflicts. New files may be formatted.
 
 ```bash
-cd /home/user/wt/s17-api-rmhbox
+cd /home/user/wt/s17-series-standings
 # your tests
-pnpm -s exec vitest run --maxWorkers=3 lib/api/v1/__tests__/rmhbox.test.ts
+pnpm -s exec vitest run --maxWorkers=3 lib/tournaments/__tests__/standings.test.ts lib/tournaments/__tests__/series.test.ts
+pnpm -s exec vitest run -c vitest.product.config.ts lib/tournaments/__tests__/standings.product.test.ts
 # the gate tests that cover what you touched
 pnpm -s exec vitest run --maxWorkers=3 lib/api/__tests__/route-table.test.ts lib/__tests__/api-handler-adoption.test.ts \
   lib/__tests__/raw-api-fetch-ratchet.test.ts lib/__tests__/useeffect-fetch-ratchet.test.ts \
@@ -571,7 +574,7 @@ pnpm -s exec vitest run --maxWorkers=3 lib/api/__tests__/route-table.test.ts lib
   lib/__tests__/style-tiers.test.ts lib/__tests__/ui-handrolled-ratchet.test.ts \
   lib/__tests__/unbounded-findmany-ratchet.test.ts lib/__tests__/swallowed-catch-ratchet.test.ts \
   components/shell/__tests__/shell.test.tsx \
-  lib/developer/__tests__/explorer.product.test.ts
+  lib/game/__tests__/leaderboard-privacy.test.ts
 # oxlint on what you changed (no errors), then the lint ratchets (no new warning, cycle, boundary or a11y finding)
 changed=$( { git diff --name-only --diff-filter=ACMR claude/autonomous-sprint-17 -- '*.ts' '*.tsx'; git ls-files --others --exclude-standard -- '*.ts' '*.tsx'; } \
   | sort -u | grep -v routeTree.gen.ts )
@@ -579,10 +582,22 @@ echo "$changed" | xargs -r node node_modules/oxlint/bin/oxlint -c .oxlintrc.json
 pnpm -s lint:ratchet && pnpm -s a11y:ratchet
 ```
 
+Schema (before the type check, so the client is generated):
+
+```bash
+cd /home/user/wt/s17-series-standings
+DATABASE_URL=postgresql://x:y@localhost:5432/z pnpm -s exec prisma validate
+pnpm -s exec prisma generate
+node .github/scripts/check-migrations-additive.mjs claude/autonomous-sprint-17
+pnpm -s exec tsx scripts/check-migration-safety.ts --check
+```
+
+Diff each migration by hand against the schema change; every migration contains real SQL.
+
 Type-check the files you touched (mandatory before each commit; 0 errors), then the strict island:
 
 ```bash
-cd /home/user/wt/s17-api-rmhbox
+cd /home/user/wt/s17-series-standings
 changed=$( { git diff --name-only --diff-filter=ACMR claude/autonomous-sprint-17 -- '*.ts' '*.tsx'; git ls-files --others --exclude-standard -- '*.ts' '*.tsx'; } \
   | sort -u | grep -v routeTree.gen.ts )
 mkdir -p .cache
@@ -605,14 +620,14 @@ list when your change to it is an anchor or a registry line, and say so in the r
 The client build and the bundle budget, once, before your last commit, **alone under the lock, no server inside it**:
 
 ```bash
-cd /home/user/wt/s17-api-rmhbox
+cd /home/user/wt/s17-series-standings
 flock -o /home/user/wt/.s17-build.lock sh -c 'pnpm build:frontend && pnpm -s exec tsx scripts/check-bundle-budget.ts'
 git status --short   # the build leaves no tracked change; remove any untracked output it left
 ```
 
-The budget must show the site-tier CSS unchanged or smaller (B5) and the critical path for `/` unchanged: your code is in its own route or lazy chunks. If it fails, find which import reached the entry (the budget prints the chunk) and make it lazy; do not raise a budget.
+The budget must show the site-tier CSS unchanged or smaller (B5) and the critical path for `/` unchanged: your code is in its own route or lazy chunks. If it fails, find which import reached the entry (the budget prints the chunk) and make it lazy; do not raise a budget. Your feature adds site-tier UI with existing utilities only; the site-tier CSS must not grow.
 
-Also run (existing tests that must stay green): `lib/api/__tests__/`, `lib/api/v1/__tests__/`, `lib/party/__tests__/`.
+Also run (existing tests that must stay green): `lib/tournaments/__tests__/`, `components/tournaments/__tests__/`.
 
 If a gate test file named above does not exist under that name, find its current name with
 `ls lib/__tests__ lib/api/__tests__` and run that; do not skip it. A test file this brief names that you are told to
@@ -622,12 +637,20 @@ ones your change touches.
 
 Strings, after your UI is written:
 
-You add no `t()` strings; do not run `pnpm i18n:extract`.
+```bash
+cd /home/user/wt/s17-series-standings
+pnpm i18n:extract
+# keep only your namespace (and feed.json / notice-language.json / errors.json where you added keys)
+git diff --name-only -- locales | grep -v -E '^locales/en/(series\-standings|notice\-language|feed|errors)\.json$' | xargs -r git checkout --
+git ls-files --others --exclude-standard locales | xargs -r rm -f
+```
+
+Then open `locales/en/series-standings.json` and check every key you added is there with its English text. If the extractor's
+output is unusable (it rewrote unrelated keys, or churned others you cannot separate), add your keys by hand instead.
 
 Generated files: run `pnpm api:routes` after adding, moving or removing an endpoint module and commit
 `lib/api/route-table.server.ts` (never hand-edit it; on any conflict, regenerate).
-Run `pnpm sdk:generate` and `pnpm docs:api` and commit their output; `git diff packages/sdk` must show no existing
-field changing type (`NULLABLE` applies by field name across the whole SDK).
+After editing the erasure registry run `pnpm docs:deletion` and commit `docs/account-deletion.md`.
 **Never stage `app/routeTree.gen.ts`, `docs/_generated/facts/` (git-ignored) or `docs/site-reference/*`** — integration
 regenerates them. Do not edit `lib/account/api/account.export.server.ts` or `lib/i18n/config.ts`.
 
@@ -643,7 +666,7 @@ regenerates them. Do not edit `lib/account/api/account.export.server.ts` or `lib
 - Small, focused commits are welcome (for example: schema + server, then UI, then tests); each must pass the gate. The
   message says _why_, in plain sentences, and ends with exactly the commit attribution lines your session's instructions
   give.
-- Commit only on `autonomous/s17-api-rmhbox`. Never push, merge, rebase or touch the sprint branch or another worktree. Never commit
+- Commit only on `autonomous/s17-series-standings`. Never push, merge, rebase or touch the sprint branch or another worktree. Never commit
   secrets or `.env` files.
 - No model names, personal names or e-mail addresses in code, comments or commit messages beyond those attribution
   lines.
@@ -662,4 +685,4 @@ regenerates them. Do not edit `lib/account/api/account.export.server.ts` or `lib
   snapshot you updated and why, the 390 px rows you checked, anything not done or uncertain, and anything integration
   must do.
 
-- For integration: regenerate the SDK and API docs, and call the four routes with a test key against Postgres.
+- For integration: run the season aggregate on Postgres for a series with 30 completed editions and check it is one query; race "Start a new season" against "Run again" (one lock, consistent result).

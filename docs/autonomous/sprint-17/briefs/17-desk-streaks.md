@@ -1,28 +1,28 @@
-# Brief 12 — Games and apps in the weekly recap and Wrapped
+# Brief 17 — Streaks with friends on the daily desk
 
 You are a fresh implementer with no other context. This brief and the files it names are everything you need. Build the
 feature completely — UI, server, persistence and tests as specified — commit it on your feature branch, and report back.
 
 |                |                                                                            |
 | -------------- | -------------------------------------------------------------------------- |
-| Specification  | `docs/autonomous/sprint-17/features/12-recap-apps.md` |
-| Wave           | 6 (slot C) |
-| Branch         | `autonomous/s17-recap-apps` (from `claude/autonomous-sprint-17`) |
-| Worktree       | `/home/user/wt/s17-recap-apps` |
-| i18n namespace | `recap-apps` |
-| Schema         | none |
+| Specification  | `docs/autonomous/sprint-17/features/17-desk-streaks.md` |
+| Wave           | 7 (slot A) |
+| Branch         | `autonomous/s17-desk-streaks` (from `claude/autonomous-sprint-17`) |
+| Worktree       | `/home/user/wt/s17-desk-streaks` |
+| i18n namespace | `desk-streaks` |
+| Schema         | `DeskFriendStreak` (new table) |
 | Client build   | required (§Sprint 16 and 17 additions) |
 | Adds a route   | no |
 
 ## Who else is working
 
-Built at the same time in other worktrees (do not edit their files; if you find you need to, stop and report it): 06 Your tables in Gabriel's Horn (`horn-tables`), 18 Friends boards for the arcade's daily run and shared seeds (`arcade-friends`).
+Built at the same time in other worktrees (do not edit their files; if you find you need to, stop and report it): 19 Your week ahead (`week-ahead`).
 
-Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file) and 10 `game-nights`, 01 `cursor-curling`, 03 `chart-boards`, 02 `party-journal`, 04 `nonogram`, 11 `tube-weekly`, 16 `event-reports`, 09 `seeded-roguelikes`, 13 `party-rmhbox`, 14 `party-sessions`, 07 `desk-week`, 05 `tournament-series`, 20 `s15-gaps`, 15 `trivia-packs`, 08 `api-desk` (see `plan.md` §Waves).
+Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file) and 10 `game-nights`, 01 `cursor-curling`, 03 `chart-boards`, 02 `party-journal`, 04 `nonogram`, 11 `tube-weekly`, 16 `event-reports`, 09 `seeded-roguelikes`, 13 `party-rmhbox`, 14 `party-sessions`, 07 `desk-week`, 05 `tournament-series`, 20 `study-circles`, 15 `trivia-packs`, 08 `series-standings`, 06 `horn-tables`, 18 `arcade-friends`, 12 `tube-series` (see `plan.md` §Waves).
 
 ## Read first (in this order)
 
-1. The specification: `docs/autonomous/sprint-17/features/12-recap-apps.md`. It is the contract; its acceptance criteria
+1. The specification: `docs/autonomous/sprint-17/features/17-desk-streaks.md`. It is the contract; its acceptance criteria
    are what review checks.
 2. `CLAUDE.md` at the repo root (commit gate, conventions), then `app/CLAUDE.md`, `lib/CLAUDE.md` and
    `components/CLAUDE.md` (and `features/CLAUDE.md` if you touch `features/`, `server/CLAUDE.md` if you touch
@@ -91,8 +91,8 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
   the event handler.
 - **i18n:** every user-facing string is `t('key', { defaultValue: 'English' })` with a literal key and a literal default
   (interpolate with `{{name}}`, never `${}`; never build a key at run time — sprint 04's computed-key ratchet fails it).
-  Your namespace is **`recap-apps`**, already registered in `lib/i18n/config.ts` with its `locales/en/recap-apps.json`
-  (Wave 0): `useTranslation('recap-apps')`. Never put a `{/* … */}` JSX comment immediately before a `t()` call (the
+  Your namespace is **`desk-streaks`**, already registered in `lib/i18n/config.ts` with its `locales/en/desk-streaks.json`
+  (Wave 0): `useTranslation('desk-streaks')`. Never put a `{/* … */}` JSX comment immediately before a `t()` call (the
   extractor skips it). Do not edit `lib/i18n/config.ts`. `pnpm i18n:extract` scans `app/**`, `components/**` and
   `features/**` (not tests), so every `t()` call lives there: `lib/` code returns data and i18n keys, and components
   translate them. Changing the wording of a shipped string needs a new key.
@@ -281,8 +281,8 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
 - **i18n:** plain `t` with literal keys and literal defaults; hand-add keys if `i18n:extract` churns other catalogues.
 - **Client code:** zod stays off hot client routes; reads through React Query, never a `useEffect` fetch; islands use no
   React Query or router; `lib/` never imports `components/`; no import cycles.
-- **`/api/v1`** is changed this sprint by 08 (daily puzzles) and 17 (RMHBox) only, both under the Wave 0 anchors; any
-  other feature that finds it needs `/api/v1` stops and reports. Changes are additive only; run `pnpm sdk:generate`, `pnpm docs:api` (integration
+- **`/api/v1`** is not changed this sprint (the validation pass replaced the two developer-API features); a feature
+  that finds it needs `/api/v1` stops and reports. Changes are additive only; run `pnpm sdk:generate`, `pnpm docs:api` (integration
   also runs `pnpm docs:site`), and remember `NULLABLE` in `scripts/generate-sdk.ts` applies by field name across the
   whole SDK.
 - **Migrations:** every migration has real SQL; a `CREATE INDEX CONCURRENTLY` goes alone in its migration with an
@@ -331,7 +331,7 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
   mandatory). Common type errors integration had to fix last sprint: a Prisma filter written
   `as const` becomes readonly and is rejected (`OR`): write `satisfies Prisma.<Model>WhereInput` instead; a test double
   typed `any` is a new lint warning (type it).
-- **The report path is anchored again** (sprint 17: 02, 16, 20, one per wave; each also adds a `REVERSIBLE_REMOVAL_TYPES` entry and its restore branch):
+- **The report path is anchored again** (sprint 17: 02 and 16, one per wave; each also adds a `REVERSIBLE_REMOVAL_TYPES` entry and its restore branch):
   `report-constants.ts` (three lists), `moderation.report.server.ts`, `triage.server.ts`, `my-reports.server.ts`,
   `MyReportsPanel.tsx` and `components/feed/report-kind-label.ts` carry `// s17-NN` lines. Open
   `components/moderation/ReportDialog.tsx` with your entity type; nobody edits it this sprint. A removable type needs
@@ -395,7 +395,7 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
   `flock -o /home/user/wt/.s17-build.lock sh -c 'pnpm build:frontend && pnpm -s exec tsx scripts/check-bundle-budget.ts'`. Sprint 14's 17 re-exported an inline type from a server
   module and broke the build in a way no test saw (`export { …, type X }` became `export const type X` in the client
   stub); `lib/__tests__/server-stub-exports.test.ts` now holds that one case, the build holds the rest. Then delete the
-  build output it leaves (`git status` must be clean). Yours adds `lib/recap/apps.server.ts` and changes `lib/recap.server.ts` and `lib/wrapped/wrapped.server.ts`; run the build.
+  build output it leaves (`git status` must be clean). Yours adds `lib/daily-puzzles/friend-streaks.server.ts`, a registered module and changes the score endpoint; run the build and the budget.
 - **Cross-feature gates broke at sprint 14's integration; run them yourself.** `lib/__tests__/style-tiers.test.ts`
   fails a site page that imports from a folder `app/site-tier.css` excludes whole (sprint 14's fix made
   `components/steam/`, `components/daily-puzzles/` and `lib/daily-puzzles/` per-file; make any new exclusion per-file the
@@ -470,54 +470,80 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
 
 ```bash
 cd /home/user/rmhstudios.com
-git worktree add /home/user/wt/s17-recap-apps -b autonomous/s17-recap-apps claude/autonomous-sprint-17
-cd /home/user/wt/s17-recap-apps
+git worktree add /home/user/wt/s17-desk-streaks -b autonomous/s17-desk-streaks claude/autonomous-sprint-17
+cd /home/user/wt/s17-desk-streaks
 pnpm install --frozen-lockfile --offline   # ~40 s; hard-links from the store, runs prisma generate
 ```
 
 This gives the worktree its own `node_modules` (and its own generated Prisma client), so nothing you generate affects
-the other implementers. Work only in `/home/user/wt/s17-recap-apps`; never edit `/home/user/rmhstudios.com`. Every Bash
-call starts in a fresh shell: use absolute paths or `cd /home/user/wt/s17-recap-apps && …`.
+the other implementers. Work only in `/home/user/wt/s17-desk-streaks`; never edit `/home/user/rmhstudios.com`. Every Bash
+call starts in a fresh shell: use absolute paths or `cd /home/user/wt/s17-desk-streaks && …`.
 
 ## What you are building
 
-Add a "Games and apps" section to the weekly recap and the year's figures to Wrapped from one module of bounded aggregates (desk solves and streak, Slice It runs and best accuracy, RMHBox matches and wins, arcade daily runs, top games by play time), never passed to the narrative model.
+Shared streaks on the daily desk: for each mutual follow, the days in a row you have both solved the desk on the day itself, the best together, and today's state ("your turn"), stored incrementally per pair from the score endpoint, with milestone notices at 7, 30, 100 and 365 days.
 
 ## Files
 
 Create:
 
-- `lib/recap/apps.server.ts`, `lib/recap/apps.ts`
-- `components/feed/RecapApps.tsx`
+- `lib/daily-puzzles/friend-streaks.ts`, `friend-streaks.server.ts`, `friend-streaks.contract.ts`
+- `lib/daily-puzzles/api/daily-puzzles.friend-streaks.server.ts`
+- `components/daily-puzzles/FriendStreaks.tsx` (lazy)
 - tests below
 
 Modify:
 
-- `lib/recap.server.ts` (cached payload and key version)
-- `lib/wrapped/wrapped.server.ts` (outside `WrappedStats`)
-- `components/feed/RecapColumn.tsx`, `components/feed/WrappedColumn.tsx`
+- `prisma/schema/games.prisma` (`DeskFriendStreak`)
+- `lib/daily-puzzles/api/daily-puzzles.score.server.ts` (call `recordSharedDay` after a first solve of the current day commits; best-effort)
+- `components/daily-puzzles/DailyPuzzlesHub.tsx` (place the list beside the friends board)
+- `lib/account/erasure-registry.ts` (alphabetical)
+
+Migrations (names exact; `plan.md` §Migration timestamps):
+
+- `prisma/migrations/20270125070100_s17_desk_friend_streaks/migration.sql` (a new table, its primary key, its `userHighId` index and both foreign keys)
 
 ## Anchored shared files
 
-None. Your feature edits no anchored shared file; if you find you must, stop and report it.
+Wave 0 put one comment line per feature in these files:
+
+- `prisma/schema/auth.prisma` (`DeskFriendStreakLow`, `DeskFriendStreakHigh`)
+- `lib/account/deletion.server.ts`
+- `lib/account/export-sprint-17.server.ts` (`deskStreaks`) and its test
+- the notice files (`desk-streak-milestone`)
+- `lib/game/leaderboard-privacy.ts` (`BOARD_PRIVACY_READ_PATHS`)
+- `lib/i18n/user-text.ts`
+
+In each, find the line that starts with `s17-17 desk-streaks` (as `// s17-17 desk-streaks`, `{/* s17-17 desk-streaks */}`
+or `<!-- … -->`), keep it, and add your code directly below it, before the blank line that separates it from the
+next anchor. Do not touch any other line of those files (other features edit theirs in parallel; this is what keeps
+the merges clean). If your anchor is missing, stop and report it — do not invent one.
+
+`locales/en/notice-language.json` cannot hold comments: add your keys in sorted place;
+integration merges them by taking both sides. The erasure registry (`lib/account/erasure-registry.ts`) is
+alphabetical, not anchored: add your entry in its sorted place (one feature a wave edits it).
 
 ## Patterns to copy
 
-- `lib/wrapped/play.ts` (`summarizePlay`: play stays outside `WrappedStats`)
-- `lib/daily-puzzles/stats.server.ts` (streaks)
+- `lib/daily-puzzles/following.server.ts` (or `lib/game/friends-audience.server.ts` after 18): `friendsAudience`, `listedWhere`
+- `lib/daily-puzzles/stats.ts` (what a solve is; day-key arithmetic with `addDays`)
+- `features/synapse-storm/engine/rivals.server.ts` (a raw statement with a SQL-text test)
+- the keyed notice path `notifyThreadReply` uses (one notice per key)
 
 ## Gotchas
 
-- Do not change `lib/ai/recap.server.ts` or the model input; a test pins it.
-- Aggregates only (`count`, `aggregate`, `groupBy`), each on a `userId`-leading index; no row lists.
-- Version the recap cache key so an old cached payload is not read with the new shape.
-- `ArcadeSeedRun.finishedAt` and `score` are optional; `SliceRun.accuracy` is required.
-- Snapshot updates for the recap or Wrapped are named in the report.
+- Only a solve whose `dateKey` is the current desk day **when it is submitted** counts; a past day played later never does (no backfilled streaks).
+- Call `recordSharedDay` **after** the score's own write commits, outside its transaction: then the later of two friends always sees the earlier one's solve. It is best-effort: log a failure, never fail the score.
+- One `INSERT … ON CONFLICT DO UPDATE` statement for all of a member's pairs; the update is a no-op when `lastDay` is already today.
+- The pair key is the two ids in sorted order (`userLowId` < `userHighId`); test it.
+- The list follows the viewer's **current** `friendsAudience` with banned members removed; rows of former friends stay but are not listed.
+- 18 moves `friendsAudience` in wave 6 and keeps a re-export; import it from `lib/game/friends-audience.server.ts`.
 
 ## Tests to write
 
-- `lib/recap/__tests__/apps.test.ts`
-- `lib/recap/__tests__/apps.product.test.ts`
+- `lib/daily-puzzles/__tests__/friend-streaks.test.ts`
+- `lib/daily-puzzles/__tests__/friend-streaks.product.test.ts`
+- `lib/account/__tests__/desk-streaks-erasure.test.ts`
 
 What each must cover is in the specification's "Testing requirements". Main-suite tests never touch a real database
 (mock Prisma, wrapped in `shapeChecked` from `lib/db/query-shape.ts`, with `assertJsonSafe` on every body); product
@@ -533,10 +559,10 @@ lock. Do **not** run prettier (or `pnpm format`) over files that existed before 
 lines causes merge conflicts. New files may be formatted.
 
 ```bash
-cd /home/user/wt/s17-recap-apps
+cd /home/user/wt/s17-desk-streaks
 # your tests
-pnpm -s exec vitest run --maxWorkers=3 lib/recap/__tests__/apps.test.ts
-pnpm -s exec vitest run -c vitest.product.config.ts lib/recap/__tests__/apps.product.test.ts
+pnpm -s exec vitest run --maxWorkers=3 lib/daily-puzzles/__tests__/friend-streaks.test.ts lib/account/__tests__/desk-streaks-erasure.test.ts
+pnpm -s exec vitest run -c vitest.product.config.ts lib/daily-puzzles/__tests__/friend-streaks.product.test.ts
 # the gate tests that cover what you touched
 pnpm -s exec vitest run --maxWorkers=3 lib/api/__tests__/route-table.test.ts lib/__tests__/api-handler-adoption.test.ts \
   lib/__tests__/raw-api-fetch-ratchet.test.ts lib/__tests__/useeffect-fetch-ratchet.test.ts \
@@ -560,7 +586,8 @@ pnpm -s exec vitest run --maxWorkers=3 lib/api/__tests__/route-table.test.ts lib
   lib/__tests__/audio-context-ratchet.test.ts lib/__tests__/server-stub-exports.test.ts \
   lib/__tests__/style-tiers.test.ts lib/__tests__/ui-handrolled-ratchet.test.ts \
   lib/__tests__/unbounded-findmany-ratchet.test.ts lib/__tests__/swallowed-catch-ratchet.test.ts \
-  components/shell/__tests__/shell.test.tsx
+  components/shell/__tests__/shell.test.tsx \
+  lib/game/__tests__/leaderboard-privacy.test.ts components/feed/__tests__/notification-labels.test.ts lib/account/__tests__/export-sprint-17.test.ts
 # oxlint on what you changed (no errors), then the lint ratchets (no new warning, cycle, boundary or a11y finding)
 changed=$( { git diff --name-only --diff-filter=ACMR claude/autonomous-sprint-17 -- '*.ts' '*.tsx'; git ls-files --others --exclude-standard -- '*.ts' '*.tsx'; } \
   | sort -u | grep -v routeTree.gen.ts )
@@ -568,10 +595,22 @@ echo "$changed" | xargs -r node node_modules/oxlint/bin/oxlint -c .oxlintrc.json
 pnpm -s lint:ratchet && pnpm -s a11y:ratchet
 ```
 
+Schema (before the type check, so the client is generated):
+
+```bash
+cd /home/user/wt/s17-desk-streaks
+DATABASE_URL=postgresql://x:y@localhost:5432/z pnpm -s exec prisma validate
+pnpm -s exec prisma generate
+node .github/scripts/check-migrations-additive.mjs claude/autonomous-sprint-17
+pnpm -s exec tsx scripts/check-migration-safety.ts --check
+```
+
+Diff each migration by hand against the schema change; every migration contains real SQL.
+
 Type-check the files you touched (mandatory before each commit; 0 errors), then the strict island:
 
 ```bash
-cd /home/user/wt/s17-recap-apps
+cd /home/user/wt/s17-desk-streaks
 changed=$( { git diff --name-only --diff-filter=ACMR claude/autonomous-sprint-17 -- '*.ts' '*.tsx'; git ls-files --others --exclude-standard -- '*.ts' '*.tsx'; } \
   | sort -u | grep -v routeTree.gen.ts )
 mkdir -p .cache
@@ -594,14 +633,14 @@ list when your change to it is an anchor or a registry line, and say so in the r
 The client build and the bundle budget, once, before your last commit, **alone under the lock, no server inside it**:
 
 ```bash
-cd /home/user/wt/s17-recap-apps
+cd /home/user/wt/s17-desk-streaks
 flock -o /home/user/wt/.s17-build.lock sh -c 'pnpm build:frontend && pnpm -s exec tsx scripts/check-bundle-budget.ts'
 git status --short   # the build leaves no tracked change; remove any untracked output it left
 ```
 
-The budget must show the site-tier CSS unchanged or smaller (B5) and the critical path for `/` unchanged: your code is in its own route or lazy chunks. If it fails, find which import reached the entry (the budget prints the chunk) and make it lazy; do not raise a budget.
+The budget must show the site-tier CSS unchanged or smaller (B5) and the critical path for `/` unchanged: your code is in its own route or lazy chunks. If it fails, find which import reached the entry (the budget prints the chunk) and make it lazy; do not raise a budget. Your feature is in the desk's own tier; the site-tier CSS must be byte-identical to the base.
 
-Also run (existing tests that must stay green): `lib/wrapped/__tests__/`, the recap tests under `lib/__tests__/` and `lib/ai/`.
+Also run (existing tests that must stay green): `lib/daily-puzzles/__tests__/`, `components/daily-puzzles/__tests__/`.
 
 If a gate test file named above does not exist under that name, find its current name with
 `ls lib/__tests__ lib/api/__tests__` and run that; do not skip it. A test file this brief names that you are told to
@@ -612,18 +651,19 @@ ones your change touches.
 Strings, after your UI is written:
 
 ```bash
-cd /home/user/wt/s17-recap-apps
+cd /home/user/wt/s17-desk-streaks
 pnpm i18n:extract
 # keep only your namespace (and feed.json / notice-language.json / errors.json where you added keys)
-git diff --name-only -- locales | grep -v -E '^locales/en/(recap\-apps)\.json$' | xargs -r git checkout --
+git diff --name-only -- locales | grep -v -E '^locales/en/(desk\-streaks|notice\-language|feed|errors)\.json$' | xargs -r git checkout --
 git ls-files --others --exclude-standard locales | xargs -r rm -f
 ```
 
-Then open `locales/en/recap-apps.json` and check every key you added is there with its English text. If the extractor's
+Then open `locales/en/desk-streaks.json` and check every key you added is there with its English text. If the extractor's
 output is unusable (it rewrote unrelated keys, or churned others you cannot separate), add your keys by hand instead.
 
 Generated files: run `pnpm api:routes` after adding, moving or removing an endpoint module and commit
 `lib/api/route-table.server.ts` (never hand-edit it; on any conflict, regenerate).
+After editing the erasure registry run `pnpm docs:deletion` and commit `docs/account-deletion.md`.
 **Never stage `app/routeTree.gen.ts`, `docs/_generated/facts/` (git-ignored) or `docs/site-reference/*`** — integration
 regenerates them. Do not edit `lib/account/api/account.export.server.ts` or `lib/i18n/config.ts`.
 
@@ -639,7 +679,7 @@ regenerates them. Do not edit `lib/account/api/account.export.server.ts` or `lib
 - Small, focused commits are welcome (for example: schema + server, then UI, then tests); each must pass the gate. The
   message says _why_, in plain sentences, and ends with exactly the commit attribution lines your session's instructions
   give.
-- Commit only on `autonomous/s17-recap-apps`. Never push, merge, rebase or touch the sprint branch or another worktree. Never commit
+- Commit only on `autonomous/s17-desk-streaks`. Never push, merge, rebase or touch the sprint branch or another worktree. Never commit
   secrets or `.env` files.
 - No model names, personal names or e-mail addresses in code, comments or commit messages beyond those attribution
   lines.
@@ -658,4 +698,4 @@ regenerates them. Do not edit `lib/account/api/account.export.server.ts` or `lib
   snapshot you updated and why, the 390 px rows you checked, anything not done or uncertain, and anything integration
   must do.
 
-- For integration: run the five aggregates for an active member against Postgres and read `/progress` in Day and Night at 390 px.
+- For integration: on Postgres, two friends submit their first solve of the day concurrently (the pair advances once), a member with 200 mutual follows submits (one statement), and a milestone sends one notice each.

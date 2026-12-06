@@ -28,11 +28,20 @@ limits, and tells last week's players it is open. As a player, I want to see who
 - **Decisions:**
   - **A series** is created the first time a host presses "Run again" on a tournament they created that is `COMPLETED`
     (the first tournament becomes edition 1). It has a name (the tournament's, editable 2–80) and the host.
-  - **The next edition** copies `name`, `gameId`, `format`, `maxPlayers`, `minPlayers`, `visibility`, `swissRounds`,
-    `checkInMinutes`, `seeding`, `matchDeadlineHours` and `entryFeeCoins` (but **not** a seed pool: a host who adds coins
-    adds them again, through the existing create path that escrows them). `startsAt` defaults to the last edition's plus
-    7 days (the host can change it in the dialog, prefilled `CreateTournamentDialog`). It is created through
-    `createTournament` so every existing rule (fees, limits, escrow) applies unchanged.
+  - **The next edition** copies exactly `createTournament`'s inputs: `name`, `gameId`, `format`, `entryFeeCoins`,
+    `maxPlayers`, `checkInMinutes`, `seeding` and `matchDeadlineHours` (but **not** a seed pool: a host who adds coins
+    adds them again in the dialog, through the existing create path that escrows them). `minPlayers`, `rakeBps`,
+    `swissRounds` and `visibility` are not inputs of `createTournament` (it derives `minPlayers` from the format, sets
+    the rake, fixes Swiss rounds at start and leaves `visibility` at its default), so they are not copied; the
+    validation pass corrected the list. `startsAt` defaults to the last edition's plus 7 days at the same wall time in
+    the zone the host's browser sends (`tz`, an IANA name validated with `isValidTimeZone`); the host can change it in
+    the dialog (`CreateTournamentDialog`, prefilled). The dialog submits to the run-again endpoint, never to the plain
+    create endpoint.
+  - **Atomic open-edition check (validation fix):** `createTournament` opens its own `$transaction`, so a check made
+    outside it races. Its body moves into an exported `createTournamentTx(tx, opts)` that `createTournament` calls
+    unchanged; `runAgain` runs one transaction: `lockKey(tx, 'tournament-series:<root id>')` (edition 1's tournament id),
+    the open-edition check, the series upsert, `createTournamentTx`, then `seriesId` and `edition` on the new row. Two
+    concurrent presses leave one new edition.
   - **One open edition at a time:** "Run again" is refused while an edition of the series is `REGISTRATION` or running,
     with the new code `TOURNAMENT_SERIES_OPEN` ("This series already has an edition open.").
   - **The notice** `tournament-series-next` (`{{series}} #{{edition}} is open for entries`) goes to the last edition's
@@ -56,8 +65,9 @@ limits, and tells last week's players it is open. As a player, I want to see who
 2. FR-2 `lib/tournaments/series.server.ts` (`runAgain`, `seriesPanel`, erasure and export functions) and `series.ts`
    (pure: the copied settings, the next start, the notice audience filter), `series-schema.ts`, `series.contract.ts`.
 3. FR-3 Registered endpoints `lib/tournaments/api/tournaments.$id.run-again.server.ts` (POST, host or admin,
-   `rateLimit: 'write'`) and `tournaments.$id.series.server.ts` (GET, public for public tournaments with a short public
-   cache; private tournaments follow the page's own visibility rule).
+   `rateLimit: 'write'`) and `tournaments.$id.series.server.ts` (GET, `auth: 'optional'`, readable
+   when the edition page is; **no public cache**: champion names depend on the viewer's blocks, so a shared cached
+   answer would leak a blocked name or hide it from everyone — validation fix; one bounded read of 20 rows).
 4. FR-4 UI: a "Run again" button on a completed tournament the viewer created, opening the create dialog prefilled
    (lazy); a "Series" section (rows on rules, `t-meta` dates) on every edition's page.
 5. FR-5 Notice, refusal code, restriction writer (the series name is member text others read), erasure, export and the
@@ -65,8 +75,8 @@ limits, and tells last week's players it is open. As a player, I want to see who
 
 ## Non-functional requirements
 
-- **Money:** no coins move outside `createTournament`; a test proves "Run again" with an entry fee escrows nothing
-  itself.
+- **Money:** no coins move outside `createTournamentTx`; a test proves "Run again" with an entry fee escrows nothing
+  itself, and the existing create tests still pass unchanged after the extraction.
 - **Dates:** server-rendered dates in the panel are formatted in UTC until mount.
 - **Query shapes:** `seriesId` and `edition` are optional; `placement` is optional; the panel is `take: 20`.
 - **Phones at 390 px:** a series row's champion name truncates before the date.
@@ -74,7 +84,8 @@ limits, and tells last week's players it is open. As a player, I want to see who
 ## Testing requirements
 
 - Main suite `lib/tournaments/__tests__/series.test.ts` (`checkedDb` or `shapeChecked`, `assertJsonSafe`): only the
-  creator runs again; the open-edition refusal under a lock (`lockKey(tx, 'tournament-series:<id>')`); copied settings;
+  creator runs again; the open-edition refusal under a lock (`lockKey(tx, 'tournament-series:<root id>')`, the root being edition 1's
+  tournament id); copied settings;
   no seed pool copied; the notice audience (blocks, bans, self-exclusion with a fee, the host); the panel's champion.
 - Product suite `series.product.test.ts`: next start across a DST change (wall time kept in the host's zone).
 - `lib/account/__tests__/tournament-series-erasure.test.ts`; `migration-safety.test.ts`; the notice and refusal

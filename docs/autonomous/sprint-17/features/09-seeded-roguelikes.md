@@ -27,9 +27,12 @@ a link that gives a friend my exact run, so that "I got to floor 9 on today's se
     (`newRun(seed, pacts, rng)`); `features/signal-forge/engine/rng.ts` and `run.ts` (`newRun({ seed, ascension, mode })`).
     Both have score adapters (`lib/game/adapters.server.ts`, `features/cursed-logic/api/score-adapter.server.ts`).
 - **Decisions:**
-  - **Modifiers** (forced options): Cursed Logic — "No pacts", "Two pacts: Glass and Hunger" (the pact ids from its
-    data), "Iron mind" (its hardest pact set); Signal Forge — "Steady", "Ascension 3", "Ascension 6" (its `mode` and
-    `ascension` options). Labels are translated in the panel (the existing labels in `seeded.ts` are English; the new
+  - **Modifiers** (forced options; the ids are the engines' own, corrected at validation — Cursed Logic has no "Glass",
+    "Hunger" or "Iron mind" pact): Cursed Logic — "No pacts" (`[]`), "Glass Cannon" (`['glassCannon']`), "Every pact"
+    (`['chaosRun', 'glassCannon', 'doubleDown', 'blackout']`, the whole `PACT_IDS` of
+    `features/cursed-logic/engine/score-schema.ts`); Signal Forge — "Steady" (`mode: 'steady'`, ascension 0),
+    "Ascension 3" and "Ascension 6" (`mode: 'steady'`, `ascension` 3 or 6; `MAX_ASCENSION` is 10 in
+    `features/signal-forge/engine/balance.ts`). A test reads the ids from the engines so a renamed pact fails it. Labels are translated in the panel (the existing labels in `seeded.ts` are English; the new
     ones follow the same shape and are listed in the namespace).
   - **The rotation must not change past days.** Appending to `SEEDED_GAME_IDS` changes `index % length` for every day.
     `dailyMutator` keeps the two-game rotation for day keys before a constant `ROTATION_V2_FROM` (the first day after

@@ -281,8 +281,8 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file;
 - **i18n:** plain `t` with literal keys and literal defaults; hand-add keys if `i18n:extract` churns other catalogues.
 - **Client code:** zod stays off hot client routes; reads through React Query, never a `useEffect` fetch; islands use no
   React Query or router; `lib/` never imports `components/`; no import cycles.
-- **`/api/v1`** is changed this sprint by 08 (daily puzzles) and 17 (RMHBox) only, both under the Wave 0 anchors; any
-  other feature that finds it needs `/api/v1` stops and reports. Changes are additive only; run `pnpm sdk:generate`, `pnpm docs:api` (integration
+- **`/api/v1`** is not changed this sprint (the validation pass replaced the two developer-API features); a feature
+  that finds it needs `/api/v1` stops and reports. Changes are additive only; run `pnpm sdk:generate`, `pnpm docs:api` (integration
   also runs `pnpm docs:site`), and remember `NULLABLE` in `scripts/generate-sdk.ts` applies by field name across the
   whole SDK.
 - **Migrations:** every migration has real SQL; a `CREATE INDEX CONCURRENTLY` goes alone in its migration with an
@@ -331,7 +331,7 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file;
   mandatory). Common type errors integration had to fix last sprint: a Prisma filter written
   `as const` becomes readonly and is rejected (`OR`): write `satisfies Prisma.<Model>WhereInput` instead; a test double
   typed `any` is a new lint warning (type it).
-- **The report path is anchored again** (sprint 17: 02, 16, 20, one per wave; each also adds a `REVERSIBLE_REMOVAL_TYPES` entry and its restore branch):
+- **The report path is anchored again** (sprint 17: 02 and 16, one per wave; each also adds a `REVERSIBLE_REMOVAL_TYPES` entry and its restore branch):
   `report-constants.ts` (three lists), `moderation.report.server.ts`, `triage.server.ts`, `my-reports.server.ts`,
   `MyReportsPanel.tsx` and `components/feed/report-kind-label.ts` carry `// s17-NN` lines. Open
   `components/moderation/ReportDialog.tsx` with your entity type; nobody edits it this sprint. A removable type needs
@@ -500,6 +500,8 @@ Modify:
 - `lib/events.server.ts` (`createEvent` game-night kind for USER and COMMUNITY; `canViewPrivateEvent` invitees)
 - `lib/calendar/my-events.server.ts` (invited events)
 - `lib/calendar/feed.server.ts`, `lib/competitive/game-night.server.ts`, `lib/digest/assemble.server.ts`, `lib/schedule/grid.server.ts` (the private rule where they read events)
+- every other reader the spec's FR-4 scan names, only where it does not already apply the rule (`lib/api/v1/events.server.ts` and `app/routes/api/events/$id/ics.ts` already call `canViewEvent`: list them with that evidence, do not edit them)
+- `lib/events.server.ts` `memberEventWhere` (`kind in ['event', 'game-night']`, spec FR-4a)
 - `components/events/EventComposer.tsx`, `EventCard.tsx`, `components/competitive/GameNightBoard.tsx`
 - `lib/account/erasure-registry.ts` (`EventInvite`)
 
@@ -539,7 +541,9 @@ alphabetical, not anchored: add your entry in its sorted place (one feature a wa
 - `lib/events.server.ts` is edited by 10 (w1), 16 (w3) and 14 (w4) in different waves; keep your change to the functions the spec names.
 - An invite needs a mutual follow or a shared community; blocks either way and bans are refused.
 - The 50-invite cap runs under `lockKey(tx, `event-invite:<eventId>`)`; a repeat invite is a no-op (`@@unique([eventId, inviteeId])`).
-- Every reader that returns a private event goes in `PRIVATE_EVENT_READ_PATHS`; 16 builds its takedown registry from it in wave 3.
+- Every reader that returns a private event goes in `PRIVATE_EVENT_READ_PATHS`; 16 builds its takedown registry from it in wave 3. The test **derives** the readers by scanning the source (spec FR-4) and fails on any file in neither `PRIVATE_EVENT_READ_PATHS` nor `PRIVATE_EVENT_EXEMPT`; never hand-maintain the list alone.
+- `memberEventWhere` pins `kind: 'event'` today: without FR-4a a member game night is created and then shown nowhere.
+- The private rule already admits invitees of the event's availability poll; keep that branch.
 - Lobby codes only by host or cohost, only during the game's slot; cleared after.
 - Occurrence times render in UTC until mount.
 

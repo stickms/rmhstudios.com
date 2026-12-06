@@ -56,8 +56,13 @@ code, and have my group play Fact or Friction or Undercover Agent with it.
 
 ## Non-functional requirements
 
-- **Spoilers:** the right answer of a trivia pack is visible to its author only in the editor; the public pack page
-  shows the question count and category, not the questions (a pack played by code is meant to surprise).
+- **Spoilers (validation: tightened to what the code has):** packs have no editor and no category — a pack is created
+  and deleted, and every listing (`listPacks`'s `select` in `lib/party/packs.server.ts`) returns the name, game and
+  `promptCount`, never `prompts`. That stays true for trivia: the only reader of a trivia pack's lines is the hub's
+  `loadPackPrompts` (`server/rmhbox/pack-loader.ts`), and moderators through the existing pack-report preview. The
+  create form's preview shows the author only what they typed. In play, the right answer is never sent to a client
+  before the round's reveal (the handler sends shuffled options and keeps the index server-side), and a test asserts
+  the question broadcast carries no answer field. A test asserts no `PackView` field carries a line.
 - **Direction:** pack lines render with `dir="auto"`; listed in `USER_TEXT_RENDERERS` under the anchor.
 
 ## Testing requirements

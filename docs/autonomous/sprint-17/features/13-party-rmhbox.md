@@ -57,12 +57,24 @@ start playing instead of copying codes.
 3. FR-3 Dream Rift: `registerPartyGame('dream-rift', …)` with `seatWithTicket` for the co-op room.
 4. FR-4 `lib/game-capabilities.ts`: `partyCapable: true` on RMHBox and Dream Rift; the party bar lists them from the
    capabilities (no hard-coded list).
-5. FR-5 Clients: the RMHBox and Dream Rift co-op entry pages accept a party ticket in the URL the party hub sends (the
-   way `features/laundry-sort/ui/LaundryGame.tsx` reads it) and join the room.
+5. FR-5 Clients: the RMHBox and Dream Rift co-op entry pages read the party ticket from **router state**, exactly as
+   `features/laundry-sort/ui/LaundryGame.tsx` does (`useRouterState`, `partyTicket`) — a ticket is a bearer secret and
+   never goes in a URL (`lib/party/events.ts`) — and present it on joining the room.
 
 ## Non-functional requirements
 
 - **Secret handling:** no secret in logs or responses; 503 when `INTERNAL_API_SECRET` is unset (the helper's rule).
+- **Ticket verification across processes (validation):** `verifyPartyTicket` signs with `PARTY_TICKET_SECRET`, else
+  `INTERNAL_API_SECRET`, else `BETTER_AUTH_SECRET`, else a **random per-process key**. With the random fallback a ticket
+  minted by the socket server can never verify in the RMHBox process. `party-contract.ts` gains an exported
+  `ticketSecretConfigured()`; the RMHBox registration refuses to queue (the hub's "could not start" error, logged once)
+  when it is false, and a test covers it. Production sets `BETTER_AUTH_SECRET` in the shared `env_file`, so both
+  processes agree. A ticket is single-use per process: the RMHBox process keeps its own used-ticket set (bounded, pruned
+  at expiry), and a test replays a ticket and is refused.
+- **No open endpoint:** the internal routes answer only with the secret header; requests without it are refused before
+  the body is read; they are not proxied by Apache: `deploy/apache/rmhstudios.conf` publishes only `/rmhbox-ws/health` and
+  `/rmhbox-ws/` (lines 285–294 at validation), so the routes must stay at `/internal/…` and never under `/rmhbox-ws/`;
+  a test asserts the path prefix.
 - **Timeouts:** the socket hub never waits more than 5 s on RMHBox.
 - **Rate limits:** the internal endpoints are not public (bound to the internal network as `/health` is not; reject
   requests without the header before parsing bodies).
@@ -70,8 +82,8 @@ start playing instead of copying codes.
 ## Testing requirements
 
 - Main suite `server/rmhbox/__tests__/internal-party.test.ts`: 401 without the secret, 503 unset, a private lobby with
-  the leader as host and reserved seats, a ticket for another lobby refused, reap idempotent and never removing a lobby
-  with a player.
+  the leader as host and reserved seats, a ticket for another lobby refused, a replayed ticket refused, reap idempotent
+  and never removing a lobby with a player, a banned member's seat refused.
 - Main suite `server/socket-server/handlers/__tests__/rmhbox-party.test.ts`: the HTTP call (faked) and the timeout path.
 - Main suite for Dream Rift's registration (two members seated).
 - `lib/__tests__/game-capabilities.test.ts`.

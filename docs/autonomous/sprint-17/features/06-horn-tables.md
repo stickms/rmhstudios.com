@@ -34,12 +34,14 @@ the friends I play most, so that a regular game night has a history.
   - **Names shown:** members by their current name (batched), "Deleted user" after erasure, "A player" for blocks either
     way and bans, the snapshot for guests and bots (marked "Guest"/"Bot").
   - **People you play:** members only, at least 2 shared tables, top 20, with tables together, the viewer's better
-    finishes, worse finishes and ties, and the last date; board-hidden members (`leaderboardHiddenUserIds()`) are not
-    listed (a record against a named person is a ranking).
+    finishes, worse finishes and ties, and the last date; board-hidden members (`leaderboardHiddenUserIds()`), members
+    blocked in either direction and banned members are not listed at all (a record against a named person is a
+    ranking; validation added blocks and bans, which the first draft only renamed in the table view).
   - **No account id leaves the server:** a person row carries a seat id as `key`; opening it filters "Your tables" by
     that key after checking the viewer sat at that seat's table.
   - **Retention:** none this sprint (rows are small); recorded as a follow-up.
-  - **Erasure:** seats are de-identified (`userId` null, name snapshot "Deleted user"); tables stay for the other players.
+  - **Erasure:** seats are de-identified (`userId` null, name snapshot "Deleted user"); tables stay for the other players,
+    and a table left with no member seat is deleted.
     **Export:** the member's seats with their tables' dates and placings.
 
 ## Functional requirements
@@ -62,6 +64,12 @@ the friends I play most, so that a regular game night has a history.
 - **Raw SQL names:** `gabriels_horn_table_seat`, `"tableId"`, `"userId"`, `"place"`; `COUNT(*)` converted with
   `Number()`; a test asserts the SQL.
 - **Hub safety:** `recordTable` runs after results are broadcast and never throws into the game loop.
+- **Bounded recording (validation):** one write per finished table, at most the table's seat count (the game's own
+  maximum; a call with more seats is refused and logged), one `$transaction` with a 5 s timeout, never retried in a
+  loop; the hub never reads these tables. Reads are keyset-paged (20) and `listPeople` is one aggregate with `LIMIT 20`.
+  A table is recorded only when at least one seat is a signed-in member; a member's seats are de-identified at erasure
+  and a table whose last member seat is de-identified is deleted with its seats (nothing identifiable is left of a
+  guest-and-bot remainder).
 - **Island:** `api()` from handlers, no React Query.
 
 ## Testing requirements

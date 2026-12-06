@@ -4,8 +4,8 @@ Surface: RMHBox (`/rmhbox`), a new minigame in the lobby's game list, its match 
 Namespace `cursor-curling`. App tier (L8).
 
 **Who, how often, what before:** the groups who play RMHBox together every week get a physics minigame they can play
-with a mouse or a thumb; before, the 15 minigames were all word, drawing and trivia rounds, and Cursor Curling was a
-commented-out stub in the registry.
+with a mouse or a thumb; before, the 13 live minigames were word, drawing, trivia and two memory/typing rounds
+(Sequence Sam, Human Keyboard) with no physics at all, and Cursor Curling was a commented-out stub in the registry.
 
 ## User story
 
@@ -34,6 +34,13 @@ another prompt.
 - **Decisions:**
   - **Turn order:** players throw in seat order, one stone per player per end, three ends (two ends with seven or more
     players, so a round stays under three minutes). The order is reversed each end so nobody always throws last.
+  - **Deliberate departures from `minigames-3.md` §3 (validation):** the spec's separate 3 s aim and 2 s oscillating
+    power phases become one aim phase (drag-back sets both, 10–20 s by setting), because an oscillating meter is an idle
+    animation (R5 applies inside the app tier's chrome-free rink too, and it is hard on touch); the spec's random throw
+    order becomes seat order reversed each end (fair and testable); position broadcasts are 15 Hz instead of 30 Hz
+    (the client interpolates); the angle is clamped to ±30° (±π/6 in radians, the unit the spec's schema uses) because
+    wider throws only hit the side walls of a 400 px rink. Everything else (rink, rings, friction, restitution, sweep
+    window and threshold, scoring, events, hidden aim) is the spec's.
   - **The server is authoritative.** The client sends only `{ angle, power }` (angle −30°…30° from straight up, power
     0–1) and sweep strokes; the server runs the fixed-step simulation in `lib/rmhbox/cursor-curling/physics.ts` (pure,
     shared with the client for the preview line only) and broadcasts stone positions at 15 Hz during motion and a final
@@ -53,7 +60,8 @@ another prompt.
 
 ## Functional requirements
 
-1. FR-1 `lib/rmhbox/cursor-curling/` (new): `physics.ts` (pure fixed-step simulation, collisions, walls), `rules.ts`
+1. FR-1 `lib/rmhbox/cursor-curling/` (new): `physics.ts` (pure fixed-step simulation, collisions, walls, and the
+   interpolation helper the client uses), `rules.ts`
    (turn order, scoring, awards), `settings.ts` (`CURSOR_CURLING_SETTINGS`: ends 2–3, aim time 10–20 s),
    `schemas.ts` (zod for `THROW_STONE`, `SWEEP`).
 2. FR-2 `server/rmhbox/minigames/cursor-curling/{handler,index,types}.ts` (new): phases instructions → aim → slide →
@@ -72,6 +80,11 @@ another prompt.
 - **Determinism:** the physics is pure and tick-based; a test replays a throw and gets the same final position.
 - **App tier (L8)** inside RMHBox's own theme; the rink is SVG, not a canvas, so nothing renders at rest (the hub sends
   nothing between throws).
+- **Nothing runs at rest (R5, validation):** the server's simulation interval exists only while a stone moves and is
+  cleared on settle, on a phase timeout and on lobby teardown (a test asserts no timer is left after `cleanup()`); the
+  client's interpolation `requestAnimationFrame` runs only between a `CU_STONE_LAUNCHED` and the last stone's
+  `CU_STONE_STOPPED` and is cancelled on unmount; aiming redraws on pointer input only. A handler test and a component
+  test (`react-dom/server` plus the pure interpolation function) hold both.
 - **Accessibility:** the rink has an `aria-label`; each end's result is announced in a polite live region; aim and power
   have visible text values.
 

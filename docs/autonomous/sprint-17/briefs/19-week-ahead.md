@@ -16,9 +16,9 @@ feature completely — UI, server, persistence and tests as specified — commit
 
 ## Who else is working
 
-Built at the same time in other worktrees (do not edit their files; if you find you need to, stop and report it): 17 RMHBox in the developer API (`api-rmhbox`).
+Built at the same time in other worktrees (do not edit their files; if you find you need to, stop and report it): 17 Streaks with friends on the daily desk (`desk-streaks`).
 
-Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file) and 10 `game-nights`, 01 `cursor-curling`, 03 `chart-boards`, 02 `party-journal`, 04 `nonogram`, 11 `tube-weekly`, 16 `event-reports`, 09 `seeded-roguelikes`, 13 `party-rmhbox`, 14 `party-sessions`, 07 `desk-week`, 05 `tournament-series`, 20 `s15-gaps`, 15 `trivia-packs`, 08 `api-desk`, 06 `horn-tables`, 18 `arcade-friends`, 12 `recap-apps` (see `plan.md` §Waves).
+Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file) and 10 `game-nights`, 01 `cursor-curling`, 03 `chart-boards`, 02 `party-journal`, 04 `nonogram`, 11 `tube-weekly`, 16 `event-reports`, 09 `seeded-roguelikes`, 13 `party-rmhbox`, 14 `party-sessions`, 07 `desk-week`, 05 `tournament-series`, 20 `study-circles`, 15 `trivia-packs`, 08 `series-standings`, 06 `horn-tables`, 18 `arcade-friends`, 12 `tube-series` (see `plan.md` §Waves).
 
 ## Read first (in this order)
 
@@ -281,8 +281,8 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
 - **i18n:** plain `t` with literal keys and literal defaults; hand-add keys if `i18n:extract` churns other catalogues.
 - **Client code:** zod stays off hot client routes; reads through React Query, never a `useEffect` fetch; islands use no
   React Query or router; `lib/` never imports `components/`; no import cycles.
-- **`/api/v1`** is changed this sprint by 08 (daily puzzles) and 17 (RMHBox) only, both under the Wave 0 anchors; any
-  other feature that finds it needs `/api/v1` stops and reports. Changes are additive only; run `pnpm sdk:generate`, `pnpm docs:api` (integration
+- **`/api/v1`** is not changed this sprint (the validation pass replaced the two developer-API features); a feature
+  that finds it needs `/api/v1` stops and reports. Changes are additive only; run `pnpm sdk:generate`, `pnpm docs:api` (integration
   also runs `pnpm docs:site`), and remember `NULLABLE` in `scripts/generate-sdk.ts` applies by field name across the
   whole SDK.
 - **Migrations:** every migration has real SQL; a `CREATE INDEX CONCURRENTLY` goes alone in its migration with an
@@ -331,7 +331,7 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
   mandatory). Common type errors integration had to fix last sprint: a Prisma filter written
   `as const` becomes readonly and is rejected (`OR`): write `satisfies Prisma.<Model>WhereInput` instead; a test double
   typed `any` is a new lint warning (type it).
-- **The report path is anchored again** (sprint 17: 02, 16, 20, one per wave; each also adds a `REVERSIBLE_REMOVAL_TYPES` entry and its restore branch):
+- **The report path is anchored again** (sprint 17: 02 and 16, one per wave; each also adds a `REVERSIBLE_REMOVAL_TYPES` entry and its restore branch):
   `report-constants.ts` (three lists), `moderation.report.server.ts`, `triage.server.ts`, `my-reports.server.ts`,
   `MyReportsPanel.tsx` and `components/feed/report-kind-label.ts` carry `// s17-NN` lines. Open
   `components/moderation/ReportDialog.tsx` with your entity type; nobody edits it this sprint. A removable type needs
@@ -531,7 +531,7 @@ alphabetical, not anchored: add your entry in its sorted place (one feature a wa
 - Read events through the calendar reader so cancellations, takedowns (16) and the private rule (10) apply.
 - The claim is a compare-and-set on `weekAheadSentKey`; the notice is created only after it.
 - Candidate reads are batched (500) with `// bounded:` notes; at most 5,000 members a run.
-- Monday 08:00–09:59 in `NotificationPreference.tz` (UTC when unset).
+- Monday 08:00–09:59 in `NotificationPreference.tz`, else `ProfilePlus.timezone`, else `America/New_York` (spec). Recurring event series started long ago still have occurrences this week: the candidate read includes live recurring series (spec).
 - Agenda times render in UTC until mount.
 
 ## Tests to write

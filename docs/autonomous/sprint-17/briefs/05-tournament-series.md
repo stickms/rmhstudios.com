@@ -281,8 +281,8 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
 - **i18n:** plain `t` with literal keys and literal defaults; hand-add keys if `i18n:extract` churns other catalogues.
 - **Client code:** zod stays off hot client routes; reads through React Query, never a `useEffect` fetch; islands use no
   React Query or router; `lib/` never imports `components/`; no import cycles.
-- **`/api/v1`** is changed this sprint by 08 (daily puzzles) and 17 (RMHBox) only, both under the Wave 0 anchors; any
-  other feature that finds it needs `/api/v1` stops and reports. Changes are additive only; run `pnpm sdk:generate`, `pnpm docs:api` (integration
+- **`/api/v1`** is not changed this sprint (the validation pass replaced the two developer-API features); a feature
+  that finds it needs `/api/v1` stops and reports. Changes are additive only; run `pnpm sdk:generate`, `pnpm docs:api` (integration
   also runs `pnpm docs:site`), and remember `NULLABLE` in `scripts/generate-sdk.ts` applies by field name across the
   whole SDK.
 - **Migrations:** every migration has real SQL; a `CREATE INDEX CONCURRENTLY` goes alone in its migration with an
@@ -331,7 +331,7 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
   mandatory). Common type errors integration had to fix last sprint: a Prisma filter written
   `as const` becomes readonly and is rejected (`OR`): write `satisfies Prisma.<Model>WhereInput` instead; a test double
   typed `any` is a new lint warning (type it).
-- **The report path is anchored again** (sprint 17: 02, 16, 20, one per wave; each also adds a `REVERSIBLE_REMOVAL_TYPES` entry and its restore branch):
+- **The report path is anchored again** (sprint 17: 02 and 16, one per wave; each also adds a `REVERSIBLE_REMOVAL_TYPES` entry and its restore branch):
   `report-constants.ts` (three lists), `moderation.report.server.ts`, `triage.server.ts`, `my-reports.server.ts`,
   `MyReportsPanel.tsx` and `components/feed/report-kind-label.ts` carry `// s17-NN` lines. Open
   `components/moderation/ReportDialog.tsx` with your entity type; nobody edits it this sprint. A removable type needs
@@ -395,7 +395,7 @@ Merged before your wave: Wave 0 (namespaces, anchors, the sprint 17 export file)
   `flock -o /home/user/wt/.s17-build.lock sh -c 'pnpm build:frontend && pnpm -s exec tsx scripts/check-bundle-budget.ts'`. Sprint 14's 17 re-exported an inline type from a server
   module and broke the build in a way no test saw (`export { …, type X }` became `export const type X` in the client
   stub); `lib/__tests__/server-stub-exports.test.ts` now holds that one case, the build holds the rest. Then delete the
-  build output it leaves (`git status` must be clean). Yours adds `lib/tournaments/series.server.ts` and two registered modules; run the build.
+  build output it leaves (`git status` must be clean). Yours adds `lib/tournaments/series.server.ts`, two registered modules and the `createTournamentTx` export; run the build.
 - **Cross-feature gates broke at sprint 14's integration; run them yourself.** `lib/__tests__/style-tiers.test.ts`
   fails a site page that imports from a folder `app/site-tier.css` excludes whole (sprint 14's fix made
   `components/steam/`, `components/daily-puzzles/` and `lib/daily-puzzles/` per-file; make any new exclusion per-file the
@@ -497,6 +497,7 @@ Modify:
 - `prisma/schema/competitive.prisma` (`TournamentSeries`, `Tournament.seriesId`, `edition`, the relation, `@@index([seriesId, edition])`)
 - `app/routes/_site/tournaments.$id.tsx` (the button and the panel)
 - `components/tournaments/CreateTournamentDialog.tsx` (accept prefilled values)
+- `lib/tournaments/tournament.server.ts` (extract `createTournamentTx`; `createTournament` unchanged in behaviour)
 - `lib/account/erasure-registry.ts` (alphabetical)
 
 Migrations (names exact; `plan.md` §Migration timestamps):
@@ -534,8 +535,10 @@ alphabetical, not anchored: add your entry in its sorted place (one feature a wa
 
 ## Gotchas
 
-- No coins move outside `createTournament`; a seed pool is never copied.
-- The open-edition check runs under `lockKey(tx, `tournament-series:<seriesId>`)`.
+- `createTournament` takes no `visibility`, `minPlayers`, `swissRounds` or `rakeBps`; copy only its inputs. Extract its transaction body into `createTournamentTx(tx, opts)` (same file, exported) so `runAgain` can hold the series lock, check for an open edition and create in **one** transaction; `createTournament` keeps its signature and behaviour.
+
+- No coins move outside `createTournamentTx`; a seed pool is never copied.
+- The open-edition check runs under `lockKey(tx, `tournament-series:<root id>`)`, where the root is edition 1's tournament id (stable before and after the series row exists, so two first presses on the same cup also serialise).
 - The notice is sent after the transaction; self-excluded members are skipped only when the entry fee is above 0.
 - Dates in the panel are formatted in UTC until mount.
 - `seriesId`, `edition`, `placement` are optional columns.
