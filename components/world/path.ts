@@ -3,12 +3,15 @@
  * scrolling from the other cardinal directions and even diagonally, randomize it as you scroll so no two experiences
  * are the same, ensure that it remains fully smoothly"). Pure numbers, shared by the engine and its tests.
  *
- * The page is laid on the flat sheet along a path before the sheet is bent. Its plane is the page's own: `x` across
- * (right is positive) and `r` down (down is positive), in page pixels. The path starts straight down, the page as it
- * is, and after `start` turns into stretches, each heading one of the eight directions on screen (the cardinals and
- * the diagonals), a few posts long, through eased turns. Scroll moves along it one pixel of arc per pixel scrolled, at
- * a constant speed: its tangent always has length 1, and page rows are arcs along it one for one. The engine lays
- * each piece of the page whole about its middle row, turned to the heading there, and turns the camera with the path.
+ * The path is a line on the flat sheet before it bends. Its plane is the page's own: `x` across (right is positive)
+ * and `r` down (down is positive), in page pixels. It starts straight down, the page as it is, and after `start` turns
+ * into stretches, each heading one of the eight directions on screen (the cardinals and the diagonals), a few
+ * viewports long, through eased turns. Its tangent always has length 1, so the camera, which travels along it one
+ * pixel of arc per pixel scrolled, moves at a constant speed.
+ *
+ * The page's tiles are laid along it by `makeWalk` and never turned: each stays upright, as the page drew it, and only
+ * its place follows the path, spaced by its own footprint in the direction of travel, so a stretch down the page stacks
+ * posts, one across it lays them side by side and a diagonal one makes a staircase, and no two tiles ever overlap.
  *
  * A path is drawn from its seed alone (`mulberry`), lazily as the reader goes, so the same seed always lays the same
  * path, and a different seed per visit makes every visit its own.
@@ -40,6 +43,8 @@ export const STRETCH_MAX = 2.2;
 export const RADIUS_MIN = 1.25;
 /** How much farther apart than its arc two points must be before they count as different parts of the path. */
 export const APART = 4;
+/** The fixed gap between two tiles laid along the path, in px (each tile's slab is inset a little more inside it). */
+export const GAP = 24;
 
 export interface PathOptions {
   seed: number;
@@ -74,8 +79,15 @@ export interface PathPoint {
 export interface Path {
   /** The point at arc `a`, extending the path as far as it needs. Before `start` the path is the page: (0, a). */
   at(a: number, out?: PathPoint): PathPoint;
-  /** The ribbon's half width at arc `a`. */
+  /** The ribbon's half width at arc `a`: the half side of the square a tile laid there may cover. */
   widthAt(a: number): number;
+  /** Where the straight start ends and the first turn begins, in arc px. */
+  readonly turnsAt: number;
+  /**
+   * How far the arcs `a0` to `a1` are from any arc where the path does not head straight down the page (heading 0), up
+   * to `cap`: 0 where some of them turn or head elsewhere.
+   */
+  calm(a0: number, a1: number, cap: number): number;
   /** The stretches drawn so far, from the first turn. */
   readonly stretches: readonly Stretch[];
   /** Draw the path on to arc `a`. */
@@ -113,13 +125,16 @@ export function makePath(o: PathOptions): Path {
   // The straight start, from a little above the page's top.
   // (A path that never turns, `start` past any page, has nothing to keep clear of.)
   if (o.start < 1e7) for (let a = Math.min(0, o.start) - o.startBand; a <= o.start; a += STEP * 4) mark(0, a, a);
-  /** How far point (x, r) at arc `a`, `w` wide, clears every earlier part of the path: negative where they overlap. */
+  /**
+   * How far point (x, r) at arc `a` clears every earlier part of the path: negative where they overlap. Each point holds
+   * the square, `w` each side (`widthAt`), that any tile laid there may cover, since tiles are never turned.
+   */
   const clearance = (x: number, r: number, a: number, w: number, extra: readonly number[] = []) => {
     let worst = Infinity;
     const far = APART * Math.max(o.band, o.startBand);
     for (let k = 0; k < extra.length; k += 3) {
       if (a - extra[k + 2] < far) continue;
-      worst = Math.min(worst, Math.hypot(extra[k] - x, extra[k + 1] - r) - w - widthAt(extra[k + 2]));
+      worst = Math.min(worst, Math.max(Math.abs(extra[k] - x), Math.abs(extra[k + 1] - r)) - w - widthAt(extra[k + 2]));
     }
     const cx = Math.floor(x / cell);
     const cr = Math.floor(r / cell);
@@ -130,7 +145,7 @@ export function makePath(o: PathOptions): Path {
         for (let k = 0; k < list.length; k += 3) {
           const b = list[k + 2];
           if (a - b < far) continue;
-          worst = Math.min(worst, Math.hypot(list[k] - x, list[k + 1] - r) - w - widthAt(b));
+          worst = Math.min(worst, Math.max(Math.abs(list[k] - x), Math.abs(list[k + 1] - r)) - w - widthAt(b));
         }
       }
     }
@@ -224,8 +239,10 @@ export function makePath(o: PathOptions): Path {
   };
 
   // The straight start runs on one stretch's straight part past `start` before the first turn.
+  const firstN = Math.round((o.view * STRETCH_MIN) / STEP);
+  const turnsAt = o.start + firstN * STEP;
   {
-    const n = Math.round((o.view * STRETCH_MIN) / STEP);
+    const n = firstN;
     for (let i = 1; i <= n; i++) {
       xs.push(0);
       rs.push(o.start + i * STEP);
@@ -257,7 +274,22 @@ export function makePath(o: PathOptions): Path {
     out.tr = Math.cos(out.heading);
     return out;
   };
-  return { at, widthAt, stretches, ensure };
+  const down = (h: number) => Math.abs(h - 2 * Math.PI * Math.round(h / (2 * Math.PI))) < 1e-9;
+  const calm = (a0: number, a1: number, cap: number) => {
+    if (a1 <= turnsAt) return Math.min(cap, turnsAt - a1);
+    ensure(a1 + cap);
+    // The run of arcs heading down that holds [a0, a1], if any: the straight start, or a stretch's straight part.
+    for (let i = 0; i < stretches.length; i++) {
+      const s = stretches[i];
+      const z0 = s.a0 + Math.ceil(s.turn / STEP) * STEP;
+      const z1 = s.a0 + s.length;
+      if (a1 < s.a0) break;
+      if (!down(s.to) || a0 < z0 || a1 > z1) continue;
+      return Math.min(cap, a0 - z0, i + 1 < stretches.length ? z1 - a1 : cap);
+    }
+    return 0;
+  };
+  return { at, widthAt, stretches, ensure, turnsAt, calm };
 }
 
 /**
@@ -266,4 +298,206 @@ export function makePath(o: PathOptions): Path {
  */
 export function turnLength(from: number, to: number, band: number): number {
   return Math.max(STEP, 1.875 * Math.abs(to - from) * RADIUS_MIN * band);
+}
+
+/** A tile: one piece of the page laid whole, its rectangle on the page (`x` from the column's middle, rows down it). */
+export interface Tile {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+/** A tile laid along the path: the arc it sits at, and how far it moved from the page (its place is the page's plus `dx`, `dr`). */
+export interface Laid extends Tile {
+  arc: number;
+  dx: number;
+  dr: number;
+  /** Where the page has it: on the straight start, before the first turn. */
+  still: boolean;
+}
+
+export interface Walk {
+  /** The tiles, in the page's order, laid so far. */
+  readonly tiles: readonly Laid[];
+  /**
+   * Add the page's blocks as rectangles: blocks whose rows overlap are one tile, laid whole; the tiles from the first
+   * one these touch are laid again, in order.
+   */
+  add(rects: readonly Tile[]): void;
+  /** The tile holding page row `row` (its first or last row included), if any. */
+  holding(row: number): Laid | null;
+  /** The arc a page row comes to on the path, through the tiles' middles; and the page row at an arc. */
+  arcOf(row: number): number;
+  rowAt(arc: number): number;
+  /** Whether any tile lies within `pad` of point (x, r) on the plane. */
+  near(x: number, r: number, pad: number): boolean;
+}
+
+/** How far a tile's rectangle reaches from its middle along the unit direction (tx, tr): its support distance. */
+export const reach = (t: Tile, tx: number, tr: number) => ((t.x1 - t.x0) / 2) * Math.abs(tx) + ((t.y1 - t.y0) / 2) * Math.abs(tr);
+
+/**
+ * Lays the page's tiles along `path`, never turned. Until the first turn a tile is where the page has it, so the
+ * straight start is the page itself. After it, each tile goes on from the last by both tiles' reach in the direction
+ * of travel there plus `gap` (`reach`): stacked down a stretch heading down the page, side by side across it, a
+ * staircase on a diagonal. Then it moves on along the path, 8px at a time, until its rectangle clears every tile laid
+ * before it by `gap`, so in a turn no tile ever overlaps another.
+ */
+export function makeWalk(path: Path, gap = GAP): Walk {
+  const tiles: Laid[] = [];
+  const CELL = 1024;
+  const grid = new Map<string, Laid[]>();
+  const box = (t: Laid, pad: number, fn: (k: string) => void) => {
+    const i0 = Math.floor((t.x0 + t.dx - pad) / CELL);
+    const i1 = Math.floor((t.x1 + t.dx + pad) / CELL);
+    const j0 = Math.floor((t.y0 + t.dr - pad) / CELL);
+    const j1 = Math.floor((t.y1 + t.dr + pad) / CELL);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) fn(`${i},${j}`);
+  };
+  const mark = (t: Laid) =>
+    box(t, 0, (k) => {
+      const list = grid.get(k);
+      if (list) list.push(t);
+      else grid.set(k, [t]);
+    });
+  /** Whether `t`, laid as it is, keeps `gap` from every tile laid before it. */
+  const clear = (t: Laid) => {
+    let ok = true;
+    box(t, gap, (k) => {
+      if (!ok) return;
+      for (const o of grid.get(k) ?? []) {
+        if (o === t) continue;
+        const sx = t.x0 + t.dx < o.x1 + o.dx + gap - 1e-6 && t.x1 + t.dx > o.x0 + o.dx - gap + 1e-6;
+        const sr = t.y0 + t.dr < o.y1 + o.dr + gap - 1e-6 && t.y1 + t.dr > o.y0 + o.dr - gap + 1e-6;
+        if (sx && sr) {
+          ok = false;
+          return;
+        }
+      }
+    });
+    return ok;
+  };
+  const pt: PathPoint = { x: 0, r: 0, heading: 0, tx: 0, tr: 1 };
+  const lay = (i: number) => {
+    const t = tiles[i];
+    const prev = tiles[i - 1];
+    const cy = (t.y0 + t.y1) / 2;
+    if ((!prev || prev.still) && t.y1 <= path.turnsAt) {
+      t.arc = cy;
+      t.dx = t.dr = 0;
+      t.still = true;
+      mark(t);
+      return;
+    }
+    t.still = false;
+    path.at(prev.arc, pt);
+    let a = prev.arc + reach(prev, pt.tx, pt.tr) + reach(t, pt.tx, pt.tr) + gap;
+    path.at(a, pt);
+    a = Math.max(a, prev.arc + reach(prev, pt.tx, pt.tr) + reach(t, pt.tx, pt.tr) + gap);
+    // On along the path until it clears what is laid (bounded, though the path keeps its stretches apart).
+    for (let k = 0; k < 4096; k++) {
+      path.at(a, pt);
+      t.dx = pt.x;
+      t.dr = pt.r - cy;
+      if (clear(t)) break;
+      a += 8;
+    }
+    t.arc = a;
+    mark(t);
+  };
+  const add = (rects: readonly Tile[]) => {
+    let from = Infinity;
+    for (const r of [...rects].sort((p, q) => p.y0 - q.y0)) {
+      if (!(r.y1 > r.y0)) continue;
+      // The tiles it overlaps, [i, j): tiles are disjoint and in the page's order.
+      let i = tiles.length;
+      while (i > 0 && tiles[i - 1].y1 > r.y0) i--;
+      let j = i;
+      while (j < tiles.length && tiles[j].y0 < r.y1) j++;
+      const t: Laid = { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, arc: 0, dx: 0, dr: 0, still: true };
+      for (let k = i; k < j; k++) {
+        t.x0 = Math.min(t.x0, tiles[k].x0);
+        t.x1 = Math.max(t.x1, tiles[k].x1);
+        t.y0 = Math.min(t.y0, tiles[k].y0);
+        t.y1 = Math.max(t.y1, tiles[k].y1);
+      }
+      tiles.splice(i, j - i, t);
+      from = Math.min(from, i);
+    }
+    if (from === Infinity) return;
+    grid.clear();
+    for (let i = 0; i < from; i++) mark(tiles[i]);
+    for (let i = from; i < tiles.length; i++) lay(i);
+  };
+  /** The last tile whose first row is at or before `row`, or -1. */
+  const before = (row: number) => {
+    let lo = 0;
+    let hi = tiles.length - 1;
+    let found = -1;
+    while (lo <= hi) {
+      const m = (lo + hi) >> 1;
+      if (tiles[m].y0 <= row) {
+        found = m;
+        lo = m + 1;
+      } else hi = m - 1;
+    }
+    return found;
+  };
+  const holding = (row: number) => {
+    const i = before(row);
+    // A row on the line between two tiles that touch belongs to the first.
+    if (i > 0 && tiles[i - 1].y1 >= row) return tiles[i - 1];
+    if (i >= 0 && tiles[i].y1 >= row) return tiles[i];
+    return null;
+  };
+  const mid = (t: Tile) => (t.y0 + t.y1) / 2;
+  /** Through the tiles' middles, (page row, arc): one for one before the first and after the last. */
+  const arcOf = (row: number) => {
+    const n = tiles.length;
+    if (!n) return row;
+    if (row <= mid(tiles[0])) return tiles[0].arc + row - mid(tiles[0]);
+    if (row >= mid(tiles[n - 1])) return tiles[n - 1].arc + row - mid(tiles[n - 1]);
+    let lo = 0;
+    let hi = n - 1;
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1;
+      if (mid(tiles[m]) <= row) lo = m;
+      else hi = m;
+    }
+    const a = tiles[lo];
+    const b = tiles[hi];
+    return a.arc + ((row - mid(a)) / (mid(b) - mid(a))) * (b.arc - a.arc);
+  };
+  const rowAt = (arc: number) => {
+    const n = tiles.length;
+    if (!n) return arc;
+    if (arc <= tiles[0].arc) return mid(tiles[0]) + arc - tiles[0].arc;
+    if (arc >= tiles[n - 1].arc) return mid(tiles[n - 1]) + arc - tiles[n - 1].arc;
+    let lo = 0;
+    let hi = n - 1;
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1;
+      if (tiles[m].arc <= arc) lo = m;
+      else hi = m;
+    }
+    const a = tiles[lo];
+    const b = tiles[hi];
+    return mid(a) + ((arc - a.arc) / (b.arc - a.arc)) * (mid(b) - mid(a));
+  };
+  const near = (x: number, r: number, pad: number) => {
+    const i0 = Math.floor((x - pad) / CELL);
+    const i1 = Math.floor((x + pad) / CELL);
+    const j0 = Math.floor((r - pad) / CELL);
+    const j1 = Math.floor((r + pad) / CELL);
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) {
+        for (const o of grid.get(`${i},${j}`) ?? []) {
+          if (x > o.x0 + o.dx - pad && x < o.x1 + o.dx + pad && r > o.y0 + o.dr - pad && r < o.y1 + o.dr + pad) return true;
+        }
+      }
+    }
+    return false;
+  };
+  return { tiles, add, holding, arcOf, rowAt, near };
 }

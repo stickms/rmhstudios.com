@@ -138,35 +138,52 @@ and the shortcuts help, which lists the registry).
 
 The owner: "i dont want thr scrolling to only go down, after a while start scrolling from the other cardinal directions
 and even diagonally, randomize it as you scroll so no two experiences are the same, ensure that it remains fully
-smoothly". The page is laid on the flat sheet along a path before the sheet bends (`components/world/path.ts`):
+smoothly". Readability comes first: posts never turn and never overlap. The page's tiles are laid on the flat sheet
+along a path before it bends (`components/world/path.ts`):
 
 - **A straight start.** From where the world takes the page over, the path runs straight down the page through the
   bend and on for a viewport and a half past it (`start` is the take row plus `BEND_RANGE` plus half a viewport, and
-  the first stretch runs one viewport straight), so the handoff, its first frame and scrolling back to flat are those
-  of the straight page. Each takeover draws the path afresh from there.
+  the first stretch runs one viewport straight, to `turnsAt`), and every tile before the first turn is where the page
+  has it. The handoff, its first frame and scrolling back to flat are those of the straight page. Each takeover draws
+  the path afresh from there.
 - **Headings.** Then each stretch turns to one of the eight directions on screen, the cardinals and the diagonals,
-  at most 135 degrees from the last (`MAX_TURN`), never the same again. Posts arrive from the side, the top or a
-  corner while the reader just scrolls down. The draw leans away from where the path has been (the centre of
-  everything laid so far), so it rarely corners itself.
+  at most 135 degrees from the last (`MAX_TURN`), never the same again. The draw leans away from where the path has
+  been (the centre of everything laid so far), so it rarely corners itself.
 - **Stretch lengths.** Each stretch's straight part is 1 to 2.2 viewport heights of arc (`STRETCH_MIN`,
   `STRETCH_MAX`), shorter (0.6) where only that fits and longer (3 or 4.5) to leave a corner. Counted in viewport
   heights, so a portrait phone's stretches are as many screens long as a desktop's.
 - **Turns are curves.** A turn's heading follows smootherstep, so curvature eases in from 0 and back out to 0, no
-  tighter anywhere than 1.25 of the ribbon's half width (`RADIUS_MIN`, `turnLength`), so tiles fan round it without
-  touching. The tangent always has length 1: page rows are arcs along the path, one for one, so one pixel scrolled is
-  one pixel along it at a constant speed through every turn.
+  tighter anywhere than 1.25 of the ribbon's half width (`RADIUS_MIN`, `turnLength`). The tangent always has length
+  1, so the camera, which travels one pixel of arc per pixel scrolled, moves at a constant speed through every turn.
+- **Tiles never turn.** A tile is the page's blocks whose rows overlap, laid whole (`makeWalk`): it keeps the page's
+  own upright, its text level, whatever the path does, and only its place follows the path. Each goes on from the last
+  by both tiles' reach in the direction of travel (the support distance of the rectangle along the heading, `reach`)
+  plus a 24px gap (`GAP`): a stretch down or up the page stacks posts, one across it lays them side by side, a
+  diagonal one makes a staircase. Then it moves on along the path 8px at a time until its rectangle clears every tile
+  laid before it by the gap, so in a turn no tile ever overlaps another. Scroll moves the camera along the arc, so a
+  page row comes to the arc through the tiles' middles (`arcOf`, `rowAt`); load-more, trim and the flat page's place
+  on closing are in page rows.
 - **Never over itself.** The sheet is a ribbon along the path (`widthAt`: the window's width along the straight
-  start, narrowing over a viewport to three quarters of the column). A new stretch must clear every earlier part of the
-  ribbon by both widths, and leave two more short stretches somewhere to go (`viable`); headings that would collide are
-  not drawn. Checked across 200 stretches for 50 seeds.
-- **The camera turns with it, and the post being read stays upright.** The page lies along the path like a road:
-  each piece (a tile with its walls and shadow, a heading's letters) is laid whole about its middle row, turned to
-  the path's heading there. The camera stands over the path at its row and turns with it, its yaw the path's heading
-  averaged over 0.4 windows either side of the posts being read, which sit ahead of the window's middle at `READ_AT`
-  (`YAW_SPAN`, `readAhead`): a smooth look ahead with no time lag, so the posts being read are upright, at the same distance and as legible as on a straight page, and posts coming
-  round a turn arrive from the side, the top or a corner. The floor's grid turns with it. Rulers, labels and plots
-  belong to the straight start and fade once the path turns. A close (Back) from a winding part straightens the page
-  round the camera's row as the bend comes undone (`wf`), so its last frame is the flat page there.
+  start, narrowing over a viewport to three quarters of the column). Each point of the path holds the square any tile
+  laid there may cover, and a new stretch must clear every earlier one and leave two more short stretches somewhere to
+  go (`viable`); headings that would collide are not drawn. Checked across 200 stretches for 50 seeds, and the tiles
+  laid along them, tall picture posts included, never overlap.
+- **The camera keeps the page's north up.** The camera travels along the path and looks back along it from above, so
+  posts come from the side the path heads to and recede the way it came: from below on the straight start, from the
+  left or right, from the top, or from a corner. It never leans off the page's north: it turns about its own axis so
+  the page's north at the post being read points straight up the screen (`applyCamera`), and only the side the sheet
+  recedes to turns with the path (`yaw`, the path's heading averaged over 0.4 windows either side of the posts being
+  read, `YAW_SPAN`). Off the straight start it looks down at 80 degrees from 0.82 of its resting distance
+  (`WANDER_PITCH`, `WANDER_NEAR`), nearly straight down on the post being read, so that post's text is upright and
+  unsheared whichever way the path heads, and its type on screen is never smaller than on the straight page (measured
+  in a harness: 1.6 times as tall and 1.04 times as wide). It tilts down over a window of arc before the path's heading
+  starts to change, eased by arc (`TILT_SPAN`, `calm`), and back once the path heads down the page again, and its lens
+  shifts so the post being read stays where the straight page has it (`READ_AT`). A post on a run across the page is
+  never wider than the window, so each passes the reading place whole; a portrait phone shows the column's width as
+  it does on the straight page. Headings' standing letters lie down as the camera tilts, so they read from above.
+  Rulers, labels and plots belong to the straight start and fade as it tilts. A close (Back) from a winding part
+  straightens the page round the camera's row as the bend comes undone (`wf`), so its last frame is the flat page
+  there.
 - **Seeded per visit.** The path is drawn lazily from a seed (`mulberry`), so scrolling back retraces it exactly and
   scrolling on repeats it; the overlay takes a fresh seed for each visit from `crypto.getRandomValues`, held in memory
   only. Tests and the harness take a fixed one.
@@ -317,7 +334,7 @@ smoothly". The page is laid on the flat sheet along a path before the sheet bend
 | File                                  | Role                                                                                       |
 | ------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `lib/world/where.ts`                  | Where pages arrive armed (`armsOnArrival`), `?world` (`asksOnArrival`), and the per-page flat memory (`rmh-world-flat`) |
-| `components/world/path.ts`            | The wandering path: its stretches, turns and seed, and the ribbon's width |
+| `components/world/path.ts`            | The wandering path: its stretches, turns and seed, the ribbon's width, and the tiles laid along it |
 | `components/world/bend.ts`            | Scroll's one track (`bendOf`, `rowOf`), the bend's spring, the cross-fade and each tile's staggered rise |
 | `components/world/more.ts`            | `requestMore` and `newOnly`: ask the flat page for its next page, keep only new posts       |
 | `components/world/WorldButton.tsx`    | "Open in 3D": clears the page's flat mark and opens the world                               |

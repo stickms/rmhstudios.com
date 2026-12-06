@@ -27,7 +27,7 @@ import { clamp, lerp } from '@/lib/core/math';
 import { mulberry32 } from '@/lib/core/rng';
 import { BEND_RANGE, bendOf, FADE_TO, fadeOf, inkOf, rowOf, settle, smooth, spring, stillFadeOf, trackOf, travel } from './bend';
 import { faceType, fitFace, insetOf, RADIUS, type FaceType } from './face';
-import { makePath, type Path, type PathPoint } from './path';
+import { makePath, makeWalk, type Path, type PathPoint, type Tile, type Walk } from './path';
 import type { WorldBlock, WorldPage } from './page';
 
 export interface WorldState {
@@ -111,6 +111,13 @@ const SEGMENTS = 64;
 // "Readable first"): higher makes the type larger and the posts shorter.
 const NEAR = 0.85;
 const READ_AT = 0.66;
+// Off the straight start (docs/world.md "The path wanders"): the camera looks down at WANDER_PITCH from WANDER_NEAR of
+// its resting distance, nearly straight down on the post being read, so that post's text is upright and unsheared
+// whichever way the path heads and never smaller on screen than on the straight page. It tilts there over TILT_SPAN
+// windows of arc before the path's heading starts to change, and back over the same once it heads down the page again.
+const WANDER_PITCH = THREE.MathUtils.degToRad(-80);
+const WANDER_NEAR = 0.82;
+const TILT_SPAN = 1;
 // The key light: azimuth -41deg, elevation 35deg. A shadow falls this far across and down the page per pixel of height.
 const LIGHT_AZ = THREE.MathUtils.degToRad(-41);
 const LIGHT_EL = THREE.MathUtils.degToRad(35);
@@ -679,6 +686,8 @@ interface Rigid {
   lift: number | ((time: number) => number);
   /** Extra turn of its first child about the surface's x axis, for floating buttons. */
   pitch?: number;
+  /** Decoration beside the sheet, kept off the tiles. */
+  beside?: boolean;
   spin?: number;
   turn?: (t: number) => void;
 }
@@ -899,19 +908,32 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   buildBend(0);
 
   // ---- The path (path.ts) -----------------------------------------------------------------------------------------
-  // The page is laid along a path on the flat sheet before it bends, like a road: straight down from where the world
-  // took the page over, then wandering in the eight directions. Page rows are arcs along it, one for one. Each piece
-  // (a tile, its walls, a heading's letters) is laid whole about its middle row, turned to the path's heading there; the
-  // camera stands over the path at `cur` and turns with it (`yaw`, the path's heading averaged a little ahead), so the
-  // post being read is upright and as near as on a straight page.
+  // The page's tiles are laid along a path on the flat sheet before it bends: straight down from where the world took
+  // the page over, then wandering in the eight directions. A tile (blocks whose rows overlap, laid whole) is never
+  // turned: it keeps the page's own upright, and only its place follows the path, spaced by its footprint in the
+  // direction of travel (`makeWalk`). The camera travels along the path, `cur` its arc, one pixel of arc per pixel
+  // scrolled; it looks back along the path, so posts come from the way it heads and recede the way it came. It stands
+  // over the path and keeps the page's north up the screen (`applyCamera`): only the side the sheet recedes to turns.
   const band = Math.max(360, 0.75 * page.width);
   /** Straight for good, until the world is taken over (`show` draws the path from there). */
   let path: Path = makePath({ seed, start: Number.MAX_SAFE_INTEGER, startBand: half, band, view: H });
   let pathStart = Number.MAX_SAFE_INTEGER;
+  /** Every block's rectangle, kept when the block goes, so the walk lays the same tiles again. */
+  const rects: Tile[] = [];
+  const rectOf = (b: WorldBlock): Tile => ({ x0: X(b.x), x1: X(b.x + b.w), y0: b.y, y1: b.y + b.h });
+  for (const b of page.blocks) rects.push(rectOf(b));
+  let walk: Walk = makeWalk(path);
+  walk.add(rects);
 
-  /** The camera's page row (its arc along the path), and its point and heading on the sheet. */
+  /** The camera's arc along the path, and the page row it is at (`walk.rowAt`). */
   let cur = 0;
-  const cam = { x: 0, r: 0, cos: 1, sin: 0, yaw: 0 };
+  let curRow = 0;
+  /**
+   * The camera's point and heading on the sheet (`yaw`, the path's heading averaged a little ahead); how far it has
+   * tilted down toward the wandering pitch (`tilt`, 0 to 1); and the page's north (`nx`, `ns`) and its x axis (`turn`,
+   * the angle from the strip's x) as the strip lays them.
+   */
+  const cam = { x: 0, r: 0, cos: 1, sin: 0, yaw: 0, tilt: 0, nx: 0, ns: 1, turn: 0 };
   /**
    * How much the page wanders, 0 to 1: all of it, but for a close (Back) from a winding part, where it straightens out
    * round the camera's row as the bend comes undone, so the last frame is the flat page there.
@@ -921,7 +943,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   const yawAt: PathPoint = { x: 0, r: 0, heading: 0, tx: 0, tr: 1 };
   /**
    * The camera's yaw: the path's heading averaged over 0.4 windows either side of the posts being read (`readAhead`
-   * past the window's middle), a smooth look ahead with no lag, so the posts read are the ones upright.
+   * past the window's middle), a smooth look ahead with no lag. Its tilt: full while those arcs are within TILT_SPAN
+   * windows of any that do not head down the page (`calm`), eased by arc, so it is down before the yaw starts to turn.
    */
   const YAW_SPAN = 0.4;
   const follow = () => {
@@ -933,33 +956,46 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     cam.r = camAt.r;
     cam.cos = Math.cos(cam.yaw);
     cam.sin = Math.sin(cam.yaw);
+    const ahead = cur + readAhead;
+    cam.tilt = 1 - smooth(0, TILT_SPAN * H, path.calm(ahead - YAW_SPAN * H, ahead + YAW_SPAN * H, TILT_SPAN * H));
+    cam.nx = wf * cam.sin;
+    cam.ns = wf * cam.cos + 1 - wf;
+    cam.turn = Math.atan2(wf * cam.sin, wf * cam.cos + 1 - wf);
+    curRow = walk.rowAt(cur);
   };
   const pieceAt: PathPoint = { x: 0, r: 0, heading: 0, tx: 0, tr: 1 };
-  const onCam = { x: 0, s: 0 };
+  /** A point across the camera's view and its strip distance; and where it is on the sheet's plane. */
+  const onCam = { x: 0, s: 0, px: 0, pr: 0 };
   /**
-   * Page point (x, row) of a piece laid whole about row `c` (`pieceAt` already at `c`): across the camera's view, and
-   * its strip distance (rows nearer the window's top are farther up the bend).
+   * Plane point (px, pr), which is page point (x, row) on the flat page: across the camera's view, and its strip
+   * distance (points the camera has passed are farther up the bend). A close blends it toward the flat page.
    */
-  const viewOf = (x: number, row: number, c: number) => {
-    const d = row - c;
-    const dX = pieceAt.x + pieceAt.tr * x + pieceAt.tx * d - cam.x;
-    const dR = pieceAt.r - pieceAt.tx * x + pieceAt.tr * d - cam.r;
+  const viewAt = (px: number, pr: number, x: number, row: number) => {
+    const dX = px - cam.x;
+    const dR = pr - cam.r;
     let xp = cam.cos * dX - cam.sin * dR;
     let rp = cam.sin * dX + cam.cos * dR;
     if (wf < 1) {
       xp = wf * xp + (1 - wf) * x;
-      rp = wf * rp + (1 - wf) * (row - cur);
+      rp = wf * rp + (1 - wf) * (row - curRow);
     }
     onCam.x = xp;
     onCam.s = focusS - rp;
+    onCam.px = px;
+    onCam.pr = pr;
     return onCam;
   };
-  /** A page point on its own row (anything not laid as one piece): across the view, and strip distance. */
+  /**
+   * Page point (x, row) where the walk lays it: moved with its tile; or, between tiles and beside the sheet, on the
+   * path at the row's arc, `x` across it.
+   */
   const pointOf = (x: number, row: number) => {
-    path.at(row, pieceAt);
-    return viewOf(x, row, row);
+    const t = walk.holding(row);
+    if (t) return viewAt(x + t.dx, row + t.dr, x, row);
+    path.at(walk.arcOf(row), pieceAt);
+    return viewAt(pieceAt.x + pieceAt.tr * x, pieceAt.r - pieceAt.tx * x, x, row);
   };
-  /** Page row to strip distance, on the path's line. */
+  /** Page row to strip distance, on the page's middle line. */
   const sOf = (row: number) => pointOf(0, row).s;
 
   // ---- The floor and the sheet -------------------------------------------------------------------------------------
@@ -1103,14 +1139,11 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
         const a = a0 + i * step;
         path.at(a, q);
         const w = wf * path.widthAt(a) + (1 - wf) * half;
+        const row = walk.rowAt(a);
         for (let j = 0; j < RIBBON_M; j++) {
           const u = (-1 + (2 * j) / (RIBBON_M - 1)) * w;
           const k = i * RIBBON_M + j;
-          pieceAt.x = q.x;
-          pieceAt.r = q.r;
-          pieceAt.tx = q.tx;
-          pieceAt.tr = q.tr;
-          const o = viewOf(u, a, a);
+          const o = viewAt(q.x + q.tr * u, q.r - q.tx * u, u, row);
           // Past the strip's ends it folds onto them, as the straight sheet stopped there.
           place(o.x, clamp(o.s, -0.6 * H, T), 0, v);
           pos[k * 3] = v.x;
@@ -1432,6 +1465,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
         lift: (time) => 0.11 * H + 0.05 * H * Math.sin(0.6 * time + i),
         spin: 0.3,
         turn,
+        beside: true,
       };
       rigids.push(rigid);
       decor.push({ row, parts: [obj.geometry], objs: [holder], rigids: [rigid] });
@@ -1455,7 +1489,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       pivot.add(cube);
       holder.add(pivot);
       scene.add(holder);
-      const rigid: Rigid = { obj: holder, x: side * (half + 0.36 * VW), row, lift: 0 };
+      const rigid: Rigid = { obj: holder, x: side * (half + 0.36 * VW), row, lift: 0, beside: true };
       rigids.push(rigid);
       const c: Cube = { pivot, cube, cell, i: 2, j: 1, di: 0, dj: 0, t0: -1, wait: 0.6 + rng() * 1.8 };
       cubes.push(c);
@@ -1509,8 +1543,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   /** The opening's rise, 0 to 1, before each tile's own stagger and settle (`riseOf`). */
   let riseQ = 0;
   /** Where scrolling up stops moving the page and starts to undo the bend; and the farthest the page goes. */
-  const low = () => Math.max(anchor, droppedTo + BEHIND * H);
-  const high = () => Math.max(rowMax, anchor);
+  const low = () => Math.max(anchor, walk.arcOf(droppedTo + BEHIND * H));
+  const high = () => Math.max(walk.arcOf(rowMax), anchor);
   /**
    * A tile's rise: tiles far up the bend rise first and the ones under the reader last (bend.ts `settle`), so the post
    * being read lands last and settles.
@@ -1521,15 +1555,44 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     return settle(riseQ, near);
   };
   const focus = new THREE.Vector3();
+  const flatDist = H / 2 / Math.tan(THREE.MathUtils.degToRad(FOV_FLAT / 2));
+  /** The camera on the straight page at this point of the opening: where the post being read sits on screen. */
+  const straight = new THREE.PerspectiveCamera(FOV_FLAT, VW / H, 4, 2e5);
+  const pa = new THREE.Vector3();
+  const pb = new THREE.Vector3();
+  const pose = (c: THREE.PerspectiveCamera, rest: number, near: number) => {
+    const pitch = lerp(-Math.PI / 2, rest, e);
+    const dist = lerp(flatDist, restDist * near, e);
+    c.fov = lerp(FOV_FLAT, FOV_BENT, e);
+    c.aspect = camera.aspect;
+    c.position.set(shift * (1 - e), focus.y - dist * Math.sin(pitch), focus.z + dist * Math.cos(pitch));
+    c.rotation.set(pitch, 0, 0);
+    if (c.view?.enabled) c.clearViewOffset();
+    c.updateProjectionMatrix();
+    c.updateMatrixWorld();
+  };
+  /**
+   * The camera over the middle of the window. On the straight page it is pitched PITCH down the strip. Off it, it
+   * looks down at WANDER_PITCH (`cam.tilt`), turns about its own axis so the page's north at the post being read points
+   * up the screen, whichever side the sheet recedes to, and its lens shifts so that post stays where the straight page
+   * has it (`READ_AT`). Text is never turned on screen, and the camera never leans off the page's north.
+   */
   const applyCamera = () => {
     place(0, focusS, 0, focus);
-    const pitch = lerp(-Math.PI / 2, PITCH, e);
-    const dist = lerp(H / 2 / Math.tan(THREE.MathUtils.degToRad(FOV_FLAT / 2)), restDist, e);
-    camera.fov = lerp(FOV_FLAT, FOV_BENT, e);
-    camera.updateProjectionMatrix();
-    camera.position.set(shift * (1 - e), focus.y - dist * Math.sin(pitch), focus.z + dist * Math.cos(pitch));
-    camera.rotation.set(pitch, 0, 0);
+    const m = cam.tilt * wf;
+    pose(camera, lerp(PITCH, WANDER_PITCH, m), lerp(1, WANDER_NEAR, m));
+    if (m === 0 && cam.nx === 0) return;
+    // The page's north at the post being read, on screen: the camera turns by its lean, so it points straight up.
+    const sP = focusS - readAhead;
+    place(0, sP, 0, pa).project(camera);
+    place(cam.nx * 8, sP + cam.ns * 8, 0, pb).project(camera);
+    camera.rotation.z = -Math.atan2((pb.x - pa.x) * SW, (pb.y - pa.y) * SH);
     camera.updateMatrixWorld();
+    // Then the lens shifts the post being read to where the straight camera shows it.
+    place(0, sP, 0, pa).project(camera);
+    pose(straight, PITCH, 1);
+    place(0, sP, 0, pb).project(straight);
+    camera.setViewOffset(SW, SH, ((pa.x - pb.x) / 2) * SW, (-(pa.y - pb.y) / 2) * SH, SW, SH);
   };
 
   // ---- Laying everything on the bend -------------------------------------------------------------------------------
@@ -1543,10 +1606,12 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     return s.tilt * rise;
   };
   const relayBent = (bt: Bent, now: number) => {
-    // Laid whole about its middle row, turned to the path's heading there, so a tile stays a tile through a turn.
+    // Laid whole with its tile, never turned: moved from the page by the tile's (dx, dr).
     const c = (bt.r0 + bt.r1) / 2;
-    path.at(c, pieceAt);
-    const mid = viewOf(0, c, c);
+    const tile = walk.holding(c);
+    const dx = tile?.dx ?? 0;
+    const dr = tile?.dr ?? 0;
+    const mid = viewAt(dx, c + dr, 0, c);
     const reach = (bt.r1 - bt.r0) / 2 + VW / 2;
     const visible = mid.s > -0.6 * H - reach && mid.s < T + 0.6 * H + reach && Math.abs(mid.x) < 2.5 * VW;
     bt.obj.visible = visible;
@@ -1574,7 +1639,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
         lift = d * sa + lift * ca;
         row = bt.r1 - d1;
       }
-      const o = viewOf(x, row, c);
+      const o = viewAt(x + dx, row + dr, x, row);
       place(o.x, o.s, lift, v);
       arr[i] = v.x;
       arr[i + 1] = v.y;
@@ -1593,13 +1658,15 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     const o = pointOf(r.x, r.row);
     const s = o.s;
     const ox = o.x;
-    const visible = s > -0.6 * H && s < T + 1.2 * H && Math.abs(ox) < 3 * VW;
+    // Decoration beside the sheet stays off every tile the path lays near it (`decor`).
+    const visible = s > -0.6 * H && s < T + 1.2 * H && Math.abs(ox) < 3 * VW && !(r.beside && walk.near(o.px, o.pr, 0.2 * VW));
     r.obj.visible = visible;
     if (!visible) return;
     const lift = (typeof r.lift === 'function' ? r.lift(time) : r.lift) * rise;
     place(ox, s, lift, v);
     r.obj.position.copy(v);
-    r.obj.rotation.x = at.a;
+    // Turned on the sheet as the page is (`cam.turn`), so letters and buttons keep the page's upright.
+    r.obj.rotation.set(at.a, -cam.turn, 0);
     const child = r.obj.children[0];
     if (r.pitch !== undefined && child) child.rotation.x = r.pitch * rise;
     if (r.spin && child) child.rotation.y = time * r.spin;
@@ -1614,9 +1681,11 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
         else if (f > 0) a = g.kick ? g.amp * Math.sin(Math.PI * f) * (1 - f) : g.amp * easeOutCubic(f);
       }
       g.mesh.rotation.y = a;
-      // Standing: up 90deg about the lowest line as the opening rises, from lying where the page drew it.
-      g.hinge.rotation.x = -(Math.PI / 2) * (1 - rise);
-      g.hinge.position.y = 60 * rise;
+      // Standing: up 90deg about the lowest line as the opening rises, from lying where the page drew it; lying down
+      // again as the camera tilts down off the straight start, so its letters read upright from above.
+      const stand = rise * (1 - cam.tilt * wf);
+      g.hinge.rotation.x = -(Math.PI / 2) * (1 - stand);
+      g.hinge.position.y = 60 * stand;
     }
   };
   const turn = (g: Glyph, now: number, delay = 0, kick = false) => {
@@ -1676,8 +1745,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   };
   /** The screen x of the sheet's edge on a side at screen height y: the row there is found by halving. */
   const sheetEdgeAt = (y: number, side: number) => {
-    let near = cur + focusS;
-    let far = cur + focusS - T;
+    let near = curRow + focusS;
+    let far = curRow + focusS - T;
     for (let k = 0; k < 16; k++) {
       const m = (near + far) / 2;
       const q = project(side * half, m, 0);
@@ -1693,13 +1762,13 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   const drawInk = () => {
     g2.setTransform(dpr, 0, 0, dpr, 0, 0);
     g2.clearRect(0, 0, SW, SH);
-    // Rulers, labels and plots follow the sheet's edges as the straight start sets them: they fade out once the path
-    // starts to turn and the ribbon narrows.
-    const alpha = 0.95 * rise * (1 - smooth(pathStart + 0.4 * H, pathStart + H, cur));
+    // Rulers, labels and plots follow the sheet's edges as the straight start sets them: they fade out as the camera
+    // tilts down off it, and once the path starts to turn and the ribbon narrows.
+    const alpha = 0.95 * rise * (1 - cam.tilt * wf) * (1 - smooth(pathStart + 0.4 * H, pathStart + H, cur));
     if (alpha <= 0.01) return;
     g2.lineWidth = 1;
-    const rowNear = cur + focusS;
-    const rowFar = cur + focusS - T;
+    const rowNear = curRow + focusS;
+    const rowFar = curRow + focusS - T;
     const ink = (a: number) => rgba(t.ink, a * alpha);
     // Every piece of text drawn this frame, as [x0, y0, x1, y1]; a later one that would overlap is left out.
     const boxes: Box[] = [];
@@ -2044,13 +2113,18 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   // every state tick, so it does not filter and sort the whole list again until the camera gets there or `extend`
   // adds blocks (which resets this).
   let trimAt = -Infinity;
+  /** Farther than the camera can see on the sheet, whichever way it looks. */
+  const FAR = Math.hypot(T + 0.6 * H, 2.5 * VW);
   const trim = () => {
-    if (built.length <= CAP || cur <= trimAt) return;
-    const behind = cur - BEHIND * H;
+    if (built.length <= CAP || curRow <= trimAt) return;
+    const behind = curRow - BEHIND * H;
     const far: Built[] = [];
     let low = Infinity;
     for (const bl of built) {
-      if (bl.row < behind) far.push(bl);
+      // Behind on the page, and far from the camera on the sheet too, as the path may come back beside it.
+      const t = walk.holding(bl.b.y + bl.b.h / 2);
+      const away = !t || Math.hypot((t.x0 + t.x1) / 2 + t.dx - cam.x, (t.y0 + t.y1) / 2 + t.dr - cam.r) > FAR;
+      if (bl.row < behind && away) far.push(bl);
       else low = Math.min(low, bl.row);
     }
     trimAt = low + BEHIND * H;
@@ -2070,7 +2144,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     for (const list of [built, decor, bents, rigids, glyphs, letterShadows, letterInk, slabs, labelled, headings, cubes] as unknown[][]) prune(list, gone);
     for (const bl of out) bl.paint = undefined;
     bounds();
-    target = Math.max(target, rowMin);
+    target = Math.max(target, walk.arcOf(rowMin));
   };
 
   // ---- The loop ----------------------------------------------------------------------------------------------------
@@ -2156,11 +2230,11 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     if (!nearFlat && backing && (still ? stillFade < 1 : p < 2 * FADE_TO)) {
       nearFlat = true;
       target = cur;
-      onNearFlat?.(cur);
+      onNearFlat?.(curRow);
     } else if (!leaving && !still && p >= 2 * FADE_TO) nearFlat = false;
     if (drive === 'scroll' && !leaving && !still && p <= 0 && pT <= 0) {
       stop();
-      onFlat?.(cur);
+      onFlat?.(curRow);
       return;
     }
     let [fade, ink] = still ? stillFadeOf(stillFade) : [fadeOf(p), inkOf(p)];
@@ -2193,7 +2267,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     cur += (target - cur) * (1 - Math.exp((-dt * 6.93) / smoothFor));
     if (Math.abs(target - cur) < 0.25) cur = target;
     const wfWas = wf;
-    wf = leaving && !still ? smooth(0.1, 0.7, e) : 1;
+    wf = leaving && !still ? smooth(0.3, 1, e) : 1;
     follow();
     if (cur !== lastSheet || wf !== wfWas) {
       sheet.relay(e);
@@ -2209,7 +2283,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     shadowMat.opacity = (1 - DARK) * rise;
     for (const m of letterShadows) m.opacity = (1 - DARK) * rise;
     // The floor's grid lies on the sheet: it moves and turns with the camera.
-    floorU.uRow0.value = wf * cam.r + (1 - wf) * cur;
+    floorU.uRow0.value = wf * cam.r + (1 - wf) * curRow;
     floorU.uLeft.value = VW / 2 + wf * cam.x;
     floorU.uYaw.value = wf * cam.yaw;
     floorU.uTime.value = time;
@@ -2226,7 +2300,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
 
     if (nowMs - stateAt > 150) {
       stateAt = nowMs;
-      onState({ row: cur, end: rowMax });
+      onState({ row: curRow, end: rowMax });
       trim();
     }
     if (!document.hidden) raf = requestAnimationFrame(frame);
@@ -2263,6 +2337,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     const v0 = clamp(view, 0, L);
     pathStart = v0 + BEND_RANGE + 0.5 * H;
     path = makePath({ seed, start: pathStart, startBand: half, band, view: H });
+    walk = makeWalk(path);
+    walk.add(rects);
     bounds();
     cur = target = anchor = v0;
     wf = 1;
@@ -2339,7 +2415,11 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   return {
     extend(blocks, length) {
       if (disposed) return;
-      // Built between frames, a few blocks at a time, so a feed's next page never stalls the world.
+      // Laid along the path at once; built between frames, a few blocks at a time, so a feed's next page never stalls
+      // the world.
+      const more = blocks.map(rectOf);
+      rects.push(...more);
+      walk.add(more);
       for (const b of blocks) jobs.push(() => void built.push(addBlock(b)));
       jobs.push(() => {
         trimAt = -Infinity;
