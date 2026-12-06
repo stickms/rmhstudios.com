@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import RmhCarsLayout from '@/components/rmh-cars/Layout';
 import { CarsErrorPage, CarsNotFoundPage } from '@/components/rmh-cars/StatusPage';
+import vfxCss from '@/components/venture-fx/venture-fx.css?url';
 import rmhCarsCss from '@/components/rmh-cars/rmh-cars.css?url';
 // Marcellus (+SC) and Lora are self-hosted (app/fonts/rmh-cars.css); the display and text Latin files are preloaded.
 import fontsCss from '@/app/fonts/rmh-cars.css?url';
@@ -19,6 +20,7 @@ export const Route = createFileRoute('/rmh-cars')({
       { rel: 'stylesheet', href: fontsCss },
       preloadFont(marcellusScLatin),
       preloadFont(loraLatin),
+      { rel: 'stylesheet', href: vfxCss },
       { rel: 'stylesheet', href: rmhCarsCss },
     ],
   }),

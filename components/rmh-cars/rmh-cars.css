@@ -1513,3 +1513,169 @@
     transition: none;
   }
 }
+
+/* ═════════════════════════════════════════════════════════════════════════
+   EFFECTS  (components/venture-fx skinned for the Mews; components/rmh-cars/fx)
+   ═════════════════════════════════════════════════════════════════════════ */
+
+/* 1 · door reveal */
+.rmhc-root .rmhc-door-reveal {
+  --vfx-liquid-min: min(70svh, 640px);
+  border: 1px solid var(--c-gilt-line);
+  outline: 1px solid var(--c-gilt-line);
+  outline-offset: 6px;
+}
+.rmhc-root .rmhc-door-reveal .vfx-liquid-over {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rmhc-root .rmhc-door-copy {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding: clamp(20px, 4vw, 48px);
+  display: grid;
+  gap: 10px;
+  max-inline-size: 46rem;
+  background: linear-gradient(0deg, rgb(20 7 10 / 0.92), rgb(20 7 10 / 0.78) 70%, rgb(20 7 10 / 0));
+  pointer-events: none;
+}
+.rmhc-root .rmhc-door-copy .rmhc-lede {
+  margin: 0;
+}
+
+/* 9 · ring */
+.rmhc-root .rmhc-ring {
+  --vfx-cyl-w: min(72vw, 340px);
+  --vfx-cyl-h: 300px;
+  --vfx-cyl-perspective: 1400px;
+  margin-block-start: clamp(24px, 4vw, 48px);
+}
+.rmhc-root .rmhc-ring-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.rmhc-root .rmhc-ring-card {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+  padding: 22px 18px;
+  block-size: 100%;
+  background: var(--c-lacquer-2);
+}
+.rmhc-root .rmhc-ring-svg {
+  inline-size: 100%;
+  block-size: 110px;
+}
+
+/* 3 · brass */
+.rmhc-root .rmhc-forge {
+  --vfx-mom-min: min(60svh, 520px);
+  margin-block-start: 32px;
+  border: 1px solid var(--c-gilt-line);
+  background: radial-gradient(70% 90% at 50% 40%, var(--c-claret), var(--c-lacquer));
+}
+
+/* 4 · body dust */
+.rmhc-root .rmhc-fx-dust {
+  background: var(--c-lacquer);
+  border-block: 1px solid var(--c-gilt-line);
+}
+.rmhc-root .rmhc-dust-copy {
+  display: grid;
+  gap: 12px;
+  max-inline-size: 26rem;
+  padding: 24px 26px;
+  background: rgb(20 7 10 / 0.9);
+  border: 1px solid var(--c-gilt-line);
+}
+
+/* 6 · crest */
+.rmhc-root .rmhc-crest {
+  justify-self: center;
+  inline-size: min(100%, 320px);
+  block-size: 340px;
+}
+.rmhc-root .rmhc-crest-face {
+  min-block-size: 340px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  block-size: 100%;
+  padding: 28px;
+  text-align: center;
+  background: var(--c-lacquer-2);
+}
+.rmhc-root .rmhc-crest-wheel {
+  inline-size: 140px;
+  block-size: 140px;
+}
+.rmhc-root .rmhc-crest-back .rmhc-specs {
+  inline-size: 100%;
+}
+
+/* 8 · arch */
+.rmhc-root .rmhc-arch {
+  display: grid;
+  gap: 16px;
+  padding: clamp(20px, 4vw, 48px);
+  background: var(--c-lacquer-2);
+}
+.rmhc-root .rmhc-arch-svg {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 380px;
+}
+
+/* 2 · halls */
+.rmhc-root .rmhc-halls {
+  --vfx-fly-plane-w: min(86vw, 900px);
+  margin-block-start: 24px;
+}
+.rmhc-root .rmhc-hall {
+  padding-block: clamp(32px, 6vw, 72px);
+  background: var(--c-claret-2);
+  border-block: 1px solid var(--c-gilt-line);
+}
+.rmhc-root .rmhc-hall-list {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.rmhc-root .rmhc-hall-list li {
+  display: grid;
+  gap: 6px;
+}
+.rmhc-root .rmhc-hall-svg {
+  inline-size: 100%;
+  block-size: 90px;
+}
+.rmhc-root .rmhc-halls .vfx-fly-toggle,
+.rmhc-root .rmhc-halls .vfx-fly-nav button {
+  font-family: var(--c-heading);
+  color: var(--c-ivory);
+  background: var(--c-lacquer);
+  border: 1px solid var(--c-gilt);
+  padding: 10px 18px;
+  cursor: pointer;
+}
+
+/* 5 · lexicon genie */
+.rmhc-root .rmhc-lexicon-entry {
+  display: block;
+}
+
+/* 10 · build */
+.rmhc-root .rmhc-build {
+  --vfx-build-tag-font: var(--c-heading);
+  --vfx-build-tag-radius: 2px;
+}

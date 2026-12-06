@@ -4,24 +4,15 @@
  * car. The history is real; the Mews' claim on it is affectionate.
  */
 import { useTranslation } from 'react-i18next';
-import type { ModelSlug } from '@/lib/rmh-cars/site';
 import { useMewsMotion } from './motion/useMewsMotion';
 import { PinnedChapters } from './motion/PinnedChapters';
 import { CarsLink, ClosingBand, Cta, PageHero, SectionHead } from './shared';
 import { FrameOrnament } from './ornament';
 import { CoachSilhouette } from './CoachSilhouette';
 import { useModels } from './models';
-
-/** The lineage in date order, with the mark the rail shows. */
-export const LINEAGE: readonly { slug: ModelSlug; mark: string }[] = [
-  { slug: 'x', mark: '1600s' },
-  { slug: 'black', mark: '1700s' },
-  { slug: 'heli', mark: '1783' },
-  { slug: 'bike', mark: '1817' },
-  { slug: 'comfort', mark: '1838' },
-  { slug: 'green', mark: '1897' },
-  { slug: 'xl', mark: '1910s' },
-];
+import { LINEAGE } from './lineage';
+import { CoachHouseHalls } from './fx/effects';
+import { Genie } from '@/components/venture-fx';
 
 export function HeritagePage() {
   const { t } = useTranslation('c-rmh-cars');
@@ -95,6 +86,8 @@ export function HeritagePage() {
         })}
       />
 
+      <CoachHouseHalls />
+
       <section className="rmhc-sec rmhc-sec-dark">
         <div className="rmhc-wrap">
           <SectionHead
@@ -103,10 +96,10 @@ export function HeritagePage() {
           />
           <dl className="rmhc-lexicon">
             {words.map((w) => (
-              <div key={w.word} data-rise="">
+              <Genie key={w.word} className="rmhc-lexicon-entry">
                 <dt className="rmhc-heading">{w.word}</dt>
                 <dd>{w.gloss}</dd>
-              </div>
+              </Genie>
             ))}
           </dl>
         </div>

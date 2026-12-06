@@ -436,7 +436,10 @@ const BUDGETS = {
   // new /rmh-capital route records (businesses, deals and insights detail pages, strategy, history, governance); the
   // route modules import only their page components. CI measured 741.1 KB (about 758,886 B).
   // Both sites together (Cars +3,900 and Capital +3,500 on 756,400).
-  entryRaw: 763_800,
+  // RMH Cars effects (2026-12-06): entry RAISED 763,800 -> 764,800 B raw (OPT-01, named in the PR body) for the five
+  // new rmh-cars pictures' rows in the responsive image manifest (lib/images/variants.gen.ts, which the entry reaches)
+  // and the kit stylesheet link in the /rmh-cars layout head. CI measured 746.0 KB (about 763,900 B).
+  entryRaw: 764_800,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -480,7 +483,9 @@ const BUDGETS = {
   // RMH Capital palazzo (2026-12-06): critical path RAISED 978,300 -> 981,800 B raw for the same route records as the
   // entry line (OPT-01, named in the PR body); CI measured 957.8 KB (about 980,787 B).
   // Both sites together (Cars +3,900 and Capital +3,500 on 978,300).
-  criticalPathRaw: 985_700,
+  // RMH Cars effects (2026-12-06): critical path RAISED 985,700 -> 986,700 B raw for the same bytes as the entry line
+  // (OPT-01, named in the PR body); CI measured 962.7 KB (about 985,800 B).
+  criticalPathRaw: 986_700,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
