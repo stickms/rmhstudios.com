@@ -100,6 +100,10 @@ export const FULLSCREEN_TIER_DIRS = new Set([
   // it is drawn in the site's own `--site-*` tokens, flat, and
   // `lib/rmh-research/__tests__/flat.test.ts` holds it to R1 in place of the gates it leaves.
   'rmh-research',
+  // The venture microsites' shared effects kit (components/venture-fx/README.md): mechanics only, themed by props,
+  // and only ever rendered inside those full-screen sites, each with its own palette. Its few literal colours are
+  // neutral defaults a site overrides (a tunnel's ground, a cursor tag's ink).
+  'venture-fx',
   // A single-purpose page that pastiches another site's fixed palette. It has
   // no theme to be consistent with — that is the whole point of it.
   'sohumbum',
