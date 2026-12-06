@@ -238,6 +238,9 @@ try {
   // The first visit compiles on demand in a dev server; wait for the page to be usable.
   await waitReady(page);
 
+  // The cookie notice overlaps the stage and is drawn over the stage in screenshots and moves with the scroll position, so it is hidden.
+  await page.addStyleTag({ content: '[data-floating="cookie"] { display: none !important; }' });
+
   step('the stage paints');
   assert.deepEqual(await primaryButtons(page), ['mjify-new'], 'first use: "MJify an image" is the one primary button');
   const lit = await litFraction(page);
