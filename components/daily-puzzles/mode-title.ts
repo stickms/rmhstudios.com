@@ -33,6 +33,10 @@ export function useModeTitle(): (id: string) => string {
         return t('mode-globeset', {
           defaultValue: 'GlobeSet',
         });
+      case 'nonogram':
+        return t('mode-nonogram', {
+          defaultValue: 'Nonogram',
+        });
       default:
         return id;
     }

@@ -10,6 +10,7 @@ const VALID_MODES = [
   'chainlink',
   'impostor',
   'globeset',
+  'nonogram',
 ];
 
 /**

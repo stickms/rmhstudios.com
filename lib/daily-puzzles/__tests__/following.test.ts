@@ -266,6 +266,9 @@ describe('followingSummary', () => {
       row('ann', 'alibi', { score: 40 }),
       row('bob', 'globeset', { timeSeconds: 70 }),
       row('ann', 'globeset', { timeSeconds: 50 }),
+      // Nonogram: `dnf` is "Check was used", still a finish; a clean solve is the best even when slower.
+      row('bob', 'nonogram', { timeSeconds: 40, dnf: true }),
+      row('ann', 'nonogram', { timeSeconds: 90, dnf: false }),
     ];
     const summary = await followingSummary('me', DAY);
     expect(summary.map((m) => m.gameMode)).toEqual([
@@ -276,6 +279,7 @@ describe('followingSummary', () => {
       'chainlink',
       'impostor',
       'globeset',
+      'nonogram',
     ]);
     const by = Object.fromEntries(summary.map((m) => [m.gameMode, m]));
     expect(by['lights-out']).toMatchObject({
@@ -286,13 +290,14 @@ describe('followingSummary', () => {
     expect(by['alibi']).toMatchObject({ finished: 1, best: { score: 40 }, you: null });
     expect(by['spectrum']).toMatchObject({ finished: 0, best: null, you: null });
     expect(by['globeset']).toMatchObject({ finished: 2, best: { displayName: 'name-ann', timeSeconds: 50 } });
+    expect(by['nonogram']).toMatchObject({ finished: 2, best: { displayName: 'name-ann', timeSeconds: 90 } });
   });
 
-  it('is one query for all seven modes', async () => {
+  it('is one query for all eight modes', async () => {
     await followingSummary('me', DAY);
     expect(h.findMany).toHaveBeenCalledTimes(1);
     const where = h.findMany.mock.calls[0]![0].where as Where;
-    expect(typeof where.gameMode === 'object' && where.gameMode.in).toHaveLength(7);
+    expect(typeof where.gameMode === 'object' && where.gameMode.in).toHaveLength(8);
   });
 
   it('does not count a did-not-finish run as a finish, and never counts the viewer', async () => {

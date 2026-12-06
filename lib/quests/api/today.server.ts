@@ -6,7 +6,7 @@ import { QUESTS, dailyKey } from '@/lib/quests/catalog';
 
 /**
  * GET /api/today — the signed-in user's daily loop at a glance: check-in
- * streak (+ freezes), wheel spin, the seven daily puzzles, and daily quests.
+ * streak (+ freezes), wheel spin, the eight daily puzzles, and daily quests.
  * Powers the "Today" widget so the scattered daily surfaces read as one loop.
  */
 
@@ -18,6 +18,7 @@ const PUZZLE_MODES = [
   'chainlink',
   'impostor',
   'globeset',
+  'nonogram',
 ];
 
 export const route = apiRoute('/api/today', {

@@ -19,7 +19,7 @@ import { resolveUserDisplay, userDisplaySelect } from '@/lib/user-display';
 import type { FollowingBoardEntry, FollowingSummaryMode } from '@/lib/daily-puzzles/following.contract';
 import { compareForMode, DAILY_MODES, FOLLOWING_BOARD_MAX } from '@/lib/daily-puzzles/following-schema';
 
-/** Rows the summary reads at most: seven modes of a (capped) audience. */
+/** Rows the summary reads at most: eight modes of a (capped) audience. */
 const SUMMARY_ROW_CAP = 10_000;
 
 /** The database's version of {@link compareForMode}. */
@@ -27,7 +27,7 @@ function orderByForMode(gameMode: string) {
   if (gameMode === 'lights-out') {
     return [{ dnf: 'asc' as const }, { moves: 'asc' as const }, { createdAt: 'asc' as const }];
   }
-  if (gameMode === 'globeset') {
+  if (gameMode === 'globeset' || gameMode === 'nonogram') {
     return [{ dnf: 'asc' as const }, { timeSeconds: 'asc' as const }, { createdAt: 'asc' as const }];
   }
   return [{ score: 'desc' as const }, { createdAt: 'asc' as const }];
@@ -105,7 +105,8 @@ export async function followingBoard(
 
 /**
  * One line per mode for a day: how many friends finished, the best of them, and the viewer's own result. One query
- * over all seven modes, grouped here. A did-not-finish run is not a finish.
+ * over all eight modes, grouped here. A did-not-finish run is not a finish; a Nonogram run that used Check is
+ * (its `dnf` only ranks it after the clean ones).
  */
 export async function followingSummary(viewerId: string, dateKey: string): Promise<FollowingSummaryMode[]> {
   const audience = await friendsAudience(viewerId);
@@ -119,7 +120,7 @@ export async function followingSummary(viewerId: string, dateKey: string): Promi
     const ofMode = rows.filter((r) => r.gameMode === gameMode);
     const mine = ofMode.find((r) => r.userId === viewerId) ?? null;
     const finished = ofMode
-      .filter((r) => r.userId !== viewerId && !r.dnf)
+      .filter((r) => r.userId !== viewerId && (gameMode === 'nonogram' || !r.dnf))
       .sort((a, b) => compareForMode(gameMode, a, b));
     const top = finished[0];
     return {

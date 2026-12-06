@@ -7,12 +7,13 @@
  * and its own 30-day history); a day present in both is merged into its best run.
  */
 import { getCompletedDates, type PuzzleResult } from '@/lib/daily-puzzles/persistence';
-import { readGlobeSetResult, readLightsOutResult } from '@/lib/daily-puzzles/result-shapes';
+import { readGlobeSetResult, readLightsOutResult, readNonogramResult } from '@/lib/daily-puzzles/result-shapes';
 import { loadHistory, type PuzzleHistoryEntry } from '@/lib/lights-out/persistence';
 import { STAT_MODES, type DailyStatRow } from '@/lib/daily-puzzles/stats';
 
 const LIGHTS_OUT = 'lights-out';
 const GLOBESET = 'globeset';
+const NONOGRAM = 'nonogram';
 
 type Results = Record<string, Record<string, PuzzleResult>>;
 
@@ -34,7 +35,13 @@ export function buildLocalRows(results: Results, lightsOutHistory: readonly Puzz
         score: r.score,
         moves: null,
         // GlobeSet: the auto-solver was used (the server's `dnf`).
-        dnf: mode === GLOBESET ? readGlobeSetResult(r.resultJson).solverUsed : null,
+        // Nonogram: Check was used (the server's `dnf`; the run is still a solve).
+        dnf:
+          mode === GLOBESET
+            ? readGlobeSetResult(r.resultJson).solverUsed
+            : mode === NONOGRAM
+              ? readNonogramResult(r.resultJson).checked
+              : null,
         timeSeconds: r.timeSeconds ?? null,
       });
     }

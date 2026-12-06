@@ -29,7 +29,13 @@ import { cn } from '@/lib/utils';
  * calls the column, what the row prints, and what the submit body carries — so
  * it is named once here rather than re-derived at each of them.
  */
-const TIMED_MODES = new Set(['globeset']);
+const TIMED_MODES = new Set(['globeset', 'nonogram']);
+
+/**
+ * Timed modes whose `dnf` is not a failure: a Nonogram run that used Check is a solve, ranked after the clean ones, so
+ * its row shows the time with a note rather than "DNF" in red.
+ */
+const CHECKED_SOLVE_MODES = new Set(['nonogram']);
 
 interface DailyPuzzleLeaderboardProps {
   gameMode: DailyMode;
@@ -88,6 +94,7 @@ export function DailyPuzzleLeaderboard({
   });
   const isLightsOut = gameMode === 'lights-out';
   const isTimed = TIMED_MODES.has(gameMode);
+  const dnfIsSolve = CHECKED_SOLVE_MODES.has(gameMode);
 
   const fetchLeaderboard = useCallback(async () => {
     setLoading(true);
@@ -302,9 +309,16 @@ export function DailyPuzzleLeaderboard({
                       </span>
                     </span>
                   )}
+                  {dnfIsSolve && e.dnf && (
+                    <span className="text-xs text-site-text-muted">
+                      {t('checked-run', {
+                        defaultValue: 'checked',
+                      })}
+                    </span>
+                  )}
                   <span
                     className={`font-mono font-semibold ${
-                      (isLightsOut || isTimed) && e.dnf ? 'text-site-danger' : 'text-site-text'
+                      (isLightsOut || isTimed) && e.dnf && !dnfIsSolve ? 'text-site-danger' : 'text-site-text'
                     }`}
                   >
                     {isLightsOut
@@ -312,7 +326,7 @@ export function DailyPuzzleLeaderboard({
                         ? 'DNF'
                         : e.moves
                       : isTimed
-                        ? e.dnf || e.timeSeconds == null
+                        ? (e.dnf && !dnfIsSolve) || e.timeSeconds == null
                           ? 'DNF'
                           : formatDuration(e.timeSeconds)
                         : e.score}

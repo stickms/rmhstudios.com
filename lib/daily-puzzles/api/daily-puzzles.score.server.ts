@@ -6,6 +6,7 @@ import { recordGamePlay } from '@/lib/quests/engine.server';
 import { invalidateCached } from '@/lib/cached.server';
 import { dailyStatsKey } from '@/lib/daily-puzzles/stats.server';
 import { puzzleDayOf } from '@/lib/daily-puzzles/reports';
+import { saveNonogramScore } from '@/lib/daily-puzzles/nonogram-score.server';
 
 const VALID_MODES = [
   'lights-out',
@@ -15,6 +16,7 @@ const VALID_MODES = [
   'chainlink',
   'impostor',
   'globeset',
+  'nonogram',
 ];
 
 export const route = apiRoute('/api/daily-puzzles/score', {
@@ -52,6 +54,9 @@ async function saveScore(
     if (dateKey > puzzleDayOf(Date.now())) {
       return Response.json({ error: 'Date out of range' }, { status: 400 });
     }
+
+    // Nonogram: the grid is verified against the day's regenerated puzzle (nonogram-score.server.ts).
+    if (gameMode === 'nonogram') return await saveNonogramScore(session.user.id, body);
 
     const isLightsOut = gameMode === 'lights-out';
     const isGlobeSet = gameMode === 'globeset';
