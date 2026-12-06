@@ -284,6 +284,55 @@ describe('createSimRunner', () => {
     expect(runner.onFrame).toBeNull();
   });
 
+  it('stop() from onFrame stops the loop', () => {
+    const { sched, runner } = setup();
+    runner.onFrame = () => runner.stop();
+    runner.play(false);
+    sched.fire(0);
+    expect(sched.pendingCount).toBe(0);
+    expect(runner.running).toBe(false);
+  });
+
+  it('play() from onFrame leaves exactly one pending frame', () => {
+    const { sched, runner } = setup();
+    let calls = 0;
+    runner.onFrame = () => {
+      if (calls++ === 0) runner.play(true);
+    };
+    runner.play(false);
+    sched.fire(0);
+    expect(sched.pendingCount).toBe(1);
+    expect(runner.running).toBe(true);
+  });
+
+  it('dispose() from onFrame during a return leaves no pending frame and frees once', async () => {
+    const { fake, sched, runner } = setup();
+    fake.returnValues = [100];
+    runner.onFrame = () => runner.dispose();
+    const done = runner.returnHome(0.2, 10);
+    sched.fire(0);
+    await done;
+    expect(sched.pendingCount).toBe(0);
+    expect(fake.freed).toBe(1);
+  });
+
+  it('methods are inert after dispose', async () => {
+    const { fake, sched, runner } = setup();
+    runner.dispose();
+    const before = [fake.calls.length, fake.stepCounts.length, fake.returnKs.length, fake.freed];
+    runner.setAssignments(new Uint32Array(16));
+    runner.setDstForce(1);
+    runner.paint(0, 1, 1);
+    runner.setKeepAlive(true);
+    runner.play(false);
+    await runner.returnHome(0.2, 10);
+    runner.stop();
+    runner.dispose();
+    expect(runner.positions().length).toBe(0);
+    expect([fake.calls.length, fake.stepCounts.length, fake.returnKs.length, fake.freed]).toEqual(before);
+    expect(sched.pendingCount).toBe(0);
+  });
+
   it('positions() returns a fresh view of side*side*2 floats', () => {
     const { runner } = setup(4);
     const view = runner.positions();

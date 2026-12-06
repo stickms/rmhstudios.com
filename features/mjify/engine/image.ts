@@ -94,8 +94,11 @@ export function cropRect(width: number, height: number, crop: CropScale): { x0: 
   const cropSide = Math.min(Math.max(Math.floor(f32(baseSide / s)), 1), width, height);
   const maxXOff = Math.max(f32(width - cropSide), 0);
   const maxYOff = Math.max(f32(height - cropSide), 0);
-  const xn = f32(f32(Math.min(Math.max(f32(crop.x), -1), 1) + 1) * 0.5);
-  const yn = f32(f32(Math.min(Math.max(f32(crop.y), -1), 1) + 1) * 0.5);
+  // In the reference a NaN offset survives the clamp and `NaN as u32` is 0: the crop starts at the edge.
+  const cx = Number.isNaN(crop.x) ? -1 : f32(crop.x);
+  const cy = Number.isNaN(crop.y) ? -1 : f32(crop.y);
+  const xn = f32(f32(Math.min(Math.max(cx, -1), 1) + 1) * 0.5);
+  const yn = f32(f32(Math.min(Math.max(cy, -1), 1) + 1) * 0.5);
   return { x0: Math.floor(f32(xn * maxXOff)), y0: Math.floor(f32(yn * maxYOff)), size: cropSide };
 }
 

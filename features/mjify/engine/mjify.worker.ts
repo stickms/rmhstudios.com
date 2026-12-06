@@ -32,6 +32,25 @@ interface Job {
   cancelled: boolean;
   /** The latest drawing-session state; copied into WASM memory at the next tick. */
   draw?: { colors: Uint8Array; strokeIds: Uint32Array; dirty: boolean };
+  /** A drawing session that has gone idle waits on this; draw-update and cancel resolve it. */
+  wake?: { promise: Promise<void>; resolve: () => void };
+}
+
+function wakeJob(state: Job): void {
+  const wake = state.wake;
+  state.wake = undefined;
+  wake?.resolve();
+}
+
+function waitForWake(state: Job): Promise<void> {
+  if (!state.wake) {
+    let resolve = () => {};
+    const promise = new Promise<void>((done) => {
+      resolve = done;
+    });
+    state.wake = { promise, resolve };
+  }
+  return state.wake.promise;
 }
 
 let core: Core | null = null;
@@ -64,12 +83,15 @@ async function runSolve(job: number, state: Job, input: SolveInput, c: Core): Pr
   const { exports } = c;
   const n = input.side;
   const cells = n * n;
-  const srcPtr = c.copyIn(input.source);
-  const tgtPtr = c.copyIn(input.target);
-  const wPtr = c.copyIn(input.weights);
+  let srcPtr = 0;
+  let tgtPtr = 0;
+  let wPtr = 0;
   let handle = 0;
   let previewPtr = 0;
   try {
+    srcPtr = c.copyIn(input.source);
+    tgtPtr = c.copyIn(input.target);
+    wPtr = c.copyIn(input.weights);
     handle = exports.solver_new(
       n,
       srcPtr,
@@ -131,10 +153,12 @@ async function runSolve(job: number, state: Job, input: SolveInput, c: Core): Pr
 
 async function runGif(job: number, state: Job, input: GifInput, c: Core): Promise<void> {
   const { exports } = c;
-  const srcPtr = c.copyIn(input.source);
-  const asgPtr = c.copyIn(input.assignments);
+  let srcPtr = 0;
+  let asgPtr = 0;
   let handle = 0;
   try {
+    srcPtr = c.copyIn(input.source);
+    asgPtr = c.copyIn(input.assignments);
     handle = exports.gif_new(input.side, srcPtr, asgPtr, input.reverse ? 1 : 0);
     if (handle === 0) throw new Error('the GIF encoder refused its input');
   } finally {
@@ -161,10 +185,12 @@ async function runGif(job: number, state: Job, input: GifInput, c: Core): Promis
 
 async function runDraw(job: number, state: Job, input: DrawInput, c: Core): Promise<void> {
   const { exports } = c;
-  const tgtPtr = c.copyIn(input.target);
-  const wPtr = c.copyIn(input.weights);
+  let tgtPtr = 0;
+  let wPtr = 0;
   let handle = 0;
   try {
+    tgtPtr = c.copyIn(input.target);
+    wPtr = c.copyIn(input.weights);
     handle = exports.draw_new(tgtPtr, wPtr, input.proximity, SOLVER_SEED);
     if (handle === 0) throw new Error('the drawing solver refused its input');
   } finally {
@@ -179,22 +205,35 @@ async function runDraw(job: number, state: Job, input: DrawInput, c: Core): Prom
     c.u32(idsPtr, DRAW_CELLS).fill(0);
     let lastPost = -Infinity;
     let unsent = false;
+    // Consecutive generations that neither applied an update nor changed anything.
+    let quiet = 0;
+    const postAssignments = (now: number): void => {
+      lastPost = now;
+      unsent = false;
+      const assignments = copyOf(c.u32(exports.draw_assignments(handle), DRAW_CELLS));
+      post({ type: 'draw-assignments', job, assignments }, [assignments.buffer]);
+    };
     while (!state.cancelled) {
       const pending = state.draw;
+      let applied = false;
       if (pending?.dirty) {
         pending.dirty = false;
+        applied = true;
         c.u8(colorsPtr, DRAW_CELLS * 3).set(pending.colors);
         c.u32(idsPtr, DRAW_CELLS).set(pending.strokeIds);
       }
-      if (exports.draw_step(handle, colorsPtr, idsPtr) > 0) unsent = true;
+      const moved = exports.draw_step(handle, colorsPtr, idsPtr) > 0;
+      if (moved) unsent = true;
+      quiet = applied || moved ? 0 : quiet + 1;
       const now = performance.now();
-      if (unsent && now - lastPost >= PREVIEW_INTERVAL_MS) {
-        lastPost = now;
-        unsent = false;
-        const assignments = copyOf(c.u32(exports.draw_assignments(handle), DRAW_CELLS));
-        post({ type: 'draw-assignments', job, assignments }, [assignments.buffer]);
+      if (unsent && now - lastPost >= PREVIEW_INTERVAL_MS) postAssignments(now);
+      if (quiet >= 2) {
+        // Settled: flush the last result, then sleep until the next update or a cancel.
+        if (unsent) postAssignments(now);
+        await waitForWake(state);
+      } else {
+        await tick();
       }
-      await tick();
     }
     post({ type: 'cancelled', job });
   } finally {
@@ -213,7 +252,9 @@ function start(job: number, run: (state: Job, c: Core) => Promise<void>): void {
   jobs.set(job, state);
   run(state, core)
     .catch((error: unknown) => {
-      post({ type: 'error', job, message: error instanceof Error ? error.message : String(error) });
+      const message = error instanceof Error ? error.message : String(error);
+      // A trap leaves the instance in an unknown state: report it as the worker's, not the job's.
+      post({ type: 'error', job: error instanceof WebAssembly.RuntimeError ? 0 : job, message });
     })
     .finally(() => {
       jobs.delete(job);
@@ -245,12 +286,18 @@ scope.addEventListener('message', (event) => {
       return;
     case 'draw-update': {
       const state = jobs.get(request.job);
-      if (state) state.draw = { colors: request.colors, strokeIds: request.strokeIds, dirty: true };
+      if (state) {
+        state.draw = { colors: request.colors, strokeIds: request.strokeIds, dirty: true };
+        wakeJob(state);
+      }
       return;
     }
     case 'cancel': {
       const state = jobs.get(request.job);
-      if (state) state.cancelled = true;
+      if (state) {
+        state.cancelled = true;
+        wakeJob(state);
+      }
       return;
     }
   }

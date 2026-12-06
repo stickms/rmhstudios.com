@@ -62,7 +62,7 @@ function dropWorker(state: WorkerState, error: Error | null): void {
     const entry = entries.get(job);
     if (!entry) continue;
     settle(job, entry);
-    if (error) entry.reject(error);
+    if (error && !entry.cancelled) entry.reject(error);
     else entry.resolve(null);
   }
 }
@@ -90,7 +90,8 @@ function onWorkerEvent(state: WorkerState, event: WorkerEvent): void {
       const entry = entries.get(event.job);
       if (!entry) return;
       settle(event.job, entry);
-      entry.reject(new Error(event.message));
+      if (entry.cancelled) entry.resolve(null);
+      else entry.reject(new Error(event.message));
       return;
     }
     case 'cancelled':
@@ -99,7 +100,7 @@ function onWorkerEvent(state: WorkerState, event: WorkerEvent): void {
       const entry = entries.get(event.job);
       if (!entry) return;
       settle(event.job, entry);
-      if (event.type === 'cancelled') entry.resolve(null);
+      if (event.type === 'cancelled' || entry.cancelled) entry.resolve(null);
       else if (event.type === 'gif-done') entry.resolve(event.bytes as never);
       else {
         const result: SolveResult = {
@@ -196,14 +197,14 @@ function startJob<T>(
     cancel() {
       if (entry.settled || entry.cancelled) return;
       entry.cancelled = true;
-      if (entry.killOnCancel) {
-        dropWorker(state, null);
-      } else if (entry.sent) {
-        state.worker.postMessage({ type: 'cancel', job } satisfies WorkerRequest);
-      } else {
+      if (!entry.sent) {
         // The worker never heard of it.
         settle(job, entry);
         entry.resolve(null);
+      } else if (entry.killOnCancel) {
+        dropWorker(state, null);
+      } else {
+        state.worker.postMessage({ type: 'cancel', job } satisfies WorkerRequest);
       }
     },
   };

@@ -40,6 +40,15 @@ describe('cropRect', () => {
     }
   });
 
+  it('starts at the edge for a NaN offset and clamps an infinite one, as the reference does', () => {
+    // 20 x 10 at scale 1: a 10 px crop with 10 px of horizontal travel; 10 x 20 for the vertical case.
+    expect(cropRect(20, 10, { x: NaN, y: 0, scale: 1 })).toEqual({ x0: 0, y0: 0, size: 10 });
+    expect(cropRect(20, 10, { x: -Infinity, y: 0, scale: 1 })).toEqual({ x0: 0, y0: 0, size: 10 });
+    expect(cropRect(20, 10, { x: Infinity, y: 0, scale: 1 })).toEqual({ x0: 10, y0: 0, size: 10 });
+    expect(cropRect(10, 20, { x: 0, y: NaN, scale: 1 })).toEqual({ x0: 0, y0: 0, size: 10 });
+    expect(cropRect(10, 20, { x: 0, y: Infinity, scale: 1 })).toEqual({ x0: 0, y0: 10, size: 10 });
+  });
+
   it('never zooms out below fit', () => {
     expect(cropRect(100, 100, { x: 0, y: 0, scale: 0.3 })).toEqual({ x0: 0, y0: 0, size: 100 });
   });

@@ -24,6 +24,8 @@ export function createSimRunner(core: Core, side: number, space: number, schedul
   const cellCount = side * side;
 
   let disposed = false;
+  // Bumped by startLoop, stop and dispose: a callback that changed it has taken over the loop's fate.
+  let generation = 0;
   let frameId: number | null = null;
   let mode: 'play' | 'return' = 'play';
   let keepAlive = false;
@@ -57,6 +59,7 @@ export function createSimRunner(core: Core, side: number, space: number, schedul
   }
 
   function startLoop(): void {
+    generation++;
     cancelFrame();
     started = false;
     quietFrames = 0;
@@ -96,7 +99,11 @@ export function createSimRunner(core: Core, side: number, space: number, schedul
     }
 
     if (mode === 'return') {
-      if (steps > 0 && stepReturn(steps)) return;
+      if (steps > 0) {
+        const before = generation;
+        const finished = stepReturn(steps);
+        if (finished || generation !== before) return;
+      }
       frameId = frames.request(tick);
       return;
     }
@@ -104,11 +111,13 @@ export function createSimRunner(core: Core, side: number, space: number, schedul
     if (steps > 0) {
       const rest = exports.sim_step(handle, steps);
       quietFrames = rest < SIM_REST_EPSILON ? quietFrames + 1 : 0;
+      const before = generation;
       emit(rest, 0);
-      if (disposed) return;
+      if (generation !== before) return;
     }
     if (!keepAlive && (quietFrames >= SIM_REST_FRAMES || time - startTime >= SIM_MAX_SECONDS * 1000)) {
       started = false;
+      // Whatever the callback asked for stands: nothing is requested after it.
       runner.onSettled?.();
       return;
     }
@@ -126,8 +135,11 @@ export function createSimRunner(core: Core, side: number, space: number, schedul
         exports.sim_return_step(handle, 1);
         started = false;
         mode = 'play';
+        // Taken before the callback: a return the callback starts has its own resolver.
+        const resolve = returnResolve;
+        returnResolve = null;
         emit(0, 0);
-        settleReturn();
+        resolve?.();
         return true;
       }
     }
@@ -139,9 +151,11 @@ export function createSimRunner(core: Core, side: number, space: number, schedul
     side,
     space,
     positions() {
+      if (disposed) return new Float32Array(0);
       return core.f32(exports.sim_positions(handle), cellCount * 2);
     },
     setAssignments(assignments) {
+      if (disposed) return;
       const ptr = core.copyIn(assignments);
       try {
         exports.sim_set_assignments(handle, ptr);
@@ -150,6 +164,7 @@ export function createSimRunner(core: Core, side: number, space: number, schedul
       }
     },
     setDstForce(dstForce) {
+      if (disposed) return;
       exports.sim_set_dst_force(handle, dstForce);
     },
     play(reverse) {
@@ -173,6 +188,7 @@ export function createSimRunner(core: Core, side: number, space: number, schedul
       });
     },
     paint(index, dstForce, strokeId) {
+      if (disposed) return;
       exports.sim_paint(handle, index, dstForce, strokeId);
     },
     setKeepAlive(on) {
@@ -195,6 +211,8 @@ export function createSimRunner(core: Core, side: number, space: number, schedul
       return frameId !== null;
     },
     stop() {
+      if (disposed) return;
+      generation++;
       cancelFrame();
       started = false;
       settleReturn();
@@ -203,6 +221,7 @@ export function createSimRunner(core: Core, side: number, space: number, schedul
       if (disposed) return;
       runner.stop();
       disposed = true;
+      generation++;
       exports.sim_free(handle);
       runner.onFrame = null;
       runner.onSettled = null;

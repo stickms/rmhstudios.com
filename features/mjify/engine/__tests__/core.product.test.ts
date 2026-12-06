@@ -256,6 +256,63 @@ function liftTo256(a: Uint32Array): Uint32Array {
   return out;
 }
 
+/** The block structure of a GIF89a file, parsed strictly: any unexpected byte throws. */
+function parseGif(bytes: Uint8Array) {
+  let at = 0;
+  const u8 = () => {
+    if (at >= bytes.length) throw new Error('GIF ends early');
+    return bytes[at++]!;
+  };
+  const u16 = () => u8() | (u8() << 8);
+  /** Reads sub-blocks up to the terminator; returns their concatenated data. */
+  const subBlocks = () => {
+    const out: number[] = [];
+    for (let size = u8(); size > 0; size = u8()) for (let i = 0; i < size; i++) out.push(u8());
+    return out;
+  };
+  const header = String.fromCharCode(...Array.from({ length: 6 }, u8));
+  const width = u16();
+  const height = u16();
+  const packed = u8();
+  u8(); // background color index
+  u8(); // pixel aspect ratio
+  if (packed & 0x80) at += 3 * (1 << ((packed & 7) + 1));
+  let images = 0;
+  let trailerAt = -1;
+  const delays: number[] = [];
+  const loops: number[] = [];
+  while (trailerAt < 0) {
+    const introducer = u8();
+    if (introducer === 0x3b) {
+      trailerAt = at - 1;
+    } else if (introducer === 0x21) {
+      const label = u8();
+      if (label === 0xf9) {
+        const data = subBlocks();
+        delays.push(data[1]! | (data[2]! << 8));
+      } else if (label === 0xff) {
+        const size = u8();
+        let id = '';
+        for (let i = 0; i < size; i++) id += String.fromCharCode(u8());
+        const data = subBlocks();
+        if (id === 'NETSCAPE2.0' && data[0] === 1) loops.push(data[1]! | (data[2]! << 8));
+      } else {
+        subBlocks();
+      }
+    } else if (introducer === 0x2c) {
+      images++;
+      at += 8; // left, top, width, height
+      const flags = u8();
+      if (flags & 0x80) at += 3 * (1 << ((flags & 7) + 1));
+      u8(); // LZW minimum code size
+      subBlocks();
+    } else {
+      throw new Error(`unexpected GIF block 0x${introducer.toString(16)} at ${at - 1}`);
+    }
+  }
+  return { header, width, height, images, delays, loops, trailerAt, end: at };
+}
+
 describe('sim and GIF through the ABI', () => {
   const timings: Record<string, string> = {};
 
@@ -301,6 +358,17 @@ describe('sim and GIF through the ABI', () => {
       expect(frames).toBeGreaterThanOrEqual(GIF_MIN_FRAMES);
       expect(length + SIDE_RAW_FRAME + GIF_FRAME_SLACK).toBeGreaterThan(GIF_MAX_BYTES);
     }
+    const gif = parseGif(bytes);
+    expect(gif.header).toBe('GIF89a');
+    expect([gif.width, gif.height]).toEqual([400, 400]);
+    // The core counts the frame that trips the size guard but writes nothing for it, so a size-capped file has one
+    // image fewer than gif_frames; a file that ran to GIF_MAX_FRAMES has exactly gif_frames.
+    expect(gif.images).toBe(frames === GIF_MAX_FRAMES ? frames : frames - 1);
+    expect(gif.loops).toEqual([0]);
+    expect(gif.delays.length).toBe(gif.images);
+    expect(gif.delays.every((delay) => delay === 8)).toBe(true);
+    expect(gif.trailerAt).toBe(bytes.length - 1);
+    expect(gif.end).toBe(bytes.length);
     core.gif_free(handle);
     core.mj_free(src, CELLS * 3);
     core.mj_free(a, CELLS * 4);
