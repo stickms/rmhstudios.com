@@ -73,6 +73,8 @@ export function reportKindLabel(t: TFunction, kind: unknown): string {
     // s17-02 party-journal
 
     // s17-16 event-reports
+    event: t('kind-event', { ns: 'my-reports', defaultValue: 'Event' }),
+    'event-update': t('kind-event-update', { ns: 'my-reports', defaultValue: 'Event update' }),
   };
   return Object.prototype.hasOwnProperty.call(labels, k) ? (labels[k] ?? k) : k;
 }

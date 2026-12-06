@@ -69,6 +69,15 @@ export async function restoreRemovedItem(db: Db, type: ReversibleRemovalType, id
     // s17-02 party-journal
 
     // s17-16 event-reports
+    case 'event':
+    case 'event-update': {
+      // The RSVPs, invites and co-hosts were never touched by the takedown, so clearing the stamp brings the event back whole.
+      const done =
+        type === 'event'
+          ? await db.event.updateMany({ where: stamped, data: cleared })
+          : await db.eventUpdate.updateMany({ where: stamped, data: cleared });
+      return done.count === 1;
+    }
   }
 }
 

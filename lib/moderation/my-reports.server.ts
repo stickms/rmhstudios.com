@@ -384,6 +384,18 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
   // s17-02 party-journal
 
   // s17-16 event-reports
+  // A reported event or update shows its title (or the start of the update) and links to the calendar until a
+  // moderator takes it down; one the reporter can no longer view, or by someone they blocked, is "no longer available".
+  const eventIds = { event: ids(rows, 'event'), 'event-update': ids(rows, 'event-update') };
+  if (eventIds.event.length || eventIds['event-update'].length) {
+    const hiddenHosts = [...new Set(await getBlockedAuthorIds(viewerId))];
+    const items = await (
+      await import('@/lib/moderation/event-reports.server')
+    ).eventTargets(eventIds, viewerId, hiddenHosts);
+    for (const item of items) {
+      set(item.type, item.id, { kind: item.type, available: true, name: snippet(item.title) || null, href: item.href });
+    }
+  }
 
   return out;
 }
@@ -448,6 +460,9 @@ const LOOKED_UP: ReadonlySet<string> = new Set([
   // s17-02 party-journal
 
   // s17-16 event-reports
+  // A reported event or update.
+  'event',
+  'event-update',
 ]);
 
 export async function listMyReports(

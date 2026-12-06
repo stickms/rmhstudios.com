@@ -191,6 +191,11 @@ async function resolveTargetUser(entityType: string, entityId: string): Promise<
       // s17-02 party-journal
 
       // s17-16 event-reports
+      case 'event':
+      case 'event-update':
+        // The host (an event) or the author (an update); null for a missing or removed item, a draft, a platform event
+        // and a deleted update. Whether the reporter may see it is checked in the report route (`eventReportTarget`).
+        return await (await import('@/lib/moderation/event-reports.server')).eventReportAuthor(entityType, entityId);
 
       case 'music-score':
       case 'music-share':
@@ -441,6 +446,22 @@ export const route = apiRoute('/api/moderation/report', {
       // s17-02 party-journal
 
       // s17-16 event-reports
+      // Only an event or an update the reporter can view (a private event, a private community's, a draft and one a
+      // moderator already removed are all "not found"), by someone else, and never a platform event. The same 404 for
+      // every one of them, so ids cannot be probed.
+      if (entityType === 'event' || entityType === 'event-update') {
+        const target = await (await import('@/lib/moderation/event-reports.server')).eventReportTarget(
+          entityType,
+          entityId,
+          session.user.id,
+        );
+        if (!target.ok) {
+          return Response.json(refusalBody(target.reason === 'own' ? 'FORBIDDEN' : 'NOT_FOUND'), {
+            status: target.reason === 'own' ? 403 : 404,
+          });
+        }
+        memberItemAuthor = target.authorId;
+      }
 
       // One open report per (reporter, entity) — silently succeed if it exists.
       const existing = await prisma.contentReport.findFirst({

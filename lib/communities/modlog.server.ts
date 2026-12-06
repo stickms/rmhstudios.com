@@ -215,7 +215,7 @@ export async function listPublicModLog(
       AND m."action" = ANY(${[...PUBLIC_MOD_ACTIONS]}::text[])
       ${at ? Prisma.sql`AND (m."createdAt", m."id") < (${at.createdAt}, ${at.id})` : Prisma.empty}
       AND (m."action" <> ALL(${[...EVENT_MOD_ACTIONS]}::text[])
-           OR EXISTS (SELECT 1 FROM event e WHERE e."id" = m."targetId" AND e."visibility" = 'PUBLIC'))
+           OR EXISTS (SELECT 1 FROM event e WHERE e."id" = m."targetId" AND e."visibility" = 'PUBLIC' AND e."moderatedAt" IS NULL))
     ORDER BY m."createdAt" DESC, m."id" DESC
     LIMIT ${MOD_LOG_PAGE_SIZE + 1}`;
   const foundRows = Array.isArray(found) ? found : [];

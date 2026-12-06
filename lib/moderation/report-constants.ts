@@ -115,6 +115,9 @@ export const REPORT_ENTITY_TYPES = [
   // s17-02 party-journal
 
   // s17-16 event-reports
+  // An event, or one update on it (`Event` / `EventUpdate` id): the host's or the update author's words.
+  'event',
+  'event-update',
 ] as const;
 export type ReportEntityType = (typeof REPORT_ENTITY_TYPES)[number];
 
@@ -169,6 +172,9 @@ export const MEMBER_ITEM_REPORT_TYPES: ReadonlySet<string> = new Set([
   // s17-02 party-journal
 
   // s17-16 event-reports
+  // A member event, or an update on one, that the reporter can view, by someone else (`eventReportTarget`); platform events cannot be reported.
+  'event',
+  'event-update',
 ]);
 
 /**
@@ -251,6 +257,9 @@ export const REMOVABLE_REPORT_ENTITY_TYPES: readonly ReportEntityType[] = [
   // s17-02 party-journal
 
   // s17-16 event-reports
+  // An event, or one update on it (`Event` / `EventUpdate` id): the host's or the update author's words. Removable and reversible.
+  'event',
+  'event-update',
 ];
 
 /**

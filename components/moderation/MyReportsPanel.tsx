@@ -157,6 +157,8 @@ export function MyReportsPanel() {
     // s17-02 party-journal
 
     // s17-16 event-reports
+    event: t('kind-event', { defaultValue: 'Event' }),
+    'event-update': t('kind-event-update', { defaultValue: 'Event update' }),
   };
   const GONE: Partial<Record<ReportEntityType, string>> = {
     rmhark: t('gone-rmhark', { defaultValue: 'A post that is no longer available' }),
@@ -224,6 +226,8 @@ export function MyReportsPanel() {
     // s17-02 party-journal
 
     // s17-16 event-reports
+    event: t('gone-event', { defaultValue: 'An event that is no longer available' }),
+    'event-update': t('gone-event-update', { defaultValue: 'An event update that is no longer available' }),
   };
 
   const whatOf = (r: MyReport): string =>

@@ -1,1 +1,7 @@
-{}
+{
+  "removed": "Removed by a moderator",
+  "removed-hint": "Only you can see this event. Its guests keep their answers.",
+  "report": "Report",
+  "report-event": "Report this event",
+  "report-update": "Report this update"
+}

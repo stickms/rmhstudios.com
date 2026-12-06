@@ -40,6 +40,8 @@ export const PRIVATE_EVENT_READ_PATHS: Readonly<Record<string, string>> = {
   'app/routes/api/events/$id/ics.ts':
     'Calls canViewEvent with the signed-in viewer; a private event answers 404 and is never shared-cached.',
   'lib/communities/modlog.server.ts': 'The public mod log keeps an event row only while the event is PUBLIC.',
+  'lib/moderation/event-reports.server.ts':
+    'A report of an event or update goes through canViewEvent with the reporter, so a private event is a 404 to a stranger; the moderator previews are admin-only (the reports queue).',
   'lib/digest/assemble.server.ts':
     'Reads only events the member has an Rsvp for, and an Rsvp is one of the ways in the private rule admits.',
 };

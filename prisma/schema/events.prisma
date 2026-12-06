@@ -54,6 +54,9 @@ model Event {
   capacity    Int?
   visibility  EventVisibility @default(PUBLIC)
   canceledAt  DateTime?
+  /// Set once by a moderator's takedown (s17-16). A stamped event is hidden from every reader but its host and admins
+  /// (lib/events/takedown.ts); its RSVPs stay, so a removal review that clears the stamp brings it back whole.
+  moderatedAt DateTime?
   /// Compact repeat rule: 'D' daily, 'W' weekly, 'M' monthly on the same nth
   /// weekday (lib/calendar/recurrence.ts). Null = one-off.
   recurrence  String?         @db.VarChar(4)
@@ -200,6 +203,8 @@ model EventUpdate {
   /// Set once, by the fan-out job's compare-and-set, when the people coming have been told.
   notifiedAt   DateTime?
   deletedAt    DateTime?
+  /// Set once by a moderator's takedown (s17-16); the update is hidden like a deleted one, and a restore clears it.
+  moderatedAt  DateTime?
 
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 

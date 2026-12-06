@@ -22,6 +22,7 @@ export const Route = createFileRoute('/api/events/$id/ics')({
             hostId: true,
             visibility: true,
             pollId: true,
+            moderatedAt: true,
             href: true,
             title: true,
             description: true,

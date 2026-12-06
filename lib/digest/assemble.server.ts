@@ -16,6 +16,7 @@ import { previewTextFor } from '@/lib/feed/content-warning';
 import { prisma } from '@/lib/prisma.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { WHOLE_EVENT } from '@/lib/calendar/event-model';
+import { eventVisibleWhere } from '@/lib/events/takedown';
 import { communityVisibleWhere } from '@/lib/feed/audience.server';
 import { countsHiddenFrom } from '@/lib/feed/quiet-counts';
 import { SITE_URL } from '@/lib/seo';
@@ -211,7 +212,7 @@ async function upcomingEvents(userId: string): Promise<UpcomingEvent[]> {
         userId,
         status: 'going',
         occurrenceAt: WHOLE_EVENT,
-        event: { startsAt: { gte: new Date() }, canceledAt: null, visibility: { not: 'DRAFT' } },
+        event: { ...eventVisibleWhere, startsAt: { gte: new Date() }, canceledAt: null, visibility: { not: 'DRAFT' } },
       },
       orderBy: { event: { startsAt: 'asc' } },
       take: 3,

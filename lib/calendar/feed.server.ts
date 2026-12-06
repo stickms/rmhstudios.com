@@ -22,6 +22,7 @@ import { WHOLE_EVENT, startsBetween } from './event-model';
 import { feedEntries } from './feed-entries';
 import { liveWhere, myEventInputs } from './my-events.server';
 import { applyOverrides } from '@/lib/events/occurrences';
+import { eventVisibleWhere } from '@/lib/events/takedown';
 import { overridesForEvents } from '@/lib/events/occurrences.server';
 import { ladderCalendarFor } from '@/lib/rmhladder/calendar-entries.server';
 import type { CalendarFeedView } from './types';
@@ -47,6 +48,7 @@ async function ensureFeed(userId: string) {
 
 /** Platform slots a member can add to their feed (game nights, premieres, …). */
 const optInWhere = (now: Date) => ({
+  ...eventVisibleWhere,
   owner: 'PLATFORM' as const,
   visibility: 'PUBLIC' as const,
   canceledAt: null,
@@ -112,7 +114,7 @@ export async function updateFeed(
     // Adding a slot to the feed is a standing 'going' answer to its event;
     // the set replaces the member's answers to platform slots and nothing else.
     const valid = await prisma.event.findMany({
-      where: { id: { in: patch.slotIds }, owner: 'PLATFORM', visibility: 'PUBLIC' },
+      where: { id: { in: patch.slotIds }, owner: 'PLATFORM', visibility: 'PUBLIC', ...eventVisibleWhere },
       select: { id: true },
       take: 100,
     });
