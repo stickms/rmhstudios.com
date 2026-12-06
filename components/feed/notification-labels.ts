@@ -221,6 +221,7 @@ export function systemLabels(t: TFunction): Record<string, string> {
     // s17-05 tournament-series
 
     // s17-10 game-nights
+    event_invite: t('system-label-event_invite', { ns: 'feed', defaultValue: 'Events' }),
 
     // s17-14 party-sessions
 

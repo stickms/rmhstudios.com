@@ -205,6 +205,7 @@ describe('system notification labels', () => {
       // s17-05 tournament-series
 
       // s17-10 game-nights
+      event_invite: 'Events',
 
       // s17-14 party-sessions
 

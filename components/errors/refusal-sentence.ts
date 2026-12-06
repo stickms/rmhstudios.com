@@ -1083,6 +1083,18 @@ function sentence(t: Translate, code: ErrorCode, p: Record<string, string | numb
     // s17-05 tournament-series
 
     // s17-10 game-nights
+    case 'EVENT_INVITE_LIMIT':
+      return t('eventInviteLimit', {
+        ns: 'errors',
+        defaultValue: 'This event has invited as many people as it can.',
+        ...p,
+      });
+    case 'GAME_NIGHT_NOT_LIVE':
+      return t('gameNightNotLive', {
+        ns: 'errors',
+        defaultValue: 'You can post a lobby code only while that game is on',
+        ...p,
+      });
 
     // s17-20 study-circles
   }

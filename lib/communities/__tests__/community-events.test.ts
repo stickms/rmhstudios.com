@@ -25,6 +25,7 @@ vi.mock('@/lib/prisma.server', () => ({
     event: h.event,
     rsvp: h.rsvp,
     eventCohost: { findMany: async () => [] },
+    eventInvite: { findMany: async () => [] },
     $transaction: async (fn: (tx: unknown) => unknown) => fn(h.tx),
   },
 }));

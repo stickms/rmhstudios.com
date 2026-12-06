@@ -5,6 +5,7 @@ import { httpUrl } from '@/lib/url-schema';
 import { createEvent, listEvents, EventError, type EventScope } from '@/lib/events.server';
 import { checkRateLimit } from '@/lib/rate-limit.server';
 import { eventRecurrenceSchema } from '@/lib/calendar/schema';
+import { gameNightBody } from '@/lib/events/game-night-schema';
 
 const venueKindSchema = z.enum(['SPACE', 'TOURNAMENT', 'GAME', 'URL', 'IRL']);
 
@@ -19,10 +20,15 @@ const createSchema = z
     venueRef: z.string().trim().max(191).optional(),
     capacity: z.coerce.number().int().min(1).max(1_000_000).optional(),
     recurrence: eventRecurrenceSchema.optional(),
+    visibility: z.enum(['PUBLIC', 'PRIVATE']).optional(),
+    gameNight: gameNightBody.optional(),
   })
   .superRefine((d, ctx) => {
     if (d.endsAt && d.endsAt <= d.startsAt) {
       ctx.addIssue({ code: 'custom', message: 'End must be after start', path: ['endsAt'] });
+    }
+    if (d.gameNight && d.recurrence?.rule !== 'W') {
+      ctx.addIssue({ code: 'custom', message: 'A game night repeats every week', path: ['recurrence'] });
     }
     if (d.venueKind === 'URL' && !httpUrl(191).safeParse(d.venueRef ?? '').success) {
       ctx.addIssue({
@@ -50,6 +56,8 @@ function mapEventError(err: EventError): [string, number] {
       return ['This event was canceled', 409];
     case 'INVALID_RECURRENCE':
       return ['Invalid repeat settings', 400];
+    case 'INVALID_GAME_NIGHT':
+      return ['Pick 2 to 12 games and 5 to 120 minutes for each', 400];
     default:
       return ['Could not save event', 400];
   }
@@ -105,6 +113,8 @@ export const route = apiRoute('/api/events', {
           venueRef: body.venueRef ?? null,
           capacity: body.capacity ?? null,
           recurrence: body.recurrence ?? null,
+          ...(body.visibility ? { visibility: body.visibility } : {}),
+          ...(body.gameNight ? { gameNight: body.gameNight } : {}),
         });
         return Response.json({ event }, { status: 201 });
       } catch (error) {

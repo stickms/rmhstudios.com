@@ -41,6 +41,7 @@ import {
   SpectatorSelectPlayerSchema,
 } from './schemas';
 import { getDefaultSettings, validateGameSettings, mergeGameSettings } from '../../lib/rmhbox/game-settings';
+import { gameInputLimitKey } from '../../lib/rmhbox/cursor-curling/settings';
 import type {
   ClientTimerSnapshot,
   MinigameDefinition,
@@ -62,6 +63,7 @@ import { RankingFileGame } from './minigames/ranking-file';
 import { SequenceSamGame } from './minigames/sequence-sam';
 import { IdentityCrisisGame } from './minigames/identity-crisis';
 import { HumanKeyboardGame } from './minigames/human-keyboard';
+import { CursorCurlingGame } from './minigames/cursor-curling';
 
 // ─── Minigame Server Registry ────────────────────────────────────
 
@@ -83,6 +85,7 @@ export const MINIGAME_SERVER_REGISTRY = new Map<string, new (context: MinigameCo
   ['sequence-sam', SequenceSamGame],
   ['identity-crisis', IdentityCrisisGame],
   ['human-keyboard', HumanKeyboardGame],
+  ['cursor-curling', CursorCurlingGame],
 ]);
 
 // ─── Per-lobby lifecycle tracking ────────────────────────────────
@@ -323,9 +326,10 @@ export class GameCoordinator {
       C2S.GAME_SYNC_REQUEST,
       validated(socket, C2S.GAME_SYNC_REQUEST, ReadyToRenderSchema, (s, d) => this.onSyncRequest(s, d)),
     );
-    socket.on(
-      'rmhbox:game:input',
-      validated(socket, 'rmhbox:game:input', GameInputSchema, (s, d) => this.onInput(s, d)),
+    // A game input is limited by what it is: Cursor Curling's throws and sweep strokes have their own budgets
+    // (`cc:throw`, `cc:sweep`), so a sweeper's pointer movements do not use up the shared input allowance.
+    socket.on('rmhbox:game:input', (rawPayload: unknown) =>
+      validated(socket, gameInputLimitKey(rawPayload), GameInputSchema, (s, d) => this.onInput(s, d))(rawPayload),
     );
     socket.on(
       'rmhbox:game:update_settings',

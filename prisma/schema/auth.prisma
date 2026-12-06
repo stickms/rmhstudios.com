@@ -796,6 +796,8 @@ model User {
   // s17-06 horn-tables
 
   // s17-10 game-nights
+  eventInvitesSent     EventInvite[] @relation("EventInviter")
+  eventInvitesReceived EventInvite[] @relation("EventInvitee")
 
   // s17-17 desk-streaks
 

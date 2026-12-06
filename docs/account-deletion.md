@@ -101,6 +101,7 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 | `EmailCampaignRecipient` | deidentify | The row stays as the campaign's delivery record; queued mail (pending or claimed) is set to skipped so no later send picks it up. |
 | `EmojiPackSubscription` | erase | The member's subscription; EmojiPack.subscriberCount is an anonymous tally and is left. |
 | `EventCohost` | erase | The member's co-host rows and every row on events they host. |
+| `EventInvite` | erase | Every invite the member sent and every invite they received; the event and its other invites stay. |
 | `ExperimentExposure` | erase | Analytics exposure tied to the member; experiment counts computed at read drop by one, accepted. |
 | `Feedback` | erase | The member's feedback is deleted; rows they handled as an admin are unlinked. |
 | `FeedSignal` | erase | The member's own rows (userId). Rows naming the member as a less_author target are other members' tuning: they name an id that now reads Deleted user, change nothing anyone sees, and have no targetId index, so they are kept. |

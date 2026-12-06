@@ -919,6 +919,8 @@ export async function anonymizeAccount(userId: string): Promise<void> {
     // s17-06 horn-tables
 
     // s17-10 game-nights
+    // The invites the member sent and received (rows that no longer cascade once the user row is anonymised in place).
+    ...(await import('@/lib/events/invites.server')).eventInviteErasureOps(userId),
 
     // s17-17 desk-streaks
 
