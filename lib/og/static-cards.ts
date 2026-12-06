@@ -66,7 +66,7 @@ export const STATIC_CARDS: StaticCard[] = [
         lead: true,
       },
       {
-        value: '16',
+        value: '17',
         label: 'apps',
       },
       {
@@ -97,7 +97,7 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Watch videos with friends, learn piano, study, write code.',
     stats: [
       {
-        value: '16',
+        value: '17',
         label: 'apps',
         lead: true,
       },
@@ -432,11 +432,11 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Member-run rings, with previous and next on every profile.',
   },
   {
-    path: '/services/cars',
+    path: '/rmh-cars',
     file: 'cars',
     eyebrow: 'RMH Cars',
-    title: 'The whole fleet, in 3D.',
-    subtitle: 'Every model behind RMH Rideshare, turnable.',
+    title: 'The Royal Mews.',
+    subtitle: 'Seven coachbuilt bodies and the rideshare they run.',
   },
   {
     path: '/services/fashion',
@@ -474,7 +474,7 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Search, map every result, save favorites, message the poster.',
   },
   {
-    path: '/rideshare',
+    path: '/rmh-cars/rideshare',
     file: 'rideshare',
     eyebrow: 'RMH Rideshare',
     title: 'Request a ride, or drive.',

@@ -297,7 +297,7 @@ widens to double spread and halves size until the next trading day. A firm whose
 starting equity stops quoting until season end (members can bankrupt a firm; the other firms keep the book alive).
 
 Public firm stats (`GET /v1/firms`, and a "Street" view in the UI): name, instruments quoted, equity, P&L for the day
-and season, volume, market share, average spread. To avoid leaking the hidden value through a firm's live inventory
+and season, and season-to-date volume, market share and average spread (they reset only at a season rollover). To avoid leaking the hidden value through a firm's live inventory
 or P&L, firm stats are published with a 15-minute delay (in-session) and positions are never published.
 
 ### Other background traders (accounts flagged `is_bot`, excluded from the leaderboard)
@@ -353,7 +353,10 @@ and take them on sharp moves), so those two need a different reference or retuni
   `exchange_trade` on start (stored trades up to the snapshot, then the journal replay on top). Bot orders and fills are not written (the journal and the trade
   tape cover them). A snapshot is written every minute. On restart the engine rebuilds from the latest snapshot plus
   the journal; the value model is replayed silently from season start to now (it is a pure function of the seed), so
-  its path continues and no headline is published twice. Agents restart fresh. If writes fall behind (over 1,200 queued batches, or failing for 15 s) member orders get 503
+  its path continues and no headline is published twice. Agents restart fresh. The firms' accounting (books, volume,
+  spread samples, day start, marks) is part of the snapshot, tagged with the season seed, and the trades the journal
+  replay re-runs are booked into it, so the Street's figures continue across a restart. A snapshot without it (older,
+  or from the previous season) starts the books from the firms' current equity. If writes fall behind (over 1,200 queued batches, or failing for 15 s) member orders get 503
   `exchange_unavailable` and `/health` answers 503 until they catch up.
 - **Retention** (hourly; every DELETE is batched at 10k rows per statement in a loop, so none holds locks for long;
   autovacuum reclaims the space, never VACUUM FULL):

@@ -184,9 +184,9 @@ export function StreetView() {
               <th className={`${TH} text-end`}>{t('street.equity', { defaultValue: 'Equity' })}</th>
               <th className={`${TH} text-end`}>{t('street.pnlDay', { defaultValue: 'P&L today' })}</th>
               <th className={`${TH} text-end`}>{t('street.pnlSeason', { defaultValue: 'P&L season' })}</th>
-              <th className={`${TH} text-end`}>{t('street.volume', { defaultValue: 'Volume' })}</th>
-              <th className={`${TH} text-end`}>{t('street.share', { defaultValue: 'Share' })}</th>
-              <th className={`${TH} text-end`}>{t('street.spread', { defaultValue: 'Avg spread' })}</th>
+              <th className={`${TH} text-end`}>{t('street.volume', { defaultValue: 'Volume (season)' })}</th>
+              <th className={`${TH} text-end`}>{t('street.share', { defaultValue: 'Share (season)' })}</th>
+              <th className={`${TH} text-end`}>{t('street.spread', { defaultValue: 'Avg spread (season)' })}</th>
             </tr>
           </thead>
           {firms === null ? (

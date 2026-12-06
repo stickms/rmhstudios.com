@@ -74,8 +74,16 @@ describe('every vertical route is a declared page', () => {
       const declared = new Set(v.pages.map((p) => p.segment));
       // `route.tsx` is a layout, not a page; a file that only redirects (an
       // EXCLUDED_ROUTES 'redirect') is an old address kept working, not a page.
+      // A `$param` file is a family of pages the sitemap lists through its
+      // DYNAMIC_ROUTES section (RMH Cars' `/rmh-cars/$page`), and an app behind
+      // sign-in (an 'auth-gated' exclusion) is a page no crawler can reach.
       const undeclared = onDisk.filter(
-        (seg) => seg !== 'route' && !declared.has(seg) && EXCLUDED_ROUTES[`${v.base}/${seg}`] !== 'redirect',
+        (seg) =>
+          seg !== 'route' &&
+          !seg.startsWith('$') &&
+          !declared.has(seg) &&
+          EXCLUDED_ROUTES[`${v.base}/${seg}`] !== 'redirect' &&
+          EXCLUDED_ROUTES[`${v.base}/${seg}`] !== 'auth-gated',
       );
       expect(undeclared).toEqual([]);
     });

@@ -8,13 +8,13 @@ use std::sync::{mpsc, Arc};
 use std::time::Duration;
 
 use rmx_core::{
-    AccountId, Cents, Engine, FeeSchedule, Kind, Side, SymbolId, Ts, Venue, INSTRUMENTS,
+    AccountId, Cents, Engine, Event, FeeSchedule, Kind, Seq, Side, SymbolId, Ts, Venue, INSTRUMENTS,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::sync::{mpsc as tmpsc, oneshot};
 
-use crate::driver::MarketDriver;
+use crate::driver::{Drained, MarketDriver};
 use crate::exchange::{Cmd, Exchange};
 use crate::fmt::{cents, dec};
 use crate::state::{DbOp, MarketState, OrderMeta, Out};
@@ -252,7 +252,8 @@ impl Core {
 
     /// Rebuilds from the latest snapshot (if any) plus the journal rows after it, re-running the
     /// journaled engine inputs. Fails if the replay does not reproduce the journal's sequence numbers.
-    /// The driver is not seated yet: call [`Core::restore_driver`] with the returned driver state.
+    /// The driver is not seated yet: call [`Core::restore_driver`] with the returned driver state and the
+    /// trades the replay re-ran (the driver's firm accounting has not seen them).
     pub fn recover(
         driver: Box<dyn MarketDriver>,
         season: Season,
@@ -260,7 +261,7 @@ impl Core {
         journal: Vec<(u64, Ts, Value)>,
         now: Ts,
         persist: Option<PersistTx>,
-    ) -> Result<(Core, Value), String> {
+    ) -> Result<(Core, Value, Drained), String> {
         // Without a snapshot the engine must start no later than the first journaled event, or replayed
         // timestamps would be clamped to the restart time.
         let start = journal.first().map_or(now, |j| j.1.min(now));
@@ -289,6 +290,7 @@ impl Core {
                 ));
             }
         }
+        let mut trades = Vec::new();
         let mut expected: Vec<u64> = Vec::new();
         let mut produced: Vec<u64> = Vec::new();
         let from = core.state.last_seq;
@@ -300,7 +302,7 @@ impl Core {
                 let inputs: Vec<rmx_core::Input> = serde_json::from_value(cmds.clone())
                     .map_err(|e| format!("journal {seq}: {e}"))?;
                 core.ex.replay(inputs);
-                produced.extend(core.pump_discard());
+                produced.extend(core.pump_discard(&mut trades));
             }
             // A row covers the events `from..=seq` (one row per pump); a row without `from` covers just its own.
             let from_seq = row.get("from").and_then(Value::as_u64).unwrap_or(seq);
@@ -319,15 +321,15 @@ impl Core {
                 expected.first()
             ));
         }
-        Ok((core, driver_state))
+        Ok((core, driver_state, trades))
     }
 
     /// Seats the driver on the recovered engine (endowing bots on a fresh season) and journals that.
-    pub fn restore_driver(&mut self, state: Value, now: Ts) {
+    pub fn restore_driver(&mut self, state: Value, replayed: &[(Seq, Event)], now: Ts) {
         let (seed, start) = (self.season.seed, self.season.starts_at);
         let driver = &mut self.driver;
         self.ex.lend(|e| {
-            driver.restore(state, e, seed, start, now);
+            driver.restore(state, replayed, e, seed, start, now);
             ((), Vec::new())
         });
         if !self.ex.engine().shorting() {
@@ -336,14 +338,18 @@ impl Core {
         self.pump();
     }
 
-    /// Replay: apply events to the derived state, write and publish nothing. Returns their seqs.
-    fn pump_discard(&mut self) -> Vec<u64> {
+    /// Replay: apply events to the derived state, write and publish nothing. Returns their seqs; the
+    /// trades among them are added to `trades`.
+    fn pump_discard(&mut self, trades: &mut Vec<(Seq, Event)>) -> Vec<u64> {
         let mut out = Out::default();
         self.ex
             .take_out()
             .into_iter()
             .map(|je| {
                 self.state.apply(&je, &mut out);
+                if matches!(je.event, Event::Trade { .. }) {
+                    trades.push((je.seq, je.event));
+                }
                 je.seq
             })
             .collect()
