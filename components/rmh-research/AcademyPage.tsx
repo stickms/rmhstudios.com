@@ -15,6 +15,7 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ARCHIVE_STATS, AUTHORS } from '@/lib/rmh-research/catalog';
 import { chronicle, eras } from '@/lib/rmh-research/history';
+import { EraDisintegrate } from './fx';
 import { Rosette, roman } from './ornament';
 import { AcanthusRule, Arrow, cssVars, PageHead, PaperLink, Scene, SceneDots, SecHead, SectionLink, Stat, Step, useFieldLabels, useNumber } from './shared';
 
@@ -71,6 +72,8 @@ export default function AcademyPage() {
           </div>
         </div>
       </section>
+
+      <EraDisintegrate />
 
       <Scene len={groups.length + 1} steps={groups.length} className="sec--walnut acad-hall" pinClassName="acad-hall-pin" aria-labelledby="acad-hall-h">
         <div className="wrap acad-hall-in">

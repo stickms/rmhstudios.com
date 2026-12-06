@@ -22,6 +22,7 @@ import { ANALYSIS, ARCHIVE_STATS, AUTHOR_RANKING, citedBy, fieldStats, resonance
 import { DIVISIONS, fieldsInDivision } from '@/lib/rmh-research/fields';
 import { GRACE_YEARS, isIndependent } from '@/lib/rmh-research/r-index';
 import type { Paper } from '@/lib/rmh-research/types';
+import { Assembly, CloseTunnel, PlateReveal } from './fx';
 import { Armillary, Cartouche, roman, Seal } from './ornament';
 import {
   AcanthusRule,
@@ -50,6 +51,7 @@ export default function HomePage() {
       <Archive />
       <Resonance />
       <Leaders />
+      <Plate />
       <Sections />
     </div>
   );
@@ -497,6 +499,22 @@ function Leaders() {
 
 /* ── 7. the academy, sections and reports ────────────────────────────────── */
 
+function Plate() {
+  const { t } = useTranslation('c-rmh-research');
+  return (
+    <section className="sec sec--rule home-plate" aria-labelledby="home-plate-h">
+      <div className="wrap home-plate-in">
+        <SecHead
+          label={t('home-plate-label', { defaultValue: 'The frontispiece' })}
+          title={<span id="home-plate-h">{t('home-plate-title', { defaultValue: 'The sphere, engraved' })}</span>}
+          lede={t('home-plate-lede', { defaultValue: 'Every plate in the cabinet is cut the same way: rings, meridians and a constant hand.' })}
+        />
+        <PlateReveal />
+      </div>
+    </section>
+  );
+}
+
 function Sections() {
   const { t } = useTranslation('c-rmh-research');
   const academy = [
@@ -523,9 +541,10 @@ function Sections() {
           label={t('home-more-label', { defaultValue: 'Sections and reports' })}
           title={t('home-more-title', { defaultValue: 'Longer reads.' })}
         />
+        <Assembly>
         <ul className="home-more-list">
           {academy.map((a) => (
-            <li key={a.section}>
+            <li key={a.section} data-fx-build="">
               <SectionLink section={a.section} className="row home-more-row">
                 <span className="home-more-kind meta">{t('home-more-kind-academy', { defaultValue: 'The academy' })}</span>
                 <span className="home-more-text">
@@ -536,7 +555,7 @@ function Sections() {
               </SectionLink>
             </li>
           ))}
-          <li>
+          <li data-fx-build="">
             <Link className="row home-more-row" to="/rmh-research/psychology">
               <span className="home-more-kind meta">{t('home-more-kind-section', { defaultValue: 'Section' })}</span>
               <span className="home-more-text">
@@ -550,7 +569,7 @@ function Sections() {
               <Arrow />
             </Link>
           </li>
-          <li>
+          <li data-fx-build="">
             <a className="row home-more-row" href="/rmh-research/reports/optimization">
               <span className="home-more-kind meta">{t('home-more-kind-report', { defaultValue: 'Report' })}</span>
               <span className="home-more-text">
@@ -564,7 +583,7 @@ function Sections() {
               <Arrow />
             </a>
           </li>
-          <li>
+          <li data-fx-build="">
             <a className="row home-more-row" href="/rmh-research/reports/feature-leak">
               <span className="home-more-kind meta">{t('home-more-kind-report', { defaultValue: 'Report' })}</span>
               <span className="home-more-text">
@@ -579,6 +598,9 @@ function Sections() {
             </a>
           </li>
         </ul>
+        </Assembly>
+      </div>
+      <CloseTunnel>
         <div className="home-close">
           <Seal label={t('seal-ring', { defaultValue: 'RMH RESEARCH · ACADEMIA SCIENTIARUM · QUO LONGIUS EO VERIUS · ' })} className="home-close-seal" />
           <p className="home-close-line">{t('home-close-line', { defaultValue: 'A result is worth what other people build on it.' })}</p>
@@ -586,7 +608,7 @@ function Sections() {
             {t('home-close-cta', { defaultValue: 'Enter the archive' })}
           </Link>
         </div>
-      </div>
+      </CloseTunnel>
     </section>
   );
 }

@@ -5,6 +5,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { AcanthusRule, Armillary, Corner, Crest, Endpaper, Rosette, Seal } from './ornament';
+import { MarbleReveal, SpecimenField } from './fx';
 import { PageHead, SecHead } from './shared';
 
 export default function ColophonPage() {
@@ -29,6 +30,8 @@ export default function ColophonPage() {
         title={t('col-title', { defaultValue: 'Colophon' })}
         lede={t('col-lede', { defaultValue: 'How these pages are set, coloured, ornamented and moved.' })}
       />
+
+      <MarbleReveal />
 
       <section className="sec sec--tight" aria-labelledby="col-type">
         <div className="wrap">
@@ -116,6 +119,13 @@ export default function ColophonPage() {
             </li>
           </ul>
         </div>
+      </section>
+
+      <section className="sec sec--rule" aria-labelledby="col-inst">
+        <div className="wrap">
+          <SecHead label={t('col-inst-label', { defaultValue: 'The instruments' })} title={<span id="col-inst">{t('col-inst-title', { defaultValue: 'Things to pick up' })}</span>} />
+        </div>
+        <SpecimenField />
       </section>
 
       <section className="sec sec--rule" aria-labelledby="col-motion">
