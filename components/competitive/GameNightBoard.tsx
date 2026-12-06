@@ -1,5 +1,6 @@
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
@@ -12,8 +13,10 @@ import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { Gamepad2 } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { games } from '@/lib/catalog';
-import { lobbyLink, lobbyPathLink } from '@/lib/lobby-link';
-import { api } from '@/lib/contract/client';
+import { joinHref } from '@/lib/competitive/game-night-join';
+import { api, apiQuery } from '@/lib/contract/client';
+import { listEventsApi } from '@/lib/events.contract';
+import { GameNightPanel } from '@/components/events/GameNightPanel';
 import {
   createGameNightApi,
   listGameNightsApi,
@@ -42,20 +45,6 @@ interface Night {
   endsAt: string;
   nowPlaying: (Pick & { endsAt: string; lobbyCode: string | null }) | null;
   upNext: (Pick & { startsAt: string }) | null;
-}
-
-/** Games whose lobby is a route; every other game takes `?lobby=`. */
-const PATH_LOBBIES: Record<string, (href: string, code: string) => string> = {
-  rmhbox: (href, code) => `${href}/${code}`,
-  altair: (href, code) => `${href}/multiplayer/${code}`,
-};
-
-function joinHref(p: Pick & { lobbyCode: string | null }): string {
-  if (!p.lobbyCode) return p.href;
-  const path = PATH_LOBBIES[p.gameId];
-  return (
-    (path ? lobbyPathLink(path(p.href, p.lobbyCode)) : lobbyLink(p.lobbyCode, p.href)) || p.href
-  );
 }
 
 function AdminCreate({ onCreated }: { onCreated: () => void }) {
@@ -201,6 +190,50 @@ function LobbyCodeForm({ night, onSaved }: { night: Night; onSaved: () => void }
   );
 }
 
+/**
+ * s17-10 — the member game nights the viewer is part of (they host one, or were invited, or said they are going), each
+ * with the game on now and "Join". Nothing renders for a signed-out viewer or when there are none.
+ */
+function MemberNights() {
+  const { t } = useTranslation('game-nights');
+  const { data: session } = useSession();
+  const query = useQuery({
+    ...apiQuery(listEventsApi, { query: { scope: 'mine' } }),
+    enabled: !!session,
+    retry: false,
+    refetchInterval: 60_000,
+  });
+  const nights = (query.data?.events ?? []).filter((e) => e.gameNight && !e.canceledAt);
+  const arrival = useArrival(query.data !== undefined);
+  if (!session || nights.length === 0) return null;
+  return (
+    <section aria-label={t('board-heading', { defaultValue: 'Your game nights' })} className={cn('flex flex-col', arrival)}>
+      <h2 className="t-heading border-b border-site-border pb-2">{t('board-heading', { defaultValue: 'Your game nights' })}</h2>
+      {nights.map((n) =>
+        n.gameNight ? (
+          <div key={n.id} className="flex flex-col gap-3 border-b border-site-border py-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <h3 dir="auto" className="t-body min-w-0 truncate font-semibold text-site-text">
+                {n.title}
+              </h3>
+              {n.viewerInvited && !n.viewerRsvp && (
+                <span className="t-meta">{t('badge-invited', { defaultValue: 'Invited' })}</span>
+              )}
+            </div>
+            <GameNightPanel
+              key={`${n.gameNight.live?.gameId ?? ''}:${n.gameNight.live?.lobbyCode ?? ''}`}
+              eventId={n.id}
+              gameNight={n.gameNight}
+              canPost={n.viewerRole === 'host' || n.viewerRole === 'cohost'}
+              canceled={false}
+            />
+          </div>
+        ) : null,
+      )}
+    </section>
+  );
+}
+
 export function GameNightBoard() { const fmt = useLocaleFormat(); 
   const { t } = useTranslation('f-competitive');
   const { data: session } = useSession();
@@ -307,6 +340,7 @@ export function GameNightBoard() { const fmt = useLocaleFormat();
         ))
       )}
       {isAdmin && <AdminCreate onCreated={load} />}
+      <MemberNights />
     </div>
   );
 }

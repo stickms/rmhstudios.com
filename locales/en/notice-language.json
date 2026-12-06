@@ -70,6 +70,7 @@
   "notice-event-cohost-accepted": "{{name}} accepted your invitation to co-host {{title}}",
   "notice-event-cohost-invited": "{{name}} invited you to co-host {{title}}",
   "notice-event-host-rotation": "You are in the host rotation for \"{{title}}\".",
+  "notice-event-invite": "{{name}} invited you to {{event}}",
   "notice-event-occurrence-moved": "{{title}} on {{occurrenceAt}} moves to {{startsAt}}",
   "notice-event-occurrence-restored": "{{title}} on {{occurrenceAt}} is back on",
   "notice-event-occurrence-skipped": "{{title}} on {{occurrenceAt}} is skipped",

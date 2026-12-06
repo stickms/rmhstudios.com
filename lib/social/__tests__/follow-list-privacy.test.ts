@@ -325,6 +325,8 @@ describe('every path that reveals who follows whom is gated', () => {
       'features/slice-it/api/slice-it.leaderboard.server.ts',
       'server/socket-server/handlers/group-call.ts',
       'server/socket-server/handlers/party.ts',
+      // s17-10: whether the inviter and one member follow each other (two edges); returns no list.
+      'lib/events/invites.server.ts',
     ]);
     const known = new Set<string>([...FOLLOW_LIST_READ_PATHS, ...OWN]);
     const followEdge = /(follower|following): \{ select|FROM follow|JOIN follow|\.follow\.findMany|(prisma|tx)\.follow$/m;

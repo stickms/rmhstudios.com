@@ -37,6 +37,8 @@ vi.mock('@/lib/prisma.server', () => ({
     closeFriend: { findMany: async () => [] },
     // s05-05: the event summary reads its accepted co-hosts.
     eventCohost: { findMany: async () => [] },
+    // s17-10: the card and the private rule ask about invites; nobody here was invited.
+    eventInvite: { findMany: async () => [], count: async () => 0 },
     // s06-01: join checks for an active community ban or timeout first.
     communityBan: { findFirst: async () => null },
     $transaction: h.transaction,

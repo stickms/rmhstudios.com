@@ -16,6 +16,7 @@ export async function exportSprint17(userId: string): Promise<Record<string, unk
     // s17-06 horn-tables
 
     // s17-10 game-nights
+    eventInvites: await (await import('@/lib/events/invites.server')).exportEventInvites(userId),
 
     // s17-17 desk-streaks
 
