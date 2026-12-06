@@ -118,6 +118,8 @@ export const CAPTURE_MEDIA_TIMEOUT_MS = 1500;
 /** The overlay's z-index (declared in app/globals/tokens-themes.css). */
 export const IDLE_Z_INDEX = 'var(--z-idle-takeover)';
 export const CAPTURE_MAX_LAYERS = 8;
+/** Elements the capture's discovery pass will read before it declines the page. */
+export const CAPTURE_MAX_SCAN = 20_000;
 export const CAPTURE_MAX_SIDE = 1536;
 export const CAPTURE_MAX_SCALE = 2;
 

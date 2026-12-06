@@ -309,7 +309,7 @@ any input, any time after t=8 s -> RETURN: cells ease back (k = 0.22 per step, a
 - FR-I7. Only on `_site` pages (the shell). Never on `/mjify`.
 - FR-I8. Preconditions, all required at t=8 s, otherwise re-arm for another full idle period: page visible and
   focused; no fullscreen element; no `<video>`/`<audio>` playing, no speech synthesis speaking, no media session
-  playing; no text field, select or editable element focused; the world not open (`data-world="open"`); viewport at
+  playing; no text field, select or editable element focused; viewport at
   least 320 px on its short side; not `motionStill()`; not `prefers-reduced-motion: reduce` (read from `matchMedia`;
   the site's `useReducedMotion` hook is a stub); not `isLowEndCapability()`; not `prefersLessData()` (the site's
   Data Saver); on iOS WebKit (`html.ios-webkit`), portrait only, because a fixed layer that touches the top or
@@ -325,41 +325,75 @@ any input, any time after t=8 s -> RETURN: cells ease back (k = 0.22 per step, a
 ### 8.2 Capture (`idle/capture.ts`)
 
 `capturePageSquare(signal): Promise<{ canvas, side, scale, rect } | null>`, built on `modern-screenshot`'s
-`domToCanvas`. The recipe below was spiked against a 2000-element fixture (fixed header, sticky sidebar, inner
-scrollers, scrolled 0 to 5000 px, 390 to 1280 px wide): mean absolute difference from a real screenshot under
-1.1 / 255, about 0.5 s for 700 cloned elements.
+`domToCanvas`. `side` is the canvas edge in device pixels; `rect` is the square on the page in CSS pixels. The base
+recipe was spiked against a 2000-element fixture (fixed header, inner scrollers, scrolled 0 to 5000 px, 390 to
+1280 px wide): mean absolute difference from a real screenshot under 1.1 / 255, about 0.5 s for 700 cloned
+elements. The first measurements on the real site (2026-12-06) added the layer rules below: the home page on a wide
+window is a full-window WebGL view (the world), pages have stuck sticky bars, and the sky is a canvas behind the page.
 
-1. **Walk** (read-only, recursive from `document.body`): for each element, in order: `display: none`, or
-   `position: fixed` with `visibility: hidden` or `opacity: 0`, is left out entirely; a `position: fixed` element
-   that intersects the square is a **layer** (kept out of the base, not descended into; more than 8 gives up); an
-   element with area that lies wholly outside the square is **pruned** (cloned itself, at its laid-out size, so
-   nothing moves; its children are not); a visible `<iframe>` intersecting the square gives up; anything else is
-   kept and descended into. Sticky elements are ordinary in-flow elements. More than `CAPTURE_MAX_NODES` (1500)
-   elements to clone gives up. Pruning is what makes this affordable: cost is about 0.7 ms per cloned element.
-2. **Base**: `domToCanvas(document.body)` at the full viewport (`clientWidth` x `clientHeight`; the library forces
-   the root to the output size, so a square output would clip the page), transparent background, the root styled
-   `transform: translate(-scrollX, -scrollY)`, `transform-origin: 0 0`, `overflow: visible` and its own computed
-   `margin` (the library strips the root's margin, which shifts everything by the browser's default 8 px),
-   `features.restoreScrollPosition` on (inner scrollers), `timeout` 1500 ms (the library waits for every `<img>` in
-   the live subtree, filtered or not), the filter from step 1.
-3. **Not blocking**: `onCloneEachNode` yields to the event loop every 100 elements and throws when `signal` is
-   aborted, so the clone is a series of short tasks and input cancels it.
-4. **Images**: `fetchFn` answers every image URL that is neither same-origin nor `data:`/`blob:` with a transparent
-   pixel. The page's CSP has no `connect-src` for arbitrary hosts, so letting the library fetch them would log and
-   report a violation per image.
-5. **Fonts**: the first capture of a page load lets the library embed the page's web fonts and keeps the
-   `@font-face` text it produced (read from the SVG in `onCreateForeignObjectSvg`); later captures pass it back as
-   `font.cssText`, which skips the stylesheet scan and the font downloads.
-6. **Compose** into a square canvas: the page's background color (the root element's, else the body's, else white);
-   layers with a negative `z-index`; the base, cropped to the square; the other layers, ascending `z-index` then
-   document order. Each layer is captured on its own with `transform: none; translate: none; margin: 0` and drawn at
-   its `getBoundingClientRect()`. A layer that is itself a `<canvas>` is drawn directly.
-7. Scale is `min(devicePixelRatio, 2)`, lowered so the square is at most 1536 px.
-8. A `SecurityError` on read-back (a tainted canvas), an abort, or any rejection returns null.
+The page is drawn as a short list of **groups**, each a DOM subtree captured on its own and drawn at its place: the
+**base** (the document in flow) and the **layers** (elements the browser positions against the window).
 
-Known limits, accepted: WebGL canvases without a preserved buffer and cross-origin images come out blank; a stuck
-`position: sticky` element is drawn where the browser has it only if its computed position survives cloning (the
-250 ms cross-fade covers a miss); `backdrop-filter` is not reproduced.
+1. **Discover** (one read-only pass over `document.body.querySelectorAll('*')`; more than `CAPTURE_MAX_SCAN`
+   (20 000) elements gives up). An element counts only if it has area, intersects the square and is visible
+   (`checkVisibility` with the opacity and visibility checks, where the browser has it). Collected:
+   - **fixed layers**: `position: fixed`, not inside another fixed layer. More than `CAPTURE_MAX_LAYERS` (8) gives up.
+   - **sticky layers**: `position: sticky`, not inside a fixed or sticky layer, in document order while fixed plus
+     sticky stay within 8; the rest stay ordinary in-flow elements (drawn where the clone lays them out).
+   - **plates**: `<canvas>` elements with `position: absolute` or `fixed` that are not themselves a layer. A plate
+     belongs to the group that contains it.
+2. **Paint order**: fixed layers with a negative `z-index` (ascending, then document order); the base; the other
+   layers, fixed and sticky together (ascending `z-index`, `auto` as 0, then document order).
+3. **Cover**: the last layer in that order that is not a canvas, contains the whole square, has `opacity` 1 and a
+   `background-color` with alpha 1 hides everything before it. Those groups are dropped (the base too when the cover
+   comes after it; its plates and sticky layers go with it). This is what makes the world affordable: the flat page
+   under it is never cloned.
+4. **Budget walk**, recursive from the root of each kept group that is not a canvas: `display: none` is left out; in
+   the base, a fixed layer is left out and a sticky layer is kept but hidden and not descended into; a plate is left
+   out; an element with area that lies wholly outside the square is **pruned** (cloned itself, at its laid-out size,
+   so nothing moves; its children are not); a visible `<iframe>` intersecting the square gives up; anything else is
+   kept and descended into. More than `CAPTURE_MAX_NODES` (1500) elements to clone, summed over every group, gives
+   up. Pruning is what makes this affordable: cost is about 0.7 ms per cloned element.
+5. **Under-sets**. Whatever sits behind a plate or a negative layer in the same group must not be painted over it by
+   the group's DOM image. For the base: `body` and every ancestor of a negative layer or of a base plate. For a
+   layer: the layer root and every ancestor of one of its plates. These elements are cloned with a transparent
+   background, and their `background-color` (when its alpha is above 0) is painted as a plain rectangle first.
+6. **Marking**. The clone callback only sees clones, so under-set and hidden elements other than a group's root carry
+   `data-mjify-cap="under"` or `"hide"` on the live page while their group is cloned (removed in a `finally`);
+   `onCloneEachNode` reads it off the clone, removes it there, and sets `background: transparent !important` or
+   `opacity: 0 !important`. A root gets the same through the `style` option.
+7. **Canvases**. `redrawCanvasNow(canvas)` (`lib/render/canvas-redraw.ts`) runs right before a canvas is read: before
+   the `drawImage` of a plate or a canvas layer, and inside `filter` for an in-flow canvas (the library reads it
+   synchronously after `filter` returns). A WebGL canvas without a preserved buffer registers its redraw there
+   (`registerCanvasRedraw`); the world does. Plates are drawn with the canvas's own computed `opacity`.
+8. **DOM images**. The base is `domToCanvas(document.body)` at the full viewport (`clientWidth` x `clientHeight`; the
+   library forces the root to the output size, so a square output would clip the page), the root styled
+   `transform: translate(-scrollX, -scrollY)`, `transform-origin: 0 0`, `overflow: visible`, its own computed
+   `margin` (the library strips the root's margin, which shifts everything by the browser's default 8 px) and a
+   transparent background, `features.restoreScrollPosition` on (inner scrollers), `timeout` 1500 ms. A layer is
+   `domToCanvas(layer)` with `transform: none; translate: none; margin: 0`, drawn at its `getBoundingClientRect()`.
+   A layer that is itself a `<canvas>` is drawn directly. Every clone removes the `<source>` children of a
+   `<picture>` (they outrank the inlined `<img>` and cannot load inside the SVG) and waits for the library's style
+   sandbox iframe after each yield.
+9. **Not blocking**: `onCloneEachNode` yields to the event loop every 100 elements and throws when `signal` is
+   aborted, so a clone is a series of short tasks and input cancels it.
+10. **Images**: `fetchFn` answers every image URL that is neither same-origin nor `data:`/`blob:` with a transparent
+    pixel. The page's CSP has no `connect-src` for arbitrary hosts, so letting the library fetch them would log and
+    report a violation per image.
+11. **Fonts**: the first capture of a page load lets the library embed the page's web fonts and keeps the
+    `@font-face` text it produced (read from the SVG in `onCreateForeignObjectSvg`); later captures pass it back as
+    `font.cssText`, which skips the stylesheet scan and the font downloads.
+12. **Compose** into a square canvas: the page's background color (the root element's, else the body's, else white);
+    the base's under-set rectangles, outermost first; then each kept group in paint order as: its under-set
+    rectangles (a layer's), its plates in document order, its DOM image. The base's plates and DOM image come at
+    the base's place in the order, after the negative layers.
+13. Scale is `min(devicePixelRatio, 2)`, lowered so the square is at most 1536 px.
+14. A `SecurityError` on read-back (a tainted canvas), an abort, or any rejection returns null.
+
+Known limits, accepted: a WebGL canvas that has not registered a redraw and cross-origin images come out blank;
+gradient and image backgrounds of under-set elements are lost (the site's surfaces are flat colors); a sticky
+element past the layer limit is drawn at its in-flow place; `backdrop-filter` is not reproduced. The 250 ms
+cross-fade covers small misses.
 
 ### 8.3 Modules
 
