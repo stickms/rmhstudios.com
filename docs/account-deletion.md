@@ -22,11 +22,11 @@ The `User` row is anonymised in place, never removed, so `onDelete: Cascade` fro
 
 The clearly private leaf tables (birthday, reminders, drafts, saves, history, settings, notifications, and private reading highlights) are erased by `coverageErasureOps` in `lib/account/erasure-coverage.server.ts`.
 
-419 models are classified.
+421 models are classified.
 
 ## Erased
 
-Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row stays with its member reference replaced or nulled; a `cascade` row goes with its parent in the database. 263 models.
+Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row stays with its member reference replaced or nulled; a `cascade` row goes with its parent in the database. 264 models.
 
 | Model | Decision | Reason |
 | --- | --- | --- |
@@ -230,6 +230,7 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 | `RmhboxSettingsPreset` | erase | Saved RMHBox game settings. |
 | `RmhCharacter` | erase | The member's characters; private (only the owner-scoped character API reads them). |
 | `RmhCharacterParty` | erase | Parties the member runs (name, invite code, turn order with the extras' names) are deleted with their membership rows; the players' own characters are untouched. |
+| `RmhCharacterPartyJournalEntry` | erase | The game master's session write-ups, deleted with the member (a party they run goes with its entries by the cascade). Only the game master writes, so no other member's words are in the table; the title and body are free text, so the rows are deleted rather than de-identified. |
 | `RmhCharacterPartyMember` | erase | The member's seat in other members' parties (which character, whether they share the full sheet). A turn order may still hold the pseudonymous id of an erased member; readers drop it, and no name is stored there. |
 | `RmhCharacterPartyRoll` | erase | The member's rolls for the table in any party, and every roll in a party they run (it goes with the party). A roll stores the user id and the character id, never a name; the view joins the current name. |
 | `RmhCodeToken` | erase | Hashed bearer tokens for the rmhcode CLI would stay valid for a tombstone. |
@@ -296,7 +297,7 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 
 ## Kept on purpose
 
-Kept for a stated reason: a ledger, an audit trail, another member's record, or published content that stays under "Deleted user" as posts do. 145 models.
+Kept for a stated reason: a ledger, an audit trail, another member's record, or published content that stays under "Deleted user" as posts do. 146 models.
 
 | Model | Decision | Reason |
 | --- | --- | --- |
@@ -353,8 +354,8 @@ Kept for a stated reason: a ledger, an audit trail, another member's record, or 
 | `EmailCampaign` | keep | Rule 4: an admin's campaign record. |
 | `EmailDelivery` | keep | Rule 4: delivery audit for mail already sent. |
 | `EmojiPack` | keep | Rule 3: published content others use stays under "Deleted user". |
-| `ExchangeBotTrader` | keep | Rows of a bot persona (botId): its RMexcHange strategy and pacing, not a member's data; bots are never deleted through member deletion (the row cascades if the bot user is ever deleted). |
 | `Event` | keep | Rules 2 and 3: published or shared content that other members see stays under "Deleted user" (as posts do); another member's record on it is not ours to remove. |
+| `ExchangeBotTrader` | keep | Rows of a bot persona (botId): its RMexcHange strategy and pacing, not a member's data; bots are never deleted through member deletion (the row cascades if the bot user is ever deleted). |
 | `FeatureRequest` | keep | Rules 2 and 3: published or shared content that other members see stays under "Deleted user" (as posts do); another member's record on it is not ours to remove. |
 | `FeatureRequestVote` | keep | Rule 2: the member's interaction with someone else's thing, shown to others only as an aggregate (counts go through quiet counts); the row is needed for the aggregate's integrity. |
 | `FeatureRestriction` | keep | Rule 4: a moderation action about the member. |
@@ -474,7 +475,7 @@ Not handled yet, each with the reason it was deferred. Each is a later, reviewab
 
 ## Plain member columns
 
-A model with a column that holds a member's id and no relation to `User` is invisible to the registry above, and no foreign key cascades or nulls it. `PLAIN_MEMBER_COLUMNS` classifies each one with the same decisions plus `not-member` (the column holds something other than a site member's id, such as a Discord id or a worker id); `MEMBER_COLUMN_PATTERN` is the one list of column names that puts a model in this table. `lib/account/__tests__/erasure-plain-columns.test.ts` fails for a model with such a column that is not listed, for an `erase` or `deidentify` entry that `anonymizeAccount` does not carry out, and for a column the entry names that the model does not have. There is no `todo` here. 43 models.
+A model with a column that holds a member's id and no relation to `User` is invisible to the registry above, and no foreign key cascades or nulls it. `PLAIN_MEMBER_COLUMNS` classifies each one with the same decisions plus `not-member` (the column holds something other than a site member's id, such as a Discord id or a worker id); `MEMBER_COLUMN_PATTERN` is the one list of column names that puts a model in this table. `lib/account/__tests__/erasure-plain-columns.test.ts` fails for a model with such a column that is not listed, for an `erase` or `deidentify` entry that `anonymizeAccount` does not carry out, and for a column the entry names that the model does not have. There is no `todo` here. 46 models.
 
 | Model | Columns | Decision | Reason |
 | --- | --- | --- | --- |

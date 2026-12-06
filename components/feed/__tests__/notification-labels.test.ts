@@ -200,6 +200,7 @@ describe('system notification labels', () => {
 
       // Sprint 17 system labels (docs/autonomous/sprint-17/plan.md §Anchors)
       // s17-02 party-journal
+      party_journal: 'RMHCharacters',
 
       // s17-05 tournament-series
 

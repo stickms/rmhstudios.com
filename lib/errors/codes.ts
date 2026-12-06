@@ -1527,6 +1527,11 @@ export const ERROR_CODES = {
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  PARTY_JOURNAL_LIMIT: {
+    http: 409,
+    i18n: 'errors:partyJournalLimit',
+    text: 'This journal is full. Delete an entry to write another.',
+  },
 
   // s17-05 tournament-series
 

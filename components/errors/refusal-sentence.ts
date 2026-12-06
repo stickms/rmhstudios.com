@@ -1073,6 +1073,12 @@ function sentence(t: Translate, code: ErrorCode, p: Record<string, string | numb
 
     // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
     // s17-02 party-journal
+    case 'PARTY_JOURNAL_LIMIT':
+      return t('partyJournalLimit', {
+        ns: 'errors',
+        defaultValue: 'This journal is full. Delete an entry to write another.',
+        ...p,
+      });
 
     // s17-05 tournament-series
 

@@ -155,6 +155,7 @@ export function MyReportsPanel() {
 
     // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
     // s17-02 party-journal
+    'party-journal-entry': t('kind-party-journal-entry', { defaultValue: 'Party journal entry' }),
 
     // s17-16 event-reports
   };
@@ -222,6 +223,9 @@ export function MyReportsPanel() {
 
     // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
     // s17-02 party-journal
+    'party-journal-entry': t('gone-party-journal-entry', {
+      defaultValue: 'A party journal entry that is no longer available',
+    }),
 
     // s17-16 event-reports
   };

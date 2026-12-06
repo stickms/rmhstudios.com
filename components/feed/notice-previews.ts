@@ -1582,6 +1582,12 @@ export function noticeText(
 
     // Sprint 17 notices (docs/autonomous/sprint-17/plan.md §Anchors)
     // s17-02 party-journal
+    case 'party-journal-entry':
+      return t('notice-party-journal-entry', {
+        ns: 'notice-language',
+        defaultValue: '{{party}}: {{title}}',
+        ...values,
+      });
 
     // s17-05 tournament-series
 

@@ -67,6 +67,10 @@ export async function restoreRemovedItem(db: Db, type: ReversibleRemovalType, id
 
     // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
     // s17-02 party-journal
+    case 'party-journal-entry': {
+      const done = await db.rmhCharacterPartyJournalEntry.updateMany({ where: stamped, data: cleared });
+      return done.count === 1;
+    }
 
     // s17-16 event-reports
   }

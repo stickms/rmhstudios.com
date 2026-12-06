@@ -382,6 +382,23 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  // A reported journal entry shows its title (and links to its party) while the reporter is still a member who may read
+  // it; a removed one, or one by a game master the reporter blocked, reads "no longer available".
+  const journalIds = ids(rows, 'party-journal-entry');
+  if (journalIds.length) {
+    const hiddenAuthors = [...new Set(await getBlockedAuthorIds(viewerId))];
+    const items = await (
+      await import('@features/rmhcharacters/engine/journal.server')
+    ).journalTargets(viewerId, journalIds, hiddenAuthors);
+    for (const item of items) {
+      set('party-journal-entry', item.id, {
+        kind: 'party-journal-entry',
+        available: true,
+        name: snippet(item.title) || null,
+        href: item.href,
+      });
+    }
+  }
 
   // s17-16 event-reports
 
@@ -446,6 +463,7 @@ const LOOKED_UP: ReadonlySet<string> = new Set([
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  'party-journal-entry',
 
   // s17-16 event-reports
 ]);

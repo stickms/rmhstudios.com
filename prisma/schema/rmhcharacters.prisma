@@ -49,6 +49,7 @@ model RmhCharacterParty {
 
   members RmhCharacterPartyMember[]
   rolls   RmhCharacterPartyRoll[]
+  journal RmhCharacterPartyJournalEntry[]
 
   @@index([ownerId])
   @@map("rmh_character_party")
@@ -101,4 +102,32 @@ model RmhCharacterPartyRoll {
   @@index([partyId, createdAt])
   @@index([userId])
   @@map("rmh_character_party_roll")
+}
+
+// ─── RMHCharacters party journal (sprint 17, feature 02) ─────
+//
+// A dated write-up of a session, written by the party's game master and read by its members. `authorId` is always the
+// party's `ownerId` (only the game master writes). `sessionOn` is the game master's own `YYYY-MM-DD`; a list reads newest
+// session first, entries with no date after those with one. At most one entry per party is `pinned`, and at most 500
+// entries are kept (both checked in a transaction under `lockKey(tx, 'party-journal:<partyId>')`). `moderatedAt` is a
+// moderator's takedown after a report: members stop seeing the entry, the game master sees that it was removed, and a
+// removal review can clear the stamp.
+
+model RmhCharacterPartyJournalEntry {
+  id          String            @id @default(cuid())
+  partyId     String
+  party       RmhCharacterParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User              @relation("RmhCharacterPartyJournal", fields: [authorId], references: [id], onDelete: Cascade)
+  title       String            @db.VarChar(120)
+  body        String
+  sessionOn   String?           @db.VarChar(10)
+  pinned      Boolean           @default(false)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  moderatedAt DateTime?
+
+  @@index([partyId, sessionOn(sort: Desc), createdAt(sort: Desc)])
+  @@index([authorId])
+  @@map("rmh_character_party_journal_entry")
 }

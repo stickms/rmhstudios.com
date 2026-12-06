@@ -68,7 +68,7 @@ describe('account export: sprint 17 data', () => {
     // (uncomment the line under its anchor and give the empty value its export returns).
     expect(body.sprint17).toMatchObject({
       // s17-02 party-journal
-      // partyJournal: [],
+      partyJournal: [],
       // s17-05 tournament-series
       // tournamentSeries: [],
       // s17-06 horn-tables

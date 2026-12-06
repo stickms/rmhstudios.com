@@ -789,6 +789,7 @@ model User {
 
   // Sprint 17 back-relations (one block per feature, docs/autonomous/sprint-17/plan.md)
   // s17-02 party-journal
+  rmhCharacterPartyJournalEntries RmhCharacterPartyJournalEntry[] @relation("RmhCharacterPartyJournal")
 
   // s17-05 tournament-series
 

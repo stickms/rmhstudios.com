@@ -149,6 +149,7 @@
   "notice-onboarding-complete": "Checklist complete! +{{coins}} coins. Welcome to RMH Studios 🎉",
   "notice-party-cancelled": "Cancelled: {{name}}",
   "notice-party-invite": "{{name}} invited you to a party",
+  "notice-party-journal-entry": "{{party}}: {{title}}",
   "notice-party-starting-now": "Starting now: {{name}}",
   "notice-party-starting-soon": "Starting in 15 minutes: {{name}}",
   "notice-party-time-changed": "Time changed: {{name}}",
