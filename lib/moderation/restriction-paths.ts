@@ -126,6 +126,8 @@ export const RESTRICTION_ENFORCEMENT_PATHS: readonly RestrictionPath[] = [
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  { path: 'features/rmhcharacters/api/rmhcharacters.parties.$id.journal.server.ts', feature: 'comment' },
+  { path: 'features/rmhcharacters/api/rmhcharacters.parties.$id.journal.$entryId.server.ts', feature: 'comment' },
 
   // s17-05 tournament-series
 
@@ -167,6 +169,7 @@ export const MEMBER_TEXT_MODELS: readonly string[] = [
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  'rmhCharacterPartyJournalEntry',
 
   // s17-05 tournament-series
 
@@ -353,6 +356,16 @@ export const RESTRICTION_WRITERS: readonly RestrictionWriter[] = [
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  {
+    path: 'features/rmhcharacters/engine/journal.server.ts',
+    models: ['rmhCharacterPartyJournalEntry'],
+    enforcedBy: {
+      paths: [
+        'features/rmhcharacters/api/rmhcharacters.parties.$id.journal.server.ts',
+        'features/rmhcharacters/api/rmhcharacters.parties.$id.journal.$entryId.server.ts',
+      ],
+    },
+  },
 
   // s17-05 tournament-series
 

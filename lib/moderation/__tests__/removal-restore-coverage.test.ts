@@ -23,6 +23,8 @@ const MODEL: Record<(typeof REVERSIBLE_REMOVAL_TYPES)[number], { accessor: strin
   'tf2-hud': { accessor: 'tf2Hud', data: { moderatedAt: null } },
   'tf2-loadout': { accessor: 'tf2Loadout', data: { moderatedAt: null } },
   'versecraft-seed': { accessor: 'versecraftSeedListing', data: { moderatedAt: null } },
+  // s17-02: a party journal entry (the game master sees it was removed; a restore brings it back where it was)
+  'party-journal-entry': { accessor: 'rmhCharacterPartyJournalEntry', data: { moderatedAt: null } },
 };
 
 describe('REVERSIBLE_REMOVAL_TYPES', () => {
@@ -39,6 +41,7 @@ describe('REVERSIBLE_REMOVAL_TYPES', () => {
         'tf2-hud',
         'tf2-loadout',
         'versecraft-seed',
+        'party-journal-entry',
       ].sort(),
     );
     for (const never of ['tube-room', 'lights-out-board', 'connections-grid', 'studio-share', 'webring', 'stamp']) {

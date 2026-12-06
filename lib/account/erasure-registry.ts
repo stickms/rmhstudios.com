@@ -1337,6 +1337,11 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
     reason:
       "Parties the member runs (name, invite code, turn order with the extras' names) are deleted with their membership rows; the players' own characters are untouched.",
   },
+  RmhCharacterPartyJournalEntry: {
+    decision: 'erase',
+    reason:
+      "The game master's session write-ups, deleted with the member (a party they run goes with its entries by the cascade). Only the game master writes, so no other member's words are in the table; the title and body are free text, so the rows are deleted rather than de-identified.",
+  },
   RmhCharacterPartyMember: {
     decision: 'erase',
     reason:

@@ -318,6 +318,8 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   // s17-01 cursor-curling
 
   // s17-02 party-journal
+  { file: 'features/rmhcharacters/ui/PartyJournal.tsx', kind: 'block' },
+  { file: 'features/rmhcharacters/ui/PartyJournalEditor.tsx', kind: 'input' },
 
   // s17-03 chart-boards
   { file: 'features/slice-it/ui/ChartBoard.tsx', kind: 'inline' },

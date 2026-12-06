@@ -163,6 +163,7 @@
   "partyAlreadyMember": "You are already in this party",
   "partyFull": "This party is full",
   "partyJoinRefused": "You cannot join this party",
+  "partyJournalLimit": "This journal is full. Delete an entry to write another.",
   "partyLimit": "You have reached the limit for parties",
   "partyOrderChanged": "The turn order changed. Reload it and try again",
   "partyRollNoCharacter": "Bring a character to this party to roll",

@@ -113,6 +113,8 @@ export const REPORT_ENTITY_TYPES = [
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  // An entry in a RMHCharacters party's journal (the `RmhCharacterPartyJournalEntry` id): member text, read by the party only.
+  'party-journal-entry',
 
   // s17-16 event-reports
 ] as const;
@@ -167,6 +169,8 @@ export const MEMBER_ITEM_REPORT_TYPES: ReadonlySet<string> = new Set([
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  // Written by the party's game master, readable by a current member who is not the author (`journalReadableBy`).
+  'party-journal-entry',
 
   // s17-16 event-reports
 ]);
@@ -249,6 +253,8 @@ export const REMOVABLE_REPORT_ENTITY_TYPES: readonly ReportEntityType[] = [
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  // A removal stamps `moderatedAt` (the game master sees it was removed; a removal review can clear the stamp).
+  'party-journal-entry',
 
   // s17-16 event-reports
 ];

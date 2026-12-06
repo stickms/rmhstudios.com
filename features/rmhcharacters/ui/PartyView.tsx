@@ -5,7 +5,7 @@
  * The game master alone can open a player's full sheet, read-only, and only one the player shared (the sheet comes
  * from the server without `notes` or `portrait`; a refusal is the same "not available" line whatever the reason).
  */
-import { useState, type ReactNode } from 'react';
+import { lazy, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Copy, Dices, Eye, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -17,7 +17,8 @@ import { usePrompt } from '@/components/ui/prompt-dialog';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
-import { useArrival } from '@/components/ui/arrive';
+import { Tabs } from '@/components/ui/tabs';
+import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
 import { api } from '@/lib/contract/client';
 import { cn } from '@/lib/utils';
 import { toast } from '@/lib/shared/app-toast';
@@ -52,6 +53,9 @@ import { SheetPf2e } from './pf2e/SheetPf2e';
 import { TableRolls } from './TableRolls';
 import { partyKey, partyListKey, useParty, usePartySheet } from './useParty';
 import { useDnd5eData, usePf2eData } from './useData';
+
+// The journal tab loads when it is opened (its editor and the report dialog carry zod).
+const PartyJournal = lazy(() => import('./PartyJournal').then((m) => ({ default: m.PartyJournal })));
 
 const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
@@ -484,11 +488,14 @@ function SharedSheetPanel({
 
 export function PartyView({
   id,
+  initialTab,
   onBack,
   onBring,
   onOpenSheet,
 }: {
   id: string;
+  /** The tab the party opens on (a new-entry notice links to the journal); the table otherwise. */
+  initialTab?: 'journal';
   onBack: () => void;
   /** The game master brings a character of their own: opens the join screen with the party's code. */
   onBring: (code: string) => void;
@@ -534,7 +541,13 @@ export function PartyView({
   return (
     <div className={cn('flex flex-col gap-6', arrive)}>
       <div>{back}</div>
-      <PartyBody party={q.data.party} onBack={onBack} onBring={onBring} {...(onOpenSheet ? { onOpenSheet } : {})} />
+      <PartyBody
+        party={q.data.party}
+        onBack={onBack}
+        onBring={onBring}
+        {...(initialTab ? { initialTab } : {})}
+        {...(onOpenSheet ? { onOpenSheet } : {})}
+      />
     </div>
   );
 }
@@ -549,7 +562,61 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
   );
 }
 
+type PartyTab = 'table' | 'journal';
+
+/** The party's name and system, then its two tabs: the table (everything the party page always held) and the journal. */
 function PartyBody({
+  initialTab,
+  ...props
+}: {
+  party: PartyDetail;
+  initialTab?: 'journal';
+  onBack: () => void;
+  onBring: (code: string) => void;
+  onOpenSheet?: (characterId: string) => void;
+}) {
+  const { t } = useTranslation('character-party');
+  const { party } = props;
+  const [tab, setTab] = useState<PartyTab>(initialTab ?? 'table');
+  return (
+    <>
+      <header className="flex flex-col gap-1 border-b border-app-border pb-4">
+        <h1 className="text-2xl font-semibold text-app-text" dir="auto">
+          {party.name}
+        </h1>
+        <p className="text-sm text-app-text-muted">
+          {SYSTEM_LABEL[party.system]} · {t('view.gm', { defaultValue: 'Game master' })}: <bdi>{party.gm}</bdi>
+        </p>
+      </header>
+      <Tabs
+        tabs={[
+          { id: 'table', label: t('view.tabTable', { defaultValue: 'Table' }) },
+          { id: 'journal', label: t('tab', { ns: 'party-journal', defaultValue: 'Journal' }) },
+        ]}
+        value={tab}
+        onChange={(id) => setTab(id as PartyTab)}
+        idBase="party"
+        aria-label={t('view.tabs', { defaultValue: 'Party sections' })}
+      />
+      <div
+        role="tabpanel"
+        id={`party-panel-${tab}`}
+        aria-labelledby={`party-tab-${tab}`}
+        className="flex flex-col gap-6"
+      >
+        {tab === 'journal' ? (
+          <ArrivalSuspense fallback={<Skeleton className="h-40 w-full" />}>
+            <PartyJournal partyId={party.id} />
+          </ArrivalSuspense>
+        ) : (
+          <PartyTable {...props} />
+        )}
+      </div>
+    </>
+  );
+}
+
+function PartyTable({
   party,
   onBack,
   onBring,
@@ -589,15 +656,6 @@ function PartyBody({
 
   return (
     <>
-      <header className="flex flex-col gap-1 border-b border-app-border pb-4">
-        <h1 className="text-2xl font-semibold text-app-text" dir="auto">
-          {party.name}
-        </h1>
-        <p className="text-sm text-app-text-muted">
-          {SYSTEM_LABEL[party.system]} · {t('view.gm', { defaultValue: 'Game master' })}: <bdi>{party.gm}</bdi>
-        </p>
-      </header>
-
       <Row title={t('view.summary', { defaultValue: 'The party' })}>
         {party.members.length === 0 ? (
           <p className="text-sm text-app-text-muted">

@@ -189,6 +189,10 @@ async function resolveTargetUser(entityType: string, entityId: string): Promise<
 
       // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
       // s17-02 party-journal
+      case 'party-journal-entry':
+        // The game master who wrote it; null for a missing entry or one a moderator already removed. Whether the
+        // reporter may read it is checked in the report route (`journalReadableBy`).
+        return await (await import('@features/rmhcharacters/engine/journal.server')).journalReportAuthor(entityId);
 
       // s17-16 event-reports
 
@@ -439,6 +443,14 @@ export const route = apiRoute('/api/moderation/report', {
 
       // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
       // s17-02 party-journal
+      // A journal entry the reporter may read as a current member of the party (not banned, not blocked either way with
+      // the game master). A missing entry, a removed one and a party they are not in all get the same 404.
+      if (entityType === 'party-journal-entry') {
+        const readable = await (
+          await import('@features/rmhcharacters/engine/journal.server')
+        ).journalReadableBy(entityId, session.user.id);
+        if (!readable) return Response.json(refusalBody('NOT_FOUND'), { status: 404 });
+      }
 
       // s17-16 event-reports
 

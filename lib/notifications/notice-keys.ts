@@ -318,6 +318,7 @@ export const NOTICE_TEMPLATES = {
 
   // Sprint 17 notices (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  'party-journal-entry': '{{party}}: {{title}}',
 
   // s17-05 tournament-series
 
@@ -653,6 +654,7 @@ export interface NoticeParamTypes {
 
   // Sprint 17 notices (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  'party-journal-entry': { party: string | number; title: string | number };
 
   // s17-05 tournament-series
 

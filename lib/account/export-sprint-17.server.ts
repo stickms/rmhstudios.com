@@ -10,6 +10,7 @@ export async function exportSprint17(userId: string): Promise<Record<string, unk
   return {
     // Sprint 17 exports (docs/autonomous/sprint-17/plan.md §Anchors)
     // s17-02 party-journal
+    partyJournal: await (await import('@features/rmhcharacters/engine/journal.server')).exportPartyJournal(userId),
 
     // s17-05 tournament-series
 
