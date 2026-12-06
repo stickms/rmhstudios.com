@@ -89,6 +89,24 @@ export const VERTICALS: readonly Vertical[] = [
     ],
   },
 
+  {
+    id: 'rmh-fashion',
+    hub: 'services',
+    base: '/rmh-fashion',
+    name: 'RMH Fashion',
+    // Its own site since the 2026-12 rebuild (it was /services/fashion, which now 301s here). The collection
+    // pages are parameterised; the sitemap lists them from COLLECTION_IDS (`DYNAMIC_ROUTES` in lib/sitemap.ts).
+    pages: [
+      { segment: '', cadence: 'monthly' },
+      { segment: 'appointments', cadence: 'yearly' },
+      { segment: 'atelier', cadence: 'yearly' },
+      { segment: 'collections', cadence: 'monthly' },
+      { segment: 'lookbook', cadence: 'monthly' },
+      { segment: 'maison', cadence: 'yearly' },
+      { segment: 'studio', cadence: 'monthly' },
+    ],
+  },
+
   // ── Ventures: separately-branded arms, each a small marketing site ──
   {
     id: 'rmh-capital',

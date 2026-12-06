@@ -316,11 +316,6 @@ export const STATIC_ROUTES: SitemapEntry[] = [
     priority: 0.4,
   },
   {
-    loc: '/services/fashion',
-    changefreq: 'monthly',
-    priority: 0.4,
-  },
-  {
     loc: '/store',
     changefreq: 'weekly',
     priority: 0.5,
@@ -813,6 +808,7 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   '/rmh-pmc/intelligence': 'redirect', // → /rmh-pmc/capabilities/intelligence
   '/rmh-pmc/operators': 'redirect', // → /rmh-pmc/careers (the 2026-12 redesign)
   '/rmh-pmc/newsroom': 'redirect', // → /rmh-pmc/operations (the page was renamed)
+  '/services/fashion': 'redirect', // → /rmh-fashion (RMH Fashion's own site, the 2026-12 rebuild)
   // Admin-gated: signed-in non-admins are redirected to /rmhladder.
   '/rmhladder/companies': 'admin',
 
@@ -913,6 +909,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmh-research/authors/$authorId': 'pages',
   '/rmh-research/paper/$paperId': 'pages',
   '/rmh-pmc/capabilities/$id': 'pages', // the five umbrellas, from UMBRELLA_IDS (lib/rmh-pmc/sitemap.ts)
+  '/rmh-fashion/collections/$id': 'pages', // the four collections, from COLLECTION_IDS (lib/fashion/sitemap.ts)
   '/rmh-pmc/newsroom/$slug': null, // a PMC-styled copy of a blog post; its canonical is /blog/$slug, which the content section lists
   '/rmh-datacenter/facilities/$campus': 'pages', // the six campuses, from CAMPUS_IDS (lib/datacenter/sitemap.ts)
   '/games/$gameId/guides/$guideId': 'content',

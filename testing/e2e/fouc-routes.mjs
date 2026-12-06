@@ -278,6 +278,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'full',
     why: 'The five umbrellas are checked-in data (components/rmh-pmc/capabilities.ts), so the real page renders with no database.',
   },
+  '/rmh-fashion/collections/$id': {
+    path: '/rmh-fashion/collections/galerie-des-glaces',
+    fidelity: 'full',
+    why: 'The four collections are checked-in data (lib/fashion/collections.ts), so the real page renders with no database.',
+  },
   '/rmh-pmc/newsroom/$slug': {
     path: '/rmh-pmc/newsroom/fouc-audit-no-such-statement',
     fidelity: 'shell',

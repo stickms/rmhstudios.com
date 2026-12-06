@@ -134,6 +134,19 @@ const GROUPS: Group[] = [
     sources: [{ pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' }],
   },
   {
+    out: 'app/fonts/rmh-fashion.css',
+    usedBy: 'app/routes/rmh-fashion.tsx (Italiana display, Great Vibes script, Newsreader text: the whole microsite; Italiana’s Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource/italiana', css: ['400.css'], family: 'Italiana' },
+      { pkg: '@fontsource/great-vibes', css: ['400.css'], family: 'Great Vibes' },
+      {
+        pkg: '@fontsource-variable/newsreader',
+        css: ['wght.css', 'wght-italic.css'],
+        family: 'Newsreader',
+      },
+    ],
+  },
+  {
     out: 'app/fonts/elections.css',
     usedBy: 'app/routes/elections.tsx',
     sources: [

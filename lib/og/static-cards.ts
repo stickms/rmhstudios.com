@@ -439,11 +439,11 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Every model behind RMH Rideshare, turnable.',
   },
   {
-    path: '/services/fashion',
+    path: '/rmh-fashion',
     file: 'fashion',
     eyebrow: 'RMH Fashion',
-    title: 'A wardrobe for a figure you design.',
-    subtitle: 'Dress it in 3D.',
+    title: 'Cut from the body outward.',
+    subtitle: 'Four collections, sixteen looks, and a 3D studio for a figure you design.',
   },
   {
     path: '/services/rebar-rutabaga',

@@ -68,6 +68,14 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-datacenter/sla` | — | public | `app/routes/rmh-datacenter/sla.tsx` |
 | `/rmh-datacenter/sustainability` | — | public | `app/routes/rmh-datacenter/sustainability.tsx` |
 | `/rmh-datacenter/tour` | — | public | `app/routes/rmh-datacenter/tour.tsx` |
+| `/rmh-fashion` | RMH Fashion: a wardrobe cut to the one who wears it | public | `app/routes/rmh-fashion/index.tsx` |
+| `/rmh-fashion/appointments` | Salons and appointments — RMH Fashion | public | `app/routes/rmh-fashion/appointments.tsx` |
+| `/rmh-fashion/atelier` | Atelier — RMH Fashion | public | `app/routes/rmh-fashion/atelier.tsx` |
+| `/rmh-fashion/collections` | Collections — RMH Fashion | public | `app/routes/rmh-fashion/collections/index.tsx` |
+| `/rmh-fashion/collections/:id` | — | public | `app/routes/rmh-fashion/collections/$id.tsx` |
+| `/rmh-fashion/lookbook` | Lookbook — RMH Fashion | public | `app/routes/rmh-fashion/lookbook.tsx` |
+| `/rmh-fashion/maison` | The Maison — RMH Fashion | public | `app/routes/rmh-fashion/maison.tsx` |
+| `/rmh-fashion/studio` | Studio — RMH Fashion | public | `app/routes/rmh-fashion/studio.tsx` |
 | `/rmh-internal-affairs` | — | public | `app/routes/rmh-internal-affairs.ts` |
 | `/rmh-internal-affairs/:page` | — | public | `app/routes/rmh-internal-affairs.$page.ts` |
 | `/rmh-pmc` | — | public | `app/routes/rmh-pmc/index.tsx` |

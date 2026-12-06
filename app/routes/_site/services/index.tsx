@@ -30,7 +30,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
  *
  * The two showcases (the RMH family of cars, RMH Fashion) are content rather
  * than signposts, so they moved to pages of their own — `/services/cars` and
- * `/services/fashion` — instead of being panels of this one. Old `?tab=` deep
+ * `/rmh-fashion` — instead of being panels of this one. Old `?tab=` deep
  * links still land: a showcase tab redirects to its page, and a summary tab
  * just opens the hub, where that service is now always on screen.
  */
@@ -126,7 +126,7 @@ const SERVICES: ServiceDef[] = [
     id: 'fashion',
     panel: 'fashion',
     icon: Shirt,
-    href: '/services/fashion',
+    href: '/rmh-fashion',
     name: 'RMH Fashion',
   },
 ];
@@ -152,7 +152,7 @@ export const Route = createFileRoute('/_site/services/')({
   },
   beforeLoad: ({ search }) => {
     if (search.tab === 'cars') throw redirect({ to: '/services/cars', replace: true });
-    if (search.tab === 'fashion') throw redirect({ to: '/services/fashion', replace: true });
+    if (search.tab === 'fashion') throw redirect({ to: '/rmh-fashion', replace: true });
   },
   component: ServicesPage,
 });
