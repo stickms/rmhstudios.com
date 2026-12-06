@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { ClosingBand, Cta, PageHero, SectionRule } from './shared';
 import { RedactReveal } from './motion/RedactReveal';
 import { Rise } from './motion/Rise';
+import { Lines } from './motion/Lines';
 import { Still } from './motion/Still';
 
 export function CommandPage() {
@@ -48,9 +49,7 @@ export function CommandPage() {
       <SectionRule />
 
       <section className="wrap sec command-doctrine">
-        <Rise>
-          <h2 className="t-section">{t('command-doctrine-heading', { defaultValue: 'Six principles. All binding.' })}</h2>
-        </Rise>
+        <Lines as="h2" className="t-section" text={t('command-doctrine-heading', { defaultValue: 'Six principles. All binding.' })} />
         <ol className="command-list">
           {doctrines.map((d) => (
             <li key={d.n} className="command-row">
@@ -66,24 +65,28 @@ export function CommandPage() {
       </section>
 
       <section className="wrap sec command-ops">
-        <Rise>
-          <h2 className="t-section">{t('command-ops-heading', { defaultValue: 'One operations centre. Eyes on, around the clock.' })}</h2>
+        <div>
+          <Lines as="h2" className="t-section" text={t('command-ops-heading', { defaultValue: 'One operations centre. Eyes on, around the clock.' })} />
+          <Rise className="lines-rest">
           <p className="t-body">
             {t('command-ops-1', { defaultValue: 'Every deployed element reports to a single global operations centre, manned without interruption. The same room watches the intelligence picture, tracks every team in the field and controls the lift that sustains them.' })}
           </p>
           <p className="t-body">
             {t('command-ops-2', { defaultValue: 'A change in one theatre is a decision in the command, not a surprise on the ground. In Los Sueños the room never went dark. Neither did the curfew.' })}
           </p>
-        </Rise>
+          </Rise>
+        </div>
       </section>
 
       <SectionRule />
 
       <section className="wrap sec command-ethics">
-        <Rise>
-          <h2 className="t-section">{t('s04-heading-command-page', { defaultValue: 'On ethics.' })}</h2>
+        <div>
+          <Lines as="h2" className="t-section" text={t('s04-heading-command-page', { defaultValue: 'On ethics.' })} />
+          <Rise className="lines-rest">
           <p className="t-heading">{t('s04-lede-command-page', { defaultValue: 'We follow the rules of engagement. All of them.' })}</p>
-        </Rise>
+          </Rise>
+        </div>
       </section>
 
       <SectionRule />
