@@ -8,6 +8,7 @@ import { installStyleTierPreload } from '@/lib/style-tier';
 import { installHistoryTrail } from '@/lib/router/history-trail';
 import { installChrome } from '@/lib/chrome/install';
 import { installFlyover } from '@/components/flyover/install';
+import { installExplorePopGuard } from '@/lib/explore-pop-guard';
 import appTierCss from '@/app/app-tier.css?url';
 import { mintRequestCspNonce } from '@/lib/csp/nonce.server';
 
@@ -51,6 +52,10 @@ export function getRouter() {
   // sees another's cache) and once per page load in the browser. Loaders seed it; the
   // router carries it across the wire (dehydrate/hydrate below).
   const queryClient = makeQueryClient();
+  // Explore's `~` modal answers Back and Forward across its own history entry before the router can hear them, and takes
+  // `?explore` off an arriving address before the router reads it, so the page under it is never loaded again. Both
+  // have to happen before the router exists (lib/explore-pop-guard.ts).
+  if (typeof document !== 'undefined') installExplorePopGuard();
   const router = createTanStackRouter({
     routeTree,
     context: { queryClient },

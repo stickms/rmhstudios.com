@@ -1,9 +1,13 @@
+import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
 import { useGsapScope } from './useGsapScope';
 
 /** The shutter's closed state: a 6%-high slit across the middle. */
 export const APERTURE_SLIT = 'inset(47% 0% 47% 0%)';
 const APERTURE_OPEN = 'inset(0% 0% 0% 0%)';
+
+/** True inside a container that turns its pictures away from the reader (the ring): the shutter is simply open. */
+export const ApertureOpen = createContext(false);
 
 /**
  * Opens its children like a camera shutter: a hard-edged horizontal slit grows
@@ -32,6 +36,7 @@ export function Aperture({
   delay?: number;
   className?: string;
 }) {
+  const forced = useContext(ApertureOpen);
   const ref = useGsapScope<HTMLDivElement>(({ gsap, reduced }) => {
     const frame = ref.current;
     const inner = frame?.firstElementChild;
@@ -39,7 +44,7 @@ export function Aperture({
     // The stylesheet closes the shutter before hydration (see rmh-pmc.css);
     // from here the script owns it.
     frame.classList.add('ap-armed');
-    if (reduced) {
+    if (reduced || forced || frame.classList.contains('ap-open')) {
       frame.classList.add('ap-open');
       return;
     }
@@ -58,7 +63,7 @@ export function Aperture({
       { scale: 1 },
       0,
     );
-  }, [delay]);
+  }, [delay, forced]);
   return (
     <div ref={ref} className={`ap${fill ? ' ap-fill' : ''} ${className}`.trim()}>
       <div className="ap-in">{children}</div>

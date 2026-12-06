@@ -64,9 +64,16 @@ export function throwDuration(from: number, to: number, v: number, min = 0.55, m
   return Math.max(min, Math.min(max, (3 * distance) / speed));
 }
 
-/** Opacity for a face at ring angle `angle`: full in front, dimmer to the sides, dimmest behind. */
-export function faceLight(angle: number, index: number, count: number, dir: 1 | -1): number {
+/** A face is never dimmer than this while it can be seen. */
+export const FACE_LIGHT_FLOOR = 0.6;
+
+/** How squarely a face looks at the reader: 1 in front, 0 edge-on and behind. */
+export function faceFacing(angle: number, index: number, count: number, dir: 1 | -1): number {
   const rel = angle + dir * index * faceStep(count);
-  const c = Math.cos((rel * Math.PI) / 180);
-  return 0.28 + 0.72 * Math.max(0, c);
+  return Math.max(0, Math.cos((rel * Math.PI) / 180));
+}
+
+/** Opacity for a face at ring angle `angle`: full in front, dimmer to the sides, never below the floor. */
+export function faceLight(angle: number, index: number, count: number, dir: 1 | -1): number {
+  return FACE_LIGHT_FLOOR + (1 - FACE_LIGHT_FLOOR) * faceFacing(angle, index, count, dir);
 }
