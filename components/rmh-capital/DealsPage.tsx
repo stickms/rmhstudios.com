@@ -5,6 +5,7 @@
  * table, and the satire notice.
  */
 import { useTranslation } from 'react-i18next';
+import { MomentumField } from '@/components/venture-fx';
 import { Page } from './motion/Page';
 import { Amount, CapLink, Cta, PageHero, SatireNotice, SectionHead, Tombstone } from './shared';
 import { DEAL_IDS, getDeal } from './content/deals';
@@ -32,6 +33,74 @@ export default function DealsPage() {
               <Tombstone key={d.id} deal={d} />
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="sala sala--porphyry cap-purse-sala">
+        <div className="wrap">
+          {/* Effect 3: struck coins and a ruby you can click, drag and throw; they keep their momentum and collide. */}
+          <MomentumField
+            className="cap-purse"
+            label={t('fx-purse-label', { defaultValue: 'The strongbox: coins and stones to handle' })}
+            gravity={0.55}
+            bounciness={0.7}
+            bodies={[
+              {
+                shape: 'cylinder',
+                color: '#d9b25a',
+                metalness: 1,
+                roughness: 0.28,
+                size: 0.17,
+                label: t('fx-coin-florin', { defaultValue: 'Florin' }),
+              },
+              {
+                shape: 'cylinder',
+                color: '#d9b25a',
+                metalness: 1,
+                roughness: 0.3,
+                size: 0.15,
+                label: t('fx-coin-ducat', { defaultValue: 'Ducat' }),
+              },
+              {
+                shape: 'cylinder',
+                color: '#c4a05a',
+                metalness: 1,
+                roughness: 0.35,
+                size: 0.14,
+                label: t('fx-coin-guilder', { defaultValue: 'Guilder' }),
+              },
+              {
+                shape: 'dodecahedron',
+                color: '#9b111e',
+                metalness: 0.25,
+                roughness: 0.12,
+                clearcoat: 1,
+                size: 0.18,
+                label: t('fx-gem-ruby', { defaultValue: 'Ruby' }),
+              },
+              {
+                shape: 'icosahedron',
+                color: '#2b4a7a',
+                metalness: 0.2,
+                roughness: 0.12,
+                clearcoat: 1,
+                size: 0.16,
+                label: t('fx-gem-lapis', { defaultValue: 'Lapis' }),
+              },
+              {
+                shape: 'torus',
+                color: '#f6e3a1',
+                metalness: 1,
+                roughness: 0.22,
+                size: 0.15,
+                label: t('fx-ring-seal', { defaultValue: 'Seal ring' }),
+              },
+            ]}
+          >
+            <p className="cap-purse-cap">
+              {t('fx-purse-cap', { defaultValue: 'Throw the strongbox around. Nothing in it is for sale.' })}
+            </p>
+          </MomentumField>
         </div>
       </section>
 

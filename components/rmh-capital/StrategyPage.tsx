@@ -6,6 +6,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { Frame, roman } from './ornament';
+import { ClipReveal } from '@/components/venture-fx';
 import { Page } from './motion/Page';
 import { Chapters } from './motion/Chapters';
 import { CapLink, Cta, PageHero, SectionHead, cssVars } from './shared';
@@ -167,38 +168,41 @@ export default function StrategyPage() {
                 'Each business holds capital for its own risk. The lending and owning businesses take the most because they take the longest risks; advice takes almost none.',
             })}
           />
-          <Frame tone="marble" className="alloc-frame">
-            <table className="alloc" data-ink="">
-              <caption className="ledger-caption">
-                {t('hb-st-alloc-caption', { defaultValue: 'Share of equity capital by business, end of 2026' })}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t('hb-st-alloc-col-biz', { defaultValue: 'Business' })}</th>
-                  <th scope="col" className="num">
-                    {t('hb-st-alloc-col-pct', { defaultValue: 'Share' })}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {ALLOCATION.map((a) => (
-                  <tr key={a.id}>
-                    <th scope="row">
-                      <CapLink to={`/rmh-capital/businesses/${a.id}`}>{businessName(t, a.id)}</CapLink>
-                      <span className="alloc-bar" aria-hidden="true" style={cssVars({ '--w': `${a.pct}%` })} />
+          {/* Effect 8: the ledger of the firm's own capital opens through a diamond clip-path as it enters. */}
+          <ClipReveal shape="diamond" zoom={1} className="cap-clip">
+            <Frame tone="marble" className="alloc-frame">
+              <table className="alloc" data-ink="">
+                <caption className="ledger-caption">
+                  {t('hb-st-alloc-caption', { defaultValue: 'Share of equity capital by business, end of 2026' })}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('hb-st-alloc-col-biz', { defaultValue: 'Business' })}</th>
+                    <th scope="col" className="num">
+                      {t('hb-st-alloc-col-pct', { defaultValue: 'Share' })}
                     </th>
-                    <td className="num">{a.pct}%</td>
                   </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row">{t('hb-st-alloc-total', { defaultValue: 'Total' })}</th>
-                  <td className="num">100%</td>
-                </tr>
-              </tfoot>
-            </table>
-          </Frame>
+                </thead>
+                <tbody>
+                  {ALLOCATION.map((a) => (
+                    <tr key={a.id}>
+                      <th scope="row">
+                        <CapLink to={`/rmh-capital/businesses/${a.id}`}>{businessName(t, a.id)}</CapLink>
+                        <span className="alloc-bar" aria-hidden="true" style={cssVars({ '--w': `${a.pct}%` })} />
+                      </th>
+                      <td className="num">{a.pct}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">{t('hb-st-alloc-total', { defaultValue: 'Total' })}</th>
+                    <td className="num">100%</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </Frame>
+          </ClipReveal>
         </div>
       </section>
 
