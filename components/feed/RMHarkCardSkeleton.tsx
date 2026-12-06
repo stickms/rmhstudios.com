@@ -46,8 +46,8 @@ export function RMHarkCardSkeletons({ count = 4 }: { count?: number }) {
 }
 
 /**
- * A `VirtualPostList`'s first page before it arrives (tag, community and series pages): card placeholders in the list's
- * own row wrapper (`px-3 pt-3`), with one translated status naming the wait.
+ * A `VirtualPostList`'s first page before it arrives (tag, community and series pages): card placeholders at the column's
+ * edge, as the list's rows are (no gutter of their own, S13), with one translated status naming the wait.
  */
 export function VirtualPostListSkeleton({ count = 4, label }: { count?: number; label: string }) {
   return (
@@ -56,9 +56,7 @@ export function VirtualPostListSkeleton({ count = 4, label }: { count?: number; 
         {label}
       </span>
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="px-3 pt-3">
-          <RMHarkCardSkeleton lines={RUN_LINES[i % RUN_LINES.length]} media={i === 1} />
-        </div>
+        <RMHarkCardSkeleton key={i} lines={RUN_LINES[i % RUN_LINES.length]} media={i === 1} />
       ))}
     </div>
   );

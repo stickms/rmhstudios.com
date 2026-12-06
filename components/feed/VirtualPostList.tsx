@@ -196,7 +196,7 @@ export function VirtualPostList({ items, className, flyover }: VirtualPostListPr
  >
  <div
  data-fly="row"
- className={`px-3 pt-3 ${skipOffscreen && !entering ?'feed-card-cv':''} ${entering ?'arrive':''}`.trim()}
+ className={`${skipOffscreen && !entering ?'feed-card-cv':''} ${entering ?'arrive':''}`.trim() || undefined}
  >
  <MemoRMHarkCard item={item} />
  </div>
