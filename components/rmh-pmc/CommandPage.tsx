@@ -24,7 +24,7 @@ export function CommandPage() {
   return (
     <>
       <PageHero
-        media="command"
+        media="pg-command"
         title={t('command-title', { defaultValue: 'One command. One standard.' })}
         line={t('command-hero-line', { defaultValue: 'Operators, an intelligence department and a logistics tail under unified control. Our posture is excellent.' })}
       />
@@ -62,7 +62,7 @@ export function CommandPage() {
       </section>
 
       <section className="command-still">
-        <Still media="still-command" ratio="21 / 9" />
+        <Still media="pg-command-band" ratio="21 / 9" />
       </section>
 
       <section className="wrap sec command-ops">

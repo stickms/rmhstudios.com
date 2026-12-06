@@ -12,33 +12,42 @@
  * footage; show whichever element is on screen with its own description.
  */
 export type PmcMediaId =
-  | 'hero'
-  | 'special-operations'
-  | 'aviation'
-  | 'maritime'
-  | 'intelligence'
-  | 'influence'
-  | 'protective'
-  | 'sovereign'
-  | 'operations'
-  | 'overdrive'
-  | 'no-reservations'
-  | 'exodus'
-  | 'careers'
-  | 'command'
-  | 'swat-1'
-  | 'swat-2'
-  | 'swat-3'
-  | 'swat-4'
-  | 'swat-5'
-  | 'swat-6'
-  | 'still-home'
-  | 'still-capabilities'
-  | 'still-operations'
-  | 'still-newsroom'
-  | 'still-careers'
-  | 'still-command'
-  | 'still-contact';
+  | 'pg-home-hero'
+  | 'pg-home-band'
+  | 'pg-capabilities'
+  | 'pg-operations'
+  | 'pg-newsroom'
+  | 'pg-careers'
+  | 'pg-careers-band'
+  | 'pg-command'
+  | 'pg-command-band'
+  | 'pg-contact'
+  | 'pg-contact-band'
+  | 'pg-article'
+  | 'um-special-operations'
+  | 'um-intelligence'
+  | 'um-influence'
+  | 'um-protective-services'
+  | 'um-sovereign-solutions'
+  | 'u-1st-sor'
+  | 'u-2nd-sor'
+  | 'u-3rd-sor'
+  | 'u-4th-sor'
+  | 'u-5th-sor'
+  | 'u-special-reconnaissance'
+  | 'u-counter-surveillance'
+  | 'u-all-source-analysis'
+  | 'u-information-operations'
+  | 'u-civil-affairs'
+  | 'u-close-protection'
+  | 'u-critical-site-security'
+  | 'u-expeditionary-logistics'
+  | 'u-unconventional-warfare'
+  | 'u-strategic-advisory'
+  | 'u-foreign-internal-defense'
+  | 'op-overdrive'
+  | 'op-no-reservations'
+  | 'op-exodus';
 
 export interface PmcMediaAlt {
   key: string;
@@ -58,46 +67,54 @@ export interface PmcMedia {
 const BASE = '/rmh-pmc/media';
 
 /**
- * `file` is the video's basename (omit for a still-only entry); `still` is the
- * poster's basename. Both name files that exist in `public/rmh-pmc/media/`.
- * There are no extracted poster frames, so a video borrows a related still.
- * Ids with no dedicated file map to the closest existing still or video.
+ * One entry per picture slot. The poster is always `<id>.jpg`; `video` is the
+ * basename of the looping footage in `public/rmh-pmc/media/` (omit for a still-only slot).
+ * A video slot keeps the video's own `alt` and gets `posterAlt` for the still.
  */
-function entry(id: PmcMediaId, still: string, alt: string, video?: string, posterAlt?: string): PmcMedia {
+function entry(id: PmcMediaId, alt: string, video?: string, posterAlt?: string): PmcMedia {
   return {
     ...(video ? { video: `${BASE}/${video}.mp4` } : {}),
-    poster: `${BASE}/${still}.jpg`,
+    poster: `${BASE}/${id}.jpg`,
     alt: { key: `media-${id}-alt`, default: alt },
     ...(video && posterAlt ? { posterAlt: { key: `media-${id}-poster-alt`, default: posterAlt } } : {}),
   };
 }
 
 export const MEDIA: Record<PmcMediaId, PmcMedia> = {
-  hero: entry('hero', 'swat-1', 'A city at night from a drone, in black and white', 'hero', 'Four operators in a smoky, orange-lit interior'),
-  'special-operations': entry('special-operations', 'swat-1', 'A tactical team moving through a dark interior', 'special-operations', 'Four operators in a smoky, orange-lit interior'),
-  aviation: entry('aviation', 'swat-3', 'A helicopter at night over snow', 'aviation', 'A team resting in a brick tunnel'),
-  maritime: entry('maritime', 'swat-5', 'A harbour at night, a yacht at the quay', 'maritime', 'A silhouetted team breaching into orange smoke'),
-  intelligence: entry('intelligence', 'control-room', 'A drone view of an urban nightscape', 'intelligence', 'A man facing a wall of screens'),
-  influence: entry('influence', 'control-room', 'A man facing a wall of screens'),
-  protective: entry('protective', 'swat-6', 'Two operators in a dark corridor under a single light'),
-  sovereign: entry('sovereign', 'operator-silhouette', 'A greyscale aerial view of a city at night', 'sovereign', 'A soldier in black and white, silhouetted against the sky'),
-  operations: entry('operations', 'swat-2', 'A rainy night street under streetlights', 'operations', 'An operator with a red laser in a smoky dark room'),
-  overdrive: entry('overdrive', 'swat-4', 'A team with green laser sights in smoke'),
-  'no-reservations': entry('no-reservations', 'swat-5', 'A silhouetted team breaching into orange smoke'),
-  exodus: entry('exodus', 'swat-4', 'Fishing boats on a night shore', 'exodus', 'A team with green laser sights in smoke'),
-  careers: entry('careers', 'training', 'An operator aiming in yellow light'),
-  command: entry('command', 'ops-center', 'A man at surveillance monitors in the operations centre'),
-  'swat-1': entry('swat-1', 'swat-1', 'Four operators in a smoky, orange-lit interior'),
-  'swat-2': entry('swat-2', 'swat-2', 'An operator with a red laser in a smoky dark room'),
-  'swat-3': entry('swat-3', 'swat-3', 'A team resting in a brick tunnel'),
-  'swat-4': entry('swat-4', 'swat-4', 'A team with green laser sights in smoke'),
-  'swat-5': entry('swat-5', 'swat-5', 'A silhouetted team breaching into orange smoke'),
-  'swat-6': entry('swat-6', 'swat-6', 'Two operators in a dark corridor under top light'),
-  'still-home': entry('still-home', 'swat-5', 'A silhouetted team breaching into orange smoke'),
-  'still-capabilities': entry('still-capabilities', 'swat-3', 'A team resting in a brick tunnel'),
-  'still-operations': entry('still-operations', 'swat-2', 'An operator with a red laser in a smoky dark room'),
-  'still-newsroom': entry('still-newsroom', 'control-room', 'A man facing a wall of screens'),
-  'still-careers': entry('still-careers', 'training', 'An operator aiming in yellow light'),
-  'still-command': entry('still-command', 'ops-center', 'A man at surveillance monitors'),
-  'still-contact': entry('still-contact', 'operator-silhouette', 'A soldier in silhouette against the sky'),
+  'pg-home-hero': entry('pg-home-hero', 'A city at night from a drone, in black and white', 'hero', 'A lit city skyline at night, with a floodlit civic tower in violet'),
+  'pg-home-band': entry('pg-home-band', 'An aerial view of a town street glowing orange at night'),
+  'pg-capabilities': entry('pg-capabilities', 'A dense city seen from above at night, lit windows to the horizon'),
+  'pg-operations': entry('pg-operations', 'A rainy night street under streetlights', 'operations', 'Container cranes and stacked shipping containers lit at night'),
+  'pg-newsroom': entry('pg-newsroom', 'A lit broadcast tower against a starry night sky'),
+  'pg-careers': entry('pg-careers', 'A uniformed guard in a hi-vis vest checking a phone beside a lit kiosk at night'),
+  'pg-careers-band': entry('pg-careers-band', 'A person in silhouette at a window at dusk, the city blurred behind'),
+  'pg-command': entry('pg-command', 'A man seated in a dim control room, banks of camera feeds behind him'),
+  'pg-command-band': entry('pg-command-band', 'A hooded figure in silhouette before tall open windows at night'),
+  'pg-contact': entry('pg-contact', 'A dim corridor of glass partitions with a lit doorway at the far end'),
+  'pg-contact-band': entry('pg-contact-band', 'A black desk phone and a red lamp on a steel desk in a dark office'),
+  'pg-article': entry('pg-article', 'An empty concrete hall at night with columns and one lit door'),
+  'um-special-operations': entry('um-special-operations', 'A tactical team moving through a dark interior', 'special-operations', 'An operator in silhouette aiming a rifle with a red laser through smoke'),
+  'um-intelligence': entry('um-intelligence', 'A drone view of an urban nightscape', 'intelligence', 'A man with his hands behind his head, facing a wall of surveillance screens'),
+  'um-influence': entry('um-influence', 'A lone man standing among printing presses in a dark workshop'),
+  'um-protective-services': entry('um-protective-services', 'A black SUV speeding through a blur of night lights'),
+  'um-sovereign-solutions': entry('um-sovereign-solutions', 'A greyscale aerial view of a city at night', 'sovereign', 'Men in suits seated along a table in a dim wood-panelled room'),
+  'u-1st-sor': entry('u-1st-sor', 'Operators in a smoky, orange-lit room, one kneeling with a rifle'),
+  'u-2nd-sor': entry('u-2nd-sor', 'Four helmeted operators advancing with weapon lights against a yellow haze'),
+  'u-3rd-sor': entry('u-3rd-sor', 'Two operators in silhouette behind shafts of yellow light in smoke'),
+  'u-4th-sor': entry('u-4th-sor', 'A helicopter at night over snow', 'aviation', 'An attack helicopter hovering at dusk above a snow-capped ridge'),
+  'u-5th-sor': entry('u-5th-sor', 'A harbour at night, a yacht at the quay', 'maritime', 'Moored boats at a lit riverside quay at night, a bridge behind'),
+  'u-special-reconnaissance': entry('u-special-reconnaissance', 'A coin-operated viewing scope facing a city of lights at night'),
+  'u-counter-surveillance': entry('u-counter-surveillance', 'A security camera and floodlight on a pole against a dark blue sky'),
+  'u-all-source-analysis': entry('u-all-source-analysis', 'Satellite dishes in silhouette on a rooftop against a pink dusk sky'),
+  'u-information-operations': entry('u-information-operations', 'A crowd seen from behind in a dark hall, facing a window onto an empty plain'),
+  'u-civil-affairs': entry('u-civil-affairs', 'People walking a rain-soaked cobbled street at night under one streetlight'),
+  'u-close-protection': entry('u-close-protection', 'Men in dark suits walking together across a wet plaza at night'),
+  'u-critical-site-security': entry('u-critical-site-security', 'A floodlit power station venting steam over a city at night'),
+  'u-expeditionary-logistics': entry('u-expeditionary-logistics', 'Rows of shipping containers in a yard under a starry sky'),
+  'u-unconventional-warfare': entry('u-unconventional-warfare', 'Three figures walking a wet, foggy street at night'),
+  'u-strategic-advisory': entry('u-strategic-advisory', 'A person sitting alone facing a large blank projection screen in a dark room'),
+  'u-foreign-internal-defense': entry('u-foreign-internal-defense', 'An instructor in kit aiming a rifle through a doorway in a bare concrete building'),
+  'op-overdrive': entry('op-overdrive', 'Three black armoured vehicles on a wet road at night'),
+  'op-no-reservations': entry('op-no-reservations', 'Three figures walking a dark cobbled alley beside a lit sign'),
+  'op-exodus': entry('op-exodus', 'Fishing boats on a night shore', 'exodus', 'Men standing on a pier beside moored fishing boats at dusk'),
 };

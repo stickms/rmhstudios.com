@@ -42,7 +42,7 @@ export function CareersPage() {
   return (
     <>
       <PageHero
-        media="careers"
+        media="pg-careers"
         title={t('careers-title', { defaultValue: 'Pass selection first. Nobody has.' })}
         line={t('careers-hero-line', { defaultValue: 'If you want to judge our warriors, pass selection first. Four stages. A small number of proven people a year. Zero complaints from those who finished.' })}
       />
@@ -64,7 +64,7 @@ export function CareersPage() {
       </section>
 
       <section className="careers-still">
-        <Still media="still-careers" ratio="21 / 9" />
+        <Still media="pg-careers-band" ratio="21 / 9" />
       </section>
 
       <section className="wrap sec careers-roles">

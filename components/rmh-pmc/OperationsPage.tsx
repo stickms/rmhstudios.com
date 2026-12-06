@@ -10,7 +10,6 @@ import { Counter } from './motion/Counter';
 import { PinnedSteps } from './motion/PinnedSteps';
 import { RedactReveal } from './motion/RedactReveal';
 import { Rise } from './motion/Rise';
-import { Still } from './motion/Still';
 
 export function OperationsPage() {
   const { t } = useTranslation('c-rmh-pmc');
@@ -18,7 +17,7 @@ export function OperationsPage() {
   const chapters = [
     {
       id: 'overdrive',
-      media: 'overdrive' as const,
+      media: 'op-overdrive' as const,
       title: t('ops-overdrive-title', { defaultValue: 'Operation Overdrive' }),
       place: t('ops-overdrive-place', { defaultValue: 'The Last Roadhouse' }),
       body: [
@@ -29,7 +28,7 @@ export function OperationsPage() {
     },
     {
       id: 'no-reservations',
-      media: 'no-reservations' as const,
+      media: 'op-no-reservations' as const,
       title: t('ops-noreservations-title', { defaultValue: 'Operation No Reservations' }),
       place: t('ops-noreservations-place', { defaultValue: 'Red Silk Lantern Court' }),
       body: [
@@ -40,7 +39,7 @@ export function OperationsPage() {
     },
     {
       id: 'exodus',
-      media: 'exodus' as const,
+      media: 'op-exodus' as const,
       title: t('ops-exodus-title', { defaultValue: 'Operation Exodus' }),
       place: t('ops-exodus-place', { defaultValue: 'Sabotka Fishing Co.' }),
       body: [
@@ -61,7 +60,7 @@ export function OperationsPage() {
   return (
     <>
       <PageHero
-        media="operations"
+        media="pg-operations"
         title={t('ops-title', { defaultValue: 'Los Sueños: order restored' })}
         line={t('ops-hero-line', { defaultValue: 'The city under curfew, 20:00 to 05:00. Three nights. Three operations.' })}
       />
@@ -107,10 +106,6 @@ export function OperationsPage() {
           ),
         }))}
       />
-
-      <section className="ops-still">
-        <Still media="still-operations" ratio="21 / 9" />
-      </section>
 
       <section className="wrap sec ops-warriors">
         <Rise>

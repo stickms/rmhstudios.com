@@ -78,7 +78,7 @@ export function ContactPage({ initialType }: { initialType?: string }) {
   return (
     <>
       <PageHero
-        media="command"
+        media="pg-contact"
         title={t('open-a-channel-heading', { defaultValue: 'Open a channel.' })}
         line={t('contact-lede-v2', { defaultValue: 'Tell us what you need protected, secured or understood and we will route it to the desk that owns it. Every engagement begins with vetting. Nothing is taken on without it.' })}
       />
@@ -179,7 +179,7 @@ export function ContactPage({ initialType }: { initialType?: string }) {
 
       <SectionRule />
       <section className="contact-still">
-        <Still media="still-contact" ratio="21 / 9" />
+        <Still media="pg-contact-band" ratio="21 / 9" />
       </section>
     </>
   );

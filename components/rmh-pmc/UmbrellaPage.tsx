@@ -1,32 +1,19 @@
 /**
  * One capability umbrella: footage hero with the catchphrase under the
  * redaction bars, an intro, a pinned scene that steps through each capability
- * with its own media, a still strip (Special Operations: the dark SWAT
- * stills), the company line, and a way out.
+ * with its own media, the company line, and a way out.
  */
 import { useTranslation } from 'react-i18next';
 import { Cta, PmcLink, PageHero, SectionRule } from './shared';
 import { useUmbrellas } from './capabilities';
 import type { UmbrellaId } from './capabilities';
-import type { PmcMediaId } from './media';
 import { PinnedSteps } from './motion/PinnedSteps';
 import { Rise } from './motion/Rise';
-import { Still } from './motion/Still';
-
-/** Stills for the strip under the pinned scene; Special Operations uses the SWAT set. */
-const STRIP: Record<UmbrellaId, PmcMediaId[]> = {
-  'special-operations': ['swat-3', 'swat-5', 'swat-6', 'swat-2'],
-  intelligence: ['still-newsroom'],
-  influence: ['still-contact'],
-  'protective-services': ['swat-6'],
-  'sovereign-solutions': ['still-capabilities'],
-};
 
 export function UmbrellaPage({ id }: { id: UmbrellaId }) {
   const { t } = useTranslation('c-rmh-pmc');
   const umbrellas = useUmbrellas();
   const umbrella = umbrellas.find((u) => u.id === id) ?? umbrellas[0]!;
-  const strip = STRIP[umbrella.id];
   const others = umbrellas.filter((u) => u.id !== umbrella.id);
 
   return (
@@ -52,11 +39,6 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
           ),
         }))}
       />
-      <section className={`umb-strip umb-strip-${strip.length > 1 ? 'many' : 'one'}`}>
-        {strip.map((m) => (
-          <Still key={m} media={m} ratio={strip.length > 1 ? '3 / 4' : '21 / 9'} />
-        ))}
-      </section>
       <section className="wrap sec umb-close">
         <p className="t-section">{t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}</p>
         <div>

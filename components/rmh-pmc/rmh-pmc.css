@@ -151,6 +151,17 @@
 .rmhp-root .still-fill { position: absolute; inset: 0; }
 .rmhp-root .still-fallback { position: absolute; inset: 0; background: var(--p-gunmetal); }
 .rmhp-root .still figcaption { position: absolute; left: 16px; bottom: 12px; color: var(--p-white); }
+/* One colour grade for every picture, stock and AI alike, so they read as one shoot:
+   a desaturated, slightly contrasty base plus a faint steel-blue wash. Tuned on the warmest
+   slots (u-all-source-analysis pink dusk, u-5th-sor harbour). */
+.rmhp-root .still img,
+.rmhp-root .bgv-poster,
+.rmhp-root .bgv-video,
+.rmhp-root .rail-poster,
+.rmhp-root .rail-video { filter: saturate(0.78) contrast(1.06) brightness(0.96); }
+.rmhp-root .still::after,
+.rmhp-root .bgv::after { content: ''; position: absolute; inset: 0; background: #4a6d8c; mix-blend-mode: color; opacity: 0.14; pointer-events: none; }
+.rmhp-root .still figcaption { z-index: 1; }
 .rmhp-root .phero { position: relative; min-height: 78vh; min-height: 78svh; display: flex; align-items: flex-end; background: var(--p-gunmetal); overflow: hidden; }
 .rmhp-root .phero-inner { position: relative; z-index: 1; padding-bottom: clamp(48px, 8vw, 112px); padding-top: calc(var(--p-nav-h) + env(safe-area-inset-top,0px) + 48px); display: grid; gap: 24px; }
 
@@ -268,14 +279,10 @@
 .rmhp-root .umb-line { font-size: clamp(30px, 4.2vw, 64px); max-width: 18ch; }
 .rmhp-root .umb-body { color: var(--p-white); }
 .rmhp-root .umb-steps .pin-copy { padding-bottom: clamp(48px, 8vw, 112px); }
-.rmhp-root .umb-strip { display: grid; gap: 2px; border-block: 1px solid var(--p-rule); }
-.rmhp-root .umb-strip-many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.rmhp-root .umb-strip-one { grid-template-columns: 1fr; }
 .rmhp-root .umb-close { display: grid; gap: 40px; justify-items: start; }
 .rmhp-root .umb-close .t-section { max-width: 16ch; }
 .rmhp-root .umb-others { display: grid; gap: 20px; }
 .rmhp-root .umb-others-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px 40px; }
-@media (max-width: 760px) { .rmhp-root .umb-strip-many { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* === Home === */
 .rmhp-root .home-hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: flex-end; background: var(--p-gunmetal); overflow: hidden; }

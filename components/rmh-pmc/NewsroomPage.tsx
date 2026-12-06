@@ -6,21 +6,19 @@ import { useTranslation } from 'react-i18next';
 import type { PmcPostSummary } from '@/lib/rmh-pmc/newsroom';
 import { PageHero } from './shared';
 import { NewsroomList } from './NewsroomList';
-import { Still } from './motion/Still';
 
 export function NewsroomPage({ posts }: { posts: PmcPostSummary[] }) {
   const { t } = useTranslation('c-rmh-pmc');
   return (
     <>
       <PageHero
-        media="still-newsroom"
+        media="pg-newsroom"
         title={t('newsroom-title', { defaultValue: 'Newsroom' })}
         line={t('newsroom-line', { defaultValue: 'Statements cleared for release. We get the last word.' })}
       />
       <section className="wrap sec newsroom">
         <NewsroomList posts={posts} />
       </section>
-      <Still media="still-newsroom" ratio="21 / 9" />
     </>
   );
 }

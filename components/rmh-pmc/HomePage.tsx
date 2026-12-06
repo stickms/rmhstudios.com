@@ -55,7 +55,7 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
   return (
     <>
       <section className="home-hero" data-cursor="video">
-        <BackgroundVideo media="hero" priority dim={0.5} />
+        <BackgroundVideo media="pg-home-hero" priority dim={0.5} />
         <div className="home-hero-inner wrap">
           <HeroLine
             lines={[
@@ -91,7 +91,7 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
         </Rise>
       </section>
 
-      <Still media="still-home" ratio="21 / 9" />
+      <Still media="pg-home-band" ratio="21 / 9" />
 
       <section className="sec home-caps">
         <div className="wrap home-caps-head">

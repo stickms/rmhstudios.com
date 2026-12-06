@@ -15,7 +15,7 @@ export function CapabilitiesPage() {
   return (
     <>
       <PageHero
-        media="still-capabilities"
+        media="pg-capabilities"
         title={t('capabilities-title', { defaultValue: 'Five umbrellas. One command.' })}
         line={t('capabilities-line', {
           defaultValue:
