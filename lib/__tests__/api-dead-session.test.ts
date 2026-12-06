@@ -45,7 +45,8 @@ const FORMERLY_DEAD_SESSION = [
   '/api/canvas/log',
   '/api/canvas/state',
   '/api/slice-it/replay',
-  '/api/slice-it/replay/$id',
+  // '/api/slice-it/replay/$id' left this list (sprint 17 03): it now reads the viewer for `canViewReplay` (blocks
+  // either way, unlisted replays), so the session it resolves is no longer dead.
   '/api/handles/history',
 ];
 

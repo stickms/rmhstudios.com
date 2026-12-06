@@ -144,6 +144,9 @@ export const BOARD_PRIVACY_READ_PATHS = [
 
   // Sprint 17
   // s17-03 chart-boards
+  'features/slice-it/engine/chart-board.server.ts',
+  'features/slice-it/api/slice-it.charts.$id.board.server.ts',
+  'features/slice-it/api/slice-it.charts.$id.board.me.server.ts',
 
   // s17-07 desk-week
 

@@ -441,6 +441,8 @@ model SliceRun {
   /// neither needs a separate index.
   @@index([userId, chartId, createdAt(sort: Desc)])
   @@index([chartId, createdAt(sort: Desc)])
+  /// A chart's board (s17-03): the best run per player on one chartId, read by score.
+  @@index([chartId, score(sort: Desc)])
   /// The player page's recent-runs list, and per-song telemetry for charts that
   /// have no `Chart` row yet.
   @@index([userId, createdAt(sort: Desc)])
