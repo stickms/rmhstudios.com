@@ -19,6 +19,7 @@ import { Draw } from './motion/Draw';
 import { Rise } from './motion/Rise';
 import { PinnedScene } from './motion/PinnedScene';
 import { campusLobes, FLEET_COMMITTED } from './glass';
+import { Cylinder, Tunnel } from '@/components/venture-fx';
 import { useCampusNames } from './useCampusNames';
 
 function useProducts(): { id: GlyphId; code: string; name: string; desc: string }[] {
@@ -303,27 +304,32 @@ export default function HomePage() {
             kicker={t('s03-kicker', { defaultValue: 'Campuses' })}
             heading={t('s03-heading', { defaultValue: 'Six sites, and none of them a leased suite' })}
           />
-          <Rise as="ul" stagger className="dc-reliquaries">
-            {CAMPUSES.map((c) => (
-              <li key={c.id}>
-                <DcLink to={`/rmh-datacenter/facilities/${c.id}`} className="dc-reliquary">
-                  <Draw className="dc-reliquary-art">
-                    <HallDiagram spec={c.hall} className="dc-reliquary-hall" label="" />
-                  </Draw>
-                  <span className="dc-mono dc-reliquary-code">
-                    {c.code} · {c.region}
-                  </span>
-                  <span className="dc-h3">{names[c.id]}</span>
-                  <OrganMeter
-                    label={t('meter-committed', { defaultValue: 'Committed' })}
-                    value={`${Math.round(c.committed * 100)}%`}
-                    ratio={c.committed}
-                    pressure={c.pressure}
-                  />
-                </DcLink>
-              </li>
-            ))}
-          </Rise>
+          {/* The six reliquaries stand on a turning ring (drag, wheel, arrows); without motion they are a grid. */}
+          <Cylinder
+            items={CAMPUSES}
+            getKey={(c) => c.id}
+            label={t('reliquary-ring-label', { defaultValue: 'The six campuses, on a turning ring' })}
+            className="dc-ring"
+            listClassName="dc-reliquaries"
+            faceClassName="dc-ring-face"
+            renderItem={(c) => (
+              <DcLink to={`/rmh-datacenter/facilities/${c.id}`} className="dc-reliquary">
+                <Draw className="dc-reliquary-art">
+                  <HallDiagram spec={c.hall} className="dc-reliquary-hall" label="" />
+                </Draw>
+                <span className="dc-mono dc-reliquary-code">
+                  {c.code} · {c.region}
+                </span>
+                <span className="dc-h3">{names[c.id]}</span>
+                <OrganMeter
+                  label={t('meter-committed', { defaultValue: 'Committed' })}
+                  value={`${Math.round(c.committed * 100)}%`}
+                  ratio={c.committed}
+                  pressure={c.pressure}
+                />
+              </DcLink>
+            )}
+          />
           <div className="dc-actions">
             <Cta to="/rmh-datacenter/facilities" variant="line">
               {t('all-six-campuses', { defaultValue: 'All six campuses' })}
@@ -332,19 +338,22 @@ export default function HomePage() {
         </div>
       </section>
 
-      <ClosingBand
-        kicker={t('cta-kicker', { defaultValue: 'Next step' })}
-        heading={t('cta-heading', { defaultValue: 'Tell us the load, not the product name' })}
-        body={t('cta-body', {
-          defaultValue:
-            'Kilowatts, cabinets, where your users are and what you have to be compliant with. We will come back with the halls that fit and the ones that do not.',
-        })}
-      >
-        <Cta to="/rmh-datacenter/contact">{t('request-capacity', { defaultValue: 'Request capacity' })}</Cta>
-        <Cta to="/rmh-datacenter/power" variant="line">
-          {t('read-the-power-file', { defaultValue: 'How the power train is built' })}
-        </Cta>
-      </ClosingBand>
+      {/* The foot of the nave: gilt streaks rush out of the backbone, then the closing copy comes up. */}
+      <Tunnel colors={['#3a2b52', '#d4af5a', '#f6e7bf']} background="#0c0a0f" className="dc-tunnel">
+        <ClosingBand
+          kicker={t('cta-kicker', { defaultValue: 'Next step' })}
+          heading={t('cta-heading', { defaultValue: 'Tell us the load, not the product name' })}
+          body={t('cta-body', {
+            defaultValue:
+              'Kilowatts, cabinets, where your users are and what you have to be compliant with. We will come back with the halls that fit and the ones that do not.',
+          })}
+        >
+          <Cta to="/rmh-datacenter/contact">{t('request-capacity', { defaultValue: 'Request capacity' })}</Cta>
+          <Cta to="/rmh-datacenter/power" variant="line">
+            {t('read-the-power-file', { defaultValue: 'How the power train is built' })}
+          </Cta>
+        </ClosingBand>
+      </Tunnel>
     </>
   );
 }
