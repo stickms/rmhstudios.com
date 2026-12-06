@@ -3,16 +3,16 @@ import { SpineItem } from '@/components/ui/spine';
 
 /**
  * One `RMHarkCard` (the post row on the profile, tag, community, series and saved pages) before it arrives, built from
- * the card's own classes: a spine item, the 40px avatar (`UserAvatar size md`) beside a column holding one `t-body`
- * header line (name, handle, time), the text in `t-post mt-1`, and the action row in the card's own `.feed-actions`.
- * Change the card's rhythm and change this with it.
+ * the card's own classes and slots: a spine item, the 40px avatar (`UserAvatar size md`) and one `t-body` header line
+ * (name, handle, time) in `post-anatomy`, with the text in `t-post mt-1` and the action row (`.feed-actions`) in
+ * `post-main`, which the editions sheet sets under the name line. Change the card's rhythm and change this with it.
  */
 export function RMHarkCardSkeleton({ lines = 3, media = false }: { lines?: number; media?: boolean }) {
   return (
     <SpineItem aria-hidden data-slot="rmhark-card-skeleton">
-      <div className="flex gap-3">
+      <div data-slot="post-anatomy" className="flex gap-3">
         <Skeleton className="size-10 shrink-0 rounded-full" />
-        <div className="min-w-0 flex-1">
+        <div data-slot="post-main" className="min-w-0 flex-1">
           <SkeletonText variant="t-body" widths={['14rem']} />
           <SkeletonText variant="t-post" lines={lines} className="mt-1" />
           {media ? <Skeleton className="mt-3 aspect-video w-full rounded-site" /> : null}

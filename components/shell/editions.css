@@ -376,6 +376,8 @@ html.ios-webkit .ed-sky {
 }
 .site-shell [data-flyover-surface] .spine-item .t-post {
   max-inline-size: 30em;
+  /* With dir="auto" the block sits at its own script's start, not the page's: English in Arabic chrome hugs the left. */
+  margin-inline-end: auto;
   unicode-bidi: plaintext;
   /* Arabic chrome sets body { text-align: right } (page-motion.css), which a post would inherit literally. */
   text-align: start;
