@@ -46,3 +46,5 @@
 .rmhr-root .fx-instruments { --vfx-mom-min: 26rem; margin-top: 16px; background: var(--walnut); border-block: 3px double var(--gilt); }
 .rmhr-root .fx-instruments .vfx-mom-legend { color: var(--on-walnut); }
 .rmhr-root .fx-marble { --vfx-liquid-min: 22rem; border-block: 3px double var(--gilt); }
+.rmhr-root .fx-genie { display: block; }
+.rmhr-root .fx-eras-copy :is(.h2, .h3) { color: var(--on-walnut); }

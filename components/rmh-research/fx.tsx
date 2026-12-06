@@ -7,6 +7,7 @@
  *   Assembly          agentic      the archive's section list is set by three named hands
  *   CloseTunnel       tunnel       the foot of the home page, a gilt hyperspace into the motto
  *   EraDisintegrate   particles    three engraved plates break up and re-form as the academy's eras turn
+ *   GenieBlock        genie        the charter's figures pour out of the page's foot and are drawn back up as they leave
  *   RefereeFlip       3D flip      the two referees on either face of one report
  *   PlateCylinder     cylinder     the twelve plates of the cabinet on a ring
  *   SpecimenField     momentum     the academy's instruments, to pick up and throw
@@ -20,6 +21,7 @@ import { AgenticBuild } from '@/components/venture-fx/AgenticBuild';
 import { ClipReveal } from '@/components/venture-fx/ClipReveal';
 import { Cylinder } from '@/components/venture-fx/Cylinder';
 import { Disintegrate } from '@/components/venture-fx/Disintegrate';
+import { Genie } from '@/components/venture-fx/Genie';
 import { Flip3D } from '@/components/venture-fx/Flip3D';
 import { LiquidReveal } from '@/components/venture-fx/LiquidReveal';
 import { MomentumField } from '@/components/venture-fx/MomentumField';
@@ -212,4 +214,9 @@ export function MarbleReveal({ children }: { children?: ReactNode }) {
       {children}
     </LiquidReveal>
   );
+}
+
+/** Academy: static figures that pour in from below the fold like a genie, and are sucked away above it. */
+export function GenieBlock({ children }: { children: ReactNode }) {
+  return <Genie className="fx-genie">{children}</Genie>;
 }

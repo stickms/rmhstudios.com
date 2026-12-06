@@ -15,7 +15,7 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ARCHIVE_STATS, AUTHORS } from '@/lib/rmh-research/catalog';
 import { chronicle, eras } from '@/lib/rmh-research/history';
-import { EraDisintegrate } from './fx';
+import { EraDisintegrate, GenieBlock } from './fx';
 import { Rosette, roman } from './ornament';
 import { AcanthusRule, Arrow, cssVars, PageHead, PaperLink, Scene, SceneDots, SecHead, SectionLink, Stat, Step, useFieldLabels, useNumber } from './shared';
 
@@ -63,12 +63,14 @@ export default function AcademyPage() {
                   'The academy publishes in twelve fields under one roof because the interesting citations cross a field. A thermal model from the physics bench used in a datacentre paper, a result in behavioural science picked up by economists: the r-index counts those twice, and this history shows how often they happened.',
               })}
             </p>
+            <GenieBlock>
             <div className="stats acad-stats" style={cssVars({ '--stats': 4 })}>
               <Stat value={n(ARCHIVE_STATS.to - founded + 1)} label={t('acad-stat-years', { defaultValue: 'Years of record' })} />
               <Stat value={n(AUTHORS.length)} label={t('acad-stat-fellows', { defaultValue: 'Fellows appointed' })} />
               <Stat value={n(ARCHIVE_STATS.papers)} label={t('acad-stat-papers', { defaultValue: 'Papers and reports' })} />
               <Stat value={`${n(share)}%`} label={t('acad-stat-crossings', { defaultValue: 'References that cross a field' })} />
             </div>
+            </GenieBlock>
           </div>
         </div>
       </section>
