@@ -325,5 +325,7 @@
   "umbrella-others-label": "Other capabilities",
   "umbrella-protective-services": "Protective Services",
   "umbrella-sovereign-solutions": "Sovereign Solutions",
-  "umbrella-special-operations": "Special Operations"
+  "umbrella-special-operations": "Special Operations",
+  "umbrella-units-heading": "Units",
+  "unit-flip": "Dossier: {{name}}"
 }

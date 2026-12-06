@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Cta, PmcLink, PageHero, SectionRule } from './shared';
 import { useUmbrellas } from './capabilities';
 import type { UmbrellaId } from './capabilities';
+import { UnitCard } from './UnitCard';
 import { PinnedSteps } from './motion/PinnedSteps';
 import { Rise } from './motion/Rise';
 
@@ -39,6 +40,16 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
           ),
         }))}
       />
+      <section className="wrap sec umb-units" aria-labelledby="umb-units-h">
+        <h2 id="umb-units-h" className="t-small">
+          {t('umbrella-units-heading', { defaultValue: 'Units' })}
+        </h2>
+        <ul className="unit-grid">
+          {umbrella.capabilities.map((c) => (
+            <UnitCard key={c.id} unit={c} />
+          ))}
+        </ul>
+      </section>
       <section className="wrap sec umb-close">
         <p className="t-section">{t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}</p>
         <div>
