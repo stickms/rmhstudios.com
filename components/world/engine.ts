@@ -242,6 +242,8 @@ function blockTexture(b: WorldBlock, t: Theme, anisotropy: number): THREE.Canvas
     img.crossOrigin = 'anonymous';
     img.decoding = 'async';
     img.onload = () => draw(img);
+    // A block trimmed (or a world closed) before its picture arrives: the late picture is not painted or uploaded.
+    tex.addEventListener('dispose', () => (img.onload = null));
     img.src = b.image;
   }
   return tex;
@@ -1459,13 +1461,21 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     for (const x of list) if (!gone.has(x)) list[w++] = x;
     list.length = w;
   };
+  // The camera row before which `trim` has nothing to take: the lowest block it left, plus BEHIND windows. It runs on
+  // every state tick, so it does not filter and sort the whole list again until the camera gets there or `extend`
+  // adds blocks (which resets this).
+  let trimAt = -Infinity;
   const trim = () => {
-    if (built.length <= CAP) return;
+    if (built.length <= CAP || cur <= trimAt) return;
     const behind = cur - BEHIND * H;
-    const out = built
-      .filter((bl) => bl.row < behind)
-      .sort((a, b) => a.row - b.row)
-      .slice(0, built.length - CAP);
+    const far: Built[] = [];
+    let low = Infinity;
+    for (const bl of built) {
+      if (bl.row < behind) far.push(bl);
+      else low = Math.min(low, bl.row);
+    }
+    trimAt = low + BEHIND * H;
+    const out = far.sort((a, b) => a.row - b.row).slice(0, built.length - CAP);
     if (!out.length) return;
     droppedTo = Math.max(droppedTo, out[out.length - 1].row);
     const gone = new Set<unknown>();
@@ -1558,6 +1568,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     extend(blocks, length) {
       if (disposed) return;
       for (const b of blocks) built.push(addBlock(b));
+      trimAt = -Infinity;
       if (length > L) {
         L = length;
         extentEnd = L + H;

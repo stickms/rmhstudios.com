@@ -135,7 +135,10 @@ its title, text and picture, because the canvas element-image API is not in brow
 - **The memory bound.** Past `CAP` = 600 blocks held, `trim` (run by `World.extend` and by the 150ms state
   tick) disposes the lowest blocks (geometry, materials, textures, with the solids and cubes beside them) that are
   more than `BEHIND` = 4 windows behind the camera. The camera's lowest row is clamped to `droppedTo + 4` windows
-  (`bounds`), so the view never reaches a disposed row.
+  (`bounds`), so the view never reaches a disposed row. A pass that leaves blocks held records the camera row before
+  which there is nothing more to take (`trimAt`: the lowest block left, plus `BEHIND` windows), so the tick does not
+  sort the list again until the camera passes it or `extend` adds blocks. A picture that arrives after its block was
+  disposed is dropped (the texture's `dispose` clears the image's `onload`), not painted or uploaded.
 - **`WorldState.end`** is the last page row the camera can reach (the page's end less half a window, plus the run-out);
   it moves on as `extend` adds to the page, and `onState` reports it with `row` on a 150ms tick, not every frame.
 
