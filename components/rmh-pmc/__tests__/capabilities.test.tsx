@@ -60,10 +60,10 @@ describe('capabilities data', () => {
     const so = useUmbrellas().find((u) => u.id === 'special-operations')!;
     expect(so.capabilities.map((c) => c.name)).toEqual([
       '1st Special Operations Regiment',
-      'Hostage Recovery Group',
-      'Counter-Cell Detachment',
-      'Low-Level Aviation Squadron',
-      'Coastal Raiding Flotilla',
+      'Lantern Recovery Group',
+      'Ninth Hour Detachment',
+      'Nightjar Aviation Squadron',
+      'Undertow Raiding Flotilla',
     ]);
     expect(so.capabilities.map((c) => c.line)).toEqual([
       'Direct Action',
@@ -91,7 +91,7 @@ describe('UmbrellaPage', () => {
   it('renders the catchphrase and every capability in server HTML', () => {
     const html = renderToString(createElement(UmbrellaPage, { id: 'special-operations' }));
     expect(html).toContain('Decisive by design.');
-    expect(html).toContain('Coastal Raiding Flotilla');
+    expect(html).toContain('Undertow Raiding Flotilla');
     expect(html).toContain('Maritime');
     expect(html).toContain('<img');
   });

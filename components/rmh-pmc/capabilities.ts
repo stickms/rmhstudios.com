@@ -88,44 +88,44 @@ export function useUmbrellas(): Umbrella[] {
           media: 'u-1st-sor',
         },
         {
-          id: 'hostage-recovery-group',
-          name: t('so-2-name-v2', { defaultValue: 'Hostage Recovery Group' }),
+          id: 'lantern-recovery-group',
+          name: t('so-2-name-v2', { defaultValue: 'Lantern Recovery Group' }),
           line: t('so-2-line', { defaultValue: 'Hostage Rescue & Recovery' }),
           body: t('so-2-body-v2', {
             defaultValue:
-              'Hostages are a timing problem. The Recovery Group solves the timing. It rehearses the room before it enters the room, and it brings everyone out through the same door they were taken in by, in the same number.',
+              'Hostages are a timing problem. Lantern solves the timing. It rehearses the room before it enters the room, and it brings everyone out through the same door they were taken in by, in the same number.',
           }),
-          media: 'u-hostage-recovery-group',
+          media: 'u-lantern-recovery-group',
         },
         {
-          id: 'counter-cell-detachment',
-          name: t('so-3-name-v2', { defaultValue: 'Counter-Cell Detachment' }),
+          id: 'ninth-hour-detachment',
+          name: t('so-3-name-v2', { defaultValue: 'Ninth Hour Detachment' }),
           line: t('so-3-line', { defaultValue: 'Counterterrorism' }),
           body: t('so-3-body-v2', {
             defaultValue:
-              'Finds the cell, finishes the cell. The detachment works from the Department of Internal Intelligence\u2019s product and a very short list of acceptable outcomes. Its operators do not give speeches. The speeches are ours.',
+              'Finds the cell, finishes the cell. The Ninth Hour works from the Department of Internal Intelligence\u2019s product and a very short list of acceptable outcomes. Its operators do not give speeches. The speeches are ours.',
           }),
-          media: 'u-counter-cell-detachment',
+          media: 'u-ninth-hour-detachment',
         },
         {
-          id: 'low-level-aviation-squadron',
-          name: t('so-4-name-v2', { defaultValue: 'Low-Level Aviation Squadron' }),
+          id: 'nightjar-aviation-squadron',
+          name: t('so-4-name-v2', { defaultValue: 'Nightjar Aviation Squadron' }),
           line: t('so-4-line', { defaultValue: 'Aviation' }),
           body: t('so-4-body-v2', {
             defaultValue:
-              'Insertion, and the aircraft that makes it quiet. The squadron flies the other four units to where they are needed, at night, low, and ahead of the schedule they were given. It also flies them home.',
+              'Insertion, and the aircraft that makes it quiet. Nightjar flies the other four units to where they are needed, at night, low, and ahead of the schedule they were given. It also flies them home.',
           }),
-          media: 'u-low-level-aviation-squadron',
+          media: 'u-nightjar-aviation-squadron',
         },
         {
-          id: 'coastal-raiding-flotilla',
-          name: t('so-5-name-v2', { defaultValue: 'Coastal Raiding Flotilla' }),
+          id: 'undertow-raiding-flotilla',
+          name: t('so-5-name-v2', { defaultValue: 'Undertow Raiding Flotilla' }),
           line: t('so-5-line', { defaultValue: 'Maritime' }),
           body: t('so-5-body-v2', {
             defaultValue:
-              'Boarding, ports and coastline. If it floats, docks or smuggles, the flotilla has already been aboard. Operation Exodus began on a fishing quay; the flotilla regards every quay as a fishing quay until shown otherwise.',
+              'Boarding, ports and coastline. If it floats, docks or smuggles, Undertow has already been aboard. Operation Exodus began on a fishing quay; Undertow regards every quay as a fishing quay until shown otherwise.',
           }),
-          media: 'u-coastal-raiding-flotilla',
+          media: 'u-undertow-raiding-flotilla',
         },
       ],
     },

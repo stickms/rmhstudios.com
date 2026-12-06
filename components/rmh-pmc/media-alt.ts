@@ -48,14 +48,14 @@ export function mediaAlt(t: PmcT, id: PmcMediaId): string {
       return t('media-um-sovereign-solutions-alt-v2', { ns: 'c-rmh-pmc', defaultValue: 'An aerial view of a floodlit palace at night' });
     case 'u-1st-sor':
       return t('media-u-1st-sor-alt', { ns: 'c-rmh-pmc', defaultValue: 'Operators in a smoky, orange-lit room, one kneeling with a rifle' });
-    case 'u-hostage-recovery-group':
-      return t('media-u-hostage-recovery-group-alt', { ns: 'c-rmh-pmc', defaultValue: 'Four helmeted operators advancing with weapon lights against a yellow haze' });
-    case 'u-counter-cell-detachment':
-      return t('media-u-counter-cell-detachment-alt', { ns: 'c-rmh-pmc', defaultValue: 'Two operators in silhouette behind shafts of yellow light in smoke' });
-    case 'u-low-level-aviation-squadron':
-      return t('media-u-low-level-aviation-squadron-alt', { ns: 'c-rmh-pmc', defaultValue: 'A helicopter at night over snow' });
-    case 'u-coastal-raiding-flotilla':
-      return t('media-u-coastal-raiding-flotilla-alt', { ns: 'c-rmh-pmc', defaultValue: 'A harbour at night, a yacht at the quay' });
+    case 'u-lantern-recovery-group':
+      return t('media-u-lantern-recovery-group-alt', { ns: 'c-rmh-pmc', defaultValue: 'Four helmeted operators advancing with weapon lights against a yellow haze' });
+    case 'u-ninth-hour-detachment':
+      return t('media-u-ninth-hour-detachment-alt', { ns: 'c-rmh-pmc', defaultValue: 'Two operators in silhouette behind shafts of yellow light in smoke' });
+    case 'u-nightjar-aviation-squadron':
+      return t('media-u-nightjar-aviation-squadron-alt', { ns: 'c-rmh-pmc', defaultValue: 'A helicopter at night over snow' });
+    case 'u-undertow-raiding-flotilla':
+      return t('media-u-undertow-raiding-flotilla-alt', { ns: 'c-rmh-pmc', defaultValue: 'A harbour at night, a yacht at the quay' });
     case 'u-special-reconnaissance':
       return t('media-u-special-reconnaissance-alt', { ns: 'c-rmh-pmc', defaultValue: 'A coin-operated viewing scope facing a city of lights at night' });
     case 'u-counter-surveillance':
@@ -104,10 +104,10 @@ export function mediaPosterAlt(t: PmcT, id: PmcMediaId): string | undefined {
       return t('media-um-protective-services-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'A black SUV speeding through a blur of night lights' });
     case 'um-sovereign-solutions':
       return t('media-um-sovereign-solutions-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'Men in suits seated along a table in a dim wood-panelled room' });
-    case 'u-low-level-aviation-squadron':
-      return t('media-u-low-level-aviation-squadron-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'An attack helicopter hovering at dusk above a snow-capped ridge' });
-    case 'u-coastal-raiding-flotilla':
-      return t('media-u-coastal-raiding-flotilla-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'Moored boats at a lit riverside quay at night, a bridge behind' });
+    case 'u-nightjar-aviation-squadron':
+      return t('media-u-nightjar-aviation-squadron-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'An attack helicopter hovering at dusk above a snow-capped ridge' });
+    case 'u-undertow-raiding-flotilla':
+      return t('media-u-undertow-raiding-flotilla-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'Moored boats at a lit riverside quay at night, a bridge behind' });
     case 'op-exodus':
       return t('media-op-exodus-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'Men standing on a pier beside moored fishing boats at dusk' });
     default:
