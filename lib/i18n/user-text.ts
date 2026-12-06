@@ -386,6 +386,7 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   'components/rmh-research/': 'page copy is written by the site',
   'components/rmh-pmc/': 'page copy is written by the site',
   'components/rmh-datacenter/': 'page copy is written by the site',
+  'components/rmh-capital/': 'page copy is written by the site',
   'components/optimization/': 'page copy is written by the site',
   // Not the whole folder (s15-05): MarketPanel (members' comments) and ForecastingPanel (leaderboard names) are listed above.
   'components/forecasting/MarketExtras.tsx': 'market copy is written by the site',
