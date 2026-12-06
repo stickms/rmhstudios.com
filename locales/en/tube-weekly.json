@@ -1,1 +1,16 @@
-{}
+{
+  "cancel-confirm-weekly": "Everyone going is told, the room closes and the party stops repeating.",
+  "error-repeat": "Pick an end day between the first party and a year from now.",
+  "field-repeat": "Repeat weekly",
+  "field-until": "Until (optional)",
+  "field-until-hint": "The last day, in your time zone, up to a year ahead. Leave it empty to repeat until you stop it.",
+  "keep-repeating": "Keep repeating",
+  "repeat-off-hint": "One party, on the date above.",
+  "repeat-on-hint": "Same time every week. People who are going stay going and are reminded each week.",
+  "stop-confirm": "The coming date stays. After it, the party is not moved to the next week.",
+  "stop-repeating": "Stop repeating",
+  "stop-title": "Stop repeating this party?",
+  "stopped": "This party no longer repeats",
+  "weekly": "Weekly",
+  "weekly-until": "Weekly · until {{date}}"
+}

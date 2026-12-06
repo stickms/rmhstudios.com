@@ -27,7 +27,9 @@ import { useDialogHost } from '@/components/shared/useDialogHost';
 import { schedulePartyApi, updatePartyApi, type PartyDTO } from '@/lib/rmhtube/parties.contract';
 import { ABSOLUTE_MAX_MEMBERS, DEFAULT_MAX_MEMBERS } from '@/lib/rmhtube/constants';
 import { PARTY_DESCRIPTION_MAX, PARTY_NAME_MAX } from '@/lib/rmhtube/parties-schema';
-import { toLocalInputValue } from './party-format';
+import { endOfDayMs, dayInZone } from '@/lib/rmhtube/weekly';
+import RepeatFields from './RepeatFields';
+import { toLocalInputValue, viewerTimeZone } from './party-format';
 
 interface Props {
   open: boolean;
@@ -48,6 +50,11 @@ export default function ScheduleDialog({ open, onOpenChange, party, onSaved }: P
   const [isPublic, setIsPublic] = useState(party?.isPublic ?? true);
   const [maxMembers, setMaxMembers] = useState(String(party?.maxMembers ?? DEFAULT_MAX_MEMBERS));
   const [firstVideoUrl, setFirstVideoUrl] = useState('');
+  // s17-11: a weekly party; the end day is read in the host's zone (the party's own when editing).
+  const [weekly, setWeekly] = useState(party?.repeatWeekly ?? false);
+  const [untilDay, setUntilDay] = useState(
+    party?.repeatUntil ? dayInZone(Date.parse(party.repeatUntil), party.repeatTz) : '',
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,6 +91,11 @@ export default function ScheduleDialog({ open, onOpenChange, party, onSaved }: P
         return t('error-closed', {
           defaultValue: 'This party is closed.',
         });
+      case 'INVALID_REPEAT':
+        return t('error-repeat', {
+          ns: 'tube-weekly',
+          defaultValue: 'Pick an end day between the first party and a year from now.',
+        });
       default:
         return t('error-generic', {
           defaultValue: 'Could not save the party. Try again.',
@@ -97,6 +109,23 @@ export default function ScheduleDialog({ open, onOpenChange, party, onSaved }: P
     setError(null);
     try {
       const startsAtIso = when.toISOString();
+      // s17-11: the series is read in the host's zone as it is now; the server validates it and keeps 8 pm at 8 pm.
+      const zone = viewerTimeZone();
+      const untilMs = weekly && untilDay ? endOfDayMs(untilDay, zone) : null;
+      if (weekly && untilDay && untilMs === null) {
+        setError(
+          t('error-repeat', {
+            ns: 'tube-weekly',
+            defaultValue: 'Pick an end day between the first party and a year from now.',
+          }),
+        );
+        return;
+      }
+      const untilIso = untilMs === null ? null : new Date(untilMs).toISOString();
+      const repeatChanged =
+        party !== undefined &&
+        (weekly !== party.repeatWeekly ||
+          (weekly && (untilIso !== party.repeatUntil || startsAtIso !== party.scheduledFor)));
       const result = party
         ? await api(updatePartyApi, {
             params: {
@@ -109,6 +138,17 @@ export default function ScheduleDialog({ open, onOpenChange, party, onSaved }: P
                 ? {
                     startsAt: startsAtIso,
                   }
+                : {}),
+              ...(repeatChanged
+                ? weekly
+                  ? {
+                      repeatWeekly: true,
+                      repeatUntil: untilIso,
+                      repeatTz: zone,
+                    }
+                  : {
+                      repeatWeekly: false,
+                    }
                 : {}),
             },
           })
@@ -123,6 +163,17 @@ export default function ScheduleDialog({ open, onOpenChange, party, onSaved }: P
               startsAt: startsAtIso,
               isPublic,
               maxMembers: members,
+              ...(weekly
+                ? {
+                    repeatWeekly: true,
+                    repeatTz: zone,
+                    ...(untilIso
+                      ? {
+                          repeatUntil: untilIso,
+                        }
+                      : {}),
+                  }
+                : {}),
               ...(firstVideoUrl.trim()
                 ? {
                     firstVideoUrl: firstVideoUrl.trim(),
@@ -230,6 +281,12 @@ export default function ScheduleDialog({ open, onOpenChange, party, onSaved }: P
                   })}
                 </p>
               </div>
+              <RepeatFields
+                weekly={weekly}
+                onWeeklyChange={setWeekly}
+                untilDay={untilDay}
+                onUntilDayChange={setUntilDay}
+              />
               {!editing && (
                 <>
                   <div className="flex items-center justify-between gap-3">

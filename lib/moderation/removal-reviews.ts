@@ -27,6 +27,7 @@ export const REVERSIBLE_REMOVAL_TYPES = [
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  'party-journal-entry',
 
   // s17-16 event-reports
   // A moderator's takedown of an event or one update stamps `moderatedAt`; a restore clears it and the RSVPs are still there.

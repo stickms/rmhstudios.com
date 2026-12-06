@@ -67,6 +67,10 @@ export async function restoreRemovedItem(db: Db, type: ReversibleRemovalType, id
 
     // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
     // s17-02 party-journal
+    case 'party-journal-entry': {
+      const done = await db.rmhCharacterPartyJournalEntry.updateMany({ where: stamped, data: cleared });
+      return done.count === 1;
+    }
 
     // s17-16 event-reports
     case 'event':
@@ -159,5 +163,21 @@ export async function removedItemTitles(
   for (const r of huds) out.set(key('tf2-hud', r.id), r.title);
   for (const r of loadouts) out.set(key('tf2-loadout', r.id), r.title);
   for (const r of seeds) out.set(key('versecraft-seed', r.id), r.title);
+
+  // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-02 party-journal: the entry's title, so a moderator sees what a restore puts back and the game master which
+  // entry was removed (the title is the game master's own words; the party's members never read this list).
+  const journalIds = idsOf('party-journal-entry');
+  if (journalIds.length) {
+    const entries = await prisma.rmhCharacterPartyJournalEntry.findMany({
+      where: { id: { in: journalIds }, ...(authorId ? { authorId } : {}) },
+      take: journalIds.length,
+      select: { id: true, title: true },
+    });
+    for (const r of entries) out.set(key('party-journal-entry', r.id), r.title);
+  }
+
+  // s17-16 event-reports
+
   return out;
 }

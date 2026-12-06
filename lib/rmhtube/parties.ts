@@ -112,6 +112,10 @@ export interface PartyCalendarInput {
   scheduledFor: Date;
   updatedAt: Date;
   closedAt: Date | null;
+  /** s17-11: a weekly party; the calendar then lists one entry per occurrence (see `weekly.ts`). */
+  repeatWeekly?: boolean;
+  repeatUntil?: Date | null;
+  repeatTz?: string | null;
 }
 
 /** The calendar event for a party: a stable UID, a 15-minute alarm, and CANCELLED once the room is closed. */

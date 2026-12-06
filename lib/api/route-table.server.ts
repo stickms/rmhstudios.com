@@ -919,6 +919,8 @@ import { route as r_features_rmhcharacters_api_rmhcharacters_parties } from '@/f
 import { route as r_features_rmhcharacters_api_rmhcharacters_parties_id } from '@/features/rmhcharacters/api/rmhcharacters.parties.$id.server';
 import { route as r_features_rmhcharacters_api_rmhcharacters_parties_id_character } from '@/features/rmhcharacters/api/rmhcharacters.parties.$id.character.server';
 import { route as r_features_rmhcharacters_api_rmhcharacters_parties_id_code } from '@/features/rmhcharacters/api/rmhcharacters.parties.$id.code.server';
+import { route as r_features_rmhcharacters_api_rmhcharacters_parties_id_journal } from '@/features/rmhcharacters/api/rmhcharacters.parties.$id.journal.server';
+import { route as r_features_rmhcharacters_api_rmhcharacters_parties_id_journal_entryId } from '@/features/rmhcharacters/api/rmhcharacters.parties.$id.journal.$entryId.server';
 import { route as r_features_rmhcharacters_api_rmhcharacters_parties_id_leave } from '@/features/rmhcharacters/api/rmhcharacters.parties.$id.leave.server';
 import { route as r_features_rmhcharacters_api_rmhcharacters_parties_id_members_userId } from '@/features/rmhcharacters/api/rmhcharacters.parties.$id.members.$userId.server';
 import { route as r_features_rmhcharacters_api_rmhcharacters_parties_id_order } from '@/features/rmhcharacters/api/rmhcharacters.parties.$id.order.server';
@@ -2252,6 +2254,8 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_features_rmhcharacters_api_rmhcharacters_parties_id, // /api/rmhcharacters/parties/$id
   r_features_rmhcharacters_api_rmhcharacters_parties_id_character, // /api/rmhcharacters/parties/$id/character
   r_features_rmhcharacters_api_rmhcharacters_parties_id_code, // /api/rmhcharacters/parties/$id/code
+  r_features_rmhcharacters_api_rmhcharacters_parties_id_journal, // /api/rmhcharacters/parties/$id/journal
+  r_features_rmhcharacters_api_rmhcharacters_parties_id_journal_entryId, // /api/rmhcharacters/parties/$id/journal/$entryId
   r_features_rmhcharacters_api_rmhcharacters_parties_id_leave, // /api/rmhcharacters/parties/$id/leave
   r_features_rmhcharacters_api_rmhcharacters_parties_id_members_userId, // /api/rmhcharacters/parties/$id/members/$userId
   r_features_rmhcharacters_api_rmhcharacters_parties_id_order, // /api/rmhcharacters/parties/$id/order

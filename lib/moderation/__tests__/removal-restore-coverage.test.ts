@@ -26,6 +26,8 @@ const MODEL: Record<(typeof REVERSIBLE_REMOVAL_TYPES)[number], { accessor: strin
   // s17-16 event-reports
   event: { accessor: 'event', data: { moderatedAt: null } },
   'event-update': { accessor: 'eventUpdate', data: { moderatedAt: null } },
+  // s17-02: a party journal entry (the game master sees it was removed; a restore brings it back where it was)
+  'party-journal-entry': { accessor: 'rmhCharacterPartyJournalEntry', data: { moderatedAt: null } },
 };
 
 describe('REVERSIBLE_REMOVAL_TYPES', () => {
@@ -45,6 +47,7 @@ describe('REVERSIBLE_REMOVAL_TYPES', () => {
         // s17-16 event-reports
         'event',
         'event-update',
+        'party-journal-entry',
       ].sort(),
     );
     for (const never of ['tube-room', 'lights-out-board', 'connections-grid', 'studio-share', 'webring', 'stamp']) {

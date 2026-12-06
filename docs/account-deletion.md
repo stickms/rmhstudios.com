@@ -231,6 +231,7 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 | `RmhboxSettingsPreset` | erase | Saved RMHBox game settings. |
 | `RmhCharacter` | erase | The member's characters; private (only the owner-scoped character API reads them). |
 | `RmhCharacterParty` | erase | Parties the member runs (name, invite code, turn order with the extras' names) are deleted with their membership rows; the players' own characters are untouched. |
+| `RmhCharacterPartyJournalEntry` | erase | The game master's session write-ups, deleted with the member (a party they run goes with its entries by the cascade). Only the game master writes, so no other member's words are in the table; the title and body are free text, so the rows are deleted rather than de-identified. |
 | `RmhCharacterPartyMember` | erase | The member's seat in other members' parties (which character, whether they share the full sheet). A turn order may still hold the pseudonymous id of an erased member; readers drop it, and no name is stored there. |
 | `RmhCharacterPartyRoll` | erase | The member's rolls for the table in any party, and every roll in a party they run (it goes with the party). A roll stores the user id and the character id, never a name; the view joins the current name. |
 | `RmhCodeToken` | erase | Hashed bearer tokens for the rmhcode CLI would stay valid for a tombstone. |

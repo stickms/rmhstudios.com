@@ -208,6 +208,10 @@ const ALLOWED: Readonly<
     count: 3,
     reason: GAME_TICK,
   },
+  'server/rmhbox/minigames/cursor-curling/handler.ts': {
+    count: 1,
+    reason: `${GAME_TICK}: the stone simulation, started on a throw and cleared when every stone rests`,
+  },
   'server/rmhbox/minigames/fact-or-friction/handler.ts': {
     count: 1,
     reason: GAME_TICK,

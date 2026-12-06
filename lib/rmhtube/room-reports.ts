@@ -130,6 +130,18 @@ export const TUBE_ROOM_READ_PATHS: readonly TubeRoomReadPath[] = [
     functions: ['partyForCalendar'],
   },
   {
+    file: 'lib/rmhtube/weekly.server.ts',
+    reads: 'the hourly weekly-advance job (it never moves a removed room) and the personal calendar feed reader',
+    how: 'filter',
+  },
+  {
+    file: 'lib/calendar/feed.server.ts',
+    reads: "a member's calendar feed lists the watch parties they host or are going to",
+    how: 'delegates',
+    from: 'lib/rmhtube/weekly.server.ts',
+    functions: ['watchPartiesFor'],
+  },
+  {
     file: 'lib/rmhtube/subscriptions.server.ts',
     reads: "the fan-out that tells a host's subscribers about a new public party",
     how: 'closed',

@@ -272,6 +272,11 @@ export async function takedownReportedContent(entityType: string, entityId: stri
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  if (entityType === 'party-journal-entry') {
+    // s17-02: stamp `moderatedAt`: the party stops seeing the entry and the game master is shown it was removed. A
+    // removal review can clear the stamp. Idempotent: an entry already removed keeps its first stamp.
+    await (await import('@features/rmhcharacters/engine/journal.server')).takeDownJournalEntry(entityId, now);
+  }
 
   // s17-16 event-reports
   if (entityType === 'event' || entityType === 'event-update') {
@@ -822,6 +827,14 @@ async function previewsFor(targets: readonly DecideTarget[]): Promise<Map<string
 
     // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
     // s17-02 party-journal
+    // The title, author, party and words of each reported journal entry, whatever its state.
+    idsOf('party-journal-entry').length
+      ? (await import('@features/rmhcharacters/engine/journal.server'))
+          .journalPreviews(idsOf('party-journal-entry'))
+          .then((texts) => {
+            for (const [id, text] of texts) out.set(groupKey('party-journal-entry', id), snippet(text, 420));
+          })
+      : Promise.resolve(),
 
     // s17-16 event-reports
     // The title, host, place and words of each reported event, or the words of each reported update, whatever its state.
