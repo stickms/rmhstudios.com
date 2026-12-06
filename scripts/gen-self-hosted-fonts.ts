@@ -152,6 +152,22 @@ const GROUPS: Group[] = [
       { pkg: '@fontsource/ibm-plex-mono', css: ['400.css'], family: 'IBM Plex Mono' },
     ],
   },
+  {
+    out: 'app/fonts/rmh-research.css',
+    usedBy: 'app/routes/rmh-research.tsx (Playfair Display for display and Spectral for text: the whole academy microsite; the upright Playfair Latin file is preloaded)',
+    sources: [
+      {
+        pkg: '@fontsource-variable/playfair-display',
+        css: ['wght.css', 'wght-italic.css'],
+        family: 'Playfair Display',
+      },
+      {
+        pkg: '@fontsource/spectral',
+        css: ['400.css', '600.css', '400-italic.css'],
+        family: 'Spectral',
+      },
+    ],
+  },
 ];
 
 const FACE = /\/\*[^*]*\*\/\s*@font-face\s*\{[^}]*\}|@font-face\s*\{[^}]*\}/g;
