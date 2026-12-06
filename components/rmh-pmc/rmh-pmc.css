@@ -170,6 +170,19 @@
 .rmhp-root .ap-in { display: block; transform-origin: 50% 50%; }
 .rmhp-root .ap-fill { position: absolute; inset: 0; }
 .rmhp-root .ap-fill > .ap-in { position: absolute; inset: 0; }
+/* The shutter is closed from the first paint, so a picture never shows, snaps
+   shut and reopens when the page hydrates. Only when scripts run and motion is
+   allowed: a no-JS visit shows every picture whole. Aperture.tsx adds
+   .ap-armed on mount and .ap-open when its opening ends; if the script never
+   arrives, the failsafe opens the shutter after 3s. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .rmhp-root .ap:not(.ap-open) { clip-path: inset(47% 0% 47% 0%); }
+  .rmhp-root .ap:not(.ap-open) > .ap-in { transform: scale(1.15); }
+  .rmhp-root .ap:not(.ap-armed):not(.ap-open) { animation: ap-failsafe 0.6s ease 3s forwards; }
+  .rmhp-root .ap:not(.ap-armed):not(.ap-open) > .ap-in { animation: ap-failsafe-in 0.6s ease 3s forwards; }
+}
+@keyframes ap-failsafe { to { clip-path: inset(0% 0% 0% 0%); } }
+@keyframes ap-failsafe-in { to { transform: scale(1); } }
 
 /* ── redaction reveal ── */
 .rmhp-root .rx { display: block; }
@@ -296,7 +309,6 @@
 .rmhp-root .umb-name { color: var(--p-white); }
 .rmhp-root .umb-line { font-size: clamp(30px, 4.2vw, 64px); max-width: 18ch; }
 .rmhp-root .umb-body { color: var(--p-white); }
-.rmhp-root .umb-steps .pin-copy { padding-bottom: clamp(48px, 8vw, 112px); }
 .rmhp-root .umb-close { display: grid; gap: 40px; justify-items: start; }
 .rmhp-root .umb-close .t-section { max-width: 16ch; }
 .rmhp-root .umb-others { display: grid; gap: 20px; }

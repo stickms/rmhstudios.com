@@ -11,10 +11,12 @@ const APERTURE_OPEN = 'inset(0% 0% 0% 0%)';
  * enters the viewport, while the picture inside settles from 1.15x to 1x. No
  * fade, no rise.
  *
- * The server HTML (and a no-JS visit) shows the children whole: the slit is set
- * after hydration, in a layout effect, and only when reduced motion is off.
- * Under reduced motion nothing is clipped or scaled at all. When the tween ends
- * its inline styles are removed, so the settled DOM carries no motion state.
+ * The closed shutter comes from the stylesheet, under `@media (scripting:
+ * enabled)`, so the first paint is already closed and nothing flashes; a no-JS
+ * visit shows the children whole. On mount the frame is marked `ap-armed`
+ * (which cancels the CSS failsafe); when the opening ends it is marked
+ * `ap-open` and the tween's inline styles are removed. Under reduced motion it
+ * is marked open at once: nothing is clipped or scaled.
  *
  * Props: `fill` positions the wrapper over its parent (`position: absolute;
  * inset: 0`, for heroes and fill stills); `delay` holds the opening (seconds).
@@ -33,18 +35,29 @@ export function Aperture({
   const ref = useGsapScope<HTMLDivElement>(({ gsap, reduced }) => {
     const frame = ref.current;
     const inner = frame?.firstElementChild;
-    if (!frame || !inner || reduced) return;
-    gsap.set(frame, { clipPath: APERTURE_SLIT });
-    gsap.set(inner, { scale: 1.15 });
+    if (!frame || !inner) return;
+    // The stylesheet closes the shutter before hydration (see rmh-pmc.css);
+    // from here the script owns it.
+    frame.classList.add('ap-armed');
+    if (reduced) {
+      frame.classList.add('ap-open');
+      return;
+    }
     const tl = gsap.timeline({
       delay,
       defaults: { duration: 0.9, ease: 'power4.inOut' },
       scrollTrigger: { trigger: frame, start: 'top 92%', once: true },
       onComplete: () => {
+        frame.classList.add('ap-open');
         gsap.set([frame, inner], { clearProps: 'clipPath,scale,transform' });
       },
     });
-    tl.to(frame, { clipPath: APERTURE_OPEN }, 0).to(inner, { scale: 1 }, 0);
+    tl.fromTo(frame, { clipPath: APERTURE_SLIT }, { clipPath: APERTURE_OPEN }, 0).fromTo(
+      inner,
+      { scale: 1.15 },
+      { scale: 1 },
+      0,
+    );
   }, [delay]);
   return (
     <div ref={ref} className={`ap${fill ? ' ap-fill' : ''} ${className}`.trim()}>

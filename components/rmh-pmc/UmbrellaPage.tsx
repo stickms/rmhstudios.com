@@ -1,14 +1,13 @@
 /**
  * One capability umbrella: footage hero with the catchphrase under the
- * redaction bars, an intro, a pinned scene that steps through each capability
- * with its own media, the company line, and a way out.
+ * redaction bars, an intro, one flip card per unit (picture and name on the
+ * front, its line and description on the back), the company line, and a way out.
  */
 import { useTranslation } from 'react-i18next';
 import { Cta, PmcLink, PageHero, SectionRule } from './shared';
 import { useUmbrellas } from './capabilities';
 import type { UmbrellaId } from './capabilities';
 import { UnitCard } from './UnitCard';
-import { PinnedSteps } from './motion/PinnedSteps';
 import { Rise } from './motion/Rise';
 
 export function UmbrellaPage({ id }: { id: UmbrellaId }) {
@@ -26,20 +25,6 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
           <p className="t-heading umb-summary">{umbrella.summary}</p>
         </Rise>
       </section>
-      <PinnedSteps
-        className="umb-steps"
-        steps={umbrella.capabilities.map((c) => ({
-          id: c.id,
-          media: c.media,
-          content: (
-            <>
-              <h2 className="t-heading umb-name">{c.name}</h2>
-              <p className="t-section umb-line">{c.line}</p>
-              <p className="t-body umb-body">{c.body}</p>
-            </>
-          ),
-        }))}
-      />
       <section className="wrap sec umb-units" aria-labelledby="umb-units-h">
         <h2 id="umb-units-h" className="t-small">
           {t('umbrella-units-heading', { defaultValue: 'Units' })}
