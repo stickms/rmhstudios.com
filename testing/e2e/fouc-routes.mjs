@@ -288,6 +288,16 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'full',
     why: 'The five umbrellas are checked-in data (components/rmh-pmc/capabilities.ts), so the real page renders with no database.',
   },
+  '/rmh-cars/models/$model': {
+    path: '/rmh-cars/models/comfort',
+    fidelity: 'full',
+    why: 'The seven bodies are checked-in data (lib/rmh-cars/site.ts, lib/rideshare/cars.ts), so the real page renders with no database.',
+  },
+  '/rmh-cars/$page': {
+    path: '/rmh-cars/fares',
+    fidelity: 'full',
+    why: 'The five editorial pages are checked-in copy and the live tariff constants, so the real page renders with no database.',
+  },
   '/rmh-capital/businesses/$id': {
     path: '/rmh-capital/businesses/investment-banking',
     fidelity: 'full',
