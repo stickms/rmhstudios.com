@@ -199,13 +199,15 @@ const canvasCount = (page) => page.evaluate(() => document.querySelectorAll('can
 const pendingNow = (page) => page.evaluate(() => window.__idle.mjifyPending.size);
 const sinceAppeared = (page) => page.evaluate(() => performance.now() - window.__idle.appeared);
 
-async function newPage(browser, { pref = true, viewport = { width: 1280, height: 800 }, ...options } = {}) {
+async function newPage(browser, { pref = true, viewport = { width: 1280, height: 800 }, ignoredConsole = null, ...options } = {}) {
   const context = await browser.newContext({ viewport, ...options });
   if (pref) await context.addInitScript(prefOn);
   await context.addInitScript(instrument);
   const page = await context.newPage();
   page.on('console', (m) => {
-    if (m.type() === 'error') problems.push(`console error on ${page.url()}: ${m.text()}`);
+    if (m.type() !== 'error') return;
+    if (ignoredConsole) ignoredConsole.push(m.text());
+    else problems.push(`console error on ${page.url()}: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`page error on ${page.url()}: ${e.message}`));
   page.__requests = [];
@@ -532,6 +534,27 @@ try {
     assert.ok(restored <= RESTORE_LIMIT_MS, `home restored in ${restored} ms`);
     assert.equal(await overlayInfo(page), null);
     await closeChecked(context, page, 'home');
+  }
+
+  // ── /explore: its search box is focused and empty on arrival, which must not block the takeover ──────────────
+  {
+    // Exempt from the console-error assertion: the page's own hydration and signed-out requests log errors.
+    const ignored = [];
+    const { context, page } = await newPage(browser, { ignoredConsole: ignored });
+    const t0 = Date.now();
+    await page.goto(BASE + '/explore', { waitUntil: 'load' });
+    const focus = await page.evaluate(() => ({
+      tag: document.activeElement?.tagName,
+      value: document.activeElement?.value ?? null,
+    }));
+    await waitAppear(page, APPEAR_BY_MS + 5000);
+    const appearedAt = Date.now() - t0;
+    log(`explore    focused ${focus.tag} (value ${JSON.stringify(focus.value)}); overlay ${(appearedAt / 1000).toFixed(1)} s after load (limit ${(APPEAR_BY_MS / 1000).toFixed(1)} s)`);
+    assert.ok(appearedAt <= APPEAR_BY_MS, `/explore overlay appeared at ${appearedAt} ms, limit ${APPEAR_BY_MS}`);
+    assert.ok(await overlayInfo(page), '/explore: the overlay is in the document');
+    log(`explore    console errors ignored for this case: ${ignored.length}${ignored.map((t) => `\n             ${t.slice(0, 160)}`).join('')}`);
+    await wake(page, () => page.mouse.move(7, 7));
+    await closeChecked(context, page, '/explore');
   }
 
   // ── A key press during preparation keeps the overlay away, leaks nothing and does not disable later takeovers ──
