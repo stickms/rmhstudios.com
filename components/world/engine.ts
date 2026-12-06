@@ -25,8 +25,8 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '@/lib/core/math';
 import { mulberry32 } from '@/lib/core/rng';
-import { BEND_RANGE, bendOf, FADE_TO, fadeOf, rowOf, settle, smooth, spring, trackOf, travel } from './bend';
-import { faceLayout, faceType, insetOf, RADIUS, type FaceType } from './face';
+import { BEND_RANGE, bendOf, FADE_TO, fadeOf, inkOf, rowOf, settle, smooth, spring, stillFadeOf, trackOf, travel } from './bend';
+import { faceType, fitFace, insetOf, RADIUS, type FaceType } from './face';
 import type { WorldBlock, WorldPage } from './page';
 
 export interface WorldState {
@@ -256,14 +256,15 @@ export function dirOf(text: string, fallback: CanvasDirection): CanvasDirection 
 }
 
 /**
- * A block's face, `fw` by `fh` page pixels (the block less its inset), laid out by `faceLayout` (face.ts) and drawn in
- * the theme's face colour with its ink: a post as the page sets one, the author line (the avatar, the name in bold, the
+ * A block's face, `fw` by `fh` page pixels (the block less its inset), laid out by `fitFace` (face.ts) and drawn in
+ * the theme's ink on clear: the face's own colour is the material's (`faceMaterial`), so the text and pictures can
+ * come in after the tiles as the world takes over from the page. a post as the page sets one, the author line (the avatar, the name in bold, the
  * handle and time muted), then the body at the type's size, clamped with an ellipsis, and the post's own photo under
  * it in its shape; a row as a picture and a line; a picture block as its picture. The layout's sides follow the page's
  * direction; each string is drawn in its own (`dirOf`). `paint` draws it again, with the pictures that have come,
  * after a theme change.
  */
-function blockTexture(b: WorldBlock, fw: number, fh: number, t: Theme, type: FaceType, anisotropy: number, redrawn: (tex: THREE.Texture) => void) {
+function blockTexture(b: WorldBlock, fw: number, fh: number, t: Theme, readType: FaceType, anisotropy: number, redrawn: (tex: THREE.Texture) => void) {
   const scale = Math.min(2.5, 2048 / fw, 2048 / fh);
   const cw = Math.max(32, Math.round(fw * scale));
   const ch = Math.max(16, Math.round(fh * scale));
@@ -272,10 +273,14 @@ function blockTexture(b: WorldBlock, fw: number, fh: number, t: Theme, type: Fac
   c.height = ch;
   const g = c.getContext('2d')!;
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  // Premultiplied and in sRGB as drawn: `faceMaterial` lays it on the face's colour as the canvas itself would.
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.premultiplyAlpha = true;
   tex.anisotropy = anisotropy;
   const rtl = t.dir === 'rtl';
-  const lay = faceLayout(b, fw, fh, type);
+  const fitted = fitFace(b, fw, fh, readType);
+  const lay = fitted.layout;
+  const type = fitted.type;
   const loaded: { image?: HTMLImageElement; avatar?: HTMLImageElement } = {};
   // From the start edge: mirrored in RTL.
   const sx = (x: number, w = 0) => (rtl ? fw - x - w : x);
@@ -318,9 +323,9 @@ function blockTexture(b: WorldBlock, fw: number, fh: number, t: Theme, type: Fac
     g.fillText(text, x, y);
   };
   const draw = () => {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, cw, ch);
     g.setTransform(scale, 0, 0, scale, 0, 0);
-    g.fillStyle = rgba(t.face);
-    g.fillRect(0, 0, fw, fh);
     if (lay.mode === 'fill') {
       picture(loaded.image ?? loaded.avatar, 0, 0, fw, fh, 'cover');
       tex.needsUpdate = true;
@@ -394,6 +399,34 @@ function blockTexture(b: WorldBlock, fw: number, fh: number, t: Theme, type: Fac
     img.src = src;
   }
   return { tex, paint: draw };
+}
+
+/** What every face shares: the theme's face colour in sRGB, and how much of the faces' text and pictures shows. */
+interface FaceUniforms {
+  uFace: { value: THREE.Vector3 };
+  uInk: { value: number };
+}
+
+/**
+ * A face's material: its colour with the face's texture (`blockTexture`: premultiplied, in sRGB, on clear) laid over it
+ * as the canvas would composite it, `uInk` of the way. At 1 it is the face as drawn; below, the tile shows blank, so the
+ * world can take over from the page with its tiles first and its text after (bend.ts `inkOf`).
+ */
+function faceMaterial(tex: THREE.Texture, u: FaceUniforms): THREE.MeshBasicMaterial {
+  const m = new THREE.MeshBasicMaterial({ map: tex });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uFace = u.uFace;
+    shader.uniforms.uInk = u.uInk;
+    shader.fragmentShader =
+      'uniform vec3 uFace;\nuniform float uInk;\n' +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `vec4 faceInk = texture2D( map, vMapUv );
+        diffuseColor.rgb *= sRGBTransferEOTF( vec4( uFace * ( 1.0 - faceInk.a * uInk ) + faceInk.rgb * uInk, 1.0 ) ).rgb;`,
+      );
+  };
+  m.customProgramCacheKey = () => 'world-face';
+  return m;
 }
 
 /** Text in white on clear, `h` page pixels tall, at twice the page's resolution, with each glyph's span. */
@@ -1028,6 +1061,20 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   const shadowMat = keep(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
   const outlineMat = keep(new THREE.LineBasicMaterial({ color: t.ink, transparent: true, opacity: 0.4 }));
   const letterShadows: THREE.MeshBasicMaterial[] = [];
+  /** The faces' colour and how much of their text shows (`faceMaterial`), and the letters that come in with the text. */
+  const faceU: FaceUniforms = { uFace: { value: new THREE.Vector3() }, uInk: { value: 1 } };
+  const faceColour = () => {
+    const c = t.face.getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);
+    faceU.uFace.value.set(c.r, c.g, c.b);
+  };
+  faceColour();
+  const letterInk: THREE.MeshBasicMaterial[] = [];
+  /** Letters' material, blended so it can come in with the faces' text (`showInk`); it never changes program. */
+  const inkLetters = (m: THREE.MeshBasicMaterial) => {
+    m.transparent = true;
+    letterInk.push(m);
+    return m;
+  };
   const letterTop = t.ink.clone();
   const letterWall = t.ink.clone().lerp(t.sheet, 0.37).multiplyScalar(0.85);
   /** The slabs that carry a label on a leader line, in the page's order. */
@@ -1093,7 +1140,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       geo.setIndex(idx);
-      const title = addBent(into, geo, src, own(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5 })), { r0, r1, lift: 'px' });
+      const title = addBent(into, geo, src, own(inkLetters(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5 }))), { r0, r1, lift: 'px' });
       into.paint = () => paintStack(title.base!, letterTop, letterWall);
       const sh = quadStrip(x0 - depth * SHADOW_X, lx1 - depth * SHADOW_X, r0 + depth * SHADOW_ROW, r1 + depth * SHADOW_ROW, 0.3, 1, true);
       const flatShadow = own(new THREE.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
@@ -1111,7 +1158,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       const { tex, width, height, spans } = letterCanvas(b.title, b.w, b.h, size, t);
       own(tex);
       const depth = (34 * 0.7 * size) / 120;
-      const mat = own(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide }));
+      const mat = own(inkLetters(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide })));
       const shMat = own(new THREE.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
       letterShadows.push(shMat);
       into.shadows.push(shMat);
@@ -1172,7 +1219,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     if (small) {
       // A small button floats 22px up, 7px thick, tilted 42deg toward the camera on its near edge.
       const box = own(new THREE.BoxGeometry(fw, 7, fh));
-      const mesh = new THREE.Mesh(box, [sideMat, sideMat, own(new THREE.MeshBasicMaterial({ map: tex })), sideMat, sideMat, sideMat]);
+      const mesh = new THREE.Mesh(box, [sideMat, sideMat, own(faceMaterial(tex, faceU)), sideMat, sideMat, sideMat]);
       const pivot = new THREE.Object3D();
       mesh.position.set(0, 3.5, -fh / 2);
       pivot.add(mesh);
@@ -1192,7 +1239,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     const rows = roundedRows(s0, s1, Math.min(RADIUS, fw / 4, fh / 4), Math.max(1, Math.ceil(fh / 60)));
     // The face takes no shading, curled or not: it keeps the page's contrast, the theme's ink on its surface.
     const top = rimStrip(sx0, sx1, rows, 1, true);
-    const topBent = addBent(into, top.geo, top.src, own(new THREE.MeshBasicMaterial({ map: tex })), { r0: s0, r1: s1, lift: 'slab', block: slab });
+    const topBent = addBent(into, top.geo, top.src, own(faceMaterial(tex, faceU)), { r0: s0, r1: s1, lift: 'slab', block: slab });
     slab.top = topBent.obj as THREE.Mesh;
 
     // Walls in the theme's surface (wallMat), each piece shaded by the way it faces: the sides lit, the near wall facing
@@ -1324,6 +1371,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   let anchor = cur;
   /** How far along scrolling's track the world is, in px from `anchor` (bend.ts: the bend, then the page). */
   let track = 0;
+  /** Whether the page glides in over the bend's end (bend.ts `rowOf`): not for a world opened on the clock. */
+  let glide = true;
   /** Reduced motion: no bend, a 150 ms fade (`stillFade`, 0 to 1) in and out. */
   let still = false;
   let stillFade = 0;
@@ -1744,11 +1793,11 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     // row left, with the bend full.
     if (anchor < low()) {
       anchor = low();
-      track = Math.max(BEND_RANGE, trackOf(target - anchor));
+      track = Math.max(BEND_RANGE, trackOf(target - anchor, BEND_RANGE, glide));
     }
     // The bend can always be filled, even where the page has no room left to move (near its end).
-    track = travel(track, delta, Math.max(BEND_RANGE, trackOf(high() - anchor)));
-    target = Math.min(anchor + rowOf(track), high());
+    track = travel(track, delta, Math.max(BEND_RANGE, trackOf(high() - anchor, BEND_RANGE, glide)));
+    target = Math.min(anchor + rowOf(track, BEND_RANGE, glide), high());
     const bend = bendOf(track);
     if (bend !== pT) {
       pT = bend;
@@ -1878,11 +1927,14 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     const gone = new Set<unknown>();
     for (const h of [...out, ...decor.filter((d) => d.row < droppedTo)]) {
       for (const o of h.objs) scene.remove(o);
-      for (const d of h.parts) d.dispose();
+      for (const d of h.parts) {
+        d.dispose();
+        gone.add(d);
+      }
       for (const x of [h, ...h.rigids, h.cube]) gone.add(x);
     }
     for (const bl of out) for (const x of [...bl.bents, ...bl.glyphs, ...bl.shadows, bl.slab, bl.heading]) gone.add(x);
-    for (const list of [built, decor, bents, rigids, glyphs, letterShadows, slabs, labelled, headings, cubes] as unknown[][]) prune(list, gone);
+    for (const list of [built, decor, bents, rigids, glyphs, letterShadows, letterInk, slabs, labelled, headings, cubes] as unknown[][]) prune(list, gone);
     for (const bl of out) bl.paint = undefined;
     bounds();
     target = Math.max(target, rowMin);
@@ -1901,12 +1953,30 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     lastFade = fade;
     host.style.setProperty('--world-in', fade.toFixed(4));
   };
+  let lastInk = -1;
+  /**
+   * How much of the faces' text and pictures shows (`faceMaterial`), and of the letters: after the world has covered the
+   * page's text and before it uncovers it, so the two are never seen together (bend.ts `inkOf`). Written to the layer
+   * as `--world-ink` too, for a look at the crossing from outside.
+   */
+  const showInk = (ink: number) => {
+    if (ink === lastInk) return;
+    lastInk = ink;
+    faceU.uInk.value = ink;
+    for (const m of letterInk) {
+      m.visible = ink > 0;
+      m.opacity = ink;
+      m.alphaTest = 0.5 * Math.max(ink, 0.02);
+    }
+    host.style.setProperty('--world-ink', ink.toFixed(4));
+  };
   /** Hidden and still: the loop stops, and the next `take` or `open` starts it again. */
   const stop = () => {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     live = false;
     showFade(0);
+    showInk(0);
   };
 
   const frame = (nowMs: number) => {
@@ -1959,10 +2029,12 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       onFlat?.(cur);
       return;
     }
-    let fade = still ? stillFade : fadeOf(p);
+    let [fade, ink] = still ? stillFadeOf(stillFade) : [fadeOf(p), inkOf(p)];
     if (departing) {
+      // The world's text goes first, then its blank tiles, so the next page's text comes in under no other.
       departing.f = clamp(departing.f + dt / DEPART_FOR, 0, 1);
-      fade *= 1 - easeInOutCubic(departing.f);
+      ink *= 1 - smooth(0, 0.45, departing.f);
+      fade *= 1 - smooth(0.45, 1, departing.f);
       if (departing.f >= 1) {
         const { done } = departing;
         departing = null;
@@ -1972,6 +2044,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       }
     }
     showFade(fade);
+    showInk(ink);
     if (e !== lastE) {
       buildBend(e);
       floor.relay(e);
@@ -2057,7 +2130,9 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     waved = false;
     lastE = -1;
     live = true;
+    glide = true;
     showFade(0);
+    showInk(0);
     last = performance.now();
     if (!raf && !document.hidden) raf = requestAnimationFrame(frame);
     return true;
@@ -2092,6 +2167,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     floorU.uLine.value.copy(t.ink);
     sheetU.uColor.value.copy(t.sheet);
     wallMat.color.copy(t.face);
+    faceColour();
     sideMat.color.copy(t.face).multiplyScalar(DARK);
     for (const m of [outlineMat, lineMat, faintMat]) m.color.copy(t.ink);
     letterTop.copy(t.ink);
@@ -2132,10 +2208,10 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       if (!show(view)) return false;
       drive = 'time';
       pT = 1;
-      // Opened on the clock, the page stays where it is: the track starts at the full bend, so scrolling back up to
-      // flat ends a little above it, where the track's start is.
+      // Opened on the clock, the page stays where it is: the track starts at the full bend with the page not glided,
+      // so scrolling back up to flat undoes the bend with the page still and ends at the row it opened at.
       track = BEND_RANGE;
-      anchor = cur - rowOf(BEND_RANGE);
+      glide = false;
       if (reduced) {
         still = true;
         p = 1;

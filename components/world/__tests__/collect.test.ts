@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { collectPage, flatScrollTop, picturesOf, postParts, readableText, type Anchor } from '../collect';
+import { collectPage, flatScrollTop, linesOf, picturesOf, postParts, readableText, type Anchor } from '../collect';
 
 /**
  * Closing the world, or following a link out of it, scrolls the flat page to the camera's place: the inverse of
@@ -278,4 +278,23 @@ describe('collectPage', () => {
     expect(collectPage(page(0), { layerTop: 40 })!.view).toBe(420 - 100);
     expect(collectPage(page(0))!.view).toBe(400 - 100);
   });
+});
+
+describe('linesOf', () => {
+  /** An element whose text lays out in the given line boxes: [top, height] for each inline rect. */
+  const laidOut = (rects: [number, number][]) =>
+    ({
+      ownerDocument: {
+        createRange: () => ({
+          selectNodeContents: () => {},
+          getClientRects: () => rects.map(([top, height]) => ({ top, height, width: 40 })),
+          detach: () => {},
+        }),
+      },
+    }) as unknown as Element;
+  it('counts the lines the page sets the text on, nested inlines on one line counted once', () => {
+    expect(linesOf(laidOut([[100, 22]]))).toBe(1);
+    expect(linesOf(laidOut([[100, 22], [101, 20], [122, 22], [144, 22]]))).toBe(3);
+  });
+  it('is 0 without layout', () => expect(linesOf({} as Element)).toBe(0));
 });

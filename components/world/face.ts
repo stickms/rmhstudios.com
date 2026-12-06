@@ -4,7 +4,9 @@
  *
  * The type is sized for the reader, not for the block. `faceType` turns the world's reading scale (screen pixels per
  * page pixel where the nearest posts sit, `engine.ts`) into a body size that renders the flat page's body size on
- * screen there. A block that holds less text than its post clamps the text with an ellipsis; it never shrinks it.
+ * screen there. A post's tile always shows its text (`fitFace`): where the reader's size leaves no room for the body
+ * under the name, that tile's type steps down until it does, never below the page's own size; past that the body is
+ * clamped with an ellipsis.
  */
 
 /** The flat page's body size, in CSS px: post text is 15px (`t-post`). */
@@ -21,13 +23,14 @@ export interface FaceType {
   meta: number;
   /** Line height of the body. */
   line: number;
+  /** Set tight, for a tile with little room: a 1.2 line, the name line as tall, and less padding. */
+  tight?: boolean;
 }
 
 /** The type for a world whose reading scale is `scale`: never below the page's body size, and at most 2.4 times it. */
 export function faceType(scale: number): FaceType {
   const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
-  const body = Math.round(Math.min(2.4 * BODY, Math.max(BODY, BODY / s)) * 2) / 2;
-  return { body, meta: Math.round(body * 0.8 * 2) / 2, line: Math.round(body * 1.3) };
+  return typeAt(Math.round(Math.min(2.4 * BODY, Math.max(BODY, BODY / s)) * 2) / 2);
 }
 
 /** How far a slab comes in on each side: INSET, or less on a block too small to give that much. */
@@ -44,6 +47,8 @@ export interface FaceBlock {
   image?: string;
   /** Its author's avatar. */
   avatar?: string;
+  /** How many lines the page sets its body on. */
+  lines?: number;
 }
 
 export interface FaceLayout {
@@ -101,13 +106,13 @@ export function faceLayout(b: FaceBlock, fw: number, fh: number, t: FaceType): F
       bodyRows: 0,
     };
   }
-  const pad = Math.min(14, Math.max(4, fh * 0.1));
-  const nameLine = t.body * 1.3;
+  const pad = t.tight ? Math.min(4, Math.max(2, fh * 0.06)) : Math.min(14, Math.max(4, fh * 0.1));
+  const nameLine = t.body * (t.tight ? 1.2 : 1.3);
   if (b.body && fh >= 2 * pad + nameLine + t.line) {
     const src = b.avatar ? 'avatar' : b.image ? 'image' : null;
     const size = src ? Math.min(2 * t.body, fh - 2 * pad) : 0;
     const textX0 = size ? pad + size + t.body * 0.6 : pad;
-    const bodyTop = pad + nameLine + t.body * 0.1;
+    const bodyTop = pad + nameLine + (t.tight ? 0 : t.body * 0.1);
     let bodyRows = Math.max(0, Math.floor((fh - pad - bodyTop) / t.line));
     const room = fh - pad - bodyTop;
     const photoMin = Math.max(fh * 0.4, 2 * t.line);
@@ -149,4 +154,35 @@ export function faceLayout(b: FaceBlock, fw: number, fh: number, t: FaceType): F
     bodyTop: 0,
     bodyRows: 0,
   };
+}
+
+/** A face's type at body size `body`: the meta a step smaller, the line 1.3 times the size (1.2 when `tight`). */
+export function typeAt(body: number, tight = false): FaceType {
+  return { body, meta: Math.round(body * 0.8 * 2) / 2, line: Math.round(body * (tight ? 1.2 : 1.3)), ...(tight ? { tight } : {}) };
+}
+
+/**
+ * The type and layout for one face. A post's tile shows its name line and its first body line, and its first two when
+ * the page sets the body on two or more (`lines`): from the reader's type `t` the size steps down half a pixel at a
+ * time, each size tried set as usual and then tight, until they fit, never below the page's own size (`BODY`). A tile
+ * too small even for that keeps the most body lines it can at the page's size. Anything but a post takes `t` as it is.
+ */
+export function fitFace(b: FaceBlock, fw: number, fh: number, t: FaceType): { type: FaceType; layout: FaceLayout } {
+  const first = { type: t, layout: faceLayout(b, fw, fh, t) };
+  const post = !!b.body && !(b.kind === 'media' && (b.image ?? b.avatar) && b.w / b.h < 3);
+  if (!post) return first;
+  const need = Math.min(2, Math.max(1, b.lines ?? 1));
+  const fits = (l: FaceLayout) => l.mode === 'post' && l.bodyRows >= need;
+  if (fits(first.layout)) return first;
+  let best = first;
+  const rows = (l: FaceLayout) => (l.mode === 'post' ? l.bodyRows : -1);
+  for (let body = t.body; body >= BODY - 1e-6; body -= 0.5) {
+    for (const tight of [false, true]) {
+      const type = typeAt(body, tight);
+      const layout = faceLayout(b, fw, fh, type);
+      if (fits(layout)) return { type, layout };
+      if (rows(layout) > rows(best.layout)) best = { type, layout };
+    }
+  }
+  return best;
 }

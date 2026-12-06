@@ -86,7 +86,27 @@ const isolate = (s: string) => `\u2068${s}\u2069`;
  * both the block's first `t-meta`; each part (a handle, a time) is isolated so it keeps its own direction. The text is its `t-post`. Anything
  * else is `null`, and reads as a title and the rest.
  */
-export function postParts(el: Element): { title: string; meta?: string; body?: string } | null {
+/** How many lines an element's text is set on: its line boxes, told apart by their tops. */
+export function linesOf(el: Element): number {
+  // A document without layout (a test's) has no line boxes to count.
+  if (typeof el.ownerDocument?.createRange !== 'function') return 0;
+  const range = el.ownerDocument.createRange();
+  range.selectNodeContents(el);
+  const tops = new Set<number>();
+  for (const r of range.getClientRects()) if (r.height > 0 && r.width > 0) tops.add(Math.round(r.top + r.height / 2));
+  range.detach();
+  // Rects of nested inlines on one line share a middle to within a pixel or two: count lines a line's height apart.
+  const sorted = [...tops].sort((a, b) => a - b);
+  let lines = 0;
+  let last = -Infinity;
+  for (const y of sorted) {
+    if (y - last > 4) lines++;
+    last = y;
+  }
+  return lines;
+}
+
+export function postParts(el: Element): { title: string; meta?: string; body?: string; lines?: number } | null {
   const name = el.querySelector('[data-slot="author-name"]');
   if (!name) return null;
   const header = name.closest('.t-body') ?? name.parentElement;
@@ -103,7 +123,8 @@ export function postParts(el: Element): { title: string; meta?: string; body?: s
     .join(' · ');
   const text = el.querySelector('.t-post');
   const body = text ? tidy(readableText(text), 600) : '';
-  return { title: tidy(name.textContent, 90), meta: meta || undefined, body: body || undefined };
+  const lines = text && body ? linesOf(text) : 0;
+  return { title: tidy(name.textContent, 90), meta: meta || undefined, body: body || undefined, ...(lines ? { lines } : {}) };
 }
 
 export interface CollectOptions {
@@ -166,6 +187,7 @@ export function collectPage(doc: Document = document, { seen, maxLength = MAX_LE
       title: post?.title || title,
       ...(post?.meta ? { meta: post.meta } : {}),
       body: post ? (post.body ?? '') : text.startsWith(title) ? text.slice(title.length).trim() : text,
+      ...(post?.lines ? { lines: post.lines } : {}),
       words: words(text),
       image: photo,
       ...(avatar ? { avatar } : {}),

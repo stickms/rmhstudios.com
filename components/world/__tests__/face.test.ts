@@ -5,7 +5,7 @@
  * clamps the text rather than shrinking it.
  */
 import { describe, expect, it } from 'vitest';
-import { BODY, faceLayout, faceType, insetOf, INSET } from '../face';
+import { BODY, faceLayout, faceType, fitFace, insetOf, INSET } from '../face';
 
 const post = { kind: 'text', w: 640, h: 180, body: 'A post that runs on for a while.', avatar: '/a.png' };
 
@@ -90,5 +90,38 @@ describe('faceLayout', () => {
   });
   it('lets a picture not much wider than tall fill its face', () => {
     expect(faceLayout({ kind: 'media', w: 300, h: 200, body: '', image: '/a.png' }, 288, 188, t).mode).toBe('fill');
+  });
+});
+
+describe('fitFace', () => {
+  // The reader's type where the nearest posts sit (scale about 0.5), and a post as the page sets it: a 96px row, its
+  // body on two lines (the harness feed's Ada Lovelace), so its face is 84px tall, the row less its inset.
+  const t = faceType(0.5);
+  const ada = { kind: 'text', w: 640, h: 96, body: 'Spent the morning rebuilding the synth patch from scratch. The filter finally sits right in the mix.', avatar: '/a.png', lines: 2 };
+  it("keeps a two-line post's body at its real row height, stepping its type down", () => {
+    // At the reader's size the name line alone fills the face.
+    expect(faceLayout(ada, 628, 84, t).mode).toBe('row');
+    const { type, layout } = fitFace(ada, 628, 84, t);
+    expect(layout.mode).toBe('post');
+    expect(layout.bodyRows).toBeGreaterThanOrEqual(2);
+    expect(type.body).toBeLessThan(t.body);
+    expect(type.body).toBeGreaterThanOrEqual(BODY);
+    expect(layout.bodyTop + layout.bodyRows * type.line).toBeLessThanOrEqual(84 - layout.pad + 1e-6);
+  });
+  it('asks one body line of a one-line post, so it keeps a larger size', () => {
+    const one = fitFace({ ...ada, lines: 1 }, 628, 84, t);
+    const two = fitFace(ada, 628, 84, t);
+    expect(one.layout.bodyRows).toBeGreaterThanOrEqual(1);
+    expect(one.type.body).toBeGreaterThanOrEqual(two.type.body);
+  });
+  it("leaves a face that fits at the reader's size, and anything but a post, as it is", () => {
+    expect(fitFace(post, 628, 400, t).type).toBe(t);
+    const person = { kind: 'media', w: 640, h: 52, body: '', avatar: '/a.png' };
+    expect(fitFace(person, 628, 40, t).type).toBe(t);
+  });
+  it("never goes below the page's own size, and keeps what body it can there", () => {
+    const tiny = fitFace({ ...ada, lines: 3 }, 628, 44, t);
+    expect(tiny.type.body).toBeGreaterThanOrEqual(BODY);
+    expect(tiny.layout.mode === 'post' ? tiny.layout.bodyRows : 0).toBeGreaterThanOrEqual(1);
   });
 });

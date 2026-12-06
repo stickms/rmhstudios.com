@@ -27,11 +27,15 @@ loaded, but this world now follows its mechanics and its numbers:
   (`(innerHeight + layerTop) / 2`, below the editions bar), so the first frame is the page as it was; as the bend opens the camera slides sideways to
   the column's middle (`shift`), so at rest the column is centred in the layer whatever stands beside it. Closing
   (Back) plays the same 800 ms backwards.
-- **Where the page and the world cross.** The layer fades in over the flat page during the first 14% of the bend
-  (`FADE_TO`, `--world-in`), where the sheet is still flat to about a pixel (`e` is 0.011), and out again over the
-  same stretch as it closes, so the first frame shown is the flat page and the last frame before the page comes back is
-  the flat page at the camera's place. The faces' type is larger than the page's ("Readable first"), so for those few
-  frames both are seen at once, the page's text fading as the faces' comes in.
+- **Where the page and the world cross: a dip, never a cross-fade of text.** The faces' type is larger than the
+  page's and set on other lines ("Readable first"), so the two sets of text are never shown together. Over the first
+  6% of the bend (`FADE_TO`, `--world-in`), where the sheet is flat, the layer fades in over the page with its faces
+  blank: the tiles and the sheet only, so the page's text, avatars and photos go out under them. Then, from 6% to 20%
+  (`INK_TO`, `--world-ink`), as the sheet starts to move, the faces' text and pictures and the headings' letters come
+  in (`faceMaterial` lays each face's texture, drawn on clear, over the face's colour by `uInk`). Closing runs the same
+  backwards, and a followed link takes the world's text away first, then its blank tiles. So the first frame shown is
+  the flat page under a faint blank layer, and the last before the page comes back is the flat page at the camera's
+  place. Under reduced motion the 150 ms fade is the same dip (`stillFadeOf`).
 - **Slabs** are `0.005H · (1 + 4s/H) · depth` thick, with depth a stable random 0.25–1 per block. They grow thicker the
   farther up the bend they are, so the wall reads as a city. Each is a tile: inset 6px from its neighbours on every side
   (`INSET`, less on a block under 50px), so posts that touch on the page have a visible gap, with 8px rounded corners
@@ -98,7 +102,11 @@ readability and such". The posts nearest the camera, the ones being read, are as
   `t-meta` spans, or the `t-meta` line under the name on "/" (`FeedRow`), and its `t-post`). The handle and the time
   are each wrapped in first-strong isolates, and every string is drawn in the direction of its first strong letter, so
   an Arabic time never reverses a Latin handle. The body sits under the name, at the body size, as many lines as the
-  face holds, the last ending in an ellipsis. Text is clamped, never shrunk. A post's own photo (`WorldBlock.image`,
+  face holds, the last ending in an ellipsis. A post's tile always shows its text (`fitFace`): where the reader's size
+  leaves no room under the name for the body's first line, or its first two when the page sets it on two or more
+  (`WorldBlock.lines`, counted by `linesOf` in `collect.ts`), that tile's type steps down half a pixel at a time, set
+  as usual and then tight (a 1.2 line, less padding), never below the page's own 15px; past that the body is clamped.
+  A post's own photo (`WorldBlock.image`,
   any picture in it other than the `data-slot="avatar"` one) is drawn under its body in its own shape, keeping 40% of
   the face, with the avatar in the author line. A post is always a text block, however short. A block too short for
   the author line and a body line is a row: its picture in a square at the start edge, round only for an avatar (a
@@ -161,7 +169,9 @@ and the shortcuts help, which lists the registry).
 ## What it is
 
 - **`?world` in the address, or "Open in 3D"**, opens the world on the clock on any site page. **Back** closes it,
-  and so does scrolling back up through the bend. No key opens or closes it. Never in a full-screen game or app, and
+  and so does scrolling back up through the bend. Opened on the clock, the page did not move as it bent, so the bend
+  comes undone with the page standing still and the flat page comes back at the row it opened at (`rowOf` with
+  `glide` off). No key opens or closes it. Never in a full-screen game or app, and
   never on a window under 1024px: `worldAvailable` (`lib/world/open.ts`) refuses every way in there, `asksOnArrival`
   refuses `?world` there, and "Open in 3D" is hidden there (`max-lg:hidden`). Under reduced motion or Globe motion
   Still an explicit opening has no bend: the world fades in over 150 ms, and Back fades it out, and no page is armed.

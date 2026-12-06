@@ -5,7 +5,7 @@
  * staggered rise.
  */
 import { describe, expect, it } from 'vitest';
-import { BEND_RANGE, bendOf, FADE_TO, fadeOf, MOVE_FROM, rowOf, settle, spring, trackOf, travel } from '../bend';
+import { BEND_RANGE, bendOf, FADE_TO, fadeOf, INK_TO, inkOf, MOVE_FROM, rowOf, settle, spring, stillFadeOf, trackOf, travel } from '../bend';
 
 describe('the track: the bend, then the page', () => {
   it('the bend fills over BEND_RANGE px and the page stays where it was taken until MOVE_FROM of it', () => {
@@ -72,12 +72,50 @@ describe('spring', () => {
   });
 });
 
+describe('a world opened on the clock', () => {
+  it('scrolls back to flat at the row it opened at: the page moves only past the full bend', () => {
+    const anchor = 1200;
+    let v = BEND_RANGE;
+    const rows: number[] = [];
+    for (const d of [...Array(30).fill(10), ...Array(90).fill(-10)]) {
+      v = travel(v, d, 4000);
+      rows.push(anchor + rowOf(v, BEND_RANGE, false));
+    }
+    expect(rows[29]).toBe(anchor + 300);
+    expect(v).toBe(0);
+    expect(rows.at(-1)).toBe(anchor);
+    // Every row while the bend comes undone is the row it opened at.
+    for (let w = 0; w <= BEND_RANGE; w += 25) expect(rowOf(w, BEND_RANGE, false)).toBe(0);
+  });
+  it('inverts like the gliding track', () => {
+    for (const o of [0, 1, 50, 900]) expect(rowOf(trackOf(o, BEND_RANGE, false), BEND_RANGE, false)).toBeCloseTo(o, 6);
+    expect(trackOf(0, BEND_RANGE, false)).toBe(BEND_RANGE);
+  });
+});
+
 describe('fade and rise', () => {
   it('the world is invisible on the flat page, and opaque once the bend is under way', () => {
     expect(fadeOf(0)).toBe(0);
     expect(fadeOf(FADE_TO)).toBe(1);
     expect(fadeOf(1)).toBe(1);
     expect(fadeOf(FADE_TO / 2)).toBeCloseTo(0.5, 6);
+  });
+  it("never shows the page's text and the world's together: the faces' text comes in only once the page is covered", () => {
+    let worst = 0;
+    for (let p = 0; p <= 1.0001; p += 0.001) {
+      // The page's text shows where the world does not; the world's where it does, as far as its ink is in.
+      const page = 1 - fadeOf(p);
+      const world = fadeOf(p) * inkOf(p);
+      worst = Math.max(worst, Math.min(page, world));
+    }
+    expect(worst).toBe(0);
+    expect(inkOf(FADE_TO)).toBe(0);
+    expect(inkOf(INK_TO)).toBe(1);
+    for (let f = 0; f <= 1.0001; f += 0.01) {
+      const [layer, ink] = stillFadeOf(f);
+      expect(Math.min(1 - layer, layer * ink)).toBe(0);
+    }
+    expect(stillFadeOf(1)).toEqual([1, 1]);
   });
   it('tiles rise from flat to full, the far ones first and the one under the reader last', () => {
     expect(settle(0, 0)).toBe(0);

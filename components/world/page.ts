@@ -18,6 +18,8 @@ export interface WorldBlock {
   title: string;
   meta?: string;
   body: string;
+  /** How many lines the page sets a post's body on, so its tile keeps room for them (face.ts `fitFace`). */
+  lines?: number;
   words: number;
   /** The block's own picture (a post's photo, a story's thumbnail), and its author's avatar when it has one. */
   image?: string;

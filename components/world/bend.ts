@@ -13,10 +13,17 @@ import { clamp } from '@/lib/core/math';
 export const BEND_RANGE = 500;
 
 /**
- * The part of the bend over which the world fades in over the flat page (and out again as it closes). The sheet is still
- * flat to within about a pixel there (`easeInOutCubic(0.14)` is 0.011), so the page and the world cross where they agree.
+ * The part of the bend over which the world fades in over the flat page (and out again as it closes), with its faces
+ * blank: tiles and the sheet only, so the page's text goes out under it and nothing of the world's text is there yet.
+ * The sheet is flat there (`easeInOutCubic(0.06)` is 0.0009).
  */
-export const FADE_TO = 0.14;
+export const FADE_TO = 0.06;
+
+/**
+ * Then the faces' text and pictures come in, from `FADE_TO` to `INK_TO`, as the sheet starts to move
+ * (`easeInOutCubic(0.2)` is 0.032). The page's text and the world's are never seen together: a dip, never a cross.
+ */
+export const INK_TO = 0.2;
 
 /**
  * Where the page starts to move along with the bend, as a share of `BEND_RANGE`. Over the bend's last part the page's
@@ -32,8 +39,12 @@ export const bendOf = (v: number, range = BEND_RANGE): number => clamp(v / range
  * How far the page has moved from where the world took over, in px, at `v` px along the track: nothing until
  * `MOVE_FROM` of the bend, then at a speed that eases from 0 to the scroll's own (a smoothstep) by the end of the bend,
  * and one for one after it. Its slope never jumps, so neither does the page.
+ *
+ * A world opened on the clock (`glide` false) opened with the page where it was, so its page moves only past the full
+ * bend, and the bend comes undone with the page standing still: scrolling back to flat ends at the row it opened at.
  */
-export function rowOf(v: number, range = BEND_RANGE): number {
+export function rowOf(v: number, range = BEND_RANGE, glide = true): number {
+  if (!glide) return Math.max(0, v - range);
   const v0 = MOVE_FROM * range;
   const span = range - v0;
   if (v <= v0) return 0;
@@ -43,7 +54,8 @@ export function rowOf(v: number, range = BEND_RANGE): number {
 }
 
 /** The farthest along the track that moves the page `offset` px (the inverse of `rowOf` past `MOVE_FROM`). */
-export function trackOf(offset: number, range = BEND_RANGE): number {
+export function trackOf(offset: number, range = BEND_RANGE, glide = true): number {
+  if (!glide) return range + Math.max(0, offset);
   const v0 = MOVE_FROM * range;
   if (offset <= 0) return v0;
   const full = rowOf(range, range);
@@ -85,6 +97,15 @@ export function smooth(a: number, b: number, x: number): number {
 
 /** How opaque the world is over the flat page at bend progress `p`: 0 at flat, 1 from `FADE_TO`. */
 export const fadeOf = (p: number): number => smooth(0, FADE_TO, p);
+
+/** How much of the faces' text and pictures shows at bend progress `p`: none until `FADE_TO`, all from `INK_TO`. */
+export const inkOf = (p: number): number => smooth(FADE_TO, INK_TO, p);
+
+/**
+ * The same dip for an opening with no bend (reduced motion), by its fade `f`, 0 to 1: the blank world comes in over
+ * the first 40%, its text over the rest.
+ */
+export const stillFadeOf = (f: number): [number, number] => [smooth(0, 0.4, f), smooth(0.4, 1, f)];
 
 /** The share of the rise each tile waits for by its nearness to the reader: the nearest waits longest and lands last. */
 export const STAGGER = 0.3;
