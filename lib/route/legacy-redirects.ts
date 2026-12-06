@@ -74,6 +74,11 @@ export const LEGACY_REDIRECTS: Readonly<Record<string, string>> = {
   // The games shell's copy of the community pages; `/communities` is the one directory.
   '/games/community': '/communities',
   '/games/communities': '/communities',
+  // RMH Cars and RMH Rideshare became one site, the Royal Mews, at /rmh-cars (2026-12-06).
+  '/services/cars': '/rmh-cars/models',
+  '/rideshare': '/rmh-cars/rideshare',
+  '/rideshare/ride': '/rmh-cars/ride',
+  '/rideshare/drive': '/rmh-cars/drive',
 };
 
 /** The target for a legacy pathname, or null when the path is current. */

@@ -304,7 +304,7 @@
     },
     {
       "id": "rideshare",
-      "path": "/rideshare",
+      "path": "/rmh-cars/rideshare",
       "class": "interactive",
       "auth": "both"
     },
