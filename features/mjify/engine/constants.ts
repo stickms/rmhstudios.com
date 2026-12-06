@@ -123,7 +123,6 @@ export const CAPTURE_MAX_SIDE = 1536;
 export const CAPTURE_MAX_SCALE = 2;
 
 // ── Storage ────────────────────────────────────────────────────────────────────────────────────────────────────
-export const IDB_NAME = 'mjify';
 export const IDB_STORE = 'presets';
 export const HAS_MJIFIED_KEY = 'rmh-mjify-once';
 export const FILE_PREFIX_FORWARD = 'mjify_';

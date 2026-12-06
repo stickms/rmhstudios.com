@@ -23,6 +23,8 @@ export function stubServerFiles(): Plugin {
   const STUB_PREFIX = '\0server-stub:';
   // How the dev server spells a `\0` id in a URL.
   const DEV_URL_PREFIX = '/@id/__x00__';
+  // True under `vite dev`. Set in configResolved; stays false in a build and when load() is called directly.
+  let serving = false;
 
   function extractExports(source: string) {
     const names: string[] = [];
@@ -56,6 +58,9 @@ export function stubServerFiles(): Plugin {
   return {
     name: 'stub-server-files',
     enforce: 'pre',
+    configResolved(config) {
+      serving = config.command === 'serve';
+    },
     async resolveId(source, importer, options) {
       if (options?.ssr) return null;
       // An id this plugin already produced can come back as an import specifier (the dev server's import
@@ -91,7 +96,8 @@ export function stubServerFiles(): Plugin {
         const { names, hasDefault } = extractExports(source);
         const lines = names.map((n) => `export const ${n} = undefined;`);
         if (hasDefault) lines.push('export default undefined;');
-        else lines.push('export default {};');
+        // The dev server's import protection re-emits a stub's id as a default import, so a dev stub always has one.
+        else if (serving) lines.push('export default {};');
         return lines.join('\n') || 'export default undefined;';
       } catch {
         return 'export default undefined;';

@@ -14,6 +14,7 @@ import {
   CAPTURE_MEDIA_TIMEOUT_MS,
   CAPTURE_YIELD_EVERY,
 } from '../engine/constants';
+import { handled } from '../engine/handled';
 import { alphaOf, applyCover, coverHidesLayer, hitPoint, isCover, paintOrder, stickyBudget } from './capture-plan';
 
 export interface PageCapture {
@@ -274,9 +275,9 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       signal.addEventListener('abort', onAbort, { once: true });
     });
     // The loser of a race must not surface as an unhandled rejection.
-    aborted.catch(() => {});
+    handled(aborted);
     const guard = <T>(p: Promise<T>): Promise<T> => {
-      p.catch(() => {});
+      handled(p);
       return Promise.race([p, aborted]);
     };
 

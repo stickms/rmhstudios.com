@@ -3,6 +3,7 @@
  * a counter; events are routed by job id, so a cancelled job's late events never reach a newer job's callbacks.
  */
 import { loadCoreModule } from './core-loader';
+import { handled } from './handled';
 import type {
   DrawInput,
   DrawSession,
@@ -127,7 +128,7 @@ function ensureWorker(): WorkerState {
     markLost = reject;
   });
   // Callers that await `ready` see the rejection; this keeps it from also surfacing as unhandled.
-  ready.catch(() => {});
+  handled(ready);
   const state: WorkerState = { worker, ready, markReady, markLost, jobs: new Set() };
   current = state;
   worker.onmessage = (event: MessageEvent<WorkerEvent>) => onWorkerEvent(state, event.data);
@@ -161,7 +162,7 @@ function startJob<T>(
     state = ensureWorker();
   } catch (error) {
     const failure = Promise.reject<T | null>(error instanceof Error ? error : new Error(String(error)));
-    failure.catch(() => {});
+    handled(failure);
     return { job: 0, entry: null, result: failure, cancel() {} };
   }
   const job = nextJob++;
@@ -240,7 +241,7 @@ const client: MjifyClient = {
       },
     );
     // A drawing job has no result to wait for; a worker failure must not become an unhandled rejection.
-    started.result.catch(() => {});
+    handled(started.result);
     return {
       update(colors, strokeIds) {
         const { entry, job } = started;

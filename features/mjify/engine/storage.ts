@@ -2,7 +2,7 @@
  * This device's MJify data: user presets in IndexedDB and two small flags in localStorage. Nothing here throws:
  * unavailable storage reads as empty and writes resolve false.
  */
-import { HAS_MJIFIED_KEY, IDB_NAME, IDB_STORE, IDLE_PREF_KEY, SIDE_MAX, SIDE_MIN } from './constants';
+import { HAS_MJIFIED_KEY, IDB_STORE, IDLE_PREF_KEY, SIDE_MAX, SIDE_MIN } from './constants';
 import { decodeAssignments, encodeAssignments, isPermutation } from './image';
 import { readString, writeString } from '@/lib/core/persist';
 import type { Preset } from './types';
@@ -19,7 +19,8 @@ interface StoredPreset {
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(IDB_NAME, 1);
+    // The name is a literal on purpose: the device-data registry test finds databases by this call's text.
+    const req = indexedDB.open('mjify', 1);
     req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE, { keyPath: 'id' });
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
