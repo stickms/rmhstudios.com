@@ -19,11 +19,9 @@ const { ClosingBand, Cta } = await import('../shared');
 
 describe('ClosingBand SSR', () => {
   const html = renderToString(
-    createElement(ClosingBand, {
-      line: 'We get the last word.',
-      body: 'Say it plainly.',
-      children: createElement(Cta, { to: '/rmh-pmc/contact', children: 'Request a briefing' }),
-    }),
+    <ClosingBand line="We get the last word." body="Say it plainly.">
+      <Cta to="/rmh-pmc/contact">Request a briefing</Cta>
+    </ClosingBand>,
   );
   it('is the closing copy as plain text, with the call to action, before any script runs', () => {
     expect(html).toContain('We get the last word.');
