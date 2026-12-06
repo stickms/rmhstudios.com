@@ -79,13 +79,13 @@ its title, text and picture, because the canvas element-image API is not in brow
   text and picture (a picture only when its server allows it to be read into a canvas), laid out as the page lays a
   row: the picture at the start edge in its own shape (round when it is a small square, as an avatar is) and the text
   beside it, sized to the block's height. Only a picture with little text in a block under three times as wide as it
-  is tall fills the face. A page the world does not own covers its first 7,000px (`MAX_LENGTH` in `collect.ts`, the default `maxLength` of
-  `collectPage`); a world route passes `Infinity`, so a feed is read to its end as it loads (below).
+  is tall fills the face. A page the world does not own covers its first 7,000px (`MAX_LENGTH` in `collect.ts`, the
+  default `maxLength` of `collectPage`); a world route passes `Infinity`, so a feed is read to its end as it loads
+  (below).
 - **Moving.** The wheel, with 0.75s of smoothing (0.1s for a trackpad), a drag, the arrow keys (40px), Page Up and Page
   Down and space (0.875H), Home and End all slide the page. At the end, a run-out of `0.7H − min(250, 0.34H)` past the
   last row lets the page settle. A chevron hint at the bottom centre goes once you move; **Back** sits low on the start
   edge.
-
 - **Loading more.** A feed in the world does not end after its first page. Each feed marks the control that loads its
   next page with `data-world-more`: the scroll sentinel on home (`HomeFeed`) and profiles (`ProfilePostsPanel`, only
   while there is more), the "Load more" button on tags, custom feeds, lists and saves (`TagColumn`, `FeedPage`,
@@ -102,15 +102,16 @@ its title, text and picture, because the canvas element-image API is not in brow
   - Closing aborts the pending request (`AbortSignal`), which releases its observer and timers.
   - Dedupe: a new block is kept only if its `data-feed-post` key (`WorldBlock.key`) is not already held (`newOnly`),
     and `collectPage`'s `seen` set skips an element already collected (by element identity, not position: a
-    `VirtualPostList` drops and re-renders rows, so a row that scrolls out and back is a new element for the same post).
+    `VirtualPostList` drops and re-renders rows, so a row that scrolls out and back is a new element for the same
+    post).
   The new blocks go to the engine's `World.extend(blocks, length)`, which builds them with `addBlock` (ids continuing the
   page's), moves the page's end, run-out and floor to `length`, and adds decor for the new length.
-- **The memory bound.** Past `CAP` = 600 blocks held, `World.extend` calls `trim`, which disposes the lowest blocks
-  (geometry, materials, textures, with the solids and cubes beside them) that are more than `BEHIND` = 4 windows behind
-  the camera. The camera's lowest row is clamped to `droppedTo + 4` windows (`bounds`), so the view never reaches a
-  disposed row.
+- **The memory bound.** Past `CAP` = 600 blocks held, `trim` (run by `World.extend` and by the 150ms state
+  tick) disposes the lowest blocks (geometry, materials, textures, with the solids and cubes beside them) that are
+  more than `BEHIND` = 4 windows behind the camera. The camera's lowest row is clamped to `droppedTo + 4` windows
+  (`bounds`), so the view never reaches a disposed row.
 - **`WorldState.end`** is the last page row the camera can reach (the page's end less half a window, plus the run-out);
-  it moves on as `extend` adds to the page, and `onState` reports it with `row` every frame.
+  it moves on as `extend` adds to the page, and `onState` reports it with `row` on a 150ms tick, not every frame.
 
 ## Files
 
@@ -133,7 +134,8 @@ its title, text and picture, because the canvas element-image API is not in brow
 - The host is a few lines; the overlay, the engine and three.js are separate chunks. They are fetched once the first
   page is idle, only on a window 1024px or wider with motion on and a connection fit to speculate (`shouldSpeculate`,
   lib/network-quality.ts), and the home page preloads Explore's route (data and chunk, kept good for five minutes)
-  at the same time, so the way into Explore never waits on the network (Explore does not open in the world by itself). Anywhere else, or on a thin link, they load when the world first opens.
+  at the same time, so the way into Explore never waits on the network (Explore does not open in the world by itself).
+  Anywhere else, or on a thin link, they load when the world first opens.
 - The loop runs only while the world is open and the tab is visible; closing disposes the renderer, every geometry,
   material and texture (`lib/__tests__/raf-loop-allowlist.test.ts`).
 - The layer is portalled to `<body>` at the dialog band (`var(--z-dialog)`, `stacking-consistency`, `z-index-literals`); on iOS it is absolute at
