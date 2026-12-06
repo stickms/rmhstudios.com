@@ -9,6 +9,8 @@ export type WebglStatus = 'idle' | 'live' | 'fallback';
 export interface UseWebglEffectOptions<P> {
   /** The element whose size and visibility drive the effect. */
   host: RefObject<HTMLElement | null>;
+  /** What decides "near the viewport" when the host is hidden until ready. */
+  watch?: RefObject<HTMLElement | null>;
   /** Where the canvas goes; defaults to the host. Read once, when the effect mounts. */
   container?: () => HTMLElement | null;
   /** `() => import('./webgl/thing')`: the only way three.js is reached. */
@@ -40,6 +42,7 @@ export function useWebglEffect<P>(options: UseWebglEffectOptions<P>): WebglStatu
     if (!host) return;
     const handle = mountWebglEffect<P>({
       host,
+      watch: o.watch?.current ?? undefined,
       container: o.container?.() ?? undefined,
       load: o.load,
       params: o.params,

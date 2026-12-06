@@ -1,13 +1,13 @@
 /**
  * Operations: Los Sueños as one cinematic scroll. The city under curfew, the
- * bottom line in counters, three pinned chapters (one per operation) in the
- * post-mortem's voice, the warriors, and what happens now. Stacked and fully
+ * bottom line in counters, three chapters (one per operation, as particles that
+ * disintegrate from one picture into the next) in the post-mortem's voice, the warriors, and what happens now. Stacked and fully
  * readable with no script or under reduced motion.
  */
 import { useTranslation } from 'react-i18next';
 import { Cta, PageHero, SectionRule } from './shared';
 import { Counter } from './motion/Counter';
-import { PinnedSteps } from './motion/PinnedSteps';
+import { Disintegrate } from './motion/Disintegrate';
 import { RedactReveal } from './motion/RedactReveal';
 import { Rise } from './motion/Rise';
 
@@ -86,9 +86,8 @@ export function OperationsPage() {
         </dl>
       </section>
 
-      <PinnedSteps
-        className="ops-chapters"
-        steps={chapters.map((c) => ({
+      <Disintegrate
+        chapters={chapters.map((c) => ({
           id: c.id,
           media: c.media,
           content: (

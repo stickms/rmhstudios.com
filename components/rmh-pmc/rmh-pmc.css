@@ -371,7 +371,24 @@
 /* === Operations === */
 .rmhp-root .ops-bottom { display: grid; gap: clamp(32px, 4vw, 64px); }
 .rmhp-root .ops-bottom > :first-child { display: grid; gap: 16px; }
-.rmhp-root .ops-chapters .pin-copy { padding-bottom: clamp(48px, 8vw, 112px); }
+/* Chapters: stacked stills with their copy; with the particle stage live (Disintegrate.tsx), one chapter per screen
+   over a sticky full-screen stage. */
+.rmhp-root .ops-chapter { border-bottom: 1px solid var(--p-rule); }
+.rmhp-root .ops-copy { display: grid; gap: 16px; max-width: 1440px; margin-inline: auto; padding: clamp(32px, 5vw, 72px) var(--p-pad) clamp(48px, 8vw, 112px); }
+.rmhp-root .dis-stage { display: none; }
+.rmhp-root .dis-live { display: grid; background: var(--p-black); }
+.rmhp-root .dis-live > .dis-stage { display: block; grid-area: 1 / 1; position: sticky; top: 0; height: 100vh; height: 100svh; align-self: start; overflow: hidden; }
+.rmhp-root .dis-live > .ops-list { grid-area: 1 / 1; position: relative; z-index: 1; pointer-events: none; }
+.rmhp-root .dis-live .ops-still { display: none; }
+.rmhp-root .dis-live .ops-chapter { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; border: 0; }
+.rmhp-root .dis-live .ops-copy {
+  pointer-events: auto; width: min(100%, 36rem); max-width: none; margin: 0; margin-inline-start: max(var(--p-pad), calc((100% - 1440px) / 2 + var(--p-pad)));
+  padding: clamp(24px, 3vw, 40px); background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+@media (max-width: 899px) {
+  .rmhp-root .dis-live .ops-chapter { align-items: flex-end; }
+  .rmhp-root .dis-live .ops-copy { width: 100%; margin: 0; padding: 24px var(--p-pad) 40px; background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 70%, rgba(0, 0, 0, 0.7)); }
+}
 .rmhp-root .ops-place { display: flex; align-items: center; gap: 10px; color: var(--p-white); }
 .rmhp-root .ops-title { max-width: 14ch; }
 .rmhp-root .ops-body { color: var(--p-white); max-width: 56ch; }

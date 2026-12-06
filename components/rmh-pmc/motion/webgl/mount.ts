@@ -112,6 +112,11 @@ export interface MountOptions<P> {
   host: HTMLElement;
   /** Where the canvas goes (defaults to the host). */
   container?: HTMLElement;
+  /**
+   * What decides "near the viewport" (defaults to the host). Use it when the host is hidden until the effect is
+   * ready, so its own box cannot say whether the section is near.
+   */
+  watch?: HTMLElement;
   /** `() => import('./webgl/thing')`: the only door to three.js. */
   load: () => Promise<EffectModule<P>>;
   params: P;
@@ -129,6 +134,7 @@ export interface MountHandle {
 export function mountWebglEffect<P>(options: MountOptions<P>): MountHandle {
   const { host, load, params, rootMargin = '200px 0px', onReady, onFallback } = options;
   const container = options.container ?? host;
+  const watch = options.watch ?? host;
   const skip = webglSkipReason();
   if (skip) {
     onFallback?.(skip);
@@ -143,6 +149,7 @@ export function mountWebglEffect<P>(options: MountOptions<P>): MountHandle {
   let effect: WebglEffect | null = null;
   let destroyed = false;
   let intersecting = typeof IntersectionObserver === 'undefined';
+  let began = false;
   let raf = 0;
   let last = 0;
   let framesDrawn = 0;
@@ -202,7 +209,7 @@ export function mountWebglEffect<P>(options: MountOptions<P>): MountHandle {
     onFallback?.('context-lost');
   }
 
-  void (async () => {
+  const begin = async () => {
     try {
       const mod = await load();
       if (destroyed) return;
@@ -217,6 +224,7 @@ export function mountWebglEffect<P>(options: MountOptions<P>): MountHandle {
     } catch (error) {
       if (!destroyed) {
         destroyed = true;
+        io?.disconnect();
         canvas.remove();
         onFallback?.('load-failed');
       }
@@ -226,18 +234,6 @@ export function mountWebglEffect<P>(options: MountOptions<P>): MountHandle {
     }
     container.appendChild(canvas);
     canvas.addEventListener('webglcontextlost', onLost);
-    document.addEventListener('visibilitychange', sync);
-    if (typeof IntersectionObserver !== 'undefined') {
-      io = new IntersectionObserver(
-        (entries) => {
-          const entry = entries[entries.length - 1];
-          if (entry) intersecting = entry.isIntersecting;
-          sync();
-        },
-        { rootMargin },
-      );
-      io.observe(host);
-    }
     if (typeof ResizeObserver !== 'undefined') {
       ro = new ResizeObserver(resize);
       ro.observe(host);
@@ -245,7 +241,27 @@ export function mountWebglEffect<P>(options: MountOptions<P>): MountHandle {
     resize();
     sync();
     onReady?.();
-  })();
+  };
+
+  // Nothing is loaded until the section is near the viewport (and then only once).
+  document.addEventListener('visibilitychange', sync);
+  if (typeof IntersectionObserver === 'undefined') {
+    void begin();
+  } else {
+    io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (entry) intersecting = entry.isIntersecting;
+        if (intersecting && !began) {
+          began = true;
+          void begin();
+        }
+        sync();
+      },
+      { rootMargin },
+    );
+    io.observe(watch);
+  }
 
   return { destroy: teardown };
 }
