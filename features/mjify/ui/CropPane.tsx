@@ -16,6 +16,7 @@ interface CropPaneProps {
   onChangeImage: () => void;
   changeLabel: string;
   extra?: React.ReactNode;
+  testId?: string;
 }
 
 /** Paint RGB bytes into a canvas of the same side. */
@@ -25,7 +26,7 @@ export function paintRgb(canvas: HTMLCanvasElement | null, rgb: Uint8Array, side
   ctx.putImageData(new ImageData(new Uint8ClampedArray(rgbToRgba(rgb)), side, side), 0, 0);
 }
 
-export function CropPane({ heading, engine, image, crop, onCrop, onChangeImage, changeLabel, extra }: CropPaneProps) {
+export function CropPane({ heading, engine, image, crop, onCrop, onChangeImage, changeLabel, extra, testId }: CropPaneProps) {
   const { t } = useTranslation('mjify');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const id = useId();
@@ -55,6 +56,7 @@ export function CropPane({ heading, engine, image, crop, onCrop, onChangeImage, 
             height={PREVIEW_SIDE}
             role="img"
             aria-label={heading}
+            data-testid={testId}
             className="size-full"
           />
         ) : (
@@ -63,7 +65,7 @@ export function CropPane({ heading, engine, image, crop, onCrop, onChangeImage, 
           </span>
         )}
       </div>
-      <div>
+      <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={onChangeImage}>
           {changeLabel}
         </Button>

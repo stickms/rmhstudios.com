@@ -30,9 +30,11 @@ interface NewImageDialogProps {
   onPickFile: (target: 'source' | 'target') => void;
   onStart: () => void;
   onClose: () => void;
+  /** Called once the dialog has finished closing; return true when the page has put focus somewhere itself. */
+  onCloseFocus: () => boolean;
 }
 
-export function NewImageDialog({ open, engine, draft, error, onChange, onPickFile, onStart, onClose }: NewImageDialogProps) {
+export function NewImageDialog({ open, engine, draft, error, onChange, onPickFile, onStart, onClose, onCloseFocus }: NewImageDialogProps) {
   const { t } = useTranslation('mjify');
   const id = useId();
   const [advanced, setAdvanced] = useState(false);
@@ -69,7 +71,9 @@ export function NewImageDialog({ open, engine, draft, error, onChange, onPickFil
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent mobileFullscreen className="max-w-3xl sm:max-w-3xl" onCloseAutoFocus={(event) => event.preventDefault()}>
+      <DialogContent mobileFullscreen className="max-w-3xl sm:max-w-3xl" onCloseAutoFocus={(event) => {
+          if (onCloseFocus()) event.preventDefault();
+        }}>
         <DialogHeader>
           <DialogTitle>{t('dialog.title', { defaultValue: 'MJify an image' })}</DialogTitle>
           <DialogDescription>
@@ -96,6 +100,7 @@ export function NewImageDialog({ open, engine, draft, error, onChange, onPickFil
             onCrop={(sourceCrop) => patch({ sourceCrop })}
             onChangeImage={() => onPickFile('source')}
             changeLabel={t('dialog.change', { defaultValue: 'Change image' })}
+            testId="mjify-crop-source"
           />
           <div className="hidden flex-col items-center gap-3 self-center md:flex">
             <canvas
@@ -116,6 +121,7 @@ export function NewImageDialog({ open, engine, draft, error, onChange, onPickFil
             onCrop={(targetCrop) => patch({ targetCrop })}
             onChangeImage={() => onPickFile('target')}
             changeLabel={t('dialog.change', { defaultValue: 'Change image' })}
+            testId="mjify-crop-target"
             extra={
               settings.customTarget !== null ? (
                 <Button

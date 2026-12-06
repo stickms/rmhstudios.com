@@ -53,21 +53,15 @@ export default function MjifyApp() {
     const from = previousState.current;
     previousState.current = mj.state;
     if (from === mj.state) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    // The dialog's focus trap holds focus until it has finished closing, so a refused focus() is retried briefly.
-    const focus = (testId: string, tries = 0) => {
-      const el = document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
-      el?.focus();
-      if (el !== document.activeElement && tries < 40) timer = setTimeout(() => focus(testId, tries + 1), 50);
-    };
-    if (mj.state === 'solving') focus('mjify-cancel');
-    else if (mj.state === 'drawing') focus(`mjify-swatch-${mj.drawColor + 1}`);
+    const focus = (testId: string) => document.querySelector<HTMLElement>(`[data-testid="${testId}"]`)?.focus();
+    // One focus() per state change. Focus for a starting solve is set by the dialog's onCloseAutoFocus (Cancel, or
+    // Radix restores it), not here, because the dialog's focus trap is still active when the state changes.
+    if (mj.state === 'drawing') focus(`mjify-swatch-${mj.drawColor + 1}`);
     else if (from === 'drawing' && mj.state === 'ready') focus('mjify-draw');
     else if (from === 'solving' && mj.state === 'ready') {
       const active = document.activeElement;
       if (!active || active === document.body) focus('mjify-new');
     }
-    return () => clearTimeout(timer);
     // Only a state change moves focus; the colour is read as it is at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mj.state]);
@@ -134,6 +128,12 @@ export default function MjifyApp() {
           onPickFile={pick}
           onStart={() => void mj.startSolve()}
           onClose={mj.closeDialog}
+          onCloseFocus={() => {
+            const cancel = document.querySelector<HTMLElement>('[data-testid="mjify-cancel"]');
+            if (!cancel) return false;
+            cancel.focus();
+            return true;
+          }}
         />
       ) : null}
       <GifDialog open={mj.state === 'recording'} frames={mj.gif.frames} total={mj.gif.total} onCancel={mj.cancelJob} />
