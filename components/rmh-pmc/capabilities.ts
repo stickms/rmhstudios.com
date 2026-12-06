@@ -78,14 +78,14 @@ export function useUmbrellas(): Umbrella[] {
       media: 'um-special-operations',
       capabilities: [
         {
-          id: 'blade-regiment',
-          name: t('so-1-name-v2', { defaultValue: 'Blade Regiment' }),
+          id: 'blade',
+          name: t('so-1-name-v2', { defaultValue: '1st Special Operations Regiment “Blade”' }),
           line: t('so-1-line', { defaultValue: 'Direct Action' }),
-          body: t('so-1-body-v2', {
+          body: t('so-1-body', {
             defaultValue:
-              'The 1st Special Operations Regiment, called Blade. Raids and high-risk entries. The regiment that went into Los Sueños, three operations in three nights, with a hundred percent reduction in the things we were sent to reduce. It owns the door. Nobody else has to.',
+              'Raids and high-risk entries. The regiment that went into Los Sueños, three operations in three nights, with a hundred percent reduction in the things we were sent to reduce. It owns the door. Nobody else has to.',
           }),
-          media: 'u-blade-regiment',
+          media: 'u-blade',
         },
         {
           id: 'lantern-recovery-group',

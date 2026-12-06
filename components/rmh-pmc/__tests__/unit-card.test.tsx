@@ -14,7 +14,7 @@ describe('UnitCard', () => {
   it('puts both faces in server HTML, unflipped and without a toggle', () => {
     const html = renderToString(
       createElement('ul', null, createElement(UnitCard, {
-        unit: { id: 'blade-regiment', name: '1st Regiment', line: 'Direct Action', body: 'Owns the door.', media: 'u-blade-regiment' },
+        unit: { id: 'blade', name: '1st Regiment', line: 'Direct Action', body: 'Owns the door.', media: 'u-blade' },
       })),
     );
     expect(html).toContain('1st Regiment');

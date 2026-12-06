@@ -29,7 +29,7 @@ export type PmcMediaId =
   | 'um-influence'
   | 'um-protective-services'
   | 'um-sovereign-solutions'
-  | 'u-blade-regiment'
+  | 'u-blade'
   | 'u-lantern-recovery-group'
   | 'u-blackthorn-detachment'
   | 'u-nightjar-aviation-squadron'
@@ -99,7 +99,7 @@ export const MEDIA: Record<PmcMediaId, PmcMedia> = {
   'um-influence': entry('um-influence', 'A printing press running in a dark print hall', 'influence', 'A lone man standing among printing presses in a dark workshop', 'media-um-influence-alt-v2'),
   'um-protective-services': entry('um-protective-services', 'A black SUV standing on a cliff edge in the rain, in black and white', 'protective-services', 'A black SUV speeding through a blur of night lights', 'media-um-protective-services-alt-v2'),
   'um-sovereign-solutions': entry('um-sovereign-solutions', 'An aerial view of a floodlit palace at night', 'sovereign', 'Men in suits seated along a table in a dim wood-panelled room', 'media-um-sovereign-solutions-alt-v2'),
-  'u-blade-regiment': entry('u-blade-regiment', 'Operators in a smoky, orange-lit room, one kneeling with a rifle'),
+  'u-blade': entry('u-blade', 'Operators in a smoky, orange-lit room, one kneeling with a rifle'),
   'u-lantern-recovery-group': entry('u-lantern-recovery-group', 'Four helmeted operators advancing with weapon lights against a yellow haze'),
   'u-blackthorn-detachment': entry('u-blackthorn-detachment', 'Two operators in silhouette behind shafts of yellow light in smoke'),
   'u-nightjar-aviation-squadron': entry('u-nightjar-aviation-squadron', 'A helicopter at night over snow', 'aviation', 'An attack helicopter hovering at dusk above a snow-capped ridge'),

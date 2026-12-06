@@ -46,8 +46,8 @@ export function mediaAlt(t: PmcT, id: PmcMediaId): string {
       return t('media-um-protective-services-alt-v2', { ns: 'c-rmh-pmc', defaultValue: 'A black SUV standing on a cliff edge in the rain, in black and white' });
     case 'um-sovereign-solutions':
       return t('media-um-sovereign-solutions-alt-v2', { ns: 'c-rmh-pmc', defaultValue: 'An aerial view of a floodlit palace at night' });
-    case 'u-blade-regiment':
-      return t('media-u-blade-regiment-alt', { ns: 'c-rmh-pmc', defaultValue: 'Operators in a smoky, orange-lit room, one kneeling with a rifle' });
+    case 'u-blade':
+      return t('media-u-blade-alt', { ns: 'c-rmh-pmc', defaultValue: 'Operators in a smoky, orange-lit room, one kneeling with a rifle' });
     case 'u-lantern-recovery-group':
       return t('media-u-lantern-recovery-group-alt', { ns: 'c-rmh-pmc', defaultValue: 'Four helmeted operators advancing with weapon lights against a yellow haze' });
     case 'u-blackthorn-detachment':
