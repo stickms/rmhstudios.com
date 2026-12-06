@@ -1,6 +1,7 @@
 /**
- * Where the world opens by default (docs/world.md): the feed-like pages, not their detail pages. A page the reader
- * switched back to flat is remembered for the browser session, per page. A tiny pure module: only `lib/core/persist`.
+ * Where the world is armed by default (docs/world.md): the feed-like pages, not their detail pages. They arrive flat,
+ * and the reader's first scroll down bends them into the world (owner, 2026-12-06). A page the reader switched back to
+ * flat with Back is remembered for the browser session, per page. A tiny pure module: only `lib/core/persist`.
  */
 import { readJson, writeJson } from '../core/persist';
 
@@ -41,18 +42,35 @@ export function clearFlat(pathname: string): void {
   if (pages.includes(key)) writeJson(FLAT_KEY, pages.filter((p) => p !== key), { storage: 'session' });
 }
 
+/** What the window allows: a wide one (1024px or more), and whether motion is off (reduced motion, Globe motion Still). */
+export interface WorldEnv {
+  wide: boolean;
+  still: boolean;
+}
+
 /**
- * Whether the world opens by itself on arriving at a page: a feed-like page the reader has not switched back to flat,
- * with no search (`q`), on a wide window with motion on. `?world` in the address opens it on any page, flat or with
- * motion off, but on a wide window only: there is no world on phones or narrow windows.
+ * Whether a page arrives armed: flat, with the world prepared out of sight once the page is idle, so that the reader's
+ * first scroll down bends the page into it. A feed-like page the reader has not switched back to flat, with no search
+ * (`q`), on a wide window with motion on. Arrival never opens the world by itself (owner, 2026-12-06: "i want the feed
+ * to start 2d, and smoothly become 3d as the user begins to scroll as loading the initial 3d causes a jitter").
  */
-export function opensOnArrival(pathname: string, search: string, env: { wide: boolean; still: boolean }): boolean {
+export function armsOnArrival(pathname: string, search: string, env: WorldEnv): boolean {
   const params = new URLSearchParams(search);
-  if (params.has('world')) return env.wide;
   return isWorldRoute(pathname) && !isMarkedFlat(pathname) && !params.get('q') && env.wide && !env.still;
 }
 
-/** The world closed: Back, Escape and `~` ('leave') read this one page flat for the session; following a link does not. */
-export function worldClosed(how: 'leave' | 'follow', pathname: string): void {
+/**
+ * Whether the address asks for the world (`?world`): it opens on the clock on any page, flat or with motion off (then
+ * as a short fade, with no bend), but on a wide window only: there is no world on phones or narrow windows.
+ */
+export function asksOnArrival(search: string, env: WorldEnv): boolean {
+  return new URLSearchParams(search).has('world') && env.wide;
+}
+
+/**
+ * The world closed: Back ('leave') reads this one page flat for the session. Following a link ('follow') and closing
+ * for Explore on `~` ('yield') do not. Scrolling back to flat is not a close.
+ */
+export function worldClosed(how: 'leave' | 'follow' | 'yield', pathname: string): void {
   if (how === 'leave') markFlat(pathname);
 }

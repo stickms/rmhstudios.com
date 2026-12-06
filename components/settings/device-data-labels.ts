@@ -52,6 +52,13 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
       label: t('store-hearthworks-saves', { ns: 'device-data', defaultValue: 'Hearthworks worlds' }),
       hint: t('store-hearthworks-saves-hint', { ns: 'device-data', defaultValue: 'Saved Hearthworks worlds' }),
     },
+    'mjify-presets': {
+      label: t('store-mjify-presets', { ns: 'device-data', defaultValue: 'MJify presets' }),
+      hint: t('store-mjify-presets-hint', {
+        ns: 'device-data',
+        defaultValue: 'Images you turned into Marlon Jack, kept on this device only',
+      }),
+    },
     'offline-caches': {
       label: t('store-offline-caches', { ns: 'device-data', defaultValue: 'Offline caches' }),
       hint: t('store-offline-caches-hint', {
@@ -92,6 +99,13 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
       hint: t('store-game-preferences-hint', {
         ns: 'device-data',
         defaultValue: 'Volume, controls and other settings from the games',
+      }),
+    },
+    'mjify-prefs': {
+      label: t('store-mjify-prefs', { ns: 'device-data', defaultValue: 'MJify settings' }),
+      hint: t('store-mjify-prefs-hint', {
+        ns: 'device-data',
+        defaultValue: 'Whether the idle page takeover is on, and whether you have made your first MJify',
       }),
     },
 
