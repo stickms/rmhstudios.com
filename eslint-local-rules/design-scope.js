@@ -94,6 +94,9 @@ export const FULLSCREEN_TIER_DIRS = new Set([
   'elections',
   'doctrine',
   'rmh-capital',
+  // RMH Cars, the Royal Mews: lacquer, claret and gilt in its own `--c-*` group (rmh-cars.css), with
+  // pinned GSAP scenes; the rideshare apps inside it read `--site-*` re-pointed by `.rmhc-app`.
+  'rmh-cars',
   'rmh-pmc',
   // RMH Research is listed for its PINNED SCROLL SCENES (a sticky full-viewport frame and
   // scroll-driven keyframes, which the site-tier CSS gates rightly refuse), not for its look:

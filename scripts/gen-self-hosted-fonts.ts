@@ -142,6 +142,16 @@ const GROUPS: Group[] = [
       { pkg: '@fontsource/space-mono', css: ['400.css', '700.css'], family: 'Space Mono' },
     ],
   },
+  {
+    out: 'app/fonts/rmh-cars.css',
+    usedBy:
+      'app/routes/rmh-cars.tsx (Marcellus and Marcellus SC display, Lora text: the RMH Cars Royal Mews microsite; the Marcellus and Lora Latin files are preloaded)',
+    sources: [
+      { pkg: '@fontsource/marcellus', css: ['400.css'], family: 'Marcellus' },
+      { pkg: '@fontsource/marcellus-sc', css: ['400.css'], family: 'Marcellus SC' },
+      { pkg: '@fontsource-variable/lora', css: ['wght.css', 'wght-italic.css'], family: 'Lora' },
+    ],
+  },
 ];
 
 const FACE = /\/\*[^*]*\*\/\s*@font-face\s*\{[^}]*\}|@font-face\s*\{[^}]*\}/g;

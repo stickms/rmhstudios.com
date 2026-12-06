@@ -149,8 +149,10 @@
 @source not "../components/replays/SaveReplayButton.tsx";
 @source not "../components/replays/ReplayBoard.tsx";
 @source not "../components/rmh-capital";
+@source not "../components/rmh-cars";
 @source not "../components/rmh-pmc";
 @source not "../components/rmh-research";
+@source not "../lib/rmh-cars";
 @source not "../lib/rmh-pmc";
 @source not "../lib/rmh-research";
 /* Its one consumer is RMH Research's Psychology section since /psychology moved there. */
@@ -351,6 +353,8 @@
 @source not "./routes/replays.$id.tsx";
 @source not "./routes/rmh-capital.tsx";
 @source not "./routes/rmh-capital";
+@source not "./routes/rmh-cars.tsx";
+@source not "./routes/rmh-cars";
 @source not "./routes/rmh-pmc.tsx";
 @source not "./routes/rmh-pmc";
 @source not "./routes/rmh-research.tsx";
