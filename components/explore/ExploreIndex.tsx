@@ -124,14 +124,23 @@ export const sectionId = (hub: HubId): string => `explore-${hub}`;
 /**
  * The hubs as a numbered list, each row a link to the hub's section further down the page (a plain anchor, so it works
  * without script). The hero shows it as its index box; from 1024px `ExploreSections` shows it again as its rail, where
- * the current section's row is marked (`data-current`).
+ * the current section's row is marked (`data-current`). The rail is for the pointer only (`echo`): its links leave the
+ * tab order, and the rail is hidden from assistive tech, so the keyboard and a screen reader meet the index once.
  */
-export function HubIndex({ model, labels }: { model: ExploreIndexModel; labels: Record<HubId, string> }) {
+export function HubIndex({
+  model,
+  labels,
+  echo = false,
+}: {
+  model: ExploreIndexModel;
+  labels: Record<HubId, string>;
+  echo?: boolean;
+}) {
   return (
     <ol className="xi-index">
       {model.hubs.map((hub, i) => (
         <li key={hub.id} data-hub={hub.id} style={{ '--i': i } as CSSProperties}>
-          <a href={`#${sectionId(hub.id)}`} className="xi-index__row">
+          <a href={`#${sectionId(hub.id)}`} className="xi-index__row" tabIndex={echo ? -1 : undefined}>
             <span>{labels[hub.id]}</span>
             <span className="xi-index__num">{String(i + 1).padStart(2, '0')}</span>
           </a>

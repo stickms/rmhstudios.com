@@ -28,6 +28,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { SurpriseButton } from '@/components/discovery/SurpriseButton';
 import { ExploreIndex } from '@/components/explore/ExploreIndex';
 import { ExploreSections } from '@/components/explore/ExploreSections';
+import { DeferOnNavigate } from '@/components/ui/defer-on-navigate';
 import type { ExploreIndexModel } from '@/lib/explore-index';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
@@ -359,13 +360,18 @@ export function ExploreColumn({
       {landing ? (
         <>
           <ExploreIndex model={index} />
-          <ExploreSections
-            model={index}
-            discovery={discovery}
-            officialBuilds={officialBuilds}
-            userBuilds={userBuilds}
-            blogPosts={blogPosts}
-          />
+          {/* Below the fold on arrival: on a page switch it is built after the hero has painted, in a transition React
+              time-slices, as the recommendations' lower sections were (never deferred on a first load or back/forward,
+              so an anchor or a restored scroll finds its section). */}
+          <DeferOnNavigate minHeight="100vh">
+            <ExploreSections
+              model={index}
+              discovery={discovery}
+              officialBuilds={officialBuilds}
+              userBuilds={userBuilds}
+              blogPosts={blogPosts}
+            />
+          </DeferOnNavigate>
         </>
       ) : !hasQuery ? (
         <ExploreRecommendations

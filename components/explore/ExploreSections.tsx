@@ -14,7 +14,8 @@
  * turn clear so the canvas shows through them.
  *
  * From 1024px the hero's numbered index is repeated beside the sections as their rail (`HubIndex`, sticky), its rows
- * links to the sections; `trackSections` (`./rail`) marks the current one. Each section is a landmark named by its real
+ * links to the sections for the pointer (the hero's index is the keyboard's and the screen reader's copy);
+ * `trackSections` (`./rail`) marks the current one. Each section is a landmark named by its real
  * `h2`; the giant title is decoration (`aria-hidden`), as the hero's vertical title is.
  */
 import type { ReactNode } from 'react';
@@ -39,8 +40,9 @@ const SPAN = 1000 / SECTION_ZOOM;
 
 /**
  * A hub's cluster, still, as the window shows it once the camera has arrived: the hub's lines (`Lines`) in a view box
- * centred on it, filling the window (`slice`), with the hub's square, a dot for each leaf with no picture and an
- * outlined box for each one with a picture, in the web's units.
+ * centred on it, with the hub's square, a dot for each leaf with no picture and an outlined box for each one with a
+ * picture, in the web's units. The box is `SPAN` wide and twice as tall, and `slice` fills the window with it, so on any
+ * window up to twice as tall as wide the span fits the width, as the canvas's camera fits it (`projection`).
  */
 function Still({ hub }: { hub: IndexHub }) {
   const { x, y } = hub.wide;
@@ -49,7 +51,7 @@ function Still({ hub }: { hub: IndexHub }) {
       hub={hub}
       layout="wide"
       className="xi-lines xs-still"
-      viewBox={`${x - SPAN / 2} ${y - SPAN / 2} ${SPAN} ${SPAN}`}
+      viewBox={`${x - SPAN / 2} ${y - SPAN} ${SPAN} ${2 * SPAN}`}
       fit="slice"
     >
       {hub.leaves.map((leaf) =>
@@ -200,9 +202,11 @@ export function ExploreSections({
   const data = { catalog, discovery, officialBuilds, userBuilds, blogPosts };
   return (
     <div className="xs" ref={trackSections}>
-      <nav className="xs-rail" aria-label={t('explore-sections-rail', { defaultValue: 'Sections on this page' })}>
-        <HubIndex model={model} labels={labels} />
-      </nav>
+      {/* The index again, for the pointer: the hero's index and the sections' headings are the keyboard's and the screen
+          reader's way through, so this copy is out of both. */}
+      <div className="xs-rail" aria-hidden="true">
+        <HubIndex model={model} labels={labels} echo />
+      </div>
       <div className="xs-body">
         {/* The web, sticky behind the sections, flown hub to hub by the page's scroll on a wide window (./web). Never
             shown without script, on a phone, on iOS or with motion off: the windows' stills are the web there. */}

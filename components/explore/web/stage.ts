@@ -14,8 +14,8 @@
  * The `'sections'` mode is the canvas in the sticky layer behind Explore's sections (`ExploreSections`): its camera
  * flies from hub to hub as each section arrives (`sectionCamera`), driven by the page's scroll through one passive
  * listener. Scrolling schedules the same loop, which stops 150 ms after the last scroll event, and a frame redraws only
- * when the camera (to a hundredth) or the lit hub changed. It runs only on a wide window with motion on and not on iOS
- * (`ZOOM_MEDIA`, `html.ios-webkit`, Globe motion Still): there it marks the sections `data-zoom`, which shows the layer,
+ * when the camera (to a hundredth) or the lit hub changed. It runs only where `zoomAllowed` (`./zoom`: a wide window
+ * with motion on, not iOS, not Globe motion Still): there it marks the sections `data-zoom`, which shows the layer,
  * and `data-drawn` once drawn, which hides each section's still drawing so the canvas shows through. Anywhere else, or
  * when that stops being true (the window narrows, motion is turned off), it removes both and the stills come back.
  *
@@ -25,9 +25,8 @@
  * a DPR of 2 and reallocated only when the box changes size; a change of DPR alone (another screen) redraws too.
  */
 import { TALL_H, type ExploreIndexModel, type HubId } from '@/lib/explore-index';
-import { motionStill } from '@/lib/appearance/prefs';
 import { drawWeb, readPalette, sectionCamera, wholeCamera, type Camera, type Layout, type Palette } from './draw';
-import { ZOOM_MEDIA } from './ref';
+import { ZOOM_MEDIA, zoomAllowed } from './zoom';
 
 export type Mode = 'hero' | 'sections';
 
@@ -91,8 +90,7 @@ function litHubs(host: HTMLElement): Set<HubId> {
   return lit;
 }
 
-const zoomOn = (): boolean =>
-  !!zoom?.matches && !document.documentElement.classList.contains('ios-webkit') && !motionStill();
+const zoomOn = (): boolean => zoomAllowed(!!zoom?.matches, document);
 
 function paint(e: Entry): void {
   let camera: Camera = wholeCamera(e.layout);

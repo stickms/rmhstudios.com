@@ -224,6 +224,10 @@
   .xs-rail li {
     position: relative;
   }
+  /* Faint while the hero is in view and no section is current yet, so the index does not read twice. */
+  .xs-rail:not(:has([data-current])) .xi-index {
+    opacity: 0.35;
+  }
   .xs-rail .xi-index__row {
     position: relative;
     padding-inline-end: 14px;
@@ -262,11 +266,6 @@
     pointer-events: none;
   }
 
-  /* Each window is a screen tall under the bar, as the edition's are, so the camera's view of a hub fills it. */
-  .xs-window {
-    aspect-ratio: auto;
-    block-size: calc(100vh - var(--ed-bar, 50px));
-  }
   /* The layer behind the sections: as tall as the window under the bar and stuck there, taking no room of its own (its
      negative end margin), under the sections. */
   .xs-stage {
@@ -287,6 +286,13 @@
 
 /* The zoom, only where the stage may run it; the stills come back the moment any of this stops being true. */
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  /* Where the zoom may run, each window is a screen tall under the bar, so the camera's view of a hub fills it. On the
+     same gate as the zoom and set before any script (not on `data-zoom`), so the page lays out once; everywhere else
+     the window keeps its 3:2. */
+  html:not(.ios-webkit, [data-jelly-motion='still']) .xs-window {
+    aspect-ratio: auto;
+    block-size: calc(100vh - var(--ed-bar, 50px));
+  }
   html:not(.ios-webkit, [data-jelly-motion='still']) .xs[data-zoom] .xs-stage {
     display: block;
   }

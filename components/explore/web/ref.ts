@@ -5,12 +5,13 @@
  * canvases do (`components/flyover/canvas/ref.ts`); the server render and a browser without script keep the SVG web,
  * where the canvas is an empty, transparent box.
  *
- * The sections' canvas (`ExploreSections`) zooms only on a wide window with motion on and not on iOS (`ZOOM_MEDIA`), so
+ * The sections' canvas (`ExploreSections`) zooms only on a wide window with motion on and not on iOS (`./zoom`), so
  * a phone, iOS or a reader who asked for less motion never loads the stage for it: the sections keep their still
  * drawings. A window that later widens loads it then.
  */
 import type { ExploreIndexModel } from '@/lib/explore-index';
 import { orFallback } from '@/lib/errors/settle';
+import { ZOOM_MEDIA } from './zoom';
 
 type Mode = 'hero' | 'sections';
 type CanvasRef = (canvas: HTMLCanvasElement | null) => (() => void) | undefined;
@@ -30,9 +31,6 @@ function loadStage(): Promise<Stage | undefined> {
   });
   return stage;
 }
-
-/** Where the sections' camera may move: a wide window, motion on. iOS and Globe motion Still are checked beside it. */
-export const ZOOM_MEDIA = '(min-width: 1024px) and (prefers-reduced-motion: no-preference)';
 
 /** One callback per model and mode, so a re-render hands React the same ref and the canvas is not re-registered. */
 const refs = new WeakMap<ExploreIndexModel, Partial<Record<Mode, CanvasRef>>>();

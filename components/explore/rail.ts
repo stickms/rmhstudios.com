@@ -2,8 +2,8 @@
  * The rail beside Explore's sections (`ExploreSections`): the hero's numbered index again, sticky at the start of the
  * column from 1024px, with the current section's row marked. `trackSections` is the sections root's ref callback: one
  * IntersectionObserver whose box is a line across the middle of the window, so the section crossing the middle is the
- * current one, and `data-current` (with `aria-current` on its link) moves to that hub's row. The stylesheet draws the
- * marker and the hairline from it to the section. It reacts to scrolling only (no frame loop), and without script the
+ * current one, and `data-current` moves to that hub's row. The stylesheet draws the marker and the hairline from it to
+ * the section. The rail is the pointer's copy of the index (hidden from assistive tech), so nothing here is announced. It reacts to scrolling only (no frame loop), and without script the
  * rail is still the list of links to the sections, with no row marked.
  */
 export function trackSections(root: HTMLElement | null): (() => void) | undefined {
@@ -16,17 +16,9 @@ export function trackSections(root: HTMLElement | null): (() => void) | undefine
 
   const mark = (hub: string | undefined) => {
     if (hub === current) return;
-    const before = current && rows.get(current);
-    if (before) {
-      before.removeAttribute('data-current');
-      before.querySelector('a')?.removeAttribute('aria-current');
-    }
+    if (current) rows.get(current)?.removeAttribute('data-current');
     current = hub;
-    const row = hub && rows.get(hub);
-    if (row) {
-      row.setAttribute('data-current', '');
-      row.querySelector('a')?.setAttribute('aria-current', 'location');
-    }
+    if (hub) rows.get(hub)?.setAttribute('data-current', '');
   };
 
   const io = new IntersectionObserver(

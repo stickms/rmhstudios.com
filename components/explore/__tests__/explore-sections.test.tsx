@@ -74,15 +74,20 @@ describe('ExploreSections', () => {
     expect(html).toContain('<div class="xs-stage" aria-hidden="true"><canvas class="xs-canvas" data-xw-canvas="sections"></canvas></div>');
   });
 
-  it('frames each still on its hub at the sections’ zoom', () => {
+  it('frames each still on its hub at the sections’ zoom, the span across the window’s width', () => {
     const games = model.hubs[0]!;
     const span = 1000 / 3;
-    expect(html).toContain(`viewBox="${games.wide.x - span / 2} ${games.wide.y - span / 2} ${span} ${span}"`);
+    // Twice as tall as wide, sliced: on any window up to 1:2 the span fits the width, as the canvas's camera fits it.
+    expect(html).toContain(`viewBox="${games.wide.x - span / 2} ${games.wide.y - span} ${span} ${2 * span}"`);
     expect(html).toContain('preserveAspectRatio="xMidYMid slice"');
   });
 
   it('links the rail to the sections and every card to its thing, with no script', () => {
-    const rail = html.slice(html.indexOf('<nav class="xs-rail"'), html.indexOf('</nav>'));
+    const at = html.indexOf('<div class="xs-rail" aria-hidden="true">');
+    expect(at).toBeGreaterThan(-1);
+    const rail = html.slice(at, html.indexOf('</ol>', at));
+    // The pointer's copy of the index: out of the tab order (the hero's index is the keyboard's).
+    expect(rail.match(/tabindex="-1"/g)).toHaveLength(4);
     expect([...rail.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual([
       '#explore-games',
       '#explore-people',

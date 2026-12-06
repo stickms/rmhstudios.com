@@ -51,6 +51,7 @@ export function PersonRow({ user }: { user: Person }) {
 
 /** A community: its emoji tile, name, member count and description, as one link. */
 export function CommunityRow({ community: c }: { community: Community }) {
+  const { t } = useTranslation('feed');
   return (
     <Link to={`/c/${c.slug}` as string} className="flex items-center gap-3">
       {/* A community's picture is its emoji; a placeholder tile per Steel section 5 (bg-subtle, 1px rule, 8px). */}
@@ -66,7 +67,7 @@ export function CommunityRow({ community: c }: { community: Community }) {
           {c.name}
         </span>
         <span className="t-meta block truncate">
-          {c.memberCount} member{c.memberCount === 1 ? '' : 's'}
+          {t('member-count', { count: c.memberCount, defaultValue_one: '{{count}} member', defaultValue: '{{count}} members' })}
           {c.description ? (
             <>
               {' · '}
