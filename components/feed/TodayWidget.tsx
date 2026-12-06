@@ -27,6 +27,7 @@ const PUZZLE_LABEL: Record<string, string> = {
   chainlink: 'Chainlink',
   impostor: 'Impostor',
   globeset: 'GlobeSet',
+  nonogram: 'Nonogram',
 };
 
 function TaskRow({

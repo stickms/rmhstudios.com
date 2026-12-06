@@ -68,5 +68,12 @@ export function deskModeText(t: TFunction): Record<string, DeskModeText> {
         defaultValue: 'Spin the globe. Find the sets whose colours all pair up.',
       }),
     },
+    nonogram: {
+      title: t('mode-title-nonogram', { ns: 'c-daily-puzzles', defaultValue: 'Nonogram' }),
+      description: t('nonogram-desc', {
+        ns: 'c-daily-puzzles',
+        defaultValue: 'Fill the grid from the clues. One solution, no guessing.',
+      }),
+    },
   };
 }

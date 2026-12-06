@@ -15,6 +15,7 @@ const VALID_MODES = [
   'chainlink',
   'impostor',
   'globeset',
+  'nonogram',
 ];
 
 // Three ranking axes share this table: score-desc (most modes), moves-asc
@@ -24,11 +25,12 @@ function orderByForMode(gameMode: string) {
   if (gameMode === 'lights-out') {
     return [{ dnf: 'asc' as const }, { moves: 'asc' as const }, { createdAt: 'asc' as const }];
   }
-  if (gameMode === 'globeset') {
+  if (gameMode === 'globeset' || gameMode === 'nonogram') {
     // Postgres sorts NULL last on ASC, which is already right for a row with
     // no timeSeconds — but a DNF row (the auto-solver was used) still carries
     // whatever elapsed time it gave up at, which could be *fast*, so `dnf`
-    // must lead the sort or a giveaway could outrank a real finish.
+    // must lead the sort or a giveaway could outrank a real finish. (Nonogram: `dnf` is "Check was used",
+    // a solve that ranks after every clean one.)
     return [
       { dnf: 'asc' as const },
       { timeSeconds: 'asc' as const },

@@ -868,6 +868,7 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   '/daily/lights-out': 'duplicate',
   '/daily/outcast': 'duplicate',
   '/daily/globeset': 'duplicate',
+  '/daily/nonogram': 'duplicate',
   '/daily/spectrum': 'duplicate',
 };
 

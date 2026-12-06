@@ -36,8 +36,8 @@ interface Result {
 }
 
 /**
- * A result in words and numbers, by the mode's own axis: moves for Lights Out, time for GlobeSet, points for the
- * rest. A run that did not finish reads "DNF". Text only, so a row names the result without colour or icon.
+ * A result in words and numbers, by the mode's own axis: moves for Lights Out, time for GlobeSet and Nonogram, points
+ * for the rest. A run that did not finish reads "DNF". Text only, so a row names the result without colour or icon.
  */
 export function resultText(t: TFunction<'daily-following'>, gameMode: string, r: Result): string {
   if (gameMode === 'lights-out') {
@@ -47,6 +47,13 @@ export function resultText(t: TFunction<'daily-following'>, gameMode: string, r:
   if (gameMode === 'globeset') {
     if (r.dnf || r.timeSeconds == null) return t('result-dnf', { defaultValue: 'DNF' });
     return formatDuration(r.timeSeconds);
+  }
+  if (gameMode === 'nonogram') {
+    // `dnf` is "Check was used": still a solve, so the time stands and the row says how it was reached.
+    if (r.timeSeconds == null) return t('result-dnf', { defaultValue: 'DNF' });
+    return r.dnf
+      ? t('result-checked', { time: formatDuration(r.timeSeconds), defaultValue: '{{time}} checked' })
+      : formatDuration(r.timeSeconds);
   }
   return t('result-points', { count: r.score ?? 0, defaultValue_one: '{{count}} pt', defaultValue: '{{count}} pts' });
 }
@@ -96,7 +103,12 @@ export function FollowingBoardList({ gameMode, entries, loading, failed }: Follo
                   </span>
                 )}
               </span>
-              <span className={cn('font-mono font-semibold', e.dnf ? 'text-site-danger' : 'text-site-text')}>
+              <span
+                className={cn(
+                  'font-mono font-semibold',
+                  e.dnf && gameMode !== 'nonogram' ? 'text-site-danger' : 'text-site-text',
+                )}
+              >
                 {resultText(t, gameMode, e)}
               </span>
             </li>

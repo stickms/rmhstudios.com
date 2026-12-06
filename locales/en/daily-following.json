@@ -5,6 +5,7 @@
   "empty-only-you": "None of your friends have finished this puzzle yet.",
   "load-failed": "Could not load your friends' results. Try again in a moment.",
   "loading": "Loading your friends' results…",
+  "result-checked": "{{time}} checked",
   "result-dnf": "DNF",
   "result-moves_one": "{{count}} move",
   "result-moves_other": "{{count}} moves",

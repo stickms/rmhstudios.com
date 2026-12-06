@@ -10,7 +10,8 @@
  * Counting rules (the hub's, made explicit): a day counts toward the streak and a run
  * counts as a solve when it was finished. A lights-out run with `dnf` and a globeset
  * run that used the auto-solver (`dnf` on globeset) were not finished by the player,
- * so they count as played but not as solved.
+ * so they count as played but not as solved. A nonogram is the exception: the server
+ * stores only a verified grid, and its `dnf` means "Check was used", so every row is a solve.
  *
  * Client-safe: no server imports, so the guest page ships it too.
  */
@@ -34,7 +35,7 @@ export type StatMetric = 'score' | 'moves' | 'time';
 
 export function metricOf(mode: string): StatMetric {
   if (mode === 'lights-out') return 'moves';
-  if (mode === 'globeset') return 'time';
+  if (mode === 'globeset' || mode === 'nonogram') return 'time';
   return 'score';
 }
 
@@ -89,7 +90,8 @@ export interface DailyStats {
 }
 
 /** Whether the run was finished by the player. */
-export function isSolved(row: Pick<DailyStatRow, 'dnf'>): boolean {
+export function isSolved(row: Pick<DailyStatRow, 'dnf'> & { gameMode?: string }): boolean {
+  if (row.gameMode === 'nonogram') return true;
   return row.dnf !== true;
 }
 

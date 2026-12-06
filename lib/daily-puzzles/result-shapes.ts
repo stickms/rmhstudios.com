@@ -183,3 +183,21 @@ export function readGlobeSetResult(raw: unknown): GlobeSetResult {
     solverFrom: finite(r.solverFrom),
   };
 }
+
+/* ── Nonogram ──────────────────────────────────────────────────────────────── */
+
+export interface NonogramResult {
+  /** The filled grid, one string of `0` and `1` per row. */
+  rows: string[];
+  /** "Check" was used (the stored `dnf`): still a solve, ranked after the clean ones. */
+  checked: boolean;
+}
+
+export function hasNonogramResult(raw: unknown): boolean {
+  return isRec(raw) && Array.isArray(raw.rows) && raw.rows.length > 0;
+}
+
+export function readNonogramResult(raw: unknown): NonogramResult {
+  const r = isRec(raw) ? raw : {};
+  return { rows: strings(r.rows), checked: bool(r.checked) };
+}

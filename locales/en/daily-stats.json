@@ -39,6 +39,7 @@
   "mode-globeset": "GlobeSet",
   "mode-impostor": "Impostor",
   "mode-lights-out": "Lights Out",
+  "mode-nonogram": "Nonogram",
   "mode-outcast": "Outcast",
   "mode-spectrum": "Spectrum",
   "mode-streak_one": "{{mode}} streak: {{count}} day",

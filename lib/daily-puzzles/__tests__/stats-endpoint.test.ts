@@ -116,7 +116,7 @@ describe('GET /api/daily-puzzles/stats', () => {
     );
     const body = await res.json();
     expect(body.totalSolves).toBe(1);
-    expect(body.modes).toHaveLength(7);
+    expect(body.modes).toHaveLength(8);
     expect(body.days['2026-03-05']).toEqual(['alibi']);
   });
 

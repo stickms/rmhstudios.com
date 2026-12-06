@@ -12,7 +12,7 @@ import {
   submitDailyPuzzleScoreApi,
   type DailyPuzzleScoreBody,
 } from './daily-puzzles.contract';
-import { readGlobeSetResult, readLightsOutResult } from './result-shapes';
+import { readGlobeSetResult, readLightsOutResult, readNonogramResult } from './result-shapes';
 
 const STORAGE_KEY = 'rmh-daily-puzzles';
 
@@ -159,6 +159,10 @@ export function saveResultWithSync(
       // GlobeSet's `dnf` is "the auto-solver was used": the run is stored but is not a solve.
       if (gameMode === 'globeset') {
         body.dnf = readGlobeSetResult(result.resultJson).solverUsed;
+      }
+      // Nonogram's `dnf` is "Check was used": the run is a solve, ranked after the clean ones.
+      if (gameMode === 'nonogram') {
+        body.dnf = readNonogramResult(result.resultJson).checked;
       }
     }
 

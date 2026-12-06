@@ -108,6 +108,7 @@
 @source not "../components/daily-puzzles/FollowingBoard.tsx";
 @source not "../components/daily-puzzles/ImpostorGame.tsx";
 @source not "../components/daily-puzzles/ModeStreakNote.tsx";
+@source not "../components/daily-puzzles/NonogramGame.tsx";
 @source not "../components/daily-puzzles/OutcastGame.tsx";
 @source not "../components/daily-puzzles/PastPuzzlesSection.tsx";
 @source not "../components/daily-puzzles/PuzzleLoading.tsx";

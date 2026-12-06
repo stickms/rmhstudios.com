@@ -57,9 +57,9 @@ export const DESK_MODES: DeskMode[] = [
     descriptionDefault: 'Five facts. Two are lies. Find the fakes.',
     accent: '#d9c23a',
   },
-  // Appended last, not alphabetically — the desk's 1-6 keyboard shortcuts index
-  // into this array, and GlobeSet must not shift the games players already have
-  // muscle memory for.
+  // Appended last, not alphabetically — the desk's 1-8 keyboard shortcuts index
+  // into this array, and a new mode must not shift the games players already have
+  // muscle memory for (GlobeSet is 7, Nonogram 8).
   {
     id: 'globeset',
     title: 'GlobeSet',
@@ -67,6 +67,14 @@ export const DESK_MODES: DeskMode[] = [
     descriptionKey: 'globeset-desc',
     descriptionDefault: 'Spin the globe. Find the sets whose colours all pair up.',
     accent: '#a855f7',
+  },
+  {
+    id: 'nonogram',
+    title: 'Nonogram',
+    emoji: '🔳',
+    descriptionKey: 'nonogram-desc',
+    descriptionDefault: 'Fill the grid from the clues. One solution, no guessing.',
+    accent: '#2f9e8f',
   },
 ];
 

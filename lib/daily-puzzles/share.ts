@@ -170,3 +170,22 @@ export function generateImpostorShare(
     'https://rmhstudios.com/daily/impostor',
   ].join('\n');
 }
+
+/**
+ * The nonogram's share text: the size and the time, never the picture (the grid is the answer, and every
+ * member of the day has the same one). A run that used Check says so.
+ */
+export function generateNonogramShare(
+  puzzleNumber: number,
+  size: number,
+  timeSeconds: number,
+  checked: boolean,
+): string {
+  return [
+    `🔳 RMH Nonogram #${puzzleNumber} — ${size}×${size}`,
+    '',
+    `⏱️ ${formatTime(timeSeconds)}${checked ? ' (checked)' : ''}`,
+    '',
+    'https://rmhstudios.com/daily/nonogram',
+  ].join('\n');
+}

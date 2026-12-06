@@ -4,8 +4,17 @@
  */
 import { z } from 'zod';
 
-/** The seven daily modes, in the order the hub lists them. */
-export const DAILY_MODES = ['lights-out', 'alibi', 'spectrum', 'outcast', 'chainlink', 'impostor', 'globeset'] as const;
+/** The eight daily modes, in the order the hub lists them. */
+export const DAILY_MODES = [
+  'lights-out',
+  'alibi',
+  'spectrum',
+  'outcast',
+  'chainlink',
+  'impostor',
+  'globeset',
+  'nonogram',
+] as const;
 export type DailyMode = (typeof DAILY_MODES)[number];
 
 /** Most rows the friends board returns. */
@@ -47,13 +56,13 @@ function ascNullLast(a: number | null, b: number | null): number {
 }
 
 /**
- * The mode's own ranking axis, as a comparator: moves ascending for Lights Out, time ascending for GlobeSet (a
- * did-not-finish run is last in both, whatever its moves or time), points descending for the rest; the earlier run
+ * The mode's own ranking axis, as a comparator: moves ascending for Lights Out, time ascending for GlobeSet and Nonogram (a
+ * did-not-finish run, or for Nonogram a run that used Check, is last in each, whatever its moves or time), points descending for the rest; the earlier run
  * wins a tie. The board's `orderBy` in `following.server.ts` says the same thing to the database.
  */
 export function compareForMode(gameMode: string, a: RankableRow, b: RankableRow): number {
   const byTime = a.createdAt.getTime() - b.createdAt.getTime();
-  if (gameMode === 'lights-out' || gameMode === 'globeset') {
+  if (gameMode === 'lights-out' || gameMode === 'globeset' || gameMode === 'nonogram') {
     const dnf = Number(!!a.dnf) - Number(!!b.dnf);
     if (dnf !== 0) return dnf;
     const axis = gameMode === 'lights-out' ? ascNullLast(a.moves, b.moves) : ascNullLast(a.timeSeconds, b.timeSeconds);
