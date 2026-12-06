@@ -130,7 +130,8 @@ export default function IdleMjifyMount() {
       window.addEventListener(type, onActivity, LISTEN);
     }
     window.addEventListener('resize', interrupt);
-    // Losing focus is neither: the takeover also runs in a window the visitor has clicked away from.
+    // Losing focus neither interrupts nor counts as input: the takeover also runs in a window the visitor has
+    // clicked away from.
     window.addEventListener('pagehide', interrupt);
     document.addEventListener('visibilitychange', onVisibility);
     window.visualViewport?.addEventListener('resize', interrupt);

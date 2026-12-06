@@ -20,8 +20,10 @@ import {
   alphaOf,
   applyCover,
   coverHidesLayer,
+  fontFamilyNames,
   hitPoint,
   isCover,
+  keepsScale,
   keepsWhole,
   marginPins,
   paintOrder,
@@ -185,6 +187,15 @@ const untransformed = (s: CSSStyleDeclaration) =>
   (!s.rotate || s.rotate === 'none') &&
   (!s.scale || s.scale === 'none');
 
+/** `keepsScale` for a computed style. */
+const drawnAtLaidOutSize = (s: CSSStyleDeclaration) =>
+  keepsScale({
+    transform: s.transform,
+    rotate: s.rotate ?? '',
+    scale: s.scale ?? '',
+    zoom: s.getPropertyValue('zoom'),
+  });
+
 /** Whether the block children of this element are laid out as plain block flow, top to bottom. */
 const isFlowContainer = (el: Element, s: CSSStyleDeclaration) =>
   FLOW_CONTAINERS.has(s.display) &&
@@ -212,6 +223,18 @@ function flowChild(s: CSSStyleDeclaration, rect: DOMRect): FlowChild {
   return { ...base, kind: 'block', still: inPlace && untransformed(s) && s.clear === 'none' };
 }
 
+/** Whether the element generates a `::before` box that takes space in its flow. */
+function hasFlowBefore(el: Element): boolean {
+  const s = getComputedStyle(el, '::before');
+  return (
+    s.content !== 'none' &&
+    s.content !== 'normal' &&
+    s.display !== 'none' &&
+    s.position !== 'absolute' &&
+    s.position !== 'fixed'
+  );
+}
+
 /**
  * Step 4: what to clone in one group, and whether the page is within budget. `count.n` is shared by every group.
  * `base` also leaves out fixed layers and hides sticky ones. Boxes that take part in baseline alignment are cloned
@@ -231,14 +254,17 @@ function walkGroup(
   if (++count.n > CAPTURE_MAX_NODES) return null;
 
   // `whole`: inside a box that takes part in baseline alignment, where nothing may be emptied.
-  const visit = (parent: Element, parentStyle: CSSStyleDeclaration, whole: boolean): boolean => {
-    const flow: FlowChild[] | null = isFlowContainer(parent, parentStyle) ? [] : null;
+  // `warped`: inside a box that scales, rotates or zooms its content, where a gap on screen is not a gap in CSS pixels.
+  const visit = (parent: Element, parentStyle: CSSStyleDeclaration, whole: boolean, warped: boolean): boolean => {
+    const flow: FlowChild[] | null = !warped && isFlowContainer(parent, parentStyle) ? [] : null;
     const flowEls: (Element | null)[] = [];
     const note = (child: FlowChild, el: Element | null) => {
       if (!flow) return;
       flow.push(child);
       flowEls.push(el);
     };
+    // A generated box before the first child is a line the walk cannot see.
+    if (flow && hasFlowBefore(parent)) note(LINE, null);
     for (const node of parent.childNodes) {
       if (node.nodeType === 3) {
         if (flow && /\S/.test((node as Text).data)) note(LINE, null);
@@ -287,7 +313,7 @@ function walkGroup(
       }
       if (el.tagName === 'IFRAME' && intersects(rect, square) && isVisible(el)) return false;
       if (++count.n > CAPTURE_MAX_NODES) return false;
-      if (!visit(el, style, keep)) return false;
+      if (!visit(el, style, keep, warped || !drawnAtLaidOutSize(style))) return false;
     }
     if (flow && flow.length) {
       const box = parent.getBoundingClientRect();
@@ -299,7 +325,10 @@ function walkGroup(
     }
     return true;
   };
-  return visit(root, getComputedStyle(root), false) ? walk : null;
+  let warped = false;
+  for (let a: Element | null = root; a && !warped; a = a.parentElement)
+    warped = !drawnAtLaidOutSize(getComputedStyle(a));
+  return visit(root, getComputedStyle(root), false, warped) ? walk : null;
 }
 
 function yieldToEventLoop(): Promise<void> {
@@ -441,6 +470,8 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     let nodes = 0;
     // The clone in progress; its hidden iframe is the one `waitForStyleSandbox` waits for.
     let cloning: Awaited<ReturnType<typeof createContext>> | null = null;
+    // The font-family value last added to the clone in progress; most boxes repeat their parent's.
+    let lastFamily = '';
     // Step 6 reads the marks and the margin pins off each clone; step 8 drops the <picture> sources.
     const onCloneEachNode = async (node: Node) => {
       if (signal.aborted) throw new Error('aborted');
@@ -455,6 +486,15 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         const style = (el as HTMLElement).style;
         if (mark === 'hide') style.setProperty('opacity', '0', 'important');
         else style.setProperty('background', 'transparent', 'important');
+      }
+      // The library embeds a web font only where text uses it, but a font with no text in the square still sets the
+      // height of the lines its boxes lay out (an icon button on a line of its own), so each kept box names its fonts.
+      const family = el.childNodes.length > 0 ? (el as HTMLElement).style?.fontFamily : '';
+      if (family && family !== lastFamily && cloning) {
+        lastFamily = family;
+        for (const name of fontFamilyNames(family)) {
+          if (!cloning.fontFamilies.has(name)) cloning.fontFamilies.set(name, new Set());
+        }
       }
       const pin = el.getAttribute(PIN);
       if (pin !== null) {
@@ -503,6 +543,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         }),
       );
       cloning = context;
+      lastFamily = '';
       try {
         for (const el of underOthers) {
           if (el === group) continue;

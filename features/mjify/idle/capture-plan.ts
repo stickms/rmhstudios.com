@@ -215,3 +215,22 @@ export function keepsWhole(
   if (el.alignSelf.includes('baseline')) return true;
   return (el.alignSelf === 'auto' || el.alignSelf === 'normal') && parent.alignItems.includes('baseline');
 }
+
+/** The family names in a `font-family` value, written the way the capture library keys the fonts it embeds. */
+export function fontFamilyNames(value: string): string[] {
+  return value
+    .split(',')
+    .map((name) => name.trim().replace(/"|'/g, '').toLowerCase())
+    .filter(Boolean);
+}
+
+/**
+ * Whether a box draws its content at the size it is laid out: no transform other than a move, no rotation, scale
+ * or zoom. Inside any other box a distance measured on screen is not a distance in CSS pixels.
+ */
+export function keepsScale(s: { transform: string; rotate: string; scale: string; zoom: string }): boolean {
+  const moved =
+    s.transform === 'none' || s.transform === '' || /^matrix\(1, 0, 0, 1, [^,]+, [^,]+\)$/.test(s.transform);
+  const plain = (v: string) => v === '' || v === 'none';
+  return moved && plain(s.rotate) && plain(s.scale) && (s.zoom === '' || s.zoom === '1' || s.zoom === 'normal');
+}

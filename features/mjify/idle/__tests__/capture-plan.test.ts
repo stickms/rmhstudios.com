@@ -4,8 +4,10 @@ import {
   applyCover,
   collapsedMargin,
   coverHidesLayer,
+  fontFamilyNames,
   hitPoint,
   isCover,
+  keepsScale,
   keepsWhole,
   marginPins,
   paintOrder,
@@ -214,11 +216,17 @@ describe('marginPins', () => {
     expect(marginPins(0, [block(0, 93), other('stop'), block(105, 500)])).toEqual([]));
 
   it('counts a bottom margin already pinned to zero as zero afterwards', () =>
-    expect(marginPins(0, [block(0, 50, 0, 20), block(80, 80), block(90, 120)])).toEqual([
+    expect(marginPins(0, [block(0, 50, 0, 20), block(60, 60), block(70, 100)])).toEqual([
       { index: 0, marginBottom: 0 },
-      { index: 1, marginTop: 30 },
-      { index: 2, marginTop: 40 },
+      { index: 1, marginTop: 10 },
+      { index: 2, marginTop: 20 },
     ]));
+
+  it('leaves alone a gap within the tolerance of the collapsed margin', () =>
+    expect(marginPins(0, [block(0, 50, 0, 12), block(62.04, 100)])).toEqual([]));
+
+  it('pins a gap just past the tolerance of the collapsed margin', () =>
+    expect(marginPins(0, [block(0, 50, 0, 12), block(62.06, 100)]).map((p) => p.index)).toEqual([0, 1]));
 });
 
 describe('keepsWhole', () => {
@@ -244,4 +252,34 @@ describe('keepsWhole', () => {
     expect(keepsWhole({ ...div, alignSelf: 'center' }, { display: 'flex', alignItems: 'baseline' })).toBe(false));
   it('ignores align-self outside flex and grid', () =>
     expect(keepsWhole({ ...div, alignSelf: 'baseline' }, B)).toBe(false));
+});
+
+describe('fontFamilyNames', () => {
+  it('splits a font stack into unquoted lower-case names', () =>
+    expect(fontFamilyNames(`'DM Sans', "DM Sans Fallback", system-ui, sans-serif`)).toEqual([
+      'dm sans',
+      'dm sans fallback',
+      'system-ui',
+      'sans-serif',
+    ]));
+  it('drops empty entries', () => expect(fontFamilyNames(' , Menlo,')).toEqual(['menlo']));
+  it('has no names for an empty value', () => expect(fontFamilyNames('')).toEqual([]));
+});
+
+describe('keepsScale', () => {
+  const plain = { transform: 'none', rotate: 'none', scale: 'none', zoom: '1' };
+  it('keeps the scale of a plain box', () => expect(keepsScale(plain)).toBe(true));
+  it('keeps the scale where the browser has none of the properties', () =>
+    expect(keepsScale({ transform: '', rotate: '', scale: '', zoom: '' })).toBe(true));
+  it('keeps the scale under a move', () =>
+    expect(keepsScale({ ...plain, transform: 'matrix(1, 0, 0, 1, 12, -40.5)' })).toBe(true));
+  it('does not keep the scale under a scaling matrix', () =>
+    expect(keepsScale({ ...plain, transform: 'matrix(0.5, 0, 0, 0.5, 0, 0)' })).toBe(false));
+  it('does not keep the scale under a 3d matrix', () =>
+    expect(keepsScale({ ...plain, transform: 'matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)' })).toBe(
+      false,
+    ));
+  it('does not keep the scale under scale', () => expect(keepsScale({ ...plain, scale: '0.5' })).toBe(false));
+  it('does not keep the scale under rotate', () => expect(keepsScale({ ...plain, rotate: '10deg' })).toBe(false));
+  it('does not keep the scale under zoom', () => expect(keepsScale({ ...plain, zoom: '1.5' })).toBe(false));
 });
