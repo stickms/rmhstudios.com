@@ -151,8 +151,8 @@ Conventions fixed here:
 | FR-3 | `reverse` checkbox: flips direction and restarts | Same (a Switch) |
 | FR-4 | `save gif` / `save reverse gif`: 400x400, 8 fps, sim advanced 7 steps per frame, 20 warm-up steps, 140 frames, 10 MB cap, global 256-color NeuQuant palette (sample factor 1) built from the seed colors, frame delay 8 cs, loops forever; file `obamify_<name>.gif` / `unobamify_<name>.gif`; modal with cancel | Same numbers; `mjify_<name>.gif` / `unmjify_<name>.gif`; recording stops at 140 frames or when the next frame would pass 10 MB; progress bar; cancel |
 | FR-5 | Preset dropdown; presets persist; a preset can be deleted while more than five remain | Dropdown lists built-ins then the visitor's own; own presets persist in IndexedDB and can be deleted; built-ins cannot (deviation: simpler and cannot leave the app empty) |
-| FR-6 | `obamify new image` (glows until first use): pick png/jpg/jpeg/webp; larger than 512 px is scaled down | `MJify an image`: file picker (same types), also drop a file on the stage; accent until first use (`hasMjifiedOnce`, `lib/core/persist`) |
-| FR-7 | Settings window: name (default from file name, max 20 chars); source preview with zoom 1 to 5, x and y offset, `change source image`; target preview with the same three sliders, `change target image` (custom target, uniform weights); overlap preview (wide layouts); advanced: resolution 64 to 256, proximity importance 0 to 50, algorithm fast / optimal; `start!`, `cancel` | Same controls in a site Dialog. Defaults: 128, 13, fast. Overlap preview uses obamify's blend (blurred mean + 0.5 x both high-pass layers, sigma 1.5, 64 px) |
+| FR-6 | `obamify new image` (glows until first use): pick png/jpg/jpeg/webp; larger than 512 px is scaled down | `MJify an image`: opens the file picker when no image has been chosen on this page yet, the settings dialog afterwards; also drop a file on the stage. Accent until first use (`hasMjifiedOnce`, `lib/core/persist`): until then this is the page's one primary button and Play is a default button; afterwards Play is the primary |
+| FR-7 | Settings window: name (default from file name, max 20 chars); source preview with zoom 1 to 5, x and y offset, `change source image`; target preview with the same three sliders, `change target image` (custom target, uniform weights); overlap preview (wide layouts); advanced: resolution 64 to 256, proximity importance 0 to 50, algorithm fast / optimal; `start!`, `cancel` | Same controls in a site Dialog. Defaults: 128, 13, fast. Overlap preview uses obamify's blend (blurred mean + 0.5 x both high-pass layers, sigma 1.5, 64 px). A new source image resets its crop and replaces the name only while the visitor has not typed one. With a custom target the Target pane also offers `Use Marlon Jack`, which returns to the default target and weights |
 | FR-8 | Re-opening after a run restores the last configuration with name suffixed ` v2`, ` v3` | Same |
 | FR-9 | Proximity is divided by `resolution / 128` before solving | Same (truncating) |
 | FR-10 | Progress panel: `preparing...` until first progress, then `processing...`, percent bar, the image-so-far on the stage, cancel | Same |
@@ -431,7 +431,7 @@ cross-fade covers small misses.
 | NFR-9 | Input to page-restored: at most 700 ms (RETURN 500 + fade 150 + slack) | e2e |
 | NFR-10 | Every frame loop ends: the sim-runner stops when the rest metric is under threshold or after 45 s, and is cancelled on unmount | unit test of the runner's stop conditions; `raf-loop-allowlist` entry |
 | NFR-11 | All memory is released after the takeover: canvas removed, context lost, textures and buffers deleted; the worker and module stay warm | e2e counts canvases and live contexts |
-| NFR-12 | Accessibility: `/mjify` is keyboard-operable, labelled, Day and Night, 390 and 1280, Arabic (RTL); the stage has a text alternative; the takeover is `aria-hidden` and respects NFR in FR-I8 | manual pass per the UI definition of done + design review |
+| NFR-12 | Accessibility: `/mjify` is keyboard-operable, labelled, Day and Night, 390 and 1280, Arabic (RTL); the stage has a text alternative; focus follows the controls (Start moves it to Cancel, a finished or cancelled solve to `MJify an image` when it would otherwise be lost, Draw to the selected swatch, Back to Draw); the takeover is `aria-hidden` and respects NFR in FR-I8 | manual pass per the UI definition of done + design review |
 | NFR-13 | Security: no new network destinations, no `eval`, CSP unchanged (`wasm-unsafe-eval`, `worker-src 'self'`, `img-src data: blob:` already allow everything used); small assets that Vite would inline as `data:` URLs are loaded through `Image`, never `fetch` (`connect-src` has no `data:`) | CSP tests unchanged and green; e2e asserts no CSP violation |
 | NFR-14 | Privacy: source images, captures and presets never leave the device | no network code in the feature; review |
 
@@ -563,7 +563,10 @@ supplied picture is (obamify ships 256 px, so a 192 or 256 grid upsamples the fa
 are read as stored (usually black), as obamify does; images are resampled with our own Lanczos-3 so built-in and
 visitor presets are computed the same way; leaving drawing mode returns to the previous preset (obamify: the first);
 the GIF dialog has a progress bar (obamify: text only); the name field takes 32 characters (the default name is cut
-at 20, as in obamify); the takeover is skipped in landscape on iOS Safari.
+at 20, as in obamify); the takeover is skipped in landscape on iOS Safari; the takeover runs over the home page's 3D
+view through a redraw hook in `lib/render/canvas-redraw.ts`; the first-use accent is the page's primary button
+changing places (no glow); `Use Marlon Jack` in the dialog (obamify has no way back from a custom target); a typed
+name survives a change of source image; the focus rules in NFR-12.
 
 ## 15. Site rules this feature amends
 
