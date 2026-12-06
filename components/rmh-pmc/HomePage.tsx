@@ -139,7 +139,7 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
                 'Three operations across three nights. The city is quiet now. We would like that noted, and so would the curfew.',
             })}
           </p>
-          <Cta to="/rmh-pmc/newsroom" variant="line">
+          <Cta to="/rmh-pmc/operations" variant="line">
             {t('home-ops-cta', { defaultValue: 'Read the operations' })}
           </Cta>
         </Rise>

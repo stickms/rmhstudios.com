@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const direct = vi.hoisted(() => ({ on: false, cleanup: undefined as undefined | (() => void) }));
 const revert = vi.hoisted(() => vi.fn());
 const context = vi.hoisted(() => vi.fn());
+const route = vi.hoisted(() => ({ pathname: '/rmh-pmc' }));
 
 vi.mock('react', async (orig) => {
   const actual = await orig<typeof import('react')>();
@@ -33,7 +34,7 @@ vi.mock('@tanstack/react-router', () => ({
       { href: to.replace(/\$(\w+)/g, (_, k: string) => params?.[k] ?? ''), className, 'aria-current': (rest as Record<string, string>)['aria-current'] },
       children as never,
     ),
-  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/rmh-pmc' } }),
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: route.pathname } }),
   Outlet: () => null,
 }));
 vi.mock('../motion/gsap', () => ({
@@ -49,6 +50,7 @@ const { Footer, Nav } = await import('../shared');
 const { BackgroundVideo } = await import('../motion/BackgroundVideo');
 
 afterEach(() => {
+  route.pathname = '/rmh-pmc';
   vi.unstubAllGlobals();
   direct.on = false;
   revert.mockReset();
@@ -123,7 +125,8 @@ describe('Footer', () => {
     expect(html).toContain('Peace through lethality.');
     expect(html).toContain('RMH PMC is a work of fiction.');
     expect(html).toContain('/rmh-pmc/capabilities/special-operations');
-    expect(html).not.toContain('/rmh-pmc/operations');
+    expect(html).toContain('href="/rmh-pmc/operations"');
+    expect(html).not.toContain('href="/rmh-pmc/newsroom"');
   });
 });
 
@@ -133,6 +136,11 @@ describe('Nav', () => {
     expect(html).toContain('class="nav-back"');
     expect(html).toContain('href="/"');
     expect(html).toContain('RMH Studios');
+  });
+  it('marks Operations current on an article, which keeps its newsroom address', () => {
+    route.pathname = '/rmh-pmc/newsroom/some-statement';
+    const html = renderToString(createElement(Nav));
+    expect(html).toMatch(/href="\/rmh-pmc\/operations"[^>]*aria-current="page"/);
   });
 });
 

@@ -812,7 +812,7 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   '/search': 'redirect', // → /explore (the two pages were merged)
   '/rmh-pmc/intelligence': 'redirect', // → /rmh-pmc/capabilities/intelligence
   '/rmh-pmc/operators': 'redirect', // → /rmh-pmc/careers (the 2026-12 redesign)
-  '/rmh-pmc/operations': 'redirect', // → /rmh-pmc/newsroom (merged)
+  '/rmh-pmc/newsroom': 'redirect', // → /rmh-pmc/operations (the page was renamed)
   // Admin-gated: signed-in non-admins are redirected to /rmhladder.
   '/rmhladder/companies': 'admin',
 

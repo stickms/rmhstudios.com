@@ -29,7 +29,7 @@ export function ArticlePage({ post }: { post: PmcPost }) {
         </div>
       </article>
       <div className="wrap article-foot">
-        <Cta to="/rmh-pmc/newsroom" hash="statements" variant="line">
+        <Cta to="/rmh-pmc/operations" hash="statements" variant="line">
           {t('article-back-operations', { defaultValue: 'Back to operations' })}
         </Cta>
       </div>
