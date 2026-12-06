@@ -909,6 +909,19 @@ export async function anonymizeAccount(userId: string): Promise<void> {
     // s15-20 s14-gaps
     ...(await import('@/lib/account/erasure-plain.server')).securityReportEmailErasureOps(accountEmail),
 
+    // Sprint 17 erasures (docs/autonomous/sprint-17/plan.md §Anchors): each feature adds its operations under its own line.
+    // s17-02 party-journal
+
+    // s17-05 tournament-series
+
+    // s17-06 horn-tables
+
+    // s17-10 game-nights
+
+    // s17-17 desk-streaks
+
+    // s17-20 study-circles
+
     // med-schools-phase-4 tracker, lists, preferences (the shared anonymous events go in a pre-step, plan Task 6)
     ...medschoolsErasureOps(userId),
 

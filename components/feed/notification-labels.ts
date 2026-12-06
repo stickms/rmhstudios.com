@@ -214,6 +214,21 @@ export function systemLabels(t: TFunction): Record<string, string> {
 
     // s15-16 removal-appeals
 
+    // Sprint 17 system labels (docs/autonomous/sprint-17/plan.md §Anchors)
+    // s17-02 party-journal
+
+    // s17-05 tournament-series
+
+    // s17-10 game-nights
+
+    // s17-14 party-sessions
+
+    // s17-17 desk-streaks
+
+    // s17-19 week-ahead
+
+    // s17-20 study-circles
+
     default: t('system-label-default', { ns: 'feed', defaultValue: 'RMH Studios' }),
   };
 }

@@ -21,3 +21,4 @@ sprint directory holds its index, its plan, one specification per feature and a 
 | 14     | Doors nobody built, in the games, apps and safety tools members already use                     | [sprint-14/README.md](sprint-14/README.md), [summary](sprint-14/summary.md) |
 | 15     | Shelves members fill, games that keep their word, and the doors back from a removal             | [sprint-15/README.md](sprint-15/README.md), [summary](sprint-15/summary.md) |
 | 16     | Flyover: the feed and every long page as a 3D drawing you fly over, on by default               | [sprint-16/README.md](sprint-16/README.md), [summary](sprint-16/summary.md) |
+| 17     | Every week, together: game nights, sessions, series and standings that repeat                   | [sprint-17/README.md](sprint-17/README.md)                                  |

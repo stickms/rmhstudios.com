@@ -110,6 +110,11 @@ export const REPORT_ENTITY_TYPES = [
   // A profile's guestbook entry (`GuestbookEntry` id) and a comment under an announcement (`BlogComment` id): member text.
   'guestbook-entry',
   'blog-comment',
+
+  // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-02 party-journal
+
+  // s17-16 event-reports
 ] as const;
 export type ReportEntityType = (typeof REPORT_ENTITY_TYPES)[number];
 
@@ -159,6 +164,11 @@ export const MEMBER_ITEM_REPORT_TYPES: ReadonlySet<string> = new Set([
   // A profile guestbook entry and a comment under an announcement; readable by the reporter, by someone else, not hidden or deleted.
   'guestbook-entry',
   'blog-comment',
+
+  // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-02 party-journal
+
+  // s17-16 event-reports
 ]);
 
 /**
@@ -236,6 +246,11 @@ export const REMOVABLE_REPORT_ENTITY_TYPES: readonly ReportEntityType[] = [
   // s15-06 member-text-reports
   'guestbook-entry',
   'blog-comment',
+
+  // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-02 party-journal
+
+  // s17-16 event-reports
 ];
 
 /**

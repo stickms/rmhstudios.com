@@ -68,6 +68,11 @@ export function reportKindLabel(t: TFunction, kind: unknown): string {
     // s15-06 member-text-reports
     'guestbook-entry': t('kind-guestbook-entry', { ns: 'my-reports', defaultValue: 'Guestbook entry' }),
     'blog-comment': t('kind-blog-comment', { ns: 'my-reports', defaultValue: 'Announcement comment' }),
+
+    // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+    // s17-02 party-journal
+
+    // s17-16 event-reports
   };
   return Object.prototype.hasOwnProperty.call(labels, k) ? (labels[k] ?? k) : k;
 }

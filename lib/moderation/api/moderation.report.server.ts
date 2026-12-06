@@ -187,6 +187,11 @@ async function resolveTargetUser(entityType: string, entityId: string): Promise<
           await import('@/lib/moderation/member-text-reports.server')
         ).memberTextAuthor(entityType, entityId);
 
+      // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+      // s17-02 party-journal
+
+      // s17-16 event-reports
+
       case 'music-score':
       case 'music-share':
       case 'music-song':
@@ -431,6 +436,11 @@ export const route = apiRoute('/api/moderation/report', {
         ).memberTextReadableBy(entityType, entityId, session.user.id);
         if (!readable) return Response.json(refusalBody('NOT_FOUND'), { status: 404 });
       }
+
+      // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+      // s17-02 party-journal
+
+      // s17-16 event-reports
 
       // One open report per (reporter, entity) — silently succeed if it exists.
       const existing = await prisma.contentReport.findFirst({

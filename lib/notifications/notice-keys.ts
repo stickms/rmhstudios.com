@@ -315,6 +315,21 @@ export const NOTICE_TEMPLATES = {
   // rmhmusic song reports
   'music-song-hidden': 'Your song "{{title}}" is hidden while a moderator reviews reports about it.',
   'music-song-restored': 'Your song "{{title}}" is visible again after a moderator reviewed the reports.',
+
+  // Sprint 17 notices (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-02 party-journal
+
+  // s17-05 tournament-series
+
+  // s17-10 game-nights
+
+  // s17-14 party-sessions
+
+  // s17-17 desk-streaks
+
+  // s17-19 week-ahead
+
+  // s17-20 study-circles
 } as const;
 
 export type NoticeKey = keyof typeof NOTICE_TEMPLATES;
@@ -634,6 +649,21 @@ export interface NoticeParamTypes {
   // rmhmusic song reports
   'music-song-hidden': { title: string | number };
   'music-song-restored': { title: string | number };
+
+  // Sprint 17 notices (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-02 party-journal
+
+  // s17-05 tournament-series
+
+  // s17-10 game-nights
+
+  // s17-14 party-sessions
+
+  // s17-17 desk-streaks
+
+  // s17-19 week-ahead
+
+  // s17-20 study-circles
 }
 
 export type NoticeParamValue = string | number;

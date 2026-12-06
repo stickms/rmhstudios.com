@@ -1070,6 +1070,15 @@ function sentence(t: Translate, code: ErrorCode, p: Record<string, string | numb
         defaultValue: 'You have already asked for a second look at this',
         ...p,
       });
+
+    // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+    // s17-02 party-journal
+
+    // s17-05 tournament-series
+
+    // s17-10 game-nights
+
+    // s17-20 study-circles
   }
 }
 

@@ -48,6 +48,7 @@ import { exportSprint12 } from '@/lib/account/export-sprint-12.server';
 import { exportSprint13 } from '@/lib/account/export-sprint-13.server';
 import { exportSprint14 } from '@/lib/account/export-sprint-14.server';
 import { exportSprint15 } from '@/lib/account/export-sprint-15.server';
+import { exportSprint17 } from '@/lib/account/export-sprint-17.server';
 
 // Bound each collection so a power user's export can't blow up memory.
 const CAP = 10_000;
@@ -112,6 +113,7 @@ export const route = apiRoute('/api/account/export', {
         sprint13,
         sprint14,
         sprint15,
+        sprint17,
       ] = await Promise.all([
         prisma.user.findUnique({
           where: { id: userId },
@@ -397,6 +399,8 @@ export const route = apiRoute('/api/account/export', {
         exportSprint14(userId),
         // The sprint 15 sections, each added under its own anchor (s15).
         exportSprint15(userId),
+        // The sprint 17 sections, each added under its own anchor (s17).
+        exportSprint17(userId),
       ]);
 
       const [
@@ -533,6 +537,7 @@ export const route = apiRoute('/api/account/export', {
         sprint13,
         sprint14,
         sprint15,
+        sprint17,
         rmhLadder: {
           preferences: ladderPrefs,
           // Salary expectations, work authorization and EEO answers — the

@@ -141,6 +141,15 @@ export const BOARD_PRIVACY_READ_PATHS = [
 
   // RMexcHange: the season board ranked by rmx-server, named here
   'lib/exchange/leaderboard.server.ts',
+
+  // Sprint 17
+  // s17-03 chart-boards
+
+  // s17-07 desk-week
+
+  // s17-17 desk-streaks
+
+  // s17-18 arcade-friends
 ] as const;
 
 /**

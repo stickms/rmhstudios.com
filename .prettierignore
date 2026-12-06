@@ -3778,3 +3778,7 @@ docs/announcements/
 # Sprint 16 planning docs are wrapped at 80 columns, not one word per line, so their
 # line count reports the writing rather than the wrap (docs/autonomous/sprint-16/plan.md §Reporting).
 /docs/autonomous/sprint-16/
+
+# Sprint 17 planning docs are wrapped at 80 columns, not one word per line, so their
+# line count reports the writing rather than the wrap (docs/autonomous/sprint-17/plan.md §Reporting).
+/docs/autonomous/sprint-17/

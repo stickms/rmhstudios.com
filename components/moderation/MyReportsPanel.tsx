@@ -152,6 +152,11 @@ export function MyReportsPanel() {
     // s15-06 member-text-reports
     'guestbook-entry': t('kind-guestbook-entry', { defaultValue: 'Guestbook entry' }),
     'blog-comment': t('kind-blog-comment', { defaultValue: 'Announcement comment' }),
+
+    // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+    // s17-02 party-journal
+
+    // s17-16 event-reports
   };
   const GONE: Partial<Record<ReportEntityType, string>> = {
     rmhark: t('gone-rmhark', { defaultValue: 'A post that is no longer available' }),
@@ -214,6 +219,11 @@ export function MyReportsPanel() {
     // s15-06 member-text-reports
     'guestbook-entry': t('gone-guestbook-entry', { defaultValue: 'A guestbook entry that is no longer available' }),
     'blog-comment': t('gone-blog-comment', { defaultValue: 'An announcement comment that is no longer available' }),
+
+    // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+    // s17-02 party-journal
+
+    // s17-16 event-reports
   };
 
   const whatOf = (r: MyReport): string =>

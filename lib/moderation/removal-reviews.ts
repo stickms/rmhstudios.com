@@ -24,6 +24,11 @@ export const REVERSIBLE_REMOVAL_TYPES = [
   'tf2-hud',
   'tf2-loadout',
   'versecraft-seed',
+
+  // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-02 party-journal
+
+  // s17-16 event-reports
 ] as const;
 
 export type ReversibleRemovalType = (typeof REVERSIBLE_REMOVAL_TYPES)[number];

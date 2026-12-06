@@ -380,6 +380,11 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
     }
   }
 
+  // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-02 party-journal
+
+  // s17-16 event-reports
+
   return out;
 }
 
@@ -438,6 +443,11 @@ const LOOKED_UP: ReadonlySet<string> = new Set([
   // s15-06 member-text-reports
   'guestbook-entry',
   'blog-comment',
+
+  // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-02 party-journal
+
+  // s17-16 event-reports
 ]);
 
 export async function listMyReports(

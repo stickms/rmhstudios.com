@@ -64,6 +64,11 @@ export async function restoreRemovedItem(db: Db, type: ReversibleRemovalType, id
       const done = await db.versecraftSeedListing.updateMany({ where: stamped, data: cleared });
       return done.count === 1;
     }
+
+    // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+    // s17-02 party-journal
+
+    // s17-16 event-reports
   }
 }
 

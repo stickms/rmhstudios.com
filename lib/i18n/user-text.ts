@@ -313,6 +313,41 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   { file: 'components/rmhcalculator/SavedGraphs.tsx', kind: 'inline' },
   { file: 'components/rmhcalculator/NotebookTab.tsx', kind: 'input' },
   { file: 'components/rmhcalculator/ScientificCalculator.tsx', kind: 'input' },
+
+  // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-01 cursor-curling
+
+  // s17-02 party-journal
+
+  // s17-03 chart-boards
+
+  // s17-05 tournament-series
+
+  // s17-06 horn-tables
+
+  // s17-07 desk-week
+
+  // s17-08 series-standings
+
+  // s17-10 game-nights
+
+  // s17-11 tube-weekly
+
+  // s17-12 tube-series
+
+  // s17-14 party-sessions
+
+  // s17-15 trivia-packs
+
+  // s17-16 event-reports
+
+  // s17-17 desk-streaks
+
+  // s17-18 arcade-friends
+
+  // s17-19 week-ahead
+
+  // s17-20 study-circles
 ];
 
 /**

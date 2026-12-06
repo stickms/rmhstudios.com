@@ -787,6 +787,19 @@ model User {
   // s15-16 removal-appeals
   contentRemovals ContentRemoval[] @relation("ContentRemovalAuthor")
 
+  // Sprint 17 back-relations (one block per feature, docs/autonomous/sprint-17/plan.md)
+  // s17-02 party-journal
+
+  // s17-05 tournament-series
+
+  // s17-06 horn-tables
+
+  // s17-10 game-nights
+
+  // s17-17 desk-streaks
+
+  // s17-20 study-circles
+
   @@index([isBot])
   @@index([followerCount])
   // Backs the nightly finalize-deletion sweep; partial in effect since the

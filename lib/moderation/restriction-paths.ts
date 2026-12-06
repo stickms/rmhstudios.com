@@ -123,6 +123,13 @@ export const RESTRICTION_ENFORCEMENT_PATHS: readonly RestrictionPath[] = [
 
   // s15-17 more-packs
   { path: 'lib/rmhbox/api/rmhbox.packs.server.ts', feature: 'comment' },
+
+  // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-02 party-journal
+
+  // s17-05 tournament-series
+
+  // s17-20 study-circles
 ];
 
 /** The Prisma client accessors of rows that hold text one member wrote for others to read. */
@@ -157,6 +164,13 @@ export const MEMBER_TEXT_MODELS: readonly string[] = [
   'gameJamThemeSuggestion',
 
   // s15-17 more-packs
+
+  // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-02 party-journal
+
+  // s17-05 tournament-series
+
+  // s17-20 study-circles
 ];
 
 export interface RestrictionWriter {
@@ -336,4 +350,11 @@ export const RESTRICTION_WRITERS: readonly RestrictionWriter[] = [
   },
 
   // s15-17 more-packs
+
+  // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-02 party-journal
+
+  // s17-05 tournament-series
+
+  // s17-20 study-circles
 ];

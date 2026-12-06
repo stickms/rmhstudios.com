@@ -269,6 +269,11 @@ export async function takedownReportedContent(entityType: string, entityId: stri
     // is soft-deleted (`deletedAt`), as the admin delete does. Idempotent.
     await (await import('@/lib/moderation/member-text-reports.server')).takeDownMemberText(entityType, entityId, now);
   }
+
+  // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-02 party-journal
+
+  // s17-16 event-reports
 }
 
 export interface Decision {
@@ -809,6 +814,11 @@ async function previewsFor(targets: readonly DecideTarget[]): Promise<Map<string
             })
         : Promise.resolve(),
     ),
+
+    // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+    // s17-02 party-journal
+
+    // s17-16 event-reports
   ]);
   for (const bi of buildIssues)
     out.set(groupKey('build-issue', bi.id), snippet(`${bi.build.title}: ${bi.title}. ${bi.body}`, 160));

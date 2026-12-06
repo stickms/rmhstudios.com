@@ -398,6 +398,11 @@ const REGISTRATIONS: ReadonlyArray<Registration<PgBoss>> = [
   // s15-09: daily at 04:29 UTC, delete Dream Rift co-op runs the hub started more than 24 hours ago and the host never finished, in batches of 1,000.
   { queue: COOP_PRUNE_QUEUE, register: registerCoopPruneCron },
 
+  // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-11 tube-weekly
+
+  // s17-19 week-ahead
+
 ];
 
 /**
