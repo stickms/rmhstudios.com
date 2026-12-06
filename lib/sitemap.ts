@@ -913,6 +913,9 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmh-research/paper/$paperId': 'pages',
   '/rmh-pmc/capabilities/$id': 'pages', // the five umbrellas, from UMBRELLA_IDS (lib/rmh-pmc/sitemap.ts)
   '/rmh-pmc/newsroom/$slug': null, // a PMC-styled copy of a blog post; its canonical is /blog/$slug, which the content section lists
+  '/rmh-capital/businesses/$id': 'pages', // the six businesses, from BUSINESS_IDS (lib/rmh-capital/sitemap.ts)
+  '/rmh-capital/deals/$id': 'pages', // the four transactions, from DEAL_IDS
+  '/rmh-capital/insights/$slug': 'pages', // the letters and insights, from INSIGHT_SLUGS
   '/games/$gameId/guides/$guideId': 'content',
   '/games/profile/$id': null, // a second, noindex view of /u/$userid
   '/games/hub/$gameId': null, // per-title discussions; the game page and guides stay the indexed ones

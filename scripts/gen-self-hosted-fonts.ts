@@ -134,6 +134,14 @@ const GROUPS: Group[] = [
     sources: [{ pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' }],
   },
   {
+    out: 'app/fonts/rmh-capital.css',
+    usedBy: 'app/routes/rmh-capital.tsx (Bodoni Moda, optical size axis: the whole microsite, its Latin file preloaded; Pinyon Script for its flourishes)',
+    sources: [
+      { pkg: '@fontsource-variable/bodoni-moda', css: ['opsz.css', 'opsz-italic.css'], family: 'Bodoni Moda' },
+      { pkg: '@fontsource/pinyon-script', css: ['400.css'], family: 'Pinyon Script' },
+    ],
+  },
+  {
     out: 'app/fonts/elections.css',
     usedBy: 'app/routes/elections.tsx',
     sources: [
