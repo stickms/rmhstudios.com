@@ -225,8 +225,12 @@ function yieldToEventLoop(): Promise<void> {
  * its navigation commits, which happens at our first yield, so the clone would resume into a document that cannot
  * be written to. Wait for its load before going on.
  */
-async function waitForStyleSandbox(): Promise<void> {
-  const frame = document.querySelector<HTMLIFrameElement>('iframe[id^="__SANDBOX__"]');
+async function waitForStyleSandbox(before: Set<Element>): Promise<void> {
+  // The library appends its frame, so the last one in document order that this capture did not find is the newest.
+  const fresh = [...document.querySelectorAll<HTMLIFrameElement>('iframe[id^="__SANDBOX__"]')].filter(
+    (f) => !before.has(f),
+  );
+  const frame = fresh[fresh.length - 1];
   if (!frame) return;
   const win = frame.contentWindow;
   if (win && win.location.href === 'about:srcdoc' && win.document.readyState === 'complete') return;
@@ -263,6 +267,7 @@ function pageBackground(): string {
 /** Captures the largest centered square of the layout viewport. Resolves null on any refusal, taint or abort. */
 export async function capturePageSquare(signal: AbortSignal): Promise<PageCapture | null> {
   if (signal.aborted) return null;
+  const sandboxesBefore = new Set(document.querySelectorAll('iframe[id^="__SANDBOX__"]'));
   let onAbort: (() => void) | null = null;
   const marked: Element[] = [];
   const unmark = () => {
@@ -370,11 +375,12 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       }
       if (++nodes % CAPTURE_YIELD_EVERY !== 0) return;
       await yieldToEventLoop();
-      await waitForStyleSandbox();
+      await waitForStyleSandbox(sandboxesBefore);
     };
 
     const faces = new Set<string>();
-    const fontOption = () => (fontCss ? { cssText: fontCss } : undefined);
+    // The empty string means the page has no web fonts: false skips the library's stylesheet scan.
+    const fontOption = () => (fontCss === null ? undefined : fontCss ? { cssText: fontCss } : false);
 
     const domImage = async (group: Element, extraStyle: Partial<CSSStyleDeclaration>, isBase: boolean) => {
       const w = walks.get(group)!;
@@ -443,8 +449,8 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       if (l.canvas) continue;
       images.set(l.el, await domImage(l.el, { transform: 'none', translate: 'none', margin: '0' }, false));
     }
-    if (fontCss === null && faces.size) fontCss = [...faces].join('\n');
     if (signal.aborted) return null;
+    if (fontCss === null) fontCss = [...faces].join('\n');
 
     // Step 12: compose.
     const out = document.createElement('canvas');
@@ -511,6 +517,8 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
   } catch {
     return null;
   } finally {
+    // The library removes its frame only when a clone completes, so an aborted or failed one leaves it behind.
+    for (const f of document.querySelectorAll('iframe[id^="__SANDBOX__"]')) if (!sandboxesBefore.has(f)) f.remove();
     unmark();
     if (onAbort) signal.removeEventListener('abort', onAbort);
   }

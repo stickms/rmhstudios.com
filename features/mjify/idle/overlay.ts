@@ -70,6 +70,8 @@ class Takeover implements PreparedTakeover {
     if (this.disposed || this.shown) return;
     this.shown = true;
     const { runner, renderer } = this;
+    // The canvas may have been appended in this same task: flush its opacity 0 so the transition always runs.
+    void getComputedStyle(this.canvas).opacity;
     this.canvas.style.opacity = '1';
     // The frame object is reused by the runner: read synchronously, keep nothing.
     runner.onFrame = (f) => {

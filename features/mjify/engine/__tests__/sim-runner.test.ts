@@ -261,6 +261,39 @@ describe('createSimRunner', () => {
     expect(sched.pendingCount).toBe(0);
   });
 
+  it('a return runs all the steps a late frame owes', () => {
+    const { fake, sched, runner } = setup();
+    fake.returnValues = [100];
+    void runner.returnHome(0.1, 30);
+    sched.fire(0);
+    expect(fake.returnKs.length).toBe(1);
+    // 200 ms is 12 steps of 16.67 ms; play mode would have run SIM_MAX_STEPS_PER_FRAME (4).
+    sched.fire(200);
+    expect(fake.returnKs.length - 1).toBeGreaterThanOrEqual(12);
+    expect(fake.returnKs.length - 1).toBeGreaterThan(SIM_MAX_STEPS_PER_FRAME);
+  });
+
+  it('a return of 30 steps finishes within 520 ms of frame time at 6 frames a second', async () => {
+    const { fake, sched, runner } = setup();
+    fake.returnValues = [100];
+    let done = false;
+    void runner.returnHome(0.1, 30).then(() => {
+      done = true;
+    });
+    // The first frame runs 1 step and starts the clock. Then, with a step of 16.67 ms and a frame every 166 ms:
+    // 166 ms owes 9 steps (10 in all), 332 ms owes 10 more (20), 498 ms owes 10 more (30): done at 498 ms.
+    sched.fire(0);
+    sched.fire(166);
+    sched.fire(332);
+    await Promise.resolve();
+    expect(done).toBe(false);
+    expect(fake.returnKs.length).toBe(20);
+    sched.fire(498);
+    await Promise.resolve();
+    expect(done).toBe(true);
+    expect(498).toBeLessThanOrEqual(520);
+  });
+
   it('returnHome cancels a play in flight', () => {
     const { fake, sched, runner } = setup();
     runner.play(false);

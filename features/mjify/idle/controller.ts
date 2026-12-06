@@ -51,9 +51,15 @@ export function createIdleController(engine: IdleEngine, env: IdleEnv): IdleCont
   const startMorph = (t: PreparedTakeover) => {
     timer = null;
     state = 'morph';
-    t.show(() => {
-      if (takeover === t && state === 'morph') state = 'settled';
-    });
+    try {
+      t.show(() => {
+        if (takeover === t && state === 'morph') state = 'settled';
+      });
+    } catch (err) {
+      dropTakeover();
+      epoch++;
+      fail(err);
+    }
   };
 
   const controller: IdleController = {

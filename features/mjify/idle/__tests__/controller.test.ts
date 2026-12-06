@@ -229,6 +229,32 @@ describe('idle controller', () => {
     expect(console.debug).toHaveBeenCalledTimes(1);
   });
 
+  it('a show() that throws counts as a failure and leaves nothing behind', async () => {
+    const s = setup();
+    const takeovers: ReturnType<typeof fakeTakeover>[] = [];
+    // Past the start time, so every prepared takeover morphs the moment it arrives.
+    await vi.advanceTimersByTimeAsync(IDLE_START_AT_MS);
+    for (let i = 0; i < IDLE_MAX_FAILURES; i++) {
+      const f = fakeTakeover();
+      f.t.show.mockImplementation(() => {
+        throw new Error('show failed');
+      });
+      takeovers.push(f);
+      s.onArmed.mockClear();
+      s.c.begin(0);
+      s.prepares[i].resolve(f.t);
+      await flush();
+      expect(s.c.state).toBe('armed');
+      expect(f.t.dispose).toHaveBeenCalledTimes(1);
+      expect(s.onArmed).toHaveBeenCalledTimes(1);
+    }
+    // eslint-disable-next-line no-console -- asserting the debug line per failure
+    expect(console.debug).toHaveBeenCalledTimes(IDLE_MAX_FAILURES);
+    s.c.begin(0);
+    expect(s.engine.prepare).toHaveBeenCalledTimes(IDLE_MAX_FAILURES);
+    expect(s.c.state).toBe('armed');
+  });
+
   it('stops trying after IDLE_MAX_FAILURES', async () => {
     const s = setup();
     for (let i = 0; i < IDLE_MAX_FAILURES; i++) {

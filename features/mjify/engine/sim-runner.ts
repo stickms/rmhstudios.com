@@ -89,8 +89,9 @@ export function createSimRunner(core: Core, side: number, space: number, schedul
       lastTime = time;
       if (accumulated < 0) accumulated = 0;
       steps = Math.floor(accumulated / SIM_STEP_MS);
-      if (steps > SIM_MAX_STEPS_PER_FRAME) {
-        // A late frame catches up a little and forgets the rest, so a returning tab does not fast-forward.
+      if (mode === 'play' && steps > SIM_MAX_STEPS_PER_FRAME) {
+        // A late play frame catches up a little and forgets the rest, so a returning tab does not fast-forward. A
+        // return is bounded by returnMaxSteps instead, so it owes every step and ends in time at any frame rate.
         steps = SIM_MAX_STEPS_PER_FRAME;
         accumulated = 0;
       } else {

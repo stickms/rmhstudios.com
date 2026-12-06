@@ -69,7 +69,7 @@ export function NewImageDialog({ open, engine, draft, error, onChange, onPickFil
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent mobileFullscreen className="max-w-3xl sm:max-w-3xl">
+      <DialogContent mobileFullscreen className="max-w-3xl sm:max-w-3xl" onCloseAutoFocus={(event) => event.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{t('dialog.title', { defaultValue: 'MJify an image' })}</DialogTitle>
           <DialogDescription>

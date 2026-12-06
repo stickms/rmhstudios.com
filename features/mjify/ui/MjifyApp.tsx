@@ -53,7 +53,13 @@ export default function MjifyApp() {
     const from = previousState.current;
     previousState.current = mj.state;
     if (from === mj.state) return;
-    const focus = (testId: string) => document.querySelector<HTMLElement>(`[data-testid="${testId}"]`)?.focus();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // The dialog's focus trap holds focus until it has finished closing, so a refused focus() is retried briefly.
+    const focus = (testId: string, tries = 0) => {
+      const el = document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+      el?.focus();
+      if (el !== document.activeElement && tries < 40) timer = setTimeout(() => focus(testId, tries + 1), 50);
+    };
     if (mj.state === 'solving') focus('mjify-cancel');
     else if (mj.state === 'drawing') focus(`mjify-swatch-${mj.drawColor + 1}`);
     else if (from === 'drawing' && mj.state === 'ready') focus('mjify-draw');
@@ -61,6 +67,7 @@ export default function MjifyApp() {
       const active = document.activeElement;
       if (!active || active === document.body) focus('mjify-new');
     }
+    return () => clearTimeout(timer);
     // Only a state change moves focus; the colour is read as it is at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mj.state]);
