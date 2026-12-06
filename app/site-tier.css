@@ -151,6 +151,8 @@
 @source not "../components/rmh-capital";
 @source not "../components/rmh-datacenter";
 @source not "../components/rmh-pmc";
+/* The venture microsites' effects kit: rendered only by those full-screen sites, never by a site-tier page. */
+@source not "../components/venture-fx";
 @source not "../components/rmh-research";
 @source not "../lib/datacenter";
 @source not "../lib/rmh-pmc";

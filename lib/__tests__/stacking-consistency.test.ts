@@ -116,6 +116,8 @@ const NON_SITE_DIRS = new Set([
   'rmh-pmc',
   'rmh-datacenter',
   'rmh-research',
+  // The venture microsites' shared effects kit: only ever rendered inside those full-screen sites.
+  'venture-fx',
   'sohumbum',
   'sohumtracker',
   'gabriels-horn',

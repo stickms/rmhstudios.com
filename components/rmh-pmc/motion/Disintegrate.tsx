@@ -77,7 +77,7 @@ export function Disintegrate({ chapters, className = '' }: { chapters: Disintegr
         {chapters.map((c) => (
           <article key={c.id} className="ops-chapter">
             <div className="ops-still">
-              <Still media={c.media} ratio="16 / 9" />
+              <Still media={c.media} />
             </div>
             <div className="ops-copy">{c.content}</div>
           </article>
