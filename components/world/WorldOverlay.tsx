@@ -157,6 +157,8 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       }
     };
     let following = false;
+    /** Removes the pending link's one-shot scroll listener and timer: on close and unmount as well as when it fires. */
+    let unfollow = () => {};
     const follow = (href: string) => {
       if (following) return;
       following = true;
@@ -170,9 +172,12 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       // The router's scroll restoration keeps a page's place only once the browser has reported a scroll since its
       // last render, which it does on the next frame: wait for that, so Back from the link returns to this place.
       let timer = 0;
-      const once = () => {
+      unfollow = () => {
         window.removeEventListener('scroll', once);
         window.clearTimeout(timer);
+      };
+      const once = () => {
+        unfollow();
         go();
       };
       window.addEventListener('scroll', once, { passive: true });
@@ -225,6 +230,7 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
     void start().catch((error: unknown) => fail(error ?? new Error('world: start failed')));
     return () => {
       cancelled = true;
+      unfollow();
       placeRef.current = () => false;
       abort.abort();
       worldRef.current?.dispose();
