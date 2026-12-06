@@ -1,6 +1,6 @@
 /**
  * RMH PMC media manifest. The ONLY place a media path is written: pages name a
- * `PmcMediaId` and the primitives (BackgroundVideo, Rail, PinnedSteps) resolve
+ * `PmcMediaId` and the primitives (BackgroundVideo, Still) resolve
  * it here. Files live in `public/rmh-pmc/media/` and may not exist yet; every
  * consumer degrades to the poster, then to a gunmetal block, never a broken
  * element.
@@ -71,11 +71,11 @@ const BASE = '/rmh-pmc/media';
  * basename of the looping footage in `public/rmh-pmc/media/` (omit for a still-only slot).
  * A video slot keeps the video's own `alt` and gets `posterAlt` for the still.
  */
-function entry(id: PmcMediaId, alt: string, video?: string, posterAlt?: string): PmcMedia {
+function entry(id: PmcMediaId, alt: string, video?: string, posterAlt?: string, altKey = `media-${id}-alt`): PmcMedia {
   return {
     ...(video ? { video: `${BASE}/${video}.mp4` } : {}),
     poster: `${BASE}/${id}.jpg`,
-    alt: { key: `media-${id}-alt`, default: alt },
+    alt: { key: altKey, default: alt },
     ...(video && posterAlt ? { posterAlt: { key: `media-${id}-poster-alt`, default: posterAlt } } : {}),
   };
 }
@@ -94,10 +94,11 @@ export const MEDIA: Record<PmcMediaId, PmcMedia> = {
   'pg-contact-band': entry('pg-contact-band', 'A black desk phone and a red lamp on a steel desk in a dark office'),
   'pg-article': entry('pg-article', 'An empty concrete hall at night with columns and one lit door'),
   'um-special-operations': entry('um-special-operations', 'A tactical team moving through a dark interior', 'special-operations', 'An operator in silhouette aiming a rifle with a red laser through smoke'),
-  'um-intelligence': entry('um-intelligence', 'A drone view of an urban nightscape', 'intelligence', 'A man with his hands behind his head, facing a wall of surveillance screens'),
-  'um-influence': entry('um-influence', 'A lone man standing among printing presses in a dark workshop'),
-  'um-protective-services': entry('um-protective-services', 'A black SUV speeding through a blur of night lights'),
-  'um-sovereign-solutions': entry('um-sovereign-solutions', 'A greyscale aerial view of a city at night', 'sovereign', 'Men in suits seated along a table in a dim wood-panelled room'),
+  // Each umbrella has its own footage (no two share a clip). A changed description gets a new key.
+  'um-intelligence': entry('um-intelligence', 'Officers watching a wall of security camera feeds in a dark room', 'intelligence', 'A man with his hands behind his head, facing a wall of surveillance screens', 'media-um-intelligence-alt-v2'),
+  'um-influence': entry('um-influence', 'A printing press running in a dark print hall', 'influence', 'A lone man standing among printing presses in a dark workshop', 'media-um-influence-alt-v2'),
+  'um-protective-services': entry('um-protective-services', 'A black SUV standing on a cliff edge in the rain, in black and white', 'protective-services', 'A black SUV speeding through a blur of night lights', 'media-um-protective-services-alt-v2'),
+  'um-sovereign-solutions': entry('um-sovereign-solutions', 'An aerial view of a floodlit palace at night', 'sovereign', 'Men in suits seated along a table in a dim wood-panelled room', 'media-um-sovereign-solutions-alt-v2'),
   'u-1st-sor': entry('u-1st-sor', 'Operators in a smoky, orange-lit room, one kneeling with a rifle'),
   'u-2nd-sor': entry('u-2nd-sor', 'Four helmeted operators advancing with weapon lights against a yellow haze'),
   'u-3rd-sor': entry('u-3rd-sor', 'Two operators in silhouette behind shafts of yellow light in smoke'),

@@ -47,7 +47,6 @@ const { useGsapScope } = await import('../motion/useGsapScope');
 const { MEDIA } = await import('../media');
 const { Footer } = await import('../shared');
 const { BackgroundVideo } = await import('../motion/BackgroundVideo');
-const { PinnedSteps } = await import('../motion/PinnedSteps');
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -137,22 +136,5 @@ describe('BackgroundVideo', () => {
     const html = renderToString(createElement(BackgroundVideo, { media: 'pg-home-hero', paused: true }));
     expect(html).toContain('preload="none"');
     expect(html).not.toMatch(/autoplay/i);
-  });
-});
-
-describe('PinnedSteps', () => {
-  it('server HTML is stacked and nothing is inert', () => {
-    const html = renderToString(
-      createElement(PinnedSteps, {
-        steps: [
-          { id: 'a', media: 'pg-home-hero', content: 'First' },
-          { id: 'b', media: 'u-4th-sor', content: 'Second' },
-        ],
-      }),
-    );
-    expect(html).toContain('First');
-    expect(html).toContain('Second');
-    expect(html).not.toContain('inert');
-    expect(html).not.toContain('aria-hidden="true" class="pin-step"');
   });
 });

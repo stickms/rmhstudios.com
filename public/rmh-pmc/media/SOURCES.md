@@ -41,3 +41,14 @@ All photos are from Pexels (Pexels License: free to use, no attribution required
 | um-sovereign-solutions | AI (Grok via rmhstudios.com admin image tool) | RMH Studios | Owned |
 | u-close-protection | AI (Grok via rmhstudios.com admin image tool) | RMH Studios | Owned |
 | pg-contact-band | AI (Grok via rmhstudios.com admin image tool) | RMH Studios | Owned |
+
+## Footage
+
+From Pexels (Pexels License: free to use, no attribution required). One clip per umbrella; no two umbrellas share footage.
+
+| File | Used by | Video page | Creator | Licence |
+| --- | --- | --- | --- | --- |
+| intelligence.mp4 | um-intelligence | https://www.pexels.com/video/7255101/ | treedeo | Pexels License |
+| influence.mp4 | um-influence | https://www.pexels.com/video/38826405/ | somogrobangladesh | Pexels License |
+| protective-services.mp4 | um-protective-services | https://www.pexels.com/video/37293700/ | aj33-449362239 | Pexels License |
+| sovereign.mp4 | um-sovereign-solutions | https://www.pexels.com/video/31070836/ | djimmer-koster-909614619 | Pexels License |

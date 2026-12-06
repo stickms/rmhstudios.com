@@ -37,12 +37,14 @@ export type PmcTo = PmcStaticTo | `/rmh-pmc/capabilities/${string}` | `/rmh-pmc/
 type PmcLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   to: PmcTo;
   search?: Record<string, string>;
+  /** Fragment (no `#`), for a unit's card on an umbrella page. */
+  hash?: string;
 };
 
 /** A `Link` for any `PmcTo`; dynamic paths become the matching `$param` route. */
-export function PmcLink({ to, search, ...rest }: PmcLinkProps) {
+export function PmcLink({ to, search, hash, ...rest }: PmcLinkProps) {
   const cap = /^\/rmh-pmc\/capabilities\/([^/]+)$/.exec(to);
-  if (cap) return <Link to="/rmh-pmc/capabilities/$id" params={{ id: cap[1]! }} {...rest} />;
+  if (cap) return <Link to="/rmh-pmc/capabilities/$id" params={{ id: cap[1]! }} hash={hash} {...rest} />;
   const art = /^\/rmh-pmc\/newsroom\/([^/]+)$/.exec(to);
   if (art) return <Link to="/rmh-pmc/newsroom/$slug" params={{ slug: art[1]! }} {...rest} />;
   if (to === '/rmh-pmc/contact') return <Link to="/rmh-pmc/contact" search={search as { type?: string }} {...rest} />;
@@ -105,19 +107,28 @@ export function ClosingBand({
   line,
   as: Line = 'p',
   body,
+  tunnel = false,
   children,
 }: {
   line: string;
   as?: 'p' | 'h2';
   body?: string;
+  /** The hyperspace tunnel (250vh of scroll): the home page only, so other pages end without a long empty scroll. */
+  tunnel?: boolean;
   children: ReactNode;
 }) {
-  return (
-    <Tunnel>
+  const copy = (
+    <>
       <Line className="t-section">{line}</Line>
       {body ? <p className="t-lede">{body}</p> : null}
       <div>{children}</div>
-    </Tunnel>
+    </>
+  );
+  if (tunnel) return <Tunnel>{copy}</Tunnel>;
+  return (
+    <section className="closing">
+      <div className="closing-copy wrap sec">{copy}</div>
+    </section>
   );
 }
 
@@ -334,7 +345,7 @@ export function Footer() {
           </div>
         </div>
         <div className="footer-bottom">
-          <span className="t-small">{t('copyright', { defaultValue: '© 2026 RMH PMC LLC · An RMH Studios company' })}</span>
+          <span className="t-small">{t('copyright-v2', { defaultValue: '© 2026 RMH PMC LLC. An RMH Studios company.' })}</span>
           <span className="t-small">{t('footer-fiction', { defaultValue: 'RMH PMC is a work of fiction.' })}</span>
         </div>
       </div>

@@ -39,13 +39,13 @@ export function mediaAlt(t: PmcT, id: PmcMediaId): string {
     case 'um-special-operations':
       return t('media-um-special-operations-alt', { ns: 'c-rmh-pmc', defaultValue: 'A tactical team moving through a dark interior' });
     case 'um-intelligence':
-      return t('media-um-intelligence-alt', { ns: 'c-rmh-pmc', defaultValue: 'A drone view of an urban nightscape' });
+      return t('media-um-intelligence-alt-v2', { ns: 'c-rmh-pmc', defaultValue: 'Officers watching a wall of security camera feeds in a dark room' });
     case 'um-influence':
-      return t('media-um-influence-alt', { ns: 'c-rmh-pmc', defaultValue: 'A lone man standing among printing presses in a dark workshop' });
+      return t('media-um-influence-alt-v2', { ns: 'c-rmh-pmc', defaultValue: 'A printing press running in a dark print hall' });
     case 'um-protective-services':
-      return t('media-um-protective-services-alt', { ns: 'c-rmh-pmc', defaultValue: 'A black SUV speeding through a blur of night lights' });
+      return t('media-um-protective-services-alt-v2', { ns: 'c-rmh-pmc', defaultValue: 'A black SUV standing on a cliff edge in the rain, in black and white' });
     case 'um-sovereign-solutions':
-      return t('media-um-sovereign-solutions-alt', { ns: 'c-rmh-pmc', defaultValue: 'A greyscale aerial view of a city at night' });
+      return t('media-um-sovereign-solutions-alt-v2', { ns: 'c-rmh-pmc', defaultValue: 'An aerial view of a floodlit palace at night' });
     case 'u-1st-sor':
       return t('media-u-1st-sor-alt', { ns: 'c-rmh-pmc', defaultValue: 'Operators in a smoky, orange-lit room, one kneeling with a rifle' });
     case 'u-2nd-sor':
@@ -98,6 +98,10 @@ export function mediaPosterAlt(t: PmcT, id: PmcMediaId): string | undefined {
       return t('media-um-special-operations-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'An operator in silhouette aiming a rifle with a red laser through smoke' });
     case 'um-intelligence':
       return t('media-um-intelligence-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'A man with his hands behind his head, facing a wall of surveillance screens' });
+    case 'um-influence':
+      return t('media-um-influence-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'A lone man standing among printing presses in a dark workshop' });
+    case 'um-protective-services':
+      return t('media-um-protective-services-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'A black SUV speeding through a blur of night lights' });
     case 'um-sovereign-solutions':
       return t('media-um-sovereign-solutions-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'Men in suits seated along a table in a dim wood-panelled room' });
     case 'u-4th-sor':

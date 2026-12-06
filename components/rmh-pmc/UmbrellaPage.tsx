@@ -21,14 +21,11 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
       <PageHero media={umbrella.media} title={umbrella.catchphrase} line={umbrella.name} redact />
       <section className="wrap sec umb-intro">
         <Rise>
-          <p className="t-small">{umbrella.owner ?? t('capabilities-no-owner', { defaultValue: 'One command' })}</p>
+          {umbrella.owner ? <p className="t-small">{umbrella.owner}</p> : null}
           <p className="t-heading umb-summary">{umbrella.summary}</p>
         </Rise>
       </section>
-      <section className="wrap sec umb-units" aria-labelledby="umb-units-h">
-        <h2 id="umb-units-h" className="t-small">
-          {t('umbrella-units-heading', { defaultValue: 'Units' })}
-        </h2>
+      <section className="wrap sec umb-units" aria-label={t('umbrella-units-heading', { defaultValue: 'Units' })}>
         <ul className="unit-grid">
           {umbrella.capabilities.map((c) => (
             <UnitCard key={c.id} unit={c} />
@@ -48,7 +45,7 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
           ))}
         </ul>
       </nav>
-      <ClosingBand line={t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}>
+      <ClosingBand line={t('capabilities-close', { defaultValue: 'Name the problem. We bring the rest.' })}>
         <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
       </ClosingBand>
     </>
