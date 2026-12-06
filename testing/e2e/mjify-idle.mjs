@@ -28,6 +28,15 @@
 // removes it. A key press at 9 s (during preparation) keeps the overlay away for the next 4 s, leaves no
 // screenshot-library iframe, and a later takeover still appears (also at 8.3 s when the capture is done by 9 s);
 // pref absent: nothing in 12 s; /terms (static, no script): nothing; prefers-reduced-motion: nothing; /mjify: nothing; no console error and no securitypolicyviolation.
+// aligned    on ROUTE with a fixture in front of the content (an inline button on a line set in a font no text
+//            uses, a block whose last child's margin collapses out of it, a baseline-aligned row, rows after a
+//            generated ::before box) and the page scrolled so those lie above the square: the
+//            takeover's first frame, held still, matches the page with no shift (best offset 0, 0 over +-4 x +-40 px)
+//            and leaves no data-mjify-* attribute on the page
+// images     an <img> from another origin inside the square is drawn from /api/image-proxy (one request, sized for
+//            its box), not left blank
+// unfocused  with document.hasFocus() false the takeover still appears; a blur event leaves it up; a focus event on
+//            the window returns the page with the return animation (not at once) within the wake limit
 // Exits 1 on the first failure.
 // ─────────────────────────────────────────────────────────────────────────────
 import assert from 'node:assert/strict';
@@ -48,6 +57,10 @@ const FIRST_FRAME_DIFF = 6;
 const WORLD_DIFF = 12;
 const MORPH_MIN_DIFF = 2.0;
 const MORPH_FIRST_FACTOR = 3;
+// The held first frame against the page under it; a 2 px shift of the fixture's rows is several times this.
+const ALIGNED_DIFF = 3;
+// The return runs for at least the 150 ms fade; a teardown removes the canvas in the same task.
+const RETURN_AT_LEAST_MS = 150;
 
 const log = (line) => console.log(line);
 const problems = [];
@@ -272,6 +285,114 @@ async function firstLink(page, rect) {
     return null;
   }, rect);
 }
+
+/** Runs before any page script: holds the takeover on its first frame (the capture at rest), hidden until asked. */
+function holdFirstFrame() {
+  const isOverlay = (n) => n instanceof HTMLCanvasElement && /z-idle-takeover/.test(n.style.zIndex);
+  new MutationObserver((records) => {
+    for (const r of records) {
+      for (const n of r.addedNodes) {
+        if (!isOverlay(n)) continue;
+        n.style.transition = 'none';
+        n.style.visibility = 'hidden';
+        // No frame from here on: the sim never steps, so the canvas keeps what the capture drew.
+        window.requestAnimationFrame = () => 0;
+        window.__held = n;
+      }
+    }
+  }).observe(document, { childList: true, subtree: true });
+}
+
+const showHeld = (page) =>
+  page.evaluate(() => {
+    window.__held.style.setProperty('opacity', '1', 'important');
+    window.__held.style.visibility = 'visible';
+  });
+
+/**
+ * Runs in the page: content that the capture used to misplace. An inline-flex button and a block whose child's
+ * bottom margin collapses out of it sit above the rows; scrolled out of the square they are cloned without their
+ * children, which used to change the line's height and drop the margin. The button's line is set in the page's
+ * font, which no text of the fixture uses. The rows sit in a block with a generated ::before box, which is not a
+ * margin to pin.
+ */
+function alignmentFixture() {
+  const host = document.querySelector('main') ?? document.body;
+  const box = document.createElement('div');
+  box.id = '__idle_align_fixture';
+  const rows = Array.from(
+    { length: 60 },
+    (_, i) =>
+      `<p style="margin:0;padding:6px 0;border-bottom:2px solid #223;font:14px/20px monospace">row ${i} <a href="/help" style="display:inline-block;padding:0 4px;border:1px solid #223">link ${i}</a> the quick brown fox jumps over the lazy dog</p>`,
+  ).join('');
+  box.innerHTML = `
+    <style>#__idle_align_fixture .with-before::before{content:"";display:block;height:9px}</style>
+    <button type="button" style="display:inline-flex;align-items:center;gap:6px;height:20px;padding:0;border:0;background:none;font:12px/1 monospace"><svg width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" fill="#223"/></svg><span>Menu</span></button>
+    <header style="margin-bottom:14px"><h1 style="margin:0;font:700 28px/1.1 sans-serif">Alignment fixture</h1></header>
+    <div><div style="height:80px;margin-bottom:12px;background:#ccd"></div></div>
+    <section><div style="margin-top:20px;height:40px;background:#dcc"></div></section>
+    <div><p style="margin:0 0 16px;font:14px/20px monospace">A kept block whose last child has a bottom margin.</p></div>
+    <div style="display:flex;align-items:baseline;gap:8px"><div style="font:28px/1 sans-serif"><span>Big</span></div><div style="font:12px/1 sans-serif">small, aligned on the baseline</div></div>
+    <div class="with-before">${rows}</div>`;
+  host.prepend(box);
+}
+
+/** The offset of `b` against `a` (PNG screenshots of one size) with the smallest mean luminance difference. */
+async function bestOffset(a, b, rangeX, rangeY) {
+  const raw = async (buf) => {
+    const { data, info } = await sharp(buf).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    return { data, width: info.width, height: info.height };
+  };
+  const [A, B] = await Promise.all([raw(a), raw(b)]);
+  assert.equal(A.data.length, B.data.length, 'screenshots differ in size');
+  const { width, height } = A;
+  const lum = (img, x, y) => {
+    const i = (y * width + x) * 3;
+    return 0.299 * img.data[i] + 0.587 * img.data[i + 1] + 0.114 * img.data[i + 2];
+  };
+  const cost = (dx, dy) => {
+    let sum = 0;
+    let n = 0;
+    for (let y = rangeY; y < height - rangeY; y += 2) {
+      for (let x = rangeX; x < width - rangeX; x += 2) {
+        sum += Math.abs(lum(A, x, y) - lum(B, x + dx, y + dy));
+        n++;
+      }
+    }
+    return sum / n;
+  };
+  let best = { dx: 0, dy: 0, diff: cost(0, 0) };
+  const atZero = best.diff;
+  for (let dy = -rangeY; dy <= rangeY; dy++) {
+    for (let dx = -rangeX; dx <= rangeX; dx++) {
+      const diff = cost(dx, dy);
+      if (diff < best.diff - 1e-9) best = { dx, dy, diff };
+    }
+  }
+  return { ...best, atZero };
+}
+
+/** Content put into the page before React has hydrated it is thrown away with the mismatch, so wait for that. */
+const hydrated = (page) =>
+  page.waitForFunction(
+    () => {
+      const main = document.querySelector('main');
+      return main !== null && Object.keys(main).some((k) => k.startsWith('__reactFiber'));
+    },
+    null,
+    { timeout: 60_000 },
+  );
+
+const squareOf = (page) =>
+  page.evaluate(() => {
+    const s = Math.min(document.documentElement.clientWidth, document.documentElement.clientHeight);
+    return {
+      x: Math.floor((document.documentElement.clientWidth - s) / 2),
+      y: Math.floor((document.documentElement.clientHeight - s) / 2),
+      width: s,
+      height: s,
+    };
+  });
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
@@ -642,6 +763,114 @@ try {
     return captureDone;
   };
   if (await interrupt(9000, 'key press at 9 s')) await interrupt(8300, 'key press at 8.3 s');
+
+  // ── The capture sits where the page is: emptied inline boxes and margins that collapsed out of a box ────────
+  {
+    const { context, page } = await newPage(browser);
+    await context.addInitScript(holdFirstFrame);
+    await page.goto(BASE + ROUTE, { waitUntil: 'load' });
+    await hydrated(page);
+    await page.evaluate(alignmentFixture);
+    // The button and the margin blocks now lie above the square, so they are cloned without their children.
+    await page.evaluate(() => window.scrollTo(0, 420));
+    await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
+    const sq = await squareOf(page);
+    const before = await page.screenshot({ clip: sq });
+    await showHeld(page);
+    await sleep(200);
+    const held = await page.screenshot({ clip: sq });
+    save('aligned-page.png', before);
+    save('aligned-capture.png', held);
+    const off = await bestOffset(before, held, 4, 40);
+    const marks = await page.evaluate(() => document.querySelectorAll('[data-mjify-pin], [data-mjify-cap]').length);
+    log(`aligned    scrolled fixture: best offset ${off.dx}, ${off.dy} px (difference ${off.diff.toFixed(2)} / 255; at no offset ${off.atZero.toFixed(2)}, limit ${ALIGNED_DIFF}); marks left on the page: ${marks}`);
+    assert.deepEqual([off.dx, off.dy], [0, 0], `the capture is offset from the page by ${off.dx}, ${off.dy} px`);
+    assert.ok(off.atZero <= ALIGNED_DIFF, `the held first frame differs from the page by ${off.atZero.toFixed(2)} / 255`);
+    assert.equal(marks, 0, 'the capture left data-mjify attributes on the page');
+    await closeChecked(context, page, 'aligned');
+  }
+
+  // ── A picture from another origin is drawn from the site's image proxy ─────────────────────────────────────
+  {
+    const { context, page } = await newPage(browser);
+    await context.addInitScript(holdFirstFrame);
+    const flat = (r, g, b) =>
+      sharp({ create: { width: 64, height: 64, channels: 3, background: { r, g, b } } }).png().toBuffer();
+    // Two flat colors, so the picture the page shows and the one the proxy answers with can be told apart.
+    const [red, blue] = await Promise.all([flat(220, 30, 30), flat(30, 60, 220)]);
+    const proxied = [];
+    await context.route('https://images.example.test/**', (r) => r.fulfill({ contentType: 'image/png', body: red }));
+    await context.route('**/api/image-proxy?**', (r) => {
+      proxied.push(new URL(r.request().url()));
+      return r.fulfill({ contentType: 'image/png', body: blue });
+    });
+    await page.goto(BASE + ROUTE, { waitUntil: 'load' });
+    await hydrated(page);
+    await page.evaluate(() => {
+      const img = document.createElement('img');
+      img.id = '__idle_test_img';
+      img.src = 'https://images.example.test/photo.png';
+      img.style.cssText = 'display:block;width:300px;height:200px';
+      (document.querySelector('main') ?? document.body).prepend(img);
+    });
+    await page.waitForFunction(
+      () => {
+        const img = document.getElementById('__idle_test_img');
+        return img.complete && img.naturalWidth > 0;
+      },
+      null,
+      { timeout: 10_000 },
+    );
+    await page.waitForFunction(() => window.__held, null, { timeout: APPEAR_BY_MS + 5000, polling: 50 });
+    const center = await page.evaluate(() => {
+      const r = document.getElementById('__idle_test_img').getBoundingClientRect();
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+    });
+    const pixelAt = async () => {
+      const shot = await page.screenshot({ clip: { x: center.x, y: center.y, width: 1, height: 1 } });
+      return [...(await sharp(shot).removeAlpha().raw().toBuffer())];
+    };
+    const onPage = await pixelAt();
+    await showHeld(page);
+    await sleep(200);
+    const inCapture = await pixelAt();
+    const asked = proxied.map((u) => `${u.searchParams.get('url')} w=${u.searchParams.get('w')} f=${u.searchParams.get('f')}`);
+    log(`images     cross-origin picture: page shows rgb(${onPage}), the capture rgb(${inCapture}); proxy asked for ${asked.join(' | ') || 'nothing'}`);
+    assert.ok(onPage[0] > 180 && onPage[2] < 80, `the page does not show the test picture (rgb ${onPage})`);
+    assert.ok(inCapture[2] > 180 && inCapture[0] < 80, `the capture did not draw the proxied picture (rgb ${inCapture})`);
+    assert.deepEqual(asked, ['https://images.example.test/photo.png w=64 f=webp']);
+    await closeChecked(context, page, 'images');
+  }
+
+  // ── A window without focus: the takeover still comes, blur leaves it, focus returns the page ───────────────
+  {
+    const { context, page } = await newPage(browser);
+    await context.addInitScript(() => {
+      Document.prototype.hasFocus = () => false;
+    });
+    const t0 = Date.now();
+    await page.goto(BASE + ROUTE, { waitUntil: 'load' });
+    await waitAppear(page, APPEAR_BY_MS);
+    const appearedAt = Date.now() - t0;
+    assert.equal(await page.evaluate(() => document.hasFocus()), false);
+    assert.ok(await overlayInfo(page), 'unfocused: the overlay is in the document');
+    await sleep(1500);
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await sleep(1000);
+    const afterBlur = await overlayInfo(page);
+    assert.ok(afterBlur, 'unfocused: a blur event removed the overlay');
+    const took = await wake(page, () =>
+      page.evaluate(() => {
+        window.__idle.wakeAt = performance.now();
+        window.dispatchEvent(new Event('focus'));
+      }),
+    );
+    log(`unfocused  overlay ${(appearedAt / 1000).toFixed(1)} s after load with document.hasFocus() false; still up after blur; a focus event returned the page in ${took.toFixed(0)} ms (animated: at least ${RETURN_AT_LEAST_MS} ms, limit ${RESTORE_LIMIT_MS} ms)`);
+    assert.ok(took >= RETURN_AT_LEAST_MS, `focus removed the overlay in ${took.toFixed(0)} ms: that is a teardown, not the return animation`);
+    assert.ok(took <= RESTORE_LIMIT_MS, `focus took ${took.toFixed(0)} ms to return the page, limit ${RESTORE_LIMIT_MS}`);
+    assert.equal(await pendingNow(page), 0, 'unfocused: a frame is pending after the return');
+    await closeChecked(context, page, 'unfocused');
+  }
 
   // ── Things that must not start ────────────────────────────────────────────────────────────────────────────
   for (const scenario of [
