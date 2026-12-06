@@ -763,6 +763,20 @@ Where it conflicts with a rule above, this section wins on the site tier:
     sits under its name line as the home row's does.
   - The margin's headings are 12px at 400, and the names in it are in the body face at 500; mono stays for headings,
     meta and the foot.
+  - Round 2 (2026-12-06), so that no word stands on the sky:
+    - A page that is not panels (no `data-flyover-surface`, or `reading`: settings, forms, rows on rules) is one sheet
+      of the ground, 6px past its column. The sky passes behind the index, the notes and the gutters.
+    - A station, the Wiki row and the margin's foot stand on the ground. The foot is a note with a hairline, like the
+      others.
+    - A themed profile's head is mixed from its theme where a plain one is mixed from the ink: the gradient at 6% over
+      the ground. At 16% over the panel, the muted words measured 3.4 to 4.2:1.
+  - `RMHarkCard` follows the Panels rule for pictures: from 1024px its picture takes the second half. Every panel's menu
+    sits in its top corner.
+  - Signature details (owner, 2026-12-06: "beautifully unique"):
+    - A station is a numbered head: `01` in the muted mono, the word in the ink, then a hairline to the column's end.
+      The number is decoration, with empty alternative text.
+    - A panel's 5px square fills while the pointer is on it or focus is in it, as the index's dot fills for the current
+      page.
 - **Bar (supersedes L1's "no top bar" and the phone shell's "no fixed header").** One bar runs across the top
   (`EditionsBar`): the name, Explore and Search, and one pill in the ink (Sign in, or Create). It is 50px tall (60px below
   1024px) and fixed; on iOS it is `position: absolute` and scrolls away, so Safari's status-bar strip is never tinted
