@@ -340,6 +340,8 @@ html {
   /* Tooltips portal to <body> and must clear the z-50 dialogs/sheets they can
      be triggered from inside, so they sit above the whole stack. */
   --z-tooltip: 9999;
+  /* MJify's idle takeover canvas: above every surface it captured, below the bedtime dim. */
+  --z-idle-takeover: 10000;
 
   /* Width of the shell's desktop rails. `--site-rail-width` is the historical
      name the layout constants in lib/layout-width.ts reference; it was never

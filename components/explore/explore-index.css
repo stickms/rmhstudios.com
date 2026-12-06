@@ -157,8 +157,13 @@
   min-block-size: 96px;
   padding: 4px 6px 6px;
 }
+/* The caption orders itself from its own first letter, so a figure keeps its place in any language: "1,284 people on
+   RMH" reads so in Arabic before its catalog has that line, rather than "people on RMH 1,284". It still sits at the
+   card's start edge. */
 .xi-stat__caption {
   margin: 0;
+  unicode-bidi: plaintext;
+  text-align: match-parent;
   font-family: var(--site-font-mono);
   font-size: 12px;
   font-weight: 400;

@@ -208,7 +208,8 @@ async function getRecommendedUsers(viewerId: string | null): Promise<SidebarUser
   return pool.filter((u) => !exclude.has(u.id)).slice(0, 4);
 }
 
-async function getBlogPosts(): Promise<SidebarPost[]> {
+/** The newest published blog posts, as the margin lists them (also Explore's index, `loadExploreIndex`). */
+export async function getBlogPosts(): Promise<SidebarPost[]> {
   // Global key, shared across instances via L1+L2.
   return cached<SidebarPost[]>('sidebar:blogPosts', BLOG_TTL, async () => {
     return prisma.blogPost.findMany({

@@ -42,6 +42,9 @@
    (`hidden!`, `filter!`, `ease-in` …) and the image's site sheet came out over its budget. Excluded by name. */
 @source not "../public/vibe-packages";
 
+/* MJify's Rust core: no page imports it, and Tailwind read a comment in it as a class (`stroke-7`). */
+@source not "../features/mjify/core";
+
 /* Full-screen games and apps — components/ and lib/ directories no site page imports. */
 @source not "../features/altair/engine";
 @source not "../features/altair/ui";
@@ -91,9 +94,6 @@
 @source not "../features/slice-it/ui/useMarginRoom.ts";
 /* The island route helpers (redesign B1): reached only by island routes, and they render no classes. */
 @source not "../lib/islands";
-/* The self-hosted face helpers: reached only by a full-screen route that links a face of its own (RMH Med Schools
-   dropped Fraunces, owner 2026-11-24, which left adaptive-intelligence); they render no classes. */
-@source not "../lib/fonts";
 @source not "../components/blm";
 @source not "../components/covid";
 @source not "../components/elections";
@@ -149,8 +149,12 @@
 @source not "../components/replays/SaveReplayButton.tsx";
 @source not "../components/replays/ReplayBoard.tsx";
 @source not "../components/rmh-capital";
+@source not "../components/rmh-datacenter";
 @source not "../components/rmh-pmc";
+/* The venture microsites' effects kit: rendered only by those full-screen sites, never by a site-tier page. */
+@source not "../components/venture-fx";
 @source not "../components/rmh-research";
+@source not "../lib/datacenter";
 @source not "../lib/rmh-pmc";
 @source not "../lib/rmh-research";
 /* Its one consumer is RMH Research's Psychology section since /psychology moved there. */
@@ -351,6 +355,8 @@
 @source not "./routes/replays.$id.tsx";
 @source not "./routes/rmh-capital.tsx";
 @source not "./routes/rmh-capital";
+@source not "./routes/rmh-datacenter.tsx";
+@source not "./routes/rmh-datacenter";
 @source not "./routes/rmh-pmc.tsx";
 @source not "./routes/rmh-pmc";
 @source not "./routes/rmh-research.tsx";

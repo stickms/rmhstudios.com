@@ -123,8 +123,13 @@ function onTouchMove(event: TouchEvent) {
   event.preventDefault();
 }
 
+/** Whether the root reserves the scrollbar's gutter whether it scrolls or not. */
+export function rootKeepsGutter(root: Element): boolean {
+  return getComputedStyle(root).scrollbarGutter.startsWith('stable');
+}
+
 /**
- * Locks the page behind a modal: no scroll (the scrollbar's width is padded back so the layout does not jump), no
+ * Locks the page behind a modal: no scroll (the scrollbar's width is padded back so the layout does not jump, unless the root keeps its gutter), no
  * pointer events on `<body>` (the surface itself sets `pointer-events: auto`), and no touch-scroll outside it.
  * Reference counted, so stacked modals share one lock.
  */
@@ -136,7 +141,9 @@ export function lockBody(): () => void {
       paddingRight: body.style.paddingRight,
       pointerEvents: body.style.pointerEvents,
     };
-    const scrollbar = window.innerWidth - documentElement.clientWidth;
+    // A root that keeps its gutter (`scrollbar-gutter: stable`, every site page: base-interaction.css) keeps it with
+    // the scroll locked, so the layout already holds still; padding the gutter back would push it sideways by as much.
+    const scrollbar = rootKeepsGutter(documentElement) ? 0 : window.innerWidth - documentElement.clientWidth;
     if (scrollbar > 0) {
       const current = parseFloat(getComputedStyle(body).paddingRight) || 0;
       body.style.paddingRight = `${current + scrollbar}px`;

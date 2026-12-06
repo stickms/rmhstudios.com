@@ -138,16 +138,19 @@ export function HubIndex({
   model,
   labels,
   echo = false,
+  sectionsHref = '',
 }: {
   model: ExploreIndexModel;
   labels: Record<HubId, string>;
   echo?: boolean;
+  /** The page the sections are on, when it is not this one (the `~` modal links to `/explore#explore-games`). */
+  sectionsHref?: string;
 }) {
   return (
     <ol className="xi-index">
       {model.hubs.map((hub, i) => (
         <li key={hub.id} data-hub={hub.id} style={{ '--i': i } as CSSProperties}>
-          <a href={`#${sectionId(hub.id)}`} className="xi-index__row" tabIndex={echo ? -1 : undefined}>
+          <a href={`${sectionsHref}#${sectionId(hub.id)}`} className="xi-index__row" tabIndex={echo ? -1 : undefined}>
             <span>{labels[hub.id]}</span>
             <span className="xi-index__num">{String(i + 1).padStart(2, '0')}</span>
           </a>
@@ -238,7 +241,14 @@ function useStatCaption(): (stat: ExploreStat) => string {
   };
 }
 
-export function ExploreIndex({ model }: { model: ExploreIndexModel }) {
+export function ExploreIndex({
+  model,
+  sectionsHref,
+}: {
+  model: ExploreIndexModel;
+  /** Where the index's rows lead: this page's sections by default, `/explore`'s from the `~` modal. */
+  sectionsHref?: string;
+}) {
   const { t } = useTranslation('site');
   const labels = useHubLabels();
   const caption = useStatCaption();
@@ -253,7 +263,7 @@ export function ExploreIndex({ model }: { model: ExploreIndexModel }) {
       <h2 id="explore-index-title" className="xi-kicker">
         {t('explore-index-title', { defaultValue: 'Everything on RMH Studios' })}
       </h2>
-      <HubIndex model={model} labels={labels} />
+      <HubIndex model={model} labels={labels} sectionsHref={sectionsHref} />
       <nav className="xi-map" aria-label={t('explore-index-map', { defaultValue: 'Map of the site' })}>
         {/* Where the web is drawn in the edition's colours (./web). Until it has drawn, and always without script, it is
             an empty, transparent box and the SVG below is the web; once drawn, the map is marked `data-drawn` and the

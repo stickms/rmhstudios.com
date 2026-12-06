@@ -8,9 +8,9 @@
  * microsites first says that is the wrong shape, and building it would have
  * produced an abstraction two of them use and four fight:
  *
- *   - **RMH Datacenter** was already moved onto the site's own design language
- *     (`components/rmh-datacenter/parts.tsx` builds on `components/ui/card` and
- *     `--site-*`), so it duplicates nothing.
+ *   - **RMH Datacenter** is its own site again since 2026-12-06 (the Cathedral
+ *     of compute, `components/rmh-datacenter/shared.tsx`), with a bar whose
+ *     behaviour is its own: solid past 24px, a full menu overlay.
  *   - **Rebar & Rutabaga** has its own `--rebar-*` material on purpose, and a
  *     shared visual component there would undo the thing that page is.
  *   - **RMH Capital** and **RMH PMC** look nothing alike — a markets ticker and
