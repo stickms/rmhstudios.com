@@ -236,7 +236,10 @@ export default function CursorCurlingGame({ playerId, playerName: _playerName }:
           if (id === playerId) {
             setAnnouncement(t('announce-your-turn', { defaultValue: 'Your turn to throw.' }));
             cue('chime');
-            areaRef.current?.focus();
+            // Take focus for the keys, but never from a field the player is typing in (the lobby chat)
+            const area = areaRef.current;
+            const active = area?.ownerDocument.activeElement;
+            if (!active?.matches('input, textarea, select, [contenteditable="true"]')) area?.focus();
           } else {
             setAnnouncement(t('announce-turn', { defaultValue: '{{name}} is up.', name: data.userName }));
           }
