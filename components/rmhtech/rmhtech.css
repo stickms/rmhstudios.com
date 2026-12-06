@@ -1895,3 +1895,85 @@
 .tmc-root .k-numbered--steps {
   max-width: 76ch;
 }
+
+/* ── venture-fx effects (second pass) ───────────────────────────────────── */
+.tmc-root .k-fx-dissolve {
+  --vfx-disint-bg: var(--k-floor);
+}
+.tmc-root .k-fx-copy {
+  max-width: 34rem;
+  padding: clamp(18px, 3vw, 32px);
+  background: var(--k-panel);
+  border: 1px solid var(--k-gilt-line);
+  border-radius: 4px;
+  corner-shape: bevel;
+}
+.tmc-root .k-fx-tunnel .k-close {
+  background: transparent;
+}
+.tmc-root .k-fx-cyl {
+  --vfx-cyl-w: min(78vw, 22rem);
+  --vfx-cyl-h: 13rem;
+  --vfx-cyl-perspective: 1400px;
+  margin-block: clamp(24px, 5vw, 56px);
+}
+.tmc-root .k-fx-cyl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tmc-root .k-fx-cyl-face .k-plate-card {
+  height: 100%;
+  background: var(--k-panel);
+}
+.tmc-root .k-fx-liquid {
+  min-height: clamp(260px, 52svh, 560px);
+  border: 1px solid var(--k-gilt-line);
+  border-radius: 4px;
+  corner-shape: bevel;
+  overflow: clip;
+  display: grid;
+  align-items: end;
+}
+.tmc-root .k-fx-liquid-cap,
+.tmc-root .k-fx-field-cap {
+  margin: 0;
+  padding: 14px 18px;
+  font-size: 15px;
+  color: var(--k-nacre);
+  background: linear-gradient(0deg, rgba(3, 5, 4, 0.82), transparent);
+  pointer-events: none;
+}
+.tmc-root .k-fx-field {
+  --vfx-mom-min: clamp(320px, 56svh, 560px);
+  border: 1px solid var(--k-gilt-line);
+  border-radius: 4px;
+  corner-shape: bevel;
+  background: var(--k-floor);
+  display: grid;
+  align-items: end;
+}
+.tmc-root .k-fx-toggle {
+  margin-block: 12px 24px;
+  padding: 10px 18px;
+  font: inherit;
+  color: var(--k-nacre);
+  background: transparent;
+  border: 1px solid var(--k-gilt);
+  border-radius: 999px;
+  corner-shape: round;
+  cursor: pointer;
+}
+.tmc-root .k-fx-rung {
+  padding: clamp(18px, 3vw, 36px);
+  background: var(--k-panel);
+  border: 1px solid var(--k-gilt-line);
+  border-radius: 4px;
+  corner-shape: bevel;
+}
+.tmc-root .k-fx-flip {
+  min-height: 15rem;
+}
+.tmc-root .k-fx-flip .k-format {
+  height: 100%;
+}

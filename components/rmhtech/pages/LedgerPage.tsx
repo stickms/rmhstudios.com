@@ -4,6 +4,7 @@
  * reaches them; the four guarantees; what it does not do; what a re-run reports.
  */
 import { useTranslation } from 'react-i18next';
+import { Flip3D, Genie } from '@/components/venture-fx';
 import { ClosingBand, Cta, PageHero, PlateHead } from '../shared';
 import { Divider, Frame, Gear, PunchCard, Specimen } from '../ornament/Specimens';
 import { PinnedScene } from '../motion/PinnedScene';
@@ -180,7 +181,8 @@ function Guarantees() {
           family="Quattuor"
           title={t('ledger.g.title', { defaultValue: 'Four guarantees' })}
         />
-        <div className="k-guarantees" data-stagger="">
+        <Genie>
+        <div className="k-guarantees">
           {items.map((g, i) => (
             <div key={g.id} className="k-guarantee">
               <Gear teeth={12 + i * 6} spokes={4 + i} className="k-guarantee-specimen" draw />
@@ -189,6 +191,7 @@ function Guarantees() {
             </div>
           ))}
         </div>
+        </Genie>
       </div>
     </section>
   );
@@ -288,11 +291,24 @@ function Rerun() {
         />
         <div className="k-formats" data-stagger="">
           {rows.map((r, i) => (
-            <Frame as="article" key={r.id} className="k-format">
-              <PunchCard text={r.id + i} className="k-format-specimen" />
-              <h3 className="k-heading">{r.title}</h3>
-              <p className="k-body">{r.body}</p>
-            </Frame>
+            <Flip3D
+              key={r.id}
+              trigger="hover"
+              label={r.title}
+              className="k-fx-flip"
+              front={
+                <Frame as="article" className="k-format">
+                  <PunchCard text={r.id + i} className="k-format-specimen" />
+                  <h3 className="k-heading">{r.title}</h3>
+                </Frame>
+              }
+              back={
+                <Frame as="article" className="k-format">
+                  <h3 className="k-heading">{r.title}</h3>
+                  <p className="k-body">{r.body}</p>
+                </Frame>
+              }
+            />
           ))}
         </div>
       </div>

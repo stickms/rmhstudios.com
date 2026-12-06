@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import AiLayout from '@/components/rmhtech/Layout';
 import { AiErrorPage, AiNotFoundPage } from '@/components/rmhtech/StatusPage';
+import vfxCss from '@/components/venture-fx/venture-fx.css?url';
 import rmhtechCss from '@/components/rmhtech/rmhtech.css?url';
 // Fraunces (display) and Literata (text), self-hosted with `font-display: optional`
 // (app/fonts/fraunces.css); their upright Latin files are preloaded. See lib/fonts/self-hosted.ts.
@@ -25,6 +26,7 @@ export const Route = createFileRoute('/adaptive-intelligence')({
       { rel: 'stylesheet', href: fontsCss },
       preloadFont(frauncesLatin),
       preloadFont(literataLatin),
+      { rel: 'stylesheet', href: vfxCss },
       { rel: 'stylesheet', href: rmhtechCss },
     ],
   }),

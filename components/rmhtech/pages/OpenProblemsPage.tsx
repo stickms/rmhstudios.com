@@ -4,6 +4,7 @@
  * human has not been achieved, and this page says so first.
  */
 import { useTranslation } from 'react-i18next';
+import { MomentumField } from '@/components/venture-fx';
 import { ClosingBand, Cta, PageHero, PlateHead } from '../shared';
 import { Divider, Neuron } from '../ornament/Specimens';
 import { usePageMotion } from '../motion/usePageMotion';
@@ -125,6 +126,26 @@ export default function OpenProblemsPage() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+      <section className="k-sec" aria-label={t('open.gears.label', { defaultValue: 'Gears to turn' })}>
+        <div className="k-wrap">
+          <MomentumField
+            label={t('open.gears.label', { defaultValue: 'Gears to turn' })}
+            className="k-fx-field"
+            gravity={0}
+            float={0.15}
+            bodies={[
+              { shape: 'cylinder', color: '#c9a24d', metalness: 1, roughness: 0.3, size: 0.2, label: t('open.gears.a', { defaultValue: 'Parameters' }) },
+              { shape: 'torus', color: '#c8794a', metalness: 1, roughness: 0.35, size: 0.19, label: t('open.gears.b', { defaultValue: 'Connections' }) },
+              { shape: 'octahedron', color: '#43b39a', metalness: 0.8, roughness: 0.3, size: 0.17, label: t('open.gears.c', { defaultValue: 'Timescales' }) },
+              { shape: 'icosahedron', color: '#3df2ff', metalness: 0.4, roughness: 0.2, size: 0.15, label: t('open.gears.d', { defaultValue: 'Noise' }) },
+            ]}
+          >
+            <p className="k-fx-field-cap">
+              {t('open.gears.cap', { defaultValue: 'Four things that are still unmeasured. Give them a push.' })}
+            </p>
+          </MomentumField>
         </div>
       </section>
       <Divider />

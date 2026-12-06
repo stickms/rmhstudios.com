@@ -1,6 +1,7 @@
 /** The simulations index: five studies on published models, as plates. */
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { LiquidReveal } from '@/components/venture-fx';
 import { ClosingBand, Cta, PageHero, PlateHead } from '../shared';
 import { Divider, Frame, Neuron, Specimen } from '../ornament/Specimens';
 import { usePageMotion } from '../motion/usePageMotion';
@@ -22,6 +23,24 @@ export default function SimulationsPage() {
         })}
         specimen={<Neuron seed={9} depth={5} className="k-phero-svg" />}
       />
+      <section className="k-sec k-fx-liquid-sec" aria-label={t('sims.liquid.label', { defaultValue: 'From drawing to simulation' })}>
+        <div className="k-wrap">
+          <LiquidReveal
+            base="/adaptive-intelligence/ink-neuron.svg"
+            reveal="/adaptive-intelligence/raster.svg"
+            alt={t('sims.liquid.alt', {
+              defaultValue: 'An ink drawing of a neuron; moving over it uncovers a spike raster from a simulated network.',
+            })}
+            tint="#3df2ff"
+            tintStrength={0.35}
+            className="k-fx-liquid"
+          >
+            <p className="k-fx-liquid-cap">
+              {t('sims.liquid.cap', { defaultValue: 'Move across the drawing to see what it becomes when run.' })}
+            </p>
+          </LiquidReveal>
+        </div>
+      </section>
       <section className="k-sec" aria-labelledby="sims-h">
         <div className="k-wrap">
           <PlateHead

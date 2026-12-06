@@ -6,11 +6,14 @@
  */
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { Flythrough, FlythroughSection } from '@/components/venture-fx';
+import { useRungText } from '../rungs';
 import { ClosingBand, Cta, PageHero, PlateHead } from '../shared';
 import { Divider, Frame, Gear } from '../ornament/Specimens';
 import { usePageMotion } from '../motion/usePageMotion';
 import { Eq, Mi, Mn, Mo, Sub } from '../Math';
-import { COMPUTE_DEFAULTS, RUNGS, estimateCompute, formatSi } from '@/lib/adaptive-intelligence/compute';
+import { COMPUTE_DEFAULTS, RUNGS, estimateCompute, formatSi, rungEstimate } from '@/lib/adaptive-intelligence/compute';
 import type { ComputeInput } from '@/lib/adaptive-intelligence/compute';
 
 type Key = keyof ComputeInput;
@@ -43,6 +46,50 @@ function NumberField({
         onChange={(e) => onChange(k, e.target.value === '' ? NaN : Number(e.target.value))}
       />
     </label>
+  );
+}
+
+function LadderFlight() {
+  const { t } = useTranslation('c-rmhtech');
+  const text = useRungText();
+  const lf = useLocaleFormat();
+  return (
+    <section className="k-sec k-fx-fly-sec" aria-labelledby="fly-h">
+      <div className="k-wrap">
+        <PlateHead
+          id="fly-h"
+          plate="III"
+          family="Scala"
+          title={t('compute.fly.title', { defaultValue: 'The ladder, rung by rung' })}
+          lede={t('compute.fly.lede', {
+            defaultValue:
+              'The same seven rungs as the home page, with the formula’s defaults. Fly through them, or read them as a list.',
+          })}
+        />
+      </div>
+      <Flythrough
+        enterLabel={t('compute.fly.on', { defaultValue: 'Fly up the ladder' })}
+        exitLabel={t('compute.fly.off', { defaultValue: 'Back to the page' })}
+        navLabel={t('compute.fly.nav', { defaultValue: 'Rungs' })}
+        toggleClassName="k-fx-toggle"
+        className="k-fx-fly"
+      >
+        {RUNGS.map((r) => {
+          const e = rungEstimate(r);
+          return (
+            <FlythroughSection key={r.id} label={text[r.id].name} className="k-fx-rung">
+              <h3 className="k-heading">{text[r.id].name}</h3>
+              <p className="k-body">{text[r.id].today}</p>
+              <p className="k-small">
+                {r.approximate ? '≈ ' : ''}
+                {lf.number(r.neurons)} {t('compute.fly.neurons', { defaultValue: 'neurons' })} · {formatSi(e.memoryBytes, 'B')} ·{' '}
+                {formatSi(e.flopPerSecond, 'FLOP/s')}
+              </p>
+            </FlythroughSection>
+          );
+        })}
+      </Flythrough>
+    </section>
   );
 }
 
@@ -268,6 +315,7 @@ export default function ComputePage() {
           </ul>
         </div>
       </section>
+      <LadderFlight />
       <ClosingBand line={t('compute.close.line', { defaultValue: 'Price the run before you run it.' })}>
         <Cta to="/adaptive-intelligence/neuromorphic">
           {t('compute.close.nm', { defaultValue: 'What a chip changes' })}

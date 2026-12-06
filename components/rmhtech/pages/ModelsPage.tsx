@@ -4,6 +4,7 @@
  */
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { Cylinder } from '@/components/venture-fx';
 import { ClosingBand, Cta, PageHero, PlateHead } from '../shared';
 import { Divider, Frame, Gear, Specimen } from '../ornament/Specimens';
 import { usePageMotion } from '../motion/usePageMotion';
@@ -36,6 +37,27 @@ export default function ModelsPage() {
               defaultValue:
                 'No model is best. The Emulator picks the cheapest one that can answer the question, and says what it gave up to get there.',
             })}
+          />
+          <Cylinder
+            items={models}
+            label={t('models.cyl.label', { defaultValue: 'The five models, on a turning drum' })}
+            getKey={(m) => m.id}
+            className="k-fx-cyl"
+            listClassName="k-fx-cyl-list"
+            faceClassName="k-fx-cyl-face"
+            renderItem={(m) => (
+              <Frame as="article" className="k-plate-card">
+                <p className="k-plate-no">
+                  <span>{t('plate', { defaultValue: 'Plate {{n}}', n: m.plate })}</span>
+                </p>
+                <h3 className="k-heading">
+                  <Link to="/adaptive-intelligence/models/$model" params={{ model: m.id }} className="k-stretch">
+                    {m.name}
+                  </Link>
+                </h3>
+                <p className="k-case-field">{m.tagline}</p>
+              </Frame>
+            )}
           />
           <ul className="k-cabinet" data-stagger="">
             {models.map((m) => (

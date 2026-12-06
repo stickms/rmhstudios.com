@@ -5,6 +5,7 @@
  * and the raster are computed live; then what the Emulator does not decide.
  */
 import { useTranslation } from 'react-i18next';
+import { AgenticBuild, ClipReveal } from '@/components/venture-fx';
 import { ClosingBand, Cta, PageHero, PlateHead } from '../shared';
 import { Divider, Frame, Gear, PunchCard } from '../ornament/Specimens';
 import { PinnedScene } from '../motion/PinnedScene';
@@ -158,24 +159,31 @@ function Budget() {
               'For Brunel’s 12,500 neurons with 1,250 inputs each, firing at 5 Hz, stepped at 0.1 ms, the formula on the compute page gives:',
           })}
         />
-        <dl className="k-facts" data-stagger="">
-          <div>
+        <AgenticBuild
+          agents={[
+            { name: t('emu.agent.sizer', { defaultValue: 'Sizer' }), color: '#43b39a', ink: '#030504' },
+            { name: t('emu.agent.auditor', { defaultValue: 'Auditor' }), color: '#c8794a', ink: '#030504' },
+          ]}
+        >
+        <dl className="k-facts">
+          <div data-fx-build="">
             <dt>{t('emu.budget.synapses', { defaultValue: 'Synapses' })}</dt>
             <dd>{formatSi(e.synapses, '')}</dd>
           </div>
-          <div>
+          <div data-fx-build="">
             <dt>{t('emu.budget.memory', { defaultValue: 'Memory' })}</dt>
             <dd>{formatSi(e.memoryBytes, 'B')}</dd>
           </div>
-          <div>
+          <div data-fx-build="">
             <dt>{t('emu.budget.events', { defaultValue: 'Synaptic events per second' })}</dt>
             <dd>{formatSi(e.eventsPerSecond, 'events/s')}</dd>
           </div>
-          <div>
+          <div data-fx-build="">
             <dt>{t('emu.budget.flops', { defaultValue: 'FLOP per second, real time' })}</dt>
             <dd>{formatSi(e.flopPerSecond, 'FLOP/s')}</dd>
           </div>
         </dl>
+        </AgenticBuild>
       </div>
     </section>
   );
@@ -196,6 +204,7 @@ function Raster() {
               'This miniature, 1,000 excitatory and 200 inhibitory neurons, was simulated when the page loaded, with the same equations as above and the seed in the record.',
           })}
         />
+        <ClipReveal shape="wipe" duration={1.1}>
         <RasterFigure
           labels={{
             x: t('fig.raster.x', { defaultValue: 'time (ms, last 100 ms of the run)' }),
@@ -215,6 +224,7 @@ function Raster() {
             })
           }
         />
+        </ClipReveal>
       </div>
     </section>
   );
