@@ -112,7 +112,7 @@ export const IDLE_PREF_KEY = 'rmh-idle-mjify';
 export const IDLE_SUPPRESSED_PATHS = ['/mjify'] as const;
 export const CAPTURE_MAX_NODES = 1500;
 /** The clone yields to the event loop after this many elements. */
-export const CAPTURE_YIELD_EVERY = 100;
+export const CAPTURE_YIELD_EVERY = 20;
 /** modern-screenshot's wait for unloaded <img>/<video> in the live page. */
 export const CAPTURE_MEDIA_TIMEOUT_MS = 1500;
 /** The overlay's z-index (declared in app/globals/tokens-themes.css). */

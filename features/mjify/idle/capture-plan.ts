@@ -76,3 +76,38 @@ export function applyCover<L extends Pick<PlanLayer, 'fixed' | 'covers'>>(
 export function stickyBudget<T>(fixedCount: number, sticky: readonly T[], maxLayers: number): T[] {
   return sticky.slice(0, Math.max(0, maxLayers - fixedCount));
 }
+
+interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** Center of the part of `rect` inside the square, in viewport coordinates; null when they do not overlap. */
+export function hitPoint(
+  rect: Box,
+  square: { left: number; top: number; size: number },
+): { x: number; y: number } | null {
+  const left = Math.max(rect.left, square.left);
+  const top = Math.max(rect.top, square.top);
+  const right = Math.min(rect.right, square.left + square.size);
+  const bottom = Math.min(rect.bottom, square.top + square.size);
+  if (right <= left || bottom <= top) return null;
+  return { x: (left + right) / 2, y: (top + bottom) / 2 };
+}
+
+/**
+ * `z-index` only orders layers of one stacking context, so the browser settles the rest: a layer after the cover is
+ * hidden by it when the hit test, topmost first, lists an element of the cover before any element of the layer. A
+ * layer the list does not contain (it takes no pointer events) keeps its place, and so does one with no cover listed.
+ */
+export function coverHidesLayer<T>(
+  hits: readonly T[],
+  inCover: (el: T) => boolean,
+  inLayer: (el: T) => boolean,
+): boolean {
+  const layer = hits.findIndex(inLayer);
+  const cover = hits.findIndex(inCover);
+  return layer >= 0 && cover >= 0 && cover < layer;
+}

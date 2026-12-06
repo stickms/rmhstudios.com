@@ -378,8 +378,10 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    A layer that is itself a `<canvas>` is drawn directly. Every clone removes the `<source>` children of a
    `<picture>` (they outrank the inlined `<img>` and cannot load inside the SVG) and waits for the library's style
    sandbox iframe after each yield.
-9. **Not blocking**: `onCloneEachNode` yields to the event loop every 100 elements and throws when `signal` is
-   aborted, so a clone is a series of short tasks and input cancels it.
+9. **Not blocking**: `onCloneEachNode` yields to the event loop every `CAPTURE_YIELD_EVERY` (20) elements and
+   throws when `signal` is aborted, so a clone is a series of short tasks and input cancels it. (At 100 the home
+   page's 88-element base never yielded and was one 300 ms task; a clone costs 1 to 3 ms per element on the real
+   site, more than the fixture's 0.7 ms.)
 10. **Images**: `fetchFn` answers every image URL that is neither same-origin nor `data:`/`blob:` with a transparent
     pixel. The page's CSP has no `connect-src` for arbitrary hosts, so letting the library fetch them would log and
     report a violation per image.

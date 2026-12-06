@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alphaOf, applyCover, isCover, paintOrder, stickyBudget } from '../capture-plan';
+import { alphaOf, applyCover, coverHidesLayer, hitPoint, isCover, paintOrder, stickyBudget } from '../capture-plan';
 
 const layer = (name: string, o: { fixed?: boolean; z?: number; order?: number; covers?: boolean } = {}) => ({
   name,
@@ -94,5 +94,39 @@ describe('alphaOf', () => {
     expect(alphaOf('color(srgb 1 0 0)')).toBe(1);
     expect(alphaOf('oklch(0.5 0.1 200 / 0)')).toBe(0);
     expect(alphaOf('transparent')).toBe(0);
+  });
+});
+
+describe('hitPoint', () => {
+  const square = { left: 240, top: 0, size: 800 };
+
+  it('is the center of the part of the rect inside the square', () => {
+    expect(hitPoint({ left: 0, top: 0, right: 1280, bottom: 50 }, square)).toEqual({ x: 640, y: 25 });
+    expect(hitPoint({ left: 100, top: 700, right: 500, bottom: 900 }, square)).toEqual({ x: 370, y: 750 });
+  });
+
+  it('is null when the rect misses the square', () => {
+    expect(hitPoint({ left: 0, top: 0, right: 240, bottom: 50 }, square)).toBeNull();
+  });
+});
+
+describe('coverHidesLayer', () => {
+  const inCover = (e: string) => e.startsWith('cover');
+  const inLayer = (e: string) => e.startsWith('layer');
+
+  it('drops the layer when the cover is listed first', () => {
+    expect(coverHidesLayer(['cover-child', 'cover', 'layer'], inCover, inLayer)).toBe(true);
+  });
+
+  it('keeps the layer when it is listed first', () => {
+    expect(coverHidesLayer(['layer-child', 'cover', 'layer'], inCover, inLayer)).toBe(false);
+  });
+
+  it('keeps a layer the hit test does not list', () => {
+    expect(coverHidesLayer(['cover', 'body'], inCover, inLayer)).toBe(false);
+  });
+
+  it('keeps the layer when the cover is not listed', () => {
+    expect(coverHidesLayer(['layer', 'body'], inCover, inLayer)).toBe(false);
   });
 });

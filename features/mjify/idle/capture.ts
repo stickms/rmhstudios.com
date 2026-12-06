@@ -14,7 +14,7 @@ import {
   CAPTURE_MEDIA_TIMEOUT_MS,
   CAPTURE_YIELD_EVERY,
 } from '../engine/constants';
-import { alphaOf, applyCover, isCover, paintOrder, stickyBudget } from './capture-plan';
+import { alphaOf, applyCover, coverHidesLayer, hitPoint, isCover, paintOrder, stickyBudget } from './capture-plan';
 
 export interface PageCapture {
   canvas: HTMLCanvasElement;
@@ -291,7 +291,30 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     const disc = discover(square);
     if (!disc) return null;
     const order = paintOrder(disc.layers);
-    const { below, base: baseKept, above } = applyCover(order.below, order.above);
+    const covered = applyCover(order.below, order.above);
+    const baseKept = covered.base;
+    // Layers of different stacking contexts are not ordered by z-index: the browser's hit test settles them.
+    const sorted = [...covered.below, ...covered.above];
+    const cover = sorted.find((l) => l.covers);
+    const hidden = new Set<Layer>();
+    if (cover) {
+      for (const l of sorted.slice(sorted.indexOf(cover) + 1)) {
+        const point = hitPoint(l.el.getBoundingClientRect(), square);
+        if (!point) continue;
+        const hits = document.elementsFromPoint(point.x, point.y);
+        if (
+          coverHidesLayer(
+            hits,
+            (el) => cover.el.contains(el),
+            (el) => l.el.contains(el),
+          )
+        ) {
+          hidden.add(l);
+        }
+      }
+    }
+    const below = covered.below.filter((l) => !hidden.has(l));
+    const above = covered.above.filter((l) => !hidden.has(l));
     const keptLayers = [...below, ...above];
 
     // Step 4 over every group that is cloned; the budget is shared.
