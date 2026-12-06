@@ -1,0 +1,74 @@
+/* Explore over the page (components/explore/ExploreModalHost.tsx, ExploreModal.tsx): the box of a sheet on the overlay
+   tier (`.surface-overlay`, Steel L4/S5) in the reader's theme, with Explore's hero inside it, whose web keeps the
+   edition's navy (explore-index.css).
+   `DialogContent` brings the surface, the scrim, the focus trap and the 160 ms fade (M5, dialog.css); this file only
+   places and sizes the sheet, and these rules win over the dialog's own placement utilities because they are not in a
+   layer. It comes with the host, in the shell's overlays chunk, so the frame the host shows while the modal's own chunk
+   loads (`.xm-frame`) is the very box the sheet then fills.
+
+   Placement. A phone gets a full-height sheet floated off every edge: below the status bar's safe area, above the home
+   indicator's, and on iOS riding `--vv-follow` (app/globals/comfort-suite.css) so its foot stays on the visible area
+   while Safari's toolbar moves, with no script. Nothing in it is fixed flush to the top or bottom edge, so Safari has no
+   layer to tint its bars from (lib/__tests__/ios-edge-contract.test.ts). From 640px it is a large centred sheet, up to
+   1240px wide, 32px off the top and bottom. The header stays put and the hero scrolls under it. */
+.xm {
+  position: fixed;
+  inset-block: max(12px, var(--safe-top, 0px)) calc(12px + var(--safe-bottom, 0px) + var(--vv-follow, 0px));
+  left: max(8px, var(--safe-left, 0px));
+  right: max(8px, var(--safe-right, 0px));
+  translate: none;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: none;
+  max-block-size: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+/* The sheet takes focus itself on a touch screen (ExploreModal.tsx); it is not a control, so it draws no ring. */
+.xm:focus {
+  outline: none;
+}
+@media (min-width: 640px) {
+  .xm {
+    inset-block: max(32px, var(--safe-top, 0px)) max(32px, var(--safe-bottom, 0px));
+    left: max(24px, calc((100vw - 1240px) / 2));
+    right: max(24px, calc((100vw - 1240px) / 2));
+  }
+}
+
+/* The frame while the modal's chunk loads: the sheet's box with one line saying so, at the head of the sheet, over the
+   scrim. The dialog's own scrim is the one overlay allowed flush to the screen's edges while it is open
+   (lib/__tests__/ios-edge.baseline.json); this one is not drawn on iOS, where the frame floats over the page alone for
+   the moment the chunk takes. */
+.xm-frame-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+}
+html.ios-webkit .xm-frame-scrim {
+  display: none;
+}
+.xm-frame {
+  z-index: var(--z-dialog);
+  color: var(--site-text-muted);
+}
+.xm-frame__status {
+  margin: 0;
+  padding: 24px 16px;
+}
+
+/* Reduced motion and Globe motion Still: the sheet and its scrim appear and go at once. */
+@media (prefers-reduced-motion: reduce) {
+  .xm,
+  .xm-scrim {
+    transition: none;
+    animation: none;
+  }
+}
+html[data-flyover='off'] :is(.xm, .xm-scrim) {
+  transition: none;
+  animation: none;
+}
