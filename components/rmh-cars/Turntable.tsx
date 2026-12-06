@@ -7,8 +7,9 @@
  * The stage pulls in three.js, so it is a lazy chunk fetched only on a page
  * that shows it, never part of the site's entry.
  */
-import { lazy, Suspense } from 'react';
+import { lazy } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ArrivalSuspense } from '@/components/ui/arrive';
 import type { MewsModel } from './models';
 import { CoachSilhouette } from './CoachSilhouette';
 import { FrameOrnament } from './ornament';
@@ -27,7 +28,7 @@ export function Turntable({ model }: { model: MewsModel }) {
   return (
     <div className="rmhc-frame rmhc-turntable rmhc-app">
       <FrameOrnament crown />
-      <Suspense
+      <ArrivalSuspense
         fallback={
           <div className="rmhcar-stage rmhc-turntable-fallback">
             <CoachSilhouette spec={model.body} frame="body" title={description} className="rmhc-turntable-svg" />
@@ -35,7 +36,7 @@ export function Turntable({ model }: { model: MewsModel }) {
         }
       >
         <LiquidCarStage spec={model.body} name={model.info.name} description={description} />
-      </Suspense>
+      </ArrivalSuspense>
     </div>
   );
 }
