@@ -82,7 +82,8 @@ const text = (s: string) =>
 function expectReadable(out: string) {
   // Server HTML hides nothing: no inline hiding, no inert, no pinned state.
   expect(out).not.toMatch(/visibility:\s*hidden|opacity:\s*0[;"]/);
-  expect(out).not.toContain('inert');
+  // The Genie's empty slice holder is inert by design (it holds copies only while the warp runs); no content is.
+  expect(out.replace(/<div class="vfx-genie-slices"[^>]*><\/div>/g, '')).not.toContain('inert');
   expect(out).not.toContain('is-pinned');
   expect(out).toContain('class="rmhc-root"');
   expect(out).toContain('<main id="main">');
