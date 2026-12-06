@@ -3,6 +3,7 @@
  * walking past while the section holds still.
  */
 import { useTranslation } from 'react-i18next';
+import { Flythrough, FlythroughSection } from '@/components/venture-fx';
 import { outfitForLook } from '@/lib/fashion/collections';
 import { useCollections } from './copy';
 import { Cta, FLink, PageHero } from './shared';
@@ -28,8 +29,14 @@ export default function CollectionsPage() {
 
       <section className="fsec" aria-label={t('collections.list-label', { defaultValue: 'The collections' })}>
         <div className="fwrap cols">
+          <Flythrough
+            enterLabel={t('collections.fly-on', { defaultValue: 'Fly through the galleries' })}
+            exitLabel={t('collections.fly-off', { defaultValue: 'Back to the page' })}
+            navLabel={t('collections.fly-nav', { defaultValue: 'Collections' })}
+            toggleClassName="fcta fcta-line"
+          >
           {collections.map((c, i) => (
-            <article key={c.id} className={`col-row${i % 2 ? ' col-row-flip' : ''}`}>
+            <FlythroughSection key={c.id} label={c.copy.name} className={`col-row${i % 2 ? ' col-row-flip' : ''}`}>
               <GiltFrame tone={i % 2 ? 'celadon' : 'silk'} className="col-frame">
                 <div className="col-plates">
                   {c.looks.slice(0, 3).map((l) => (
@@ -51,8 +58,9 @@ export default function CollectionsPage() {
                   {t('collections.open', { defaultValue: 'Open the collection' })}
                 </Cta>
               </div>
-            </article>
+            </FlythroughSection>
           ))}
+          </Flythrough>
         </div>
       </section>
 

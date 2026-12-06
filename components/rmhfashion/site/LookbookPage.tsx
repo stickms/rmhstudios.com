@@ -3,6 +3,7 @@
  * Académie hung the Salon of the Louvre. Each frame swings on its nail as it comes into view and settles.
  */
 import { useTranslation } from 'react-i18next';
+import { Disintegrate } from '@/components/venture-fx';
 import { outfitForLook } from '@/lib/fashion/collections';
 import { useCollections } from './copy';
 import { Cta, FLink, PageHero } from './shared';
@@ -12,6 +13,8 @@ import { FashionPage } from './motion/FashionPage';
 import { useGsapScope } from './motion/useGsapScope';
 
 /** Frame sizes for the hang, repeated: the rhythm of a salon wall rather than a grid of equals. */
+const SILKS = ['/images/fashion/silk-rose.svg', '/images/fashion/silk-celadon.svg', '/images/fashion/silk-gold.svg', '/images/fashion/silk-night.svg'] as const;
+
 const HANG = ['tall', 'small', 'small', 'wide', 'small', 'tall', 'small', 'small'] as const;
 
 export default function LookbookPage() {
@@ -46,6 +49,34 @@ export default function LookbookPage() {
             'Sixteen looks from four collections, hung the way the Salon hung paintings: close, crowded, every frame a different size. Open any look in its collection, or put it on the figure in the studio.',
         })}
       />
+
+      <section className="fsec" aria-labelledby="rmhf-silks">
+        <div className="fwrap">
+          <p className="f-kicker">{t('lookbook.silks-kicker', { defaultValue: 'Four silks' })}</p>
+          <h2 id="rmhf-silks" className="f-title">
+            {t('lookbook.silks-title', { defaultValue: 'Each collection begins as a bolt of cloth.' })}
+          </h2>
+        </div>
+        <Disintegrate
+          background="#2b1c25"
+          copyClassName="silk-copy"
+          chapters={collections.map((c, i) => ({
+            id: c.id,
+            image: SILKS[i % SILKS.length]!,
+            alt: t('lookbook.silk-alt', { defaultValue: 'The silk of {{name}}', name: c.copy.name }),
+            content: (
+              <div className="silk-card">
+                <p className="f-kicker">{c.copy.season}</p>
+                <h3 className="f-title">{c.copy.name}</h3>
+                <p className="f-script-sm">{c.copy.motto}</p>
+                <FLink to={`/rmh-fashion/collections/${c.id}`} className="flink">
+                  {t('collections.open', { defaultValue: 'Open the collection' })}
+                </FLink>
+              </div>
+            ),
+          }))}
+        />
+      </section>
 
       <section className="fsec hang-sec" aria-label={t('lookbook.wall-label', { defaultValue: 'All sixteen looks' })}>
         <div className="fwrap">

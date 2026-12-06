@@ -5,6 +5,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
+import { AgenticBuild, MomentumField } from '@/components/venture-fx';
 import { DEFAULT_FIGURE, FIGURE_LIMITS } from '@/lib/fashion/figure';
 import { getGarment } from '@/lib/fashion/garments';
 import { dye, wear, type Outfit } from '@/lib/fashion/wardrobe';
@@ -135,25 +136,55 @@ export default function AtelierPage() {
 
       <Bow />
 
+      <section className="fsec" aria-labelledby="rmhf-notions">
+        <div className="fwrap">
+          <p className="f-kicker">{t('atelier.notions-kicker', { defaultValue: 'The notions tray' })}</p>
+          <h2 id="rmhf-notions" className="f-title">
+            {t('atelier.notions-title', { defaultValue: 'Pick them up, throw them, watch them settle.' })}
+          </h2>
+          <MomentumField
+            className="notions"
+            label={t('atelier.notions-label', { defaultValue: 'A tray of sewing notions you can drag and throw' })}
+            gravity={0.6}
+            environment
+            bodies={[
+              { shape: 'cylinder', color: '#d98c98', metalness: 0.2, roughness: 0.4, size: 0.12, label: t('atelier.notion-spool', { defaultValue: 'Spool of rose silk' }) },
+              { shape: 'cone', color: '#d3e4d9', metalness: 0.1, roughness: 0.35, size: 0.1, label: t('atelier.notion-thimble', { defaultValue: 'Celadon thimble' }) },
+              { shape: 'torus', color: '#b8893a', metalness: 1, roughness: 0.25, size: 0.12, label: t('atelier.notion-ring', { defaultValue: 'Gilt tape ring' }) },
+              { shape: 'sphere', color: '#fffaf3', metalness: 0.2, roughness: 0.2, clearcoat: 1, size: 0.1, label: t('atelier.notion-pearl', { defaultValue: 'Pearl button' }) },
+              { shape: 'octahedron', color: '#b8893a', metalness: 1, roughness: 0.2, size: 0.09, label: t('atelier.notion-stud', { defaultValue: 'Gold stud' }) },
+              { shape: 'capsule', color: '#94414f', metalness: 0.3, roughness: 0.3, size: 0.1, label: t('atelier.notion-needle', { defaultValue: 'Needle case' }) },
+            ]}
+          />
+        </div>
+      </section>
+
       <section className="fsec" aria-labelledby="rmhf-craft">
-        <div className="fwrap craft">
-          <h2 id="rmhf-craft" className="f-title" data-rise>
+        <AgenticBuild
+          className="fwrap craft"
+          agents={[
+            { name: t('atelier.agent-cutter', { defaultValue: 'Cutter' }), color: '#94414f' },
+            { name: t('atelier.agent-fitter', { defaultValue: 'Fitter' }), color: '#3d6858' },
+            { name: t('atelier.agent-dyer', { defaultValue: 'Dyer' }), color: '#74501a' },
+          ]}
+        >
+          <h2 id="rmhf-craft" className="f-title" data-fx-build="">
             {t('atelier.craft-title', { defaultValue: 'What the studio refuses to do' })}
           </h2>
-          <ul className="craft-list" data-rise="stagger">
-            <li>
+          <ul className="craft-list">
+            <li data-fx-build="">
               <h3 className="f-heading">{t('atelier.craft-1.title', { defaultValue: 'No second pattern for a second size.' })}</h3>
               <p className="f-body">
                 {t('atelier.craft-1.body', { defaultValue: 'One entry per garment fits every figure from the shortest to the tallest, because the entry never mentions a size.' })}
               </p>
             </li>
-            <li>
+            <li data-fx-build="">
               <h3 className="f-heading">{t('atelier.craft-2.title', { defaultValue: 'No drawing order to maintain.' })}</h3>
               <p className="f-body">
                 {t('atelier.craft-2.body', { defaultValue: 'Layers sort by their thickness. A new garment finds its own place in the stack the moment it has a number.' })}
               </p>
             </li>
-            <li>
+            <li data-fx-build="">
               <h3 className="f-heading">{t('atelier.craft-3.title', { defaultValue: 'No colour that changes with the lights.' })}</h3>
               <p className="f-body">
                 {t('atelier.craft-3.body', { defaultValue: 'The dyes are fixed values, read by the swatch and the cloth alike, so what you picked is what you get.' })}
@@ -164,7 +195,7 @@ export default function AtelierPage() {
           <div className="center-cta">
             <Cta to="/rmh-fashion/studio">{t('home.cta-studio', { defaultValue: 'Enter the studio' })}</Cta>
           </div>
-        </div>
+        </AgenticBuild>
       </section>
     </FashionPage>
   );

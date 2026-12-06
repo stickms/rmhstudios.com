@@ -9,6 +9,7 @@
  * 4. The four collections as an arcade of mirrored arches.
  * 5. The studio teaser with the wardrobe's real numbers, and the close.
  */
+import { ClipReveal, Cylinder, Tunnel } from '@/components/venture-fx';
 import { useTranslation } from 'react-i18next';
 import { GARMENTS, getGarment } from '@/lib/fashion/garments';
 import { SWATCHES } from '@/lib/fashion/palette';
@@ -161,7 +162,9 @@ export default function HomePage() {
             </p>
           </GiltFrame>
           <figure className="rule-plate" data-rise>
-            <FashionPlate outfit={outfitForLook('glaces-04')} title={t('home.rule.plate', { defaultValue: 'Fashion plate: a bone coat to the knee over a sky blouse' })} />
+            <ClipReveal shape="circle" className="rule-clip">
+              <FashionPlate outfit={outfitForLook('glaces-04')} title={t('home.rule.plate', { defaultValue: 'Fashion plate: a bone coat to the knee over a sky blouse' })} />
+            </ClipReveal>
             <figcaption className="f-caption">{t('home.rule.caption', { defaultValue: 'Dix-sept arcades, Galerie des Glaces' })}</figcaption>
           </figure>
         </div>
@@ -178,21 +181,26 @@ export default function HomePage() {
           <h2 id="rmhf-cols" className="f-title" data-rise>
             {t('home.cols.title', { defaultValue: 'An arcade of mirrors, one collection in each.' })}
           </h2>
-          <ul className="arcade" data-rise="stagger">
-            {collections.map((c) => (
-              <li key={c.id} className="arcade-item">
-                <FLink to={`/rmh-fashion/collections/${c.id}`} className="arcade-link">
-                  <span className="arcade-arch">
-                    <span className="arcade-glass" aria-hidden="true" />
-                    <FashionPlate outfit={outfitForLook(c.looks[0]!.look.id)} />
-                  </span>
-                  <span className="arcade-season f-kicker">{c.copy.season}</span>
-                  <span className="arcade-name f-heading">{c.copy.name}</span>
-                  <span className="arcade-motto f-script-sm">{c.copy.motto}</span>
-                </FLink>
-              </li>
-            ))}
-          </ul>
+          <Cylinder
+            items={collections}
+            label={t('home.cols.cylinder', { defaultValue: 'The four collections, on a turning drum. Drag or use the arrow keys.' })}
+            getKey={(c) => c.id}
+            className="arcade-cyl"
+            radius={520}
+            listClassName="arcade"
+            faceClassName="arcade-item"
+            renderItem={(c) => (
+              <FLink to={`/rmh-fashion/collections/${c.id}`} className="arcade-link">
+                <span className="arcade-arch">
+                  <span className="arcade-glass" aria-hidden="true" />
+                  <FashionPlate outfit={outfitForLook(c.looks[0]!.look.id)} />
+                </span>
+                <span className="arcade-season f-kicker">{c.copy.season}</span>
+                <span className="arcade-name f-heading">{c.copy.name}</span>
+                <span className="arcade-motto f-script-sm">{c.copy.motto}</span>
+              </FLink>
+            )}
+          />
         </div>
       </section>
 
@@ -234,7 +242,11 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="fsec fclose" aria-labelledby="rmhf-close">
+      <Tunnel
+        className="fsec fclose fclose-tunnel"
+        background="#2b1c25"
+        colors={['#d98c98', '#ecd391', '#fffaf3']}
+      >
         <div className="fclose-mirror" aria-hidden="true">
           <Rocaille corner="tl" />
           <Rocaille corner="tr" />
@@ -253,7 +265,7 @@ export default function HomePage() {
             </Cta>
           </div>
         </div>
-      </section>
+      </Tunnel>
     </FashionPage>
   );
 }
