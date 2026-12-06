@@ -58,8 +58,14 @@ export function NewImageDialog({ open, engine, draft, error, onChange, onPickFil
     paintRgb(overlapRef.current, engine.image.overlapPreview(a, b, OVERLAP_SIDE), OVERLAP_SIDE, engine.image.rgbToRgba);
   }, [engine, sourceImage, targetImage, settings.sourceCrop, settings.targetCrop]);
 
-  const patch = (next: Partial<GenerationSettings>) =>
-    onChange((d) => ({ ...d, settings: { ...d.settings, ...next } }));
+  const patch = (next: Partial<GenerationSettings> & { nameTouched?: boolean }) => {
+    const { nameTouched, ...settingsPatch } = next;
+    onChange((d) => ({
+      ...d,
+      ...(nameTouched === undefined ? {} : { nameTouched }),
+      settings: { ...d.settings, ...settingsPatch },
+    }));
+  };
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
@@ -77,7 +83,7 @@ export function NewImageDialog({ open, engine, draft, error, onChange, onPickFil
             id={`${id}-name`}
             value={settings.name}
             maxLength={NAME_INPUT_MAX}
-            onChange={(e) => patch({ name: e.target.value })}
+            onChange={(e) => patch({ name: e.target.value, nameTouched: true })}
           />
         </div>
 
@@ -110,6 +116,18 @@ export function NewImageDialog({ open, engine, draft, error, onChange, onPickFil
             onCrop={(targetCrop) => patch({ targetCrop })}
             onChangeImage={() => onPickFile('target')}
             changeLabel={t('dialog.change', { defaultValue: 'Change image' })}
+            extra={
+              settings.customTarget !== null ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => patch({ customTarget: null, targetCrop: { x: 0, y: 0, scale: 1 } })}
+                  data-testid="mjify-target-default"
+                >
+                  {t('dialog.defaultTarget', { defaultValue: 'Use Marlon Jack' })}
+                </Button>
+              ) : null
+            }
           />
         </div>
 

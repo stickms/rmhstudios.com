@@ -48,6 +48,23 @@ export default function MjifyApp() {
     fileRef.current?.click();
   };
 
+  const previousState = useRef(mj.state);
+  useEffect(() => {
+    const from = previousState.current;
+    previousState.current = mj.state;
+    if (from === mj.state) return;
+    const focus = (testId: string) => document.querySelector<HTMLElement>(`[data-testid="${testId}"]`)?.focus();
+    if (mj.state === 'solving') focus('mjify-cancel');
+    else if (mj.state === 'drawing') focus(`mjify-swatch-${mj.drawColor + 1}`);
+    else if (from === 'drawing' && mj.state === 'ready') focus('mjify-draw');
+    else if (from === 'solving' && mj.state === 'ready') {
+      const active = document.activeElement;
+      if (!active || active === document.body) focus('mjify-new');
+    }
+    // Only a state change moves focus; the colour is read as it is at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mj.state]);
+
   const solving = mj.state === 'solving';
   const drawing = mj.state === 'drawing';
 
@@ -79,7 +96,7 @@ export default function MjifyApp() {
           {drawing ? (
             <DrawControls color={mj.drawColor} onColor={mj.setDrawColor} onReset={mj.resetDraw} onBack={mj.backFromDraw} />
           ) : (
-            <Controls mj={mj} />
+            <Controls mj={mj} onNewImage={() => (mj.hasLastImage ? mj.openDialog() : pick('source'))} />
           )}
         </div>
       </div>

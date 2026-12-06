@@ -39,6 +39,8 @@ export type AppState = 'loading' | 'ready' | 'solving' | 'recording' | 'drawing'
 export interface Draft {
   settings: GenerationSettings;
   sourceImage: RgbImage | null;
+  /** True once the visitor typed in the Name field; a new source image then keeps that name. */
+  nameTouched: boolean;
 }
 
 export interface Progress {
@@ -87,6 +89,7 @@ interface Internals {
   job: JobHandle<SolveResult> | JobHandle<Uint8Array> | null;
   cancelled: boolean;
   lastProgressAt: number;
+  progressStarted: boolean;
   draw: {
     state: DrawState | null;
     session: DrawSession | null;
@@ -112,6 +115,7 @@ export function useMjify() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const [firstUse, setFirstUse] = useState(false);
+  const [hasLastImage, setHasLastImage] = useState(false);
 
   const mRef = useRef<Internals | null>(null);
   if (mRef.current === null) {
@@ -136,10 +140,12 @@ export function useMjify() {
       job: null,
       cancelled: false,
       lastProgressAt: 0,
+      progressStarted: false,
       draw: { state: null, session: null, stroke: null, color: 0, token: 0 },
     };
   }
   const m = mRef.current;
+  const gone = useCallback(() => m.disposed || m.state === 'unsupported', [m]);
 
   const setApp = useCallback(
     (next: AppState) => {
@@ -317,6 +323,7 @@ export function useMjify() {
       return {
         settings: { ...last.settings, id, name: m.engine.image.nextVersionName(last.settings.name) },
         sourceImage: last.sourceImage,
+        nameTouched: false,
       };
     }
     return {
@@ -331,6 +338,7 @@ export function useMjify() {
         customTarget: null,
       },
       sourceImage: null,
+      nameTouched: false,
     };
   }, [m]);
 
@@ -352,23 +360,25 @@ export function useMjify() {
       try {
         image = await engine.image.decodeImage(file);
       } catch {
+        if (m.disposed || m.state !== 'ready') return;
         const message = t('error.unreadable', { defaultValue: 'That file could not be read as an image.' });
         toast.error(message);
         if (!dialogOpenRef.current) openDialog();
         setImageError(message);
         return;
       }
-      if (m.disposed) return;
+      if (m.disposed || m.state !== 'ready') return;
       setImageError(null);
       const base = dialogOpenRef.current ? null : makeDraft();
       setDraft((previous) => {
         const from = base ?? previous ?? makeDraft();
         if (target === 'source') {
           return {
+            ...from,
             sourceImage: image,
             settings: {
               ...from.settings,
-              name: engine.image.defaultPresetName(file.name),
+              name: from.nameTouched ? from.settings.name : engine.image.defaultPresetName(file.name),
               sourceCrop: { ...NEW_CROP },
             },
           };
@@ -389,11 +399,12 @@ export function useMjify() {
   const closeDialog = useCallback(() => setDialogOpen(false), []);
 
   const restorePrevious = useCallback(() => {
+    if (gone()) return;
     const previous = m.previous;
     m.job = null;
     setApp('ready');
     if (previous) showPreset(previous, 'play');
-  }, [m, setApp, showPreset]);
+  }, [m, gone, setApp, showPreset]);
 
   const startSolve = useCallback(async () => {
     const { engine, renderer } = m;
@@ -402,9 +413,11 @@ export function useMjify() {
     const settings: GenerationSettings = { ...draft.settings, name: draft.settings.name.trim() || 'untitled' };
     const { side } = settings;
     m.last = { settings, sourceImage };
+    setHasLastImage(true);
     m.previous = m.preset;
     m.cancelled = false;
     m.lastProgressAt = 0;
+    m.progressStarted = false;
     setDialogOpen(false);
     setSolve({ percent: 0, started: false });
     setApp('solving');
@@ -420,7 +433,7 @@ export function useMjify() {
 
       const resolved = await engine.target.resolveTarget(settings);
       const client = await engine.clientModule.getMjifyClient();
-      if (m.disposed) return;
+      if (gone()) return;
       if (m.cancelled) {
         restorePrevious();
         return;
@@ -437,22 +450,24 @@ export function useMjify() {
           preview: true,
         },
         (value, preview) => {
-          if (m.disposed || m.state !== 'solving') return;
+          if (gone() || m.state !== 'solving') return;
           if (preview) {
             m.renderer?.setColors(engine.image.rgbToRgba(preview));
             redraw();
           }
           const percent = Math.min(99, Math.floor(value * 100));
           const now = performance.now();
-          const first = value > 0;
-          if (now - m.lastProgressAt < PROGRESS_MIN_INTERVAL_MS && !(first && m.lastProgressAt === 0)) return;
+          const first = value > 0 && !m.progressStarted;
+          if (now - m.lastProgressAt < PROGRESS_MIN_INTERVAL_MS && !first) return;
           m.lastProgressAt = now;
-          setSolve((prev) => (prev.percent === percent && prev.started === first ? prev : { percent, started: first }));
+          if (value > 0) m.progressStarted = true;
+          const started = m.progressStarted;
+          setSolve((prev) => (prev.percent === percent && prev.started === started ? prev : { percent, started }));
         },
       );
       m.job = job;
       const result = await job.result;
-      if (m.disposed) return;
+      if (gone()) return;
       m.job = null;
       // A result that lands after Cancel was pressed is discarded: the visitor asked for the previous preset back.
       if (!result || m.cancelled) {
@@ -476,11 +491,11 @@ export function useMjify() {
       setApp('ready');
       showPreset(preset, 'play');
     } catch (error) {
-      if (m.disposed) return;
+      if (gone()) return;
       toast.error(error instanceof Error && error.message ? error.message : t('error.solve', { defaultValue: 'The image could not be processed.' }));
       restorePrevious();
     }
-  }, [m, draft, setApp, ensureRunner, redraw, restorePrevious, showPreset, t]);
+  }, [m, gone, draft, setApp, ensureRunner, redraw, restorePrevious, showPreset, t]);
 
   const cancelJob = useCallback(() => {
     m.cancelled = true;
@@ -499,7 +514,7 @@ export function useMjify() {
     const reverseNow = m.reverse;
     try {
       const client = await engine.clientModule.getMjifyClient();
-      if (m.disposed) return;
+      if (gone()) return;
       if (m.cancelled) {
         setApp('ready');
         return;
@@ -507,7 +522,7 @@ export function useMjify() {
       const job = client.exportGif(
         { side: preset.side, source: preset.source, assignments: preset.assignments, reverse: reverseNow },
         (frames, total) => {
-          if (m.disposed) return;
+          if (gone()) return;
           const now = performance.now();
           if (now - m.lastProgressAt < PROGRESS_MIN_INTERVAL_MS && frames < total) return;
           m.lastProgressAt = now;
@@ -516,17 +531,17 @@ export function useMjify() {
       );
       m.job = job;
       const bytes = await job.result;
-      if (m.disposed) return;
+      if (gone()) return;
       m.job = null;
       setApp('ready');
       if (bytes) download(bytes, engine.image.gifFileName(preset.name, reverseNow));
     } catch (error) {
-      if (m.disposed) return;
+      if (gone()) return;
       m.job = null;
       setApp('ready');
       toast.error(error instanceof Error && error.message ? error.message : t('error.gif', { defaultValue: 'The GIF could not be recorded.' }));
     }
-  }, [m, setApp, t]);
+  }, [m, gone, setApp, t]);
 
   // ── Drawing mode ───────────────────────────────────────────────────────────────────────────────────────────
 
@@ -552,7 +567,7 @@ export function useMjify() {
         customTarget: null,
       });
       const client = await engine.clientModule.getMjifyClient();
-      if (m.disposed || token !== m.draw.token || m.state !== 'drawing') return;
+      if (gone() || token !== m.draw.token || m.state !== 'drawing') return;
       m.draw.session = client.startDrawing(
         {
           target: resolved.target,
@@ -564,10 +579,10 @@ export function useMjify() {
         },
       );
     } catch (error) {
-      if (m.disposed || token !== m.draw.token) return;
+      if (gone() || token !== m.draw.token) return;
       toast.error(error instanceof Error && error.message ? error.message : t('error.draw', { defaultValue: 'Drawing mode could not start.' }));
     }
-  }, [m, ensureRunner, redraw, t]);
+  }, [m, gone, ensureRunner, redraw, t]);
 
   const startDraw = useCallback(() => {
     if (m.state !== 'ready') return;
@@ -582,7 +597,9 @@ export function useMjify() {
     m.draw.session?.stop();
     m.draw.session = null;
     m.draw.stroke = null;
-    m.runner?.setKeepAlive(false);
+    // The drawing's stroke ids live in the sim, so the sim is not reused.
+    m.runner?.dispose();
+    m.runner = null;
   }, [m]);
 
   const backFromDraw = useCallback(() => {
@@ -710,7 +727,11 @@ export function useMjify() {
 
     const onLost = (event: Event) => {
       event.preventDefault();
-      m.runner?.stop();
+      m.cancelled = true;
+      m.job?.cancel();
+      m.job = null;
+      leaveDraw();
+      setDialogOpen(false);
       fail('webgl');
     };
     const canvasEl = canvasRef.current;
@@ -751,6 +772,7 @@ export function useMjify() {
     setDraft,
     imageError,
     firstUse,
+    hasLastImage,
     resize,
     selectPreset,
     play,

@@ -1,6 +1,5 @@
-import { Sparkles, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Label } from '@/components/ui/label';
@@ -8,7 +7,7 @@ import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import type { Mjify } from './useMjify';
 
-export function Controls({ mj }: { mj: Mjify }) {
+export function Controls({ mj, onNewImage }: { mj: Mjify; onNewImage: () => void }) {
   const { t } = useTranslation('mjify');
   const ready = mj.state === 'ready';
   const ids = mj.engine?.presets.BUILTIN_PRESETS ?? [];
@@ -50,7 +49,7 @@ export function Controls({ mj }: { mj: Mjify }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-4">
-        <Button variant="primary" disabled={!ready} onClick={mj.play} data-testid="mjify-play">
+        <Button variant={mj.firstUse ? 'default' : 'primary'} disabled={!ready} onClick={mj.play} data-testid="mjify-play">
           {t('play', { defaultValue: 'Play' })}
         </Button>
         <span className="flex items-center gap-2">
@@ -75,15 +74,9 @@ export function Controls({ mj }: { mj: Mjify }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button disabled={!ready} onClick={mj.openDialog} data-testid="mjify-new">
+        <Button variant={mj.firstUse ? 'primary' : 'default'} disabled={!ready} onClick={onNewImage} data-testid="mjify-new">
           {t('newImage', { defaultValue: 'MJify an image' })}
         </Button>
-        {mj.firstUse && ready ? (
-          <Badge>
-            <Sparkles aria-hidden />
-            {t('tryIt', { defaultValue: 'Try it' })}
-          </Badge>
-        ) : null}
         <Button disabled={!ready} onClick={mj.startDraw} data-testid="mjify-draw">
           {t('draw.button', { defaultValue: 'Draw' })}
         </Button>
