@@ -10,7 +10,7 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { PmcPostSummary } from '@/lib/rmh-pmc/newsroom';
 import { useUmbrellas } from './capabilities';
-import { Cta, SectionRule } from './shared';
+import { ClosingBand, Cta, SectionRule } from './shared';
 import { NewsroomList } from './NewsroomList';
 import { BackgroundVideo } from './motion/BackgroundVideo';
 import { Counter } from './motion/Counter';
@@ -168,12 +168,9 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
 
       <SectionRule />
 
-      <section className="wrap sec home-close">
-        <h2 className="t-section">{t('home-close', { defaultValue: 'Warriors, not apologies.' })}</h2>
-        <Rise>
-          <Cta to="/rmh-pmc/contact">{t('home-close-cta', { defaultValue: 'Request a briefing' })}</Cta>
-        </Rise>
-      </section>
+      <ClosingBand as="h2" line={t('home-close', { defaultValue: 'Warriors, not apologies.' })}>
+        <Cta to="/rmh-pmc/contact">{t('home-close-cta', { defaultValue: 'Request a briefing' })}</Cta>
+      </ClosingBand>
     </>
   );
 }

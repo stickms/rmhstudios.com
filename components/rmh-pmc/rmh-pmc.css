@@ -170,6 +170,17 @@
 .rmhp-root .fx-canvas[data-live='true'] { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .rmhp-root .fx-canvas { transition: none; } }
 
+/* ── closing band: the foot of a page (shared.tsx ClosingBand, motion/Tunnel.tsx) ── */
+.rmhp-root .closing { background: var(--p-black); }
+.rmhp-root .closing-gl { display: none; }
+.rmhp-root .closing-copy { display: grid; gap: 40px; justify-items: start; }
+.rmhp-root .closing-copy .t-section { max-width: 16ch; }
+.rmhp-root .closing-copy .t-lede { max-width: 52ch; }
+.rmhp-root .closing-live { height: 250vh; height: 250svh; }
+.rmhp-root .closing-live .closing-stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; overflow: hidden; }
+.rmhp-root .closing-live .closing-gl { display: block; position: absolute; inset: 0; }
+.rmhp-root .closing-live .closing-copy { position: relative; z-index: 1; padding-block: 0; opacity: 0; }
+
 /* ── aperture: the shutter every picture opens through (motion/Aperture.tsx) ── */
 .rmhp-root .ap { display: block; overflow: hidden; }
 .rmhp-root .ap-in { display: block; transform-origin: 50% 50%; }
@@ -292,8 +303,6 @@
 .rmhp-root .cap-link:hover .cap-name, .rmhp-root .cap-link:focus-visible .cap-name { background-size: 100% 1px; }
 .rmhp-root .cap-catch { color: var(--p-white); }
 .rmhp-root .cap-summary { color: var(--p-concrete); }
-.rmhp-root .cap-close { display: grid; gap: 40px; justify-items: start; }
-.rmhp-root .cap-close .t-section { max-width: 16ch; }
 @media (max-width: 760px) { .rmhp-root .cap-grid { grid-template-columns: 1fr; } .rmhp-root .cap-panel-lead .cap-media { aspect-ratio: 4 / 3; } }
 
 /* Cylinder: the stacked list above is the default; `.is-cylinder` (set after hydration, motion allowed) stands the panels on a ring.
@@ -314,8 +323,6 @@
 .rmhp-root .umb-name { color: var(--p-white); }
 .rmhp-root .umb-line { font-size: clamp(30px, 4.2vw, 64px); max-width: 18ch; }
 .rmhp-root .umb-body { color: var(--p-white); }
-.rmhp-root .umb-close { display: grid; gap: 40px; justify-items: start; }
-.rmhp-root .umb-close .t-section { max-width: 16ch; }
 .rmhp-root .umb-others { display: grid; gap: 20px; }
 .rmhp-root .umb-others-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px 40px; }
 
@@ -364,8 +371,6 @@
 .rmhp-root .home-stat dd { margin: 0; }
 .rmhp-root .home-news { display: grid; gap: clamp(24px, 3vw, 48px); }
 .rmhp-root .home-news-all { justify-self: start; }
-.rmhp-root .home-close { display: grid; gap: 40px; justify-items: start; }
-.rmhp-root .home-close .t-section { max-width: 16ch; }
 @media (max-width: 640px) { .rmhp-root .home-stats { grid-template-columns: 1fr; } }
 
 /* === Operations === */
@@ -396,8 +401,6 @@
 .rmhp-root .ops-warriors > *, .rmhp-root .ops-now > * { display: grid; gap: 24px; max-width: 68ch; }
 .rmhp-root .ops-rules { list-style: none; margin: 0; padding: 0; display: grid; }
 .rmhp-root .ops-rules li { padding-block: 16px; border-bottom: 1px solid var(--p-rule); }
-.rmhp-root .ops-close { display: grid; gap: 40px; justify-items: start; }
-.rmhp-root .ops-close .t-section { max-width: 16ch; }
 
 /* === Careers === */
 .rmhp-root .careers-stages, .rmhp-root .careers-roles { display: grid; gap: clamp(40px, 5vw, 80px); }
@@ -410,8 +413,6 @@
 .rmhp-root .careers-role { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
 .rmhp-root .careers-list > li:last-child { border-bottom: 1px solid var(--p-rule); }
 .rmhp-root .careers-num { color: var(--p-sodium); }
-.rmhp-root .careers-apply { display: grid; gap: 32px; justify-items: start; }
-.rmhp-root .careers-apply .t-section { max-width: 14ch; }
 @media (max-width: 760px) {
   .rmhp-root .careers-stage, .rmhp-root .careers-role { grid-template-columns: 1fr; }
 }
@@ -428,8 +429,6 @@
 }
 .rmhp-root .command-row:last-child { border-bottom: 1px solid var(--p-rule); }
 .rmhp-root .command-watch { display: flex; align-items: center; gap: 10px; color: var(--p-white); }
-.rmhp-root .command-close { display: grid; gap: 40px; justify-items: start; }
-.rmhp-root .command-close .t-section { max-width: 16ch; }
 @media (max-width: 760px) { .rmhp-root .command-row { grid-template-columns: 1fr; } }
 
 /* === Contact === */

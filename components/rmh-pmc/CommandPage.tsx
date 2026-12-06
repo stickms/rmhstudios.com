@@ -4,7 +4,7 @@
  * on purpose. Readable with no script.
  */
 import { useTranslation } from 'react-i18next';
-import { Cta, PageHero, SectionRule } from './shared';
+import { ClosingBand, Cta, PageHero, SectionRule } from './shared';
 import { RedactReveal } from './motion/RedactReveal';
 import { Rise } from './motion/Rise';
 import { Still } from './motion/Still';
@@ -91,12 +91,9 @@ export function CommandPage() {
 
       <SectionRule />
 
-      <section className="wrap sec command-close">
-        <p className="t-section">{t('command-close', { defaultValue: 'We get the last word.' })}</p>
-        <div>
-          <Cta to="/rmh-pmc/contact">{t('cta-btn', { defaultValue: 'Request a briefing' })}</Cta>
-        </div>
-      </section>
+      <ClosingBand line={t('command-close', { defaultValue: 'We get the last word.' })}>
+        <Cta to="/rmh-pmc/contact">{t('cta-btn', { defaultValue: 'Request a briefing' })}</Cta>
+      </ClosingBand>
     </>
   );
 }

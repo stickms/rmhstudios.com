@@ -5,7 +5,7 @@
  * the home rail; here the stills carry the panels so it stays quiet.
  */
 import { useTranslation } from 'react-i18next';
-import { Cta, PmcLink, PageHero, SectionRule } from './shared';
+import { ClosingBand, Cta, PmcLink, PageHero, SectionRule } from './shared';
 import { useUmbrellas } from './capabilities';
 import { Cylinder } from './motion/Cylinder';
 import { Still } from './motion/Still';
@@ -47,12 +47,9 @@ export function CapabilitiesPage() {
         />
       </section>
       <SectionRule />
-      <section className="wrap sec cap-close">
-        <p className="t-section">{t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}</p>
-        <div>
-          <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
-        </div>
-      </section>
+      <ClosingBand line={t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}>
+        <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
+      </ClosingBand>
     </>
   );
 }

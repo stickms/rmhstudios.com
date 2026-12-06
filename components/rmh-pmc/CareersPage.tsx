@@ -4,7 +4,7 @@
  * readable with no script; the still sits between the stages and the roles.
  */
 import { useTranslation } from 'react-i18next';
-import { Cta, PageHero, SectionRule } from './shared';
+import { ClosingBand, Cta, PageHero, SectionRule } from './shared';
 import { Rise } from './motion/Rise';
 import { Still } from './motion/Still';
 
@@ -84,17 +84,15 @@ export function CareersPage() {
 
       <SectionRule />
 
-      <section className="wrap sec careers-apply">
-        <h2 className="t-section">{t('careers-apply-heading', { defaultValue: 'Prove it once more.' })}</h2>
-        <p className="t-lede">
-          {t('careers-apply-body', { defaultValue: 'Applications are reviewed by the recruiting staff, in confidence. Tell us who you served with and what you did. We will tell you whether there is a place to compete for. We will not waste your time if there is not.' })}
-        </p>
-        <div>
-          <Cta to="/rmh-pmc/contact" search={{ type: 'Selection' }}>
-            {t('careers-apply-cta', { defaultValue: 'Begin application' })}
-          </Cta>
-        </div>
-      </section>
+      <ClosingBand
+        as="h2"
+        line={t('careers-apply-heading', { defaultValue: 'Prove it once more.' })}
+        body={t('careers-apply-body', { defaultValue: 'Applications are reviewed by the recruiting staff, in confidence. Tell us who you served with and what you did. We will tell you whether there is a place to compete for. We will not waste your time if there is not.' })}
+      >
+        <Cta to="/rmh-pmc/contact" search={{ type: 'Selection' }}>
+          {t('careers-apply-cta', { defaultValue: 'Begin application' })}
+        </Cta>
+      </ClosingBand>
     </>
   );
 }

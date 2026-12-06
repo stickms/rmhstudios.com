@@ -5,7 +5,7 @@
  * readable with no script or under reduced motion.
  */
 import { useTranslation } from 'react-i18next';
-import { Cta, PageHero, SectionRule } from './shared';
+import { ClosingBand, Cta, PageHero, SectionRule } from './shared';
 import { Counter } from './motion/Counter';
 import { Disintegrate } from './motion/Disintegrate';
 import { RedactReveal } from './motion/RedactReveal';
@@ -139,14 +139,11 @@ export function OperationsPage() {
 
       <SectionRule />
 
-      <section className="wrap sec ops-close">
-        <p className="t-section">{t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}</p>
-        <div>
-          <Cta to="/rmh-pmc/newsroom/los-suenos-order-restored">
-            {t('ops-read-statement', { defaultValue: 'Read the full statement' })}
-          </Cta>
-        </div>
-      </section>
+      <ClosingBand line={t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}>
+        <Cta to="/rmh-pmc/newsroom/los-suenos-order-restored">
+          {t('ops-read-statement', { defaultValue: 'Read the full statement' })}
+        </Cta>
+      </ClosingBand>
     </>
   );
 }

@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { RedactReveal } from './motion/RedactReveal';
 import { BackgroundVideo } from './motion/BackgroundVideo';
 import { Aperture } from './motion/Aperture';
+import { Tunnel } from './motion/Tunnel';
 import type { PmcMediaId } from './media';
 import { UMBRELLA_IDS, umbrellaName } from './capabilities';
 
@@ -92,6 +93,32 @@ export function Cta({
 /** A 1px rule between sections. */
 export function SectionRule({ className = '' }: { className?: string }) {
   return <hr className={`rule ${className}`.trim()} />;
+}
+
+/**
+ * The foot of a page: the closing line, then the call to action, on black. With scripts, WebGL and motion allowed
+ * the band is a hyperspace tunnel that resolves into the copy (motion/Tunnel.tsx); otherwise it is just this text.
+ * `line` is the closing line (`as` sets its element, `p` by default); `body` an optional lede under it;
+ * `children` the call(s) to action. Every PMC page ends with one except Contact, articles and the status pages.
+ */
+export function ClosingBand({
+  line,
+  as: Line = 'p',
+  body,
+  children,
+}: {
+  line: string;
+  as?: 'p' | 'h2';
+  body?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Tunnel>
+      <Line className="t-section">{line}</Line>
+      {body ? <p className="t-lede">{body}</p> : null}
+      <div>{children}</div>
+    </Tunnel>
+  );
 }
 
 /**

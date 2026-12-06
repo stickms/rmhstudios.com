@@ -4,7 +4,7 @@
  * front, its line and description on the back), the company line, and a way out.
  */
 import { useTranslation } from 'react-i18next';
-import { Cta, PmcLink, PageHero, SectionRule } from './shared';
+import { ClosingBand, Cta, PmcLink, PageHero, SectionRule } from './shared';
 import { useUmbrellas } from './capabilities';
 import type { UmbrellaId } from './capabilities';
 import { UnitCard } from './UnitCard';
@@ -35,12 +35,6 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
           ))}
         </ul>
       </section>
-      <section className="wrap sec umb-close">
-        <p className="t-section">{t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}</p>
-        <div>
-          <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
-        </div>
-      </section>
       <SectionRule />
       <nav className="wrap sec umb-others" aria-label={t('umbrella-others-label', { defaultValue: 'Other capabilities' })}>
         <h2 className="t-small">{t('umbrella-others-heading', { defaultValue: 'Other capabilities' })}</h2>
@@ -54,6 +48,9 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
           ))}
         </ul>
       </nav>
+      <ClosingBand line={t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}>
+        <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
+      </ClosingBand>
     </>
   );
 }

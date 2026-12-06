@@ -4,7 +4,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import type { PmcPostSummary } from '@/lib/rmh-pmc/newsroom';
-import { PageHero } from './shared';
+import { ClosingBand, Cta, PageHero } from './shared';
 import { NewsroomList } from './NewsroomList';
 
 export function NewsroomPage({ posts }: { posts: PmcPostSummary[] }) {
@@ -19,6 +19,9 @@ export function NewsroomPage({ posts }: { posts: PmcPostSummary[] }) {
       <section className="wrap sec newsroom">
         <NewsroomList posts={posts} />
       </section>
+      <ClosingBand line={t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}>
+        <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
+      </ClosingBand>
     </>
   );
 }
