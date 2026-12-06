@@ -452,6 +452,7 @@ import { route as r_lib_events_api_events_id_updates_recipients } from '@/lib/ev
 import { route as r_lib_events_api_events_id_waitlist } from '@/lib/events/api/events.$id.waitlist.server';
 import { route as r_lib_api_routes_experiments } from '@/lib/api/routes/experiments.server';
 import { route as r_lib_discovery_api_explore } from '@/lib/discovery/api/explore.server';
+import { route as r_lib_discovery_api_explore_map } from '@/lib/discovery/api/explore.map.server';
 import { route as r_lib_feed_api_feed_hashtag_search } from '@/lib/feed/api/feed.hashtag-search.server';
 import { route as r_lib_feed_api_feed_mention_search } from '@/lib/feed/api/feed.mention-search.server';
 import { route as r_lib_feed_api_feed_repost_mutes } from '@/lib/feed/api/feed.repost-mutes.server';
@@ -1741,6 +1742,7 @@ const API_ROUTES_E: readonly ApiRoute[] = [
   r_lib_events_api_events_id_waitlist, // /api/events/$id/waitlist
   r_lib_api_routes_experiments, // /api/experiments
   r_lib_discovery_api_explore, // /api/explore
+  r_lib_discovery_api_explore_map, // /api/explore/map
 ];
 
 const API_ROUTES_F: readonly ApiRoute[] = [

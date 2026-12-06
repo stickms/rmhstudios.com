@@ -19,7 +19,7 @@ const { ClosingBand, Cta } = await import('../shared');
 
 describe('ClosingBand SSR', () => {
   const html = renderToString(
-    <ClosingBand line="We get the last word." body="Say it plainly.">
+    <ClosingBand tunnel line="We get the last word." body="Say it plainly.">
       <Cta to="/rmh-pmc/contact">Request a briefing</Cta>
     </ClosingBand>,
   );
@@ -35,5 +35,18 @@ describe('ClosingBand SSR', () => {
   });
   it('hides the empty canvas host from assistive technology', () => {
     expect(html).toContain('class="closing-gl" aria-hidden="true"');
+  });
+});
+
+describe('ClosingBand without the tunnel', () => {
+  const html = renderToString(
+    <ClosingBand line="We get the last word.">
+      <Cta to="/rmh-pmc/contact">Request a briefing</Cta>
+    </ClosingBand>,
+  );
+  it('is a plain band with no canvas host', () => {
+    expect(html).toContain('We get the last word.');
+    expect(html).toContain('href="/rmh-pmc/contact"');
+    expect(html).not.toContain('closing-gl');
   });
 });

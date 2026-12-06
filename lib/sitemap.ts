@@ -810,8 +810,9 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   // another page. Nothing about the route file's name says so.
   '/psychology': 'redirect', // → /rmh-research/psychology
   '/search': 'redirect', // → /explore (the two pages were merged)
-  '/rmh-pmc/intelligence': 'redirect', // → /rmh-pmc/newsroom (the 2026-12 redesign)
+  '/rmh-pmc/intelligence': 'redirect', // → /rmh-pmc/capabilities/intelligence
   '/rmh-pmc/operators': 'redirect', // → /rmh-pmc/careers (the 2026-12 redesign)
+  '/rmh-pmc/newsroom': 'redirect', // → /rmh-pmc/operations (the page was renamed)
   // Admin-gated: signed-in non-admins are redirected to /rmhladder.
   '/rmhladder/companies': 'admin',
 
@@ -916,6 +917,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmh-capital/businesses/$id': 'pages', // the six businesses, from BUSINESS_IDS (lib/rmh-capital/sitemap.ts)
   '/rmh-capital/deals/$id': 'pages', // the four transactions, from DEAL_IDS
   '/rmh-capital/insights/$slug': 'pages', // the letters and insights, from INSIGHT_SLUGS
+  '/rmh-datacenter/facilities/$campus': 'pages', // the six campuses, from CAMPUS_IDS (lib/datacenter/sitemap.ts)
   '/games/$gameId/guides/$guideId': 'content',
   '/games/profile/$id': null, // a second, noindex view of /u/$userid
   '/games/hub/$gameId': null, // per-title discussions; the game page and guides stay the indexed ones

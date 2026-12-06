@@ -10,13 +10,25 @@
  * The `hall` on each entry is the real reason this file exists. It feeds
  * `hallHull` in `hall-hull.ts`, so the shape drawn beside a campus is that
  * campus's own building rather than the same picture six times.
+ *
+ * The fleet figures the pages quote (148 MW, PUE 1.12, 91% renewable, WUE 0.31,
+ * 210 MW land banked, 14 GWh of heat exported) are DERIVED below from these rows
+ * rather than typed into the copy, and `__tests__/campuses.test.ts` holds the
+ * rows to them, so a campus edited here cannot quietly contradict the front page.
  */
 
 import type { HallSpec } from './hall-hull';
+import type { CampusId } from './campus-ids';
+
+/** How a campus buys power. Spot grid power is reported as such and counts as 0% renewable. */
+export type PowerSupply = 'wind-ppa' | 'solar-wind-ppa' | 'hydro' | 'solar-import' | 'spot-grid';
+
+/** The cooling design a campus's halls were built around. */
+export type CoolingDesign = 'rdhx' | 'free' | 'dlc' | 'adiabatic' | 'evaporative' | 'chilled';
 
 export interface Campus {
-  /** Anchor id, and the slug the home page's cards link to. */
-  id: string;
+  /** The slug of the campus's own page, `/rmh-datacenter/facilities/<id>`. */
+  id: CampusId;
   /** The designation used everywhere the site refers to this site. */
   code: string;
   /** Cloud-style region name. */
@@ -33,6 +45,20 @@ export interface Campus {
   /** Where the meter turns thermal — the point a hall is scheduled to expand. */
   pressure: number;
   hall: HallSpec;
+  /** Year the first hall went live. */
+  opened: number;
+  /** Carriers whose fibre enters the building. */
+  carriers: number;
+  /** Permitted, land-banked expansion beyond today's contract, megawatts. */
+  landBankMw: number;
+  supply: PowerSupply;
+  /** Share of the campus's energy bought on a renewable PPA or from its own supply, 0…1. Certificates do not count. */
+  renewable: number;
+  /** Trailing twelve-month water usage effectiveness, litres per kWh of IT load. */
+  wue: number;
+  cooling: CoolingDesign;
+  /** Waste heat sold into a district loop over the trailing twelve months, gigawatt hours. */
+  heatExportGwh: number;
 }
 
 /** Units in a capacity meter. A rack is 42U; this is a rack seen from across the hall. */
@@ -57,6 +83,14 @@ export const CAMPUSES: Campus[] = [
       square: 7,
       pitch: 0.2,
     },
+    opened: 2014,
+    carriers: 14,
+    landBankMw: 60,
+    supply: 'solar-wind-ppa',
+    renewable: 1,
+    wue: 0.42,
+    cooling: 'rdhx',
+    heatExportGwh: 0,
   },
   {
     id: 'dub-02',
@@ -76,6 +110,14 @@ export const CAMPUSES: Campus[] = [
       square: 6.4,
       pitch: 0.24,
     },
+    opened: 2017,
+    carriers: 9,
+    landBankMw: 30,
+    supply: 'wind-ppa',
+    renewable: 1,
+    wue: 0.05,
+    cooling: 'free',
+    heatExportGwh: 0,
   },
   {
     id: 'sin-01',
@@ -95,6 +137,14 @@ export const CAMPUSES: Campus[] = [
       square: 7.6,
       pitch: 0.14,
     },
+    opened: 2019,
+    carriers: 11,
+    landBankMw: 12,
+    supply: 'solar-import',
+    renewable: 0.7,
+    wue: 0.12,
+    cooling: 'dlc',
+    heatExportGwh: 0,
   },
   {
     id: 'fra-03',
@@ -114,6 +164,14 @@ export const CAMPUSES: Campus[] = [
       square: 6.8,
       pitch: 0.22,
     },
+    opened: 2018,
+    carriers: 18,
+    landBankMw: 28,
+    supply: 'wind-ppa',
+    renewable: 1,
+    wue: 0.45,
+    cooling: 'adiabatic',
+    heatExportGwh: 14,
   },
   {
     id: 'pdx-01',
@@ -133,6 +191,14 @@ export const CAMPUSES: Campus[] = [
       square: 6,
       pitch: 0.26,
     },
+    opened: 2021,
+    carriers: 6,
+    landBankMw: 40,
+    supply: 'hydro',
+    renewable: 1,
+    wue: 0.21,
+    cooling: 'evaporative',
+    heatExportGwh: 0,
   },
   {
     id: 'gru-01',
@@ -152,6 +218,14 @@ export const CAMPUSES: Campus[] = [
       square: 6.2,
       pitch: 0.18,
     },
+    opened: 2024,
+    carriers: 7,
+    landBankMw: 40,
+    supply: 'spot-grid',
+    renewable: 0,
+    wue: 0.55,
+    cooling: 'chilled',
+    heatExportGwh: 0,
   },
 ];
 
@@ -172,6 +246,29 @@ export const TOTAL_HALLS = CAMPUSES.reduce((n, c) => n + c.halls, 0);
  * of this number a customer can check against a bill.
  */
 export const FLEET_PUE = CAMPUSES.reduce((n, c) => n + c.pue * c.megawatts, 0) / TOTAL_MW;
+
+/** Permitted, land-banked expansion across the estate, megawatts. */
+export const TOTAL_LAND_BANK_MW = CAMPUSES.reduce((n, c) => n + c.landBankMw, 0);
+
+/**
+ * Renewable share of the estate's energy, weighted by contracted power for the same reason as {@link FLEET_PUE}.
+ * Spot grid power counts as zero, however green the grid behind it is on a given day.
+ */
+export const FLEET_RENEWABLE = CAMPUSES.reduce((n, c) => n + c.renewable * c.megawatts, 0) / TOTAL_MW;
+
+/** Fleet water usage effectiveness, litres per kWh of IT load, weighted by contracted power. */
+export const FLEET_WUE = CAMPUSES.reduce((n, c) => n + c.wue * c.megawatts, 0) / TOTAL_MW;
+
+/** Waste heat exported into district loops across the estate, gigawatt hours, trailing twelve months. */
+export const TOTAL_HEAT_EXPORT_GWH = CAMPUSES.reduce((n, c) => n + c.heatExportGwh, 0);
+
+/** Above this PUE a campus is reported in the warning tone rather than the accent. */
+export const PUE_TARGET = 1.2;
+
+/** A campus by its slug, or `undefined`. */
+export function campusById(id: string): Campus | undefined {
+  return CAMPUSES.find((c) => c.id === id);
+}
 
 /** Lit units in a meter, for a 0…1 ratio. */
 export function meterUnits(ratio: number, units = METER_UNITS): number {

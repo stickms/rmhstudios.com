@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { gsap } from './gsap';
-import { angleForFace, faceLight, faceStep, ringRadius, snapAngle, throwDuration, throwTarget } from './cylinder-math';
+import { gsap, ScrollTrigger } from './gsap';
+import { ApertureOpen } from './Aperture';
+import { angleForFace, faceFacing, faceLight, faceStep, ringRadius, snapAngle, throwDuration, throwTarget } from './cylinder-math';
 import { prefersReducedMotion } from './prefers';
 
 export interface CylinderItem {
@@ -20,6 +21,8 @@ const DRIFT = 5;
 const IDLE_MS = 2600;
 /** Pointer travel before a press becomes a drag (and stops being a click). */
 const DRAG_SLOP = 6;
+/** Where the ring stands; below it the panels stay a stacked list. */
+export const CYLINDER_QUERY = '(min-width: 760px)';
 
 /**
  * A ring of links standing on a 3D cylinder.
@@ -45,7 +48,12 @@ export function Cylinder({ items, className = '', listClassName = '' }: { items:
   const count = items.length;
 
   useEffect(() => {
-    setArmed(!prefersReducedMotion() && count > 1);
+    // Phones keep the stacked list: the ring's side faces would run past the screen edge.
+    const wide = window.matchMedia(CYLINDER_QUERY);
+    const update = () => setArmed(!prefersReducedMotion() && count > 1 && wide.matches);
+    update();
+    wide.addEventListener('change', update);
+    return () => wide.removeEventListener('change', update);
   }, [count]);
 
   useEffect(() => {
@@ -62,14 +70,23 @@ export function Cylinder({ items, className = '', listClassName = '' }: { items:
     let tween: gsap.core.Tween | null = null;
     const proxy = { a: 0 };
 
+    let cull = 0; // cos of the angle at which a face is edge-on to the eye
     const render = () => {
       list.style.transform = `translateZ(${-radius}px) rotateY(${angle}deg)`;
-      for (let i = 0; i < n; i++) faces[i]!.style.opacity = String(faceLight(angle, i, n, dir));
+      for (let i = 0; i < n; i++) {
+        const facing = faceFacing(angle, i, n, dir);
+        const face = faces[i]!;
+        face.style.setProperty('--cyl-facing', facing.toFixed(3));
+        // Opacity, not visibility: a turned-away face must stay focusable so focus can bring it round.
+        face.style.opacity = facing <= cull ? '0' : String(faceLight(angle, i, n, dir));
+      }
     };
     const measure = () => {
       const w = faces[0]?.offsetWidth ?? 0;
       if (!w) return;
-      radius = ringRadius(w, n, 28);
+      radius = ringRadius(w, n, Math.round(w * 0.16));
+      const perspective = parseFloat(getComputedStyle(host).perspective) || 1600;
+      cull = radius / (perspective + radius);
       host.style.setProperty('--cyl-r', `${radius}px`);
       render();
     };
@@ -233,6 +250,9 @@ export function Cylinder({ items, className = '', listClassName = '' }: { items:
     io.observe(host);
     ro.observe(faces[0]!);
     measure();
+    // The stacked list was much taller than the ring: every trigger below (and the pictures' shutters on the
+    // faces) was measured against that layout. Re-measure now the ring stands, or the shutters may never open.
+    ScrollTrigger.refresh();
     gsap.ticker.add(tick);
 
     host.addEventListener('pointerdown', onDown);
@@ -268,7 +288,10 @@ export function Cylinder({ items, className = '', listClassName = '' }: { items:
       host.style.removeProperty('--cyl-dir');
       host.style.removeProperty('--cyl-r');
       list.style.transform = '';
-      faces.forEach((f) => f.style.removeProperty('opacity'));
+      faces.forEach((f) => {
+        f.style.removeProperty('opacity');
+        f.style.removeProperty('--cyl-facing');
+      });
     };
   }, [armed]);
 
@@ -279,13 +302,15 @@ export function Cylinder({ items, className = '', listClassName = '' }: { items:
       style={{ '--cyl-n': count, '--cyl-step': `${faceStep(count)}deg` } as CSSProperties}
       {...(armed ? { 'data-cursor': 'drag', 'data-cursor-label': t('cursor-drag', { defaultValue: 'Drag' }) } : {})}
     >
-      <ul ref={ring} className={`cyl-ring ${listClassName}`.trim()}>
-        {items.map((it, i) => (
-          <li key={it.id} className={`cyl-face ${it.className ?? ''}`.trim()} style={{ '--i': i } as CSSProperties}>
-            {it.node}
-          </li>
-        ))}
-      </ul>
+      <ApertureOpen.Provider value={armed}>
+        <ul ref={ring} className={`cyl-ring ${listClassName}`.trim()}>
+          {items.map((it, i) => (
+            <li key={it.id} className={`cyl-face ${it.className ?? ''}`.trim()} style={{ '--i': i } as CSSProperties}>
+              {it.node}
+            </li>
+          ))}
+        </ul>
+      </ApertureOpen.Provider>
     </div>
   );
 }
