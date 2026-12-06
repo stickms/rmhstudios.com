@@ -150,6 +150,9 @@ export const GAME_CAPABILITIES: Record<string, GameCapabilities> = {
     demanding: false,
     save: 'none',
     accessibility: [],
+    // A leader queues RMHBox for the party: a private lobby on the RMHBox process, made over an internal call
+    // (server/socket-server/handlers/rmhbox-party.ts), the party seated by ticket.
+    partyCapable: true,
   },
   altair: {
     genre: ['strategy', 'narrative'],
@@ -366,6 +369,8 @@ export const GAME_CAPABILITIES: Record<string, GameCapabilities> = {
     // applies only calm visuals and colour-safe, locally. Assisted runs stay off every board.
     accessibility: ['assist-mode', 'reduced-flashing', 'colorblind-safe', 'no-timed-input'],
     descriptors: ['flashing'],
+    // Co-op for two: the party's first two members in one room (features/dream-rift/server/handlers.ts).
+    partyCapable: true,
   },
   'gabriels-horn': {
     genre: ['card', 'party'],

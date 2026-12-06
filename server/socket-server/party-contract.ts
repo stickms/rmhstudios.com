@@ -21,6 +21,11 @@ import type { Socket } from 'socket.io';
 export interface PartyMember {
   userId: string;
   name?: string;
+  /**
+   * True for the member who queued the game (the party's leader). Set by the party hub; matchmaking, which has no
+   * leader, leaves it out. A game that names a host (RMHBox) reads it instead of guessing from the member order.
+   */
+  isLeader?: boolean;
 }
 
 export interface RoomRef {
@@ -95,11 +100,20 @@ export function registerPartyGame(id: string, impl: PartyJoinable): void {
  * both happen in this process today, so a random key is fully sufficient for
  * Phase 1.
  */
-const TICKET_SECRET =
-  process.env.PARTY_TICKET_SECRET ||
-  process.env.INTERNAL_API_SECRET ||
-  process.env.BETTER_AUTH_SECRET ||
-  randomBytes(32).toString('hex');
+const CONFIGURED_TICKET_SECRET =
+  process.env.PARTY_TICKET_SECRET || process.env.INTERNAL_API_SECRET || process.env.BETTER_AUTH_SECRET || '';
+const TICKET_SECRET = CONFIGURED_TICKET_SECRET || randomBytes(32).toString('hex');
+
+/**
+ * Is the ticket key a configured secret rather than this process's random fallback?
+ *
+ * A game that runs in ANOTHER process (RMHBox) can only verify a ticket this hub minted when both processes derive the
+ * same key. With the random fallback they never do, so such a game must refuse to queue (and say so once) instead of
+ * seating a party nobody can admit. Production sets `BETTER_AUTH_SECRET` in the shared `env_file`.
+ */
+export function ticketSecretConfigured(): boolean {
+  return CONFIGURED_TICKET_SECRET !== '';
+}
 
 export const PARTY_TICKET_TTL_MS = 60_000;
 

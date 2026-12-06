@@ -49,6 +49,8 @@ import { registerTf2P2pHandlers, handleTf2P2pDisconnect } from './handlers/tf2-p
 import { registerFeatureHandlers, handleFeatureDisconnects } from './features';
 import { registerSpacesHandlers, handleSpacesDisconnect } from './handlers/spaces';
 import { registerPartyHandlers, handlePartyDisconnect } from './handlers/party';
+// Registers RMHBox as a party game (its room is made over HTTP; it has no per-socket handlers).
+import './handlers/rmhbox-party';
 import { registerMatchmakingHandlers, handleMatchmakingDisconnect } from './handlers/matchmaking';
 import { registerCallHandlers, handleCallDisconnect } from './handlers/call';
 import {

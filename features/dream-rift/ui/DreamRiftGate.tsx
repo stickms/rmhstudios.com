@@ -8,13 +8,21 @@
  * scores.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouterState } from '@tanstack/react-router';
 import { useSession } from '@/components/Providers';
 import { useLobbyInvite } from '@/hooks/useLobbyLink';
 import { useQuitGame } from '@/hooks/useQuitGame';
 import { useDreamRift } from '@features/dream-rift/engine/store';
 import { LocalTransport, SocketTransport } from '@features/dream-rift/engine/net/transport';
-import { disconnectDreamRift, leaveLobby, setStartHandler } from '@features/dream-rift/engine/net/connection';
+import {
+  connectDreamRift,
+  disconnectDreamRift,
+  leaveLobby,
+  presentPartyTicket,
+  setStartHandler,
+} from '@features/dream-rift/engine/net/connection';
+import type { PartyTicketMsg } from '@/lib/party/types';
 import type { StartPayload } from '@features/dream-rift/engine/net/events';
 import type { Difficulty, PlayerId } from '@features/dream-rift/engine/types';
 import { DreamRiftRuntimeProvider } from './runtime';
@@ -84,6 +92,22 @@ function ScreenRouter() {
     setMode('multi');
     setScreen('lobby-browser');
   }, [invite, setMode, setScreen]);
+
+  // A party leader queued Dream Rift co-op, so the hub minted this player a seat ticket. It arrives in router state
+  // (never the URL: it is a bearer secret); the player lands in the party's room instead of the lobby browser.
+  const partyTicket = useRouterState({
+    select: (state) => (state.location.state as { partyTicket?: PartyTicketMsg } | undefined)?.partyTicket,
+  });
+  const presentedTicket = useRef<string | null>(null);
+  useEffect(() => {
+    if (!partyTicket?.token || partyTicket.game !== 'dream-rift') return;
+    if (presentedTicket.current === partyTicket.token) return;
+    presentedTicket.current = partyTicket.token;
+    setMode('multi');
+    setScreen('lobby-browser');
+    const token = partyTicket.token;
+    void connectDreamRift().then(() => presentPartyTicket(token));
+  }, [partyTicket, setMode, setScreen]);
 
   const startSingle = useCallback(
     async (pickedChar: PlayerId, pickedDifficulty: Difficulty) => {

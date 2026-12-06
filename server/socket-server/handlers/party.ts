@@ -30,10 +30,11 @@
  * planned rollout. Three games had joined since it was written without it being
  * updated — which is why the parity test now exists rather than a comment.)
  *
- * RMHBox is deliberately NOT here: it runs in its own process (port 7676) and
- * cannot have a room made for it by an in-process function call. Giving it a
- * party entry means an internal HTTP endpoint on that service, which is a
- * different piece of work from filling in a registry.
+ * RMHBox runs in its own process (port 7676), so it cannot have a room made for
+ * it by an in-process call: `handlers/rmhbox-party.ts` registers it and makes
+ * the room over an internal HTTP endpoint on that service
+ * (`server/rmhbox/internal-party.ts`). Dream Rift co-op registers from
+ * `features/dream-rift/server/handlers.ts`.
  */
 
 import { notice, noticeColumns } from '../../../lib/notifications/notice-keys';
@@ -429,6 +430,7 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
     const members: PartyMember[] = Array.from(party.members.values()).map((m) => ({
       userId: m.userId,
       name: m.name,
+      isLeader: m.userId === party.leaderId,
     }));
 
     let ref;
