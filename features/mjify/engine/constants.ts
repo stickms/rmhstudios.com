@@ -114,6 +114,12 @@ export const CAPTURE_MAX_NODES = 1500;
 export const CAPTURE_YIELD_EVERY = 20;
 /** modern-screenshot's wait for unloaded <img>/<video> in the live page. */
 export const CAPTURE_MEDIA_TIMEOUT_MS = 1500;
+/** Images from other origins are redrawn from the site's image proxy: at most this many per capture, largest first. */
+export const CAPTURE_PROXY_MAX = 12;
+/** How long a capture waits for its proxied images, counted from its start. Later ones stay blank. */
+export const CAPTURE_PROXY_TIMEOUT_MS = 1200;
+/** Proxied images kept as data URLs for the next capture on the same page load. */
+export const CAPTURE_PROXY_CACHE_MAX = 24;
 /** The overlay's z-index (declared in app/globals/tokens-themes.css). */
 export const IDLE_Z_INDEX = 'var(--z-idle-takeover)';
 export const CAPTURE_MAX_LAYERS = 8;

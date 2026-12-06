@@ -15,6 +15,7 @@ import {
   CAPTURE_YIELD_EVERY,
 } from '../engine/constants';
 import { handled } from '../engine/handled';
+import { collectImageSources, createImageFetch } from './capture-images';
 import { alphaOf, applyCover, coverHidesLayer, hitPoint, isCover, paintOrder, stickyBudget } from './capture-plan';
 
 export interface PageCapture {
@@ -55,7 +56,6 @@ interface GroupWalk {
   hide: Element[];
 }
 
-const TRANSPARENT_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 const MARK = 'data-mjify-cap';
 
 /** The `@font-face` text the first capture of this page load produced; later captures skip the font scan. */
@@ -241,17 +241,6 @@ async function waitForStyleSandbox(frame: HTMLIFrameElement | undefined | null):
   });
 }
 
-/** Image URLs the page's CSP would report as violations if fetched: answer them with a transparent pixel. */
-async function fetchImage(url: string): Promise<string | false> {
-  try {
-    const u = new URL(url, location.href);
-    if (u.protocol === 'data:' || u.protocol === 'blob:' || u.origin === location.origin) return false;
-  } catch {
-    // An unparseable URL cannot be fetched either.
-  }
-  return TRANSPARENT_PIXEL;
-}
-
 function pageBackground(): string {
   for (const el of [document.documentElement, document.body]) {
     const c = getComputedStyle(el).backgroundColor;
@@ -348,6 +337,8 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
 
     const scale = Math.min(window.devicePixelRatio || 1, CAPTURE_MAX_SCALE, CAPTURE_MAX_SIDE / size);
     const side = Math.round(size * scale);
+    // Started here so the proxy requests run while the library loads and the page is cloned.
+    const fetchImage = createImageFetch(collectImageSources(square), scale);
 
     const { createContext, destroyContext, domToCanvas } = await guard(import('modern-screenshot'));
     if (signal.aborted) return null;
