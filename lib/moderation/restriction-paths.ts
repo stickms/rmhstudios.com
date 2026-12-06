@@ -131,6 +131,9 @@ export const RESTRICTION_ENFORCEMENT_PATHS: readonly RestrictionPath[] = [
 
   // s17-05 tournament-series
 
+  // s17-10 game-nights (a host's live lobby code is public text on the event)
+  { path: 'lib/events/api/events.$id.lobby.server.ts', feature: 'comment' },
+
   // s17-20 study-circles
 ];
 
