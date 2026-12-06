@@ -12,7 +12,8 @@ like Shopify's ("its still not 'perfect' like the 3d effect isnt like shopifys e
 
 Appearance → Motion → "Flyover: On / Off" turns it off. Reduced motion and Globe motion "Still" also turn it off. The
 dock button turns it off or back on for the current page view. (`~` did too until 2026-12-05, then opened the page in
-3D, [docs/world.md](world.md); since 2026-12-06 it opens [Explore over the page](#explore-over-any-page).)
+3D; since 2026-12-06 it opens [Explore over the page](#explore-over-any-page), and no key opens the world,
+[docs/world.md](world.md).)
 
 The Steel amendments the flyover runs under are in the plan's section "Flyover (owner, 2026-12-01)" in
 [the Steel plan](plans/2026-11-11-steel-design-implementation.md). The original Sprint 16 design is in

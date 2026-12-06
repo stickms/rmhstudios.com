@@ -51,12 +51,18 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmexchange/leaderboard` | RMexcHange Leaderboard | public | `app/routes/rmexchange/leaderboard.tsx` |
 | `/rmexchange/street` | RMexcHange Street | public | `app/routes/rmexchange/street.tsx` |
 | `/rmh-capital` | — | public | `app/routes/rmh-capital/index.tsx` |
-| `/rmh-capital/businesses` | — | public | `app/routes/rmh-capital/businesses.tsx` |
+| `/rmh-capital/businesses` | — | public | `app/routes/rmh-capital/businesses/index.tsx` |
+| `/rmh-capital/businesses/:id` | — | public | `app/routes/rmh-capital/businesses/$id.tsx` |
 | `/rmh-capital/careers` | — | public | `app/routes/rmh-capital/careers.tsx` |
 | `/rmh-capital/contact` | — | public | `app/routes/rmh-capital/contact.tsx` |
-| `/rmh-capital/deals` | — | public | `app/routes/rmh-capital/deals.tsx` |
+| `/rmh-capital/deals` | — | public | `app/routes/rmh-capital/deals/index.tsx` |
+| `/rmh-capital/deals/:id` | — | public | `app/routes/rmh-capital/deals/$id.tsx` |
 | `/rmh-capital/firm` | — | public | `app/routes/rmh-capital/firm.tsx` |
-| `/rmh-capital/insights` | — | public | `app/routes/rmh-capital/insights.tsx` |
+| `/rmh-capital/governance` | — | public | `app/routes/rmh-capital/governance.tsx` |
+| `/rmh-capital/history` | — | public | `app/routes/rmh-capital/history.tsx` |
+| `/rmh-capital/insights` | — | public | `app/routes/rmh-capital/insights/index.tsx` |
+| `/rmh-capital/insights/:slug` | — | public | `app/routes/rmh-capital/insights/$slug.tsx` |
+| `/rmh-capital/strategy` | — | public | `app/routes/rmh-capital/strategy.tsx` |
 | `/rmh-datacenter` | — | public | `app/routes/rmh-datacenter/index.tsx` |
 | `/rmh-datacenter/contact` | — | public | `app/routes/rmh-datacenter/contact.tsx` |
 | `/rmh-datacenter/cooling` | — | public | `app/routes/rmh-datacenter/cooling.tsx` |

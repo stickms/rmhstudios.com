@@ -5,10 +5,14 @@ import { useRouter } from '@tanstack/react-router';
 import { Box, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { orFallback } from '@/lib/errors/settle';
+import { whenIdle } from '@/lib/shared/platform';
 import { reportClientError } from '@/lib/client-errors';
+import { armableNow } from '@/lib/world/open';
 import { isWorldRoute } from '@/lib/world/where';
-import { collectPage, flatScrollTop, type Anchor } from './collect';
+import { BEND_RANGE } from './bend';
+import { collectPage, flatScrollTop, rebaseRows, type Anchor } from './collect';
 import type { World } from './engine';
+import { followsOut, keyScroll, SIDEBAR_BOXES, wheelDown, worldStart } from './layer';
 import { newOnly, requestMore, whenAllRows } from './more';
 import './world.css';
 
@@ -19,31 +23,71 @@ import './world.css';
 const NO_WEBGL = /Error creating WebGL context|WebGL 1 is not supported/;
 export const isNoWebGL = (error: unknown): boolean => error instanceof Error && NO_WEBGL.test(error.message);
 
+/** The page behind the world, all but the shell's sidebar and the globe's box, which stay beside it. */
+const BEHIND = `.site-shell__frame > :not(${SIDEBAR_BOXES})`;
+
+/**
+ * Hand the page's scroll to the world (`data-world`, world.css): the scrollbar goes, and where it took room (a classic
+ * scrollbar, not an overlay one) its gutter is kept (`data-world-gutter`), so nothing on the page or beside the layer
+ * moves by its width. Also the signal for the page's windowed lists to render every row (VirtualPostList's `rowMode`).
+ */
+function holdScroll(on: boolean): void {
+  const root = document.documentElement;
+  if (!on) {
+    root.removeAttribute('data-world');
+    root.removeAttribute('data-world-gutter');
+    return;
+  }
+  if (root.getAttribute('data-world') === 'open') return;
+  if (window.innerWidth - root.clientWidth > 0) root.setAttribute('data-world-gutter', '');
+  root.setAttribute('data-world', 'open');
+}
+
 interface Props {
-  /** Closing was asked for: play the opening backwards, then call `onClosed`. */
-  leaving: boolean;
   /**
-   * The world opened on arrival, not because the reader asked: a page with nothing to lay out just closes it, and so
-   * does a world that cannot start here (`onUnavailable`), with no panel.
+   * The page arrived armed (lib/world/where.ts `armsOnArrival`): the world is prepared out of sight and the reader's
+   * first scroll down bends the page into it. Arrival itself shows nothing, and a world that cannot start here steps
+   * aside quietly (`onUnavailable`), with no panel.
    */
-  auto: boolean;
+  armed: boolean;
+  /** Counts the reader's explicit requests (`?world`, "Open in 3D"); each new one opens the world on the clock. */
+  asked: number;
+  /** Reduced motion or Globe motion Still: an explicit opening fades in over 150 ms with no bend. */
+  still: boolean;
+  /** Closing was asked for (Back): play the opening backwards, then call `onClosed`. */
+  leaving: boolean;
   onLeave: () => void;
-  /** Back, Escape or `~`: the reader closed the world, so the host reads this page flat. */
+  /** Back: the reader closed the world, so the host reads this page flat. */
   onClosed: () => void;
-  /** A link was followed out of the world (or there was nothing to show): close without marking the page. */
+  /**
+   * A link is being followed out of the world: the host keeps this overlay over the next page while it fades out, and
+   * arms that page afresh. Nothing is marked flat.
+   */
+  onFollowStart: () => void;
+  /** The world has faded out over the page the link went to: the host lets this overlay go. */
   onFollowed: () => void;
-  /** A world that opened on arrival could not start (no WebGL, a failed load): close quietly, and open by itself no more. */
+  /** Scrolling brought the world back to flat. It stays prepared, out of sight, for the next scroll down. */
+  onFlat: () => void;
+  /** An armed world could not start (no WebGL, a failed build): step aside quietly, and arm no more. */
   onUnavailable: () => void;
 }
 
 /**
  * The world, over the page (docs/world.md): the page read into blocks (`collect.ts`) and laid by `engine.ts` on a
- * bent sheet that scrolling slides along, with a 2D canvas over it for rulers and labels. This layer is a modal: the
- * page behind is inert, Escape or Back closes it, and focus returns to where it was. A click on a panel with a link
- * closes the world and follows it. Closing, or following a link, first scrolls the page behind to the place the camera
- * was showing (`flatScrollTop`), so the reader lands there, and browser Back from the link returns there.
+ * bent sheet that scrolling slides along, with a 2D canvas over it for rulers and labels.
+ *
+ * It is built out of sight first, in slices while the main thread is idle, and shown only when the reader scrolls down
+ * (an armed page: the bend follows the scroll, bend.ts) or asks for it (on the clock). Its first frame is the flat page
+ * at that place, and it fades in over the page while the sheet is still flat. Scrolling back up through the bend brings
+ * the page back flat at the camera's place and hides the world again, ready for the next scroll down.
+ *
+ * Shown, the layer starts beside the shell's left sidebar (`worldStart`, layer.ts), which stays usable: the page's
+ * column and margin behind the world are inert, Back closes it, and focus returns to where it was. A click on a panel
+ * with a link, or on a link in the shell's navigation (`followsOut`), closes the world and follows it. Closing, or
+ * following a link, first scrolls the page behind to the place the camera was showing (`flatScrollTop`), so the reader
+ * lands there, and browser Back from the link returns there.
  */
-export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollowed, onUnavailable }: Props) {
+export default function WorldOverlay({ armed, asked, still, leaving, onLeave, onClosed, onFollowStart, onFollowed, onFlat, onUnavailable }: Props) {
   const { t } = useTranslation('feed');
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -53,18 +97,18 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
   const backRef = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState(false);
   const [moved, setMoved] = useState(false);
-  const closedRef = useRef(onClosed);
-  closedRef.current = onClosed;
-  const followedRef = useRef(onFollowed);
-  followedRef.current = onFollowed;
-  const unavailableRef = useRef(onUnavailable);
-  unavailableRef.current = onUnavailable;
+  const [shown, setShown] = useState(false);
+  const props = useRef({ armed, still, onClosed, onFollowStart, onFollowed, onFlat, onUnavailable });
+  props.current = { armed, still, onClosed, onFollowStart, onFollowed, onFlat, onUnavailable };
   /** Scroll the page behind to where the camera is; whether the window moved. */
   const placeRef = useRef<() => boolean>(() => false);
-  const [empty, setEmpty] = useState(false);
+  /** Open on the clock now, or as soon as the world is built. */
+  const openRef = useRef<() => void>(() => {});
+  const leavingRef = useRef(leaving);
+  leavingRef.current = leaving;
 
   // On iOS the layer is absolute at `--world-top` (world.css), not fixed. The page behind does scroll while the world
-  // is open when a feed loads more (`requestMore` scrolls to its sentinel) or the world closes (`placeRef`), so the
+  // is shown when a feed loads more (`requestMore` scrolls to its sentinel) or the world closes (`placeRef`), so the
   // layer follows the window's scroll, set before the frame paints, and stays on screen.
   useLayoutEffect(() => {
     const sync = () => rootRef.current?.style.setProperty('--world-top', `${window.scrollY}px`);
@@ -73,46 +117,83 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
     return () => window.removeEventListener('scroll', sync);
   }, []);
 
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    const frame = document.querySelector('.site-shell__frame');
-    frame?.setAttribute('inert', '');
-    // Also the signal for the page's windowed lists to render every row (VirtualPostList's `rowMode`).
-    document.documentElement.setAttribute('data-world', 'open');
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onLeave();
-      }
+  // The layer starts at the inline-end edge of the shell's sidebar (world.css `--world-start`), measured before the
+  // first frame paints, again when the world is shown, and on every resize: the frame is capped and centred, so the
+  // edge moves with the window.
+  const fitRef = useRef(() => {});
+  useLayoutEffect(() => {
+    const fit = () => {
+      const boxes = [...document.querySelectorAll(`.site-shell__frame > :is(${SIDEBAR_BOXES})`)].map((el) =>
+        el.getBoundingClientRect(),
+      );
+      const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+      rootRef.current?.style.setProperty('--world-start', `${worldStart(boxes, rtl, window.innerWidth)}px`);
     };
-    window.addEventListener('keydown', onKey);
+    fitRef.current = fit;
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
 
+  useEffect(() => {
     let cancelled = false;
-    let startRow = -1;
-    /** The camera's page row (`WorldState.row`), -1 until the world is built. */
-    let row = -1;
+    let before: HTMLElement | null = null;
+    let behind: Element[] = [];
+    /** Shown over the page: from the takeover (or an opening) until it is flat again or closed. */
+    let live = false;
+    /** Built and ready to be shown. */
+    let ready = false;
+    let openWanted = false;
+    const layerTop = () => Math.max(0, rootRef.current?.getBoundingClientRect().top ?? 0);
     const column = () => {
       const main = document.querySelector('#main-content') ?? document.querySelector('main');
       return main?.querySelector('[data-slot="site-main-column"]') ?? main;
     };
     // A feed on a world route is read to its end as it loads; elsewhere the page keeps the default length cap.
     const maxLength = isWorldRoute(window.location.pathname) ? Infinity : undefined;
-    const seen = new WeakSet<Element>();
-    const taken = new Set<string>();
+
+    // What one build of the world read from the page: every block with its element (to find the camera's place on
+    // the page again), the posts it holds, and the column's height then (a page that changes under an armed world is
+    // read again).
+    let seen = new WeakSet<Element>();
+    // The path's seed for this visit (path.ts): in memory only, so no two visits wander alike.
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+    let taken = new Set<string>();
+    let anchors: Anchor[] = [];
     let count = 0;
-    // Every block read, with its element, to find the camera's place on the page again.
-    const anchors: Anchor[] = [];
+    /** The column's height when the world last read the page: a page that changes under an armed world is read again. */
+    let builtHeight = -1;
+    const columnHeight = () => column()?.getBoundingClientRect().height ?? -1;
+    /**
+     * An armed page is read as it is, its windowed lists' rows at the places the lists gave them, those above the window
+     * only estimated. Shown, the lists lay every row out at its real height (VirtualPostList `rowMode`), and the rows
+     * the world read move by `shift` (`settleRows`): the world keeps its rows, so a row read later is the page's less
+     * `shift`, and one above `listTop`, the first list row the armed read held, is left out (`rebaseRows`).
+     */
+    let shift = 0;
+    let listTop = -Infinity;
     const read = () => {
       const sources: Element[] = [];
-      const got = collectPage(document, { seen, maxLength, sources });
-      got?.blocks.forEach((b, i) => anchors.push({ y: b.y, h: b.h, el: sources[i] }));
-      return got;
+      const got = collectPage(document, { seen, maxLength, sources, layerTop: layerTop() });
+      if (!got) return got;
+      const page = rebaseRows(got, sources, shift, listTop);
+      page.blocks.forEach((b, i) => anchors.push({ y: b.y, h: b.h, el: sources[i] }));
+      return page.blocks.length ? page : null;
+    };
+    /** The camera's page row (`WorldState.row`), -1 until the world is shown. */
+    let row = -1;
+    let startRow = -1;
+    /** The page row at the layer's middle for the window's scroll now: `collectPage`'s `view`. */
+    const viewNow = () => {
+      const col = column();
+      const colTop = col ? col.getBoundingClientRect().top + window.scrollY : 0;
+      return window.scrollY + (window.innerHeight + layerTop()) / 2 - colTop - shift;
     };
     const placeFlat = (): boolean => {
       if (row < 0) return false;
       const col = column();
-      const colTop = col ? col.getBoundingClientRect().top + window.scrollY : 0;
-      const top = flatScrollTop(row, anchors, colTop, window.innerHeight, (el) =>
+      const colTop = (col ? col.getBoundingClientRect().top + window.scrollY : 0) + shift;
+      const top = flatScrollTop(row, anchors, colTop, window.innerHeight + layerTop(), (el) =>
         el.isConnected ? el.getBoundingClientRect().top + window.scrollY : null,
       );
       const was = window.scrollY;
@@ -120,10 +201,48 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       return window.scrollY !== was;
     };
     placeRef.current = placeFlat;
+
+    // ---- Shown and hidden ----------------------------------------------------------------------------------------
+    // Shown: the page behind is inert, the world holds the page's scroll (`holdScroll`), and focus goes to Back.
+    // Hidden again: all of it undone, and focus back where it was, without scrolling.
+    /** `ring`: whether Back shows its focus ring (taken by a key), not for the wheel or a finger; unset, the browser decides. */
+    const showLayer = (ring?: boolean) => {
+      live = true;
+      before = document.activeElement as HTMLElement | null;
+      behind = [...document.querySelectorAll(BEHIND)];
+      for (const el of behind) el.setAttribute('inert', '');
+      holdScroll(true);
+      rootRef.current?.setAttribute('data-shown', '');
+      fitRef.current();
+      setShown(true);
+      backRef.current?.focus({ preventScroll: true, ...(ring === undefined ? {} : { focusVisible: ring }) });
+    };
+    /** Until when a change of the column's height is the windowed lists going back to their window, not the page's. */
+    let rebaseUntil = 0;
+    const hideLayer = (restoreFocus: boolean) => {
+      if (!live) return;
+      live = false;
+      row = -1;
+      startRow = -1;
+      settling = null;
+      // A request for more stops with the world (`requestMore`'s observer and timers go with it).
+      abort.abort();
+      abort = new AbortController();
+      rebaseUntil = performance.now() + 1000;
+      rootRef.current?.removeAttribute('data-shown');
+      for (const el of behind) el.removeAttribute('inert');
+      behind = [];
+      holdScroll(false);
+      setShown(false);
+      setMoved(false);
+      if (restoreFocus) before?.focus?.({ preventScroll: true });
+    };
+
+    // ---- Loading more ------------------------------------------------------------------------------------------
     // Near the end the flat page under the world is asked for its next page, one request at a time. A page that is
     // busy is asked again shortly; one with nothing more, or that keeps growing without new posts, ends the asking
-    // until the world reopens.
-    const abort = new AbortController();
+    // until the world is shown again.
+    let abort = new AbortController();
     let asking = false;
     let drained = false;
     let notBefore = 0;
@@ -133,6 +252,8 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
     /** Read what the page added since the last read into the world; how many new blocks that gave it. */
     const take = (): number => {
       const next = read();
+      // The world holds the page as it is now: a scroll back to flat after a load-more is no change to read again.
+      builtHeight = columnHeight();
       const blocks = next ? newOnly(next.blocks, taken, count) : [];
       if (!next || !blocks.length) return 0;
       count += blocks.length;
@@ -141,10 +262,12 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
     };
     const askMore = async () => {
       const col = column();
+      const { signal } = abort;
       asking = true;
       try {
-        const got = col ? await requestMore(col, undefined, abort.signal) : 'done';
-        if (cancelled) return;
+        const got = col ? await requestMore(col, undefined, signal) : 'done';
+        // Hidden (scrolled back to flat) or closed meanwhile: nothing more is taken.
+        if (cancelled || signal.aborted) return;
         if (got === 'done') {
           // A last page that landed since the last read is still taken in before the asking ends.
           take();
@@ -170,6 +293,24 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
         asking = false;
       }
     };
+    const resetMore = () => {
+      abort.abort();
+      abort = new AbortController();
+      asking = drained = false;
+      notBefore = busyTicks = emptyTicks = 0;
+    };
+
+    // ---- Following a link --------------------------------------------------------------------------------------
+    // The page the link goes to comes in under the world, which fades out over it (`depart`) as the clicked tile lifts
+    // toward the camera; the host keeps this overlay until then.
+    const handOver = () => {
+      // Focus stays with the page the link went to.
+      navigated = true;
+      props.current.onFollowStart();
+      const world = worldRef.current;
+      if (world && live) world.depart(() => !cancelled && props.current.onFollowed());
+      else props.current.onFollowed();
+    };
     let following = false;
     /** Removes the pending link's one-shot scroll listener and timer: on close and unmount as well as when it fires. */
     let unfollow = () => {};
@@ -178,7 +319,7 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       following = true;
       const go = () => {
         if (cancelled) return;
-        followedRef.current();
+        handOver();
         if (/^\/(?!\/)/.test(href)) void router.navigate({ href });
         else window.location.assign(href);
       };
@@ -197,39 +338,105 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       window.addEventListener('scroll', once, { passive: true });
       timer = window.setTimeout(once, 100);
     };
-    // A world that cannot start: the reader who asked for it is told; one that opened by itself steps aside quietly.
-    // A thrown error is reported either way, except a device without WebGL, which is expected.
+
+    // A link in the shell's navigation (or the globe) closes the world as a follow: nothing is marked flat, and the
+    // next page's arrival rule decides whether it arms there. Focus stays where it went. As the click starts (capture)
+    // the flat page goes to the camera's place, as a panel's link does, and a scroll is reported at once so the router
+    // keeps that place for Back before it moves. The world closes once the click has been handled (bubble): at once
+    // when nothing prevented its default (a plain link, the globe), or when the router starts the navigation a link's
+    // handler asked for; a handler that only prevented the default leaves the world open.
+    let navigated = false;
+    let shellClickAt = -Infinity;
+    const followNav = () => {
+      if (navigated || cancelled) return;
+      handOver();
+    };
+    const onNavStart = (e: MouseEvent) => {
+      if (!live || !followsOut(e)) return;
+      shellClickAt = performance.now();
+      if (placeFlat()) document.dispatchEvent(new Event('scroll'));
+    };
+    const onNavEnd = (e: MouseEvent) => {
+      if (performance.now() - shellClickAt > 1000) return;
+      if (!e.defaultPrevented) followNav();
+    };
+    const unNavigate = router.subscribe('onBeforeNavigate', () => {
+      if (performance.now() - shellClickAt <= 1000) followNav();
+    });
+    document.addEventListener('click', onNavStart, true);
+    document.addEventListener('click', onNavEnd);
+
+    // ---- Building ----------------------------------------------------------------------------------------------
+    // A world that cannot start: the reader who asked for it is told; an armed one steps aside quietly. A thrown
+    // error is reported either way, except a device without WebGL, which is expected.
     const fail = (error?: unknown) => {
       if (cancelled) return;
       if (error !== undefined && !isNoWebGL(error)) reportClientError(error, { source: 'world:start' });
-      if (!auto) return setFailed(true);
-      setEmpty(true);
-      unavailableRef.current();
+      if (openWanted || !props.current.armed) {
+        rootRef.current?.setAttribute('data-shown', '');
+        return setFailed(true);
+      }
+      props.current.onUnavailable();
     };
-    const start = async () => {
-      // The page's windowed lists render every row once the world is open: read the page after they have.
+    let building = false;
+    /** The page changed while the world was being built: build it again once this build is done. */
+    let stale = false;
+    const build = async () => {
+      building = true;
+      stale = false;
+      ready = false;
+      worldRef.current?.dispose();
+      worldRef.current = null;
+      seen = new WeakSet();
+      taken = new Set();
+      anchors = [];
+      shift = 0;
+      listTop = -Infinity;
+      // The page's windowed lists render every row while the world is shown: an explicit opening reads the page after
+      // they have, so the world has the whole feed. An armed page is read as it is; the rows it did not hold reach the
+      // world once it is shown (`take`, below).
       const col = column();
-      if (col) await whenAllRows(col, 1000, abort.signal);
+      if (!props.current.armed && col) {
+        holdScroll(true);
+        await whenAllRows(col, 1000, abort.signal);
+      }
       if (cancelled) return;
       const page = read();
+      builtHeight = columnHeight();
+      // The first row of a windowed list the read held: rows above it were not on the page (`rebaseRows`).
+      for (const a of anchors) if (a.el.closest('[data-windowed]')) listTop = listTop === -Infinity ? a.y : Math.min(listTop, a.y);
       for (const b of page?.blocks ?? []) if (b.key) taken.add(b.key);
       count = page?.blocks.length ?? 0;
-      if (!page && auto) {
-        // An auto-opened page with nothing to lay out is not a failure: stay out of the way and mark nothing.
-        setEmpty(true);
-        followedRef.current();
+      if (!page) {
+        building = false;
+        // Nothing to lay out yet: an armed page waits for its column to change (a feed still loading), an explicit
+        // opening says so.
+        if (openWanted || !props.current.armed) fail();
         return;
       }
-      if (!page || !canvasRef.current || !inkRef.current || !rootRef.current) return fail();
+      if (!canvasRef.current || !inkRef.current || !rootRef.current) return fail();
       const { createWorld } = await import('./engine');
+      // Reading the page and making the renderer are each a few tens of milliseconds: not in the same task.
+      await new Promise<void>((resolve) => whenIdle(resolve, props.current.armed ? 1000 : 100));
       if (cancelled || !canvasRef.current || !inkRef.current || !rootRef.current) return;
-      row = page.view ?? -1;
-      worldRef.current = createWorld({
+      const world = createWorld({
         canvas: canvasRef.current,
         ink: inkRef.current,
         host: rootRef.current,
+        seed,
         page,
         onLink: follow,
+        onFrame: () => settling?.(),
+        onNearFlat: (r) => {
+          row = r;
+          placeFlat();
+        },
+        onFlat: (r) => {
+          row = r;
+          placeFlat();
+          hideLayer(true);
+          props.current.onFlat();
+        },
         onState: (s) => {
           row = s.row;
           if (startRow < 0) startRow = s.row;
@@ -239,43 +446,245 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
           }
         },
       });
-      backRef.current?.focus();
+      worldRef.current = world;
+      await world.ready;
+      if (cancelled || worldRef.current !== world) return;
+      building = false;
+      // A page that changed while it was being built (a feed's first page, pictures) is read again before it is shown.
+      if (stale && props.current.armed && !openWanted) return rebuild();
+      ready = true;
+      if (openWanted) openRef.current();
     };
-    void start().catch((error: unknown) => fail(error ?? new Error('world: start failed')));
+    const rebuild = () => {
+      if (cancelled || live) return;
+      if (building) {
+        stale = true;
+        return;
+      }
+      void build().catch((error: unknown) => fail(error ?? new Error('world: build failed')));
+    };
+
+    /**
+     * Shown, the page's windowed lists lay every row out (VirtualPostList `rowMode`), a frame or so later. Once they
+     * have (or after a second), before that frame paints: the window is scrolled by how far the row under the reader
+     * moved, so the flat page under the still see-through layer does not jump, the move is kept as `shift`, and the rows
+     * the armed read did not hold are taken in where the world has the rest.
+     */
+    let settling: (() => void) | null = null;
+    const settleRows = (pin: { el: Element; top: number; rel: number } | null) => {
+      const until = performance.now() + 1000;
+      settling = () => {
+        const col = column();
+        if (col?.querySelector('[data-windowed]') && performance.now() < until) return;
+        settling = null;
+        if (pin?.el.isConnected && col) {
+          const top = pin.el.getBoundingClientRect().top;
+          const rel = top - col.getBoundingClientRect().top;
+          if (Math.abs(top - pin.top) >= 0.5) window.scrollTo({ top: window.scrollY + top - pin.top, behavior: 'instant' });
+          // Whole pixels, as the page's rows are read, so rebased rows keep their gaps exactly.
+          shift += Math.round(rel - pin.rel);
+        }
+        take();
+      };
+    };
+    /** The row of a windowed list nearest the reader's place, and where it is now: the one `settleRows` holds still. */
+    const pinNear = (view: number): { el: Element; top: number; rel: number } | null => {
+      const col = column();
+      if (!col?.querySelector('[data-windowed]')) return null;
+      let best: Anchor | null = null;
+      for (const a of anchors) {
+        if (!a.el.isConnected || !a.el.closest('[data-windowed]')) continue;
+        if (!best || Math.abs(a.y + a.h / 2 - view) < Math.abs(best.y + best.h / 2 - view)) best = a;
+      }
+      if (!best) return null;
+      const top = best.el.getBoundingClientRect().top;
+      return { el: best.el, top, rel: top - col.getBoundingClientRect().top };
+    };
+
+    /** Show the world at the window's place now: in step with the reader's scroll, or on the clock. */
+    const show = (how: 'scroll' | 'clock', ring?: boolean): boolean => {
+      const world = worldRef.current;
+      if (!world || !ready || live || leavingRef.current) return false;
+      // An armed page that changed since it was read (and has not settled for its rebuild yet): read it again first, and
+      // let this scroll move the flat page.
+      if (props.current.armed && !openWanted && Math.abs(columnHeight() - builtHeight) > 1) {
+        rebuild();
+        return false;
+      }
+      const view = viewNow();
+      const ok = how === 'clock' ? world.open(view, props.current.still) : world.take(view);
+      if (!ok) {
+        // The rows the bend would show from here were let go (a long read earlier): build the world again.
+        rebuild();
+        return false;
+      }
+      row = view;
+      resetMore();
+      const pin = pinNear(view);
+      showLayer(ring);
+      // Rows the armed read did not hold (a windowed list renders them all now) reach the world once laid out.
+      settleRows(pin);
+      return true;
+    };
+    openRef.current = () => {
+      openWanted = true;
+      if (show('clock')) openWanted = false;
+    };
+
+    // ---- An armed page: the reader's first scroll down bends it ----------------------------------------------------
+    // The wheel, the keys that scroll, a touch moving the page down, or the scrollbar, on the page itself (never in a
+    // field, a dialog, a menu, or a box that scrolls on its own): the world is shown at the window's place and the
+    // scroll goes to its bend. Up, and anything else, scrolls the flat page as ever.
+    const onPage = (target: EventTarget | null): boolean => {
+      if (document.querySelector('[aria-modal="true"], [data-scroll-locked]')) return false;
+      const el = target instanceof Element ? target : null;
+      if (!el || el === document.documentElement || el === document.body) return true;
+      if (!el.closest(BEHIND) || el.closest('[role="dialog"], [role="menu"], [role="listbox"]')) return false;
+      for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
+        const oy = getComputedStyle(n).overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight + 1) return false;
+      }
+      return true;
+    };
+    // Asked at each first scroll: the window's width and motion can change while the page stays armed (`armableNow`).
+    const armedNow = () => props.current.armed && ready && !live && !leavingRef.current && armableNow();
+    const height = () => rootRef.current?.clientHeight || window.innerHeight;
+    const onWheel = (ev: WheelEvent) => {
+      if (!armedNow()) return;
+      const d = wheelDown(ev, height());
+      if (!d || !onPage(ev.target) || !show('scroll', false)) return;
+      ev.preventDefault();
+      worldRef.current?.scroll(d, ev.deltaMode === 0 && Math.abs(ev.deltaY) < 50);
+    };
+    const onKey = (ev: KeyboardEvent) => {
+      if (!armedNow()) return;
+      const d = keyScroll(ev, height(), BEND_RANGE);
+      if (!d || !onPage(ev.target) || !show('scroll', true)) return;
+      ev.preventDefault();
+      worldRef.current?.scroll(d, false);
+    };
+    // A touch: the gesture's first move decides. Moving the page down (the finger up) takes it, and the rest of the
+    // gesture drives the bend; the world's own canvas has the next touch.
+    let touch: { x: number; y: number; mine: boolean | null } | null = null;
+    const onTouchStart = (ev: TouchEvent) => {
+      const t0 = ev.touches[0];
+      touch = ev.touches.length === 1 && t0 ? { x: t0.clientX, y: t0.clientY, mine: null } : null;
+    };
+    const onTouchMove = (ev: TouchEvent) => {
+      const t0 = ev.touches[0];
+      if (!touch || !t0) return;
+      const dy = touch.y - t0.clientY;
+      const dx = touch.x - t0.clientX;
+      touch.x = t0.clientX;
+      touch.y = t0.clientY;
+      if (touch.mine === null) {
+        touch.mine = dy > 0 && Math.abs(dy) > Math.abs(dx) && ev.cancelable && armedNow() && onPage(ev.target) && show('scroll', false);
+      }
+      if (!touch.mine) return;
+      ev.preventDefault();
+      worldRef.current?.scroll(dy, true);
+    };
+    const onTouchEnd = () => {
+      touch = null;
+    };
+    // The scrollbar: a press on the root's own scrollbar, then the page moving down, opens on the clock where it went.
+    let onBar = false;
+    let lastY = window.scrollY;
+    const onPointerDown = (ev: PointerEvent) => {
+      onBar = ev.target === document.documentElement && ev.clientX >= document.documentElement.clientWidth;
+    };
+    const onPointerUp = () => {
+      onBar = false;
+    };
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (onBar && y > lastY && armedNow()) {
+        onBar = false;
+        show('clock', false);
+      }
+      lastY = y;
+    };
+    // A page that changes under an armed world (pictures loaded, a feed's first page arriving) is read again once it
+    // has settled, so the world still matches it when it is shown.
+    let settleTimer = 0;
+    const resized = new ResizeObserver(() => {
+      // Not before the first read (the observer's first answer), nor while the world is shown and growing with the page.
+      if (live || !props.current.armed || builtHeight < 0) return;
+      const h = columnHeight();
+      if (h === builtHeight) return;
+      // Just back to flat: the windowed lists going back to their window is not a change of the page.
+      if (performance.now() < rebaseUntil) {
+        builtHeight = h;
+        return;
+      }
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(rebuild, 400);
+    });
+    const col0 = column();
+    if (col0) resized.observe(col0);
+    window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    void build().catch((error: unknown) => fail(error ?? new Error('world: build failed')));
     return () => {
       cancelled = true;
       unfollow();
       placeRef.current = () => false;
+      openRef.current = () => {};
       abort.abort();
+      window.clearTimeout(settleTimer);
+      resized.disconnect();
       worldRef.current?.dispose();
       worldRef.current = null;
+      window.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKey);
-      frame?.removeAttribute('inert');
-      document.documentElement.removeAttribute('data-world');
-      // Without scrolling: the page is already where the world left it.
-      before?.focus?.({ preventScroll: true });
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('click', onNavStart, true);
+      document.removeEventListener('click', onNavEnd);
+      unNavigate();
+      for (const el of behind) el.removeAttribute('inert');
+      holdScroll(false);
+      // Without scrolling: the page is already where the world left it. Not after a link in the sidebar, which has it.
+      if (live && !navigated) before?.focus?.({ preventScroll: true });
     };
-    // The world is built once per opening.
+    // The world is built once per mount (and again only when the page changes under it while out of sight).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Each explicit request opens the world on the clock, as soon as it is built.
+  useEffect(() => {
+    if (asked > 0) openRef.current();
+  }, [asked]);
 
   useEffect(() => {
     if (!leaving) return;
     if (worldRef.current) {
       // The page behind goes to the camera's place before the opening plays backwards onto it.
       placeRef.current();
-      worldRef.current.leave(() => closedRef.current());
-    } else closedRef.current();
+      worldRef.current.leave(() => props.current.onClosed());
+    } else props.current.onClosed();
   }, [leaving]);
 
-  if (empty) return null;
   return createPortal(
     <div
       ref={rootRef}
       className="world"
       role="dialog"
-      aria-modal="true"
       aria-label={t('world-label', { defaultValue: 'RMH in three dimensions' })}
+      data-failed={failed || undefined}
     >
       <canvas ref={canvasRef} className="world__canvas" aria-hidden="true" />
       <canvas ref={inkRef} className="world__canvas world__ink" aria-hidden="true" />
@@ -288,7 +697,7 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
           </Button>
         </div>
       ) : (
-        <p className="world__hint" data-hidden={moved || leaving || undefined}>
+        <p className="world__hint" data-hidden={moved || leaving || !shown || undefined}>
           <span>{t('world-scroll-hint', { defaultValue: 'Scroll to move along the page' })}</span>
           <ChevronDown aria-hidden />
         </p>

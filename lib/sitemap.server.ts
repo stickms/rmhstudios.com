@@ -17,6 +17,7 @@
 
 import { researchSitemapRoutes } from '@/lib/rmh-research/sitemap';
 import { pmcSitemapRoutes } from '@/lib/rmh-pmc/sitemap';
+import { capitalSitemapRoutes } from '@/lib/rmh-capital/sitemap';
 import { datacenterSitemapRoutes } from '@/lib/datacenter/sitemap';
 import { fashionSitemapRoutes } from '@/lib/fashion/sitemap';
 import { prisma } from '@/lib/prisma.server';
@@ -171,9 +172,9 @@ export const SITEMAP_SECTIONS: Record<SitemapSectionName, Section> = {
   /** Static routes plus everything derived from the game/app catalogs. */
   pages: {
     cap: 10_000,
-    count: () => Promise.resolve(STATIC_ROUTES.length + catalogRoutes().length + researchSitemapRoutes().length + pmcSitemapRoutes().length + datacenterSitemapRoutes().length + fashionSitemapRoutes().length),
+    count: () => Promise.resolve(STATIC_ROUTES.length + catalogRoutes().length + researchSitemapRoutes().length + pmcSitemapRoutes().length + datacenterSitemapRoutes().length + capitalSitemapRoutes().length + fashionSitemapRoutes().length),
     page: (skip, take) =>
-      Promise.resolve([...STATIC_ROUTES, ...catalogRoutes(), ...researchSitemapRoutes(), ...pmcSitemapRoutes(), ...datacenterSitemapRoutes(), ...fashionSitemapRoutes()].slice(skip, skip + take)),
+      Promise.resolve([...STATIC_ROUTES, ...catalogRoutes(), ...researchSitemapRoutes(), ...pmcSitemapRoutes(), ...datacenterSitemapRoutes(), ...capitalSitemapRoutes(), ...fashionSitemapRoutes()].slice(skip, skip + take)),
   },
 
   /** Long-form: blog, news, library documents and albums, game guides, public communities' wiki pages. */
