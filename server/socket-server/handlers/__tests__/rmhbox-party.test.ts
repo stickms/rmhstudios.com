@@ -118,7 +118,33 @@ describe('RMHBox as a party game', () => {
       'fetch',
       vi.fn<Fetch>(async () => answer()),
     );
-    await expect(contract.partyGames.get('rmhbox')!.createRoomForParty(members)).rejects.toThrow();
+    const err = await contract.partyGames
+      .get('rmhbox')!
+      .createRoomForParty(members)
+      .then(
+        () => null,
+        (e: unknown) => e,
+      );
+    expect(err).toBeInstanceOf(Error);
+    // Generic: the hub shows "Could not create the game room", never this error's text.
+    expect(err).not.toBeInstanceOf(contract.PartyQueueRefusal);
+  });
+
+  it('tells the leader to leave their RMHBox lobby when they are already in one (409)', async () => {
+    const { contract } = await load(CONFIGURED);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<Fetch>(async () => reply(409, { error: 'Leader is already in a lobby' })),
+    );
+    const err = await contract.partyGames
+      .get('rmhbox')!
+      .createRoomForParty(members)
+      .then(
+        () => null,
+        (e: unknown) => e,
+      );
+    expect(err).toBeInstanceOf(contract.PartyQueueRefusal);
+    expect((err as Error).message).toBe('Leave your RMHBox lobby first, then queue again');
   });
 
   it('fails when RMHBox is down (the connection is refused)', async () => {

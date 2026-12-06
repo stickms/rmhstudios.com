@@ -42,7 +42,13 @@ import type { Server, Socket } from 'socket.io';
 import { getPrismaClient } from '../prisma-client';
 import { logger } from '../logger';
 import { checkRateLimit } from '../rate-limit';
-import { partyGames, mintPartyTicket, PARTY_ROOM_GRACE_MS, type PartyMember } from '../party-contract';
+import {
+  partyGames,
+  mintPartyTicket,
+  PARTY_ROOM_GRACE_MS,
+  PartyQueueRefusal,
+  type PartyMember,
+} from '../party-contract';
 import { PARTY_C2S, PARTY_S2C } from '../../../lib/party/events';
 import { setPartyLookup } from './matchmaking';
 
@@ -443,7 +449,7 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
         error: String(err),
       });
       socket.emit(PARTY_S2C.ERROR, {
-        message: 'Could not create the game room',
+        message: err instanceof PartyQueueRefusal ? err.message : 'Could not create the game room',
       });
       return;
     }

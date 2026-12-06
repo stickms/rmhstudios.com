@@ -153,6 +153,8 @@ const lobbies = new Map<string, Lobby>();
 const socketLobby = new Map<string, string>();
 
 let gcInterval: ReturnType<typeof setInterval> | null = null;
+/** The socket server, kept from the first connection, for the party reap (it runs on a timer, with no socket). */
+let hubIo: Server | null = null;
 
 // ─── Helpers ────────────────────────────────────────────────────────
 
@@ -384,6 +386,7 @@ function startGarbageCollector(): void {
 // ─── Handler registration ───────────────────────────────────────────
 
 export function registerDreamRiftHandlers(io: Server, socket: Socket): void {
+  hubIo = io;
   startGarbageCollector();
 
   // ── Create ──
@@ -868,8 +871,9 @@ function reapPartyRoom(roomId: string): void {
     const next = lobby.players.reduce((a, b) => (b.slot < a.slot ? b : a));
     next.isHost = true;
     lobby.hostSocketId = next.socketId;
-    // The io server is not at hand here: peers learn the host from the next lobby broadcast.
   }
+  // Whoever is in the room sees the new host (and the released party) at once, not at the next unrelated change.
+  if (hubIo) broadcastLobby(hubIo, lobby);
 }
 
 registerPartyGame('dream-rift', {

@@ -85,6 +85,15 @@ export interface PartyJoinable {
  */
 export const PARTY_ROOM_GRACE_MS = 5 * 60_000;
 
+/**
+ * A refusal the party should read as it is: `createRoomForParty` throws one when the reason is something the leader
+ * can fix (they are already in a lobby of that game), and the hub shows its message instead of "Could not create the
+ * game room". Any other error stays generic, so no internal detail reaches a client.
+ */
+export class PartyQueueRefusal extends Error {
+  override readonly name = 'PartyQueueRefusal';
+}
+
 /** The registry of party-enabled games, keyed by game id. */
 export const partyGames = new Map<string, PartyJoinable>();
 

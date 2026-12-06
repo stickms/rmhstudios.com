@@ -302,8 +302,13 @@ describe('reclaiming a room the party never used', () => {
     const roomId = await room();
     const mem = connect('s-mem', 'mem');
     present(mem, ticket('mem', roomId));
+    mem.emitted = [];
     party().reapIfEmpty!(roomId);
     party().reapIfEmpty!(roomId);
+
+    // The member is told at once that the host chair is theirs, not at the next unrelated change.
+    expect(mem.last<LobbySnapshot>(S2C.LOBBY)?.players.find((p) => p.userId === 'mem')?.isHost).toBe(true);
+    expect(mem.last<LobbySnapshot>(S2C.LOBBY)?.hostSocketId).toBe('s-mem');
 
     // The room is still there, and the leader never came: the member is promoted so the room can start.
     mem.fire(C2S.READY, { ready: true });

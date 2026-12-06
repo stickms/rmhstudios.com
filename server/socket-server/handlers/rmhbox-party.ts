@@ -7,9 +7,10 @@
  * that lobby from the RMHBox page with the ticket the party hub mints (`party-contract.ts`); the RMHBox process
  * verifies it itself, with the same key, and spends it once.
  *
- * Failure is the hub's ordinary one: this throws, `party:queue` tells the party "Could not create the game room", and
- * nothing was made on this side (no state is kept here at all). The hub never waits more than
- * {@link RMHBOX_CALL_TIMEOUT_MS} on RMHBox, however the other process misbehaves.
+ * Failure is the hub's ordinary one: this throws, `party:queue` tells the leader "Could not create the game room" (or,
+ * when the leader is already in an RMHBox lobby, to leave it first), and nothing was made on this side (no state is
+ * kept here at all). The hub never waits more than {@link RMHBOX_CALL_TIMEOUT_MS} on RMHBox, however the other process
+ * misbehaves.
  *
  * Importing this module registers the game; `index.ts` imports it for that.
  */
@@ -23,7 +24,13 @@ import {
   RMHBOX_PARTY_MAX_SIZE,
 } from '../../../lib/rmhbox/party-lobby';
 import { logger } from '../logger';
-import { registerPartyGame, ticketSecretConfigured, type PartyMember, type RoomRef } from '../party-contract';
+import {
+  PartyQueueRefusal,
+  registerPartyGame,
+  ticketSecretConfigured,
+  type PartyMember,
+  type RoomRef,
+} from '../party-contract';
 
 /** Where the RMHBox process listens: `RMHBOX_INTERNAL_URL` on the compose network, else the local dev port. */
 function rmhboxBase(): string {
@@ -101,6 +108,8 @@ registerPartyGame('rmhbox', {
       { leader: asSeat(leader), members: members.map(asSeat) },
       secret,
     );
+    // The one refusal the leader can act on: RMHBox seats a player in one lobby at a time, and they are in one.
+    if (status === 409) throw new PartyQueueRefusal('Leave your RMHBox lobby first, then queue again');
     const roomId = (json as { roomId?: unknown } | null)?.roomId;
     if (status !== 200 || typeof roomId !== 'string' || roomId === '') {
       throw new Error(`rmhbox refused the party lobby (${status})`);
