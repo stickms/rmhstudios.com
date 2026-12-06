@@ -1,21 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { NewsroomPage } from '@/components/rmh-pmc/NewsroomPage';
-import { fetchPmcPosts } from '@/lib/rmh-pmc/newsroom';
-import { buildCanonical, buildMeta } from '@/lib/seo';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-const PATH = '/rmh-pmc/newsroom';
-const TITLE = 'Newsroom — RMH PMC';
-const DESC = 'Statements cleared for release by RMH PMC. We get the last word.';
-
+/** The old newsroom index: the page is now Operations. Articles keep their /rmh-pmc/newsroom/<slug> address. */
 export const Route = createFileRoute('/rmh-pmc/newsroom/')({
-  loader: () => fetchPmcPosts({ data: {} }),
-  head: () => ({
-    meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [buildCanonical(PATH)],
-  }),
-  component: Newsroom,
+  beforeLoad: () => {
+    throw redirect({ to: '/rmh-pmc/operations', statusCode: 301 });
+  },
 });
-
-function Newsroom() {
-  return <NewsroomPage posts={Route.useLoaderData()} />;
-}

@@ -1,7 +1,7 @@
 /**
  * RMH PMC home: full-screen footage with the company line arriving word by
  * word, the mission under redaction bars, the five umbrellas on a ring, the
- * Los Sueños record in three numbers, the latest statements, and a closing band.
+ * Los Sueños record with the latest statements, and a closing band.
  *
  * Everything is in the server HTML; scripts only add the motion.
  */
@@ -13,7 +13,6 @@ import { useUmbrellas } from './capabilities';
 import { ClosingBand, Cta, PmcLink, SectionRule } from './shared';
 import { NewsroomList } from './NewsroomList';
 import { BackgroundVideo } from './motion/BackgroundVideo';
-import { Counter } from './motion/Counter';
 import { Cylinder } from './motion/Cylinder';
 import { RedactReveal } from './motion/RedactReveal';
 import { Rise } from './motion/Rise';
@@ -35,7 +34,7 @@ function HeroLine({ lines }: { lines: string[] }) {
     });
   });
   return (
-    <h1 ref={ref} className="t-display hero-line">
+    <h1 ref={ref} className="t-section hero-line">
       {lines.map((line) => (
         <span className="hero-row" key={line}>
           {line.split(' ').map((word, i) => (
@@ -93,7 +92,7 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
         </Rise>
       </section>
 
-      <Still media="pg-home-band" ratio="21 / 9" />
+      <Still media="pg-home-band" />
 
       <section className="sec home-caps">
         <div className="wrap home-caps-head">
@@ -144,44 +143,13 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
             {t('home-ops-cta', { defaultValue: 'Read the operations' })}
           </Cta>
         </Rise>
-        <dl className="home-stats">
-          <div className="home-stat">
-            <dt className="t-small">{t('home-stat-ops', { defaultValue: 'Operations' })}</dt>
-            <dd className="t-section">
-              <Counter value={3} />
-            </dd>
-          </div>
-          <div className="home-stat">
-            <dt className="t-small">{t('home-stat-nights', { defaultValue: 'Nights' })}</dt>
-            <dd className="t-section">
-              <Counter value={3} />
-            </dd>
-          </div>
-          <div className="home-stat">
-            <dt className="t-small">{t('home-stat-reduction', { defaultValue: 'Reduction' })}</dt>
-            <dd className="t-section">
-              <Counter value={100} suffix="%" />
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <SectionRule />
-
-      <section className="wrap sec home-news">
-        <Rise>
-          <h2 className="t-section">{t('home-news-title', { defaultValue: 'Newsroom' })}</h2>
-        </Rise>
         <NewsroomList posts={posts} />
-        <Link to="/rmh-pmc/newsroom" className="link-draw t-body home-news-all">
-          {t('home-news-all', { defaultValue: 'All statements' })}
-        </Link>
       </section>
 
       <SectionRule />
 
       <ClosingBand as="h2" tunnel line={t('home-close', { defaultValue: 'Warriors, not apologies.' })}>
-        <Cta to="/rmh-pmc/contact">{t('home-close-cta', { defaultValue: 'Request a briefing' })}</Cta>
+        <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
       </ClosingBand>
     </>
   );

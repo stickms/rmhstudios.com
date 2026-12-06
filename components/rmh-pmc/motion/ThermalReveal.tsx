@@ -5,7 +5,7 @@ import { useWebglEffect } from './useWebglEffect';
 import type { ThermalParams } from './webgl/thermal';
 
 /** The hero's dark overlay (HomePage passes the same number to `BackgroundVideo`), reproduced in the shader. */
-export const THERMAL_DIM = 0.5;
+export const THERMAL_DIM = 0.55;
 
 /**
  * Liquid thermal cursor reveal for a hero whose `<BackgroundVideo>` is inside `heroRef`.

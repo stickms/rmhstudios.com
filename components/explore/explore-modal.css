@@ -1,0 +1,144 @@
+/* Explore over the page (components/explore/ExploreModal.tsx): the sheet's contents. Its box, the placement on the
+   page, comes with the host (explore-modal-frame.css), so the frame shown while this chunk loads is the same box. */
+/* The header: the title, the search field and the way to the full page, in one row from 640px. A last empty column
+   keeps the top right clear for the dialog's close button, which sits there in every direction (dialog.tsx). */
+.xm-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 36px;
+  grid-template-areas:
+    'title open .'
+    'search search search';
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  border-block-end: 1px solid var(--site-border);
+}
+/* In Arabic the close button stays at the top right, so the header lays its columns out left to right with the clear
+   column last, and each cell reads right to left: the title at the right, before that column. */
+[dir='rtl'] .xm-head {
+  grid-template-areas:
+    'open title .'
+    'search search search';
+  grid-template-columns: auto minmax(0, 1fr) 36px;
+  direction: ltr;
+}
+[dir='rtl'] .xm-head > * {
+  direction: rtl;
+}
+.xm-title {
+  grid-area: title;
+  margin: 0;
+}
+.xm-search {
+  grid-area: search;
+  min-inline-size: 0;
+}
+.xm-open {
+  grid-area: open;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 44px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--site-text);
+  text-decoration: underline;
+  text-decoration-color: var(--site-border);
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+.xm-open:hover {
+  text-decoration-color: currentColor;
+}
+/* The key that opens and closes it, for a reader with a keyboard (a fine pointer that hovers). */
+.xm-key {
+  display: none;
+  grid-area: key;
+  min-inline-size: 24px;
+  padding: 1px 6px;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-sm, var(--site-radius));
+  background: var(--site-bg-subtle);
+  color: var(--site-text-muted);
+  font-family: var(--site-font-mono);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+@media (min-width: 640px) {
+  .xm-head {
+    grid-template-columns: auto minmax(0, 1fr) auto 36px;
+    grid-template-areas: 'title search open .';
+    gap: 16px;
+  }
+  [dir='rtl'] .xm-head {
+    grid-template-columns: auto minmax(0, 1fr) auto 36px;
+    grid-template-areas: 'open search title .';
+  }
+  .xm-search {
+    max-inline-size: 560px;
+  }
+}
+@media (min-width: 640px) and (hover: hover) and (pointer: fine) {
+  .xm-head {
+    grid-template-columns: auto minmax(0, 1fr) auto auto 36px;
+    grid-template-areas: 'title search open key .';
+  }
+  [dir='rtl'] .xm-head {
+    grid-template-columns: auto auto minmax(0, 1fr) auto 36px;
+    grid-template-areas: 'key open search title .';
+  }
+  .xm-key {
+    display: inline-block;
+  }
+}
+
+/* The hero scrolls inside the sheet, never the page behind it. */
+.xm-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px 16px;
+}
+@media (min-width: 640px) {
+  .xm-body {
+    padding: 16px 24px 24px;
+  }
+}
+.xm .xi {
+  margin-block: 0;
+}
+/* From 1024px the hero is the edition's wide layout, solved from its width (explore-index.css): the map stands about
+   0.79 of (width - 240px) tall, beside the name. Capped so the map fits under the header on the window's height (the
+   sheet's 64px of margin, the 69px header, the 40px of padding), centred; never under 720px wide. */
+@media (min-width: 1024px) {
+  .xm .xi {
+    max-inline-size: max(720px, calc((100dvh - 176px) * 1.27 + 240px));
+    margin-inline: auto;
+  }
+}
+
+/* The skeleton is the hero's own grid: the web's panel stands empty in its navy, and the rows and cards are still
+   blocks (Steel M6). */
+.xm-skeleton .xi-index__row {
+  gap: 12px;
+}
+.xm-skeleton .xi-stat {
+  justify-content: space-between;
+}
+
+.xm-error {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding-block: 24px;
+  color: var(--site-text);
+}
+
+/* The first opening, shown in the host's frame while this chunk loaded: the sheet is already there, so it does not
+   fade in a second time. Closing fades as ever. */
+.xm--instant,
+.xm-scrim--instant {
+  transition: none;
+}

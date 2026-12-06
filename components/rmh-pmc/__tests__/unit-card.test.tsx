@@ -24,4 +24,13 @@ describe('UnitCard', () => {
     expect(html).not.toContain('is-3d');
     expect(html).not.toContain('aria-pressed');
   });
+
+  it('hands the back face its poster as --unit-img', () => {
+    const html = renderToString(
+      createElement('ul', null, createElement(UnitCard, {
+        unit: { id: 'blade', name: '1st Regiment', line: 'Direct Action', body: 'Owns the door.', media: 'u-blade' },
+      })),
+    );
+    expect(html).toMatch(/unit-back" style="[^"]*--unit-img:url\([^"]*\)/);
+  });
 });

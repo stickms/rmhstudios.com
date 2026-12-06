@@ -53,7 +53,7 @@ export const SearchField = ({
     <div className={cn('relative min-w-0', containerClassName)} data-slot="search-field">
       <Search
         aria-hidden
-        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-site-text-muted"
+        className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-site-text-muted"
       />
       <input
         ref={ref}
@@ -62,23 +62,23 @@ export const SearchField = ({
         onChange={(event) => onValueChange(event.target.value)}
         className={cn(
           // Steel K4: a 40px field with the K4 surface, border and a leading icon.
-          'h-10 w-full rounded-site border border-site-border bg-site-surface py-2 pl-10 pr-11 text-base sm:text-sm text-site-text transition-[border-color] duration-(--m1) ease-[ease]',
+          'h-10 w-full rounded-site border border-site-border bg-site-surface py-2 ps-10 pe-11 text-base sm:text-sm text-site-text transition-[border-color] duration-(--m1) ease-[ease]',
           'placeholder:text-site-text-muted',
           className,
         )}
         {...props}
       />
-      {/* The trailing slot and the clear button share the right padding: a
+      {/* The trailing slot and the clear button share the trailing padding: a
             field that is both loading and clearable would otherwise stack two
             controls on top of each other. Loading wins while it lasts. */}
       {trailing ? (
-        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">{trailing}</span>
+        <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2">{trailing}</span>
       ) : (
         value && (
           <button
             type="button"
             onClick={() => onValueChange('')}
-            className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-site text-site-text-muted hover:bg-site-bg-subtle hover:text-site-text pointer-coarse:size-11"
+            className="absolute end-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-site text-site-text-muted hover:bg-site-bg-subtle hover:text-site-text pointer-coarse:size-11"
             aria-label={t('clear-search', {
               defaultValue: 'Clear search',
             })}

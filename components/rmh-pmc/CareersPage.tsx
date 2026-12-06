@@ -64,7 +64,7 @@ export function CareersPage() {
       </section>
 
       <section className="careers-still">
-        <Still media="pg-careers-band" ratio="21 / 9" />
+        <Still media="pg-careers-band" />
       </section>
 
       <section className="wrap sec careers-roles">
