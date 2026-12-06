@@ -917,6 +917,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/deeplink/capabilities/$id': 'pages', // its six capabilities, from CAPABILITY_IDS
   '/deeplink/atlas/$region': 'pages', // its eight atlas plates, from REGION_IDS
   '/rmh-pmc/newsroom/$slug': null, // a PMC-styled copy of a blog post; its canonical is /blog/$slug, which the content section lists
+  '/rmh-datacenter/facilities/$campus': 'pages', // the six campuses, from CAMPUS_IDS (lib/datacenter/sitemap.ts)
   '/games/$gameId/guides/$guideId': 'content',
   '/games/profile/$id': null, // a second, noindex view of /u/$userid
   '/games/hub/$gameId': null, // per-title discussions; the game page and guides stay the indexed ones

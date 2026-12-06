@@ -13,8 +13,10 @@ import { join, posix } from 'node:path';
  *
  * Two standards:
  *   - IDLE-AT-REST — everything (Steel R5).
- *   - IDLE-WHEN-UNSEEN — exactly TWO exceptions. The second is the RMH PMC microsite's WebGL mount
+ *   - IDLE-WHEN-UNSEEN — exactly THREE exceptions. The second is the RMH PMC microsite's WebGL mount
  *     (`components/rmh-pmc/motion/webgl/mount.ts`, owner's call for the 2026-12-05 award pass): see its ALLOW entry.
+ *     The third is its copy in the venture microsites' effects kit (`components/venture-fx/webgl/mount.ts`, the
+ *     same owner request for the ten venture sites, 2026-12-06), which also rests when its effect does.
  *     The first is the chrome globe's idle drift (`lib/globe/view.ts`):
  *     a 15 Hz tick (7 on handhelds) that stops when the tab is hidden or unfocused, the globe is off screen, or
  *     motion is Still or reduced (Steel G5a, bounded by `testing/e2e/steel-rest.mjs`). The flyover's rows request no
@@ -277,6 +279,14 @@ const ALLOW = new Set<string>([
   // visible, stops on either change, never starts under reduced motion or without WebGL, and on unmount cancels
   // the frame, disposes every GPU resource and calls forceContextLoss().
   'components/rmh-pmc/motion/webgl/mount.ts',
+  // IDLE-WHEN-UNSEEN, and idle at rest where the effect allows it: the venture microsites' effects kit
+  // (components/venture-fx, 2026-12-06), a copy of the RMH PMC mount above for the ten venture sites, under the same
+  // owner request (award-level motion on full-screen microsites). The loop starts only when the effect's host is within
+  // its IntersectionObserver margin AND the tab is visible, stops on either change, never starts under reduced motion or
+  // without WebGL, and stops when the effect's frame() reports rest (the momentum field once everything sleeps; the
+  // liquid reveal once its trail fades when drift is off), until pointer input wakes it. Unmount cancels the frame,
+  // disposes every GPU resource and calls forceContextLoss().
+  'components/venture-fx/webgl/mount.ts',
   'components/rmhcalculator/ScientificCalculator.tsx',
   'components/rmhcoins/PlinkoGame.tsx',
   'components/rmhtech/RmhtechLanding.tsx',
@@ -319,6 +329,9 @@ const ALLOW = new Set<string>([
   'features/balatro/engine/runtime.ts',
   'features/balatro/engine/text-input.ts',
   'features/dream-rift/engine/net/session.ts',
+  // MJify sim: runs only while a morph, a return or drawing mode is active; stops itself at rest or after
+  // SIM_MAX_SECONDS.
+  'features/mjify/engine/sim-runner.ts',
   'lib/emoji/use-emoji-insert.ts',
   'lib/emoji/use-emoji-shortcodes.tsx',
   'lib/house-always-wins/engine/GameEngine.ts',

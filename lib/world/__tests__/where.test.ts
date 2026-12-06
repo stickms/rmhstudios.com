@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearFlat, isMarkedFlat, isWorldRoute, markFlat, opensOnArrival, worldClosed } from '../where';
+import { armsOnArrival, asksOnArrival, clearFlat, isMarkedFlat, isWorldRoute, markFlat, worldClosed } from '../where';
 
 describe('isWorldRoute', () => {
   it.each(['/', '/u/alice', '/c/makers', '/tag/art', '/feeds/abc', '/lists/xyz', '/news', '/saves'])('%s opens', (p) =>
@@ -36,7 +36,7 @@ describe('flat marks', () => {
   it('nothing is marked until markFlat is called', () => expect(isMarkedFlat('/')).toBe(false));
 });
 
-describe('opening on arrival', () => {
+describe('arriving armed (owner, 2026-12-06: the feed starts 2D and becomes 3D as the reader scrolls)', () => {
   const wide = { wide: true, still: false };
   beforeEach(() => {
     const m = new Map<string, string>();
@@ -47,30 +47,60 @@ describe('opening on arrival', () => {
     });
   });
   afterEach(() => vi.unstubAllGlobals());
-  it('opens at /', () => expect(opensOnArrival('/', '', wide)).toBe(true));
-  it('does not open on /explore', () => expect(opensOnArrival('/explore', '', wide)).toBe(false));
-  it('Back marks the page flat, and a return does not open', () => {
+  it('arms at /', () => expect(armsOnArrival('/', '', wide)).toBe(true));
+  it('arms every feed page, never a detail page or /explore', () => {
+    for (const p of ['/u/alice', '/c/makers', '/tag/art', '/feeds/abc', '/lists/xyz', '/news', '/saves']) {
+      expect(armsOnArrival(p, '', wide)).toBe(true);
+    }
+    for (const p of ['/explore', '/u/alice/post/123', '/news/some-story']) expect(armsOnArrival(p, '', wide)).toBe(false);
+  });
+  it('Back marks the page flat, and a return does not arm', () => {
     worldClosed('leave', '/');
     expect(isMarkedFlat('/')).toBe(true);
-    expect(opensOnArrival('/', '', wide)).toBe(false);
+    expect(armsOnArrival('/', '', wide)).toBe(false);
   });
-  it('following a link does not mark', () => {
+  it('closing for Explore on ~ does not mark, so the page stays armed', () => {
+    worldClosed('yield', '/');
+    expect(isMarkedFlat('/')).toBe(false);
+    expect(armsOnArrival('/', '', wide)).toBe(true);
+  });
+  it('following a link does not mark, so a return is armed again', () => {
     worldClosed('follow', '/');
     expect(isMarkedFlat('/')).toBe(false);
-    expect(opensOnArrival('/', '', wide)).toBe(true);
+    expect(armsOnArrival('/', '', wide)).toBe(true);
   });
-  it('Back on one page leaves the others opening', () => {
+  it('Back on one page leaves the others armed', () => {
     worldClosed('leave', '/');
-    expect(opensOnArrival('/news', '', wide)).toBe(true);
+    expect(armsOnArrival('/news', '', wide)).toBe(true);
   });
-  it('a q param blocks the open', () => expect(opensOnArrival('/', '?q=art', wide)).toBe(false));
-  it('a narrow window blocks it', () => expect(opensOnArrival('/', '', { wide: false, still: false })).toBe(false));
-  it('motion off blocks it', () => expect(opensOnArrival('/', '', { wide: true, still: true })).toBe(false));
-  it('?world opens anywhere, even flat or with motion off, but never on a narrow window', () => {
+  it('"Open in 3D" clears the mark, so the page arms again', () => {
+    worldClosed('leave', '/u/alice');
+    clearFlat('/u/alice');
+    expect(armsOnArrival('/u/alice', '', wide)).toBe(true);
+  });
+  it('a q param blocks arming', () => expect(armsOnArrival('/', '?q=art', wide)).toBe(false));
+  it('a narrow window blocks it', () => expect(armsOnArrival('/', '', { wide: false, still: false })).toBe(false));
+  it('motion off (reduced motion, Globe motion Still) blocks it', () =>
+    expect(armsOnArrival('/', '', { wide: true, still: true })).toBe(false));
+  it('?world does not arm a page that is not a feed', () => expect(armsOnArrival('/explore', '?world', wide)).toBe(false));
+});
+
+describe('asking by address (?world)', () => {
+  beforeEach(() => {
+    const m = new Map<string, string>();
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => void m.set(k, v),
+      removeItem: (k: string) => void m.delete(k),
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  it('asks anywhere, even on a page read flat or with motion off, but never on a narrow window', () => {
     worldClosed('leave', '/');
-    expect(opensOnArrival('/explore', '?world', { wide: true, still: true })).toBe(true);
-    expect(opensOnArrival('/', '?world=1', wide)).toBe(true);
-    expect(opensOnArrival('/explore', '?world', { wide: false, still: false })).toBe(false);
-    expect(opensOnArrival('/', '?world', { wide: false, still: true })).toBe(false);
+    expect(asksOnArrival('?world', { wide: true, still: true })).toBe(true);
+    expect(asksOnArrival('?world=1', { wide: true, still: false })).toBe(true);
+    expect(asksOnArrival('?world', { wide: false, still: false })).toBe(false);
+    expect(asksOnArrival('?world', { wide: false, still: true })).toBe(false);
   });
+  it('a plain address asks for nothing', () => expect(asksOnArrival('?q=art', { wide: true, still: false })).toBe(false));
 });

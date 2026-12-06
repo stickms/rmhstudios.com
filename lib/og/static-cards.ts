@@ -66,7 +66,7 @@ export const STATIC_CARDS: StaticCard[] = [
         lead: true,
       },
       {
-        value: '16',
+        value: '17',
         label: 'apps',
       },
       {
@@ -97,7 +97,7 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Watch videos with friends, learn piano, study, write code.',
     stats: [
       {
-        value: '16',
+        value: '17',
         label: 'apps',
         lead: true,
       },

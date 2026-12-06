@@ -300,6 +300,7 @@ export const NAMESPACES = [
   "message-alt-text",
   "message-push",
   "message-requests",
+  "mjify",
   "mod-notes",
   "more-game-assists",
   "more-packs",

@@ -6,3 +6,8 @@ public/tf2-hud/base/** -text
 
 vendor/vibe-packages/*.js -diff linguist-generated
 app/fonts/vendor/** linguist-vendored
+
+# MJify core: the committed WebAssembly build (rebuilt by `pnpm mjify:wasm`).
+features/mjify/engine/wasm/*.wasm binary linguist-generated
+features/mjify/assets/presets/*.bin binary
+features/mjify/core/** text eol=lf
