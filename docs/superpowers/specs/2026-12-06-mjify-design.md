@@ -429,7 +429,7 @@ cross-fade covers small misses.
 
 | NFR | Requirement | How it is checked |
 | --- | ----------- | ----------------- |
-| NFR-1 | The entry bundle grows only by the new route record and catalog row (every new app pays this; the two budgets in `scripts/check-bundle-budget.ts` are raised by the measured bytes); the shell-overlays chunk grows by at most 2 kB gzip; no engine code in either | `pnpm build`, compare chunk sizes; `check-entry-composition` still passes |
+| NFR-1 | The entry bundle grows only by the new route record and catalog row (every new app pays this; the entry and critical-path lines in `scripts/check-bundle-budget.ts` are raised by the measured bytes: 1,368 B raw, 498 B Brotli against the merge base); the site stylesheet grows only by the `/mjify` page's own utilities (74 B Brotli measured; the card reuses gradient classes already in the sheet and the Rust core is excluded from the scan); the shell-overlays chunk grows by at most 2 kB gzip (1.4 kB measured, plus a 0.4 kB constants chunk); no engine code in either | `pnpm build`, compare chunk sizes; `check-entry-composition` still passes |
 | NFR-2 | At rest (page loaded, no interaction, before 8 s idle): no rAF requested, no Worker, no WebGL context, no fetch from this feature | `testing/e2e/steel-rest.mjs` unchanged and green; `testing/e2e/mjify.mjs` asserts it at 3 s |
 | NFR-3 | `mjify_core.wasm` at most 150 kB raw, 60 kB Brotli | size assertion in the core test |
 | NFR-4 | Fast solve, 128 grid, 32 swaps per pixel: at most 2.5 s in WASM on the reference container (4 cores); takeover solve (12 swaps): at most 1.0 s | timing printed by the product test and recorded in the plan; not asserted (wall-clock assertions flake under the parallel suite) |

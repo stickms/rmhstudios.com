@@ -42,6 +42,9 @@
    (`hidden!`, `filter!`, `ease-in` …) and the image's site sheet came out over its budget. Excluded by name. */
 @source not "../public/vibe-packages";
 
+/* MJify's Rust core: no page imports it, and Tailwind read a comment in it as a class (`stroke-7`). */
+@source not "../features/mjify/core";
+
 /* Full-screen games and apps — components/ and lib/ directories no site page imports. */
 @source not "../features/altair/engine";
 @source not "../features/altair/ui";

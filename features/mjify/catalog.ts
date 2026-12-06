@@ -11,9 +11,10 @@ const entry: AppInfo = {
   status: 'New',
   cta: 'Open MJify',
   isSteam: false,
-  gradient: 'from-slate-700 via-stone-600 to-amber-700',
+  // Every class here and in `color` is one another card already puts in the site sheet, so the card adds none.
+  gradient: 'from-amber-700 via-slate-700 to-stone-600',
   iconName: 'ScanFace',
-  color: 'from-slate-700/20 to-amber-700/20 hover:border-slate-500/50',
+  color: 'from-amber-700/20 to-stone-600/20 hover:border-amber-500/50',
   tags: ['Image', 'Morph', 'Tool', 'New'],
   // Art: scripts/game-art/mjify.mjs (all four pictures, from the owner-supplied portrait).
   imagePath: '/images/games/mjify.webp',

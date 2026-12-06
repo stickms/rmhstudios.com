@@ -392,10 +392,10 @@ exports[`catalog contract > apps: ids, order and every card field 1`] = `
   {
     "authGate": false,
     "bannerPath": "/images/games/banners/mjify.webp",
-    "color": "from-slate-700/20 to-amber-700/20 hover:border-slate-500/50",
+    "color": "from-amber-700/20 to-stone-600/20 hover:border-amber-500/50",
     "cta": "Open MJify",
     "description": "Turn any image into Marlon Jack.",
-    "gradient": "from-slate-700 via-stone-600 to-amber-700",
+    "gradient": "from-amber-700 via-slate-700 to-stone-600",
     "href": "/mjify",
     "iconName": "ScanFace",
     "iconPath": "/images/games/icons/mjify.webp",

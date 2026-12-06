@@ -336,7 +336,13 @@ const BUDGETS = {
   // utilities the shared `FeedAction` and `ListRow` primitives carry once instead of every call site writing its own.
   // The Docker image build measured 32.1 KB (about 32,870 B) on the branch's first push, 70 B over the old line, so the
   // line keeps about 0.2 KB brotli of headroom over that, as the lines above did.
-  siteCssBrotli: 33_100,
+  // MJify (2026-12-06): site CSS brotli RAISED 33,100 -> 33,200 B (OPT-01 line). The feature that bought the bytes is
+  // the /mjify page, a site-tier page: the two-column stage layout, the three-pane crop dialog at its own width, the
+  // pressed-swatch outline and the `--z-idle-takeover` layer token. Its card reuses gradient classes other cards
+  // already put in the sheet, and the Rust core is excluded from the scan (app/site-tier.css), which took the growth
+  // from 141 B to 74 B. Measured on a plain `vite build`: main at c42f8833 32,977 B -> this branch 33,051 B. The Docker
+  // image build measures about 0.2% more (about 33,120 B), so the line keeps about 0.1 KB brotli over that.
+  siteCssBrotli: 33_200,
   // RMH Med Schools design polish (2026-11-24): entry RAISED 716,000 -> 716,800 B (OPT-01, named in the PR body).
   // The feature that bought the bytes is "settings change in place": the four /med route loaders read
   // TanStack's `cause` and import `waitUnlessStay` (features/medschools/medschools.queries.ts), so a filter, tab or
@@ -408,7 +414,12 @@ const BUDGETS = {
   // the session's read-flat pages (lib/world/where.ts) on arrival, and the feed frames carry the "Open in 3D" button.
   // The world's engine and overlay stay lazy chunks, warmed on idle. CI measured 728.1 KB (745,574 B); the line keeps
   // about 1 KB of headroom. Rebased onto the RMH PMC raise: its 748,800 plus this change's 2,100.
-  entryRaw: 750_900,
+  // MJify (2026-12-06): entry RAISED 750,900 -> 752,300 B raw (OPT-01 line). The feature that bought the bytes is the
+  // MJify app: its catalog card (features/mjify/catalog.ts), the /mjify route record, its four pictures in the
+  // responsive image manifest and its i18n namespace name. The engine (WASM loader, worker, renderer, capture) and the
+  // idle takeover are lazy chunks; none is in the entry's static graph. Measured on a plain `vite build`: main at
+  // c42f8833 749,398 B -> this branch 750,766 B (+1,368). The raise is the feature's bytes, so the headroom is main's.
+  entryRaw: 752_300,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -442,7 +453,9 @@ const BUDGETS = {
   // line (OPT-01, named in the PR body); 945.3 KB on a plain `vite build`.
   // Feeds in the world (2026-12-05): critical path RAISED 970,700 -> 972,800 B raw for the same bytes as the entry line
   // (OPT-01, named in the PR body); CI measured 944.8 KB (967,475 B). Brotli stays under its line.
-  criticalPathRaw: 972_800,
+  // MJify (2026-12-06): critical path RAISED 972,800 -> 974,200 B raw for the same bytes as the entry line (OPT-01
+  // line); a plain `vite build` measured 971,299 B on main at c42f8833 and 972,667 B on this branch.
+  criticalPathRaw: 974_200,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -466,7 +479,9 @@ const BUDGETS = {
   // the same /med and RMHCharacters route records as the raw lines; CI measured 244.7 KB against 244.7 KB (+0.0%).
   // RMH PMC redesign (2026-12-05): RAISED 251,200 -> 251,900 B (OPT-01, named in the PR body) for the same /rmh-pmc route
   // records; 245.1 KB on a plain `vite build`, which leaves CI's usual margin no room under the old line.
-  criticalPathBrotli: 251_900, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // MJify (2026-12-06): RAISED 251,900 -> 252,400 B (OPT-01 line) for the same catalog card and route record as the
+  // raw lines; a plain `vite build` measured 251,343 B on main at c42f8833 and 251,841 B on this branch (+498).
+  criticalPathBrotli: 252_400, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
