@@ -5,6 +5,7 @@ import { useRouter } from '@tanstack/react-router';
 import { Box, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { orFallback } from '@/lib/errors/settle';
+import { reportClientError } from '@/lib/client-errors';
 import { isWorldRoute } from '@/lib/world/where';
 import { collectPage, flatScrollTop, type Anchor } from './collect';
 import type { World } from './engine';
@@ -178,8 +179,10 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       timer = window.setTimeout(once, 100);
     };
     // A world that cannot start: the reader who asked for it is told; one that opened by itself steps aside quietly.
-    const fail = () => {
+    // A thrown error is reported either way.
+    const fail = (error?: unknown) => {
       if (cancelled) return;
+      if (error !== undefined) reportClientError(error, { source: 'world:start' });
       if (!auto) return setFailed(true);
       setEmpty(true);
       unavailableRef.current();
@@ -219,7 +222,7 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       });
       backRef.current?.focus();
     };
-    void start().catch(fail);
+    void start().catch((error: unknown) => fail(error ?? new Error('world: start failed')));
     return () => {
       cancelled = true;
       placeRef.current = () => false;

@@ -87,7 +87,13 @@ its title, text and picture, because the canvas element-image API is not in brow
 - **When it cannot start.** A world the reader asked for (`~`, `?world`, the button) that cannot start (no WebGL, a
   failed load) shows a panel saying so. One that opened by itself on arrival closes quietly instead, marks nothing,
   and does not open by itself again while the page is loaded (`cannotStart` in `WorldHost`, in memory only: a reload
-  tries again).
+  tries again). Either way the error is reported (`reportClientError`).
+- **A world chunk that fails never takes the page down.** The arrival rule opens the world only once its code has
+  arrived (`warmWorld`); a failed fetch (a stale client after a deploy, a reader gone offline) opens nothing and sets
+  `cannotStart`. The lazy overlay sits in `WorldBoundary`: when it fails to load or render, the world closes, the
+  error is reported, `cannotStart` is set and the flat page stays usable, never the route's error page. A reader who
+  asked for the world is told in a toast (the overlay's own panel is what failed), and the next explicit opening
+  fetches the chunk again.
 - **Leaving puts the flat page where the camera was.** Before a link is followed out of the world, and when it closes,
   the window is scrolled at once to the place in the flat page the camera shows: the block under the camera, found
   again through the element it was read from, or the column's offset without one (`flatScrollTop` in `collect.ts`,
