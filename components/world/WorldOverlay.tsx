@@ -1,27 +1,41 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from '@tanstack/react-router';
 import { Box, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { collectPage } from './collect';
+import { orFallback } from '@/lib/errors/settle';
+import { isWorldRoute } from '@/lib/world/where';
+import { collectPage, flatScrollTop, type Anchor } from './collect';
 import type { World } from './engine';
+import { newOnly, requestMore, whenAllRows } from './more';
 import './world.css';
 
 interface Props {
   /** Closing was asked for: play the opening backwards, then call `onClosed`. */
   leaving: boolean;
+  /**
+   * The world opened on arrival, not because the reader asked: a page with nothing to lay out just closes it, and so
+   * does a world that cannot start here (`onUnavailable`), with no panel.
+   */
+  auto: boolean;
   onLeave: () => void;
+  /** Back, Escape or `~`: the reader closed the world, so the host reads this page flat. */
   onClosed: () => void;
+  /** A link was followed out of the world (or there was nothing to show): close without marking the page. */
+  onFollowed: () => void;
+  /** A world that opened on arrival could not start (no WebGL, a failed load): close quietly, and open by itself no more. */
+  onUnavailable: () => void;
 }
 
 /**
  * The world, over the page (docs/world.md): the page read into blocks (`collect.ts`) and laid by `engine.ts` on a
  * bent sheet that scrolling slides along, with a 2D canvas over it for rulers and labels. This layer is a modal: the
  * page behind is inert, Escape or Back closes it, and focus returns to where it was. A click on a panel with a link
- * closes the world and follows it.
+ * closes the world and follows it. Closing, or following a link, first scrolls the page behind to the place the camera
+ * was showing (`flatScrollTop`), so the reader lands there, and browser Back from the link returns there.
  */
-export default function WorldOverlay({ leaving, onLeave, onClosed }: Props) {
+export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollowed, onUnavailable }: Props) {
   const { t } = useTranslation('feed');
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -33,11 +47,29 @@ export default function WorldOverlay({ leaving, onLeave, onClosed }: Props) {
   const [moved, setMoved] = useState(false);
   const closedRef = useRef(onClosed);
   closedRef.current = onClosed;
+  const followedRef = useRef(onFollowed);
+  followedRef.current = onFollowed;
+  const unavailableRef = useRef(onUnavailable);
+  unavailableRef.current = onUnavailable;
+  /** Scroll the page behind to where the camera is; whether the window moved. */
+  const placeRef = useRef<() => boolean>(() => false);
+  const [empty, setEmpty] = useState(false);
+
+  // On iOS the layer is absolute at `--world-top` (world.css), not fixed. The page behind does scroll while the world
+  // is open when a feed loads more (`requestMore` scrolls to its sentinel) or the world closes (`placeRef`), so the
+  // layer follows the window's scroll, set before the frame paints, and stays on screen.
+  useLayoutEffect(() => {
+    const sync = () => rootRef.current?.style.setProperty('--world-top', `${window.scrollY}px`);
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+    return () => window.removeEventListener('scroll', sync);
+  }, []);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const frame = document.querySelector('.site-shell__frame');
     frame?.setAttribute('inert', '');
+    // Also the signal for the page's windowed lists to render every row (VirtualPostList's `rowMode`).
     document.documentElement.setAttribute('data-world', 'open');
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -49,41 +81,156 @@ export default function WorldOverlay({ leaving, onLeave, onClosed }: Props) {
 
     let cancelled = false;
     let startRow = -1;
-    const page = collectPage();
-    const follow = (href: string) => {
-      closedRef.current();
-      if (/^\/(?!\/)/.test(href)) void router.navigate({ href });
-      else window.location.assign(href);
+    /** The camera's page row (`WorldState.row`), -1 until the world is built. */
+    let row = -1;
+    const column = () => {
+      const main = document.querySelector('#main-content') ?? document.querySelector('main');
+      return main?.querySelector('[data-slot="site-main-column"]') ?? main;
     };
-    if (!page || !canvasRef.current || !inkRef.current || !rootRef.current) {
-      setFailed(true);
-    } else {
-      import('./engine')
-        .then(({ createWorld }) => {
-          if (cancelled || !canvasRef.current || !inkRef.current || !rootRef.current) return;
-          worldRef.current = createWorld({
-            canvas: canvasRef.current,
-            ink: inkRef.current,
-            host: rootRef.current,
-            page,
-            onLink: follow,
-            onState: ({ row }) => {
-              if (startRow < 0) startRow = row;
-              if (Math.abs(row - startRow) > 40) setMoved(true);
-            },
-          });
-          backRef.current?.focus();
-        })
-        .catch(() => !cancelled && setFailed(true));
-    }
+    // A feed on a world route is read to its end as it loads; elsewhere the page keeps the default length cap.
+    const maxLength = isWorldRoute(window.location.pathname) ? Infinity : undefined;
+    const seen = new WeakSet<Element>();
+    const taken = new Set<string>();
+    let count = 0;
+    // Every block read, with its element, to find the camera's place on the page again.
+    const anchors: Anchor[] = [];
+    const read = () => {
+      const sources: Element[] = [];
+      const got = collectPage(document, { seen, maxLength, sources });
+      got?.blocks.forEach((b, i) => anchors.push({ y: b.y, h: b.h, el: sources[i] }));
+      return got;
+    };
+    const placeFlat = (): boolean => {
+      if (row < 0) return false;
+      const col = column();
+      const colTop = col ? col.getBoundingClientRect().top + window.scrollY : 0;
+      const top = flatScrollTop(row, anchors, colTop, window.innerHeight, (el) =>
+        el.isConnected ? el.getBoundingClientRect().top + window.scrollY : null,
+      );
+      const was = window.scrollY;
+      window.scrollTo({ top, behavior: 'instant' });
+      return window.scrollY !== was;
+    };
+    placeRef.current = placeFlat;
+    // Near the end the flat page under the world is asked for its next page, one request at a time. A page that is
+    // busy is asked again shortly; one with nothing more, or that keeps growing without new posts, ends the asking
+    // until the world reopens.
+    const abort = new AbortController();
+    let asking = false;
+    let drained = false;
+    let notBefore = 0;
+    let busyTicks = 0;
+    let emptyTicks = 0;
+    const later = (ms: number) => (notBefore = Date.now() + ms);
+    const askMore = async () => {
+      const col = column();
+      asking = true;
+      try {
+        const got = col ? await requestMore(col, undefined, abort.signal) : 'done';
+        if (cancelled) return;
+        if (got === 'done') {
+          drained = true;
+          return;
+        }
+        if (got === 'busy') {
+          busyTicks++;
+          if (busyTicks > 10) drained = true;
+          else later(500);
+          return;
+        }
+        busyTicks = 0;
+        const next = read();
+        const blocks = next ? newOnly(next.blocks, taken, count) : [];
+        if (!next || !blocks.length) {
+          // It grew but gave the world nothing: wait before pressing again, and give up after a few of these.
+          emptyTicks++;
+          if (emptyTicks >= 3) drained = true;
+          else later(1000);
+          return;
+        }
+        emptyTicks = 0;
+        count += blocks.length;
+        worldRef.current?.extend(blocks, next.length);
+      } finally {
+        asking = false;
+      }
+    };
+    let following = false;
+    const follow = (href: string) => {
+      if (following) return;
+      following = true;
+      const go = () => {
+        if (cancelled) return;
+        followedRef.current();
+        if (/^\/(?!\/)/.test(href)) void router.navigate({ href });
+        else window.location.assign(href);
+      };
+      if (!placeFlat()) return go();
+      // The router's scroll restoration keeps a page's place only once the browser has reported a scroll since its
+      // last render, which it does on the next frame: wait for that, so Back from the link returns to this place.
+      let timer = 0;
+      const once = () => {
+        window.removeEventListener('scroll', once);
+        window.clearTimeout(timer);
+        go();
+      };
+      window.addEventListener('scroll', once, { passive: true });
+      timer = window.setTimeout(once, 100);
+    };
+    // A world that cannot start: the reader who asked for it is told; one that opened by itself steps aside quietly.
+    const fail = () => {
+      if (cancelled) return;
+      if (!auto) return setFailed(true);
+      setEmpty(true);
+      unavailableRef.current();
+    };
+    const start = async () => {
+      // The page's windowed lists render every row once the world is open: read the page after they have.
+      const col = column();
+      if (col) await whenAllRows(col, 1000, abort.signal);
+      if (cancelled) return;
+      const page = read();
+      for (const b of page?.blocks ?? []) if (b.key) taken.add(b.key);
+      count = page?.blocks.length ?? 0;
+      if (!page && auto) {
+        // An auto-opened page with nothing to lay out is not a failure: stay out of the way and mark nothing.
+        setEmpty(true);
+        followedRef.current();
+        return;
+      }
+      if (!page || !canvasRef.current || !inkRef.current || !rootRef.current) return fail();
+      const { createWorld } = await import('./engine');
+      if (cancelled || !canvasRef.current || !inkRef.current || !rootRef.current) return;
+      row = page.view ?? -1;
+      worldRef.current = createWorld({
+        canvas: canvasRef.current,
+        ink: inkRef.current,
+        host: rootRef.current,
+        page,
+        onLink: follow,
+        onState: (s) => {
+          row = s.row;
+          if (startRow < 0) startRow = s.row;
+          if (Math.abs(s.row - startRow) > 40) setMoved(true);
+          if (!asking && !drained && Date.now() >= notBefore && s.end - s.row < window.innerHeight) {
+            void orFallback(askMore(), undefined, { source: 'world-more' });
+          }
+        },
+      });
+      backRef.current?.focus();
+    };
+    void start().catch(fail);
     return () => {
       cancelled = true;
+      placeRef.current = () => false;
+      abort.abort();
       worldRef.current?.dispose();
       worldRef.current = null;
       window.removeEventListener('keydown', onKey);
       frame?.removeAttribute('inert');
       document.documentElement.removeAttribute('data-world');
-      before?.focus?.();
+      // Without scrolling: the page is already where the world left it.
+      before?.focus?.({ preventScroll: true });
     };
     // The world is built once per opening.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,10 +238,14 @@ export default function WorldOverlay({ leaving, onLeave, onClosed }: Props) {
 
   useEffect(() => {
     if (!leaving) return;
-    if (worldRef.current) worldRef.current.leave(() => closedRef.current());
-    else closedRef.current();
+    if (worldRef.current) {
+      // The page behind goes to the camera's place before the opening plays backwards onto it.
+      placeRef.current();
+      worldRef.current.leave(() => closedRef.current());
+    } else closedRef.current();
   }, [leaving]);
 
+  if (empty) return null;
   return createPortal(
     <div
       ref={rootRef}
@@ -102,7 +253,6 @@ export default function WorldOverlay({ leaving, onLeave, onClosed }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label={t('world-label', { defaultValue: 'RMH in three dimensions' })}
-      style={{ '--world-top': `${window.scrollY}px` } as CSSProperties}
     >
       <canvas ref={canvasRef} className="world__canvas" aria-hidden="true" />
       <canvas ref={inkRef} className="world__canvas world__ink" aria-hidden="true" />

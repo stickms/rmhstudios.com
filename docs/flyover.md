@@ -4,8 +4,8 @@ Flyover is the default way to read the home feed and the site's other long scrol
 reads: the rows stay flat while the reader flies through a graph in depth behind them, with leader lines from the
 section index to the panels level with it. Section headings rise into place, gates fly through a constellation between
 sections, and the page's name is display type that sinks back as the page moves on. Rows and text move by CSS
-scroll-driven animations on `transform` and `opacity`, run by the browser's compositor. The 3D decoration (the sky, a
-gate's constellation, Explore's starbursts) is drawn on canvas while you scroll, and never moves at rest.
+scroll-driven animations on `transform` and `opacity`, run by the browser's compositor. The 3D decoration (the sky and a
+gate's constellation) is drawn on canvas while you scroll, and never moves at rest.
 
 Rows turned in and out of the depth at the screen's edges until 2026-12-05, when the owner asked for the 3D to be more
 like Shopify's ("its still not 'perfect' like the 3d effect isnt like shopifys enough"); Shopify's panels never turn.
@@ -48,18 +48,18 @@ forced layout. The stylesheet holds the 16.7 ms frame budget at the p95.
   passes behind them and never behind a line of a row's text.
 - **The title.** A flying page's `.page-heading .t-title` is display type (`clamp(44px, 7vw, 104px)`, tight leading and
   tracking), and `flyover-title` sinks and fades it as it leaves the top edge.
-- **Explore.** Explore's title fills the column (`--fly-title-size` from `components/explore/explore-index.css`: 29cqi
-  for every Latin-script title, measured at 3.16 to 3.30 em, with lines for Arabic, Russian and the CJK titles, capped
-  at 300px). Its map arrives lying back 42° and straightens as it comes wholly on screen (`xi-arrive`), then dives
-  toward the reader as it leaves the top, growing from its bottom edge to 2.2× and fading (`xi-dive`), clipped by the
-  index's box so it never widens the page. Every hub throws a burst of dust (`dustPath` in `lib/explore-index.ts`, 26
-  spokes to dots, decoration only), Shopify's starbursts in the site's ink.
+- **Explore.** Explore's landing view is the edition's hero (`components/explore/ExploreIndex.tsx`,
+  `explore-index.css`): the page's name set sideways up the hero from 1024px (across its top on a phone, sized per
+  language), the numbered index and the stat cards, and the map on the edition's navy panel. The flyover does not move
+  it: the hero lies flat, as the reference's does, and has no scroll animation of its own. Every hub throws a burst of
+  dust (`dustPath` in `lib/explore-index.ts`, 14 spokes to dots, decoration only) in the map's SVG. The flyover's canvas
+  does not draw on the map; the web's own canvas (`data-xw-canvas`) is Explore's.
 - **Gates.** `<SpineStation gate>` opens a section with a gate, as shopify.com/editions does between sections: a
   screen-tall passage (86svh, 72svh at 640px and below) before the heading, `aria-hidden` and `display: none` unless the
   section is on a flying page. The reader flies through a constellation in depth, drawn on the gate's canvas (below).
   The section's name, HTML, comes out of the depth as an outline and turns solid as it lands. Explore's Top tab uses
   gates on every section.
-- **Canvas.** `components/flyover/canvas/stage.ts` draws three things. The sky (`<canvas class="ed-sky">` in
+- **Canvas.** `components/flyover/canvas/stage.ts` draws two things. The sky (`<canvas class="ed-sky">` in
   `SiteShell`, fixed behind the frame from 1024px; never on iOS, where a fixed full-window layer tints Safari's bars) is
   30 hubs, each throwing 6 to 14 spokes to a hollow square or a dot, with a long line to its nearest hub, in a box 3200
   deep that repeats along the camera's path; the camera flies 0.85px into it per pixel scrolled and orbits slowly, near
@@ -72,18 +72,16 @@ forced layout. The stylesheet holds the 16.7 ms frame budget at the p95.
   of a rules group or row, a station or an `h1`/`h2`. The main column's boxes are found again only after its DOM
   changes (a MutationObserver marks them stale). A gate's
   constellation is 420 seeded stars, each tied to its two nearest neighbours, that the camera crosses while the gate
-  crosses the screen. Explore's starbursts are each hub's 30 spokes on a sphere, turning in depth with the scroll and lit
-  with their cluster on hover or focus (the map's SVG dust stands in until the canvas draws, and without script). A
-  component puts `ref={flyCanvas}` (`./canvas/ref.ts`) on a `<canvas data-fly-canvas>`, so markup-only components need
+  crosses the screen. A component puts `ref={flyCanvas}` (`./canvas/ref.ts`) on a `<canvas data-fly-canvas>`, so markup-only components need
   no hook; the stage loads on the first one. It draws no text, only on the scroll (one frame loop that stops 150 ms after
-  the last scroll event, for canvases on screen), in the CSS ink of the canvas and its parent, at a DPR clamped to 2. Its
+  the last scroll event, for canvases on screen), in the CSS ink of the canvas, at a DPR clamped to 2. Its
   resolution steps down by a quarter, to half a CSS pixel at least, when two of any twenty frames miss 60 Hz: a GPU stays
   sharp, and the headless software compositor steps down on desktop and holds the 16.7 ms p95.
-- **Explore's index.** From 1100px Explore is laid out like Shopify's edition index: the title runs up the left edge
-  (`.xi-title`, `writing-mode: sideways-lr`, sized to the column's height in `cqi`; the page heading's own title stays
-  in the outline, visually hidden), the index sits in a hairline box, and the map is a deep panel. On Day the panel
-  inverts: `.xi` captures both themes' inks with `light-dark()` and `.xi-map` re-scopes the `--site-*` tokens to them,
-  so everything inside, focus ring included, re-inks itself.
+- **Explore's hero.** From 1024px the hero is the edition's base page: the title runs up the start edge (`.xi-title`,
+  `writing-mode: sideways-lr`, sized from the hero's width in `cqw` per language; the page heading's own title stays in
+  the outline, visually hidden, while the hero shows), the index and the stat cards are the theme's panels, and the map
+  is the edition's navy panel in every theme (the `--xw-*` palette in `explore-index.css`), which re-scopes the
+  `--site-*` tokens inside it, so everything there, focus ring included, re-inks itself.
 - **Readability first.** Rows never move, and stand on the page's ground or a panel, so the sky passes behind them and
   never behind a line of text. The visual harness checks contrast in Day and Night at 390px and 1280px and in Arabic.
 

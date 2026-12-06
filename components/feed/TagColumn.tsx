@@ -86,7 +86,7 @@ export function TagColumn({
 
  {hasMore && !loading && (
  <div className="flex justify-center px-4 pt-4 pb-12">
- <Button variant="default" size="sm" onClick={loadMore} loading={loadingMore}>
+ <Button variant="default" size="sm" onClick={loadMore} loading={loadingMore} data-world-more>
  {t('load-more', { defaultValue:'Load more'})}
  </Button>
  </div>

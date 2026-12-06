@@ -8,6 +8,7 @@ import { useSession } from '@/components/Providers';
 import { usePreloadedSitewideAnnouncement } from '@/hooks/useSitewideAnnouncement';
 import { ArrivalSuspense, useArrival, useArrivingKeys, useSuspenseArrival } from '@/components/ui/arrive';
 import { Button } from '@/components/ui/button';
+import { WorldButton } from '@/components/world/WorldButton';
 import { FeedRowSkeleton } from './FeedRowSkeleton';
 import { Spine, SpineItem } from '@/components/ui/spine';
 import { Tabs } from '@/components/ui/tabs';
@@ -238,7 +239,7 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
             ),
           )}
         </div>
-        <div ref={sentinelRef} aria-hidden />
+        <div ref={sentinelRef} aria-hidden data-world-more />
         {!ready && <div aria-hidden data-slot="defer-placeholder" style={{ minHeight: '100vh' }} />}
       </>
     );
@@ -306,6 +307,7 @@ export function HomeFeed({ initialFeed }: { initialFeed?: Promise<InitialFeed> |
       <h1 id="home-title" className="t-title lg:sr-only">
         {t('feed-today', { defaultValue: 'Today' })}
       </h1>
+      <WorldButton />
       <div className="mt-4 mb-3 lg:mt-0">
         <Tabs
           tabs={[

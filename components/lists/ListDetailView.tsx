@@ -219,7 +219,7 @@ export function ListDetailView({ list, members }: { list: ListView; members: Res
 
       {cursor ? (
         <div className="mt-4 flex justify-center">
-          <Button variant="default" onClick={loadMore}>
+          <Button variant="default" onClick={loadMore} data-world-more>
             {t('load-more', {
               defaultValue: 'Load more',
             })}

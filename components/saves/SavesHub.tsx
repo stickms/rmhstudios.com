@@ -238,7 +238,7 @@ export function SavesHub({ initial }: { initial: HubData }) {
 
       {filter === REMINDERS ? null : cursor ? (
         <div className="mt-4 flex justify-center">
-          <Button variant="default" onClick={() => load(filter, true, cursor)} loading={loading}>
+          <Button variant="default" onClick={() => load(filter, true, cursor)} loading={loading} data-world-more>
             {t('load-more', {
               defaultValue: 'Load more',
             })}

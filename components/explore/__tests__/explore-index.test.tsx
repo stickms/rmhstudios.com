@@ -6,7 +6,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => String(o?.defaultValue ?? k) }),
+  useTranslation: () => ({
+    t: (k: string, o: Record<string, unknown> = {}) =>
+      String((o.count === 1 && o.defaultValue_one) || o.defaultValue || k).replace(/\{\{(\w+)\}\}/g, (_, v) =>
+        String(o[v]),
+      ),
+  }),
 }));
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, search, ...rest }: { children: unknown; to: string; search?: Record<string, string> }) => (
@@ -47,10 +52,10 @@ describe('ExploreIndex', () => {
     expect(html).not.toContain('Trending');
   });
 
-  it('links every node in reading order: the index, then each hub followed by its leaves', () => {
+  it('links every node in reading order: the index (to the sections below the hero), then each hub followed by its leaves', () => {
     expect(hrefs).toEqual([
-      '/games',
-      '/explore?tab=people',
+      '#explore-games',
+      '#explore-people',
       '/games',
       '/altair',
       'https://example.com/b',
@@ -71,6 +76,40 @@ describe('ExploreIndex', () => {
   });
 
   it('renders nothing when there is nothing to map', () => {
-    expect(renderToString(<ExploreIndex model={{ hubs: [], ties: [] }} />)).toBe('');
+    expect(renderToString(<ExploreIndex model={{ hubs: [], stats: [], ties: [] }} />)).toBe('');
+  });
+
+  it('labels each hub with its real size as a superscript', () => {
+    const withTotal = layoutExploreIndex([
+      { id: 'people', href: '/explore?tab=people', leaves: [{ key: 'u', title: 'Ana', href: '/u/ana' }], total: 24 },
+    ]);
+    expect(renderToString(<ExploreIndex model={withTotal} />)).toMatch(/People(<!-- -->)? <sup class="xi-hub__count">24<\/sup>/);
+  });
+
+  it('draws a stat card for each known number, and no stats block without one', () => {
+    expect(html).not.toContain('xi-stats');
+    const withStats = renderToString(
+      <ExploreIndex
+        model={{
+          ...model,
+          stats: [
+            { id: 'people', value: 1284 },
+            { id: 'games', value: 1 },
+          ],
+        }}
+      />,
+    );
+    expect(withStats.match(/class="xi-stat"/g)).toHaveLength(2);
+    // The caption groups the number as the language writes it and picks the plural; the large copy is compact.
+    expect(withStats).toContain('<p class="xi-stat__caption">1,284 people on RMH</p>');
+    expect(withStats).toContain('<p class="xi-stat__caption">1 game or app</p>');
+    expect(withStats).toContain('<p class="xi-stat__value" aria-hidden="true">1.3K</p>');
+    expect(withStats).toContain('data-stat="games"');
+  });
+
+  it('leaves the web canvas for its stage, with the SVG web as the fallback', () => {
+    expect(html).toContain('<canvas class="xi-canvas" data-xw-canvas="hero" aria-hidden="true"></canvas>');
+    expect(html).not.toContain('data-fly-canvas');
+    expect(html).toContain('class="xi-lines xi-lines--wide"');
   });
 });

@@ -88,6 +88,7 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   { file: 'components/spaces/SpaceRoom.tsx', kind: 'block' },
   { file: 'components/feed/MessagesColumn.tsx', kind: 'inline' },
   { file: 'components/feed/ExploreRecommendations.tsx', kind: 'inline' },
+  { file: 'components/feed/explore-rows.tsx', kind: 'inline' },
   { file: 'components/messages/SavedRepliesDialog.tsx', kind: 'input' },
   { file: 'components/feed/DraftEditDialog.tsx', kind: 'input' },
   { file: 'components/user-builds/ScreenshotEditor.tsx', kind: 'input' },

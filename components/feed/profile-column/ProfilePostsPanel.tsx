@@ -104,7 +104,7 @@ export function ProfilePostsPanel({
         </div>
       )}
 
-      <div ref={sentinelRef} className="h-1" />
+      <div ref={sentinelRef} className="h-1" data-world-more={hasMore || undefined} />
     </div>
   );
 }

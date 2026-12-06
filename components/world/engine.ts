@@ -24,9 +24,16 @@ import type { WorldBlock, WorldPage } from './page';
 export interface WorldState {
   /** The page row at the middle of the window. */
   row: number;
+  /** The last page row the camera can reach, in the same units as `row`; it moves on as `extend` adds to the page. */
+  end: number;
 }
 
 export interface World {
+  /**
+   * Add the page's next blocks (ids continuing the page's) as it loads more, and move the page's end, its run-out and
+   * the floor to `length`. A long page keeps at most CAP blocks: the lowest go once they are far behind the camera.
+   */
+  extend(blocks: WorldBlock[], length: number): void;
   /** Play the opening backwards, then call `done`. */
   leave(done: () => void): void;
   dispose(): void;
@@ -63,6 +70,10 @@ const LIGHT_AZ = THREE.MathUtils.degToRad(-41);
 const LIGHT_EL = THREE.MathUtils.degToRad(35);
 const SHADOW_X = (Math.sin(LIGHT_AZ) * Math.cos(LIGHT_EL)) / Math.sin(LIGHT_EL);
 const SHADOW_ROW = (Math.cos(LIGHT_AZ) * Math.cos(LIGHT_EL)) / Math.sin(LIGHT_EL);
+// A long page keeps memory bounded: past CAP blocks held, the lowest go once they are more than BEHIND windows behind
+// the camera, and the camera stops that far short of them.
+const CAP = 600;
+const BEHIND = 4;
 
 const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 const easeOutCubic = (x: number) => 1 - (1 - x) ** 3;
@@ -449,11 +460,42 @@ interface Glyph {
   kick: boolean;
 }
 
+/** Something laid on the world that can be taken out again: its last row, disposables, scene objects and rigids. */
+interface Held {
+  row: number;
+  parts: { dispose(): void }[];
+  objs: THREE.Object3D[];
+  rigids: Rigid[];
+  cube?: Cube;
+}
+
+/** What one block put in the world, and its entries in the world's lists. */
+interface Built extends Held {
+  b: WorldBlock;
+  bents: Bent[];
+  glyphs: Glyph[];
+  shadows: THREE.MeshBasicMaterial[];
+  slab?: Slab;
+  heading?: { b: WorldBlock; row: number };
+}
+
+interface Cube {
+  pivot: THREE.Object3D;
+  cube: THREE.Object3D;
+  cell: number;
+  i: number;
+  j: number;
+  di: number;
+  dj: number;
+  t0: number;
+  wait: number;
+}
+
 export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldOptions): World {
   const t = themeOf(host);
   const VW = Math.max(320, canvas.clientWidth || window.innerWidth);
   const H = Math.max(320, canvas.clientHeight || window.innerHeight);
-  const L = page.length;
+  let L = page.length;
   const T = (1 + BELOW) * H;
   const DS = T / SEGMENTS;
   const refY = REF_HEIGHT * H;
@@ -681,16 +723,18 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
 
   // ---- Things laid on the bend -------------------------------------------------------------------------------------
   const bents: Bent[] = [];
-  const addBent = (geo: THREE.BufferGeometry, src: number[], mat: THREE.Material, opts: Omit<Bent, 'obj' | 'src' | 'pos' | 'col' | 'base'>, kind: 'mesh' | 'loop' = 'mesh') => {
+  const addBent = (into: Built, geo: THREE.BufferGeometry, src: number[], mat: THREE.Material, opts: Omit<Bent, 'obj' | 'src' | 'pos' | 'col' | 'base'>, kind: 'mesh' | 'loop' = 'mesh') => {
     const pos = new THREE.BufferAttribute(new Float32Array(src.length), 3);
     geo.setAttribute('position', pos);
-    keep(geo);
+    into.parts.push(geo);
     const obj = kind === 'mesh' ? new THREE.Mesh(geo, mat) : new THREE.LineLoop(geo, mat);
     obj.frustumCulled = false;
     scene.add(obj);
+    into.objs.push(obj);
     const col = geo.getAttribute('color') as THREE.BufferAttribute | undefined;
     const bent: Bent = { obj, src: Float32Array.from(src), pos, col, base: col ? Float32Array.from(col.array as Float32Array) : undefined, ...opts };
     bents.push(bent);
+    into.bents.push(bent);
     return bent;
   };
   const rng = mulberry32(page.length + page.blocks.length);
@@ -708,6 +752,15 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   const letterShadows: THREE.MeshBasicMaterial[] = [];
   const letterTop = t.ink.clone();
   const letterWall = t.ink.clone().lerp(t.paper, 0.37).multiplyScalar(0.85);
+  /** The slabs that carry a label on a leader line, in the page's order. */
+  const labelled: Slab[] = [];
+  /** Every block in the world, in the order it was added, with what it made. */
+  const built: Built[] = [];
+  const holdSlab = (into: Built, slab: Slab) => {
+    slabs.push(slab);
+    into.slab = slab;
+    if (slab.b.w >= 180 && slab.b.title.length > 2 && slab.depth > 0) labelled.push(slab);
+  };
 
   const quadStrip = (x0: number, x1: number, r0: number, r1: number, lift: number, n: number, withUv: boolean) => {
     const src: number[] = [];
@@ -725,7 +778,13 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     return { geo, src };
   };
 
-  for (const b of page.blocks) {
+  /** Builds a block's slab, letters and label, adds them to the world, and returns what it made so it can go again. */
+  const addBlock = (b: WorldBlock): Built => {
+    const into: Built = { b, row: b.y + b.h, parts: [], objs: [], bents: [], rigids: [], glyphs: [], shadows: [] };
+    const own = <D extends { dispose(): void }>(d: D) => {
+      into.parts.push(d);
+      return d;
+    };
     const x0 = X(b.x);
     const x1 = X(b.x + b.w);
     const r0 = b.y;
@@ -736,7 +795,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       // The page's title lies flat, its letters extruded up off the sheet.
       const size = b.fontSize ?? 40;
       const { tex, width } = letterCanvas(b.title, b.w, b.h, size, t);
-      keep(tex);
+      own(tex);
       const depth = (34 * Math.min(size * 1.2, b.h)) / 120;
       const layers = Math.max(6, Math.ceil(depth / 1.2));
       const src: number[] = [];
@@ -757,34 +816,37 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       geo.setIndex(idx);
-      addBent(geo, src, keep(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5 })), { r0, r1, lift: 'px' });
+      addBent(into, geo, src, own(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5 })), { r0, r1, lift: 'px' });
       const sh = quadStrip(x0 - depth * SHADOW_X, lx1 - depth * SHADOW_X, r0 + depth * SHADOW_ROW, r1 + depth * SHADOW_ROW, 0.3, 1, true);
-      const flatShadow = keep(new THREE.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
+      const flatShadow = own(new THREE.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
       letterShadows.push(flatShadow);
-      addBent(sh.geo, sh.src, flatShadow, { r0, r1, lift: 'px' });
-      headings.push({ b, row: r0 });
-      continue;
+      into.shadows.push(flatShadow);
+      addBent(into, sh.geo, sh.src, flatShadow, { r0, r1, lift: 'px' });
+      into.heading = { b, row: r0 };
+      headings.push(into.heading);
+      return into;
     }
 
     if (b.kind === 'heading') {
       // A heading stands up on its lowest line as extruded letters, 60px off the sheet, each glyph on its own hinge.
       const size = b.fontSize ?? 28;
       const { tex, width, height, spans } = letterCanvas(b.title, b.w, b.h, size, t);
-      keep(tex);
+      own(tex);
       const depth = (34 * 0.7 * size) / 120;
-      const mat = keep(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide }));
-      const shMat = keep(new THREE.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
+      const mat = own(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide }));
+      const shMat = own(new THREE.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
       letterShadows.push(shMat);
+      into.shadows.push(shMat);
       for (const [g0, g1] of spans) {
         const gw = g1 - g0;
-        const geo = keep(stackGeometry(-gw / 2, gw / 2, 0, height, g0 / width, g1 / width, depth, letterTop, letterWall));
+        const geo = own(stackGeometry(-gw / 2, gw / 2, 0, height, g0 / width, g1 / width, depth, letterTop, letterWall));
         const mesh = new THREE.Mesh(geo, mat);
         const hinge = new THREE.Object3D();
         hinge.add(mesh);
         const anchor = new THREE.Object3D();
         anchor.add(hinge);
         // Its shadow lies on the sheet, thrown along the light by the height it stands at.
-        const shGeo = keep(new THREE.PlaneGeometry(gw, height));
+        const shGeo = own(new THREE.PlaneGeometry(gw, height));
         shGeo.translate(0, height / 2, 0);
         const shUv = shGeo.getAttribute('uv') as THREE.BufferAttribute;
         shUv.set([g0 / width, 1, g1 / width, 1, g0 / width, 0, g1 / width, 0]);
@@ -794,36 +856,45 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
         sh.scale.set(1, 1 + SHADOW_ROW * 0.4, 1);
         anchor.add(sh);
         scene.add(anchor);
-        rigids.push({ obj: anchor, x: x0 + g0 + gw / 2, row: r1, lift: 0 });
-        glyphs.push({ mesh, hinge, t0: -1, dur: 0, amp: 0, kick: false });
+        into.objs.push(anchor);
+        const rigid: Rigid = { obj: anchor, x: x0 + g0 + gw / 2, row: r1, lift: 0 };
+        rigids.push(rigid);
+        into.rigids.push(rigid);
+        const glyph: Glyph = { mesh, hinge, t0: -1, dur: 0, amp: 0, kick: false };
+        glyphs.push(glyph);
+        into.glyphs.push(glyph);
       }
-      headings.push({ b, row: r0 });
-      continue;
+      into.heading = { b, row: r0 };
+      headings.push(into.heading);
+      return into;
     }
 
     const small = (b.kind === 'link' || !!b.href) && b.w < 320 && b.h < 90;
     const slab: Slab = { b, depth: small ? 0 : 0.25 + rng() * 0.75, x0, x1, tilt: 0, tiltFrom: 0, tiltTo: 0, tiltAt: -1, tiltRow: 0 };
-    const tex = keep(blockTexture(b, t, aniso));
+    const tex = own(blockTexture(b, t, aniso));
     if (small) {
       // A small button floats 22px up, 7px thick, tilted 42deg toward the camera on its near edge.
-      const box = keep(new THREE.BoxGeometry(b.w, 7, b.h));
-      const side = keep(new THREE.MeshBasicMaterial({ color: t.paper.clone().multiplyScalar(DARK) }));
-      const mesh = new THREE.Mesh(box, [side, side, keep(new THREE.MeshBasicMaterial({ map: tex })), side, side, side]);
+      const box = own(new THREE.BoxGeometry(b.w, 7, b.h));
+      const side = own(new THREE.MeshBasicMaterial({ color: t.paper.clone().multiplyScalar(DARK) }));
+      const mesh = new THREE.Mesh(box, [side, side, own(new THREE.MeshBasicMaterial({ map: tex })), side, side, side]);
       const pivot = new THREE.Object3D();
       mesh.position.set(0, 3.5, -b.h / 2);
       pivot.add(mesh);
       const anchor = new THREE.Object3D();
       anchor.add(pivot);
       scene.add(anchor);
-      rigids.push({ obj: anchor, x: (x0 + x1) / 2, row: r1, lift: 22, pitch: THREE.MathUtils.degToRad(42) });
+      into.objs.push(anchor);
+      const rigid: Rigid = { obj: anchor, x: (x0 + x1) / 2, row: r1, lift: 22, pitch: THREE.MathUtils.degToRad(42) };
+      rigids.push(rigid);
+      into.rigids.push(rigid);
       slab.top = mesh;
-      slabs.push(slab);
-      continue;
+      holdSlab(into, slab);
+      return into;
     }
 
     const top = quadStrip(x0, x1, r0, r1, 1, n, true);
     top.geo.setAttribute('color', new THREE.Float32BufferAttribute(new Array<number>((n + 1) * 2 * 3).fill(1), 3));
-    const topBent = addBent(top.geo, top.src, keep(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true })), { r0, r1, lift: 'slab', block: slab });
+    const topBent = addBent(into, top.geo, top.src, own(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true })), { r0, r1, lift: 'slab', block: slab });
     slab.top = topBent.obj as THREE.Mesh;
 
     // Walls: the sides lit, the near wall facing away from the light at the shadow's brightness.
@@ -850,71 +921,94 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       geo.setIndex(idx);
-      addBent(geo, src, wallMat, { r0, r1, lift: 'slab', block: slab });
+      addBent(into, geo, src, wallMat, { r0, r1, lift: 'slab', block: slab });
     }
     {
       const src: number[] = [];
       for (let i = 0; i <= n; i++) src.push(x0, lerp(r0, r1, i / n), 1.01);
       for (let i = n; i >= 0; i--) src.push(x1, lerp(r0, r1, i / n), 1.01);
-      addBent(new THREE.BufferGeometry(), src, outlineMat, { r0, r1, lift: 'slab', block: slab }, 'loop');
+      addBent(into, new THREE.BufferGeometry(), src, outlineMat, { r0, r1, lift: 'slab', block: slab }, 'loop');
     }
     {
       const sh = quadStrip(x0, x1, r0, r1, 0.2, n, false);
-      addBent(sh.geo, sh.src, shadowMat, { r0, r1, lift: 'px', shadow: true, block: slab });
+      addBent(into, sh.geo, sh.src, shadowMat, { r0, r1, lift: 'px', shadow: true, block: slab });
     }
-    slabs.push(slab);
-  }
+    holdSlab(into, slab);
+    return into;
+  };
+  for (const b of page.blocks) built.push(addBlock(b));
 
   // ---- Beside the sheet --------------------------------------------------------------------------------------------
   const lineMat = keep(new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78 }));
   const faintMat = keep(new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 }));
   const extentTop = -H;
-  const extentEnd = L + H;
-  // Wireframe solids every 2000 rows, sides in turn, 0.145 windows out from the edge, bobbing and turning.
-  for (let i = 0, row = 700; row < extentEnd; i++, row += 2000) {
-    const size = 0.23 * VW;
-    const { obj, turn } = solid(i, size, lineMat);
-    keep(obj.geometry);
-    const holder = new THREE.Object3D();
-    holder.add(obj);
-    scene.add(holder);
-    const side = i % 2 === 0 ? -1 : 1;
-    rigids.push({
-      obj: holder,
-      x: side * (VW / 2 + 0.145 * VW),
-      row,
-      lift: (time) => 0.11 * H + 0.05 * H * Math.sin(0.6 * time + i),
-      spin: 0.3,
-      turn,
-    });
-  }
-  // Patches of cells beside the sheet, each with a cube that rolls a cell at a time.
-  const cubes: { pivot: THREE.Object3D; cube: THREE.Object3D; cell: number; i: number; j: number; di: number; dj: number; t0: number; wait: number }[] = [];
-  for (let i = 0, row = 1300; row < extentEnd; i++, row += 1700) {
-    const cell = VW / 30;
-    const side = i % 2 === 0 ? 1 : -1;
-    const holder = new THREE.Object3D();
-    const pts: number[] = [];
-    for (let a = 0; a <= 5; a++) pts.push((a - 2.5) * cell, 0, -2 * cell, (a - 2.5) * cell, 0, 2 * cell);
-    for (let b = 0; b <= 4; b++) pts.push(-2.5 * cell, 0, (b - 2) * cell, 2.5 * cell, 0, (b - 2) * cell);
-    const g = keep(new THREE.BufferGeometry());
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    holder.add(new THREE.LineSegments(g, faintMat));
-    const pivot = new THREE.Object3D();
-    const box = new THREE.BoxGeometry(cell, cell, cell);
-    const cube = new THREE.LineSegments(keep(new THREE.EdgesGeometry(box)), lineMat);
-    box.dispose();
-    pivot.add(cube);
-    holder.add(pivot);
-    scene.add(holder);
-    rigids.push({ obj: holder, x: side * (VW / 2 + 0.36 * VW), row, lift: 0 });
-    cubes.push({ pivot, cube, cell, i: 2, j: 1, di: 0, dj: 0, t0: -1, wait: 0.6 + rng() * 1.8 });
-  }
+  let extentEnd = L + H;
+  // Wireframe solids every 2000 rows, sides in turn, 0.145 windows out from the edge, bobbing and turning; and patches
+  // of cells beside the sheet, each with a cube that rolls a cell at a time. Laid up to `extentEnd`, and on as it grows.
+  const cubes: Cube[] = [];
+  const decor: Held[] = [];
+  let solidI = 0;
+  let cubeI = 0;
+  const addDecor = () => {
+    for (let row = 700 + solidI * 2000; row < extentEnd; solidI++, row += 2000) {
+      const i = solidI;
+      const size = 0.23 * VW;
+      const { obj, turn } = solid(i, size, lineMat);
+      const holder = new THREE.Object3D();
+      holder.add(obj);
+      scene.add(holder);
+      const side = i % 2 === 0 ? -1 : 1;
+      const rigid: Rigid = {
+        obj: holder,
+        x: side * (VW / 2 + 0.145 * VW),
+        row,
+        lift: (time) => 0.11 * H + 0.05 * H * Math.sin(0.6 * time + i),
+        spin: 0.3,
+        turn,
+      };
+      rigids.push(rigid);
+      decor.push({ row, parts: [obj.geometry], objs: [holder], rigids: [rigid] });
+    }
+    for (let row = 1300 + cubeI * 1700; row < extentEnd; cubeI++, row += 1700) {
+      const i = cubeI;
+      const cell = VW / 30;
+      const side = i % 2 === 0 ? 1 : -1;
+      const holder = new THREE.Object3D();
+      const pts: number[] = [];
+      for (let a = 0; a <= 5; a++) pts.push((a - 2.5) * cell, 0, -2 * cell, (a - 2.5) * cell, 0, 2 * cell);
+      for (let b = 0; b <= 4; b++) pts.push(-2.5 * cell, 0, (b - 2) * cell, 2.5 * cell, 0, (b - 2) * cell);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      holder.add(new THREE.LineSegments(g, faintMat));
+      const pivot = new THREE.Object3D();
+      const box = new THREE.BoxGeometry(cell, cell, cell);
+      const edges = new THREE.EdgesGeometry(box);
+      const cube = new THREE.LineSegments(edges, lineMat);
+      box.dispose();
+      pivot.add(cube);
+      holder.add(pivot);
+      scene.add(holder);
+      const rigid: Rigid = { obj: holder, x: side * (VW / 2 + 0.36 * VW), row, lift: 0 };
+      rigids.push(rigid);
+      const c: Cube = { pivot, cube, cell, i: 2, j: 1, di: 0, dj: 0, t0: -1, wait: 0.6 + rng() * 1.8 };
+      cubes.push(c);
+      decor.push({ row, parts: [g, edges], objs: [holder], rigids: [rigid], cube: c });
+    }
+  };
+  addDecor();
 
   // ---- Camera and the opening --------------------------------------------------------------------------------------
-  const rowMin = Math.min(H / 2, L / 2);
+  // The camera's range: the page's start (or, once the world has grown long and let its oldest blocks go, far enough
+  // past them that they stay out of sight) to its end plus a run-out.
   const runOut = 0.7 * H - Math.min(250, 0.34 * H);
-  const rowMax = Math.max(rowMin, L - H / 2) + runOut;
+  let droppedTo = -Infinity;
+  let rowMin = 0;
+  let rowMax = 0;
+  const bounds = () => {
+    rowMin = Math.max(Math.min(H / 2, L / 2), droppedTo + BEHIND * H);
+    rowMax = Math.max(rowMin, L - H / 2) + runOut;
+  };
+  bounds();
   cur = clamp(page.view ?? H / 2, rowMin, rowMax);
   let target = cur;
   let p = 0;
@@ -1077,7 +1171,6 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     }
     return project((side * VW) / 2, (near + far) / 2, 0).x;
   };
-  const labelled = slabs.filter((s) => s.b.w >= 180 && s.b.title.length > 2 && s.depth > 0);
   const formulas = ['y = e^−x cos(ωx + φ)', 'y = sin(ωx + φ)', 'y = x e^−x cos(ωx + φ)'];
   const drawInk = () => {
     g2.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1358,6 +1451,35 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   window.addEventListener('pointerup', pup);
   window.addEventListener('pointercancel', pup);
 
+  // ---- Growing -----------------------------------------------------------------------------------------------------
+  // `extend` adds a page's next blocks; past CAP blocks held, the lowest go once they are more than BEHIND windows
+  // behind the camera (the bend shows less than that behind it), with the solids and cubes beside them.
+  const prune = <T>(list: T[], gone: Set<unknown>) => {
+    let w = 0;
+    for (const x of list) if (!gone.has(x)) list[w++] = x;
+    list.length = w;
+  };
+  const trim = () => {
+    if (built.length <= CAP) return;
+    const behind = cur - BEHIND * H;
+    const out = built
+      .filter((bl) => bl.row < behind)
+      .sort((a, b) => a.row - b.row)
+      .slice(0, built.length - CAP);
+    if (!out.length) return;
+    droppedTo = Math.max(droppedTo, out[out.length - 1].row);
+    const gone = new Set<unknown>();
+    for (const h of [...out, ...decor.filter((d) => d.row < droppedTo)]) {
+      for (const o of h.objs) scene.remove(o);
+      for (const d of h.parts) d.dispose();
+      for (const x of [h, ...h.rigids, h.cube]) gone.add(x);
+    }
+    for (const bl of out) for (const x of [...bl.bents, ...bl.glyphs, ...bl.shadows, bl.slab, bl.heading]) gone.add(x);
+    for (const list of [built, decor, bents, rigids, glyphs, letterShadows, slabs, labelled, headings, cubes] as unknown[][]) prune(list, gone);
+    bounds();
+    target = Math.max(target, rowMin);
+  };
+
   // ---- The loop ----------------------------------------------------------------------------------------------------
   let raf = 0;
   let last = performance.now();
@@ -1418,7 +1540,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
 
     if (nowMs - stateAt > 150) {
       stateAt = nowMs;
-      onState({ row: cur });
+      onState({ row: cur, end: rowMax });
+      trim();
     }
     if (!document.hidden) raf = requestAnimationFrame(frame);
   };
@@ -1432,6 +1555,17 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   raf = requestAnimationFrame(frame);
 
   return {
+    extend(blocks, length) {
+      if (disposed) return;
+      for (const b of blocks) built.push(addBlock(b));
+      if (length > L) {
+        L = length;
+        extentEnd = L + H;
+        addDecor();
+      }
+      bounds();
+      trim();
+    },
     leave(done) {
       if (leaving) return;
       leaving = done;
@@ -1449,6 +1583,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       canvas.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('pointerdown', pdown);
       for (const d of disposables) d.dispose();
+      for (const h of [...built, ...decor]) for (const d of h.parts) d.dispose();
       renderer.dispose();
     },
   };

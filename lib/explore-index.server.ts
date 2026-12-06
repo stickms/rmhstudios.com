@@ -6,7 +6,7 @@
 import { apps, games } from '@/lib/catalog';
 import type { ExploreResult } from '@/lib/explore.server';
 import { variantUrl } from '@/lib/images/variants.gen';
-import { layoutExploreIndex, type ExploreIndexModel, type IndexLeafInput } from '@/lib/explore-index';
+import { exploreStats, layoutExploreIndex, type ExploreIndexModel, type IndexLeafInput } from '@/lib/explore-index';
 
 const listed = <T extends { unlisted?: boolean; hidden?: boolean }>(entries: T[]) =>
   entries.filter((e) => !e.unlisted && !e.hidden);
@@ -24,6 +24,7 @@ function postTitle(content: string | undefined): string {
 export function buildExploreIndex(
   discovery: ExploreResult,
   blogPosts: Array<{ slug: string; title: string }>,
+  stats?: { people: number | null; posts: number | null },
 ): ExploreIndexModel {
   const catalogLeaf = (e: { id: string; title: string; href: string; imagePath?: string }): IndexLeafInput => ({
     key: e.id,
@@ -32,12 +33,14 @@ export function buildExploreIndex(
     // The 160px rung of the art (a 26px node at 2x and up), never the full-size master.
     image: e.imagePath ? (variantUrl(e.imagePath, 160) ?? e.imagePath) : null,
   });
-  return layoutExploreIndex([
-    { id: 'games', href: '/games', leaves: listed(games).map(catalogLeaf) },
+  const listedGames = listed(games);
+  const model = layoutExploreIndex([
+    { id: 'games', href: '/games', leaves: listedGames.map(catalogLeaf) },
     { id: 'apps', href: '/games?kind=app', leaves: listed(apps).map(catalogLeaf) },
     {
       id: 'people',
       href: '/explore?tab=people',
+      total: stats?.people ?? undefined,
       leaves: discovery.suggestedUsers.map((u) => ({
         key: u.id,
         title: u.name || u.username || u.handle || '',
@@ -79,4 +82,12 @@ export function buildExploreIndex(
         .filter((l) => l.title),
     },
   ]);
+  return {
+    ...model,
+    stats: exploreStats({
+      people: stats?.people,
+      posts: stats?.posts,
+      games: listedGames.length + listed(apps).length,
+    }),
+  };
 }

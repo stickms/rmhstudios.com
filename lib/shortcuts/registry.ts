@@ -20,7 +20,7 @@
  */
 
 import { pageToggleAllowed } from '@/lib/flyover/page-toggle';
-import { requestWorld, worldAvailable } from '@/lib/world/open';
+import { requestWorld, worldAvailable, worldIsOpen } from '@/lib/world/open';
 
 export type ShortcutScope = 'global' | 'feed' | 'app' | `game:${string}`;
 
@@ -117,9 +117,9 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
-/** The world is live on every site page, never in a full-screen game or app. */
+/** The world is live on every site page 1024px or wider, never in a full-screen game or app; once open, `~` closes it. */
 export function worldShortcutLive(): boolean {
-  return worldAvailable();
+  return worldAvailable() || worldIsOpen();
 }
 
 /**
