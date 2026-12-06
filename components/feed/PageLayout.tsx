@@ -6,6 +6,9 @@ import { Breadcrumbs, type BreadcrumbItem } from '@/components/ui/breadcrumbs';
 import { cn } from '@/lib/utils';
 import { DEFAULT_WIDTH, WIDE_WIDTH } from '@/lib/layout-width';
 import { AnimatedMain } from './AnimatedMain';
+import { WorldButton } from '@/components/world/WorldButton';
+import { useRenderedPathname } from '@/components/shell/shell-router-state';
+import { isWorldRoute } from '@/lib/world/where';
 import { ContextRail } from './ContextRail';
 
 interface PageFrameProps {
@@ -55,6 +58,7 @@ export function PageFrame({
   noDockPadding,
 }: PageFrameProps) {
   const targetWidth = wide ? WIDE_WIDTH : DEFAULT_WIDTH;
+  const worldRoute = isWorldRoute(useRenderedPathname());
   return (
     <>
       <AnimatedMain
@@ -62,6 +66,7 @@ export function PageFrame({
         targetWidth={targetWidth}
         wide={wide}
       >
+        {worldRoute && <WorldButton />}
         {children}
       </AnimatedMain>
       <ContextRail>{rightSidebar}</ContextRail>
@@ -125,6 +130,7 @@ export function PageLayout({
 }: PageLayoutProps) {
   const { t } = useTranslation('feed');
   const descriptionId = useId();
+  const worldRoute = isWorldRoute(useRenderedPathname());
   // The shell's frame owns the rail track now, so a page's own width no longer
   // depends on whether it supplies rail content — `wide` alone decides whether
   // the column takes its reading measure or the whole content track.
@@ -133,6 +139,7 @@ export function PageLayout({
   return (
     <>
       <AnimatedMain className="w-full min-w-0 pb-dock" targetWidth={targetWidth} wide={wide}>
+        {worldRoute && <WorldButton />}
         <header
           data-slot="page-header"
           className="page-heading"

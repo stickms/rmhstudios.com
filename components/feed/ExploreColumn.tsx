@@ -26,7 +26,9 @@ import { Spine } from '@/components/ui/spine';
 import { SearchField } from '@/components/ui/search-field';
 import { IconButton } from '@/components/ui/icon-button';
 import { SurpriseButton } from '@/components/discovery/SurpriseButton';
-import { ExploreIndex } from '@/components/explore/ExploreIndex';
+import { ExploreIndex, sectionFromHash } from '@/components/explore/ExploreIndex';
+import { ExploreSections } from '@/components/explore/ExploreSections';
+import { DeferOnNavigate, isPageSwitch } from '@/components/ui/defer-on-navigate';
 import type { ExploreIndexModel } from '@/lib/explore-index';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
@@ -185,6 +187,18 @@ export function ExploreColumn({
     };
   }, [hasKeyboard]);
 
+  // A page switch to a section (`/explore#explore-games`): the sections are built in the arrival commit, not deferred
+  // to a placeholder, so the router's hash scroll finds the section, and it is brought into view again once it has
+  // mounted and laid out. Read once, at mount. A first load scrolls natively, and Back or Forward restore their place.
+  const [deepLink] = useState(() => (isPageSwitch() ? sectionFromHash(window.location.hash) : ''));
+  useEffect(() => {
+    if (!deepLink) return;
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(deepLink)?.scrollIntoView({ block: 'start', behavior: 'instant' }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [deepLink]);
+
   // Persist the active tab to the URL (alongside any query) so the selection
   // survives refresh and is shareable, matching the rest of the app's tabs.
   const setTab = useCallback(
@@ -276,6 +290,8 @@ export function ExploreColumn({
   }, [top]);
 
   const hasResults = tab === 'top' ? top.length > 0 : sections.length > 0;
+  // The landing view (Top, nothing typed): the hero and a section per hub, in place of the recommendations.
+  const landing = !hasQuery && tab === 'top' && index != null && index.hubs.length > 0;
   const exploreTab: ExploreTab = (EXPLORE_TABS.has(tab) ? tab : 'top') as ExploreTab;
   // Steel M9: results that replace the skeleton fade in.
   const arrival = useArrival(!hasQuery || !(loading && !hasResults));
@@ -353,9 +369,23 @@ export function ExploreColumn({
         </div>
       )}
 
-      {!hasQuery && tab === 'top' && index && <ExploreIndex model={index} />}
-
-      {!hasQuery ? (
+      {landing ? (
+        <>
+          <ExploreIndex model={index} />
+          {/* Below the fold on arrival: on a page switch it is built after the hero has painted, in a transition React
+              time-slices, as the recommendations' lower sections were (never deferred on a first load or back/forward,
+              so an anchor or a restored scroll finds its section, nor on a page switch to a section's anchor). */}
+          <DeferOnNavigate minHeight="100vh" enabled={!deepLink}>
+            <ExploreSections
+              model={index}
+              discovery={discovery}
+              officialBuilds={officialBuilds}
+              userBuilds={userBuilds}
+              blogPosts={blogPosts}
+            />
+          </DeferOnNavigate>
+        </>
+      ) : !hasQuery ? (
         <ExploreRecommendations
           tab={exploreTab}
           initialData={discovery}

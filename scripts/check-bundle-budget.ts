@@ -403,7 +403,12 @@ const BUDGETS = {
   // stubs and the capabilities route's English names and summaries. The pages, GSAP and the media are lazy chunks; the
   // server functions validate with plain checks rather than zod so no schema ships. 728.6 KB on a plain `vite build`;
   // the line keeps CI's usual 1.2 KB plus about 1 KB of headroom.
-  entryRaw: 748_800,
+  // Feeds in the world (2026-12-05): entry RAISED 748,800 -> 750,900 B raw (OPT-01, named in the PR body). The feature
+  // that bought the bytes is the world opening on the feed pages: the shell's WorldHost now reads the route list and
+  // the session's read-flat pages (lib/world/where.ts) on arrival, and the feed frames carry the "Open in 3D" button.
+  // The world's engine and overlay stay lazy chunks, warmed on idle. CI measured 728.1 KB (745,574 B); the line keeps
+  // about 1 KB of headroom. Rebased onto the RMH PMC raise: its 748,800 plus this change's 2,100.
+  entryRaw: 750_900,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -435,7 +440,9 @@ const BUDGETS = {
   // records as the entry line (OPT-01, named in the PR body); 941.5 KB on a plain `vite build`.
   // RMH PMC redesign (2026-12-05): critical path RAISED 966,400 -> 970,700 B raw for the same route records as the entry
   // line (OPT-01, named in the PR body); 945.3 KB on a plain `vite build`.
-  criticalPathRaw: 970_700,
+  // Feeds in the world (2026-12-05): critical path RAISED 970,700 -> 972,800 B raw for the same bytes as the entry line
+  // (OPT-01, named in the PR body); CI measured 944.8 KB (967,475 B). Brotli stays under its line.
+  criticalPathRaw: 972_800,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,

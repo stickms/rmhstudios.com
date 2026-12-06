@@ -1,20 +1,34 @@
 /**
  * Explore's index (the page's landing view with no query): every kind of place on the site as a hub, and the things in
- * it as leaves, drawn as one node graph in the site's ink. This module is the model and the layout, pure and free of
- * React, so the server lays the graph out once and the page only places links where it says: the drawing is markup and
- * CSS (`components/explore/explore-index.css`), with no script.
+ * it as leaves, drawn as one node graph on the edition's navy panel. This module is the model and the layout, pure and
+ * free of React, so the server lays the graph out once and the page only places links where it says. The web is drawn
+ * twice from it: as SVG in the markup (`components/explore/ExploreIndex.tsx`), which is the web without script, and on
+ * a canvas over it (`components/explore/web/`) once that has loaded.
  *
- * Positions are in a fixed coordinate space, 1000 wide by `WIDE_H` (desktop) or `TALL_H` (phone) tall, which the map
- * and its SVG share (`preserveAspectRatio="none"` over a box of the same aspect ratio), so a percentage on a link and a
- * point on a line always meet. The layout is deterministic: the same input draws the same graph on the server and in
- * every browser.
+ * Positions are in a fixed coordinate space, 1000 wide by `WIDE_H` (from 720px) or `TALL_H` (phone) tall. The links,
+ * the SVG and the canvas all fit that space into the map's box with one scale on both axes, centred (the links' `--k`,
+ * the SVG's `xMidYMid meet`, the canvas's `projection`), so a link and the end of its line always meet and a cluster
+ * stays round on a box of any shape. The layout is deterministic: the same input draws the same graph on the server and
+ * in every browser.
  */
 
 export const HUB_IDS = ['games', 'apps', 'people', 'communities', 'tags', 'library', 'writing', 'posts'] as const;
 export type HubId = (typeof HUB_IDS)[number];
 
-export const WIDE_H = 700;
+/**
+ * The wide space is square: from 1152px the map is as tall as it is wide (the hero's row is never shorter than the
+ * map's width), and at 1024px a little taller (411 x 478), so a square space fills it with no band at the sides and a
+ * thin one above and below. From 720px to 1023px the map takes this shape outright.
+ */
+export const WIDE_H = 1000;
 export const TALL_H = 1500;
+
+/**
+ * How close Explore's sections come to their hub: the cluster fills the window at three times the hero's scale, centred
+ * on the hub's wide seat. The sections' canvas flies there (`components/explore/web/draw.ts`, `sectionCamera`), and
+ * each section's still drawing (`ExploreSections`) shows the same view.
+ */
+export const SECTION_ZOOM = 3;
 
 export interface IndexLeafInput {
   key: string;
@@ -30,6 +44,8 @@ export interface IndexHubInput {
   id: HubId;
   href: string;
   leaves: IndexLeafInput[];
+  /** The hub's real size where it is known and larger than the leaves loaded. Absent: the leaves are all of it. */
+  total?: number;
 }
 
 export interface Point {
@@ -47,13 +63,31 @@ export interface IndexHub {
   href: string;
   /** How many things the hub holds (its leaves). */
   count: number;
+  /** The hub's real size (a catalog's length, a head count), for its label; `count` when only the leaves are known. */
+  total: number;
   wide: Point;
   tall: Point;
   leaves: IndexLeaf[];
 }
 
+export type ExploreStatId = 'people' | 'posts' | 'games';
+
+export interface ExploreStat {
+  id: ExploreStatId;
+  value: number;
+}
+
+/** The stat cards, in reading order, keeping only the numbers that are known and above zero (no invented figures). */
+export function exploreStats(values: Partial<Record<ExploreStatId, number | null>>): ExploreStat[] {
+  return (['people', 'posts', 'games'] as const).flatMap((id): ExploreStat[] => {
+    const value = values[id];
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? [{ id, value }] : [];
+  });
+}
+
 export interface ExploreIndexModel {
   hubs: IndexHub[];
+  stats: ExploreStat[];
   /** Faint hub-to-hub ties, as index pairs into `hubs`. */
   ties: Array<[number, number]>;
 }
@@ -61,17 +95,18 @@ export interface ExploreIndexModel {
 /** The most leaves a hub draws: enough to read as a cluster, few enough to stay a drawing. */
 export const MAX_LEAVES = 18;
 
-// Hand-placed hub seats, as fractions of the space, in `HUB_IDS` order. The wide seats scatter like a constellation;
+// Hand-placed hub seats, as fractions of the space, in `HUB_IDS` order. The wide seats scatter like a constellation,
+// the three clusters of pictures (games, apps, people) on staggered rows so their thumbnails do not crowd one band;
 // the tall ones zigzag down the phone.
 const WIDE_SEATS: Record<HubId, Point> = {
-  games: { x: 0.45, y: 0.22 },
-  apps: { x: 0.8, y: 0.25 },
-  people: { x: 0.14, y: 0.24 },
-  communities: { x: 0.62, y: 0.55 },
-  tags: { x: 0.3, y: 0.58 },
-  library: { x: 0.88, y: 0.72 },
-  writing: { x: 0.58, y: 0.86 },
-  posts: { x: 0.13, y: 0.84 },
+  games: { x: 0.47, y: 0.3 },
+  apps: { x: 0.82, y: 0.17 },
+  people: { x: 0.16, y: 0.19 },
+  communities: { x: 0.7, y: 0.55 },
+  tags: { x: 0.27, y: 0.6 },
+  library: { x: 0.86, y: 0.8 },
+  writing: { x: 0.55, y: 0.84 },
+  posts: { x: 0.15, y: 0.86 },
 };
 const TALL_SEATS: Record<HubId, Point> = {
   games: { x: 0.32, y: 0.1 },
@@ -134,11 +169,28 @@ function spread(
   });
 }
 
+/** A box no leaf may sit in: a hub's name. */
+interface Box {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
 /**
  * Push apart nodes that sit closer than `gap` (and leaves off every hub), a fixed number of rounds, in a fixed order, so
- * no node covers another one's target. Hubs stay put; leaves move.
+ * no node covers another one's target, and push leaves up or down out of every hub's name (`boxes`), the shorter way.
+ * Hubs stay put; leaves move.
  */
-function relax(hubs: Point[], leaves: Point[], gap: number, w: number, h: number, margin: number): void {
+function relax(
+  hubs: Point[],
+  leaves: Point[],
+  boxes: Box[],
+  gap: number,
+  w: number,
+  h: number,
+  margin: number,
+): void {
   for (let round = 0; round < 40; round++) {
     let moved = false;
     for (let i = 0; i < leaves.length; i++) {
@@ -157,6 +209,13 @@ function relax(hubs: Point[], leaves: Point[], gap: number, w: number, h: number
         a.y = Math.min(h - margin, Math.max(margin, a.y + uy * push));
         moved = true;
       }
+      for (const b of boxes) {
+        if (a.x <= b.x0 || a.x >= b.x1 || a.y <= b.y0 || a.y >= b.y1) continue;
+        const up = a.y - b.y0 < b.y1 - a.y;
+        a.y = up ? b.y0 : b.y1;
+        if (a.y < margin || a.y > h - margin) a.y = up ? b.y1 : b.y0;
+        moved = true;
+      }
     }
     if (!moved) break;
   }
@@ -170,6 +229,37 @@ function relax(hubs: Point[], leaves: Point[], gap: number, w: number, h: number
 const WIDE_MARGIN = 32;
 const TALL_MARGIN = 56;
 
+/** The hubs' names in English, in characters, to size the box each name covers (`nameBox`). */
+const NAME_CHARS: Record<HubId, number> = {
+  games: 5,
+  apps: 4,
+  people: 6,
+  communities: 11,
+  tags: 8,
+  library: 7,
+  writing: 7,
+  posts: 5,
+};
+
+/**
+ * The box a hub's name covers (`.xi-hub__label`: 12px mono beside the hub, from 12px above its centre to 4px below, its
+ * count after it), grown by half a leaf's picture (10px) so no picture's centre comes near it, in the layout's units
+ * at a small map of that layout (`px`: CSS pixels per unit; 0.45 at 1024px, 0.34 on a 390px phone), where the name is
+ * largest in units. It is on the hub's right, or its left where the stylesheet flips it (`data-flip-wide`,
+ * `data-flip-tall`). Other languages' names differ in length; English sets the size.
+ */
+function nameBox(hub: Point, id: HubId, total: number, px: number, flip: boolean): Box {
+  const width = 7.2 * NAME_CHARS[id] + 5 * String(total).length + 10;
+  const near = (6 - 10) / px;
+  const far = (6 + width + 10) / px;
+  return {
+    x0: flip ? hub.x - far : hub.x + near,
+    x1: flip ? hub.x - near : hub.x + far,
+    y0: hub.y - 22 / px,
+    y1: hub.y + 14 / px,
+  };
+}
+
 export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
   const hubs: IndexHub[] = input
     .filter((hub) => hub.leaves.length > 0)
@@ -178,12 +268,13 @@ export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
       const keys = leaves.map((l) => `${hub.id}:${l.key}`);
       const wideSeat = { x: WIDE_SEATS[hub.id].x * 1000, y: WIDE_SEATS[hub.id].y * WIDE_H };
       const tallSeat = { x: TALL_SEATS[hub.id].x * 1000, y: TALL_SEATS[hub.id].y * TALL_H };
-      const wide = spread(wideSeat, keys, 1000, WIDE_H, 34, 26, WIDE_MARGIN);
+      const wide = spread(wideSeat, keys, 1000, WIDE_H, 40, 30, WIDE_MARGIN);
       const tall = spread(tallSeat, keys, 1000, TALL_H, 70, 60, TALL_MARGIN);
       return {
         id: hub.id,
         href: hub.href,
         count: hub.leaves.length,
+        total: Math.max(hub.total ?? 0, hub.leaves.length),
         wide: { x: round1(wideSeat.x), y: round1(wideSeat.y) },
         tall: { x: round1(tallSeat.x), y: round1(tallSeat.y) },
         leaves: leaves.map((leaf, i) => ({ ...leaf, wide: wide[i]!, tall: tall[i]! })),
@@ -194,7 +285,8 @@ export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
   relax(
     hubs.map((h) => h.wide),
     hubs.flatMap((h) => h.leaves.map((l) => l.wide)),
-    40,
+    hubs.map((h) => nameBox(h.wide, h.id, h.total, 0.45, h.wide.x > 800)),
+    50,
     1000,
     WIDE_H,
     WIDE_MARGIN,
@@ -202,6 +294,7 @@ export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
   relax(
     hubs.map((h) => h.tall),
     hubs.flatMap((h) => h.leaves.map((l) => l.tall)),
+    hubs.map((h) => nameBox(h.tall, h.id, h.total, 0.34, h.tall.x > 600)),
     92,
     1000,
     TALL_H,
@@ -213,7 +306,7 @@ export function layoutExploreIndex(input: IndexHubInput[]): ExploreIndexModel {
     const j = at.get(b);
     return i === undefined || j === undefined ? [] : [[i, j]];
   });
-  return { hubs, ties };
+  return { hubs, stats: [], ties };
 }
 
 /** One SVG path drawing a hub's spokes in one layout. */
@@ -222,25 +315,39 @@ export function spokePath(hub: IndexHub, layout: 'wide' | 'tall'): string {
   return hub.leaves.map((leaf) => `M${c.x} ${c.y}L${leaf[layout].x} ${leaf[layout].y}`).join('');
 }
 
-/** How many dust spokes a hub throws, and how far, in each layout's units (the tall map is narrow on screen). */
-export const DUST = { count: 26, wide: [34, 118], tall: [70, 200] } as const;
+/**
+ * How many dust spokes a hub throws, and how far, in each layout's units (the tall map is narrow on screen). Tuned to
+ * the edition's capture at 1440 x 900: its starbursts are sparse, about 10 to 20 spokes a hub, and reach a fifth of
+ * the panel's width, so a dozen dust spokes from a little past the hub's square out to past its leaves, rather than a
+ * dense, short burst.
+ */
+export const DUST = { count: 14, wide: [40, 165], tall: [70, 210] } as const;
 
 /**
  * A hub's dust: fine spokes to small dots around it, like the starbursts on shopify.com/editions' index. Decoration
- * only (no link, no label), deterministic from the hub's id, so the server and every browser draw the same burst.
- * `lines` is the spokes; `dots` is a zero-length segment per dot, drawn as a round cap.
+ * only (no link, no label), deterministic from the hub's id, so the server and every browser draw the same burst. The
+ * points are the dots; each has a spoke from the hub.
  */
-export function dustPath(hub: IndexHub, layout: 'wide' | 'tall'): { lines: string; dots: string } {
+export function dustPoints(hub: IndexHub, layout: 'wide' | 'tall'): Point[] {
   const c = hub[layout];
   const [near, far] = DUST[layout];
   const h = layout === 'wide' ? WIDE_H : TALL_H;
-  let lines = '';
-  let dots = '';
-  for (let i = 0; i < DUST.count; i++) {
+  return Array.from({ length: DUST.count }, (_, i) => {
     const a = (hash(`${hub.id}:${layout}:a:${i}`) % 3600) / 3600 * Math.PI * 2;
     const r = near + ((hash(`${hub.id}:${layout}:r:${i}`) % 1000) / 1000) ** 0.7 * (far - near);
-    const x = Math.round(Math.min(996, Math.max(4, c.x + Math.cos(a) * r)));
-    const y = Math.round(Math.min(h - 4, Math.max(4, c.y + Math.sin(a) * r)));
+    return {
+      x: Math.round(Math.min(996, Math.max(4, c.x + Math.cos(a) * r))),
+      y: Math.round(Math.min(h - 4, Math.max(4, c.y + Math.sin(a) * r))),
+    };
+  });
+}
+
+/** `dustPoints` as SVG paths: `lines` is the spokes; `dots` is a zero-length segment per dot, drawn as a round cap. */
+export function dustPath(hub: IndexHub, layout: 'wide' | 'tall'): { lines: string; dots: string } {
+  const c = hub[layout];
+  let lines = '';
+  let dots = '';
+  for (const { x, y } of dustPoints(hub, layout)) {
     lines += `M${c.x} ${c.y}L${x} ${y}`;
     dots += `M${x} ${y}h0`;
   }

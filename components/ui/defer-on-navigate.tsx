@@ -55,7 +55,11 @@ export function trackHistoryActions(history: {
   });
 }
 
-function shouldDeferNow(): boolean {
+/**
+ * Is the page mounting now arriving by a client page switch (not the first load, not Back or Forward)? The one case
+ * this module defers in, and the one where nothing else has put the reader's place on the page yet.
+ */
+export function isPageSwitch(): boolean {
   if (!documentHydrated || typeof document === 'undefined') return false;
   if (
     lastHistoryAction === 'BACK' ||
@@ -99,7 +103,7 @@ function useIsHydrating(): boolean {
 
 export function useDeferOnNavigate(enabled = true): boolean {
   const hydrating = useIsHydrating();
-  const [ready, setReady] = useState(() => hydrating || !(enabled && shouldDeferNow()));
+  const [ready, setReady] = useState(() => hydrating || !(enabled && isPageSwitch()));
 
   useEffect(() => {
     if (ready) return;

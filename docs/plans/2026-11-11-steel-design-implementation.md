@@ -765,10 +765,36 @@ Where it conflicts with a rule above, this section wins on the site tier:
   window tall and sticky under the bar, its actions and foot at its bottom; a margin taller than that scrolls inside
   itself with no scrollbar.
 - **The world (owner, 2026-12-05: Explore "redone completely to match the shopify tilde-page"; "Both").** `~` turns any
-  site page into its own blocks on a bent sheet that scrolling slides along (the edition's mechanics, no game), and Explore opens in it on a wide
-  window. A modal layer in the theme's colours; docs/world.md has the rules.
+  site page into its own blocks on a bent sheet that scrolling slides along (the edition's mechanics, no
+  game). Since the Explore edition (below), the feeds open in it on a wide window and Explore keeps only its button.
+  A modal layer in the theme's colours; docs/world.md has the rules.
 - **The floor.** Below the fold the feed's panels lie back into a floor and stand up as they reach it (docs/flyover.md,
   "The floor"); the reading band above stays flat.
+
+## Explore edition (owner, 2026-12-05)
+
+The owner, 2026-12-05: "the feed should scroll in '3d' like the explore page, and the explore page should look like the
+https://www.shopify.com/editions/fall2026 base page (with all the graphs/webs). basically all the other scrolling pages
+should look like what the explore page does now, and the explore page looks like the web/graph." Then "make it look like
+shopify's", and, for colour, option B: the page keeps the reader's theme and the web panel is the reference's navy in
+every theme. Design: `docs/superpowers/specs/2026-12-05-explore-edition-and-feed-world-design.md`. Explore's landing
+view is the edition's hero, its numbered index and stat cards, and the site's web (a node-link map) on a navy panel; the
+feeds open in the world (docs/world.md). Where it conflicts with a rule above, this section wins on Explore's web:
+
+- **The palette exception.** The web panel's navy, blue and green are the one place the site tier carries colours that
+  are not mixed from `--site-*`. They are five `oklch()` custom properties, `--xw-panel`, `--xw-hub`, `--xw-spoke`,
+  `--xw-lit` and `--xw-label`, defined once in `components/explore/explore-index.css`, scoped to the map (`.xi-map`), the
+  web's canvases (`[data-xw-canvas]`, which read them to draw) and the sections' window onto the web and its layer
+  (`.xs-window`, `.xs-stage`, which `explore-sections.css` uses). The map's SVG fallback and its links sit inside
+  `.xi-map`. Everything else on Explore stays on the theme's `--site-*` and `--ed-*` tokens, so the page, the bar and the
+  index follow Day, Night and every bought theme.
+- **Where the gates read it.** The CSS gate (`lib/__tests__/design-consistency.test.ts`: `CSS_HEX`, `CSS_DEBT`) counts
+  raw hex and hardcoded radii in `components/` stylesheets; `explore-index.css` and `explore-sections.css` are not in
+  `CSS_DEBT` and hold no hex, so the palette is `oklch()` in a scoped variable group and needs no entry. The lint rule
+  `local/no-raw-palette-color` (`eslint-local-rules/no-raw-palette-color.js`, scoped by `scripts/gen-oxlintrc.mjs`) flags
+  raw colours in `.tsx` class strings and names a scoped variable group (`--casino-*`, `--site-media-*`) as the way to
+  bind a fixed colour; the canvas code reads `--xw-*` from computed style (`components/explore/web/draw.ts`) and
+  names no colour. Nothing else may use the properties.
 
 ## 12. Accessibility
 

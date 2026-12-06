@@ -60,28 +60,103 @@ its title, text and picture, because the canvas element-image API is not in brow
 ## What it is
 
 - **`~` on any site page** (or `?world` in the address) turns the page being read into the world. `~` again, Escape or
-  **Back** closes it. Never in a full-screen game or app, nor from inside a dialog, menu or popover.
-- **Explore opens in the world** on a window 1024px or wider, unless motion is off (the flyover setting, reduced motion
-  or Globe motion Still) or there is a query. Back returns to Explore's search view and is remembered for the session;
-  Explore's "Open in 3D" button brings the world back. (The owner chose "Both": `~` everywhere and Explore by default.)
+  **Back** closes it. Never in a full-screen game or app, nor from inside a dialog, menu or popover, and never on a
+  window under 1024px: `worldAvailable` (`lib/world/open.ts`) refuses every way in there, `opensOnArrival` refuses
+  `?world` there, and "Open in 3D" is hidden there (`max-lg:hidden`).
+- **Where it opens by default** (`lib/world/where.ts`). `isWorldRoute` names the feed-like pages: `/`, `/u/$userid` (a
+  profile's own page, not its posts), `/c/$slug`, `/tag/$tag`, `/feeds/$id`, `/lists/$id`, `/news` (the index) and
+  `/saves`; a trailing slash does not matter. `opensOnArrival` opens the world on arriving at one when the window is
+  1024px wide or more, motion is on (not the flyover setting, reduced motion or Globe motion Still), the page has no
+  `q` search and the reader has not read that path flat. `?world` in the address opens it on any page, and `~` toggles
+  it on any page, on a wide window. The owner, 2026-12-05: "the feed like ones should be 3D, back only that page".
+- **Back is per page.** Back, Escape or `~` marks the path flat for the browser session, in the `rmh-world-flat`
+  session key (`markFlat`, through `lib/core/persist.ts`), so the page stays flat when the reader returns to it and
+  every other path still opens in the world. Following a link out of the world marks nothing (`worldClosed('follow')`),
+  so browser Back from a post returns to the feed in the world. "Open in 3D" (`components/world/WorldButton.tsx`, on the
+  feed pages and Explore) clears the path's mark (`clearFlat`) and brings the world back.
+- **Explore** (`/explore`) no longer opens by itself, since its landing view is now the edition's page with a web
+  (docs/flyover.md), but it keeps its "Open in 3D" button and `~`.
 - **The world is the page.** `components/world/collect.ts` reads the main column into blocks at their real places:
   each post, picture and paragraph becomes a slab, and each heading becomes letters. A block's face shows its title,
   text and picture (a picture only when its server allows it to be read into a canvas), laid out as the page lays a
   row: the picture at the start edge in its own shape (round when it is a small square, as an avatar is) and the text
   beside it, sized to the block's height. Only a picture with little text in a block under three times as wide as it
-  is tall fills the face. The world covers the first 7,000px of the page.
+  is tall fills the face. A page the world does not own covers its first 7,000px (`MAX_LENGTH` in `collect.ts`, the
+  default `maxLength` of `collectPage`); a world route passes `Infinity`, so a feed is read to its end as it loads
+  (below).
+- **When it cannot start.** A world the reader asked for (`~`, `?world`, the button) that cannot start (no WebGL, a
+  failed load) shows a panel saying so. One that opened by itself on arrival closes quietly instead, marks nothing,
+  and does not open by itself again while the page is loaded (`cannotStart` in `WorldHost`, in memory only: a reload
+  tries again). Either way a thrown error is reported (`reportClientError`, `world:start`), except three's own "no
+  usable WebGL" errors (`isNoWebGL`), which are expected on such a device; a page with nothing to lay out reports
+  nothing.
+- **A world chunk that fails never takes the page down.** The arrival rule opens the world only once its code has
+  arrived (`warmWorld`); a failed fetch (a stale client after a deploy, a reader gone offline) opens nothing and sets
+  `cannotStart`. The lazy overlay sits in a `SilentErrorBoundary` (label `world`): when it fails to load or render,
+  the boundary reports it, and the world closes, `cannotStart` is set and the flat page stays usable, never the route's
+  error page. A reader who asked for the world is told in a toast (the overlay's own panel is what failed); the toaster
+  has its own boundary (`ToastHost`), so a toaster chunk that fails to load loses the toast and not the page. The lazy
+  component is made again, so the next explicit opening asks for the chunk again, though a browser that remembers the
+  failed import may fail it again until a reload.
+- **Leaving puts the flat page where the camera was.** Before a link is followed out of the world, and when it closes,
+  the window is scrolled at once to the place in the flat page the camera shows: the block under the camera, found
+  again through the element it was read from, or the column's offset without one (`flatScrollTop` in `collect.ts`,
+  the inverse of `view`). Following a link waits for the browser's scroll event first, so the router's scroll
+  restoration records that place and browser Back from the post returns to it. Focus goes back without scrolling.
 - **Moving.** The wheel, with 0.75s of smoothing (0.1s for a trackpad), a drag, the arrow keys (40px), Page Up and Page
   Down and space (0.875H), Home and End all slide the page. At the end, a run-out of `0.7H − min(250, 0.34H)` past the
   last row lets the page settle. A chevron hint at the bottom centre goes once you move; **Back** sits low on the start
   edge.
+- **Loading more.** A feed in the world does not end after its first page. Each feed marks the control that loads its
+  next page with `data-world-more`: the scroll sentinel on home (`HomeFeed`) and profiles (`ProfilePostsPanel`), each
+  only while there is more, the "Load more" button on tags, custom feeds, lists and saves (`TagColumn`, `FeedPage`,
+  `ListDetailView`, `SavesHub`). When the camera is within one window height of the world's end (`WorldState.end`),
+  `WorldOverlay` asks `requestMore` (`components/world/more.ts`), which presses that control in the flat page under the
+  world (a button is clicked; a sentinel is scrolled into view so its observer fires) and resolves `'grew'`, `'busy'`
+  or `'done'`. Rules:
+  - One request at a time: nothing is asked while one is in flight.
+  - Busy: a disabled or `aria-busy` button answers `'busy'` at once and is asked again after 500ms; after more than 10
+    busy answers the page is treated as drained.
+  - Sentinel already on screen: scrolling to it fires no new intersection, so its observer is not pressed again. The
+    feeds' observers re-arm after each page, so such a feed is loading, will load by itself, or is drained (and has
+    dropped the marker). `requestMore` waits `IN_VIEW_MS` = 1.5s for the column to grow, then answers `'busy'` rather
+    than waiting out its 8s timeout.
+  - Empty grow: when the column grew but `collectPage` (same `seen` set) finds no block the world does not hold, ask
+    again after 1000ms; after 3 such empty grows the page is drained.
+  - Drained (`'done'`, or either limit) stops the asking until the world reopens. On `'done'` the page is read once
+    more first, so a last page that landed since the last read still reaches the world.
+  - Closing aborts the pending request (`AbortSignal`), which releases its observer and timers.
+  - Dedupe: a new block is kept only if its `data-feed-post` key (`WorldBlock.key`) is not already held (`newOnly`),
+    and `collectPage`'s `seen` set skips an element already collected (by element identity, not position: a
+    `VirtualPostList` drops and re-renders rows, so a row that scrolls out and back is a new element for the same
+    post).
+  - Whole lists: `VirtualPostList` (tags, communities) mounts only the rows in view on the flat page. While
+    `html[data-world="open"]` it renders every row in the flow, measured but without `feed-card-cv` (its `rowMode`),
+    so the world reads the whole feed and each grow gives it the new rows. The overlay reads the page only once no
+    `[data-windowed]` list is left in the column (`whenAllRows`, at most 1s), and the measured heights keep the
+    windowed list the page returns to on close where the world left it.
+  The new blocks go to the engine's `World.extend(blocks, length)`, which builds them with `addBlock` (ids continuing the
+  page's), moves the page's end, run-out and floor to `length`, and adds decor for the new length.
+- **The memory bound.** Past `CAP` = 600 blocks held, `trim` (run by `World.extend` and by the 150ms state
+  tick) disposes the lowest blocks (geometry, materials, textures, with the solids and cubes beside them) that are
+  more than `BEHIND` = 4 windows behind the camera. The camera's lowest row is clamped to `droppedTo + 4` windows
+  (`bounds`), so the view never reaches a disposed row. A pass that leaves blocks held records the camera row before
+  which there is nothing more to take (`trimAt`: the lowest block left, plus `BEHIND` windows), so the tick does not
+  sort the list again until the camera passes it or `extend` adds blocks. A picture that arrives after its block was
+  disposed is dropped (the texture's `dispose` clears the image's `onload`), not painted or uploaded.
+- **`WorldState.end`** is the last page row the camera can reach (the page's end less half a window, plus the run-out);
+  it moves on as `extend` adds to the page, and `onState` reports it with `row` on a 150ms tick, not every frame.
 
 ## Files
 
 | File                                  | Role                                                                                       |
 | ------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `lib/world/where.ts`                  | Where the world opens by default, and the per-page flat memory (`rmh-world-flat`)           |
+| `components/world/more.ts`            | `requestMore` and `newOnly`: ask the flat page for its next page, keep only new posts       |
+| `components/world/WorldButton.tsx`    | "Open in 3D": clears the page's flat mark and opens the world                               |
 | `lib/world/open.ts`                   | The one request event (`requestWorld`) and where the world may open (`worldAvailable`)      |
 | `lib/shortcuts/registry.ts`           | `site.world`: `~`, behind the flyover toggle's guard                                       |
-| `components/world/WorldHost.tsx`      | In the shell; warms the world (and Explore) when idle; opens on the event, `?world` or Explore's default |
+| `components/world/WorldHost.tsx`      | In the shell; warms the world (and Explore) when idle; opens on the event, `?world` or the arrival rule |
 | `components/world/WorldOverlay.tsx`   | The modal layer: the 3D and 2D canvases, scroll hint, Back; follows clicked links (lazy)    |
 | `components/world/collect.ts`         | Page → blocks                                                                              |
 | `components/world/page.ts`            | The block and page types                                                                   |
@@ -93,11 +168,14 @@ its title, text and picture, because the canvas element-image API is not in brow
 - The host is a few lines; the overlay, the engine and three.js are separate chunks. They are fetched once the first
   page is idle, only on a window 1024px or wider with motion on and a connection fit to speculate (`shouldSpeculate`,
   lib/network-quality.ts), and the home page preloads Explore's route (data and chunk, kept good for five minutes)
-  at the same time. So Explore opens in the world as soon as it has rendered, with no download in between, as the
-  edition's does. Anywhere else, or on a thin link, they load when the world first opens.
+  at the same time, so the way into Explore never waits on the network (Explore does not open in the world by itself).
+  Anywhere else, or on a thin link, they load when the world first opens.
 - The loop runs only while the world is open and the tab is visible; closing disposes the renderer, every geometry,
   material and texture (`lib/__tests__/raf-loop-allowlist.test.ts`).
 - The layer is portalled to `<body>` at the dialog band (`var(--z-dialog)`, `stacking-consistency`, `z-index-literals`); on iOS it is absolute at
-  the scroll position, not fixed (`ios-edge-contract`); the page behind is `inert` and cannot scroll.
+  the scroll position (`--world-top`), not fixed (`ios-edge-contract`); the page behind is `inert` and the reader cannot
+  scroll it. The world itself scrolls it (`requestMore` to a sentinel, instantly; closing, to the camera's place), so
+  on iOS a passive scroll listener keeps `--world-top` at `window.scrollY` while the world is open, and the layer stays
+  on screen.
 - DPR is clamped (1.75, 1.5 on touch); a block's face is drawn at up to 2.5× and at most 2,048px a side, with up to 16×
   anisotropic filtering, so text on slabs seen at a slant stays sharp; letters are drawn at twice the page's resolution.

@@ -1,7 +1,8 @@
 /* The world (components/world/, docs/world.md): a full-window layer over the page while it is open. Two canvases fill
    it: the 3D one and, over it, the 2D one for rulers and labels, which takes no pointer. On iOS the layer is absolute at
    the scroll position instead of fixed (the iOS edge contract: a fixed full-window layer tints Safari's bars), and
-   the page cannot scroll under it either way. */
+   the reader cannot scroll the page under it either way. The world itself does (loading more, and closing at the
+   camera's place), so WorldOverlay keeps `--world-top` at the window's scroll while it is open. */
 
 html[data-world='open'] {
   overflow: hidden;

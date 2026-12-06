@@ -8,6 +8,7 @@ import { useSession } from '@/components/Providers';
 import { usePreloadedSitewideAnnouncement } from '@/hooks/useSitewideAnnouncement';
 import { ArrivalSuspense, useArrival, useArrivingKeys, useSuspenseArrival } from '@/components/ui/arrive';
 import { Button } from '@/components/ui/button';
+import { WorldButton } from '@/components/world/WorldButton';
 import { FeedRowSkeleton } from './FeedRowSkeleton';
 import { Spine, SpineItem } from '@/components/ui/spine';
 import { Tabs } from '@/components/ui/tabs';
@@ -96,6 +97,7 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
   const search = useFeedStore((s) => s.search);
   const hydrate = useFeedStore((s) => s.hydrate);
   const fetchNextPage = useFeedStore((s) => s.fetchNextPage);
+  const hasMore = useFeedStore((s) => s.hasMore);
   const retry = useFeedStore((s) => s.retry);
   const seeded = useRef(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -238,7 +240,8 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
             ),
           )}
         </div>
-        <div ref={sentinelRef} aria-hidden />
+        {/* The world presses it for the next page (components/world/more.ts); a drained feed has nothing to press. */}
+        <div ref={sentinelRef} aria-hidden data-world-more={hasMore || undefined} />
         {!ready && <div aria-hidden data-slot="defer-placeholder" style={{ minHeight: '100vh' }} />}
       </>
     );
@@ -306,6 +309,7 @@ export function HomeFeed({ initialFeed }: { initialFeed?: Promise<InitialFeed> |
       <h1 id="home-title" className="t-title lg:sr-only">
         {t('feed-today', { defaultValue: 'Today' })}
       </h1>
+      <WorldButton />
       <div className="mt-4 mb-3 lg:mt-0">
         <Tabs
           tabs={[

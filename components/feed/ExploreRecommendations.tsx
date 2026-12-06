@@ -2,15 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/contract/client';
-import { notifyFollowChanged } from '@/lib/discovery/margin-query';
 import { exploreApi, tipsLeaderboardApi } from '@/lib/discovery/explore.contract';
 import { RMHarkCard } from './RMHarkCard';
-import { WhyTrending } from '@/components/discovery/WhyTrending';
 import { listCuratedBuilds } from '@/lib/builds/curated';
-import { useSession } from '@/components/Providers';
-import { Button } from '@/components/ui/button';
 import { Spine, SpineItem, SpineStation } from '@/components/ui/spine';
-import { toggleFollowApi } from '@/lib/profile/follow.contract';
 import { Spinner } from '@/components/ui/spinner';
 import { DeferOnNavigate } from '@/components/ui/defer-on-navigate';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -18,9 +13,7 @@ import type { FeedItem } from '@/lib/feed-types';
 import { useArrival } from '@/components/ui/arrive';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
-
-/** Avatar / community tile size on the Explore rows, in px. */
-const AVATAR_SIZE = 40;
+import { AVATAR_SIZE, BookRow, CommunityRow, PersonRow, TrendingTag, WritingRow } from './explore-rows';
 
 interface Community {
   id: string;
@@ -221,13 +214,7 @@ export function ExploreRecommendations({
           <SpineItem dot={false}>
             <div className="t-body flex flex-wrap gap-x-5 gap-y-2">
               {data.trendingTags.map((tag) => (
-                <span key={tag.tag} className="inline-flex items-center gap-1.5">
-                  <Link to={`/tag/${tag.tag}` as string} className="font-medium">
-                    #{tag.tag}
-                  </Link>
-                  <span className="t-meta">{tag.count}</span>
-                  <WhyTrending tag={tag.tag} />
-                </span>
+                <TrendingTag key={tag.tag} tag={tag} />
               ))}
             </div>
           </SpineItem>
@@ -240,26 +227,7 @@ export function ExploreRecommendations({
           <SpineStation gate={gates}>{t('tab-people', { defaultValue: 'People' })}</SpineStation>
           {data.suggestedUsers.map((u) => (
             <SpineItem key={u.id}>
-              <div className="flex items-center justify-between gap-3">
-                <Link
-                  to={`/u/${u.handle || u.id}` as string}
-                  className="flex min-w-0 items-center gap-3"
-                >
-                  <UserAvatar src={u.image} alt="" size={AVATAR_SIZE} />
-                  <span className="min-w-0">
-                    <span dir="auto" className="t-body block truncate font-semibold">
-                      {u.name || u.handle}
-                    </span>
-                    <span className="t-meta block truncate">
-                      {t('follower-count', {
-                        count: u.followerCount,
-                        defaultValue_one: '{{count}} follower', defaultValue: '{{count}} followers',
-                      })}
-                    </span>
-                  </span>
-                </Link>
-                <FollowButton userId={u.id} />
-              </div>
+              <PersonRow user={u} />
             </SpineItem>
           ))}
         </section>
@@ -301,30 +269,7 @@ export function ExploreRecommendations({
             <SpineStation gate={gates}>{t('communities-heading', { defaultValue: 'Communities' })}</SpineStation>
             {data.communities.map((c) => (
               <SpineItem key={c.id}>
-                <Link to={`/c/${c.slug}` as string} className="flex items-center gap-3">
-                  {/* A community's picture is its emoji; a placeholder tile per Steel section 5 (bg-subtle, 1px rule, 8px). */}
-                  <span
-                    aria-hidden
-                    className="flex shrink-0 items-center justify-center rounded-site border border-site-border bg-site-bg-subtle text-xl"
-                    style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
-                  >
-                    {c.icon || '👥'}
-                  </span>
-                  <span className="min-w-0">
-                    <span dir="auto" className="t-body block truncate font-semibold">
-                      {c.name}
-                    </span>
-                    <span className="t-meta block truncate">
-                      {c.memberCount} member{c.memberCount === 1 ? '' : 's'}
-                      {c.description ? (
-                        <>
-                          {' · '}
-                          <bdi>{c.description}</bdi>
-                        </>
-                      ) : null}
-                    </span>
-                  </span>
-                </Link>
+                <CommunityRow community={c} />
               </SpineItem>
             ))}
           </section>
@@ -373,10 +318,7 @@ export function ExploreRecommendations({
               </SpineStation>
               {(showBlog ? blogPosts : studioPosts).map((p) => (
                 <SpineItem key={p.slug}>
-                  <Link to={`/blog/${p.slug}` as string} className="block">
-                    <p className="t-body truncate font-semibold">{p.title}</p>
-                    <p className="t-meta truncate">{fmt.date(new Date(p.date))}</p>
-                  </Link>
+                  <WritingRow post={p} />
                 </SpineItem>
               ))}
             </section>
@@ -395,12 +337,7 @@ export function ExploreRecommendations({
               <SpineStation gate={gates}>{t('library-heading', { defaultValue: 'Books to open' })}</SpineStation>
               {data.libraryDocs.map((doc) => (
                 <SpineItem key={doc.id}>
-                  <Link to={`/library/${doc.slug}` as string} className="block">
-                    <p className="t-body truncate font-semibold">{doc.title}</p>
-                    <p className="t-meta truncate">
-                      {doc.description || t('library-book', { defaultValue: 'In the library' })}
-                    </p>
-                  </Link>
+                  <BookRow doc={doc} />
                 </SpineItem>
               ))}
               <SpineItem dot={false}>
@@ -486,49 +423,5 @@ export function ExploreRecommendations({
         />
       )}
     </Spine>
-  );
-}
-
-/**
- * A Follow button for a suggested person: optimistic, undone if the request fails. Signed out, it sends you to sign in.
- */
-function FollowButton({ userId }: { userId: string }) {
-  const { t } = useTranslation('feed');
-  const { data: session } = useSession();
-  const [following, setFollowing] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  if (!session) {
-    return (
-      <Button asChild variant="default">
-        <Link to="/login" search={{ callbackURL: '/explore' }}>
-          {t('follow', { defaultValue: 'Follow' })}
-        </Link>
-      </Button>
-    );
-  }
-  return (
-    <Button
-      variant="default"
-      aria-pressed={following}
-      disabled={busy}
-      onClick={async () => {
-        const was = following;
-        setFollowing(!was);
-        setBusy(true);
-        try {
-          await api(toggleFollowApi, { params: { id: userId } });
-          notifyFollowChanged();
-        } catch {
-          setFollowing(was);
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      {following
-        ? t('following', { defaultValue: 'Following' })
-        : t('follow', { defaultValue: 'Follow' })}
-    </Button>
   );
 }

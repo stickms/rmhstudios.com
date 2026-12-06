@@ -23,6 +23,9 @@ vi.mock('@tanstack/react-router', () => ({
   useParams: (opts?: { select?: (p: object) => unknown }) => (opts?.select ? opts.select({}) : {}),
   useLocation: (opts?: { select?: (l: { pathname: string }) => unknown }) =>
     opts?.select ? opts.select({ pathname: '/qotd' }) : { pathname: '/qotd' },
+  // PageFrame reads the rendered pathname to decide whether to show "Open in 3D" (lib/world/where.ts).
+  useRouterState: ({ select }: { select: (s: { location: { pathname: string } }) => unknown }) =>
+    select({ location: { pathname: '/qotd' } }),
 }));
 // The queries never resolve on the server: every list renders its pending state, as on a cold request.
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
