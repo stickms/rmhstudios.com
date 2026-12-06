@@ -94,6 +94,9 @@ export const FULLSCREEN_TIER_DIRS = new Set([
   'elections',
   'doctrine',
   'rmh-capital',
+  // RMH Cars, the Royal Mews: lacquer, claret and gilt in its own `--c-*` group (rmh-cars.css), with
+  // pinned GSAP scenes; the rideshare apps inside it read `--site-*` re-pointed by `.rmhc-app`.
+  'rmh-cars',
   'rmh-pmc',
   // RMH Deeplink: a standalone microsite in its own engraved lapis-and-vellum scheme (`components/deeplink/deeplink.css`,
   // every rule under `.dl-root`), with pinned scroll scenes; the site tokens have nothing to say about it.

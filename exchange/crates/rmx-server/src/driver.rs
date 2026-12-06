@@ -63,11 +63,13 @@ pub trait MarketDriver: Send {
     fn snapshot(&self) -> serde_json::Value;
 
     /// Restore after a restart. `engine` is already recovered (snapshot + journal), so it may be newer
-    /// than `state`: reconcile resting orders against it. `season_start` lets the driver continue the
-    /// season's value path (and its news) instead of starting it over.
+    /// than `state`: reconcile resting orders against it, and account for the `replayed` trades (the
+    /// engine events the journal replay re-ran after `state` was taken). `season_start` lets the driver
+    /// continue the season's value path (and its news) instead of starting it over.
     fn restore(
         &mut self,
         state: serde_json::Value,
+        replayed: &[(Seq, Event)],
         engine: &mut Engine,
         seed: u64,
         season_start: Ts,
@@ -87,6 +89,13 @@ fn flow_mult() -> f64 {
     }
 }
 
+/// [`SimMarket`]'s part of the server snapshot.
+#[derive(Serialize, Deserialize)]
+struct SavedMarket {
+    seed: u64,
+    accounts: rmx_sim::FirmAccounts,
+}
+
 /// Longest stretch of simulated time one tick runs; a longer stall (a suspended host) catches up over
 /// the following ticks instead of blocking the engine thread.
 const MAX_STEP_MS: Ts = 60_000;
@@ -94,6 +103,8 @@ const MAX_STEP_MS: Ts = 60_000;
 /// The real market: `rmx-sim`'s [`Market`] around the server's engine.
 pub struct SimMarket {
     m: Market,
+    /// The season's seed (random per season), so a snapshot from another season is not restored into it.
+    seed: u64,
     /// Wall time the market has been advanced to.
     at: Ts,
     bots: Vec<AccountId>,
@@ -102,16 +113,16 @@ pub struct SimMarket {
 
 impl SimMarket {
     pub fn new(seed: u64, now: Ts) -> Self {
-        Self::wrap(Market::new(seed, now), now)
+        Self::wrap(Market::new(seed, now), seed, now)
     }
 
     /// The season's market after a restart: its value path continues from `season_start`, and the
     /// headlines already published are not published again.
     pub fn resume(seed: u64, season_start: Ts, now: Ts) -> Self {
-        Self::wrap(Market::resume(seed, season_start, now), now)
+        Self::wrap(Market::resume(seed, season_start, now), seed, now)
     }
 
-    fn wrap(mut m: Market, now: Ts) -> Self {
+    fn wrap(mut m: Market, seed: u64, now: Ts) -> Self {
         m.set_record_events(true);
         // Bot orders are journaled like members', so replay never re-runs the agents and the flow
         // level may change between runs without breaking it.
@@ -128,6 +139,7 @@ impl SimMarket {
             .collect();
         SimMarket {
             m,
+            seed,
             at: now,
             bots,
             firms,
@@ -237,16 +249,19 @@ impl MarketDriver for SimMarket {
     }
 
     fn snapshot(&self) -> serde_json::Value {
-        // shortcut: rmx-sim's Market (agents' state, firm books) is not serializable, so a restart
-        // re-creates it from the season seed and replays the value path from season start (no state
-        // to version); firm volume/realised P&L counters restart; balances are the engine's and survive.
-        // Upgrade when rmx-sim offers a resumable Market.
-        serde_json::Value::Null
+        // The agents restart fresh from the season seed (their state is not serializable); the firm
+        // accounting the Street publishes is saved, so season figures survive a restart.
+        serde_json::to_value(SavedMarket {
+            seed: self.seed,
+            accounts: self.m.accounts(),
+        })
+        .expect("firm accounts serialize")
     }
 
     fn restore(
         &mut self,
-        _state: serde_json::Value,
+        state: serde_json::Value,
+        replayed: &[(Seq, Event)],
         engine: &mut Engine,
         seed: u64,
         season_start: Ts,
@@ -254,6 +269,17 @@ impl MarketDriver for SimMarket {
     ) {
         *self = SimMarket::resume(seed, season_start, now);
         let genesis = self.bots.iter().any(|id| engine.account(*id).is_none());
+        // Snapshots written before the accounts were saved hold null: the books then start from the
+        // firms' current equity, as they always did. So does a snapshot from another season (a rollover
+        // in the journal tail) or one that does not fit.
+        let saved = serde_json::from_value::<SavedMarket>(state)
+            .ok()
+            .filter(|s| !genesis && s.seed == seed);
+        if let Some(s) = saved {
+            if !self.lend(engine, |m| m.restore_accounts(s.accounts, replayed)) {
+                eprintln!("rmx-server: saved firm accounts do not fit this market; season figures restart");
+            }
+        }
         self.seat(engine, now, genesis);
     }
 }

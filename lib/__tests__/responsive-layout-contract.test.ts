@@ -84,9 +84,10 @@ describe('spatial redesign — responsive layout contract', () => {
     const pmc = source('components/rmh-pmc/rmh-pmc.css');
     const rmhtech = source('components/rmhtech/rmhtech.css');
     const deeplink = source('components/deeplink/deeplink.css');
+    const cars = source('components/rmh-cars/rmh-cars.css');
     const datacenter = source('components/rmh-datacenter/rmh-datacenter.css');
 
-    for (const stylesheet of [capital, pmc, rmhtech, deeplink, datacenter]) {
+    for (const stylesheet of [capital, pmc, rmhtech, deeplink, cars, datacenter]) {
       expect(stylesheet).toContain('overflow-x:clip');
       expect(stylesheet).toContain('env(safe-area-inset-top,0px)');
     }

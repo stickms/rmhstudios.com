@@ -19,6 +19,6 @@ mod tests;
 pub use instruments::{Instrument, Kind, Sector, INSTRUMENTS, STOCK_COUNT};
 pub use agents::feed::ValueFeed;
 pub use agents::firm::{FirmId, FirmStatus};
-pub use market::{FirmStats, Market, BOT_ACCOUNT_BASE, DEFAULT_FLOW_MULT};
+pub use market::{FirmAccounts, FirmStats, Market, BOT_ACCOUNT_BASE, DEFAULT_FLOW_MULT};
 pub use news::NewsItem;
 pub use sim::{Simulator, StepOutput, RMH20_BASE, STEP_MS};

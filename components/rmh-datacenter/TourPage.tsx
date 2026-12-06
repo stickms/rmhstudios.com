@@ -1,16 +1,16 @@
 /**
  * /rmh-datacenter/tour — the hall tour, walked as a cathedral is: west door to sacristy.
  *
- * A pinned scene: the floor plan holds still while the scroll walks through eight stations, from the narthex (the
- * lobby and the perimeter) to the sacristy (the NOC), and the plan lights where you are. On a phone, without script
- * or under reduced motion, the stations are an ordinary list under the plan. The names are the cathedral's; the
- * rooms and every figure in them are the real ones an engineer would show you on the morning tour.
+ * Eight bays, from the narthex (the lobby and the perimeter) to the sacristy (the NOC), each with the floor plan lit
+ * at its own station. The kit's Flythrough hangs them one behind another down the nave on request and flies the
+ * camera through them on native scroll; without script or under reduced motion they are an ordinary page. The names
+ * are the cathedral's; the rooms and every figure in them are the real ones an engineer would show you on the tour.
  */
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ClosingBand, Cta, Divider, PageHero } from './shared';
 import { Draw } from './motion/Draw';
-import { PinnedScene } from './motion/PinnedScene';
+import { Flythrough, FlythroughSection } from '@/components/venture-fx';
 
 /** Each station's point on the plan (a 400 × 640 cruciform drawing, west door at the bottom). */
 const STATION_POINTS: [number, number][] = [
@@ -154,31 +154,37 @@ export default function TourPage() {
         })}
       />
 
-      <PinnedScene
-        className="dc-tour-scene"
-        label={t('tour-scene-label', { defaultValue: 'The hall tour, station by station' })}
-        aside={(current) => (
-          <Plan
-            step={current}
-            label={t('tour-plan-label', {
-              defaultValue:
-                'A cruciform floor plan of an RMH campus with eight numbered stations from the lobby at the west door to the operations centre at the east end.',
-            })}
-          />
-        )}
-        steps={stations.map((s, i) => ({
-          id: s.id,
-          content: (
-            <div className="dc-step">
-              <p className="dc-kicker">
-                <span className="dc-mono dc-step-n">{String(i + 1).padStart(2, '0')}</span> {s.room}
-              </p>
-              <h2 className="dc-h2">{s.name}</h2>
-              <p className="dc-body">{s.body}</p>
+      {/* Eight bays, each with the plan lit at its own station. The toggle hangs them one behind another down the
+          nave and the scroll flies the camera through them; without it (and without motion) they are the page. */}
+      <Flythrough
+        className="dc-tour-fly"
+        toggleClassName="dc-fly-toggle"
+        enterLabel={t('tour-fly-on', { defaultValue: 'Fly down the nave' })}
+        exitLabel={t('tour-fly-off', { defaultValue: 'Back to the page' })}
+        navLabel={t('tour-fly-nav', { defaultValue: 'Stations' })}
+      >
+        {stations.map((s, i) => (
+          <FlythroughSection key={s.id} id={s.id} label={s.name} className="dc-bay">
+            <div className="dc-bay-inner">
+              <div className="dc-step">
+                <p className="dc-kicker">
+                  <span className="dc-mono dc-step-n">{String(i + 1).padStart(2, '0')}</span> {s.room}
+                </p>
+                <h2 className="dc-h2">{s.name}</h2>
+                <p className="dc-body">{s.body}</p>
+              </div>
+              <Plan
+                step={i}
+                label={t('tour-plan-at', {
+                  defaultValue: 'The floor plan with station {{n}} of eight lit: {{name}}.',
+                  n: i + 1,
+                  name: s.name,
+                })}
+              />
             </div>
-          ),
-        }))}
-      />
+          </FlythroughSection>
+        ))}
+      </Flythrough>
 
       <Divider />
 
