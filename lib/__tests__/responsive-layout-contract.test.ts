@@ -84,10 +84,13 @@ describe('spatial redesign — responsive layout contract', () => {
     const pmc = source('components/rmh-pmc/rmh-pmc.css');
     const rmhtech = source('components/rmhtech/rmhtech.css');
     const datacenter = source('components/rmh-datacenter/rmh-datacenter.css');
+    const ladder = source('components/rmhladder/rmhladder.css');
 
-    for (const stylesheet of [capital, pmc, rmhtech, datacenter]) {
-      expect(stylesheet).toContain('overflow-x:clip');
-      expect(stylesheet).toContain('env(safe-area-inset-top,0px)');
+    for (const stylesheet of [capital, pmc, rmhtech, datacenter, ladder]) {
+      // Whitespace-blind: the ladder's sheet is Prettier-formatted (`overflow-x: clip`), the others are not.
+      const compact = stylesheet.replace(/\s+/g, '');
+      expect(compact).toContain('overflow-x:clip');
+      expect(compact).toContain('env(safe-area-inset-top,0px)');
     }
   });
 

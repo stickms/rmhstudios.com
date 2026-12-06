@@ -338,10 +338,15 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Not-found branch of the minigame history page.',
   },
+  '/rmhladder/$page': {
+    path: '/rmhladder/how-it-works',
+    fidelity: 'full',
+    why: 'The front pages are checked-in copy (components/rmhladder/front), so the real page renders with no database.',
+  },
   '/rmhladder/jobs/$jobId': {
     path: '/rmhladder/jobs/fouc-audit',
     fidelity: 'shell',
-    why: 'Not-found branch; RMHLadder keeps the site theme.',
+    why: 'Not-found branch, inside the ladder\'s own engraved shell.',
   },
   '/rmhmusic/lesson/$lessonId': {
     path: '/rmhmusic/lesson/play-first-note',

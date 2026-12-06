@@ -130,6 +130,7 @@ export const NAMESPACES = [
   "c-rmhcode",
   "c-rmhcoins",
   "c-rmhfashion",
+  "c-rmhladder",
   "c-rmhmusic",
   "c-rmhstudy",
   "c-rmhtech",

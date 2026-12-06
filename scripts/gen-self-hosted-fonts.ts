@@ -134,6 +134,16 @@ const GROUPS: Group[] = [
     sources: [{ pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' }],
   },
   {
+    out: 'app/fonts/rmhladder.css',
+    usedBy:
+      'app/routes/rmhladder.tsx (Cinzel inscriptional capitals, Source Serif 4 text and IBM Plex Sans for the dense app views: the whole microsite; the Cinzel and Source Serif Latin files are preloaded)',
+    sources: [
+      { pkg: '@fontsource-variable/cinzel', css: ['wght.css'], family: 'Cinzel' },
+      { pkg: '@fontsource-variable/source-serif-4', css: ['wght.css', 'wght-italic.css'], family: 'Source Serif 4' },
+      { pkg: '@fontsource-variable/ibm-plex-sans', css: ['wght.css'], family: 'IBM Plex Sans' },
+    ],
+  },
+  {
     out: 'app/fonts/elections.css',
     usedBy: 'app/routes/elections.tsx',
     sources: [
