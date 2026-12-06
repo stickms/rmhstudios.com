@@ -19,7 +19,7 @@ export function NewsroomPage({ posts }: { posts: PmcPostSummary[] }) {
       <section className="wrap sec newsroom">
         <NewsroomList posts={posts} />
       </section>
-      <ClosingBand line={t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}>
+      <ClosingBand line={t('newsroom-close', { defaultValue: 'We say it once.' })}>
         <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
       </ClosingBand>
     </>

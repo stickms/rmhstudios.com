@@ -13,11 +13,11 @@ export function CommandPage() {
   const { t } = useTranslation('c-rmh-pmc');
 
   const doctrines = [
-    { n: t('d01-title', { defaultValue: 'Unity of Command' }), b: t('command-d01', { defaultValue: 'One commander owns each task end to end. Operators, intelligence and logistics move under a single intent, so nobody on the ground waits on a committee while the situation changes. We tried a committee once. It is in the archive.' }) },
-    { n: t('d02-title', { defaultValue: 'Judgment Under Fire' }), b: t('command-d02', { defaultValue: 'We select for people who make the right call when the plan dissolves and the radio fails. Doctrine sets the floor. Trained judgment carries the moment the floor gives way.' }) },
+    { n: t('d01-title-v2', { defaultValue: 'Unity of command' }), b: t('command-d01', { defaultValue: 'One commander owns each task end to end. Operators, intelligence and logistics move under a single intent, so nobody on the ground waits on a committee while the situation changes. We tried a committee once. It is in the archive.' }) },
+    { n: t('d02-title-v2', { defaultValue: 'Judgment under fire' }), b: t('command-d02', { defaultValue: 'We select for people who make the right call when the plan dissolves and the radio fails. Doctrine sets the floor. Trained judgment carries the moment the floor gives way.' }) },
     { n: t('d03-title', { defaultValue: 'Discretion' }), b: t('command-d03', { defaultValue: 'Clients hire us to make a problem quieter, not louder. Identities, movements and methods stay compartmented. The most successful engagements are the ones nobody reads about, which is why we have a Department of Propaganda.' }) },
-    { n: t('d04-title', { defaultValue: 'Lawful Force' }), b: t('command-d04', { defaultValue: 'We operate within the laws of armed conflict and the rules of engagement set for each task. Force is a last resort, applied proportionately. Lawful, in this context, is a word we define in-house.' }) },
-    { n: t('d05-title', { defaultValue: 'Selection Never Stops' }), b: t('command-d05', { defaultValue: 'A pedigree gets you an interview, not a place. Warriors are reselected before they deploy and assessed continuously after. The standard does not relax once the badge is issued. Nobody has passed it twice either.' }) },
+    { n: t('d04-title-v2', { defaultValue: 'Lawful force' }), b: t('command-d04', { defaultValue: 'We operate within the laws of armed conflict and the rules of engagement set for each task. Force is a last resort, applied proportionately. Lawful, in this context, is a word we define in-house.' }) },
+    { n: t('d05-title-v2', { defaultValue: 'Selection never stops' }), b: t('command-d05', { defaultValue: 'A pedigree gets you an interview, not a place. Warriors are reselected before they deploy and assessed continuously after. The standard does not relax once the badge is issued. Nobody has passed it twice either.' }) },
     { n: t('d06-title', { defaultValue: 'Liaison' }), b: t('command-d06', { defaultValue: 'We keep cleared relationships with allied national services, so our work is deconflicted and informed by collection no private firm could generate alone. Ask us who. We will say we cannot say.' }) },
   ];
 
@@ -67,9 +67,6 @@ export function CommandPage() {
 
       <section className="wrap sec command-ops">
         <Rise>
-          <p className="t-small command-watch">
-            <span className="live-dot" aria-hidden="true" /> {t('goc-watch-v2', { defaultValue: 'Watch, 24/7' })}
-          </p>
           <h2 className="t-section">{t('command-ops-heading', { defaultValue: 'One operations centre. Eyes on, around the clock.' })}</h2>
           <p className="t-body">
             {t('command-ops-1', { defaultValue: 'Every deployed element reports to a single global operations centre, manned without interruption. The same room watches the intelligence picture, tracks every team in the field and controls the lift that sustains them.' })}

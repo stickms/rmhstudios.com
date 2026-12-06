@@ -39,23 +39,23 @@ export function mediaAlt(t: PmcT, id: PmcMediaId): string {
     case 'um-special-operations':
       return t('media-um-special-operations-alt', { ns: 'c-rmh-pmc', defaultValue: 'A tactical team moving through a dark interior' });
     case 'um-intelligence':
-      return t('media-um-intelligence-alt', { ns: 'c-rmh-pmc', defaultValue: 'A drone view of an urban nightscape' });
+      return t('media-um-intelligence-alt-v2', { ns: 'c-rmh-pmc', defaultValue: 'Officers watching a wall of security camera feeds in a dark room' });
     case 'um-influence':
-      return t('media-um-influence-alt', { ns: 'c-rmh-pmc', defaultValue: 'A lone man standing among printing presses in a dark workshop' });
+      return t('media-um-influence-alt-v2', { ns: 'c-rmh-pmc', defaultValue: 'A printing press running in a dark print hall' });
     case 'um-protective-services':
-      return t('media-um-protective-services-alt', { ns: 'c-rmh-pmc', defaultValue: 'A black SUV speeding through a blur of night lights' });
+      return t('media-um-protective-services-alt-v2', { ns: 'c-rmh-pmc', defaultValue: 'A black SUV standing on a cliff edge in the rain, in black and white' });
     case 'um-sovereign-solutions':
-      return t('media-um-sovereign-solutions-alt', { ns: 'c-rmh-pmc', defaultValue: 'A greyscale aerial view of a city at night' });
-    case 'u-1st-sor':
-      return t('media-u-1st-sor-alt', { ns: 'c-rmh-pmc', defaultValue: 'Operators in a smoky, orange-lit room, one kneeling with a rifle' });
-    case 'u-2nd-sor':
-      return t('media-u-2nd-sor-alt', { ns: 'c-rmh-pmc', defaultValue: 'Four helmeted operators advancing with weapon lights against a yellow haze' });
-    case 'u-3rd-sor':
-      return t('media-u-3rd-sor-alt', { ns: 'c-rmh-pmc', defaultValue: 'Two operators in silhouette behind shafts of yellow light in smoke' });
-    case 'u-4th-sor':
-      return t('media-u-4th-sor-alt', { ns: 'c-rmh-pmc', defaultValue: 'A helicopter at night over snow' });
-    case 'u-5th-sor':
-      return t('media-u-5th-sor-alt', { ns: 'c-rmh-pmc', defaultValue: 'A harbour at night, a yacht at the quay' });
+      return t('media-um-sovereign-solutions-alt-v2', { ns: 'c-rmh-pmc', defaultValue: 'An aerial view of a floodlit palace at night' });
+    case 'u-blade':
+      return t('media-u-blade-alt', { ns: 'c-rmh-pmc', defaultValue: 'Operators in a smoky, orange-lit room, one kneeling with a rifle' });
+    case 'u-lantern-recovery-group':
+      return t('media-u-lantern-recovery-group-alt', { ns: 'c-rmh-pmc', defaultValue: 'Four helmeted operators advancing with weapon lights against a yellow haze' });
+    case 'u-blackthorn-detachment':
+      return t('media-u-blackthorn-detachment-alt', { ns: 'c-rmh-pmc', defaultValue: 'Two operators in silhouette behind shafts of yellow light in smoke' });
+    case 'u-nightjar-aviation-squadron':
+      return t('media-u-nightjar-aviation-squadron-alt', { ns: 'c-rmh-pmc', defaultValue: 'A helicopter at night over snow' });
+    case 'u-undertow-raiding-flotilla':
+      return t('media-u-undertow-raiding-flotilla-alt', { ns: 'c-rmh-pmc', defaultValue: 'A harbour at night, a yacht at the quay' });
     case 'u-special-reconnaissance':
       return t('media-u-special-reconnaissance-alt', { ns: 'c-rmh-pmc', defaultValue: 'A coin-operated viewing scope facing a city of lights at night' });
     case 'u-counter-surveillance':
@@ -98,12 +98,16 @@ export function mediaPosterAlt(t: PmcT, id: PmcMediaId): string | undefined {
       return t('media-um-special-operations-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'An operator in silhouette aiming a rifle with a red laser through smoke' });
     case 'um-intelligence':
       return t('media-um-intelligence-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'A man with his hands behind his head, facing a wall of surveillance screens' });
+    case 'um-influence':
+      return t('media-um-influence-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'A lone man standing among printing presses in a dark workshop' });
+    case 'um-protective-services':
+      return t('media-um-protective-services-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'A black SUV speeding through a blur of night lights' });
     case 'um-sovereign-solutions':
       return t('media-um-sovereign-solutions-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'Men in suits seated along a table in a dim wood-panelled room' });
-    case 'u-4th-sor':
-      return t('media-u-4th-sor-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'An attack helicopter hovering at dusk above a snow-capped ridge' });
-    case 'u-5th-sor':
-      return t('media-u-5th-sor-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'Moored boats at a lit riverside quay at night, a bridge behind' });
+    case 'u-nightjar-aviation-squadron':
+      return t('media-u-nightjar-aviation-squadron-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'An attack helicopter hovering at dusk above a snow-capped ridge' });
+    case 'u-undertow-raiding-flotilla':
+      return t('media-u-undertow-raiding-flotilla-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'Moored boats at a lit riverside quay at night, a bridge behind' });
     case 'op-exodus':
       return t('media-op-exodus-poster-alt', { ns: 'c-rmh-pmc', defaultValue: 'Men standing on a pier beside moored fishing boats at dusk' });
     default:

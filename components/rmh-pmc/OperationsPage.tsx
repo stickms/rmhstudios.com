@@ -67,7 +67,6 @@ export function OperationsPage() {
 
       <section className="wrap sec ops-bottom">
         <Rise>
-          <h2 className="t-small">{t('ops-bottom-heading', { defaultValue: 'The bottom line' })}</h2>
           <p className="t-section">{t('ops-bottom-line', { defaultValue: 'Three nights. Three operations. Three wins.' })}</p>
         </Rise>
         <dl className="home-stats">
@@ -93,7 +92,7 @@ export function OperationsPage() {
           content: (
             <>
               <p className="t-small ops-place">
-                <span className="live-dot" aria-hidden="true" /> {c.place}
+                {c.place}
               </p>
               <RedactReveal as="h2" className="t-section ops-title" text={c.title} />
               {c.body.map((p, j) => (
@@ -139,7 +138,7 @@ export function OperationsPage() {
 
       <SectionRule />
 
-      <ClosingBand line={t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}>
+      <ClosingBand line={t('ops-close', { defaultValue: 'The curfew is holding.' })}>
         <Cta to="/rmh-pmc/newsroom/los-suenos-order-restored">
           {t('ops-read-statement', { defaultValue: 'Read the full statement' })}
         </Cta>

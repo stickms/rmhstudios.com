@@ -810,7 +810,7 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   // another page. Nothing about the route file's name says so.
   '/psychology': 'redirect', // → /rmh-research/psychology
   '/search': 'redirect', // → /explore (the two pages were merged)
-  '/rmh-pmc/intelligence': 'redirect', // → /rmh-pmc/newsroom (the 2026-12 redesign)
+  '/rmh-pmc/intelligence': 'redirect', // → /rmh-pmc/capabilities/intelligence
   '/rmh-pmc/operators': 'redirect', // → /rmh-pmc/careers (the 2026-12 redesign)
   // Admin-gated: signed-in non-admins are redirected to /rmhladder.
   '/rmhladder/companies': 'admin',

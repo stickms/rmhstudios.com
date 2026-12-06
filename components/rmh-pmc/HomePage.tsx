@@ -1,6 +1,6 @@
 /**
  * RMH PMC home: full-screen footage with the company line arriving word by
- * word, the mission under redaction bars, the five umbrellas on a rail, the
+ * word, the mission under redaction bars, the five umbrellas on a ring, the
  * Los Sueños record in three numbers, the latest statements, and a closing band.
  *
  * Everything is in the server HTML; scripts only add the motion.
@@ -10,11 +10,11 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { PmcPostSummary } from '@/lib/rmh-pmc/newsroom';
 import { useUmbrellas } from './capabilities';
-import { ClosingBand, Cta, SectionRule } from './shared';
+import { ClosingBand, Cta, PmcLink, SectionRule } from './shared';
 import { NewsroomList } from './NewsroomList';
 import { BackgroundVideo } from './motion/BackgroundVideo';
 import { Counter } from './motion/Counter';
-import { Rail } from './motion/Rail';
+import { Cylinder } from './motion/Cylinder';
 import { RedactReveal } from './motion/RedactReveal';
 import { Rise } from './motion/Rise';
 import { Still } from './motion/Still';
@@ -68,7 +68,6 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
             ]}
           />
           <p className="t-small home-status">
-            <span className="live-dot" aria-hidden="true" />
             {t('home-status', { defaultValue: 'Los Sueños: curfew in force, 20:00–05:00' })}
           </p>
         </div>
@@ -103,18 +102,31 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
           </Rise>
           <Rise>
             <Link to="/rmh-pmc/capabilities" className="link-draw t-body">
-              {t('home-caps-all', { defaultValue: 'All capabilities' })}
+              {t('home-caps-all-units', { defaultValue: 'Every unit' })}
             </Link>
           </Rise>
         </div>
-        <Rail
-          items={umbrellas.map((u) => ({
-            href: `/rmh-pmc/capabilities/${u.id}`,
-            media: u.media,
-            title: u.name,
-            line: u.catchphrase,
-          }))}
-        />
+        <div className="wrap">
+          <Cylinder
+            listClassName="cap-grid"
+            items={umbrellas.map((u) => ({
+              id: u.id,
+              className: 'cap-panel',
+              node: (
+                <PmcLink to={`/rmh-pmc/capabilities/${u.id}`} className="cap-link">
+                  <span className="cap-media">
+                    <Still media={u.media} fill />
+                    <span className="cap-dim" aria-hidden="true" />
+                  </span>
+                  <span className="cap-copy">
+                    <span className="t-heading cap-name link-draw">{u.name}</span>
+                    <span className="t-lede cap-catch">{u.catchphrase}</span>
+                  </span>
+                </PmcLink>
+              ),
+            }))}
+          />
+        </div>
       </section>
 
       <SectionRule />
@@ -168,7 +180,7 @@ export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
 
       <SectionRule />
 
-      <ClosingBand as="h2" line={t('home-close', { defaultValue: 'Warriors, not apologies.' })}>
+      <ClosingBand as="h2" tunnel line={t('home-close', { defaultValue: 'Warriors, not apologies.' })}>
         <Cta to="/rmh-pmc/contact">{t('home-close-cta', { defaultValue: 'Request a briefing' })}</Cta>
       </ClosingBand>
     </>

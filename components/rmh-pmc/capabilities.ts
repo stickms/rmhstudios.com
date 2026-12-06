@@ -69,63 +69,63 @@ export function useUmbrellas(): Umbrella[] {
     {
       id: 'special-operations',
       name: n('special-operations'),
-      owner: t('so-owner', { defaultValue: 'The Special Operations Regiments' }),
+      owner: t('so-owner-v2', { defaultValue: 'Special Operations Command' }),
       catchphrase: t('so-catchphrase', { defaultValue: 'Decisive by design.' }),
-      summary: t('so-summary', {
+      summary: t('so-summary-v2', {
         defaultValue:
-          'Five regiments, each one branch of special operations. Every operator in every regiment is elite, which saves us the trouble of ranking them.',
+          'Five units, each built for one kind of special operation. Every operator in every unit is elite, which saves us the trouble of ranking them.',
       }),
       media: 'um-special-operations',
       capabilities: [
         {
-          id: '1st-sor',
-          name: t('so-1-name', { defaultValue: '1st Special Operations Regiment' }),
+          id: 'blade',
+          name: t('so-1-name-v2', { defaultValue: '1st Special Operations Regiment “Blade”' }),
           line: t('so-1-line', { defaultValue: 'Direct Action' }),
           body: t('so-1-body', {
             defaultValue:
               'Raids and high-risk entries. The regiment that went into Los Sueños, three operations in three nights, with a hundred percent reduction in the things we were sent to reduce. It owns the door. Nobody else has to.',
           }),
-          media: 'u-1st-sor',
+          media: 'u-blade',
         },
         {
-          id: '2nd-sor',
-          name: t('so-2-name', { defaultValue: '2nd Special Operations Regiment' }),
+          id: 'lantern-recovery-group',
+          name: t('so-2-name-v2', { defaultValue: 'Lantern Recovery Group' }),
           line: t('so-2-line', { defaultValue: 'Hostage Rescue & Recovery' }),
-          body: t('so-2-body', {
+          body: t('so-2-body-v2', {
             defaultValue:
-              'Hostages are a timing problem. The 2nd solves the timing. It rehearses the room before it enters the room, and it brings everyone out through the same door they were taken in by, in the same number.',
+              'Hostages are a timing problem. Lantern solves the timing. It rehearses the room before it enters the room, and it brings everyone out through the same door they were taken in by, in the same number.',
           }),
-          media: 'u-2nd-sor',
+          media: 'u-lantern-recovery-group',
         },
         {
-          id: '3rd-sor',
-          name: t('so-3-name', { defaultValue: '3rd Special Operations Regiment' }),
+          id: 'blackthorn-detachment',
+          name: t('so-3-name-v2', { defaultValue: 'Blackthorn Detachment' }),
           line: t('so-3-line', { defaultValue: 'Counterterrorism' }),
-          body: t('so-3-body', {
+          body: t('so-3-body-v2', {
             defaultValue:
-              'Finds the cell, finishes the cell. The 3rd works from the Department of Internal Intelligence\u2019s product and a very short list of acceptable outcomes. Its operators do not give speeches. The speeches are ours.',
+              'Finds the cell, finishes the cell. Blackthorn works from the Department of Internal Intelligence\u2019s product and a very short list of acceptable outcomes. Its operators do not give speeches. The speeches are ours.',
           }),
-          media: 'u-3rd-sor',
+          media: 'u-blackthorn-detachment',
         },
         {
-          id: '4th-sor',
-          name: t('so-4-name', { defaultValue: '4th Special Operations Regiment' }),
+          id: 'nightjar-aviation-squadron',
+          name: t('so-4-name-v2', { defaultValue: 'Nightjar Aviation Squadron' }),
           line: t('so-4-line', { defaultValue: 'Aviation' }),
-          body: t('so-4-body', {
+          body: t('so-4-body-v2', {
             defaultValue:
-              'Insertion, and the aircraft that makes it quiet. The 4th flies the other four regiments to where they are needed, at night, low, and ahead of the schedule they were given. It also flies them home.',
+              'Insertion, and the aircraft that makes it quiet. Nightjar flies the other four units to where they are needed, at night, low, and ahead of the schedule they were given. It also flies them home.',
           }),
-          media: 'u-4th-sor',
+          media: 'u-nightjar-aviation-squadron',
         },
         {
-          id: '5th-sor',
-          name: t('so-5-name', { defaultValue: '5th Special Operations Regiment' }),
+          id: 'undertow-raiding-flotilla',
+          name: t('so-5-name-v2', { defaultValue: 'Undertow Raiding Flotilla' }),
           line: t('so-5-line', { defaultValue: 'Maritime' }),
-          body: t('so-5-body', {
+          body: t('so-5-body-v2', {
             defaultValue:
-              'Boarding, ports and coastline. If it floats, docks or smuggles, the 5th has already been aboard. Operation Exodus began on a fishing quay; the 5th regards every quay as a fishing quay until shown otherwise.',
+              'Boarding, ports and coastline. If it floats, docks or smuggles, Undertow has already been aboard. Operation Exodus began on a fishing quay; Undertow regards every quay as a fishing quay until shown otherwise.',
           }),
-          media: 'u-5th-sor',
+          media: 'u-undertow-raiding-flotilla',
         },
       ],
     },

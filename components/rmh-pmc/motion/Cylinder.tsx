@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { gsap } from './gsap';
+import { gsap, ScrollTrigger } from './gsap';
 import { angleForFace, faceLight, faceStep, ringRadius, snapAngle, throwDuration, throwTarget } from './cylinder-math';
 import { prefersReducedMotion } from './prefers';
 
@@ -20,6 +20,8 @@ const DRIFT = 5;
 const IDLE_MS = 2600;
 /** Pointer travel before a press becomes a drag (and stops being a click). */
 const DRAG_SLOP = 6;
+/** Where the ring stands; below it the panels stay a stacked list. */
+export const CYLINDER_QUERY = '(min-width: 760px)';
 
 /**
  * A ring of links standing on a 3D cylinder.
@@ -45,7 +47,12 @@ export function Cylinder({ items, className = '', listClassName = '' }: { items:
   const count = items.length;
 
   useEffect(() => {
-    setArmed(!prefersReducedMotion() && count > 1);
+    // Phones keep the stacked list: a ring of 84vw faces leaves the side faces past the screen edge.
+    const wide = window.matchMedia(CYLINDER_QUERY);
+    const update = () => setArmed(!prefersReducedMotion() && count > 1 && wide.matches);
+    update();
+    wide.addEventListener('change', update);
+    return () => wide.removeEventListener('change', update);
   }, [count]);
 
   useEffect(() => {
@@ -233,6 +240,9 @@ export function Cylinder({ items, className = '', listClassName = '' }: { items:
     io.observe(host);
     ro.observe(faces[0]!);
     measure();
+    // The stacked list was much taller than the ring: every trigger below (and the pictures' shutters on the
+    // faces) was measured against that layout. Re-measure now the ring stands, or the shutters may never open.
+    ScrollTrigger.refresh();
     gsap.ticker.add(tick);
 
     host.addEventListener('pointerdown', onDown);
