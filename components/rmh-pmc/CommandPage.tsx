@@ -4,7 +4,7 @@
  * on purpose. Readable with no script.
  */
 import { useTranslation } from 'react-i18next';
-import { Cta, PageHero, SectionRule } from './shared';
+import { ClosingBand, Cta, PageHero, SectionRule } from './shared';
 import { RedactReveal } from './motion/RedactReveal';
 import { Rise } from './motion/Rise';
 import { Still } from './motion/Still';
@@ -24,7 +24,7 @@ export function CommandPage() {
   return (
     <>
       <PageHero
-        media="command"
+        media="pg-command"
         title={t('command-title', { defaultValue: 'One command. One standard.' })}
         line={t('command-hero-line', { defaultValue: 'Operators, an intelligence department and a logistics tail under unified control. Our posture is excellent.' })}
       />
@@ -62,7 +62,7 @@ export function CommandPage() {
       </section>
 
       <section className="command-still">
-        <Still media="still-command" ratio="21 / 9" />
+        <Still media="pg-command-band" ratio="21 / 9" />
       </section>
 
       <section className="wrap sec command-ops">
@@ -91,12 +91,9 @@ export function CommandPage() {
 
       <SectionRule />
 
-      <section className="wrap sec command-close">
-        <p className="t-section">{t('command-close', { defaultValue: 'We get the last word.' })}</p>
-        <div>
-          <Cta to="/rmh-pmc/contact">{t('cta-btn', { defaultValue: 'Request a briefing' })}</Cta>
-        </div>
-      </section>
+      <ClosingBand line={t('command-close', { defaultValue: 'We get the last word.' })}>
+        <Cta to="/rmh-pmc/contact">{t('cta-btn', { defaultValue: 'Request a briefing' })}</Cta>
+      </ClosingBand>
     </>
   );
 }

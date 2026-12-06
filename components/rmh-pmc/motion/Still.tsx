@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { MEDIA } from '../media';
 import { mediaAlt } from '../media-alt';
 import type { PmcMediaId } from '../media';
+import { Aperture } from './Aperture';
 import { useGsapScope } from './useGsapScope';
 
 /**
- * A framed still from the manifest. Radius 0, gunmetal block behind it (shown if
+ * A framed still from the manifest, opened by an `Aperture` shutter. Radius 0, gunmetal block behind it (shown if
  * the file 404s), and a slow scrubbed 1.0 -> 1.06 scale while in view (none under
  * reduced motion or on the server).
  *
@@ -43,13 +44,15 @@ export function Still({
     );
   });
   return (
-    <figure ref={ref} className={`still${fill ? ' still-fill' : ''} ${className}`.trim()} style={fill ? undefined : { aspectRatio: ratio }}>
-      {failed ? (
-        <span className="still-fallback" role="img" aria-label={alt} />
-      ) : (
-        <img src={m.poster} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} suppressHydrationWarning />
-      )}
-      {caption ? <figcaption className="t-small">{caption}</figcaption> : null}
-    </figure>
+    <Aperture fill={fill} className={fill ? 'ap-still' : 'ap-still ap-still-flow'}>
+      <figure ref={ref} className={`still${fill ? ' still-fill' : ''} ${className}`.trim()} style={fill ? undefined : { aspectRatio: ratio }}>
+        {failed ? (
+          <span className="still-fallback" role="img" aria-label={alt} />
+        ) : (
+          <img src={m.poster} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} suppressHydrationWarning />
+        )}
+        {caption ? <figcaption className="t-small">{caption}</figcaption> : null}
+      </figure>
+    </Aperture>
   );
 }

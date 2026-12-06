@@ -151,8 +151,54 @@
 .rmhp-root .still-fill { position: absolute; inset: 0; }
 .rmhp-root .still-fallback { position: absolute; inset: 0; background: var(--p-gunmetal); }
 .rmhp-root .still figcaption { position: absolute; left: 16px; bottom: 12px; color: var(--p-white); }
+/* One colour grade for every picture, stock and AI alike, so they read as one shoot:
+   a desaturated, slightly contrasty base plus a faint steel-blue wash. Tuned on the warmest
+   slots (u-all-source-analysis pink dusk, u-5th-sor harbour). */
+.rmhp-root .still img,
+.rmhp-root .bgv-poster,
+.rmhp-root .bgv-video,
+.rmhp-root .rail-poster,
+.rmhp-root .rail-video { filter: saturate(0.78) contrast(1.06) brightness(0.96); }
+.rmhp-root .still::after,
+.rmhp-root .bgv::after { content: ''; position: absolute; inset: 0; background: #4a6d8c; mix-blend-mode: color; opacity: 0.14; pointer-events: none; }
+.rmhp-root .still figcaption { z-index: 1; }
 .rmhp-root .phero { position: relative; min-height: 78vh; min-height: 78svh; display: flex; align-items: flex-end; background: var(--p-gunmetal); overflow: hidden; }
 .rmhp-root .phero-inner { position: relative; z-index: 1; padding-bottom: clamp(48px, 8vw, 112px); padding-top: calc(var(--p-nav-h) + env(safe-area-inset-top,0px) + 48px); display: grid; gap: 24px; }
+
+/* ── WebGL effects (motion/webgl/mount.ts): the canvas is added by script, fades in after its second frame ── */
+.rmhp-root .fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 600ms ease; pointer-events: none; }
+.rmhp-root .fx-canvas[data-live='true'] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .rmhp-root .fx-canvas { transition: none; } }
+
+/* ── closing band: the foot of a page (shared.tsx ClosingBand, motion/Tunnel.tsx) ── */
+.rmhp-root .closing { background: var(--p-black); }
+.rmhp-root .closing-gl { display: none; }
+.rmhp-root .closing-copy { display: grid; gap: 40px; justify-items: start; }
+.rmhp-root .closing-copy .t-section { max-width: 16ch; }
+.rmhp-root .closing-copy .t-lede { max-width: 52ch; }
+.rmhp-root .closing-live { height: 250vh; height: 250svh; }
+.rmhp-root .closing-live .closing-stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; overflow: hidden; }
+.rmhp-root .closing-live .closing-gl { display: block; position: absolute; inset: 0; }
+.rmhp-root .closing-live .closing-copy { position: relative; z-index: 1; padding-block: 0; opacity: 0; }
+
+/* ── aperture: the shutter every picture opens through (motion/Aperture.tsx) ── */
+.rmhp-root .ap { display: block; overflow: hidden; }
+.rmhp-root .ap-in { display: block; transform-origin: 50% 50%; }
+.rmhp-root .ap-fill { position: absolute; inset: 0; }
+.rmhp-root .ap-fill > .ap-in { position: absolute; inset: 0; }
+/* The shutter is closed from the first paint, so a picture never shows, snaps
+   shut and reopens when the page hydrates. Only when scripts run and motion is
+   allowed: a no-JS visit shows every picture whole. Aperture.tsx adds
+   .ap-armed on mount and .ap-open when its opening ends; if the script never
+   arrives, the failsafe opens the shutter after 3s. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .rmhp-root .ap:not(.ap-open) { clip-path: inset(47% 0% 47% 0%); }
+  .rmhp-root .ap:not(.ap-open) > .ap-in { transform: scale(1.15); }
+  .rmhp-root .ap:not(.ap-armed):not(.ap-open) { animation: ap-failsafe 0.6s ease 3s forwards; }
+  .rmhp-root .ap:not(.ap-armed):not(.ap-open) > .ap-in { animation: ap-failsafe-in 0.6s ease 3s forwards; }
+}
+@keyframes ap-failsafe { to { clip-path: inset(0% 0% 0% 0%); } }
+@keyframes ap-failsafe-in { to { transform: scale(1); } }
 
 /* ── redaction reveal ── */
 .rmhp-root .rx { display: block; }
@@ -257,9 +303,19 @@
 .rmhp-root .cap-link:hover .cap-name, .rmhp-root .cap-link:focus-visible .cap-name { background-size: 100% 1px; }
 .rmhp-root .cap-catch { color: var(--p-white); }
 .rmhp-root .cap-summary { color: var(--p-concrete); }
-.rmhp-root .cap-close { display: grid; gap: 40px; justify-items: start; }
-.rmhp-root .cap-close .t-section { max-width: 16ch; }
 @media (max-width: 760px) { .rmhp-root .cap-grid { grid-template-columns: 1fr; } .rmhp-root .cap-panel-lead .cap-media { aspect-ratio: 4 / 3; } }
+
+/* Cylinder: the stacked list above is the default; `.is-cylinder` (set after hydration, motion allowed) stands the panels on a ring.
+   The ring's turning is JS (motion/Cylinder.tsx); the faces' places are CSS. `--cyl-dir` is -1 in RTL, so the order runs the other way. */
+[dir='rtl'] .rmhp-root .cyl { --cyl-dir: -1; }
+.rmhp-root .cyl.is-cylinder { --cyl-w: min(84vw, 520px); --cyl-h: clamp(560px, 76vh, 680px); position: relative; height: var(--cyl-h); perspective: 1600px; perspective-origin: 50% 38%; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.rmhp-root .cyl.is-cylinder.is-dragging { cursor: grabbing; }
+.rmhp-root .cyl.is-cylinder .cyl-ring { position: absolute; inset: 0; display: block; margin: 0; padding: 0; list-style: none; transform-style: preserve-3d; will-change: transform; }
+.rmhp-root .cyl.is-cylinder .cyl-face { position: absolute; top: 0; left: 50%; grid-column: auto; width: var(--cyl-w); height: 100%; margin-left: calc(var(--cyl-w) / -2); background: var(--p-black); overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: rotateY(calc(var(--i) * var(--cyl-step) * var(--cyl-dir, 1))) translateZ(var(--cyl-r, 300px)); }
+.rmhp-root .cyl.is-cylinder .cap-link { height: 100%; align-content: start; gap: 16px; -webkit-user-drag: none; }
+.rmhp-root .cyl.is-cylinder .cap-media, .rmhp-root .cyl.is-cylinder .cap-panel-lead .cap-media { aspect-ratio: 4 / 3; }
+.rmhp-root .cyl.is-cylinder .cap-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.rmhp-root .cyl.is-cylinder img { -webkit-user-drag: none; }
 
 /* === Umbrella === */
 .rmhp-root .umb-intro > * { max-width: 40ch; display: grid; gap: 16px; }
@@ -267,15 +323,34 @@
 .rmhp-root .umb-name { color: var(--p-white); }
 .rmhp-root .umb-line { font-size: clamp(30px, 4.2vw, 64px); max-width: 18ch; }
 .rmhp-root .umb-body { color: var(--p-white); }
-.rmhp-root .umb-steps .pin-copy { padding-bottom: clamp(48px, 8vw, 112px); }
-.rmhp-root .umb-strip { display: grid; gap: 2px; border-block: 1px solid var(--p-rule); }
-.rmhp-root .umb-strip-many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.rmhp-root .umb-strip-one { grid-template-columns: 1fr; }
-.rmhp-root .umb-close { display: grid; gap: 40px; justify-items: start; }
-.rmhp-root .umb-close .t-section { max-width: 16ch; }
 .rmhp-root .umb-others { display: grid; gap: 20px; }
 .rmhp-root .umb-others-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px 40px; }
-@media (max-width: 760px) { .rmhp-root .umb-strip-many { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Unit cards: stacked and readable by default; `.is-3d` (added after hydration, motion allowed) makes them turn. */
+.rmhp-root .umb-units { display: grid; gap: 32px; }
+.rmhp-root .unit-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(16px, 2vw, 32px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.rmhp-root .unit { --flip: 180deg; position: relative; }
+[dir='rtl'] .rmhp-root .unit { --flip: -180deg; }
+.rmhp-root .unit-card { display: grid; gap: 0; }
+.rmhp-root .unit-front { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--p-gunmetal); }
+.rmhp-root .unit-front::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0) 55%); pointer-events: none; }
+.rmhp-root .unit-name { position: absolute; inset-inline: 20px; bottom: 16px; margin: 0; z-index: 1; color: var(--p-white); }
+.rmhp-root .unit-back { display: grid; gap: 14px; align-content: start; padding: 24px 20px; background: var(--p-gunmetal); border: 1px solid var(--p-rule); }
+.rmhp-root .unit-line { margin: 0; color: var(--p-sodium); }
+.rmhp-root .unit-body { margin: 0; color: var(--p-white); }
+.rmhp-root .unit-flip { position: absolute; inset: 0; z-index: 2; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 0; }
+.rmhp-root .unit-flip:focus-visible { outline: 2px solid var(--p-sodium); outline-offset: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .rmhp-root .unit.is-3d { perspective: 1400px; }
+  .rmhp-root .unit.is-3d .unit-card { position: relative; aspect-ratio: 4 / 5; transform-style: preserve-3d; transition: transform 800ms cubic-bezier(0.34, 1.45, 0.5, 1); }
+  .rmhp-root .unit.is-3d .unit-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; aspect-ratio: auto; }
+  .rmhp-root .unit.is-3d .unit-back { transform: rotateY(var(--flip)); overflow: auto; }
+  .rmhp-root .unit.is-3d[data-flipped='true'] .unit-card,
+  .rmhp-root .unit.is-3d:has(.unit-flip:focus-visible) .unit-card { transform: rotateY(var(--flip)); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .rmhp-root .unit.is-3d:hover .unit-card { transform: rotateY(var(--flip)); }
+}
 
 /* === Home === */
 .rmhp-root .home-hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: flex-end; background: var(--p-gunmetal); overflow: hidden; }
@@ -296,14 +371,29 @@
 .rmhp-root .home-stat dd { margin: 0; }
 .rmhp-root .home-news { display: grid; gap: clamp(24px, 3vw, 48px); }
 .rmhp-root .home-news-all { justify-self: start; }
-.rmhp-root .home-close { display: grid; gap: 40px; justify-items: start; }
-.rmhp-root .home-close .t-section { max-width: 16ch; }
 @media (max-width: 640px) { .rmhp-root .home-stats { grid-template-columns: 1fr; } }
 
 /* === Operations === */
 .rmhp-root .ops-bottom { display: grid; gap: clamp(32px, 4vw, 64px); }
 .rmhp-root .ops-bottom > :first-child { display: grid; gap: 16px; }
-.rmhp-root .ops-chapters .pin-copy { padding-bottom: clamp(48px, 8vw, 112px); }
+/* Chapters: stacked stills with their copy; with the particle stage live (Disintegrate.tsx), one chapter per screen
+   over a sticky full-screen stage. */
+.rmhp-root .ops-chapter { border-bottom: 1px solid var(--p-rule); }
+.rmhp-root .ops-copy { display: grid; gap: 16px; max-width: 1440px; margin-inline: auto; padding: clamp(32px, 5vw, 72px) var(--p-pad) clamp(48px, 8vw, 112px); }
+.rmhp-root .dis-stage { display: none; }
+.rmhp-root .dis-live { display: grid; background: var(--p-black); }
+.rmhp-root .dis-live > .dis-stage { display: block; grid-area: 1 / 1; position: sticky; top: 0; height: 100vh; height: 100svh; align-self: start; overflow: hidden; }
+.rmhp-root .dis-live > .ops-list { grid-area: 1 / 1; position: relative; z-index: 1; pointer-events: none; }
+.rmhp-root .dis-live .ops-still { display: none; }
+.rmhp-root .dis-live .ops-chapter { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; border: 0; }
+.rmhp-root .dis-live .ops-copy {
+  pointer-events: auto; width: min(100%, 36rem); max-width: none; margin: 0; margin-inline-start: max(var(--p-pad), calc((100% - 1440px) / 2 + var(--p-pad)));
+  padding: clamp(24px, 3vw, 40px); background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+@media (max-width: 899px) {
+  .rmhp-root .dis-live .ops-chapter { align-items: flex-end; }
+  .rmhp-root .dis-live .ops-copy { width: 100%; margin: 0; padding: 24px var(--p-pad) 40px; background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 70%, rgba(0, 0, 0, 0.7)); }
+}
 .rmhp-root .ops-place { display: flex; align-items: center; gap: 10px; color: var(--p-white); }
 .rmhp-root .ops-title { max-width: 14ch; }
 .rmhp-root .ops-body { color: var(--p-white); max-width: 56ch; }
@@ -311,8 +401,6 @@
 .rmhp-root .ops-warriors > *, .rmhp-root .ops-now > * { display: grid; gap: 24px; max-width: 68ch; }
 .rmhp-root .ops-rules { list-style: none; margin: 0; padding: 0; display: grid; }
 .rmhp-root .ops-rules li { padding-block: 16px; border-bottom: 1px solid var(--p-rule); }
-.rmhp-root .ops-close { display: grid; gap: 40px; justify-items: start; }
-.rmhp-root .ops-close .t-section { max-width: 16ch; }
 
 /* === Careers === */
 .rmhp-root .careers-stages, .rmhp-root .careers-roles { display: grid; gap: clamp(40px, 5vw, 80px); }
@@ -325,8 +413,6 @@
 .rmhp-root .careers-role { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
 .rmhp-root .careers-list > li:last-child { border-bottom: 1px solid var(--p-rule); }
 .rmhp-root .careers-num { color: var(--p-sodium); }
-.rmhp-root .careers-apply { display: grid; gap: 32px; justify-items: start; }
-.rmhp-root .careers-apply .t-section { max-width: 14ch; }
 @media (max-width: 760px) {
   .rmhp-root .careers-stage, .rmhp-root .careers-role { grid-template-columns: 1fr; }
 }
@@ -343,8 +429,6 @@
 }
 .rmhp-root .command-row:last-child { border-bottom: 1px solid var(--p-rule); }
 .rmhp-root .command-watch { display: flex; align-items: center; gap: 10px; color: var(--p-white); }
-.rmhp-root .command-close { display: grid; gap: 40px; justify-items: start; }
-.rmhp-root .command-close .t-section { max-width: 16ch; }
 @media (max-width: 760px) { .rmhp-root .command-row { grid-template-columns: 1fr; } }
 
 /* === Contact === */

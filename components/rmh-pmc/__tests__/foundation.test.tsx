@@ -114,7 +114,7 @@ describe('MEDIA manifest', () => {
         expect(existsSync(join(process.cwd(), 'public', f)), f).toBe(true);
       }
     }
-    for (const id of ['still-home', 'still-contact', 'swat-6']) expect(MEDIA).toHaveProperty(id);
+    for (const id of ['pg-home-band', 'pg-contact-band', 'op-exodus']) expect(MEDIA).toHaveProperty(id);
   });
 });
 
@@ -129,12 +129,12 @@ describe('Footer', () => {
 
 describe('BackgroundVideo', () => {
   it('labels the frame with the video alt and no poster alt text duplicated', () => {
-    const html = renderToString(createElement(BackgroundVideo, { media: 'hero' }));
+    const html = renderToString(createElement(BackgroundVideo, { media: 'pg-home-hero' }));
     expect(html).toContain('aria-label="A city at night from a drone, in black and white"');
     expect(html).toContain('<video');
   });
   it('a paused video does not autoplay or preload', () => {
-    const html = renderToString(createElement(BackgroundVideo, { media: 'hero', paused: true }));
+    const html = renderToString(createElement(BackgroundVideo, { media: 'pg-home-hero', paused: true }));
     expect(html).toContain('preload="none"');
     expect(html).not.toMatch(/autoplay/i);
   });
@@ -145,8 +145,8 @@ describe('PinnedSteps', () => {
     const html = renderToString(
       createElement(PinnedSteps, {
         steps: [
-          { id: 'a', media: 'hero', content: 'First' },
-          { id: 'b', media: 'aviation', content: 'Second' },
+          { id: 'a', media: 'pg-home-hero', content: 'First' },
+          { id: 'b', media: 'u-4th-sor', content: 'Second' },
         ],
       }),
     );

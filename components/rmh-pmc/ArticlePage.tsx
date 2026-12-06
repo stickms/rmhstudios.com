@@ -21,7 +21,7 @@ export function ArticlePage({ post }: { post: PmcPost }) {
         <h1 className="t-section article-title">{post.title}</h1>
         {post.description ? <p className="t-lede">{post.description}</p> : null}
       </header>
-      <Still media="still-newsroom" ratio="21 / 9" priority />
+      <Still media="pg-article" ratio="21 / 9" priority />
       <article className="wrap sec article-body">
         <div className="rmhp-article">
           {/* The page title is the one h1; a body heading `#` becomes an h2. */}

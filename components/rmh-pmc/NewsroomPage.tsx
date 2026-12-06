@@ -4,23 +4,24 @@
  */
 import { useTranslation } from 'react-i18next';
 import type { PmcPostSummary } from '@/lib/rmh-pmc/newsroom';
-import { PageHero } from './shared';
+import { ClosingBand, Cta, PageHero } from './shared';
 import { NewsroomList } from './NewsroomList';
-import { Still } from './motion/Still';
 
 export function NewsroomPage({ posts }: { posts: PmcPostSummary[] }) {
   const { t } = useTranslation('c-rmh-pmc');
   return (
     <>
       <PageHero
-        media="still-newsroom"
+        media="pg-newsroom"
         title={t('newsroom-title', { defaultValue: 'Newsroom' })}
         line={t('newsroom-line', { defaultValue: 'Statements cleared for release. We get the last word.' })}
       />
       <section className="wrap sec newsroom">
         <NewsroomList posts={posts} />
       </section>
-      <Still media="still-newsroom" ratio="21 / 9" />
+      <ClosingBand line={t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}>
+        <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
+      </ClosingBand>
     </>
   );
 }
