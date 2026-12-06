@@ -5,11 +5,19 @@ import { useRouter } from '@tanstack/react-router';
 import { Box, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { orFallback } from '@/lib/errors/settle';
+import { reportClientError } from '@/lib/client-errors';
 import { isWorldRoute } from '@/lib/world/where';
 import { collectPage, flatScrollTop, type Anchor } from './collect';
 import type { World } from './engine';
 import { newOnly, requestMore, whenAllRows } from './more';
 import './world.css';
+
+/**
+ * three's words when this device has no usable WebGL (2) (`WebGLRenderer`): an expected condition, so the world steps
+ * aside or says so without reporting it as an error.
+ */
+const NO_WEBGL = /Error creating WebGL context|WebGL 1 is not supported/;
+export const isNoWebGL = (error: unknown): boolean => error instanceof Error && NO_WEBGL.test(error.message);
 
 interface Props {
   /** Closing was asked for: play the opening backwards, then call `onClosed`. */
@@ -122,6 +130,15 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
     let busyTicks = 0;
     let emptyTicks = 0;
     const later = (ms: number) => (notBefore = Date.now() + ms);
+    /** Read what the page added since the last read into the world; how many new blocks that gave it. */
+    const take = (): number => {
+      const next = read();
+      const blocks = next ? newOnly(next.blocks, taken, count) : [];
+      if (!next || !blocks.length) return 0;
+      count += blocks.length;
+      worldRef.current?.extend(blocks, next.length);
+      return blocks.length;
+    };
     const askMore = async () => {
       const col = column();
       asking = true;
@@ -129,6 +146,8 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
         const got = col ? await requestMore(col, undefined, abort.signal) : 'done';
         if (cancelled) return;
         if (got === 'done') {
+          // A last page that landed since the last read is still taken in before the asking ends.
+          take();
           drained = true;
           return;
         }
@@ -139,9 +158,7 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
           return;
         }
         busyTicks = 0;
-        const next = read();
-        const blocks = next ? newOnly(next.blocks, taken, count) : [];
-        if (!next || !blocks.length) {
+        if (!take()) {
           // It grew but gave the world nothing: wait before pressing again, and give up after a few of these.
           emptyTicks++;
           if (emptyTicks >= 3) drained = true;
@@ -149,13 +166,13 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
           return;
         }
         emptyTicks = 0;
-        count += blocks.length;
-        worldRef.current?.extend(blocks, next.length);
       } finally {
         asking = false;
       }
     };
     let following = false;
+    /** Removes the pending link's one-shot scroll listener and timer: on close and unmount as well as when it fires. */
+    let unfollow = () => {};
     const follow = (href: string) => {
       if (following) return;
       following = true;
@@ -169,17 +186,22 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       // The router's scroll restoration keeps a page's place only once the browser has reported a scroll since its
       // last render, which it does on the next frame: wait for that, so Back from the link returns to this place.
       let timer = 0;
-      const once = () => {
+      unfollow = () => {
         window.removeEventListener('scroll', once);
         window.clearTimeout(timer);
+      };
+      const once = () => {
+        unfollow();
         go();
       };
       window.addEventListener('scroll', once, { passive: true });
       timer = window.setTimeout(once, 100);
     };
     // A world that cannot start: the reader who asked for it is told; one that opened by itself steps aside quietly.
-    const fail = () => {
+    // A thrown error is reported either way, except a device without WebGL, which is expected.
+    const fail = (error?: unknown) => {
       if (cancelled) return;
+      if (error !== undefined && !isNoWebGL(error)) reportClientError(error, { source: 'world:start' });
       if (!auto) return setFailed(true);
       setEmpty(true);
       unavailableRef.current();
@@ -219,9 +241,10 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       });
       backRef.current?.focus();
     };
-    void start().catch(fail);
+    void start().catch((error: unknown) => fail(error ?? new Error('world: start failed')));
     return () => {
       cancelled = true;
+      unfollow();
       placeRef.current = () => false;
       abort.abort();
       worldRef.current?.dispose();

@@ -87,7 +87,17 @@ its title, text and picture, because the canvas element-image API is not in brow
 - **When it cannot start.** A world the reader asked for (`~`, `?world`, the button) that cannot start (no WebGL, a
   failed load) shows a panel saying so. One that opened by itself on arrival closes quietly instead, marks nothing,
   and does not open by itself again while the page is loaded (`cannotStart` in `WorldHost`, in memory only: a reload
-  tries again).
+  tries again). Either way a thrown error is reported (`reportClientError`, `world:start`), except three's own "no
+  usable WebGL" errors (`isNoWebGL`), which are expected on such a device; a page with nothing to lay out reports
+  nothing.
+- **A world chunk that fails never takes the page down.** The arrival rule opens the world only once its code has
+  arrived (`warmWorld`); a failed fetch (a stale client after a deploy, a reader gone offline) opens nothing and sets
+  `cannotStart`. The lazy overlay sits in a `SilentErrorBoundary` (label `world`): when it fails to load or render,
+  the boundary reports it, and the world closes, `cannotStart` is set and the flat page stays usable, never the route's
+  error page. A reader who asked for the world is told in a toast (the overlay's own panel is what failed); the toaster
+  has its own boundary (`ToastHost`), so a toaster chunk that fails to load loses the toast and not the page. The lazy
+  component is made again, so the next explicit opening asks for the chunk again, though a browser that remembers the
+  failed import may fail it again until a reload.
 - **Leaving puts the flat page where the camera was.** Before a link is followed out of the world, and when it closes,
   the window is scrolled at once to the place in the flat page the camera shows: the block under the camera, found
   again through the element it was read from, or the column's offset without one (`flatScrollTop` in `collect.ts`,
@@ -98,8 +108,8 @@ its title, text and picture, because the canvas element-image API is not in brow
   last row lets the page settle. A chevron hint at the bottom centre goes once you move; **Back** sits low on the start
   edge.
 - **Loading more.** A feed in the world does not end after its first page. Each feed marks the control that loads its
-  next page with `data-world-more`: the scroll sentinel on home (`HomeFeed`) and profiles (`ProfilePostsPanel`, only
-  while there is more), the "Load more" button on tags, custom feeds, lists and saves (`TagColumn`, `FeedPage`,
+  next page with `data-world-more`: the scroll sentinel on home (`HomeFeed`) and profiles (`ProfilePostsPanel`), each
+  only while there is more, the "Load more" button on tags, custom feeds, lists and saves (`TagColumn`, `FeedPage`,
   `ListDetailView`, `SavesHub`). When the camera is within one window height of the world's end (`WorldState.end`),
   `WorldOverlay` asks `requestMore` (`components/world/more.ts`), which presses that control in the flat page under the
   world (a button is clicked; a sentinel is scrolled into view so its observer fires) and resolves `'grew'`, `'busy'`
@@ -107,9 +117,14 @@ its title, text and picture, because the canvas element-image API is not in brow
   - One request at a time: nothing is asked while one is in flight.
   - Busy: a disabled or `aria-busy` button answers `'busy'` at once and is asked again after 500ms; after more than 10
     busy answers the page is treated as drained.
+  - Sentinel already on screen: scrolling to it fires no new intersection, so its observer is not pressed again. The
+    feeds' observers re-arm after each page, so such a feed is loading, will load by itself, or is drained (and has
+    dropped the marker). `requestMore` waits `IN_VIEW_MS` = 1.5s for the column to grow, then answers `'busy'` rather
+    than waiting out its 8s timeout.
   - Empty grow: when the column grew but `collectPage` (same `seen` set) finds no block the world does not hold, ask
     again after 1000ms; after 3 such empty grows the page is drained.
-  - Drained (`'done'`, or either limit) stops the asking until the world reopens.
+  - Drained (`'done'`, or either limit) stops the asking until the world reopens. On `'done'` the page is read once
+    more first, so a last page that landed since the last read still reaches the world.
   - Closing aborts the pending request (`AbortSignal`), which releases its observer and timers.
   - Dedupe: a new block is kept only if its `data-feed-post` key (`WorldBlock.key`) is not already held (`newOnly`),
     and `collectPage`'s `seen` set skips an element already collected (by element identity, not position: a
@@ -125,7 +140,10 @@ its title, text and picture, because the canvas element-image API is not in brow
 - **The memory bound.** Past `CAP` = 600 blocks held, `trim` (run by `World.extend` and by the 150ms state
   tick) disposes the lowest blocks (geometry, materials, textures, with the solids and cubes beside them) that are
   more than `BEHIND` = 4 windows behind the camera. The camera's lowest row is clamped to `droppedTo + 4` windows
-  (`bounds`), so the view never reaches a disposed row.
+  (`bounds`), so the view never reaches a disposed row. A pass that leaves blocks held records the camera row before
+  which there is nothing more to take (`trimAt`: the lowest block left, plus `BEHIND` windows), so the tick does not
+  sort the list again until the camera passes it or `extend` adds blocks. A picture that arrives after its block was
+  disposed is dropped (the texture's `dispose` clears the image's `onload`), not painted or uploaded.
 - **`WorldState.end`** is the last page row the camera can reach (the page's end less half a window, plus the run-out);
   it moves on as `extend` adds to the page, and `onState` reports it with `row` on a 150ms tick, not every frame.
 

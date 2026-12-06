@@ -26,9 +26,9 @@ import { Spine } from '@/components/ui/spine';
 import { SearchField } from '@/components/ui/search-field';
 import { IconButton } from '@/components/ui/icon-button';
 import { SurpriseButton } from '@/components/discovery/SurpriseButton';
-import { ExploreIndex } from '@/components/explore/ExploreIndex';
+import { ExploreIndex, sectionFromHash } from '@/components/explore/ExploreIndex';
 import { ExploreSections } from '@/components/explore/ExploreSections';
-import { DeferOnNavigate } from '@/components/ui/defer-on-navigate';
+import { DeferOnNavigate, isPageSwitch } from '@/components/ui/defer-on-navigate';
 import type { ExploreIndexModel } from '@/lib/explore-index';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
@@ -186,6 +186,18 @@ export function ExploreColumn({
       clearTimeout(timer);
     };
   }, [hasKeyboard]);
+
+  // A page switch to a section (`/explore#explore-games`): the sections are built in the arrival commit, not deferred
+  // to a placeholder, so the router's hash scroll finds the section, and it is brought into view again once it has
+  // mounted and laid out. Read once, at mount. A first load scrolls natively, and Back or Forward restore their place.
+  const [deepLink] = useState(() => (isPageSwitch() ? sectionFromHash(window.location.hash) : ''));
+  useEffect(() => {
+    if (!deepLink) return;
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(deepLink)?.scrollIntoView({ block: 'start', behavior: 'instant' }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [deepLink]);
 
   // Persist the active tab to the URL (alongside any query) so the selection
   // survives refresh and is shareable, matching the rest of the app's tabs.
@@ -362,8 +374,8 @@ export function ExploreColumn({
           <ExploreIndex model={index} />
           {/* Below the fold on arrival: on a page switch it is built after the hero has painted, in a transition React
               time-slices, as the recommendations' lower sections were (never deferred on a first load or back/forward,
-              so an anchor or a restored scroll finds its section). */}
-          <DeferOnNavigate minHeight="100vh">
+              so an anchor or a restored scroll finds its section, nor on a page switch to a section's anchor). */}
+          <DeferOnNavigate minHeight="100vh" enabled={!deepLink}>
             <ExploreSections
               model={index}
               discovery={discovery}

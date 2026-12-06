@@ -22,7 +22,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 vi.mock('../explore-index.css', () => ({}));
 
-import { ExploreIndex } from '../ExploreIndex';
+import { ExploreIndex, sectionFromHash } from '../ExploreIndex';
 import { layoutExploreIndex } from '@/lib/explore-index';
 
 const model = layoutExploreIndex([
@@ -111,5 +111,17 @@ describe('ExploreIndex', () => {
     expect(html).toContain('<canvas class="xi-canvas" data-xw-canvas="hero" aria-hidden="true"></canvas>');
     expect(html).not.toContain('data-fly-canvas');
     expect(html).toContain('class="xi-lines xi-lines--wide"');
+  });
+});
+
+describe('sectionFromHash', () => {
+  it('names a hub section from a location hash, with or without its #', () => {
+    expect(sectionFromHash('#explore-games')).toBe('explore-games');
+    expect(sectionFromHash('explore-posts')).toBe('explore-posts');
+  });
+  it('names nothing for any other hash', () => {
+    expect(sectionFromHash('')).toBe('');
+    expect(sectionFromHash('#explore-nope')).toBe('');
+    expect(sectionFromHash('#main-content')).toBe('');
   });
 });

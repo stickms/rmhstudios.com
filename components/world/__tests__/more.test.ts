@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { newOnly, requestMore, whenAllRows } from '../more';
+import { IN_VIEW_MS, newOnly, requestMore, whenAllRows } from '../more';
 import type { WorldBlock } from '../page';
 
 /** Hand-made fakes: the repo's tests run in node, so a column is an object with a marker lookup and a height. */
@@ -97,6 +97,36 @@ describe('requestMore', () => {
     col.scrollHeight = 1200;
     fire();
     expect(await p).toBe('grew');
+  });
+  it('a sentinel already on screen: busy after a short wait, not the whole timeout', async () => {
+    vi.useFakeTimers();
+    // Centred already: scrolling to it fires no new intersection, so nothing will press the feed's observer.
+    const s = { tagName: 'DIV', getAttribute: () => null, getBoundingClientRect: () => ({ top: 400 }) };
+    let settled: string | undefined;
+    void run(column(s), 8000).then((r) => (settled = r));
+    await vi.advanceTimersByTimeAsync(IN_VIEW_MS - 1);
+    expect(settled).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toBe('busy');
+    expect(disconnected).toBe(1);
+  });
+  it('a sentinel already on screen whose feed is loading by itself: grew', async () => {
+    const s = { tagName: 'DIV', getAttribute: () => null, getBoundingClientRect: () => ({ top: 400 }) };
+    const col = column(s);
+    const p = run(col);
+    col.scrollHeight = 1800;
+    fire();
+    expect(await p).toBe('grew');
+  });
+  it('a sentinel off screen that never grows the column: done after the whole timeout', async () => {
+    vi.useFakeTimers();
+    const s = { tagName: 'DIV', getAttribute: () => null, getBoundingClientRect: () => ({ top: 4200 }) };
+    let settled: string | undefined;
+    void run(column(s), 8000).then((r) => (settled = r));
+    await vi.advanceTimersByTimeAsync(IN_VIEW_MS);
+    expect(settled).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(8000 - IN_VIEW_MS);
+    expect(settled).toBe('done');
   });
   it('no growth within the timeout: done, or busy while the button still is', async () => {
     vi.useFakeTimers();

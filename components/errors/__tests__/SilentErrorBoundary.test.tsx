@@ -17,6 +17,7 @@ vi.mock('@/lib/client-errors', () => ({
   reportClientError: vi.fn(),
 }));
 
+import { reportClientError } from '@/lib/client-errors';
 import { SilentErrorBoundary } from '../SilentErrorBoundary';
 
 describe('SilentErrorBoundary', () => {
@@ -55,5 +56,14 @@ describe('SilentErrorBoundary', () => {
       hasError: true,
     };
     expect(boundary.render()).toBe(fallback);
+  });
+
+  it('reports a caught error, then hands it to onError (the world closes on it)', () => {
+    const onError = vi.fn();
+    const boundary = new SilentErrorBoundary({ children: <div>child</div>, label: 'world', onError });
+    const error = new Error('Failed to fetch dynamically imported module');
+    boundary.componentDidCatch(error, { componentStack: '' });
+    expect(reportClientError).toHaveBeenCalledWith(error, expect.objectContaining({ source: 'silent-boundary:world' }));
+    expect(onError).toHaveBeenCalledWith(error);
   });
 });
