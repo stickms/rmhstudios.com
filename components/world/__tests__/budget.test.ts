@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { FrameWatch, holdFor, lowerRatio, pixelRatio, SLOW_FRAME_MS, SLOW_RUN, tallOf, TEXTURE_MAX, textureCap } from '../budget';
+import { FrameWatch, holdFor, lowerRatio, pixelRatio, SETTLE_FRAMES, SLOW_FRAME_MS, SLOW_RUN, tallOf } from '../budget';
 
 describe('the pixel ratio', () => {
   it('caps a phone at 2 (an iPhone 13 is 3), a mouse at 1.75, and never goes under 1', () => {
@@ -17,21 +17,22 @@ describe('the pixel ratio', () => {
   });
   it('steps down only after a run of slow frames, and counts again after each step', () => {
     const w = new FrameWatch();
+    for (let i = 0; i < SETTLE_FRAMES; i++) expect(w.frame(100)).toBe(false);
     for (let i = 0; i < SLOW_RUN - 1; i++) expect(w.frame(SLOW_FRAME_MS + 5)).toBe(false);
     expect(w.frame(16)).toBe(false);
     for (let i = 0; i < SLOW_RUN - 1; i++) expect(w.frame(40)).toBe(false);
     expect(w.frame(40)).toBe(true);
-    expect(w.frame(40)).toBe(false);
+    // After a step, the frames while the new buffer settles in are not counted.
+    for (let i = 0; i < SETTLE_FRAMES + SLOW_RUN - 1; i++) expect(w.frame(40)).toBe(false);
+    expect(w.frame(40)).toBe(true);
+  });
+  it('counts the work in a frame, not the time between frames: a loop held at 30 Hz with light frames never steps', () => {
+    const w = new FrameWatch();
+    for (let i = 0; i < 300; i++) expect(w.frame(6)).toBe(false);
   });
 });
 
 describe('textures and the window of posts', () => {
-  it('a texture side is at most 4096, less where the GPU allows less', () => {
-    expect(textureCap(16384)).toBe(TEXTURE_MAX);
-    expect(TEXTURE_MAX).toBe(4096);
-    expect(textureCap(2048)).toBe(2048);
-    expect(textureCap(0)).toBe(TEXTURE_MAX);
-  });
   it('a touch screen holds a tighter window of posts and builds in shorter slices', () => {
     const phone = holdFor(true);
     const desk = holdFor(false);

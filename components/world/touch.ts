@@ -7,6 +7,7 @@
  * (`Fling`, a time constant of `FLING_TAU`). A new touch catches the fling at once. A touch that never moves more than
  * `TAP_SLOP` from where it went down, and is not held, is a tap; anything else never is.
  */
+import { settleDelta, SETTLE_IDLE_MS } from './bend';
 
 /** How far a finger may wander and still tap, in CSS px (from where it went down). */
 export const TAP_SLOP = 10;
@@ -114,5 +115,75 @@ export class Fling {
     const [d, v] = flingStep(this.v, dt);
     this.v = Math.abs(v) < FLING_MIN ? 0 : v;
     return d;
+  }
+}
+
+/**
+ * The reader's hand on the world (engine.ts), the one place its state is kept: whether a finger holds the world, when
+ * scroll input last moved the track, the release velocity, the fling, and whether the touch now down caught motion.
+ * The engine's frame asks it to carry a fling on (`carry`) and whether a bend left inside the fade settles (`settle`).
+ */
+export class Gesture {
+  readonly velocity = new Velocity();
+  readonly fling = new Fling();
+  /** A finger is down on the world: from a touch that caught it (`grab`) or a drag, until it lifts or is cancelled. */
+  held = false;
+  /** When scroll input last moved the track, in ms (`performance.now()`). */
+  inputAt = -Infinity;
+  /** The touch now down caught motion (a fling, or the camera still gliding on): lifting it is never a tap. */
+  caught = false;
+
+  /** Scroll input moved the track at `now` ms. */
+  moved(now: number): void {
+    this.inputAt = now;
+  }
+
+  /** A finger's move while the world owns the gesture: `delta` px down the page, at `ms`. */
+  drag(delta: number, ms: number): void {
+    this.held = true;
+    this.velocity.add(delta, ms);
+  }
+
+  /** A new touch on the world: it catches a fling at once, and `moving` says the camera was still gliding. */
+  grab(moving = false): void {
+    this.held = true;
+    this.caught = this.fling.active || moving;
+    this.fling.stop();
+    this.velocity.reset();
+  }
+
+  /** The finger lifted at `ms`, or the touch was cancelled (which never flings): the fling it leaves with starts. */
+  release(ms: number, cancelled = false): void {
+    const v = cancelled ? 0 : this.velocity.release(ms);
+    this.velocity.reset();
+    this.held = false;
+    this.fling.start(v);
+  }
+
+  /** Everything let go and stopped: the world hidden, or a wheel or a key took over. */
+  halt(): void {
+    this.held = false;
+    this.fling.stop();
+    this.velocity.reset();
+  }
+
+  /**
+   * One frame of a fling, `dt` s: `move` moves the track by a delta and returns where it is then (`at` before). At
+   * either end it is spent: where the track no longer moves (the page's end), or at 0 when `flat` (the hand-back), so
+   * it never carries past the hand-back into the flat page, nor bounces off it. A frame with no time gone moves nothing.
+   */
+  carry(dt: number, at: number, move: (delta: number) => number, flat = true): void {
+    if (!this.fling.active || !(dt > 0)) return;
+    const now = move(this.fling.step(dt));
+    if (now === at || (flat && now <= 0)) this.fling.stop();
+  }
+
+  /**
+   * The move along the track that settles a bend left inside the fade at `nowMs` (bend.ts `settleDelta`), once nothing
+   * holds it, no fling carries it and no input came for SETTLE_IDLE_MS; 0 otherwise.
+   */
+  settle(nowMs: number, track: number): number {
+    if (this.held || this.fling.active || nowMs - this.inputAt <= SETTLE_IDLE_MS) return 0;
+    return settleDelta(track);
   }
 }

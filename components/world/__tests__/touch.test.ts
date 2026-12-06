@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { BEND_RANGE, travel } from '../bend';
-import { Fling, FLING_MAX, FLING_MIN, FLING_TAU, flingReach, flingStep, isTap, TAP_SLOP, Velocity } from '../touch';
+import { BEND_RANGE, FADE_TO, settleDelta, SETTLE_IDLE_MS, travel } from '../bend';
+import { Fling, FLING_MAX, FLING_MIN, FLING_TAU, flingReach, flingStep, Gesture, isTap, TAP_SLOP, Velocity } from '../touch';
 
 /** A steady drag: `n` moves of `step` px, one every `every` ms from `t0`. */
 const steady = (v: Velocity, n: number, step: number, every = 16, t0 = 0) => {
@@ -94,20 +94,100 @@ describe('the fling', () => {
     expect(f.step(1 / 60)).toBe(0);
   });
   it('a fling up through the bend stops at flat, where the world hands back, and never carries past it', () => {
-    // As the engine runs it: each frame the fling moves the track, which never goes below 0 (flat); at 0 it is spent.
-    const f = new Fling();
-    f.start(-3000);
+    // The engine's own step (`Gesture.carry`): each frame the fling moves the track, which never goes below 0 (flat).
+    const g = new Gesture();
+    steady(g.velocity, 8, -48);
+    g.release(8 * 16);
+    expect(g.fling.active).toBe(true);
     let track = BEND_RANGE * 0.8;
     const seen: number[] = [];
-    for (let i = 0; i < 200 && f.active; i++) {
-      const was = track;
-      track = travel(track, f.step(1 / 60), 10_000);
+    for (let i = 0; i < 200 && g.fling.active; i++) {
+      g.carry(1 / 60, track, (d) => (track = travel(track, d, 10_000)));
       seen.push(track);
-      if (track === was || track <= 0) f.stop();
     }
     expect(track).toBe(0);
-    expect(f.active).toBe(false);
+    expect(g.fling.active).toBe(false);
     // Monotonic down to flat: no bounce back up.
     for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeLessThanOrEqual(seen[i - 1]);
+  });
+  it('a frame with no time gone moves nothing and does not spend it', () => {
+    const g = new Gesture();
+    g.fling.start(3000);
+    let moved = 0;
+    g.carry(0, 700, (d) => 700 + (moved += d));
+    expect(moved).toBe(0);
+    expect(g.fling.active).toBe(true);
+  });
+  it('at the end of the page, where the track no longer moves, it is spent too', () => {
+    const g = new Gesture();
+    g.fling.start(3000);
+    g.carry(1 / 60, 700, () => 700);
+    expect(g.fling.active).toBe(false);
+  });
+});
+
+describe('the hand on the world (Gesture, as the engine keeps it)', () => {
+  // The engine's frame settles a bend left inside the fade with `gesture.settle(now, track)`, and moves the track by
+  // what it returns (engine.ts, the loop).
+  const settleRun = (g: Gesture, track: number, from: number) => {
+    let now = from;
+    for (let i = 0; i < 60; i++) {
+      now += 16;
+      const d = g.settle(now, track);
+      if (d) {
+        track = travel(track, d, 10_000);
+        g.moved(now);
+      }
+    }
+    return track;
+  };
+  it('a short drag released slowly inside the fade settles back to flat once the reader has stopped', () => {
+    const g = new Gesture();
+    let track = 0;
+    // 10 px up the screen over a long, slow drag (under half the fade): no fling.
+    for (let i = 1; i <= 5; i++) {
+      g.drag(2, i * 100);
+      track = travel(track, 2, 10_000);
+      g.moved(i * 100);
+    }
+    expect(track).toBe(10);
+    expect(track).toBeLessThan((FADE_TO * BEND_RANGE) / 2);
+    // Held, it never settles, however long the finger rests.
+    expect(g.settle(5000, track)).toBe(0);
+    g.release(600);
+    expect(g.fling.active).toBe(false);
+    // Not before SETTLE_IDLE_MS, then to flat.
+    expect(g.settle(500 + SETTLE_IDLE_MS, track)).toBe(0);
+    expect(settleRun(g, track, 500)).toBe(0);
+  });
+  it('past half the fade it settles on to the full bend', () => {
+    const g = new Gesture();
+    const track = 0.75 * FADE_TO * BEND_RANGE;
+    g.moved(0);
+    expect(g.settle(SETTLE_IDLE_MS + 1, track)).toBe(settleDelta(track));
+    expect(track + g.settle(SETTLE_IDLE_MS + 1, track)).toBe(BEND_RANGE);
+  });
+  it('a cancelled touch lets go with no fling, and the bend settles', () => {
+    const g = new Gesture();
+    steady(g.velocity, 8, 48);
+    g.held = true;
+    g.release(8 * 16, true);
+    expect(g.held).toBe(false);
+    expect(g.fling.active).toBe(false);
+    expect(g.settle(10_000, 10)).toBe(-10);
+  });
+  it('a touch that catches a fling, or the page still gliding, is never a tap', () => {
+    const g = new Gesture();
+    g.fling.start(3000);
+    g.grab();
+    expect(g.fling.active).toBe(false);
+    expect(g.caught).toBe(true);
+    expect(g.held).toBe(true);
+    g.release(100);
+    g.grab(true);
+    expect(g.caught).toBe(true);
+    g.release(200);
+    g.grab(false);
+    expect(g.caught).toBe(false);
   });
 });
