@@ -7,6 +7,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { Frame, Medallion, roman } from './ornament';
+import { Flythrough, FlythroughSection } from '@/components/venture-fx';
 import { Page } from './motion/Page';
 import { CapLink, Cta, PageHero, SectionHead } from './shared';
 import { BUSINESS_IDS, getBusiness } from './content/businesses';
@@ -121,151 +122,174 @@ export default function GovernancePage() {
         emblem="shield"
       />
 
-      <section className="sala sala--porphyry">
-        <div className="wrap">
-          <SectionHead
-            eyebrow={t('hb-gov-order-eyebrow', { defaultValue: 'The order of the house' })}
-            title={t('hb-gov-order-title', { defaultValue: 'Two lines of report, one of them straight to the Board.' })}
-          />
-          <ol
-            className="order"
-            aria-label={t('hb-gov-order-label', { defaultValue: 'Reporting lines' })}
-            data-rise-group=""
-          >
-            <li className="order-tier order-tier--board">
-              <Frame className="order-node">
-                <span className="order-name">{t('hb-gov-board', { defaultValue: 'The Board' })}</span>
-                <span className="order-note">
-                  {t('hb-gov-board-note', { defaultValue: 'and its Audit & Risk Committee' })}
-                </span>
-              </Frame>
-            </li>
-            <li className="order-tier">
-              <Frame className="order-node">
-                <span className="order-name">{t('person-okpara', { defaultValue: 'Adaeze Okpara' })}</span>
-                <span className="order-note">
-                  {t('title-ceo', { defaultValue: 'Chair & Chief Executive Officer' })}
-                </span>
-              </Frame>
-              <Frame className="order-node order-node--control">
-                <span className="order-name">
-                  {t('hb-gov-control', { defaultValue: 'Risk, Legal and Compliance' })}
-                </span>
-                <span className="order-note">
-                  {t('hb-gov-control-note', {
-                    defaultValue: 'Report to the Chief Executive, and directly to the Audit & Risk Committee',
-                  })}
-                </span>
-              </Frame>
-            </li>
-            <li className="order-tier order-tier--wide">
-              <Frame className="order-node">
-                <span className="order-name">{t('hb-gov-exco', { defaultValue: 'The Executive Committee' })}</span>
-                <span className="order-note">
-                  {t('hb-gov-exco-note', {
-                    defaultValue: 'Ten officers, each owning a function across all six businesses',
-                  })}
-                </span>
-              </Frame>
-              <Frame className="order-node">
-                <span className="order-name">{t('hb-gov-heads', { defaultValue: 'Six business heads' })}</span>
-                <span className="order-note">
-                  {t('hb-gov-heads-note', { defaultValue: 'Full ownership of results, inside firm-wide controls' })}
-                </span>
-              </Frame>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <section className="sala sala--marble">
-        <div className="wrap">
-          <SectionHead title={t('hb-gov-rules-title', { defaultValue: 'Three rules that hold the house up.' })} />
-          <ol className="cartouches cartouches--three" data-rise-group="">
-            {rules.map((r, i) => (
-              <li key={i} className="cartouche">
-                <span className="cartouche-num" aria-hidden="true">
-                  {roman(i + 1)}
-                </span>
-                <h3 className="t-heading">{r.title}</h3>
-                <p>{r.body}</p>
+      {/* Effect 2: a toggle hangs the four rooms one behind another and the scroll flies the camera through them. */}
+      <Flythrough
+        className="cap-fly"
+        toggleClassName="cap-fly-toggle"
+        enterLabel={t('fx-fly-on', { defaultValue: 'Fly through the house' })}
+        exitLabel={t('fx-fly-off', { defaultValue: 'Back to the page' })}
+        navLabel={t('fx-fly-nav', { defaultValue: 'Rooms' })}
+      >
+        <FlythroughSection
+          label={t('hb-gov-order-eyebrow', { defaultValue: 'The order of the house' })}
+          className="sala sala--porphyry"
+        >
+          <div className="wrap">
+            <SectionHead
+              eyebrow={t('hb-gov-order-eyebrow', { defaultValue: 'The order of the house' })}
+              title={t('hb-gov-order-title', {
+                defaultValue: 'Two lines of report, one of them straight to the Board.',
+              })}
+            />
+            <ol
+              className="order"
+              aria-label={t('hb-gov-order-label', { defaultValue: 'Reporting lines' })}
+              data-rise-group=""
+            >
+              <li className="order-tier order-tier--board">
+                <Frame className="order-node">
+                  <span className="order-name">{t('hb-gov-board', { defaultValue: 'The Board' })}</span>
+                  <span className="order-note">
+                    {t('hb-gov-board-note', { defaultValue: 'and its Audit & Risk Committee' })}
+                  </span>
+                </Frame>
               </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="sala sala--porphyry">
-        <div className="wrap">
-          <SectionHead
-            eyebrow={t('hb-gov-exco-eyebrow', { defaultValue: 'Executive Committee' })}
-            title={t('hb-gov-exco-title', { defaultValue: 'Ten officers.' })}
-          />
-          <div className="book-scroll">
-            <table className="book book--dark" data-ink="">
-              <thead>
-                <tr>
-                  <th scope="col">{t('hb-gov-col-name', { defaultValue: 'Name' })}</th>
-                  <th scope="col">{t('hb-gov-col-title', { defaultValue: 'Title' })}</th>
-                  <th scope="col">{t('hb-gov-col-remit', { defaultValue: 'Remit' })}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {officers.map((o) => (
-                  <tr key={o.name}>
-                    <th scope="row">{o.name}</th>
-                    <td>{o.title}</td>
-                    <td>{o.remit}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              <li className="order-tier">
+                <Frame className="order-node">
+                  <span className="order-name">{t('person-okpara', { defaultValue: 'Adaeze Okpara' })}</span>
+                  <span className="order-note">
+                    {t('title-ceo', { defaultValue: 'Chair & Chief Executive Officer' })}
+                  </span>
+                </Frame>
+                <Frame className="order-node order-node--control">
+                  <span className="order-name">
+                    {t('hb-gov-control', { defaultValue: 'Risk, Legal and Compliance' })}
+                  </span>
+                  <span className="order-note">
+                    {t('hb-gov-control-note', {
+                      defaultValue: 'Report to the Chief Executive, and directly to the Audit & Risk Committee',
+                    })}
+                  </span>
+                </Frame>
+              </li>
+              <li className="order-tier order-tier--wide">
+                <Frame className="order-node">
+                  <span className="order-name">{t('hb-gov-exco', { defaultValue: 'The Executive Committee' })}</span>
+                  <span className="order-note">
+                    {t('hb-gov-exco-note', {
+                      defaultValue: 'Ten officers, each owning a function across all six businesses',
+                    })}
+                  </span>
+                </Frame>
+                <Frame className="order-node">
+                  <span className="order-name">{t('hb-gov-heads', { defaultValue: 'Six business heads' })}</span>
+                  <span className="order-note">
+                    {t('hb-gov-heads-note', { defaultValue: 'Full ownership of results, inside firm-wide controls' })}
+                  </span>
+                </Frame>
+              </li>
+            </ol>
           </div>
-        </div>
-      </section>
+        </FlythroughSection>
 
-      <section className="sala sala--marble">
-        <div className="wrap">
-          <SectionHead
-            eyebrow={t('hb-gov-heads-eyebrow', { defaultValue: 'The businesses' })}
-            title={t('hb-gov-heads-title', { defaultValue: 'Six heads, each answering for one business.' })}
-            lede={t('hb-gov-heads-lede', {
-              defaultValue:
-                'The venture, consulting and private equity leaders are Managing Partners rather than Heads: those three businesses are partnerships, and the title says so.',
-            })}
-          />
-          <div className="book-scroll">
-            <table className="book" data-ink="">
-              <thead>
-                <tr>
-                  <th scope="col">{t('hb-gov-col-name', { defaultValue: 'Name' })}</th>
-                  <th scope="col">{t('hb-gov-col-title', { defaultValue: 'Title' })}</th>
-                  <th scope="col">{t('hb-gov-col-business', { defaultValue: 'Business' })}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {heads.map((b) => (
-                  <tr key={b.id}>
-                    <th scope="row">{b.leader.name}</th>
-                    <td>{b.leader.title}</td>
-                    <td>
-                      <CapLink to={`/rmh-capital/businesses/${b.id}`}>
-                        {b.alias ? `${b.name} (${b.alias})` : b.name}
-                      </CapLink>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <FlythroughSection
+          label={t('hb-gov-rules-title', { defaultValue: 'Three rules that hold the house up.' })}
+          className="sala sala--marble"
+        >
+          <div className="wrap">
+            <SectionHead title={t('hb-gov-rules-title', { defaultValue: 'Three rules that hold the house up.' })} />
+            <ol className="cartouches cartouches--three" data-rise-group="">
+              {rules.map((r, i) => (
+                <li key={i} className="cartouche">
+                  <span className="cartouche-num" aria-hidden="true">
+                    {roman(i + 1)}
+                  </span>
+                  <h3 className="t-heading">{r.title}</h3>
+                  <p>{r.body}</p>
+                </li>
+              ))}
+            </ol>
           </div>
-          <p className="notice">
-            {t('hb-gov-fiction', {
-              defaultValue:
-                'These people are fiction, as RMH Capital is. No name is drawn from a living executive. Regional leadership is deliberately unfilled: the seat waits for a decision, not an improvisation.',
-            })}
-          </p>
-        </div>
-      </section>
+        </FlythroughSection>
+
+        <FlythroughSection
+          label={t('hb-gov-exco-eyebrow', { defaultValue: 'Executive Committee' })}
+          className="sala sala--porphyry"
+        >
+          <div className="wrap">
+            <SectionHead
+              eyebrow={t('hb-gov-exco-eyebrow', { defaultValue: 'Executive Committee' })}
+              title={t('hb-gov-exco-title', { defaultValue: 'Ten officers.' })}
+            />
+            <div className="book-scroll">
+              <table className="book book--dark" data-ink="">
+                <thead>
+                  <tr>
+                    <th scope="col">{t('hb-gov-col-name', { defaultValue: 'Name' })}</th>
+                    <th scope="col">{t('hb-gov-col-title', { defaultValue: 'Title' })}</th>
+                    <th scope="col">{t('hb-gov-col-remit', { defaultValue: 'Remit' })}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {officers.map((o) => (
+                    <tr key={o.name}>
+                      <th scope="row">{o.name}</th>
+                      <td>{o.title}</td>
+                      <td>{o.remit}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </FlythroughSection>
+
+        <FlythroughSection
+          label={t('hb-gov-heads-eyebrow', { defaultValue: 'The businesses' })}
+          className="sala sala--marble"
+        >
+          <div className="wrap">
+            <SectionHead
+              eyebrow={t('hb-gov-heads-eyebrow', { defaultValue: 'The businesses' })}
+              title={t('hb-gov-heads-title', { defaultValue: 'Six heads, each answering for one business.' })}
+              lede={t('hb-gov-heads-lede', {
+                defaultValue:
+                  'The venture, consulting and private equity leaders are Managing Partners rather than Heads: those three businesses are partnerships, and the title says so.',
+              })}
+            />
+            <div className="book-scroll">
+              <table className="book" data-ink="">
+                <thead>
+                  <tr>
+                    <th scope="col">{t('hb-gov-col-name', { defaultValue: 'Name' })}</th>
+                    <th scope="col">{t('hb-gov-col-title', { defaultValue: 'Title' })}</th>
+                    <th scope="col">{t('hb-gov-col-business', { defaultValue: 'Business' })}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {heads.map((b) => (
+                    <tr key={b.id}>
+                      <th scope="row">{b.leader.name}</th>
+                      <td>{b.leader.title}</td>
+                      <td>
+                        <CapLink to={`/rmh-capital/businesses/${b.id}`}>
+                          {b.alias ? `${b.name} (${b.alias})` : b.name}
+                        </CapLink>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="notice">
+              {t('hb-gov-fiction', {
+                defaultValue:
+                  'These people are fiction, as RMH Capital is. No name is drawn from a living executive. Regional leadership is deliberately unfilled: the seat waits for a decision, not an improvisation.',
+              })}
+            </p>
+          </div>
+        </FlythroughSection>
+      </Flythrough>
 
       <section className="sala sala--close">
         <div className="wrap close">

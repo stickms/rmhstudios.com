@@ -14,6 +14,7 @@
 import { useTranslation } from 'react-i18next';
 import { AcanthusRule, Coffers, Emblem, Frame, Medallion, roman } from './ornament';
 import type { EmblemKind } from './ornament';
+import { Genie, LiquidReveal, Tunnel } from '@/components/venture-fx';
 import { Page } from './motion/Page';
 import { Arcade } from './motion/Arcade';
 import { useGsapScope } from './motion/useGsapScope';
@@ -179,6 +180,23 @@ export default function HomePage() {
             </Cta>
           </div>
         </div>
+        {/* Effect 1: a decaying trail of liquid under the pointer wipes the marble away to the ledger beneath it. */}
+        <div className="wrap">
+          <LiquidReveal
+            className="cap-liquid"
+            base="/rmh-capital/marble.svg"
+            reveal="/rmh-capital/ledger.svg"
+            alt={t('fx-liquid-alt', {
+              defaultValue: 'A slab of veined marble. Drawn across, it gives way to a gold-ruled double-entry ledger.',
+            })}
+            tint="#d9b25a"
+            drift
+          >
+            <p className="cap-liquid-cap">
+              {t('fx-liquid-cap', { defaultValue: 'Draw a hand across the marble. The ledger is underneath.' })}
+            </p>
+          </LiquidReveal>
+        </div>
       </section>
 
       <section className="sala sala--porphyry arc-sala">
@@ -243,11 +261,14 @@ export default function HomePage() {
               defaultValue: 'Four announcements this autumn. One of them is a matter of karma.',
             })}
           />
-          <div className="tombs" data-rise-group="">
-            {deals.map((d) => (
-              <Tombstone key={d.id} deal={d} />
-            ))}
-          </div>
+          {/* Effect 5: the four tombstones are poured in from a point below the fold, like a genie. */}
+          <Genie className="cap-genie">
+            <div className="tombs">
+              {deals.map((d) => (
+                <Tombstone key={d.id} deal={d} />
+              ))}
+            </div>
+          </Genie>
           <div className="after">
             <Cta to="/rmh-capital/deals" variant="line">
               {t('home-deals-all', { defaultValue: 'All transactions' })}
@@ -309,26 +330,29 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="sala sala--close">
-        <div className="wrap close">
-          <AcanthusRule />
-          <h2 className="t-section">
-            {t('careers-heading', { defaultValue: 'Build a career across the whole company arc.' })}
-          </h2>
-          <p className="t-lede">
-            {t('careers-desc', {
-              defaultValue:
-                'From analyst programs to engineering and senior advisory roles, RMH Capital is a place to do the most interesting work in finance — and to grow with a platform built for the long term.',
-            })}
-          </p>
-          <div className="actions">
-            <Cta to="/rmh-capital/careers">{t('careers-cta', { defaultValue: 'Explore careers' })}</Cta>
-            <Cta to="/rmh-capital/contact" variant="line">
-              {t('contact-us', { defaultValue: 'Contact us' })}
-            </Cta>
+      {/* Effect 7: the foot of the hall pulls you down a tunnel of gilt streaks that resolves into the close. */}
+      <Tunnel colors={['#4a1a26', '#d9b25a', '#f6e3a1']} background="#1a0a10" className="cap-tunnel">
+        <section className="sala sala--close">
+          <div className="wrap close">
+            <AcanthusRule />
+            <h2 className="t-section">
+              {t('careers-heading', { defaultValue: 'Build a career across the whole company arc.' })}
+            </h2>
+            <p className="t-lede">
+              {t('careers-desc', {
+                defaultValue:
+                  'From analyst programs to engineering and senior advisory roles, RMH Capital is a place to do the most interesting work in finance — and to grow with a platform built for the long term.',
+              })}
+            </p>
+            <div className="actions">
+              <Cta to="/rmh-capital/careers">{t('careers-cta', { defaultValue: 'Explore careers' })}</Cta>
+              <Cta to="/rmh-capital/contact" variant="line">
+                {t('contact-us', { defaultValue: 'Contact us' })}
+              </Cta>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </Tunnel>
     </Page>
   );
 }

@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import RmhCapitalLayout from '@/components/rmh-capital/Layout';
 import { CapitalErrorPage, CapitalNotFoundPage } from '@/components/rmh-capital/StatusPage';
 import rmhCapitalCss from '@/components/rmh-capital/rmh-capital.css?url';
+import ventureFxCss from '@/components/venture-fx/venture-fx.css?url';
 // Bodoni Moda (variable, optical-size axis) sets the whole microsite and Pinyon
 // Script its flourishes; both are self-hosted (app/fonts/rmh-capital.css) with
 // `font-display: optional`, and Bodoni's Latin file is preloaded. See lib/fonts/self-hosted.ts.
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/rmh-capital')({
     links: [
       { rel: 'stylesheet', href: fontsCss },
       preloadFont(bodoniLatin),
+      { rel: 'stylesheet', href: ventureFxCss },
       { rel: 'stylesheet', href: rmhCapitalCss },
     ],
   }),

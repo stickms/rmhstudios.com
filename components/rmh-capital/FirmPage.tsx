@@ -6,6 +6,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { Frame, Medallion, Rosette, roman } from './ornament';
+import { AgenticBuild, ClipReveal } from '@/components/venture-fx';
 import { Page } from './motion/Page';
 import { useGsapScope } from './motion/useGsapScope';
 import { PIN_QUERY } from './motion/prefers';
@@ -206,13 +207,16 @@ export default function FirmPage() {
 
       <section className="sala sala--porphyry">
         <div className="wrap">
-          <Quote
-            text={`${t('durable-advantage', { defaultValue: 'Durable advantage' })} ${t('pullquote-body', {
-              defaultValue:
-                'belongs to the firm that serves a client across the full arc of their journey — not the firm that sells one product and walks away.',
-            })}`}
-            by={t('firm-pullquote-attrib', { defaultValue: 'The RMH Capital platform thesis' })}
-          />
+          {/* Effect 8: the pull-quote opens through a clip-path wipe from the inline start, never a fade. */}
+          <ClipReveal shape="wipe" zoom={1} className="cap-clip">
+            <Quote
+              text={`${t('durable-advantage', { defaultValue: 'Durable advantage' })} ${t('pullquote-body', {
+                defaultValue:
+                  'belongs to the firm that serves a client across the full arc of their journey — not the firm that sells one product and walks away.',
+              })}`}
+              by={t('firm-pullquote-attrib', { defaultValue: 'The RMH Capital platform thesis' })}
+            />
+          </ClipReveal>
         </div>
       </section>
 
@@ -220,19 +224,31 @@ export default function FirmPage() {
 
       <section className="sala sala--marble">
         <div className="wrap">
-          <SectionHead title={t('values-heading', { defaultValue: 'The principles behind every decision.' })} />
-          <ol className="cartouches" data-rise-group="">
-            {values.map((v, i) => (
-              <li key={i} className="cartouche">
-                <Rosette className="cartouche-rosette" />
-                <span className="cartouche-num" aria-hidden="true">
-                  {roman(i + 1)}
-                </span>
-                <h3 className="t-heading">{v.title}</h3>
-                <p>{v.body}</p>
-              </li>
-            ))}
-          </ol>
+          {/* Effect 10: a swarm of labelled cursors flies in and assembles the principles, piece by piece. */}
+          <AgenticBuild
+            className="cap-build"
+            agents={[
+              { name: t('fx-agent-clerk', { defaultValue: 'Clerk' }), color: '#8a1c33' },
+              { name: t('fx-agent-engraver', { defaultValue: 'Engraver' }), color: '#1f3a6b' },
+              { name: t('fx-agent-auditor', { defaultValue: 'Auditor' }), color: '#7a561a' },
+            ]}
+          >
+            <div data-fx-build="">
+              <SectionHead title={t('values-heading', { defaultValue: 'The principles behind every decision.' })} />
+            </div>
+            <ol className="cartouches">
+              {values.map((v, i) => (
+                <li key={i} className="cartouche" data-fx-build="">
+                  <Rosette className="cartouche-rosette" />
+                  <span className="cartouche-num" aria-hidden="true">
+                    {roman(i + 1)}
+                  </span>
+                  <h3 className="t-heading">{v.title}</h3>
+                  <p>{v.body}</p>
+                </li>
+              ))}
+            </ol>
+          </AgenticBuild>
         </div>
       </section>
 
