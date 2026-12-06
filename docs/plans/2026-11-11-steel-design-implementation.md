@@ -777,6 +777,12 @@ Where it conflicts with a rule above, this section wins on the site tier:
       The number is decoration, with empty alternative text.
     - A panel's 5px square fills while the pointer is on it or focus is in it, as the index's dot fills for the current
       page.
+  - The margin never overlaps itself (owner, 2026-12-06: "right sidebar also has a lot of overlap"). The notes and the
+    dock (actions, then the foot) each keep their own room in the window-tall column. Notes taller than their room
+    scroll inside themselves. Both are sheets of the ground, so the sky runs only in the gutters and between them.
+  - Explore has one index beside it (owner, 2026-12-06: "remove the right 'rail'" and "a more fitting left sidebar").
+    The sections' rail moves under "Explore" in the sidebar, numbered as the hero's index is, with the sidebar's dots.
+    The sidebar keeps the globe's room free while it is there.
 - **Bar (supersedes L1's "no top bar" and the phone shell's "no fixed header").** One bar runs across the top
   (`EditionsBar`): the name, Explore and Search, and one pill in the ink (Sign in, or Create). It is 50px tall (60px below
   1024px) and fixed; on iOS it is `position: absolute` and scrolls away, so Safari's status-bar strip is never tinted

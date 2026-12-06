@@ -28,6 +28,11 @@ vi.mock('@/components/feed/RMHarkCard', () => ({
 }));
 vi.mock('@/components/Providers', () => ({ useSession: () => ({ data: null, isPending: false }) }));
 vi.mock('@/components/ui/UserAvatar', () => ({ UserAvatar: () => null }));
+// The rail is portalled under "Explore" in the site's sidebar; here the portal is drawn in place, marked, so the test
+// can see what goes there.
+vi.mock('@/components/shell/sidebar-slot', () => ({
+  SidebarLocal: ({ children }: { children: unknown }) => <div data-sidebar-local="">{children as never}</div>,
+}));
 vi.mock('@/components/discovery/WhyTrending', () => ({ WhyTrending: () => null }));
 vi.mock('../explore-index.css', () => ({}));
 vi.mock('../explore-sections.css', () => ({}));
@@ -83,7 +88,8 @@ describe('ExploreSections', () => {
   });
 
   it('links the rail to the sections and every card to its thing, with no script', () => {
-    const at = html.indexOf('<div class="xs-rail" aria-hidden="true">');
+    // The rail goes to the sidebar, not into Explore's column.
+    const at = html.indexOf('<div data-sidebar-local=""><div class="xs-rail" aria-hidden="true">');
     expect(at).toBeGreaterThan(-1);
     const rail = html.slice(at, html.indexOf('</ol>', at));
     // The pointer's copy of the index: out of the tab order (the hero's index is the keyboard's).

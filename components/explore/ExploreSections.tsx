@@ -13,9 +13,9 @@
  * `./web`) flies its camera from hub to hub as each section arrives; once it has drawn, the stills hide and the windows
  * turn clear so the canvas shows through them.
  *
- * From 1024px the hero's numbered index is repeated beside the sections as their rail (`HubIndex`, sticky), its rows
- * links to the sections for the pointer (the hero's index is the keyboard's and the screen reader's copy);
- * `trackSections` (`./rail`) marks the current one. Each section is a landmark named by its real
+ * From 1024px the hero's numbered index is repeated under "Explore" in the site's sidebar (`HubIndex`, portalled by
+ * `SidebarLocal`), its rows links to the sections for the pointer (the hero's index is the keyboard's and the screen
+ * reader's copy); `trackSections` (`./rail`) marks the current one. Each section is a landmark named by its real
  * `h2`; the giant title is decoration (`aria-hidden`), as the hero's vertical title is.
  */
 import type { ReactNode } from 'react';
@@ -31,6 +31,7 @@ import type {
   DiscoveryUserBuild,
 } from '@/components/feed/ExploreRecommendations';
 import { HubIndex, Lines, NodeLink, sectionId, useHubLabels } from './ExploreIndex';
+import { SidebarLocal } from '@/components/shell/sidebar-slot';
 import { trackSections } from './rail';
 import { webCanvas } from './web/ref';
 import './explore-sections.css';
@@ -202,11 +203,14 @@ export function ExploreSections({
   const data = { catalog, discovery, officialBuilds, userBuilds, blogPosts };
   return (
     <div className="xs" ref={trackSections}>
-      {/* The index again, for the pointer: the hero's index and the sections' headings are the keyboard's and the screen
-          reader's way through, so this copy is out of both. */}
-      <div className="xs-rail" aria-hidden="true">
-        <HubIndex model={model} labels={labels} echo />
-      </div>
+      {/* The index again, for the pointer, under "Explore" in the site's own sidebar (owner, 2026-12-06: one index
+          beside the page, not a second rail beside the sidebar). The hero's index and the sections' headings are the
+          keyboard's and the screen reader's way through, so this copy is out of both. */}
+      <SidebarLocal>
+        <div className="xs-rail" aria-hidden="true">
+          <HubIndex model={model} labels={labels} echo />
+        </div>
+      </SidebarLocal>
       <div className="xs-body">
         {/* The web, sticky behind the sections, flown hub to hub by the page's scroll on a wide window (./web). Never
             shown without script, on a phone, on iOS or with motion off: the windows' stills are the web there. */}

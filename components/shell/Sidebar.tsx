@@ -9,6 +9,7 @@ import { SIDEBAR_SECTIONS, currentSection, isViewerPath, viewerPathFor } from '.
 import { usePathname } from './shell-router-state';
 import { useSectionLabels } from './use-section-labels';
 import { useInboxCount } from './use-inbox-count';
+import { useSidebarSlotRef } from './sidebar-slot';
 import { isNavGroup, isNavLeafActive, sidebarPlaces } from '@/lib/sidebar-nav';
 import { useLayoutStore } from '@/stores/layoutStore';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
@@ -55,6 +56,8 @@ export function Sidebar() {
   const current = currentSection(pathname);
   const labels = useSectionLabels();
   const inbox = useInboxCount(Boolean(session));
+  // Under the current section's word: a page's own index (Explore's sections), portalled in (./sidebar-slot).
+  const setLocalSlot = useSidebarSlotRef();
 
   // The places the five words do not name (owner, 2026-11-12: "add more links to the left sidebar on desktop"): every
   // other destination the globe carries, as a second, quieter list of words.
@@ -116,7 +119,14 @@ export function Sidebar() {
     window.addEventListener('resize', fit, {
       passive: true,
     });
-    return () => window.removeEventListener('resize', fit);
+    // A page's own index arriving under its section's word (./sidebar-slot) takes room from the second list.
+    const sections = inner.querySelector('.site-sidebar__sections');
+    const ro = typeof ResizeObserver === 'undefined' || !sections ? null : new ResizeObserver(fit);
+    if (ro && sections) ro.observe(sections);
+    return () => {
+      window.removeEventListener('resize', fit);
+      ro?.disconnect();
+    };
   }, [more]);
 
   const menuAnchor = useRef<HTMLButtonElement | null>(null);
@@ -182,6 +192,7 @@ export function Sidebar() {
                       </span>
                     )}
                   </Link>
+                  {active && <div ref={setLocalSlot} className="site-sidebar__local" />}
                 </li>
               );
             })}
