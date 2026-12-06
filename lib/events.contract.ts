@@ -19,6 +19,10 @@ export interface CreateEventBody {
   venueRef?: string | undefined;
   capacity?: number | undefined;
   recurrence?: z.input<typeof eventRecurrenceSchema> | undefined;
+  /** s17-10 — `PRIVATE` shows the event only to its host, co-hosts, invitees and people with an RSVP. */
+  visibility?: 'PUBLIC' | 'PRIVATE' | undefined;
+  /** s17-10 — make it a weekly game night (the repeat rule must be weekly). */
+  gameNight?: { games: string[]; minutesPerGame: number } | undefined;
 }
 
 /** Wire shape of the update body: only what changes is sent; `null` clears the end, venue reference or capacity. */
@@ -31,6 +35,21 @@ export interface UpdateEventBody {
   venueRef?: string | null | undefined;
   capacity?: number | null | undefined;
 }
+
+/**
+ * Upcoming events by scope: `upcoming` (public), `community` (with `communityId`) or `mine` (RSVP'd to, invited to, and
+ * the game nights the viewer hosts; signed in).
+ */
+export const listEventsApi = endpoint<{
+  query: {
+    scope?: 'upcoming' | 'community' | 'mine' | undefined;
+    communityId?: string | undefined;
+  };
+  res: { events: EventDTO[] };
+}>()({
+  method: 'GET',
+  path: '/api/events',
+});
 
 /** Host an event (community events need a mod/owner role). 201 with the new event. */
 export const createEventApi = endpoint<{

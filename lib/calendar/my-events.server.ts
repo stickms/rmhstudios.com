@@ -8,17 +8,20 @@
  *     office hours they booked, the events their polls locked in, the platform
  *     slots and game nights they added;
  *   - office hours booked WITH them (the guest holds the Rsvp);
- *   - the event of a locked-in poll they answered.
+ *   - the event of a locked-in poll they answered;
+ *   - a member event or game night they were invited to and have not answered (s17-10; marked "Invited").
  *
  * `feed-entries.ts` (`attendanceBetween`, `feedEntries`) turns each into dates.
  */
 import { prisma } from '@/lib/prisma.server';
-import { OFFICE_HOURS_KIND, WHOLE_EVENT } from './event-model';
+import { EVENT_KIND, GAME_NIGHT_KIND, OFFICE_HOURS_KIND, WHOLE_EVENT } from './event-model';
 import type { FeedAnswer, FeedInput } from './feed-entries';
 import { loadPeople } from './people.server';
 import { OVERRIDE_MARGIN_MS } from '@/lib/events/occurrences';
 import { overridesForEvents } from '@/lib/events/occurrences.server';
 import { latestUpdatesFor } from '@/lib/events/updates.server';
+import { invitedEventIds } from '@/lib/events/invites.server';
+import { canViewEvent } from '@/lib/events.server';
 
 const DAY_MS = 86_400_000;
 
@@ -122,6 +125,26 @@ export async function myEventInputs(userId: string, from: Date, to: Date): Promi
     });
     for (const e of pollEvents) {
       if (!inputs.has(e.id)) inputs.set(e.id, { event: e, answers: [], implicit: 'poll' });
+    }
+  }
+
+  // s17-10 — events the member was invited to. An RSVP is the answer, so those are in already; an invite to an event
+  // they can no longer see (a private community they left) is not shown.
+  const invitedIds = (await invitedEventIds(userId)).filter((id) => !inputs.has(id));
+  if (invitedIds.length) {
+    const invitedEvents = await prisma.event.findMany({
+      where: {
+        id: { in: invitedIds },
+        ...inWindow,
+        owner: { in: ['COMMUNITY', 'USER'] },
+        kind: { in: [EVENT_KIND, GAME_NIGHT_KIND] },
+      },
+      take: 100,
+      select: { ...feedEventSelect, visibility: true, communityId: true },
+    });
+    for (const e of invitedEvents) {
+      if (inputs.has(e.id) || !(await canViewEvent(e, userId))) continue;
+      inputs.set(e.id, { event: e, answers: [], implicit: 'invited' });
     }
   }
 

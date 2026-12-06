@@ -68,6 +68,12 @@ export function EventsColumn({ embedded = false }: { embedded?: boolean }) {
   // Steel M9: each tab's events replace the spinner with a fade.
   const arrival = useArrival(!loading);
 
+  // `#events-mine` (an invite's notice and calendar row, s17-10) opens the member's own events. Read after mount, so
+  // the server's first paint and the client's agree.
+  useEffect(() => {
+    if (window.location.hash === '#events-mine') setTab('mine');
+  }, []);
+
   // No route loader seeds this column anymore, so we fetch on mount and again
   // whenever the sub-tab changes.
   useEffect(() => {
