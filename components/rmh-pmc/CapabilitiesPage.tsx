@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next';
 import { ClosingBand, Cta, PmcLink, PageHero } from './shared';
 import { useUmbrellas } from './capabilities';
 import { Rise } from './motion/Rise';
+import { HoverPreview } from './motion/HoverPreview';
+import { MEDIA } from './media';
 
 export function CapabilitiesPage() {
   const { t } = useTranslation('c-rmh-pmc');
@@ -36,7 +38,9 @@ export function CapabilitiesPage() {
           <ul className="roster-list">
             {u.capabilities.map((c) => (
               <li key={c.id}>
-                <PmcLink to={`/rmh-pmc/capabilities/${u.id}`} hash={c.id} className="roster-row">
+                <PmcLink to={`/rmh-pmc/capabilities/${u.id}`} hash={c.id} className="roster-row"
+                  data-preview={MEDIA[c.media].poster}
+                >
                   <span className="t-heading roster-name">{c.name}</span>
                   <span className="t-body roster-line">{c.line}</span>
                 </PmcLink>
@@ -48,6 +52,7 @@ export function CapabilitiesPage() {
       <ClosingBand line={t('capabilities-close', { defaultValue: 'Name the problem. We bring the rest.' })}>
         <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
       </ClosingBand>
+      <HoverPreview />
     </>
   );
 }

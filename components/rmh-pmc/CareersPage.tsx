@@ -6,6 +6,7 @@
 import { useTranslation } from 'react-i18next';
 import { ClosingBand, Cta, PageHero, SectionRule } from './shared';
 import { Rise } from './motion/Rise';
+import { Lines } from './motion/Lines';
 import { Still } from './motion/Still';
 
 export function CareersPage() {
@@ -48,10 +49,12 @@ export function CareersPage() {
       />
 
       <section className="wrap sec careers-stages">
-        <Rise>
-          <h2 className="t-section">{t('careers-stages-heading', { defaultValue: 'Four stages. No shortcuts.' })}</h2>
+        <div>
+          <Lines as="h2" className="t-section" text={t('careers-stages-heading', { defaultValue: 'Four stages. No shortcuts.' })} />
+          <Rise>
           <p className="t-lede">{t('careers-stages-lede', { defaultValue: 'A career somewhere else is the price of admission, not the qualification. If you have already proven it, you prove it once more, on our terms.' })}</p>
-        </Rise>
+          </Rise>
+        </div>
         <ol className="careers-list">
           {stages.map((s, i) => (
             <li key={s.title} className="careers-stage">
@@ -68,10 +71,12 @@ export function CareersPage() {
       </section>
 
       <section className="wrap sec careers-roles">
-        <Rise>
-          <h2 className="t-section">{t('careers-roles-heading', { defaultValue: 'A team is more than its shooters.' })}</h2>
+        <div>
+          <Lines as="h2" className="t-section" text={t('careers-roles-heading', { defaultValue: 'A team is more than its shooters.' })} />
+          <Rise>
           <p className="t-lede">{t('careers-roles-lede', { defaultValue: 'We man a whole command. These are the roles we recruit for, and the kind of person who fits each one.' })}</p>
-        </Rise>
+          </Rise>
+        </div>
         <ul className="careers-list">
           {roles.map((r) => (
             <li key={r.title} className="careers-role">

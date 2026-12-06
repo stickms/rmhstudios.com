@@ -7,15 +7,23 @@
  *
  * Everything here renders complete in server HTML; scripts only add behaviour.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import type { AnchorHTMLAttributes, ReactNode } from 'react';
+import type { AnchorHTMLAttributes, ReactNode, Ref } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { RedactReveal } from './motion/RedactReveal';
+import { Lines } from './motion/Lines';
+import { useMagnetic } from './motion/useMagnetic';
 import { BackgroundVideo } from './motion/BackgroundVideo';
 import { Aperture } from './motion/Aperture';
 import { Tunnel } from './motion/Tunnel';
+import { Wordmark } from './motion/Wordmark';
+import { gsap } from './motion/gsap';
+import { prefersReducedMotion } from './motion/prefers';
+import { cubicBezier, menuHidden, nextPhase, settlePhase } from './motion/menu-math';
+import type { MenuPhase } from './motion/menu-math';
+import { MEDIA } from './media';
 import type { PmcMediaId } from './media';
 import { UMBRELLA_IDS, umbrellaName } from './capabilities';
 
@@ -38,6 +46,7 @@ type PmcLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   search?: Record<string, string>;
   /** Fragment (no `#`), for a unit's card on an umbrella page. */
   hash?: string;
+  ref?: Ref<HTMLAnchorElement>;
 };
 
 /** A `Link` for any `PmcTo`; dynamic paths become the matching `$param` route. */
@@ -88,9 +97,10 @@ export function Cta({
   hash?: string;
   onClick?: () => void;
 }) {
+  const magnet = useMagnetic<HTMLAnchorElement>();
   return (
-    <PmcLink to={to} search={search} hash={hash} className={`cta cta-${variant}`} onClick={onClick}>
-      {children}
+    <PmcLink ref={magnet} to={to} search={search} hash={hash} className={`cta cta-${variant}`} onClick={onClick}>
+      <span className="cta-label">{children}</span>
     </PmcLink>
   );
 }
@@ -156,7 +166,7 @@ export function PageHero({
         <BackgroundVideo media={media} priority dim={0.55} />
       </Aperture>
       <div className="phero-inner wrap">
-        {redact ? <RedactReveal as="h1" className="t-display" text={title} /> : <h1 className="t-display">{title}</h1>}
+        {redact ? <RedactReveal as="h1" className="t-display" text={title} /> : <Lines as="h1" className="t-display" text={title} />}
         {line ? <p className="t-lede">{line}</p> : null}
       </div>
     </section>
@@ -192,6 +202,21 @@ export function PageWipe() {
 
 /* ── nav and menu ────────────────────────────────────────────────────────── */
 
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+const MENU_CLIP_CLOSED = 'inset(0% 0% 100% 0%)';
+const MENU_CLIP_OPEN = 'inset(0% 0% 0% 0%)';
+const menuWipe = cubicBezier(0.77, 0, 0.18, 1);
+/** The page's own hero poster for each menu link; the Contact and Back links have none. */
+const MENU_PICS: Record<PmcStaticTo, PmcMediaId | undefined> = {
+  '/rmh-pmc': undefined,
+  '/rmh-pmc/capabilities': 'pg-capabilities',
+  '/rmh-pmc/operations': 'pg-operations',
+  '/rmh-pmc/careers': 'pg-careers',
+  '/rmh-pmc/command': 'pg-command',
+  '/rmh-pmc/contact': undefined,
+};
+const MENU_PICS_QUERY = '(min-width: 900px) and (pointer: fine)';
+
 export function MenuOverlay({
   open,
   onClose,
@@ -206,6 +231,75 @@ export function MenuOverlay({
   const items = useNavItems();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const menu = useRef<HTMLDivElement>(null);
+  const [phase, setPhase] = useState<MenuPhase>(open ? 'open' : 'closed');
+  const prevPhase = useRef<MenuPhase>(phase);
+  const timeline = useRef<gsap.core.Timeline | null>(null);
+  const ctx = useRef<gsap.Context | null>(null);
+  const [everOpened, setEverOpened] = useState(open);
+  const [wide, setWide] = useState(false);
+  const [active, setActive] = useState(0);
+
+  // The open prop drives the phase; reduced motion jumps straight to the end state.
+  useIsoLayoutEffect(() => {
+    setPhase((p) => nextPhase(p, open, prefersReducedMotion()));
+    if (open) setEverOpened(true);
+  }, [open]);
+
+  // Pictures exist only on a wide, fine-pointer screen and only once the menu has opened.
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia(MENU_PICS_QUERY);
+    const sync = () => setWide(mql.matches);
+    sync();
+    mql.addEventListener('change', sync);
+    return () => mql.removeEventListener('change', sync);
+  }, []);
+
+  // The choreography. Each phase kills the last timeline and continues from the values in flight, so a fast
+  // double toggle reverses smoothly; `open` and `closed` clear every inline style the tweens left behind.
+  useIsoLayoutEffect(() => {
+    const root = menu.current;
+    if (!root) return;
+    if (!ctx.current) ctx.current = gsap.context(() => {}, root);
+    timeline.current?.kill();
+    timeline.current = null;
+    prevPhase.current = phase;
+    const texts = Array.from(root.querySelectorAll<HTMLElement>('.menu-text'));
+    const extras = Array.from(root.querySelectorAll<HTMLElement>('.menu-contact, .menu-back'));
+    if (phase === 'open' || phase === 'closed') {
+      gsap.set([root, ...texts, ...extras], { clearProps: 'clipPath,transform,opacity' });
+      return;
+    }
+    ctx.current.add(() => {
+      const fresh = !root.style.clipPath;
+      const tl = gsap.timeline({ onComplete: () => setPhase((p) => settlePhase(p)) });
+      timeline.current = tl;
+      if (phase === 'opening') {
+        if (fresh) {
+          gsap.set(root, { clipPath: MENU_CLIP_CLOSED });
+          gsap.set(texts, { yPercent: 110, opacity: 1 });
+          gsap.set(extras, { y: 24, opacity: 0 });
+        }
+        tl.to(root, { clipPath: MENU_CLIP_OPEN, duration: 0.65, ease: menuWipe }, 0);
+        tl.to(texts, { yPercent: 0, opacity: 1, duration: 0.8, ease: 'power4.out', stagger: 0.06 }, 0.15);
+        tl.to(extras, { y: 0, opacity: 1, duration: 0.6, ease: 'power3.out', stagger: 0.06 }, 0.15 + 0.06 * texts.length + 0.3);
+      } else {
+        if (fresh) gsap.set(root, { clipPath: MENU_CLIP_OPEN });
+        tl.to(texts, { yPercent: 30, opacity: 0, duration: 0.2, ease: 'power2.in' }, 0);
+        tl.to(extras, { y: 12, opacity: 0, duration: 0.2, ease: 'power2.in' }, 0);
+        tl.to(root, { clipPath: MENU_CLIP_CLOSED, duration: 0.45, ease: menuWipe }, 0);
+      }
+    });
+  }, [phase]);
+
+  useEffect(
+    () => () => {
+      timeline.current?.kill();
+      ctx.current?.revert();
+      ctx.current = null;
+    },
+    [],
+  );
 
   // Focus moves into the menu, the page behind it is inert (so Tab cannot land
   // on content the overlay covers), and focus goes back to the toggle on close.
@@ -235,12 +329,30 @@ export function MenuOverlay({
     };
   }, [open, onClose]);
 
+  const pics = items.map((item) => MENU_PICS[item.to]);
   return (
-    <div id="pmc-menu" ref={menu} className="menu" data-open={open ? 'true' : 'false'} hidden={!open}>
+    <div id="pmc-menu" ref={menu} className="menu" data-open={open ? 'true' : 'false'} data-phase={phase} hidden={menuHidden(phase, open)} inert={phase === 'closing'}>
+      {everOpened && wide ? (
+        <div className="menu-pics" aria-hidden="true">
+          {pics.map((id, i) =>
+            id ? <img key={id} className="menu-pic" src={MEDIA[id].poster} alt="" data-active={i === active ? 'true' : 'false'} decoding="async" /> : null,
+          )}
+        </div>
+      ) : null}
       <nav className="menu-inner wrap" aria-label={t('nav-menu-label', { defaultValue: 'Menu' })}>
-        {items.map((item) => (
-          <Link key={item.to} to={item.to} className="t-display menu-link" aria-current={isCurrent(pathname, item.to)} onClick={onClose}>
-            {item.label}
+        {items.map((item, i) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            className="t-display menu-link"
+            aria-current={isCurrent(pathname, item.to)}
+            onClick={onClose}
+            onMouseEnter={() => setActive(i)}
+            onFocus={() => setActive(i)}
+          >
+            <span className="menu-mask">
+              <span className="menu-text">{item.label}</span>
+            </span>
           </Link>
         ))}
         <Link to="/rmh-pmc/contact" className="t-heading menu-link menu-contact" onClick={onClose}>
@@ -255,11 +367,13 @@ export function MenuOverlay({
 /** Transparent over the hero, solid `--p-black` after 80px; hides on scroll down, returns on scroll up. */
 export function Nav() {
   const { t } = useTranslation('c-rmh-pmc');
+  const magnet = useMagnetic<HTMLAnchorElement>();
   const items = useNavItems();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [solid, setSolid] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
+  const [swapped, setSwapped] = useState(false);
   const lastY = useRef(0);
   const toggle = useRef<HTMLButtonElement>(null);
   const closeMenu = useCallback(() => setOpen(false), []);
@@ -277,6 +391,10 @@ export function Nav() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    if (open) setSwapped(true);
+  }, [open]);
 
   // A route change closes the menu and brings the bar back.
   useEffect(() => {
@@ -307,8 +425,8 @@ export function Nav() {
             ))}
           </nav>
           <div className="nav-right">
-            <Link className="cta cta-line nav-cta" to="/rmh-pmc/contact">
-              {t('request-briefing', { defaultValue: 'Request a briefing' })}
+            <Link ref={magnet} className="cta cta-line nav-cta" to="/rmh-pmc/contact">
+              <span className="cta-label">{t('request-briefing', { defaultValue: 'Request a briefing' })}</span>
             </Link>
             <button
               ref={toggle}
@@ -318,7 +436,9 @@ export function Nav() {
               aria-controls="pmc-menu"
               onClick={() => setOpen((o) => !o)}
             >
-              {open ? t('close-menu', { defaultValue: 'Close' }) : t('open-menu-v2', { defaultValue: 'Menu' })}
+              <span key={open ? 'close' : 'menu'} className={swapped ? 'nav-toggle-label is-swap' : 'nav-toggle-label'}>
+                {open ? t('close-menu', { defaultValue: 'Close' }) : t('open-menu-v2', { defaultValue: 'Menu' })}
+              </span>
             </button>
           </div>
         </div>
@@ -360,6 +480,7 @@ export function Footer() {
           <span className="t-small">{t('footer-fiction', { defaultValue: 'RMH PMC is a work of fiction.' })}</span>
           <a href="/" className="t-small link-draw footer-back">{t('back-to-rmh-studios', { defaultValue: 'Back to RMH Studios' })}</a>
         </div>
+        <Wordmark />
       </div>
     </footer>
   );
