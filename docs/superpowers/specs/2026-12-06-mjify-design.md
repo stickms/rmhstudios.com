@@ -289,13 +289,17 @@ any input, any time after t=8 s -> RETURN: cells ease back (k = 0.22 per step, a
 
 - FR-I1. Idle means none of: `pointermove` (with a changed screen position; browsers synthesize moves when content
   shifts under a still cursor), `pointerdown`, `pointerup`, `keydown`, `keyup`, `wheel`, `touchstart`, `touchmove`,
-  `input`, `compositionupdate`, `focusin`, `scroll` (captured, so inner scrollers count). All listeners are passive,
-  capturing, and on `window`. Gamepads are not watched (no site page uses one).
-- FR-I2. The square is the largest square that fits the layout viewport, centered: side
-  `min(clientWidth, clientHeight)` of the root element (which leaves out the scrollbar gutter).
-- FR-I3. Forward morph is "medium": `dst_force = 0.20` (the face has formed after about six seconds; the last
-  stragglers are home at about sixteen, when the frame loop stops). Grid 128, 12 swaps per pixel,
-  proximity 13, solver deadline 2000 ms (the current permutation is used at the deadline).
+  `input`, `compositionupdate`, `focusin`, `focus` (the window itself regaining focus), `scroll` (captured, so inner
+  scrollers count), and the document becoming visible again. The input listeners are passive, capturing, and on
+  `window`; visibility is a plain `visibilitychange` listener on `document`. Gamepads are not watched (no site page uses
+  one). Losing focus is not input: the idle period keeps counting from the last real input, and a running takeover keeps
+  running in a window the visitor has clicked away from (owner, 2026-12-06: "I'd like the takeover to occur when the
+  page is unfocused too, with refocusing making it disappear").
+- FR-I2. The square is the largest square that fits the layout viewport, centered: side `min(clientWidth, clientHeight)`
+  of the root element (which leaves out the scrollbar gutter).
+- FR-I3. Forward morph is "medium": `dst_force = 0.20` (the face has formed after about six seconds; the last stragglers
+  are home at about sixteen, when the frame loop stops). Grid 128, 12 swaps per pixel, proximity 13, solver deadline
+  2000 ms (the current permutation is used at the deadline).
 - FR-I4. The first frame of the overlay is the captured page, pixel for pixel: each cell draws its own fragment of the
   capture (texture lookup at the cell's home plus the fragment's offset from its seed). As the morph proceeds the
   fragment blends to the cell's average color (`mix = smoothstep(0.15, 0.7, progress)`), so the end state is the same
@@ -303,29 +307,30 @@ any input, any time after t=8 s -> RETURN: cells ease back (k = 0.22 per step, a
   go, so it reaches 0 with the cells and the last frame before the fade is the capture again. A fragment whose
   lookup falls outside the capture repeats the capture's edge.
 - FR-I5. Input during PREP cancels it (worker told to cancel, results dropped). Input during MORPH or after it has
-  settled starts RETURN. Input during RETURN changes nothing. The overlay has `pointer-events: none`, is
-  `aria-hidden`, and is never focusable; the input that woke the page reaches the page.
-- FR-I6. `resize` (of the window or the visual viewport), `visibilitychange` to hidden, `blur`, a route change, and
-  `pagehide` tear the overlay down at once (no animation) and re-arm.
+  settled starts RETURN. Input during RETURN changes nothing. The overlay has `pointer-events: none`, is `aria-hidden`,
+  and is never focusable; the input that woke the page reaches the page.
+- FR-I6. `resize` (of the window or the visual viewport), `visibilitychange` to hidden, a route change, and `pagehide`
+  tear the overlay down at once (no animation) and re-arm. `blur` does not: the window regaining focus is input (FR-I1),
+  so refocusing returns the page with the usual return animation.
 - FR-I7. Only on `_site` pages (the shell). Never on `/mjify`. The site's static documents (`staticDocument: true`:
-  `/terms`, `/privacy`, `/cookies`, `/copyright`, `/quotes`, `/ventures`, `/services`, `/developer/ai-practices`)
-  ship no script, so the takeover cannot mount on them.
-- FR-I8. Preconditions, all required at t=8 s, otherwise re-arm for another full idle period: page visible and
-  focused; no fullscreen element; no `<video>`/`<audio>` playing, no speech synthesis speaking, no media session
-  playing; no typing in progress (a focused select; or a focused text field or editable element that holds text or
-  sits on a coarse-pointer device, where the on-screen keyboard is probably open. An empty focused field on a
-  fine-pointer device does not count: `/explore` focuses its search box on arrival); viewport at
-  least 320 px on its short side; not `motionStill()`; not `prefers-reduced-motion: reduce` (read from `matchMedia`;
-  the site's `useReducedMotion` hook is a stub); not `isLowEndCapability()`; not `prefersLessData()` (the site's
-  Data Saver); on iOS WebKit (`html.ios-webkit`), portrait only, because a fixed layer that touches the top or
-  bottom edge tints Safari's bars (`lib/__tests__/ios-edge-contract.test.ts`); the switch (FR-I9) allows it; fewer
-  than `IDLE_MAX_FAILURES` (2) failures this page load. WebGL2 is checked when preparing (a missing context is a
-  failure). A visible `<iframe>` inside the square makes the capture decline (it cannot be drawn).
-- FR-I9. Switch: `localStorage['rmh-idle-mjify']` (through `lib/core/persist`): `off` disables; absent means on,
-  except in an automated browser (`navigator.webdriver`), where it is off; `on` enables even there (the e2e script
-  sets it). `/mjify` has a Switch for it ("MJify the site when I'm idle").
-- FR-I10. Any failure (capture throws or taints, WebGL context creation fails, worker error, WASM fails to compile)
-  ends in the page untouched: no overlay, no console error spam (one `console.debug`), failure counter incremented.
+  `/terms`, `/privacy`, `/cookies`, `/copyright`, `/quotes`, `/ventures`, `/services`, `/developer/ai-practices`) ship
+  no script, so the takeover cannot mount on them.
+- FR-I8. Preconditions, all required at t=8 s, otherwise re-arm for another full idle period: page visible (a window
+  without focus still takes part; a hidden document cannot draw); no fullscreen element; no `<video>`/`<audio>` playing,
+  no speech synthesis speaking, no media session playing; no typing in progress (a focused select; or a focused text
+  field or editable element that holds text or sits on a coarse-pointer device, where the on-screen keyboard is probably
+  open. An empty focused field on a fine-pointer device does not count: `/explore` focuses its search box on arrival);
+  viewport at least 320 px on its short side; not `motionStill()`; not `prefers-reduced-motion: reduce` (read from
+  `matchMedia`; the site's `useReducedMotion` hook is a stub); not `isLowEndCapability()`; not `prefersLessData()` (the
+  site's Data Saver); on iOS WebKit (`html.ios-webkit`), portrait only, because a fixed layer that touches the top or
+  bottom edge tints Safari's bars (`lib/__tests__/ios-edge-contract.test.ts`); the switch (FR-I9) allows it; fewer than
+  `IDLE_MAX_FAILURES` (2) failures this page load. WebGL2 is checked when preparing (a missing context is a failure). A
+  visible `<iframe>` inside the square makes the capture decline (it cannot be drawn).
+- FR-I9. Switch: `localStorage['rmh-idle-mjify']` (through `lib/core/persist`): `off` disables; absent means on, except
+  in an automated browser (`navigator.webdriver`), where it is off; `on` enables even there (the e2e script sets it).
+  `/mjify` has a Switch for it ("MJify the site when I'm idle").
+- FR-I10. Any failure (capture throws or taints, WebGL context creation fails, worker error, WASM fails to compile) ends
+  in the page untouched: no overlay, no console error spam (one `console.debug`), failure counter incremented.
 
 ### 8.2 Capture (`idle/capture.ts`)
 
@@ -352,52 +357,84 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
 3. **Cover**: the last layer in that order that is not a canvas, contains the whole square, has `opacity` 1 and a
    `background-color` with alpha 1 hides everything before it. Those groups are dropped (the base too when the cover
    comes after it; its plates and sticky layers go with it). This is what makes the world affordable: the flat page
-   under it is never cloned. `z-index` only orders layers of one stacking context, so the browser settles the rest:
-   a layer that sorts after the cover is dropped too when `document.elementsFromPoint`, at the center of the part
-   of that layer inside the square, lists an element of the cover before any element of the layer (the site header
-   under the open world). A layer the hit test does not list at all (it takes no pointer events) keeps its place.
-4. **Budget walk**, recursive from the root of each kept group that is not a canvas: `display: none` is left out; in
-   the base, a fixed layer is left out and a sticky layer is kept but hidden and not descended into; a plate is left
-   out; an element with area that lies wholly outside the square is **pruned** (cloned itself, at its laid-out size,
-   so nothing moves; its children are not); a visible `<iframe>` intersecting the square gives up; anything else is
-   kept and descended into. More than `CAPTURE_MAX_NODES` (1500) elements to clone, summed over every group, gives
-   up. Pruning is what makes this affordable: cost is about 0.7 ms per cloned element.
-5. **Under-sets**. Whatever sits behind a plate or a negative layer in the same group must not be painted over it by
-   the group's DOM image. For the base: `body` and every ancestor of a negative layer or of a base plate. For a
-   layer: the layer root and every ancestor of one of its plates. These elements are cloned with a transparent
-   background, and their `background-color` (when its alpha is above 0) is painted as a plain rectangle first.
+   under it is never cloned. `z-index` only orders layers of one stacking context, so the browser settles the rest: a
+   layer that sorts after the cover is dropped too when `document.elementsFromPoint`, at the center of the part of that
+   layer inside the square, lists an element of the cover before any element of the layer (the site header under the
+   open world). A layer the hit test does not list at all (it takes no pointer events) keeps its place.
+4. **Budget walk**, recursive from the root of each kept group that is not a canvas: `display: none` is left out; in the
+   base, a fixed layer is left out and a sticky layer is kept but hidden and not descended into; a plate is left out; an
+   element with area that lies wholly outside the square is **pruned** (cloned itself, at its laid-out size; its
+   children are not); a visible `<iframe>` intersecting the square gives up; anything else is kept and descended into.
+   More than `CAPTURE_MAX_NODES` (1500) elements to clone, summed over every group, gives up. Pruning is what makes this
+   affordable: cost is about 0.7 ms per cloned element. Two things keep the clone where the page is (measured on the
+   live site on 2026-12-06: without them the capture sat 2 px off on every scrolled site page and 6 to 14 px off on
+   News, Explore and the home feed):
+   - **Whole boxes**. A box that takes part in baseline alignment is never emptied, because an empty box has a different
+     baseline (and an empty inline box no width), which changes the height or the wrapping of the line it sits on. So an
+     element with children whose `display` starts with `inline`, or that is an item of a flex or grid container aligned
+     on the baseline (`align-items` or its own `align-self`), is cloned with everything under it even outside the square
+     (`keepsWhole`). Replaced elements (`img`, `svg`, `canvas`, form controls and the like) are exempt: their content
+     does not set their baseline.
+   - **Margin pins**. The library gives every clone an explicit height, and a pruned clone has no children, so a margin
+     that collapsed out of a box on the page (a last child's bottom margin, a first child's top margin) is lost in the
+     clone and what follows moves up. For every kept block container (`display` block, flow-root, list-item,
+     inline-block or table-cell; horizontal writing mode; one column) the walk measures the gap between neighboring
+     block-level children in the flow (and between the first one and the container's content edge) and compares it with
+     the gap their own margins collapse to. Where they differ by more than 0.05 px the clone's margins are pinned: the
+     earlier box gets `margin-bottom: 0`, the later one `margin-top` = the measured gap (`marginPins`). A line of text
+     or an inline box between two blocks, a float, `display: contents`, and a box that is not where the flow put it
+     (sticky, relatively offset, transformed, cleared) lose the measured edge, so nothing is pinned across them; a box
+     without height never becomes the edge (margins collapse through it). Nothing is pinned inside a box that scales,
+     rotates or zooms its content (`keepsScale`), where a gap on screen is not a gap in CSS pixels, and a container with
+     a generated `::before` box in its flow loses its top edge. On the pages measured this pins two elements per page.
+5. **Under-sets**. Whatever sits behind a plate or a negative layer in the same group must not be painted over it by the
+   group's DOM image. For the base: `body` and every ancestor of a negative layer or of a base plate. For a layer: the
+   layer root and every ancestor of one of its plates. These elements are cloned with a transparent background, and
+   their `background-color` (when its alpha is above 0) is painted as a plain rectangle first.
 6. **Marking**. The clone callback only sees clones, so under-set and hidden elements other than a group's root carry
    `data-mjify-cap="under"` or `"hide"` on the live page while their group is cloned (removed in a `finally`);
    `onCloneEachNode` reads it off the clone, removes it there, and sets `background: transparent !important` or
-   `opacity: 0 !important`. A root gets the same through the `style` option.
+   `opacity: 0 !important`. A root gets the same through the `style` option. Margin pins travel the same way, as
+   `data-mjify-pin="<margin-top>,<margin-bottom>"` (either may be empty).
 7. **Canvases**. `redrawCanvasNow(canvas)` (`lib/render/canvas-redraw.ts`) runs right before a canvas is read: before
    the `drawImage` of a plate or a canvas layer, and inside `filter` for an in-flow canvas (the library reads it
    synchronously after `filter` returns). A WebGL canvas without a preserved buffer registers its redraw there
    (`registerCanvasRedraw`); the world does. Plates are drawn with the canvas's own computed `opacity`.
 8. **DOM images**. The base is `domToCanvas(document.body)` at the full viewport (`clientWidth` x `clientHeight`; the
    library forces the root to the output size, so a square output would clip the page), the root styled
-   `transform: translate(-scrollX, -scrollY)`, `transform-origin: 0 0`, `overflow: visible`, its own computed
-   `margin` (the library strips the root's margin, which shifts everything by the browser's default 8 px) and a
-   transparent background, `features.restoreScrollPosition` on (inner scrollers), `timeout` 1500 ms. A layer is
-   `domToCanvas(layer)` with `transform: none; translate: none; margin: 0`, drawn at its `getBoundingClientRect()`.
-   A layer that is itself a `<canvas>` is drawn directly. Every clone removes the `<source>` children of a
-   `<picture>` (they outrank the inlined `<img>` and cannot load inside the SVG) and waits for the library's style
-   sandbox iframe after each yield.
-9. **Not blocking**: `onCloneEachNode` yields to the event loop every `CAPTURE_YIELD_EVERY` (20) elements and
-   throws when `signal` is aborted, so a clone is a series of short tasks and input cancels it. (At 100 the home
-   page's 88-element base never yielded and was one 300 ms task; a clone costs 1 to 3 ms per element on the real
-   site, more than the fixture's 0.7 ms.)
-10. **Images**: `fetchFn` answers every image URL that is neither same-origin nor `data:`/`blob:` with a transparent
-    pixel. The page's CSP has no `connect-src` for arbitrary hosts, so letting the library fetch them would log and
-    report a violation per image.
-11. **Fonts**: the first capture of a page load lets the library embed the page's web fonts and keeps the
-    `@font-face` text it produced (read from the SVG in `onCreateForeignObjectSvg`); later captures pass it back as
-    `font.cssText`, which skips the stylesheet scan and the font downloads. A page load whose first capture found
-    no web font passes `font: false` afterwards.
-12. **Compose** into a square canvas: the page's background color (the root element's, else the body's, else white);
-    the base's under-set rectangles, outermost first; then each kept group in paint order as: its under-set
-    rectangles (a layer's), its plates in document order, its DOM image. The base's plates and DOM image come at
-    the base's place in the order, after the negative layers.
+   `transform: translate(-scrollX, -scrollY)`, `transform-origin: 0 0`, `overflow: visible`, its own computed `margin`
+   (the library strips the root's margin, which shifts everything by the browser's default 8 px) and a transparent
+   background, `features.restoreScrollPosition` on (inner scrollers), `timeout` 1500 ms. A layer is `domToCanvas(layer)`
+   with `transform: none; translate: none; margin: 0`, drawn at its `getBoundingClientRect()`. A layer that is itself a
+   `<canvas>` is drawn directly. Every clone removes the `<source>` children of a `<picture>` (they outrank the inlined
+   `<img>` and cannot load inside the SVG) and waits for the library's style sandbox iframe after each yield.
+9. **Not blocking**: `onCloneEachNode` yields to the event loop every `CAPTURE_YIELD_EVERY` (20) elements and throws
+   when `signal` is aborted, so a clone is a series of short tasks and input cancels it. (At 100 the home page's
+   88-element base never yielded and was one 300 ms task; a clone costs 1 to 3 ms per element on the real site, more
+   than the fixture's 0.7 ms.)
+10. **Images** (`idle/capture-images.ts`): the page's CSP has no `connect-src` for arbitrary hosts, so the library
+    cannot fetch an image from another origin (it would log and report a violation per image). Such an image is drawn
+    from the site's own image proxy instead (`/api/image-proxy?url=…&w=…&f=webp`, the route `OptimizedImage` uses):
+    before the clone starts, the capture lists the loaded `<img>` elements whose box touches the square, keeps the
+    `https:` ones from other origins, and requests the 12 with the largest boxes (`CAPTURE_PROXY_MAX`), each at the
+    width its box needs at the capture scale (never wider than the picture or than the proxy's 2048 px). The requests
+    run while the library loads and the page is cloned; `fetchFn` hands the library the data URL. One deadline of 1.2 s
+    from the capture's start (`CAPTURE_PROXY_TIMEOUT_MS`) covers all of them: an image that is late, fails, or was not
+    planned (a CSS background, an image past the twelve) is answered with a transparent pixel, as every cross-origin
+    image was before. Requests are not aborted, and up to 24 results are kept for the page load
+    (`CAPTURE_PROXY_CACHE_MAX`), so the next capture of the same page has them at once; the proxy's responses are also
+    cacheable for 30 days. Same-origin, `data:` and `blob:` URLs are left to the library.
+11. **Fonts**: the first capture of a page load lets the library embed the page's web fonts and keeps the `@font-face`
+    text it produced (read from the SVG in `onCreateForeignObjectSvg`); later captures pass it back as `font.cssText`,
+    which skips the stylesheet scan and the font downloads. A page load whose first capture found no web font passes
+    `font: false` afterwards. The library embeds a font only where a text node uses it, but a font with no text of its
+    own in the square still sets the height of the lines its boxes lay out (an icon button on a line by itself came out
+    1 px shorter in the fallback font), so `onCloneEachNode` also registers the `font-family` of every clone that has
+    children in the library's family list (`fontFamilyNames`).
+12. **Compose** into a square canvas: the page's background color (the root element's, else the body's, else white); the
+    base's under-set rectangles, outermost first; then each kept group in paint order as: its under-set rectangles (a
+    layer's), its plates in document order, its DOM image. The base's plates and DOM image come at the base's place in
+    the order, after the negative layers.
 13. Scale is `min(devicePixelRatio, 2)`, lowered so the square is at most 1536 px.
 14. A `SecurityError` on read-back (a tainted canvas), an abort, or any rejection returns null.
 15. The library measures default styles in a hidden iframe (`__SANDBOX__…`) that it removes only when a clone
@@ -405,10 +442,10 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
     `finally` (`destroyContext`), which removes that clone's frame and no other (the epub reader uses the same
     library); the wait in step 9 is on that context's frame.
 
-Known limits, accepted: a WebGL canvas that has not registered a redraw and cross-origin images come out blank;
-gradient and image backgrounds of under-set elements are lost (the site's surfaces are flat colors); a sticky
-element past the layer limit is drawn at its in-flow place; `backdrop-filter` is not reproduced. The 250 ms
-cross-fade covers small misses.
+Known limits, accepted: a WebGL canvas that has not registered a redraw comes out blank, and so do CSS background images
+from other origins and cross-origin `<img>` elements past the limits of step 10; gradient and image backgrounds of
+under-set elements are lost (the site's surfaces are flat colors); a sticky element past the layer limit is drawn at its
+in-flow place; `backdrop-filter` is not reproduced. The 250 ms cross-fade covers small misses.
 
 ### 8.3 Modules
 
@@ -571,15 +608,19 @@ Takeover
 stage with controls, so it takes that plan's X2 default); built-in presets from the site's own game art; built-ins not
 deletable; drawing mode included on the web; 32 swaps per pixel; the depth-cone renderer and CPU GIF rasterizer; the
 takeover's page-fragment blend, its 8 s preparation lead, its suppression rules and its switch on `/mjify`; takeover
-limited to `_site` pages; committing the built WASM; the default target and its weights are 128 px because the
-supplied picture is (obamify ships 256 px, so a 192 or 256 grid upsamples the face); transparent source pixels
-are read as stored (usually black), as obamify does; images are resampled with our own Lanczos-3 so built-in and
-visitor presets are computed the same way; leaving drawing mode returns to the previous preset (obamify: the first);
-the GIF dialog has a progress bar (obamify: text only); the name field takes 32 characters (the default name is cut
-at 20, as in obamify); the takeover is skipped in landscape on iOS Safari; the takeover runs over the home page's 3D
-view through a redraw hook in `lib/render/canvas-redraw.ts`; the first-use accent is the page's primary button
-changing places (no glow); `Use Marlon Jack` in the dialog (obamify has no way back from a custom target); a typed
-name survives a change of source image; the focus rules in NFR-12.
+limited to `_site` pages; committing the built WASM; the default target and its weights are 128 px because the supplied
+picture is (obamify ships 256 px, so a 192 or 256 grid upsamples the face); transparent source pixels are read as stored
+(usually black), as obamify does; images are resampled with our own Lanczos-3 so built-in and visitor presets are
+computed the same way; leaving drawing mode returns to the previous preset (obamify: the first); the GIF dialog has a
+progress bar (obamify: text only); the name field takes 32 characters (the default name is cut at 20, as in obamify);
+the takeover is skipped in landscape on iOS Safari; the takeover runs over the home page's 3D view through a redraw hook
+in `lib/render/canvas-redraw.ts`; the first-use accent is the page's primary button changing places (no glow);
+`Use Marlon Jack` in the dialog (obamify has no way back from a custom target); a typed name survives a change of source
+image; the focus rules in NFR-12. From the owner's follow-up of 2026-12-06 (the takeover in an unfocused window, the
+shift at the start and end, blank pictures on News): losing focus neither stops the takeover nor counts as input, while
+regaining focus and the tab becoming visible again do count; cross-origin pictures go through the site's image proxy, at
+most 12 per capture with a 1.2 s deadline; whole boxes, margin pins and embedding the fonts of every kept box as the way
+to keep the clone aligned (rather than laying the clone out a second time to measure it).
 
 ## 15. Site rules this feature amends
 
