@@ -52,10 +52,10 @@ describe('ExploreIndex', () => {
     expect(html).not.toContain('Trending');
   });
 
-  it('links every node in reading order: the index, then each hub followed by its leaves', () => {
+  it('links every node in reading order: the index (to the sections below the hero), then each hub followed by its leaves', () => {
     expect(hrefs).toEqual([
-      '/games',
-      '/explore?tab=people',
+      '#explore-games',
+      '#explore-people',
       '/games',
       '/altair',
       'https://example.com/b',

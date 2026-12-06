@@ -17,7 +17,7 @@
 /* Explore's column fills the wide frame for the hero; the rest (the AI slot, results, recommendations) keeps a measure
    that reads as rows, not lines across the screen, centred under the hero so the page stays centred as it scrolls
    (owner, 2026-12-05: "it should be centered all the way through"). */
-.explore-column > :not(.xi, [data-slot='page-controls']) {
+.explore-column > :not(.xi, .xs, [data-slot='page-controls']) {
   max-inline-size: 880px;
   margin-inline: auto;
 }
@@ -25,10 +25,13 @@
 /* The edition's web palette (owner amendment, 2026-12-05: the web panel is the reference's navy in every theme;
    docs/superpowers/specs/2026-12-05-explore-edition-and-feed-world-design.md, "Design system", and the Steel plan beside
    "Editions"). Measured from the reference capture at 1440 x 900: the panel's ground, the
-   hub squares, the spokes at full strength, the lit cluster's green and the labels' white. Scoped to the map and to the
-   web's canvases (`data-xw-canvas`), which read these to draw; nothing else uses them. */
+   hub squares, the spokes at full strength, the lit cluster's green and the labels' white. Scoped to the map, to the
+   web's canvases (`data-xw-canvas`), which read these to draw, and to the sections' windows onto the web and the layer
+   behind them (explore-sections.css); nothing else uses them. */
 .xi-map,
-[data-xw-canvas] {
+[data-xw-canvas],
+.xs-window,
+.xs-stage {
   --xw-panel: oklch(0.13 0.05 266);
   --xw-hub: oklch(0.63 0.19 274);
   --xw-spoke: oklch(0.56 0.19 273);

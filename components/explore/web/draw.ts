@@ -3,12 +3,14 @@
  * "Goals"): blue hairline spokes from each hub to its leaves and its dust, the lit cluster's spokes running green out of
  * the hub, small blue dots for the dust and for leaves with no picture, a blue square for each hub, and faint long ties
  * between hubs. Labels and thumbnails are the page's links (`ExploreIndex`), never drawn here, so the canvas draws no
- * text and no picture.
+ * text and no picture. Behind Explore's sections, where no link sits over the canvas, a leaf with a picture is drawn as
+ * its small outlined box, empty (`View.boxes`).
  *
  * Pure: it reads the model and writes to the context it is given, nothing else. The stage (`./stage`) sizes the canvas
  * and sets the context's transform to CSS pixels.
  */
 import {
+  SECTION_ZOOM,
   TALL_H,
   WIDE_H,
   dustPoints,
@@ -29,6 +31,8 @@ export interface Palette {
   hub: string;
   spoke: string;
   lit: string;
+  /** The labels' white: the outline of a picture's box. */
+  label: string;
 }
 
 /** The box being drawn, in CSS pixels, and which of the model's two layouts it shows. */
@@ -36,6 +40,8 @@ export interface View {
   width: number;
   height: number;
   layout: Layout;
+  /** Draw each leaf with a picture as its outlined box: there is no link over the canvas to show it (the sections). */
+  boxes?: boolean;
 }
 
 export const spaceHeight = (layout: Layout): number => (layout === 'wide' ? WIDE_H : TALL_H);
@@ -69,6 +75,7 @@ export function readPalette(canvas: HTMLCanvasElement, g: CanvasRenderingContext
     hub: css.getPropertyValue('--xw-hub').trim(),
     spoke: css.getPropertyValue('--xw-spoke').trim(),
     lit: css.getPropertyValue('--xw-lit').trim(),
+    label: css.getPropertyValue('--xw-label').trim(),
   };
   for (const colour of Object.values(palette)) {
     g.fillStyle = 'transparent';
@@ -166,6 +173,7 @@ export function drawWeb(
   const square = Math.min(9, Math.max(6, view.width * 0.0075)) * Math.sqrt(camera.scale);
   const dot = Math.min(6, Math.max(4, view.width * 0.0045)) * Math.sqrt(camera.scale);
   const grain = Math.min(2.2, Math.max(1.5, view.width * 0.0022)) * Math.sqrt(camera.scale);
+  const box = Math.min(17, Math.max(11, view.width * 0.014)) * Math.sqrt(camera.scale);
 
   // The lit clusters last, over the rest.
   const order = model.hubs.map((hub, i) => i);
@@ -228,6 +236,56 @@ export function drawWeb(
     }
     g.fill();
     g.fillRect(hx - square / 2, hy - square / 2, square, square);
+    if (view.boxes) {
+      // A picture's box (`.xi-leaf__box`: 1px white around a 2px inset), as the hero's links draw it, with no picture.
+      g.strokeStyle = palette.label;
+      g.beginPath();
+      for (const leaf of hub.leaves) {
+        if (!leaf.image) continue;
+        g.rect(X(leaf[L]) - box / 2, Y(leaf[L]) - box / 2, box, box);
+      }
+      g.stroke();
+    }
   }
   g.globalAlpha = 1;
+}
+
+/** How far each section has arrived, 0 to 1, and the camera and lit hub that follow from it (`sectionCamera`). */
+export interface SectionView {
+  camera: Camera;
+  lit: HubId | null;
+}
+
+/**
+ * The camera behind Explore's sections (the stage's `'sections'` mode), from where each section's top is (`tops`, in
+ * CSS pixels from the top of the canvas's box, in `model.hubs` order) and the box's height. A section arrives over one
+ * box height: 0 while its top is at or below the box's foot, 1 once it reaches the box's top, so it is halfway as its
+ * top crosses the middle. Meanwhile the camera eases from where the section before it left it (the whole web, for the
+ * first) to its hub at `SECTION_ZOOM`, centred, pulling back toward the whole web midway between two hubs so the move
+ * reads as a flight across the map rather than a pan at full zoom. The section's hub is lit from the middle on, and the
+ * section before it until then. Pure: the same positions always give the same camera.
+ */
+export function sectionCamera(model: ExploreIndexModel, tops: readonly number[], height: number): SectionView {
+  const whole = wholeCamera('wide');
+  let i = -1;
+  let p = 0;
+  for (let j = 0; j < Math.min(tops.length, model.hubs.length); j++) {
+    const q = height > 0 ? Math.min(1, Math.max(0, (height - tops[j]!) / height)) : 0;
+    if (q <= 0) break;
+    i = j;
+    p = q;
+  }
+  if (i < 0) return { camera: whole, lit: null };
+  const at = (j: number): Camera => {
+    const hub = model.hubs[j];
+    return hub ? { x: hub.wide.x, y: hub.wide.y, scale: SECTION_ZOOM } : whole;
+  };
+  const a = at(i - 1);
+  const b = at(i);
+  const e = p * p * (3 - 2 * p);
+  const dip = Math.max(0, Math.min(a.scale, b.scale) - 1.3) * Math.sin(Math.PI * e);
+  return {
+    camera: { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, scale: a.scale + (b.scale - a.scale) * e - dip },
+    lit: p >= 0.5 ? model.hubs[i]!.id : i > 0 ? model.hubs[i - 1]!.id : null,
+  };
 }

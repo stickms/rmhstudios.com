@@ -10,7 +10,8 @@
  * panel's canvas (`data-xw-canvas="hero"`) is drawn by a ref callback whose stage loads off the critical path
  * (`./web`); until it has drawn, and always without script, the SVG is the web. Pointing at or focusing a hub, a leaf or an index row lights its cluster and dims the
  * rest, all in CSS. Every node is a real link in reading order (a hub, then its leaves), so the keyboard and a screen
- * reader get the same index as a list.
+ * reader get the same index as a list. The numbered index is the page's contents: each row jumps to its hub's section
+ * (`ExploreSections`), which follows the hero.
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -42,7 +43,7 @@ const place = (wide: Point, tall: Point): NodeStyle => ({
 });
 
 /** An internal path renders as a router link; anything else (an off-site entry) as a plain anchor. */
-function NodeLink({
+export function NodeLink({
   href,
   children,
   ...rest
@@ -53,6 +54,7 @@ function NodeLink({
   children: ReactNode;
   'data-flip-wide'?: string;
   'data-flip-tall'?: string;
+  'aria-describedby'?: string;
 }) {
   // A router link takes its query as `search`, not inside `to` (as `PageLayout`'s back link does).
   const q = href.indexOf('?');
@@ -71,7 +73,7 @@ function NodeLink({
   );
 }
 
-function useHubLabels(): Record<HubId, string> {
+export function useHubLabels(): Record<HubId, string> {
   const { t } = useTranslation('site');
   return {
     games: t('explore-index-games', { defaultValue: 'Games' }),
@@ -85,20 +87,57 @@ function useHubLabels(): Record<HubId, string> {
   };
 }
 
-/** A hub's lines in one layout: its dust (spokes to dots, decoration only) under its spokes to its leaves. */
-function Lines({ hub, layout }: { hub: IndexHub; layout: 'wide' | 'tall' }) {
+/**
+ * A hub's lines in one layout: its dust (spokes to dots, decoration only) under its spokes to its leaves. The map shows
+ * the whole space; a section of Explore (`ExploreSections`) passes its own class and a view box around the hub, and
+ * draws the cluster's marks over the lines (`children`).
+ */
+export function Lines({
+  hub,
+  layout,
+  className = `xi-lines xi-lines--${layout}`,
+  viewBox = `0 0 1000 ${layout === 'wide' ? WIDE_H : TALL_H}`,
+  fit = 'meet',
+  children,
+}: {
+  hub: IndexHub;
+  layout: 'wide' | 'tall';
+  className?: string;
+  viewBox?: string;
+  fit?: 'meet' | 'slice';
+  children?: ReactNode;
+}) {
   const dust = dustPath(hub, layout);
   return (
-    <svg
-      className={`xi-lines xi-lines--${layout}`}
-      viewBox={`0 0 1000 ${layout === 'wide' ? WIDE_H : TALL_H}`}
-      preserveAspectRatio="xMidYMid meet"
-      aria-hidden
-    >
+    <svg className={className} viewBox={viewBox} preserveAspectRatio={`xMidYMid ${fit}`} aria-hidden>
       <path className="xi-dust" d={dust.lines} />
       <path className="xi-dust__dots" d={dust.dots} />
       <path d={spokePath(hub, layout)} />
+      {children}
     </svg>
+  );
+}
+
+/** Where a hub's section starts on the page (`ExploreSections`): the target of its row in the index and the rail. */
+export const sectionId = (hub: HubId): string => `explore-${hub}`;
+
+/**
+ * The hubs as a numbered list, each row a link to the hub's section further down the page (a plain anchor, so it works
+ * without script). The hero shows it as its index box; from 1024px `ExploreSections` shows it again as its rail, where
+ * the current section's row is marked (`data-current`).
+ */
+export function HubIndex({ model, labels }: { model: ExploreIndexModel; labels: Record<HubId, string> }) {
+  return (
+    <ol className="xi-index">
+      {model.hubs.map((hub, i) => (
+        <li key={hub.id} data-hub={hub.id} style={{ '--i': i } as CSSProperties}>
+          <a href={`#${sectionId(hub.id)}`} className="xi-index__row">
+            <span>{labels[hub.id]}</span>
+            <span className="xi-index__num">{String(i + 1).padStart(2, '0')}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -198,16 +237,7 @@ export function ExploreIndex({ model }: { model: ExploreIndexModel }) {
       <h2 id="explore-index-title" className="xi-kicker">
         {t('explore-index-title', { defaultValue: 'Everything on RMH Studios' })}
       </h2>
-      <ol className="xi-index">
-        {model.hubs.map((hub, i) => (
-          <li key={hub.id} data-hub={hub.id} style={{ '--i': i } as CSSProperties}>
-            <NodeLink href={hub.href} className="xi-index__row">
-              <span>{labels[hub.id]}</span>
-              <span className="xi-index__num">{String(i + 1).padStart(2, '0')}</span>
-            </NodeLink>
-          </li>
-        ))}
-      </ol>
+      <HubIndex model={model} labels={labels} />
       <nav className="xi-map" aria-label={t('explore-index-map', { defaultValue: 'Map of the site' })}>
         {/* Where the web is drawn in the edition's colours (./web). Until it has drawn, and always without script, it is
             an empty, transparent box and the SVG below is the web; once drawn, the map is marked `data-drawn` and the

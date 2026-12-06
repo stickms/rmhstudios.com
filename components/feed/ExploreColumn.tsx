@@ -27,6 +27,7 @@ import { SearchField } from '@/components/ui/search-field';
 import { IconButton } from '@/components/ui/icon-button';
 import { SurpriseButton } from '@/components/discovery/SurpriseButton';
 import { ExploreIndex } from '@/components/explore/ExploreIndex';
+import { ExploreSections } from '@/components/explore/ExploreSections';
 import type { ExploreIndexModel } from '@/lib/explore-index';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
@@ -276,6 +277,8 @@ export function ExploreColumn({
   }, [top]);
 
   const hasResults = tab === 'top' ? top.length > 0 : sections.length > 0;
+  // The landing view (Top, nothing typed): the hero and a section per hub, in place of the recommendations.
+  const landing = !hasQuery && tab === 'top' && index != null && index.hubs.length > 0;
   const exploreTab: ExploreTab = (EXPLORE_TABS.has(tab) ? tab : 'top') as ExploreTab;
   // Steel M9: results that replace the skeleton fade in.
   const arrival = useArrival(!hasQuery || !(loading && !hasResults));
@@ -353,9 +356,18 @@ export function ExploreColumn({
         </div>
       )}
 
-      {!hasQuery && tab === 'top' && index && <ExploreIndex model={index} />}
-
-      {!hasQuery ? (
+      {landing ? (
+        <>
+          <ExploreIndex model={index} />
+          <ExploreSections
+            model={index}
+            discovery={discovery}
+            officialBuilds={officialBuilds}
+            userBuilds={userBuilds}
+            blogPosts={blogPosts}
+          />
+        </>
+      ) : !hasQuery ? (
         <ExploreRecommendations
           tab={exploreTab}
           initialData={discovery}

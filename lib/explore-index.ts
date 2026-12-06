@@ -23,6 +23,13 @@ export type HubId = (typeof HUB_IDS)[number];
 export const WIDE_H = 1000;
 export const TALL_H = 1500;
 
+/**
+ * How close Explore's sections come to their hub: the cluster fills the window at three times the hero's scale, centred
+ * on the hub's wide seat. The sections' canvas flies there (`components/explore/web/draw.ts`, `sectionCamera`), and
+ * each section's still drawing (`ExploreSections`) shows the same view.
+ */
+export const SECTION_ZOOM = 3;
+
 export interface IndexLeafInput {
   key: string;
   title: string;
