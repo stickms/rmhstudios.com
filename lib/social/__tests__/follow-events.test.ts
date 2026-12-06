@@ -302,6 +302,8 @@ vi.mock('@/lib/prisma.server', () => {
     // ...and ends deck editing between the pair (s11-10).
     customFeed: { findMany: async () => [] },
     customFeedMember: { deleteMany: async () => ({ count: 0 }) },
+    // ...and takes back event invites across the block (s17-10).
+    eventInvite: { deleteMany: async () => ({ count: 0 }) },
     deckEditor: {
       deleteMany: (args: unknown) =>
         lazy(() => {

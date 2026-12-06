@@ -50,9 +50,10 @@ export interface FeedInput {
   answers: FeedAnswer[];
   /**
    * Why the event is in the feed when there is no answer: the member hosts
-   * this booking, or answered this event's availability poll.
+   * this booking, answered this event's availability poll, or was invited to
+   * it (s17-10; an invite counts as 'maybe' until they answer).
    */
-  implicit?: 'host' | 'poll';
+  implicit?: 'host' | 'poll' | 'invited';
   /** Office hours: the other person's display name. */
   otherName?: string | null;
   /** s06-10 — the skipped and moved dates of a repeating event. */
@@ -86,7 +87,7 @@ export function attendanceBetween(
   const whole = answers.filter((a) => isWholeEvent(a.occurrenceAt));
   if (!seriesOf(event)) {
     if (event.startsAt < from || event.startsAt > to) return [];
-    const status = whole[0]?.status ?? (input.implicit ? 'going' : null);
+    const status = whole[0]?.status ?? (input.implicit ? implicitStatus(input.implicit) : null);
     return status === 'going' || status === 'maybe'
       ? [{ startsAt: event.startsAt, status, originalAt: event.startsAt, state: 'normal', note: null }]
       : [];
@@ -94,7 +95,7 @@ export function attendanceBetween(
   // A repeating event: a standing "every time" answer covers each date, and a
   // per-date answer overrides it ('no' sits that one out).
   const standing = whole.filter((a) => a.everyTime).map((a) => ({ userId: 'me', status: a.status }));
-  if (input.implicit && standing.length === 0) standing.push({ userId: 'me', status: 'going' });
+  if (input.implicit && standing.length === 0) standing.push({ userId: 'me', status: implicitStatus(input.implicit) });
   const overrides = input.overrides ?? [];
   // A date moved into the window may start outside it, so expand wider when there is anything to apply.
   const margin = overrides.length > 0 ? OVERRIDE_MARGIN_MS : 0;
@@ -121,6 +122,10 @@ export function attendanceBetween(
       note: o.note,
     }));
 }
+
+/** What an event with no answer counts as: going for what the member hosts or answered a poll for, maybe for an invite. */
+const implicitStatus = (implicit: NonNullable<FeedInput['implicit']>): 'going' | 'maybe' =>
+  implicit === 'invited' ? 'maybe' : 'going';
 
 function location(e: FeedEventRow): string | null {
   if (e.venueKind === 'URL') return e.venueRef;
@@ -188,14 +193,18 @@ export function feedEntries(input: FeedInput, from: Date, to: Date, site: string
   const repeating = !!seriesOf(e);
   return dates.map((d) => ({
     id: e.pollId ? `poll-${e.pollId}` : `event-${e.id}${repeating ? `-${d.originalAt.getTime()}` : ''}`,
-    title: d.status === 'maybe' ? `${e.title} (maybe)` : e.title,
+    // An invite is shown as itself ("Invited" in the categories), not as a "maybe" the member never said.
+    title: d.status === 'maybe' && input.implicit !== 'invited' ? `${e.title} (maybe)` : e.title,
     description: describeWithUpdates(noteOf(d, e.description || undefined), input.updates ?? []),
     startsAt: d.startsAt,
     endsAt: endOf(d.startsAt),
     location: location(e),
     url: e.pollId ? `${site}/when/${e.pollId}` : `${site}/calendar`,
     canceledAt: e.canceledAt,
-    categories: [e.pollId ? 'Poll' : 'Event'],
+    categories: [
+      e.pollId ? 'Poll' : e.kind === GAME_NIGHT_KIND ? 'Game night' : 'Event',
+      ...(input.implicit === 'invited' ? ['Invited'] : []),
+    ],
     ...stamp(d),
   }));
 }

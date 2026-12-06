@@ -570,6 +570,10 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
       'Rules 2 and 3: published or shared content that other members see stays under "Deleted user" (as posts do); another member\'s record on it is not ours to remove.',
   },
   EventCohost: { decision: 'erase', reason: "The member's co-host rows and every row on events they host." },
+  EventInvite: {
+    decision: 'erase',
+    reason: 'Every invite the member sent and every invite they received; the event and its other invites stay.',
+  },
   ExperimentExposure: {
     decision: 'erase',
     reason: 'Analytics exposure tied to the member; experiment counts computed at read drop by one, accepted.',

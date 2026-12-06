@@ -11,6 +11,7 @@ export class EventError extends Error {
       | 'WAITLIST_FULL'
       | 'CANCELED'
       | 'INVALID_RECURRENCE'
+      | 'INVALID_GAME_NIGHT'
       | 'OCCURRENCE_SKIPPED'
       | 'COMMUNITY_SANCTIONED',
     /** COMMUNITY_SANCTIONED only: the member's ban or timeout (never its private reason). */
