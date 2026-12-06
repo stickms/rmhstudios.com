@@ -7,7 +7,7 @@ const TITLE = 'Our Businesses — RMH Capital';
 const DESC =
   'Six integrated businesses — investment banking, markets, corporate banking, venture capital, management consulting, and private equity — on one platform.';
 
-export const Route = createFileRoute('/rmh-capital/businesses')({
+export const Route = createFileRoute('/rmh-capital/businesses/')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
     links: [buildCanonical(PATH)],

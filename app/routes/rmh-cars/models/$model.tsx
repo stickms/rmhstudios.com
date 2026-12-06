@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { ModelPage } from '@/components/rmh-cars/ModelPage';
 import { MODEL_HEAD, isModelSlug } from '@/lib/rmh-cars/site';
-import { buildCanonical, buildMeta } from '@/lib/seo';
+import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 export const Route = createFileRoute('/rmh-cars/models/$model')({
   beforeLoad: ({ params }) => {
@@ -11,7 +11,7 @@ export const Route = createFileRoute('/rmh-cars/models/$model')({
     if (!isModelSlug(params.model)) return {};
     const path = `/rmh-cars/models/${params.model}`;
     const [title, description] = MODEL_HEAD[params.model];
-    return { meta: buildMeta({ title: `${title} | RMH Cars`, description, path }), links: [buildCanonical(path)] };
+    return { meta: buildMeta({ title: `${title} | RMH Cars`, description, path, image: ogCardPath('section', 'cars') }), links: [buildCanonical(path)] };
   },
   component: Model,
 });

@@ -288,6 +288,21 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'full',
     why: 'The five editorial pages are checked-in copy and the live tariff constants, so the real page renders with no database.',
   },
+  '/rmh-capital/businesses/$id': {
+    path: '/rmh-capital/businesses/investment-banking',
+    fidelity: 'full',
+    why: 'The six businesses are checked-in data (components/rmh-capital/content/businesses.ts), so the real page renders with no database.',
+  },
+  '/rmh-capital/deals/$id': {
+    path: '/rmh-capital/deals/nvidiamd',
+    fidelity: 'full',
+    why: 'The transactions are checked-in data (components/rmh-capital/content/deals.ts).',
+  },
+  '/rmh-capital/insights/$slug': {
+    path: '/rmh-capital/insights/letter-to-partners-2026',
+    fidelity: 'full',
+    why: 'The letters and insights are checked-in data (components/rmh-capital/content/insights.ts).',
+  },
   '/rmh-pmc/newsroom/$slug': {
     path: '/rmh-pmc/newsroom/fouc-audit-no-such-statement',
     fidelity: 'shell',

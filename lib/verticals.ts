@@ -143,6 +143,18 @@ export const VERTICALS: readonly Vertical[] = [
         segment: 'insights',
         cadence: 'weekly',
       },
+      {
+        segment: 'strategy',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'history',
+        cadence: 'yearly',
+      },
+      {
+        segment: 'governance',
+        cadence: 'yearly',
+      },
     ],
   },
   {
