@@ -10,8 +10,8 @@
  * pixel of arc per pixel scrolled, moves at a constant speed.
  *
  * The page's tiles are laid along it by `makeWalk` and never turned: each stays upright, as the page drew it, and only
- * its place follows the path, spaced by its own footprint in the direction of travel, so a stretch down the page stacks
- * posts, one across it lays them side by side and a diagonal one makes a staircase, and no two tiles ever overlap.
+ * its place follows the path, each as close after the last as clears it, so a stretch down the page stacks posts, one
+ * across it lays them side by side and a diagonal one makes a sheared column, and no two tiles ever overlap.
  *
  * A path is drawn from its seed alone (`mulberry`), lazily as the reader goes, so the same seed always lays the same
  * path, and a different seed per visit makes every visit its own.
@@ -334,15 +334,25 @@ export interface Walk {
   near(x: number, r: number, pad: number): boolean;
 }
 
-/** How far a tile's rectangle reaches from its middle along the unit direction (tx, tr): its support distance. */
-export const reach = (t: Tile, tx: number, tr: number) => ((t.x1 - t.x0) / 2) * Math.abs(tx) + ((t.y1 - t.y0) / 2) * Math.abs(tr);
+/**
+ * How far along the unit direction (tx, tr) tile `b` goes on from tile `a` before the two clear each other by `gap`:
+ * the shorter of the steps that part them across (`x`) or down (`r`) the page. Heading down the page it is the two
+ * tiles' half heights plus the gap, a stack; across, their half widths plus the gap, side by side; on a diagonal the
+ * half heights plus the gap again, so each post steps down by its own height and sideways by as much, a sheared column.
+ */
+export const clearing = (a: Tile, b: Tile, tx: number, tr: number, gap: number) => {
+  const across = (a.x1 - a.x0 + b.x1 - b.x0) / 2 + gap;
+  const down = (a.y1 - a.y0 + b.y1 - b.y0) / 2 + gap;
+  return Math.min(Math.abs(tx) > 1e-9 ? across / Math.abs(tx) : Infinity, Math.abs(tr) > 1e-9 ? down / Math.abs(tr) : Infinity);
+};
 
 /**
  * Lays the page's tiles along `path`, never turned. Until the first turn a tile is where the page has it, so the
- * straight start is the page itself. After it, each tile goes on from the last by both tiles' reach in the direction
- * of travel there plus `gap` (`reach`): stacked down a stretch heading down the page, side by side across it, a
- * staircase on a diagonal. Then it moves on along the path, 8px at a time, until its rectangle clears every tile laid
- * before it by `gap`, so in a turn no tile ever overlaps another.
+ * straight start is the page itself. After it, each tile goes on from the last by the shortest step along the
+ * direction of travel there that clears it by `gap` (`clearing`): stacked down a stretch heading down the page, side
+ * by side across it, a sheared column on a diagonal, each post stepping down by its height plus the gap and sideways
+ * by the same. Then it moves on along the path, 8px at a time, until its rectangle clears every tile laid before it
+ * by `gap`, so in a turn no tile ever overlaps another.
  */
 export function makeWalk(path: Path, gap = GAP): Walk {
   const tiles: Laid[] = [];
@@ -392,9 +402,9 @@ export function makeWalk(path: Path, gap = GAP): Walk {
     }
     t.still = false;
     path.at(prev.arc, pt);
-    let a = prev.arc + reach(prev, pt.tx, pt.tr) + reach(t, pt.tx, pt.tr) + gap;
+    let a = prev.arc + clearing(prev, t, pt.tx, pt.tr, gap);
     path.at(a, pt);
-    a = Math.max(a, prev.arc + reach(prev, pt.tx, pt.tr) + reach(t, pt.tx, pt.tr) + gap);
+    a = Math.max(a, prev.arc + clearing(prev, t, pt.tx, pt.tr, gap));
     // On along the path until it clears what is laid (bounded, though the path keeps its stretches apart).
     for (let k = 0; k < 4096; k++) {
       path.at(a, pt);

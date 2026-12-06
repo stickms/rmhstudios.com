@@ -152,8 +152,10 @@ describe('the tiles along the path', () => {
       expect(a.rowAt(arc)).toBeCloseTo(row, 6);
     }
   });
-  it('stack down the page, run side by side across it, and climb a staircase on a diagonal', () => {
+  it('stack down the page, run side by side across it, and make a sheared column on a diagonal', () => {
     const seen = new Set<string>();
+    let diagonal = 0;
+    let tight = 0;
     for (let seed = 1; seed <= 6; seed++) {
       const { path, walk } = lay(seed, 30);
       const t = walk.tiles;
@@ -169,9 +171,25 @@ describe('the tiles along the path', () => {
         // Along a straight stretch the next tile is clear of the last by the gap in the direction of travel.
         if (tr === 1 && tx === 0) expect(b.r0 - a.r1).toBeGreaterThanOrEqual(GAP - 1e-6);
         if (tx !== 0 && tr === 0) expect(tx > 0 ? b.x0 - a.x1 : a.x0 - b.x1).toBeGreaterThanOrEqual(GAP - 1e-6);
+        // On a diagonal, a sheared column: on by just the gap down (or up) the page, or across it for a tile narrower
+        // than it is tall, and sideways by as much as it steps down.
+        if (tx !== 0 && tr !== 0) {
+          // (Further only where it must clear a tile before the last one too.)
+          const gap = Math.max(tr > 0 ? b.r0 - a.r1 : a.r0 - b.r1, tx > 0 ? b.x0 - a.x1 : a.x0 - b.x1);
+          expect(gap).toBeGreaterThanOrEqual(GAP - 1e-6);
+          diagonal++;
+          if (Math.abs(gap - GAP) < 1e-6) tight++;
+          const dx = (b.x0 + b.x1 - a.x0 - a.x1) / 2;
+          const dr = (b.r0 + b.r1 - a.r0 - a.r1) / 2;
+          if (t[i].x0 === t[i - 1].x0 && t[i].x1 === t[i - 1].x1) {
+            expect(Math.abs(dx)).toBeCloseTo(Math.abs(dr), 6);
+            expect(Math.sign(dx)).toBe(tx);
+          }
+        }
         seen.add(`${tx},${tr}`);
       }
     }
+    expect(tight).toBeGreaterThan(0.8 * diagonal);
     // Every direction comes up: down, across both ways, up, and the diagonals.
     expect([...seen].sort()).toEqual(['-1,-1', '-1,0', '-1,1', '0,-1', '0,1', '1,-1', '1,0', '1,1']);
   });

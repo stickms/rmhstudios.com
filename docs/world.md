@@ -53,24 +53,33 @@ loaded, but this world now follows its mechanics and its numbers:
 - **The floor** follows the same bend, 49 windows wide and running on 3H past both ends, which makes the wall at the
   horizon. It is a step off the page's ground toward its ink (8%, as the editions' quiet pill, `--ed-pill`), with a
   grid in the ink that scrolls with the page: minor lines every W/60, major every W/6, diagonals every 2·W/6, each
-  0.85px wide. Light pulses run up half the major columns at 495px/s ±40%, with a 300px tail. Fog closes to the floor's
+  0.85px wide. Light pulses run up half the major columns at 495px/s ±40%, with a 300px tail. Off the straight start
+  (below, "The path wanders") the grid comes up from faint to plain, its major lines run with the path's heading (the
+  square lattice on a stretch along or across the page, the diagonal one on a slant, crossing over as the heading
+  turns), the pulses run back along the lines nearest the heading, and a soft vignette darkens the floor 9% toward the
+  window's edges. Fog closes to the floor's
   colour between 11.3H and 12.9H. The edition's floor is black; ours follows the theme, since it borders the shell's
   sidebar (owner, 2026-12-06: "ensure they follow the theme as well").
 - **The 2D layer** is a canvas over the 3D one, projected with the same camera every frame, and it fades in with the
   rise. Everything on it is decoration and recedes behind the posts: faint, small, in the theme's ink, and never drawn
   over a tile (each frame it takes the screen box of every tile in view, and leaves out any text that would meet one).
   It draws:
-  - rulers along both sheet edges at 28% ink: a tick every 100 rows and a numbered one every 500, in 10px type at 40%;
-  - the page's headings named at the start edge in 12px type, out on the floor where there is room and just inside the
-    sheet where there is not and no tile is;
+  - rulers along both edges of the ribbon the path lays (path.ts `widthAt`; the sheet's edges on the straight start) at
+    28% ink: a tick every 100px of the path and a numbered one every 500, square to the edge, in 10px type at 40%. On
+    the straight start the path's arcs are the page's rows, so it is a ruler of rows; past it, a ruler of distance
+    along the path, all the way;
+  - the page's headings named at the ribbon's start edge in 12px type, out on the floor where there is room and just
+    inside the sheet where there is not and no tile is;
   - a label for each block at least 180px wide, on a leader line out and 38.4px up from its far corner, in 18px type
     that perspective scales (left out below 11px, where it could not be read), at most two lines, at most 75% ink, kept
     8px inside the layer, faded at the edges, and left out where it would overlap another label or any tile (its line's
     far half too), so a label never covers post text. Each letter has a halo of the ground behind it, and a label that
-    runs across the sheet's edge sits on a plate of the page's ground, so no label is half lost on the floor;
-  - curves plotted on the floor every 700 rows, 110px out from an edge, whose phase φ follows the scroll, at 30% ink,
-    with their formula in 15px type that perspective scales.
-- **Beside the sheet**, every 2000 rows on alternate sides 0.145 windows out, a wireframe solid 0.16 windows across
+    runs across the sheet's edge sits on a plate of the page's ground, so no label is half lost on the floor. Labels
+    belong to the straight start and fade as the camera tilts off it;
+  - curves plotted on the floor every 700px of the path, 110px out from the ribbon's edge, whose phase φ follows the
+    scroll, at 30% ink, with their formula in 15px type that perspective scales.
+- **Beside the sheet**, laid along the path by arc (on the straight start, by row) so they keep the same pace whichever
+  way it heads: every 2000px on alternate sides 0.145 windows out from the ribbon's edge, a wireframe solid 0.16 windows across
   bobs and turns: torus, icosahedron, trefoil, sphere, Möbius strip, helix, saddle, tesseract. Patches of 5×4 cells
   each hold a cube that rolls one cell in 0.8s, then waits. They are drawn in the ink at 32%, the cells at 12%.
 - **Colours** all come from the reader's theme, so Day, Night and the bought themes each keep their own: the sheet is
@@ -157,10 +166,12 @@ along a path before it bends (`components/world/path.ts`):
   1, so the camera, which travels one pixel of arc per pixel scrolled, moves at a constant speed through every turn.
 - **Tiles never turn.** A tile is the page's blocks whose rows overlap, laid whole (`makeWalk`): it keeps the page's
   own upright, its text level, whatever the path does, and only its place follows the path. Each goes on from the last
-  by both tiles' reach in the direction of travel (the support distance of the rectangle along the heading, `reach`)
-  plus a 24px gap (`GAP`): a stretch down or up the page stacks posts, one across it lays them side by side, a
-  diagonal one makes a staircase. Then it moves on along the path 8px at a time until its rectangle clears every tile
-  laid before it by the gap, so in a turn no tile ever overlaps another. Scroll moves the camera along the arc, so a
+  by the shortest step along the direction of travel that clears it by a 24px gap (`GAP`, `clearing`): the two tiles'
+  half heights plus the gap down or up the page, a stack; their half widths plus the gap across it, side by side; and
+  on a diagonal the half heights plus the gap again, so each post steps down by its own height and sideways by as
+  much, a sheared column (174px each way for two 150px posts) that keeps four to seven posts in view. Then it moves on
+  along the path 8px at a time until its rectangle clears every tile laid before it by the gap, so in a turn no tile
+  ever overlaps another. Scroll moves the camera along the arc, so a
   page row comes to the arc through the tiles' middles (`arcOf`, `rowAt`); load-more, trim and the flat page's place
   on closing are in page rows.
 - **Never over itself.** The sheet is a ribbon along the path (`widthAt`: the window's width along the straight
@@ -173,15 +184,26 @@ along a path before it bends (`components/world/path.ts`):
   left or right, from the top, or from a corner. It never leans off the page's north: it turns about its own axis so
   the page's north at the post being read points straight up the screen (`applyCamera`), and only the side the sheet
   recedes to turns with the path (`yaw`, the path's heading averaged over 0.4 windows either side of the posts being
-  read, `YAW_SPAN`). Off the straight start it looks down at 80 degrees from 0.82 of its resting distance
-  (`WANDER_PITCH`, `WANDER_NEAR`), nearly straight down on the post being read, so that post's text is upright and
-  unsheared whichever way the path heads, and its type on screen is never smaller than on the straight page (measured
-  in a harness: 1.6 times as tall and 1.04 times as wide). It tilts down over a window of arc before the path's heading
-  starts to change, eased by arc (`TILT_SPAN`, `calm`), and back once the path heads down the page again, and its lens
-  shifts so the post being read stays where the straight page has it (`READ_AT`). A post on a run across the page is
-  never wider than the window, so each passes the reading place whole; a portrait phone shows the column's width as
-  it does on the straight page. Headings' standing letters lie down as the camera tilts, so they read from above.
-  Rulers, labels and plots belong to the straight start and fade as it tilts. A close (Back) from a winding part
+  read, `YAW_SPAN`). Off the straight start it looks down at 68 degrees from 1.07 of its resting distance through a
+  55-degree lens (`WANDER_PITCH`, `WANDER_NEAR`, `WANDER_FOV`), so the world stays 3D: the ground recedes, the slabs
+  show their walls and shadows, and posts already read grow smaller toward the far side. It tilts down over a window of
+  arc before the path's heading starts to change, eased by arc (`TILT_SPAN`, `calm`), and back once the path heads
+  down the page again. Its lens shifts so the post being read stays where the straight page has it (`READ_AT`), moved
+  a tenth of the window toward the side posts arrive from as the path heads across the page (`READ_SIDE`), and the
+  picture is sheared about that post so the page's x axis there is level too: that post leans 0 degrees either way,
+  and posts off to the side lean from perspective by at most about 8 (measured: 8.6 at worst, 7.8 in 95% of frames).
+  Its type on screen is 1.03 times the flat page's (the faces' type is drawn for the straight page's foreshortening,
+  `faceType`). Measured in a harness at 1280 by 800 with seed 7, at least two posts are in full view in every frame
+  and five in the median one; a run across the page keeps two posts side by side in full view, the read one smaller
+  as it recedes. A portrait phone shows the column's width as it does on the straight page. Headings' standing
+  letters lie down as the camera tilts, so they read from above.
+- **The ground stays the world's.** Off the straight start the sheet gives way to the floor (it fades as the camera
+  tilts), so there is no ribbon cut against the floor: the posts lie on the themed floor and its grid, whose major
+  lines follow the heading, under a soft vignette. The rulers keep marking the ribbon's edges as distance along the
+  path, and the plots, wireframe solids and rolling cubes keep coming along the path at the straight start's pace
+  (laid by arc, out past the ribbon's edges, clear of the tiles). The labels on leader lines belong to the
+  straight start and fade as it tilts.
+  A close (Back) from a winding part
   straightens the page round the camera's row as the bend comes undone (`wf`), so its last frame is the flat page
   there.
 - **Seeded per visit.** The path is drawn lazily from a seed (`mulberry`), so scrolling back retraces it exactly and
