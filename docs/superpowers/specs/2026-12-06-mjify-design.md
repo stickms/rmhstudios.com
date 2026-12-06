@@ -311,7 +311,9 @@ any input, any time after t=8 s -> RETURN: cells ease back (k = 0.22 per step, a
   ship no script, so the takeover cannot mount on them.
 - FR-I8. Preconditions, all required at t=8 s, otherwise re-arm for another full idle period: page visible and
   focused; no fullscreen element; no `<video>`/`<audio>` playing, no speech synthesis speaking, no media session
-  playing; no text field, select or editable element focused; viewport at
+  playing; no typing in progress (a focused select; or a focused text field or editable element that holds text or
+  sits on a coarse-pointer device, where the on-screen keyboard is probably open. An empty focused field on a
+  fine-pointer device does not count: `/explore` focuses its search box on arrival); viewport at
   least 320 px on its short side; not `motionStill()`; not `prefers-reduced-motion: reduce` (read from `matchMedia`;
   the site's `useReducedMotion` hook is a stub); not `isLowEndCapability()`; not `prefersLessData()` (the site's
   Data Saver); on iOS WebKit (`html.ios-webkit`), portrait only, because a fixed layer that touches the top or
@@ -398,8 +400,9 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
 13. Scale is `min(devicePixelRatio, 2)`, lowered so the square is at most 1536 px.
 14. A `SecurityError` on read-back (a tainted canvas), an abort, or any rejection returns null.
 15. The library measures default styles in a hidden iframe (`__SANDBOX__…`) that it removes only when a clone
-    completes. Every exit of the capture removes the frames it caused (never one that existed before: the epub
-    reader uses the same library), and the wait in step 9 is on the newest frame that was not there before.
+    completes. Each clone therefore runs on a context the capture creates (`createContext`) and destroys in a
+    `finally` (`destroyContext`), which removes that clone's frame and no other (the epub reader uses the same
+    library); the wait in step 9 is on that context's frame.
 
 Known limits, accepted: a WebGL canvas that has not registered a redraw and cross-origin images come out blank;
 gradient and image backgrounds of under-set elements are lost (the site's surfaces are flat colors); a sticky
