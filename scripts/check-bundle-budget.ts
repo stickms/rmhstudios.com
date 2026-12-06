@@ -430,7 +430,10 @@ const BUDGETS = {
   // RMH Capital palazzo (2026-12-06): entry RAISED 756,400 -> 759,900 B raw (OPT-01, named in the PR body) for the six
   // new /rmh-capital route records (businesses, deals and insights detail pages, strategy, history, governance); the
   // route modules import only their page components. CI measured 741.1 KB (about 758,886 B).
-  entryRaw: 759_900,
+  // Adaptive Intelligence brain-simulation lab (2026-12-06): entry RAISED 759,900 -> 773,000 B raw (OPT-01, named in the PR
+  // body) for the twelve new /adaptive-intelligence route records; route modules import only their page components.
+  // Measured 753.5 KB (about 771,600 B).
+  entryRaw: 773_000,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -471,7 +474,9 @@ const BUDGETS = {
   // branch (+1,368).
   // RMH Capital palazzo (2026-12-06): critical path RAISED 978,300 -> 981,800 B raw for the same route records as the
   // entry line (OPT-01, named in the PR body); CI measured 957.8 KB (about 980,787 B).
-  criticalPathRaw: 981_800,
+  // Adaptive Intelligence (2026-12-06): critical path RAISED 981,800 -> 995_000 B raw for the same route records (OPT-01,
+  // named in the PR body); measured 970.2 KB (about 993,500 B).
+  criticalPathRaw: 995_000,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -500,7 +505,8 @@ const BUDGETS = {
   // MJify (2026-12-06): RAISED 253,500 -> 254,000 B (OPT-01 line, named in the PR body) for the same catalog card
   // and route record as the raw lines; a plain `vite build` measured 251,343 B on main at c42f8833 and 251,841 B on
   // the branch (+498).
-  criticalPathBrotli: 254_000, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Adaptive Intelligence (2026-12-06): brotli RAISED 254,000 -> 257_500 B for the same route records (OPT-01, named in the PR body); measured 250.3 KB.
+  criticalPathBrotli: 257_500, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
