@@ -74,7 +74,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-pmc/intelligence` | redirects to `/rmh-pmc/capabilities/$id` | public | `app/routes/rmh-pmc/intelligence.tsx` |
 | `/rmh-pmc/newsroom` | — | public | `app/routes/rmh-pmc/newsroom/index.tsx` |
 | `/rmh-pmc/newsroom/:slug` | — | public | `app/routes/rmh-pmc/newsroom/$slug.tsx` |
-| `/rmh-pmc/operations` | — | public | `app/routes/rmh-pmc/operations.tsx` |
+| `/rmh-pmc/operations` | redirects to `/rmh-pmc/newsroom` | public | `app/routes/rmh-pmc/operations.tsx` |
 | `/rmh-pmc/operators` | redirects to `/rmh-pmc/careers` | public | `app/routes/rmh-pmc/operators.tsx` |
 | `/rmh-research` | — | public | `app/routes/rmh-research/index.tsx` |
 | `/rmh-research/archive` | — | public | `app/routes/rmh-research/archive.tsx` |

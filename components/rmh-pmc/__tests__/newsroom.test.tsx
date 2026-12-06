@@ -47,6 +47,38 @@ describe('NewsroomPage', () => {
   });
 });
 
+describe('NewsroomPage Los Sueños', () => {
+  const posts = [{ slug: 'los-suenos-order-restored', title: 'Los Sueños, order restored', date: '2026-12-05', description: 'd' }];
+  const html = renderToString(createElement(NewsroomPage, { posts }));
+  it('names all three operations and locations', () => {
+    for (const n of ['Operation Overdrive', 'Operation No Reservations', 'Operation Exodus']) expect(html).toContain(n);
+    for (const n of ['The Last Roadhouse', 'Red Silk Lantern Court', 'Sabotka Fishing Co.']) expect(html).toContain(n);
+  });
+  it('serves the stacked stills with their copy; the particle stage is script-only', () => {
+    expect(html.match(/class="ops-chapter"/g)).toHaveLength(3);
+    expect(html.match(/class="ops-still"/g)).toHaveLength(3);
+    expect(html).not.toContain('dis-live');
+    expect(html).not.toContain('<canvas');
+    for (const f of ['op-overdrive', 'op-no-reservations', 'op-exodus']) expect(html).toContain(`/rmh-pmc/media/${f}.jpg`);
+  });
+  it('keeps the best lines and no exclamation marks', () => {
+    expect(html).toContain('Building secured in under an hour. A company record.');
+    expect(html).toContain('That is a 100% reduction.');
+    expect(html).toContain('We delivered finality, and we have invoiced accordingly.');
+    expect(html.replace(/<!--.*?-->/g, '')).not.toContain('!');
+  });
+  it('links the full statement only when that post is published', () => {
+    expect(html).toContain('href="/rmh-pmc/newsroom/los-suenos-order-restored"');
+    const none = renderToString(createElement(NewsroomPage, { posts: [] }));
+    expect(none).not.toContain('Read the full statement');
+    expect(none).not.toContain('/rmh-pmc/newsroom/los-suenos-order-restored');
+  });
+  it('has the statements anchor and the newsroom band picture', () => {
+    expect(html).toContain('id="statements"');
+    expect(html).toContain('/rmh-pmc/media/pg-newsroom.jpg');
+  });
+});
+
 describe('assertPmcPost', () => {
   it('passes a PMC post through', () => {
     const post = { business: 'rmh-pmc', title: 't' };

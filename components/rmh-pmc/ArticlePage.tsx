@@ -21,7 +21,7 @@ export function ArticlePage({ post }: { post: PmcPost }) {
         <h1 className="t-section article-title">{post.title}</h1>
         {post.description ? <p className="t-lede">{post.description}</p> : null}
       </header>
-      <Still media="pg-article" ratio="21 / 9" priority />
+      <Still media="pg-article" priority />
       <article className="wrap sec article-body">
         <div className="rmhp-article">
           {/* The page title is the one h1; a body heading `#` becomes an h2. */}
@@ -29,7 +29,7 @@ export function ArticlePage({ post }: { post: PmcPost }) {
         </div>
       </article>
       <div className="wrap article-foot">
-        <Cta to="/rmh-pmc/newsroom" variant="line">
+        <Cta to="/rmh-pmc/newsroom" hash="statements" variant="line">
           {t('article-back', { defaultValue: 'Back to the newsroom' })}
         </Cta>
       </div>

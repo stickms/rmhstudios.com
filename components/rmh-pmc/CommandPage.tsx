@@ -62,7 +62,7 @@ export function CommandPage() {
       </section>
 
       <section className="command-still">
-        <Still media="pg-command-band" ratio="21 / 9" />
+        <Still media="pg-command-band" />
       </section>
 
       <section className="wrap sec command-ops">
@@ -89,7 +89,7 @@ export function CommandPage() {
       <SectionRule />
 
       <ClosingBand line={t('command-close', { defaultValue: 'We get the last word.' })}>
-        <Cta to="/rmh-pmc/contact">{t('cta-btn', { defaultValue: 'Request a briefing' })}</Cta>
+        <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
       </ClosingBand>
     </>
   );

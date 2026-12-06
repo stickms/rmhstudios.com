@@ -33,7 +33,7 @@ export function RedactReveal({
         });
         return { bars };
       };
-      const slide = { xPercent: 101, duration: 0.6, ease: 'power3.out', stagger: 0.09 };
+      const slide = { xPercent: getComputedStyle(root).direction === 'rtl' ? -101 : 101, duration: 0.6, ease: 'power3.out', stagger: 0.09 };
 
       const { bars } = makeBars();
       gsap.to(bars, { ...slide, scrollTrigger: { trigger: root, start: 'top 85%', once: true } });

@@ -45,7 +45,7 @@ const { RedactReveal } = await import('../motion/RedactReveal');
 const { prefersReducedMotion } = await import('../motion/prefers');
 const { useGsapScope } = await import('../motion/useGsapScope');
 const { MEDIA } = await import('../media');
-const { Footer } = await import('../shared');
+const { Footer, Nav } = await import('../shared');
 const { BackgroundVideo } = await import('../motion/BackgroundVideo');
 
 afterEach(() => {
@@ -123,6 +123,16 @@ describe('Footer', () => {
     expect(html).toContain('Peace through lethality.');
     expect(html).toContain('RMH PMC is a work of fiction.');
     expect(html).toContain('/rmh-pmc/capabilities/special-operations');
+    expect(html).not.toContain('/rmh-pmc/operations');
+  });
+});
+
+describe('Nav', () => {
+  it('leads with a back link to RMH Studios in server HTML', () => {
+    const html = renderToString(createElement(Nav));
+    expect(html).toContain('class="nav-back"');
+    expect(html).toContain('href="/"');
+    expect(html).toContain('RMH Studios');
   });
 });
 

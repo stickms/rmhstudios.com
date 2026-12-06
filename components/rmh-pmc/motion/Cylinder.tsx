@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { gsap, ScrollTrigger } from './gsap';
-import { angleForFace, faceLight, faceStep, ringRadius, snapAngle, throwDuration, throwTarget } from './cylinder-math';
+import { ApertureOpen } from './Aperture';
+import { angleForFace, faceFacing, faceLight, faceStep, ringRadius, snapAngle, throwDuration, throwTarget } from './cylinder-math';
 import { prefersReducedMotion } from './prefers';
 
 export interface CylinderItem {
@@ -47,7 +48,7 @@ export function Cylinder({ items, className = '', listClassName = '' }: { items:
   const count = items.length;
 
   useEffect(() => {
-    // Phones keep the stacked list: a ring of 84vw faces leaves the side faces past the screen edge.
+    // Phones keep the stacked list: the ring's side faces would run past the screen edge.
     const wide = window.matchMedia(CYLINDER_QUERY);
     const update = () => setArmed(!prefersReducedMotion() && count > 1 && wide.matches);
     update();
@@ -69,14 +70,23 @@ export function Cylinder({ items, className = '', listClassName = '' }: { items:
     let tween: gsap.core.Tween | null = null;
     const proxy = { a: 0 };
 
+    let cull = 0; // cos of the angle at which a face is edge-on to the eye
     const render = () => {
       list.style.transform = `translateZ(${-radius}px) rotateY(${angle}deg)`;
-      for (let i = 0; i < n; i++) faces[i]!.style.opacity = String(faceLight(angle, i, n, dir));
+      for (let i = 0; i < n; i++) {
+        const facing = faceFacing(angle, i, n, dir);
+        const face = faces[i]!;
+        face.style.setProperty('--cyl-facing', facing.toFixed(3));
+        // Opacity, not visibility: a turned-away face must stay focusable so focus can bring it round.
+        face.style.opacity = facing <= cull ? '0' : String(faceLight(angle, i, n, dir));
+      }
     };
     const measure = () => {
       const w = faces[0]?.offsetWidth ?? 0;
       if (!w) return;
-      radius = ringRadius(w, n, 28);
+      radius = ringRadius(w, n, Math.round(w * 0.16));
+      const perspective = parseFloat(getComputedStyle(host).perspective) || 1600;
+      cull = radius / (perspective + radius);
       host.style.setProperty('--cyl-r', `${radius}px`);
       render();
     };
@@ -278,7 +288,10 @@ export function Cylinder({ items, className = '', listClassName = '' }: { items:
       host.style.removeProperty('--cyl-dir');
       host.style.removeProperty('--cyl-r');
       list.style.transform = '';
-      faces.forEach((f) => f.style.removeProperty('opacity'));
+      faces.forEach((f) => {
+        f.style.removeProperty('opacity');
+        f.style.removeProperty('--cyl-facing');
+      });
     };
   }, [armed]);
 
@@ -289,13 +302,15 @@ export function Cylinder({ items, className = '', listClassName = '' }: { items:
       style={{ '--cyl-n': count, '--cyl-step': `${faceStep(count)}deg` } as CSSProperties}
       {...(armed ? { 'data-cursor': 'drag', 'data-cursor-label': t('cursor-drag', { defaultValue: 'Drag' }) } : {})}
     >
-      <ul ref={ring} className={`cyl-ring ${listClassName}`.trim()}>
-        {items.map((it, i) => (
-          <li key={it.id} className={`cyl-face ${it.className ?? ''}`.trim()} style={{ '--i': i } as CSSProperties}>
-            {it.node}
-          </li>
-        ))}
-      </ul>
+      <ApertureOpen.Provider value={armed}>
+        <ul ref={ring} className={`cyl-ring ${listClassName}`.trim()}>
+          {items.map((it, i) => (
+            <li key={it.id} className={`cyl-face ${it.className ?? ''}`.trim()} style={{ '--i': i } as CSSProperties}>
+              {it.node}
+            </li>
+          ))}
+        </ul>
+      </ApertureOpen.Provider>
     </div>
   );
 }
