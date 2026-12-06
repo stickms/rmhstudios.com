@@ -5,7 +5,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { Engrave } from '../motion/Engrave';
-import { CornerFiligree } from '../site/ornament';
+import { FaqFlythrough } from './FaqFx';
 import { Closing, PageHead } from './shared';
 
 export interface FaqItem {
@@ -119,17 +119,7 @@ export function FaqPage() {
         className="lx-band"
         aria-label={t('faq.listLabel', { defaultValue: 'Questions and answers' })}
       >
-        <div className="lx-faq">
-          {items.map((item, i) => (
-            <details key={item.id} id={item.id} className="lx-faq__item" data-rise open={i === 0 ? true : undefined}>
-              <summary className="lx-faq__q">
-                <CornerFiligree className="lx-faq__corner" />
-                <span>{item.q}</span>
-              </summary>
-              <p className="lx-faq__a">{item.a}</p>
-            </details>
-          ))}
-        </div>
+        <FaqFlythrough items={items} />
       </Engrave>
       <Closing
         title={t('faq.close.title', { defaultValue: 'Still on the landing?' })}

@@ -7,6 +7,7 @@
 import { useTranslation } from 'react-i18next';
 import { PageHead, Closing } from './shared';
 import { PinnedStair, type StairStep } from './PinnedStair';
+import { CrewBand, EvidenceScale, VerdictChapters } from './HowFx';
 
 /** Evidence points a posting can earn (lib/rmhladder/verification.ts, computeVerification). */
 export const EVIDENCE_POINTS = {
@@ -272,6 +273,9 @@ export function HowItWorksPage() {
         })}
       />
       <PinnedStair steps={steps} label={t('how.stepsLabel', { defaultValue: 'The seven steps of the pipeline' })} />
+      <EvidenceScale />
+      <CrewBand />
+      <VerdictChapters />
       <Closing
         title={t('how.close.title', { defaultValue: 'See what survived today' })}
         line={t('how.close.line', {

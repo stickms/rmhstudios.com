@@ -2,6 +2,8 @@ import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { LadderLayout } from '@/components/rmhladder/site/Layout';
 import { LadderErrorPage, LadderNotFoundPage } from '@/components/rmhladder/site/StatusPage';
+// The shared effects kit's own layout sheet (components/venture-fx/README.md); the ladder styles what it draws.
+import vfxCss from '@/components/venture-fx/venture-fx.css?url';
 import rmhladderCss from '@/components/rmhladder/rmhladder.css?url';
 // Cinzel, Source Serif 4 and IBM Plex Sans are self-hosted (app/fonts/rmhladder.css); the two Latin files the
 // first screen is set in are preloaded. See lib/fonts/self-hosted.ts.
@@ -33,6 +35,7 @@ export const Route = createFileRoute('/rmhladder')({
       { rel: 'stylesheet', href: fontsCss },
       preloadFont(cinzelLatin),
       preloadFont(serifLatin),
+      { rel: 'stylesheet', href: vfxCss },
       { rel: 'stylesheet', href: rmhladderCss },
     ],
   }),

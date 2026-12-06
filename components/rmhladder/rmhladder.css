@@ -2515,3 +2515,196 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+/* ─── Public front: the venture-fx effects, in engraving ──────────── */
+
+.lx-root {
+  --vfx-liquid-min: min(62svh, 34rem);
+  --vfx-mom-min: min(60svh, 30rem);
+  --vfx-build-tag-font: 600 0.75rem/1 var(--lx-sans);
+  --vfx-build-tag-radius: 0;
+  --vfx-fly-bar-top: 4.5rem;
+  --vfx-fly-nav-top: 8rem;
+}
+
+.lx-survey {
+  border: 1px solid var(--lx-ink);
+  box-shadow:
+    0 0 0 6px var(--lx-paper),
+    0 0 0 7px var(--lx-rule),
+    0 24px 44px -30px rgb(36 24 15 / 0.55);
+  background: var(--lx-paper-sunk);
+}
+
+.lx-stones {
+  margin-block: 2rem 1rem;
+  border-block: 1px solid var(--lx-vault-gilt);
+}
+.lx-stones .vfx-mom-legend {
+  color: var(--lx-vault-ink);
+  font-family: var(--lx-display);
+  letter-spacing: 0.08em;
+}
+
+.lx-tunnel .lx-closing {
+  color: var(--lx-vault-ink);
+}
+.lx-tunnel .lx-display,
+.lx-tunnel .lx-lede {
+  color: var(--lx-vault-ink);
+}
+.lx-tunnel .lx-btn:not([data-variant='primary']) {
+  color: var(--lx-vault-ink);
+  border-color: var(--lx-vault-gilt);
+  background: transparent;
+}
+.lx-tunnel .lx-stair-rule {
+  color: var(--lx-vault-gilt);
+}
+
+.lx-scale {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--lx-ink);
+  background: var(--lx-paper-raised);
+}
+.lx-scale__part {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+  flex-basis: 0;
+  padding: 0.9rem 0.5rem;
+  text-align: center;
+  border-inline-start: 1px solid var(--lx-ink);
+  background-image: repeating-linear-gradient(135deg, rgb(90 68 48 / 0.16) 0 1px, transparent 1px 6px);
+}
+.lx-scale__part:first-child {
+  border-inline-start: 0;
+}
+.lx-scale__n {
+  font-family: var(--lx-display);
+  font-size: 1.4rem;
+  color: var(--lx-sanguine);
+}
+.lx-scale__label {
+  font-family: var(--lx-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 40rem) {
+  .lx-scale {
+    flex-direction: column;
+  }
+  .lx-scale__part {
+    flex-grow: 0 !important;
+    grid-template-columns: 3rem 1fr;
+    text-align: start;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--lx-ink);
+  }
+  .lx-scale__part:first-child {
+    border-block-start: 0;
+  }
+}
+
+.lx-crew__list {
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 2rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 48rem) {
+  .lx-crew__list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.lx-verdicts__copy {
+  max-inline-size: 30rem;
+  padding: 1.5rem 1.75rem;
+  background: var(--lx-paper-raised);
+  color: var(--lx-ink);
+  border: 1px solid var(--lx-ink);
+  box-shadow:
+    inset 0 0 0 5px var(--lx-paper-raised),
+    inset 0 0 0 6px var(--lx-rule);
+}
+.lx-verdicts__copy p {
+  margin: 0.75rem 0 0;
+}
+
+.lx-cyl,
+.vfx-cyl.vfx-is-cylinder.lx-cyl {
+  --vfx-cyl-w: min(15rem, 70vw);
+  --vfx-cyl-h: 9rem;
+  --vfx-cyl-perspective: 1400px;
+  margin-inline: calc(-1 * var(--lx-gutter));
+}
+.lx-cyl__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
+.lx-cyl__face {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.35rem;
+  background: var(--lx-paper-raised);
+  border: 1px solid var(--lx-ink);
+  box-shadow:
+    inset 0 0 0 5px var(--lx-paper-raised),
+    inset 0 0 0 6px var(--lx-rule);
+  text-align: center;
+}
+.lx-cyl__n {
+  font-family: var(--lx-display);
+  font-size: 1.6rem;
+  color: var(--lx-sanguine);
+}
+.lx-cyl__name {
+  font-family: var(--lx-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+}
+
+.lx-flip {
+  min-inline-size: 0;
+}
+
+.lx-fly {
+  display: grid;
+  gap: 1.5rem;
+  padding-block-start: 3.5rem;
+}
+.lx-fly .vfx-fly-toggle.lx-btn {
+  position: absolute;
+}
+.lx-bay {
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  background: var(--lx-paper);
+  border: 1px solid var(--lx-ink);
+}
+.lx-bay__title {
+  margin: 0 0 1rem;
+}
+.lx-fly .vfx-fly-nav button {
+  font-family: var(--lx-display);
+  letter-spacing: 0.08em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lx-stones,
+  .lx-survey {
+    min-block-size: 0;
+  }
+}

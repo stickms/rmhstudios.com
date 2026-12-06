@@ -7,9 +7,9 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { CLIMB_STAGES } from '../PipelineLadder';
 import { Engrave } from '../motion/Engrave';
-import { Plate } from '../site/ornament';
 import { Closing, PageHead, SectionHead } from './shared';
 import { PinnedStair, type StairStep } from './PinnedStair';
+import { DeskNote, OffFlip, RungCylinder } from './RungsFx';
 
 function useRungSteps(): StairStep[] {
   const { t } = useTranslation('c-rmhladder');
@@ -123,7 +123,9 @@ export function RungsPage() {
             'Your pipeline is a ladder, not a list. Every application stands on one rung, moves up one at a time, and can step off. This is what each rung asks of you, and what the desk gives you there.',
         })}
       />
+      <RungCylinder />
       <PinnedStair steps={steps} label={t('rungs.stepsLabel', { defaultValue: 'The seven rungs of the pipeline' })} />
+      <DeskNote />
       <Engrave as="section" className="lx-band" aria-labelledby="lx-off-title">
         <SectionHead
           numeral="VIII"
@@ -133,30 +135,7 @@ export function RungsPage() {
             defaultValue: 'Two ways off, both worth recording: they are what Insights learns from.',
           })}
         />
-        <div className="lx-pair">
-          <Plate numeral="Tav. VIII a">
-            <h3 className="lx-heading" data-rise>
-              {t('rungs.off.rejected', { defaultValue: 'Rejected' })}
-            </h3>
-            <p data-rise>
-              {t('rungs.off.rejectedText', {
-                defaultValue:
-                  'Mark it, with the rung it fell from. A rejection after a final round says something different from silence after applying.',
-              })}
-            </p>
-          </Plate>
-          <Plate numeral="Tav. VIII b">
-            <h3 className="lx-heading" data-rise>
-              {t('rungs.off.withdrawn', { defaultValue: 'Withdrawn' })}
-            </h3>
-            <p data-rise>
-              {t('rungs.off.withdrawnText', {
-                defaultValue:
-                  'You stepped off on purpose: another offer, a better fit, a bad loop. Your outcomes count withdrawals apart from rejections.',
-              })}
-            </p>
-          </Plate>
-        </div>
+        <OffFlip />
       </Engrave>
       <Closing
         title={t('rungs.close.title', { defaultValue: 'Put your first foot on the stair' })}

@@ -9,6 +9,7 @@ import { Ledger, useLastRunLine, type LedgerData } from './Ledger';
 import { Closing, SectionHead } from './shared';
 import { Engrave } from '../motion/Engrave';
 import { Plate, Rosette, roman } from '../site/ornament';
+import { StairwellTunnel, StoneBand, SurveyBand } from './LandingFx';
 
 function useHeroRungs() {
   const { t } = useTranslation('c-rmhladder');
@@ -189,6 +190,8 @@ export function LandingPage({ data }: { data: LedgerData | null }) {
         </Plate>
       </Engrave>
 
+      <SurveyBand />
+
       <Engrave as="section" className="lx-band lx-vault" aria-labelledby="lx-figures-title">
         <SectionHead
           numeral="III"
@@ -205,6 +208,7 @@ export function LandingPage({ data }: { data: LedgerData | null }) {
             </li>
           ))}
         </ul>
+        <StoneBand />
         <p className="lx-vault__more" data-rise>
           <Link to="/rmhladder/how-it-works" className="lx-link">
             {t('landing.figures.more', { defaultValue: 'Read every rule the pipeline applies' })}
@@ -236,13 +240,15 @@ export function LandingPage({ data }: { data: LedgerData | null }) {
         </ol>
       </Engrave>
 
-      <Closing
-        title={t('landing.close.title', { defaultValue: 'Begin the ascent' })}
-        line={t('landing.close.line', {
-          defaultValue:
-            'The board is open to everyone. Sign in to keep a pipeline, a resume, alerts and offers of your own.',
-        })}
-      />
+      <StairwellTunnel>
+        <Closing
+          title={t('landing.close.title', { defaultValue: 'Begin the ascent' })}
+          line={t('landing.close.line', {
+            defaultValue:
+              'The board is open to everyone. Sign in to keep a pipeline, a resume, alerts and offers of your own.',
+          })}
+        />
+      </StairwellTunnel>
     </div>
   );
 }
