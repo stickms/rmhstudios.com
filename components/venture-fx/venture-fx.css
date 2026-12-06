@@ -472,6 +472,7 @@
   height: 0.7em;
   margin-inline-end: 0.4em;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--vfx-mom-c, currentColor);
 }
 .vfx-mom-over {
