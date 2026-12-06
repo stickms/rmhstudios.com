@@ -12,6 +12,10 @@ const h = vi.hoisted(() => ({
   deckUpdate: vi.fn(async () => ({ count: 1 })),
   audit: vi.fn(async () => ({})),
   journalFind: vi.fn(async (_args: unknown) => [{ id: 'entry-1', title: 'The heist' }]),
+  eventFind: vi.fn(async (_args: unknown) => [{ id: 'event-1', title: 'Friday quiz' }]),
+  updateFind: vi.fn(async (_args: unknown) => [
+    { id: 'update-1', body: 'Doors open at seven, bring a pen', event: { title: 'Friday quiz' } },
+  ]),
 }));
 
 vi.mock('@/lib/prisma.server', async () => {
@@ -27,6 +31,9 @@ vi.mock('@/lib/prisma.server', async () => {
     adminAuditLog: { create: h.audit },
     // s17-02: a party journal entry's title (the game master's own list and the admin's review row).
     rmhCharacterPartyJournalEntry: { findMany: h.journalFind },
+    // s17-16: a removed event's title, and a removed update's words with its event's title.
+    event: { findMany: h.eventFind },
+    eventUpdate: { findMany: h.updateFind },
   };
   prisma.$transaction = vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
   return { prisma: shapeChecked(prisma) };
@@ -136,6 +143,23 @@ describe("the author's list", () => {
     expect(items[0]).toMatchObject({ kind: 'party-journal-entry', title: 'The heist', reversible: true });
     expect(h.journalFind).toHaveBeenLastCalledWith(
       expect.objectContaining({ where: { id: { in: ['entry-1'] }, authorId: 'author' } }),
+    );
+  });
+
+  it("names a removed event and a removed event update, read from the member's own items only", async () => {
+    h.removals!.rows.push(removal({ id: 'rem-e', entityType: 'event', entityId: 'event-1' }));
+    h.removals!.rows.push(removal({ id: 'rem-u', entityType: 'event-update', entityId: 'update-1' }));
+    const items = await listMyRemovals('author', NOW);
+    expect(items.find((i) => i.kind === 'event')).toMatchObject({ title: 'Friday quiz', reversible: true });
+    expect(items.find((i) => i.kind === 'event-update')).toMatchObject({
+      title: 'Friday quiz: Doors open at seven, bring a pen',
+      reversible: true,
+    });
+    expect(h.eventFind).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { id: { in: ['event-1'] }, hostId: 'author' } }),
+    );
+    expect(h.updateFind).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { id: { in: ['update-1'] }, authorId: 'author' } }),
     );
   });
 

@@ -909,8 +909,10 @@ export async function createEvent(input: CreateEventInput): Promise<EventDTO> {
 }
 
 export async function updateEvent(input: UpdateEventInput): Promise<EventDTO> {
+  // s17-16: a removed event is frozen until a removal review decides, so an edit cannot change what a restore brings back
+  // or reach its guests (a capacity raise promotes, and tells, the waitlist).
   const event = await prisma.event.findFirst({
-    where: { id: input.id, ...memberEventWhere },
+    where: { id: input.id, ...liveMemberEventWhere },
     select: {
       id: true,
       hostId: true,
@@ -993,7 +995,7 @@ export async function updateEvent(input: UpdateEventInput): Promise<EventDTO> {
       const updated = await tx.event.update({
         where: { id: input.id },
         data,
-        select: { id: true, title: true, startsAt: true, capacity: true, canceledAt: true },
+        select: { id: true, title: true, startsAt: true, capacity: true, canceledAt: true, moderatedAt: true },
       });
       return { updated, promoted: await promoteFromWaitlist(tx, updated) };
     });
@@ -1005,8 +1007,9 @@ export async function updateEvent(input: UpdateEventInput): Promise<EventDTO> {
 }
 
 export async function cancelEvent(id: string, hostId: string): Promise<EventDTO> {
+  // s17-16: never a removed event: a cancel would tell its guests (by title) and drop the waitlist a restore brings back.
   const event = await prisma.event.findFirst({
-    where: { id, ...memberEventWhere },
+    where: { id, ...liveMemberEventWhere },
     select: { id: true, hostId: true, canceledAt: true, title: true, communityId: true },
   });
   if (!event) throw new EventError('NOT_FOUND');

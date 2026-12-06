@@ -183,7 +183,10 @@ export async function postUpdate(
   await assertManager(event, actorId, isAdmin);
   const created = await prisma.$transaction(async (tx) => {
     await lockKey(tx, `event-update:${eventId}`);
-    const fresh = await tx.event.findUnique({ where: { id: eventId }, select: { canceledAt: true, moderatedAt: true } });
+    const fresh = await tx.event.findUnique({
+      where: { id: eventId },
+      select: { canceledAt: true, moderatedAt: true },
+    });
     // s17-16: a taken-down event takes no new updates (and a host cannot learn it is gone from a refusal other than this).
     if (!fresh || fresh.moderatedAt) throw new UpdateError('NOT_FOUND');
     if (fresh.canceledAt) throw new UpdateError('CANCELED');

@@ -7,7 +7,8 @@
  * own event page with "Removed by a moderator" (`getEvent`), and an admin in the admin tools. RSVPs are left where they
  * are, so a removal review that clears the stamp brings the event back with everyone who was coming.
  *
- * A stamped update is hidden like one its author deleted; the host's list shows it as a removed line without its words.
+ * A stamped update is hidden from everyone, its host included, like one its author deleted. Its author learns of it from
+ * the removal notice and their removals list (`removedItemTitles` names it), where they can ask for a review.
  *
  * `EVENT_TAKEDOWN_READ_PATHS` names every server path that reads the event or the update table and applies the rule,
  * and `EVENT_TAKEDOWN_EXEMPT` the ones that may skip it, each with its reason. It is built on the readers sprint 17
@@ -37,7 +38,7 @@ export type EventReportType = (typeof EVENT_REPORT_TYPES)[number];
 /** Path -> how it applies the takedown. */
 export const EVENT_TAKEDOWN_READ_PATHS: Readonly<Record<string, string>> = {
   'lib/events.server.ts':
-    'canViewEvent refuses a stamped row; every list reads liveMemberEventWhere (eventVisibleWhere); getEvent answers only the host; the reminder job returns early for a stamped event.',
+    'canViewEvent refuses a stamped row; every list reads liveMemberEventWhere (eventVisibleWhere); getEvent answers only the host; updateEvent and cancelEvent refuse a removed event; the reminder job returns early for a stamped event.',
   'lib/events/updates.server.ts':
     'Reading and notifying go through canViewEvent and updateVisibleWhere; the fan-out job and postUpdate stop on a stamped event.',
   'lib/calendar/my-events.server.ts':
@@ -52,19 +53,19 @@ export const EVENT_TAKEDOWN_READ_PATHS: Readonly<Record<string, string>> = {
   'lib/moderation/event-reports.server.ts':
     "The report target, the reporter's own list and the report author all read reportableEventWhere (eventVisibleWhere) and canViewEvent; only the moderator previews show a removed row, in the admin reports queue.",
   'lib/communities/modlog.server.ts': 'The public mod log keeps an event row only while the event is not taken down.',
+  'lib/events/invites.server.ts':
+    'invitableEvent carries eventVisibleWhere: no new invite to a removed event, and no pending invite to one in a list.',
+  'lib/events/cohosts.server.ts':
+    'memberEvent carries eventVisibleWhere: no co-host invite, answer or roster on a removed event (canManageEvent reads only the row it is given).',
+  'lib/events/occurrences.server.ts':
+    "loadSeries refuses a stamped event (moderatedAt): a removed series' dates are frozen and its guests are not told.",
+  'lib/events/waitlist.server.ts':
+    'promoteFromWaitlist promotes nobody on a stamped event (moderatedAt), so no promotion notice carries its title.',
 };
 
 /** Path -> why it may skip the rule. Only paths a non-admin cannot reach, or that show nothing of the event. */
 export const EVENT_TAKEDOWN_EXEMPT: Readonly<Record<string, string>> = {
   ...PRIVATE_EVENT_EXEMPT,
-  'lib/events/cohosts.server.ts':
-    'Host and accepted co-host management of their own event: the host keeps access to a removed event, and a co-host of one reads only the roster.',
-  'lib/events/occurrences.server.ts':
-    'Host-or-co-host (or admin) writes on their own event; nothing is shown to anyone else.',
-  'lib/events/waitlist.server.ts':
-    'Seat state is read inside the RSVP path, which starts at canViewEvent and so refuses a stamped event; the host views are host-only.',
-  'lib/events/invites.server.ts':
-    'Host and accepted co-host only; an invitee reads their own invite rows, and the event behind one goes through the lists above.',
   'lib/events/game-night-lobby.server.ts': 'Host and accepted co-host only on a member game night.',
   'lib/calendar/polls.server.ts':
     'Reads only the id of the event a locked-in poll made, for the poll organiser, invitee or respondent; no event content leaves.',

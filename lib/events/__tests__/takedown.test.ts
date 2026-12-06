@@ -55,7 +55,11 @@ import {
   listMemberCommunityEvents,
   rsvp,
   runEventReminder,
+  updateEvent,
+  cancelEvent,
 } from '@/lib/events.server';
+import { invite, listMyInvites } from '@/lib/events/invites.server';
+import { inviteCohost } from '@/lib/events/cohosts.server';
 import {
   latestUpdatesFor,
   listUpdates,
@@ -205,6 +209,33 @@ describe('the lists', () => {
       { eventId: 'live', inviterId: 'host', inviteeId: 'friend', createdAt: new Date() },
     ];
     expect(ids(await listEvents({ scope: 'mine', userId: 'friend' }))).toEqual(['live']);
+  });
+});
+
+describe('a removed event is frozen for its host', () => {
+  // Each of these would otherwise reach the guests by title (an edit's waitlist promotion, a cancel notice, an invite or
+  // a co-host invite) or change what a removal review brings back.
+  it('cannot be edited or canceled', async () => {
+    await expect(updateEvent({ id: 'gone', hostId: 'host', title: 'Renamed' })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(cancelEvent('gone', 'host')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(s().events.find((e) => e.id === 'gone')).toMatchObject({ title: 'Free coins event', canceledAt: null });
+    expect(h.notify).not.toHaveBeenCalled();
+  });
+
+  it('takes no invite or co-host invite, and a pending invite to it is not listed', async () => {
+    await expect(invite({ eventId: 'gone', actorId: 'host', inviteeId: 'friend' })).resolves.toMatchObject({
+      ok: false,
+      code: 'NOT_FOUND',
+    });
+    await expect(inviteCohost({ eventId: 'gone', actorId: 'host', userId: 'friend' })).resolves.toEqual({
+      ok: false,
+      code: 'not-found',
+    });
+    s().invites = [{ eventId: 'gone', inviterId: 'host', inviteeId: 'friend', createdAt: new Date() }];
+    expect(await listMyInvites('friend')).toEqual([]);
+    expect(h.notify).not.toHaveBeenCalled();
   });
 });
 

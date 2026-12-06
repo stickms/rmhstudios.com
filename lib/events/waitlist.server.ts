@@ -37,6 +37,8 @@ export interface SeatState {
   startsAt: Date;
   capacity: number | null;
   canceledAt: Date | null;
+  /** s17-16: a removed event promotes (and tells) nobody. */
+  moderatedAt: Date | null;
 }
 
 export async function lockEventRsvps(tx: Tx, eventId: string): Promise<void> {
@@ -47,7 +49,7 @@ export async function lockEventRsvps(tx: Tx, eventId: string): Promise<void> {
 export function readSeatState(tx: Tx, eventId: string): Promise<SeatState | null> {
   return tx.event.findUnique({
     where: { id: eventId },
-    select: { id: true, title: true, startsAt: true, capacity: true, canceledAt: true },
+    select: { id: true, title: true, startsAt: true, capacity: true, canceledAt: true, moderatedAt: true },
   });
 }
 
@@ -75,7 +77,7 @@ export async function readWaitlist(
  */
 export async function promoteFromWaitlist(tx: Tx, event: SeatState): Promise<string[]> {
   const now = new Date();
-  if (event.canceledAt || now.getTime() >= event.startsAt.getTime()) return [];
+  if (event.canceledAt || event.moderatedAt || now.getTime() >= event.startsAt.getTime()) return [];
   const going = await tx.rsvp.count({
     where: { eventId: event.id, occurrenceAt: WHOLE_EVENT, status: 'going' },
   });

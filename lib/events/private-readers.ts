@@ -50,6 +50,8 @@ export const PRIVATE_EVENT_READ_PATHS: Readonly<Record<string, string>> = {
 export const PRIVATE_EVENT_EXEMPT: Readonly<Record<string, string>> = {
   'lib/admin/lookup.server.ts': 'Admin-only lookup (the admin console).',
   'lib/schedule/api/schedule.admin.server.ts': 'Admin-only grid editor (auth: admin).',
+  'lib/moderation/removal-restore.server.ts':
+    "Removal reviews (s17-16): the title of a removed event or update, read for its own host's or author's removals list or for an admin deciding a review.",
 };
 
 // Any client name (`prisma`, `tx`, `db`, `client`, ...), so a reader cannot slip past by naming its handle differently.
