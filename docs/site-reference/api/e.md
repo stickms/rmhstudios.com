@@ -93,3 +93,4 @@ See the [API inventory](../api.md) for how to read the tables.
 | Route | Methods | Source |
 | ----- | ------- | ------ |
 | `/api/explore` | `GET` | `lib/discovery/api/explore.server.ts` |
+| `/api/explore/map` | `GET` | `lib/discovery/api/explore.map.server.ts` |

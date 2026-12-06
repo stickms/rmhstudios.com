@@ -21,6 +21,7 @@
 
 import { pageToggleAllowed } from '@/lib/flyover/page-toggle';
 import { requestWorld, worldAvailable, worldIsOpen } from '@/lib/world/open';
+import { exploreModalAvailable, exploreModalIsOpen, requestExploreModal } from '@/lib/explore-modal';
 
 export type ShortcutScope = 'global' | 'feed' | 'app' | `game:${string}`;
 
@@ -133,6 +134,27 @@ export function runWorldShortcut(event: KeyboardEvent): void {
   if (pageToggleAllowed(event, document)) requestWorld('toggle');
 }
 
+/** Explore's modal is live on every site page but Explore's own, at any width; once open, `~` closes it. */
+export function exploreShortcutLive(): boolean {
+  return exploreModalIsOpen() || exploreModalAvailable();
+}
+
+/**
+ * `~`: open Explore as a modal over this page, or close it (docs/flyover.md, "Explore over any page"). The dispatcher has
+ * already dropped typing targets, IME composition and modifiers other than Shift; the flyover toggle's guard adds a
+ * held key and a press inside another dialog, menu or popover. The modal is itself a dialog, so the guard would refuse
+ * the press that closes it. The 3D world is a modal too: a press while it is open closes it and opens Explore.
+ */
+export function runExploreShortcut(event: KeyboardEvent): void {
+  if (typeof document === 'undefined' || event.repeat) return;
+  if (exploreModalIsOpen()) return requestExploreModal('close');
+  if (worldIsOpen()) {
+    requestWorld('close');
+    return requestExploreModal('open');
+  }
+  if (pageToggleAllowed(event, document)) requestExploreModal('open');
+}
+
 /* ------------------------------------------------------------------ */
 /*  The site's declared shortcuts                                      */
 /* ------------------------------------------------------------------ */
@@ -208,19 +230,20 @@ export const SITE_SHORTCUTS: readonly Shortcut[] = Object.freeze([
     label: 'Show this overlay',
     ns: 'feed',
   },
-  // The world (owner, 2026-12-05: Shopify's edition opens its New Dimension on ~): `~` turns the page into the 3D world
-  // and its game, and closes it again (docs/world.md). `global` so the guard decides: never in a full-screen game or
-  // app, and never from inside a dialog, menu or popover (`pageToggleAllowed`). It replaced the flyover's one-page
-  // switch, which stays on the margin's dock button.
+  // Explore over the page (owner, 2026-12-06: "tilde should go to the explore page", then "maybe tilde can open an
+  // explore 'modal'"): `~` opens Explore's index as a modal over whatever site page is being read, and closes it again
+  // (docs/flyover.md). It took the key from the 3D world, which still opens on arrival, from `?world` and from its
+  // button (docs/world.md); `runWorldShortcut` stays for that task to retire. `global` so the guard decides: never in a
+  // full-screen game or app (`exploreShortcutLive`), never from inside another dialog, menu or popover.
   {
-    id: 'site.world',
+    id: 'site.explore',
     keys: ['~'],
     scope: 'global',
-    labelKey: 'world-shortcut',
-    label: 'Open this page in 3D',
+    labelKey: 'explore-shortcut',
+    label: 'Open or close Explore',
     ns: 'feed',
-    when: worldShortcutLive,
-    run: runWorldShortcut,
+    when: exploreShortcutLive,
+    run: runExploreShortcut,
   },
   ...GO.map(([key, id, labelKey, label]): Shortcut => ({
     id,
