@@ -755,7 +755,6 @@ export function useMjify() {
   }, []);
 
   return {
-    t,
     canvasRef,
     state,
     unsupportedReason,

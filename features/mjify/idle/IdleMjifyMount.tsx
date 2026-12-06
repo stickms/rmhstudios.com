@@ -1,7 +1,8 @@
 /**
- * Mounts the site-wide idle takeover. It rides in the shell overlays chunk, so it only listens: activity stores a
- * timestamp, one timer wakes at the preparation lead, and nothing else runs (and nothing heavy is imported) until the
- * visitor has been still that long and the preconditions pass.
+ * Mounts the site-wide idle takeover. It rides in the shell overlays chunk, so it only listens: activity records a
+ * timestamp and, if a takeover is running, tells the controller to return the page, one timer wakes at the
+ * preparation lead, and nothing else runs (and nothing heavy is imported) until the visitor has been still that long
+ * and the preconditions pass.
  */
 import { useLocation } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
@@ -9,7 +10,7 @@ import { IDLE_PREP_AT_MS } from '../engine/constants';
 import { idleAllowedByPref, idlePreconditionsOk } from './preconditions';
 import type { IdleController } from './types';
 
-// idle detection: these listeners store a timestamp only
+// Any of these ends the idle period and, if a takeover is running, returns the page.
 const ACTIVITY_EVENTS = [
   'pointermove',
   'pointerdown',

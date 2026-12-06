@@ -49,11 +49,7 @@ const WORLD_DIFF = 12;
 const MORPH_MIN_DIFF = 2.0;
 const MORPH_FIRST_FACTOR = 3;
 
-const report = [];
-const log = (line) => {
-  report.push(line);
-  console.log(line);
-};
+const log = (line) => console.log(line);
 const problems = [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

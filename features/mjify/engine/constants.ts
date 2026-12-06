@@ -36,7 +36,6 @@ export const CROP_ZOOM_MAX = 5;
 export const NAME_MAX_CHARS = 20;
 /** The name field's maxLength. */
 export const NAME_INPUT_MAX = 32;
-export const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
 export const ACCEPTED_IMAGE_EXTENSIONS = '.png,.jpg,.jpeg,.webp';
 
 // ── Sim [core] ─────────────────────────────────────────────────────────────────────────────────────────────────

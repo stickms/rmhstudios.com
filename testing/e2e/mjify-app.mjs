@@ -5,10 +5,12 @@
 //
 // Checks: server HTML; the stage paints and its frame loop ends by itself; Play restarts it; Reverse changes the
 // picture; an uploaded image solves into a preset that survives a reload and can be deleted; a GIF export is a
-// 400 x 400 GIF with 100..140 frames; a cancelled solve restores the previous preset and a second solve completes; an
-// unreadable file is reported; drawing changes the canvas; no console error or CSP violation; WebGL2 missing shows
-// the EmptyState. Limits are sized for a software-GL machine (about 6 frames a second at 1280 px); set
-// MJIFY_E2E_SLOW=1 to triple them. Exits 1 on the first failure.
+// 400 x 400 GIF with 100..140 frames; a cancelled solve restores the previous preset and a second solve completes;
+// focus reaches Cancel after Start and returns to "MJify an image" after a solve, a cancel or Escape; the dialog keeps
+// a typed name and can return to the default target; an untouched name follows a new source image; an unreadable file
+// is reported; drawing changes the canvas; no console error or CSP violation; WebGL2 missing shows the EmptyState.
+// Limits are sized for a software-GL machine (about 6 frames a second at 1280 px); set MJIFY_E2E_SLOW=1 to triple
+// them. Exits 1 on the first failure.
 // ─────────────────────────────────────────────────────────────────────────────
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

@@ -2,12 +2,10 @@
  * This device's MJify data: user presets in IndexedDB and two small flags in localStorage. Nothing here throws:
  * unavailable storage reads as empty and writes resolve false.
  */
-import { HAS_MJIFIED_KEY, IDLE_PREF_KEY, SIDE_MAX, SIDE_MIN } from './constants';
+import { HAS_MJIFIED_KEY, IDB_NAME, IDB_STORE, IDLE_PREF_KEY, SIDE_MAX, SIDE_MIN } from './constants';
 import { decodeAssignments, encodeAssignments, isPermutation } from './image';
 import { readString, writeString } from '@/lib/core/persist';
 import type { Preset } from './types';
-
-const STORE = 'presets';
 
 interface StoredPreset {
   id: string;
@@ -21,8 +19,8 @@ interface StoredPreset {
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open('mjify', 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id' });
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE, { keyPath: 'id' });
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
     req.onblocked = () => reject(new Error('mjify database blocked'));
@@ -59,7 +57,7 @@ export async function listUserPresets(): Promise<Preset[]> {
     const db = await openDb();
     try {
       const rows = await new Promise<unknown[]>((resolve, reject) => {
-        const req = db.transaction(STORE).objectStore(STORE).getAll();
+        const req = db.transaction(IDB_STORE).objectStore(IDB_STORE).getAll();
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
@@ -90,8 +88,8 @@ export async function saveUserPreset(preset: Preset): Promise<boolean> {
         assignments: encodeAssignments(preset.assignments),
         createdAt: lastCreatedAt,
       };
-      const tx = db.transaction(STORE, 'readwrite');
-      tx.objectStore(STORE).put(record);
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(record);
       await done(tx);
       return true;
     } finally {
@@ -106,8 +104,8 @@ export async function deleteUserPreset(id: string): Promise<boolean> {
   try {
     const db = await openDb();
     try {
-      const tx = db.transaction(STORE, 'readwrite');
-      tx.objectStore(STORE).delete(id);
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(id);
       await done(tx);
       return true;
     } finally {

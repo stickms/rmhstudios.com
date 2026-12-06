@@ -92,7 +92,8 @@ features/mjify/
   idle/                           detector, controller, capture, overlay
 app/routes/_site/mjify.tsx        thin route
 scripts/mjify/                    build-wasm.sh, gen-target-weights.mjs, build-presets.ts
-testing/e2e/mjify.mjs             browser acceptance script
+testing/e2e/mjify-app.mjs         browser acceptance script for the /mjify page
+testing/e2e/mjify-idle.mjs        browser acceptance script for the idle takeover
 ```
 
 Runtime shape:
@@ -412,7 +413,7 @@ cross-fade covers small misses.
 ### 8.3 Modules
 
 - `idle/IdleMjifyMount.tsx`: the only code loaded with the shell overlays (target: under 2 kB gzip with
-  `preconditions.ts`). Owns the listeners and one timer. The timer is lazy: activity only stores a timestamp; when
+  `preconditions.ts`). Owns the listeners and one timer. The timer is lazy: activity stores a timestamp (and, during a takeover, tells the controller to return the page); when
   the timer fires it either re-schedules for the remainder, or checks the switch and the preconditions and, only if
   they pass, calls `import('./controller')` and `import('./overlay')`.
 - `idle/preconditions.ts`: FR-I8 and FR-I9 as two cheap synchronous functions. Statically imports only
@@ -430,7 +431,7 @@ cross-fade covers small misses.
 | NFR | Requirement | How it is checked |
 | --- | ----------- | ----------------- |
 | NFR-1 | The entry bundle grows only by the new route record and catalog row (every new app pays this; the entry and critical-path lines in `scripts/check-bundle-budget.ts` are raised by the measured bytes: 1,368 B raw, 498 B Brotli against the merge base); the site stylesheet grows only by the `/mjify` page's own utilities (74 B Brotli measured; the card reuses gradient classes already in the sheet and the Rust core is excluded from the scan); the shell-overlays chunk grows by at most 2 kB gzip (1.4 kB measured, plus a 0.4 kB constants chunk); no engine code in either | `pnpm build`, compare chunk sizes; `check-entry-composition` still passes |
-| NFR-2 | At rest (page loaded, no interaction, before 8 s idle): no rAF requested, no Worker, no WebGL context, no fetch from this feature | `testing/e2e/steel-rest.mjs` unchanged and green; `testing/e2e/mjify.mjs` asserts it at 3 s |
+| NFR-2 | At rest (page loaded, no interaction, before 8 s idle): no rAF requested, no Worker, no WebGL context, no fetch from this feature | `testing/e2e/steel-rest.mjs` unchanged and green; `testing/e2e/mjify-idle.mjs` asserts it at 3 s |
 | NFR-3 | `mjify_core.wasm` at most 150 kB raw, 60 kB Brotli | size assertion in the core test |
 | NFR-4 | Fast solve, 128 grid, 32 swaps per pixel: at most 2.5 s in WASM on the reference container (4 cores); takeover solve (12 swaps): at most 1.0 s | timing printed by the product test and recorded in the plan; not asserted (wall-clock assertions flake under the parallel suite) |
 | NFR-5 | Sim step at 128: about 1 ms; at 256: about 4.5 ms (WASM, reference container, a shared 2.1 GHz machine; measured 0.94 to 1.19 ms and 4.35 to 4.42 ms). The step is kept bit-identical to a literal transcription of the reference update, which rules out reordering the neighbor sums for speed | same |
@@ -502,7 +503,7 @@ wall-clock assertions), so solver quality and timing live in a product test and 
    runner's fixed-step accumulator and every stop condition (NFR-10) with a fake scheduler.
 5. `features/mjify/idle/__tests__/controller.test.ts` (main suite, fake timers, fake engine): every transition in
    8.1, cancellation at each await point, failure counting, teardown events.
-6. `testing/e2e/mjify.mjs` (Playwright against a running app; run by hand and before release, like
+6. `testing/e2e/mjify-app.mjs` and `testing/e2e/mjify-idle.mjs` (Playwright against a running app; run by hand and before release, like
    `steel-rest.mjs`): the app flow (load, play, reverse, new image through to a finished preset, the GIF download is
    a valid 400x400 GIF of 140 frames, draw mode paints, persistence across reload) and the takeover (NFR-2, appears
    after 10 s, the first overlay frame differs from a screenshot of the page by a mean absolute difference of at most
