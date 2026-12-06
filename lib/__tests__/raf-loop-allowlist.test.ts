@@ -161,6 +161,11 @@ const ALLOW = new Set<string>([
   // and not at all while the tab is hidden or unfocused, the ball is off screen, or motion is Still / reduced.
   // Rest is proven in lib/globe/__tests__/engine.test.ts.
   'lib/globe/view.ts',
+  // RMHBox Cursor Curling's stone slide: smooths the hub's 15 Hz position broadcasts. Not idle: the effect requests
+  // frames only while `moving` is true (from a launched stone to the hub's CU_STONE_STOPPED, or ~3 s of hub silence),
+  // asks for ONE frame at a time, and cancels the pending frame when `moving` ends and on unmount. Nothing is
+  // scheduled at rest. The rules are pure and held in lib/rmhbox/cursor-curling/__tests__/rules.product.test.ts ("client motion rules").
+  'components/rmhbox/minigames/cursor-curling/useStoneMotion.ts',
   // The TF2 HUD editor's preview canvas. Not a loop: it requests ONE frame per
   // change (scene, zoom, selection) to coalesce redraws, and the effect's cleanup
   // cancels any pending frame on re-run and on unmount. Nothing is scheduled at rest.

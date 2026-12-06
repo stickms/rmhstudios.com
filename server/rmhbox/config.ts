@@ -64,6 +64,9 @@ export const config = {
     'rmhbox:lobby:join': { max: 10, windowMs: 60_000 },
     'rmhbox:lobby:chat': { max: 20, windowMs: 60_000 },
     'rmhbox:game:input': { max: 100, windowMs: 10_000 },
+    // Cursor Curling: a throw is once a turn; a sweep stroke is a pointer movement, so it has its own, wider budget
+    'cc:throw': { max: 1, windowMs: 2_000 },
+    'cc:sweep': { max: 20, windowMs: 1_000 },
     'rmhbox:game:cast_vote': { max: 10, windowMs: 60_000 },
     'rmhbox:game:sync_request': { max: 20, windowMs: 60_000 },
     'rmhbox:leaderboard:fetch': { max: 5, windowMs: 60_000 },
