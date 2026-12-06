@@ -104,8 +104,8 @@ its title, text and picture, because the canvas element-image API is not in brow
   last row lets the page settle. A chevron hint at the bottom centre goes once you move; **Back** sits low on the start
   edge.
 - **Loading more.** A feed in the world does not end after its first page. Each feed marks the control that loads its
-  next page with `data-world-more`: the scroll sentinel on home (`HomeFeed`) and profiles (`ProfilePostsPanel`, only
-  while there is more), the "Load more" button on tags, custom feeds, lists and saves (`TagColumn`, `FeedPage`,
+  next page with `data-world-more`: the scroll sentinel on home (`HomeFeed`) and profiles (`ProfilePostsPanel`), each
+  only while there is more, the "Load more" button on tags, custom feeds, lists and saves (`TagColumn`, `FeedPage`,
   `ListDetailView`, `SavesHub`). When the camera is within one window height of the world's end (`WorldState.end`),
   `WorldOverlay` asks `requestMore` (`components/world/more.ts`), which presses that control in the flat page under the
   world (a button is clicked; a sentinel is scrolled into view so its observer fires) and resolves `'grew'`, `'busy'`
@@ -113,6 +113,10 @@ its title, text and picture, because the canvas element-image API is not in brow
   - One request at a time: nothing is asked while one is in flight.
   - Busy: a disabled or `aria-busy` button answers `'busy'` at once and is asked again after 500ms; after more than 10
     busy answers the page is treated as drained.
+  - Sentinel already on screen: scrolling to it fires no new intersection, so its observer is not pressed again. The
+    feeds' observers re-arm after each page, so such a feed is loading, will load by itself, or is drained (and has
+    dropped the marker). `requestMore` waits `IN_VIEW_MS` = 1.5s for the column to grow, then answers `'busy'` rather
+    than waiting out its 8s timeout.
   - Empty grow: when the column grew but `collectPage` (same `seen` set) finds no block the world does not hold, ask
     again after 1000ms; after 3 such empty grows the page is drained.
   - Drained (`'done'`, or either limit) stops the asking until the world reopens.

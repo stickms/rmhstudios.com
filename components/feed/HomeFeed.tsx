@@ -97,6 +97,7 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
   const search = useFeedStore((s) => s.search);
   const hydrate = useFeedStore((s) => s.hydrate);
   const fetchNextPage = useFeedStore((s) => s.fetchNextPage);
+  const hasMore = useFeedStore((s) => s.hasMore);
   const retry = useFeedStore((s) => s.retry);
   const seeded = useRef(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -239,7 +240,8 @@ function FeedBody({ initial }: { initial: InitialFeed }) {
             ),
           )}
         </div>
-        <div ref={sentinelRef} aria-hidden data-world-more />
+        {/* The world presses it for the next page (components/world/more.ts); a drained feed has nothing to press. */}
+        <div ref={sentinelRef} aria-hidden data-world-more={hasMore || undefined} />
         {!ready && <div aria-hidden data-slot="defer-placeholder" style={{ minHeight: '100vh' }} />}
       </>
     );

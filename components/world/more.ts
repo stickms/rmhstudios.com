@@ -8,12 +8,21 @@ const busy = (control: Element): boolean =>
   ((control as HTMLButtonElement).disabled === true || control.getAttribute('aria-busy') === 'true');
 
 /**
+ * How long a sentinel that was already on screen is given to grow the column. Scrolling to it fires no new
+ * intersection, so its observer is not pressed again: the feed is already loading, will load by itself when its
+ * observer re-arms after the last page (the feeds' observers do), or has nothing more (a drained feed drops the marker).
+ */
+export const IN_VIEW_MS = 1500;
+
+/**
  * Ask the flat page under the world for its next page (docs/world.md): find the feed's `[data-world-more]` control in
  * the column and press it (a button is clicked; a scroll sentinel is scrolled into view so its observer fires).
  * - no control: `'done'`.
  * - a button that is disabled or busy: `'busy'` at once (a request is in flight: ask again later).
  * - the column grew and the control is no longer busy: `'grew'` (a spinner that grows the column waits for its data).
  * - `timeoutMs` without growth: `'busy'` if the control is still busy, else `'done'`; with growth, `'grew'`.
+ * - a sentinel already on screen that does not grow the column within {@link IN_VIEW_MS}: `'busy'`, so the world asks
+ *   again shortly instead of waiting out `timeoutMs` for an intersection that cannot come.
  * `signal` abandons the wait (resolving `'done'`) and releases the observer and timers.
  */
 export function requestMore(column: Element, timeoutMs = 8000, signal?: AbortSignal): Promise<MoreResult> {
@@ -22,6 +31,8 @@ export function requestMore(column: Element, timeoutMs = 8000, signal?: AbortSig
   const isButton = control.tagName === 'BUTTON';
   if (isButton && busy(control)) return Promise.resolve('busy');
   const before = column.scrollHeight;
+  const top = isButton ? 0 : control.getBoundingClientRect().top;
+  const inView = !isButton && top >= 0 && top <= window.innerHeight;
   return new Promise<MoreResult>((resolve) => {
     let grew = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -44,14 +55,13 @@ export function requestMore(column: Element, timeoutMs = 8000, signal?: AbortSig
     signal?.addEventListener('abort', onAbort);
     ro.observe(column);
     poll = setInterval(check, 150);
-    timer = setTimeout(() => done(grew ? 'grew' : busy(control) ? 'busy' : 'done'), timeoutMs);
+    timer = setTimeout(
+      () => done(grew ? 'grew' : inView || busy(control) ? 'busy' : 'done'),
+      inView ? Math.min(IN_VIEW_MS, timeoutMs) : timeoutMs,
+    );
     if (isButton) (control as HTMLButtonElement).click();
     // Instant: `html { scroll-behavior: smooth }` would animate the hidden page's scroll (as app/router.tsx notes).
-    else
-      window.scrollTo({
-        top: (window.scrollY || 0) + control.getBoundingClientRect().top - window.innerHeight / 2,
-        behavior: 'instant',
-      });
+    else window.scrollTo({ top: (window.scrollY || 0) + top - window.innerHeight / 2, behavior: 'instant' });
   });
 }
 
