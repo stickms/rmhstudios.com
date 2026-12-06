@@ -44,11 +44,22 @@ describe('plusOneWeek: the same wall time in the host’s zone', () => {
     expect(plusOneWeek(start, 'Europe/London') - start).toBe(7 * 24 * 3_600_000);
   });
 
-  it('a wall time the spring-forward skips resolves to a real instant beside the gap, on the same day', () => {
-    // Sunday 7 March 02:30 EST; 14 March 02:30 does not exist in New York (the clocks jump 02:00 to 03:00).
-    const next = plusOneWeek(utc(2027, 3, 7, 7, 30), 'America/New_York');
-    expect(next).toBeGreaterThanOrEqual(utc(2027, 3, 14, 6));
-    expect(next).toBeLessThanOrEqual(utc(2027, 3, 14, 8));
+  it('Adelaide (southern hemisphere, half-hour zone): 8 pm stays 8 pm as the clocks go back (4 April) and forward (3 October 2027)', () => {
+    // Thursday 1 April 20:00 ACDT (UTC+10:30) -> Thursday 8 April 20:00 ACST (UTC+9:30): seven days plus one hour.
+    expect(iso(plusOneWeek(utc(2027, 4, 1, 9, 30), 'Australia/Adelaide'))).toBe('2027-04-08T10:30:00.000Z');
+    // Thursday 30 September 20:00 ACST -> Thursday 7 October 20:00 ACDT: seven days minus one hour.
+    expect(iso(plusOneWeek(utc(2027, 9, 30, 10, 30), 'Australia/Adelaide'))).toBe('2027-10-07T09:30:00.000Z');
+  });
+
+  it('a wall time the spring-forward skips starts just after the gap, in every zone, and later weeks keep it', () => {
+    // Sunday 7 March 02:30 EST; 14 March 02:30 does not exist in New York (02:00 jumps to 03:00): 03:30 EDT.
+    const ny = plusOneWeek(utc(2027, 3, 7, 7, 30), 'America/New_York');
+    expect(iso(ny)).toBe('2027-03-14T07:30:00.000Z');
+    // Only scheduledFor is stored, so the week after stays at 03:30 (documented on plusOneWeek).
+    expect(iso(plusOneWeek(ny, 'America/New_York'))).toBe('2027-03-21T07:30:00.000Z');
+    // London 01:30 on 28 March (01:00 jumps to 02:00): 02:30 BST. Adelaide 02:30 on 3 October: 03:30 ACDT.
+    expect(iso(plusOneWeek(utc(2027, 3, 21, 1, 30), 'Europe/London'))).toBe('2027-03-28T01:30:00.000Z');
+    expect(iso(plusOneWeek(utc(2027, 9, 25, 17), 'Australia/Adelaide'))).toBe('2027-10-02T17:00:00.000Z');
   });
 });
 

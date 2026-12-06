@@ -7,7 +7,7 @@
  * once and a going member keeps their answer and is reminded again. A moderated room never advances; a series whose
  * next date falls after `repeatUntil` stops repeating and stays a past party.
  *
- * `weeklyPartiesFor` is the personal calendar feed's reader: one ICS entry per occurrence in the window.
+ * `watchPartiesFor` is the personal calendar feed's reader: a one-off party's entry, or one per weekly occurrence.
  */
 import type { PgBoss } from 'pg-boss';
 import { prisma } from '@/lib/prisma.server';
@@ -109,20 +109,26 @@ export async function registerTubeWeeklyAdvanceCron(boss: PgBoss): Promise<void>
   });
 }
 
-/** The most weekly parties one member's feed lists (hosting or going). */
+/** The most watch parties one member's feed lists (hosting or going). */
 const FEED_PARTY_LIMIT = 50;
 
 /**
- * The weekly watch parties a member hosts or is going to, as calendar entries: one per occurrence in [from, to],
- * each with a stable UID (`tube-<roomId>-<ms>`). A removed (moderated) room is left out.
+ * The watch parties a member hosts or is going to, as calendar entries. A one-off party starting in [from, to] is
+ * its single entry under its usual UID (`rmhtube-party-<roomId>`, CANCELLED once closed, like the party's own file);
+ * a weekly one is one entry per occurrence in the window, each with a stable UID (`tube-<roomId>-<ms>`). A removed
+ * (moderated) room is left out. One-off parties are listed too, so a series the host stops repeating keeps its last
+ * date in the member's calendar instead of vanishing from it.
  */
-export async function weeklyPartiesFor(userId: string, from: Date, to: Date): Promise<ICSEvent[]> {
+export async function watchPartiesFor(userId: string, from: Date, to: Date): Promise<ICSEvent[]> {
   const rooms = await prisma.rmhTubeRoom.findMany({
     where: {
       moderatedAt: null,
-      repeatWeekly: true,
       scheduledFor: { not: null, lte: to },
-      OR: [{ hostId: userId }, { rsvps: { some: { userId } } }],
+      AND: [
+        { OR: [{ hostId: userId }, { rsvps: { some: { userId } } }] },
+        // A weekly room's stored date may sit just before the window while its later weeks fall inside it.
+        { OR: [{ repeatWeekly: true }, { scheduledFor: { gte: from } }] },
+      ],
     },
     orderBy: { scheduledFor: 'asc' },
     take: FEED_PARTY_LIMIT,
@@ -131,6 +137,7 @@ export async function weeklyPartiesFor(userId: string, from: Date, to: Date): Pr
       name: true,
       description: true,
       scheduledFor: true,
+      closedAt: true,
       repeatWeekly: true,
       repeatUntil: true,
       repeatTz: true,
@@ -147,7 +154,7 @@ export async function weeklyPartiesFor(userId: string, from: Date, to: Date): Pr
         description: room.description,
         scheduledFor: room.scheduledFor,
         updatedAt: room.updatedAt,
-        closedAt: null,
+        closedAt: room.closedAt,
         repeatWeekly: room.repeatWeekly,
         repeatUntil: room.repeatUntil,
         repeatTz: room.repeatTz,

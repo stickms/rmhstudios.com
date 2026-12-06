@@ -9,7 +9,16 @@
  */
 import type { ICSEvent } from '@/lib/events-ics';
 import { CALENDAR_DURATION_MS, partyToIcsEvent, type PartyCalendarInput } from '@/lib/rmhtube/parties';
-import { addDays, dayOf, dayString, isValidTimeZone, parseDay, wallTimeOf, wallToUtcMs } from '@/lib/calendar/tz';
+import {
+  addDays,
+  dayOf,
+  dayString,
+  isValidTimeZone,
+  parseDay,
+  wallTimeOf,
+  wallToUtcMs,
+  zoneOffsetMs,
+} from '@/lib/calendar/tz';
 
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
@@ -38,14 +47,27 @@ export function zoneOf(tz: string | null | undefined): string {
   return tz && isValidTimeZone(tz) ? tz : FALLBACK_TZ;
 }
 
-/** `startMs` plus one week, at the same wall-clock time in `tz`. */
+/**
+ * `startMs` plus one week, at the same wall-clock time in `tz`.
+ *
+ * The one time that cannot be kept is a time the spring-forward skips (02:30 on the night New York's clocks jump from
+ * 02:00 to 03:00): that week's party starts just after the gap, at 03:30, in every zone (`wallToUtcMs` alone lands
+ * west-of-UTC zones before the gap, an hour early). Only `scheduledFor` is stored, so later weeks keep 03:30 until the
+ * host edits the time back. An ambiguous fall-back time takes its first occurrence.
+ */
 export function plusOneWeek(startMs: number, tz: string | null | undefined): number {
   const zone = zoneOf(tz);
   const wall = wallTimeOf(startMs, zone);
   const day = addDays(dayString(wall.y, wall.mo, wall.d), 7);
   const parsed = parseDay(day);
   if (!parsed) return startMs + 7 * DAY;
-  return wallToUtcMs({ y: parsed.y, mo: parsed.mo, d: parsed.d, h: wall.h, mi: wall.mi }, zone);
+  const target = { y: parsed.y, mo: parsed.mo, d: parsed.d, h: wall.h, mi: wall.mi };
+  const at = wallToUtcMs(target, zone);
+  const got = wallTimeOf(at, zone);
+  if (got.d === target.d && got.h === target.h && got.mi === target.mi) return at;
+  // In the gap: read the wall time with the offset from before the change, which lands just after it.
+  const asUtc = Date.UTC(target.y, target.mo - 1, target.d, target.h, target.mi, 0);
+  return asUtc - Math.min(zoneOffsetMs(at - 3 * HOUR, zone), zoneOffsetMs(at + 3 * HOUR, zone));
 }
 
 /**

@@ -136,10 +136,10 @@ export const TUBE_ROOM_READ_PATHS: readonly TubeRoomReadPath[] = [
   },
   {
     file: 'lib/calendar/feed.server.ts',
-    reads: "a member's calendar feed lists the weekly watch parties they host or are going to",
+    reads: "a member's calendar feed lists the watch parties they host or are going to",
     how: 'delegates',
     from: 'lib/rmhtube/weekly.server.ts',
-    functions: ['weeklyPartiesFor'],
+    functions: ['watchPartiesFor'],
   },
   {
     file: 'lib/rmhtube/subscriptions.server.ts',

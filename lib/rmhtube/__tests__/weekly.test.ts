@@ -64,6 +64,7 @@ function test(value: unknown, cond: unknown): boolean {
 function matchRoom(row: Room, where: Where): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (key === 'OR') return (cond as Where[]).some((w) => matchRoom(row, w));
+    if (key === 'AND') return (cond as Where[]).every((w) => matchRoom(row, w));
     if (key === 'rsvps') {
       const some = (cond as { some: Where }).some;
       return db.rsvps.some((r) => r.roomId === row.id && r.userId === some.userId);
@@ -176,7 +177,7 @@ vi.mock('@/lib/notifications.server', () => ({
   },
 }));
 
-import { advanceWeeklyParties, weeklyPartiesFor } from '@/lib/rmhtube/weekly.server';
+import { advanceWeeklyParties, watchPartiesFor } from '@/lib/rmhtube/weekly.server';
 import {
   cancelParty,
   partyCalendarEvents,
@@ -482,7 +483,7 @@ describe('calendars', () => {
     expect(events.map((e) => e.id)).toEqual(['rmhtube-party-WEEK01']);
   });
 
-  it('the personal feed lists a member’s weekly parties in the window, hosted or going, never a removed one', async () => {
+  it('the personal feed lists a member’s parties in the window, hosted or going, never a removed one', async () => {
     db.rooms.push(
       room({ id: 'HOSTED', hostId: 'me', scheduledFor: new Date(Date.UTC(2027, 1, 7, 20, 0, 0)) }),
       room({ id: 'GOING1', scheduledFor: new Date(Date.UTC(2027, 1, 8, 20, 0, 0)) }),
@@ -494,18 +495,56 @@ describe('calendars', () => {
         repeatWeekly: false,
         scheduledFor: new Date(Date.UTC(2027, 1, 11, 20, 0, 0)),
       }),
+      room({
+        id: 'GONE01',
+        repeatWeekly: false,
+        closedAt: new Date(Date.UTC(2027, 1, 2)),
+        scheduledFor: new Date(Date.UTC(2027, 1, 12, 20, 0, 0)),
+      }),
+      // A one-off before the window is not listed; a weekly room's stored date before it still yields later weeks.
+      room({
+        id: 'OLDONE',
+        hostId: 'me',
+        repeatWeekly: false,
+        scheduledFor: new Date(Date.UTC(2027, 0, 20, 20, 0, 0)),
+      }),
+      room({ id: 'EARLY1', hostId: 'me', scheduledFor: new Date(Date.UTC(2027, 0, 31, 20, 0, 0)) }),
     );
-    db.rsvps.push(rsvp('GOING1', 'me'));
+    db.rsvps.push(rsvp('GOING1', 'me'), rsvp('GONE01', 'me'));
     const from = new Date(Date.UTC(2027, 1, 1));
     const to = new Date(Date.UTC(2027, 1, 22));
-    const events = await weeklyPartiesFor('me', from, to);
+    const events = await watchPartiesFor('me', from, to);
     assertJsonSafe(events.map((e) => ({ ...e, startsAt: String(e.startsAt) })));
-    const rooms = new Set(events.map((e) => e.id.split('-')[1]));
-    // A one-off party is not in the feed (it has never been), and neither is a removed or a stranger's room.
-    expect([...rooms].sort()).toEqual(['GOING1', 'HOSTED']);
+    const roomOf = (id: string) => (id.startsWith('rmhtube-party-') ? id.slice(14) : id.split('-')[1]);
+    expect([...new Set(events.map((e) => roomOf(e.id)))].sort()).toEqual([
+      'EARLY1',
+      'GOING1',
+      'GONE01',
+      'HOSTED',
+      'ONEOFF',
+    ]);
     // Three weeks fit the window: each weekly room lists three occurrences.
     expect(events.filter((e) => e.id.startsWith('tube-HOSTED-'))).toHaveLength(3);
+    expect(events.filter((e) => e.id.startsWith('tube-EARLY1-'))).toHaveLength(3);
+    // A one-off party is its single entry under its usual UID; a cancelled one stays, marked cancelled.
+    expect(events.filter((e) => e.id === 'rmhtube-party-ONEOFF')).toHaveLength(1);
+    expect(events.find((e) => e.id === 'rmhtube-party-GONE01')?.canceledAt).toBeInstanceOf(Date);
     expect(events.every((e) => new Date(e.startsAt).getTime() <= to.getTime())).toBe(true);
+    expect(events.every((e) => new Date(e.startsAt).getTime() >= from.getTime())).toBe(true);
     expect(events.every((e) => e.categories?.includes('Watch party'))).toBe(true);
+  });
+
+  it('a party the host stops repeating keeps its coming date in the member’s feed', async () => {
+    db.rooms.push(
+      room({
+        id: 'STOPPD',
+        repeatWeekly: false,
+        repeatTz: null,
+        scheduledFor: new Date(Date.UTC(2027, 1, 7, 20, 0, 0)),
+      }),
+    );
+    db.rsvps.push(rsvp('STOPPD', 'me'));
+    const events = await watchPartiesFor('me', new Date(Date.UTC(2027, 1, 1)), new Date(Date.UTC(2027, 1, 22)));
+    expect(events.map((e) => e.id)).toEqual(['rmhtube-party-STOPPD']);
   });
 });

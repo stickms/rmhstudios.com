@@ -172,10 +172,7 @@ export async function scheduleParty(
 
   // s17-11: a weekly series needs a real zone, and an end date between the first party and a year from now.
   const repeatUntil = input.repeatWeekly && input.repeatUntil ? new Date(input.repeatUntil) : null;
-  if (
-    input.repeatWeekly &&
-    checkRepeat({ repeatTz: input.repeatTz, repeatUntil }, startMs, now.getTime()) !== 'ok'
-  )
+  if (input.repeatWeekly && checkRepeat({ repeatTz: input.repeatTz, repeatUntil }, startMs, now.getTime()) !== 'ok')
     return {
       ok: false,
       reason: 'INVALID_REPEAT',
