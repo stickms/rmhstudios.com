@@ -287,6 +287,7 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     path: '/deeplink/atlas/motor',
     fidelity: 'full',
     why: 'The eight atlas plates are checked-in data (components/deeplink/data/regions.ts).',
+  },
   '/rmh-cars/models/$model': {
     path: '/rmh-cars/models/comfort',
     fidelity: 'full',
