@@ -21,12 +21,6 @@ Standard pages, rendered inside the sidebar shell.
 | `/rings` | Webrings | public | `app/routes/_site/rings/index.tsx` |
 | `/rings/:slug` | Webring | public | `app/routes/_site/rings/$slug.tsx` |
 | `/rmexchange/trade/:id` | — | public | `app/routes/_site/rmexchange.trade.$id.tsx` |
-| `/rmh-datacenter` | — | public | `app/routes/_site/rmh-datacenter/index.tsx` |
-| `/rmh-datacenter/contact` | — | public | `app/routes/_site/rmh-datacenter/contact.tsx` |
-| `/rmh-datacenter/facilities` | — | public | `app/routes/_site/rmh-datacenter/facilities.tsx` |
-| `/rmh-datacenter/network` | — | public | `app/routes/_site/rmh-datacenter/network.tsx` |
-| `/rmh-datacenter/platform` | — | public | `app/routes/_site/rmh-datacenter/platform.tsx` |
-| `/rmh-datacenter/power` | — | public | `app/routes/_site/rmh-datacenter/power.tsx` |
 | `/rmhbox-packs` | RMHBox Prompt Packs | public | `app/routes/_site/rmhbox-packs.tsx` |
 | `/rmhladder` | RMH Ladder \| Verified Early-Career Jobs | public | `app/routes/_site/rmhladder/index.tsx` |
 | `/rmhladder/alerts` | — | sign-in | `app/routes/_site/rmhladder/alerts.tsx` |
@@ -63,6 +57,17 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-capital/deals` | — | public | `app/routes/rmh-capital/deals.tsx` |
 | `/rmh-capital/firm` | — | public | `app/routes/rmh-capital/firm.tsx` |
 | `/rmh-capital/insights` | — | public | `app/routes/rmh-capital/insights.tsx` |
+| `/rmh-datacenter` | — | public | `app/routes/rmh-datacenter/index.tsx` |
+| `/rmh-datacenter/contact` | — | public | `app/routes/rmh-datacenter/contact.tsx` |
+| `/rmh-datacenter/cooling` | — | public | `app/routes/rmh-datacenter/cooling.tsx` |
+| `/rmh-datacenter/facilities` | — | public | `app/routes/rmh-datacenter/facilities/index.tsx` |
+| `/rmh-datacenter/facilities/:campus` | — | public | `app/routes/rmh-datacenter/facilities/$campus.tsx` |
+| `/rmh-datacenter/network` | — | public | `app/routes/rmh-datacenter/network.tsx` |
+| `/rmh-datacenter/platform` | — | public | `app/routes/rmh-datacenter/platform.tsx` |
+| `/rmh-datacenter/power` | — | public | `app/routes/rmh-datacenter/power.tsx` |
+| `/rmh-datacenter/sla` | — | public | `app/routes/rmh-datacenter/sla.tsx` |
+| `/rmh-datacenter/sustainability` | — | public | `app/routes/rmh-datacenter/sustainability.tsx` |
+| `/rmh-datacenter/tour` | — | public | `app/routes/rmh-datacenter/tour.tsx` |
 | `/rmh-internal-affairs` | — | public | `app/routes/rmh-internal-affairs.ts` |
 | `/rmh-internal-affairs/:page` | — | public | `app/routes/rmh-internal-affairs.$page.ts` |
 | `/rmh-pmc` | — | public | `app/routes/rmh-pmc/index.tsx` |

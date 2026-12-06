@@ -1,40 +1,32 @@
 /**
- * RMH Datacenter — the overview.
+ * RMH Datacenter — the overview, the west front of the Cathedral of compute.
  *
- * On the site's own design language: `PageLayout`, the shared tab strip, and
- * the divider primitives (`Section`, `Cells`, `Columns`; S7 to S11) for every
- * group, with rows on rules rather than boxes. The section shipped first as a microsite with its own palette,
- * typography and chrome; that was a second design system inside one product,
- * and every figure on it had to be re-styled to say what a figure says
- * everywhere else. The numbers now come from `--site-*` like every other number
- * on the site: accent for health, warning for load and heat.
+ * A rose window glazed with the estate's own figures opens the page (one lobe per campus, glazed by its PUE; the
+ * inner ring is committed capacity), then a pinned scene walks down the nave of the anchor hall — the floor, the power
+ * train, the cooling, the network — while the hall's real wireframe holds still beside it. The five platform products
+ * follow as an arcade of chapels and the six campuses as reliquaries.
  *
- * Every figure is derived from `lib/datacenter/campuses.ts` rather than typed
- * into the copy, so the front page and the per-campus tables cannot disagree.
+ * Every figure is derived from `lib/datacenter/campuses.ts` rather than typed into the copy, so the front page and the
+ * campus pages cannot disagree.
  */
-
-import { Link } from '@tanstack/react-router';
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Check } from 'lucide-react';
-import { PageLayout } from '@/components/feed/PageLayout';
-import { Cells, Section } from '@/components/ui/rules';
-import { Button } from '@/components/ui/button';
-import { CAMPUSES, FLEET_PUE, TOTAL_MW } from '@/lib/datacenter/campuses';
-import { CapacityMeter } from './CapacityMeter';
-import { DatacenterTabs } from './DatacenterTabs';
+import { CAMPUSES, FLEET_PUE, METER_UNITS, TOTAL_MW, ANCHOR, meterUnits } from '@/lib/datacenter/campuses';
 import { HallDiagram } from './HallDiagram';
+import { ArchHead, Glyph, OrganMeter, RoseWindow, type GlyphId } from './ornament';
+import { Cartouche, Cartouches, ClosingBand, Cta, DcLink, Divider, SectionHead } from './shared';
+import { Draw } from './motion/Draw';
+import { Rise } from './motion/Rise';
+import { PinnedScene } from './motion/PinnedScene';
+import { campusLobes, FLEET_COMMITTED } from './glass';
 import { useCampusNames } from './useCampusNames';
-import { Stat, SectionHeading } from './parts';
 
-export default function HomePage() {
+function useProducts(): { id: GlyphId; code: string; name: string; desc: string }[] {
   const { t } = useTranslation('c-rmh-datacenter');
-  const names = useCampusNames();
-  const anchor = CAMPUSES[0];
-
-  const platform: { code: string; name: string; desc: string; hash: string }[] = [
+  return [
     {
+      id: 'colocation',
       code: 'PL-01',
-      hash: 'colocation',
       name: t('home-pl-colo-name', { defaultValue: 'Colocation' }),
       desc: t('home-pl-colo-desc', {
         defaultValue:
@@ -42,8 +34,8 @@ export default function HomePage() {
       }),
     },
     {
+      id: 'bare-metal',
       code: 'PL-02',
-      hash: 'bare-metal',
       name: t('home-pl-metal-name', { defaultValue: 'Bare metal' }),
       desc: t('home-pl-metal-desc', {
         defaultValue:
@@ -51,8 +43,8 @@ export default function HomePage() {
       }),
     },
     {
+      id: 'accelerated',
       code: 'PL-03',
-      hash: 'accelerated',
       name: t('home-pl-gpu-name', { defaultValue: 'Accelerated compute' }),
       desc: t('home-pl-gpu-desc', {
         defaultValue:
@@ -60,8 +52,8 @@ export default function HomePage() {
       }),
     },
     {
+      id: 'storage',
       code: 'PL-04',
-      hash: 'storage',
       name: t('home-pl-storage-name', { defaultValue: 'Storage' }),
       desc: t('home-pl-storage-desc', {
         defaultValue:
@@ -69,8 +61,8 @@ export default function HomePage() {
       }),
     },
     {
+      id: 'resilience',
       code: 'PL-05',
-      hash: 'resilience',
       name: t('home-pl-dr-name', { defaultValue: 'Resilience' }),
       desc: t('home-pl-dr-desc', {
         defaultValue:
@@ -78,220 +70,281 @@ export default function HomePage() {
       }),
     },
   ];
+}
+
+/** The pinned scene's drawing: the anchor hall under a lancet arch, its organ of racks rising with the scroll. */
+function Nave({ step, caption }: { step: number; caption: string }) {
+  return (
+    <figure className="dc-nave" data-step={step}>
+      <Draw className="dc-nave-art">
+        <ArchHead className="dc-nave-arch" />
+        <HallDiagram spec={ANCHOR.hall} className="dc-nave-hall" label="" />
+        <div className="dc-nave-pipes" aria-hidden="true">
+          {Array.from({ length: 18 }, (_, i) => (
+            <span key={i} style={{ '--i': i } as CSSProperties} />
+          ))}
+        </div>
+      </Draw>
+      <figcaption className="dc-caption">{caption}</figcaption>
+    </figure>
+  );
+}
+
+export default function HomePage() {
+  const { t } = useTranslation('c-rmh-datacenter');
+  const names = useCampusNames();
+  const products = useProducts();
+  const lit = meterUnits(FLEET_COMMITTED, METER_UNITS);
+  const committedPct = Math.round(FLEET_COMMITTED * 100);
+
+  const steps = [
+    {
+      id: 'nave-floor',
+      kicker: t('s01-kicker', { defaultValue: 'The floor' }),
+      heading: t('s01-heading', { defaultValue: 'We were the first tenant, so the hall is built like one' }),
+      body: t('s01-lede', {
+        defaultValue:
+          'Most colocation is a landlord business: someone builds the shell, and the people running workloads inside it are somebody else. Every RMH hall was specified by the team that had to run a platform in it — which is why the power density, the cross-connect fees and the change-window policy all look like they were written by a tenant.',
+      }),
+      points: [
+        t('s01-f1', { defaultValue: 'Racks sold at the density they can actually draw' }),
+        t('s01-f2', { defaultValue: 'Cross-connects are a one-time fee, never a monthly rent' }),
+        t('s01-f3', { defaultValue: 'Maintenance windows published a quarter ahead' }),
+        t('s01-f4', { defaultValue: 'The same change calendar we schedule our own migrations against' }),
+      ],
+      to: '/rmh-datacenter/tour' as const,
+      cta: t('home-nave-tour', { defaultValue: 'Walk the hall' }),
+    },
+    {
+      id: 'nave-power',
+      kicker: t('home-nave-power-kicker', { defaultValue: 'The power train' }),
+      heading: t('home-nave-power-heading', { defaultValue: 'Two of everything, each able to carry the hall alone' }),
+      body: t('home-nave-power-body', {
+        defaultValue:
+          'Two utility feeds, two lithium-ion UPS trains holding the full load for eight minutes, an N+1 generator plant with 72 hours of fuel on site, and an A+B busway to every cabinet metered per outlet.',
+      }),
+      points: [],
+      to: '/rmh-datacenter/power' as const,
+      cta: t('read-the-power-file', { defaultValue: 'How the power train is built' }),
+    },
+    {
+      id: 'nave-cooling',
+      kicker: t('home-nave-cool-kicker', { defaultValue: 'The cooling' }),
+      heading: t('pow-s3-heading', { defaultValue: 'Three loops, chosen by climate' }),
+      body: t('pow-s3-lede', {
+        defaultValue:
+          'There is no single right cooling design; there is a right one for the ambient outside the wall. Each campus was built for its own climate rather than to a group standard.',
+      }),
+      points: [],
+      to: '/rmh-datacenter/cooling' as const,
+      cta: t('home-nave-cool-cta', { defaultValue: 'See the thermal window' }),
+    },
+    {
+      id: 'nave-network',
+      kicker: t('home-nave-net-kicker', { defaultValue: 'The network' }),
+      heading: t('home-nave-net-heading', { defaultValue: 'Six campuses on one autonomous system' }),
+      body: t('net-lede', {
+        defaultValue:
+          'The campuses are not six unrelated facilities that happen to share a logo. They sit on one autonomous system with lit fibre between them, so traffic between two RMH halls never touches the public internet and is never billed as egress.',
+      }),
+      points: [],
+      to: '/rmh-datacenter/network' as const,
+      cta: t('home-nave-net-cta', { defaultValue: 'Read the latency matrix' }),
+    },
+  ];
 
   return (
-    <PageLayout
-      title={t('page-title', { defaultValue: 'RMH Datacenter' })}
-      description={t('page-description', {
-        defaultValue: 'The infrastructure arm — floor space, power and the network already in it.',
-      })}
-    >
-      <DatacenterTabs active="/rmh-datacenter" />
-
-      <div className="px-4 pt-4 pb-12">
-        <Section>
-          <div className="grid items-center gap-6 lg:grid-cols-[1.1fr_1fr]">
-            <div className="min-w-0">
-              <h2 className="t-heading">
-                {t('hero-heading', {
-                  defaultValue: 'Floor space, power and a network that is already there.',
-                })}
-              </h2>
-              <p className="mt-4 max-w-prose text-site-text-muted">
-                {t('hero-lede', {
-                  defaultValue:
-                    'RMH Datacenter is the infrastructure arm of RMH Studios. We build and run the halls the rest of the group sits in — six owned campuses, a private backbone between all of them — and we sell the space, the power and the cooling we did not use.',
-                })}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <Button asChild variant="default">
-                  <Link to="/rmh-datacenter/platform">
-                    {t('see-the-platform', { defaultValue: 'See the platform' })}
-                    <ArrowRight className="size-4" aria-hidden />
-                  </Link>
-                </Button>
-                <Button asChild variant="default">
-                  <Link to="/rmh-datacenter/contact">
-                    {t('request-capacity', { defaultValue: 'Request capacity' })}
-                  </Link>
-                </Button>
-              </div>
+    <>
+      <section className="dc-hero">
+        <div className="dc-wrap dc-hero-inner">
+          <Rise className="dc-hero-copy">
+            <p className="dc-kicker">{t('page-description', { defaultValue: 'The infrastructure arm — floor space, power and the network already in it.' })}</p>
+            <h1 className="dc-display">
+              {t('hero-heading', { defaultValue: 'Floor space, power and a network that is already there.' })}
+            </h1>
+            <p className="dc-lede dc-illuminated">
+              {t('hero-lede', {
+                defaultValue:
+                  'RMH Datacenter is the infrastructure arm of RMH Studios. We build and run the halls the rest of the group sits in — six owned campuses, a private backbone between all of them — and we sell the space, the power and the cooling we did not use.',
+              })}
+            </p>
+            <div className="dc-actions">
+              <Cta to="/rmh-datacenter/platform">{t('see-the-platform', { defaultValue: 'See the platform' })}</Cta>
+              <Cta to="/rmh-datacenter/contact" variant="line">
+                {t('request-capacity', { defaultValue: 'Request capacity' })}
+              </Cta>
             </div>
-            <div className="min-w-0 text-site-accent">
-              <HallDiagram
-                spec={anchor.hall}
-                className="w-full"
-                label={t('hero-hall-label', {
+          </Rise>
+          <figure className="dc-hero-rose">
+            <Draw duration={2.2}>
+              <RoseWindow
+                lobes={campusLobes()}
+                lit={lit}
+                label={t('home-rose-label', {
                   defaultValue:
-                    'A wireframe of an RMH hall: one closed surface, ribbed by bay and drawn from a fixed three-quarter view.',
+                    'A rose window drawn from the estate: six lobes, one per campus, glazed by PUE, and an inner ring of {{units}} lancets with {{lit}} leafed in gold for {{pct}}% committed capacity.',
+                  units: METER_UNITS,
+                  lit,
+                  pct: committedPct,
                 })}
               />
-              <p className="mt-3 text-center text-xs text-site-text-muted">
-                {t('hero-hall-caption', {
-                  defaultValue: '{{code}} · {{length}} m × {{width}} m × {{height}} m',
-                  code: anchor.code,
-                  length: anchor.hall.length,
-                  width: anchor.hall.width,
-                  height: anchor.hall.height,
-                })}
+            </Draw>
+            <figcaption className="dc-caption">
+              {t('home-rose-caption', {
+                defaultValue:
+                  'Each lobe is a campus, glazed by its PUE: sapphire at 1.10 or better, emerald to 1.20, ruby above. The inner ring is the estate’s committed capacity, {{pct}}%.',
+                pct: committedPct,
+              })}
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section className="dc-sec dc-sec-tight">
+        <div className="dc-wrap">
+          <Cartouches>
+            <Cartouche
+              label={t('stat-sites-label', { defaultValue: 'Campuses' })}
+              value={String(CAMPUSES.length)}
+              count={{ value: CAMPUSES.length }}
+              note={t('stat-sites-desc', { defaultValue: 'Owned and operated, three continents' })}
+            />
+            <Cartouche
+              label={t('stat-power-label', { defaultValue: 'Contracted' })}
+              value={`${TOTAL_MW} MW`}
+              count={{ value: TOTAL_MW, suffix: ' MW' }}
+              note={t('stat-power-desc', { defaultValue: 'Utility capacity across the estate' })}
+              tone="load"
+            />
+            <Cartouche
+              label={t('stat-pue-label', { defaultValue: 'Fleet PUE' })}
+              value={FLEET_PUE.toFixed(2)}
+              note={t('stat-pue-desc', { defaultValue: 'Trailing twelve months, weighted by load' })}
+            />
+            <Cartouche
+              label={t('stat-uptime-label', { defaultValue: 'Committed' })}
+              value="99.999%"
+              note={t('stat-uptime-desc', { defaultValue: 'Power and cooling availability SLA' })}
+            />
+          </Cartouches>
+        </div>
+      </section>
+
+      <PinnedScene
+        className="dc-nave-scene"
+        label={t('home-nave-label', { defaultValue: 'Down the nave of an RMH hall' })}
+        aside={(current) => (
+          <Nave
+            step={current}
+            caption={t('hero-hall-caption', {
+              defaultValue: '{{code}} · {{length}} m × {{width}} m × {{height}} m',
+              code: ANCHOR.code,
+              length: ANCHOR.hall.length,
+              width: ANCHOR.hall.width,
+              height: ANCHOR.hall.height,
+            })}
+          />
+        )}
+        steps={steps.map((s, i) => ({
+          id: s.id,
+          content: (
+            <div className="dc-step">
+              <p className="dc-kicker">
+                <span className="dc-mono dc-step-n">{String(i + 1).padStart(2, '0')}</span> {s.kicker}
               </p>
+              <h2 className="dc-h2">{s.heading}</h2>
+              <p className="dc-body">{s.body}</p>
+              {s.points.length ? (
+                <ul className="dc-points">
+                  {s.points.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              ) : null}
+              <DcLink to={s.to} className="dc-link dc-more">
+                {s.cta}
+              </DcLink>
             </div>
-          </div>
-        </Section>
+          ),
+        }))}
+      />
 
-        <Cells columns={4} className="mt-6">
-          <Stat
-            label={t('stat-sites-label', { defaultValue: 'Campuses' })}
-            value={String(CAMPUSES.length)}
-            note={t('stat-sites-desc', { defaultValue: 'Owned and operated, three continents' })}
-          />
-          <Stat
-            label={t('stat-power-label', { defaultValue: 'Contracted' })}
-            value={`${TOTAL_MW} MW`}
-            note={t('stat-power-desc', { defaultValue: 'Utility capacity across the estate' })}
-            tone="load"
-          />
-          <Stat
-            label={t('stat-pue-label', { defaultValue: 'Fleet PUE' })}
-            value={FLEET_PUE.toFixed(2)}
-            note={t('stat-pue-desc', { defaultValue: 'Trailing twelve months, weighted by load' })}
-          />
-          <Stat
-            label={t('stat-uptime-label', { defaultValue: 'Committed' })}
-            value="99.999%"
-            note={t('stat-uptime-desc', { defaultValue: 'Power and cooling availability SLA' })}
-          />
-        </Cells>
+      <Divider />
 
-        <Section>
-          <SectionHeading
-            kicker={t('s01-kicker', { defaultValue: 'The floor' })}
-            heading={t('s01-heading', {
-              defaultValue: 'We were the first tenant, so the hall is built like one',
-            })}
-          />
-          <p className="mt-4 max-w-prose text-site-text-muted">
-            {t('s01-lede', {
-              defaultValue:
-                'Most colocation is a landlord business: someone builds the shell, and the people running workloads inside it are somebody else. Every RMH hall was specified by the team that had to run a platform in it — which is why the power density, the cross-connect fees and the change-window policy all look like they were written by a tenant.',
-            })}
-          </p>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-            {[
-              ['s01-f1', 'Racks sold at the density they can actually draw'],
-              ['s01-f2', 'Cross-connects are a one-time fee, never a monthly rent'],
-              ['s01-f3', 'Maintenance windows published a quarter ahead'],
-              ['s01-f4', 'The same change calendar we schedule our own migrations against'],
-            ].map(([key, dflt]) => (
-              <li key={key} className="flex items-start gap-2 text-sm text-site-text">
-                <Check className="mt-1 size-4 shrink-0 text-site-accent" aria-hidden />
-                <span>{t(key, { defaultValue: dflt })}</span>
-              </li>
-            ))}
-          </ul>
-        </Section>
-
-        <Section>
-          <SectionHeading
+      <section className="dc-sec">
+        <div className="dc-wrap">
+          <SectionHead
             kicker={t('s02-kicker', { defaultValue: 'Platform' })}
-            heading={t('s02-heading', {
-              defaultValue: 'Five ways to take delivery of the same building',
-            })}
+            heading={t('s02-heading', { defaultValue: 'Five ways to take delivery of the same building' })}
           />
-          <ul className="mt-4">
-            {platform.map((p) => (
-              <li key={p.hash} className="border-b border-site-border">
-                <Link
-                  to="/rmh-datacenter/platform"
-                  hash={p.hash}
-                  className="row-hover flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:gap-6"
-                >
-                  <span className="w-20 shrink-0 text-xs font-medium text-site-accent">
-                    {p.code}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-lg font-semibold text-site-text">
-                      {p.name}
-                    </span>
-                    <span className="mt-1 block text-sm text-site-text-muted">{p.desc}</span>
-                  </span>
-                  <ArrowRight className="size-4 shrink-0 text-site-text-muted" aria-hidden />
-                </Link>
+          <Rise as="ul" stagger className="dc-arcade">
+            {products.map((p) => (
+              <li key={p.id}>
+                <DcLink to="/rmh-datacenter/platform" hash={p.id} className="dc-chapel">
+                  <Draw className="dc-chapel-art">
+                    <ArchHead />
+                    <Glyph id={p.id} />
+                  </Draw>
+                  <span className="dc-mono dc-chapel-code">{p.code}</span>
+                  <span className="dc-h3">{p.name}</span>
+                  <span className="dc-chapel-desc">{p.desc}</span>
+                </DcLink>
               </li>
             ))}
-          </ul>
-        </Section>
+          </Rise>
+        </div>
+      </section>
 
-        <Section>
-          <SectionHeading
+      <Divider />
+
+      <section className="dc-sec">
+        <div className="dc-wrap">
+          <SectionHead
             kicker={t('s03-kicker', { defaultValue: 'Campuses' })}
-            heading={t('s03-heading', {
-              defaultValue: 'Six sites, and none of them a leased suite',
-            })}
+            heading={t('s03-heading', { defaultValue: 'Six sites, and none of them a leased suite' })}
           />
-          <Cells columns={3} className="mt-4">
-            {CAMPUSES.slice(0, 3).map((c) => (
+          <Rise as="ul" stagger className="dc-reliquaries">
+            {CAMPUSES.map((c) => (
               <li key={c.id}>
-                <Link
-                  to="/rmh-datacenter/facilities"
-                  hash={c.id}
-                  className="row-hover flex flex-col gap-3"
-                >
-                  <span className="text-site-accent">
-                    <HallDiagram spec={c.hall} className="h-20 w-full" label="" />
-                  </span>
-                  <span className="text-xs font-medium text-site-accent">
+                <DcLink to={`/rmh-datacenter/facilities/${c.id}`} className="dc-reliquary">
+                  <Draw className="dc-reliquary-art">
+                    <HallDiagram spec={c.hall} className="dc-reliquary-hall" label="" />
+                  </Draw>
+                  <span className="dc-mono dc-reliquary-code">
                     {c.code} · {c.region}
                   </span>
-                  <span className="text-lg font-semibold text-site-text">
-                    {names[c.id]}
-                  </span>
-                  <CapacityMeter
+                  <span className="dc-h3">{names[c.id]}</span>
+                  <OrganMeter
                     label={t('meter-committed', { defaultValue: 'Committed' })}
                     value={`${Math.round(c.committed * 100)}%`}
                     ratio={c.committed}
                     pressure={c.pressure}
                   />
-                </Link>
+                </DcLink>
               </li>
             ))}
-          </Cells>
-          <div className="mt-4">
-            <Button asChild variant="default">
-              <Link to="/rmh-datacenter/facilities">
-                {t('all-six-campuses', { defaultValue: 'All six campuses' })}
-                <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            </Button>
+          </Rise>
+          <div className="dc-actions">
+            <Cta to="/rmh-datacenter/facilities" variant="line">
+              {t('all-six-campuses', { defaultValue: 'All six campuses' })}
+            </Cta>
           </div>
-        </Section>
+        </div>
+      </section>
 
-        <Section>
-          <SectionHeading
-            kicker={t('cta-kicker', { defaultValue: 'Next step' })}
-            heading={t('cta-heading', { defaultValue: 'Tell us the load, not the product name' })}
-          />
-          <p className="mt-4 max-w-prose text-site-text-muted">
-            {t('cta-body', {
-              defaultValue:
-                'Kilowatts, cabinets, where your users are and what you have to be compliant with. We will come back with the halls that fit and the ones that do not.',
-            })}
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Button asChild variant="default">
-              <Link to="/rmh-datacenter/contact">
-                {t('request-capacity', { defaultValue: 'Request capacity' })}
-                <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            </Button>
-            <Button asChild variant="ghost">
-              <Link to="/rmh-datacenter/power">
-                {t('read-the-power-file', { defaultValue: 'How the power train is built' })}
-              </Link>
-            </Button>
-          </div>
-        </Section>
-      </div>
-    </PageLayout>
+      <ClosingBand
+        kicker={t('cta-kicker', { defaultValue: 'Next step' })}
+        heading={t('cta-heading', { defaultValue: 'Tell us the load, not the product name' })}
+        body={t('cta-body', {
+          defaultValue:
+            'Kilowatts, cabinets, where your users are and what you have to be compliant with. We will come back with the halls that fit and the ones that do not.',
+        })}
+      >
+        <Cta to="/rmh-datacenter/contact">{t('request-capacity', { defaultValue: 'Request capacity' })}</Cta>
+        <Cta to="/rmh-datacenter/power" variant="line">
+          {t('read-the-power-file', { defaultValue: 'How the power train is built' })}
+        </Cta>
+      </ClosingBand>
+    </>
   );
 }

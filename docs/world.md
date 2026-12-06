@@ -60,6 +60,7 @@ loaded, but this world now follows its mechanics and its numbers:
   window's edges. Fog closes to the floor's
   colour between 11.3H and 12.9H. The edition's floor is black; ours follows the theme, since it borders the shell's
   sidebar (owner, 2026-12-06: "ensure they follow the theme as well").
+- **The 3D canvas** registers a redraw (`lib/render/canvas-redraw.ts`) so the idle takeover can read a frame.
 - **The 2D layer** is a canvas over the 3D one, projected with the same camera every frame, and it fades in with the
   rise. Everything on it is decoration and recedes behind the posts: faint, small, in the theme's ink, and never drawn
   over a tile (each frame it takes the screen box of every tile in view, and leaves out any text that would meet one).

@@ -275,7 +275,7 @@ generators, deck importers, typing lessons, in-book search) fails as a wrong ans
 `*.product.test.ts` and run in their own suite: `pnpm test:product`, gated by `product-tests.yml`. The main config
 excludes that name, and `lib/__tests__/test-discovery.test.ts` holds that the two never overlap. A test that meets a
 mission-critical criterion (ownership, secrets, auth, a member's data) keeps the plain `*.test.ts` name and stays in the
-main suite.
+main suite. `features/mjify/engine/__tests__/core.product.test.ts` runs the committed WASM core in this suite.
 
 ### 3. Go tests (Bazel)
 
@@ -310,6 +310,12 @@ node testing/e2e/fouc.mjs --quick        # two profiles, the CI shape
 Dev mode injects CSS through JS and always flashes, so the audit is meaningless against `pnpm dev` — it must run against
 `.output`. Its commit-time half, `lib/__tests__/fouc-contract.test.ts`, is in `GATE_TESTS` and needs no browser. Full
 detail, including why each detector asks its question when it does: [`fouc.md`](./fouc.md).
+
+### 5b. MJify browser scripts (hand-run, not in CI)
+
+`testing/e2e/mjify-app.mjs` drives `/mjify` (upload, solve, cancel, GIF, drawing, no-WebGL2) and
+`testing/e2e/mjify-idle.mjs` drives the idle takeover (prepare, morph, interrupt, suppression), both against a running
+app with the pre-installed Chromium.
 
 ### 6. Steel rest and globe check (CI: `steel-rest`, nightly and manual)
 
