@@ -616,6 +616,24 @@ describe('Cursor Curling — a replayed throw gives the same stop', () => {
     });
     game.cleanup();
   });
+
+  it('simulates the numbers it logs: a full-precision throw is quantized before it slides, so its replay is exact', () => {
+    const { game } = setup(undefined, { ends: 2 });
+    openAim(game);
+    playThrow(game, 0.123456789, 0.587654321);
+
+    const entry = gameLogActions(game).find((a) => a.type === 'throw')!.payload as {
+      angle: number;
+      power: number;
+      ticks: number;
+    };
+    expect(entry.angle).toBe(0.1235);
+    expect(entry.power).toBe(0.5877);
+    const slide = replaySlide([], entry.angle, entry.power, []);
+    expect(slide.tick).toBe(entry.ticks);
+    expect(slide.stones[0]).toEqual(stateOf(game).rink[0]);
+    game.cleanup();
+  });
 });
 
 describe('Cursor Curling — a whole round', () => {

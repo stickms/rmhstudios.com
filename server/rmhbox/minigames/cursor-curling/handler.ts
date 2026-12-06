@@ -299,12 +299,14 @@ export class CursorCurlingGame extends BaseMinigame {
 
   private launch(userId: string, angle: number, power: number, pass: boolean): void {
     const s = this.state;
-    const thrown = clamp(angle, -CU_MAX_ANGLE, CU_MAX_ANGLE);
+    // Quantized before the simulation: the log stores these exact numbers, so replaying it reproduces the throw
+    const thrown = round4(clamp(angle, -CU_MAX_ANGLE, CU_MAX_ANGLE));
+    const force = round4(power);
     this.clearAimTimer();
     this.clearPhaseTimer();
     this.resetSweeping();
-    this.currentThrow = { angle: thrown, power, pass };
-    s.slide = startSlide(s.rink, thrown, power);
+    this.currentThrow = { angle: thrown, power: force, pass };
+    s.slide = startSlide(s.rink, thrown, force);
     s.phase = 'SLIDE';
     s.phaseStartedAt = Date.now();
     s.aimEndsAt = 0;
@@ -315,8 +317,8 @@ export class CursorCurlingGame extends BaseMinigame {
       userId,
       userName: this.nameOf(userId),
       stoneIndex: s.slide.thrown,
-      angle: round4(thrown),
-      power: round4(power),
+      angle: thrown,
+      power: force,
       pass,
     });
 
