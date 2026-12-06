@@ -277,21 +277,28 @@ describe('createSimRunner', () => {
     const { fake, sched, runner } = setup();
     fake.returnValues = [100];
     let done = false;
+    let frameTime = 0;
+    let doneAt = -1;
+    const fire = (t: number) => {
+      frameTime = t;
+      sched.fire(t);
+    };
     void runner.returnHome(0.1, 30).then(() => {
       done = true;
+      doneAt = frameTime;
     });
     // The first frame runs 1 step and starts the clock. Then, with a step of 16.67 ms and a frame every 166 ms:
     // 166 ms owes 9 steps (10 in all), 332 ms owes 10 more (20), 498 ms owes 10 more (30): done at 498 ms.
-    sched.fire(0);
-    sched.fire(166);
-    sched.fire(332);
+    fire(0);
+    fire(166);
+    fire(332);
     await Promise.resolve();
     expect(done).toBe(false);
     expect(fake.returnKs.length).toBe(20);
-    sched.fire(498);
+    fire(498);
     await Promise.resolve();
     expect(done).toBe(true);
-    expect(498).toBeLessThanOrEqual(520);
+    expect(doneAt - 0).toBeLessThanOrEqual(520);
   });
 
   it('returnHome cancels a play in flight', () => {

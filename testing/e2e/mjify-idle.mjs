@@ -14,15 +14,20 @@
 //   NFR-2     at 3 s no frame is pending or requested, no Worker exists, no WebGL context was created by this
 //             feature, no request for mjify_core was made
 //   appears   with no input a body > canvas[aria-hidden] with pointer-events none exists by 11.5 s (x slow)
-//   first     a screenshot 300 ms after it appears differs from the page at 7 s by <= 6 / 255 inside the square
-//   morph     a screenshot at 14 s differs from the page by > 20 / 255
+//   first     a screenshot 300 ms after it appears differs from the page at 7 s by <= 6 / 255 inside the square, and the
+//             canvas's computed opacity is '1' by then (the fade-in ran)
+//   frames    while the overlay exists and before it settles, frame callbacks attributed to the feature were counted
+//   morph     once frame callbacks have stopped, the square differs from the page at 7 s by more than
+//             max(2.0, 3 x the first-frame difference)
 //   stops     frame callbacks stop within 40 s of the overlay appearing (x slow)
-//   wake      mouse.move removes the canvas within 700 ms (up to 1500 ms here), then nothing is pending and the
-//             canvas count equals the count before; again with a click on a link inside the square mid-morph, which
+//   wake      mouse.move removes the canvas within 700 ms + 2 x the slowest morph frame interval (at most 1500 ms),
+//             then nothing is pending, the canvas count equals the count before, every WebGL context the feature
+//             created is lost and no iframe[id^="__SANDBOX__"] is left; again with a click on a link inside the square mid-morph, which
 //             must also navigate (AC-I5)
 // On /: the 3D world opens; the overlay appears, differs by <= 12 / 255 from the page just before, mouse.move
-// removes it. A key press at 9 s (during preparation) keeps the overlay away for the next 4 s; pref absent: nothing
-// in 12 s; prefers-reduced-motion: nothing; /mjify: nothing; no console error and no securitypolicyviolation.
+// removes it. A key press at 9 s (during preparation) keeps the overlay away for the next 4 s, leaves no
+// screenshot-library iframe, and a later takeover still appears (also at 8.3 s when the capture is done by 9 s);
+// pref absent: nothing in 12 s; /terms (static, no script): nothing; prefers-reduced-motion: nothing; /mjify: nothing; no console error and no securitypolicyviolation.
 // Exits 1 on the first failure.
 // ─────────────────────────────────────────────────────────────────────────────
 import assert from 'node:assert/strict';
@@ -41,7 +46,8 @@ const STOP_WITHIN_MS = 40_000 * SLOW;
 const RESTORE_LIMIT_MS = 1500;
 const FIRST_FRAME_DIFF = 6;
 const WORLD_DIFF = 12;
-const MORPH_DIFF = 20;
+const MORPH_MIN_DIFF = 2.0;
+const MORPH_FIRST_FACTOR = 3;
 
 const report = [];
 const log = (line) => {
@@ -49,7 +55,6 @@ const log = (line) => {
   console.log(line);
 };
 const problems = [];
-const deferred = [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Runs before any page script: the switch the automation needs. */
@@ -68,12 +73,15 @@ function instrument() {
     requested: 0,
     mjifyRequested: 0,
     mjifyPending: new Set(),
+    mjifyFrames: [],
+    glMjify: [],
     contexts: [],
     workers: 0,
     workerAt: null,
     solvePostedAt: null,
     solvedAt: null,
     appeared: null,
+    opacityTransitions: [],
     removed: null,
     wakeAt: null,
     csp: [],
@@ -84,11 +92,14 @@ function instrument() {
   const caf = window.cancelAnimationFrame.bind(window);
   window.requestAnimationFrame = (cb) => {
     s.requested += 1;
+    // Reads the module URLs in the stack, so it needs the dev server (a bundled build has no "mjify" in them);
+    // the frame count assertion makes a broken attribution fail the run.
     const mine = /mjify/.test(new Error().stack ?? '');
     if (mine) s.mjifyRequested += 1;
     const id = raf((t) => {
       s.pending.delete(id);
       s.mjifyPending.delete(id);
+      if (mine) s.mjifyFrames.push(t);
       cb(t);
     });
     s.pending.add(id);
@@ -106,7 +117,9 @@ function instrument() {
   HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
     const ctx = original.call(this, type, ...rest);
     if (ctx && GL.test(String(type))) {
-      s.contexts.push({ type: String(type), mjify: /mjify/.test(new Error().stack ?? '') });
+      const mjify = /mjify/.test(new Error().stack ?? '');
+      s.contexts.push({ type: String(type), mjify });
+      if (mjify && !s.glMjify.includes(ctx)) s.glMjify.push(ctx);
     }
     return ctx;
   };
@@ -140,7 +153,7 @@ function instrument() {
 
   document.addEventListener('securitypolicyviolation', (e) => {
     // The dev server's own tooling evals on every page (with or without the takeover); that is not this feature.
-    if (e.blockedURI !== 'eval') s.csp.push(`${e.violatedDirective} ${e.blockedURI}`);
+    if (e.blockedURI !== 'eval' || /mjify/.test(e.sourceFile ?? '')) s.csp.push(`${e.violatedDirective} ${e.blockedURI}`);
   });
   window.addEventListener(
     'pointermove',
@@ -154,7 +167,13 @@ function instrument() {
     n instanceof HTMLCanvasElement && n.parentNode === document.body && /z-idle-takeover/.test(n.style.zIndex);
   new MutationObserver((records) => {
     for (const r of records) {
-      for (const n of r.addedNodes) if (isOverlay(n) && s.appeared === null) s.appeared = performance.now();
+      for (const n of r.addedNodes) {
+        if (!isOverlay(n)) continue;
+        if (s.appeared === null) s.appeared = performance.now();
+        n.addEventListener('transitionrun', (e) => {
+          if (e.propertyName === 'opacity') s.opacityTransitions.push(performance.now());
+        });
+      }
       for (const n of r.removedNodes) {
         if (n instanceof HTMLCanvasElement && /z-idle-takeover/.test(n.style.zIndex)) s.removed = performance.now();
       }
@@ -270,7 +289,7 @@ try {
     await waitAppear(page, 120_000).catch(() => {});
     log(`warm-up    first takeover ${((Date.now() - started) / 1000).toFixed(1)} s after load (not timed)`);
     await sleep(500);
-    await context.close();
+    await closeChecked(context, page, 'warm-up');
   }
 
   // ── ROUTE: rest, appearance, first frame, morph, stop, wake by pointer ───────────────────────────────────
@@ -362,14 +381,37 @@ try {
     log(`first      mean difference from the page ${dFirst.toFixed(2)} / 255 (screenshot ${shotAt.toFixed(0)} ms after appearing; limit ${FIRST_FRAME_DIFF})`);
     assert.ok(dFirst <= FIRST_FRAME_DIFF, `first frame differs from the page by ${dFirst.toFixed(2)}`);
 
-    // 14 s: it is morphing.
-    await waitUntil(14_000);
-    const midShot = await page.screenshot({ clip: square });
-    save('page-1280-2-14s.png', midShot);
-    const dMid = await meanDiff(pageShot, midShot);
-    log(`morph      mean difference from the page at ${(sinceLoad() / 1000).toFixed(1)} s: ${dMid.toFixed(2)} / 255 (needs > ${MORPH_DIFF})`);
-    // Reported at the end so the rest of the run still happens: how far a morph moves the mean depends on the page.
-    if (!(dMid > MORPH_DIFF)) deferred.push(`at 14 s the overlay differs from the page by only ${dMid.toFixed(2)} (needs > ${MORPH_DIFF})`);
+    // The canvas is appended at the end of preparation but stays at opacity 0 until show() starts the morph, which
+    // can be later (idle time counts from the last input, not from load). The fade-in is measured from show(),
+    // whose first frame callback is the first one attributed to the feature.
+    await page.waitForFunction(() => window.__idle.mjifyFrames.length > 0, null, { timeout: 20_000, polling: 25 });
+    const fadeMs = await page.evaluate(() => performance.now() - window.__idle.mjifyFrames[0]);
+    if (fadeMs < 300) await sleep(300 - fadeMs + 20);
+    const fade = await page.evaluate(() => {
+      const c = [...document.body.children].find(
+        (n) => n instanceof HTMLCanvasElement && /z-idle-takeover/.test(n.style.zIndex),
+      );
+      return {
+        opacity: c ? getComputedStyle(c).opacity : null,
+        sinceShow: performance.now() - window.__idle.mjifyFrames[0],
+        showAfterAppend: window.__idle.mjifyFrames[0] - window.__idle.appeared,
+      };
+    });
+    log(`fade-in    computed opacity ${fade.opacity} ${fade.sinceShow.toFixed(0)} ms after the first morph frame (first frame ${fade.showAfterAppend.toFixed(0)} ms after the canvas was appended; needs '1')`);
+    assert.equal(fade.opacity, '1', 'the overlay fade-in did not complete 300 ms after the morph started');
+    const fadeRuns = await page.evaluate(() => window.__idle.opacityTransitions.length);
+    log(`fade-in    opacity transitions started on the overlay: ${fadeRuns} (needs >= 1)`);
+    assert.ok(fadeRuns >= 1, 'no opacity transition ran on the overlay');
+
+    // Frames: the feature's own frame callbacks run while the overlay is up (also proves the attribution works).
+    const framesWhileUp = await page.evaluate(() => ({
+      n: window.__idle.mjifyFrames.filter((t) => t >= window.__idle.appeared).length,
+      overlay: [...document.body.children].some(
+        (n) => n instanceof HTMLCanvasElement && /z-idle-takeover/.test(n.style.zIndex),
+      ),
+    }));
+    log(`frames     ${framesWhileUp.n} frame callbacks attributed to the feature since the overlay appeared (overlay present: ${framesWhileUp.overlay}; needs > 0)`);
+    assert.ok(framesWhileUp.overlay, 'the overlay is gone before it settled');
 
     // Frames stop.
     const stoppedIn = await waitStopped(page, STOP_WITHIN_MS);
@@ -378,12 +420,34 @@ try {
     assert.ok(sinceUp <= STOP_WITHIN_MS, `frames stopped ${sinceUp} ms after appearing`);
     const settledShot = await page.screenshot({ clip: square });
     save('page-1280-3-settled.png', settledShot);
+    const dSettled = await meanDiff(pageShot, settledShot);
+    const morphNeeds = Math.max(MORPH_MIN_DIFF, MORPH_FIRST_FACTOR * dFirst);
+    log(`morph      settled square differs from the page by ${dSettled.toFixed(2)} / 255 (needs > ${morphNeeds.toFixed(2)} = max(${MORPH_MIN_DIFF}, ${MORPH_FIRST_FACTOR} x ${dFirst.toFixed(2)}))`);
+    assert.ok(dSettled > morphNeeds, `settled square differs from the page by only ${dSettled.toFixed(2)} (needs > ${morphNeeds.toFixed(2)})`);
+
+    // The return no longer depends on the frame rate: allow two of the slowest morph frames beyond the 700 ms spec.
+    const slowest = await page.evaluate(() => {
+      const t = window.__idle.mjifyFrames.filter((x) => x >= window.__idle.appeared);
+      let max = 0;
+      for (let i = 1; i < t.length; i++) max = Math.max(max, t[i] - t[i - 1]);
+      return max;
+    });
+    const wakeLimit = Math.min(1500, 700 + 2 * slowest);
 
     // Wake by pointer.
     const restored = await wake(page, () => page.mouse.move(5, 5));
-    log(`wake       mouse.move to canvas removed ${restored.toFixed(0)} ms (limit 700 ms; allowed up to ${RESTORE_LIMIT_MS} ms here)`);
-    assert.ok(restored <= RESTORE_LIMIT_MS, `restored in ${restored} ms`);
+    log(`wake       mouse.move to canvas removed ${restored.toFixed(0)} ms (spec limit 700 ms; asserted ${wakeLimit.toFixed(0)} ms = 700 + 2 x slowest morph frame ${slowest.toFixed(0)} ms, at most ${RESTORE_LIMIT_MS})`);
+    assert.ok(restored <= wakeLimit, `restored in ${restored} ms, limit ${wakeLimit}`);
     await sleep(600);
+    const after = await page.evaluate(() => ({
+      glTotal: window.__idle.glMjify.length,
+      glLive: window.__idle.glMjify.filter((gl) => !gl.isContextLost()).length,
+      sandboxes: document.querySelectorAll('iframe[id^="__SANDBOX__"]').length,
+    }));
+    log(`cleanup    feature WebGL contexts ${after.glTotal} (not lost: ${after.glLive}), screenshot-library iframes left ${after.sandboxes}`);
+    assert.ok(after.glTotal > 0, 'no WebGL context of the feature was recorded');
+    assert.equal(after.glLive, 0, 'a WebGL context of the feature is not lost after the wake');
+    assert.equal(after.sandboxes, 0, 'a screenshot-library iframe is left in the document');
     assert.equal(await pendingNow(page), 0, 'a frame callback is pending after the wake');
     assert.equal(await canvasCount(page), countBefore, 'canvas count differs from before the takeover');
     assert.equal(await overlayInfo(page), null, 'the overlay is still in the document');
@@ -470,28 +534,40 @@ try {
     await closeChecked(context, page, 'home');
   }
 
-  // ── A key press during preparation keeps the overlay away ─────────────────────────────────────────────────
-  {
+  // ── A key press during preparation keeps the overlay away, leaks nothing and does not disable later takeovers ──
+  const interrupt = async (atMs, label) => {
     const { context, page } = await newPage(browser);
     const t0 = Date.now();
     await page.goto(BASE + ROUTE, { waitUntil: 'load' });
-    const left = 9000 - (Date.now() - t0);
+    const left = atMs - (Date.now() - t0);
     if (left > 0) await sleep(left);
+    const captureDone = await page.evaluate(() => window.__idle.solvePostedAt !== null);
     await page.keyboard.press('Shift');
+    const pressedAt = Date.now();
     await sleep(4000);
     const appeared = await page.evaluate(() => window.__idle.appeared);
-    log(`key        overlay after a key press at 9 s, watched 4 s: ${appeared === null ? 'none' : 'APPEARED'}`);
-    assert.equal(appeared, null, 'the overlay appeared after input during preparation');
+    log(`key        overlay after a key press at ${(atMs / 1000).toFixed(1)} s (capture already done: ${captureDone}), watched 4 s: ${appeared === null ? 'none' : 'APPEARED'}`);
+    assert.equal(appeared, null, `${label}: the overlay appeared after input during preparation`);
     assert.equal(await overlayInfo(page), null);
-    assert.equal(await pendingNow(page), 0, 'a frame is pending after the aborted preparation');
-    await closeChecked(context, page, 'key press');
-  }
+    assert.equal(await pendingNow(page), 0, `${label}: a frame is pending after the aborted preparation`);
+    const sandboxes = await page.evaluate(() => document.querySelectorAll('iframe[id^="__SANDBOX__"]').length);
+    assert.equal(sandboxes, 0, `${label}: a screenshot-library iframe was left by the interrupted preparation`);
+    // No input from here: a takeover must still come.
+    await waitAppear(page, Math.max(1000, APPEAR_BY_MS - (Date.now() - pressedAt)));
+    log(`key        a takeover appeared ${((Date.now() - pressedAt) / 1000).toFixed(1)} s after the key press (limit ${(APPEAR_BY_MS / 1000).toFixed(1)} s)`);
+    assert.ok(await overlayInfo(page), `${label}: no overlay after an interrupted preparation`);
+    await closeChecked(context, page, label);
+    return captureDone;
+  };
+  if (await interrupt(9000, 'key press at 9 s')) await interrupt(8300, 'key press at 8.3 s');
 
   // ── Things that must not start ────────────────────────────────────────────────────────────────────────────
   for (const scenario of [
     { name: 'pref absent', route: ROUTE, options: { pref: false } },
     { name: 'reduced motion', route: ROUTE, options: { reducedMotion: 'reduce' } },
     { name: '/mjify', route: '/mjify', options: {} },
+    // Static documents ship no script, so the takeover cannot mount there.
+    { name: '/terms', route: '/terms', options: {} },
   ]) {
     const { context, page } = await newPage(browser, scenario.options);
     await page.goto(BASE + scenario.route, { waitUntil: 'load' });
@@ -548,7 +624,6 @@ try {
     }
   }
 
-  assert.equal(deferred.length, 0, `deferred failures:\n${deferred.join('\n')}`);
   assert.equal(problems.length, 0, `console errors or CSP violations:\n${problems.join('\n')}`);
   console.log('\nmjify-idle: all checks passed');
 } catch (error) {

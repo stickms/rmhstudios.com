@@ -26,11 +26,21 @@ function mediaPlaying(): boolean {
   return false;
 }
 
-function textFieldFocused(): boolean {
+const TEXT_INPUT_TYPES = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number']);
+
+/** Whether the visitor may be typing: a select (its popup is drawn outside the page) or a text field in use. */
+export function typingInProgress(): boolean {
   const el = document.activeElement;
   if (!(el instanceof HTMLElement)) return false;
-  const tag = el.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+  if (el.tagName === 'SELECT') return true;
+  const isInput = el.tagName === 'INPUT' && TEXT_INPUT_TYPES.has((el as HTMLInputElement).type);
+  const isArea = el.tagName === 'TEXTAREA';
+  if (!isInput && !isArea && !el.isContentEditable) return false;
+  // A coarse pointer means an on-screen keyboard is probably open and has resized the visual viewport.
+  if (matchMedia('(pointer: coarse)').matches) return true;
+  // An empty field the page focused on arrival (such as a search box) is not typing.
+  if (isInput || isArea) return (el as HTMLInputElement | HTMLTextAreaElement).value.length > 0;
+  return (el.textContent ?? '').length > 0;
 }
 
 /** Every condition FR-I8 lists, evaluated now. Cheap checks come first. */
@@ -41,7 +51,7 @@ export function idlePreconditionsOk(): boolean {
   if (mediaPlaying()) return false;
   if (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking) return false;
   if (navigator.mediaSession?.playbackState === 'playing') return false;
-  if (textFieldFocused()) return false;
+  if (typingInProgress()) return false;
   if (Math.min(root.clientWidth, root.clientHeight) < IDLE_MIN_VIEWPORT) return false;
   if (motionStill()) return false;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;

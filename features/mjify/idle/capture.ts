@@ -225,12 +225,7 @@ function yieldToEventLoop(): Promise<void> {
  * its navigation commits, which happens at our first yield, so the clone would resume into a document that cannot
  * be written to. Wait for its load before going on.
  */
-async function waitForStyleSandbox(before: Set<Element>): Promise<void> {
-  // The library appends its frame, so the last one in document order that this capture did not find is the newest.
-  const fresh = [...document.querySelectorAll<HTMLIFrameElement>('iframe[id^="__SANDBOX__"]')].filter(
-    (f) => !before.has(f),
-  );
-  const frame = fresh[fresh.length - 1];
+async function waitForStyleSandbox(frame: HTMLIFrameElement | undefined | null): Promise<void> {
   if (!frame) return;
   const win = frame.contentWindow;
   if (win && win.location.href === 'about:srcdoc' && win.document.readyState === 'complete') return;
@@ -267,7 +262,6 @@ function pageBackground(): string {
 /** Captures the largest centered square of the layout viewport. Resolves null on any refusal, taint or abort. */
 export async function capturePageSquare(signal: AbortSignal): Promise<PageCapture | null> {
   if (signal.aborted) return null;
-  const sandboxesBefore = new Set(document.querySelectorAll('iframe[id^="__SANDBOX__"]'));
   let onAbort: (() => void) | null = null;
   const marked: Element[] = [];
   const unmark = () => {
@@ -354,10 +348,12 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     const scale = Math.min(window.devicePixelRatio || 1, CAPTURE_MAX_SCALE, CAPTURE_MAX_SIDE / size);
     const side = Math.round(size * scale);
 
-    const { domToCanvas } = await guard(import('modern-screenshot'));
+    const { createContext, destroyContext, domToCanvas } = await guard(import('modern-screenshot'));
     if (signal.aborted) return null;
 
     let nodes = 0;
+    // The clone in progress; its hidden iframe is the one `waitForStyleSandbox` waits for.
+    let cloning: Awaited<ReturnType<typeof createContext>> | null = null;
     // Step 6 reads the marks off each clone; step 8 drops the <picture> sources.
     const onCloneEachNode = async (node: Node) => {
       if (signal.aborted) throw new Error('aborted');
@@ -375,7 +371,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       }
       if (++nodes % CAPTURE_YIELD_EVERY !== 0) return;
       await yieldToEventLoop();
-      await waitForStyleSandbox(sandboxesBefore);
+      await waitForStyleSandbox(cloning?.sandbox);
     };
 
     const faces = new Set<string>();
@@ -385,6 +381,33 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     const domImage = async (group: Element, extraStyle: Partial<CSSStyleDeclaration>, isBase: boolean) => {
       const w = walks.get(group)!;
       const underOthers = isBase ? baseUnder : (layerUnder.get(layers.get(group)!) ?? new Set<Element>());
+      const context = await guard(
+        createContext(group, {
+          scale,
+          timeout: CAPTURE_MEDIA_TIMEOUT_MS,
+          fetchFn: fetchImage,
+          onCloneEachNode,
+          font: fontOption(),
+          filter: (node) => {
+            if (node.nodeType === 1) {
+              const el = node as Element;
+              if (w.omit.has(el)) return false;
+              // The library reads an in-flow canvas synchronously after this returns.
+              if (el instanceof HTMLCanvasElement) redrawCanvasNow(el);
+            }
+            const parent = node.parentNode;
+            return !(parent && w.pruned.has(parent as Element));
+          },
+          style: underOthers.has(group) ? { ...extraStyle, background: 'transparent' } : extraStyle,
+          ...(isBase ? { width: cw, height: ch, features: { restoreScrollPosition: true } } : {}),
+          onCreateForeignObjectSvg: (svg) => {
+            if (fontCss !== null) return;
+            const text = svg.querySelector('style')?.textContent ?? '';
+            for (const f of text.match(/@font-face\s*\{[^}]*\}/g) ?? []) faces.add(f);
+          },
+        }),
+      );
+      cloning = context;
       try {
         for (const el of underOthers) {
           if (el === group) continue;
@@ -395,34 +418,12 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
           el.setAttribute(MARK, 'hide');
           marked.push(el);
         }
-        return await guard(
-          domToCanvas(group, {
-            scale,
-            timeout: CAPTURE_MEDIA_TIMEOUT_MS,
-            fetchFn: fetchImage,
-            onCloneEachNode,
-            font: fontOption(),
-            filter: (node) => {
-              if (node.nodeType === 1) {
-                const el = node as Element;
-                if (w.omit.has(el)) return false;
-                // The library reads an in-flow canvas synchronously after this returns.
-                if (el instanceof HTMLCanvasElement) redrawCanvasNow(el);
-              }
-              const parent = node.parentNode;
-              return !(parent && w.pruned.has(parent as Element));
-            },
-            style: underOthers.has(group) ? { ...extraStyle, background: 'transparent' } : extraStyle,
-            ...(isBase ? { width: cw, height: ch, features: { restoreScrollPosition: true } } : {}),
-            onCreateForeignObjectSvg: (svg) => {
-              if (fontCss !== null) return;
-              const text = svg.querySelector('style')?.textContent ?? '';
-              for (const f of text.match(/@font-face\s*\{[^}]*\}/g) ?? []) faces.add(f);
-            },
-          }),
-        );
+        return await guard(domToCanvas(context));
       } finally {
         unmark();
+        // The library destroys a context only when a clone completes, so an aborted clone would leave its iframe in the page.
+        destroyContext(context);
+        if (cloning === context) cloning = null;
       }
     };
     const layers = new Map<Element, Layer>(keptLayers.map((l) => [l.el, l]));
@@ -517,8 +518,6 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
   } catch {
     return null;
   } finally {
-    // The library removes its frame only when a clone completes, so an aborted or failed one leaves it behind.
-    for (const f of document.querySelectorAll('iframe[id^="__SANDBOX__"]')) if (!sandboxesBefore.has(f)) f.remove();
     unmark();
     if (onAbort) signal.removeEventListener('abort', onAbort);
   }

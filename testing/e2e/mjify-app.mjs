@@ -330,8 +330,18 @@ try {
   await page.waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'mjify-cancel', null, {
     timeout: 1000 * K,
   });
-  await page.getByRole('progressbar').first().waitFor({ timeout: 10_000 });
-  await page.getByTestId('mjify-cancel').click();
+  // Click from inside the page the moment the progress row appears: a click that waits for actionability can
+  // arrive after a short solve has finished.
+  await page.waitForFunction(
+    () => {
+      const cancel = document.querySelector('[data-testid="mjify-cancel"]');
+      if (!cancel) return false;
+      cancel.click();
+      return true;
+    },
+    null,
+    { timeout: 30_000 * K, polling: 'raf' },
+  );
   await page.getByTestId('mjify-progress').waitFor({ state: 'detached', timeout: 3000 * K });
   await waitReady(page);
   assert.equal((await page.getByTestId('mjify-preset').innerText()).trim(), previous, 'previous preset restored');
