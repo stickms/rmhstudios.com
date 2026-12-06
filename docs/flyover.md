@@ -11,8 +11,8 @@ Rows turned in and out of the depth at the screen's edges until 2026-12-05, when
 like Shopify's ("its still not 'perfect' like the 3d effect isnt like shopifys enough"); Shopify's panels never turn.
 
 Appearance → Motion → "Flyover: On / Off" turns it off. Reduced motion and Globe motion "Still" also turn it off. The
-dock button turns it off or back on for the current page view. (`~` did too until 2026-12-05; it now opens the page in
-3D, [docs/world.md](world.md).)
+dock button turns it off or back on for the current page view. (`~` did too until 2026-12-05, then opened the page in
+3D, [docs/world.md](world.md); since 2026-12-06 it opens [Explore over the page](#explore-over-any-page).)
 
 The Steel amendments the flyover runs under are in the plan's section "Flyover (owner, 2026-12-01)" in
 [the Steel plan](plans/2026-11-11-steel-design-implementation.md). The original Sprint 16 design is in
@@ -85,12 +85,31 @@ forced layout. The stylesheet holds the 16.7 ms frame budget at the p95.
 - **Readability first.** Rows never move, and stand on the page's ground or a panel, so the sky passes behind them and
   never behind a line of text. The visual harness checks contrast in Day and Night at 390px and 1280px and in Arabic.
 
+## Explore over any page
+
+`~` opens Explore's landing view as a modal over whatever site page is being read, at every width, and `~` again closes
+it (owner, 2026-12-06: "maybe tilde can open an explore 'modal'"). So do Escape, the close button and browser Back.
+Closing leaves the reader exactly where they were: the page underneath was never navigated, so its scroll, its focus
+(handed back to what had it) and its data are as they were. On `/explore` itself `~` does nothing.
+
+| Part     | Where                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Key      | `site.explore` in `lib/shortcuts/registry.ts`: global, ignored with Ctrl, Cmd or Alt held, inside another dialog or menu, in full-screen apps, while the router is between pages and while a Back off the modal is on its way. Ignored while typing, except in the modal's own search field (`whileTyping`), where it closes the modal. Pressed while the 3D world is open, it closes the world and opens Explore                             |
+| Address  | `lib/explore-modal.ts`. Opening writes a history entry for the same page with `?explore` added, past the router (`History.prototype.pushState`), so the address can be shared and Back closes it. An address that arrives with `?explore` loses it to `lib/explore-pop-guard.ts` (the browser's own `replaceState`, before the router exists or hears the step), and the modal opens over the page once it is on screen: no loader runs again |
+| History  | `components/explore/explore-modal-controller.ts`, driven by `ExploreModalHost.tsx` (mounted with the shell's overlays), claims the Back and Forward across that entry through the guard, a listener `app/router.tsx` puts on the window before the router's. Following a link from the modal steps back, then navigates; a Back that never lands within 600 ms has the link replace the modal's entry                                         |
+| Contents | `components/explore/ExploreModal.tsx`, a lazy chunk (warmed once the page is idle): the hero (`ExploreIndex`, whose rows lead to `/explore#explore-<hub>`) under a search field that goes to `/explore?q=…`, and an "Open Explore" link. Sections and zoom stay on the page. Until the chunk lands, the host shows the sheet's own box with "Opening Explore" (`explore-modal-frame.css`, which places both)                                  |
+| Data     | `GET /api/explore/map` (`exploreMapApi` in `lib/discovery/explore.contract.ts`, `loadExploreIndex` in `lib/explore-index.server.ts`), fetched when the modal opens and kept five minutes (`explore-map-cache.ts`); private, per viewer. No page load asks for it                                                                                                                                                                              |
+| Look     | `.surface-overlay` in the reader's theme, the web in its navy. A phone gets a full-height sheet floated off every edge (safe areas, `--vv-follow` at the foot); from 640px a centred sheet up to 1240px wide. The 160 ms fade is off for reduced motion and Still. The scroll lock adds no padding where the root keeps its scrollbar gutter, so the page does not move sideways                                                              |
+
+Why not a search param read by the router: the routes whose `loaderDeps` are their whole search (`/news`, the ladder's
+lists) would treat `?explore` as a new match and load again, and every `useSearch()` on the page would re-render.
+
 ## Off switches
 
 | Switch                             | How                                                                                                                                                                                     |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Setting Off, reduced motion, Still | `lib/prepaint/flyover.ts` stamps `html[data-flyover='off']` before the first paint; `lib/appearance/prefs.ts` keeps it live                                                             |
-| This page view                     | The dock button (`toggleFlyoverPage` in `lib/flyover/page-toggle.ts`) stamps `html[data-flyover-page='off']`; a route change clears it. `~` opens the world instead (docs/world.md) |
+| This page view                     | The dock button (`toggleFlyoverPage` in `lib/flyover/page-toggle.ts`) stamps `html[data-flyover-page='off']`; a route change clears it. `~` opens Explore instead (below)               |
 | Full-screen apps                   | `html.app-route` never flies                                                                                                                                                            |
 
 The page toggle announces itself with a toast (`components/flyover/announce.ts`), loaded on the first toggle.

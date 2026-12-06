@@ -1,5 +1,5 @@
 /**
- * Particle disintegration for the Operations page: a lazily imported three.js effect (see mount.ts).
+ * Particle disintegration for the Los Sueños chapters on the Newsroom page: a lazily imported three.js effect (see mount.ts).
  *
  * One `Points` cloud on a fixed grid. Each particle carries its colour from all three pictures (sampled from
  * same-origin posters drawn to a small canvas) and picks two by uniform, so a morph costs no texture work. As the
@@ -186,10 +186,11 @@ export async function create(ctx: EffectContext<ParticleParams>): Promise<WebglE
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);
       const va = width / height;
-      // Cover the viewport with the picture; on wide screens push it right, leaving the left for the copy.
+      // Cover the viewport with the picture; on wide screens push it away from the copy side (right in LTR, left in RTL).
       const visibleH = Math.min(2, (2 * PARTICLE_ASPECT) / va);
       camera.aspect = va;
-      camera.position.set(va > 1.2 ? -0.09 * visibleH * va : 0, 0, visibleH / (2 * tanHalf));
+      const side = getComputedStyle(renderer.domElement).direction === 'rtl' ? -1 : 1;
+      camera.position.set(va > 1.2 ? -0.09 * visibleH * va * side : 0, 0, visibleH / (2 * tanHalf));
       camera.updateProjectionMatrix();
       const pxPerUnit = (height * pixelRatio) / (2 * tanHalf);
       u.uSize!.value = (2 / rows) * 1.5 * pxPerUnit;

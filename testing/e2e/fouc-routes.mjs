@@ -293,6 +293,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Not-found branch of a newsroom statement; a real one needs a seeded rmh-pmc blog post.',
   },
+  '/rmh-datacenter/facilities/$campus': {
+    path: '/rmh-datacenter/facilities/ash-01',
+    fidelity: 'full',
+    why: 'The six campuses are checked-in data (lib/datacenter/campuses.ts), so the real page renders with no database.',
+  },
   '/news/stories/$slug': {
     path: '/news/stories/fouc-audit-no-such-story',
     fidelity: 'shell',

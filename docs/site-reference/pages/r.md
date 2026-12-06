@@ -18,12 +18,6 @@ Standard pages, rendered inside the sidebar shell.
 | `/rings` | Webrings | public | `app/routes/_site/rings/index.tsx` |
 | `/rings/:slug` | Webring | public | `app/routes/_site/rings/$slug.tsx` |
 | `/rmexchange/trade/:id` | — | public | `app/routes/_site/rmexchange.trade.$id.tsx` |
-| `/rmh-datacenter` | — | public | `app/routes/_site/rmh-datacenter/index.tsx` |
-| `/rmh-datacenter/contact` | — | public | `app/routes/_site/rmh-datacenter/contact.tsx` |
-| `/rmh-datacenter/facilities` | — | public | `app/routes/_site/rmh-datacenter/facilities.tsx` |
-| `/rmh-datacenter/network` | — | public | `app/routes/_site/rmh-datacenter/network.tsx` |
-| `/rmh-datacenter/platform` | — | public | `app/routes/_site/rmh-datacenter/platform.tsx` |
-| `/rmh-datacenter/power` | — | public | `app/routes/_site/rmh-datacenter/power.tsx` |
 | `/rmhbox-packs` | RMHBox Prompt Packs | public | `app/routes/_site/rmhbox-packs.tsx` |
 | `/rmhladder` | RMH Ladder \| Verified Early-Career Jobs | public | `app/routes/_site/rmhladder/index.tsx` |
 | `/rmhladder/alerts` | — | sign-in | `app/routes/_site/rmhladder/alerts.tsx` |
@@ -66,6 +60,17 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-cars/models` | The showroom \| RMH Cars | public | `app/routes/rmh-cars/models/index.tsx` |
 | `/rmh-cars/models/:model` | — | public | `app/routes/rmh-cars/models/$model.tsx` |
 | `/rmh-cars/ride` | Request a ride \| RMH Cars | public | `app/routes/rmh-cars/ride.tsx` |
+| `/rmh-datacenter` | — | public | `app/routes/rmh-datacenter/index.tsx` |
+| `/rmh-datacenter/contact` | — | public | `app/routes/rmh-datacenter/contact.tsx` |
+| `/rmh-datacenter/cooling` | — | public | `app/routes/rmh-datacenter/cooling.tsx` |
+| `/rmh-datacenter/facilities` | — | public | `app/routes/rmh-datacenter/facilities/index.tsx` |
+| `/rmh-datacenter/facilities/:campus` | — | public | `app/routes/rmh-datacenter/facilities/$campus.tsx` |
+| `/rmh-datacenter/network` | — | public | `app/routes/rmh-datacenter/network.tsx` |
+| `/rmh-datacenter/platform` | — | public | `app/routes/rmh-datacenter/platform.tsx` |
+| `/rmh-datacenter/power` | — | public | `app/routes/rmh-datacenter/power.tsx` |
+| `/rmh-datacenter/sla` | — | public | `app/routes/rmh-datacenter/sla.tsx` |
+| `/rmh-datacenter/sustainability` | — | public | `app/routes/rmh-datacenter/sustainability.tsx` |
+| `/rmh-datacenter/tour` | — | public | `app/routes/rmh-datacenter/tour.tsx` |
 | `/rmh-internal-affairs` | — | public | `app/routes/rmh-internal-affairs.ts` |
 | `/rmh-internal-affairs/:page` | — | public | `app/routes/rmh-internal-affairs.$page.ts` |
 | `/rmh-pmc` | — | public | `app/routes/rmh-pmc/index.tsx` |
@@ -74,8 +79,8 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-pmc/careers` | — | public | `app/routes/rmh-pmc/careers.tsx` |
 | `/rmh-pmc/command` | — | public | `app/routes/rmh-pmc/command.tsx` |
 | `/rmh-pmc/contact` | — | public | `app/routes/rmh-pmc/contact.tsx` |
-| `/rmh-pmc/intelligence` | redirects to `/rmh-pmc/newsroom` | public | `app/routes/rmh-pmc/intelligence.tsx` |
-| `/rmh-pmc/newsroom` | — | public | `app/routes/rmh-pmc/newsroom/index.tsx` |
+| `/rmh-pmc/intelligence` | redirects to `/rmh-pmc/capabilities/$id` | public | `app/routes/rmh-pmc/intelligence.tsx` |
+| `/rmh-pmc/newsroom` | redirects to `/rmh-pmc/operations` | public | `app/routes/rmh-pmc/newsroom/index.tsx` |
 | `/rmh-pmc/newsroom/:slug` | — | public | `app/routes/rmh-pmc/newsroom/$slug.tsx` |
 | `/rmh-pmc/operations` | — | public | `app/routes/rmh-pmc/operations.tsx` |
 | `/rmh-pmc/operators` | redirects to `/rmh-pmc/careers` | public | `app/routes/rmh-pmc/operators.tsx` |

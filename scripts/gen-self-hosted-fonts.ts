@@ -152,6 +152,16 @@ const GROUPS: Group[] = [
       { pkg: '@fontsource-variable/lora', css: ['wght.css', 'wght-italic.css'], family: 'Lora' },
     ],
   },
+  {
+    out: 'app/fonts/rmh-datacenter.css',
+    usedBy:
+      'app/routes/rmh-datacenter.tsx (Cormorant, upright and italic, with Cormorant SC for its small capitals and IBM Plex Mono for figures: the whole microsite; the Cormorant Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource-variable/cormorant', css: ['wght.css', 'wght-italic.css'], family: 'Cormorant' },
+      { pkg: '@fontsource/cormorant-sc', css: ['500.css', '700.css'], family: 'Cormorant SC' },
+      { pkg: '@fontsource/ibm-plex-mono', css: ['400.css'], family: 'IBM Plex Mono' },
+    ],
+  },
 ];
 
 const FACE = /\/\*[^*]*\*\/\s*@font-face\s*\{[^}]*\}|@font-face\s*\{[^}]*\}/g;

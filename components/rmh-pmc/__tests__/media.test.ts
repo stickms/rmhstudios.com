@@ -23,6 +23,20 @@ describe('RMH PMC picture slots', () => {
     expect(new Set(posters).size).toBe(posters.length);
   });
 
+  it('gives every umbrella its own footage, and no clip to two slots', () => {
+    const umbrellaVideos = ids.filter((id) => id.startsWith('um-')).map((id) => MEDIA[id as keyof typeof MEDIA].video);
+    expect(umbrellaVideos.every(Boolean)).toBe(true);
+    const videos = Object.values(MEDIA).flatMap((m) => (m.video ? [m.video] : []));
+    expect(new Set(videos).size).toBe(videos.length);
+  });
+
+  it('never ships the same clip twice under two names', () => {
+    const dir = join(root, 'public/rmh-pmc/media');
+    const clips = readdirSync(dir).filter((f) => f.endsWith('.mp4'));
+    const sizes = clips.map((f) => readFileSync(join(dir, f)).length);
+    expect(new Set(sizes).size).toBe(clips.length);
+  });
+
   it('has every poster and video file on disk', () => {
     for (const m of Object.values(MEDIA)) {
       for (const f of [m.poster, m.video].filter(Boolean) as string[]) {

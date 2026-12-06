@@ -104,7 +104,7 @@ function BottomTabs() {
   const [tab, setTab] = useState<BottomTab>('positions');
   const openCount = useExchange((s) => s.orders.length);
   return (
-    <div className="flex min-h-0 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <Tabs
         size="sm"
         idBase="rmx-bottom"
@@ -147,7 +147,7 @@ function DesktopTrade() {
       </aside>
       <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_240px]">
         <PriceChart />
-        <div className="min-h-0 border-t border-site-border">
+        <div className="flex min-h-0 flex-col overflow-hidden border-t border-site-border">
           <BottomTabs />
         </div>
       </div>
