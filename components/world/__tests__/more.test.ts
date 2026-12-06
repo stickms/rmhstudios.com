@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { newOnly, requestMore } from '../more';
+import { newOnly, requestMore, whenAllRows } from '../more';
 import type { WorldBlock } from '../page';
 
 /** Hand-made fakes: the repo's tests run in node, so a column is an object with a marker lookup and a height. */
@@ -92,6 +92,8 @@ describe('requestMore', () => {
     const col = column(s);
     const p = run(col);
     expect(scrollTo).toHaveBeenCalledTimes(1);
+    // At once: `html { scroll-behavior: smooth }` would otherwise animate the hidden page.
+    expect(scrollTo).toHaveBeenCalledWith({ top: 4200 - 400, behavior: 'instant' });
     col.scrollHeight = 1200;
     fire();
     expect(await p).toBe('grew');
@@ -124,5 +126,42 @@ describe('newOnly', () => {
     const out = newOnly([b(0, 'p1'), b(1, 'p2'), b(2), b(3, 'p3'), b(4, 'p2')], taken, 10);
     expect(out.map((x) => [x.id, x.key])).toEqual([[10, 'p2'], [11, undefined], [12, 'p3']]);
     expect(taken.has('p3')).toBe(true);
+  });
+});
+
+describe('whenAllRows', () => {
+  const root = (state: { windowed: boolean }) => ({ querySelector: () => (state.windowed ? {} : null) }) as unknown as ParentNode;
+  it('resolves at once when no list is windowed', async () => {
+    vi.useFakeTimers();
+    let settled = false;
+    void whenAllRows(root({ windowed: false })).then(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(true);
+  });
+  it('waits for a windowed list to render every row', async () => {
+    vi.useFakeTimers();
+    const state = { windowed: true };
+    let settled = false;
+    void whenAllRows(root(state), 1000).then(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(settled).toBe(false);
+    state.windowed = false;
+    await vi.advanceTimersByTimeAsync(20);
+    expect(settled).toBe(true);
+  });
+  it('gives up after the timeout, or on abort', async () => {
+    vi.useFakeTimers();
+    let settled = false;
+    void whenAllRows(root({ windowed: true }), 1000).then(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toBe(true);
+    const ac = new AbortController();
+    let aborted = false;
+    void whenAllRows(root({ windowed: true }), 1000, ac.signal).then(() => (aborted = true));
+    ac.abort();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(aborted).toBe(true);
   });
 });

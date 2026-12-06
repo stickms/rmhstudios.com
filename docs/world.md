@@ -60,13 +60,15 @@ its title, text and picture, because the canvas element-image API is not in brow
 ## What it is
 
 - **`~` on any site page** (or `?world` in the address) turns the page being read into the world. `~` again, Escape or
-  **Back** closes it. Never in a full-screen game or app, nor from inside a dialog, menu or popover.
+  **Back** closes it. Never in a full-screen game or app, nor from inside a dialog, menu or popover, and never on a
+  window under 1024px: `worldAvailable` (`lib/world/open.ts`) refuses every way in there, `opensOnArrival` refuses
+  `?world` there, and "Open in 3D" is hidden there (`max-lg:hidden`).
 - **Where it opens by default** (`lib/world/where.ts`). `isWorldRoute` names the feed-like pages: `/`, `/u/$userid` (a
   profile's own page, not its posts), `/c/$slug`, `/tag/$tag`, `/feeds/$id`, `/lists/$id`, `/news` (the index) and
   `/saves`; a trailing slash does not matter. `opensOnArrival` opens the world on arriving at one when the window is
   1024px wide or more, motion is on (not the flyover setting, reduced motion or Globe motion Still), the page has no
   `q` search and the reader has not read that path flat. `?world` in the address opens it on any page, and `~` toggles
-  it on any page. The owner, 2026-12-05: "the feed like ones should be 3D, back only that page".
+  it on any page, on a wide window. The owner, 2026-12-05: "the feed like ones should be 3D, back only that page".
 - **Back is per page.** Back, Escape or `~` marks the path flat for the browser session, in the `rmh-world-flat`
   session key (`markFlat`, through `lib/core/persist.ts`), so the page stays flat when the reader returns to it and
   every other path still opens in the world. Following a link out of the world marks nothing (`worldClosed('follow')`),
@@ -82,6 +84,15 @@ its title, text and picture, because the canvas element-image API is not in brow
   is tall fills the face. A page the world does not own covers its first 7,000px (`MAX_LENGTH` in `collect.ts`, the
   default `maxLength` of `collectPage`); a world route passes `Infinity`, so a feed is read to its end as it loads
   (below).
+- **When it cannot start.** A world the reader asked for (`~`, `?world`, the button) that cannot start (no WebGL, a
+  failed load) shows a panel saying so. One that opened by itself on arrival closes quietly instead, marks nothing,
+  and does not open by itself again while the page is loaded (`cannotStart` in `WorldHost`, in memory only: a reload
+  tries again).
+- **Leaving puts the flat page where the camera was.** Before a link is followed out of the world, and when it closes,
+  the window is scrolled at once to the place in the flat page the camera shows: the block under the camera, found
+  again through the element it was read from, or the column's offset without one (`flatScrollTop` in `collect.ts`,
+  the inverse of `view`). Following a link waits for the browser's scroll event first, so the router's scroll
+  restoration records that place and browser Back from the post returns to it. Focus goes back without scrolling.
 - **Moving.** The wheel, with 0.75s of smoothing (0.1s for a trackpad), a drag, the arrow keys (40px), Page Up and Page
   Down and space (0.875H), Home and End all slide the page. At the end, a run-out of `0.7H − min(250, 0.34H)` past the
   last row lets the page settle. A chevron hint at the bottom centre goes once you move; **Back** sits low on the start
@@ -104,6 +115,11 @@ its title, text and picture, because the canvas element-image API is not in brow
     and `collectPage`'s `seen` set skips an element already collected (by element identity, not position: a
     `VirtualPostList` drops and re-renders rows, so a row that scrolls out and back is a new element for the same
     post).
+  - Whole lists: `VirtualPostList` (tags, communities) mounts only the rows in view on the flat page. While
+    `html[data-world="open"]` it renders every row in the flow, measured but without `feed-card-cv` (its `rowMode`),
+    so the world reads the whole feed and each grow gives it the new rows. The overlay reads the page only once no
+    `[data-windowed]` list is left in the column (`whenAllRows`, at most 1s), and the measured heights keep the
+    windowed list the page returns to on close where the world left it.
   The new blocks go to the engine's `World.extend(blocks, length)`, which builds them with `addBlock` (ids continuing the
   page's), moves the page's end, run-out and floor to `length`, and adds decor for the new length.
 - **The memory bound.** Past `CAP` = 600 blocks held, `trim` (run by `World.extend` and by the 150ms state
@@ -139,6 +155,9 @@ its title, text and picture, because the canvas element-image API is not in brow
 - The loop runs only while the world is open and the tab is visible; closing disposes the renderer, every geometry,
   material and texture (`lib/__tests__/raf-loop-allowlist.test.ts`).
 - The layer is portalled to `<body>` at the dialog band (`var(--z-dialog)`, `stacking-consistency`, `z-index-literals`); on iOS it is absolute at
-  the scroll position, not fixed (`ios-edge-contract`); the page behind is `inert` and cannot scroll.
+  the scroll position (`--world-top`), not fixed (`ios-edge-contract`); the page behind is `inert` and the reader cannot
+  scroll it. The world itself scrolls it (`requestMore` to a sentinel, instantly; closing, to the camera's place), so
+  on iOS a passive scroll listener keeps `--world-top` at `window.scrollY` while the world is open, and the layer stays
+  on screen.
 - DPR is clamped (1.75, 1.5 on touch); a block's face is drawn at up to 2.5× and at most 2,048px a side, with up to 16×
   anisotropic filtering, so text on slabs seen at a slant stays sharp; letters are drawn at twice the page's resolution.

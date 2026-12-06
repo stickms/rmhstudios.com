@@ -46,7 +46,12 @@ export function requestMore(column: Element, timeoutMs = 8000, signal?: AbortSig
     poll = setInterval(check, 150);
     timer = setTimeout(() => done(grew ? 'grew' : busy(control) ? 'busy' : 'done'), timeoutMs);
     if (isButton) (control as HTMLButtonElement).click();
-    else window.scrollTo({ top: (window.scrollY || 0) + control.getBoundingClientRect().top - window.innerHeight / 2 });
+    // Instant: `html { scroll-behavior: smooth }` would animate the hidden page's scroll (as app/router.tsx notes).
+    else
+      window.scrollTo({
+        top: (window.scrollY || 0) + control.getBoundingClientRect().top - window.innerHeight / 2,
+        behavior: 'instant',
+      });
   });
 }
 
@@ -65,4 +70,26 @@ export function newOnly(blocks: WorldBlock[], taken: Set<string>, next: number):
     out.push({ ...b, id: next + out.length });
   }
   return out;
+}
+
+/**
+ * Wait until no windowed list (`VirtualPostList`'s `[data-windowed]`) is left in `root`: with the world open each one
+ * renders every row (its `rowMode`), so the page is read whole and not as the few rows a window shows. Resolves at
+ * once when there is none, and after `timeoutMs` (or on `signal`) regardless, so a list that never answers costs a
+ * moment and not the world.
+ */
+export function whenAllRows(root: ParentNode, timeoutMs = 1000, signal?: AbortSignal): Promise<void> {
+  const windowed = () => root.querySelector('[data-windowed]') !== null;
+  if (!windowed() || signal?.aborted) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const done = () => {
+      clearInterval(poll);
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    };
+    const poll = setInterval(() => !windowed() && done(), 16);
+    const timer = setTimeout(done, timeoutMs);
+    signal?.addEventListener('abort', done);
+  });
 }

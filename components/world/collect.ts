@@ -42,9 +42,11 @@ export interface CollectOptions {
   seen?: WeakSet<Element>;
   /** How far down the page to read, in page pixels: `MAX_LENGTH` unless the caller asks for more. */
   maxLength?: number;
+  /** Given, each block's element is pushed onto it, in the blocks' order, so the caller can find a block on the page again. */
+  sources?: Element[];
 }
 
-export function collectPage(doc: Document = document, { seen, maxLength = MAX_LENGTH }: CollectOptions = {}): WorldPage | null {
+export function collectPage(doc: Document = document, { seen, maxLength = MAX_LENGTH, sources }: CollectOptions = {}): WorldPage | null {
   const main = doc.querySelector('#main-content') ?? doc.querySelector('main');
   if (!main) return null;
   const column = main.querySelector('[data-slot="site-main-column"]') ?? main;
@@ -73,6 +75,7 @@ export function collectPage(doc: Document = document, { seen, maxLength = MAX_LE
     const src = img ? img.currentSrc || img.src : undefined;
     const kind = kindOf(el, text, img);
     seen?.add(el);
+    sources?.push(el);
     blocks.push({
       id: blocks.length,
       kind,
@@ -99,4 +102,44 @@ export function collectPage(doc: Document = document, { seen, maxLength = MAX_LE
   const win = doc.defaultView;
   const view = Math.max(0, Math.min(length, (win?.scrollY ?? 0) + (win?.innerHeight ?? 0) / 2 - top));
   return { width, left: Math.round(colRect.left), length, title, sections, blocks, view };
+}
+
+/** A block the world holds, by its place in page rows (`y`, `h`, as `WorldBlock`) and the element it was read from. */
+export interface Anchor {
+  y: number;
+  h: number;
+  el: Element;
+}
+
+/**
+ * The window's scroll for the flat page to show what the world's camera shows at page `row` (`WorldState.row`): the
+ * inverse of `collectPage`'s `view`. The block under the camera (or the nearest one above it) is found on the page again
+ * through its element, by `topOf` (its page top now, or `null` once it has left the page), so a page that moved under
+ * the world since it was read (pictures loaded, a list laid out whole) still lands on that block. Without one it falls
+ * back to the column's page top now, `colTop`. Never below 0.
+ */
+export function flatScrollTop(
+  row: number,
+  anchors: readonly Anchor[],
+  colTop: number,
+  innerHeight: number,
+  topOf: (el: Element) => number | null,
+): number {
+  let above: { a: Anchor; top: number } | null = null;
+  let under: { a: Anchor; top: number } | null = null;
+  for (const a of anchors) {
+    if (a.y > row) continue;
+    const inside = row < a.y + a.h;
+    if (!inside && above && a.y <= above.a.y) continue;
+    const top = topOf(a.el);
+    if (top === null) continue;
+    if (inside) {
+      under = { a, top };
+      break;
+    }
+    above = { a, top };
+  }
+  const best = under ?? above;
+  const at = best ? best.top + (row - best.a.y) : colTop + row;
+  return Math.max(0, Math.round(at - innerHeight / 2));
 }

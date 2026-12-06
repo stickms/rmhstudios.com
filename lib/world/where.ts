@@ -43,11 +43,12 @@ export function clearFlat(pathname: string): void {
 
 /**
  * Whether the world opens by itself on arriving at a page: a feed-like page the reader has not switched back to flat,
- * with no search (`q`), on a wide window with motion on. `?world` in the address opens it anywhere.
+ * with no search (`q`), on a wide window with motion on. `?world` in the address opens it on any page, flat or with
+ * motion off, but on a wide window only: there is no world on phones or narrow windows.
  */
 export function opensOnArrival(pathname: string, search: string, env: { wide: boolean; still: boolean }): boolean {
   const params = new URLSearchParams(search);
-  if (params.has('world')) return true;
+  if (params.has('world')) return env.wide;
   return isWorldRoute(pathname) && !isMarkedFlat(pathname) && !params.get('q') && env.wide && !env.still;
 }
 

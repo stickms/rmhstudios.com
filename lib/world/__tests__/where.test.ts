@@ -66,9 +66,11 @@ describe('opening on arrival', () => {
   it('a q param blocks the open', () => expect(opensOnArrival('/', '?q=art', wide)).toBe(false));
   it('a narrow window blocks it', () => expect(opensOnArrival('/', '', { wide: false, still: false })).toBe(false));
   it('motion off blocks it', () => expect(opensOnArrival('/', '', { wide: true, still: true })).toBe(false));
-  it('?world opens anywhere, even flat or narrow', () => {
+  it('?world opens anywhere, even flat or with motion off, but never on a narrow window', () => {
     worldClosed('leave', '/');
-    expect(opensOnArrival('/explore', '?world', { wide: false, still: true })).toBe(true);
+    expect(opensOnArrival('/explore', '?world', { wide: true, still: true })).toBe(true);
     expect(opensOnArrival('/', '?world=1', wide)).toBe(true);
+    expect(opensOnArrival('/explore', '?world', { wide: false, still: false })).toBe(false);
+    expect(opensOnArrival('/', '?world', { wide: false, still: true })).toBe(false);
   });
 });

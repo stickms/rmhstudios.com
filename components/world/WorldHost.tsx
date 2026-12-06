@@ -4,7 +4,7 @@ import { whenIdle } from '@/lib/shared/platform';
 import { shouldSpeculate } from '@/lib/network-quality';
 import { orFallback } from '@/lib/errors/settle';
 import { opensOnArrival, worldClosed } from '@/lib/world/where';
-import { WORLD_EVENT, worldAvailable, type WorldRequest } from '@/lib/world/open';
+import { WORLD_EVENT, WORLD_MIN_WIDTH, worldAvailable, type WorldRequest } from '@/lib/world/open';
 import { useRenderedPathname } from '@/components/shell/shell-router-state';
 
 const loadOverlay = () => import('./WorldOverlay');
@@ -20,10 +20,17 @@ function warmWorld(): Promise<unknown> {
   return warming;
 }
 
+/**
+ * A world that opened by itself and could not start here (no WebGL, or its code failed to load): it does not open by
+ * itself again while this page is loaded. In memory only, so a reload tries again (ruling R22: no new storage key). An
+ * explicit opening (`~`, `?world`, the button) still tries, and says so when it fails.
+ */
+let cannotStart = false;
+
 /** What the window allows: a wide one, with motion on or off. */
 function worldEnv(): { wide: boolean; still: boolean } {
   const root = document.documentElement;
-  const wide = window.matchMedia('(min-width: 1024px)').matches;
+  const wide = window.matchMedia(WORLD_MIN_WIDTH).matches;
   const still =
     root.getAttribute('data-flyover') === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   return { wide, still };
@@ -32,7 +39,8 @@ function worldEnv(): { wide: boolean; still: boolean } {
 /**
  * Opens and closes the world (docs/world.md). Mounted once in the shell, it opens on arrival at the feed pages
  * (`opensOnArrival`, lib/world/where.ts) and otherwise renders nothing until it is asked: `~`, the `?world` address, or
- * the page's button, which all go through `requestWorld` (lib/world/open.ts). A page the reader leaves with Back,
+ * the page's button, which all go through `requestWorld` (lib/world/open.ts), and none of which opens it on a window
+ * under 1024px (`worldAvailable`). A page the reader leaves with Back,
  * Escape or `~` is read flat for the rest of the session; following a link out of the world marks nothing. The world
  * itself (three.js and the overlay) is fetched once the first page is idle, on a wide window with motion on and a
  * connection fit to speculate, and the home page preloads Explore's route alongside. Closing plays the opening backwards first; moving to another page closes
@@ -59,6 +67,10 @@ export function WorldHost() {
     followedRef.current = true;
     closed();
   }, [closed]);
+  const unavailable = useCallback(() => {
+    cannotStart = true;
+    followed();
+  }, [followed]);
   const close = useCallback(() => {
     if (openRef.current) setLeaving(true);
   }, []);
@@ -101,8 +113,10 @@ export function WorldHost() {
     followedRef.current = false;
     const search = window.location.search;
     if (!opensOnArrival(pathname, search, worldEnv())) return;
-    // Only the arrival rule opens quietly; an explicit `?world` shows the failure panel on a page with nothing in it.
+    // Only the arrival rule opens quietly; an explicit `?world` shows the failure panel on a page with nothing in it,
+    // or where the world cannot start.
     const byRule = !new URLSearchParams(search).has('world');
+    if (byRule && cannotStart) return;
     // As soon as the world's code is here, after this commit (a task later), so the world is built from the page as it
     // is shown: reading the page measures it, which lays it out. Warmed ahead, there is nothing to wait for.
     let cancelled = false;
@@ -123,7 +137,14 @@ export function WorldHost() {
   if (!open) return null;
   return (
     <Suspense fallback={null}>
-      <WorldOverlay leaving={leaving} auto={autoRef.current} onLeave={close} onClosed={closed} onFollowed={followed} />
+      <WorldOverlay
+        leaving={leaving}
+        auto={autoRef.current}
+        onLeave={close}
+        onClosed={closed}
+        onFollowed={followed}
+        onUnavailable={unavailable}
+      />
     </Suspense>
   );
 }
