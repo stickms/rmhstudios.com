@@ -32,3 +32,27 @@ export function toLocalInputValue(iso: string): string {
   const offsetMs = d.getTimezoneOffset() * 60_000;
   return new Date(d.getTime() - offsetMs).toISOString().slice(0, 16);
 }
+
+/** The viewer's IANA zone, for a weekly party's series (the host's zone is the one 8 pm stays 8 pm in). */
+export function viewerTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+
+/**
+ * The day a weekly series ends, as the host's zone reads it ("30 Mar 2027"). The zone is the stored one, never the
+ * viewer's, so the server render and the first client render agree and nothing shifts after mount.
+ */
+export function formatUntilDay(iso: string, tz: string | null, locale: string): string {
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeZone: tz || 'UTC',
+    }).format(new Date(iso));
+  } catch {
+    return new Date(iso).toISOString().slice(0, 10);
+  }
+}

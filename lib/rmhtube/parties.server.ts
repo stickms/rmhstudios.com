@@ -32,6 +32,7 @@ import {
   selectReminders,
   type PartyCalendarInput,
 } from '@/lib/rmhtube/parties';
+import { checkRepeat, partyIcsEvents } from '@/lib/rmhtube/weekly';
 import type { PartyDTO, PartyPerson } from '@/lib/rmhtube/parties.contract';
 import type { scheduleBody, updatePartyBody } from '@/lib/rmhtube/parties-schema';
 import type { z } from 'zod';
@@ -50,7 +51,9 @@ export type PartyRefusal =
   /** s14-10: a moderator removed the room; it cannot be read as a party or edited back. */
   | 'MODERATED'
   /** s14-10: the host's room of this name was removed by a moderator in the last 30 days. */
-  | 'NAME_REMOVED';
+  | 'NAME_REMOVED'
+  /** s17-11: a weekly series with no valid zone, or an end date before the first party or over a year ahead. */
+  | 'INVALID_REPEAT';
 
 export type PartyResult<T = PartyDTO> =
   | {
@@ -114,6 +117,9 @@ function toDto(row: PartyRow, viewerId: string | null, going: ReadonlySet<string
     viewerGoing: going.has(row.id),
     viewerIsHost: viewerId !== null && row.hostId === viewerId,
     closed: row.closedAt !== null,
+    repeatWeekly: row.repeatWeekly,
+    repeatUntil: row.repeatWeekly ? (row.repeatUntil?.toISOString() ?? null) : null,
+    repeatTz: row.repeatWeekly ? row.repeatTz : null,
   };
 }
 
@@ -162,6 +168,17 @@ export async function scheduleParty(
     return {
       ok: false,
       reason: 'INVALID_TIME',
+    };
+
+  // s17-11: a weekly series needs a real zone, and an end date between the first party and a year from now.
+  const repeatUntil = input.repeatWeekly && input.repeatUntil ? new Date(input.repeatUntil) : null;
+  if (
+    input.repeatWeekly &&
+    checkRepeat({ repeatTz: input.repeatTz, repeatUntil }, startMs, now.getTime()) !== 'ok'
+  )
+    return {
+      ok: false,
+      reason: 'INVALID_REPEAT',
     };
 
   // s14-10: a name a moderator removed from this host's rooms in the last 30 days cannot be scheduled again.
@@ -249,6 +266,13 @@ export async function scheduleParty(
             password: null,
             maxMembers: input.maxMembers,
             scheduledFor: new Date(startMs),
+            ...(input.repeatWeekly
+              ? {
+                  repeatWeekly: true,
+                  repeatUntil,
+                  repeatTz: input.repeatTz,
+                }
+              : {}),
             ...(video
               ? {
                   queue: {
@@ -423,7 +447,9 @@ export async function updateParty(
       ok: false,
       reason: 'MODERATED',
     };
-  if (room.closedAt)
+  // s17-11: a weekly room the reminder job closed after its last occurrence is not cancelled (cancelling the series
+  // turns `repeatWeekly` off); the host may still edit it or stop it before the hourly advance reopens it.
+  if (room.closedAt && !room.repeatWeekly)
     return {
       ok: false,
       reason: 'CLOSED',
@@ -461,15 +487,41 @@ export async function updateParty(
     if (startMs !== room.scheduledFor.getTime()) newStart = new Date(startMs);
   }
 
+  // s17-11: the series after this edit. "Stop repeating" is `repeatWeekly: false`; the zone and end date only count
+  // while the party repeats.
+  const weekly = patch.repeatWeekly ?? room.repeatWeekly;
+  let repeatData: Prisma.RmhTubeRoomUpdateManyMutationInput = {};
+  if (!weekly) {
+    if (room.repeatWeekly) repeatData = { repeatWeekly: false, repeatUntil: null, repeatTz: null };
+  } else {
+    const repeatTz = patch.repeatTz ?? room.repeatTz;
+    const repeatUntil =
+      patch.repeatUntil === undefined ? room.repeatUntil : patch.repeatUntil ? new Date(patch.repeatUntil) : null;
+    const startMs = (newStart ?? room.scheduledFor).getTime();
+    if (checkRepeat({ repeatTz, repeatUntil }, startMs, now.getTime()) !== 'ok')
+      return {
+        ok: false,
+        reason: 'INVALID_REPEAT',
+      };
+    repeatData = { repeatWeekly: true, repeatUntil, repeatTz };
+  }
+
   // The host is part of the claim, so a request that raced a host transfer changes nothing.
   const claimed = await prisma.rmhTubeRoom.updateMany({
     where: {
       id: roomId,
       hostId: userId,
-      closedAt: null,
       moderatedAt: null,
+      ...(room.closedAt
+        ? {
+            repeatWeekly: true,
+          }
+        : {
+            closedAt: null,
+          }),
     },
     data: {
+      ...repeatData,
       ...(patch.name !== undefined
         ? {
             name: patch.name,
@@ -483,6 +535,12 @@ export async function updateParty(
       ...(newStart
         ? {
             scheduledFor: newStart,
+            // A new date reopens a weekly room the last occurrence's tidy-up had closed.
+            ...(room.closedAt
+              ? {
+                  closedAt: null,
+                }
+              : {}),
           }
         : {}),
     },
@@ -545,10 +603,20 @@ export async function cancelParty(roomId: string, userId: string, now: Date = ne
     where: {
       id: roomId,
       hostId: userId,
-      closedAt: null,
+      // s17-11: a weekly room the reminder job closed is still a live series; cancelling stops it.
+      OR: [
+        {
+          closedAt: null,
+        },
+        {
+          repeatWeekly: true,
+        },
+      ],
     },
     data: {
       closedAt: now,
+      // s17-11: cancelling cancels the series, so the hourly advance never reopens it.
+      repeatWeekly: false,
     },
   });
   if (closed.count === 0)
@@ -654,7 +722,25 @@ export async function partyForCalendar(roomId: string): Promise<
     updatedAt: row.updatedAt,
     closedAt: row.closedAt,
     isPublic: row.isPublic,
+    // s17-11: a weekly party's file lists its coming occurrences (see `partyCalendarEvents`).
+    repeatWeekly: row.repeatWeekly,
+    repeatUntil: row.repeatUntil,
+    repeatTz: row.repeatTz,
   };
+}
+
+/** How far ahead a party's calendar file lists a weekly party's occurrences (the same reach as the personal feed). */
+const PARTY_FILE_AHEAD_MS = 120 * 24 * 60 * 60_000;
+
+/** The entries of a party's calendar file: one for a one-off party, one per coming week for a weekly one. */
+export function partyCalendarEvents(
+  party: PartyCalendarInput,
+  origin: string,
+  fallbackName: string,
+  now: Date = new Date(),
+) {
+  const from = now.getTime() - 24 * 60 * 60_000;
+  return partyIcsEvents(party, origin, fallbackName, from, now.getTime() + PARTY_FILE_AHEAD_MS);
 }
 
 export interface ReminderRunResult {
@@ -790,6 +876,16 @@ export function partyErasureOps(userId: string, now: Date = new Date()) {
         closedAt: now,
       },
     }),
+    // s17-11: a weekly party the member hosts stops repeating (a series between occurrences is not "upcoming" above).
+    prisma.rmhTubeRoom.updateMany({
+      where: {
+        hostId: userId,
+        repeatWeekly: true,
+      },
+      data: {
+        repeatWeekly: false,
+      },
+    }),
   ];
 }
 
@@ -833,6 +929,7 @@ const REFUSAL_STATUS: Record<PartyRefusal, number> = {
   CLOSED: 409,
   MODERATED: 409,
   NAME_REMOVED: 409,
+  INVALID_REPEAT: 400,
 };
 
 /** The error response for a refusal: a stable `reason` the page translates, and a generic `error` line. */

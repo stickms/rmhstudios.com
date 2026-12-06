@@ -23,9 +23,11 @@ import {
   goingApi,
   notGoingApi,
   partyIcsPath,
+  updatePartyApi,
   type PartyDTO,
 } from '@/lib/rmhtube/parties.contract';
 import { canJoin, partyPath } from '@/lib/rmhtube/parties';
+import WeeklyLabel from './WeeklyLabel';
 import ScheduleDialog from './ScheduleDialog';
 import SubscribeButton from './SubscribeButton';
 import { formatPartyTime, formatRelativeStart } from './party-format';
@@ -111,9 +113,14 @@ export default function PartyPage() {
       title: t('cancel-title', {
         defaultValue: 'Cancel this party?',
       }),
-      description: t('cancel-confirm', {
-        defaultValue: 'Everyone going is told, and the room closes.',
-      }),
+      description: party?.repeatWeekly
+        ? t('cancel-confirm-weekly', {
+            ns: 'tube-weekly',
+            defaultValue: 'Everyone going is told, the room closes and the party stops repeating.',
+          })
+        : t('cancel-confirm', {
+            defaultValue: 'Everyone going is told, and the room closes.',
+          }),
       confirmLabel: t('cancel-party', {
         defaultValue: 'Cancel party',
       }),
@@ -147,6 +154,59 @@ export default function PartyPage() {
           defaultValue: 'Could not save the party. Try again.',
         }),
       );
+      setBusy(false);
+    }
+  }
+
+  // s17-11: "Stop repeating" is an update; the party stays as the one it is now and is not repeated again.
+  async function stopRepeating() {
+    const ok = await confirm({
+      title: t('stop-title', {
+        ns: 'tube-weekly',
+        defaultValue: 'Stop repeating this party?',
+      }),
+      description: t('stop-confirm', {
+        ns: 'tube-weekly',
+        defaultValue: 'The coming date stays. After it, the party is not moved to the next week.',
+      }),
+      confirmLabel: t('stop-repeating', {
+        ns: 'tube-weekly',
+        defaultValue: 'Stop repeating',
+      }),
+      cancelLabel: t('keep-repeating', {
+        ns: 'tube-weekly',
+        defaultValue: 'Keep repeating',
+      }),
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      const res = await api(updatePartyApi, {
+        params: {
+          roomId,
+        },
+        body: {
+          repeatWeekly: false,
+        },
+      });
+      setParty(res.party);
+      void queryClient.invalidateQueries({
+        queryKey: ['/api/rmhtube/parties'],
+      });
+      toast.success(
+        t('stopped', {
+          ns: 'tube-weekly',
+          defaultValue: 'This party no longer repeats',
+        }),
+      );
+    } catch {
+      toast.error(
+        t('error-generic', {
+          defaultValue: 'Could not save the party. Try again.',
+        }),
+      );
+    } finally {
       setBusy(false);
     }
   }
@@ -248,6 +308,11 @@ export default function PartyPage() {
               <p className="text-base text-app-text">
                 <time dateTime={party.scheduledFor}>{formatPartyTime(party.scheduledFor, i18n.language)}</time>
               </p>
+              {party.repeatWeekly && (
+                <p className="text-sm text-app-text-muted">
+                  <WeeklyLabel party={party} locale={i18n.language} />
+                </p>
+              )}
               <p className="mb-4 text-sm text-app-text-muted">
                 {party.closed
                   ? t('closed-note', {
@@ -364,13 +429,27 @@ export default function PartyPage() {
                       defaultValue: 'Edit',
                     })}
                   </Button>
+                  {party.repeatWeekly && (
+                    <Button type="button" disabled={busy} onClick={() => void stopRepeating()}>
+                      {t('stop-repeating', {
+                        ns: 'tube-weekly',
+                        defaultValue: 'Stop repeating',
+                      })}
+                    </Button>
+                  )}
                   <Button type="button" variant="danger" disabled={busy} onClick={() => void cancel()}>
                     {t('cancel-party', {
                       defaultValue: 'Cancel party',
                     })}
                   </Button>
                   <ScheduleDialog
-                    key={party.scheduledFor + party.name + (party.description ?? '')}
+                    key={[
+                      party.scheduledFor,
+                      party.name,
+                      party.description ?? '',
+                      party.repeatWeekly,
+                      party.repeatUntil ?? '',
+                    ].join('|')}
                     open={editing}
                     onOpenChange={setEditing}
                     party={party}

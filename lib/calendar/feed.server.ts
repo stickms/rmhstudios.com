@@ -24,6 +24,7 @@ import { liveWhere, myEventInputs } from './my-events.server';
 import { applyOverrides } from '@/lib/events/occurrences';
 import { overridesForEvents } from '@/lib/events/occurrences.server';
 import { ladderCalendarFor } from '@/lib/rmhladder/calendar-entries.server';
+import { weeklyPartiesFor } from '@/lib/rmhtube/weekly.server';
 import type { CalendarFeedView } from './types';
 
 const PAST_DAYS = 7;
@@ -164,7 +165,7 @@ async function buildFeed(userId: string): Promise<string> {
   const to = new Date(now.getTime() + FUTURE_DAYS * DAY_MS);
   const events: ICSEvent[] = [];
 
-  const [mine, entrants, matches, ladder] = await Promise.all([
+  const [mine, entrants, matches, ladder, watchParties] = await Promise.all([
     myEventInputs(userId, from, to),
     prisma.tournamentEntrant.findMany({
       where: { userId, tournament: { startsAt: { gte: from, lte: to } } },
@@ -178,6 +179,8 @@ async function buildFeed(userId: string): Promise<string> {
     }),
     // s13-09 — RMHLadder interviews, follow-ups and deadlines, only for a member who switched them on.
     ladderCalendarFor(userId, from, to),
+    // s17-11 — weekly RMHTube watch parties the member hosts or is going to: one entry per occurrence, no RRULE.
+    weeklyPartiesFor(userId, from, to),
   ]);
 
   // ── Events (one-off and repeating), office hours, polls, platform slots ──
@@ -197,6 +200,9 @@ async function buildFeed(userId: string): Promise<string> {
       alarmMinutes: 15,
     });
   }
+
+  // ── Weekly watch parties ──
+  events.push(...watchParties);
 
   // ── Study buddy sessions ──
   for (const m of matches) {

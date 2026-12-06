@@ -400,6 +400,12 @@ const REGISTRATIONS: ReadonlyArray<Registration<PgBoss>> = [
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-11 tube-weekly
+  // s17-11: hourly at minute 41, move each weekly watch party whose last occurrence ended over four hours ago one week
+  // on, keeping its RSVPs and resetting their reminder stamps, at most 200 public and 200 private rooms per run.
+  {
+    queue: 'rmhtube.weekly-advance',
+    register: async (boss) => (await import('@/lib/rmhtube/weekly.server')).registerTubeWeeklyAdvanceCron(boss),
+  },
 
   // s17-19 week-ahead
 

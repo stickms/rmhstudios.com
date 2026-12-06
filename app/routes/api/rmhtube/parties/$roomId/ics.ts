@@ -1,8 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { defineHandler } from '@/lib/api/handler.server';
-import { eventToICS } from '@/lib/events-ics';
-import { partyToIcsEvent } from '@/lib/rmhtube/parties';
-import { partyForCalendar, refusalResponse, roomIdFromParams } from '@/lib/rmhtube/parties.server';
+import { calendarFeedICS } from '@/lib/events-ics';
+import { partyCalendarEvents, partyForCalendar, refusalResponse, roomIdFromParams } from '@/lib/rmhtube/parties.server';
 import { SITE_URL } from '@/lib/seo';
 
 /**
@@ -22,7 +21,7 @@ export const Route = createFileRoute('/api/rmhtube/parties/$roomId/ics')({
           const roomId = roomIdFromParams(params);
           const party = roomId ? await partyForCalendar(roomId) : null;
           if (!party) return refusalResponse('NOT_FOUND');
-          const ics = eventToICS(partyToIcsEvent(party, SITE_URL, 'RMHTube watch party'));
+          const ics = calendarFeedICS(partyCalendarEvents(party, SITE_URL, 'RMHTube watch party'));
           return new Response(ics, {
             headers: {
               'Content-Type': 'text/calendar; charset=utf-8',
