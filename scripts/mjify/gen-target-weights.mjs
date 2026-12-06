@@ -51,4 +51,4 @@ await sharp(weights, { raw: { width: SIDE, height: SIDE, channels: 1 } })
   .toColourspace('b-w')
   .png({ compressionLevel: 9 })
   .toFile(path.join(ASSETS, 'weights-128.png'));
-console.log('wrote features/mjify/assets/weights-128.png');
+process.stdout.write('wrote features/mjify/assets/weights-128.png\n');

@@ -279,7 +279,7 @@ async function main() {
     const out = join(OUT, p.out);
     mkdirSync(dirname(out), { recursive: true });
     await sharp(png).webp({ quality: p.q, ...(p.alpha ? { alphaQuality: 100 } : {}) }).toFile(out);
-    console.log(`${p.out}  ${meta.width}×${meta.height}  ${(statSync(out).size / 1024).toFixed(0)} KB`);
+    process.stdout.write(`${p.out}  ${meta.width}×${meta.height}  ${(statSync(out).size / 1024).toFixed(0)} KB\n`);
   }
 }
 
