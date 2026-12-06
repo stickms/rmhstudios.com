@@ -5,10 +5,20 @@
    labels, which takes no pointer. On iOS the layer is absolute at the scroll position instead of fixed (the iOS edge
    contract: a fixed full-window layer tints Safari's bars), from the top of the window, since the bar there scrolls
    away with the page; and the reader cannot scroll the page under it either way. The world itself does (loading more,
-   and closing at the camera's place), so WorldOverlay keeps `--world-top` at the window's scroll while it is open. */
+   and closing at the camera's place), so WorldOverlay keeps `--world-top` at the window's scroll while it is open.
+
+   The layer is mounted before it is shown: an armed page builds its world out of sight (`visibility: hidden`), and
+   it is shown (`data-shown`) when the reader scrolls down or asks for it. Shown, it fades over the flat page while the
+   sheet is still flat: the engine sets `--world-in` from 0 to 1 as the bend begins, and back as it ends, so the page
+   and the world cross where they agree. The page's scrollbar goes only while the world is shown, and where it took
+   room (`data-world-gutter`: a classic scrollbar, not an overlay one) its gutter stays, so neither the column nor the
+   shell beside the layer moves by its width. */
 
 html[data-world='open'] {
   overflow: hidden;
+}
+html[data-world='open'][data-world-gutter] {
+  scrollbar-gutter: stable;
 }
 
 .world {
@@ -23,6 +33,14 @@ html[data-world='open'] {
   font-size: 12px;
   line-height: 18px;
   overscroll-behavior: contain;
+  visibility: hidden;
+  opacity: var(--world-in, 0);
+}
+.world[data-shown] {
+  visibility: visible;
+}
+.world[data-failed] {
+  opacity: 1;
 }
 html.ios-webkit .world {
   position: absolute;

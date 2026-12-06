@@ -57,3 +57,60 @@ export function followsOut(ev: NavClick): boolean {
   if (!hit) return false;
   return hit.getAttribute('target') !== '_blank';
 }
+
+/** What a key press looks like to `keyScroll`. */
+export interface ScrollKey {
+  key: string;
+  shiftKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  defaultPrevented: boolean;
+  target: EventTarget | null;
+}
+
+/** Elements a key types into or works, which never scroll the page with it. */
+const KEYS_OWN = 'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"], [role="searchbox"], [role="combobox"], [role="slider"], [role="listbox"], [role="menu"], [role="tablist"], [role="radiogroup"]';
+
+/**
+ * How far down a key asks the flat page to scroll, in px, for a layer `height` px tall: Arrow Down 40, Page Down and
+ * Space 0.875 of it, End the whole bend; 0 for anything else, a key with a modifier, one pressed in a field or a
+ * control that owns it, and Space on a button or link, which presses it. The world takes the page over from these
+ * (docs/world.md "Scroll bends the page"), as it does from the wheel.
+ */
+export function keyScroll(ev: ScrollKey, height: number, bendRange: number): number {
+  if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return 0;
+  const el = ev.target as Element | null;
+  if (typeof el?.closest === 'function' && el.closest(KEYS_OWN)) return 0;
+  switch (ev.key) {
+    case 'ArrowDown':
+      return ev.shiftKey ? 0 : 40;
+    case 'PageDown':
+      return 0.875 * height;
+    case ' ':
+      if (ev.shiftKey || (typeof el?.closest === 'function' && el.closest('button, a[href], summary, [role="button"]'))) return 0;
+      return 0.875 * height;
+    case 'End':
+      return bendRange;
+    default:
+      return 0;
+  }
+}
+
+/** What a wheel turn looks like to `wheelDown`. */
+export interface ScrollWheel {
+  deltaX: number;
+  deltaY: number;
+  deltaMode: number;
+  ctrlKey: boolean;
+  defaultPrevented: boolean;
+}
+
+/**
+ * How far down a wheel or trackpad turn asks the page to scroll, in px (a line is 40px, a page `height`), or 0 for a
+ * turn that is mostly sideways, goes up, or is a pinch (Ctrl, the browser's zoom).
+ */
+export function wheelDown(ev: ScrollWheel, height: number): number {
+  if (ev.defaultPrevented || ev.ctrlKey || ev.deltaY <= 0 || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return 0;
+  return ev.deltaY * (ev.deltaMode === 1 ? 40 : ev.deltaMode === 2 ? height : 1);
+}

@@ -5,7 +5,7 @@
  * navigation out of the world.
  */
 import { describe, expect, it } from 'vitest';
-import { followsOut, worldStart, type NavClick } from '../layer';
+import { followsOut, keyScroll, wheelDown, worldStart, type NavClick, type ScrollKey, type ScrollWheel } from '../layer';
 
 const box = (left: number, width: number) => ({ left, right: left + width, width });
 
@@ -63,5 +63,50 @@ describe('followsOut', () => {
     expect(followsOut(click(el({ '.site-sidebar': true })))).toBe(false);
     expect(followsOut(click(el({ 'a[href]': true })))).toBe(false);
     expect(followsOut(click(null))).toBe(false);
+  });
+});
+
+describe('what bends an armed page (keyScroll, wheelDown)', () => {
+  const key = (k: string, over: Partial<ScrollKey> = {}): ScrollKey => ({
+    key: k,
+    shiftKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    defaultPrevented: false,
+    target: null,
+    ...over,
+  });
+  /** A fake element that matches what `matches` says. */
+  const el = (matches: (sel: string) => boolean) => ({ closest: (sel: string) => (matches(sel) ? {} : null) }) as unknown as EventTarget;
+
+  it('the keys that scroll the page down', () => {
+    expect(keyScroll(key('ArrowDown'), 800, 500)).toBe(40);
+    expect(keyScroll(key('PageDown'), 800, 500)).toBe(700);
+    expect(keyScroll(key(' '), 800, 500)).toBe(700);
+    expect(keyScroll(key('End'), 800, 500)).toBe(500);
+  });
+  it('never up, never with a modifier, never Escape or ~', () => {
+    for (const k of ['ArrowUp', 'PageUp', 'Home', 'Escape', '~', 'j']) expect(keyScroll(key(k), 800, 500)).toBe(0);
+    expect(keyScroll(key(' ', { shiftKey: true }), 800, 500)).toBe(0);
+    expect(keyScroll(key('ArrowDown', { ctrlKey: true }), 800, 500)).toBe(0);
+    expect(keyScroll(key('PageDown', { altKey: true }), 800, 500)).toBe(0);
+    expect(keyScroll(key('ArrowDown', { defaultPrevented: true }), 800, 500)).toBe(0);
+  });
+  it('never in a field or a control that owns the key; Space on a button presses it', () => {
+    const field = el((s) => s.includes('input'));
+    expect(keyScroll(key('ArrowDown', { target: field }), 800, 500)).toBe(0);
+    const button = el((s) => s.startsWith('button'));
+    expect(keyScroll(key(' ', { target: button }), 800, 500)).toBe(0);
+    expect(keyScroll(key('PageDown', { target: button }), 800, 500)).toBe(700);
+  });
+  it('a wheel or trackpad turn down, in px; not up, sideways or a pinch', () => {
+    const w = (deltaY: number, over: Partial<ScrollWheel> = {}): ScrollWheel => ({ deltaX: 0, deltaY, deltaMode: 0, ctrlKey: false, defaultPrevented: false, ...over });
+    expect(wheelDown(w(100), 800)).toBe(100);
+    expect(wheelDown(w(3, { deltaMode: 1 }), 800)).toBe(120);
+    expect(wheelDown(w(1, { deltaMode: 2 }), 800)).toBe(800);
+    expect(wheelDown(w(-100), 800)).toBe(0);
+    expect(wheelDown(w(10, { deltaX: 30 }), 800)).toBe(0);
+    expect(wheelDown(w(10, { ctrlKey: true }), 800)).toBe(0);
   });
 });

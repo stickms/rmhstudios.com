@@ -5,8 +5,9 @@ import { requestWorld } from '@/lib/world/open';
 import { clearFlat } from '@/lib/world/where';
 
 /**
- * The way back into the world on a feed page the reader has read flat (docs/world.md). Hidden under 1024px
- * (`max-lg:hidden`, Tailwind's `lg` is 64rem), where the world does not open (`worldAvailable`, lib/world/open.ts).
+ * The way back into the world on a feed page the reader has read flat (docs/world.md): it opens on the clock and
+ * re-arms the page, so scrolling bends it again. Hidden under 1024px (`max-lg:hidden`, Tailwind's `lg` is 64rem), where
+ * the world does not open (`worldAvailable`, lib/world/open.ts). No key does this (owner, 2026-12-06).
  */
 export function WorldButton() {
   const { t } = useTranslation('feed');
@@ -15,7 +16,6 @@ export function WorldButton() {
       variant="ghost"
       size="sm"
       className="world-button max-lg:hidden"
-      // The `~` shortcut's label (lib/shortcuts/registry.ts) is declared here, where the extractor can see it.
       title={t('world-shortcut', { defaultValue: 'Open this page in 3D' })}
       onClick={() => {
         clearFlat(window.location.pathname);
@@ -24,7 +24,6 @@ export function WorldButton() {
     >
       <Box aria-hidden />
       {t('world-open', { defaultValue: 'Open in 3D' })}
-      <kbd className="t-meta">~</kbd>
     </Button>
   );
 }

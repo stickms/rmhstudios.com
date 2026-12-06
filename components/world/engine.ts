@@ -5,7 +5,12 @@
  * The camera does not travel. The page lies on a sheet bent into a fixed side profile in front of it: flat near the
  * camera, curling up into a wall far away. Scrolling slides the page along that bend, so what has been read climbs
  * the wall and what comes next arrives from under the camera. Opening animates from the flat page, seen straight down
- * at one sheet pixel per screen pixel, to the bend; closing plays it backwards. One world unit is one CSS pixel.
+ * at one sheet pixel per screen pixel, to the bend, either on a clock (`open`) or in step with the reader's scrolling
+ * (`take`, `scroll`: bend.ts); closing plays it backwards. One world unit is one CSS pixel.
+ *
+ * It is built out of sight before it is shown: `createWorld` makes the renderer and the scene's ground, and the blocks,
+ * their faces' upload and the shaders follow in slices of at most `SLICE_MS` while the main thread is idle (`ready`),
+ * so a page that arrives armed gains no long task.
  *
  * On the sheet: every block is a slab that grows thicker the farther up the bend it is, with walls, an outline and a
  * shadow from a key light. Headings stand up as extruded letters that turn when the pointer touches them, and the
@@ -13,12 +18,14 @@
  * labels on leader lines. Beside the sheet: a black floor with a scrolling grid and travelling pulses, wireframe
  * solids, rolling cubes and plotted curves.
  *
- * Its frame loop runs only while the world is open and the tab is visible, and stops on `dispose()` (the rAF
- * allowlist, lib/__tests__/raf-loop-allowlist.test.ts).
+ * Its frame loop runs only while the world is shown and the tab is visible: not while it is prepared out of sight,
+ * and not once scrolling has brought it back flat. It stops on `dispose()` (the rAF allowlist,
+ * lib/__tests__/raf-loop-allowlist.test.ts).
  */
 import * as THREE from 'three';
 import { clamp, lerp } from '@/lib/core/math';
 import { mulberry32 } from '@/lib/core/rng';
+import { BEND_RANGE, bendOf, FADE_TO, fadeOf, rowOf, settle, smooth, spring, trackOf, travel } from './bend';
 import { faceLayout, faceType, insetOf, RADIUS, type FaceType } from './face';
 import type { WorldBlock, WorldPage } from './page';
 
@@ -35,8 +42,28 @@ export interface World {
    * the floor to `length`. A long page keeps at most CAP blocks: the lowest go once they are far behind the camera.
    */
   extend(blocks: WorldBlock[], length: number): void;
+  /** Settles once every block is built, its face uploaded and the shaders compiled; rejects if building threw. */
+  ready: Promise<void>;
+  /**
+   * Show the world flat at page row `view` (the row at the layer's middle) and give its bend to scroll input
+   * (`scroll`): its first frame is the flat page. False, and nothing shown, while it is still being built, already
+   * shown, or when the rows the bend would show from there were let go (the caller builds a new world).
+   */
+  take(view: number): boolean;
+  /** As `take`, then open on the clock (800 ms), or under reduced motion fade in over 150 ms with no bend. */
+  open(view: number, still: boolean): boolean;
+  /**
+   * A scroll of `delta` px from outside the canvas (the reader's first scroll, and a touch that began on the page).
+   * `fine` is a trackpad or a finger, followed more tightly than a wheel's notches or a key.
+   */
+  scroll(delta: number, fine: boolean): void;
   /** Play the opening backwards, then call `done`. */
   leave(done: () => void): void;
+  /**
+   * A link was followed out of the world: fade the world out over the page that replaces it (320 ms), as the clicked
+   * tile goes on lifting toward the camera, then call `done`.
+   */
+  depart(done: () => void): void;
   dispose(): void;
 }
 
@@ -49,6 +76,14 @@ export interface WorldOptions {
   onState: (s: WorldState) => void;
   /** A slab with a link was clicked. */
   onLink: (href: string) => void;
+  /**
+   * The world is about to show the flat page again (scrolling up nearly undid the bend, or closing is about to fade
+   * it out): put the flat page at the camera's page row `row` now, while the world still covers it. From here to the
+   * end the camera holds that row.
+   */
+  onNearFlat?: (row: number) => void;
+  /** Scrolling up brought the world back to flat at page row `row`: it is hidden (fully transparent) and its loop has stopped. */
+  onFlat?: (row: number) => void;
 }
 
 // The bend and the camera. Strip length, the reference camera the far end turns to face, the exponential ramp that
@@ -82,6 +117,18 @@ const SHADOW_ROW = (Math.cos(LIGHT_AZ) * Math.cos(LIGHT_EL)) / Math.sin(LIGHT_EL
 // the camera, and the camera stops that far short of them.
 const CAP = 600;
 const BEHIND = 4;
+
+/** The longest slice of building out of sight before the main thread is given back. */
+const SLICE_MS = 8;
+/** The bend's spring for a trackpad or finger, and for a wheel's notches or a key (bend.ts `spring`). */
+const SPRING_FINE = 70;
+const SPRING_COARSE = 30;
+/** Reduced motion: the world fades in and out over this long, with no bend. */
+const STILL_FADE = 0.15;
+/** Following a link: the clicked tile lifts toward the camera over LIFT_FOR s, by LIFT_BY window heights, and the world fades out over the next page in DEPART_FOR s. */
+const LIFT_FOR = 0.35;
+const LIFT_BY = 0.06;
+const DEPART_FOR = 0.32;
 
 const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 const easeOutCubic = (x: number) => 1 - (1 - x) ** 3;
@@ -216,7 +263,7 @@ export function dirOf(text: string, fallback: CanvasDirection): CanvasDirection 
  * direction; each string is drawn in its own (`dirOf`). `paint` draws it again, with the pictures that have come,
  * after a theme change.
  */
-function blockTexture(b: WorldBlock, fw: number, fh: number, t: Theme, type: FaceType, anisotropy: number) {
+function blockTexture(b: WorldBlock, fw: number, fh: number, t: Theme, type: FaceType, anisotropy: number, redrawn: (tex: THREE.Texture) => void) {
   const scale = Math.min(2.5, 2048 / fw, 2048 / fh);
   const cw = Math.max(32, Math.round(fw * scale));
   const ch = Math.max(16, Math.round(fh * scale));
@@ -340,6 +387,7 @@ function blockTexture(b: WorldBlock, fw: number, fh: number, t: Theme, type: Fac
     img.onload = () => {
       loaded[key] = img;
       draw();
+      redrawn(tex);
     };
     // A block trimmed (or a world closed) before its picture arrives: the late picture is not painted or uploaded.
     tex.addEventListener('dispose', () => (img.onload = null));
@@ -642,7 +690,7 @@ interface Cube {
   wait: number;
 }
 
-export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldOptions): World {
+export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFlat, onFlat }: WorldOptions): World {
   const t = themeOf(host);
   // The layer's size at opening sets the world's scale: the sheet is as wide as the layer, and every length in the bend
   // is in layer heights. A resize after that changes only the view (`fit`), in SW by SH.
@@ -686,6 +734,51 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   const keep = <D extends { dispose(): void }>(d: D) => {
     disposables.push(d);
     return d;
+  };
+
+  // ---- Building out of sight --------------------------------------------------------------------------------------
+  // Everything after the ground (each block's geometry and face, the decor, the faces' upload, the shaders) is a job,
+  // run in slices of at most SLICE_MS while the main thread is idle, so building adds no long task. A world that is
+  // shown while jobs remain (a feed's next page arriving, a face redrawn for a new theme) keeps building between frames.
+  let disposed = false;
+  /** Shown: from `take` or `open` until it is flat again or closed. */
+  let live = false;
+  let isReady = false;
+  const jobs: (() => void)[] = [];
+  let failed: (error: unknown) => void = () => {};
+  const idle: (fn: () => void) => () => void =
+    typeof requestIdleCallback === 'function'
+      ? (fn) => {
+          const id = requestIdleCallback(fn, { timeout: live ? 100 : 1000 });
+          return () => cancelIdleCallback(id);
+        }
+      : (fn) => {
+          const id = window.setTimeout(fn, 16);
+          return () => window.clearTimeout(id);
+        };
+  let cancelPump: (() => void) | null = null;
+  const pump = () => {
+    cancelPump = null;
+    if (disposed) return;
+    const until = performance.now() + SLICE_MS;
+    try {
+      do jobs.shift()!();
+      while (jobs.length && performance.now() < until);
+    } catch (error) {
+      jobs.length = 0;
+      failed(error);
+      return;
+    }
+    schedule();
+  };
+  const schedule = () => {
+    if (!cancelPump && !disposed && jobs.length) cancelPump = idle(pump);
+  };
+  /** A face redrawn (its picture arrived, or the theme changed): uploaded now while hidden, so showing it later costs nothing. */
+  const redrawn = (tex: THREE.Texture) => {
+    if (live || disposed) return;
+    jobs.push(() => renderer.initTexture(tex));
+    schedule();
   };
 
   // ---- The bend ---------------------------------------------------------------------------------------------------
@@ -1073,7 +1166,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     const fh = s1 - s0;
     const small = (b.kind === 'link' || !!b.href) && b.w < 320 && b.h < 90;
     const slab: Slab = { b, depth: small ? 0 : 0.25 + rng() * 0.75, x0: sx0, x1: sx1, tilt: 0, tiltFrom: 0, tiltTo: 0, tiltAt: -1, tiltRow: 0 };
-    const face = blockTexture(b, fw, fh, t, type, aniso);
+    const face = blockTexture(b, fw, fh, t, type, aniso, redrawn);
     const tex = own(face.tex);
     into.paint = face.paint;
     if (small) {
@@ -1141,7 +1234,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     holdSlab(into, slab);
     return into;
   };
-  for (const b of page.blocks) built.push(addBlock(b));
+  for (const b of page.blocks) jobs.push(() => void built.push(addBlock(b)));
 
   // ---- Beside the sheet --------------------------------------------------------------------------------------------
   // Decoration recedes behind the posts: thin lines in the ink, faint, the solids small.
@@ -1201,7 +1294,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       decor.push({ row, parts: [g, edges], objs: [holder], rigids: [rigid], cube: c });
     }
   };
-  addDecor();
+  jobs.push(addDecor);
 
   // ---- Camera and the opening --------------------------------------------------------------------------------------
   // The camera's range: the page's start (or, once the world has grown long and let its oldest blocks go, far enough
@@ -1217,11 +1310,45 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   bounds();
   cur = clamp(page.view ?? H / 2, rowMin, rowMax);
   let target = cur;
+  /**
+   * The opening's progress, 0 (flat) to 1 (bent): on the clock (`drive` 'time', at `dir`) or on a critically damped
+   * spring (velocity `pv`, speed `pw`) toward the bend scrolling asks for (`pT`, bend.ts `travel`).
+   */
   let p = 0;
   let dir = 1;
+  let drive: 'time' | 'scroll' = 'time';
+  let pT = 0;
+  let pv = 0;
+  let pw = SPRING_COARSE;
+  /** The row the world was taken at: scrolling back up to it brings the page back to flat. */
+  let anchor = cur;
+  /** How far along scrolling's track the world is, in px from `anchor` (bend.ts: the bend, then the page). */
+  let track = 0;
+  /** Reduced motion: no bend, a 150 ms fade (`stillFade`, 0 to 1) in and out. */
+  let still = false;
+  let stillFade = 0;
+  let nearFlat = false;
   let leaving: (() => void) | null = null;
+  /** A followed link's tile, lifting toward the camera since `t0` (s); and the fade out over the next page. */
+  let lifted: { slab: Slab; t0: number } | null = null;
+  let departing: { done: () => void; f: number } | null = null;
+  const liftOf = (now: number) => (lifted ? LIFT_BY * H * easeOutCubic(clamp((now - lifted.t0) / LIFT_FOR, 0, 1)) : 0);
   let e = 0;
   let rise = 0;
+  /** The opening's rise, 0 to 1, before each tile's own stagger and settle (`riseOf`). */
+  let riseQ = 0;
+  /** Where scrolling up stops moving the page and starts to undo the bend; and the farthest the page goes. */
+  const low = () => Math.max(anchor, droppedTo + BEHIND * H);
+  const high = () => Math.max(rowMax, anchor);
+  /**
+   * A tile's rise: tiles far up the bend rise first and the ones under the reader last (bend.ts `settle`), so the post
+   * being read lands last and settles.
+   */
+  const riseOf = (s: Slab) => {
+    if (riseQ <= 0 || riseQ >= 1) return riseQ;
+    const near = clamp((focusS + 1.5 * H - sOf(s.b.y + s.b.h / 2)) / (2 * H), 0, 1);
+    return settle(riseQ, near);
+  };
   const focus = new THREE.Vector3();
   const applyCamera = () => {
     place(0, focusS, 0, focus);
@@ -1249,7 +1376,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     bt.obj.visible = visible;
     if (!visible) return;
     const slab = bt.block;
-    const h = slab ? thickness(slab.depth, sOf((bt.r0 + bt.r1) / 2)) * rise : 0;
+    const h = slab ? thickness(slab.depth, sOf((bt.r0 + bt.r1) / 2)) * riseOf(slab) + (slab === lifted?.slab ? liftOf(now) : 0) : 0;
     const tilt = slab ? tiltOf(slab, now) : 0;
     const ca = Math.cos(tilt);
     const sa = Math.sin(tilt);
@@ -1398,7 +1525,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     const tiles: Box[] = [];
     for (const s of slabs) {
       if (s.b.y + s.b.h < rowFar || s.b.y > rowNear || !s.top?.visible) continue;
-      const h = thickness(s.depth, sOf(s.b.y + s.b.h / 2)) * rise;
+      const h = thickness(s.depth, sOf(s.b.y + s.b.h / 2)) * riseOf(s);
       let x0 = Infinity;
       let y0 = Infinity;
       let x1 = -Infinity;
@@ -1533,7 +1660,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       // Out at the end the slab leans toward; a full-width post (centred on 0) takes the right.
       const side = (s.x0 + s.x1) / 2 < -0.05 * VW ? -1 : 1;
       const ax = side < 0 ? s.x0 : s.x1;
-      const h = thickness(s.depth, sOf(s.b.y)) * rise;
+      const h = thickness(s.depth, sOf(s.b.y)) * riseOf(s);
       const a = project(ax, s.b.y, h);
       const bq = project(ax + side * 38.4, s.b.y, h + 38.4);
       if (!a.front || !bq.front) continue;
@@ -1602,25 +1729,55 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   // ---- Input -------------------------------------------------------------------------------------------------------
   let wheelTimes: number[] = [];
   let smoothFor = 0.75;
-  const go = (delta: number) => {
-    target = clamp(target + delta, rowMin, rowMax);
+  /**
+   * Every scroll input goes along one track (bend.ts `travel`): down fills the bend before it moves the page, up moves
+   * the page back to where the world was taken before it undoes the bend. `fine` input (a trackpad, a finger) pulls the
+   * bend on a tighter spring than a wheel's notches or a key. Under reduced motion there is no bend to scroll.
+   */
+  const go = (delta: number, fine = false) => {
+    if (leaving || departing || !live) return;
+    if (still) {
+      target = clamp(target + delta, low(), high());
+      return;
+    }
+    // The rows the bend would show from the anchor were let go (a long read): take the page over again from the lowest
+    // row left, with the bend full.
+    if (anchor < low()) {
+      anchor = low();
+      track = Math.max(BEND_RANGE, trackOf(target - anchor));
+    }
+    // The bend can always be filled, even where the page has no room left to move (near its end).
+    track = travel(track, delta, Math.max(BEND_RANGE, trackOf(high() - anchor)));
+    target = Math.min(anchor + rowOf(track), high());
+    const bend = bendOf(track);
+    if (bend !== pT) {
+      pT = bend;
+      drive = 'scroll';
+      pw = fine ? SPRING_FINE : SPRING_COARSE;
+    }
+    // While the bend is not full the page keeps close to the track, so the two arrive together.
+    if (pT < 1) smoothFor = Math.min(smoothFor, 0.12);
   };
   const onWheel = (ev: WheelEvent) => {
     ev.preventDefault();
     const now = performance.now();
     wheelTimes = wheelTimes.filter((x) => now - x < 1000);
     wheelTimes.push(now);
-    smoothFor = wheelTimes.length > 50 ? 0.1 : 0.75;
-    go(ev.deltaY * (ev.deltaMode === 1 ? 40 : ev.deltaMode === 2 ? H : 1));
+    // A trackpad (fine steps, or many of them) is followed closely; a wheel's notches are smoothed over 0.75 s.
+    const fine = ev.deltaMode === 0 && Math.abs(ev.deltaY) < 50;
+    smoothFor = fine || wheelTimes.length > 50 ? 0.1 : 0.75;
+    go(ev.deltaY * (ev.deltaMode === 1 ? 40 : ev.deltaMode === 2 ? H : 1), fine);
   };
   const onKey = (ev: KeyboardEvent) => {
-    if (ev.ctrlKey || ev.metaKey || ev.altKey || leaving) return;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || leaving || departing || !live) return;
     const pageStep = 0.875 * H;
     const steps: Record<string, number> = { ArrowDown: 40, ArrowUp: -40, PageDown: pageStep, PageUp: -pageStep, ' ': ev.shiftKey ? -pageStep : pageStep };
     smoothFor = 0.75;
     if (ev.key in steps) go(steps[ev.key]);
-    else if (ev.key === 'Home') target = rowMin;
-    else if (ev.key === 'End') target = rowMax;
+    else if (ev.key === 'Home') {
+      if (still) target = low();
+      else go(Math.min(0, BEND_RANGE - track));
+    } else if (ev.key === 'End') go(high() - target + BEND_RANGE);
     else return;
     ev.preventDefault();
   };
@@ -1647,7 +1804,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       drag.x = ev.clientX;
       if (ev.pointerType !== 'mouse') {
         smoothFor = 0.05;
-        go(-dy);
+        go(-dy, true);
       }
       return;
     }
@@ -1665,7 +1822,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   const pup = (ev: PointerEvent) => {
     const d = drag;
     drag = null;
-    if (!d || d.moved > 6 || leaving || rise < 0.9 || ev.target !== canvas) return;
+    if (!d || d.moved > 6 || leaving || departing || rise < 0.9 || ev.target !== canvas) return;
     const now = performance.now() / 1000;
     const tops = slabs.map((s) => s.top).filter((m): m is THREE.Mesh => !!m && m.visible);
     for (const m of tops) m.geometry.computeBoundingSphere();
@@ -1675,6 +1832,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     const s = slabs.find((x) => x.top === h.object);
     if (!s) return;
     if (s.b.href) {
+      // The tile lifts toward the camera as the world hands over to the page it links to (`depart`).
+      lifted = { slab: s, t0: now };
       onLink(s.b.href);
       return;
     }
@@ -1724,6 +1883,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     }
     for (const bl of out) for (const x of [...bl.bents, ...bl.glyphs, ...bl.shadows, bl.slab, bl.heading]) gone.add(x);
     for (const list of [built, decor, bents, rigids, glyphs, letterShadows, slabs, labelled, headings, cubes] as unknown[][]) prune(list, gone);
+    for (const bl of out) bl.paint = undefined;
     bounds();
     target = Math.max(target, rowMin);
   };
@@ -1732,26 +1892,86 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   let raf = 0;
   let last = performance.now();
   let stateAt = 0;
-  let disposed = false;
   let lastE = -1;
+  let lastFade = -1;
   let waved = false;
+  /** How opaque the world is over the flat page (`--world-in` on the layer, world.css): the two cross while the sheet is flat. */
+  const showFade = (fade: number) => {
+    if (fade === lastFade) return;
+    lastFade = fade;
+    host.style.setProperty('--world-in', fade.toFixed(4));
+  };
+  /** Hidden and still: the loop stops, and the next `take` or `open` starts it again. */
+  const stop = () => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    live = false;
+    showFade(0);
+  };
 
   const frame = (nowMs: number) => {
     raf = 0;
-    if (disposed) return;
+    if (disposed || !live) return;
     const dt = Math.min(0.05, (nowMs - last) / 1000);
     last = nowMs;
     const time = nowMs / 1000;
 
-    p = clamp(p + (dir * dt) / DURATION, 0, 1);
+    if (still) {
+      stillFade = clamp(stillFade + ((leaving ? -1 : 1) * dt) / STILL_FADE, 0, 1);
+    } else if (drive === 'time') {
+      p = clamp(p + (dir * dt) / DURATION, 0, 1);
+      // Opened on the clock: from here scrolling takes the bend, and scrolling back up can undo it.
+      if (p >= 1 && !leaving) {
+        drive = 'scroll';
+        pT = 1;
+        pv = 0;
+      }
+    } else {
+      // Undoing the bend waits while the page glides back to where it was taken, so the page is flat again there.
+      const to = pT < p && target <= anchor + 0.5 && cur - target > 2 ? p : pT;
+      [p, pv] = spring(p, pv, to, pw, dt);
+      if (Math.abs(p - to) < 1e-4 && Math.abs(pv) < 1e-3) {
+        p = to;
+        pv = 0;
+      }
+      p = clamp(p, 0, 1);
+    }
     e = easeInOutCubic(p);
-    rise = easeOutCubic(clamp((p - RISE_AT) / (1 - RISE_AT), 0, 1));
-    if (leaving && p <= 0) {
+    riseQ = clamp((p - RISE_AT) / (1 - RISE_AT), 0, 1);
+    rise = easeOutCubic(riseQ);
+    if (leaving && (still ? stillFade <= 0 : p <= 0)) {
       const done = leaving;
       leaving = null;
+      stop();
       done();
       return;
     }
+    // Nearly flat on the way back (scrolled up, or closing): the camera holds its row, and the flat page goes to that
+    // place while the world still covers it, so the two match as they cross.
+    const backing = leaving ? true : drive === 'scroll' && pT < p;
+    if (!nearFlat && backing && (still ? stillFade < 1 : p < 2 * FADE_TO)) {
+      nearFlat = true;
+      target = cur;
+      onNearFlat?.(cur);
+    } else if (!leaving && !still && p >= 2 * FADE_TO) nearFlat = false;
+    if (drive === 'scroll' && !leaving && !still && p <= 0 && pT <= 0) {
+      stop();
+      onFlat?.(cur);
+      return;
+    }
+    let fade = still ? stillFade : fadeOf(p);
+    if (departing) {
+      departing.f = clamp(departing.f + dt / DEPART_FOR, 0, 1);
+      fade *= 1 - easeInOutCubic(departing.f);
+      if (departing.f >= 1) {
+        const { done } = departing;
+        departing = null;
+        stop();
+        done();
+        return;
+      }
+    }
+    showFade(fade);
     if (e !== lastE) {
       buildBend(e);
       floor.relay(e);
@@ -1776,7 +1996,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     for (const m of letterShadows) m.opacity = (1 - DARK) * rise;
     floorU.uRow0.value = cur + focusS;
     floorU.uTime.value = time;
-    floorU.uFade.value = Math.min(1, 3 * p);
+    // The floor's grid and pulses come in once the bend is well under way, after the sheet has lifted.
+    floorU.uFade.value = smooth(0.3, 0.8, p);
 
     applyCamera();
     for (const bt of bents) relayBent(bt, time);
@@ -1794,13 +2015,53 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     if (!document.hidden) raf = requestAnimationFrame(frame);
   };
   const onVis = () => {
-    if (!document.hidden && !raf && !disposed) {
+    if (!document.hidden && !raf && !disposed && live) {
       last = performance.now();
       raf = requestAnimationFrame(frame);
     }
   };
   document.addEventListener('visibilitychange', onVis);
-  raf = requestAnimationFrame(frame);
+
+  // Once every block is built: upload every face, then compile the shaders off the main thread where the browser can
+  // (`compileAsync`), so the first frame shown draws with nothing left to prepare.
+  const ready = new Promise<void>((resolve, reject) => {
+    failed = reject;
+    jobs.push(() => {
+      for (const bl of built) for (const part of bl.parts) if (part instanceof THREE.Texture) jobs.push(() => renderer.initTexture(part));
+      jobs.push(() => {
+        applyCamera();
+        renderer.compileAsync(scene, camera).then(() => {
+          isReady = true;
+          resolve();
+        }, reject);
+      });
+    });
+    schedule();
+  });
+
+  /** Show the world flat at `view`: the shared start of `take` and `open`. */
+  const show = (view: number): boolean => {
+    if (disposed || !isReady || live || view < droppedTo + BEHIND * H) return false;
+    bounds();
+    cur = target = anchor = clamp(view, 0, L);
+    p = pv = pT = track = 0;
+    e = rise = riseQ = 0;
+    dir = 1;
+    drive = 'scroll';
+    still = false;
+    stillFade = 0;
+    nearFlat = false;
+    leaving = null;
+    lifted = null;
+    departing = null;
+    waved = false;
+    lastE = -1;
+    live = true;
+    showFade(0);
+    last = performance.now();
+    if (!raf && !document.hidden) raf = requestAnimationFrame(frame);
+    return true;
+  };
 
   // A resize changes the view, not the world: the renderer, the 2D layer and the camera's aspect follow the layer's new
   // size (its start edge follows the shell's sidebar, WorldOverlay), and the 2D layer projects into it.
@@ -1835,7 +2096,15 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     for (const m of [outlineMat, lineMat, faintMat]) m.color.copy(t.ink);
     letterTop.copy(t.ink);
     letterWall.copy(t.ink).lerp(t.sheet, 0.37).multiplyScalar(0.85);
-    for (const bl of built) bl.paint?.();
+    // Faces are redrawn a few at a time between frames (a block let go meanwhile has no `paint` left); letters are
+    // recoloured in place at once. Hidden, each face is uploaded as it is redrawn.
+    for (const bl of built) {
+      jobs.push(() => {
+        bl.paint?.();
+        if (!live) for (const part of bl.parts) if (part instanceof THREE.Texture) renderer.initTexture(part);
+      });
+    }
+    schedule();
   };
   const themed = new MutationObserver(retheme);
   themed.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
@@ -1843,24 +2112,57 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   return {
     extend(blocks, length) {
       if (disposed) return;
-      for (const b of blocks) built.push(addBlock(b));
-      trimAt = -Infinity;
-      if (length > L) {
-        L = length;
-        extentEnd = L + H;
-        addDecor();
+      // Built between frames, a few blocks at a time, so a feed's next page never stalls the world.
+      for (const b of blocks) jobs.push(() => void built.push(addBlock(b)));
+      jobs.push(() => {
+        trimAt = -Infinity;
+        if (length > L) {
+          L = length;
+          extentEnd = L + H;
+          addDecor();
+        }
+        bounds();
+        trim();
+      });
+      schedule();
+    },
+    ready,
+    take: show,
+    open(view, reduced) {
+      if (!show(view)) return false;
+      drive = 'time';
+      pT = 1;
+      // Opened on the clock, the page stays where it is: the track starts at the full bend, so scrolling back up to
+      // flat ends a little above it, where the track's start is.
+      track = BEND_RANGE;
+      anchor = cur - rowOf(BEND_RANGE);
+      if (reduced) {
+        still = true;
+        p = 1;
       }
-      bounds();
-      trim();
+      return true;
+    },
+    scroll(delta, fine) {
+      smoothFor = fine ? 0.1 : 0.75;
+      go(delta, fine);
     },
     leave(done) {
       if (leaving) return;
+      if (!live) return done();
       leaving = done;
       dir = -1;
+      drive = 'time';
       if (!raf && !disposed) raf = requestAnimationFrame(frame);
+    },
+    depart(done) {
+      if (!live || disposed) return done();
+      departing ??= { done, f: 0 };
+      if (!raf && !document.hidden) raf = requestAnimationFrame(frame);
     },
     dispose() {
       disposed = true;
+      live = false;
+      cancelPump?.();
       if (raf) cancelAnimationFrame(raf);
       resized?.disconnect();
       themed.disconnect();

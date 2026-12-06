@@ -1,15 +1,16 @@
 /**
- * The world's switch (docs/world.md): `~` (lib/shortcuts/registry.ts), the `?world` address and Explore's button ask
- * for the world through this one event, and `components/world/WorldHost.tsx`, mounted once in the shell, answers it.
- * A module with no imports, so the shortcut registry and any page can reach it without loading the world.
+ * The world's switch (docs/world.md): the "Open in 3D" button asks for the world through this one event, and
+ * `components/world/WorldHost.tsx`, mounted once in the shell, answers it. No key opens or closes the world (owner,
+ * 2026-12-06: "no dont use those keybinds"): an armed page bends into it as the reader scrolls. A module with no
+ * imports, so any page can reach it without loading the world.
  */
-export type WorldRequest = 'toggle' | 'open' | 'close';
+export type WorldRequest = 'open' | 'close';
 export const WORLD_EVENT = 'rmh:world';
 
 /** The narrowest window the world opens on: none on phones or narrow windows. */
 export const WORLD_MIN_WIDTH = '(min-width: 1024px)';
 
-export function requestWorld(kind: WorldRequest = 'toggle'): void {
+export function requestWorld(kind: WorldRequest = 'open'): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent<WorldRequest>(WORLD_EVENT, { detail: kind }));
 }

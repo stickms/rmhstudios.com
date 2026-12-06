@@ -19,9 +19,6 @@
  * Ctrl elsewhere), `alt+` or `shift+`.
  */
 
-import { pageToggleAllowed } from '@/lib/flyover/page-toggle';
-import { requestWorld, worldAvailable, worldIsOpen } from '@/lib/world/open';
-
 export type ShortcutScope = 'global' | 'feed' | 'app' | `game:${string}`;
 
 export interface Shortcut {
@@ -117,22 +114,6 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
-/** The world is live on every site page 1024px or wider, never in a full-screen game or app; once open, `~` closes it. */
-export function worldShortcutLive(): boolean {
-  return worldAvailable() || worldIsOpen();
-}
-
-/**
- * `~`: open the page in 3D, or close it (docs/world.md). The guard is the flyover toggle's (a held key, IME, other
- * modifiers, a press inside a dialog, menu or popover); the world's own layer answers the request.
- */
-export function runWorldShortcut(event: KeyboardEvent): void {
-  if (typeof document === 'undefined' || event.repeat) return;
-  // The world is itself a modal, so the guard would refuse the press that closes it.
-  if (document.documentElement.getAttribute('data-world') === 'open') return requestWorld('close');
-  if (pageToggleAllowed(event, document)) requestWorld('toggle');
-}
-
 /* ------------------------------------------------------------------ */
 /*  The site's declared shortcuts                                      */
 /* ------------------------------------------------------------------ */
@@ -208,20 +189,8 @@ export const SITE_SHORTCUTS: readonly Shortcut[] = Object.freeze([
     label: 'Show this overlay',
     ns: 'feed',
   },
-  // The world (owner, 2026-12-05: Shopify's edition opens its New Dimension on ~): `~` turns the page into the 3D world
-  // and its game, and closes it again (docs/world.md). `global` so the guard decides: never in a full-screen game or
-  // app, and never from inside a dialog, menu or popover (`pageToggleAllowed`). It replaced the flyover's one-page
-  // switch, which stays on the margin's dock button.
-  {
-    id: 'site.world',
-    keys: ['~'],
-    scope: 'global',
-    labelKey: 'world-shortcut',
-    label: 'Open this page in 3D',
-    ns: 'feed',
-    when: worldShortcutLive,
-    run: runWorldShortcut,
-  },
+  // No key opens or closes the world (owner, 2026-12-06: "no dont use those keybinds"): a feed page bends into it as
+  // the reader scrolls, and its Back button closes it (docs/world.md). `~` belongs to Explore, not to the world.
   ...GO.map(([key, id, labelKey, label]): Shortcut => ({
     id,
     keys: ['g', key],
