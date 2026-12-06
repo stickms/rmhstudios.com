@@ -427,13 +427,21 @@ const BUDGETS = {
   // capture) and the idle takeover are lazy chunks; none is in the entry's static graph. Measured on a plain
   // `vite build` against the merge base: main at c42f8833 749,398 B -> the branch 750,766 B (+1,368). The raise is
   // the feature's bytes on top of the RMH Datacenter line, so the headroom is main's.
+  // RMH Cars, the Royal Mews (2026-12-06): entry RAISED 756,400 -> 760,300 B raw (OPT-01, named in the PR body). The
+  // feature that bought the bytes is the standalone /rmh-cars site: its seven route records (the two $param routes serve
+  // every model and editorial page), their short head literals (lib/rmh-cars/site.ts, no components)
+  // and the OG card and search catalog entries. The pages, the apps and the motion are lazy route chunks. CI measured
+  // 741.5 KB (about 759,300 B) against 738.7 KB; the raise is that overshoot plus about 1 KB of headroom.
   // RMH Capital palazzo (2026-12-06): entry RAISED 756,400 -> 759,900 B raw (OPT-01, named in the PR body) for the six
   // new /rmh-capital route records (businesses, deals and insights detail pages, strategy, history, governance); the
   // route modules import only their page components. CI measured 741.1 KB (about 758,886 B).
-  // Adaptive Intelligence brain-simulation lab (2026-12-06): entry RAISED 759,900 -> 773,000 B raw (OPT-01, named in the PR
-  // body) for the twelve new /adaptive-intelligence route records; route modules import only their page components.
-  // Measured 753.5 KB (about 771,600 B).
-  entryRaw: 773_000,
+  // Both sites together (Cars +3,900 and Capital +3,500 on 756,400).
+  // RMH Cars effects (2026-12-06): entry RAISED 763,800 -> 764,800 B raw (OPT-01, named in the PR body) for the five
+  // new rmh-cars pictures' rows in the responsive image manifest (lib/images/variants.gen.ts, which the entry reaches)
+  // and the kit stylesheet link in the /rmh-cars layout head. CI measured 746.0 KB (about 763,900 B).
+  // Adaptive Intelligence brain-simulation lab (2026-12-06): entry RAISED 764,800 -> 777,900 B raw (+13,100, OPT-01, named in the PR
+  // body) for the twelve new /adaptive-intelligence route records. Measured on main at 764,800 plus the branch delta.
+  entryRaw: 777_900,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -472,11 +480,16 @@ const BUDGETS = {
   // MJify (2026-12-06): critical path RAISED 976,900 -> 978,300 B raw for the same bytes as the entry line (OPT-01
   // line, named in the PR body); a plain `vite build` measured 971,299 B on main at c42f8833 and 972,667 B on the
   // branch (+1,368).
+  // RMH Cars, the Royal Mews (2026-12-06): critical path RAISED 978,300 -> 982,200 B raw for the same route records
+  // as the entry line (OPT-01, named in the PR body); CI measured 958.2 KB (about 981,200 B) against 955.4 KB.
   // RMH Capital palazzo (2026-12-06): critical path RAISED 978,300 -> 981,800 B raw for the same route records as the
   // entry line (OPT-01, named in the PR body); CI measured 957.8 KB (about 980,787 B).
-  // Adaptive Intelligence (2026-12-06): critical path RAISED 981,800 -> 995_000 B raw for the same route records (OPT-01,
-  // named in the PR body); measured 970.2 KB (about 993,500 B).
-  criticalPathRaw: 995_000,
+  // Both sites together (Cars +3,900 and Capital +3,500 on 978,300).
+  // RMH Cars effects (2026-12-06): critical path RAISED 985,700 -> 986,700 B raw for the same bytes as the entry line
+  // (OPT-01, named in the PR body); CI measured 962.7 KB (about 985,800 B).
+  // Adaptive Intelligence (2026-12-06): critical path RAISED 986,700 -> 999,900 B raw (+13,200) for the same route records (OPT-01,
+  // named in the PR body).
+  criticalPathRaw: 999_900,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -505,8 +518,10 @@ const BUDGETS = {
   // MJify (2026-12-06): RAISED 253,500 -> 254,000 B (OPT-01 line, named in the PR body) for the same catalog card
   // and route record as the raw lines; a plain `vite build` measured 251,343 B on main at c42f8833 and 251,841 B on
   // the branch (+498).
-  // Adaptive Intelligence (2026-12-06): brotli RAISED 254,000 -> 257_500 B for the same route records (OPT-01, named in the PR body); measured 250.3 KB.
-  criticalPathBrotli: 257_500, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Cars, the Royal Mews (2026-12-06): RAISED 254,000 -> 255,500 B (OPT-01, named in the PR body) for the same
+  // route records as the raw lines; CI measured 248.5 KB (about 254,460 B) against 248.0 KB.
+  // Adaptive Intelligence (2026-12-06): brotli RAISED 255,500 -> 259,000 B (+3,500) for the same route records (OPT-01, named in the PR body).
+  criticalPathBrotli: 259_000, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

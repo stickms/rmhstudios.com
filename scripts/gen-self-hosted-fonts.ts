@@ -151,6 +151,16 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    out: 'app/fonts/rmh-cars.css',
+    usedBy:
+      'app/routes/rmh-cars.tsx (Marcellus and Marcellus SC display, Lora text: the RMH Cars Royal Mews microsite; the Marcellus and Lora Latin files are preloaded)',
+    sources: [
+      { pkg: '@fontsource/marcellus', css: ['400.css'], family: 'Marcellus' },
+      { pkg: '@fontsource/marcellus-sc', css: ['400.css'], family: 'Marcellus SC' },
+      { pkg: '@fontsource-variable/lora', css: ['wght.css', 'wght-italic.css'], family: 'Lora' },
+    ],
+  },
+  {
     out: 'app/fonts/rmh-datacenter.css',
     usedBy:
       'app/routes/rmh-datacenter.tsx (Cormorant, upright and italic, with Cormorant SC for its small capitals and IBM Plex Mono for figures: the whole microsite; the Cormorant Latin file is preloaded)',

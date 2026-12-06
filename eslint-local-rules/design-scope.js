@@ -94,6 +94,9 @@ export const FULLSCREEN_TIER_DIRS = new Set([
   'elections',
   'doctrine',
   'rmh-capital',
+  // RMH Cars, the Royal Mews: lacquer, claret and gilt in its own `--c-*` group (rmh-cars.css), with
+  // pinned GSAP scenes; the rideshare apps inside it read `--site-*` re-pointed by `.rmhc-app`.
+  'rmh-cars',
   'rmh-pmc',
   // RMH Datacenter: its own microsite since 2026-12-06 (the hyperbaroque rebuild, owner's request), in its own
   // `--dc-*` palette under `.rmhdc-root` (components/rmh-datacenter/rmh-datacenter.css), outside `_site`.
