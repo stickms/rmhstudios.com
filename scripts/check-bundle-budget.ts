@@ -415,7 +415,12 @@ const BUDGETS = {
   // slugs and English names in lib/datacenter/campus-ids.ts), each with its own head() title and description. The pages,
   // the estate data, GSAP and the ornament are lazy chunks. CI measured 736.3 KB (about 753,970 B); the line keeps
   // about 1 KB of headroom.
-  entryRaw: 755_000,
+  // RMH Elections hyperbaroque (2026-12-06): entry RAISED 755,000 -> 757,000 B raw (OPT-01, named in the PR body). The
+  // bytes are the two new route records under /elections (the overview index and the one `$section` record for the nine
+  // sub-pages), each with a head() reading the small section table in lib/elections/site.ts and the card builder in
+  // lib/elections/site-head.ts. The pages, the live store, GSAP and the ornament are lazy chunks. Set from an estimate
+  // (about 1.5 KB of records plus 0.5 KB headroom), not a local build: the shared machine could not finish one.
+  entryRaw: 757_000,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -451,7 +456,9 @@ const BUDGETS = {
   // (OPT-01, named in the PR body); CI measured 944.8 KB (967,475 B). Brotli stays under its line.
   // RMH Datacenter hyperbaroque (2026-12-06): critical path RAISED 972,800 -> 976,900 B raw for the same /rmh-datacenter
   // route records as the entry line (OPT-01, named in the PR body); CI measured 953.0 KB (about 975,870 B).
-  criticalPathRaw: 976_900,
+  // RMH Elections hyperbaroque (2026-12-06): critical path RAISED 976,900 -> 978,900 B raw for the same /elections
+  // route records as the entry line (OPT-01, named in the PR body).
+  criticalPathRaw: 978_900,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -477,7 +484,9 @@ const BUDGETS = {
   // records; 245.1 KB on a plain `vite build`, which leaves CI's usual margin no room under the old line.
   // RMH Datacenter hyperbaroque (2026-12-06): RAISED 251,900 -> 253,500 B (OPT-01, named in the PR body) for the same
   // /rmh-datacenter route records as the raw lines; CI measured 246.8 KB (about 252,720 B) against 246.0 KB.
-  criticalPathBrotli: 253_500, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Elections hyperbaroque (2026-12-06): RAISED 253,500 -> 254,300 B (OPT-01, named in the PR body) for the same
+  // /elections route records as the raw lines.
+  criticalPathBrotli: 254_300, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
