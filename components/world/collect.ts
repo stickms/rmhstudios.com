@@ -208,6 +208,30 @@ export function collectPage(doc: Document = document, { seen, maxLength = MAX_LE
   return { width, left: Math.round(colRect.left), length, title, sections, blocks, view };
 }
 
+/**
+ * A later read of a page whose windowed lists the world first read with the rows above the window only estimated
+ * (WorldOverlay `settleRows`): once the lists lay every row out, the rows the world read sit `shift` px lower on the
+ * page than it has them. Each block comes `shift` higher, to where the world has its neighbours, and the page's
+ * `length` and `view` with it; with a shift, a block above `listTop` (the first list row the world read: the rows above
+ * it were not on the page then) is left out, since nothing above it moved and it could only land on them. `sources`
+ * keeps step with the blocks. Without a shift the read is the world's already.
+ */
+export function rebaseRows(page: WorldPage, sources: Element[], shift: number, listTop: number): WorldPage {
+  if (!shift) return page;
+  const blocks: WorldBlock[] = [];
+  const kept: Element[] = [];
+  page.blocks.forEach((b, i) => {
+    const y = Math.round(b.y - shift);
+    if (y < listTop) return;
+    blocks.push({ ...b, id: blocks.length, y });
+    kept.push(sources[i]);
+  });
+  sources.splice(0, sources.length, ...kept);
+  const out: WorldPage = { ...page, blocks, length: page.length - shift };
+  if (page.view !== undefined) out.view = Math.max(0, page.view - shift);
+  return out;
+}
+
 /** A block the world holds, by its place in page rows (`y`, `h`, as `WorldBlock`) and the element it was read from. */
 export interface Anchor {
   y: number;

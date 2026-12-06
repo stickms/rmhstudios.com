@@ -5,7 +5,7 @@
  * navigation out of the world.
  */
 import { describe, expect, it } from 'vitest';
-import { followsOut, keyScroll, wheelDown, worldStart, type NavClick, type ScrollKey, type ScrollWheel } from '../layer';
+import { followsOut, keyInWorld, keyScroll, wheelDown, worldStart, type NavClick, type ScrollKey, type ScrollWheel } from '../layer';
 
 const box = (left: number, width: number) => ({ left, right: left + width, width });
 
@@ -108,5 +108,38 @@ describe('what bends an armed page (keyScroll, wheelDown)', () => {
     expect(wheelDown(w(-100), 800)).toBe(0);
     expect(wheelDown(w(10, { deltaX: 30 }), 800)).toBe(0);
     expect(wheelDown(w(10, { ctrlKey: true }), 800)).toBe(0);
+  });
+});
+
+describe('keyInWorld: which keys the shown world moves with', () => {
+  /** A fake document, the world's layer and elements in and beside it. */
+  const doc = { body: null as unknown, documentElement: null as unknown };
+  const node = (matches: (sel: string) => boolean, inLayer: boolean) =>
+    ({ ownerDocument: doc, inLayer, closest: (sel: string) => (sel.split(',').some((x) => matches(x.trim())) ? {} : null) }) as unknown as Element & { inLayer: boolean };
+  const body = node(() => false, false);
+  const root = node(() => false, false);
+  doc.body = body;
+  doc.documentElement = root;
+  const layer = { contains: (x: unknown) => !!(x as { inLayer?: boolean }).inLayer } as unknown as Element;
+  const back = node((s) => s === 'button', true);
+  const canvas = node(() => false, true);
+  const sidebarLink = node((s) => s === 'a[href]', false);
+  const field = node((s) => s === 'input', false);
+  const menuItem = node((s) => s === '[role="menu"]', false);
+  const press = (target: unknown, defaultPrevented = false) => ({ target: target as EventTarget, defaultPrevented });
+
+  it('moves with a key on the layer (Back, the canvas) or on the page’s body and root', () => {
+    for (const t of [back, canvas, body, root]) expect(keyInWorld(press(t), layer)).toBe(true);
+  });
+  it('leaves a key that was already handled: the armed page’s first key, which took the page over with it', () => {
+    expect(keyInWorld(press(body, true), layer)).toBe(false);
+    expect(keyInWorld(press(back, true), layer)).toBe(false);
+  });
+  it('leaves the sidebar, the editions bar, a field and a menu beside the world alone', () => {
+    for (const t of [sidebarLink, field, menuItem]) expect(keyInWorld(press(t), layer)).toBe(false);
+    expect(keyInWorld(press(null), layer)).toBe(false);
+  });
+  it('leaves a control in the layer that owns its keys', () => {
+    expect(keyInWorld(press(node((s) => s === '[role="slider"]', true)), layer)).toBe(false);
   });
 });

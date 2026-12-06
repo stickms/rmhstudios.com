@@ -159,13 +159,15 @@ export function exploreShortcutLive(): boolean {
  * `~`: open Explore as a modal over this page, or close it (docs/flyover.md, "Explore over any page"). The dispatcher has
  * already dropped typing targets, IME composition and modifiers other than Shift; the flyover toggle's guard adds a
  * held key and a press inside another dialog, menu or popover. The modal is itself a dialog, so the guard would refuse
- * the press that closes it. The 3D world is a modal too: a press while it is open closes it and opens Explore.
+ * the press that closes it. The 3D world is a modal too: a press while it is open closes it (`yield`, which marks the
+ * page nothing) and opens Explore.
  */
 export function runExploreShortcut(event: KeyboardEvent): void {
   if (typeof document === 'undefined' || event.repeat) return;
   if (exploreModalIsOpen()) return requestExploreModal('close');
   if (worldIsOpen()) {
-    requestWorld('close');
+    // Closed for Explore, not by the reader: the page is not marked flat, as a followed link does not mark it.
+    requestWorld('yield');
     return requestExploreModal('open');
   }
   if (pageToggleAllowed(event, document)) requestExploreModal('open');

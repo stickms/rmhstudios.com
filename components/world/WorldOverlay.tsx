@@ -7,9 +7,10 @@ import { Button } from '@/components/ui/button';
 import { orFallback } from '@/lib/errors/settle';
 import { whenIdle } from '@/lib/shared/platform';
 import { reportClientError } from '@/lib/client-errors';
+import { armableNow } from '@/lib/world/open';
 import { isWorldRoute } from '@/lib/world/where';
 import { BEND_RANGE } from './bend';
-import { collectPage, flatScrollTop, type Anchor } from './collect';
+import { collectPage, flatScrollTop, rebaseRows, type Anchor } from './collect';
 import type { World } from './engine';
 import { followsOut, keyScroll, SIDEBAR_BOXES, wheelDown, worldStart } from './layer';
 import { newOnly, requestMore, whenAllRows } from './more';
@@ -160,12 +161,24 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     let taken = new Set<string>();
     let anchors: Anchor[] = [];
     let count = 0;
+    /** The column's height when the world last read the page: a page that changes under an armed world is read again. */
     let builtHeight = -1;
+    const columnHeight = () => column()?.getBoundingClientRect().height ?? -1;
+    /**
+     * An armed page is read as it is, its windowed lists' rows at the places the lists gave them, those above the window
+     * only estimated. Shown, the lists lay every row out at its real height (VirtualPostList `rowMode`), and the rows
+     * the world read move by `shift` (`settleRows`): the world keeps its rows, so a row read later is the page's less
+     * `shift`, and one above `listTop`, the first list row the armed read held, is left out (`rebaseRows`).
+     */
+    let shift = 0;
+    let listTop = -Infinity;
     const read = () => {
       const sources: Element[] = [];
       const got = collectPage(document, { seen, maxLength, sources, layerTop: layerTop() });
-      got?.blocks.forEach((b, i) => anchors.push({ y: b.y, h: b.h, el: sources[i] }));
-      return got;
+      if (!got) return got;
+      const page = rebaseRows(got, sources, shift, listTop);
+      page.blocks.forEach((b, i) => anchors.push({ y: b.y, h: b.h, el: sources[i] }));
+      return page.blocks.length ? page : null;
     };
     /** The camera's page row (`WorldState.row`), -1 until the world is shown. */
     let row = -1;
@@ -174,12 +187,12 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     const viewNow = () => {
       const col = column();
       const colTop = col ? col.getBoundingClientRect().top + window.scrollY : 0;
-      return window.scrollY + (window.innerHeight + layerTop()) / 2 - colTop;
+      return window.scrollY + (window.innerHeight + layerTop()) / 2 - colTop - shift;
     };
     const placeFlat = (): boolean => {
       if (row < 0) return false;
       const col = column();
-      const colTop = col ? col.getBoundingClientRect().top + window.scrollY : 0;
+      const colTop = (col ? col.getBoundingClientRect().top + window.scrollY : 0) + shift;
       const top = flatScrollTop(row, anchors, colTop, window.innerHeight + layerTop(), (el) =>
         el.isConnected ? el.getBoundingClientRect().top + window.scrollY : null,
       );
@@ -204,11 +217,18 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       setShown(true);
       backRef.current?.focus({ preventScroll: true, ...(ring === undefined ? {} : { focusVisible: ring }) });
     };
+    /** Until when a change of the column's height is the windowed lists going back to their window, not the page's. */
+    let rebaseUntil = 0;
     const hideLayer = (restoreFocus: boolean) => {
       if (!live) return;
       live = false;
       row = -1;
       startRow = -1;
+      settling = null;
+      // A request for more stops with the world (`requestMore`'s observer and timers go with it).
+      abort.abort();
+      abort = new AbortController();
+      rebaseUntil = performance.now() + 1000;
       rootRef.current?.removeAttribute('data-shown');
       for (const el of behind) el.removeAttribute('inert');
       behind = [];
@@ -232,6 +252,8 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     /** Read what the page added since the last read into the world; how many new blocks that gave it. */
     const take = (): number => {
       const next = read();
+      // The world holds the page as it is now: a scroll back to flat after a load-more is no change to read again.
+      builtHeight = columnHeight();
       const blocks = next ? newOnly(next.blocks, taken, count) : [];
       if (!next || !blocks.length) return 0;
       count += blocks.length;
@@ -240,10 +262,12 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     };
     const askMore = async () => {
       const col = column();
+      const { signal } = abort;
       asking = true;
       try {
-        const got = col ? await requestMore(col, undefined, abort.signal) : 'done';
-        if (cancelled) return;
+        const got = col ? await requestMore(col, undefined, signal) : 'done';
+        // Hidden (scrolled back to flat) or closed meanwhile: nothing more is taken.
+        if (cancelled || signal.aborted) return;
         if (got === 'done') {
           // A last page that landed since the last read is still taken in before the asking ends.
           take();
@@ -355,14 +379,19 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       props.current.onUnavailable();
     };
     let building = false;
+    /** The page changed while the world was being built: build it again once this build is done. */
+    let stale = false;
     const build = async () => {
       building = true;
+      stale = false;
       ready = false;
       worldRef.current?.dispose();
       worldRef.current = null;
       seen = new WeakSet();
       taken = new Set();
       anchors = [];
+      shift = 0;
+      listTop = -Infinity;
       // The page's windowed lists render every row while the world is shown: an explicit opening reads the page after
       // they have, so the world has the whole feed. An armed page is read as it is; the rows it did not hold reach the
       // world once it is shown (`take`, below).
@@ -373,7 +402,9 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       }
       if (cancelled) return;
       const page = read();
-      builtHeight = col?.getBoundingClientRect().height ?? -1;
+      builtHeight = columnHeight();
+      // The first row of a windowed list the read held: rows above it were not on the page (`rebaseRows`).
+      for (const a of anchors) if (a.el.closest('[data-windowed]')) listTop = listTop === -Infinity ? a.y : Math.min(listTop, a.y);
       for (const b of page?.blocks ?? []) if (b.key) taken.add(b.key);
       count = page?.blocks.length ?? 0;
       if (!page) {
@@ -395,6 +426,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         seed,
         page,
         onLink: follow,
+        onFrame: () => settling?.(),
         onNearFlat: (r) => {
           row = r;
           placeFlat();
@@ -418,18 +450,67 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       await world.ready;
       if (cancelled || worldRef.current !== world) return;
       building = false;
+      // A page that changed while it was being built (a feed's first page, pictures) is read again before it is shown.
+      if (stale && props.current.armed && !openWanted) return rebuild();
       ready = true;
       if (openWanted) openRef.current();
     };
     const rebuild = () => {
-      if (cancelled || live || building) return;
+      if (cancelled || live) return;
+      if (building) {
+        stale = true;
+        return;
+      }
       void build().catch((error: unknown) => fail(error ?? new Error('world: build failed')));
+    };
+
+    /**
+     * Shown, the page's windowed lists lay every row out (VirtualPostList `rowMode`), a frame or so later. Once they
+     * have (or after a second), before that frame paints: the window is scrolled by how far the row under the reader
+     * moved, so the flat page under the still see-through layer does not jump, the move is kept as `shift`, and the rows
+     * the armed read did not hold are taken in where the world has the rest.
+     */
+    let settling: (() => void) | null = null;
+    const settleRows = (pin: { el: Element; top: number; rel: number } | null) => {
+      const until = performance.now() + 1000;
+      settling = () => {
+        const col = column();
+        if (col?.querySelector('[data-windowed]') && performance.now() < until) return;
+        settling = null;
+        if (pin?.el.isConnected && col) {
+          const top = pin.el.getBoundingClientRect().top;
+          const rel = top - col.getBoundingClientRect().top;
+          if (Math.abs(top - pin.top) >= 0.5) window.scrollTo({ top: window.scrollY + top - pin.top, behavior: 'instant' });
+          // Whole pixels, as the page's rows are read, so rebased rows keep their gaps exactly.
+          shift += Math.round(rel - pin.rel);
+        }
+        take();
+      };
+    };
+    /** The row of a windowed list nearest the reader's place, and where it is now: the one `settleRows` holds still. */
+    const pinNear = (view: number): { el: Element; top: number; rel: number } | null => {
+      const col = column();
+      if (!col?.querySelector('[data-windowed]')) return null;
+      let best: Anchor | null = null;
+      for (const a of anchors) {
+        if (!a.el.isConnected || !a.el.closest('[data-windowed]')) continue;
+        if (!best || Math.abs(a.y + a.h / 2 - view) < Math.abs(best.y + best.h / 2 - view)) best = a;
+      }
+      if (!best) return null;
+      const top = best.el.getBoundingClientRect().top;
+      return { el: best.el, top, rel: top - col.getBoundingClientRect().top };
     };
 
     /** Show the world at the window's place now: in step with the reader's scroll, or on the clock. */
     const show = (how: 'scroll' | 'clock', ring?: boolean): boolean => {
       const world = worldRef.current;
       if (!world || !ready || live || leavingRef.current) return false;
+      // An armed page that changed since it was read (and has not settled for its rebuild yet): read it again first, and
+      // let this scroll move the flat page.
+      if (props.current.armed && !openWanted && Math.abs(columnHeight() - builtHeight) > 1) {
+        rebuild();
+        return false;
+      }
       const view = viewNow();
       const ok = how === 'clock' ? world.open(view, props.current.still) : world.take(view);
       if (!ok) {
@@ -439,10 +520,10 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       }
       row = view;
       resetMore();
+      const pin = pinNear(view);
       showLayer(ring);
       // Rows the armed read did not hold (a windowed list renders them all now) reach the world once laid out.
-      const col = column();
-      if (col) void whenAllRows(col, 1000, abort.signal).then(() => !cancelled && live && take());
+      settleRows(pin);
       return true;
     };
     openRef.current = () => {
@@ -465,7 +546,8 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       }
       return true;
     };
-    const armedNow = () => props.current.armed && ready && !live && !leavingRef.current;
+    // Asked at each first scroll: the window's width and motion can change while the page stays armed (`armableNow`).
+    const armedNow = () => props.current.armed && ready && !live && !leavingRef.current && armableNow();
     const height = () => rootRef.current?.clientHeight || window.innerHeight;
     const onWheel = (ev: WheelEvent) => {
       if (!armedNow()) return;
@@ -528,8 +610,13 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     const resized = new ResizeObserver(() => {
       // Not before the first read (the observer's first answer), nor while the world is shown and growing with the page.
       if (live || !props.current.armed || builtHeight < 0) return;
-      const h = column()?.getBoundingClientRect().height ?? -1;
+      const h = columnHeight();
       if (h === builtHeight) return;
+      // Just back to flat: the windowed lists going back to their window is not a change of the page.
+      if (performance.now() < rebaseUntil) {
+        builtHeight = h;
+        return;
+      }
       window.clearTimeout(settleTimer);
       settleTimer = window.setTimeout(rebuild, 400);
     });

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { collectPage, flatScrollTop, linesOf, picturesOf, postParts, readableText, type Anchor } from '../collect';
+import { collectPage, flatScrollTop, linesOf, picturesOf, postParts, readableText, rebaseRows, type Anchor } from '../collect';
+import type { WorldBlock, WorldPage } from '../page';
 
 /**
  * Closing the world, or following a link out of it, scrolls the flat page to the camera's place: the inverse of
@@ -297,4 +298,34 @@ describe('linesOf', () => {
     expect(linesOf(laidOut([[100, 22], [101, 20], [122, 22], [144, 22]]))).toBe(3);
   });
   it('is 0 without layout', () => expect(linesOf({} as Element)).toBe(0));
+});
+
+describe('rebaseRows: a read after the windowed lists laid every row out', () => {
+  const block = (id: number, y: number): WorldBlock =>
+    ({ id, kind: 'text', x: 0, y, w: 600, h: 100, title: `row ${id}`, body: '', words: 2 }) as WorldBlock;
+  const page = (ys: number[]): WorldPage => ({ width: 640, left: 200, length: Math.max(...ys) + 220, title: 'Home', sections: [], blocks: ys.map((y, i) => block(i, y)), view: 5000 });
+  const els = (n: number) => Array.from({ length: n }, (_, i) => ({ i }) as unknown as Element);
+
+  it('brings every row up by the shift, to where the world has the rows it read, with the length and view', () => {
+    // The list's rows above the window were estimated 300px too tall in all: shown, the read rows sit 300px higher.
+    const sources = els(3);
+    const got = rebaseRows(page([4700, 4800, 4900]), sources, -300, 4000);
+    expect(got.blocks.map((b) => b.y)).toEqual([5000, 5100, 5200]);
+    expect(got.length).toBe(4900 + 220 + 300);
+    expect(got.view).toBe(5300);
+    expect(sources).toHaveLength(3);
+  });
+  it('leaves out a row above the first list row the world read, which could only land on what it holds there', () => {
+    const sources = els(4);
+    const s0 = sources.slice();
+    // Estimated too short: shown, the rows sit 400px lower, and rows above the window come into the page.
+    const got = rebaseRows(page([100, 3000, 4400, 4500]), sources, 400, 4000);
+    expect(got.blocks.map((b) => [b.id, b.y])).toEqual([[0, 4000], [1, 4100]]);
+    // Blocks and their elements stay paired.
+    expect(sources).toEqual([s0[2], s0[3]]);
+  });
+  it('without a shift the read is the world’s already', () => {
+    const p = page([100, 200]);
+    expect(rebaseRows(p, els(2), 0, 150)).toBe(p);
+  });
 });

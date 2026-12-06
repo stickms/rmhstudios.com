@@ -139,9 +139,10 @@ The owner: "i want the feed to start 2d, and smoothly become 3d as the user begi
 causes a jitter", and on the keys: "no dont use those keybinds, except tilde should go to the explore page
 automatically". This replaces the spec's Goals line that the feed routes "open in the world on arrival" and that
 "`?world` and `~` keep working" (docs/superpowers/specs/2026-12-05-explore-edition-and-feed-world-design.md), and its
-"Back, Escape or `~`": arrival opens nothing, no key opens or closes the world, and `~` belongs to Explore (another
-change binds it there). Escape and `~` are not bound by the world (WorldOverlay, WorldHost, `lib/shortcuts/registry.ts`
-and the shortcuts help, which lists the registry).
+"Back, Escape or `~`": arrival opens nothing, no key opens the world, and `~` belongs to Explore (another change binds
+it there). No key opens the world; `~` opens Explore over it, which first closes the world without marking the page
+flat (`requestWorld('yield')` in `runExploreShortcut`, `lib/shortcuts/registry.ts`; `worldClosed('yield')`), as a
+followed link marks nothing, and a feed page is armed again behind Explore. Escape is not bound by the world.
 
 ## Owner amendment, 2026-12-06: the path wanders
 
@@ -206,7 +207,7 @@ along a path before it bends (`components/world/path.ts`):
   A close (Back) from a winding part
   straightens the page round the camera's row as the bend comes undone (`wf`), so its last frame is the flat page
   there.
-- **Seeded per visit.** The path is drawn lazily from a seed (`mulberry`), so scrolling back retraces it exactly and
+- **Seeded per visit.** The path is drawn lazily from a seed (`mulberry32`, lib/core/rng), so scrolling back retraces it exactly and
   scrolling on repeats it; the overlay takes a fresh seed for each visit from `crypto.getRandomValues`, held in memory
   only. Tests and the harness take a fixed one.
 
@@ -219,12 +220,18 @@ along a path before it bends (`components/world/path.ts`):
   `World.ready`, `compileAsync`). Nothing is shown and nothing animates. Measured in a harness at 1280×800 on software
   WebGL (2026-12-06), arrival added no task of 50 ms or more: making the renderer is the longest piece, about 35 ms.
   If building fails the page stays flat, quietly. A page that changes under an armed world (pictures arriving, a feed's
-  first page) is read and built again once it has been still for 400 ms; one with nothing to lay out yet waits for its
-  column to change.
+  first page) is read and built again once it has been still for 400 ms; one that changes while it is being built is
+  built again as soon as that build is done; and a first scroll that finds the column's height changed since the
+  last read builds it again first and lets that scroll move the flat page. One with nothing to lay out yet waits for
+  its column to change. After a load-more the column's height is the world's again, so scrolling back to flat after
+  one rebuilds nothing.
 - **The reader's first scroll down takes it over**, at the window's place: the wheel or trackpad, Arrow Down, Page
   Down, Space and End (`wheelDown`, `keyScroll` in `layer.ts`), a touch moving the page down, or the scrollbar (which
   opens on the clock where it went). Only on the page itself: never in a field, a dialog, a menu, a box that scrolls on
-  its own, or while a modal is open. Scrolling up, and anything else, scrolls the flat page as ever.
+  its own, or while a modal is open. Scrolling up, and anything else, scrolls the flat page as ever. The rules that
+  arm a page (1024px or wider, motion on: not reduced motion, the flyover setting or Globe motion Still) are asked
+  again at every first scroll (`armableNow`, `lib/world/open.ts`, where the width rule is written once): a page whose
+  window narrowed, or whose motion went off, while armed scrolls flat.
 - **One track** (`components/world/bend.ts`). Scroll input moves along one track, in px from where the world took
   over: the first `BEND_RANGE` = 500 px bend the page from flat to full (`bendOf`), and the page starts to move over
   the bend's last 40% (`MOVE_FROM`), its speed easing in as the bend eases out, then one for one (`rowOf`). The bend
@@ -232,7 +239,10 @@ along a path before it bends (`components/world/path.ts`):
   two frames) and a wheel's notches or a key by about 2/30 s. Scrolling up retraces the track: the page glides back to
   where it was taken, the bend comes undone, and at flat the world is hidden and its loop stops, with the flat page put
   at the camera's place as the two cross (`onNearFlat`, `onFlat`, `flatScrollTop`). Scrolling back to flat marks
-  nothing, so scrolling down again bends it again, with nothing to rebuild.
+  nothing, so scrolling down again bends it again, with nothing to rebuild. A reader who stops inside the fade (its
+  first `FADE_TO`, 30px, where the world is a see-through layer of blank tiles over the inert page) is not left
+  there: after 250 ms without input (`SETTLE_IDLE_MS`) the bend goes back to flat from under half the fade and on
+  to the full bend from there (`settleDelta`).
 - **No jump.** The page's scrollbar goes only once the world is shown, and where it took room (a classic scrollbar,
   `data-world-gutter`) its gutter stays (`scrollbar-gutter: stable`), so the column and the shell beside the layer do not
   move. Measured in the harness: the first frame shown differs from the flat page by at most 1 of 255 in any channel,
@@ -247,7 +257,8 @@ along a path before it bends (`components/world/path.ts`):
 - **`?world` in the address, or "Open in 3D"**, opens the world on the clock on any site page. **Back** closes it,
   and so does scrolling back up through the bend. Opened on the clock, the page did not move as it bent, so the bend
   comes undone with the page standing still and the flat page comes back at the row it opened at (`rowOf` with
-  `glide` off). No key opens or closes it. Never in a full-screen game or app, and
+  `glide` off). No key opens it; `~` opens Explore over it, which first closes it without marking the page flat.
+  Never in a full-screen game or app, and
   never on a window under 1024px: `worldAvailable` (`lib/world/open.ts`) refuses every way in there, `asksOnArrival`
   refuses `?world` there, and "Open in 3D" is hidden there (`max-lg:hidden`). Under reduced motion or Globe motion
   Still an explicit opening has no bend: the world fades in over 150 ms, and Back fades it out, and no page is armed.
@@ -260,8 +271,8 @@ along a path before it bends (`components/world/path.ts`):
   (`markFlat`, through `lib/core/persist.ts`), so the page stays flat when the reader returns to it and every other
   path is still armed. Scrolling back to flat and following a link out of the world mark nothing
   (`worldClosed('follow')`), so browser Back from a post returns to the feed flat and armed. "Open in 3D"
-  (`components/world/WorldButton.tsx`, on the feed pages and Explore) clears the path's mark (`clearFlat`), opens the
-  world and arms the page again.
+  (`components/world/WorldButton.tsx`, only on Explore, which is never armed) opens the world on the clock; it clears
+  the path's mark (`clearFlat`) first, which would arm a feed page again were the button put on one.
 - **Explore** (`/explore`) is not armed, since its landing view is now the edition's page with a web
   (docs/flyover.md), but it keeps its "Open in 3D" button.
 - **The world is the page.** `components/world/collect.ts` reads the main column into blocks at their real places:
@@ -308,7 +319,9 @@ along a path before it bends (`components/world/path.ts`):
   the router's scroll restoration records that place and browser Back from the post returns to it. Focus goes back without scrolling.
 - **Moving.** The wheel, with 0.75s of smoothing (0.1s for a trackpad), a drag, the arrow keys (40px), Page Up and Page
   Down and space (0.875H), Home and End all move along the track ("Scroll bends the page"): once the bend is full they
-  slide the page, and Home goes back to where the bend is full. At the end, a run-out of `0.7H − min(250, 0.34H)` past the
+  slide the page, and Home goes back to where the bend is full. The world moves only with a key pressed on its layer
+  (Back, the canvas) or on the page's body, never one in the sidebar, the editions bar, a dialog or a field beside it,
+  and never twice with the key that took an armed page over (`keyInWorld`, `layer.ts`). At the end, a run-out of `0.7H − min(250, 0.34H)` past the
   last row lets the page settle. A scroll hint in the layer's top-end corner, over the far end of the sheet where it
   covers no tile, goes once you move; **Back** sits in the layer's top-start corner.
 - **Loading more.** A feed in the world does not end after its first page. Each feed marks the control that loads its
@@ -329,18 +342,36 @@ along a path before it bends (`components/world/path.ts`):
     again after 1000ms; after 3 such empty grows the page is drained.
   - Drained (`'done'`, or either limit) stops the asking until the world reopens. On `'done'` the page is read once
     more first, so a last page that landed since the last read still reaches the world.
-  - Closing aborts the pending request (`AbortSignal`), which releases its observer and timers.
+  - Closing, and scrolling back to flat, abort the pending request (`AbortSignal`), which releases its observer and
+    timers; nothing it brings is taken in.
   - Dedupe: a new block is kept only if its `data-feed-post` key (`WorldBlock.key`) is not already held (`newOnly`),
     and `collectPage`'s `seen` set skips an element already collected (by element identity, not position: a
     `VirtualPostList` drops and re-renders rows, so a row that scrolls out and back is a new element for the same
     post).
   - Whole lists: `VirtualPostList` (tags, communities) mounts only the rows in view on the flat page. While
     `html[data-world="open"]` it renders every row in the flow, measured but without `feed-card-cv` (its `rowMode`),
-    so the world reads the whole feed and each grow gives it the new rows. The overlay reads the page only once no
-    `[data-windowed]` list is left in the column (`whenAllRows`, at most 1s), and the measured heights keep the
-    windowed list the page returns to on close where the world left it.
+    so the world reads the whole feed and each grow gives it the new rows. An explicit opening reads the page only once
+    no `[data-windowed]` list is left in the column (`whenAllRows`, at most 1s). An armed page is read as it is,
+    windowed, its rows above the window only estimated (a Back to a deep feed, End or a scrollbar jump while flat
+    leaves them unmeasured); once shown, the lists lay every row out at its real height, and in the first frame after
+    they have (`settleRows`, from the engine's `onFrame`, at most 1s), before it paints, the window is scrolled by how
+    far the row nearest the reader moved, so the flat page under the still see-through layer does not jump, and the
+    move is kept (`shift`): rows read later come that much higher, to where the world has their neighbours, and a row
+    above the first list row the armed read held is left out (`rebaseRows`, `collect.ts`), so no two read rows land
+    on each other. The measured heights keep the windowed list the page returns to on close where the world left it,
+    and a change of the column's height in the second after the world goes back to flat is the lists going back to
+    their window, not a change to read again.
   The new blocks go to the engine's `World.extend(blocks, length)`, which builds them with `addBlock` (ids continuing the
   page's), moves the page's end, run-out and floor to `length`, and adds decor for the new length.
+- **An armed page holds memory before it opens.** Built out of sight, an armed world holds a WebGL context, every
+  block's face texture and the compiled shaders for as long as the page stays armed, whether or not the reader ever
+  scrolls into it; they go when the overlay unmounts (another page, Back, a world that cannot start).
+- **The walk is laid near the camera.** Taking the page over lays the tiles from a window above the take row to 12
+  windows past it (`LAY_ABOVE`, `LAY_AHEAD` in `path.ts`), and on as the camera goes, so the path is drawn only that
+  far; a take after a long read costs the rows near it, not the whole read. Nothing past what is laid is drawn. Tiles
+  added after the last are laid without laying the rest again, and the path finds the stretch at an arc by halving
+  (`calm`). At rest the bend's meshes are not laid again: only when the camera, the bend, the rise or the walk changed,
+  or for a panel hinging or a tile lifting.
 - **The memory bound.** Past `CAP` = 600 blocks held, `trim` (run by `World.extend` and by the 150ms state
   tick) disposes the lowest blocks (geometry, materials, textures, with the solids and cubes beside them) that are
   more than `BEHIND` = 4 windows behind the camera. The camera's lowest row is clamped to `droppedTo + 4` windows
@@ -360,12 +391,12 @@ along a path before it bends (`components/world/path.ts`):
 | `components/world/bend.ts`            | Scroll's one track (`bendOf`, `rowOf`), the bend's spring, the cross-fade and each tile's staggered rise |
 | `components/world/more.ts`            | `requestMore` and `newOnly`: ask the flat page for its next page, keep only new posts       |
 | `components/world/WorldButton.tsx`    | "Open in 3D": clears the page's flat mark and opens the world                               |
-| `lib/world/open.ts`                   | The one request event (`requestWorld`) and where the world may open (`worldAvailable`)      |
+| `lib/world/open.ts`                   | The one request event (`requestWorld`), where the world may open (`worldAvailable`, `worldWide`) and whether an armed page may bend now (`armableNow`) |
 | `components/world/WorldHost.tsx`      | In the shell; warms the world (and Explore) when idle; arms feed pages, opens on the event or `?world`; keeps a departing overlay |
 | `components/world/WorldOverlay.tsx`   | The layer beside the sidebar: builds out of sight, takes the first scroll down, the canvases, scroll hint, Back; follows links (lazy) |
 | `components/world/collect.ts`         | Page → blocks; `postParts` reads a feed row's name, handle and time, and text               |
 | `components/world/face.ts`            | A face's type (`faceType`), inset and layout (`faceLayout`): the readability numbers        |
-| `components/world/layer.ts`           | Where the layer starts beside the sidebar (`worldStart`), which clicks follow out (`followsOut`), which keys and wheels bend an armed page (`keyScroll`, `wheelDown`) |
+| `components/world/layer.ts`           | Where the layer starts beside the sidebar (`worldStart`), which clicks follow out (`followsOut`), which keys and wheels bend an armed page (`keyScroll`, `wheelDown`), which keys move the shown world (`keyInWorld`) |
 | `components/world/page.ts`            | The block and page types                                                                   |
 | `components/world/engine.ts`          | The bend, the camera and opening, slabs, letters, floor, decor and the 2D layer (lazy)      |
 | `components/world/world.css`          | The layer and its notes                                                                    |

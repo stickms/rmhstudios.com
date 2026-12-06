@@ -13,24 +13,14 @@
  * its place follows the path, each as close after the last as clears it, so a stretch down the page stacks posts, one
  * across it lays them side by side and a diagonal one makes a sheared column, and no two tiles ever overlap.
  *
- * A path is drawn from its seed alone (`mulberry`), lazily as the reader goes, so the same seed always lays the same
- * path, and a different seed per visit makes every visit its own.
+ * A path is drawn from its seed alone (`mulberry32`, lib/core/rng), lazily as the reader goes, so the same seed always
+ * lays the same path, and a different seed per visit makes every visit its own.
  */
+
+import { mulberry32 } from '@/lib/core/rng';
 
 /** Where a turn's heading is between its two headings, 0 to 1: smootherstep, so curvature eases in and out from 0. */
 const ease = (u: number) => u * u * u * (u * (u * 6 - 15) + 10);
-
-/** A seeded random number generator: the same seed, the same numbers. */
-export function mulberry(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** The arc between samples of the path, in px. */
 export const STEP = 16;
@@ -95,7 +85,7 @@ export interface Path {
 }
 
 export function makePath(o: PathOptions): Path {
-  const rng = mulberry(o.seed);
+  const rng = mulberry32(o.seed);
   const xs: number[] = [0];
   const rs: number[] = [o.start];
   const hs: number[] = [0];
@@ -278,8 +268,17 @@ export function makePath(o: PathOptions): Path {
   const calm = (a0: number, a1: number, cap: number) => {
     if (a1 <= turnsAt) return Math.min(cap, turnsAt - a1);
     ensure(a1 + cap);
-    // The run of arcs heading down that holds [a0, a1], if any: the straight start, or a stretch's straight part.
-    for (let i = 0; i < stretches.length; i++) {
+    // The run of arcs heading down that holds [a0, a1], if any: the straight start, or a stretch's straight part. The
+    // stretches are in arc order and end to end, so only the one holding `a0` (or the one before it, at a shared end)
+    // can: found by halving, so the look costs the same however long the path has grown.
+    let lo = 0;
+    let hi = stretches.length - 1;
+    while (lo < hi) {
+      const m = (lo + hi + 1) >> 1;
+      if (stretches[m].a0 <= a0) lo = m;
+      else hi = m - 1;
+    }
+    for (let i = Math.max(0, lo - 1); i < stretches.length; i++) {
       const s = stretches[i];
       const z0 = s.a0 + Math.ceil(s.turn / STEP) * STEP;
       const z1 = s.a0 + s.length;
@@ -417,6 +416,7 @@ export function makeWalk(path: Path, gap = GAP): Walk {
     mark(t);
   };
   const add = (rects: readonly Tile[]) => {
+    const had = tiles.length;
     let from = Infinity;
     for (const r of [...rects].sort((p, q) => p.y0 - q.y0)) {
       if (!(r.y1 > r.y0)) continue;
@@ -436,8 +436,12 @@ export function makeWalk(path: Path, gap = GAP): Walk {
       from = Math.min(from, i);
     }
     if (from === Infinity) return;
-    grid.clear();
-    for (let i = 0; i < from; i++) mark(tiles[i]);
+    // Tiles only added after the last: the ones laid stay as they are, so the next batch costs only itself. Otherwise
+    // every tile from the first touched is laid again, on a grid of the ones before it.
+    if (from < had) {
+      grid.clear();
+      for (let i = 0; i < from; i++) mark(tiles[i]);
+    }
     for (let i = from; i < tiles.length; i++) lay(i);
   };
   /** The last tile whose first row is at or before `row`, or -1. */
@@ -511,3 +515,28 @@ export function makeWalk(path: Path, gap = GAP): Walk {
   };
   return { tiles, add, holding, arcOf, rowAt, near };
 }
+
+/** Where `rects`, in order of their first rows, has its first one at or after `row`. */
+export function firstAt(rects: readonly Tile[], row: number): number {
+  let lo = 0;
+  let hi = rects.length;
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    if (rects[m].y0 < row) lo = m + 1;
+    else hi = m;
+  }
+  return lo;
+}
+
+/** Put `rect` into `rects`, kept in order of their first rows (after any with the same first row). */
+export function insertByRow(rects: Tile[], rect: Tile): void {
+  rects.splice(firstAt(rects, rect.y0 + 1e-9), 0, rect);
+}
+
+/**
+ * The rows of the page a walk lays when the world is taken over at row `view` (the engine's `feed`): from a window
+ * above it, which the bend shows still where the page has it, to `ahead` past it, and on as the camera goes. A long read
+ * is never laid, nor its path drawn, all at once in the input that takes the page over.
+ */
+export const LAY_ABOVE = 1;
+export const LAY_AHEAD = 12;
