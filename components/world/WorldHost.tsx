@@ -5,8 +5,8 @@ import { whenIdle } from '@/lib/shared/platform';
 import { shouldSpeculate } from '@/lib/network-quality';
 import { orFallback } from '@/lib/errors/settle';
 import { toast } from '@/lib/toast';
-import { armsOnArrival, asksOnArrival, worldClosed, type WorldEnv } from '@/lib/world/where';
-import { WORLD_EVENT, WORLD_MIN_WIDTH, worldAvailable, type WorldRequest } from '@/lib/world/open';
+import { armsOnArrival, asksOnArrival, deviceCarries, deviceTraits, worldClosed, type WorldEnv } from '@/lib/world/where';
+import { WORLD_EVENT, worldAvailable, type WorldRequest } from '@/lib/world/open';
 import { useRenderedPathname } from '@/components/shell/shell-router-state';
 import { SilentErrorBoundary } from '@/components/errors/SilentErrorBoundary';
 
@@ -31,13 +31,15 @@ function warmWorld(): Promise<unknown> {
  */
 let cannotStart = false;
 
-/** What the window allows: a wide one, with motion on or off. */
+/**
+ * What the reader and the device allow: motion on or off, and whether the device can carry the world as far as it can
+ * tell before a renderer exists (memory, data saving; WebGL and its texture size are checked as the engine starts).
+ */
 function worldEnv(): WorldEnv {
   const root = document.documentElement;
-  const wide = window.matchMedia(WORLD_MIN_WIDTH).matches;
   const still =
     root.getAttribute('data-flyover') === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return { wide, still };
+  return { still, carries: deviceCarries(deviceTraits(navigator)) };
 }
 
 /**
@@ -45,7 +47,7 @@ function worldEnv(): WorldEnv {
  * (`armsOnArrival`, lib/world/where.ts): once the page is idle the world's code is fetched and the world is built out
  * of sight, and the reader's first scroll down bends the page into it, in step with the scroll. Arrival never shows
  * it. The `?world` address and the page's "Open in 3D" button (`requestWorld`, lib/world/open.ts) open it on the
- * clock, never on a window under 1024px (`worldAvailable`). No key opens or closes it. A page the reader leaves with
+ * clock, at any width (`worldAvailable`). No key opens or closes it. A page the reader leaves with
  * Back is read flat for the rest of the session; scrolling back to flat and following a link mark nothing. The home
  * page also preloads Explore's route when idle. Closing plays the opening backwards first; following a link fades
  * the world out over the page it went to; moving to another page otherwise closes it at once.
@@ -134,7 +136,7 @@ export function WorldHost() {
   // into Explore never waits on the network. Only where the world would arm, and never on a thin link.
   useEffect(() => {
     const env = worldEnv();
-    if (!env.wide || env.still || !shouldSpeculate()) return;
+    if (!env.carries || env.still || !shouldSpeculate()) return;
     return whenIdle(() => {
       void orFallback(warmWorld(), null, { source: 'world:warm' });
       if (pathname === '/') {
@@ -153,7 +155,7 @@ export function WorldHost() {
     unmount();
     const env = worldEnv();
     const search = window.location.search;
-    const ask = asksOnArrival(search, env);
+    const ask = asksOnArrival(search);
     const arm = armsOnArrival(pathname, search, env) && !cannotStart;
     if (!ask && !arm) return;
     let cancelled = false;

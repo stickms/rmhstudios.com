@@ -210,6 +210,65 @@ along a path before it bends (`components/world/path.ts`):
   scrolling on repeats it; the overlay takes a fresh seed for each visit from `crypto.getRandomValues`, held in memory
   only. Tests and the harness take a fixed one.
 
+## Owner amendment, 2026-12-06: phones and tablets
+
+The owner: "ensure the 3d works fully on mobile". This supersedes "never on a window under 1024px" ("What it is",
+`worldAvailable`, `asksOnArrival`, "Open in 3D"'s `max-lg:hidden`): the world opens at every width, on the same routes,
+by the same arming rule.
+
+- **Who gets it** (`deviceCarries`, `armsOnArrival`, lib/world/where.ts). Every width. These readers stay flat quietly,
+  as when building fails: reduced motion and Globe motion Still; no WebGL or a failed context; `navigator.deviceMemory`
+  of 2 or less where it is reported; `navigator.connection.saveData`; a `MAX_TEXTURE_SIZE` under 2,048, a face's
+  largest side (`worldRenderer` throws `UNFIT`, which is not reported). `?world` and "Open in 3D" are asked for, so memory
+  and data saving do not stop them. "Open in 3D" shows at every width, in the column's flow at its top, 44px tall on a
+  touch screen, clear of the editions bar and the docked globe.
+- **Touch** (WorldOverlay, `touch.ts`). The page scrolls natively until the bend starts; the first touch moving the
+  page down takes it over, and the rest of the gesture drives the bend through the same track and spring as the wheel.
+  Once shown, every one-finger gesture that starts on the layer is the world's (the bend, then the wandering path). A
+  release flings on: its velocity is a least-squares slope over the last 100 ms (none after a 60 ms rest), and it
+  decays exponentially with a 325 ms time constant (`FLING_TAU`), stopping under 40 px/s; a new touch catches it at
+  once. A fling or a drag back up through the bend un-bends it and hands back to the flat page at the camera's row,
+  like the wheel: the fling is spent at flat (the track never goes below it), so it lands once and never bounces, and
+  the rest of a drag that crossed the hand-back scrolls the flat page by hand. A tap is a touch that stayed within
+  10px (`TAP_SLOP`) of where it started all the way through and under 500 ms: it follows a tile's link (lift, then
+  fade); a drag (even one that comes back to where it started), a long-press or a cancelled touch never taps. The
+  frame the world first shows is drawn where the flat page was, however far the finger has gone since. A second finger drops the gesture: the browser zooms the flat page as ever, and over the world
+  (`touch-action: none`) a pinch does nothing. The move listener is the only one not passive, and it cancels only a
+  cancelable event. The layer has `overscroll-behavior: none` (no pull-to-refresh or glow), no text selection and no
+  callout.
+- **iOS Safari and Android Chrome.** On `html.ios-webkit` the layer stays absolute at `--world-top` (no layer fixed
+  flush to an edge); Back and the hint keep clear of the safe areas and of the editions bar, which scrolls with the page
+  there and may stand over the layer's top (`--world-clear`). The renderer follows the layer and `visualViewport` once
+  they have been still for 150 ms on a touch screen, so a toolbar showing or hiding is one resize, not a storm. A
+  window that turns (its width changes) hides the world at once, puts the flat page at the same post and the same part
+  of it (`flatScrollTop` with the posts' new heights), builds the world for the new width, and a reader who was in it
+  goes back in on the clock. `webglcontextlost` hides the world at once with the flat page at the camera's post,
+  quietly, and nothing is armed until `webglcontextrestored`, which builds it again. Backgrounded, the loop only pauses;
+  coming back to a lost context goes flat.
+- **Budgets** (`budget.ts`). The pixel ratio is the device's, at most 2 on a touch screen (1.75 with a mouse), and steps
+  down by a quarter, to 1 at the lowest, after 30 frames in a row over 24 ms. Textures are at most 4,096 a side, and a
+  face at most 2,048, less where the GPU's are smaller. A touch screen holds 240 blocks and 3 windows behind (600 and 4
+  with a mouse) and builds in 4 ms slices (8). The context, the renderer and the world are each made in a task of
+  their own, decoration is made a slice at a time, and the shaders are compiled an object at a time. Nothing runs at
+  rest on the flat page: the loop runs only while the world is shown.
+- **Readable on a phone.** A tall window (its aspect from square to 1.8, `tallOf`) looks down more steeply (−50° at
+  1.8 and more, from −30.2°) from a little farther back (1.15 of the resting distance, from 0.85), so the posts are less
+  foreshortened and the nearest stays inside the window's width; on a touch screen the faces are set for a 17px body on
+  screen where the posts are read (`BODY_TOUCH`, the feed's `.spine-item .t-post`), rounded up. Where a post is nearly
+  the window's width (a tall window, or a column over 80% of it) the path never runs straight east or west (path.ts
+  `across`), and on a diagonal the view centres the post being read across the window, panning to the next over the gap
+  between them (the reading place does not move toward the side, `READ_SIDE`, there). Off the straight start a tall
+  window's camera comes in to 0.83 of the wide wandering distance (`WANDER_TALL`), so posts read as large there as on
+  the straight start. No sidebar offset under 1024px.
+- **Measured** in the harness (headless Chromium, software WebGL, touch sent over CDP) at 390 by 844, 412 by 915, 768
+  by 1024 and 1024 by 768, Day and Night: the first frame shown and the last frame of a close are the flat page
+  exactly; a fling back up lands on the flat page at the camera's row once (no bounce); a tap follows its post and a
+  drag that comes back never taps; nothing runs at rest. While wandering the body reads 17.4px on screen on a phone and
+  17.5px on a tablet upright. On a phone the post being read is wholly in view in about 85% of the frames of a fling
+  through a turn (the rest are the pans from post to post on a diagonal). At 4x CPU throttle at 390 by 844, a frame
+  takes 12 to 16 ms at the median and 22 to 42 ms at the 95th percentile on the CPU; the world's tasks at arrival are
+  15 to 65 ms each, the longest the renderer's own setup (three's `WebGLRenderer`) and `createWorld`.
+
 ## Scroll bends the page
 
 - **Armed, not open.** A feed page arrives flat (`armsOnArrival`, `lib/world/where.ts`). Once it has painted and gone
@@ -248,12 +307,11 @@ along a path before it bends (`components/world/path.ts`):
   and so does scrolling back up through the bend. Opened on the clock, the page did not move as it bent, so the bend
   comes undone with the page standing still and the flat page comes back at the row it opened at (`rowOf` with
   `glide` off). No key opens or closes it. Never in a full-screen game or app, and
-  never on a window under 1024px: `worldAvailable` (`lib/world/open.ts`) refuses every way in there, `asksOnArrival`
-  refuses `?world` there, and "Open in 3D" is hidden there (`max-lg:hidden`). Under reduced motion or Globe motion
+  at every width (owner amendment below, "phones and tablets"; it supersedes "never on a window under 1024px"). Under reduced motion or Globe motion
   Still an explicit opening has no bend: the world fades in over 150 ms, and Back fades it out, and no page is armed.
 - **Where it is armed by default** (`lib/world/where.ts`). `isWorldRoute` names the feed-like pages: `/`, `/u/$userid` (a
   profile's own page, not its posts), `/c/$slug`, `/tag/$tag`, `/feeds/$id`, `/lists/$id`, `/news` (the index) and
-  `/saves`; a trailing slash does not matter. `armsOnArrival` arms one when the window is 1024px wide or more, motion
+  `/saves`; a trailing slash does not matter. `armsOnArrival` arms one at any width on a device that can carry it (`deviceCarries`), motion
   is on (not the flyover setting, reduced motion or Globe motion Still), the page has no `q` search and the reader has
   not read that path flat. The owner, 2026-12-05: "the feed like ones should be 3D, back only that page".
 - **Back is per page.** Back marks the path flat for the browser session, in the `rmh-world-flat` session key
@@ -269,7 +327,8 @@ along a path before it bends (`components/world/path.ts`):
   text and picture (a picture only when its server allows it to be read into a canvas), laid out as a post or a row
   ("Readable first" above). Only a picture with little text in a block under three times as wide as it is tall fills
   the face.
-- **Beside the sidebar.** The world opens only on a window 1024px or wider, where the shell shows its left sidebar. The
+- **Beside the sidebar.** From 1024px the shell shows its left sidebar (`SIDEBAR_SHOWN`, layer.ts); narrower, the layer
+  takes the window's full width below the editions bar and the docked globe floats over it. Beside the sidebar, the
   layer starts at the sidebar's inline-end edge and below the editions bar, and fills the rest of the window: no margin
   column, no right rail (owner, 2026-12-06: "we just need a left sidebar tbh"). `WorldOverlay` measures the edge from
   the boxes of `.site-sidebar` and the globe's box over the same cell (`worldStart`, `components/world/layer.ts`), on
@@ -357,6 +416,8 @@ along a path before it bends (`components/world/path.ts`):
 | ------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `lib/world/where.ts`                  | Where pages arrive armed (`armsOnArrival`), `?world` (`asksOnArrival`), and the per-page flat memory (`rmh-world-flat`) |
 | `components/world/path.ts`            | The wandering path: its stretches, turns and seed, the ribbon's width, and the tiles laid along it |
+| `components/world/touch.ts`           | A finger: the tap threshold, the release velocity and the fling (`Velocity`, `Fling`)        |
+| `components/world/budget.ts`          | What a device may spend: pixel ratio, texture cap, the window of posts, idle slices, portrait framing |
 | `components/world/bend.ts`            | Scroll's one track (`bendOf`, `rowOf`), the bend's spring, the cross-fade and each tile's staggered rise |
 | `components/world/more.ts`            | `requestMore` and `newOnly`: ask the flat page for its next page, keep only new posts       |
 | `components/world/WorldButton.tsx`    | "Open in 3D": clears the page's flat mark and opens the world                               |
@@ -373,7 +434,7 @@ along a path before it bends (`components/world/path.ts`):
 ## Rules it keeps
 
 - The host is a few lines; the overlay, the engine and three.js are separate chunks. They are fetched once the first
-  page is idle, only on a window 1024px or wider with motion on and a connection fit to speculate (`shouldSpeculate`,
+  page is idle, only on a device that can carry the world, with motion on and a connection fit to speculate (`shouldSpeculate`,
   lib/network-quality.ts), and the home page preloads Explore's route (data and chunk, kept good for five minutes)
   at the same time, so the way into Explore never waits on the network (Explore does not open in the world by itself).
   Anywhere else, or on a thin link, they load when the world first opens. An armed page fetches them anyway, once idle.
@@ -385,5 +446,5 @@ along a path before it bends (`components/world/path.ts`):
   `inert` (the sidebar and the globe are not) and the reader cannot scroll the page. The world itself scrolls it (`requestMore` to a sentinel, instantly; closing, to the camera's place), so
   on iOS a passive scroll listener keeps `--world-top` at `window.scrollY` while the world is open, and the layer stays
   on screen.
-- DPR is clamped (1.75, 1.5 on touch); a block's face is drawn at up to 2.5× and at most 2,048px a side, with up to 16×
+- DPR is clamped (1.75 with a mouse, 2 on touch, stepping down when frames run long: "Budgets" below); a block's face is drawn at up to 2.5× and at most 2,048px a side (less where `MAX_TEXTURE_SIZE` is smaller), with up to 16×
   anisotropic filtering, so text on slabs seen at a slant stays sharp; letters are drawn at twice the page's resolution.

@@ -229,6 +229,7 @@ export function flatScrollTop(
   colTop: number,
   innerHeight: number,
   topOf: (el: Element) => number | null,
+  heightOf?: (el: Element) => number,
 ): number {
   let above: { a: Anchor; top: number } | null = null;
   let under: { a: Anchor; top: number } | null = null;
@@ -245,6 +246,13 @@ export function flatScrollTop(
     above = { a, top };
   }
   const best = under ?? above;
-  const at = best ? best.top + (row - best.a.y) : colTop + row;
+  // The camera's place within its block, as a share of the block when the page has been laid out again since it was read
+  // (the window turned): the same post, the same part of it.
+  const into = (b: { a: Anchor; top: number }) => {
+    const off = row - b.a.y;
+    const h = heightOf?.(b.a.el);
+    return h !== undefined && h > 0 && b.a.h > 0 && b === under ? (off / b.a.h) * h : off;
+  };
+  const at = best ? best.top + into(best) : colTop + row;
   return Math.max(0, Math.round(at - innerHeight / 2));
 }

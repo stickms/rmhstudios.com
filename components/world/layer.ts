@@ -1,8 +1,8 @@
 /**
- * The world's layer beside the shell (docs/world.md "Beside the sidebar"). The world opens only on a window 1024px or
- * wider, where the shell shows its left sidebar of sections (`.site-sidebar`, with the globe's box over the same cell,
- * globe-nav.css "DESKTOP"). The layer starts at that column's inline-end edge and fills the rest of the window, so the
- * sidebar stays beside the world, usable, and a link in it is followed out of the world.
+ * The world's layer beside the shell (docs/world.md "Beside the sidebar"). On a window 1024px or wider the shell shows
+ * its left sidebar of sections (`.site-sidebar`, with the globe's box over the same cell, globe-nav.css "DESKTOP"): the
+ * layer starts at that column's inline-end edge and fills the rest of the window, so the sidebar stays beside the world,
+ * usable, and a link in it is followed out of the world. Narrower, the layer fills the window's width.
  */
 
 /** The shell's navigation that stays beside the world: the sidebar, the globe's box and the editions bar. */
@@ -10,6 +10,12 @@ export const SHELL_NAV = '.site-sidebar, .globe-nav, .ed-bar';
 
 /** The boxes the layer starts beside: the sidebar's cell and the globe's box over it. */
 export const SIDEBAR_BOXES = '.site-sidebar, .globe-nav';
+
+/**
+ * Where the shell shows its sidebar (site-shell.css): from 1024px. Narrower (a phone, a tablet held upright) the shell is
+ * one column and the layer takes the window's full width; the docked globe floats over it.
+ */
+export const SIDEBAR_SHOWN = '(min-width: 1024px)';
 
 export interface Span {
   left: number;

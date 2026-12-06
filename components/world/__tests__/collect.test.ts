@@ -41,6 +41,24 @@ describe('flatScrollTop', () => {
     expect(flatScrollTop(450, [], 1000, H, () => null)).toBe(1000 + 450 - H / 2);
   });
   it('never scrolls above the page', () => expect(flatScrollTop(100, [], 0, H, () => null)).toBe(0));
+  it('keeps the reader on the same post, at the same part of it, when the window turned and the page was laid again', () => {
+    // Portrait to landscape: the column is wider, so every post is shorter and higher up the page. The camera was 3/4 of
+    // the way down b (row 600 of 300..700); b is now 200 tall at 260.
+    const tops = new Map<Element, number>([[a, 100], [b, 260], [c, 460]]);
+    const heights = new Map<Element, number>([[a, 160], [b, 200], [c, 120]]);
+    const W = 400;
+    const top = flatScrollTop(600, anchors, 100, W, (e) => tops.get(e) ?? null, (e) => heights.get(e) ?? 0);
+    expect(top + W / 2).toBe(260 + 150);
+    // Without the new heights the old offset (300 px into b) would land past b's end, in c.
+    const old = flatScrollTop(600, anchors, 100, W, (e) => tops.get(e) ?? null);
+    expect(old + W / 2).toBeGreaterThan(260 + 200);
+  });
+  it('with the page as it was read, the share is the same place', () => {
+    const colTop = 120;
+    const topOf = (e: Element) => colTop + anchors.find((x) => x.el === e)!.y;
+    const hOf = (e: Element) => anchors.find((x) => x.el === e)!.h;
+    for (const row of [400, 500, 850]) expect(flatScrollTop(row, anchors, colTop, H, topOf, hOf) + H / 2 - colTop).toBe(row);
+  });
 });
 
 /**

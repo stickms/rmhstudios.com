@@ -7,22 +7,18 @@
 export type WorldRequest = 'open' | 'close';
 export const WORLD_EVENT = 'rmh:world';
 
-/** The narrowest window the world opens on: none on phones or narrow windows. */
-export const WORLD_MIN_WIDTH = '(min-width: 1024px)';
-
 export function requestWorld(kind: WorldRequest = 'open'): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent<WorldRequest>(WORLD_EVENT, { detail: kind }));
 }
 
 /**
- * Whether the world can open here: never in a full-screen game or app, which owns its own keys and screen, and never
- * on a window under 1024px wide. A document without a window to ask (a test's fake) counts as wide.
+ * Whether the world can open here: on any site page with a main column, at every width (owner, 2026-12-06: "ensure the
+ * 3d works fully on mobile"), and never in a full-screen game or app, which owns its own keys and screen.
  */
 export function worldAvailable(doc: Document | undefined = typeof document === 'undefined' ? undefined : document): boolean {
   if (!doc) return false;
-  if (doc.documentElement.classList.contains('app-route') || doc.querySelector('#main-content') === null) return false;
-  return doc.defaultView?.matchMedia?.(WORLD_MIN_WIDTH).matches ?? true;
+  return !doc.documentElement.classList.contains('app-route') && doc.querySelector('#main-content') !== null;
 }
 
 /** Whether the world is open now: `WorldOverlay` sets `data-world="open"` on `<html>` for as long as it is. */

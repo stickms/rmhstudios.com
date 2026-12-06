@@ -1,0 +1,118 @@
+/**
+ * A finger on the world (docs/world.md "Touch"): pure numbers, shared by the overlay, the engine and their tests.
+ *
+ * While the world owns a gesture the browser's own scrolling and its momentum are gone, so the world keeps its own: a
+ * finger moves along scroll's one track (bend.ts) in step, its release velocity is measured over the last moments of
+ * the drag (`Velocity`), and a fling carries on from it, decaying exponentially as iOS and Android scrolling do
+ * (`Fling`, a time constant of `FLING_TAU`). A new touch catches the fling at once. A touch that never moves more than
+ * `TAP_SLOP` from where it went down, and is not held, is a tap; anything else never is.
+ */
+
+/** How far a finger may wander and still tap, in CSS px (from where it went down). */
+export const TAP_SLOP = 10;
+/** A touch held this long is a long-press, never a tap (ms). */
+export const TAP_HOLD = 500;
+/** The fling's time constant (s): its speed falls by e every FLING_TAU, as a native scroll's momentum does. */
+export const FLING_TAU = 0.325;
+/** Below this speed (px/s) a release does not fling, and a fling stops. */
+export const FLING_MIN = 40;
+/** The fastest fling (px/s), as the platforms cap theirs. */
+export const FLING_MAX = 8000;
+/** The release velocity is measured over this much of the drag's end (ms). */
+const WINDOW_MS = 100;
+/** A finger that rested this long before lifting does not fling (ms). */
+const REST_MS = 60;
+
+/** Whether a touch was a tap: it moved at most `TAP_SLOP` from where it went down and was not held. */
+export function isTap(dx: number, dy: number, heldMs: number): boolean {
+  return Math.hypot(dx, dy) <= TAP_SLOP && heldMs < TAP_HOLD;
+}
+
+/**
+ * The finger's velocity along the track (px/s, positive down the page), from its last moves: a least-squares slope
+ * over the last `WINDOW_MS` of positions, so one uneven event does not throw the fling. Positions are the track's
+ * running total of finger moves, so a gesture that began on the page and goes on in the world is one line.
+ */
+export class Velocity {
+  private t: number[] = [];
+  private y: number[] = [];
+  private at = 0;
+
+  reset(): void {
+    this.t.length = this.y.length = 0;
+    this.at = 0;
+  }
+
+  /** The finger moved the page `delta` px (positive down) at `ms`. */
+  add(delta: number, ms: number): void {
+    this.at += delta;
+    this.t.push(ms);
+    this.y.push(this.at);
+    while (this.t.length > 2 && ms - this.t[0] > WINDOW_MS) {
+      this.t.shift();
+      this.y.shift();
+    }
+  }
+
+  /** The velocity at a release at `ms`: 0 when the finger rested before lifting, or moved too little to tell. */
+  release(ms: number): number {
+    const n = this.t.length;
+    if (n < 2 || ms - this.t[n - 1] > REST_MS) return 0;
+    let mt = 0;
+    let my = 0;
+    for (let i = 0; i < n; i++) {
+      mt += this.t[i];
+      my += this.y[i];
+    }
+    mt /= n;
+    my /= n;
+    let num = 0;
+    let den = 0;
+    for (let i = 0; i < n; i++) {
+      num += (this.t[i] - mt) * (this.y[i] - my);
+      den += (this.t[i] - mt) ** 2;
+    }
+    if (den <= 0) return 0;
+    const v = (num / den) * 1000;
+    return Math.max(-FLING_MAX, Math.min(FLING_MAX, v));
+  }
+}
+
+/**
+ * One step of a fling of speed `v` px/s over `dt` s, solved exactly for exponential decay (so it is the same at any
+ * frame rate): how far it moves, and its speed after.
+ */
+export function flingStep(v: number, dt: number, tau = FLING_TAU): [delta: number, v: number] {
+  const k = Math.exp(-dt / tau);
+  return [v * tau * (1 - k), v * k];
+}
+
+/** How far a fling of speed `v` will carry in all (px): `v · FLING_TAU`. */
+export const flingReach = (v: number, tau = FLING_TAU): number => v * tau;
+
+/** A fling in flight: started on a release, stepped every frame, caught by the next touch. */
+export class Fling {
+  v = 0;
+
+  get active(): boolean {
+    return this.v !== 0;
+  }
+
+  /** Start from a release at `v` px/s; too slow a release does not fling. */
+  start(v: number): void {
+    this.v = Math.abs(v) >= FLING_MIN ? Math.max(-FLING_MAX, Math.min(FLING_MAX, v)) : 0;
+  }
+
+  /** Caught (a new touch), or run into an end of the track. */
+  stop(): void {
+    this.v = 0;
+  }
+
+  /** The distance to move this frame, `dt` s; 0 once it has died away. */
+  step(dt: number): number {
+    if (!this.v) return 0;
+    const [d, v] = flingStep(this.v, dt);
+    this.v = Math.abs(v) < FLING_MIN ? 0 : v;
+    return d;
+  }
+}

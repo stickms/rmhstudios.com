@@ -16,6 +16,7 @@
 
 html[data-world='open'] {
   overflow: hidden;
+  overscroll-behavior: none;
 }
 html[data-world='open'][data-world-gutter] {
   scrollbar-gutter: stable;
@@ -32,7 +33,14 @@ html[data-world='open'][data-world-gutter] {
   font-family: var(--site-font-mono);
   font-size: 12px;
   line-height: 18px;
-  overscroll-behavior: contain;
+  /* The world owns every gesture that starts on it (WorldOverlay, touch.ts): no browser panning or zoom, no
+     pull-to-refresh or overscroll glow, no text selection or callout from a long-press. */
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   visibility: hidden;
   opacity: var(--world-in, 0);
 }
@@ -86,13 +94,24 @@ html.ios-webkit .world {
   letter-spacing: -0.03em;
 }
 
+/* The notes keep clear of the window's safe areas and the shell's bars: on iOS the layer starts at the top of the
+   window, under the status bar, and the editions bar, which scrolls with the page there, may still stand over its top
+   (`--world-clear`, measured by WorldOverlay); on a phone held sideways the notch is at a side. */
+.world {
+  --world-safe-top: 0px;
+  --world-safe-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}
+html.ios-webkit .world {
+  --world-safe-top: env(safe-area-inset-top, 0px);
+}
+
 /* The scroll hint in the layer's top-end corner, until the reader first moves the page: that corner is the far end of
    the sheet and the floor beyond it, where no tile stands near enough to read, so it covers none. It takes the page's
    ink. */
 .world__hint {
   position: absolute;
-  inset-block-start: 16px;
-  inset-inline-end: 16px;
+  inset-block-start: calc(16px + max(var(--world-safe-top), var(--world-clear, 0px)));
+  inset-inline-end: calc(16px + var(--world-safe-side));
   margin: 0;
   display: flex;
   align-items: center;
@@ -108,9 +127,16 @@ html.ios-webkit .world {
   block-size: 18px;
 }
 
-/* Back sits in the layer's top-start corner, beside the shell's sidebar, where the reader looks for the way out. */
+/* Back sits in the layer's top-start corner, beside the shell's sidebar, where the reader looks for the way out; on a
+   touch screen it is at least 44px each way. */
 .world__back {
   position: absolute;
-  inset-block-start: 12px;
-  inset-inline-start: 12px;
+  inset-block-start: calc(12px + max(var(--world-safe-top), var(--world-clear, 0px)));
+  inset-inline-start: calc(12px + var(--world-safe-side));
+}
+@media (pointer: coarse) {
+  .world__back {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
 }

@@ -55,7 +55,17 @@ export interface PathOptions {
   band: number;
   /** The viewport's height, px: stretch lengths are counted in it. */
   view: number;
+  /**
+   * Whether a stretch may run straight across the page, east or west (default yes). Not on a tall, narrow window (a
+   * phone upright): there a post is nearly the window's width, so posts laid side by side would slide across the
+   * screen, never one wholly in view. It wanders down, up and along the diagonals instead, where the post being read is
+   * in the middle of the window (owner, 2026-12-06: "ensure the 3d works fully on mobile").
+   */
+  across?: boolean;
 }
+
+/** Whether heading `h` runs straight across the page (east or west). */
+export const isAcross = (h: number): boolean => Math.abs(Math.abs(Math.sin(h)) - 1) < 1e-6;
 
 export interface Stretch {
   /** Where it starts (its turn first, then its straight part), its turn's length and its whole length, in arc px. */
@@ -192,8 +202,12 @@ export function makePath(o: PathOptions): Path {
     const end = a0 + (out.length / 3) * STEP;
     const ex = out[out.length - 3];
     const er = out[out.length - 2];
-    return [-3, -2, -1, 1, 2, 3].some((k) => viable(to, to + (k * Math.PI) / 4, o.view * 0.6, end, own, ex, er, depth - 1));
+    return turns(to).some((t) => viable(to, t, o.view * 0.6, end, own, ex, er, depth - 1));
   };
+
+  /** The headings a stretch may turn to from `from`: up to MAX_TURN either way, and not across where the window is narrow. */
+  const turns = (from: number) =>
+    [-3, -2, -1, 1, 2, 3].map((k) => from + (k * Math.PI) / 4).filter((to) => o.across !== false || !isAcross(to));
 
   const next = () => {
     const a0 = o.start + (xs.length - 1) * STEP;
@@ -206,8 +220,7 @@ export function makePath(o: PathOptions): Path {
     const d = Math.hypot(ox, or) || 1;
     ox /= d;
     or /= d;
-    const options = [-3, -2, -1, 1, 2, 3]
-      .map((k) => from + (k * Math.PI) / 4)
+    const options = turns(from)
       .map((to) => ({ to, score: rng() + 0.45 * (Math.sin(to) * ox + Math.cos(to) * or) }))
       .sort((p, q) => q.score - p.score);
     const want = o.view * (STRETCH_MIN + (STRETCH_MAX - STRETCH_MIN) * rng());

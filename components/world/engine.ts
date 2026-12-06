@@ -26,8 +26,11 @@ import * as THREE from 'three';
 import { clamp, lerp } from '@/lib/core/math';
 import { mulberry32 } from '@/lib/core/rng';
 import { BEND_RANGE, bendOf, FADE_TO, fadeOf, inkOf, rowOf, settle, smooth, spring, stillFadeOf, trackOf, travel } from './bend';
-import { faceType, fitFace, insetOf, RADIUS, type FaceType } from './face';
+import { deviceCarries, FACE_TEXTURE } from '@/lib/world/where';
+import { FrameWatch, holdFor, lowerRatio, pixelRatio, tallOf, textureCap, UNFIT } from './budget';
+import { BODY, BODY_TOUCH, faceType, fitFace, insetOf, RADIUS, type FaceType } from './face';
 import { makePath, makeWalk, type Path, type PathPoint, type Tile, type Walk } from './path';
+import { Fling, isTap, Velocity } from './touch';
 import type { WorldBlock, WorldPage } from './page';
 
 export interface WorldState {
@@ -58,6 +61,20 @@ export interface World {
    * `fine` is a trackpad or a finger, followed more tightly than a wheel's notches or a key.
    */
   scroll(delta: number, fine: boolean): void;
+  /**
+   * A finger moved the page `delta` px (positive down) at `ms` (the event's time stamp), in a gesture the world owns: it
+   * drives the track in step and is measured for the fling (touch.ts).
+   */
+  drag(delta: number, ms: number): void;
+  /** The finger lifted at `ms`: a fling carries on from its velocity, decaying as native scrolling does. */
+  release(ms: number): void;
+  /** A new touch: a fling in flight stops at once. */
+  grab(): void;
+  /**
+   * Hide the world at once, with no unbending, and stop its loop (the window turned, or the GPU's context was lost):
+   * the camera's page row, for the flat page to be put there. False when it was not shown.
+   */
+  halt(): number | false;
   /** Play the opening backwards, then call `done`. */
   leave(done: () => void): void;
   /**
@@ -87,7 +104,24 @@ export interface WorldOptions {
   onFlat?: (row: number) => void;
   /** The seed the path wanders by (path.ts): a fresh one per visit, so no two match; fixed in tests. */
   seed?: number;
+  /**
+   * The canvas's WebGL 2 context, made beforehand (`worldContext`) in a task of its own, so making the renderer is not
+   * one long task with it. Made here when not given.
+   */
+  context?: WebGL2RenderingContext;
+  /** The renderer, made beforehand (`worldRenderer`) in a task of its own; made here when not given. */
+  renderer?: THREE.WebGLRenderer;
+  /**
+   * The GPU's context was lost (a backgrounded phone, a GPU reset): the world is hidden at once, and the flat page
+   * should be put at the camera's page row `row` (-1 if it was not shown). Nothing is drawn until `onRestored`.
+   */
+  onLost?: (row: number) => void;
+  /** The context came back: the world can be built again. */
+  onRestored?: () => void;
 }
+
+/** The largest side a face's texture is drawn at: `FACE_TEXTURE`, less where the GPU's textures are smaller. */
+let faceSide = FACE_TEXTURE;
 
 // The bend and the camera. Strip length, the reference camera the far end turns to face, the exponential ramp that
 // keeps most of the strip flat, the camera's resting pitch and field of view, the opening's length, when slabs start
@@ -96,7 +130,7 @@ const BELOW = 4;
 const REF_HEIGHT = 1.015;
 const REF_BACK = -1;
 const SHARPNESS = 6.54;
-const PITCH = THREE.MathUtils.degToRad(-30.2);
+const PITCH_WIDE = THREE.MathUtils.degToRad(-30.2);
 const FOV_FLAT = 50;
 const FOV_BENT = 45;
 const DURATION = 0.8;
@@ -109,7 +143,18 @@ const SEGMENTS = 64;
 // sized from the reading scale at READ_AT of the window's height (face.ts `faceType`), so body text there renders the
 // flat page's body size. READ_AT is as high as it goes while a 150px post still shows two body lines (docs/world.md
 // "Readable first"): higher makes the type larger and the posts shorter.
-const NEAR = 0.85;
+const NEAR_WIDE = 0.85;
+// A tall, narrow window (a phone held upright; owner, 2026-12-06: "ensure the 3d works fully on mobile"): the column
+// is the window's full width, so the camera looks down more steeply (PITCH_TALL) from a little farther back (NEAR_TALL).
+// The posts being read are less foreshortened, so a face holds more of a post at the same size on screen, and the
+// nearest post stays inside the window's width. Eased in by the layer's aspect, from square (1) to 1.8 tall
+// (budget.ts `tallOf`): a phone upright is all tall, a tablet upright a quarter, anything wider none. Measured in a
+// harness at 390 by 844: the reading scale goes from 0.56 to 0.75 down the page and 0.87 to 0.88 across it.
+const PITCH_TALL = THREE.MathUtils.degToRad(-50);
+const NEAR_TALL = 1.15;
+// Off the straight start a tall window's camera comes in to WANDER_TALL of the wide one's wandering distance, so its
+// posts read as large as on the straight start there (measured at 412 by 915: a 17.4px body on screen, from 14.2).
+const WANDER_TALL = 0.83;
 const READ_AT = 0.66;
 // Off the straight start (docs/world.md "The path wanders"): the camera looks down at WANDER_PITCH, from WANDER_NEAR of
 // its resting distance through a WANDER_FOV lens, so the sheet still recedes in depth, the slabs show their walls and
@@ -128,13 +173,6 @@ const LIGHT_AZ = THREE.MathUtils.degToRad(-41);
 const LIGHT_EL = THREE.MathUtils.degToRad(35);
 const SHADOW_X = (Math.sin(LIGHT_AZ) * Math.cos(LIGHT_EL)) / Math.sin(LIGHT_EL);
 const SHADOW_ROW = (Math.cos(LIGHT_AZ) * Math.cos(LIGHT_EL)) / Math.sin(LIGHT_EL);
-// A long page keeps memory bounded: past CAP blocks held, the lowest go once they are more than BEHIND windows behind
-// the camera, and the camera stops that far short of them.
-const CAP = 600;
-const BEHIND = 4;
-
-/** The longest slice of building out of sight before the main thread is given back. */
-const SLICE_MS = 8;
 /** The bend's spring for a trackpad or finger, and for a wheel's notches or a key (bend.ts `spring`). */
 const SPRING_FINE = 70;
 const SPRING_COARSE = 30;
@@ -280,7 +318,7 @@ export function dirOf(text: string, fallback: CanvasDirection): CanvasDirection 
  * after a theme change.
  */
 function blockTexture(b: WorldBlock, fw: number, fh: number, t: Theme, readType: FaceType, anisotropy: number, redrawn: (tex: THREE.Texture) => void) {
-  const scale = Math.min(2.5, 2048 / fw, 2048 / fh);
+  const scale = Math.min(2.5, faceSide / fw, faceSide / fh);
   const cw = Math.max(32, Math.round(fw * scale));
   const ch = Math.max(16, Math.round(fh * scale));
   const c = document.createElement('canvas');
@@ -451,9 +489,9 @@ function letterCanvas(text: string, w: number, h: number, size: number, t: Theme
   const g = c.getContext('2d')!;
   const font = `600 ${size * k}px ${t.font}`;
   g.font = font;
-  const width = Math.min(w * k, Math.ceil(g.measureText(text).width) + 4 * k);
+  const width = Math.min(w * k, Math.ceil(g.measureText(text).width) + 4 * k, faceSide);
   c.width = Math.max(4, width);
-  c.height = Math.max(4, Math.round(h * k));
+  c.height = Math.max(4, Math.min(faceSide, Math.round(h * k)));
   g.font = font;
   g.direction = t.dir;
   g.fillStyle = '#fff';
@@ -746,7 +784,53 @@ interface Cube {
   wait: number;
 }
 
-export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFlat, onFlat, seed = 1 }: WorldOptions): World {
+/** The context attributes the world's renderer asks for (three's defaults, but for antialiasing, which only a low pixel ratio gets). */
+const contextAttributes = (antialias: boolean): WebGLContextAttributes => ({
+  alpha: false,
+  depth: true,
+  stencil: false,
+  antialias,
+  premultipliedAlpha: true,
+  preserveDrawingBuffer: false,
+  powerPreference: 'high-performance',
+  failIfMajorPerformanceCaveat: false,
+});
+
+/** The pixel ratio the world will start at here (budget.ts `pixelRatio`). */
+const startRatio = () => pixelRatio(window.devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches);
+
+/**
+ * Make the canvas's WebGL 2 context for `createWorld`, in a task of its own; throws three's own words when there is
+ * none (WorldOverlay `isNoWebGL`).
+ */
+export function worldContext(canvas: HTMLCanvasElement): WebGL2RenderingContext {
+  const gl = canvas.getContext('webgl2', contextAttributes(startRatio() < 1.5));
+  if (!gl) throw new Error('Error creating WebGL context.');
+  return gl;
+}
+
+/**
+ * Make the world's renderer on `canvas` (with its context, if made beforehand), in a task of its own: three's setup of
+ * a context is the longest single piece of building. A device whose textures are smaller than a face needs cannot carry
+ * the world (lib/world/where.ts `deviceCarries`): it throws `UNFIT`, and the world steps aside quietly.
+ */
+export function worldRenderer(canvas: HTMLCanvasElement, context?: WebGL2RenderingContext): THREE.WebGLRenderer {
+  const antialias = startRatio() < 1.5;
+  const renderer = new THREE.WebGLRenderer({ canvas, context: context ?? worldContext(canvas), antialias, powerPreference: 'high-performance' });
+  const maxTexture = renderer.capabilities.maxTextureSize;
+  if (!deviceCarries({ webgl: true, maxTextureSize: maxTexture })) {
+    renderer.dispose();
+    throw new Error(UNFIT);
+  }
+  faceSide = Math.min(FACE_TEXTURE, textureCap(maxTexture));
+  // Sized as `createWorld` sizes the world (the layer at opening), so its drawing buffer is made in this task too.
+  renderer.setPixelRatio(startRatio());
+  renderer.setSize(Math.max(320, canvas.clientWidth || window.innerWidth), Math.max(320, canvas.clientHeight || window.innerHeight), false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  return renderer;
+}
+
+export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFlat, onFlat, onLost, onRestored, context, renderer: made, seed = 1 }: WorldOptions): World {
   const t = themeOf(host);
   // The layer's size at opening sets the world's scale: the sheet is as wide as the layer, and every length in the bend
   // is in layer heights. A resize after that changes only the view (`fit`), in SW by SH.
@@ -769,11 +853,20 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   /** Page x (from the column's start edge) to world x. */
   const X = (x: number) => x - page.width / 2;
 
-  const dpr = Math.min(window.devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.5 : 1.75);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: dpr < 1.5, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(dpr);
-  renderer.setSize(VW, H, false);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  // A touch screen (a phone, a tablet) draws at up to 2x and steps down when frames run long; it holds a tighter window
+  // of posts and builds in shorter slices (budget.ts). A long page keeps memory bounded: past CAP blocks held, the
+  // lowest go once they are more than BEHIND windows behind the camera, and the camera stops that far short of them.
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const { cap: CAP, behind: BEHIND, slice: SLICE_MS } = holdFor(coarse);
+  const tall = tallOf(H / VW);
+  const PITCH = lerp(PITCH_WIDE, PITCH_TALL, tall);
+  const NEAR = lerp(NEAR_WIDE, NEAR_TALL, tall);
+  const wanderNear = WANDER_NEAR * lerp(1, WANDER_TALL, tall);
+  let dpr = startRatio();
+  const renderer = made ?? worldRenderer(canvas, context);
+  if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr);
+  const size = renderer.getSize(new THREE.Vector2());
+  if (size.x !== VW || size.y !== H) renderer.setSize(VW, H, false);
   const aniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   const g2 = ink.getContext('2d')!;
   ink.width = Math.round(VW * dpr);
@@ -914,7 +1007,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     let s = focusS;
     while (s > 0 && y(s) < READ_AT * H) s -= 4;
     readAhead = focusS - s;
-    return faceType((y(s) - y(s + 8)) / 8);
+    return faceType((y(s) - y(s + 8)) / 8, coarse ? BODY_TOUCH : BODY);
   })();
   buildBend(0);
 
@@ -926,6 +1019,9 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   // scrolled; it looks back along the path, so posts come from the way it heads and recede the way it came. It stands
   // over the path and keeps the page's north up the screen (`applyCamera`): only the side the sheet recedes to turns.
   const band = Math.max(360, 0.75 * page.width);
+  // Straight across the page (east or west) only where two posts side by side can be in view: not on a tall window,
+  // nor where the column takes most of the window's width (a phone, a tablet upright). path.ts `across`.
+  const across = tall < 0.5 && page.width <= 0.8 * VW;
   /** Straight for good, until the world is taken over (`show` draws the path from there). */
   let path: Path = makePath({ seed, start: Number.MAX_SAFE_INTEGER, startBand: half, band, view: H });
   let pathStart = Number.MAX_SAFE_INTEGER;
@@ -1496,7 +1592,10 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   const addDecor = () => {
     const to = walk.arcOf(extentEnd);
     let made = 0;
-    for (let arc = 700 + solidI * 2000; arc < to && made < DECOR_PER_JOB; solidI++, arc += 2000, made++) {
+    // At most DECOR_PER_JOB, and no more once SLICE_MS has gone (the rest is a job of its own).
+    const until = performance.now() + SLICE_MS;
+    const more = () => made < DECOR_PER_JOB && (made === 0 || performance.now() < until);
+    for (let arc = 700 + solidI * 2000; arc < to && more(); solidI++, arc += 2000, made++) {
       const i = solidI;
       const size = 0.16 * VW;
       const { obj, turn } = solid(i, size, lineMat);
@@ -1517,7 +1616,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       rigids.push(rigid);
       decor.push({ row: arc, parts: [obj.geometry], objs: [holder], rigids: [rigid] });
     }
-    for (let arc = 1300 + cubeI * 1700; arc < to && made < DECOR_PER_JOB; cubeI++, arc += 1700, made++) {
+    for (let arc = 1300 + cubeI * 1700; arc < to && more(); cubeI++, arc += 1700, made++) {
       const i = cubeI;
       const cell = VW / 30;
       const side = i % 2 === 0 ? 1 : -1;
@@ -1626,15 +1725,55 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
    * The camera over the middle of the window. On the straight page it is pitched PITCH down the strip. Off it, it
    * looks down at WANDER_PITCH (`cam.tilt`), turns about its own axis so the page's north at the post being read points
    * up the screen, whichever side the sheet recedes to, and its lens shifts so that post stays where the straight page
-   * has it (`READ_AT`), moved toward the side posts arrive from as the path heads across the page (`READ_SIDE`). Last, the picture is sheared up or down about that post, so the page's x axis there is level
+   * has it (`READ_AT`), moved on a wide window toward the side posts arrive from as the path heads across the page (`READ_SIDE`). Last, the picture is sheared up or down about that post, so the page's x axis there is level
    * too: seen at a slant across, a page's axes are not quite square on screen. Text is never turned on screen, and the
    * camera never leans off the page's north.
    */
   const shear = new THREE.Matrix4();
+  const pc = new THREE.Vector3();
+  const pd = new THREE.Vector3();
+  /** A tile's middle, projected by the camera into `out`. */
+  const middleOf = (tl: { x0: number; x1: number; y0: number; y1: number; dx: number; dr: number }, out: THREE.Vector3) => {
+    const x = (tl.x0 + tl.x1) / 2;
+    const row = (tl.y0 + tl.y1) / 2;
+    const o = viewAt(x + tl.dx, row + tl.dr, x, row);
+    return place(o.x, o.s, 0, out).project(camera);
+  };
+  /**
+   * Where across the window the view centres on a narrow window: the middle of the post being read, easing to the next
+   * (or from the last) over the first and last fifth of it, so the pan from post to post happens over the gap between
+   * them and is continuous.
+   */
+  const centring = (out: THREE.Vector3) => {
+    const row = walk.rowAt(cur + readAhead);
+    const tiles = walk.tiles;
+    // The first tile that does not end above the row (tiles are in the page's order, their rows apart).
+    let lo = 0;
+    let hi = tiles.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (tiles[mid].y1 < row) lo = mid + 1;
+      else hi = mid;
+    }
+    const tl = tiles[lo];
+    const prev = tiles[lo - 1];
+    if (!tl) return prev ? middleOf(prev, out) : out.copy(pa);
+    middleOf(tl, out);
+    // Between two tiles: halfway between their middles, where each one's own easing ends.
+    if (row < tl.y0) {
+      if (prev) out.x = (out.x + middleOf(prev, pd).x) / 2;
+      return out;
+    }
+    const f = (row - tl.y0) / Math.max(1, tl.y1 - tl.y0);
+    const other = f > 0.5 ? tiles[lo + 1] : prev;
+    const w = f > 0.5 ? 0.5 * smooth(0.8, 1, f) : 0.5 * (1 - smooth(0, 0.2, f));
+    if (other && w > 0) out.x += (middleOf(other, pd).x - out.x) * w;
+    return out;
+  };
   const applyCamera = () => {
     place(0, focusS, 0, focus);
     const m = cam.tilt * wf;
-    pose(camera, lerp(PITCH, WANDER_PITCH, m), lerp(1, WANDER_NEAR, m), lerp(FOV_BENT, WANDER_FOV, m));
+    pose(camera, lerp(PITCH, WANDER_PITCH, m), lerp(1, wanderNear, m), lerp(FOV_BENT, WANDER_FOV, m));
     if (m === 0 && cam.nx === 0) return;
     // The page's north at the post being read, on screen: the camera turns by its lean, so it points straight up.
     const sP = focusS - readAhead;
@@ -1642,11 +1781,19 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     place(cam.nx * 8, sP + cam.ns * 8, 0, pb).project(camera);
     camera.rotation.z = -Math.atan2((pb.x - pa.x) * SW, (pb.y - pa.y) * SH);
     camera.updateMatrixWorld();
-    // Then the lens shifts the post being read to where the straight camera shows it.
+    // Then the lens shifts the post being read to where the straight camera shows it. Where posts are nearly the
+    // window's width (a phone upright, `across` off), it is the post's own middle that goes there across the window, not
+    // the path's: on a diagonal the posts make a sheared column, and the view pans from one post to the next over the
+    // gap between them (`centring`), so the post being read is always wholly in view.
     place(0, sP, 0, pa).project(camera);
+    if (!across && m > 0) {
+      centring(pc);
+      const k = m * wf;
+      pa.x += (pc.x - pa.x) * k;
+    }
     pose(straight, PITCH, 1, FOV_BENT);
     place(0, sP, 0, pb).project(straight);
-    camera.setViewOffset(SW, SH, ((pa.x - pb.x) / 2 - READ_SIDE * cam.nx * m) * SW, (-(pa.y - pb.y) / 2) * SH, SW, SH);
+    camera.setViewOffset(SW, SH, ((pa.x - pb.x) / 2 - (across ? READ_SIDE : 0) * cam.nx * m) * SW, (-(pa.y - pb.y) / 2) * SH, SW, SH);
     // The page's x axis at that post, on screen (in pixels, y up), and the shear about it that brings it level.
     place(0, sP, 0, pa).project(camera);
     place(cam.ns * 8, sP - cam.nx * 8, 0, pb).project(camera);
@@ -2108,8 +2255,18 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     // While the bend is not full the page keeps close to the track, so the two arrive together.
     if (pT < 1) smoothFor = Math.min(smoothFor, 0.12);
   };
+  // A finger (touch.ts): the overlay hands its moves to `drag` while the world owns the gesture; its release flings on
+  // (`fling`, stepped in the frame loop), and the next touch catches it (`grab`).
+  const velocity = new Velocity();
+  const fling = new Fling();
+  const drag = (delta: number, ms: number) => {
+    velocity.add(delta, ms);
+    smoothFor = 0.05;
+    go(delta, true);
+  };
   const onWheel = (ev: WheelEvent) => {
     ev.preventDefault();
+    fling.stop();
     const now = performance.now();
     wheelTimes = wheelTimes.filter((x) => now - x < 1000);
     wheelTimes.push(now);
@@ -2120,6 +2277,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   };
   const onKey = (ev: KeyboardEvent) => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey || leaving || departing || !live) return;
+    fling.stop();
     const pageStep = 0.875 * H;
     const steps: Record<string, number> = { ArrowDown: 40, ArrowUp: -40, PageDown: pageStep, PageUp: -pageStep, ' ': ev.shiftKey ? -pageStep : pageStep };
     smoothFor = 0.75;
@@ -2131,9 +2289,11 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     else return;
     ev.preventDefault();
   };
-  // A drag moves the page under the finger, as the page itself would scroll; a click turns the letters, opens a
-  // linked panel or hinges another up.
-  let drag: { y: number; x: number; id: number; moved: number } | null = null;
+  // A pen's drag moves the page under it, as the page itself would scroll (a finger's comes through `drag`, from the
+  // overlay, which owns touch); a click or a tap turns the letters, opens a linked panel or hinges another up. A tap is
+  // a touch that stayed within TAP_SLOP of where it went down and was not held (touch.ts `isTap`): a drag, a
+  // long-press or a cancelled touch never is.
+  let press: { y: number; x: number; x0: number; y0: number; far: number; at: number; id: number } | null = null;
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const hit = (cx: number, cy: number, objs: THREE.Object3D[]) => {
@@ -2143,16 +2303,22 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     return raycaster.intersectObjects(objs, false)[0];
   };
   const pdown = (ev: PointerEvent) => {
-    drag = { y: ev.clientY, x: ev.clientX, id: ev.pointerId, moved: 0 };
+    if (!ev.isPrimary) {
+      // A second finger (a pinch): no tap, and no zoom while the world owns the screen (`touch-action: none`).
+      press = null;
+      return;
+    }
+    press = { y: ev.clientY, x: ev.clientX, x0: ev.clientX, y0: ev.clientY, far: 0, at: ev.timeStamp, id: ev.pointerId };
   };
   let hoverAt = 0;
   const pmove = (ev: PointerEvent) => {
-    if (drag && drag.id === ev.pointerId) {
-      const dy = ev.clientY - drag.y;
-      drag.moved += Math.abs(dy) + Math.abs(ev.clientX - drag.x);
-      drag.y = ev.clientY;
-      drag.x = ev.clientX;
-      if (ev.pointerType !== 'mouse') {
+    if (press && press.id === ev.pointerId) {
+      const dy = ev.clientY - press.y;
+      press.y = ev.clientY;
+      press.x = ev.clientX;
+      // How far it has ever been from where it went down: a drag that comes back is still a drag.
+      press.far = Math.max(press.far, Math.hypot(ev.clientX - press.x0, ev.clientY - press.y0));
+      if (ev.pointerType === 'pen') {
         smoothFor = 0.05;
         go(-dy, true);
       }
@@ -2169,10 +2335,14 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     if (glyphs[i - 1]) turn(glyphs[i - 1], time, 0.05, true);
     if (glyphs[i + 1]) turn(glyphs[i + 1], time, 0.05, true);
   };
+  const pcancel = () => {
+    press = null;
+  };
   const pup = (ev: PointerEvent) => {
-    const d = drag;
-    drag = null;
-    if (!d || d.moved > 6 || leaving || departing || rise < 0.9 || ev.target !== canvas) return;
+    const d = press;
+    press = null;
+    if (!d || d.id !== ev.pointerId || leaving || departing || rise < 0.9 || ev.target !== canvas) return;
+    if (!isTap(Math.max(d.far, Math.hypot(ev.clientX - d.x0, ev.clientY - d.y0)), 0, ev.timeStamp - d.at)) return;
     const now = performance.now() / 1000;
     const tops = slabs.map((s) => s.top).filter((m): m is THREE.Mesh => !!m && m.visible);
     for (const m of tops) m.geometry.computeBoundingSphere();
@@ -2198,7 +2368,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   canvas.addEventListener('pointerdown', pdown);
   window.addEventListener('pointermove', pmove);
   window.addEventListener('pointerup', pup);
-  window.addEventListener('pointercancel', pup);
+  window.addEventListener('pointercancel', pcancel);
 
   // ---- Growing -----------------------------------------------------------------------------------------------------
   // `extend` adds a page's next blocks; past CAP blocks held, the lowest go once they are more than BEHIND windows
@@ -2255,6 +2425,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   let lastSheet = NaN;
   let lastFade = -1;
   let waved = false;
+  let frames = 0;
+  const watch = new FrameWatch();
   /** How opaque the world is over the flat page (`--world-in` on the layer, world.css): the two cross while the sheet is flat. */
   const showFade = (fade: number) => {
     if (fade === lastFade) return;
@@ -2283,6 +2455,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     live = false;
+    fling.stop();
     showFade(0);
     showInk(0);
   };
@@ -2290,9 +2463,28 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   const frame = (nowMs: number) => {
     raf = 0;
     if (disposed || !live) return;
-    const dt = Math.min(0.05, (nowMs - last) / 1000);
+    // Frames that keep running long step the pixel ratio down (budget.ts), never up again while this world lives.
+    if (frames > 2 && watch.frame(nowMs - last)) {
+      const next = lowerRatio(dpr);
+      if (next !== null) setRatio(next);
+    }
+    // The first frame shown is the flat page as it was, whatever input came before it (a finger's first moves can
+    // arrive together): nothing moves until the next.
+    const dt = frames++ === 0 ? 0 : Math.min(0.05, (nowMs - last) / 1000);
     last = nowMs;
     const time = nowMs / 1000;
+
+    // A fling carries the track on (touch.ts). At either end (flat, where the world hands back, or the page's end) it is
+    // spent: it never carries on past the hand-back into the flat page, nor bounces off it.
+    if (fling.active) {
+      if (leaving || departing) fling.stop();
+      else {
+        const was = still ? target : track;
+        go(fling.step(dt), true);
+        const now = still ? target : track;
+        if (now === was || (!still && track <= 0)) fling.stop();
+      }
+    }
 
     if (still) {
       stillFade = clamp(stillFade + ((leaving ? -1 : 1) * dt) / STILL_FADE, 0, 1);
@@ -2411,7 +2603,12 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     }
     if (!document.hidden) raf = requestAnimationFrame(frame);
   };
+  // Backgrounded, the loop just pauses; coming back to a lost context goes flat (`onLostCtx`) rather than drawing.
   const onVis = () => {
+    if (!document.hidden && !lost && !disposed && renderer.getContext().isContextLost()) {
+      onLostCtx(new Event('webglcontextlost'));
+      return;
+    }
     if (!document.hidden && !raf && !disposed && live) {
       last = performance.now();
       raf = requestAnimationFrame(frame);
@@ -2420,17 +2617,37 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   document.addEventListener('visibilitychange', onVis);
 
   // Once every block is built: upload every face, then compile the shaders off the main thread where the browser can
-  // (`compileAsync`), so the first frame shown draws with nothing left to prepare.
+  // (`compileAsync`), so the first frame shown draws with nothing left to prepare. The scene's objects are compiled a
+  // few at a time, each slice its own job, against a stand-in scene with the world's fog (the world has no lights), so
+  // no one task prepares every material; a phone at a quarter of a desktop's speed stays under 50 ms a task.
   const ready = new Promise<void>((resolve, reject) => {
     failed = reject;
     jobs.push(() => {
       for (const bl of built) for (const part of bl.parts) if (part instanceof THREE.Texture) jobs.push(() => renderer.initTexture(part));
       jobs.push(() => {
         applyCamera();
-        renderer.compileAsync(scene, camera).then(() => {
+        const stand = new THREE.Scene();
+        stand.fog = fog;
+        const objs = [...scene.children];
+        const waits: Promise<unknown>[] = [];
+        let i = 0;
+        const slice = () => {
+          const until = performance.now() + SLICE_MS;
+          do waits.push(renderer.compileAsync(objs[i++], camera, stand));
+          while (i < objs.length && performance.now() < until);
+          if (i < objs.length) jobs.push(slice);
+          else {
+            void Promise.all(waits).then(() => {
+              isReady = true;
+              resolve();
+            }, reject);
+          }
+        };
+        if (objs.length) jobs.push(slice);
+        else {
           isReady = true;
           resolve();
-        }, reject);
+        }
       });
     });
     schedule();
@@ -2442,7 +2659,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     // A path of its own from here: straight down past the bend for a viewport and a half, then wandering.
     const v0 = clamp(view, 0, L);
     pathStart = v0 + BEND_RANGE + 0.5 * H;
-    path = makePath({ seed, start: pathStart, startBand: half, band, view: H });
+    path = makePath({ seed, start: pathStart, startBand: half, band, view: H, across });
     walk = makeWalk(path);
     walk.add(rects);
     // Decoration comes along the new path as far as the page goes.
@@ -2467,6 +2684,9 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     lastE = -1;
     live = true;
     glide = true;
+    frames = 0;
+    fling.stop();
+    velocity.reset();
     showFade(0);
     showInk(0);
     last = performance.now();
@@ -2476,10 +2696,12 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
 
   // A resize changes the view, not the world: the renderer, the 2D layer and the camera's aspect follow the layer's new
   // size (its start edge follows the shell's sidebar, WorldOverlay), and the 2D layer projects into it.
-  const fit = () => {
+  // On a phone the toolbar showing and hiding resizes the window many times a second: the renderer follows the layer
+  // (and `visualViewport`) once it has been still for RESIZE_MS, so the camera holds steady through it.
+  const fit = (force = false) => {
     const w = Math.max(320, canvas.clientWidth);
     const h = Math.max(320, canvas.clientHeight);
-    if (w === SW && h === SH) return;
+    if (!force && w === SW && h === SH) return;
     SW = w;
     SH = h;
     renderer.setSize(SW, SH, false);
@@ -2488,8 +2710,47 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     ink.height = Math.round(SH * dpr);
     camera.aspect = SW / SH;
   };
-  const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+  const setRatio = (next: number) => {
+    dpr = next;
+    renderer.setPixelRatio(dpr);
+    fit(true);
+  };
+  const RESIZE_MS = coarse ? 150 : 0;
+  let fitTimer = 0;
+  const fitSoon = () => {
+    if (!RESIZE_MS) return fit();
+    window.clearTimeout(fitTimer);
+    fitTimer = window.setTimeout(fit, RESIZE_MS);
+  };
+  const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => fitSoon());
   resized?.observe(canvas);
+  window.visualViewport?.addEventListener('resize', fitSoon);
+
+  // The GPU's context lost (a phone backgrounded the tab, a GPU reset): the world goes at once and the flat page comes
+  // back at the camera's place, quietly; it is built again only once the context is restored.
+  let lost = false;
+  const halt = (): number | false => {
+    if (!live) return false;
+    const row = curRow;
+    leaving = null;
+    departing = null;
+    stop();
+    return row;
+  };
+  const onLostCtx = (ev: Event) => {
+    ev.preventDefault();
+    if (lost || disposed) return;
+    lost = true;
+    const row = halt();
+    onLost?.(row === false ? -1 : row);
+  };
+  const onRestoredCtx = () => {
+    if (!lost || disposed) return;
+    lost = false;
+    onRestored?.();
+  };
+  canvas.addEventListener('webglcontextlost', onLostCtx);
+  canvas.addEventListener('webglcontextrestored', onRestoredCtx);
 
   // The theme changed while the world is open (Day to Night, a bought theme): every colour is read again and laid
   // on what is already built, faces redrawn and letters recoloured.
@@ -2560,9 +2821,23 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       return true;
     },
     scroll(delta, fine) {
+      fling.stop();
       smoothFor = fine ? 0.1 : 0.75;
       go(delta, fine);
     },
+    drag,
+    release(ms) {
+      const v = velocity.release(ms);
+      velocity.reset();
+      if (!live || leaving || departing) return;
+      smoothFor = 0.1;
+      fling.start(v);
+    },
+    grab() {
+      fling.stop();
+      velocity.reset();
+    },
+    halt,
     leave(done) {
       if (leaving) return;
       if (!live) return done();
@@ -2581,13 +2856,17 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       live = false;
       cancelPump?.();
       if (raf) cancelAnimationFrame(raf);
+      window.clearTimeout(fitTimer);
       resized?.disconnect();
+      window.visualViewport?.removeEventListener('resize', fitSoon);
+      canvas.removeEventListener('webglcontextlost', onLostCtx);
+      canvas.removeEventListener('webglcontextrestored', onRestoredCtx);
       themed.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointermove', pmove);
       window.removeEventListener('pointerup', pup);
-      window.removeEventListener('pointercancel', pup);
+      window.removeEventListener('pointercancel', pcancel);
       canvas.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('pointerdown', pdown);
       for (const d of disposables) d.dispose();

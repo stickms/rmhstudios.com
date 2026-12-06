@@ -6,7 +6,7 @@
  * the direction of travel, and never over one another.
  */
 import { describe, expect, it } from 'vitest';
-import { APART, GAP, makePath, makeWalk, MAX_TURN, mulberry, STEP, type Laid, type PathOptions, type Tile } from '../path';
+import { APART, GAP, isAcross, makePath, makeWalk, MAX_TURN, mulberry, STEP, type Laid, type PathOptions, type Tile } from '../path';
 
 const H = 800;
 const opts = (seed: number): PathOptions => ({ seed, start: 2000, startBand: 680, band: 480, view: H });
@@ -39,6 +39,40 @@ describe('the path', () => {
         expect(((s.to / (Math.PI / 4)) % 1 + 1) % 1).toBeCloseTo(0, 9);
       }
     }
+  });
+  it('on a phone upright (`across` off) never runs straight across the page, still wanders, and never over itself', { timeout: 120_000 }, () => {
+    // A phone: the layer 390 by 794, the column 354 wide.
+    const phone = { seed: 0, start: 2000, startBand: 390 / 2 + 18, band: 360, view: 794, across: false };
+    let diagonals = 0;
+    let ups = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const p = makePath({ ...phone, seed });
+      while (p.stretches.length < 40) p.ensure(p.stretches.length ? p.stretches.at(-1)!.a0 + p.stretches.at(-1)!.length + 1 : 3000);
+      for (const st of p.stretches) {
+        expect(isAcross(st.to), `seed ${seed}`).toBe(false);
+        expect(Math.abs(st.to - st.from)).toBeLessThanOrEqual(MAX_TURN + 1e-9);
+        if (Math.abs(Math.sin(st.to)) > 0.5) diagonals++;
+        if (Math.cos(st.to) < -0.5) ups++;
+      }
+      const end = p.stretches.at(-1)!.a0 + p.stretches.at(-1)!.length;
+      // Sampled every 128 px: allow the chord between samples.
+      for (let a = 0; a <= end; a += 128) {
+        const q = p.at(a);
+        for (let b = 0; b < a - APART * 360; b += 128) {
+          const o = p.at(b);
+          expect(Math.max(Math.abs(q.x - o.x), Math.abs(q.r - o.r)) - p.widthAt(a) - p.widthAt(b), `seed ${seed}`).toBeGreaterThan(-128);
+        }
+      }
+    }
+    expect(diagonals).toBeGreaterThan(50);
+    expect(ups).toBeGreaterThan(10);
+  });
+  it('knows a heading straight across the page', () => {
+    expect(isAcross(Math.PI / 2)).toBe(true);
+    expect(isAcross((-5 * Math.PI) / 2)).toBe(true);
+    expect(isAcross(0)).toBe(false);
+    expect(isAcross(Math.PI / 4)).toBe(false);
+    expect(isAcross(Math.PI)).toBe(false);
   });
   it('never runs over itself, across 200 stretches for 50 seeds', { timeout: 120_000 }, () => {
     for (let seed = 1; seed <= 50; seed++) {
