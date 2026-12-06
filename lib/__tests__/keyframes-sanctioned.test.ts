@@ -51,14 +51,6 @@ export const SANCTIONED: Record<string, string> = {
   'kd-sweep-2': 'kaikai-debt sweep',
   'kd-flash-in': 'kaikai-debt flash',
   'rmhcalc-pulse': 'RMHCalculator live indicator',
-  'rmht-rise': 'RMHTech rise',
-  'rmht-spin': 'RMHTech spin',
-  'rmht-glow': 'RMHTech glow',
-  'rmht-fade': 'RMHTech fade',
-  'rmht-cue': 'RMHTech scroll cue',
-  'rmht-metalflow': 'RMHTech metal flow',
-  'rmht-metalblob': 'RMHTech metal blob',
-  'rmht-metalsheen': 'RMHTech metal sheen',
 
   // --- app tier ---------------------------------------------------------------------------------
   'app-toast-in': 'app tier toast enter',

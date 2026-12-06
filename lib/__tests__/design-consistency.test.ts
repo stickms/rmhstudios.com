@@ -490,10 +490,6 @@ const CSS_DEBT: Record<
     hex: 17,
     radius: 1,
   },
-  'components/rmhtech/rmhtech.css': {
-    hex: 16,
-    radius: 5,
-  },
   'components/library/album-viewer.css': {
     hex: 7,
     radius: 3,

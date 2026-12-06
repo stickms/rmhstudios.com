@@ -1046,7 +1046,6 @@ lib/prepaint/generated.ts
 /components/rmhstudy/RmhStudyRoomPage.tsx
 /components/rmhstudy/StudyPlanner.tsx
 /components/rmhstudy/rmhstudy.css
-/components/rmhtech/RmhtechLanding.tsx
 /components/rmhtech/rmhtech.css
 /components/rmhtube/AddMediaModal.tsx
 /components/rmhtube/HostControls.tsx

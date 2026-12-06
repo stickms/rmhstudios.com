@@ -248,10 +248,56 @@ export const VERTICALS: readonly Vertical[] = [
     hub: 'ventures',
     base: '/adaptive-intelligence',
     name: 'Adaptive Intelligence',
+    // The model and simulation pages are parameterised; the sitemap lists them from their id lists
+    // (`DYNAMIC_ROUTES` in lib/sitemap.ts).
     pages: [
       {
         segment: '',
         cadence: 'monthly',
+      },
+      {
+        segment: 'emulator',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'models',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'simulations',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'compute',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'neuromorphic',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'ledger',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'method',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'open-problems',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'ethics',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'careers',
+        cadence: 'weekly',
+      },
+      {
+        segment: 'contact',
+        cadence: 'yearly',
       },
     ],
   },

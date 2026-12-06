@@ -10,7 +10,6 @@
   "components/library/book-3d.css": 1,
   "components/library/library/catalog-reader.css": 1,
   "components/library/library/reader.css": 2,
-  "components/rmhtech/rmhtech.css": 2,
   "components/site/CommandPalette.tsx": 1,
   "components/site/KeyboardShortcuts.tsx": 1,
   "components/ui/NavigationProgress.tsx": 1,
