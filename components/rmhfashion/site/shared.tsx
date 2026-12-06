@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AnchorHTMLAttributes, ReactNode, RefObject } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { COLLECTION_IDS } from '@/lib/fashion/collections';
+import { COLLECTION_IDS } from '@/lib/fashion/collection-ids';
 import { useCollections } from './copy';
 import { Bow, Rocaille, Rosette } from './ornament';
 

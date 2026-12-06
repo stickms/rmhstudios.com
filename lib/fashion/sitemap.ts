@@ -4,7 +4,7 @@
  * `lib/sitemap.server.ts`: the list is checked-in data (`COLLECTION_IDS`), not
  * the database. The microsite's fixed pages come from `lib/verticals.ts`.
  */
-import { COLLECTION_IDS } from './collections';
+import { COLLECTION_IDS } from './collection-ids';
 
 export interface FashionSitemapEntry {
   loc: string;

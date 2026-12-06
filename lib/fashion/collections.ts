@@ -19,18 +19,8 @@ import type { FigureSpec } from './figure';
 import { defaultOutfit, type Outfit, type WornItem } from './wardrobe';
 import type { SwatchId } from './palette';
 
-export type CollectionId = 'galerie-des-glaces' | 'petit-trianon' | 'fetes-de-nuit' | 'orangerie';
-
-export const COLLECTION_IDS: readonly CollectionId[] = [
-  'galerie-des-glaces',
-  'petit-trianon',
-  'fetes-de-nuit',
-  'orangerie',
-];
-
-export function isCollectionId(value: string): value is CollectionId {
-  return (COLLECTION_IDS as readonly string[]).includes(value);
-}
+export { COLLECTION_IDS, isCollectionId, type CollectionId } from './collection-ids';
+import type { CollectionId } from './collection-ids';
 
 export interface Look {
   /** Stable id: the `?look=` value the studio reads. */

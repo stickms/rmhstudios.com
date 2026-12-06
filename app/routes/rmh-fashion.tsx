@@ -1,6 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
-import RmhFashionLayout from '@/components/rmhfashion/site/Layout';
-import { FashionErrorPage, FashionNotFoundPage } from '@/components/rmhfashion/site/StatusPage';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import fashionCss from '@/components/rmhfashion/site/rmh-fashion.css?url';
 // Italiana, Great Vibes and Newsreader are self-hosted (app/fonts/rmh-fashion.css); Italiana's Latin file is
 // preloaded because every first screen is set in it. See lib/fonts/self-hosted.ts.
@@ -17,16 +15,9 @@ export const Route = createFileRoute('/rmh-fashion')({
     meta: [{ title: 'RMH Fashion' }],
     links: [{ rel: 'stylesheet', href: fontsCss }, preloadFont(italianaLatin), { rel: 'stylesheet', href: fashionCss }],
   }),
-  component: RmhFashionLayout,
-  // A failed load or an unknown address stays inside the maison.
-  errorComponent: ({ error, reset }) => (
-    <RmhFashionLayout>
-      <FashionErrorPage error={error} reset={reset} />
-    </RmhFashionLayout>
-  ),
-  notFoundComponent: () => (
-    <RmhFashionLayout>
-      <FashionNotFoundPage />
-    </RmhFashionLayout>
-  ),
+  // The layout, its ornament and the status pages are one lazy chunk: a route's own static imports land in the entry
+  // bundle every page of the site loads. A failed load or an unknown address stays inside the maison.
+  component: lazyRouteComponent(() => import('@/components/rmhfashion/site/Layout')),
+  errorComponent: lazyRouteComponent(() => import('@/components/rmhfashion/site/Layout'), 'FashionErrorRoute'),
+  notFoundComponent: lazyRouteComponent(() => import('@/components/rmhfashion/site/Layout'), 'FashionNotFoundRoute'),
 });
