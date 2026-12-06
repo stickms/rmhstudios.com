@@ -333,6 +333,7 @@ export const USER_TEXT_EXEMPT: Readonly<Record<string, string>> = {
   // Written by the site, not by members, or layout fragments that name a field without rendering member text.
   'components/access/AccessPrefsPanel.tsx': 'description is the settings row hint, written by the site',
   'components/announcements/SitewideAnnouncementBody.tsx': 'renders site announcements, written by the site',
+  'components/venture-fx/Disintegrate.tsx': '{chapter.content} is the venture site’s own ReactNode, not member text',
   'components/blog/ArticleContent.tsx':
     'a Log is written by the studio, not by members; the markup moved out of the blog route unchanged, which this scan never reached',
   'components/creator/TierEditor.tsx': '`description` here is the site-written preset copy for a tier template',

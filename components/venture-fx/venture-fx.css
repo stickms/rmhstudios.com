@@ -1,0 +1,484 @@
+/* venture-fx: the shared effects kit's mechanics (components/venture-fx/README.md). Layout and state only: no
+   palette, no type, no ornament. Each venture site links this sheet from its layout route
+   (`import vfxCss from '@/components/venture-fx/venture-fx.css?url'`) and themes the effects through props and the
+   `--vfx-*` custom properties below. Every class is `vfx-` prefixed so it cannot collide with a site's own sheet.
+   Logical properties throughout, so Arabic mirrors. */
+
+.vfx-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* WebGL canvases (webgl/mount.ts): added only once the effect exists, faded in after its second frame. */
+.vfx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 600ms ease;
+  pointer-events: none;
+}
+.vfx-canvas[data-live='true'] {
+  opacity: 1;
+}
+
+/* ── LiquidReveal ── */
+.vfx-liquid {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: var(--vfx-liquid-min, 60svh);
+}
+.vfx-liquid-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.vfx-liquid-base {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vfx-liquid-over {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Tunnel: the closing copy is plain content until the effect is live ── */
+.vfx-tunnel {
+  position: relative;
+}
+.vfx-tunnel-gl {
+  display: none;
+}
+.vfx-tunnel.vfx-is-live {
+  height: var(--vfx-tunnel-len, 250svh);
+}
+.vfx-tunnel.vfx-is-live .vfx-tunnel-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.vfx-tunnel.vfx-is-live .vfx-tunnel-gl {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+.vfx-tunnel.vfx-is-live .vfx-tunnel-copy {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  opacity: 0;
+}
+
+/* ── Disintegrate: stills + copy, or a sticky particle stage under scrolling copy ── */
+.vfx-dis-stage {
+  display: none;
+}
+.vfx-dis-still img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.vfx-dis.vfx-is-live {
+  display: grid;
+  background: var(--vfx-dis-bg, #000);
+}
+.vfx-dis.vfx-is-live > .vfx-dis-stage {
+  display: block;
+  grid-area: 1 / 1;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  align-self: start;
+  overflow: hidden;
+}
+.vfx-dis.vfx-is-live > .vfx-dis-list {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.vfx-dis.vfx-is-live .vfx-dis-still {
+  display: none;
+}
+.vfx-dis.vfx-is-live .vfx-dis-chapter {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+}
+.vfx-dis.vfx-is-live .vfx-dis-copy {
+  pointer-events: auto;
+  max-width: min(46ch, 90vw);
+  margin-inline: var(--vfx-dis-pad, 6vw);
+}
+@media (max-width: 767px) {
+  .vfx-dis.vfx-is-live .vfx-dis-chapter {
+    align-items: flex-end;
+  }
+  .vfx-dis.vfx-is-live .vfx-dis-copy {
+    margin-inline: var(--vfx-dis-pad, 5vw);
+    margin-block-end: 8svh;
+  }
+}
+
+/* ── ClipReveal: closed before hydration (motion allowed), failsafe open after 3s if the script never runs ── */
+.vfx-clip {
+  display: block;
+  overflow: hidden;
+}
+.vfx-clip-in {
+  display: block;
+  transform-origin: 50% 50%;
+}
+.vfx-clip-fill,
+.vfx-clip-fill > .vfx-clip-in {
+  position: absolute;
+  inset: 0;
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .vfx-clip:not(.vfx-clip-open) {
+    clip-path: var(--vfx-clip-from);
+  }
+  [dir='rtl'] .vfx-clip:not(.vfx-clip-open) {
+    clip-path: var(--vfx-clip-from-rtl, var(--vfx-clip-from));
+  }
+  .vfx-clip:not(.vfx-clip-open) > .vfx-clip-in {
+    transform: scale(var(--vfx-clip-zoom, 1));
+  }
+  .vfx-clip:not(.vfx-clip-armed):not(.vfx-clip-open) {
+    animation: vfx-clip-failsafe 0.6s ease 3s forwards;
+  }
+  .vfx-clip:not(.vfx-clip-armed):not(.vfx-clip-open) > .vfx-clip-in {
+    animation: vfx-unscale 0.6s ease 3s forwards;
+  }
+}
+@keyframes vfx-clip-failsafe {
+  to {
+    clip-path: inset(0% 0% 0% 0%);
+  }
+}
+@keyframes vfx-unscale {
+  to {
+    transform: none;
+  }
+}
+
+/* ── Cylinder: a plain list until `.vfx-is-cylinder`; the ring's turning is JS, the faces' places are CSS ── */
+.vfx-cyl.vfx-is-cylinder {
+  --vfx-cyl-w: min(84vw, 420px);
+  --vfx-cyl-h: clamp(420px, 66vh, 620px);
+  position: relative;
+  height: var(--vfx-cyl-h);
+  perspective: var(--vfx-cyl-perspective, 1600px);
+  perspective-origin: 50% 40%;
+  /* The side faces swing past the box on a phone; clip them here so the page never scrolls sideways. `clip`, unlike
+     `hidden`, keeps the block axis visible and makes no scroll container. The ring below stays preserve-3d. */
+  overflow-x: clip;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.vfx-cyl.vfx-is-cylinder.vfx-is-dragging {
+  cursor: grabbing;
+}
+.vfx-cyl.vfx-is-cylinder .vfx-cyl-ring {
+  position: absolute;
+  inset: 0;
+  display: block;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.vfx-cyl.vfx-is-cylinder .vfx-cyl-face {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  width: var(--vfx-cyl-w);
+  margin-inline-start: calc(var(--vfx-cyl-w) / -2);
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(calc(var(--i) * var(--vfx-cyl-step) * var(--vfx-cyl-dir, 1))) translateZ(var(--vfx-cyl-r, 300px));
+}
+.vfx-cyl.vfx-is-cylinder img,
+.vfx-cyl.vfx-is-cylinder a {
+  -webkit-user-drag: none;
+}
+
+/* ── Flip3D: front faces the reader, back turned away; no JS or reduced motion stacks both flat ── */
+.vfx-flip {
+  perspective: var(--vfx-flip-perspective, 1400px);
+}
+.vfx-flip-card {
+  display: grid;
+  transform-style: preserve-3d;
+}
+.vfx-flip-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.vfx-flip-back {
+  transform: rotateY(180deg);
+}
+.vfx-flip[data-axis='x'] .vfx-flip-back {
+  transform: rotateX(180deg);
+}
+.vfx-flip[tabindex] {
+  cursor: pointer;
+}
+/* Before hydration a hover card still turns, in CSS, so the effect does not wait for the script. */
+.vfx-flip[data-trigger='hover']:not(.vfx-flip-armed) .vfx-flip-card {
+  transition: transform 0.8s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.vfx-flip[data-trigger='hover']:not(.vfx-flip-armed):is(:hover, :focus-within) .vfx-flip-card {
+  transform: rotateY(180deg);
+}
+.vfx-flip[data-trigger='hover'][data-axis='x']:not(.vfx-flip-armed):is(:hover, :focus-within) .vfx-flip-card {
+  transform: rotateX(180deg);
+}
+@media (scripting: none), (prefers-reduced-motion: reduce) {
+  .vfx-flip-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--vfx-flip-gap, 16px);
+    transform: none !important;
+  }
+  .vfx-flip-face,
+  .vfx-flip-back,
+  .vfx-flip[data-axis='x'] .vfx-flip-back {
+    transform: none;
+    backface-visibility: visible;
+    -webkit-backface-visibility: visible;
+  }
+}
+
+/* ── Genie: sliced copies over the (invisible, still readable) real content while warping ── */
+.vfx-genie {
+  position: relative;
+}
+.vfx-genie-hidden {
+  opacity: 0;
+}
+.vfx-genie-slices {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.vfx-genie-slices:empty {
+  display: none;
+}
+.vfx-genie-slice {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+/* ── AgenticBuild: pieces hidden before hydration (motion allowed), failsafe after 3s ── */
+.vfx-build {
+  position: relative;
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .vfx-build:not(.vfx-build-done) [data-fx-build] {
+    opacity: 0;
+  }
+  .vfx-build:not(.vfx-build-armed):not(.vfx-build-done) [data-fx-build] {
+    animation: vfx-build-failsafe 0.6s ease 3s forwards;
+  }
+}
+@keyframes vfx-build-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+.vfx-build [data-fx-build].vfx-build-active {
+  outline: 1.5px dashed var(--vfx-build-c, currentColor);
+  outline-offset: 4px;
+}
+.vfx-build-cursors {
+  position: absolute;
+  inset: 0;
+  overflow-x: clip;
+  pointer-events: none;
+  z-index: 2;
+}
+.vfx-build:not(.vfx-build-armed) .vfx-build-cursors,
+.vfx-build.vfx-build-done .vfx-build-cursors {
+  display: none;
+}
+.vfx-build-cursor {
+  /* Physical on purpose: GSAP moves cursors with translate x/y measured from the section's top-left corner. */
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  visibility: hidden;
+  transform-origin: 0 0;
+}
+.vfx-build-arrow {
+  fill: var(--vfx-build-c);
+  stroke: var(--vfx-build-ink, #fff);
+  stroke-width: 1.2px;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+}
+.vfx-build-tag {
+  margin-block-start: 14px;
+  padding: 2px 7px;
+  border-radius: var(--vfx-build-tag-radius, 4px);
+  background: var(--vfx-build-c);
+  color: var(--vfx-build-ink, #fff);
+  font: var(--vfx-build-tag-font, 600 12px/1.4 ui-sans-serif, system-ui, sans-serif);
+  white-space: nowrap;
+}
+
+/* ── Flythrough: an ordinary page until `.vfx-fly-on` ── */
+.vfx-fly {
+  position: relative;
+}
+.vfx-fly-stage,
+.vfx-fly-world {
+  display: contents;
+}
+/* The bar holds the toggle and, in 3D, the section list. It takes no room in the flow. */
+.vfx-fly-bar {
+  position: sticky;
+  top: var(--vfx-fly-bar-top, 16px);
+  z-index: 3;
+  height: 0;
+}
+.vfx-fly-toggle {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: var(--vfx-fly-bar-inset, 16px);
+  cursor: pointer;
+}
+.vfx-fly-nav {
+  position: absolute;
+  inset-block-start: var(--vfx-fly-nav-top, 56px);
+  inset-inline-start: var(--vfx-fly-bar-inset, 16px);
+}
+.vfx-fly-nav ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vfx-fly-nav button {
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .vfx-fly-nav ol {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: calc(100vw - 32px);
+  }
+}
+.vfx-fly.vfx-fly-on {
+  height: var(--vfx-fly-len, 500svh);
+}
+.vfx-fly.vfx-fly-on .vfx-fly-stage {
+  display: block;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  perspective: var(--vfx-fly-perspective, 1000px);
+  perspective-origin: 50% 50%;
+}
+.vfx-fly.vfx-fly-on .vfx-fly-world {
+  display: block;
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.vfx-fly.vfx-fly-on .vfx-fly-world > :not(.vfx-fly-section) {
+  display: none;
+}
+.vfx-fly.vfx-fly-on .vfx-fly-section {
+  /* Physical on purpose: each plane is centred on the world's origin by translate(-50%, -50%) in Flythrough.tsx. */
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--vfx-fly-plane-w, min(1040px, 84vw));
+  max-height: var(--vfx-fly-plane-h, 76svh);
+  overflow: hidden;
+  cursor: zoom-in;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent);
+  mask-image: linear-gradient(to bottom, #000 82%, transparent);
+}
+
+/* ── MomentumField ── */
+.vfx-mom {
+  position: relative;
+  isolation: isolate;
+  min-height: var(--vfx-mom-min, 70svh);
+}
+.vfx-mom-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  touch-action: pan-y;
+}
+.vfx-mom.vfx-is-live .vfx-mom-stage {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.vfx-mom-fallback {
+  position: absolute;
+  inset: 0;
+}
+.vfx-mom-legend {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 16px;
+  list-style: none;
+}
+.vfx-mom-legend li::before {
+  content: '';
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-inline-end: 0.4em;
+  border-radius: 50%;
+  background: var(--vfx-mom-c, currentColor);
+}
+.vfx-mom-over {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.vfx-mom-over :is(a, button, input, select, textarea, label, summary, [tabindex]) {
+  pointer-events: auto;
+}
