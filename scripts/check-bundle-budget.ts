@@ -430,7 +430,12 @@ const BUDGETS = {
   // RMH Capital palazzo (2026-12-06): entry RAISED 756,400 -> 759,900 B raw (OPT-01, named in the PR body) for the six
   // new /rmh-capital route records (businesses, deals and insights detail pages, strategy, history, governance); the
   // route modules import only their page components. CI measured 741.1 KB (about 758,886 B).
-  entryRaw: 759_900,
+  // RMH Fashion atelier (2026-12-06): entry RAISED 759,900 -> 765,000 B raw (OPT-01, named in the PR body) for the ten
+  // /rmh-fashion route records (layout, home, maison, collections and collections/$id, atelier, studio, lookbook,
+  // appointments) with their head() titles and descriptions. The layout, the status pages and the pages are lazy
+  // chunks, and the collection route reads only the four slugs (lib/fashion/collection-ids.ts). A plain `vite build`
+  // measured 746.5 KB; the line keeps about 0.5 KB of headroom.
+  entryRaw: 765_000,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -471,7 +476,9 @@ const BUDGETS = {
   // branch (+1,368).
   // RMH Capital palazzo (2026-12-06): critical path RAISED 978,300 -> 981,800 B raw for the same route records as the
   // entry line (OPT-01, named in the PR body); CI measured 957.8 KB (about 980,787 B).
-  criticalPathRaw: 981_800,
+  // RMH Fashion atelier (2026-12-06): critical path RAISED 981,800 -> 987,000 B raw for the same route records as the
+  // entry line (OPT-01, named in the PR body); a plain `vite build` measured 963.2 KB.
+  criticalPathRaw: 987_000,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -500,7 +507,9 @@ const BUDGETS = {
   // MJify (2026-12-06): RAISED 253,500 -> 254,000 B (OPT-01 line, named in the PR body) for the same catalog card
   // and route record as the raw lines; a plain `vite build` measured 251,343 B on main at c42f8833 and 251,841 B on
   // the branch (+498).
-  criticalPathBrotli: 254_000, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Fashion atelier (2026-12-06): RAISED 254,000 -> 255,500 B (OPT-01, named in the PR body) for the same route
+  // records as the raw lines; a plain `vite build` measured 248.8 KB.
+  criticalPathBrotli: 255_500, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
