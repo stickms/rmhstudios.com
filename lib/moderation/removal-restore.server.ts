@@ -67,8 +67,21 @@ export async function restoreRemovedItem(db: Db, type: ReversibleRemovalType, id
 
     // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
     // s17-02 party-journal
+    case 'party-journal-entry': {
+      const done = await db.rmhCharacterPartyJournalEntry.updateMany({ where: stamped, data: cleared });
+      return done.count === 1;
+    }
 
     // s17-16 event-reports
+    case 'event':
+    case 'event-update': {
+      // The RSVPs, invites and co-hosts were never touched by the takedown, so clearing the stamp brings the event back whole.
+      const done =
+        type === 'event'
+          ? await db.event.updateMany({ where: stamped, data: cleared })
+          : await db.eventUpdate.updateMany({ where: stamped, data: cleared });
+      return done.count === 1;
+    }
   }
 }
 
@@ -150,5 +163,46 @@ export async function removedItemTitles(
   for (const r of huds) out.set(key('tf2-hud', r.id), r.title);
   for (const r of loadouts) out.set(key('tf2-loadout', r.id), r.title);
   for (const r of seeds) out.set(key('versecraft-seed', r.id), r.title);
+
+  // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
+  // s17-02 party-journal: the entry's title, so a moderator sees what a restore puts back and the game master which
+  // entry was removed (the title is the game master's own words; the party's members never read this list).
+  const journalIds = idsOf('party-journal-entry');
+  if (journalIds.length) {
+    const entries = await prisma.rmhCharacterPartyJournalEntry.findMany({
+      where: { id: { in: journalIds }, ...(authorId ? { authorId } : {}) },
+      take: journalIds.length,
+      select: { id: true, title: true },
+    });
+    for (const r of entries) out.set(key('party-journal-entry', r.id), r.title);
+  }
+
+  // s17-16 event-reports: the event's title, and an update's opening words with the event it was on, so a moderator
+  // sees what a restore puts back and the host (or the update's author) which item was removed. Their own items only on
+  // their own list; a removed row is read whatever its state, since that is the point of the list.
+  const eventIds = idsOf('event');
+  const updateIds = idsOf('event-update');
+  const [events, updates] = await Promise.all([
+    eventIds.length
+      ? prisma.event.findMany({
+          where: { id: { in: eventIds }, ...(authorId ? { hostId: authorId } : {}) },
+          take: eventIds.length,
+          select: { id: true, title: true },
+        })
+      : [],
+    updateIds.length
+      ? prisma.eventUpdate.findMany({
+          where: { id: { in: updateIds }, ...(authorId ? { authorId } : {}) },
+          take: updateIds.length,
+          select: { id: true, body: true, event: { select: { title: true } } },
+        })
+      : [],
+  ]);
+  for (const r of events) out.set(key('event', r.id), r.title);
+  for (const r of updates) {
+    const words = r.body.length > 60 ? `${r.body.slice(0, 59)}…` : r.body;
+    out.set(key('event-update', r.id), `${r.event.title}: ${words}`);
+  }
+
   return out;
 }

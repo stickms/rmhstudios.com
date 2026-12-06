@@ -18,6 +18,13 @@ import { checkRateLimit } from '../../../server/socket-server/rate-limit';
 import { logger } from '../../../server/socket-server/logger';
 import { getPrismaClient } from '../../../server/socket-server/prisma-client';
 import { PEER_GRACE_MS } from '../../../lib/shared/realtime/types';
+import {
+  PARTY_ROOM_GRACE_MS,
+  registerPartyGame,
+  verifyPartyTicket,
+  type PartyMember,
+  type PartyTicket,
+} from '../../../server/socket-server/party-contract';
 import { memberIdsBySlot } from '../engine/coop-runs';
 import { C2S, S2C, ROOM_PREFIX, MAX_LOBBY_PLAYERS } from '../engine/net/events';
 import type {
@@ -128,6 +135,17 @@ interface Lobby {
   /** slot -> secret. */
   seats: Map<number, SeatSecret>;
   lastActivityAt: number;
+  /** Set only on a room the party hub made (sprint 17 13): who may take a seat, and until when. */
+  party?: PartyRoom;
+}
+
+/** The party a co-op room was made for. A member takes their seat with the ticket the hub minted for them. */
+interface PartyRoom {
+  leaderUserId: string;
+  /** userId -> whether that member has taken their seat. A seat is taken once: the ticket is single-use. */
+  members: Map<string, { claimed: boolean }>;
+  /** Epoch ms when the party's window closes (the hub's room grace). */
+  holdsUntil: number;
 }
 
 const lobbies = new Map<string, Lobby>();
@@ -135,6 +153,8 @@ const lobbies = new Map<string, Lobby>();
 const socketLobby = new Map<string, string>();
 
 let gcInterval: ReturnType<typeof setInterval> | null = null;
+/** The socket server, kept from the first connection, for the party reap (it runs on a timer, with no socket). */
+let hubIo: Server | null = null;
 
 // ─── Helpers ────────────────────────────────────────────────────────
 
@@ -173,9 +193,9 @@ function resolveIdentity(socket: Socket): {
   };
 }
 
-function lowestFreeSlot(lobby: Lobby): number {
+function lowestFreeSlot(lobby: Lobby, firstSlot = 0): number {
   const used = new Set(lobby.players.map((p) => p.slot));
-  for (let i = 0; i < MAX_LOBBY_PLAYERS; i++) {
+  for (let i = firstSlot; i < MAX_LOBBY_PLAYERS; i++) {
     if (!used.has(i)) return i;
   }
   return -1;
@@ -260,6 +280,11 @@ function evictPlayer(io: Server, lobby: Lobby, departing: LobbyPlayerInfo): void
   });
 
   if (lobby.players.length === 0) {
+    // A party's room waits for the member who has not arrived yet, until its window closes.
+    if (partyRoomOpen(lobby, Date.now())) {
+      lobby.hostSocketId = '';
+      return;
+    }
     lobbies.delete(code);
     logger.info({
       event: 'dr_lobby_closed',
@@ -341,7 +366,9 @@ function startGarbageCollector(): void {
   gcInterval = setInterval(() => {
     const now = Date.now();
     for (const [code, lobby] of lobbies) {
-      if (lobby.players.length === 0 || now - lobby.lastActivityAt > LOBBY_IDLE_TIMEOUT_MS) {
+      // An empty party room is not abandoned until the party's window has closed (its members are still loading).
+      const emptyAndUnheld = lobby.players.length === 0 && !partyRoomOpen(lobby, now);
+      if (emptyAndUnheld || now - lobby.lastActivityAt > LOBBY_IDLE_TIMEOUT_MS) {
         for (const p of lobby.players) socketLobby.delete(p.socketId);
         lobbies.delete(code);
         logger.info({
@@ -359,6 +386,7 @@ function startGarbageCollector(): void {
 // ─── Handler registration ───────────────────────────────────────────
 
 export function registerDreamRiftHandlers(io: Server, socket: Socket): void {
+  hubIo = io;
   startGarbageCollector();
 
   // ── Create ──
@@ -405,7 +433,8 @@ export function registerDreamRiftHandlers(io: Server, socket: Socket): void {
     }
     const code = typeof payload?.code === 'string' ? payload.code.trim().toUpperCase() : '';
     const lobby = lobbies.get(code);
-    if (!lobby) {
+    // A party's room admits its members by ticket only: by code it does not exist.
+    if (!lobby || lobby.party) {
       socket.emit(S2C.ERROR, {
         message: 'Lobby not found.',
       });
@@ -451,6 +480,25 @@ export function registerDreamRiftHandlers(io: Server, socket: Socket): void {
       socketId: socket.id,
       slot: self.slot,
     });
+  });
+
+  // ── Party ticket: take the seat the party hub held for this member ──
+  socket.on(C2S.TICKET, (payload: { token?: unknown }) => {
+    if (!checkRateLimit(socket.id, C2S.TICKET)) {
+      socket.emit(S2C.ERROR, {
+        message: 'Slow down.',
+      });
+      return;
+    }
+    const token = typeof payload?.token === 'string' ? payload.token : '';
+    const ticket = token ? verifyPartyTicket(token) : null;
+    if (!ticket) {
+      socket.emit(S2C.ERROR, {
+        message: 'That party invite is no longer valid.',
+      });
+      return;
+    }
+    seatPartyMember(io, socket, ticket);
   });
 
   // ── Quickplay ──
@@ -699,6 +747,147 @@ export function registerDreamRiftHandlers(io: Server, socket: Socket): void {
     socket.to(roomName(code)).emit(S2C.RELAY, payload);
   });
 }
+
+// ─── Party (sprint 17 13) ───────────────────────────────────────────
+
+/** A co-op room is two players. */
+const PARTY_MAX_SIZE = 2;
+
+/** Is this party room still holding a seat for a member who has not taken it, inside its window? */
+function partyRoomOpen(lobby: Lobby, now: number): boolean {
+  const party = lobby.party;
+  if (!party || now >= party.holdsUntil) return false;
+  for (const seat of party.members.values()) if (!seat.claimed) return true;
+  return false;
+}
+
+/**
+ * Make a co-op room for a party: private, empty, with a seat held for the leader and one other member. Throws (the
+ * hub then says "Could not create the game room") when the process is at its lobby limit.
+ */
+function createPartyRoom(members: PartyMember[]): { game: string; roomId: string } {
+  if (lobbies.size >= MAX_LOBBIES) throw new Error('lobby-capacity');
+  const leader = members.find((m) => m.isLeader) ?? members[0];
+  if (!leader) throw new Error('empty party');
+  const seated = [leader, ...members.filter((m) => m.userId !== leader.userId)].slice(0, PARTY_MAX_SIZE);
+
+  const now = Date.now();
+  const lobby: Lobby = {
+    code: newLobbyCode(),
+    hostSocketId: '',
+    isPublic: false,
+    difficulty: 'normal',
+    state: 'waiting',
+    players: [],
+    seats: new Map(),
+    lastActivityAt: now,
+    party: {
+      leaderUserId: leader.userId,
+      members: new Map(seated.map((m) => [m.userId, { claimed: false }])),
+      holdsUntil: now + PARTY_ROOM_GRACE_MS,
+    },
+  };
+  lobbies.set(lobby.code, lobby);
+  startGarbageCollector();
+  logger.info({ event: 'dr_party_room_created', code: lobby.code, seats: seated.length });
+  return { game: 'dream-rift', roomId: lobby.code };
+}
+
+/**
+ * Seat a socket in the party room its ticket names. The ticket is a bearer secret naming one member and one room:
+ * both must match the socket's own account, the member must hold a seat there, and a seat is taken once.
+ */
+function seatPartyMember(io: Server, socket: Socket, ticket: PartyTicket): void {
+  const userId = typeof socket.data?.userId === 'string' ? socket.data.userId : '';
+  const refuse = (message: string): void => {
+    socket.emit(S2C.ERROR, { message });
+  };
+  if (!userId || ticket.game !== 'dream-rift' || ticket.userId !== userId) {
+    refuse('That party invite is no longer valid.');
+    return;
+  }
+  const lobby = lobbies.get(ticket.roomId);
+  const seat = lobby?.party?.members.get(userId);
+  if (!lobby || !lobby.party || !seat) {
+    refuse('Lobby not found.');
+    return;
+  }
+  if (lobby.state !== 'waiting') {
+    refuse('That game has already started.');
+    return;
+  }
+
+  // The same socket asking twice (a reload of the entry page) is told its seat again, not given a second one.
+  const already = lobby.players.find((p) => p.userId === userId);
+  if (already) {
+    if (already.socketId === socket.id) socket.emit(S2C.JOINED, joinedPayload(lobby, already));
+    else refuse('You already have a seat in this lobby.');
+    return;
+  }
+  // A ticket seats its member once: leaving the room does not give the seat back.
+  if (seat.claimed) {
+    refuse('That party invite is no longer valid.');
+    return;
+  }
+
+  removeFromLobby(io, socket); // a socket can only be in one lobby
+  const isLeader = userId === lobby.party.leaderUserId;
+  // The leader is the host and takes the first chair; a member who arrives first leaves it for them.
+  const leaderSeated = lobby.players.some((p) => p.userId === lobby.party?.leaderUserId);
+  const slot = lowestFreeSlot(lobby, isLeader || leaderSeated ? 0 : 1);
+  if (slot === -1) {
+    refuse('Lobby is full.');
+    return;
+  }
+
+  seat.claimed = true;
+  const self = addPlayer(lobby, socket, slot, isLeader);
+  if (isLeader) lobby.hostSocketId = socket.id;
+  socket.emit(S2C.JOINED, joinedPayload(lobby, self));
+  broadcastLobby(io, lobby);
+  logger.info({
+    event: 'dr_party_seated',
+    code: lobby.code,
+    slot: self.slot,
+    host: isLeader,
+  });
+}
+
+/**
+ * The party hub's reclaim, once, PARTY_ROOM_GRACE_MS after the room was made. Idempotent. A room nobody took a seat in
+ * is removed; a room with someone in it is left alone and merely released from the party (its unclaimed seats are
+ * given up, and if the leader never came the lowest seat becomes host so the room can start).
+ */
+function reapPartyRoom(roomId: string): void {
+  const lobby = lobbies.get(roomId);
+  if (!lobby?.party) return;
+  if (lobby.players.length === 0) {
+    lobbies.delete(roomId);
+    logger.info({ event: 'dr_party_room_reaped', code: roomId });
+    return;
+  }
+  lobby.party = undefined;
+  if (!lobby.players.some((p) => p.isHost)) {
+    const next = lobby.players.reduce((a, b) => (b.slot < a.slot ? b : a));
+    next.isHost = true;
+    lobby.hostSocketId = next.socketId;
+  }
+  // Whoever is in the room sees the new host (and the released party) at once, not at the next unrelated change.
+  if (hubIo) broadcastLobby(hubIo, lobby);
+}
+
+registerPartyGame('dream-rift', {
+  maxPartySize: PARTY_MAX_SIZE,
+  async createRoomForParty(members: PartyMember[]) {
+    return createPartyRoom(members);
+  },
+  async seatWithTicket(socket, ticket) {
+    seatPartyMember(socket.nsp.server, socket, ticket);
+  },
+  reapIfEmpty(roomId: string) {
+    reapPartyRoom(roomId);
+  },
+});
 
 function getSocketLobby(socket: Socket): Lobby | undefined {
   const code = socketLobby.get(socket.id);

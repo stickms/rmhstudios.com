@@ -382,8 +382,37 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  // A reported journal entry shows its title (and links to its party) while the reporter is still a member who may read
+  // it; a removed one, or one by a game master the reporter blocked, reads "no longer available".
+  const journalIds = ids(rows, 'party-journal-entry');
+  if (journalIds.length) {
+    const hiddenAuthors = [...new Set(await getBlockedAuthorIds(viewerId))];
+    const items = await (
+      await import('@features/rmhcharacters/engine/journal.server')
+    ).journalTargets(viewerId, journalIds, hiddenAuthors);
+    for (const item of items) {
+      set('party-journal-entry', item.id, {
+        kind: 'party-journal-entry',
+        available: true,
+        name: snippet(item.title) || null,
+        href: item.href,
+      });
+    }
+  }
 
   // s17-16 event-reports
+  // A reported event or update shows its title (or the start of the update) and links to the calendar until a
+  // moderator takes it down; one the reporter can no longer view, or by someone they blocked, is "no longer available".
+  const eventIds = { event: ids(rows, 'event'), 'event-update': ids(rows, 'event-update') };
+  if (eventIds.event.length || eventIds['event-update'].length) {
+    const hiddenHosts = [...new Set(await getBlockedAuthorIds(viewerId))];
+    const items = await (
+      await import('@/lib/moderation/event-reports.server')
+    ).eventTargets(eventIds, viewerId, hiddenHosts);
+    for (const item of items) {
+      set(item.type, item.id, { kind: item.type, available: true, name: snippet(item.title) || null, href: item.href });
+    }
+  }
 
   return out;
 }
@@ -446,8 +475,12 @@ const LOOKED_UP: ReadonlySet<string> = new Set([
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  'party-journal-entry',
 
   // s17-16 event-reports
+  // A reported event or update.
+  'event',
+  'event-update',
 ]);
 
 export async function listMyReports(

@@ -71,8 +71,11 @@ export function reportKindLabel(t: TFunction, kind: unknown): string {
 
     // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
     // s17-02 party-journal
+    'party-journal-entry': t('kind-party-journal-entry', { ns: 'my-reports', defaultValue: 'Party journal entry' }),
 
     // s17-16 event-reports
+    event: t('kind-event', { ns: 'my-reports', defaultValue: 'Event' }),
+    'event-update': t('kind-event-update', { ns: 'my-reports', defaultValue: 'Event update' }),
   };
   return Object.prototype.hasOwnProperty.call(labels, k) ? (labels[k] ?? k) : k;
 }

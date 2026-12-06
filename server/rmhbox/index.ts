@@ -18,6 +18,7 @@ import { Server } from 'socket.io';
 import { config } from './config';
 import { authMiddleware } from './auth';
 import { LobbyManager } from './lobby-manager';
+import { createInternalPartyHandler, findBannedMembers } from './internal-party';
 import { GameCoordinator } from './game-coordinator';
 import { ReconnectionHandler } from './reconnection';
 import { ChatHandler } from './chat';
@@ -47,6 +48,8 @@ function requestHandler(req: IncomingMessage, res: ServerResponse): void {
   // Process metrics for the admin performance page (compose-network only; see
   // lib/perf/hub.ts).
   if (handleInternalMetrics(req, res)) return;
+  // Party lobbies, asked for by the socket hub (sprint 17 13). Secret-checked inside; never published by Apache.
+  if (internalParty(req, res)) return;
   if (req.url === '/health' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ status: 'ok', uptime: process.uptime() }));
@@ -93,6 +96,7 @@ io.use(authMiddleware);
 // ─── Service layer bootstrap ────────────────────────────────────
 
 const lobbyManager    = new LobbyManager(io);
+const internalParty = createInternalPartyHandler({ lobbyManager, findBanned: (ids) => findBannedMembers(ids) });
 const stateSyncService = new StateSyncService(io, lobbyManager);
 const leaderboard     = new LeaderboardService();
 const gameCoordinator = new GameCoordinator(io, lobbyManager, stateSyncService, leaderboard);

@@ -272,8 +272,18 @@ export async function takedownReportedContent(entityType: string, entityId: stri
 
   // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
   // s17-02 party-journal
+  if (entityType === 'party-journal-entry') {
+    // s17-02: stamp `moderatedAt`: the party stops seeing the entry and the game master is shown it was removed. A
+    // removal review can clear the stamp. Idempotent: an entry already removed keeps its first stamp.
+    await (await import('@features/rmhcharacters/engine/journal.server')).takeDownJournalEntry(entityId, now);
+  }
 
   // s17-16 event-reports
+  if (entityType === 'event' || entityType === 'event-update') {
+    // s17-16: the event or update is stamped `moderatedAt`: every reader hides it, reminders and update notices skip it,
+    // and its RSVPs stay so a restore brings it back whole. Idempotent, so a repeated decision is harmless.
+    await (await import('@/lib/moderation/event-reports.server')).takeDownEventItem(entityType, entityId, now);
+  }
 }
 
 export interface Decision {
@@ -817,8 +827,26 @@ async function previewsFor(targets: readonly DecideTarget[]): Promise<Map<string
 
     // Sprint 17 (docs/autonomous/sprint-17/plan.md §Anchors)
     // s17-02 party-journal
+    // The title, author, party and words of each reported journal entry, whatever its state.
+    idsOf('party-journal-entry').length
+      ? (await import('@features/rmhcharacters/engine/journal.server'))
+          .journalPreviews(idsOf('party-journal-entry'))
+          .then((texts) => {
+            for (const [id, text] of texts) out.set(groupKey('party-journal-entry', id), snippet(text, 420));
+          })
+      : Promise.resolve(),
 
     // s17-16 event-reports
+    // The title, host, place and words of each reported event, or the words of each reported update, whatever its state.
+    ...(['event', 'event-update'] as const).map((type) =>
+      idsOf(type).length
+        ? import('@/lib/moderation/event-reports.server')
+            .then((m) => m.eventPreviews(type, idsOf(type)))
+            .then((texts) => {
+              for (const [id, text] of texts) out.set(groupKey(type, id), snippet(text, 420));
+            })
+        : Promise.resolve(),
+    ),
   ]);
   for (const bi of buildIssues)
     out.set(groupKey('build-issue', bi.id), snippet(`${bi.build.title}: ${bi.title}. ${bi.body}`, 160));

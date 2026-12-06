@@ -21,6 +21,7 @@ import { InvitePanel } from './InvitePanel';
 import { WaitlistPanel } from './WaitlistPanel';
 import { UpcomingDates } from './OccurrenceMenu';
 import { EventUpdates } from './EventUpdates';
+import { RemovedByModerator, ReportEventButton } from './EventReport';
 import { formatDate } from '@/lib/core/format';
 import type { OccurrencesRes } from '@/lib/events/occurrences.contract';
 import { EventRecurrenceInfo } from '@/components/calendar/EventRecurrenceInfo';
@@ -87,6 +88,8 @@ export function EventCard({
   const [hostOpen, setHostOpen] = useState(false);
 
   const canceled = !!event.canceledAt;
+  // s17-16 — a moderator took this event down; only its host is ever shown it, with a line saying so and nothing to do.
+  const removed = !!event.removedByModerator;
   const past = useMemo(() => new Date(event.startsAt).getTime() < Date.now(), [event.startsAt]);
 
   // One location line, reused by the venue chip and by the calendar entries, so
@@ -200,6 +203,7 @@ export function EventCard({
           </div>
           <h3 className="mt-2 truncate text-base font-semibold text-site-text">{event.title}</h3>
           {hostedBy && <p className="t-meta mt-1">{hostedBy}</p>}
+          {removed && <RemovedByModerator className="t-meta mt-2 border-b border-site-border pb-2" />}
           {/* Always the viewer's zone, always labelled — plus the organiser's
               in parentheses when the two clocks differ (B24). */}
           <p className="mt-1 flex items-center gap-2 text-sm text-site-text-muted">
@@ -248,14 +252,18 @@ export function EventCard({
         </Suspense>
       )}
 
-      <EventUpdates
-        eventId={event.id}
-        manager={manager || !!(session?.user as { isAdmin?: boolean } | undefined)?.isAdmin}
-        canceled={canceled}
-        repeating={event.recurrence?.upcoming ? { tz: event.recurrence.tz, dates: event.recurrence.upcoming } : undefined}
-      />
+      {!removed && (
+        <EventUpdates
+          eventId={event.id}
+          manager={manager || !!(session?.user as { isAdmin?: boolean } | undefined)?.isAdmin}
+          canceled={canceled}
+          repeating={
+            event.recurrence?.upcoming ? { tz: event.recurrence.tz, dates: event.recurrence.upcoming } : undefined
+          }
+        />
+      )}
 
-      {event.venueKind === 'URL' && event.venueRef && !canceled && (
+      {event.venueKind === 'URL' && event.venueRef && !canceled && !removed && (
         <a
           href={safeHref(event.venueRef)}
           target="_blank"
@@ -304,7 +312,10 @@ export function EventCard({
               {t('decline', { ns: 'game-nights', defaultValue: 'Decline' })}
             </Button>
           )}
-          {!canceled && !past && (
+          {viewerId && viewerId !== event.hostId && !removed && (
+            <ReportEventButton entityType="event" entityId={event.id} />
+          )}
+          {!canceled && !past && !removed && (
             <RsvpButton
               eventId={event.id}
               status={viewerRsvp}
@@ -340,7 +351,7 @@ export function EventCard({
           )}
         </div>
       )}
-      {manager && !canceled && (
+      {manager && !canceled && !removed && (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
             {tc('edit', { defaultValue: 'Edit event' })}

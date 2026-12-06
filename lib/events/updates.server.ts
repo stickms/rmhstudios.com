@@ -18,6 +18,7 @@ import { pageAfter } from '@/lib/fanout/run';
 import { WHOLE_EVENT, seriesOf } from '@/lib/calendar/event-model';
 import { canManageEvent } from '@/lib/events/cohosts.server';
 import { canViewEvent } from '@/lib/events.server';
+import { updateVisibleWhere } from '@/lib/events/takedown';
 import { overridesFor } from '@/lib/events/occurrences.server';
 import { upcomingOccurrences } from '@/lib/events/occurrences';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
@@ -80,6 +81,7 @@ const eventSelect = {
   communityId: true,
   visibility: true,
   pollId: true,
+  moderatedAt: true,
   title: true,
   startsAt: true,
   endsAt: true,
@@ -159,7 +161,7 @@ export async function listUpdates(
   const event = await prisma.event.findUnique({ where: { id: eventId }, select: eventSelect });
   if (!event || !(await canViewEvent(event, viewerId))) return null;
   const rows = await prisma.eventUpdate.findMany({
-    where: { eventId, deletedAt: null },
+    where: { eventId, deletedAt: null, ...updateVisibleWhere },
     orderBy: { createdAt: 'desc' },
     take: UPDATES_SHOWN,
     select: { id: true, occurrenceAt: true, body: true, createdAt: true, authorId: true },
@@ -181,8 +183,12 @@ export async function postUpdate(
   await assertManager(event, actorId, isAdmin);
   const created = await prisma.$transaction(async (tx) => {
     await lockKey(tx, `event-update:${eventId}`);
-    const fresh = await tx.event.findUnique({ where: { id: eventId }, select: { canceledAt: true } });
-    if (!fresh) throw new UpdateError('NOT_FOUND');
+    const fresh = await tx.event.findUnique({
+      where: { id: eventId },
+      select: { canceledAt: true, moderatedAt: true },
+    });
+    // s17-16: a taken-down event takes no new updates (and a host cannot learn it is gone from a refusal other than this).
+    if (!fresh || fresh.moderatedAt) throw new UpdateError('NOT_FOUND');
     if (fresh.canceledAt) throw new UpdateError('CANCELED');
     const recent = await tx.eventUpdate.findMany({
       where: { eventId, createdAt: { gt: new Date(now.getTime() - UPDATE_WINDOW_MS) } },
@@ -299,13 +305,14 @@ export async function enqueueUpdateFanout(updateId: string): Promise<void> {
  */
 export async function runEventUpdateFanout(updateId: string, now: Date = new Date()): Promise<number> {
   const update = await prisma.eventUpdate.findFirst({
-    where: { id: updateId, deletedAt: null },
+    where: { id: updateId, deletedAt: null, ...updateVisibleWhere },
     select: { id: true, eventId: true, occurrenceAt: true, authorId: true, body: true },
   });
   if (!update?.authorId) return 0;
   const authorId = update.authorId;
   const event = await prisma.event.findUnique({ where: { id: update.eventId }, select: eventSelect });
-  if (!event || event.canceledAt) return 0;
+  // s17-16: an update, or an event, a moderator took down tells nobody.
+  if (!event || event.canceledAt || event.moderatedAt) return 0;
   await prisma.eventUpdate.updateMany({
     where: { id: updateId, notifiedAt: null, deletedAt: null },
     data: { notifiedAt: now },
@@ -368,7 +375,7 @@ export async function latestUpdatesFor(
   const out = new Map<string, { body: string; createdAt: Date }[]>();
   if (eventIds.length === 0) return out;
   const rows = await prisma.eventUpdate.findMany({
-    where: { eventId: { in: [...eventIds] }, deletedAt: null },
+    where: { eventId: { in: [...eventIds] }, deletedAt: null, ...updateVisibleWhere },
     orderBy: { createdAt: 'desc' },
     take: 20 * eventIds.length,
     select: { eventId: true, body: true, createdAt: true },

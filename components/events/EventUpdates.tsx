@@ -20,6 +20,8 @@ import { deleteUpdateApi, listUpdatesApi } from '@/lib/events/updates.contract';
 import { UPDATE_DELETE_WINDOW_MS, type EventUpdateDTO } from '@/lib/events/updates';
 import type { UpcomingDateDTO } from '@/lib/events/occurrences';
 import { PostUpdateDialog } from './PostUpdateDialog';
+import { ReportEventButton } from './EventReport';
+import { useSession } from '@/components/Providers';
 
 const URL_RE = /(https?:\/\/[^\s<>]+)/g;
 
@@ -56,6 +58,8 @@ export function EventUpdates({
 }) {
   const { t, i18n } = useTranslation('event-updates');
   const confirm = useConfirm();
+  const { data: session } = useSession();
+  const viewerId = session?.user.id ?? null;
   const queryClient = useQueryClient();
   const listOptions = apiQuery(listUpdatesApi, { params: { id: eventId } });
   const listQuery = useQuery({ ...listOptions, retry: false });
@@ -141,6 +145,9 @@ export function EventUpdates({
                     (u.author?.handle ? `@${u.author.handle}` : t('author-unknown', { defaultValue: 'The host' }))}
                 </span>
                 <span>{stamp(u)}</span>
+                {viewerId && viewerId !== u.author?.id && u.author && (
+                  <ReportEventButton entityType="event-update" entityId={u.id} />
+                )}
                 {u.canDelete && now - new Date(u.createdAt).getTime() < UPDATE_DELETE_WINDOW_MS && (
                   <Button size="sm" variant="ghost" onClick={() => void remove(u)}>
                     {t('delete', { defaultValue: 'Delete' })}

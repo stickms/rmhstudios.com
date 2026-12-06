@@ -54,6 +54,7 @@ import { defaultNightMinutes, gameNightView, type EventGameNightDTO } from '@/li
 import { knownGames } from '@/lib/events/game-night-schema';
 import { SITE_URL } from '@/lib/seo';
 import { canManageEvent } from '@/lib/events/cohosts.server';
+import { eventVisibleWhere } from '@/lib/events/takedown';
 import { resolveRole, type CohostPersonDTO, type EventViewerRole } from '@/lib/events/cohosts';
 import {
   canJoinWaitlist,
@@ -127,6 +128,8 @@ export interface EventDTO {
   visibility?: 'PUBLIC' | 'PRIVATE';
   /** The viewer holds an invite to this event (s17-10). */
   viewerInvited?: boolean;
+  /** A moderator took the event down (s17-16). Only its host is ever shown it, as "Removed by a moderator". */
+  removedByModerator?: boolean;
   /** Set on a member game night: its rotation, and the game on now with its lobby code for those who may see it. */
   gameNight?: EventGameNightDTO | null;
 }
@@ -191,6 +194,7 @@ export async function runEventReminder(job: EventReminderJob): Promise<void> {
       kind: true,
       title: true,
       canceledAt: true,
+      moderatedAt: true,
       hostId: true,
       startsAt: true,
       endsAt: true,
@@ -201,7 +205,8 @@ export async function runEventReminder(job: EventReminderJob): Promise<void> {
       capacity: true,
     },
   });
-  if (!event || event.canceledAt) return;
+  // A taken-down event (s17-16) reminds nobody; its RSVPs stay, so a restore brings the reminders' audience back.
+  if (!event || event.canceledAt || event.moderatedAt) return;
 
   if (event.recurrence) {
     // K4 — a repeating event: the reminder belongs to one occurrence, and an
@@ -313,9 +318,22 @@ const memberEventWhere = {
   visibility: { not: 'DRAFT' },
 } satisfies Prisma.EventWhereInput;
 
+/** The member events a list may show: `memberEventWhere`, and never one a moderator took down (s17-16). */
+const liveMemberEventWhere = {
+  ...memberEventWhere,
+  ...eventVisibleWhere,
+} satisfies Prisma.EventWhereInput;
+
+/**
+ * s17-16 — in the host's own "mine" list a removed event stays, marked, so the host can read "Removed by a moderator"
+ * where they look for their events. Nobody else's list carries it.
+ */
+const liveOrHostedBy = (viewerId: string) =>
+  ({ OR: [eventVisibleWhere, { hostId: viewerId }] }) satisfies Prisma.EventWhereInput;
+
 /** Listings everyone may see: the PUBLIC member events. */
 const publicMemberEventWhere = {
-  ...memberEventWhere,
+  ...liveMemberEventWhere,
   visibility: 'PUBLIC',
 } satisfies Prisma.EventWhereInput;
 
@@ -360,9 +378,13 @@ export async function canViewEvent(
     communityId: string | null;
     visibility: string;
     pollId: string | null;
+    /** s17-16: required, so a reader that selects columns by hand cannot forget the takedown. */
+    moderatedAt: Date | null;
   },
   viewerId: string | null,
 ): Promise<boolean> {
+  // A taken-down event is not found by anyone here. Its host is shown it by `getEvent` alone, with the removed line.
+  if (row.moderatedAt) return false;
   if (row.visibility === 'DRAFT') return false;
   if (row.visibility === 'PRIVATE' && !(await canViewPrivateEvent(row, viewerId))) return false;
   return canViewCommunityEvents(row.communityId, viewerId);
@@ -523,7 +545,13 @@ async function addMemberFields(
     const row = byId.get(dto.id);
     if (!row) return dto;
     const viewerInvited = invited.has(dto.id);
-    const base = { ...dto, visibility: row.visibility === 'PRIVATE' ? ('PRIVATE' as const) : ('PUBLIC' as const), viewerInvited };
+    const base = {
+      ...dto,
+      visibility: row.visibility === 'PRIVATE' ? ('PRIVATE' as const) : ('PUBLIC' as const),
+      viewerInvited,
+      // s17-16: only the host's own lists ever carry a taken-down event (`liveOrHostedBy`, `getEvent`).
+      ...(row.moderatedAt ? { removedByModerator: true } : {}),
+    };
     if (row.kind !== GAME_NIGHT_KIND) return base;
     const maySeeCode =
       dto.viewerRole === 'host' || dto.viewerRole === 'cohost' || dto.viewerRsvp === 'going' || viewerInvited;
@@ -601,6 +629,12 @@ export async function getEvent(
 ): Promise<EventDTO | null> {
   const row = await fetchEventRow(id);
   if (!row) return null;
+  if (row.moderatedAt) {
+    // s17-16: the host sees their own removed event, marked; everyone else gets "not found".
+    if (!viewerId || row.hostId !== viewerId) return null;
+    const [removed] = await attachAndMap([row], viewerId, 12);
+    return removed ? { ...removed, removedByModerator: true } : null;
+  }
   if (!(await canViewEvent(row, viewerId))) return null;
   const [mapped] = await attachAndMap([row], viewerId, 12);
   return mapped ?? null;
@@ -630,6 +664,7 @@ export async function listEvents(opts: {
         occurrenceAt: WHOLE_EVENT,
         event: {
           ...memberEventWhere,
+          AND: [liveOrHostedBy(viewerId)],
           canceledAt: null,
           OR: [{ startsAt: { gte: now } }, activeSeriesWhere(now)],
         },
@@ -650,7 +685,7 @@ export async function listEvents(opts: {
       prisma.eventInvite.findMany({
         where: {
           inviteeId: viewerId,
-          event: { ...memberEventWhere, canceledAt: null, OR: [{ startsAt: { gte: now } }, activeSeriesWhere(now)] },
+          event: { ...liveMemberEventWhere, canceledAt: null, OR: [{ startsAt: { gte: now } }, activeSeriesWhere(now)] },
         },
         orderBy: { createdAt: 'desc' },
         take: 60,
@@ -684,6 +719,7 @@ export async function listEvents(opts: {
           where: {
             id: { in: occurrenceIds },
             ...memberEventWhere,
+            AND: [liveOrHostedBy(viewerId)],
             canceledAt: null,
             ...eventCommunityVisibleWhere(viewerId),
           },
@@ -873,8 +909,10 @@ export async function createEvent(input: CreateEventInput): Promise<EventDTO> {
 }
 
 export async function updateEvent(input: UpdateEventInput): Promise<EventDTO> {
+  // s17-16: a removed event is frozen until a removal review decides, so an edit cannot change what a restore brings back
+  // or reach its guests (a capacity raise promotes, and tells, the waitlist).
   const event = await prisma.event.findFirst({
-    where: { id: input.id, ...memberEventWhere },
+    where: { id: input.id, ...liveMemberEventWhere },
     select: {
       id: true,
       hostId: true,
@@ -957,7 +995,7 @@ export async function updateEvent(input: UpdateEventInput): Promise<EventDTO> {
       const updated = await tx.event.update({
         where: { id: input.id },
         data,
-        select: { id: true, title: true, startsAt: true, capacity: true, canceledAt: true },
+        select: { id: true, title: true, startsAt: true, capacity: true, canceledAt: true, moderatedAt: true },
       });
       return { updated, promoted: await promoteFromWaitlist(tx, updated) };
     });
@@ -969,8 +1007,9 @@ export async function updateEvent(input: UpdateEventInput): Promise<EventDTO> {
 }
 
 export async function cancelEvent(id: string, hostId: string): Promise<EventDTO> {
+  // s17-16: never a removed event: a cancel would tell its guests (by title) and drop the waitlist a restore brings back.
   const event = await prisma.event.findFirst({
-    where: { id, ...memberEventWhere },
+    where: { id, ...liveMemberEventWhere },
     select: { id: true, hostId: true, canceledAt: true, title: true, communityId: true },
   });
   if (!event) throw new EventError('NOT_FOUND');
@@ -1032,6 +1071,7 @@ export async function rsvp(
       visibility: true,
       pollId: true,
       hostId: true,
+      moderatedAt: true,
       startsAt: true,
       endsAt: true,
       capacity: true,

@@ -25,6 +25,8 @@ export const C2S = {
   KICK: 'dr:kick',
   /** Reclaim a seat after a dropped connection: `{ code, token }` (token from JOINED). */
   RESUME: 'dr:resume',
+  /** Take the seat a party leader's queue held for this member: `{ token }` (a `party:ticket`, never in a URL). */
+  TICKET: 'dr:ticket',
   /** Realtime in-game payload to relay to everyone else in the room. */
   RELAY: 'dr:relay',
 } as const;

@@ -23,6 +23,7 @@ import { S2C, C2S } from '@/lib/rmhbox/events';
 import { toast } from '@/lib/shared/app-toast';
 import LeaderboardPanel from '@/components/rmhbox/LeaderboardPanel';
 import RMHboxHeader from '@/components/rmhbox/RMHboxHeader';
+import PartyTicketJoin from '@/components/rmhbox/PartyTicketJoin';
 import type { PublicLobbyInfo } from '@/lib/rmhbox/types';
 import { useArrival, useArrivingKeys, ARRIVE } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
@@ -138,6 +139,7 @@ function RMHboxLanding() {
     // viewport-height shell with a `flex-1 overflow-y-auto` box inside it.
     <div className="app-page">
       <RMHboxHeader />
+      <PartyTicketJoin />
 
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 pt-4 pb-12 md:gap-6 md:px-8 md:pt-8">
         {/* Create & Join */}

@@ -911,6 +911,8 @@ export async function anonymizeAccount(userId: string): Promise<void> {
 
     // Sprint 17 erasures (docs/autonomous/sprint-17/plan.md §Anchors): each feature adds its operations under its own line.
     // s17-02 party-journal
+    // The game master's own journal entries (rows that no longer cascade once the user row is anonymised in place).
+    prisma.rmhCharacterPartyJournalEntry.deleteMany({ where: { authorId: userId } }),
 
     // s17-05 tournament-series
 

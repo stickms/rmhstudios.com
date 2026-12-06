@@ -30,10 +30,11 @@
  * planned rollout. Three games had joined since it was written without it being
  * updated — which is why the parity test now exists rather than a comment.)
  *
- * RMHBox is deliberately NOT here: it runs in its own process (port 7676) and
- * cannot have a room made for it by an in-process function call. Giving it a
- * party entry means an internal HTTP endpoint on that service, which is a
- * different piece of work from filling in a registry.
+ * RMHBox runs in its own process (port 7676), so it cannot have a room made for
+ * it by an in-process call: `handlers/rmhbox-party.ts` registers it and makes
+ * the room over an internal HTTP endpoint on that service
+ * (`server/rmhbox/internal-party.ts`). Dream Rift co-op registers from
+ * `features/dream-rift/server/handlers.ts`.
  */
 
 import { notice, noticeColumns } from '../../../lib/notifications/notice-keys';
@@ -41,7 +42,13 @@ import type { Server, Socket } from 'socket.io';
 import { getPrismaClient } from '../prisma-client';
 import { logger } from '../logger';
 import { checkRateLimit } from '../rate-limit';
-import { partyGames, mintPartyTicket, PARTY_ROOM_GRACE_MS, type PartyMember } from '../party-contract';
+import {
+  partyGames,
+  mintPartyTicket,
+  PARTY_ROOM_GRACE_MS,
+  PartyQueueRefusal,
+  type PartyMember,
+} from '../party-contract';
 import { PARTY_C2S, PARTY_S2C } from '../../../lib/party/events';
 import { setPartyLookup } from './matchmaking';
 
@@ -429,6 +436,7 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
     const members: PartyMember[] = Array.from(party.members.values()).map((m) => ({
       userId: m.userId,
       name: m.name,
+      isLeader: m.userId === party.leaderId,
     }));
 
     let ref;
@@ -441,7 +449,7 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
         error: String(err),
       });
       socket.emit(PARTY_S2C.ERROR, {
-        message: 'Could not create the game room',
+        message: err instanceof PartyQueueRefusal ? err.message : 'Could not create the game room',
       });
       return;
     }

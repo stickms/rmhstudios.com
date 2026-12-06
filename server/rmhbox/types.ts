@@ -95,6 +95,21 @@ export interface RMHboxLobby {
    * voice chat to the same lobby. `null` for code-based lobbies.
    */
   discordChannelKey: string | null;
+  /**
+   * Set only on a lobby made for a party (sprint 17 13): who may take a seat, until when. Cleared by
+   * `LobbyManager.releasePartyLobby`. Not persisted: a restored lobby is an ordinary one.
+   */
+  partyReservation?: PartyReservation;
+}
+
+/** Seats a party holds in a lobby made for it (`LobbyManager.createPartyLobby`). */
+export interface PartyReservation {
+  /** userId -> seat. `claimed` flips when the member presents a valid party ticket. */
+  seats: Map<string, { name: string; claimed: boolean }>;
+  /** Members whose seat was refused (a ban): they cannot join this lobby while the reservation lasts. */
+  refused: Set<string>;
+  /** Epoch ms after which an unclaimed reservation is released. */
+  expiresAt: number;
 }
 
 // ─── Minigame Context ────────────────────────────────────────────

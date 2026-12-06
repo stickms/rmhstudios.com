@@ -74,7 +74,7 @@ export function plusOneWeek(startMs: number, tz: string | null | undefined): num
  * The first weekly occurrence after `startMs` that is still ahead of `nowMs`. Normally that is exactly one week on;
  * a room the job missed for weeks skips the dates nobody could have joined rather than replaying them one hour apart.
  */
-export function nextOccurrence(startMs: number, tz: string | null | undefined, nowMs: number): number {
+export function nextPartyWeek(startMs: number, tz: string | null | undefined, nowMs: number): number {
   let next = plusOneWeek(startMs, tz);
   // A year of weeks is the most a series can span (see MAX_REPEAT_AHEAD_MS); the bound only guards a bad zone.
   for (let i = 0; i < 120 && next <= nowMs; i++) next = plusOneWeek(next, tz);
@@ -92,7 +92,7 @@ export function planAdvance(room: WeeklyRoom, now: Date): AdvancePlan {
   if (!room.repeatWeekly || room.moderatedAt !== null || room.scheduledFor === null) return { kind: 'wait' };
   const start = room.scheduledFor.getTime();
   if (now.getTime() <= start + ADVANCE_AFTER_MS) return { kind: 'wait' };
-  const next = nextOccurrence(start, room.repeatTz, now.getTime());
+  const next = nextPartyWeek(start, room.repeatTz, now.getTime());
   if (room.repeatUntil !== null && next > room.repeatUntil.getTime()) return { kind: 'end' };
   return { kind: 'advance', next: new Date(next) };
 }
@@ -135,7 +135,7 @@ export function dayInZone(ms: number, tz: string | null | undefined): string {
  * The starts of a weekly party inside [fromMs, toMs]: its current `scheduledFor` and each week after it, up to
  * `repeatUntil`. A calendar feed writes no RRULE, so each start is its own entry.
  */
-export function occurrencesBetween(
+export function partyWeeksBetween(
   room: Pick<WeeklyRoom, 'repeatWeekly' | 'scheduledFor' | 'repeatUntil' | 'repeatTz'>,
   fromMs: number,
   toMs: number,
@@ -171,7 +171,7 @@ export function partyIcsEvents(
 ): ICSEvent[] {
   if (!party.repeatWeekly) return [partyToIcsEvent(party, origin, fallbackName)];
   const base = partyToIcsEvent({ ...party, closedAt: null }, origin, fallbackName);
-  return occurrencesBetween(
+  return partyWeeksBetween(
     {
       repeatWeekly: true,
       scheduledFor: party.scheduledFor,

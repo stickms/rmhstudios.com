@@ -111,5 +111,7 @@
   "view.removeTitle": "Remove this player?",
   "view.retry": "Try again",
   "view.summary": "The party",
+  "view.tabs": "Party sections",
+  "view.tabTable": "Table",
   "view.unavailable": "This party is not available. You may have left it, or it was deleted."
 }

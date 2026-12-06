@@ -28,7 +28,7 @@ type View =
   | { kind: 'roster' }
   | { kind: 'character'; id: string; party?: string }
   | { kind: 'parties' }
-  | { kind: 'party'; id: string }
+  | { kind: 'party'; id: string; tab?: 'journal' }
   | { kind: 'join'; code: string };
 
 /** An invite code in a query string (`?party=<code>`), if it is well formed. */
@@ -43,8 +43,9 @@ function readView(): View {
   if (code) return { kind: 'join', code };
   const c = /^#c=([\w-]+)(?:&p=([\w-]+))?$/.exec(location.hash);
   if (c?.[1]) return c[2] ? { kind: 'character', id: c[1], party: c[2] } : { kind: 'character', id: c[1] };
-  const p = /^#p=([\w-]+)$/.exec(location.hash)?.[1];
-  if (p) return { kind: 'party', id: p };
+  // `#p=<id>&journal` opens the party on its Journal tab (the link a new-entry notice carries).
+  const p = /^#p=([\w-]+)(&journal)?$/.exec(location.hash);
+  if (p?.[1]) return p[2] ? { kind: 'party', id: p[1], tab: 'journal' } : { kind: 'party', id: p[1] };
   if (location.hash === '#parties') return { kind: 'parties' };
   return { kind: 'roster' };
 }
@@ -174,7 +175,9 @@ function SignedInApp({ code }: { code: string | undefined }) {
           />
         ) : view.kind === 'party' ? (
           <PartyView
+            key={`${view.id}:${view.tab ?? 'table'}`}
             id={view.id}
+            {...(view.tab ? { initialTab: view.tab } : {})}
             onBack={() => go({ kind: 'parties' })}
             onBring={(code) => go({ kind: 'join', code })}
             onOpenSheet={(characterId) => go({ kind: 'character', id: characterId, party: view.id })}
