@@ -104,8 +104,8 @@ void main() {
   float l = dot(src, vec3(0.299, 0.587, 0.114));
   l = pow(smoothstep(0.02, 0.78, l), 0.75);
   vec3 th = thermal(l);
-  float rim = smoothstep(0.08, 0.3, t.r) * (1.0 - smoothstep(0.3, 0.62, t.r));
-  vec3 col = mix(plain, th, m) + vec3(1.0, 0.32, 0.6) * rim * 0.22;
+  // No rim: a glowing edge reads as a neon outline. The sensor view simply bleeds in where the trail is.
+  vec3 col = mix(plain, th, m);
   gl_FragColor = vec4(col, 1.0);
 }`;
 

@@ -20,20 +20,34 @@ export function useThermalReveal(heroRef: RefObject<HTMLElement | null>): void {
 
   // Wait for the footage to actually play: until then the poster shows and there is nothing to sample.
   useEffect(() => {
-    const el = heroRef.current?.querySelector<HTMLVideoElement>('video.bgv-video') ?? null;
-    if (!el) return;
-    // Once it has played the effect stays (the footage pauses off screen and the frame loop pauses with it);
-    // only a failed or emptied video takes it down.
-    const started = () => setVideo(el.readyState >= 2 && el.videoWidth > 0 ? el : null);
-    const lost = () => setVideo(null);
-    if (!el.paused) started();
-    el.addEventListener('playing', started);
-    el.addEventListener('error', lost);
-    el.addEventListener('emptied', lost);
+    const hero = heroRef.current;
+    if (!hero) return;
+    // BackgroundVideo adds its <video> after hydration, so there may be none yet. Media events do not bubble,
+    // but they do pass through ancestors in the capture phase, so the hero hears whichever footage plays,
+    // whenever it is added. Once it has played the effect stays (the footage pauses off screen and the frame
+    // loop pauses with it); only a failed or emptied video takes it down.
+    const footage = (target: EventTarget | null) =>
+      target instanceof HTMLVideoElement && target.classList.contains('bgv-video') ? target : null;
+    const started = (e: Event) => {
+      const el = footage(e.target);
+      if (el && el.readyState >= 2 && el.videoWidth > 0) setVideo(el);
+    };
+    const lost = (e: Event) => {
+      if (footage(e.target)) setVideo(null);
+    };
+    const playing = hero.querySelector<HTMLVideoElement>('video.bgv-video');
+    if (playing && !playing.paused && playing.readyState >= 2 && playing.videoWidth > 0) setVideo(playing);
+    hero.addEventListener('playing', started, true);
+    // `playing` can fire in the gap before this effect runs; `timeupdate` keeps firing while the footage plays,
+    // so the first one after mount catches it. Setting the same element again is a no-op.
+    hero.addEventListener('timeupdate', started, true);
+    hero.addEventListener('error', lost, true);
+    hero.addEventListener('emptied', lost, true);
     return () => {
-      el.removeEventListener('playing', started);
-      el.removeEventListener('error', lost);
-      el.removeEventListener('emptied', lost);
+      hero.removeEventListener('playing', started, true);
+      hero.removeEventListener('timeupdate', started, true);
+      hero.removeEventListener('error', lost, true);
+      hero.removeEventListener('emptied', lost, true);
     };
   }, [heroRef]);
 

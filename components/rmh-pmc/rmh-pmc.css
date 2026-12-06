@@ -308,7 +308,7 @@
 /* Cylinder: the stacked list above is the default; `.is-cylinder` (set after hydration, motion allowed) stands the panels on a ring.
    The ring's turning is JS (motion/Cylinder.tsx); the faces' places are CSS. `--cyl-dir` is -1 in RTL, so the order runs the other way. */
 [dir='rtl'] .rmhp-root .cyl { --cyl-dir: -1; }
-.rmhp-root .cyl.is-cylinder { --cyl-w: min(78vw, 400px); --cyl-h: clamp(500px, 68vh, 580px); position: relative; height: var(--cyl-h); perspective: 1600px; perspective-origin: 50% 38%; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.rmhp-root .cyl.is-cylinder { --cyl-w: min(84vw, 520px); --cyl-h: clamp(560px, 76vh, 680px); position: relative; height: var(--cyl-h); perspective: 1600px; perspective-origin: 50% 38%; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .rmhp-root .cyl.is-cylinder.is-dragging { cursor: grabbing; }
 .rmhp-root .cyl.is-cylinder .cyl-ring { position: absolute; inset: 0; display: block; margin: 0; padding: 0; list-style: none; transform-style: preserve-3d; will-change: transform; }
 .rmhp-root .cyl.is-cylinder .cyl-face { position: absolute; top: 0; left: 50%; grid-column: auto; width: var(--cyl-w); height: 100%; margin-left: calc(var(--cyl-w) / -2); background: var(--p-black); overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: rotateY(calc(var(--i) * var(--cyl-step) * var(--cyl-dir, 1))) translateZ(var(--cyl-r, 300px)); }

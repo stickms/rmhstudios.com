@@ -9,6 +9,7 @@
 import {
   AdditiveBlending,
   BufferAttribute,
+  DoubleSide,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   Mesh,
@@ -61,7 +62,7 @@ void main() {
   vX = position.x;
   vec3 cool = vec3(0.74, 0.86, 1.0);
   vec3 warm = vec3(1.0, 0.6, 0.2);
-  vec3 mag = vec3(0.95, 0.18, 0.55);
+  vec3 mag = vec3(1.0, 0.93, 0.82); // warm white: the site has no magenta
   vC = mix(mix(cool, warm, smoothstep(0.55, 0.68, aTint)), mag, smoothstep(0.86, 0.92, aTint));
 }`;
 
@@ -105,6 +106,8 @@ export function create(ctx: EffectContext<TunnelParams>): WebglEffect {
     depthTest: false,
     depthWrite: false,
     blending: AdditiveBlending,
+    // Seen from the axis every ribbon shows the same face, which is its back: cull nothing.
+    side: DoubleSide,
     uniforms: {
       uTravel: { value: 0 },
       uSpeed: { value: 0 },
