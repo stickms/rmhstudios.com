@@ -1,16 +1,31 @@
-/* The world (components/world/, docs/world.md): a full-window layer over the page while it is open. Two canvases fill
-   it: the 3D one and, over it, the 2D one for rulers and labels, which takes no pointer. On iOS the layer is absolute at
-   the scroll position instead of fixed (the iOS edge contract: a fixed full-window layer tints Safari's bars), and
-   the reader cannot scroll the page under it either way. The world itself does (loading more, and closing at the
-   camera's place), so WorldOverlay keeps `--world-top` at the window's scroll while it is open. */
+/* The world (components/world/, docs/world.md): a layer over the page while it is open. It starts at the inline-end edge
+   of the shell's left sidebar (`--world-start`, measured by WorldOverlay with layer.ts `worldStart`; on the right in
+   RTL) and below the editions bar (`--ed-bar`), so the shell's own navigation stays beside it and usable; it fills the
+   rest of the window, with no margin column. Two canvases fill it: the 3D one and, over it, the 2D one for rulers and
+   labels, which takes no pointer. On iOS the layer is absolute at the scroll position instead of fixed (the iOS edge
+   contract: a fixed full-window layer tints Safari's bars), from the top of the window, since the bar there scrolls
+   away with the page; and the reader cannot scroll the page under it either way. The world itself does (loading more,
+   and closing at the camera's place), so WorldOverlay keeps `--world-top` at the window's scroll while it is open.
+
+   The layer is mounted before it is shown: an armed page builds its world out of sight (`visibility: hidden`), and
+   it is shown (`data-shown`) when the reader scrolls down or asks for it. Shown, it fades over the flat page while the
+   sheet is still flat: the engine sets `--world-in` from 0 to 1 as the bend begins, and back as it ends, so the page
+   and the world cross where they agree. The page's scrollbar goes only while the world is shown, and where it took
+   room (`data-world-gutter`: a classic scrollbar, not an overlay one) its gutter stays, so neither the column nor the
+   shell beside the layer moves by its width. */
 
 html[data-world='open'] {
   overflow: hidden;
+}
+html[data-world='open'][data-world-gutter] {
+  scrollbar-gutter: stable;
 }
 
 .world {
   position: fixed;
   inset: 0;
+  inset-block-start: var(--ed-bar, 0px);
+  inset-inline-start: var(--world-start, 0px);
   z-index: var(--z-dialog);
   background: var(--site-bg);
   color: var(--site-text);
@@ -18,6 +33,14 @@ html[data-world='open'] {
   font-size: 12px;
   line-height: 18px;
   overscroll-behavior: contain;
+  visibility: hidden;
+  opacity: var(--world-in, 0);
+}
+.world[data-shown] {
+  visibility: visible;
+}
+.world[data-failed] {
+  opacity: 1;
 }
 html.ios-webkit .world {
   position: absolute;
@@ -56,30 +79,26 @@ html.ios-webkit .world {
 
 .world__big {
   margin: 0;
-  font-family: var(--site-font-sans);
+  font-family: var(--site-font-body);
   font-size: clamp(28px, 4vw, 48px);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.03em;
 }
 
-/* The scroll hint at the bottom centre, until the reader first moves the page. It sits over the near end of the
-   sheet, which is the page's own ground, so it takes the page's ink. */
+/* The scroll hint in the layer's top-end corner, until the reader first moves the page: that corner is the far end of
+   the sheet and the floor beyond it, where no tile stands near enough to read, so it covers none. It takes the page's
+   ink. */
 .world__hint {
   position: absolute;
-  inset-block-end: 24px;
-  inset-inline-start: 50%;
-  translate: -50% 0;
+  inset-block-start: 16px;
+  inset-inline-end: 16px;
   margin: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   pointer-events: none;
   transition: opacity 240ms linear;
-}
-.world__hint:dir(rtl) {
-  translate: 50% 0;
 }
 .world__hint[data-hidden] {
   opacity: 0;
@@ -89,9 +108,9 @@ html.ios-webkit .world {
   block-size: 18px;
 }
 
-/* Back sits low on the start edge, 10px in and 96px up, as the edition's corner button does. */
+/* Back sits in the layer's top-start corner, beside the shell's sidebar, where the reader looks for the way out. */
 .world__back {
   position: absolute;
-  inset-block-end: 96px;
-  inset-inline-start: 10px;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
 }

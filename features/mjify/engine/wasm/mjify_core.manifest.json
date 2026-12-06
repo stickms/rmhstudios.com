@@ -1,0 +1,6 @@
+{
+  "sourceSha256": "9cbcc86a87dc9522620df54a0758195c025a7b4b8f3077264a14508fe4e0f81a",
+  "wasmSha256": "38e79b902a512317adcafea200c218a5906d144ee2d8d92e06ea91ec4f1be96b",
+  "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+  "builtAt": "2026-12-06T07:09:01.185Z"
+}

@@ -679,3 +679,101 @@ async fn a_v1_snapshot_and_journal_restart_cleanly_then_shorting_is_on() {
     );
     app.stop(false).await;
 }
+
+/// What the Street publishes per firm, read live from the driver.
+async fn firm_stats(app: &App) -> Vec<rmx_server::driver::FirmStats> {
+    app.state
+        .actor
+        .call(|c| {
+            let d = &mut c.driver;
+            c.ex.lend(|e| (d.firm_stats(e), Vec::new()))
+        })
+        .await
+        .unwrap()
+}
+
+/// Agents trade for a minute, the snapshot is taken, then a member's market buys hit the firms (journal only).
+/// Returns the snapshot's seq and the firm stats just before the stop.
+async fn trade_snapshot_then_buy(app: &App) -> (u64, Vec<rmx_server::driver::FirmStats>) {
+    tick_for(app, 60).await;
+    let seq = app
+        .state
+        .actor
+        .call(|c| {
+            c.snapshot();
+            c.state.last_seq
+        })
+        .await
+        .unwrap();
+    call(app, "GET", "/v1/account", Some("m"), None).await;
+    for sym in ["RMHC", "RMEME", "HODL"] {
+        let (s, v) = call(
+            app,
+            "POST",
+            "/v1/orders",
+            Some("m"),
+            Some(order(sym, "buy", "market", "1", None)),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{v}");
+    }
+    flush(app).await;
+    (seq, firm_stats(app).await)
+}
+
+/// The Street's season figures (P&L, volume, share, average spread) and today's P&L come back after a crash
+/// restart exactly as they were: the snapshot carries the firm books and the replayed tail is booked into them.
+#[tokio::test]
+async fn firm_stats_survive_a_restart() {
+    let Some(url) = fresh_db().await else { return };
+    let app = start(&url).await;
+    let (_, before) = trade_snapshot_then_buy(&app).await;
+    assert!(
+        before.iter().any(|f| f.volume > 0 && f.pnl_season != 0),
+        "{before:?}"
+    );
+    assert!(before.iter().any(|f| f.avg_spread_bp > 0.0), "{before:?}");
+    app.stop(false).await;
+
+    let app = start(&url).await;
+    assert_eq!(firm_stats(&app).await, before);
+    app.stop(false).await;
+}
+
+/// A snapshot written before the firm books were saved (driver state null) still loads; the books then start
+/// over from the restart, as they used to.
+#[tokio::test]
+async fn a_snapshot_without_firm_books_still_loads() {
+    let Some(url) = fresh_db().await else { return };
+    let app = start(&url).await;
+    let (seq, before) = trade_snapshot_then_buy(&app).await;
+    app.stop(false).await;
+
+    let pool = sqlx::PgPool::connect(&url).await.unwrap();
+    let (bytes,): (Vec<u8>,) = sqlx::query_as("SELECT state FROM exchange_snapshot WHERE seq = $1")
+        .bind(seq as i64)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let mut v: Value = serde_json::from_slice(&bytes).unwrap();
+    v["driver"] = Value::Null;
+    sqlx::query("UPDATE exchange_snapshot SET state = $1 WHERE seq = $2")
+        .bind(serde_json::to_vec(&v).unwrap())
+        .bind(seq as i64)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let app = start(&url).await;
+    let after = firm_stats(&app).await;
+    assert_eq!(after.len(), before.len());
+    for (a, b) in after.iter().zip(&before) {
+        assert!(
+            a.volume < b.volume || b.volume == 0,
+            "{} restarted its volume",
+            a.id
+        );
+        assert_eq!(a.pnl_season, a.pnl_day);
+    }
+    app.stop(false).await;
+}

@@ -265,11 +265,12 @@ const ALLOW = new Set<string>([
   'features/nightrail/ui/NightrailGame.tsx',
   'components/rideshare/cars/LiquidCarStage.tsx',
   'components/rmhfashion/FashionStage.tsx',
-  'components/rmh-capital/ContactPage.tsx',
   // `components/rmh-capital/shared.tsx` came OUT on 2026-08-12: its rAF was the
   // deferred `querySelectorAll` inside `useReveal(key)`, and the reveal is now a
   // scroll-driven CSS animation with no JS at all.
   // See docs/archive/2026/performance-audit-2026-08-12.md §1.4.
+  // `components/rmh-capital/ContactPage.tsx` came OUT on 2026-12-06 with the
+  // Palazzo rewrite: the form moves focus to its status line with no frame wait.
   // `rmh-pmc/shared.tsx` and `rmh-pmc/mercury-renderer.ts` came OUT on 2026-12-05
   // with the Anduril-style rewrite (Decrypt and the liquid mercury are gone).
   // IDLE-WHEN-UNSEEN, not idle-at-rest: the RMH PMC award pass (2026-12-05) runs three WebGL moments (thermal
@@ -332,6 +333,9 @@ const ALLOW = new Set<string>([
   'features/balatro/engine/runtime.ts',
   'features/balatro/engine/text-input.ts',
   'features/dream-rift/engine/net/session.ts',
+  // MJify sim: runs only while a morph, a return or drawing mode is active; stops itself at rest or after
+  // SIM_MAX_SECONDS.
+  'features/mjify/engine/sim-runner.ts',
   'lib/emoji/use-emoji-insert.ts',
   'lib/emoji/use-emoji-shortcodes.tsx',
   'lib/house-always-wins/engine/GameEngine.ts',

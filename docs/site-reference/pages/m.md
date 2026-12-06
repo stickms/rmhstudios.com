@@ -19,6 +19,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/messages` | Inbox | public | `app/routes/_site/messages/index.tsx` |
 | `/messages/:conversationId` | Conversation | public | `app/routes/_site/messages/$conversationId.tsx` |
 | `/messages/requests` | Message requests | public | `app/routes/_site/messages/requests.tsx` |
+| `/mjify` | — | public | `app/routes/_site/mjify.tsx` |
 | `/moments/:id` | — | public | `app/routes/_site/moments.$id.tsx` |
 | `/museum` | Site museum | public | `app/routes/_site/museum.tsx` |
 

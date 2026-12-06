@@ -101,7 +101,7 @@ impl App {
         // Trades up to the snapshot are in the database; the journal replay reproduces the rest in memory.
         let snapshot_seq = snapshot.as_ref().map_or(0, |s| s.0);
         let genesis = snapshot.is_none() && journal.is_empty();
-        let (mut core, driver_state) =
+        let (mut core, driver_state, replayed) =
             Core::recover(driver, season.clone(), snapshot, journal, now, Some(ptx))?;
         if genesis {
             // Pins the engine's start time and session state, so a replay from here is exact.
@@ -109,7 +109,7 @@ impl App {
                 .await
                 .map_err(|e| e.to_string())?;
         }
-        core.restore_driver(driver_state, now);
+        core.restore_driver(driver_state, &replayed, now);
         if let Err(e) = rebuild_fine(&pool, &mut core, now, snapshot_seq as i64).await {
             // Sub-minute charts are never a reason not to trade: they start from the replayed trades only.
             eprintln!("rmx-server: sub-minute candle rebuild failed: {e}");

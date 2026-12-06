@@ -21,6 +21,7 @@ import {
 } from '@/lib/datacenter/thermal';
 import { ClosingBand, Cta, DcLink, Divider, Frame, PageHero, SectionHead } from './shared';
 import { Rise } from './motion/Rise';
+import { LiquidReveal } from '@/components/venture-fx';
 import { useCampusNames } from './useCampusNames';
 import { useCampusCopy, useCoolingLabels } from './campus-copy';
 
@@ -144,6 +145,27 @@ export default function CoolingPage() {
           defaultValue:
             'There is no single right cooling design; there is a right one for the ambient outside the wall. Each campus was built for its own climate rather than to a group standard.',
         })}
+        art={
+          // The hall in stone; the pointer (or a finger) wipes it away to the same hall glazed by inlet temperature
+          // under open air, the two hot accelerator rows in ruby. Without WebGL or motion the stone hall stands.
+          <Frame className="dc-liquid-frame">
+            <LiquidReveal
+              base="/rmh-datacenter/nave-stone.svg"
+              reveal="/rmh-datacenter/nave-glass.svg"
+              alt={t('cool-liquid-alt', {
+                defaultValue:
+                  'A hall of six rows of racks drawn as organ pipes in stone; beneath it, the same hall glazed by inlet temperature.',
+              })}
+              tint="#d4af5a"
+              tintStrength={0.5}
+              className="dc-liquid"
+            >
+              <p className="dc-liquid-hint">
+                {t('cool-liquid-hint', { defaultValue: 'Wipe the stone to see the heat beneath it' })}
+              </p>
+            </LiquidReveal>
+          </Frame>
+        }
       />
 
       <section className="dc-sec dc-sec-tight">

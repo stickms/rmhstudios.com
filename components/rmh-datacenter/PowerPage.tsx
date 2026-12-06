@@ -23,6 +23,8 @@ import { OrganMeter } from './ornament';
 import { Cartouche, Cartouches, ClosingBand, Cta, DcLink, Divider, Ledger, LedgerRow, PageHero, SectionHead } from './shared';
 import { Draw } from './motion/Draw';
 import { Rise } from './motion/Rise';
+import { ClipReveal } from '@/components/venture-fx';
+import { LANCET } from './lancet';
 import { PinnedScene } from './motion/PinnedScene';
 import { useCampusNames } from './useCampusNames';
 
@@ -129,32 +131,34 @@ export default function PowerPage() {
 
       <section className="dc-sec dc-sec-tight">
         <div className="dc-wrap">
-          <Cartouches>
-            <Cartouche
-              label={t('pow-stat-pue', { defaultValue: 'Fleet PUE' })}
-              value={FLEET_PUE.toFixed(2)}
-              note={t('pow-stat-pue-desc', { defaultValue: 'Trailing twelve months, weighted by load' })}
-            />
-            <Cartouche
-              label={t('pow-stat-renew', { defaultValue: 'Renewable' })}
-              value={`${Math.round(FLEET_RENEWABLE * 100)}%`}
-              count={{ value: Math.round(FLEET_RENEWABLE * 100), suffix: '%' }}
-              note={t('pow-stat-renew-desc', { defaultValue: 'On PPAs, not unbundled certificates' })}
-            />
-            <Cartouche
-              label={t('pow-stat-wue', { defaultValue: 'Fleet WUE' })}
-              value={FLEET_WUE.toFixed(2)}
-              note={t('pow-stat-wue-desc', { defaultValue: 'Litres of water per kWh of IT load' })}
-              tone="load"
-            />
-            <Cartouche
-              label={t('pow-stat-heat', { defaultValue: 'Heat exported' })}
-              value={`${TOTAL_HEAT_EXPORT_GWH} GWh`}
-              count={{ value: TOTAL_HEAT_EXPORT_GWH, suffix: ' GWh' }}
-              note={t('pow-stat-heat-desc', { defaultValue: 'Into district heating, last twelve months' })}
-              tone="load"
-            />
-          </Cartouches>
+          <ClipReveal shape={LANCET} className="dc-lancet">
+            <Cartouches>
+              <Cartouche
+                label={t('pow-stat-pue', { defaultValue: 'Fleet PUE' })}
+                value={FLEET_PUE.toFixed(2)}
+                note={t('pow-stat-pue-desc', { defaultValue: 'Trailing twelve months, weighted by load' })}
+              />
+              <Cartouche
+                label={t('pow-stat-renew', { defaultValue: 'Renewable' })}
+                value={`${Math.round(FLEET_RENEWABLE * 100)}%`}
+                count={{ value: Math.round(FLEET_RENEWABLE * 100), suffix: '%' }}
+                note={t('pow-stat-renew-desc', { defaultValue: 'On PPAs, not unbundled certificates' })}
+              />
+              <Cartouche
+                label={t('pow-stat-wue', { defaultValue: 'Fleet WUE' })}
+                value={FLEET_WUE.toFixed(2)}
+                note={t('pow-stat-wue-desc', { defaultValue: 'Litres of water per kWh of IT load' })}
+                tone="load"
+              />
+              <Cartouche
+                label={t('pow-stat-heat', { defaultValue: 'Heat exported' })}
+                value={`${TOTAL_HEAT_EXPORT_GWH} GWh`}
+                count={{ value: TOTAL_HEAT_EXPORT_GWH, suffix: ' GWh' }}
+                note={t('pow-stat-heat-desc', { defaultValue: 'Into district heating, last twelve months' })}
+                tone="load"
+              />
+            </Cartouches>
+          </ClipReveal>
         </div>
       </section>
 
@@ -199,18 +203,20 @@ export default function PowerPage() {
                 'Singapore is the outlier and stays on the list. A tropical hall running 40 kW cabinets on liquid will never post a Dublin number, and hiding it behind a fleet average would misrepresent both.',
             })}
           />
-          <Rise as="ul" stagger className="dc-meters">
-            {ranked.map((c) => (
-              <li key={c.id}>
-                <OrganMeter
-                  label={`${c.code} · ${names[c.id]}`}
-                  value={c.pue.toFixed(2)}
-                  ratio={efficiency(c.pue)}
-                  tone={c.pue > PUE_TARGET ? 'warning' : 'gilt'}
-                />
-              </li>
-            ))}
-          </Rise>
+          <ClipReveal shape={LANCET} className="dc-lancet">
+            <Rise as="ul" stagger className="dc-meters">
+              {ranked.map((c) => (
+                <li key={c.id}>
+                  <OrganMeter
+                    label={`${c.code} · ${names[c.id]}`}
+                    value={c.pue.toFixed(2)}
+                    ratio={efficiency(c.pue)}
+                    tone={c.pue > PUE_TARGET ? 'warning' : 'gilt'}
+                  />
+                </li>
+              ))}
+            </Rise>
+          </ClipReveal>
           <p className="dc-note">
             {t('pow-s2-note-v2', {
               defaultValue:

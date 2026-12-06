@@ -16,6 +16,7 @@ import {
 } from '@/lib/datacenter/sla';
 import { Cartouche, Cartouches, ClosingBand, Cta, Divider, Frame, Ledger, LedgerRow, PageHero, SectionHead } from './shared';
 import { Rise } from './motion/Rise';
+import { Genie } from '@/components/venture-fx';
 
 /** Availability as a percentage with enough places to tell 99.999 from 99.998. */
 function pct(a: number): string {
@@ -131,40 +132,42 @@ export default function SlaPage() {
                   'Measured per calendar month, per cabinet feed, from our own metering. A minute is down when both the A and the B feed are out of tolerance at once, or when inlet air leaves the contracted envelope. Losing one side of a 2N pair is not an outage: the cabinet kept running, which is what you bought two sides for.',
               })}
             />
-            <Rise className="dc-table-wrap">
-              <table className="dc-table">
-                <caption>{t('sla-table-caption', { defaultValue: 'Monthly availability and the credit it earns' })}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('sla-th-below', { defaultValue: 'Availability below' })}</th>
-                    <th scope="col" className="is-num">
-                      {t('sla-th-down', { defaultValue: 'Downtime past, 30 days' })}
-                    </th>
-                    <th scope="col" className="is-num">
-                      {t('sla-th-credit', { defaultValue: 'Credit' })}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {CREDIT_TIERS.map((tier) => {
-                    const s = allowance(tier.below, 30);
-                    return (
-                      <tr key={tier.below}>
-                        <th scope="row" className="dc-mono">
-                          {pct(tier.below)}
-                        </th>
-                        <td className="is-num">
-                          {s < 120
-                            ? t('sla-seconds', { defaultValue: '{{n}} s', n: Math.round(s) })
-                            : t('sla-minutes', { defaultValue: '{{n}} min', n: Math.round(s / 60) })}
-                        </td>
-                        <td className="is-num">{Math.round(tier.credit * 100)}%</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </Rise>
+            <Genie className="dc-genie">
+              <div className="dc-table-wrap">
+                <table className="dc-table">
+                  <caption>{t('sla-table-caption', { defaultValue: 'Monthly availability and the credit it earns' })}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('sla-th-below', { defaultValue: 'Availability below' })}</th>
+                      <th scope="col" className="is-num">
+                        {t('sla-th-down', { defaultValue: 'Downtime past, 30 days' })}
+                      </th>
+                      <th scope="col" className="is-num">
+                        {t('sla-th-credit', { defaultValue: 'Credit' })}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {CREDIT_TIERS.map((tier) => {
+                      const s = allowance(tier.below, 30);
+                      return (
+                        <tr key={tier.below}>
+                          <th scope="row" className="dc-mono">
+                            {pct(tier.below)}
+                          </th>
+                          <td className="is-num">
+                            {s < 120
+                              ? t('sla-seconds', { defaultValue: '{{n}} s', n: Math.round(s) })
+                              : t('sla-minutes', { defaultValue: '{{n}} min', n: Math.round(s / 60) })}
+                          </td>
+                          <td className="is-num">{Math.round(tier.credit * 100)}%</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </Genie>
           </div>
           <CreditCalculator />
         </div>
