@@ -6,7 +6,7 @@ import { shouldSpeculate } from '@/lib/network-quality';
 import { orFallback } from '@/lib/errors/settle';
 import { toast } from '@/lib/toast';
 import { armsOnArrival, asksOnArrival, deviceCarries, deviceTraits, worldClosed, type WorldEnv } from '@/lib/world/where';
-import { WORLD_EVENT, worldAvailable, type WorldRequest } from '@/lib/world/open';
+import { WORLD_EVENT, worldAvailable, worldStill, type WorldRequest } from '@/lib/world/open';
 import { useRenderedPathname } from '@/components/shell/shell-router-state';
 import { SilentErrorBoundary } from '@/components/errors/SilentErrorBoundary';
 
@@ -32,14 +32,12 @@ function warmWorld(): Promise<unknown> {
 let cannotStart = false;
 
 /**
- * What the reader and the device allow: motion on or off, and whether the device can carry the world as far as it can
- * tell before a renderer exists (memory, data saving; WebGL and its texture size are checked as the engine starts).
+ * What the reader and the device allow: motion on or off (lib/world/open.ts, the one place that rule is written), and
+ * whether the device can carry the world as far as it can tell before a renderer exists (memory, data saving; WebGL and
+ * its texture size are checked as the engine starts). Every width is wide enough (`worldWide`).
  */
 function worldEnv(): WorldEnv {
-  const root = document.documentElement;
-  const still =
-    root.getAttribute('data-flyover') === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return { still, carries: deviceCarries(deviceTraits(navigator)) };
+  return { still: worldStill(), carries: deviceCarries(deviceTraits(navigator)) };
 }
 
 /**
@@ -47,8 +45,9 @@ function worldEnv(): WorldEnv {
  * (`armsOnArrival`, lib/world/where.ts): once the page is idle the world's code is fetched and the world is built out
  * of sight, and the reader's first scroll down bends the page into it, in step with the scroll. Arrival never shows
  * it. The `?world` address and the page's "Open in 3D" button (`requestWorld`, lib/world/open.ts) open it on the
- * clock, at any width (`worldAvailable`). No key opens or closes it. A page the reader leaves with
- * Back is read flat for the rest of the session; scrolling back to flat and following a link mark nothing. The home
+ * clock, at any width (`worldAvailable`). No key opens it; `~` opens Explore over it, which first
+ * closes it (`yield`). A page the reader leaves with Back is read flat for the rest of the session; scrolling back to
+ * flat, following a link and closing for Explore mark nothing (closing for Explore arms the page again). The home
  * page also preloads Explore's route when idle. Closing plays the opening backwards first; following a link fades
  * the world out over the page it went to; moving to another page otherwise closes it at once.
  */
@@ -79,10 +78,23 @@ export function WorldHost() {
     setLeaving(false);
     setAsked(0);
   }, []);
-  // Back: this page is read flat for the session.
+  /** How the world now closing was closed: Back ('leave'), or for Explore on `~` ('yield'). */
+  const closeKind = useRef<'leave' | 'yield'>('leave');
+  // Back: this page is read flat for the session. Closed for Explore: nothing is marked, and a feed page arms again,
+  // out of sight, so scrolling down bends it once Explore has gone.
   const closed = useCallback(() => {
+    const how = closeKind.current;
+    closeKind.current = 'leave';
     unmount();
-    worldClosed('leave', window.location.pathname);
+    const path = window.location.pathname;
+    worldClosed(how, path);
+    if (how !== 'yield' || cannotStart || !worldAvailable()) return;
+    const env = worldEnv();
+    if (!armsOnArrival(path, window.location.search, env)) return;
+    setArmed(true);
+    setStill(env.still);
+    setGen((g) => g + 1);
+    setMounted(true);
   }, [unmount]);
   // A followed link: this overlay stays over the next page until it has faded out, and marks nothing.
   const followStart = useCallback(() => {
@@ -100,9 +112,12 @@ export function WorldHost() {
     cannotStart = true;
     unmount();
   }, [unmount]);
-  const close = useCallback(() => {
-    if (mountedRef.current) setLeaving(true);
+  const close = useCallback((how: 'leave' | 'yield' = 'leave') => {
+    if (!mountedRef.current) return;
+    closeKind.current = how;
+    setLeaving(true);
   }, []);
+  const back = useCallback(() => close('leave'), [close]);
   // The overlay failed to load (a stale client after a deploy, a reader gone offline) or to render, and its boundary
   // reported it: close the world and keep the page, never the route's error page. No page arms again on this page
   // load; a reader who asked for it is told in a toast, since the overlay's own panel is what failed.
@@ -116,7 +131,7 @@ export function WorldHost() {
   useEffect(() => {
     const on = (e: Event) => {
       const kind = (e as CustomEvent<WorldRequest>).detail;
-      if (kind === 'close') return close();
+      if (kind === 'close' || kind === 'yield') return close(kind === 'yield' ? 'yield' : 'leave');
       if (!worldAvailable()) return;
       const env = worldEnv();
       setStill(env.still);
@@ -213,7 +228,7 @@ export function WorldHost() {
         asked={asked}
         still={still}
         leaving={leaving}
-        onLeave={close}
+        onLeave={back}
         onClosed={closed}
         onFollowStart={followStart}
         onFollowed={followed}

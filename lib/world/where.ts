@@ -107,7 +107,10 @@ export function asksOnArrival(search: string): boolean {
   return new URLSearchParams(search).has('world');
 }
 
-/** The world closed: Back ('leave') reads this one page flat for the session; following a link does not. Scrolling back to flat is not a close. */
-export function worldClosed(how: 'leave' | 'follow', pathname: string): void {
+/**
+ * The world closed: Back ('leave') reads this one page flat for the session. Following a link ('follow') and closing
+ * for Explore on `~` ('yield') do not. Scrolling back to flat is not a close.
+ */
+export function worldClosed(how: 'leave' | 'follow' | 'yield', pathname: string): void {
   if (how === 'leave') markFlat(pathname);
 }

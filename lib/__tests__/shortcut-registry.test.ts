@@ -423,10 +423,10 @@ describe('~ opens Explore as a modal over the page (docs/flyover.md), and closes
     expect(await requests(press())).toEqual(['explore:close']);
   });
 
-  it('closes the 3D world and opens Explore when the world is open', async () => {
+  it('closes the 3D world without marking the page flat (a yield), then opens Explore', async () => {
     const attrs = page({ modalOpen: true });
     attrs.set('data-world', 'open');
-    expect(await requests(press())).toEqual(['world:close', 'explore:open']);
+    expect(await requests(press())).toEqual(['world:yield', 'explore:open']);
   });
 
   it('is ignored on repeat, in IME composition, with modifiers other than Shift, and inside another layer', async () => {

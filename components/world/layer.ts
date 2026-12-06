@@ -78,6 +78,25 @@ export interface ScrollKey {
 /** Elements a key types into or works, which never scroll the page with it. */
 const KEYS_OWN = 'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"], [role="searchbox"], [role="combobox"], [role="slider"], [role="listbox"], [role="menu"], [role="tablist"], [role="radiogroup"]';
 
+/** Whether a key pressed on `el` is its own: typing in a field, or working a control that takes the arrows or Space. */
+const ownsKeys = (el: Element | null): boolean => typeof el?.closest === 'function' && el.closest(KEYS_OWN) !== null;
+
+/**
+ * Whether a key moves the world that is shown in `layer` (the engine's own key handler): one nothing else has handled
+ * (an armed page's first key took the page over with it, `keyScroll`), pressed on the layer (Back, the canvas) or on
+ * the page's body or root, never on a control in the layer that owns it. Never in the sidebar, the editions bar, a
+ * dialog or a field beside the world, which stay usable while it is shown: there Space types a space and the arrows
+ * work the menu.
+ */
+export function keyInWorld(ev: Pick<ScrollKey, 'target' | 'defaultPrevented'>, layer: Element | null): boolean {
+  if (ev.defaultPrevented) return false;
+  const el = ev.target as Element | null;
+  if (!el || typeof el.closest !== 'function') return false;
+  const doc = el.ownerDocument;
+  if (doc && (el === doc.body || el === doc.documentElement)) return true;
+  return !!layer?.contains(el) && !ownsKeys(el);
+}
+
 /**
  * How far down a key asks the flat page to scroll, in px, for a layer `height` px tall: Arrow Down 40, Page Down and
  * Space 0.875 of it, End the whole bend; 0 for anything else, a key with a modifier, one pressed in a field or a
@@ -87,7 +106,7 @@ const KEYS_OWN = 'input, textarea, select, [contenteditable=""], [contenteditabl
 export function keyScroll(ev: ScrollKey, height: number, bendRange: number): number {
   if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return 0;
   const el = ev.target as Element | null;
-  if (typeof el?.closest === 'function' && el.closest(KEYS_OWN)) return 0;
+  if (ownsKeys(el)) return 0;
   switch (ev.key) {
     case 'ArrowDown':
       return ev.shiftKey ? 0 : 40;

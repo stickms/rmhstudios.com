@@ -70,6 +70,11 @@ describe('arriving armed (owner, 2026-12-06: the feed starts 2D and becomes 3D a
     expect(isMarkedFlat('/')).toBe(true);
     expect(armsOnArrival('/', '', env)).toBe(false);
   });
+  it('closing for Explore on ~ does not mark, so the page stays armed', () => {
+    worldClosed('yield', '/');
+    expect(isMarkedFlat('/')).toBe(false);
+    expect(armsOnArrival('/', '', env)).toBe(true);
+  });
   it('following a link does not mark, so a return is armed again', () => {
     worldClosed('follow', '/');
     expect(isMarkedFlat('/')).toBe(false);

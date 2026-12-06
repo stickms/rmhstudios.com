@@ -5,7 +5,7 @@
  * staggered rise.
  */
 import { describe, expect, it } from 'vitest';
-import { BEND_RANGE, bendOf, FADE_TO, fadeOf, INK_TO, inkOf, MOVE_FROM, rowOf, settle, spring, stillFadeOf, trackOf, travel } from '../bend';
+import { BEND_RANGE, bendOf, FADE_TO, fadeOf, INK_TO, inkOf, MOVE_FROM, rowOf, settle, settleDelta, SETTLE_IDLE_MS, spring, stillFadeOf, trackOf, travel } from '../bend';
 
 describe('the track: the bend, then the page', () => {
   it('the bend fills over BEND_RANGE px and the page stays where it was taken until MOVE_FROM of it', () => {
@@ -137,4 +137,21 @@ describe('fade and rise', () => {
     }
     expect(max).toBeLessThan(1.02);
   });
+});
+
+describe('a bend left inside the fade settles (settleDelta)', () => {
+  const fade = FADE_TO * BEND_RANGE;
+  it('goes back to flat from under half the fade, on to the full bend from there', () => {
+    expect(settleDelta(1)).toBe(-1);
+    expect(settleDelta(fade / 2 - 1)).toBe(-(fade / 2 - 1));
+    expect(settleDelta(fade / 2)).toBe(BEND_RANGE - fade / 2);
+    expect(settleDelta(fade - 1)).toBe(BEND_RANGE - fade + 1);
+    // Either way the page ends out of the see-through middle: flat (no world) or full (the world's text in).
+    expect(fadeOf(bendOf(1 + settleDelta(1)))).toBe(0);
+    expect(inkOf(bendOf(fade - 1 + settleDelta(fade - 1)))).toBe(1);
+  });
+  it('leaves a flat page, and any bend past the fade, where it is', () => {
+    for (const t of [0, -5, fade, fade + 1, BEND_RANGE, 3 * BEND_RANGE]) expect(settleDelta(t)).toBe(0);
+  });
+  it('waits for a pause of about a quarter second', () => expect(SETTLE_IDLE_MS).toBe(250));
 });

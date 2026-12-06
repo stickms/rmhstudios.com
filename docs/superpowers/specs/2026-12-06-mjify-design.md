@@ -1,0 +1,594 @@
+# MJify: marlonjackify any image, and the idle page takeover
+
+Status: design, owner-requested build. Date: 2026-12-06.
+
+Reference: [Spu7Nix/obamify](https://github.com/Spu7Nix/obamify) (MIT), read at its `main` on 2026-12-06. Its
+algorithms and its WebAssembly architecture (a compute core in a web worker, a physics sim and a GPU Voronoi renderer
+on the page) are what this design ports. Our target image is Marlon Jack (`features/mjify/assets/marlonjack-128.png`).
+
+## 1. Intent and why
+
+Two features built on one engine:
+
+1. **MJify (app, `/mjify`)**: take any image and rearrange its pixels into Marlon Jack, animated, with the same
+   features as obamify: presets, play/reverse, custom source and target with crop controls, resolution / proximity /
+   algorithm settings, live progress preview, GIF export, and the drawing mode.
+2. **Idle takeover (site-wide)**: after 10 s with no input at all, the largest centered square of the page the visitor
+   is looking at morphs into Marlon Jack at a medium pace. Any input reverses the morph quickly and the page is back.
+
+The owner's emphasis: extremely optimized code, and neither feature may noticeably slow the site down.
+
+## 2. Goals, non-goals, anti-goals
+
+Goals
+
+- G1. Feature parity with obamify (section 6 lists every feature and where it maps).
+- G2. A page at rest pays nothing: no frame requested, no worker, no WASM, no WebGL context, no network request until
+  the visitor opens `/mjify` or has been idle for 8 s.
+- G3. The idle takeover starts from a picture of the page that matches what is on screen, and always gives the page
+  back within half a second of any input.
+- G4. One engine (WASM core + worker + renderer) shared by both features.
+
+Non-goals (v1)
+
+- Server-side anything: no upload, no API, no database table. Images never leave the browser.
+- Sharing a result to the feed, accounts, coins, achievements.
+- The obamify page chrome that is not the app: its GitHub/merch icon row, its service worker, native file dialogs.
+- A settings-page control for the takeover (the switch lives on `/mjify`; see 8.9).
+- Translating the new strings (English catalog only; the i18n-translate workflow does the rest).
+
+Anti-goals
+
+- Any cost on the entry bundle or on first paint of any page.
+- Blocking or swallowing input while the takeover is on screen.
+- The takeover running under reduced motion, Still motion, Data Saver, low-end hardware, during media playback, in
+  fullscreen, or inside automated browsers (screenshots, e2e) unless explicitly forced.
+- Adding Rust to the web image build or to web CI.
+
+## 3. Approaches considered
+
+| # | Approach | Trade-off | Verdict |
+| - | -------- | --------- | ------- |
+| A | Embed obamify itself (egui/eframe + wgpu compiled with trunk) in an iframe | Zero porting, but a multi-megabyte WASM app with its own UI toolkit: not in-theme, not reusable for the page takeover, no control over cost | Rejected |
+| B | Port everything to TypeScript, no WASM | Simplest build. The solver's inner loop (hundreds of millions of swap evaluations on i64 costs) is several times slower in JS, and the owner asked for the WASM architecture | Rejected |
+| C | **A small Rust core compiled to raw WASM (no wasm-bindgen, no JS glue), run in a worker for solving and GIF export and on the page for the physics sim; a WebGL2 renderer and the UI in TypeScript/React** | Needs a Rust toolchain to change the core; the built `.wasm` is committed so builds and CI do not | **Chosen** |
+
+Within C, three sub-decisions that differ from obamify, each for cost:
+
+1. **Renderer: depth-cone Voronoi, not jump flooding.** obamify draws the Voronoi diagram with about ten full-screen
+   jump-flood passes of nine dependent texture reads each. We draw each cell as an instanced 12-sided cone whose depth
+   is the distance from its seed (set at the vertices: 0 at the apex, 1 at the rim, interpolated linearly, so the
+   fragment shader never writes depth) and let the depth test pick the nearest (Hoff et al., 1999): one pass, early
+   depth rejection, no intermediate targets, and each fragment knows its offset from its seed, which the takeover
+   needs to carry page fragments. Same picture wherever a seed is within 4 cells (the design review measured gaps of
+   up to 3.8 cells mid-morph); further than that the pixel is left clear: black in the app, the live page in the
+   takeover.
+2. **GIF frames are rasterized on the CPU inside the worker**, not read back from the GPU. Every pixel of a frame is
+   exactly one seed's color, so the palette index is looked up per seed, not quantized per pixel. Export runs faster
+   than real time, never blocks the page, and is testable in Node.
+3. **Swaps per generation: 32 per pixel, not 128.** Measured on this design's spike (WASM, 128x128): 6.3 s at 128,
+   1.5 s at 32, final cost within 0.25 % (0.8 % at the takeover's 12). A test holds the quality bound (AC-S3).
+
+The page capture for the takeover uses `modern-screenshot` (already a dependency, used by the EPUB reader), because
+only the browser's own renderer reproduces the page faithfully; a hand-written canvas painter was rejected (fidelity),
+as was `getDisplayMedia` (permission prompt).
+
+## 4. Architecture
+
+```
+features/mjify/
+  feature.ts, catalog.ts          manifest and card
+  assets/                         marlonjack-128.png, weights-128.png, presets/<id>.{png,bin}
+  core/                           Rust crate `mjify-core` (source only; `target/` is gitignored)
+  engine/                         non-React runtime (shared by the app and the takeover)
+    abi.ts constants.ts types.ts  contracts (written by the architect, section 5)
+    wasm/mjify_core.wasm          committed build output  (+ mjify_core.manifest.json: source and binary hashes)
+    core.ts, core-loader.ts       instantiate + typed memory helpers (DOM-free); fetch/compile once + the page instance
+    mjify.worker.ts, client.ts    worker and its promise/stream client
+    sim-runner.ts                 page-side sim instance + the one rAF loop (idle at rest)
+    render/voronoi-gl.ts          WebGL2 renderer
+    image.ts draw.ts target.ts presets.ts storage.ts
+  ui/                             React app (Steel site tier)
+  idle/                           detector, controller, capture, overlay
+app/routes/_site/mjify.tsx        thin route
+scripts/mjify/                    build-wasm.sh, gen-target-weights.mjs, build-presets.ts
+testing/e2e/mjify-app.mjs         browser acceptance script for the /mjify page
+testing/e2e/mjify-idle.mjs        browser acceptance script for the idle takeover
+```
+
+Runtime shape:
+
+- **Page thread**: React UI, the WebGL2 renderer, and one WASM instance used only for the physics sim (positions live
+  in WASM memory; the renderer uploads that view each frame).
+- **Worker** (`mjify.worker.ts`, one per page, created lazily, shared by the app and the takeover): a second instance of the same module for the
+  solver (fast and optimal), the drawing-mode solver, and GIF export (its own sim + CPU rasterizer + encoder). Long
+  jobs run in slices and yield to the worker's event loop between slices (a `MessageChannel` ping), so `cancel` and
+  drawing updates are received without terminating the worker. Jobs are independent and interleave. The one
+  exception is the optimal solver, whose single row can run for seconds: cancelling it terminates the worker (as
+  obamify does) and the client starts a fresh one on next use. Request buffers are structured-cloned, never
+  transferred (callers keep theirs); buffers in events are fresh copies out of WASM memory and are transferred.
+- The module is fetched and compiled once (`WebAssembly.compileStreaming`, with an `ArrayBuffer` fallback) on the page
+  and the compiled `WebAssembly.Module` is posted to the worker.
+
+### 4.1 Why the WASM is committed
+
+The web image and web CI have no Rust. `features/mjify/engine/wasm/mjify_core.wasm` is committed with
+`mjify_core.manifest.json` (`{ sourceSha256, wasmSha256, rustc, builtAt }`). `pnpm mjify:wasm` rebuilds both.
+A vitest gate recomputes the hash of `features/mjify/core/{Cargo.toml,Cargo.lock,src/**}` and of the binary and fails
+if either differs from the manifest, so a source edit without a rebuild cannot land (AC-B1).
+
+Build profile: `opt-level = 3`, `lto = "fat"`, `codegen-units = 1`, `panic = "abort"`, `strip = true`,
+`crate-type = ["cdylib"]`, target `wasm32-unknown-unknown`, no SIMD (Safari before 16.4), no wasm-bindgen.
+Dependencies: `gif` (default features off) and `color_quant` only, the encoder and quantizer obamify uses.
+
+## 5. Contracts
+
+These three files are the interface between the workstreams and are written before implementation starts. Implementers
+may not change them; a needed change comes back to the architect.
+
+- `features/mjify/engine/abi.ts`: the exact WASM export list (names, parameter and return types, memory layout).
+- `features/mjify/engine/constants.ts`: every tunable number in this document.
+- `features/mjify/engine/types.ts`: domain types (`Preset`, `GenerationSettings`, `CropScale`), the worker protocol
+  (requests, events), and the TypeScript interfaces of `client.ts`, `sim-runner.ts`, `render/voronoi-gl.ts`,
+  `image.ts`, `target.ts`, `presets.ts`, `storage.ts`.
+
+Conventions fixed here:
+
+- Grid side `n` in `[64, 256]`; cell index `i = y * n + x`. An **assignment** is `Uint32Array(n*n)` indexed by target
+  cell, holding the source cell that ends up there (obamify's `assignments`), always a permutation. Stored as
+  little-endian `Uint16` (256 x 256 fits exactly).
+- **Sim space** is a parameter of the sim: 1024 on screen regardless of canvas size (obamify's web resolution, so its
+  force constants hold) and 400 for GIF export. A cell center is `((x + 0.5) * space / n, (y + 0.5) * space / n)`.
+- Colors cross the ABI as `u8` RGB (solver) or RGBA (renderer). Weights are `u8`.
+- Every handle-taking export tolerates being called in any order the contract allows and never traps on valid input;
+  invalid input (`n` out of range, null handle) returns 0 / does nothing.
+
+## 6. Feature parity map (functional requirements, app)
+
+| FR | obamify behavior | MJify |
+| -- | ---------------- | ----- |
+| FR-1 | Opens on a random built-in preset, already animating | Same: five built-in presets (site art: altair, hearthworks, nightrail, dream-rift, cursed-logic), assignments precomputed at build time |
+| FR-2 | `play transformation` restarts the morph in the current direction | Same |
+| FR-3 | `reverse` checkbox: flips direction and restarts | Same (a Switch) |
+| FR-4 | `save gif` / `save reverse gif`: 400x400, 8 fps, sim advanced 7 steps per frame, 20 warm-up steps, 140 frames, 10 MB cap, global 256-color NeuQuant palette (sample factor 1) built from the seed colors, frame delay 8 cs, loops forever; file `obamify_<name>.gif` / `unobamify_<name>.gif`; modal with cancel | Same numbers; `mjify_<name>.gif` / `unmjify_<name>.gif`; recording stops at 140 frames or when the next frame would pass 10 MB; progress bar; cancel |
+| FR-5 | Preset dropdown; presets persist; a preset can be deleted while more than five remain | Dropdown lists built-ins then the visitor's own; own presets persist in IndexedDB and can be deleted; built-ins cannot (deviation: simpler and cannot leave the app empty) |
+| FR-6 | `obamify new image` (glows until first use): pick png/jpg/jpeg/webp; larger than 512 px is scaled down | `MJify an image`: opens the file picker when no image has been chosen on this page yet, the settings dialog afterwards; also drop a file on the stage. Accent until first use (`hasMjifiedOnce`, `lib/core/persist`): until then this is the page's one primary button and Play is a default button; afterwards Play is the primary |
+| FR-7 | Settings window: name (default from file name, max 20 chars); source preview with zoom 1 to 5, x and y offset, `change source image`; target preview with the same three sliders, `change target image` (custom target, uniform weights); overlap preview (wide layouts); advanced: resolution 64 to 256, proximity importance 0 to 50, algorithm fast / optimal; `start!`, `cancel` | Same controls in a site Dialog. Defaults: 128, 13, fast. Overlap preview uses obamify's blend (blurred mean + 0.5 x both high-pass layers, sigma 1.5, 64 px). A new source image resets its crop and replaces the name only while the visitor has not typed one. With a custom target the Target pane also offers `Use Marlon Jack`, which returns to the default target and weights |
+| FR-8 | Re-opening after a run restores the last configuration with name suffixed ` v2`, ` v3` | Same |
+| FR-9 | Proximity is divided by `resolution / 128` before solving | Same (truncating) |
+| FR-10 | Progress panel: `preparing...` until first progress, then `processing...`, percent bar, the image-so-far on the stage, cancel | Same |
+| FR-11 | On completion the new preset is added, selected and plays | Same |
+| FR-12 | Optimal algorithm (Kuhn-Munkres), progress every 100 rows | Same algorithm, progress after every row; the dialog warns it is very slow above 64; Cancel terminates the worker |
+| FR-13 | Error window when an image fails to load | Toast (`lib/toast`) plus inline message in the dialog |
+| FR-14 | Drawing mode (native build only): 128x128 blank canvas, brush with five colors (keys 1 to 5 or the swatch), reset, back; pixels continuously re-assign while drawing; strokes hold together | Ported for the web: same brush sizes, colors, stroke physics and solver (section 7.4) |
+| FR-15 | Narrow screens stack the controls | Same, at the site's breakpoints |
+
+## 7. The core (Rust, `features/mjify/core`)
+
+### 7.1 Cost function (identical to obamify)
+
+For a source pixel with color `c` and home `(sx, sy)` placed on target cell `(tx, ty)` whose target color is `t` and
+weight `w`:
+
+```
+cost = w * ((c.r-t.r)^2 + (c.g-t.g)^2 + (c.b-t.b)^2) + (proximity * ((sx-tx)^2 + (sy-ty)^2))^2      (i64)
+```
+
+### 7.2 Fast solver (obamify's `process_genetic`)
+
+State: one 16-byte record per target cell (`h: i64`, `src_x: u16`, `src_y: u16`, `r, g, b: u8`) and one 4-byte record
+per target cell (`r, g, b, weight`). Start with the identity assignment. Each generation makes
+`swaps_per_pixel * n * n` attempts: pick cell `a` uniformly, pick `b` by offsetting each axis uniformly in
+`[-max_dist, +max_dist]` and clamping to the grid, swap when the summed cost goes down. `max_dist` starts at `n` and
+after each generation becomes `trunc(max(max_dist * 0.99, 2))`. Done when `max_dist < 4` and the generation made fewer
+than 10 swaps. Progress is `1 - max_dist / n`.
+
+Optimizations over the reference, none of which changes the algorithm: one 64-bit PRNG draw per attempt (SplitMix64
+seeded 12345; high 32 bits pick `a` by multiply-shift, two 16-bit fields pick the offsets), no 128-bit arithmetic,
+no per-generation allocation, the assignment vector is produced only when asked.
+
+`solver_step(handle, budget)` runs `budget` generations and returns 1 when done. A valid permutation is available
+after every generation, which is what lets the takeover stop at a deadline.
+
+### 7.3 Optimal solver (obamify's `process_optimal`)
+
+The Kuhn-Munkres loop ported as written (weights are negated costs, computed on demand). `solver_new` only stores its
+input; the first `solver_step` runs the label initialization (a full pass over the matrix). `solver_step` runs
+`budget` rows; progress is `rows_done / (n*n)`; the preview shows unassigned targets as source cell 0.
+
+### 7.4 Physics sim (obamify's `morph_sim`)
+
+A literal port of `src/app/morph_sim.rs`, one `sim_step` = one obamify `update`. Everything not listed under
+"Changes" matches the reference, including these behaviors a reader would not guess:
+
+- Constants: damping 0.97; the per-step displacement is clamped to 6 units per axis pair as the reference does, the
+  stored velocity is not clamped; personal space 0.95 of a cell; alignment 0.8; wall margin `cell * 0.95 * 0.5`;
+  destination force `dx * dist * factor / space` with `factor = min((age/60 * dst_force)^3, 1000)`, or 0.1 when
+  `dst_force` is 0. `dst_force` is 0.13 in the app.
+- Repulsion weight `(1/d) * (ps - d) / ps` for `0 < d < ps`; alignment averages neighbor velocities by that weight.
+- Same-stroke attraction (0.8 x the weight clamped at 0) applies between any two cells with equal stroke ids,
+  including id 0: in the app every cell has id 0, so it always applies.
+- The neighbor search skips the last row and column of bins exactly as the reference does.
+- `set_assignments` rebuilds each cell (velocity and acceleration zeroed) and keeps its age, stroke id and
+  `dst_force`.
+
+Changes:
+
+- Positions are one contiguous `f32` array (the ABI hands the renderer a pointer to it); the neighbor grid is a
+  counting sort into two reused arrays instead of a `Vec` of `Vec`s.
+- Exactly coincident cells: the reference computes an infinite weight and poisons the sim with NaN. Here the pair
+  gets the reference's random nudge (plus or minus 0.05) and a weight of 0.
+- `sim_prepare_play(reverse)` is the reference's `reset_sim` followed by `prepare_play`: every cell at the start of
+  the chosen direction, age, velocity and acceleration zero. It must be called after `sim_set_assignments`; it also
+  records the mean distance to destination, the baseline of `sim_progress`.
+- `sim_step` returns a rest metric: the larger of the largest stored speed and the largest distance to destination.
+- The page advances the sim in fixed 1/60 s steps (the reference steps once per rendered frame, so its speed follows
+  the display's refresh rate).
+
+`sim_return_step(k)` is new, for the takeover's exit: every cell moves a fraction `k` of the way to its source
+position with no other force, and the largest remaining distance is returned. `k = 1` snaps.
+
+Settling, measured in the design review's port (128 grid, 1024 space): at `dst_force` 0.20 the mean distance to
+destination is 4.4 units after 6 s and 0.2 after 12 s; the last few jammed cells arrive at about 16 s. At 0.13 it is
+about 22 s. The frame loop stops when the rest metric has stayed under 0.5 units (a sixteenth of a cell) for ten
+frames, or after 45 s.
+
+### 7.5 Drawing solver (obamify's `drawing_process_genetic`)
+
+A literal port of `src/app/calculate/drawing_process.rs` on a 128 grid, 128 swap attempts per pixel per generation
+(the reference's number; a generation is about 50 ms in the worker). Behaviors kept as they are in the reference:
+
+- Each cell's cached cost is computed once at start from the blank (white) colors plus the stroke reward, and is
+  refreshed only when that cell swaps; candidate costs read the live painted colors.
+- The stroke reward (-10^10) is granted when one of the four orthogonal neighbors of the new place holds a cell of
+  the same stroke, read before the swap (so a cell can count as its own neighbor), and stroke 0 counts as a stroke.
+- obamify derives each cell's swap range from its age, `round(32 * 0.99^(age/30))`, but the age it computes is always
+  0, so the range is the constant 32; we port that effective behavior.
+
+One `draw_step` runs one generation and returns the number of swaps.
+
+The brush (page side, obamify's `draw` in `src/app.rs`): while the pointer is down, once per rendered frame (also
+when it is not moving, so a held press keeps darkening), every seed within `reach + feather` of the segment from the
+last pointer position to the current one blends toward the brush color with
+`alpha = clamp((reach + feather - dist) / feather, 0, 1) * 0.5`, has its age zeroed, and takes the stroke's id and a
+destination force of `0.05 + sqrt(strokeId * 0.004)`. Reach is 15 sim units for black and 25 for the other colors,
+feather 5 (obamify's 30, 50 and 10 at its native 2048, halved for our 1024 space; its absolute velocity cap is not
+halved, so strokes travel relatively twice as fast as in the native app, as they would in obamify's own web build).
+Stroke ids start at 1 (0 is unpainted) and are not reset by Reset. Painted colors are kept as floats on the page and
+sent to the solver as `min(255, trunc(c * 256))`.
+
+### 7.6 GIF export (obamify's `gif_recorder.rs`)
+
+`gif_new` builds a sim from a preset and direction in a 400-unit space (obamify resizes its sim to the GIF resolution
+while recording), trains the palette once (NeuQuant, sample factor 1, 256 colors, on the seed colors as RGBA with
+alpha 255, in source-cell order), maps each seed to its palette index, runs the 20 warm-up steps and writes the
+header (global palette, loop forever). `gif_step(frames)` advances 7 sim steps per frame (60 / 8), rasterizes and
+encodes: for each pixel of the 400x400 frame, the nearest seed by exact Euclidean distance, found by searching the
+seed grid in growing rings and stopping once a ring cannot beat the best so far. The frame delay is 8 cs
+(`trunc((100 / 8) / 1.5)`, obamify's 1.5x speed-up), so the file plays at 12.5 frames per second and about 1.46
+times faster than the screen.
+
+Stopping, as the reference does it: a frame is written only while `bytes_so_far + 160000 + 32 <= 10 MiB` (160000 is
+the raw frame size, not its encoded size); the frame counter advances either way; the file is finished when the
+counter reaches 140, or when a frame was refused and the counter has reached 100. `gif_bytes` / `gif_len` expose
+the finished file. Unlike obamify, exporting does not touch the stage (its recorder borrows the on-screen sim and
+leaves it reset and paused).
+
+## 8. The idle takeover (functional requirements, site)
+
+### 8.1 Timeline
+
+```
+t=0      last input
+t=8 s    preconditions pass -> PREP: load engine (first time only), capture the square, solve (<= 2 s), build overlay
+t=10 s   (or when PREP finishes, whichever is later) -> MORPH: overlay fades in over 250 ms and the morph plays
+~t=16 s  settled: Marlon Jack fills the square, the frame loop stops
+any input, any time after t=8 s -> RETURN: cells ease back (k = 0.22 per step, at most 30 steps = 0.5 s),
+         snap, overlay fades out over 150 ms, everything is released
+```
+
+- FR-I1. Idle means none of: `pointermove` (with a changed screen position; browsers synthesize moves when content
+  shifts under a still cursor), `pointerdown`, `pointerup`, `keydown`, `keyup`, `wheel`, `touchstart`, `touchmove`,
+  `input`, `compositionupdate`, `focusin`, `scroll` (captured, so inner scrollers count). All listeners are passive,
+  capturing, and on `window`. Gamepads are not watched (no site page uses one).
+- FR-I2. The square is the largest square that fits the layout viewport, centered: side
+  `min(clientWidth, clientHeight)` of the root element (which leaves out the scrollbar gutter).
+- FR-I3. Forward morph is "medium": `dst_force = 0.20` (the face has formed after about six seconds; the last
+  stragglers are home at about sixteen, when the frame loop stops). Grid 128, 12 swaps per pixel,
+  proximity 13, solver deadline 2000 ms (the current permutation is used at the deadline).
+- FR-I4. The first frame of the overlay is the captured page, pixel for pixel: each cell draws its own fragment of the
+  capture (texture lookup at the cell's home plus the fragment's offset from its seed). As the morph proceeds the
+  fragment blends to the cell's average color (`mix = smoothstep(0.15, 0.7, progress)`), so the end state is the same
+  flat mosaic the app shows. On RETURN `mix` is its value at the interrupt times the fraction of the return still to
+  go, so it reaches 0 with the cells and the last frame before the fade is the capture again. A fragment whose
+  lookup falls outside the capture repeats the capture's edge.
+- FR-I5. Input during PREP cancels it (worker told to cancel, results dropped). Input during MORPH or after it has
+  settled starts RETURN. Input during RETURN changes nothing. The overlay has `pointer-events: none`, is
+  `aria-hidden`, and is never focusable; the input that woke the page reaches the page.
+- FR-I6. `resize` (of the window or the visual viewport), `visibilitychange` to hidden, `blur`, a route change, and
+  `pagehide` tear the overlay down at once (no animation) and re-arm.
+- FR-I7. Only on `_site` pages (the shell). Never on `/mjify`. The site's static documents (`staticDocument: true`:
+  `/terms`, `/privacy`, `/cookies`, `/copyright`, `/quotes`, `/ventures`, `/services`, `/developer/ai-practices`)
+  ship no script, so the takeover cannot mount on them.
+- FR-I8. Preconditions, all required at t=8 s, otherwise re-arm for another full idle period: page visible and
+  focused; no fullscreen element; no `<video>`/`<audio>` playing, no speech synthesis speaking, no media session
+  playing; no typing in progress (a focused select; or a focused text field or editable element that holds text or
+  sits on a coarse-pointer device, where the on-screen keyboard is probably open. An empty focused field on a
+  fine-pointer device does not count: `/explore` focuses its search box on arrival); viewport at
+  least 320 px on its short side; not `motionStill()`; not `prefers-reduced-motion: reduce` (read from `matchMedia`;
+  the site's `useReducedMotion` hook is a stub); not `isLowEndCapability()`; not `prefersLessData()` (the site's
+  Data Saver); on iOS WebKit (`html.ios-webkit`), portrait only, because a fixed layer that touches the top or
+  bottom edge tints Safari's bars (`lib/__tests__/ios-edge-contract.test.ts`); the switch (FR-I9) allows it; fewer
+  than `IDLE_MAX_FAILURES` (2) failures this page load. WebGL2 is checked when preparing (a missing context is a
+  failure). A visible `<iframe>` inside the square makes the capture decline (it cannot be drawn).
+- FR-I9. Switch: `localStorage['rmh-idle-mjify']` (through `lib/core/persist`): `off` disables; absent means on,
+  except in an automated browser (`navigator.webdriver`), where it is off; `on` enables even there (the e2e script
+  sets it). `/mjify` has a Switch for it ("MJify the site when I'm idle").
+- FR-I10. Any failure (capture throws or taints, WebGL context creation fails, worker error, WASM fails to compile)
+  ends in the page untouched: no overlay, no console error spam (one `console.debug`), failure counter incremented.
+
+### 8.2 Capture (`idle/capture.ts`)
+
+`capturePageSquare(signal): Promise<{ canvas, side, scale, rect } | null>`, built on `modern-screenshot`'s
+`domToCanvas`. `side` is the canvas edge in device pixels; `rect` is the square on the page in CSS pixels. The base
+recipe was spiked against a 2000-element fixture (fixed header, inner scrollers, scrolled 0 to 5000 px, 390 to
+1280 px wide): mean absolute difference from a real screenshot under 1.1 / 255, about 0.5 s for 700 cloned
+elements. The first measurements on the real site (2026-12-06) added the layer rules below: the home page on a wide
+window is a full-window WebGL view (the world), pages have stuck sticky bars, and the sky is a canvas behind the page.
+
+The page is drawn as a short list of **groups**, each a DOM subtree captured on its own and drawn at its place: the
+**base** (the document in flow) and the **layers** (elements the browser positions against the window).
+
+1. **Discover** (one read-only pass over `document.body.querySelectorAll('*')`; more than `CAPTURE_MAX_SCAN`
+   (20 000) elements gives up). An element counts only if it has area, intersects the square and is visible
+   (`checkVisibility` with the opacity and visibility checks, where the browser has it). Collected:
+   - **fixed layers**: `position: fixed`, not inside another fixed layer. More than `CAPTURE_MAX_LAYERS` (8) gives up.
+   - **sticky layers**: `position: sticky`, not inside a fixed or sticky layer, in document order while fixed plus
+     sticky stay within 8; the rest stay ordinary in-flow elements (drawn where the clone lays them out).
+   - **plates**: `<canvas>` elements with `position: absolute` or `fixed` that are not themselves a layer. A plate
+     belongs to the group that contains it.
+2. **Paint order**: fixed layers with a negative `z-index` (ascending, then document order); the base; the other
+   layers, fixed and sticky together (ascending `z-index`, `auto` as 0, then document order).
+3. **Cover**: the last layer in that order that is not a canvas, contains the whole square, has `opacity` 1 and a
+   `background-color` with alpha 1 hides everything before it. Those groups are dropped (the base too when the cover
+   comes after it; its plates and sticky layers go with it). This is what makes the world affordable: the flat page
+   under it is never cloned. `z-index` only orders layers of one stacking context, so the browser settles the rest:
+   a layer that sorts after the cover is dropped too when `document.elementsFromPoint`, at the center of the part
+   of that layer inside the square, lists an element of the cover before any element of the layer (the site header
+   under the open world). A layer the hit test does not list at all (it takes no pointer events) keeps its place.
+4. **Budget walk**, recursive from the root of each kept group that is not a canvas: `display: none` is left out; in
+   the base, a fixed layer is left out and a sticky layer is kept but hidden and not descended into; a plate is left
+   out; an element with area that lies wholly outside the square is **pruned** (cloned itself, at its laid-out size,
+   so nothing moves; its children are not); a visible `<iframe>` intersecting the square gives up; anything else is
+   kept and descended into. More than `CAPTURE_MAX_NODES` (1500) elements to clone, summed over every group, gives
+   up. Pruning is what makes this affordable: cost is about 0.7 ms per cloned element.
+5. **Under-sets**. Whatever sits behind a plate or a negative layer in the same group must not be painted over it by
+   the group's DOM image. For the base: `body` and every ancestor of a negative layer or of a base plate. For a
+   layer: the layer root and every ancestor of one of its plates. These elements are cloned with a transparent
+   background, and their `background-color` (when its alpha is above 0) is painted as a plain rectangle first.
+6. **Marking**. The clone callback only sees clones, so under-set and hidden elements other than a group's root carry
+   `data-mjify-cap="under"` or `"hide"` on the live page while their group is cloned (removed in a `finally`);
+   `onCloneEachNode` reads it off the clone, removes it there, and sets `background: transparent !important` or
+   `opacity: 0 !important`. A root gets the same through the `style` option.
+7. **Canvases**. `redrawCanvasNow(canvas)` (`lib/render/canvas-redraw.ts`) runs right before a canvas is read: before
+   the `drawImage` of a plate or a canvas layer, and inside `filter` for an in-flow canvas (the library reads it
+   synchronously after `filter` returns). A WebGL canvas without a preserved buffer registers its redraw there
+   (`registerCanvasRedraw`); the world does. Plates are drawn with the canvas's own computed `opacity`.
+8. **DOM images**. The base is `domToCanvas(document.body)` at the full viewport (`clientWidth` x `clientHeight`; the
+   library forces the root to the output size, so a square output would clip the page), the root styled
+   `transform: translate(-scrollX, -scrollY)`, `transform-origin: 0 0`, `overflow: visible`, its own computed
+   `margin` (the library strips the root's margin, which shifts everything by the browser's default 8 px) and a
+   transparent background, `features.restoreScrollPosition` on (inner scrollers), `timeout` 1500 ms. A layer is
+   `domToCanvas(layer)` with `transform: none; translate: none; margin: 0`, drawn at its `getBoundingClientRect()`.
+   A layer that is itself a `<canvas>` is drawn directly. Every clone removes the `<source>` children of a
+   `<picture>` (they outrank the inlined `<img>` and cannot load inside the SVG) and waits for the library's style
+   sandbox iframe after each yield.
+9. **Not blocking**: `onCloneEachNode` yields to the event loop every `CAPTURE_YIELD_EVERY` (20) elements and
+   throws when `signal` is aborted, so a clone is a series of short tasks and input cancels it. (At 100 the home
+   page's 88-element base never yielded and was one 300 ms task; a clone costs 1 to 3 ms per element on the real
+   site, more than the fixture's 0.7 ms.)
+10. **Images**: `fetchFn` answers every image URL that is neither same-origin nor `data:`/`blob:` with a transparent
+    pixel. The page's CSP has no `connect-src` for arbitrary hosts, so letting the library fetch them would log and
+    report a violation per image.
+11. **Fonts**: the first capture of a page load lets the library embed the page's web fonts and keeps the
+    `@font-face` text it produced (read from the SVG in `onCreateForeignObjectSvg`); later captures pass it back as
+    `font.cssText`, which skips the stylesheet scan and the font downloads. A page load whose first capture found
+    no web font passes `font: false` afterwards.
+12. **Compose** into a square canvas: the page's background color (the root element's, else the body's, else white);
+    the base's under-set rectangles, outermost first; then each kept group in paint order as: its under-set
+    rectangles (a layer's), its plates in document order, its DOM image. The base's plates and DOM image come at
+    the base's place in the order, after the negative layers.
+13. Scale is `min(devicePixelRatio, 2)`, lowered so the square is at most 1536 px.
+14. A `SecurityError` on read-back (a tainted canvas), an abort, or any rejection returns null.
+15. The library measures default styles in a hidden iframe (`__SANDBOX__…`) that it removes only when a clone
+    completes. Each clone therefore runs on a context the capture creates (`createContext`) and destroys in a
+    `finally` (`destroyContext`), which removes that clone's frame and no other (the epub reader uses the same
+    library); the wait in step 9 is on that context's frame.
+
+Known limits, accepted: a WebGL canvas that has not registered a redraw and cross-origin images come out blank;
+gradient and image backgrounds of under-set elements are lost (the site's surfaces are flat colors); a sticky
+element past the layer limit is drawn at its in-flow place; `backdrop-filter` is not reproduced. The 250 ms
+cross-fade covers small misses.
+
+### 8.3 Modules
+
+- `idle/IdleMjifyMount.tsx`: the only code loaded with the shell overlays (target: under 2 kB gzip with
+  `preconditions.ts`). Owns the listeners and one timer. The timer is lazy: activity stores a timestamp (and, during a takeover, tells the controller to return the page); when
+  the timer fires it either re-schedules for the remainder, or checks the switch and the preconditions and, only if
+  they pass, calls `import('./controller')` and `import('./overlay')`.
+- `idle/preconditions.ts`: FR-I8 and FR-I9 as two cheap synchronous functions. Statically imports only
+  `lib/core/persist`, `lib/low-end`, `lib/network-quality`, `lib/appearance/prefs` and the constants.
+- `idle/controller.ts`: the state machine (`armed -> prep -> waiting -> morph -> settled -> return -> armed`;
+  `waiting` is "prepared before t=10 s"), written against an injected `IdleEngine` interface so it is unit-tested
+  with fakes and fake timers.
+- `idle/capture.ts`: 8.2.
+- `idle/overlay.ts`: the real `IdleEngine`: capture, worker client, sim-runner, renderer, the canvas element
+  (appended to `document.body`, `position: fixed` at the square's rect, `z-index: var(--z-idle-takeover)` (10000,
+  above tooltips, below the bedtime dim), opacity transition).
+
+## 9. Nonfunctional requirements
+
+| NFR | Requirement | How it is checked |
+| --- | ----------- | ----------------- |
+| NFR-1 | The entry bundle grows only by the new route record and catalog row (every new app pays this; the entry and critical-path lines in `scripts/check-bundle-budget.ts` are raised by the measured bytes: 1,368 B raw, 498 B Brotli against the merge base); the site stylesheet grows only by the `/mjify` page's own utilities (74 B Brotli measured; the card reuses gradient classes already in the sheet and the Rust core is excluded from the scan); the shell-overlays chunk grows by at most 2 kB gzip (1.4 kB measured, plus a 0.4 kB constants chunk); no engine code in either | `pnpm build`, compare chunk sizes; `check-entry-composition` still passes |
+| NFR-2 | At rest (page loaded, no interaction, before 8 s idle): no rAF requested, no Worker, no WebGL context, no fetch from this feature | `testing/e2e/steel-rest.mjs` unchanged and green; `testing/e2e/mjify-idle.mjs` asserts it at 3 s |
+| NFR-3 | `mjify_core.wasm` at most 150 kB raw, 60 kB Brotli | size assertion in the core test |
+| NFR-4 | Fast solve, 128 grid, 32 swaps per pixel: at most 2.5 s in WASM on the reference container (4 cores); takeover solve (12 swaps): at most 1.0 s | timing printed by the product test and recorded in the plan; not asserted (wall-clock assertions flake under the parallel suite) |
+| NFR-5 | Sim step at 128: about 1 ms; at 256: about 4.5 ms (WASM, reference container, a shared 2.1 GHz machine; measured 0.94 to 1.19 ms and 4.35 to 4.42 ms). The step is kept bit-identical to a literal transcription of the reference update, which rules out reordering the neighbor sums for speed | same |
+| NFR-6 | Morph renders at display rate with the frame loop's own work (sim + upload + draw call submission) under 4 ms per frame at 128 | e2e trace, reported |
+| NFR-7 | GIF export of 140 frames at 128: at most 6 s, entirely off the page thread | core test timing; e2e asserts no long task on the page during export |
+| NFR-8 | Capture: total at most 1.5 s and no single page-thread task over 250 ms on the e2e fixture (600 elements to clone, 6000 pruned away inside offscreen parents). Measured on the real site (dev server, shared 2.1 GHz container under load, 2026-12-06): 0.4 to 1.6 s in total, longest task 70 to 380 ms; the longest task is one the browser cannot split (rasterizing the cloned page). It runs once, after 8 s without input | e2e, reported; asserted with a 3x allowance |
+| NFR-9 | Input to page-restored: at most 700 ms (RETURN 500 + fade 150 + slack). The return runs every step a late frame owes (the per-frame step cap applies to the morph only), so the bound holds at any frame rate, give or take one frame | sim-runner test; e2e |
+| NFR-10 | Every frame loop ends: the sim-runner stops when the rest metric is under threshold or after 45 s, and is cancelled on unmount | unit test of the runner's stop conditions; `raf-loop-allowlist` entry |
+| NFR-11 | All memory is released after the takeover: canvas removed, context lost, textures and buffers deleted; the worker and module stay warm | e2e counts canvases and live contexts |
+| NFR-12 | Accessibility: `/mjify` is keyboard-operable, labelled, Day and Night, 390 and 1280, Arabic (RTL); the stage has a text alternative; focus follows the controls (Start moves it to Cancel once the dialog has closed, closing the dialog any other way to `MJify an image`, a finished or cancelled solve to `MJify an image` when it would otherwise be lost, Draw to the selected swatch, Back to Draw; no timers); the takeover is `aria-hidden` and respects NFR in FR-I8 | manual pass per the UI definition of done + design review |
+| NFR-13 | Security: no new network destinations, no `eval`, CSP unchanged (`wasm-unsafe-eval`, `worker-src 'self'`, `img-src data: blob:` already allow everything used); small assets that Vite would inline as `data:` URLs are loaded through `Image`, never `fetch` (`connect-src` has no `data:`) | CSP tests unchanged and green; e2e asserts no CSP violation |
+| NFR-14 | Privacy: source images, captures and presets never leave the device | no network code in the feature; review |
+
+## 10. UI (`/mjify`)
+
+A standard site page: `PageLayout` (title "MJify", description "Turn any image into Marlon Jack."), site primitives
+only (`Button`, `Switch`, `Select`, `Slider`, `Dialog`, `Input`, `Checkbox`), Steel tokens, no bespoke palette.
+
+```
+MJify                                                    [ Idle takeover  (o) ]
+Turn any image into Marlon Jack.
+
++--------------------------------------+   Preset  [ Altair            v ] [x]
+|                                      |
+|            stage (square)            |   [ Play ]   Reverse ( o)
+|        WebGL canvas, max 640 px      |   [ Save GIF ]
+|                                      |
++--------------------------------------+   [ MJify an image ]   [ Draw ]
+ progress bar + label while solving
+```
+
+- Wide: stage left, controls in a column to its right. Narrow (under the site's `md`): stage on top, controls below.
+- The stage is a square `canvas` with `role="img"` and an `aria-label` naming the preset and direction.
+- New-image dialog: name field; two columns (source, target), each a 128 px preview, a "Change image" button and
+  three sliders (Zoom, Horizontal, Vertical); between them on wide screens the overlap preview and an arrow; an
+  "Advanced" disclosure (Resolution, Proximity importance, Algorithm select with the slow-warning line); Start and
+  Cancel.
+- Solving: the dialog closes, the stage shows the image-so-far, a progress row (label, bar, percent, Cancel) sits
+  under the stage; the other controls are disabled.
+- GIF: a dialog with "Recording GIF...", a progress bar and Cancel; on completion the file downloads.
+- Draw mode: the control column is replaced by five color swatches (keys 1 to 5), Reset, and Back.
+- Without WebGL2 the stage is replaced by an `EmptyState` explaining it.
+- Strings: namespace `mjify`, literal `defaultValue`s, extracted with `pnpm i18n:extract`.
+
+Head: `appRouteHead('mjify')` (title, description, canonical, OG card from the catalog).
+
+Catalog entry: id `mjify`, order 137, title "MJify", status "New", icon `ScanFace`, `authGate: false`,
+`usesSiteTheme: true`, card/banner/logo/icon art generated by `scripts/game-art/mjify.mjs` (a Voronoi mosaic of the
+target resolving out of scattered cells, steel dark ground, wordmark "MJify").
+
+## 11. Testing
+
+The main suite is deliberately narrow (`docs/testing.md`: mission-critical only, no gameplay or quality tests, no
+wall-clock assertions), so solver quality and timing live in a product test and in `cargo test`.
+
+1. `features/mjify/core` unit tests (`cargo test`, native, run by `pnpm mjify:wasm` before it builds): cost function
+   against hand-computed values; PRNG range; the fast solver's result is a permutation and never increases total cost
+   between generations; the optimal solver beats or ties the fast solver on an 8x8 case and matches a brute-force
+   optimum on 3x3; sim: cells at rest stay at rest, a 16x16 identity morph settles, coincident cells produce no NaN,
+   `return_step` converges monotonically; rasterizer equals a brute-force nearest-seed search on random seeds; GIF
+   header, logical screen, palette size, frame count, trailer.
+2. `features/mjify/engine/__tests__/core-freshness.test.ts` (main suite, milliseconds): AC-B1; the binary's export
+   list equals `abi.ts`; `mj_abi_version`; NFR-3 size.
+3. `features/mjify/engine/__tests__/core.product.test.ts` (`pnpm test:product`, loads the committed `.wasm` in
+   Node): AC-S1..S4; sim and GIF smoke through the ABI; prints NFR-4/5/7 timings.
+4. `features/mjify/engine/__tests__/image.test.ts`, `draw.test.ts`, `sim-runner.test.ts` (main suite, pure):
+   `cropRect` (obamify's `CropScale::apply` arithmetic in `f32`), the Lanczos resampler, default preset name,
+   ` v2` naming, proximity scaling, assignment encode/decode round trip; the brush's falloff and stroke force; the
+   runner's fixed-step accumulator and every stop condition (NFR-10) with a fake scheduler.
+5. `features/mjify/idle/__tests__/controller.test.ts` (main suite, fake timers, fake engine): every transition in
+   8.1, cancellation at each await point, failure counting, teardown events.
+6. `testing/e2e/mjify-app.mjs` and `testing/e2e/mjify-idle.mjs` (Playwright against a running app; run by hand and before release, like
+   `steel-rest.mjs`): the app flow (load, play, reverse, new image through to a finished preset, the GIF download is
+   a valid 400x400 GIF of 140 frames, draw mode paints, persistence across reload) and the takeover (NFR-2, appears
+   after 10 s, the first overlay frame differs from a screenshot of the page by a mean absolute difference of at most
+   6 / 255, the overlay is opaque and its settled picture differs from the page (a pale page moves little: about
+   6 / 255 on `/help`, so the bound is relative to the first frame), settles and stops its frames, input restores
+   within NFR-9, nothing left behind (canvas, WebGL context, the capture library's hidden iframe), an interrupted
+   preparation does not prevent the next takeover, no CSP violation,
+   suppressed under each FR-I8 condition it can simulate).
+
+Existing gates touched: `raf-loop-allowlist` (one entry: `features/mjify/engine/sim-runner.ts`; no other file of
+the feature may contain the word outside a comment), `catalog-contract` snapshot, `feature-manifests`,
+`image-manifest-entry-cost` (the games folder cap), the device-data registry (`lib/device-data/registry.ts`: the
+IndexedDB database and the two keys), the z-index token list, the bundle budget, the i18n namespace registry, and
+the generated site reference (`pnpm docs:site`).
+
+## 12. Acceptance criteria
+
+Build
+
+- AC-B1. Editing any file under `features/mjify/core/` without rebuilding fails `core-freshness.test.ts`.
+- AC-B2. `pnpm typecheck`, `pnpm lint`, `pnpm check:consistency --base main` pass; `pnpm build` succeeds.
+
+Solver
+
+- AC-S1. For five seeded 128x128 fixtures the fast solver returns a permutation, deterministically (same bytes on
+  two runs).
+- AC-S2. Total cost after solving is lower than the identity assignment's by at least 20 % on each fixture.
+- AC-S3. Cost at 32 swaps per pixel is within 1 % of cost at 128; at 12 within 3 % (measured in review: 0.2 % and
+  0.8 %).
+- AC-S4. With a deadline (a fixed generation budget of 20) the result is still a permutation.
+
+App
+
+- AC-A1. `/mjify` server-renders its title, description and controls; the stage animates a preset within 1 s of the
+  engine loading; no console errors.
+- AC-A2. Every row of section 6 can be exercised by hand and by the e2e script.
+- AC-A3. A new 128 grid image with the fast algorithm finishes in under 5 s on the reference container, shows a
+  changing preview meanwhile, and Cancel returns to the previous preset within 200 ms.
+- AC-A4. The saved GIF opens in a browser, is 400x400, has 140 frames (or fewer only when over 10 MB), loops.
+- AC-A5. Presets created by the visitor survive a reload; deleting one removes it from IndexedDB.
+- AC-A6. Day and Night, 390 px and 1280 px, and Arabic all lay out without overflow.
+
+Takeover
+
+- AC-I1. Nothing happens before 10 s without input; pointer movement, a key press, a wheel tick, a touch or a scroll
+  each restart the count.
+- AC-I2. At 10 s the centered square begins to morph, starting from an image of the page (fidelity bound in 11.5).
+- AC-I3. Input at any point restores the page within 700 ms and leaves no canvas, no WebGL context and no frame loop.
+- AC-I4. The takeover does not occur under any FR-I8 condition, on `/mjify`, or on a full-screen route.
+- AC-I5. Clicking a link while the overlay is up follows the link (the click is not swallowed).
+- AC-I6. NFR-1 and NFR-2 hold.
+
+## 13. Risks
+
+- Capture fidelity varies by page (web fonts, canvases, sticky chrome). Mitigation: cross-fade, failure counter,
+  conservative limits; the fidelity bound is asserted on a fixture, not on every page.
+- Capture is the one piece that blocks the page thread for a noticeable moment (hundreds of milliseconds), by design
+  only after eight seconds without input. The node cap bounds it.
+- Safari: SVG `foreignObject` drawn to a canvas has tainted it in old versions; that path returns null (FR-I10).
+- The optimal solver at 256 is hours. It is offered because obamify offers it; the dialog says so and Cancel works.
+
+## 14. Calls the architect made (not the owner's words)
+
+`/mjify` under the site shell rather than full-screen (a titled page: no section-10 recipe of the Steel plan fits a
+stage with controls, so it takes that plan's X2 default); built-in presets from the site's own game art; built-ins not
+deletable; drawing mode included on the web; 32 swaps per pixel; the depth-cone renderer and CPU GIF rasterizer; the
+takeover's page-fragment blend, its 8 s preparation lead, its suppression rules and its switch on `/mjify`; takeover
+limited to `_site` pages; committing the built WASM; the default target and its weights are 128 px because the
+supplied picture is (obamify ships 256 px, so a 192 or 256 grid upsamples the face); transparent source pixels
+are read as stored (usually black), as obamify does; images are resampled with our own Lanczos-3 so built-in and
+visitor presets are computed the same way; leaving drawing mode returns to the previous preset (obamify: the first);
+the GIF dialog has a progress bar (obamify: text only); the name field takes 32 characters (the default name is cut
+at 20, as in obamify); the takeover is skipped in landscape on iOS Safari; the takeover runs over the home page's 3D
+view through a redraw hook in `lib/render/canvas-redraw.ts`; the first-use accent is the page's primary button
+changing places (no glow); `Use Marlon Jack` in the dialog (obamify has no way back from a custom target); a typed
+name survives a change of source image; the focus rules in NFR-12.
+
+## 15. Site rules this feature amends
+
+The Steel plan (`docs/plans/2026-11-11-steel-design-implementation.md`) says nothing moves at rest (R5) and the site
+tier creates one WebGL context and no worker (B3). The owner asked for this feature on 2026-12-06 in these words:
+"When the user is idle for 10 seconds ... the center of the screen will marlonjackify at a medium pace", and for an
+app with "all the same features as the obamify project". That request is recorded in the Steel plan as an owner
+amendment (section "MJify"), scoped to `features/mjify/`: the takeover may run a frame loop, one extra WebGL context
+and one worker from 8 s of idleness until input returns; `/mjify` may run them while a morph plays. Everything else
+in R5 and B3 holds: nothing of this feature runs on a page at rest before 8 s without input, every loop ends, and
+both honor Still motion and reduced motion (the takeover does not run; `/mjify` shows the finished picture and
+plays only when asked).

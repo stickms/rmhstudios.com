@@ -6,7 +6,8 @@
  * the direction of travel, and never over one another.
  */
 import { describe, expect, it } from 'vitest';
-import { APART, GAP, isAcross, makePath, makeWalk, MAX_TURN, mulberry, STEP, type Laid, type PathOptions, type Tile } from '../path';
+import { mulberry32 } from '@/lib/core/rng';
+import { APART, firstAt, GAP, insertByRow, isAcross, makePath, makeWalk, MAX_TURN, STEP, type Laid, type PathOptions, type Tile } from '../path';
 
 const H = 800;
 const opts = (seed: number): PathOptions => ({ seed, start: 2000, startBand: 680, band: 480, view: H });
@@ -128,7 +129,7 @@ describe('the path', () => {
 
 /** A feed's tiles from page row `y`: posts the column's width, some narrower, some tall picture posts, small gaps. */
 function feed(seed: number, y: number, n: number): Tile[] {
-  const rng = mulberry(seed);
+  const rng = mulberry32(seed);
   const out: Tile[] = [];
   for (let i = 0; i < n; i++) {
     const tall = rng() < 0.15;
@@ -262,5 +263,79 @@ describe('the tiles along the path', () => {
     }
     expect(tiles).toBeGreaterThan(50 * 400);
     expect(tall).toBeGreaterThan(50 * 50);
+  });
+});
+
+describe('taking the page over costs the rows near the take, not the whole read (the engine’s `feed`)', () => {
+  it('finds the stretch that holds an arc by halving: `calm` answers as a look through every stretch would', () => {
+    const path = walk(11, 30);
+    const down = (h: number) => Math.abs(h - 2 * Math.PI * Math.round(h / (2 * Math.PI))) < 1e-9;
+    /** The look through every stretch, as `calm` was written before it halved. */
+    const linear = (a0: number, a1: number, cap: number) => {
+      if (a1 <= path.turnsAt) return Math.min(cap, path.turnsAt - a1);
+      const st = path.stretches;
+      for (let i = 0; i < st.length; i++) {
+        const s = st[i];
+        const z0 = s.a0 + Math.ceil(s.turn / STEP) * STEP;
+        const z1 = s.a0 + s.length;
+        if (a1 < s.a0) break;
+        if (!down(s.to) || a0 < z0 || a1 > z1) continue;
+        return Math.min(cap, a0 - z0, i + 1 < st.length ? z1 - a1 : cap);
+      }
+      return 0;
+    };
+    const end = path.stretches.at(-2)!.a0;
+    const rng = mulberry32(3);
+    let held = 0;
+    for (let k = 0; k < 4000; k++) {
+      const a0 = rng() * end;
+      const a1 = a0 + rng() * 2 * H;
+      const want = linear(a0, a1, H);
+      if (want > 0) held++;
+      expect(path.calm(a0, a1, H)).toBe(want);
+    }
+    // Some of the asks fall in a stretch heading down, so the test covers both answers.
+    expect(held).toBeGreaterThan(50);
+  });
+
+  it('lays a page added in batches, after the last tile, exactly as a page added at once', () => {
+    const rects = feed(21, 0, 400);
+    const once = makeWalk(makePath(opts(4)));
+    once.add(rects);
+    const batched = makeWalk(makePath(opts(4)));
+    for (let i = 0; i < rects.length; i += 13) batched.add(rects.slice(i, i + 13));
+    expect(batched.tiles.map(placed)).toEqual(once.tiles.map(placed));
+  });
+
+  it('keeps the read in order of first rows, and finds where a row starts in it', () => {
+    const rects: Tile[] = [];
+    for (const y of [300, 100, 200, 100, 0]) insertByRow(rects, { x0: 0, x1: 10, y0: y, y1: y + 50 });
+    expect(rects.map((r) => r.y0)).toEqual([0, 100, 100, 200, 300]);
+    expect(firstAt(rects, 100)).toBe(1);
+    expect(firstAt(rects, 150)).toBe(3);
+    expect(firstAt(rects, -Infinity)).toBe(0);
+    expect(firstAt(rects, Infinity)).toBe(5);
+  });
+
+  it('draws as much path for a take after a read of 4,000 posts as after one of 100 around the same row', () => {
+    /** The take at row `view`: the walk holds a window above it to LAY_AHEAD windows past it, as the engine's `show`. */
+    const take = (rects: Tile[], view: number) => {
+      const path = makePath({ ...opts(6), start: view + 500 + H / 2 });
+      const w = makeWalk(path);
+      const t0 = performance.now();
+      w.add(rects.slice(firstAt(rects, view - H), firstAt(rects, view + 12 * H)));
+      return { stretches: path.stretches.length, tiles: w.tiles.length, ms: performance.now() - t0 };
+    };
+    const long = feed(31, 0, 4000);
+    const view = long[2000].y0;
+    const short = long.slice(1950, 2050);
+    const a = take(long, view);
+    const b = take(short, view);
+    // The same rows near the take, the same path: the 3,900 posts further off cost nothing.
+    expect(a.stretches).toBe(b.stretches);
+    expect(a.tiles).toBe(b.tiles);
+    expect(a.tiles).toBeLessThan(120);
+    // Micro-benchmark, loose so a slow machine passes: a take is a few milliseconds, not the whole read.
+    expect(a.ms).toBeLessThan(250);
   });
 });

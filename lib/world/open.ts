@@ -1,10 +1,16 @@
 /**
  * The world's switch (docs/world.md): the "Open in 3D" button asks for the world through this one event, and
- * `components/world/WorldHost.tsx`, mounted once in the shell, answers it. No key opens or closes the world (owner,
- * 2026-12-06: "no dont use those keybinds"): an armed page bends into it as the reader scrolls. A module with no
- * imports, so any page can reach it without loading the world.
+ * `components/world/WorldHost.tsx`, mounted once in the shell, answers it. No key opens the world (owner, 2026-12-06:
+ * "no dont use those keybinds"): an armed page bends into it as the reader scrolls. `~` opens Explore over it, which
+ * first closes the world (`yield`) without marking the page flat. A module with no imports, so any page can reach it
+ * without loading the world.
  */
-export type WorldRequest = 'open' | 'close';
+
+/**
+ * `open` and `close` (Back); `yield` closes it for something else that opens over the page (Explore on `~`), and marks
+ * nothing, as following a link does.
+ */
+export type WorldRequest = 'open' | 'close' | 'yield';
 export const WORLD_EVENT = 'rmh:world';
 
 export function requestWorld(kind: WorldRequest = 'open'): void {
@@ -12,13 +18,40 @@ export function requestWorld(kind: WorldRequest = 'open'): void {
   window.dispatchEvent(new CustomEvent<WorldRequest>(WORLD_EVENT, { detail: kind }));
 }
 
+const docNow = () => (typeof document === 'undefined' ? undefined : document);
+
 /**
- * Whether the world can open here: on any site page with a main column, at every width (owner, 2026-12-06: "ensure the
- * 3d works fully on mobile"), and never in a full-screen game or app, which owns its own keys and screen.
+ * The one width rule: every check of whether the window is wide enough asks this. Every width is (owner, 2026-12-06:
+ * "ensure the 3d works fully on mobile"); what a phone cannot carry is `deviceCarries` (where.ts), asked by the host.
  */
-export function worldAvailable(doc: Document | undefined = typeof document === 'undefined' ? undefined : document): boolean {
+export function worldWide(): boolean {
+  return true;
+}
+
+/** Whether motion is off for the world: reduced motion, or the flyover setting off (Globe motion Still sets it too). */
+export function worldStill(doc: Document | undefined = docNow()): boolean {
   if (!doc) return false;
-  return !doc.documentElement.classList.contains('app-route') && doc.querySelector('#main-content') !== null;
+  if (doc.documentElement.getAttribute('data-flyover') === 'off') return true;
+  return doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+}
+
+/**
+ * Whether the world can open here: on any site page with a main column, at every width (`worldWide`), and never in a
+ * full-screen game or app, which owns its own keys and screen.
+ */
+export function worldAvailable(doc: Document | undefined = docNow()): boolean {
+  if (!doc) return false;
+  if (doc.documentElement.classList.contains('app-route') || doc.querySelector('#main-content') === null) return false;
+  return worldWide();
+}
+
+/**
+ * Whether an armed page may bend into the world now: it can open here (`worldAvailable`) and motion is on. Asked at
+ * every first scroll, not only on arrival, since the window, reduced motion, the flyover setting and Globe motion can
+ * all change while a page stays armed.
+ */
+export function armableNow(doc: Document | undefined = docNow()): boolean {
+  return worldAvailable(doc) && !worldStill(doc);
 }
 
 /** Whether the world is open now: `WorldOverlay` sets `data-world="open"` on `<html>` for as long as it is. */

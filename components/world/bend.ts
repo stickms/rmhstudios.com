@@ -19,6 +19,20 @@ export const BEND_RANGE = 500;
  */
 export const FADE_TO = 0.06;
 
+/** How long the reader must have stopped inside the fade before the bend settles out of it (`settleDelta`). */
+export const SETTLE_IDLE_MS = 250;
+
+/**
+ * Where a bend left inside the fade settles once the reader stops (`SETTLE_IDLE_MS`): there the world is a see-through
+ * layer of blank tiles over the page, neither page nor world. From under half the fade it goes back to flat, from
+ * there on to the full bend. The move along the track, in px; 0 outside the fade (flat, or past `FADE_TO`).
+ */
+export function settleDelta(track: number, range = BEND_RANGE): number {
+  const fade = FADE_TO * range;
+  if (!(track > 0) || track >= fade) return 0;
+  return track < fade / 2 ? -track : range - track;
+}
+
 /**
  * Then the faces' text and pictures come in, from `FADE_TO` to `INK_TO`, as the sheet starts to move
  * (`easeInOutCubic(0.2)` is 0.032). The page's text and the world's are never seen together: a dip, never a cross.
