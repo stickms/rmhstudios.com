@@ -1,1 +1,14 @@
-{}
+{
+  "back-to-board": "Back to the board",
+  "board-description": "The best run by each player on this version of the chart, played alone with no modifiers.",
+  "board-title": "Board: {{name}}",
+  "earlier-runs": "This chart was edited. Runs on earlier versions are not counted here: {{runs}}.",
+  "empty": "Nobody has a counting run on this version of the chart yet.",
+  "error": "The board did not load.",
+  "loading": "Loading the board",
+  "open-board": "Board for {{name}}",
+  "retry": "Try again",
+  "signed-out": "Sign in to see where you stand.",
+  "watch-run": "Watch {{name}}'s run",
+  "your-place": "Your place"
+}

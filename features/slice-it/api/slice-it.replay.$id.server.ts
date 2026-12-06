@@ -12,19 +12,23 @@
  * logic that would render it has changed, which is precisely what bumping the
  * version means. Better a "recorded on an older version" notice than a
  * confidently wrong playback.
+ *
+ * The replay's own visibility rule applies here as on `/api/replays/$id` (`canViewReplay`): an unlisted replay is
+ * its owner's alone, and a public one is a 404 to a viewer who blocked its author or was blocked by them. The chart
+ * board (sprint 17 03) and the song board link to replays through this read.
  */
 
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { getReplay } from '@/lib/replays.server';
+import { canViewReplay, getReplay } from '@/lib/replays.server';
 
 export const route = apiRoute('/api/slice-it/replay/$id', {
-  GET: defineHandler({ auth: 'none', rateLimit: 'read' }, async ({ params }) => {
+  GET: defineHandler({ auth: 'optional', rateLimit: 'read' }, async ({ userId, params }) => {
     const id = typeof params.id === 'string' ? params.id : '';
     if (!id) return Response.json({ error: 'Not found' }, { status: 404 });
 
     const replay = await getReplay(id);
-    if (!replay || replay.game !== 'slice-it') {
+    if (!replay || replay.game !== 'slice-it' || !(await canViewReplay(replay, userId))) {
       return Response.json({ error: 'Not found' }, { status: 404 });
     }
 

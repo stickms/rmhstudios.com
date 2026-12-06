@@ -39,6 +39,7 @@ import { unrankedReason } from '@features/slice-it/engine/modifiers';
 import { api } from '@/lib/contract/client';
 import { listSongChartsApi } from '@features/slice-it/engine/slice-it.contract';
 import { ChartPicker, type ChartOption } from './ChartPicker';
+import { ChartBoard } from './ChartBoard';
 import { useTranslation } from 'react-i18next';
 import { isHeicCover, normalizeCover } from '@features/slice-it/engine/cover-image';
 import { whenIdle } from '@/lib/shared/platform';
@@ -606,7 +607,16 @@ export function SongDetailsPanel({
 
         {/* C2 — renders nothing when there is one chart, which is every song
             today. A picker with one option teaches a concept nobody needs. */}
-        <ChartPicker charts={charts} selectedId={selectedChartId} onSelect={setSelectedChartId} />
+        <ChartPicker
+          charts={charts}
+          selectedId={selectedChartId}
+          onSelect={setSelectedChartId}
+          rowAction={(chart) =>
+            chart.id && chart.status !== 'draft' ? (
+              <ChartBoard chartId={chart.id} chartName={chart.name} signedIn={Boolean(session.data?.user)} />
+            ) : null
+          }
+        />
 
         {/* Modifiers Section */}
         <div className="slice-sec">
