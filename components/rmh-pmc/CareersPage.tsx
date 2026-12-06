@@ -13,30 +13,30 @@ export function CareersPage() {
 
   const stages = [
     {
-      title: t('phase-application-title', { defaultValue: 'Application & Records' }),
+      title: t('phase-application-title-v2', { defaultValue: 'Application and records' }),
       body: t('careers-stage-application', { defaultValue: 'We verify the record before we verify anything else. Service history, unit, deployments and discharge are checked against source, not your résumé. Every claim is checked. One that does not hold ends the process here, politely, and on file.' }),
     },
     {
-      title: t('phase-vetting-title', { defaultValue: 'Vetting & Clearance' }),
+      title: t('phase-vetting-title-v2', { defaultValue: 'Vetting and clearance' }),
       body: t('careers-stage-vetting', { defaultValue: 'A full background investigation, financial and sanctions checks, and a foreign-contact review run through our cleared liaison architecture. We work where one undisclosed tie can compromise a team. We find it now or we find it later, and later is worse for you.' }),
     },
     {
-      title: t('phase-assessment-title', { defaultValue: 'Assessment & Selection' }),
+      title: t('phase-assessment-title-v2', { defaultValue: 'Assessment and selection' }),
       body: t('careers-stage-assessment', { defaultValue: 'A graded course, not a tryout. Endurance, marksmanship, navigation, medical and comms baselines, and the part that fails most strong candidates: judgment under fatigue, ambiguity and observation. Every score is recorded. The board reads the scores.' }),
     },
     {
-      title: t('phase-badging-title', { defaultValue: 'Badging & Deployment' }),
+      title: t('phase-badging-title-v2', { defaultValue: 'Badging and deployment' }),
       body: t('careers-stage-badging', { defaultValue: 'Selection earns a badge and a probationary attachment to a team, not tenure. You deploy under a team leader who reports on you, on a contract either of us can end. Hold the standard on the ground and the attachment becomes a place on the roster.' }),
     },
   ];
 
   const roles = [
-    { title: t('role-assaulters-title', { defaultValue: 'Assaulters & Protective Specialists' }), body: t('careers-role-assaulters', { defaultValue: 'Tier-one assault, recce or close-protection background. You move well, shoot to a measured standard and stay calm when the plan does not. The work is principals and ground, not a highlight reel.' }) },
-    { title: t('role-intel-title', { defaultValue: 'Intelligence Analysts' }), body: t('careers-role-intel', { defaultValue: 'All-source analysts who can write a finished assessment a client will act on. Cleared experience and languages are weighted heavily. Tradecraft, not opinion. Opinion is the Department of Propaganda’s job.' }) },
+    { title: t('role-assaulters-title-v2', { defaultValue: 'Assaulters and protective specialists' }), body: t('careers-role-assaulters', { defaultValue: 'Tier-one assault, recce or close-protection background. You move well, shoot to a measured standard and stay calm when the plan does not. The work is principals and ground, not a highlight reel.' }) },
+    { title: t('role-intel-title-v2', { defaultValue: 'Intelligence analysts' }), body: t('careers-role-intel', { defaultValue: 'All-source analysts who can write a finished assessment a client will act on. Cleared experience and languages are weighted heavily. Tradecraft, not opinion. Opinion is the Department of Propaganda’s job.' }) },
     { title: t('role-logistics-title', { defaultValue: 'Logisticians' }), body: t('careers-role-logistics', { defaultValue: 'Movement, basing and sustainment specialists who can put a self-supporting force into a hard place and keep it fed, fuelled and armed. If you have run an expeditionary tail, you already know what we mean.' }) },
-    { title: t('role-medics-title', { defaultValue: 'Combat Medics' }), body: t('careers-role-medics', { defaultValue: 'SOF medics who can hold a casualty alive far from a role-two facility. Currency matters. You are the reason a team takes the contract, and the reason the team comes home to complain about it.' }) },
-    { title: t('role-signals-title', { defaultValue: 'Communications & Signals' }), body: t('careers-role-signals', { defaultValue: 'Signallers who keep a team connected and covered across HF, SATCOM and contested spectrum. You build the network the rest of the command depends on, then defend it.' }) },
-    { title: t('role-advisory-title', { defaultValue: 'Advisory Staff' }), body: t('careers-role-advisory', { defaultValue: 'Former command and staff officers who can sit across from a minister and plan a campaign, not just brief one. Judgment, discretion and a record of getting it right when it counted.' }) },
+    { title: t('role-medics-title-v2', { defaultValue: 'Combat medics' }), body: t('careers-role-medics', { defaultValue: 'SOF medics who can hold a casualty alive far from a role-two facility. Currency matters. You are the reason a team takes the contract, and the reason the team comes home to complain about it.' }) },
+    { title: t('role-signals-title-v2', { defaultValue: 'Communications and signals' }), body: t('careers-role-signals', { defaultValue: 'Signallers who keep a team connected and covered across HF, SATCOM and contested spectrum. You build the network the rest of the command depends on, then defend it.' }) },
+    { title: t('role-advisory-title-v2', { defaultValue: 'Advisory staff' }), body: t('careers-role-advisory', { defaultValue: 'Former command and staff officers who can sit across from a minister and plan a campaign, not just brief one. Judgment, discretion and a record of getting it right when it counted.' }) },
   ];
 
   return (
@@ -64,7 +64,7 @@ export function CareersPage() {
       </section>
 
       <section className="careers-still">
-        <Still media="pg-careers-band" ratio="21 / 9" />
+        <Still media="pg-careers-band" />
       </section>
 
       <section className="wrap sec careers-roles">

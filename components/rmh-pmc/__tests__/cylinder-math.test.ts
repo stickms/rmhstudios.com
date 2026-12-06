@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   angleForFace,
+  FACE_LIGHT_FLOOR,
+  faceFacing,
   faceLight,
   faceStep,
   frontFace,
@@ -78,6 +80,15 @@ describe('cylinder maths', () => {
   it('lights the front face fully and the back face least', () => {
     expect(faceLight(0, 0, 5, 1)).toBeCloseTo(1, 5);
     expect(faceLight(0, 1, 5, 1)).toBeLessThan(faceLight(0, 0, 5, 1));
-    expect(faceLight(0, 2, 5, 1)).toBeCloseTo(0.28, 2);
+    expect(faceLight(0, 2, 5, 1)).toBeCloseTo(FACE_LIGHT_FLOOR, 2);
+  });
+
+  it('faces the reader fully in front and not at all behind', () => {
+    expect(faceFacing(0, 0, 5, 1)).toBeCloseTo(1, 5);
+    expect(faceFacing(0, 2, 5, 1)).toBe(0);
+  });
+
+  it('never lights a face below the floor', () => {
+    for (let a = 0; a < 360; a += 7) for (let i = 0; i < 5; i++) expect(faceLight(a, i, 5, 1)).toBeGreaterThanOrEqual(FACE_LIGHT_FLOOR - 1e-9);
   });
 });

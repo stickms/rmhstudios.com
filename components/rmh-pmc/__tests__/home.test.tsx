@@ -51,6 +51,7 @@ describe('HomePage', () => {
       expect(html).toContain(`href="/rmh-pmc/capabilities/${id}"`);
     }
     expect(html).toContain('href="/rmh-pmc/operations"');
+    expect(html).not.toContain('href="/rmh-pmc/newsroom"');
   });
 
   it('lists the posts and the closing CTA', () => {

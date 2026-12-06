@@ -3,17 +3,32 @@
  * redaction bars, an intro, one flip card per unit (picture and name on the
  * front, its line and description on the back), the company line, and a way out.
  */
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ClosingBand, Cta, PmcLink, PageHero, SectionRule } from './shared';
 import { useUmbrellas } from './capabilities';
 import type { UmbrellaId } from './capabilities';
 import { UnitCard } from './UnitCard';
 import { Rise } from './motion/Rise';
+import { ScrollTrigger } from './motion/gsap';
+import { prefersReducedMotion } from './motion/prefers';
 
 export function UmbrellaPage({ id }: { id: UmbrellaId }) {
   const { t } = useTranslation('c-rmh-pmc');
   const umbrellas = useUmbrellas();
   const umbrella = umbrellas.find((u) => u.id === id) ?? umbrellas[0]!;
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    setArmed(!prefersReducedMotion());
+  }, []);
+  // The stacked cards became one cell each: every trigger below was measured against the taller list.
+  // The refresh cancels the router's scroll to a unit's hash, and the unit has moved anyway, so land it again.
+  useEffect(() => {
+    if (!armed) return;
+    ScrollTrigger.refresh();
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, [armed]);
   const others = umbrellas.filter((u) => u.id !== umbrella.id);
 
   return (
@@ -21,17 +36,14 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
       <PageHero media={umbrella.media} title={umbrella.catchphrase} line={umbrella.name} redact />
       <section className="wrap sec umb-intro">
         <Rise>
-          <p className="t-small">{umbrella.owner ?? t('capabilities-no-owner', { defaultValue: 'One command' })}</p>
+          {umbrella.owner ? <p className="t-small">{umbrella.owner}</p> : null}
           <p className="t-heading umb-summary">{umbrella.summary}</p>
         </Rise>
       </section>
-      <section className="wrap sec umb-units" aria-labelledby="umb-units-h">
-        <h2 id="umb-units-h" className="t-small">
-          {t('umbrella-units-heading', { defaultValue: 'Units' })}
-        </h2>
+      <section className="wrap sec umb-units" aria-label={t('umbrella-units-heading', { defaultValue: 'Units' })}>
         <ul className="unit-grid">
           {umbrella.capabilities.map((c) => (
-            <UnitCard key={c.id} unit={c} />
+            <UnitCard key={c.id} unit={c} armed={armed} />
           ))}
         </ul>
       </section>
@@ -48,7 +60,7 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
           ))}
         </ul>
       </nav>
-      <ClosingBand line={t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}>
+      <ClosingBand line={t('capabilities-close', { defaultValue: 'Name the problem. We bring the rest.' })}>
         <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
       </ClosingBand>
     </>
