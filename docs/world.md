@@ -87,13 +87,17 @@ its title, text and picture, because the canvas element-image API is not in brow
 - **When it cannot start.** A world the reader asked for (`~`, `?world`, the button) that cannot start (no WebGL, a
   failed load) shows a panel saying so. One that opened by itself on arrival closes quietly instead, marks nothing,
   and does not open by itself again while the page is loaded (`cannotStart` in `WorldHost`, in memory only: a reload
-  tries again). Either way the error is reported (`reportClientError`).
+  tries again). Either way a thrown error is reported (`reportClientError`, `world:start`), except three's own "no
+  usable WebGL" errors (`isNoWebGL`), which are expected on such a device; a page with nothing to lay out reports
+  nothing.
 - **A world chunk that fails never takes the page down.** The arrival rule opens the world only once its code has
   arrived (`warmWorld`); a failed fetch (a stale client after a deploy, a reader gone offline) opens nothing and sets
-  `cannotStart`. The lazy overlay sits in `WorldBoundary`: when it fails to load or render, the world closes, the
-  error is reported, `cannotStart` is set and the flat page stays usable, never the route's error page. A reader who
-  asked for the world is told in a toast (the overlay's own panel is what failed), and the next explicit opening
-  fetches the chunk again.
+  `cannotStart`. The lazy overlay sits in a `SilentErrorBoundary` (label `world`): when it fails to load or render,
+  the boundary reports it, and the world closes, `cannotStart` is set and the flat page stays usable, never the route's
+  error page. A reader who asked for the world is told in a toast (the overlay's own panel is what failed); the toaster
+  has its own boundary (`ToastHost`), so a toaster chunk that fails to load loses the toast and not the page. The lazy
+  component is made again, so the next explicit opening asks for the chunk again, though a browser that remembers the
+  failed import may fail it again until a reload.
 - **Leaving puts the flat page where the camera was.** Before a link is followed out of the world, and when it closes,
   the window is scrolled at once to the place in the flat page the camera shows: the block under the camera, found
   again through the element it was read from, or the column's offset without one (`flatScrollTop` in `collect.ts`,
@@ -119,7 +123,8 @@ its title, text and picture, because the canvas element-image API is not in brow
     than waiting out its 8s timeout.
   - Empty grow: when the column grew but `collectPage` (same `seen` set) finds no block the world does not hold, ask
     again after 1000ms; after 3 such empty grows the page is drained.
-  - Drained (`'done'`, or either limit) stops the asking until the world reopens.
+  - Drained (`'done'`, or either limit) stops the asking until the world reopens. On `'done'` the page is read once
+    more first, so a last page that landed since the last read still reaches the world.
   - Closing aborts the pending request (`AbortSignal`), which releases its observer and timers.
   - Dedupe: a new block is kept only if its `data-feed-post` key (`WorldBlock.key`) is not already held (`newOnly`),
     and `collectPage`'s `seen` set skips an element already collected (by element identity, not position: a
