@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import CollectionPage from '@/components/rmhfashion/site/CollectionPage';
-import { isCollectionId } from '@/lib/fashion/collections';
+import { isCollectionId } from '@/lib/fashion/collection-ids';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 // The head reads its English names from here, not from components/rmhfashion/site/copy.ts: what a route touches
