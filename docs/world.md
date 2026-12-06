@@ -35,6 +35,7 @@ loaded, but this world now follows its mechanics and its numbers:
   horizon. It is black, with a grid that scrolls with the page: minor lines every W/60, major every W/6, diagonals
   every 2·W/6, each 0.85px wide. Light pulses run up half the major columns at 495px/s ±40%, with a 300px tail. Fog
   closes to black between 11.3H and 12.9H.
+- **The 3D canvas** registers a redraw (`lib/render/canvas-redraw.ts`) so the idle takeover can read a frame.
 - **The 2D layer** is a canvas over the 3D one, projected with the same camera every frame, and it fades in with the
   rise. It draws:
   - rulers along both sheet edges: a tick every 100 rows and a numbered one every 500;

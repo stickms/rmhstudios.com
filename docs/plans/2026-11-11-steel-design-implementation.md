@@ -813,6 +813,25 @@ feeds open in the world (docs/world.md). Where it conflicts with a rule above, t
   bind a fixed colour; the canvas code reads `--xw-*` from computed style (`components/explore/web/draw.ts`) and
   names no colour. Nothing else may use the properties.
 
+## MJify (owner, 2026-12-06)
+
+The owner's request for MJify (design: [`docs/superpowers/specs/2026-12-06-mjify-design.md`](../superpowers/specs/2026-12-06-mjify-design.md)):
+"When the user is idle for 10 seconds (idle means no input, no mouse movement, no user input at all) then the center
+of the screen will marlonjackify at a medium pace", and an app with "all the same features as the obamify project".
+**Scope:** `features/mjify/` only. With the takeover switched off, suppressed or unsupported, every rule in this plan
+holds unchanged and every gate passes as before.
+
+- MA1 (R5, B3). The idle takeover may run a frame loop, one further WebGL context and one worker, from 8 s without
+  input until input returns. Before that, nothing of it runs: no frame, no worker, no context, no request. Its
+  morph ends by itself (the loop stops when the cells are home, at most 45 s) and any input reverses it within
+  700 ms. It does not run under Still motion, reduced motion, Data Saver, low-end hardware, or in an automated
+  browser.
+- MA2 (R5, B3). `/mjify` is an app page whose stage is a WebGL canvas with a worker behind it. Its frame loop runs
+  only while a morph plays, a GIF records or drawing mode is open, and stops at rest. Under Still motion or reduced
+  motion the page shows the finished picture and plays only when asked.
+- MA3 (X2). No section-10 recipe fits a stage with controls; the page is a titled page with the stage and its
+  controls as rows on rules, no spine.
+
 ## 12. Accessibility
 
 - A1. Every text pair meets 4.5:1 and every control boundary 3:1, in both editions.

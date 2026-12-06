@@ -82,6 +82,12 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
     names: ['hearthworks'],
     personal: true,
   },
+  {
+    id: 'mjify-presets',
+    kind: 'indexeddb',
+    names: ['mjify'],
+    personal: true,
+  },
 
   // ── Cache Storage (the service worker) ──
   {
@@ -289,6 +295,12 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
       'rmh:signal-forge:mode',
       'rmh:tf2-game:settings:',
     ],
+    personal: false,
+  },
+  {
+    id: 'mjify-prefs',
+    kind: 'localstorage-prefix',
+    names: ['rmh-idle-mjify', 'rmh-mjify-once'],
     personal: false,
   },
 

@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '@/lib/core/math';
 import { mulberry32 } from '@/lib/core/rng';
+import { registerCanvasRedraw } from '@/lib/render/canvas-redraw';
 import type { WorldBlock, WorldPage } from './page';
 
 export interface WorldState {
@@ -519,6 +520,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   scene.background = new THREE.Color(0, 0, 0);
   scene.fog = new THREE.Fog(0x000000, 11.3 * H, 12.9 * H);
   const camera = new THREE.PerspectiveCamera(FOV_FLAT, VW / H, 4, 2e5);
+  // The idle takeover reads a frame of this canvas; without a preserved buffer it must be drawn in the same task.
+  const releaseRedraw = registerCanvasRedraw(canvas, () => renderer.render(scene, camera));
 
   const disposables: { dispose(): void }[] = [];
   const keep = <D extends { dispose(): void }>(d: D) => {
@@ -1586,6 +1589,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     dispose() {
       disposed = true;
       if (raf) cancelAnimationFrame(raf);
+      releaseRedraw();
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointermove', pmove);
