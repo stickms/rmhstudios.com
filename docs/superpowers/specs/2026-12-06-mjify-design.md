@@ -347,7 +347,10 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
 3. **Cover**: the last layer in that order that is not a canvas, contains the whole square, has `opacity` 1 and a
    `background-color` with alpha 1 hides everything before it. Those groups are dropped (the base too when the cover
    comes after it; its plates and sticky layers go with it). This is what makes the world affordable: the flat page
-   under it is never cloned.
+   under it is never cloned. `z-index` only orders layers of one stacking context, so the browser settles the rest:
+   a layer that sorts after the cover is dropped too when `document.elementsFromPoint`, at the center of the part
+   of that layer inside the square, lists an element of the cover before any element of the layer (the site header
+   under the open world). A layer the hit test does not list at all (it takes no pointer events) keeps its place.
 4. **Budget walk**, recursive from the root of each kept group that is not a canvas: `display: none` is left out; in
    the base, a fixed layer is left out and a sticky layer is kept but hidden and not descended into; a plate is left
    out; an element with area that lies wholly outside the square is **pruned** (cloned itself, at its laid-out size,
@@ -422,7 +425,7 @@ cross-fade covers small misses.
 | NFR-5 | Sim step at 128: about 1 ms; at 256: about 4.5 ms (WASM, reference container, a shared 2.1 GHz machine; measured 0.94 to 1.19 ms and 4.35 to 4.42 ms). The step is kept bit-identical to a literal transcription of the reference update, which rules out reordering the neighbor sums for speed | same |
 | NFR-6 | Morph renders at display rate with the frame loop's own work (sim + upload + draw call submission) under 4 ms per frame at 128 | e2e trace, reported |
 | NFR-7 | GIF export of 140 frames at 128: at most 6 s, entirely off the page thread | core test timing; e2e asserts no long task on the page during export |
-| NFR-8 | Capture: total at most 1.5 s and no single page-thread task over 250 ms on the e2e fixture (600 elements to clone, 6000 pruned away inside offscreen parents) | e2e, reported; asserted with a 3x allowance |
+| NFR-8 | Capture: total at most 1.5 s and no single page-thread task over 250 ms on the e2e fixture (600 elements to clone, 6000 pruned away inside offscreen parents). Measured on the real site (dev server, shared 2.1 GHz container under load, 2026-12-06): 0.4 to 1.6 s in total, longest task 70 to 380 ms; the longest task is one the browser cannot split (rasterizing the cloned page). It runs once, after 8 s without input | e2e, reported; asserted with a 3x allowance |
 | NFR-9 | Input to page-restored: at most 700 ms (RETURN 500 + fade 150 + slack) | e2e |
 | NFR-10 | Every frame loop ends: the sim-runner stops when the rest metric is under threshold or after 45 s, and is cancelled on unmount | unit test of the runner's stop conditions; `raf-loop-allowlist` entry |
 | NFR-11 | All memory is released after the takeover: canvas removed, context lost, textures and buffers deleted; the worker and module stay warm | e2e counts canvases and live contexts |

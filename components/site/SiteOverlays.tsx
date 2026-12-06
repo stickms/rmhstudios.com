@@ -13,6 +13,7 @@ import { SitewideAnnouncementModal } from '@/components/announcements/SitewideAn
 import { FreeMonthModal } from '@/components/feed/FreeMonthModal';
 import { WelcomeModal } from '@/components/feed/WelcomeModal';
 import { WhatsNewModal } from '@/components/feed/WhatsNewModal';
+import IdleMjifyMount from '@/features/mjify/idle/IdleMjifyMount';
 import { KeyboardShortcuts } from './KeyboardShortcuts';
 import { LanguageFirstRunModal } from './LanguageFirstRunModal';
 import { TargetedNoticeBanner } from './TargetedNoticeBanner';
@@ -27,6 +28,7 @@ export default function SiteOverlays() {
       <FreeMonthModal />
       <KeyboardShortcuts />
       <TargetedNoticeBanner />
+      <IdleMjifyMount />
     </>
   );
 }
