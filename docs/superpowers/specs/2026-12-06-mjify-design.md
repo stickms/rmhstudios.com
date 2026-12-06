@@ -419,7 +419,7 @@ cross-fade covers small misses.
 | NFR-2 | At rest (page loaded, no interaction, before 8 s idle): no rAF requested, no Worker, no WebGL context, no fetch from this feature | `testing/e2e/steel-rest.mjs` unchanged and green; `testing/e2e/mjify.mjs` asserts it at 3 s |
 | NFR-3 | `mjify_core.wasm` at most 150 kB raw, 60 kB Brotli | size assertion in the core test |
 | NFR-4 | Fast solve, 128 grid, 32 swaps per pixel: at most 2.5 s in WASM on the reference container (4 cores); takeover solve (12 swaps): at most 1.0 s | timing printed by the product test and recorded in the plan; not asserted (wall-clock assertions flake under the parallel suite) |
-| NFR-5 | Sim step at 128: at most 1.0 ms; at 256: at most 4 ms (WASM, reference container) | same |
+| NFR-5 | Sim step at 128: about 1 ms; at 256: about 4.5 ms (WASM, reference container, a shared 2.1 GHz machine; measured 0.94 to 1.19 ms and 4.35 to 4.42 ms). The step is kept bit-identical to a literal transcription of the reference update, which rules out reordering the neighbor sums for speed | same |
 | NFR-6 | Morph renders at display rate with the frame loop's own work (sim + upload + draw call submission) under 4 ms per frame at 128 | e2e trace, reported |
 | NFR-7 | GIF export of 140 frames at 128: at most 6 s, entirely off the page thread | core test timing; e2e asserts no long task on the page during export |
 | NFR-8 | Capture: total at most 1.5 s and no single page-thread task over 250 ms on the e2e fixture (600 elements to clone, 6000 pruned away inside offscreen parents) | e2e, reported; asserted with a 3x allowance |

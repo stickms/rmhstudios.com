@@ -36,6 +36,7 @@ export interface MjifyCoreExports {
   /**
    * `src_rgb`, `tgt_rgb`: n*n*3. `weights`: n*n. `proximity`: already scaled for the resolution (0..=50).
    * `algorithm`: ALGORITHM_FAST | ALGORITHM_OPTIMAL. `swaps_per_pixel` (fast only, >= 1). `seed`: PRNG seed.
+   * Returns 0 (as every constructor does) for input outside these ranges.
    */
   solver_new(
     n: number,
@@ -52,7 +53,10 @@ export interface MjifyCoreExports {
    * (one pass over the whole cost matrix), so `solver_new` itself is cheap. Returns 1 once the solve is complete.
    */
   solver_step(handle: number, budget: number): number;
-  /** 0..1. Fast: 1 - max_dist / n. Optimal: rows done / (n*n). */
+  /**
+   * 0..1. Fast: 1 - max_dist / n of the last generation, which ends just under 1 (about 0.98): a caller that
+   * shows a bar sets it to 1 when the solve reports done. Optimal: rows done / (n*n).
+   */
   solver_progress(handle: number): number;
   /** Pointer to u32[n*n]. Fast: always a permutation. Optimal: unassigned targets hold 0 until complete. */
   solver_assignments(handle: number): number;
