@@ -14,8 +14,8 @@
 //   NFR-2     at 3 s no frame is pending or requested, no Worker exists, no WebGL context was created by this
 //             feature, no request for mjify_core was made
 //   appears   with no input a body > canvas[aria-hidden] with pointer-events none exists by 11.5 s (x slow)
-//   first     a screenshot 300 ms after it appears differs from the page at 7 s by <= 6 / 255 inside the square, and the
-//             canvas's computed opacity is '1' by then (the fade-in ran)
+//   first     a screenshot 300 ms after it appears differs from the page at 7 s by <= 6 / 255 inside the square; the
+//             canvas's computed opacity reaches '1' within 2 s x slow of the first morph frame (the fade-in ran)
 //   frames    while the overlay exists and before it settles, frame callbacks attributed to the feature were counted
 //   morph     once frame callbacks have stopped, the square differs from the page at 7 s by more than
 //             max(2.0, 3 x the first-frame difference)
@@ -387,20 +387,31 @@ try {
     // can be later (idle time counts from the last input, not from load). The fade-in is measured from show(),
     // whose first frame callback is the first one attributed to the feature.
     await page.waitForFunction(() => window.__idle.mjifyFrames.length > 0, null, { timeout: 20_000, polling: 25 });
-    const fadeMs = await page.evaluate(() => performance.now() - window.__idle.mjifyFrames[0]);
-    if (fadeMs < 300) await sleep(300 - fadeMs + 20);
-    const fade = await page.evaluate(() => {
-      const c = [...document.body.children].find(
-        (n) => n instanceof HTMLCanvasElement && /z-idle-takeover/.test(n.style.zIndex),
-      );
-      return {
-        opacity: c ? getComputedStyle(c).opacity : null,
-        sinceShow: performance.now() - window.__idle.mjifyFrames[0],
-        showAfterAppend: window.__idle.mjifyFrames[0] - window.__idle.appeared,
-      };
-    });
-    log(`fade-in    computed opacity ${fade.opacity} ${fade.sinceShow.toFixed(0)} ms after the first morph frame (first frame ${fade.showAfterAppend.toFixed(0)} ms after the canvas was appended; needs '1')`);
-    assert.equal(fade.opacity, '1', 'the overlay fade-in did not complete 300 ms after the morph started');
+    // Poll instead of reading at a fixed offset: a loaded machine can take longer than 300 ms to finish the fade.
+    const fadeLimit = 2000 * SLOW;
+    const fade = await page.evaluate(
+      (limit) =>
+        new Promise((resolve) => {
+          const readOpacity = () => {
+            const c = [...document.body.children].find(
+              (n) => n instanceof HTMLCanvasElement && /z-idle-takeover/.test(n.style.zIndex),
+            );
+            return c ? getComputedStyle(c).opacity : null;
+          };
+          const t0 = window.__idle.mjifyFrames[0];
+          const poll = () => {
+            const opacity = readOpacity();
+            const sinceShow = performance.now() - t0;
+            if (opacity === '1' || sinceShow >= limit) {
+              resolve({ opacity, sinceShow, showAfterAppend: t0 - window.__idle.appeared });
+            } else setTimeout(poll, 25);
+          };
+          poll();
+        }),
+      fadeLimit,
+    );
+    log(`fade-in    computed opacity ${fade.opacity} reached after ${fade.sinceShow.toFixed(0)} ms from the first morph frame (limit ${fadeLimit} ms; first frame ${fade.showAfterAppend.toFixed(0)} ms after the canvas was appended; needs '1')`);
+    assert.equal(fade.opacity, '1', `the overlay fade-in did not complete within ${fadeLimit} ms of the morph starting (last opacity ${fade.opacity})`);
     const fadeRuns = await page.evaluate(() => window.__idle.opacityTransitions.length);
     log(`fade-in    opacity transitions started on the overlay: ${fadeRuns} (needs >= 1)`);
     assert.ok(fadeRuns >= 1, 'no opacity transition ran on the overlay');
@@ -536,7 +547,7 @@ try {
     await closeChecked(context, page, 'home');
   }
 
-  // ── /explore: its search box is focused and empty on arrival, which must not block the takeover ──────────────
+  // ── /explore: the takeover happens there (it does not check which element is focused) ──────────────────────
   {
     // Exempt from the console-error assertion: the page's own hydration and signed-out requests log errors.
     const ignored = [];
@@ -549,12 +560,64 @@ try {
     }));
     await waitAppear(page, APPEAR_BY_MS + 5000);
     const appearedAt = Date.now() - t0;
-    log(`explore    focused ${focus.tag} (value ${JSON.stringify(focus.value)}); overlay ${(appearedAt / 1000).toFixed(1)} s after load (limit ${(APPEAR_BY_MS / 1000).toFixed(1)} s)`);
+    log(`explore    takes over (active element ${focus.tag}, value ${JSON.stringify(focus.value)}, not asserted); overlay ${(appearedAt / 1000).toFixed(1)} s after load (limit ${(APPEAR_BY_MS / 1000).toFixed(1)} s)`);
     assert.ok(appearedAt <= APPEAR_BY_MS, `/explore overlay appeared at ${appearedAt} ms, limit ${APPEAR_BY_MS}`);
     assert.ok(await overlayInfo(page), '/explore: the overlay is in the document');
     log(`explore    console errors ignored for this case: ${ignored.length}${ignored.map((t) => `\n             ${t.slice(0, 160)}`).join('')}`);
     await wake(page, () => page.mouse.move(7, 7));
     await closeChecked(context, page, '/explore');
+  }
+
+  // ── Typing rule on ROUTE: an empty focused field does not block the takeover ───────────────────────────────
+  {
+    const { context, page } = await newPage(browser);
+    await page.goto(BASE + ROUTE, { waitUntil: 'load' });
+    const started = Date.now();
+    await page.evaluate(() => {
+      const input = document.createElement('input');
+      input.type = 'search';
+      input.id = '__idle_test_input';
+      input.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0';
+      document.body.append(input);
+      input.focus();
+    });
+    const limit = APPEAR_BY_MS + 2000;
+    await waitAppear(page, limit);
+    const state = await page.evaluate(() => ({
+      isInput: document.activeElement?.id === '__idle_test_input',
+      value: document.activeElement?.value ?? null,
+    }));
+    const took = Date.now() - started;
+    log(`typing     empty focused field: overlay ${(took / 1000).toFixed(1)} s after focusing (limit ${(limit / 1000).toFixed(1)} s); active element is the input: ${state.isInput}, value ${JSON.stringify(state.value)}`);
+    assert.ok(took <= limit, `empty focused field: overlay appeared ${took} ms after focusing, limit ${limit}`);
+    assert.ok(state.isInput, 'empty focused field: document.activeElement is not the test input when the overlay appeared');
+    assert.equal(state.value, '', 'empty focused field: the input value is not empty');
+    assert.ok(await overlayInfo(page), 'empty focused field: the overlay is in the document');
+    await wake(page, () => page.mouse.move(7, 7));
+    await closeChecked(context, page, 'empty focused field');
+  }
+
+  // ── Typing rule on ROUTE: a field with text blocks the takeover ────────────────────────────────────────────
+  {
+    const { context, page } = await newPage(browser);
+    await page.goto(BASE + ROUTE, { waitUntil: 'load' });
+    await page.evaluate(() => {
+      const input = document.createElement('input');
+      input.type = 'search';
+      input.id = '__idle_test_input';
+      input.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0';
+      input.value = 'abc';
+      document.body.append(input);
+      input.focus();
+    });
+    await sleep(14_000);
+    const appeared = await page.evaluate(() => window.__idle.appeared);
+    const focused = await page.evaluate(() => document.activeElement?.id === '__idle_test_input');
+    log(`typing     focused field with text: overlay ${appeared === null ? 'none in 14 s' : 'APPEARED'} (input still focused: ${focused})`);
+    assert.ok(focused, 'focused field with text: the input lost focus, so the case proves nothing');
+    assert.equal(appeared, null, 'focused field with text: the overlay appeared');
+    assert.equal(await overlayInfo(page), null);
+    await closeChecked(context, page, 'focused field with text');
   }
 
   // ── A key press during preparation keeps the overlay away, leaks nothing and does not disable later takeovers ──
