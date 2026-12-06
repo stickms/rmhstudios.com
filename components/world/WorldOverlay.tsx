@@ -13,6 +13,13 @@ import { followsOut, SIDEBAR_BOXES, worldStart } from './layer';
 import { newOnly, requestMore, whenAllRows } from './more';
 import './world.css';
 
+/**
+ * three's words when this device has no usable WebGL (2) (`WebGLRenderer`): an expected condition, so the world steps
+ * aside or says so without reporting it as an error.
+ */
+const NO_WEBGL = /Error creating WebGL context|WebGL 1 is not supported/;
+export const isNoWebGL = (error: unknown): boolean => error instanceof Error && NO_WEBGL.test(error.message);
+
 interface Props {
   /** Closing was asked for: play the opening backwards, then call `onClosed`. */
   leaving: boolean;
@@ -155,6 +162,15 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
     let busyTicks = 0;
     let emptyTicks = 0;
     const later = (ms: number) => (notBefore = Date.now() + ms);
+    /** Read what the page added since the last read into the world; how many new blocks that gave it. */
+    const take = (): number => {
+      const next = read();
+      const blocks = next ? newOnly(next.blocks, taken, count) : [];
+      if (!next || !blocks.length) return 0;
+      count += blocks.length;
+      worldRef.current?.extend(blocks, next.length);
+      return blocks.length;
+    };
     const askMore = async () => {
       const col = column();
       asking = true;
@@ -162,6 +178,8 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
         const got = col ? await requestMore(col, undefined, abort.signal) : 'done';
         if (cancelled) return;
         if (got === 'done') {
+          // A last page that landed since the last read is still taken in before the asking ends.
+          take();
           drained = true;
           return;
         }
@@ -172,9 +190,7 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
           return;
         }
         busyTicks = 0;
-        const next = read();
-        const blocks = next ? newOnly(next.blocks, taken, count) : [];
-        if (!next || !blocks.length) {
+        if (!take()) {
           // It grew but gave the world nothing: wait before pressing again, and give up after a few of these.
           emptyTicks++;
           if (emptyTicks >= 3) drained = true;
@@ -182,8 +198,6 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
           return;
         }
         emptyTicks = 0;
-        count += blocks.length;
-        worldRef.current?.extend(blocks, next.length);
       } finally {
         asking = false;
       }
@@ -216,10 +230,10 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       timer = window.setTimeout(once, 100);
     };
     // A world that cannot start: the reader who asked for it is told; one that opened by itself steps aside quietly.
-    // A thrown error is reported either way.
+    // A thrown error is reported either way, except a device without WebGL, which is expected.
     const fail = (error?: unknown) => {
       if (cancelled) return;
-      if (error !== undefined) reportClientError(error, { source: 'world:start' });
+      if (error !== undefined && !isNoWebGL(error)) reportClientError(error, { source: 'world:start' });
       if (!auto) return setFailed(true);
       setEmpty(true);
       unavailableRef.current();

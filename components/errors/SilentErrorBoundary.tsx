@@ -7,6 +7,8 @@ interface Props {
  label?: string;
  /** Rendered in place of the children after a caught error. Defaults to null. */
  fallback?: ReactNode;
+ /** Called after the error is reported, for a host that must react (close, retry later). */
+ onError?: (error: Error) => void;
 }
 
 interface State {
@@ -39,6 +41,7 @@ export class SilentErrorBoundary extends Component<Props, State> {
  source: `silent-boundary:${this.props.label ??'unknown'}`,
  componentStack: info.componentStack ?? undefined,
  });
+ this.props.onError?.(error);
  }
 
  render() {

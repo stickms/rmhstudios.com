@@ -1,17 +1,17 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from '@tanstack/react-router';
 import { whenIdle } from '@/lib/shared/platform';
 import { shouldSpeculate } from '@/lib/network-quality';
 import { orFallback } from '@/lib/errors/settle';
-import { reportClientError } from '@/lib/client-errors';
 import { toast } from '@/lib/toast';
 import { opensOnArrival, worldClosed } from '@/lib/world/where';
 import { WORLD_EVENT, WORLD_MIN_WIDTH, worldAvailable, type WorldRequest } from '@/lib/world/open';
 import { useRenderedPathname } from '@/components/shell/shell-router-state';
+import { SilentErrorBoundary } from '@/components/errors/SilentErrorBoundary';
 
 const loadOverlay = () => import('./WorldOverlay');
-/** Made again after a failed load: `lazy` keeps its rejection, so a later opening would fail without fetching. */
+/** Made again after a failed load: `lazy` keeps its rejection, and a fresh one lets a later opening ask again. */
 let WorldOverlay = lazy(loadOverlay);
 
 let warming: Promise<unknown> | null = null;
@@ -30,30 +30,6 @@ function warmWorld(): Promise<unknown> {
  * explicit opening (`~`, `?world`, the button) still tries, and says so when it fails.
  */
 let cannotStart = false;
-
-/**
- * Catches the overlay failing to load (a stale client after a deploy, a reader gone offline) or to render, so the
- * world closes and the flat page stays: without it the throw reaches the route's error page. Renders nothing once it
- * has caught; the host reports the error and closes, which unmounts it.
- */
-export class WorldBoundary extends Component<
-  { onError: (error: unknown) => void; children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
-  }
-
-  componentDidCatch(error: unknown) {
-    this.props.onError(error);
-  }
-
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
 
 /** What the window allows: a wide one, with motion on or off. */
 function worldEnv(): { wide: boolean; still: boolean } {
@@ -103,18 +79,15 @@ export function WorldHost() {
   const close = useCallback(() => {
     if (openRef.current) setLeaving(true);
   }, []);
-  // The overlay failed to load or render: close it and keep the page. It does not open by itself again on this page
-  // load; a reader who asked for it is told in a toast, since the overlay's own panel is what failed.
-  const broke = useCallback(
-    (error: unknown) => {
-      reportClientError(error, { source: 'world:overlay' });
-      WorldOverlay = lazy(loadOverlay);
-      const asked = !autoRef.current;
-      unavailable();
-      if (asked) toast.error(t('world-unavailable', { defaultValue: 'The 3D world could not open here.' }));
-    },
-    [unavailable, t],
-  );
+  // The overlay failed to load (a stale client after a deploy, a reader gone offline) or to render, and its boundary
+  // reported it: close the world and keep the page, never the route's error page. It does not open by itself again on
+  // this page load; a reader who asked for it is told in a toast, since the overlay's own panel is what failed.
+  const broke = useCallback(() => {
+    WorldOverlay = lazy(loadOverlay);
+    const asked = !autoRef.current;
+    unavailable();
+    if (asked) toast.error(t('world-unavailable', { defaultValue: 'The 3D world could not open here.' }));
+  }, [unavailable, t]);
 
   useEffect(() => {
     const on = (e: Event) => {
@@ -187,7 +160,7 @@ export function WorldHost() {
 
   if (!open) return null;
   return (
-    <WorldBoundary onError={broke}>
+    <SilentErrorBoundary label="world" onError={broke}>
       <Suspense fallback={null}>
         <WorldOverlay
           leaving={leaving}
@@ -198,6 +171,6 @@ export function WorldHost() {
           onUnavailable={unavailable}
         />
       </Suspense>
-    </WorldBoundary>
+    </SilentErrorBoundary>
   );
 }
