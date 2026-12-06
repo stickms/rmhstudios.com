@@ -1,8 +1,10 @@
 /* Editions: the site in shopify.com/editions' layout (owner, 2026-12-05: "copy shopify 1:1"), in the reader's own
-   colour theme (owner, 2026-12-05: "keep our color themes though"). Content sits in translucent panels with a hairline
-   and square corners, the sections are a small monospace index at the left edge with a dot each, the margin is notes,
-   and a thin bar with one pill runs across the top. Proportions measured from the edition page (fall 2026): panel
-   ink at 8% with an ink 10% hairline, title 18/22 500, body 18/22 500 at the muted ink, bar 50px.
+   colour theme (owner, 2026-12-05: "keep our color themes though"). Content sits in solid panels with a hairline and
+   square corners, the sections are a small monospace index at the left edge with a dot each, the margin is notes, and
+   a thin bar with one pill runs across the top. Proportions measured from the edition page (fall 2026): panel ink at
+   6% over the ground with the border as its hairline, title 18/22 500, bar 50px. Post text is set for reading, not as
+   the edition's two-line blurbs: 17/26 at 400 in the ink (owner, 2026-12-06: "ensure pure readability"; plan,
+   "Editions", "Readable").
 
    Every colour here is mixed from the theme's --site-* tokens, so Day, Night and every curated theme apply. */
 
@@ -10,8 +12,12 @@ html:has(.site-shell) {
   --ed-ground: var(--site-bg);
   --ed-ink: var(--site-text);
   --ed-soft: var(--site-text-muted);
-  --ed-faint: color-mix(in srgb, var(--site-text) 45%, transparent);
-  --ed-panel: color-mix(in srgb, var(--site-text) 6%, transparent);
+  /* Meta (handles, times, counts, the foot) is the muted token, never a lighter grey: T1 and A1 hold under Editions.
+     It stays a step quieter than the body by its size and face (12px mono), not by its colour. */
+  --ed-faint: var(--site-text-muted);
+  /* Opaque: the same colour as the ink at 6% over the ground, so the sky passes behind a panel and never under its
+     words (FA7), as it already does behind the margin's notes. */
+  --ed-panel: color-mix(in srgb, var(--site-text) 6%, var(--site-bg));
   --ed-hair: var(--site-border);
   --ed-hair-strong: color-mix(in srgb, var(--site-text) 28%, transparent);
   /* The bar's pill and the primary button: the ink as a fill, the ground as its text. */
@@ -323,10 +329,12 @@ html.ios-webkit .ed-sky {
   display: none;
 }
 
-/* A row is a panel: white at 8%, a 10% hairline, square corners, 24px in, 16px between. A small hollow square marks
-   it in the gutter, as the edition marks each of its panels. */
+/* A row is a panel: the ink at 6% over the ground, the border as its hairline, square corners, 24px in, 16px between.
+   A small hollow square marks it in the gutter, as the edition marks each of its panels. A page's own head (a profile,
+   a community) and a profile's activity are panels too, so the sky never passes behind their words either. */
 .site-shell [data-flyover-surface] .spine-item,
-.site-shell [data-flyover-surface] > article {
+.site-shell [data-flyover-surface] > article,
+.site-shell :is(.profile-head, [data-slot='community-header'], [data-slot='profile-activity']) {
   position: relative;
   margin-block-end: 16px;
   padding: 22px 24px 24px;
@@ -354,14 +362,46 @@ html.ios-webkit .ed-sky {
   letter-spacing: 0.01em;
   color: var(--ed-ink);
 }
+/* Body text is set for reading (owner, 2026-12-06: "ensure pure readability"): a post runs to 280 characters, five
+   lines, not the edition's two-line blurb, so it takes 17/26 at 400 in the ink, a 1.53 ratio, and its lines stop at
+   30em, at most about 66 characters (62ch measured 84 in DM Sans, whose zero is wider than its average letter). Names
+   and titles above keep the edition's 18/22 500. A post follows its own script's direction, so an English post in
+   Arabic chrome starts at the left and clamps at its own end. */
 .site-shell [data-flyover-surface] .spine-item :is(.t-post, .t-body) {
-  max-inline-size: 720px;
-  font-family: var(--site-font-body);
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 22px;
-  letter-spacing: 0.01em;
-  color: var(--ed-soft);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 26px;
+  letter-spacing: 0;
+  color: var(--ed-ink);
+}
+.site-shell [data-flyover-surface] .spine-item .t-post {
+  max-inline-size: 30em;
+  /* With dir="auto" the block sits at its own script's start, not the page's: English in Arabic chrome hugs the left. */
+  margin-inline-end: auto;
+  unicode-bidi: plaintext;
+  /* Arabic chrome sets body { text-align: right } (page-motion.css), which a post would inherit literally. */
+  text-align: start;
+}
+/* RMHarkCard's anatomy as the home row's: the avatar beside the name line, the body under both at the panel's own
+   padding rather than hung beside a 40px avatar gutter (one post anatomy on the site). */
+.site-shell [data-flyover-surface] .spine-item [data-slot='post-anatomy'] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: center;
+}
+.site-shell [data-flyover-surface] .spine-item [data-slot='post-anatomy'] > :first-child {
+  align-self: center;
+}
+.site-shell [data-flyover-surface] .spine-item [data-slot='post-main'] {
+  display: contents;
+}
+.site-shell [data-flyover-surface] .spine-item [data-slot='post-main'] > * {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+.site-shell [data-flyover-surface] .spine-item [data-slot='post-main'] > :first-child {
+  grid-column: 2;
 }
 .site-shell [data-flyover-surface] .spine-item [data-slot='avatar'] {
   border-radius: 0;
@@ -369,9 +409,12 @@ html.ios-webkit .ed-sky {
 
 /* A post with a picture or a link card is two columns on a wide screen, words left and the picture right. */
 @media (min-width: 1024px) {
+  /* The words take the first three rows (author, text, Read more) and a fourth that soaks up the height only when the
+     picture is the taller side, so the actions follow the taller of the two with no empty band. */
   .site-shell [data-flyover-surface] .spine-item:has([data-fly='media']) > a.block {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
     column-gap: 32px;
     align-items: start;
   }
@@ -380,7 +423,7 @@ html.ios-webkit .ed-sky {
   }
   .site-shell [data-flyover-surface] .spine-item:has([data-fly='media']) > a.block > [data-fly='media'] {
     grid-column: 2;
-    grid-row: 1 / span 8;
+    grid-row: 1 / 5;
     margin-block-start: 0;
   }
 }
@@ -473,10 +516,13 @@ html.ios-webkit .ed-sky {
   border-color: var(--ed-hair-strong);
 }
 
-/* Tabs: monospace, a white rule under the current one. */
+/* Tabs: monospace, a white rule under the current one. The strip stands on the ground, so the sky passes behind it. */
 .site-shell [data-slot='liquid-tabs'] button {
   font-family: var(--site-font-mono);
   font-weight: 400;
+}
+.site-main [data-slot='liquid-tabs'] {
+  background: var(--site-bg);
 }
 
 /* ── The margin is notes ──────────────────────────────────────────────────────────────────────────────────────────── */
@@ -502,11 +548,19 @@ html.ios-webkit .ed-sky {
   font-size: 12px;
   font-weight: 400;
 }
+/* On the type scale (12px, the smallest class) and at an allowed weight (Y1). */
 .site-margin :is(h2, h3, .t-label) {
   font-family: var(--site-font-mono);
-  font-size: 11px;
-  font-weight: 300;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--ed-soft);
+}
+/* Mono is for the margin's headings, meta and foot; a person's name and their line are words, in the body face. */
+.site-margin .t-body {
+  font-family: var(--site-font-body);
+}
+.site-margin .site-margin__person-text > .t-body:first-child {
+  font-weight: 500;
 }
 .site-margin__group {
   padding: 8px 12px;

@@ -251,7 +251,7 @@ export function CommunityColumn({
 
  {/* The identity (icon, name, counts), what it is about, then one row of actions that wraps. The actions used to
  sit beside the name with shrink-0, so a moderator's six controls crushed the name into a column and ran over it. */}
- <div className="border-b border-site-border px-4 py-4">
+ <div data-slot="community-header" className="border-b border-site-border px-4 py-4">
  <div className="flex items-start gap-3">
  <div
  aria-hidden

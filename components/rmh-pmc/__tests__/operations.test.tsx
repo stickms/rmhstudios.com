@@ -25,6 +25,13 @@ describe('OperationsPage SSR', () => {
   it('names all three locations', () => {
     for (const n of ['The Last Roadhouse', 'Red Silk Lantern Court', 'Sabotka Fishing Co.']) expect(html).toContain(n);
   });
+  it('serves the stacked stills with their copy; the particle stage is script-only', () => {
+    expect(html.match(/class="ops-chapter"/g)).toHaveLength(3);
+    expect(html.match(/class="ops-still"/g)).toHaveLength(3);
+    expect(html).not.toContain('dis-live');
+    expect(html).not.toContain('<canvas');
+    for (const f of ['op-overdrive', 'op-no-reservations', 'op-exodus']) expect(html).toContain(`/rmh-pmc/media/${f}.jpg`);
+  });
   it('links the full statement in the newsroom', () => {
     expect(html).toContain('href="/rmh-pmc/newsroom/los-suenos-order-restored"');
   });

@@ -167,7 +167,7 @@ export const FeedRow = memo(function FeedRow({ item }: { item: FeedItem }) {
         // no button here: the post page has the reveal.
         <CoveredLine reason={warning.reason} className="t-post mt-2 break-words" />
       ) : bodyText ? (
-        <p ref={contentRef} className="t-post mt-2 line-clamp-5 break-words whitespace-pre-wrap">
+        <p ref={contentRef} dir="auto" className="t-post mt-2 line-clamp-5 break-words whitespace-pre-wrap">
           {bodyText}
         </p>
       ) : null}
