@@ -1014,3 +1014,4 @@
 
 .rmhf-root .silk-copy { align-self: center; }
 .rmhf-root .silk-card { max-width: 30rem; padding: 22px 26px; background: rgba(255, 250, 243, 0.94); box-shadow: inset 0 0 0 1px var(--f-gold-light), 0 0 0 3px var(--f-gold); display: grid; gap: 8px; }
+.rmhf-root .cols .vfx-fly-section:first-of-type { margin-top: 84px; }

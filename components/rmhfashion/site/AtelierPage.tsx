@@ -148,12 +148,12 @@ export default function AtelierPage() {
             gravity={0.6}
             environment
             bodies={[
-              { shape: 'cylinder', color: '#d98c98', metalness: 0.2, roughness: 0.4, size: 0.12, label: t('atelier.notion-spool', { defaultValue: 'Spool of rose silk' }) },
-              { shape: 'cone', color: '#d3e4d9', metalness: 0.1, roughness: 0.35, size: 0.1, label: t('atelier.notion-thimble', { defaultValue: 'Celadon thimble' }) },
-              { shape: 'torus', color: '#b8893a', metalness: 1, roughness: 0.25, size: 0.12, label: t('atelier.notion-ring', { defaultValue: 'Gilt tape ring' }) },
-              { shape: 'sphere', color: '#fffaf3', metalness: 0.2, roughness: 0.2, clearcoat: 1, size: 0.1, label: t('atelier.notion-pearl', { defaultValue: 'Pearl button' }) },
-              { shape: 'octahedron', color: '#b8893a', metalness: 1, roughness: 0.2, size: 0.09, label: t('atelier.notion-stud', { defaultValue: 'Gold stud' }) },
-              { shape: 'capsule', color: '#94414f', metalness: 0.3, roughness: 0.3, size: 0.1, label: t('atelier.notion-needle', { defaultValue: 'Needle case' }) },
+              { shape: 'cylinder', color: '#d98c98', metalness: 0.2, roughness: 0.4, size: 0.2, label: t('atelier.notion-spool', { defaultValue: 'Spool of rose silk' }) },
+              { shape: 'cone', color: '#d3e4d9', metalness: 0.1, roughness: 0.35, size: 0.2, label: t('atelier.notion-thimble', { defaultValue: 'Celadon thimble' }) },
+              { shape: 'torus', color: '#b8893a', metalness: 1, roughness: 0.25, size: 0.2, label: t('atelier.notion-ring', { defaultValue: 'Gilt tape ring' }) },
+              { shape: 'sphere', color: '#fffaf3', metalness: 0.2, roughness: 0.2, clearcoat: 1, size: 0.2, label: t('atelier.notion-pearl', { defaultValue: 'Pearl button' }) },
+              { shape: 'octahedron', color: '#b8893a', metalness: 1, roughness: 0.2, size: 0.18, label: t('atelier.notion-stud', { defaultValue: 'Gold stud' }) },
+              { shape: 'capsule', color: '#94414f', metalness: 0.3, roughness: 0.3, size: 0.2, label: t('atelier.notion-needle', { defaultValue: 'Needle case' }) },
             ]}
           />
         </div>

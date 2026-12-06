@@ -58,7 +58,8 @@ export default function LookbookPage() {
           </h2>
         </div>
         <Disintegrate
-          background="#2b1c25"
+          background="#f5dfdf"
+          density={1.6}
           copyClassName="silk-copy"
           chapters={collections.map((c, i) => ({
             id: c.id,
