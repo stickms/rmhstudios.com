@@ -58,7 +58,7 @@ function useNavItems(): { to: PmcStaticTo; label: string }[] {
   const { t } = useTranslation('c-rmh-pmc');
   return [
     { to: '/rmh-pmc/capabilities', label: t('nav-capabilities', { defaultValue: 'Capabilities' }) },
-    { to: '/rmh-pmc/newsroom', label: t('nav-newsroom', { defaultValue: 'Newsroom' }) },
+    { to: '/rmh-pmc/newsroom', label: t('nav-operations', { defaultValue: 'Operations' }) },
     { to: '/rmh-pmc/careers', label: t('nav-careers', { defaultValue: 'Careers' }) },
     { to: '/rmh-pmc/command', label: t('nav-command', { defaultValue: 'Command' }) },
   ];
@@ -347,7 +347,7 @@ export function Footer() {
           </div>
           <div className="footer-col">
             <h2 className="t-small footer-h">{t('footer-company-heading', { defaultValue: 'Company' })}</h2>
-            <Link to="/rmh-pmc/newsroom" className="link-draw">{t('footer-newsroom', { defaultValue: 'Newsroom' })}</Link>
+            <Link to="/rmh-pmc/newsroom" className="link-draw">{t('footer-operations', { defaultValue: 'Operations' })}</Link>
             <Link to="/rmh-pmc/careers" className="link-draw">{t('footer-careers', { defaultValue: 'Careers' })}</Link>
             <Link to="/rmh-pmc/command" className="link-draw">{t('footer-command', { defaultValue: 'Command' })}</Link>
             <Link to="/rmh-pmc/contact" className="link-draw">{t('footer-contact', { defaultValue: 'Contact' })}</Link>

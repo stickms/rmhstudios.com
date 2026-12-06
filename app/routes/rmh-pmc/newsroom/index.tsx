@@ -5,7 +5,7 @@ import { safePmcPosts } from '@/lib/rmh-pmc/safe-posts';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 
 const PATH = '/rmh-pmc/newsroom';
-const TITLE = 'Newsroom — RMH PMC';
+const TITLE = 'Operations: Los Sueños — RMH PMC';
 const DESC = 'Los Sueños, order restored: three nights, three operations, three wins. And every statement RMH PMC has cleared for release.';
 
 export const Route = createFileRoute('/rmh-pmc/newsroom/')({
