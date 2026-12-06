@@ -339,7 +339,10 @@ function NonogramPlay({
   };
 
   /* Pointer: a tap cycles the cell; a drag along a row or column paints the value the first cell took. */
-  const paint = useRef<{ r: number; c: number; value: PlayCell; axis: 'row' | 'col' | null } | null>(null);
+  // `last` is the cell the drag painted most recently, along the axis.
+  const paint = useRef<{ r: number; c: number; value: PlayCell; axis: 'row' | 'col' | null; last: number } | null>(
+    null,
+  );
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (doneRef.current || e.button !== 0) return;
@@ -347,7 +350,7 @@ function NonogramPlay({
     if (!hit) return;
     e.preventDefault();
     const value = nextPlayCell(play[hit.r]![hit.c]!);
-    paint.current = { ...hit, value, axis: null };
+    paint.current = { ...hit, value, axis: null, last: -1 };
     setFocus(hit);
     (e.target as HTMLElement).closest<HTMLElement>('[data-cell]')?.focus();
     gridRef.current?.setPointerCapture(e.pointerId);
@@ -365,7 +368,14 @@ function NonogramPlay({
       else return;
     }
     if (p.axis === 'row' ? hit.r !== p.r : hit.c !== p.c) return;
-    apply([[hit.r, hit.c, p.value]]);
+    // A fast swipe skips cells between two move events, so paint every cell from the last one painted to this one.
+    const to = p.axis === 'row' ? hit.c : hit.r;
+    const from = p.last === -1 ? (p.axis === 'row' ? p.c : p.r) : p.last;
+    const step = to >= from ? 1 : -1;
+    const cells: [number, number, PlayCell][] = [];
+    for (let i = from; i !== to + step; i += step) cells.push(p.axis === 'row' ? [p.r, i, p.value] : [i, p.c, p.value]);
+    p.last = to;
+    apply(cells);
   };
 
   const endPaint = () => {
@@ -485,6 +495,9 @@ function NonogramPlay({
       <div
         ref={gridRef}
         role="grid"
+        // A picture, not text: the grid keeps its left-to-right layout in Arabic too, so the arrow keys move the way
+        // they point and row clues stay at the start of their row.
+        dir="ltr"
         aria-label={t('grid-label', { defaultValue: 'Nonogram grid, {{size}} by {{size}}', size })}
         aria-rowcount={size + 1}
         aria-colcount={size + 1}
@@ -567,7 +580,8 @@ function NonogramPlay({
                   tabIndex={focus.r === r && focus.c === c ? 0 : -1}
                   aria-label={cellLabel(r, c, state, isWrong)}
                   className={cn(
-                    'flex aspect-square flex-1 items-center justify-center border border-site-border',
+                    // Raised while focused, so the next cells do not paint over the focus ring (K10).
+                    'relative flex aspect-square flex-1 items-center justify-center border border-site-border focus-visible:z-10',
                     cell === 1 ? (isWrong ? 'bg-site-danger' : 'bg-site-text') : 'bg-site-bg',
                     cell === 2 && (isWrong ? 'text-site-danger' : 'text-site-text-muted'),
                   )}
