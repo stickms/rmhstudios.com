@@ -1,7 +1,7 @@
 # Self-hosted webfonts for static pages
 
 `fonts.css` and `files/` serve the standalone HTML pages that sit outside the app bundle
-(`lib/deeplink/*.html`, `public/rmh-capital-board-book.html`, `public/rmh-designs/index.html`). Those pages
+(`public/rmh-capital-board-book.html`, `public/rmh-designs/index.html`). Those pages
 used to call fonts.googleapis.com; the site's CSP no longer allows it.
 
 The files are the Latin and Latin Extended woff2 subsets from Fontsource 5.3.0 (the exact packages are in the

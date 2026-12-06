@@ -73,6 +73,7 @@ export const STATIC_CARD_INDEX: readonly (readonly [string, string])[] = [
   ['/rmh-datacenter', 'rmh-datacenter'],
   ['/rmh-research', 'rmh-research'],
   ['/rmh-pmc', 'rmh-pmc'],
+  ['/deeplink', 'deeplink'],
   ['/ventures', 'ventures'],
   ['/med', 'med'],
   ['/med/live', 'med-live'],

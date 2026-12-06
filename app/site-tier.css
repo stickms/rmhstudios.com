@@ -150,8 +150,10 @@
 @source not "../components/replays/ReplayBoard.tsx";
 @source not "../components/rmh-capital";
 @source not "../components/rmh-pmc";
+@source not "../components/deeplink";
 @source not "../components/rmh-research";
 @source not "../lib/rmh-pmc";
+@source not "../lib/deeplink";
 @source not "../lib/rmh-research";
 /* Its one consumer is RMH Research's Psychology section since /psychology moved there. */
 @source not "../lib/psychology";
@@ -353,6 +355,8 @@
 @source not "./routes/rmh-capital";
 @source not "./routes/rmh-pmc.tsx";
 @source not "./routes/rmh-pmc";
+@source not "./routes/deeplink.tsx";
+@source not "./routes/deeplink";
 @source not "./routes/rmh-research.tsx";
 @source not "./routes/rmh-research";
 @source not "./routes/rmh-research_.reports.optimization.tsx";

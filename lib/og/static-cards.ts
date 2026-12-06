@@ -220,6 +220,13 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Operations, intelligence and capability.',
   },
   {
+    path: '/deeplink',
+    file: 'deeplink',
+    eyebrow: 'RMH Deeplink',
+    title: 'The future is neural.',
+    subtitle: 'A co-scientist for neural interfaces: decoders, simulations and honest error bars.',
+  },
+  {
     path: '/ventures',
     file: 'ventures',
     eyebrow: 'Ventures',
