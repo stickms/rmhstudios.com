@@ -27,6 +27,8 @@ vi.mock('@/lib/prisma.server', async () => ({
     },
     tournamentEntrant: { findMany: vi.fn(async () => []) },
     studyBuddyMatch: { findMany: vi.fn(async () => []) },
+    // s17-11: the feed also asks for the member's weekly watch parties.
+    rmhTubeRoom: { findMany: vi.fn(async () => []) },
     ladderUserPrefs: { findUnique: vi.fn(async () => db.prefs) },
     ladderApplication: {
       findMany: vi.fn(async (args: { where: Row; select: Row }) => {

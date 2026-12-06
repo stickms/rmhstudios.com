@@ -11,6 +11,7 @@ import { listPartiesApi, type PartyDTO } from '@/lib/rmhtube/parties.contract';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import SubscribeButton from './SubscribeButton';
+import WeeklyLabel from './WeeklyLabel';
 import { formatPartyTime, formatRelativeStart } from './party-format';
 
 function Row({ party, locale, nowMs }: { party: PartyDTO; locale: string; nowMs: number }) {
@@ -33,6 +34,11 @@ function Row({ party, locale, nowMs }: { party: PartyDTO; locale: string; nowMs:
             <span aria-hidden>·</span>
             <span>{formatRelativeStart(party.scheduledFor, nowMs, locale)}</span>
           </p>
+          {party.repeatWeekly && (
+            <p className="text-xs text-app-text-muted">
+              <WeeklyLabel party={party} locale={locale} />
+            </p>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-3 text-xs text-app-text-muted">
           {mine && (

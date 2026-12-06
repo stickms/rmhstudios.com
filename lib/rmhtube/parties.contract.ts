@@ -25,6 +25,12 @@ export interface PartyDTO {
   viewerIsHost: boolean;
   /** The host cancelled it or the reminder job closed it: no longer joinable. */
   closed: boolean;
+  /** s17-11: a weekly party; `scheduledFor` is the next occurrence. */
+  repeatWeekly: boolean;
+  /** ISO instant the series ends (inclusive), or null when it runs until the host stops it. */
+  repeatUntil: string | null;
+  /** The host's zone the series keeps its wall-clock time in; null when it does not repeat. */
+  repeatTz: string | null;
 }
 
 export const listPartiesApi = endpoint<{

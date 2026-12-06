@@ -27,6 +27,13 @@ model RmhTubeRoom {
   /// s14-10: a moderator took this room down. It sticks: the hub never loads it again, no list or page shows it, and the
   /// host cannot edit it back. `closedAt` is stamped with it. Null for every room nobody removed.
   moderatedAt      DateTime?
+  /// s17-11: a weekly party. Once an occurrence is over four hours past, the hourly `tube-weekly-advance` job moves
+  /// `scheduledFor` one week on (same wall time in `repeatTz`), keeps the RSVPs and resets their reminder stamps.
+  repeatWeekly     Boolean   @default(false)
+  /// The last instant the series runs (the end of the host's chosen day). Null = until the host stops it.
+  repeatUntil      DateTime?
+  /// The host's IANA zone, so 8 pm stays 8 pm across daylight saving. Null for a party that does not repeat.
+  repeatTz         String?   @db.VarChar(64)
 
   host     User                 @relation("RmhTubeHostedRooms", fields: [hostId], references: [id])
   members  RmhTubeRoomMember[]
