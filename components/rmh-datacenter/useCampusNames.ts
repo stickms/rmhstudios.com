@@ -4,13 +4,14 @@
  * They are spelled out as literal `t()` keys rather than composed from the
  * campus id — `i18next-cli` cannot see through a computed key, so
  * `t(\`campus-${id}-name\`)` never reaches `locales/` and every non-English
- * locale silently serves the English default forever (CLAUDE.md §5b). Two pages
- * need these names, so they live here rather than being typed out twice.
+ * locale silently serves the English default forever (CLAUDE.md §5b). Every page,
+ * the bar and the footer need these names, so they live here.
  */
 
 import { useTranslation } from 'react-i18next';
+import type { CampusId } from '@/lib/datacenter/campus-ids';
 
-export function useCampusNames(): Record<string, string> {
+export function useCampusNames(): Record<CampusId, string> {
   const { t } = useTranslation('c-rmh-datacenter');
   return {
     'ash-01': t('fac-ash-name', {

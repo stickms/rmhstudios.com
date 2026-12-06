@@ -114,6 +114,7 @@ const NON_SITE_DIRS = new Set([
   'nightrail',
   'rmh-capital',
   'rmh-pmc',
+  'rmh-datacenter',
   'rmh-research',
   'sohumbum',
   'sohumtracker',
