@@ -477,7 +477,7 @@ describe('notices', () => {
         entityType: 'party_journal',
         entityId: 'p1',
         dedupeUnread: true,
-        link: '/rmhcharacters#p=p1',
+        link: '/rmhcharacters#p=p1&journal',
       });
       expect(c.preview).toMatchObject({
         key: 'party-journal-entry',
@@ -517,7 +517,7 @@ describe('reports, previews and the export', () => {
     expect(previews.get(gone.id)).toContain('Bye');
     expect(previews.get(live.id)).toContain('"The Lost Mine"');
     const targets = await journalTargets('ann', [live.id, gone.id], []);
-    expect(targets).toEqual([{ id: live.id, title: 'Live', href: '/rmhcharacters#p=p1' }]);
+    expect(targets).toEqual([{ id: live.id, title: 'Live', href: '/rmhcharacters#p=p1&journal' }]);
     expect(await journalTargets('ann', [live.id], ['gm'])).toEqual([]);
     expect(await journalTargets('stranger', [live.id], [])).toEqual([]);
   });

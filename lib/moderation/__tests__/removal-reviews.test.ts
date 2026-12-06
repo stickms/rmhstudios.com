@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   removals: null as null | ReturnType<typeof import('./removal-fake-db').makeRemovalDb>,
   deckUpdate: vi.fn(async () => ({ count: 1 })),
   audit: vi.fn(async () => ({})),
+  journalFind: vi.fn(async (_args: unknown) => [{ id: 'entry-1', title: 'The heist' }]),
 }));
 
 vi.mock('@/lib/prisma.server', async () => {
@@ -24,6 +25,8 @@ vi.mock('@/lib/prisma.server', async () => {
       findMany: vi.fn(async () => [{ id: 'deck-1', title: 'My <deck>' }]),
     },
     adminAuditLog: { create: h.audit },
+    // s17-02: a party journal entry's title (the game master's own list and the admin's review row).
+    rmhCharacterPartyJournalEntry: { findMany: h.journalFind },
   };
   prisma.$transaction = vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
   return { prisma: shapeChecked(prisma) };
@@ -125,6 +128,15 @@ describe("the author's list", () => {
     for (const key of ['reportId', 'reason', 'reporter', 'moderator', 'reviewedById', 'reviewNote', 'count']) {
       expect(body).not.toContain(`"${key}"`);
     }
+  });
+
+  it("names a removed party journal entry by its title, read from the author's own entries only", async () => {
+    h.removals!.rows.push(removal({ entityType: 'party-journal-entry', entityId: 'entry-1' }));
+    const items = await listMyRemovals('author', NOW);
+    expect(items[0]).toMatchObject({ kind: 'party-journal-entry', title: 'The heist', reversible: true });
+    expect(h.journalFind).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { id: { in: ['entry-1'] }, authorId: 'author' } }),
+    );
   });
 
   it('offers the request on a fresh reversible removal only', async () => {

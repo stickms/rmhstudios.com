@@ -488,11 +488,14 @@ function SharedSheetPanel({
 
 export function PartyView({
   id,
+  initialTab,
   onBack,
   onBring,
   onOpenSheet,
 }: {
   id: string;
+  /** The tab the party opens on (a new-entry notice links to the journal); the table otherwise. */
+  initialTab?: 'journal';
   onBack: () => void;
   /** The game master brings a character of their own: opens the join screen with the party's code. */
   onBring: (code: string) => void;
@@ -538,7 +541,13 @@ export function PartyView({
   return (
     <div className={cn('flex flex-col gap-6', arrive)}>
       <div>{back}</div>
-      <PartyBody party={q.data.party} onBack={onBack} onBring={onBring} {...(onOpenSheet ? { onOpenSheet } : {})} />
+      <PartyBody
+        party={q.data.party}
+        onBack={onBack}
+        onBring={onBring}
+        {...(initialTab ? { initialTab } : {})}
+        {...(onOpenSheet ? { onOpenSheet } : {})}
+      />
     </div>
   );
 }
@@ -556,15 +565,19 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
 type PartyTab = 'table' | 'journal';
 
 /** The party's name and system, then its two tabs: the table (everything the party page always held) and the journal. */
-function PartyBody(props: {
+function PartyBody({
+  initialTab,
+  ...props
+}: {
   party: PartyDetail;
+  initialTab?: 'journal';
   onBack: () => void;
   onBring: (code: string) => void;
   onOpenSheet?: (characterId: string) => void;
 }) {
   const { t } = useTranslation('character-party');
   const { party } = props;
-  const [tab, setTab] = useState<PartyTab>('table');
+  const [tab, setTab] = useState<PartyTab>(initialTab ?? 'table');
   return (
     <>
       <header className="flex flex-col gap-1 border-b border-app-border pb-4">
@@ -585,13 +598,20 @@ function PartyBody(props: {
         idBase="party"
         aria-label={t('view.tabs', { defaultValue: 'Party sections' })}
       />
-      {tab === 'journal' ? (
-        <ArrivalSuspense fallback={<Skeleton className="h-40 w-full" />}>
-          <PartyJournal partyId={party.id} />
-        </ArrivalSuspense>
-      ) : (
-        <PartyTable {...props} />
-      )}
+      <div
+        role="tabpanel"
+        id={`party-panel-${tab}`}
+        aria-labelledby={`party-tab-${tab}`}
+        className="flex flex-col gap-6"
+      >
+        {tab === 'journal' ? (
+          <ArrivalSuspense fallback={<Skeleton className="h-40 w-full" />}>
+            <PartyJournal partyId={party.id} />
+          </ArrivalSuspense>
+        ) : (
+          <PartyTable {...props} />
+        )}
+      </div>
     </>
   );
 }

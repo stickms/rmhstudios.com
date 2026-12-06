@@ -200,7 +200,7 @@ async function notifyNewEntry(party: { id: string; name: string; ownerId: string
         entityType: 'party_journal',
         entityId: party.id,
         preview: notice('party-journal-entry', { party: party.name, title: title.slice(0, NOTICE_TITLE_CHARS) }),
-        link: `/rmhcharacters#p=${party.id}`,
+        link: `/rmhcharacters#p=${party.id}&journal`,
         dedupeUnread: true,
       });
     }
@@ -379,7 +379,7 @@ export async function journalTargets(
     take: entryIds.length,
     select: { id: true, title: true, partyId: true },
   });
-  return rows.map((r) => ({ id: r.id, title: r.title, href: `/rmhcharacters#p=${r.partyId}` }));
+  return rows.map((r) => ({ id: r.id, title: r.title, href: `/rmhcharacters#p=${r.partyId}&journal` }));
 }
 
 /* -------------------------------------------------------------------------- */
