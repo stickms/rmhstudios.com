@@ -21,6 +21,8 @@ import { parseAssetVersions, staticAssetVersions } from './scripts/static-asset-
 export function stubServerFiles(): Plugin {
   const SERVER_RE = /\.server\.[jt]sx?$/;
   const STUB_PREFIX = '\0server-stub:';
+  // How the dev server spells a `\0` id in a URL.
+  const DEV_URL_PREFIX = '/@id/__x00__';
 
   function extractExports(source: string) {
     const names: string[] = [];
@@ -56,6 +58,10 @@ export function stubServerFiles(): Plugin {
     enforce: 'pre',
     async resolveId(source, importer, options) {
       if (options?.ssr) return null;
+      // An id this plugin already produced can come back as an import specifier (the dev server's import
+      // protection re-emits it); it is already resolved.
+      if (source.startsWith(STUB_PREFIX)) return source;
+      if (source.startsWith(DEV_URL_PREFIX + STUB_PREFIX.slice(1))) return '\0' + source.slice(DEV_URL_PREFIX.length);
 
       // Fast path: a file matching SERVER_RE (*.server.{ts,tsx,js,jsx}) can only
       // be reached through an import specifier that literally contains ".server"
@@ -85,6 +91,7 @@ export function stubServerFiles(): Plugin {
         const { names, hasDefault } = extractExports(source);
         const lines = names.map((n) => `export const ${n} = undefined;`);
         if (hasDefault) lines.push('export default undefined;');
+        else lines.push('export default {};');
         return lines.join('\n') || 'export default undefined;';
       } catch {
         return 'export default undefined;';
