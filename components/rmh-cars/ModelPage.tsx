@@ -15,6 +15,7 @@ import { FrameOrnament } from './ornament';
 import { Turntable } from './Turntable';
 import { useModels } from './models';
 import { SAMPLE_TRIPS, tripLabel } from './trips';
+import { ArchReveal, CrestFlip } from './fx/effects';
 
 export function ModelPage({ slug }: { slug: ModelSlug }) {
   const { t } = useTranslation('c-rmh-cars');
@@ -39,6 +40,8 @@ export function ModelPage({ slug }: { slug: ModelSlug }) {
           <Turntable model={m} />
         </div>
       </section>
+
+      <ArchReveal model={m} />
 
       <Draught
         spec={m.body}
@@ -90,6 +93,8 @@ export function ModelPage({ slug }: { slug: ModelSlug }) {
           </dl>
         }
       />
+
+      <CrestFlip model={m} />
 
       <section className="rmhc-sec rmhc-sec-dark">
         <div className="rmhc-wrap rmhc-split">
