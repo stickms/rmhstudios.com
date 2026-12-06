@@ -306,7 +306,9 @@ any input, any time after t=8 s -> RETURN: cells ease back (k = 0.22 per step, a
   `aria-hidden`, and is never focusable; the input that woke the page reaches the page.
 - FR-I6. `resize` (of the window or the visual viewport), `visibilitychange` to hidden, `blur`, a route change, and
   `pagehide` tear the overlay down at once (no animation) and re-arm.
-- FR-I7. Only on `_site` pages (the shell). Never on `/mjify`.
+- FR-I7. Only on `_site` pages (the shell). Never on `/mjify`. The site's static documents (`staticDocument: true`:
+  `/terms`, `/privacy`, `/cookies`, `/copyright`, `/quotes`, `/ventures`, `/services`, `/developer/ai-practices`)
+  ship no script, so the takeover cannot mount on them.
 - FR-I8. Preconditions, all required at t=8 s, otherwise re-arm for another full idle period: page visible and
   focused; no fullscreen element; no `<video>`/`<audio>` playing, no speech synthesis speaking, no media session
   playing; no text field, select or editable element focused; viewport at
@@ -387,13 +389,17 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
     report a violation per image.
 11. **Fonts**: the first capture of a page load lets the library embed the page's web fonts and keeps the
     `@font-face` text it produced (read from the SVG in `onCreateForeignObjectSvg`); later captures pass it back as
-    `font.cssText`, which skips the stylesheet scan and the font downloads.
+    `font.cssText`, which skips the stylesheet scan and the font downloads. A page load whose first capture found
+    no web font passes `font: false` afterwards.
 12. **Compose** into a square canvas: the page's background color (the root element's, else the body's, else white);
     the base's under-set rectangles, outermost first; then each kept group in paint order as: its under-set
     rectangles (a layer's), its plates in document order, its DOM image. The base's plates and DOM image come at
     the base's place in the order, after the negative layers.
 13. Scale is `min(devicePixelRatio, 2)`, lowered so the square is at most 1536 px.
 14. A `SecurityError` on read-back (a tainted canvas), an abort, or any rejection returns null.
+15. The library measures default styles in a hidden iframe (`__SANDBOX__…`) that it removes only when a clone
+    completes. Every exit of the capture removes the frames it caused (never one that existed before: the epub
+    reader uses the same library), and the wait in step 9 is on the newest frame that was not there before.
 
 Known limits, accepted: a WebGL canvas that has not registered a redraw and cross-origin images come out blank;
 gradient and image backgrounds of under-set elements are lost (the site's surfaces are flat colors); a sticky
@@ -428,7 +434,7 @@ cross-fade covers small misses.
 | NFR-6 | Morph renders at display rate with the frame loop's own work (sim + upload + draw call submission) under 4 ms per frame at 128 | e2e trace, reported |
 | NFR-7 | GIF export of 140 frames at 128: at most 6 s, entirely off the page thread | core test timing; e2e asserts no long task on the page during export |
 | NFR-8 | Capture: total at most 1.5 s and no single page-thread task over 250 ms on the e2e fixture (600 elements to clone, 6000 pruned away inside offscreen parents). Measured on the real site (dev server, shared 2.1 GHz container under load, 2026-12-06): 0.4 to 1.6 s in total, longest task 70 to 380 ms; the longest task is one the browser cannot split (rasterizing the cloned page). It runs once, after 8 s without input | e2e, reported; asserted with a 3x allowance |
-| NFR-9 | Input to page-restored: at most 700 ms (RETURN 500 + fade 150 + slack) | e2e |
+| NFR-9 | Input to page-restored: at most 700 ms (RETURN 500 + fade 150 + slack). The return runs every step a late frame owes (the per-frame step cap applies to the morph only), so the bound holds at any frame rate, give or take one frame | sim-runner test; e2e |
 | NFR-10 | Every frame loop ends: the sim-runner stops when the rest metric is under threshold or after 45 s, and is cancelled on unmount | unit test of the runner's stop conditions; `raf-loop-allowlist` entry |
 | NFR-11 | All memory is released after the takeover: canvas removed, context lost, textures and buffers deleted; the worker and module stay warm | e2e counts canvases and live contexts |
 | NFR-12 | Accessibility: `/mjify` is keyboard-operable, labelled, Day and Night, 390 and 1280, Arabic (RTL); the stage has a text alternative; focus follows the controls (Start moves it to Cancel, a finished or cancelled solve to `MJify an image` when it would otherwise be lost, Draw to the selected swatch, Back to Draw); the takeover is `aria-hidden` and respects NFR in FR-I8 | manual pass per the UI definition of done + design review |
@@ -497,7 +503,10 @@ wall-clock assertions), so solver quality and timing live in a product test and 
    `steel-rest.mjs`): the app flow (load, play, reverse, new image through to a finished preset, the GIF download is
    a valid 400x400 GIF of 140 frames, draw mode paints, persistence across reload) and the takeover (NFR-2, appears
    after 10 s, the first overlay frame differs from a screenshot of the page by a mean absolute difference of at most
-   6 / 255, settles and stops its frames, input restores within NFR-9, nothing left behind, no CSP violation,
+   6 / 255, the overlay is opaque and its settled picture differs from the page (a pale page moves little: about
+   6 / 255 on `/help`, so the bound is relative to the first frame), settles and stops its frames, input restores
+   within NFR-9, nothing left behind (canvas, WebGL context, the capture library's hidden iframe), an interrupted
+   preparation does not prevent the next takeover, no CSP violation,
    suppressed under each FR-I8 condition it can simulate).
 
 Existing gates touched: `raf-loop-allowlist` (one entry: `features/mjify/engine/sim-runner.ts`; no other file of
