@@ -10,6 +10,7 @@ import { courseText, techniqueText } from './copy';
 import { Frame, PEARL_VAR } from './ornament';
 import { ClosingBand, PageHead, RrLink, SectionHead } from './shared';
 import { usePinnedScene } from './motion/useGsapScope';
+import { BuildBrigade, SphereChapters } from './fx';
 
 /** Minutes after the guest sits down that each course leaves the pass, in running order. */
 export const LEAVES_PASS_MIN = [12, 24, 41, 62, 80, 98, 118, 140, 158] as const;
@@ -142,8 +143,9 @@ function Brigade() {
   ] as const;
   return (
     <section className="rr-section" aria-labelledby="rr-brigade">
+      <BuildBrigade>
       <div className="rr-wrap rr-split">
-        <div className="rr-sticky">
+        <div className="rr-sticky" data-fx-build="">
           <SectionHead
             id="rr-brigade"
             kicker={t('kitchen.brigadeKicker', { defaultValue: 'The brigade' })}
@@ -151,7 +153,7 @@ function Brigade() {
             lede={t('kitchen.brigadeLede', { defaultValue: 'Most of the work happens before the doors open. The bath is made at 15:00, tasted at 16:00 and discarded after the second seating.' })}
           />
         </div>
-        <div className="rr-table-wrap">
+        <div className="rr-table-wrap" data-fx-build="">
           <table className="rr-table">
             <caption>{t('kitchen.brigadeCaption', { defaultValue: 'Who cooks, and what they own' })}</caption>
             <thead>
@@ -173,6 +175,7 @@ function Brigade() {
           </table>
         </div>
       </div>
+      </BuildBrigade>
     </section>
   );
 }
@@ -241,6 +244,7 @@ export function KitchenPage() {
         })}
       />
       <Service />
+      <SphereChapters />
       <Techniques />
       <Brigade />
       <Producers />

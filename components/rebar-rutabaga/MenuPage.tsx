@@ -14,6 +14,7 @@ import { MenuGlobe } from './MenuGlobe';
 import { Frame, Pearl, Rosette } from './ornament';
 import { ClosingBand, PageHead, RrLink, SectionHead, useKronor } from './shared';
 import { usePinnedScene } from './motion/useGsapScope';
+import { CourseCylinder, TurnCards } from './fx';
 
 function BillOfFare() {
   const { t } = useTranslation('c-rebar-rutabaga');
@@ -284,8 +285,10 @@ export function MenuPage() {
         }
       />
       <BillOfFare />
+      <CourseCylinder />
       <GlobeSection />
       <Bath />
+      <TurnCards />
       <Prices />
       <ClosingBand line={t('menu.closingLine', { defaultValue: 'Course three has been in the bath since you parked.' })} />
     </>
