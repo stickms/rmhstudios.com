@@ -1,0 +1,129 @@
+/**
+ * Every tunable number of MJify (design: docs/superpowers/specs/2026-12-06-mjify-design.md). A CONTRACT file: the
+ * values are the architect's; change one only with the design. Numbers the Rust core needs are repeated in
+ * features/mjify/core/src/consts.rs and marked [core] here.
+ */
+
+// ── Grid and solver ────────────────────────────────────────────────────────────────────────────────────────────
+export const SIDE_MIN = 64;
+export const SIDE_MAX = 256;
+export const SIDE_DEFAULT = 128;
+export const PROXIMITY_MIN = 0;
+export const PROXIMITY_MAX = 50;
+export const PROXIMITY_DEFAULT = 13;
+/** PRNG seed of every solve (obamify's). */
+export const SOLVER_SEED = 12345;
+/** Swap attempts per generation per pixel. obamify uses 128; see the design, section 3. */
+export const APP_SWAPS_PER_PIXEL = 32;
+export const IDLE_SWAPS_PER_PIXEL = 12;
+export const REFERENCE_SWAPS_PER_PIXEL = 128;
+/** Generations (fast) or rows (optimal) per worker slice before it yields to its event loop. */
+export const SOLVE_SLICE_FAST = 1;
+export const SOLVE_SLICE_OPTIMAL = 1;
+/** At most this many preview images per second are posted while solving. */
+export const PREVIEW_MAX_PER_SECOND = 20;
+
+// ── Images ─────────────────────────────────────────────────────────────────────────────────────────────────────
+/** A picked image larger than this on either side is scaled down to fit (obamify's ensure_reasonable_size). */
+export const MAX_SOURCE_SIDE = 512;
+export const PREVIEW_SIDE = 128;
+export const OVERLAP_SIDE = 64;
+export const OVERLAP_BLUR_SIGMA = 1.5;
+export const OVERLAP_BLEND = 0.5;
+export const CROP_ZOOM_MIN = 1;
+export const CROP_ZOOM_MAX = 5;
+/** A default preset name is cut to this many characters (obamify's). */
+export const NAME_MAX_CHARS = 20;
+/** The name field's maxLength. */
+export const NAME_INPUT_MAX = 32;
+export const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+export const ACCEPTED_IMAGE_EXTENSIONS = '.png,.jpg,.jpeg,.webp';
+
+// ── Sim [core] ─────────────────────────────────────────────────────────────────────────────────────────────────
+/** Side of the sim's coordinate square on screen (obamify's web resolution; its force constants assume it). */
+export const SIM_SPACE = 1024;
+export const APP_DST_FORCE = 0.13;
+export const SIM_STEP_MS = 1000 / 60;
+/** A frame that arrives late runs at most this many catch-up steps. */
+export const SIM_MAX_STEPS_PER_FRAME = 4;
+/** The frame loop stops once the rest metric has been under this for SIM_REST_FRAMES frames... */
+export const SIM_REST_EPSILON = 0.5;
+export const SIM_REST_FRAMES = 10;
+/** ...or after this long, whatever the metric says (animations always end). */
+export const SIM_MAX_SECONDS = 45;
+
+// ── Renderer ───────────────────────────────────────────────────────────────────────────────────────────────────
+export const CONE_SEGMENTS = 12;
+/** Cone radius in cells: a pixel further than this from every seed is left clear. */
+export const CONE_RADIUS_CELLS = 4;
+/** The canvas backing store is css size x min(devicePixelRatio, 2), capped at this many pixels a side. */
+export const STAGE_MAX_BACKING = 1280;
+export const STAGE_MAX_CSS = 640;
+
+// ── GIF [core] ─────────────────────────────────────────────────────────────────────────────────────────────────
+export const GIF_SIZE = 400;
+export const GIF_FPS = 8;
+export const GIF_MAX_FRAMES = 140;
+/** A size-capped recording still runs to this many frames (obamify's GIF_MIN_FRAMES). */
+export const GIF_MIN_FRAMES = 100;
+export const GIF_MAX_BYTES = 10 * 1024 * 1024;
+export const GIF_WARMUP_STEPS = 20;
+export const GIF_STEPS_PER_FRAME = 7;
+export const GIF_DELAY_CS = 8;
+/** Frames encoded per worker slice. */
+export const GIF_SLICE_FRAMES = 4;
+
+// ── Drawing mode ───────────────────────────────────────────────────────────────────────────────────────────────
+export const DRAW_SIDE = 128;
+/** [core] Swap attempts per generation per pixel and the swap range of the drawing solver (obamify's). */
+export const DRAW_SWAPS_PER_PIXEL = 128;
+export const DRAW_RANGE = 32;
+/** Brush colors, keys 1 to 5 (obamify's). */
+export const DRAW_COLORS = [0x000000, 0x86d9e3, 0x383232, 0xd49976, 0x793025] as const;
+export const DRAW_ALPHA = 0.5;
+/** Brush reach in sim units at SIM_SPACE = 1024 (obamify's 30 / 50 / 10 at its native 2048). */
+export const DRAW_BRUSH_BLACK = 15;
+export const DRAW_BRUSH_COLOR = 25;
+export const DRAW_BRUSH_FEATHER = 5;
+/** dst_force of a painted cell: DRAW_FORCE_BASE + sqrt(strokeId * DRAW_FORCE_PER_STROKE). */
+export const DRAW_FORCE_BASE = 0.05;
+export const DRAW_FORCE_PER_STROKE = 0.004;
+/** The blank canvas color (obamify's blank.png is white). */
+export const DRAW_BLANK = 0xffffff;
+
+// ── Idle takeover ──────────────────────────────────────────────────────────────────────────────────────────────
+export const IDLE_PREP_AT_MS = 8000;
+export const IDLE_START_AT_MS = 10_000;
+export const IDLE_SIDE = 128;
+export const IDLE_PROXIMITY = 13;
+export const IDLE_DST_FORCE = 0.2;
+export const IDLE_SOLVE_DEADLINE_MS = 2000;
+export const IDLE_FADE_IN_MS = 250;
+export const IDLE_FADE_OUT_MS = 150;
+export const IDLE_RETURN_K = 0.22;
+export const IDLE_RETURN_MAX_STEPS = 30;
+/** Fragment-to-flat blend: mix = smoothstep(IDLE_MIX_START, IDLE_MIX_END, progress). */
+export const IDLE_MIX_START = 0.15;
+export const IDLE_MIX_END = 0.7;
+export const IDLE_MIN_VIEWPORT = 320;
+export const IDLE_MAX_FAILURES = 2;
+export const IDLE_PREF_KEY = 'rmh-idle-mjify';
+/** Routes (prefix match on the pathname) where the takeover never runs. */
+export const IDLE_SUPPRESSED_PATHS = ['/mjify'] as const;
+export const CAPTURE_MAX_NODES = 1500;
+/** The clone yields to the event loop after this many elements. */
+export const CAPTURE_YIELD_EVERY = 100;
+/** modern-screenshot's wait for unloaded <img>/<video> in the live page. */
+export const CAPTURE_MEDIA_TIMEOUT_MS = 1500;
+/** The overlay's z-index (declared in app/globals/tokens-themes.css). */
+export const IDLE_Z_INDEX = 'var(--z-idle-takeover)';
+export const CAPTURE_MAX_LAYERS = 8;
+export const CAPTURE_MAX_SIDE = 1536;
+export const CAPTURE_MAX_SCALE = 2;
+
+// ── Storage ────────────────────────────────────────────────────────────────────────────────────────────────────
+export const IDB_NAME = 'mjify';
+export const IDB_STORE = 'presets';
+export const HAS_MJIFIED_KEY = 'rmh-mjify-once';
+export const FILE_PREFIX_FORWARD = 'mjify_';
+export const FILE_PREFIX_REVERSE = 'unmjify_';

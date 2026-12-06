@@ -389,6 +389,32 @@ exports[`catalog contract > apps: ids, order and every card field 1`] = `
     "title": "RMexcHange",
     "usesSiteTheme": true,
   },
+  {
+    "authGate": false,
+    "bannerPath": "/images/games/banners/mjify.webp",
+    "color": "from-slate-700/20 to-amber-700/20 hover:border-slate-500/50",
+    "cta": "Open MJify",
+    "description": "Turn any image into Marlon Jack.",
+    "gradient": "from-slate-700 via-stone-600 to-amber-700",
+    "href": "/mjify",
+    "iconName": "ScanFace",
+    "iconPath": "/images/games/icons/mjify.webp",
+    "id": "mjify",
+    "imagePath": "/images/games/mjify.webp",
+    "isSteam": false,
+    "logoPath": "/images/games/logos/mjify.webp",
+    "longDescription": "MJify rearranges the pixels of any picture into Marlon Jack, cell by cell, and plays the move back as a morph you can reverse, draw into or save as a GIF. Pick a preset or bring an image of your own. It also runs on the site itself: leave a page alone for a while and its center starts to marlonjackify.",
+    "order": 137,
+    "status": "New",
+    "tags": [
+      "Image",
+      "Morph",
+      "Tool",
+      "New",
+    ],
+    "title": "MJify",
+    "usesSiteTheme": true,
+  },
 ]
 `;
 

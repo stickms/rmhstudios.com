@@ -16,6 +16,7 @@ No official Valve / Counter-Strike / Half-Life / Portal files are used in the ca
 | house-always-wins | Abril Fatface, Cinzel, Limelight | abrilfatface/AbrilFatface-Regular.ttf, cinzel/Cinzel[wght].ttf, limelight/Limelight-Regular.ttf | Gold gradient, red shadow |
 | kowloon-knockout | Bungee, ZCOOL KuaiLe, Jost | bungee/Bungee-Regular.ttf, zcoolkuaile/ZCOOLKuaiLe-Regular.ttf, jost/Jost[wght].ttf | Neon glow; Chinese text is simplified (font has no traditional 龍/賽) |
 | laundry-sort | Lilita One, Fredoka | as above | Stroked, drop shadow |
+| mjify (2026-12-06) | none (wordmark is stroked vector paths) | n/a | Card, banner, logo and square icon from the owner-supplied portrait (`features/mjify/assets/marlonjack-128.png`): a seeded Voronoi mosaic of 48×48 cells that resolves out of scattered cells left to right, on the site's dark ground. Generator: `scripts/game-art/mjify.mjs` |
 | neon-driftway | Exo 2 (Italic), Jost | exo2/Exo2-Italic[wght].ttf, jost/Jost[wght].ttf | Gradient fill, neon glow |
 | nightrail | Michroma, Jost | as above | Neon glow |
 | portal | Jost | jost/Jost[wght].ttf | "O" replaced with a drawn blue portal ring |
