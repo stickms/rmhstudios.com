@@ -46,12 +46,12 @@ export function mediaAlt(t: PmcT, id: PmcMediaId): string {
       return t('media-um-protective-services-alt-v2', { ns: 'c-rmh-pmc', defaultValue: 'A black SUV standing on a cliff edge in the rain, in black and white' });
     case 'um-sovereign-solutions':
       return t('media-um-sovereign-solutions-alt-v2', { ns: 'c-rmh-pmc', defaultValue: 'An aerial view of a floodlit palace at night' });
-    case 'u-1st-sor':
-      return t('media-u-1st-sor-alt', { ns: 'c-rmh-pmc', defaultValue: 'Operators in a smoky, orange-lit room, one kneeling with a rifle' });
+    case 'u-blade-regiment':
+      return t('media-u-blade-regiment-alt', { ns: 'c-rmh-pmc', defaultValue: 'Operators in a smoky, orange-lit room, one kneeling with a rifle' });
     case 'u-lantern-recovery-group':
       return t('media-u-lantern-recovery-group-alt', { ns: 'c-rmh-pmc', defaultValue: 'Four helmeted operators advancing with weapon lights against a yellow haze' });
-    case 'u-ninth-hour-detachment':
-      return t('media-u-ninth-hour-detachment-alt', { ns: 'c-rmh-pmc', defaultValue: 'Two operators in silhouette behind shafts of yellow light in smoke' });
+    case 'u-blackthorn-detachment':
+      return t('media-u-blackthorn-detachment-alt', { ns: 'c-rmh-pmc', defaultValue: 'Two operators in silhouette behind shafts of yellow light in smoke' });
     case 'u-nightjar-aviation-squadron':
       return t('media-u-nightjar-aviation-squadron-alt', { ns: 'c-rmh-pmc', defaultValue: 'A helicopter at night over snow' });
     case 'u-undertow-raiding-flotilla':

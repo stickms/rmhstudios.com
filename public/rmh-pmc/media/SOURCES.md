@@ -18,9 +18,9 @@ All photos are from Pexels (Pexels License: free to use, no attribution required
 | um-special-operations | https://www.pexels.com/photo/30403108/ | amar | Pexels License |
 | um-intelligence | https://www.pexels.com/photo/30576172/ | amorie-sam-468180864 | Pexels License |
 | um-protective-services | https://www.pexels.com/photo/36548466/ | patrick-dziggel-2160051696 | Pexels License |
-| u-1st-sor | https://www.pexels.com/photo/30687134/ | luis-felipe-perez | Pexels License |
+| u-blade-regiment | https://www.pexels.com/photo/30687134/ | luis-felipe-perez | Pexels License |
 | u-lantern-recovery-group | https://www.pexels.com/photo/7710577/ | emreezer | Pexels License |
-| u-ninth-hour-detachment | https://www.pexels.com/photo/9453209/ | blacksheep | Pexels License |
+| u-blackthorn-detachment | https://www.pexels.com/photo/9453209/ | blacksheep | Pexels License |
 | u-nightjar-aviation-squadron | https://www.pexels.com/photo/16884780/ | isaac-mitchell-278678383 | Pexels License |
 | u-undertow-raiding-flotilla | https://www.pexels.com/photo/26582957/ | wei86-travel-31932701 | Pexels License |
 | u-special-reconnaissance | https://www.pexels.com/photo/35765413/ | timur-zh-2159018434 | Pexels License |

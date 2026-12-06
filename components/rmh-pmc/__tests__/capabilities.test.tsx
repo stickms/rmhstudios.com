@@ -56,12 +56,12 @@ describe('capabilities data', () => {
     }
   });
 
-  it('sets special operations as five distinct units, the 1st Regiment first', () => {
+  it('sets special operations as five distinct units, Blade first', () => {
     const so = useUmbrellas().find((u) => u.id === 'special-operations')!;
     expect(so.capabilities.map((c) => c.name)).toEqual([
-      '1st Special Operations Regiment',
+      'Blade Regiment',
       'Lantern Recovery Group',
-      'Ninth Hour Detachment',
+      'Blackthorn Detachment',
       'Nightjar Aviation Squadron',
       'Undertow Raiding Flotilla',
     ]);

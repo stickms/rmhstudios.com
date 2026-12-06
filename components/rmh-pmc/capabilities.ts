@@ -78,14 +78,14 @@ export function useUmbrellas(): Umbrella[] {
       media: 'um-special-operations',
       capabilities: [
         {
-          id: '1st-sor',
-          name: t('so-1-name', { defaultValue: '1st Special Operations Regiment' }),
+          id: 'blade-regiment',
+          name: t('so-1-name-v2', { defaultValue: 'Blade Regiment' }),
           line: t('so-1-line', { defaultValue: 'Direct Action' }),
-          body: t('so-1-body', {
+          body: t('so-1-body-v2', {
             defaultValue:
-              'Raids and high-risk entries. The regiment that went into Los Sueños, three operations in three nights, with a hundred percent reduction in the things we were sent to reduce. It owns the door. Nobody else has to.',
+              'The 1st Special Operations Regiment, called Blade. Raids and high-risk entries. The regiment that went into Los Sueños, three operations in three nights, with a hundred percent reduction in the things we were sent to reduce. It owns the door. Nobody else has to.',
           }),
-          media: 'u-1st-sor',
+          media: 'u-blade-regiment',
         },
         {
           id: 'lantern-recovery-group',
@@ -98,14 +98,14 @@ export function useUmbrellas(): Umbrella[] {
           media: 'u-lantern-recovery-group',
         },
         {
-          id: 'ninth-hour-detachment',
-          name: t('so-3-name-v2', { defaultValue: 'Ninth Hour Detachment' }),
+          id: 'blackthorn-detachment',
+          name: t('so-3-name-v2', { defaultValue: 'Blackthorn Detachment' }),
           line: t('so-3-line', { defaultValue: 'Counterterrorism' }),
           body: t('so-3-body-v2', {
             defaultValue:
-              'Finds the cell, finishes the cell. The Ninth Hour works from the Department of Internal Intelligence\u2019s product and a very short list of acceptable outcomes. Its operators do not give speeches. The speeches are ours.',
+              'Finds the cell, finishes the cell. Blackthorn works from the Department of Internal Intelligence\u2019s product and a very short list of acceptable outcomes. Its operators do not give speeches. The speeches are ours.',
           }),
-          media: 'u-ninth-hour-detachment',
+          media: 'u-blackthorn-detachment',
         },
         {
           id: 'nightjar-aviation-squadron',
