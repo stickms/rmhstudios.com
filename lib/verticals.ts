@@ -188,12 +188,9 @@ export const VERTICALS: readonly Vertical[] = [
         segment: 'newsroom',
         cadence: 'weekly',
       },
-      {
-        segment: 'operations',
-        cadence: 'monthly',
-      },
-      // `intelligence` and `operators` only redirect (to newsroom and careers),
-      // so they are EXCLUDED_ROUTES in lib/sitemap.ts, not pages.
+      // `intelligence`, `operators` and `operations` only redirect (to
+      // capabilities, careers and newsroom), so they are EXCLUDED_ROUTES in
+      // lib/sitemap.ts, not pages.
     ],
   },
   {

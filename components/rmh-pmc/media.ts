@@ -62,6 +62,8 @@ export interface PmcMedia {
   alt: PmcMediaAlt;
   /** Describes the poster still. Present exactly when `video` is, because the poster is a different picture. */
   posterAlt?: PmcMediaAlt;
+  /** CSS object-position for the poster when a picture is cropped; omitted means centred. */
+  focus?: string;
 }
 
 const BASE = '/rmh-pmc/media';
@@ -71,11 +73,12 @@ const BASE = '/rmh-pmc/media';
  * basename of the looping footage in `public/rmh-pmc/media/` (omit for a still-only slot).
  * A video slot keeps the video's own `alt` and gets `posterAlt` for the still.
  */
-function entry(id: PmcMediaId, alt: string, video?: string, posterAlt?: string, altKey = `media-${id}-alt`): PmcMedia {
+function entry(id: PmcMediaId, alt: string, video?: string, posterAlt?: string, altKey = `media-${id}-alt`, focus?: string): PmcMedia {
   return {
     ...(video ? { video: `${BASE}/${video}.mp4` } : {}),
     poster: `${BASE}/${id}.jpg`,
     alt: { key: altKey, default: alt },
+    ...(focus ? { focus } : {}),
     ...(video && posterAlt ? { posterAlt: { key: `media-${id}-poster-alt`, default: posterAlt } } : {}),
   };
 }
@@ -101,16 +104,16 @@ export const MEDIA: Record<PmcMediaId, PmcMedia> = {
   'um-sovereign-solutions': entry('um-sovereign-solutions', 'An aerial view of a floodlit palace at night', 'sovereign', 'Men in suits seated along a table in a dim wood-panelled room', 'media-um-sovereign-solutions-alt-v2'),
   'u-blade': entry('u-blade', 'Operators in a smoky, orange-lit room, one kneeling with a rifle'),
   'u-lantern-recovery-group': entry('u-lantern-recovery-group', 'Four helmeted operators advancing with weapon lights against a yellow haze'),
-  'u-blackthorn-detachment': entry('u-blackthorn-detachment', 'Two operators in silhouette behind shafts of yellow light in smoke'),
+  'u-blackthorn-detachment': entry('u-blackthorn-detachment', 'Two operators in silhouette behind shafts of yellow light in smoke', undefined, undefined, undefined, '30% 50%'),
   'u-nightjar-aviation-squadron': entry('u-nightjar-aviation-squadron', 'A helicopter at night over snow', 'aviation', 'An attack helicopter hovering at dusk above a snow-capped ridge'),
   'u-undertow-raiding-flotilla': entry('u-undertow-raiding-flotilla', 'A harbour at night, a yacht at the quay', 'maritime', 'Moored boats at a lit riverside quay at night, a bridge behind'),
   'u-special-reconnaissance': entry('u-special-reconnaissance', 'A coin-operated viewing scope facing a city of lights at night'),
-  'u-counter-surveillance': entry('u-counter-surveillance', 'A security camera and floodlight on a pole against a dark blue sky'),
-  'u-all-source-analysis': entry('u-all-source-analysis', 'Satellite dishes in silhouette on a rooftop against a pink dusk sky'),
+  'u-counter-surveillance': entry('u-counter-surveillance', 'A security camera and floodlight on a pole against a dark blue sky', undefined, undefined, undefined, '72% 50%'),
+  'u-all-source-analysis': entry('u-all-source-analysis', 'Satellite dishes in silhouette on a rooftop against a pink dusk sky', undefined, undefined, undefined, '60% 50%'),
   'u-information-operations': entry('u-information-operations', 'A crowd seen from behind in a dark hall, facing a window onto an empty plain'),
   'u-civil-affairs': entry('u-civil-affairs', 'People walking a rain-soaked cobbled street at night under one streetlight'),
   'u-close-protection': entry('u-close-protection', 'Men in dark suits walking together across a wet plaza at night'),
-  'u-critical-site-security': entry('u-critical-site-security', 'A floodlit power station venting steam over a city at night'),
+  'u-critical-site-security': entry('u-critical-site-security', 'A floodlit power station venting steam over a city at night', undefined, undefined, undefined, '75% 50%'),
   'u-expeditionary-logistics': entry('u-expeditionary-logistics', 'Rows of shipping containers in a yard under a starry sky'),
   'u-unconventional-warfare': entry('u-unconventional-warfare', 'Three figures walking a wet, foggy street at night'),
   'u-strategic-advisory': entry('u-strategic-advisory', 'A person sitting alone facing a large blank projection screen in a dark room'),

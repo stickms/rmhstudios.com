@@ -1,5 +1,7 @@
 {
   "article-back": "Back to the newsroom",
+  "back-to-rmh-studios": "Back to RMH Studios",
+  "back-to-rmh-studios-label": "RMH Studios",
   "brand-name": "RMH PMC",
   "brief-us-label": "Brief us",
   "capabilities-close": "Name the problem. We bring the rest.",
@@ -227,6 +229,7 @@
   "newsroom-close": "We say it once.",
   "newsroom-empty": "No statements cleared for release yet.",
   "newsroom-line": "Statements cleared for release. We get the last word.",
+  "newsroom-statements-heading": "Statements",
   "newsroom-title": "Newsroom",
   "open-a-channel-heading": "Open a channel.",
   "open-channel-desig-v2": "Open a channel",

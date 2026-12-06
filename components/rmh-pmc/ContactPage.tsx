@@ -178,7 +178,7 @@ export function ContactPage({ initialType }: { initialType?: string }) {
 
       <SectionRule />
       <section className="contact-still">
-        <Still media="pg-contact-band" ratio="21 / 9" />
+        <Still media="pg-contact-band" />
       </section>
     </>
   );

@@ -50,7 +50,8 @@ describe('HomePage', () => {
     for (const id of ['special-operations', 'intelligence', 'influence', 'protective-services', 'sovereign-solutions']) {
       expect(html).toContain(`href="/rmh-pmc/capabilities/${id}"`);
     }
-    expect(html).toContain('href="/rmh-pmc/operations"');
+    expect(html).toContain('href="/rmh-pmc/newsroom"');
+    expect(html).not.toContain('/rmh-pmc/operations');
   });
 
   it('lists the posts and the closing CTA', () => {
