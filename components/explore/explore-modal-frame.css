@@ -46,13 +46,13 @@
 .xm-frame-scrim {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: var(--z-dialog);
 }
 html.ios-webkit .xm-frame-scrim {
   display: none;
 }
 .xm-frame {
-  z-index: 50;
+  z-index: var(--z-dialog);
   color: var(--site-text-muted);
 }
 .xm-frame__status {

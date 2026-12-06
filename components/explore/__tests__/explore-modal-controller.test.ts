@@ -403,7 +403,7 @@ describe('under a real router: the page underneath is never loaded again', () =>
     const t = await boot('/u/maya');
     t.controller.request('open');
     // The router moves on while the modal is open (a navigation it did not start); its entry stays under the new page.
-    await t.router.navigate({ to: '/u/$name', params: { name: 'lee' } });
+    await t.router.navigate({ href: '/u/lee' });
     await settle();
     t.controller.routeSettled(true);
     expect(t.controller.isOpen()).toBe(false);

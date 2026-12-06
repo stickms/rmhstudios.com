@@ -3,7 +3,7 @@
  * page's own once it closes, every other byte unchanged. The host compares these with the router's idea of the address
  * to tell a Back off the modal's entry (its own to answer) from a Back to another page (the router's).
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   EXPLORE_STATE_KEY,
   exploreModalAvailable,
@@ -120,7 +120,18 @@ describe('the guard ahead of the router (lib/explore-pop-guard.ts)', () => {
   const at = (win: ReturnType<typeof fakeWindow>) =>
     `${win.location.pathname}${win.location.search}${win.location.hash}`;
 
-  beforeEach(async () => (await import('@/lib/explore-pop-guard')).resetExplorePopGuard());
+  beforeEach(async () => {
+    (await import('@/lib/explore-pop-guard')).resetExplorePopGuard();
+    // The guard writes through `History.prototype`, past any patch on the instance; here the instance is the history.
+    vi.stubGlobal('History', {
+      prototype: {
+        replaceState(this: { replaceState: (...args: unknown[]) => void }, ...args: unknown[]) {
+          this.replaceState(...args);
+        },
+      },
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
 
   it('stops a Back or Forward the modal claims before any later listener hears it, and passes the rest on', async () => {
     const { installExplorePopGuard, setExplorePopHandler } = await import('@/lib/explore-pop-guard');

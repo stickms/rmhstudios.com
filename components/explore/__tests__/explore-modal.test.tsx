@@ -15,9 +15,14 @@ vi.mock('react-i18next', () => ({
       ),
   }),
 }));
+// `/explore`'s defaults (`q: ''`, `tab: 'top'`) never reach the address: the route strips them (its search middleware).
+const exploreHref = (to: string, search?: Record<string, string>) => {
+  const kept = Object.entries(search ?? {}).filter(([k, v]) => v !== '' && !(k === 'tab' && v === 'top'));
+  return kept.length ? `${to}?${new URLSearchParams(kept).toString()}` : to;
+};
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, search, ...rest }: { children: unknown; to: string; search?: Record<string, string> }) => (
-    <a href={search ? `${to}?${new URLSearchParams(search).toString()}` : to} {...rest}>
+    <a href={exploreHref(to, search)} {...rest}>
       {children as never}
     </a>
   ),

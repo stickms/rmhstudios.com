@@ -9,12 +9,13 @@
  * Back and Forward, and an address that came with `?explore` are the controller's (`./explore-modal-controller`); this
  * host gives it the browser's history and the router, and renders what it says.
  */
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
+import { lazy, useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useRenderedHref, useRenderedPathname } from '@/components/shell/shell-router-state';
 import { SilentErrorBoundary } from '@/components/errors/SilentErrorBoundary';
+import { ArrivalSuspense } from '@/components/ui/arrive';
 import { whenIdle } from '@/lib/shared/platform';
 import { shouldSpeculate } from '@/lib/network-quality';
 import { orFallback } from '@/lib/errors/settle';
@@ -219,11 +220,13 @@ export function ExploreModalHost() {
   const Modal = modalRef.current;
   return (
     <SilentErrorBoundary label="explore-modal" onError={broke}>
-      <Suspense
+      {/* No wrapper: the sheet is portalled, and it replaces the frame in the same box without fading in (`instant`). */}
+      <ArrivalSuspense
+        wrap={false}
         fallback={open ? <ExploreModalFrame onClose={close} onReturnFocus={returnFocus} isOpen={isOpen} /> : null}
       >
         <Modal open={open} instant={instant} onClose={close} onFollow={controller.follow} onReturnFocus={returnFocus} />
-      </Suspense>
+      </ArrivalSuspense>
     </SilentErrorBoundary>
   );
 }

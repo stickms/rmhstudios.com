@@ -19,6 +19,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { SearchField } from '@/components/ui/search-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
+import { useArrival } from '@/components/ui/arrive';
 import { HUB_IDS, type ExploreIndexModel } from '@/lib/explore-index';
 import { ExploreIndex } from './ExploreIndex';
 import { loadExploreMap, peekExploreMap } from './explore-map-cache';
@@ -100,6 +101,8 @@ export function ExploreModalBody({
 }) {
   const { t } = useTranslation(['site', 'feed']);
   const [query, setQuery] = useState('');
+  // What replaces the skeleton fades in (Steel M9); a reopening with the index in hand shows it at once.
+  const arrived = useArrival(state.status !== 'loading');
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSearch(query);
@@ -117,7 +120,7 @@ export function ExploreModalBody({
             placeholder={t('explore-modal-search', { ns: 'site', defaultValue: 'Search RMH Studios' })}
           />
         </form>
-        <Link to="/explore" className="xm-open">
+        <Link to="/explore" search={{ q: '', tab: 'top' }} className="xm-open">
           {t('explore-modal-open', { ns: 'site', defaultValue: 'Open Explore' })}
           <ArrowUpRight aria-hidden className="size-4" />
         </Link>
@@ -131,13 +134,15 @@ export function ExploreModalBody({
       </header>
       <div className="xm-body">
         {state.status === 'ready' && state.model.hubs.length > 0 ? (
-          <ExploreIndex model={state.model} sectionsHref="/explore" />
+          <div className={arrived}>
+            <ExploreIndex model={state.model} sectionsHref="/explore" />
+          </div>
         ) : state.status === 'ready' ? (
-          <p className="xm-error t-body">
+          <p className={arrived ? `xm-error t-body ${arrived}` : 'xm-error t-body'}>
             {t('explore-modal-empty', { ns: 'site', defaultValue: 'Nothing to map yet. Explore has the rest.' })}
           </p>
         ) : state.status === 'error' ? (
-          <div className="xm-error" role="alert">
+          <div className={arrived ? `xm-error ${arrived}` : 'xm-error'} role="alert">
             <p className="t-body">
               {t('explore-modal-error', { ns: 'site', defaultValue: 'The map of the site could not load.' })}
             </p>

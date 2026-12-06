@@ -11,8 +11,10 @@
  *   arrival (a shared link, a reload with the modal open) and on a step the handler leaves to the router (Back from
  *   another page onto the modal's entry over the page before it). The router only ever sees the page's own address,
  *   and the host opens the modal once it is mounted and the page is on screen (`takePendingExploreOpen`).
+ *
+ * It imports nothing: a module it imported would join the entry chunk with every export the lazy chunks use from it.
+ * So the param's name and Explore's path are spelled here as well as in `lib/explore-modal.ts`.
  */
-import { EXPLORE_PARAM, isExplorePath } from '@/lib/explore-modal';
 
 type PopHandler = (event: PopStateEvent) => boolean;
 
@@ -45,25 +47,23 @@ export function takePendingExploreOpen(): boolean {
  */
 export function stripExploreParam(win: GuardWindow): boolean {
   const { pathname, search, hash } = win.location;
-  if (!search || isExplorePath(pathname)) return false;
   // A full-screen game or app (prepaint stamps `html.app-route` before this runs) has no modal host to take the opening,
   // which would otherwise wait for the next site page and open there unasked. Its address is left as it is.
-  if (globalThis.document?.documentElement.classList.contains('app-route')) return false;
-  const parts = search.slice(1).split('&').filter(Boolean);
-  const kept = parts.filter((part) => part.split('=')[0] !== EXPLORE_PARAM);
+  if (/^\/explore\/?$/.test(pathname) || globalThis.document?.documentElement.classList.contains('app-route')) {
+    return false;
+  }
+  const parts = search.slice(1).split('&');
+  const kept = parts.filter((part) => part.split('=')[0] !== 'explore');
   if (kept.length === parts.length) return false;
+  const rest = kept.join('&');
   // The browser's own method, as the modal writes its entry: the router's patched one would tell the router.
-  const replace =
-    (globalThis as { History?: typeof History }).History?.prototype.replaceState ?? win.history.replaceState;
-  replace.call(win.history, win.history.state, '', `${pathname}${kept.length ? `?${kept.join('&')}` : ''}${hash}`);
-  pendingOpen = true;
-  return true;
+  History.prototype.replaceState.call(win.history, win.history.state, '', pathname + (rest ? `?${rest}` : '') + hash);
+  return (pendingOpen = true);
 }
 
-export function installExplorePopGuard(
-  win: GuardWindow | undefined = typeof window === 'undefined' ? undefined : window,
-): void {
-  if (installed || !win) return;
+/** Browser only (`app/router.tsx` calls it when there is a document). */
+export function installExplorePopGuard(win: GuardWindow = window): void {
+  if (installed) return;
   installed = true;
   stripExploreParam(win);
   win.addEventListener('popstate', (event) => {
