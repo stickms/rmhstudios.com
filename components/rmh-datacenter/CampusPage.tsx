@@ -17,6 +17,7 @@ import { Rise } from './motion/Rise';
 import { useCampusNames } from './useCampusNames';
 import { useCampusCopy, useCoolingLabels, useSupplyLabels } from './campus-copy';
 import { campusLobes } from './glass';
+import { Flip3D } from '@/components/venture-fx';
 
 /** The PUE floor an efficiency bar is drawn against, as on the Power page. */
 const WORST_PUE = 1.4;
@@ -50,30 +51,57 @@ export function CampusPage({ id }: { id: CampusId }) {
             <p className="dc-lede dc-illuminated">{copy[id].desc}</p>
           </Rise>
           <div className="dc-phero-art">
-            <Frame className="dc-campus-relic">
-              <Draw duration={2}>
-                <HallDiagram
-                  spec={c.hall}
-                  className="dc-campus-hall"
-                  label={t('fac-hall-label', {
-                    defaultValue: '{{code}}: a hall {{length}} m long, {{width}} m across and {{height}} m to the roof.',
-                    code: c.code,
-                    length: c.hall.length,
-                    width: c.hall.width,
-                    height: c.hall.height,
-                  })}
-                />
-              </Draw>
-              <p className="dc-caption">
-                {t('hero-hall-caption', {
-                  defaultValue: '{{code}} · {{length}} m × {{width}} m × {{height}} m',
-                  code: c.code,
-                  length: c.hall.length,
-                  width: c.hall.width,
-                  height: c.hall.height,
-                })}
-              </p>
-            </Frame>
+            {/* The reliquary turns over on hover, tap or focus: the hall on the front, its inscription behind. */}
+            <Flip3D
+              className="dc-relic-flip"
+              label={t('campus-flip-label', { defaultValue: 'The {{code}} reliquary: turn it over', code: c.code })}
+              front={
+                <Frame className="dc-campus-relic">
+                  <Draw duration={2}>
+                    <HallDiagram
+                      spec={c.hall}
+                      className="dc-campus-hall"
+                      label={t('fac-hall-label', {
+                        defaultValue: '{{code}}: a hall {{length}} m long, {{width}} m across and {{height}} m to the roof.',
+                        code: c.code,
+                        length: c.hall.length,
+                        width: c.hall.width,
+                        height: c.hall.height,
+                      })}
+                    />
+                  </Draw>
+                  <p className="dc-caption">
+                    {t('hero-hall-caption', {
+                      defaultValue: '{{code}} · {{length}} m × {{width}} m × {{height}} m',
+                      code: c.code,
+                      length: c.hall.length,
+                      width: c.hall.width,
+                      height: c.hall.height,
+                    })}
+                  </p>
+                </Frame>
+              }
+              back={
+                <Frame className="dc-campus-relic dc-relic-back">
+                  <p className="dc-kicker">{t('campus-relic-kicker', { defaultValue: 'Inscribed on the reliquary' })}</p>
+                  <p className="dc-relic-code dc-mono">{c.code}</p>
+                  <dl className="dc-relic-lines">
+                    <div>
+                      <dt>{t('campus-relic-opened', { defaultValue: 'Opened' })}</dt>
+                      <dd className="dc-mono">{c.opened}</dd>
+                    </div>
+                    <div>
+                      <dt>{t('campus-relic-carriers', { defaultValue: 'Carriers in the meet-me room' })}</dt>
+                      <dd className="dc-mono">{c.carriers}</dd>
+                    </div>
+                    <div>
+                      <dt>{t('campus-relic-land', { defaultValue: 'Land banked' })}</dt>
+                      <dd className="dc-mono">{c.landBankMw} MW</dd>
+                    </div>
+                  </dl>
+                </Frame>
+              }
+            />
           </div>
         </div>
       </header>
