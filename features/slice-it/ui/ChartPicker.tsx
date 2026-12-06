@@ -39,11 +39,14 @@ export function ChartPicker({
   charts,
   selectedId,
   onSelect,
+  rowAction,
 }: {
   charts: ChartOption[];
   /** `null` selects the generated fallback, which is also its id. */
   selectedId: string | null;
   onSelect: (chartId: string | null) => void;
+  /** A control beside a chart's row (its board), or nothing for a chart that has none. */
+  rowAction?: (chart: ChartOption) => React.ReactNode;
 }) {
   const { t } = useTranslation('r-slice-it');
   // The chart list is fetched after the song opens: the picker fades in when it lands (M9).
@@ -67,43 +70,45 @@ export function ChartPicker({
         {charts.map((chart) => {
           const active = chart.id === selectedId;
           return (
-            <button
-              key={chart.id ?? 'generated'}
-              role="radio"
-              aria-checked={active}
-              onClick={() => onSelect(chart.id)}
-              className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-colors border ${
-                active
-                  ? 'bg-slice-accent/15 border-slice-accent text-slice-text'
-                  : 'bg-slice-shadow-dark/20 border-slice-shadow-dark/30 text-slice-text-light hover:bg-slice-shadow-dark/40'
-              }`}
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-bold uppercase tracking-wide">{chart.name}</span>
-                <span className="block truncate text-[10px] text-slice-text-muted">
-                  {chart.difficulty}
-                  {chart.isGenerated && chart.id === null ? ` · ${t('chart-auto', { defaultValue: 'Auto' })}` : ''}
-                  {chart.author ? ` · ${chart.author.name ?? chart.author.username ?? ''}` : ''}
-                  {chart.status === 'draft' ? ` · ${t('chart-draft', { defaultValue: 'Draft' })}` : ''}
+            <div key={chart.id ?? 'generated'} className="flex items-center gap-1.5">
+              <button
+                role="radio"
+                aria-checked={active}
+                onClick={() => onSelect(chart.id)}
+                className={`min-w-0 flex-1 flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-colors border ${
+                  active
+                    ? 'bg-slice-accent/15 border-slice-accent text-slice-text'
+                    : 'bg-slice-shadow-dark/20 border-slice-shadow-dark/30 text-slice-text-light hover:bg-slice-shadow-dark/40'
+                }`}
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-bold uppercase tracking-wide">{chart.name}</span>
+                  <span className="block truncate text-[10px] text-slice-text-muted">
+                    {chart.difficulty}
+                    {chart.isGenerated && chart.id === null ? ` · ${t('chart-auto', { defaultValue: 'Auto' })}` : ''}
+                    {chart.author ? ` · ${chart.author.name ?? chart.author.username ?? ''}` : ''}
+                    {chart.status === 'draft' ? ` · ${t('chart-draft', { defaultValue: 'Draft' })}` : ''}
+                  </span>
                 </span>
-              </span>
-              {chart.rankStatus === 'ranked' && (
-                <Star
-                  className="w-3.5 h-3.5 shrink-0 fill-current"
-                  aria-label={t('chart-ranked', {
-                    defaultValue: 'Ranked',
-                  })}
-                />
-              )}
-              {chart.rating !== null && (
-                <span className="shrink-0 text-[10px] tabular-nums text-slice-text-muted">
-                  {chart.rating.toFixed(1)}
-                </span>
-              )}
-              {chart.author === null && chart.id !== null && (
-                <User className="w-3.5 h-3.5 shrink-0 opacity-40" aria-hidden />
-              )}
-            </button>
+                {chart.rankStatus === 'ranked' && (
+                  <Star
+                    className="w-3.5 h-3.5 shrink-0 fill-current"
+                    aria-label={t('chart-ranked', {
+                      defaultValue: 'Ranked',
+                    })}
+                  />
+                )}
+                {chart.rating !== null && (
+                  <span className="shrink-0 text-[10px] tabular-nums text-slice-text-muted">
+                    {chart.rating.toFixed(1)}
+                  </span>
+                )}
+                {chart.author === null && chart.id !== null && (
+                  <User className="w-3.5 h-3.5 shrink-0 opacity-40" aria-hidden />
+                )}
+              </button>
+              {rowAction?.(chart)}
+            </div>
           );
         })}
       </div>

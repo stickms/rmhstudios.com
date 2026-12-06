@@ -320,6 +320,7 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   // s17-02 party-journal
 
   // s17-03 chart-boards
+  { file: 'features/slice-it/ui/ChartBoard.tsx', kind: 'inline' },
 
   // s17-05 tournament-series
 
