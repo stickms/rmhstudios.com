@@ -52,7 +52,7 @@ forced layout. The stylesheet holds the 16.7 ms frame budget at the p95.
   `explore-index.css`): the page's name set sideways up the hero from 1024px (across its top on a phone, sized per
   language), the numbered index and the stat cards, and the map on the edition's navy panel. The flyover does not move
   it: the hero lies flat, as the reference's does, and has no scroll animation of its own. Every hub throws a burst of
-  dust (`dustPath` in `lib/explore-index.ts`, 26 spokes to dots, decoration only) in the map's SVG. The flyover's canvas
+  dust (`dustPath` in `lib/explore-index.ts`, 14 spokes to dots, decoration only) in the map's SVG. The flyover's canvas
   does not draw on the map; the web's own canvas (`data-xw-canvas`) is Explore's.
 - **Gates.** `<SpineStation gate>` opens a section with a gate, as shopify.com/editions does between sections: a
   screen-tall passage (86svh, 72svh at 640px and below) before the heading, `aria-hidden` and `display: none` unless the
