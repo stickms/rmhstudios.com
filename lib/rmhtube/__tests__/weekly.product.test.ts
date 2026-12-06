@@ -4,9 +4,9 @@ import {
   checkRepeat,
   dayInZone,
   endOfDayMs,
-  nextOccurrence,
+  nextPartyWeek,
   occurrenceUid,
-  occurrencesBetween,
+  partyWeeksBetween,
   partyIcsEvents,
   planAdvance,
   plusOneWeek,
@@ -63,14 +63,14 @@ describe('plusOneWeek: the same wall time in the host’s zone', () => {
   });
 });
 
-describe('nextOccurrence', () => {
+describe('nextPartyWeek', () => {
   it('is one week on for a room the job runs on time', () => {
-    expect(iso(nextOccurrence(utc(2027, 1, 24, 20), 'UTC', utc(2027, 1, 30, 12)))).toBe('2027-01-31T20:00:00.000Z');
+    expect(iso(nextPartyWeek(utc(2027, 1, 24, 20), 'UTC', utc(2027, 1, 30, 12)))).toBe('2027-01-31T20:00:00.000Z');
   });
 
   it('skips the weeks a stalled job missed and lands on the first date still ahead', () => {
-    expect(iso(nextOccurrence(utc(2027, 1, 3, 20), 'UTC', utc(2027, 1, 30, 12)))).toBe('2027-01-31T20:00:00.000Z');
-    expect(iso(nextOccurrence(utc(2027, 1, 3, 20), 'UTC', utc(2027, 2, 1, 12)))).toBe('2027-02-07T20:00:00.000Z');
+    expect(iso(nextPartyWeek(utc(2027, 1, 3, 20), 'UTC', utc(2027, 1, 30, 12)))).toBe('2027-01-31T20:00:00.000Z');
+    expect(iso(nextPartyWeek(utc(2027, 1, 3, 20), 'UTC', utc(2027, 2, 1, 12)))).toBe('2027-02-07T20:00:00.000Z');
   });
 });
 
@@ -147,7 +147,7 @@ describe('end of a day in a zone', () => {
   });
 });
 
-describe('occurrencesBetween and the calendar entries', () => {
+describe('partyWeeksBetween and the calendar entries', () => {
   const weekly = {
     repeatWeekly: true,
     scheduledFor: new Date(utc(2027, 3, 6, 20)),
@@ -156,7 +156,7 @@ describe('occurrencesBetween and the calendar entries', () => {
   };
 
   it('lists the current date and each week after it inside the window', () => {
-    const out = occurrencesBetween(weekly, utc(2027, 3, 1), utc(2027, 4, 1));
+    const out = partyWeeksBetween(weekly, utc(2027, 3, 1), utc(2027, 4, 1));
     expect(out.map((d) => d.toISOString())).toEqual([
       '2027-03-06T20:00:00.000Z',
       '2027-03-13T20:00:00.000Z',
@@ -166,7 +166,7 @@ describe('occurrencesBetween and the calendar entries', () => {
   });
 
   it('stops at repeatUntil and never lists a date before the window', () => {
-    const out = occurrencesBetween(
+    const out = partyWeeksBetween(
       { ...weekly, repeatUntil: new Date(utc(2027, 3, 20, 23, 59)) },
       utc(2027, 3, 10),
       utc(2027, 6, 1),
@@ -175,8 +175,8 @@ describe('occurrencesBetween and the calendar entries', () => {
   });
 
   it('lists a one-off party once, and nothing for a party with no date', () => {
-    expect(occurrencesBetween({ ...weekly, repeatWeekly: false }, utc(2027, 3, 1), utc(2027, 9, 1))).toHaveLength(1);
-    expect(occurrencesBetween({ ...weekly, scheduledFor: null }, 0, utc(2027, 9, 1))).toEqual([]);
+    expect(partyWeeksBetween({ ...weekly, repeatWeekly: false }, utc(2027, 3, 1), utc(2027, 9, 1))).toHaveLength(1);
+    expect(partyWeeksBetween({ ...weekly, scheduledFor: null }, 0, utc(2027, 9, 1))).toEqual([]);
   });
 
   it('gives each occurrence a stable UID that does not change when the party moves a week', () => {
