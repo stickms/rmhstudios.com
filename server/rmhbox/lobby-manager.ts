@@ -46,6 +46,8 @@ import {
   PickGameSchema,
 } from './schemas';
 import { validated } from './schemas';
+import { verifyPartyTicket } from '../socket-server/party-contract';
+import { RMHBOX_PARTY_GAME_ID } from '../../lib/rmhbox/party-lobby';
 
 /** Maximum attempts to generate a unique lobby ID before throwing */
 const MAX_CODE_ATTEMPTS = 10;
@@ -72,11 +74,22 @@ export interface SharedClientParts {
   };
 }
 
+/** Redeemed party tickets remembered at once (each lives 60 s, so this is far above any real burst). */
+const MAX_USED_PARTY_TICKETS = 5_000;
+
 export class LobbyManager {
   private readonly io: Server;
   private readonly lobbies = new Map<string, RMHboxLobby>();
   /** Fast userId → lobbyId index for O(1) lookup */
   private readonly userToLobby = new Map<string, string>();
+  /**
+   * Party tickets already redeemed in THIS process, token → expiry. A ticket is single-use per process; it is
+   * only worth remembering until it would be refused for age anyway, so entries are pruned at expiry and the
+   * map is bounded (a full map refuses new redemptions rather than forgetting one).
+   */
+  private readonly usedPartyTickets = new Map<string, number>();
+  /** lobbyId → the timer that releases an unclaimed party reservation (sprint 17 13). */
+  private readonly partyTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** Discord voice-channel key → lobbyId, for auto-connecting players in the same voice chat */
   private readonly channelToLobby = new Map<string, string>();
   /** Per-lobby incrementing sequence counter for game actions */
@@ -793,6 +806,218 @@ export class LobbyManager {
     socket.emit(S2C.LOBBY_STATE_SNAPSHOT, this.buildClientState(lobby, userId));
   }
 
+  // ─── Party lobbies (sprint 17 13) ──────────────────────────
+  // The socket hub asks for these over HTTP (`internal-party.ts`): a private lobby with the party's leader as host and
+  // a seat held for every member. A member is admitted by the ticket the hub minted for them; whatever is not claimed
+  // inside PARTY_ROOM_GRACE_MS is released.
+
+  /**
+   * Make a private lobby for a party. The leader is its host and is seated at once (no socket yet: `isConnected` is
+   * false until their client arrives, exactly as for a player whose connection dropped); every member in `seats` gets a
+   * reserved seat. Returns null (and creates nothing) when the leader is already in a lobby.
+   */
+  createPartyLobby(input: {
+    leader: { userId: string; name: string };
+    seats: Array<{ userId: string; name: string }>;
+    refused?: string[];
+    graceMs: number;
+  }): { lobbyId: string } | null {
+    const { leader, graceMs } = input;
+    if (this.userToLobby.has(leader.userId)) return null;
+
+    const lobbyId = this.generateUniqueLobbyId();
+    const now = Date.now();
+    const settings: LobbySettings = {
+      isPublic: false,
+      maxPlayers: config.DEFAULT_MAX_PLAYERS,
+      maxSpectators: config.DEFAULT_MAX_SPECTATORS,
+      allowMidGameJoin: true,
+      allowSpectatorPromotion: true,
+      autoStartThreshold: null,
+      gameDurationOverride: null,
+    };
+    const hostPlayer: RMHboxPlayer = {
+      userId: leader.userId,
+      userName: leader.name || 'Player',
+      avatarUrl: null,
+      socketId: null,
+      isConnected: false,
+      isReady: true, // Host is always ready
+      isAway: false,
+      score: 0,
+      roundScore: 0,
+      joinedAt: now,
+      lastSeenAt: now,
+      role: 'player',
+    };
+
+    const seats = new Map<string, { name: string; claimed: boolean }>();
+    for (const seat of input.seats) {
+      if (!seats.has(seat.userId)) seats.set(seat.userId, { name: seat.name, claimed: false });
+    }
+    // The leader's seat is theirs without a ticket round trip: they are the lobby's host.
+    if (!seats.has(leader.userId)) seats.set(leader.userId, { name: leader.name, claimed: false });
+
+    const lobby: RMHboxLobby = {
+      id: lobbyId,
+      hostUserId: leader.userId,
+      settings,
+      players: new Map([[leader.userId, hostPlayer]]),
+      spectators: new Map(),
+      state: 'WAITING',
+      chat: [],
+      createdAt: now,
+      lastActivityAt: now,
+      currentGame: null,
+      selectedGame: null,
+      matchHistory: [],
+      roundNumber: 0,
+      pendingGameSettings: null,
+      resolvedGameSettings: null,
+      discordChannelKey: null,
+      partyReservation: {
+        seats,
+        refused: new Set(input.refused ?? []),
+        expiresAt: now + graceMs,
+      },
+    };
+
+    this.lobbies.set(lobbyId, lobby);
+    this.userToLobby.set(leader.userId, lobbyId);
+    this.seqCounters.set(lobbyId, 0);
+    this.markChanged(lobbyId);
+
+    // Even if the hub's own reap call never arrives (it restarted, or the call failed), the reservation does not
+    // outlive its window.
+    const timer = setTimeout(() => {
+      this.partyTimers.delete(lobbyId);
+      this.releasePartyLobby(lobbyId);
+    }, graceMs);
+    timer.unref?.();
+    this.partyTimers.set(lobbyId, timer);
+
+    logger.info({ event: 'party_lobby_created', lobbyId, leaderId: leader.userId, seats: seats.size });
+    return { lobbyId };
+  }
+
+  /**
+   * Release what a party never took up. Idempotent, and never removes a lobby with someone in it:
+   *  - no such lobby (already gone): 'missing'
+   *  - an ordinary lobby, or one whose reservation was already released: 'kept', nothing changes
+   *  - somebody is here (a connected player, a claimed seat, a spectator): the reservation is dropped and the lobby
+   *    stays; a host who never arrived is replaced by the players who did: 'kept'
+   *  - nobody ever arrived: the lobby is disbanded: 'removed'
+   */
+  releasePartyLobby(lobbyId: string): 'missing' | 'kept' | 'removed' {
+    const lobby = this.lobbies.get(lobbyId);
+    if (!lobby) return 'missing';
+    const reservation = lobby.partyReservation;
+    if (!reservation) return 'kept';
+
+    const occupied =
+      lobby.spectators.size > 0 ||
+      [...lobby.players.values()].some((p) => p.isConnected) ||
+      [...reservation.seats.values()].some((seat) => seat.claimed);
+
+    const timer = this.partyTimers.get(lobbyId);
+    if (timer) {
+      clearTimeout(timer);
+      this.partyTimers.delete(lobbyId);
+    }
+
+    if (!occupied) {
+      this.disband(lobbyId, 'Party never arrived');
+      return 'removed';
+    }
+
+    lobby.partyReservation = undefined;
+    // A leader who never showed is still on the roster as an offline host: hand the lobby to those who did.
+    const host = lobby.players.get(lobby.hostUserId);
+    if (
+      host &&
+      !host.isConnected &&
+      !reservation.seats.get(host.userId)?.claimed &&
+      (lobby.players.size > 1 || lobby.spectators.size > 0)
+    ) {
+      this.removePlayer(lobby, host.userId);
+    }
+    logger.info({ event: 'party_lobby_released', lobbyId });
+    return 'kept';
+  }
+
+  /** Is this lobby holding seats for a party that has not finished arriving? Garbage collection leaves it alone. */
+  private holdsPartyReservation(lobby: RMHboxLobby, now: number): boolean {
+    const reservation = lobby.partyReservation;
+    return reservation !== undefined && now < reservation.expiresAt;
+  }
+
+  /**
+   * May this user take a seat in a party lobby, and with what ticket? Returns null to let the ordinary join
+   * continue, or the refusal to send. Claims the member's seat as a side effect of a valid ticket.
+   */
+  private gatePartySeat(
+    lobby: RMHboxLobby,
+    userId: string,
+    token: string | undefined,
+  ): { code: 'PARTY_SEAT_REFUSED' | 'LOBBY_FULL'; message: string } | null {
+    const reservation = lobby.partyReservation;
+    if (!reservation) return null;
+
+    if (reservation.refused.has(userId)) {
+      return { code: 'PARTY_SEAT_REFUSED', message: 'You cannot take a seat in this party lobby.' };
+    }
+    const seat = reservation.seats.get(userId);
+
+    // Already in this lobby means already admitted (the leader is seated when it is made; a member passed this gate
+    // to get here): a reload or a second tab is a rejoin, not a new seat, and spends no ticket.
+    if (this.userToLobby.get(userId) === lobby.id) {
+      if (seat) seat.claimed = true;
+      return null;
+    }
+
+    // A ticket is spent once: presenting a spent one again is refused, whatever else is true.
+    if (token && this.usedPartyTickets.has(token)) {
+      return { code: 'PARTY_SEAT_REFUSED', message: 'That party seat could not be confirmed.' };
+    }
+    if (seat && !seat.claimed) {
+      if (!this.redeemPartyTicket(lobby, userId, token)) {
+        return { code: 'PARTY_SEAT_REFUSED', message: 'That party seat could not be confirmed.' };
+      }
+      seat.claimed = true;
+      return null;
+    }
+
+    // No seat to take (or one already taken, by a member who has since left): only into a seat nobody has held back.
+    let heldBack = 0;
+    for (const [seatUserId, held] of reservation.seats) {
+      if (!held.claimed && !lobby.players.has(seatUserId)) heldBack++;
+    }
+    if (lobby.players.size + heldBack >= lobby.settings.maxPlayers) {
+      return { code: 'LOBBY_FULL', message: 'Player slots are full.' };
+    }
+    return null;
+  }
+
+  /**
+   * A party ticket is good for one seat: right game, this lobby, this member, signed by the hub, not expired, and not
+   * already redeemed by this process.
+   */
+  private redeemPartyTicket(lobby: RMHboxLobby, userId: string, token: string | undefined): boolean {
+    if (!token) return false;
+    const ticket = verifyPartyTicket(token);
+    if (!ticket) return false;
+    if (ticket.game !== RMHBOX_PARTY_GAME_ID || ticket.roomId !== lobby.id || ticket.userId !== userId) return false;
+
+    const now = Date.now();
+    for (const [used, exp] of this.usedPartyTickets) {
+      if (exp < now) this.usedPartyTickets.delete(used);
+    }
+    if (this.usedPartyTickets.has(token)) return false;
+    if (this.usedPartyTickets.size >= MAX_USED_PARTY_TICKETS) return false;
+    this.usedPartyTickets.set(token, ticket.exp);
+    return true;
+  }
+
   // ─── Lobby join (§3.1) ─────────────────────────────────────
 
   private joinLobby(
@@ -800,6 +1025,7 @@ export class LobbyManager {
     payload: {
       lobbyId: string;
       asSpectator: boolean;
+      partyTicket?: string;
     },
   ): void {
     const userId = socket.data.userId as string;
@@ -823,6 +1049,17 @@ export class LobbyManager {
         message: 'Lobby has been disbanded.',
       });
       return;
+    }
+
+    // A lobby made for a party admits its members by ticket (sprint 17 13). A member already in some other lobby is
+    // left to the ALREADY_IN_LOBBY answer below, so a refused join never spends their ticket.
+    const inOtherLobby = this.userToLobby.has(userId) && this.userToLobby.get(userId) !== lobby.id;
+    if (!inOtherLobby) {
+      const refusal = this.gatePartySeat(lobby, userId, payload.partyTicket);
+      if (refusal) {
+        socket.emit(S2C.ERROR, refusal);
+        return;
+      }
     }
 
     // Validate user is not already in a different lobby
@@ -2219,6 +2456,8 @@ export class LobbyManager {
     const now = Date.now();
     for (const [id, lobby] of this.lobbies) {
       if (lobby.state === 'DISBANDED') continue;
+      // A party's lobby is empty until its members finish loading the game; its own timer releases it.
+      if (this.holdsPartyReservation(lobby, now)) continue;
 
       const allDisconnected = this.areAllDisconnected(lobby);
       const isEmpty = lobby.players.size === 0 && lobby.spectators.size === 0;
@@ -2320,6 +2559,12 @@ export class LobbyManager {
     this.sessionResults.delete(lobbyId);
     this.departedScores.delete(lobbyId);
     this.seqCounters.delete(lobbyId);
+
+    const partyTimer = this.partyTimers.get(lobbyId);
+    if (partyTimer) {
+      clearTimeout(partyTimer);
+      this.partyTimers.delete(lobbyId);
+    }
 
     // Cancel any disband timer
     const disbandTimer = this.disbandTimers.get(lobbyId);

@@ -18,45 +18,26 @@ import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { MenuItem } from '@/components/ui/menu';
 import { useParty } from '@/hooks/useParty';
+import { GAME_CAPABILITIES } from '@/lib/game-capabilities';
+import { games } from '@/lib/catalog';
 import type { PartyMemberView } from '@/lib/party/types';
 
 /**
- * Candidate party-enabled games (design §5 rollout order). The socket handler is
- * authoritative — `party:queue` errors with a toast if a game hasn't yet
- * registered a `PartyJoinable`, so listing them here is safe before rollout.
- * `id` must match the game's `registerPartyGame(id, …)` id (also its route).
+ * Games a party leader can queue, read from `lib/game-capabilities.ts` (`partyCapable`) so the bar and the registry
+ * cannot drift: `lib/__tests__/game-capabilities.test.ts` holds the flag to the games that call `registerPartyGame`.
+ * The socket handler stays authoritative: `party:queue` answers with a toast if a game has no `PartyJoinable`.
+ * `id` is the game's `registerPartyGame(id, …)` id and its route.
  */
 const PARTY_GAMES: {
   id: string;
   label: string;
-}[] =
-  [
-    {
-      id: 'rmhbox',
-      label:
-        'RMHBox',
-    },
-    {
-      id: 'synapse-storm',
-      label:
-        'Synapse Storm',
-    },
-    {
-      id: 'holdem',
-      label:
-        "Hold'em",
-    },
-    {
-      id: 'kowloon-knockout',
-      label:
-        'Kowloon Knockout',
-    },
-    {
-      id: 'gabriels-horn',
-      label:
-        "Gabriel's Horn",
-    },
-  ];
+}[] = [
+  ...games
+    .filter((g) => GAME_CAPABILITIES[g.id]?.partyCapable)
+    .map((g) => ({ id: g.id, label: g.title })),
+  // Registered with the hub but not a catalog game (it is a casino table), so it has no capabilities entry to read.
+  { id: 'holdem', label: "Hold'em" },
+];
 
 function MemberAvatar({
   member,

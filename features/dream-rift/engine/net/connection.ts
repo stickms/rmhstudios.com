@@ -184,6 +184,10 @@ export function startLobby(): void {
 export function kickPlayer(slot: number): void {
     emit(C2S.KICK, { slot });
 }
+/** Take the seat a party's queue held for this player (the ticket came in router state, never the URL). */
+export function presentPartyTicket(token: string): void {
+    emit(C2S.TICKET, { token });
+}
 export function sendRelay(msg: RelayMsg): void {
     emit(C2S.RELAY, msg, false);
 }

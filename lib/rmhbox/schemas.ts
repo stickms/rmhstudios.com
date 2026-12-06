@@ -35,6 +35,8 @@ export const JoinLobbySchema = z.object({
     .max(64)
     .regex(/^[A-Za-z0-9]+$/),
   asSpectator: z.boolean().optional().default(false),
+  /** A party member's seat ticket (`party:ticket`); a bearer secret, never logged and never in a URL. */
+  partyTicket: z.string().min(1).max(2048).optional(),
 });
 
 export const LeaveLobbySchema = z.object({
