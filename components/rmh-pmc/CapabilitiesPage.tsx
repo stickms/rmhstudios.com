@@ -1,12 +1,13 @@
 /**
  * RMH PMC capabilities overview: five large panels, one per umbrella, each a
- * link to its own page. Footage plays on hover in the home rail; here the
- * stills carry the panels so the grid stays quiet.
+ * link to its own page. Stacked as a list by default; with motion allowed the
+ * five stand on a draggable 3D cylinder (`Cylinder`). Footage plays on hover in
+ * the home rail; here the stills carry the panels so it stays quiet.
  */
 import { useTranslation } from 'react-i18next';
 import { Cta, PmcLink, PageHero, SectionRule } from './shared';
 import { useUmbrellas } from './capabilities';
-import { Rise } from './motion/Rise';
+import { Cylinder } from './motion/Cylinder';
 import { Still } from './motion/Still';
 
 export function CapabilitiesPage() {
@@ -23,26 +24,27 @@ export function CapabilitiesPage() {
         })}
       />
       <section className="wrap sec">
-        <ul className="cap-grid">
-          {umbrellas.map((u, i) => (
-            <li key={u.id} className={`cap-panel${i === 0 ? ' cap-panel-lead' : ''}`}>
-              <Rise>
-                <PmcLink to={`/rmh-pmc/capabilities/${u.id}`} className="cap-link">
-                  <span className="cap-media">
-                    <Still media={u.media} fill />
-                    <span className="cap-dim" aria-hidden="true" />
-                  </span>
-                  <span className="cap-copy">
-                    <span className="t-small">{u.owner ?? t('capabilities-no-owner', { defaultValue: 'One command' })}</span>
-                    <span className="t-heading cap-name link-draw">{u.name}</span>
-                    <span className="t-lede cap-catch">{u.catchphrase}</span>
-                    <span className="t-body cap-summary">{u.summary}</span>
-                  </span>
-                </PmcLink>
-              </Rise>
-            </li>
-          ))}
-        </ul>
+        <Cylinder
+          listClassName="cap-grid"
+          items={umbrellas.map((u, i) => ({
+            id: u.id,
+            className: `cap-panel${i === 0 ? ' cap-panel-lead' : ''}`,
+            node: (
+              <PmcLink to={`/rmh-pmc/capabilities/${u.id}`} className="cap-link">
+                <span className="cap-media">
+                  <Still media={u.media} fill />
+                  <span className="cap-dim" aria-hidden="true" />
+                </span>
+                <span className="cap-copy">
+                  <span className="t-small">{u.owner ?? t('capabilities-no-owner', { defaultValue: 'One command' })}</span>
+                  <span className="t-heading cap-name link-draw">{u.name}</span>
+                  <span className="t-lede cap-catch">{u.catchphrase}</span>
+                  <span className="t-body cap-summary">{u.summary}</span>
+                </span>
+              </PmcLink>
+            ),
+          }))}
+        />
       </section>
       <SectionRule />
       <section className="wrap sec cap-close">

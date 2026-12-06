@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -9,7 +8,11 @@ const { Aperture } = await import('../motion/Aperture');
 
 describe('Aperture', () => {
   it('renders its picture whole in server HTML: no clip, no scale', () => {
-    const html = renderToString(createElement(Aperture, { fill: true }, createElement('img', { src: '/x.jpg', alt: 'A harbour' })));
+    const html = renderToString(
+      <Aperture fill>
+        <img src="/x.jpg" alt="A harbour" />
+      </Aperture>,
+    );
     expect(html).toContain('<img');
     expect(html).toContain('alt="A harbour"');
     expect(html).toContain('ap-fill');
