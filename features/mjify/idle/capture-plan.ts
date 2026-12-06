@@ -111,3 +111,107 @@ export function coverHidesLayer<T>(
   const cover = hits.findIndex(inCover);
   return layer >= 0 && cover >= 0 && cover < layer;
 }
+
+/** One child node of a block container, as the margin pin sees it. */
+export interface FlowChild {
+  /**
+   * block: a block-level box in the flow. inline: text or an inline-level box, so a line sits here. out: takes no
+   * part in the flow (absolute or fixed). stop: the walk cannot reason past it (display: contents, a float).
+   */
+  kind: 'block' | 'inline' | 'out' | 'stop';
+  /** Block only. False when the box is not where the flow put it (sticky, offset, transformed, cleared). */
+  still: boolean;
+  top: number;
+  bottom: number;
+  marginTop: number;
+  marginBottom: number;
+}
+
+/** Margins to write on the clone of child `index`, in CSS pixels. */
+export interface MarginPin {
+  index: number;
+  marginTop?: number;
+  marginBottom?: number;
+}
+
+const PIN_TOLERANCE = 0.05;
+
+/** The gap two adjoining vertical margins collapse to. */
+export const collapsedMargin = (a: number, b: number) => Math.max(0, a, b) + Math.min(0, a, b);
+
+/**
+ * The clone gives every element an explicit height and empties the ones outside the square, so a margin that
+ * collapsed out of a box on the page is lost in the clone and what follows moves. This compares the gap measured
+ * between neighboring block boxes with the gap their own margins make, and where they differ pins the clone's margins
+ * to the measured gap. `contentTop` is the container's content edge; `children` are its child nodes in order.
+ */
+export function marginPins(contentTop: number, children: readonly FlowChild[]): MarginPin[] {
+  const pins = new Map<number, MarginPin>();
+  const pin = (index: number) => {
+    let p = pins.get(index);
+    if (!p) pins.set(index, (p = { index }));
+    return p;
+  };
+  // The edge the next block is measured from: the container's content edge (index -1) or the last block with height.
+  let anchor: { bottom: number; index: number; marginBottom: number } | null = {
+    bottom: contentTop,
+    index: -1,
+    marginBottom: 0,
+  };
+  for (let i = 0; i < children.length; i++) {
+    const c = children[i]!;
+    if (c.kind === 'out') continue;
+    if (c.kind === 'stop') break;
+    if (c.kind === 'inline' || !c.still) {
+      anchor = null;
+      continue;
+    }
+    if (anchor) {
+      const gap = c.top - anchor.bottom;
+      // Against the content edge a gap of zero is a margin that collapsed through the container, or no margin.
+      const differs =
+        anchor.index < 0
+          ? Math.abs(gap) > PIN_TOLERANCE && Math.abs(gap - c.marginTop) > PIN_TOLERANCE
+          : Math.abs(gap - collapsedMargin(anchor.marginBottom, c.marginTop)) > PIN_TOLERANCE;
+      if (differs) {
+        pin(i).marginTop = gap;
+        if (anchor.index >= 0) {
+          pin(anchor.index).marginBottom = 0;
+          anchor.marginBottom = 0;
+        }
+      }
+    }
+    // Margins collapse through a box with no height, so it never becomes the edge.
+    if (c.bottom > c.top) anchor = { bottom: c.bottom, index: i, marginBottom: c.marginBottom };
+  }
+  return [...pins.values()].sort((a, b) => a.index - b.index);
+}
+
+const REPLACED_TAGS = new Set([
+  'IMG',
+  'SVG',
+  'CANVAS',
+  'VIDEO',
+  'IFRAME',
+  'OBJECT',
+  'EMBED',
+  'INPUT',
+  'TEXTAREA',
+  'SELECT',
+]);
+
+/**
+ * Whether an element takes part in baseline alignment. Emptying such a box moves its baseline (or, for inline text,
+ * its width), which moves its neighbors, so it and everything under it is cloned whole even outside the square.
+ */
+export function keepsWhole(
+  el: { tag: string; display: string; alignSelf: string; hasChildren: boolean },
+  parent: { display: string; alignItems: string },
+): boolean {
+  if (!el.hasChildren || REPLACED_TAGS.has(el.tag.toUpperCase())) return false;
+  if (el.display.startsWith('inline')) return true;
+  const p = parent.display;
+  if (p !== 'flex' && p !== 'inline-flex' && p !== 'grid' && p !== 'inline-grid') return false;
+  if (el.alignSelf.includes('baseline')) return true;
+  return (el.alignSelf === 'auto' || el.alignSelf === 'normal') && parent.alignItems.includes('baseline');
+}

@@ -16,7 +16,19 @@ import {
 } from '../engine/constants';
 import { handled } from '../engine/handled';
 import { collectImageSources, createImageFetch } from './capture-images';
-import { alphaOf, applyCover, coverHidesLayer, hitPoint, isCover, paintOrder, stickyBudget } from './capture-plan';
+import {
+  alphaOf,
+  applyCover,
+  coverHidesLayer,
+  hitPoint,
+  isCover,
+  keepsWhole,
+  marginPins,
+  paintOrder,
+  stickyBudget,
+  type FlowChild,
+  type MarginPin,
+} from './capture-plan';
 
 export interface PageCapture {
   canvas: HTMLCanvasElement;
@@ -54,9 +66,13 @@ interface GroupWalk {
   omit: Set<Element>;
   pruned: Set<Element>;
   hide: Element[];
+  /** Margins to pin on clones, by the element on the page (see marginPins). */
+  pins: Map<Element, MarginPin>;
 }
 
 const MARK = 'data-mjify-cap';
+const PIN = 'data-mjify-pin';
+const pinValue = (v: number | undefined) => (v === undefined ? '' : String(Math.round(v * 1000) / 1000));
 
 /** The `@font-face` text the first capture of this page load produced; later captures skip the font scan. */
 let fontCss: string | null = null;
@@ -158,9 +174,48 @@ function discover(square: Square): Discovery | null {
   return { layers, plates };
 }
 
+const FLOW_CONTAINERS = new Set(['block', 'flow-root', 'list-item', 'inline-block', 'table-cell']);
+const BLOCK_LEVEL = new Set(['block', 'flex', 'grid', 'flow-root', 'list-item', 'table']);
+
+const px = (v: string) => Number.parseFloat(v) || 0;
+
+const untransformed = (s: CSSStyleDeclaration) =>
+  (s.transform === 'none' || s.transform === 'matrix(1, 0, 0, 1, 0, 0)') &&
+  (!s.translate || s.translate === 'none') &&
+  (!s.rotate || s.rotate === 'none') &&
+  (!s.scale || s.scale === 'none');
+
+/** Whether the block children of this element are laid out as plain block flow, top to bottom. */
+const isFlowContainer = (el: Element, s: CSSStyleDeclaration) =>
+  FLOW_CONTAINERS.has(s.display) &&
+  s.writingMode === 'horizontal-tb' &&
+  s.columnCount === 'auto' &&
+  el.tagName !== 'FIELDSET' &&
+  el.tagName !== 'DETAILS';
+
+/** A line of text or an inline box, and a box that is not where the flow put it: the measured edge is lost at both. */
+const LINE: FlowChild = { kind: 'inline', still: false, top: 0, bottom: 0, marginTop: 0, marginBottom: 0 };
+const ADRIFT: FlowChild = { kind: 'block', still: false, top: 0, bottom: 0, marginTop: 0, marginBottom: 0 };
+
+function flowChild(s: CSSStyleDeclaration, rect: DOMRect): FlowChild {
+  const base = {
+    still: false,
+    top: rect.top,
+    bottom: rect.bottom,
+    marginTop: px(s.marginTop),
+    marginBottom: px(s.marginBottom),
+  };
+  if (s.display === 'contents' || s.cssFloat !== 'none') return { ...base, kind: 'stop' };
+  if (s.position === 'absolute' || s.position === 'fixed') return { ...base, kind: 'out' };
+  if (!BLOCK_LEVEL.has(s.display)) return { ...base, kind: 'inline' };
+  const inPlace = s.position === 'static' || (s.position === 'relative' && px(s.top) === 0 && px(s.bottom) === 0);
+  return { ...base, kind: 'block', still: inPlace && untransformed(s) && s.clear === 'none' };
+}
+
 /**
  * Step 4: what to clone in one group, and whether the page is within budget. `count.n` is shared by every group.
- * `base` also leaves out fixed layers and hides sticky ones.
+ * `base` also leaves out fixed layers and hides sticky ones. Boxes that take part in baseline alignment are cloned
+ * whole, since emptying them moves their neighbors. It also records the margins to pin on the clones.
  */
 function walkGroup(
   root: Element,
@@ -169,15 +224,30 @@ function walkGroup(
   disc: Discovery,
   count: { n: number },
 ): GroupWalk | null {
-  const walk: GroupWalk = { omit: new Set(), pruned: new Set(), hide: [] };
+  const walk: GroupWalk = { omit: new Set(), pruned: new Set(), hide: [], pins: new Map() };
   const fixedEls = new Set(disc.layers.filter((l) => l.fixed).map((l) => l.el));
   const stickyEls = new Set(disc.layers.filter((l) => !l.fixed).map((l) => l.el));
   const plateEls = new Set(disc.plates.map((p) => p.canvas));
   if (++count.n > CAPTURE_MAX_NODES) return null;
 
-  const visit = (parent: Element): boolean => {
-    for (const el of parent.children) {
-      if (getComputedStyle(el).display === 'none') {
+  // `whole`: inside a box that takes part in baseline alignment, where nothing may be emptied.
+  const visit = (parent: Element, parentStyle: CSSStyleDeclaration, whole: boolean): boolean => {
+    const flow: FlowChild[] | null = isFlowContainer(parent, parentStyle) ? [] : null;
+    const flowEls: (Element | null)[] = [];
+    const note = (child: FlowChild, el: Element | null) => {
+      if (!flow) return;
+      flow.push(child);
+      flowEls.push(el);
+    };
+    for (const node of parent.childNodes) {
+      if (node.nodeType === 3) {
+        if (flow && /\S/.test((node as Text).data)) note(LINE, null);
+        continue;
+      }
+      if (node.nodeType !== 1) continue;
+      const el = node as Element;
+      const style = getComputedStyle(el);
+      if (style.display === 'none') {
         walk.omit.add(el);
         continue;
       }
@@ -193,21 +263,43 @@ function walkGroup(
         if (++count.n > CAPTURE_MAX_NODES) return false;
         walk.pruned.add(el);
         walk.hide.push(el);
+        // A stuck box is not where the flow put it.
+        note(ADRIFT, null);
         continue;
       }
       const rect = el.getBoundingClientRect();
-      if (outside(rect, square)) {
+      note(flowChild(style, rect), el);
+      const keep =
+        whole ||
+        keepsWhole(
+          {
+            tag: el.tagName,
+            display: style.display,
+            alignSelf: style.alignSelf,
+            hasChildren: el.childNodes.length > 0,
+          },
+          { display: parentStyle.display, alignItems: parentStyle.alignItems },
+        );
+      if (!keep && outside(rect, square)) {
         if (++count.n > CAPTURE_MAX_NODES) return false;
         walk.pruned.add(el);
         continue;
       }
       if (el.tagName === 'IFRAME' && intersects(rect, square) && isVisible(el)) return false;
       if (++count.n > CAPTURE_MAX_NODES) return false;
-      if (!visit(el)) return false;
+      if (!visit(el, style, keep)) return false;
+    }
+    if (flow && flow.length) {
+      const box = parent.getBoundingClientRect();
+      const contentTop = box.top + px(parentStyle.borderTopWidth) + px(parentStyle.paddingTop) - parent.scrollTop;
+      for (const p of marginPins(contentTop, flow)) {
+        const el = flowEls[p.index];
+        if (el) walk.pins.set(el, p);
+      }
     }
     return true;
   };
-  return visit(root) ? walk : null;
+  return visit(root, getComputedStyle(root), false) ? walk : null;
 }
 
 function yieldToEventLoop(): Promise<void> {
@@ -255,7 +347,10 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
   let onAbort: (() => void) | null = null;
   const marked: Element[] = [];
   const unmark = () => {
-    for (const el of marked) el.removeAttribute(MARK);
+    for (const el of marked) {
+      el.removeAttribute(MARK);
+      el.removeAttribute(PIN);
+    }
     marked.length = 0;
   };
   try {
@@ -346,7 +441,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     let nodes = 0;
     // The clone in progress; its hidden iframe is the one `waitForStyleSandbox` waits for.
     let cloning: Awaited<ReturnType<typeof createContext>> | null = null;
-    // Step 6 reads the marks off each clone; step 8 drops the <picture> sources.
+    // Step 6 reads the marks and the margin pins off each clone; step 8 drops the <picture> sources.
     const onCloneEachNode = async (node: Node) => {
       if (signal.aborted) throw new Error('aborted');
       if (node.nodeType !== 1) return;
@@ -360,6 +455,14 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         const style = (el as HTMLElement).style;
         if (mark === 'hide') style.setProperty('opacity', '0', 'important');
         else style.setProperty('background', 'transparent', 'important');
+      }
+      const pin = el.getAttribute(PIN);
+      if (pin !== null) {
+        el.removeAttribute(PIN);
+        const [top, bottom] = pin.split(',');
+        const style = (el as HTMLElement).style;
+        if (top) style.setProperty('margin-top', `${top}px`);
+        if (bottom) style.setProperty('margin-bottom', `${bottom}px`);
       }
       if (++nodes % CAPTURE_YIELD_EVERY !== 0) return;
       await yieldToEventLoop();
@@ -408,6 +511,10 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         }
         for (const el of w.hide) {
           el.setAttribute(MARK, 'hide');
+          marked.push(el);
+        }
+        for (const [el, p] of w.pins) {
+          el.setAttribute(PIN, `${pinValue(p.marginTop)},${pinValue(p.marginBottom)}`);
           marked.push(el);
         }
         return await guard(domToCanvas(context));
