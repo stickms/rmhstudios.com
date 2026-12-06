@@ -51,6 +51,7 @@ const db = vi.hoisted(() => ({
     game: string;
     visibility: string;
     data: Record<string, unknown>;
+    score?: number | null;
     createdAt: Date;
   }>,
   queries: [] as Array<{ sql: string; values: unknown[] }>,
@@ -185,7 +186,7 @@ vi.mock('@/lib/prisma.server', async () => {
                 r.data.chartHash === hash,
             )
             .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-            .map((r) => ({ id: r.id, userId: r.userId }));
+            .map((r) => ({ id: r.id, userId: r.userId, score: r.score ?? null }));
         },
       },
     }),
@@ -392,6 +393,32 @@ describe('replays', () => {
       ['cy', null],
     ]);
     expect(db.replayWheres[0]).toMatchObject({ game: 'slice-it', visibility: 'public' });
+  });
+
+  it('links the replay of the listed run over a newer replay of another run', async () => {
+    run('ann', 900);
+    run('ann', 400);
+    run('bo', 800);
+    const replay = (id: string, userId: string, score: number, at: number) => ({
+      id,
+      userId,
+      game: 'slice-it',
+      visibility: 'public',
+      data: { track: SONG, chartHash: HASH },
+      score,
+      createdAt: new Date(T0 + at),
+    });
+    db.replays.push(
+      replay('r-ann-best', 'ann', 900, 1_000),
+      replay('r-ann-newer', 'ann', 850, 5_000),
+      replay('r-bo-other', 'bo', 750, 2_000),
+    );
+    const entries = (await chartBoard(CHART))!.entries;
+    expect(entries.map((e) => [e.userId, e.replayId])).toEqual([
+      ['ann', 'r-ann-best'],
+      // No replay of bo's listed run: the newest one on this revision stands in.
+      ['bo', 'r-bo-other'],
+    ]);
   });
 });
 

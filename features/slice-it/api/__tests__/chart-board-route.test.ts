@@ -12,6 +12,8 @@ const h = vi.hoisted(() => ({
   board: null as null | Record<string, unknown>,
   mine: null as null | Record<string, unknown>,
   mineArgs: [] as unknown[][],
+  replay: null as null | { game: string; visibility: string; author: { id: string } },
+  blocked: [] as string[],
 }));
 
 vi.mock('@/lib/auth', () => ({
@@ -36,10 +38,22 @@ vi.mock('@features/slice-it/engine/chart-board.server', () => ({
   },
 }));
 
+vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
+vi.mock('@/lib/replays.server', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/replays.server')>();
+  return {
+    canViewReplay: real.canViewReplay,
+    getReplay: async () =>
+      h.replay && { id: 'r1', version: 'v', versionMatch: true, durationMs: 1, createdAt: '', data: {}, ...h.replay },
+  };
+});
+vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds: async () => h.blocked }));
+
 import { clearResponseCache } from '@/lib/api/response-cache.server';
 import { handlersOf, type TestHandler } from '@/lib/__tests__/api-handlers-of';
 import { route as publicRoute } from '@features/slice-it/api/slice-it.charts.$id.board.server';
 import { route as meRoute } from '@features/slice-it/api/slice-it.charts.$id.board.me.server';
+import { route as replayRoute } from '@features/slice-it/api/slice-it.replay.$id.server';
 
 const CHART = '0192f3a0-0000-7000-8000-000000000001';
 
@@ -60,6 +74,8 @@ beforeEach(() => {
   h.board = { chartId: CHART, entries: [], earlierRuns: 2 };
   h.mine = { chartId: CHART, me: null, hiddenHandles: ['ann'], hiddenUserIds: ['a'] };
   h.mineArgs.length = 0;
+  h.replay = { game: 'slice-it', visibility: 'public', author: { id: 'ann' } };
+  h.blocked = [];
 });
 
 describe('GET /api/slice-it/charts/$id/board', () => {
@@ -97,5 +113,25 @@ describe('GET /api/slice-it/charts/$id/board/me', () => {
   it('is a 404 for a chart that is not there', async () => {
     h.mine = null;
     expect((await get(handlersOf(meRoute), `/api/slice-it/charts/${CHART}/board/me`)).status).toBe(404);
+  });
+});
+
+describe('GET /api/slice-it/replay/$id (a board row’s replay)', () => {
+  const path = '/api/slice-it/replay/r1';
+
+  it('plays a public replay', async () => {
+    expect((await get(handlersOf(replayRoute), path)).status).toBe(200);
+  });
+
+  it('is a 404 to a viewer with a block either way with its author', async () => {
+    h.blocked = ['ann'];
+    expect((await get(handlersOf(replayRoute), path)).status).toBe(404);
+  });
+
+  it('keeps an unlisted replay to its owner', async () => {
+    h.replay = { game: 'slice-it', visibility: 'unlisted', author: { id: 'ann' } };
+    expect((await get(handlersOf(replayRoute), path)).status).toBe(404);
+    h.session = { user: { id: 'ann' } };
+    expect((await get(handlersOf(replayRoute), path)).status).toBe(200);
   });
 });

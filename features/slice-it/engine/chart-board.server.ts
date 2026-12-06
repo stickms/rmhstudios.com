@@ -138,14 +138,20 @@ async function namesOf(ids: readonly string[]) {
 }
 
 /**
- * Public replays on this chart, newest first per player. A replay carries the song and the chart's hash in its payload
+ * Public replays on this chart, one per player. A replay carries the song and the chart's hash in its payload
  * (`GameReplay` is cross-game and has no column for either); only public ones are linked, which is the replay's own
  * visibility rule, and the viewer's blocks are applied when the replay is opened (`canViewReplay`).
+ *
+ * `GameReplay` has no link to the `slice_run` it records, so the replay a row links to is the newest one whose stored
+ * score is the row's score (the listed run itself), and the newest one on this chart and revision when none matches
+ * (a replay is only uploaded for a new best, so that is the player's best surviving replay of this version).
  */
-async function replaysOf(chart: ChartRef, userIds: readonly string[]): Promise<Map<string, string>> {
+async function replaysOf(chart: ChartRef, rows: readonly RunRow[]): Promise<Map<string, string>> {
   const found = new Map<string, string>();
-  if (userIds.length === 0) return found;
-  const rows = await prisma.gameReplay.findMany({
+  if (rows.length === 0) return found;
+  const scoreOf = new Map(rows.map((row) => [row.userId, row.score]));
+  const userIds = [...scoreOf.keys()];
+  const replays = await prisma.gameReplay.findMany({
     where: {
       game: 'slice-it',
       visibility: 'public',
@@ -156,10 +162,20 @@ async function replaysOf(chart: ChartRef, userIds: readonly string[]): Promise<M
       ],
     },
     orderBy: { createdAt: 'desc' },
-    select: { id: true, userId: true },
+    select: { id: true, userId: true, score: true },
     take: CHART_BOARD_SIZE * 2,
   });
-  for (const row of rows) if (!found.has(row.userId)) found.set(row.userId, row.id);
+  const exact = new Set<string>();
+  // Newest first: the first replay seen for a player is kept unless a later one is the listed run itself.
+  for (const replay of replays) {
+    if (exact.has(replay.userId)) continue;
+    if (replay.score === scoreOf.get(replay.userId)) {
+      exact.add(replay.userId);
+      found.set(replay.userId, replay.id);
+    } else if (!found.has(replay.userId)) {
+      found.set(replay.userId, replay.id);
+    }
+  }
   return found;
 }
 
@@ -212,7 +228,7 @@ export async function chartBoard(chartId: string, hidden?: ReadonlySet<string>):
   const rows = Array.isArray(found) ? found : [];
 
   const ids = rows.map((row) => row.userId);
-  const [names, replays] = await Promise.all([namesOf(ids), replaysOf(chart, ids)]);
+  const [names, replays] = await Promise.all([namesOf(ids), replaysOf(chart, rows)]);
   const entries: ChartBoardEntry[] = [];
   for (const row of rows) {
     const entry = toEntry(row, entries.length + 1, names, replays);
@@ -262,7 +278,7 @@ export async function myChartRow(
   const mine = Array.isArray(found) ? found[0] : undefined;
   let me: ChartBoardEntry | null = null;
   if (mine) {
-    const [names, replays] = await Promise.all([namesOf([userId]), replaysOf(chart, [userId])]);
+    const [names, replays] = await Promise.all([namesOf([userId]), replaysOf(chart, [mine])]);
     me = toEntry(mine, Number(mine.ahead) + 1, names, replays);
   }
 
