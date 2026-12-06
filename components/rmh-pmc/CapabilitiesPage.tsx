@@ -1,13 +1,13 @@
 /**
- * RMH PMC capabilities overview: five large panels, one per umbrella, each a
- * link to its own page. Footage plays on hover in the home rail; here the
- * stills carry the panels so the grid stays quiet.
+ * RMH PMC capabilities: the whole roster. The home page shows the five umbrellas
+ * on a ring; this page lists every unit under them, one section per umbrella
+ * (its name, catchphrase and owner beside the list of its units). Each unit row
+ * links to its card on the umbrella's page.
  */
 import { useTranslation } from 'react-i18next';
-import { Cta, PmcLink, PageHero, SectionRule } from './shared';
+import { ClosingBand, Cta, PmcLink, PageHero } from './shared';
 import { useUmbrellas } from './capabilities';
 import { Rise } from './motion/Rise';
-import { Still } from './motion/Still';
 
 export function CapabilitiesPage() {
   const { t } = useTranslation('c-rmh-pmc');
@@ -15,42 +15,39 @@ export function CapabilitiesPage() {
   return (
     <>
       <PageHero
-        media="still-capabilities"
+        media="pg-capabilities"
         title={t('capabilities-title', { defaultValue: 'Five umbrellas. One command.' })}
         line={t('capabilities-line', {
           defaultValue:
             'Everything we do sits under one of five names. Choose the one that describes your problem. We will bring the others.',
         })}
       />
-      <section className="wrap sec">
-        <ul className="cap-grid">
-          {umbrellas.map((u, i) => (
-            <li key={u.id} className={`cap-panel${i === 0 ? ' cap-panel-lead' : ''}`}>
-              <Rise>
-                <PmcLink to={`/rmh-pmc/capabilities/${u.id}`} className="cap-link">
-                  <span className="cap-media">
-                    <Still media={u.media} fill />
-                    <span className="cap-dim" aria-hidden="true" />
-                  </span>
-                  <span className="cap-copy">
-                    <span className="t-small">{u.owner ?? t('capabilities-no-owner', { defaultValue: 'One command' })}</span>
-                    <span className="t-heading cap-name link-draw">{u.name}</span>
-                    <span className="t-lede cap-catch">{u.catchphrase}</span>
-                    <span className="t-body cap-summary">{u.summary}</span>
-                  </span>
+      {umbrellas.map((u) => (
+        <section key={u.id} className="wrap sec roster" aria-labelledby={`roster-${u.id}`}>
+          <Rise className="roster-head">
+            <h2 id={`roster-${u.id}`} className="t-section">
+              <PmcLink to={`/rmh-pmc/capabilities/${u.id}`} className="link-draw">
+                {u.name}
+              </PmcLink>
+            </h2>
+            <p className="t-lede roster-catch">{u.catchphrase}</p>
+            {u.owner ? <p className="t-small roster-owner">{u.owner}</p> : null}
+          </Rise>
+          <ul className="roster-list">
+            {u.capabilities.map((c) => (
+              <li key={c.id}>
+                <PmcLink to={`/rmh-pmc/capabilities/${u.id}`} hash={c.id} className="roster-row">
+                  <span className="t-heading roster-name">{c.name}</span>
+                  <span className="t-body roster-line">{c.line}</span>
                 </PmcLink>
-              </Rise>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <SectionRule />
-      <section className="wrap sec cap-close">
-        <p className="t-section">{t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}</p>
-        <div>
-          <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
-        </div>
-      </section>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <ClosingBand line={t('capabilities-close', { defaultValue: 'Name the problem. We bring the rest.' })}>
+        <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
+      </ClosingBand>
     </>
   );
 }

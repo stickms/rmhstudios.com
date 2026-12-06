@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const direct = vi.hoisted(() => ({ on: false, cleanup: undefined as undefined | (() => void) }));
 const revert = vi.hoisted(() => vi.fn());
 const context = vi.hoisted(() => vi.fn());
+const route = vi.hoisted(() => ({ pathname: '/rmh-pmc' }));
 
 vi.mock('react', async (orig) => {
   const actual = await orig<typeof import('react')>();
@@ -33,7 +34,7 @@ vi.mock('@tanstack/react-router', () => ({
       { href: to.replace(/\$(\w+)/g, (_, k: string) => params?.[k] ?? ''), className, 'aria-current': (rest as Record<string, string>)['aria-current'] },
       children as never,
     ),
-  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/rmh-pmc' } }),
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: route.pathname } }),
   Outlet: () => null,
 }));
 vi.mock('../motion/gsap', () => ({
@@ -45,11 +46,11 @@ const { RedactReveal } = await import('../motion/RedactReveal');
 const { prefersReducedMotion } = await import('../motion/prefers');
 const { useGsapScope } = await import('../motion/useGsapScope');
 const { MEDIA } = await import('../media');
-const { Footer } = await import('../shared');
+const { Footer, Nav } = await import('../shared');
 const { BackgroundVideo } = await import('../motion/BackgroundVideo');
-const { PinnedSteps } = await import('../motion/PinnedSteps');
 
 afterEach(() => {
+  route.pathname = '/rmh-pmc';
   vi.unstubAllGlobals();
   direct.on = false;
   revert.mockReset();
@@ -114,7 +115,7 @@ describe('MEDIA manifest', () => {
         expect(existsSync(join(process.cwd(), 'public', f)), f).toBe(true);
       }
     }
-    for (const id of ['still-home', 'still-contact', 'swat-6']) expect(MEDIA).toHaveProperty(id);
+    for (const id of ['pg-home-band', 'pg-contact-band', 'op-exodus']) expect(MEDIA).toHaveProperty(id);
   });
 });
 
@@ -124,35 +125,34 @@ describe('Footer', () => {
     expect(html).toContain('Peace through lethality.');
     expect(html).toContain('RMH PMC is a work of fiction.');
     expect(html).toContain('/rmh-pmc/capabilities/special-operations');
+    expect(html).toContain('href="/rmh-pmc/operations"');
+    expect(html).not.toContain('href="/rmh-pmc/newsroom"');
+  });
+});
+
+describe('Nav', () => {
+  it('leads with a back link to RMH Studios in server HTML', () => {
+    const html = renderToString(createElement(Nav));
+    expect(html).toContain('class="nav-back"');
+    expect(html).toContain('href="/"');
+    expect(html).toContain('RMH Studios');
+  });
+  it('marks Operations current on an article, which keeps its newsroom address', () => {
+    route.pathname = '/rmh-pmc/newsroom/some-statement';
+    const html = renderToString(createElement(Nav));
+    expect(html).toMatch(/href="\/rmh-pmc\/operations"[^>]*aria-current="page"/);
   });
 });
 
 describe('BackgroundVideo', () => {
   it('labels the frame with the video alt and no poster alt text duplicated', () => {
-    const html = renderToString(createElement(BackgroundVideo, { media: 'hero' }));
+    const html = renderToString(createElement(BackgroundVideo, { media: 'pg-home-hero' }));
     expect(html).toContain('aria-label="A city at night from a drone, in black and white"');
     expect(html).toContain('<video');
   });
   it('a paused video does not autoplay or preload', () => {
-    const html = renderToString(createElement(BackgroundVideo, { media: 'hero', paused: true }));
+    const html = renderToString(createElement(BackgroundVideo, { media: 'pg-home-hero', paused: true }));
     expect(html).toContain('preload="none"');
     expect(html).not.toMatch(/autoplay/i);
-  });
-});
-
-describe('PinnedSteps', () => {
-  it('server HTML is stacked and nothing is inert', () => {
-    const html = renderToString(
-      createElement(PinnedSteps, {
-        steps: [
-          { id: 'a', media: 'hero', content: 'First' },
-          { id: 'b', media: 'aviation', content: 'Second' },
-        ],
-      }),
-    );
-    expect(html).toContain('First');
-    expect(html).toContain('Second');
-    expect(html).not.toContain('inert');
-    expect(html).not.toContain('aria-hidden="true" class="pin-step"');
   });
 });

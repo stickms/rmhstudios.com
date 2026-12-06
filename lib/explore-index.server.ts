@@ -4,7 +4,9 @@
  * of the client bundle: only the laid-out model (titles, links, pictures and points) reaches the page.
  */
 import { apps, games } from '@/lib/catalog';
-import type { ExploreResult } from '@/lib/explore.server';
+import { listExplore, type ExploreResult } from '@/lib/explore.server';
+import { getExploreStats } from '@/lib/explore-stats.server';
+import { getBlogPosts } from '@/lib/sidebar-data';
 import { variantUrl } from '@/lib/images/variants.gen';
 import { exploreStats, layoutExploreIndex, type ExploreIndexModel, type IndexLeafInput } from '@/lib/explore-index';
 
@@ -90,4 +92,14 @@ export function buildExploreIndex(
       games: listedGames.length + listed(apps).length,
     }),
   };
+}
+
+/**
+ * The index on its own, for the `~` modal (`/api/explore/map`): the same inputs `/explore`'s loader gathers, minus what
+ * only the full page shows. Each is cached on the server (`listExplore`'s shared slices, the blog list and the stats),
+ * and the modal asks only when it opens, so no page load pays for it.
+ */
+export async function loadExploreIndex(viewerId: string | null): Promise<ExploreIndexModel> {
+  const [discovery, blogPosts, stats] = await Promise.all([listExplore(viewerId), getBlogPosts(), getExploreStats()]);
+  return buildExploreIndex(discovery, blogPosts, stats);
 }

@@ -27,12 +27,8 @@ describe('literal i18n keys', () => {
 });
 
 describe('umbrella to umbrella navigation', () => {
-  it('remounts the page per id, so the pinned scene is rebuilt', () => {
+  it('remounts the page per id, so its effects are rebuilt', () => {
     const src = readFileSync(new URL('../../../app/routes/rmh-pmc/capabilities/$id.tsx', import.meta.url), 'utf8');
     expect(src).toMatch(/<UmbrellaPage key=\{id\}/);
-  });
-  it('PinnedSteps re-runs its setup when step identity changes, not only the count', () => {
-    const src = readFileSync(new URL('../motion/PinnedSteps.tsx', import.meta.url), 'utf8');
-    expect(src).toMatch(/\[steps\.map\(\(s\) => s\.id\)\.join\('\|'\)\]/);
   });
 });

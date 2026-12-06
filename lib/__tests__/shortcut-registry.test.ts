@@ -7,6 +7,9 @@ import {
   scopesOverlap,
   shortcutsForScope,
   isTypingTarget,
+  answersWhileTyping,
+  insideExploreModal,
+  shortcutsForTarget,
   type Shortcut,
   type ShortcutScope,
 } from '@/lib/shortcuts/registry';
@@ -246,6 +249,8 @@ describe('no key opens or closes the world (docs/world.md; owner, 2026-12-06: "n
     expect(SITE_SHORTCUTS.find((s) => s.id === 'site.world')).toBeUndefined();
     expect(ALL_SHORTCUTS().filter((s) => /world/i.test(s.id) || s.labelKey.startsWith('world'))).toEqual([]);
     expect(findShortcutConflicts()).toEqual([]);
+    // `~` is declared once, for Explore's modal (docs/flyover.md).
+    expect(SITE_SHORTCUTS.filter((s) => s.keys.join(' ') === '~').map((s) => s.id)).toEqual(['site.explore']);
   });
 
   it('binds neither ~ nor Escape to the world, with the default bindings', () => {
@@ -314,5 +319,204 @@ describe('the flyover\'s one-page switch stays on the dock button (no keystroke)
     expect(isTypingTarget(new Field('TEXTAREA') as unknown as EventTarget)).toBe(true);
     expect(isTypingTarget(new Field('INPUT') as unknown as EventTarget)).toBe(true);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('~ opens Explore as a modal over the page (docs/flyover.md), and closes it', () => {
+  const entry = () => SITE_SHORTCUTS.find((s) => s.id === 'site.explore')!;
+
+  it('is declared once, as ~, global, with a guard, a handler and a help row, and conflicts with nothing', () => {
+    expect(entry().keys).toEqual(['~']);
+    expect(entry().scope).toBe('global');
+    expect(entry().ns).toBe('feed');
+    expect(entry().labelKey).toBe('explore-shortcut');
+    expect(entry().label).toBe('Open or close Explore');
+    expect(entry().when).toBeTypeOf('function');
+    expect(entry().run).toBeTypeOf('function');
+    expect(findShortcutConflicts()).toEqual([]);
+  });
+
+  class FakeNode {
+    constructor(private readonly inLayer = false) {}
+    closest() {
+      return this.inLayer ? this : null;
+    }
+  }
+  const realDocument = (globalThis as { document?: unknown }).document;
+  const realElement = (globalThis as { Element?: unknown }).Element;
+  const realWindow = (globalThis as { window?: unknown }).window;
+  function page(opts: { path?: string; surface?: boolean; appRoute?: boolean; modalOpen?: boolean } = {}) {
+    const attrs = new Map<string, string>();
+    (globalThis as Record<string, unknown>).Element = FakeNode;
+    (globalThis as Record<string, unknown>).document = {
+      location: { pathname: opts.path ?? '/u/maya' },
+      querySelector: (sel: string) => {
+        if (sel === '#main-content') return opts.surface === false ? null : {};
+        return opts.modalOpen ? {} : null;
+      },
+      documentElement: {
+        classList: { contains: (c: string) => c === 'app-route' && !!opts.appRoute },
+        getAttribute: (k: string) => attrs.get(k) ?? null,
+        setAttribute: (k: string, v: string) => void attrs.set(k, v),
+        removeAttribute: (k: string) => void attrs.delete(k),
+      },
+    };
+    return attrs;
+  }
+  afterEach(() => {
+    (globalThis as Record<string, unknown>).document = realDocument;
+    (globalThis as Record<string, unknown>).Element = realElement;
+    (globalThis as Record<string, unknown>).window = realWindow;
+  });
+
+  const press = (over: Partial<Omit<KeyboardEvent, 'target'>> & { target?: unknown } = {}) =>
+    ({
+      key: '~',
+      shiftKey: true,
+      repeat: false,
+      isComposing: false,
+      metaKey: false,
+      ctrlKey: false,
+      altKey: false,
+      target: new FakeNode(),
+      ...over,
+    }) as unknown as KeyboardEvent;
+
+  /** The requests one press makes: Explore's (`open` / `close`) and the world's, in order. */
+  async function requests(event: KeyboardEvent): Promise<string[]> {
+    const { EXPLORE_MODAL_EVENT } = await import('@/lib/explore-modal');
+    const { WORLD_EVENT } = await import('@/lib/world/open');
+    const heard: string[] = [];
+    const target = new EventTarget();
+    (globalThis as Record<string, unknown>).window = target;
+    const onExplore = (e: Event) => heard.push(`explore:${(e as CustomEvent<string>).detail}`);
+    const onWorld = (e: Event) => heard.push(`world:${(e as CustomEvent<string>).detail}`);
+    target.addEventListener(EXPLORE_MODAL_EVENT, onExplore);
+    target.addEventListener(WORLD_EVENT, onWorld);
+    try {
+      entry().run!(event);
+    } finally {
+      target.removeEventListener(EXPLORE_MODAL_EVENT, onExplore);
+      target.removeEventListener(WORLD_EVENT, onWorld);
+    }
+    return heard;
+  }
+
+  it('is live on every site page, but not on Explore itself, nor in a full-screen game or app', () => {
+    page({ path: '/' });
+    expect(entry().when!()).toBe(true);
+    page({ path: '/tag/photography' });
+    expect(entry().when!()).toBe(true);
+    page({ path: '/explore' });
+    expect(entry().when!()).toBe(false);
+    page({ surface: false });
+    expect(entry().when!()).toBe(false);
+    page({ appRoute: true });
+    expect(entry().when!()).toBe(false);
+  });
+
+  it('opens on a plain press, and a press while it is open closes it past the modal guard', async () => {
+    page();
+    expect(await requests(press())).toEqual(['explore:open']);
+    const attrs = page({ modalOpen: true });
+    attrs.set('data-explore-modal', 'open');
+    expect(await requests(press())).toEqual(['explore:close']);
+  });
+
+  it('closes the 3D world and opens Explore when the world is open', async () => {
+    const attrs = page({ modalOpen: true });
+    attrs.set('data-world', 'open');
+    expect(await requests(press())).toEqual(['world:close', 'explore:open']);
+  });
+
+  it('is ignored on repeat, in IME composition, with modifiers other than Shift, and inside another layer', async () => {
+    page();
+    expect(await requests(press({ repeat: true }))).toEqual([]);
+    expect(await requests(press({ isComposing: true }))).toEqual([]);
+    expect(await requests(press({ ctrlKey: true }))).toEqual([]);
+    expect(await requests(press({ metaKey: true }))).toEqual([]);
+    expect(await requests(press({ altKey: true }))).toEqual([]);
+    expect(await requests(press({ target: new FakeNode(true) }))).toEqual([]);
+    page({ modalOpen: true });
+    expect(await requests(press())).toEqual([]);
+  });
+
+  it("matches ~ with Shift held, and not with Ctrl, Cmd or Alt (the dispatcher's matcher)", async () => {
+    const { eventMatchesKeystroke } = await import('@/lib/shortcuts/bindings');
+    const key = (over: Partial<KeyboardEvent> = {}) =>
+      ({
+        key: '~',
+        code: 'Backquote',
+        shiftKey: true,
+        metaKey: false,
+        ctrlKey: false,
+        altKey: false,
+        ...over,
+      }) as KeyboardEvent;
+    expect(eventMatchesKeystroke('~', key())).toBe(true);
+    expect(eventMatchesKeystroke('~', key({ ctrlKey: true }))).toBe(false);
+    expect(eventMatchesKeystroke('~', key({ metaKey: true }))).toBe(false);
+    expect(eventMatchesKeystroke('~', key({ altKey: true }))).toBe(false);
+  });
+
+  it('never fires while typing: the dispatcher drops inputs, textareas, selects and contenteditable first', () => {
+    class Field {
+      constructor(
+        public tagName: string,
+        public isContentEditable = false,
+      ) {}
+      closest() {
+        return null;
+      }
+    }
+    vi.stubGlobal('HTMLElement', Field);
+    for (const tag of ['INPUT', 'TEXTAREA', 'SELECT']) {
+      expect(isTypingTarget(new Field(tag) as unknown as EventTarget)).toBe(true);
+    }
+    expect(isTypingTarget(new Field('DIV', true) as unknown as EventTarget)).toBe(true);
+    expect(isTypingTarget(new Field('BUTTON') as unknown as EventTarget)).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it('closes from the search field inside the modal: there, and only there, ~ is not typed into a field', () => {
+    class Field {
+      constructor(
+        public tagName: string,
+        private inModal: boolean,
+      ) {}
+      isContentEditable = false;
+      closest(selector: string) {
+        return selector === '.xm' && this.inModal ? {} : null;
+      }
+    }
+    vi.stubGlobal('HTMLElement', Field);
+    const search = new Field('INPUT', true) as unknown as EventTarget;
+    const elsewhere = new Field('INPUT', false) as unknown as EventTarget;
+    const button = new Field('BUTTON', true) as unknown as EventTarget;
+    expect(insideExploreModal(search)).toBe(true);
+    expect(insideExploreModal(elsewhere)).toBe(false);
+    expect(insideExploreModal(null)).toBe(false);
+    const ids = (target: EventTarget) => shortcutsForTarget(SITE_SHORTCUTS, target).map((s) => s.id);
+    // In the modal's field the dispatcher may reach Explore's binding and nothing else; in any other field, nothing.
+    expect(ids(search)).toEqual(['site.explore']);
+    expect(ids(elsewhere)).toEqual([]);
+    expect(ids(button)).toEqual(SITE_SHORTCUTS.map((s) => s.id));
+    vi.unstubAllGlobals();
+  });
+
+  it('closes the modal when ~ comes from its search field', async () => {
+    const attrs = page({ modalOpen: true });
+    attrs.set('data-explore-modal', 'open');
+    const input = { tagName: 'INPUT', isContentEditable: false, closest: (q: string) => (q === '.xm' ? {} : null) };
+    expect(await requests(press({ target: input as unknown as EventTarget }))).toEqual(['explore:close']);
+  });
+});
+
+describe('a shortcut that claims a field answers only keys that type nothing useful there', () => {
+  it('answers ~ and named keys on a single-key binding, never a letter or a sequence a user remapped it to', () => {
+    expect(answersWhileTyping({ keys: ['~'] }, '~')).toBe(true);
+    expect(answersWhileTyping({ keys: ['F2'] }, 'F2')).toBe(true);
+    expect(answersWhileTyping({ keys: ['e'] }, 'e')).toBe(false);
+    expect(answersWhileTyping({ keys: ['g', 'x'] }, 'g')).toBe(false);
   });
 });

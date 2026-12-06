@@ -1,32 +1,34 @@
 /**
  * One capability umbrella: footage hero with the catchphrase under the
- * redaction bars, an intro, a pinned scene that steps through each capability
- * with its own media, a still strip (Special Operations: the dark SWAT
- * stills), the company line, and a way out.
+ * redaction bars, an intro, one flip card per unit (picture and name on the
+ * front, its line and description on the back), the company line, and a way out.
  */
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Cta, PmcLink, PageHero, SectionRule } from './shared';
+import { ClosingBand, Cta, PmcLink, PageHero, SectionRule } from './shared';
 import { useUmbrellas } from './capabilities';
 import type { UmbrellaId } from './capabilities';
-import type { PmcMediaId } from './media';
-import { PinnedSteps } from './motion/PinnedSteps';
+import { UnitCard } from './UnitCard';
 import { Rise } from './motion/Rise';
-import { Still } from './motion/Still';
-
-/** Stills for the strip under the pinned scene; Special Operations uses the SWAT set. */
-const STRIP: Record<UmbrellaId, PmcMediaId[]> = {
-  'special-operations': ['swat-3', 'swat-5', 'swat-6', 'swat-2'],
-  intelligence: ['still-newsroom'],
-  influence: ['still-contact'],
-  'protective-services': ['swat-6'],
-  'sovereign-solutions': ['still-capabilities'],
-};
+import { ScrollTrigger } from './motion/gsap';
+import { prefersReducedMotion } from './motion/prefers';
 
 export function UmbrellaPage({ id }: { id: UmbrellaId }) {
   const { t } = useTranslation('c-rmh-pmc');
   const umbrellas = useUmbrellas();
   const umbrella = umbrellas.find((u) => u.id === id) ?? umbrellas[0]!;
-  const strip = STRIP[umbrella.id];
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    setArmed(!prefersReducedMotion());
+  }, []);
+  // The stacked cards became one cell each: every trigger below was measured against the taller list.
+  // The refresh cancels the router's scroll to a unit's hash, and the unit has moved anyway, so land it again.
+  useEffect(() => {
+    if (!armed) return;
+    ScrollTrigger.refresh();
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, [armed]);
   const others = umbrellas.filter((u) => u.id !== umbrella.id);
 
   return (
@@ -34,34 +36,16 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
       <PageHero media={umbrella.media} title={umbrella.catchphrase} line={umbrella.name} redact />
       <section className="wrap sec umb-intro">
         <Rise>
-          <p className="t-small">{umbrella.owner ?? t('capabilities-no-owner', { defaultValue: 'One command' })}</p>
+          {umbrella.owner ? <p className="t-small">{umbrella.owner}</p> : null}
           <p className="t-heading umb-summary">{umbrella.summary}</p>
         </Rise>
       </section>
-      <PinnedSteps
-        className="umb-steps"
-        steps={umbrella.capabilities.map((c) => ({
-          id: c.id,
-          media: c.media,
-          content: (
-            <>
-              <h2 className="t-heading umb-name">{c.name}</h2>
-              <p className="t-section umb-line">{c.line}</p>
-              <p className="t-body umb-body">{c.body}</p>
-            </>
-          ),
-        }))}
-      />
-      <section className={`umb-strip umb-strip-${strip.length > 1 ? 'many' : 'one'}`}>
-        {strip.map((m) => (
-          <Still key={m} media={m} ratio={strip.length > 1 ? '3 / 4' : '21 / 9'} />
-        ))}
-      </section>
-      <section className="wrap sec umb-close">
-        <p className="t-section">{t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}</p>
-        <div>
-          <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
-        </div>
+      <section className="wrap sec umb-units" aria-label={t('umbrella-units-heading', { defaultValue: 'Units' })}>
+        <ul className="unit-grid">
+          {umbrella.capabilities.map((c) => (
+            <UnitCard key={c.id} unit={c} armed={armed} />
+          ))}
+        </ul>
       </section>
       <SectionRule />
       <nav className="wrap sec umb-others" aria-label={t('umbrella-others-label', { defaultValue: 'Other capabilities' })}>
@@ -76,6 +60,9 @@ export function UmbrellaPage({ id }: { id: UmbrellaId }) {
           ))}
         </ul>
       </nav>
+      <ClosingBand line={t('capabilities-close', { defaultValue: 'Name the problem. We bring the rest.' })}>
+        <Cta to="/rmh-pmc/contact">{t('request-briefing', { defaultValue: 'Request a briefing' })}</Cta>
+      </ClosingBand>
     </>
   );
 }

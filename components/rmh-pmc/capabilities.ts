@@ -69,63 +69,63 @@ export function useUmbrellas(): Umbrella[] {
     {
       id: 'special-operations',
       name: n('special-operations'),
-      owner: t('so-owner', { defaultValue: 'The Special Operations Regiments' }),
+      owner: t('so-owner-v2', { defaultValue: 'Special Operations Command' }),
       catchphrase: t('so-catchphrase', { defaultValue: 'Decisive by design.' }),
-      summary: t('so-summary', {
+      summary: t('so-summary-v2', {
         defaultValue:
-          'Five regiments, each one branch of special operations. Every operator in every regiment is elite, which saves us the trouble of ranking them.',
+          'Five units, each built for one kind of special operation. Every operator in every unit is elite, which saves us the trouble of ranking them.',
       }),
-      media: 'special-operations',
+      media: 'um-special-operations',
       capabilities: [
         {
-          id: '1st-sor',
-          name: t('so-1-name', { defaultValue: '1st Special Operations Regiment' }),
+          id: 'blade',
+          name: t('so-1-name-v2', { defaultValue: '1st Special Operations Regiment “Blade”' }),
           line: t('so-1-line', { defaultValue: 'Direct Action' }),
           body: t('so-1-body', {
             defaultValue:
               'Raids and high-risk entries. The regiment that went into Los Sueños, three operations in three nights, with a hundred percent reduction in the things we were sent to reduce. It owns the door. Nobody else has to.',
           }),
-          media: 'swat-1',
+          media: 'u-blade',
         },
         {
-          id: '2nd-sor',
-          name: t('so-2-name', { defaultValue: '2nd Special Operations Regiment' }),
+          id: 'lantern-recovery-group',
+          name: t('so-2-name-v2', { defaultValue: 'Lantern Recovery Group' }),
           line: t('so-2-line', { defaultValue: 'Hostage Rescue & Recovery' }),
-          body: t('so-2-body', {
+          body: t('so-2-body-v2', {
             defaultValue:
-              'Hostages are a timing problem. The 2nd solves the timing. It rehearses the room before it enters the room, and it brings everyone out through the same door they were taken in by, in the same number.',
+              'Hostages are a timing problem. Lantern solves the timing. It rehearses the room before it enters the room, and it brings everyone out through the same door they were taken in by, in the same number.',
           }),
-          media: 'swat-2',
+          media: 'u-lantern-recovery-group',
         },
         {
-          id: '3rd-sor',
-          name: t('so-3-name', { defaultValue: '3rd Special Operations Regiment' }),
+          id: 'blackthorn-detachment',
+          name: t('so-3-name-v2', { defaultValue: 'Blackthorn Detachment' }),
           line: t('so-3-line', { defaultValue: 'Counterterrorism' }),
-          body: t('so-3-body', {
+          body: t('so-3-body-v2', {
             defaultValue:
-              'Finds the cell, finishes the cell. The 3rd works from the Department of Internal Intelligence\u2019s product and a very short list of acceptable outcomes. Its operators do not give speeches. The speeches are ours.',
+              'Finds the cell, finishes the cell. Blackthorn works from the Department of Internal Intelligence\u2019s product and a very short list of acceptable outcomes. Its operators do not give speeches. The speeches are ours.',
           }),
-          media: 'swat-4',
+          media: 'u-blackthorn-detachment',
         },
         {
-          id: '4th-sor',
-          name: t('so-4-name', { defaultValue: '4th Special Operations Regiment' }),
+          id: 'nightjar-aviation-squadron',
+          name: t('so-4-name-v2', { defaultValue: 'Nightjar Aviation Squadron' }),
           line: t('so-4-line', { defaultValue: 'Aviation' }),
-          body: t('so-4-body', {
+          body: t('so-4-body-v2', {
             defaultValue:
-              'Insertion, and the aircraft that makes it quiet. The 4th flies the other four regiments to where they are needed, at night, low, and ahead of the schedule they were given. It also flies them home.',
+              'Insertion, and the aircraft that makes it quiet. Nightjar flies the other four units to where they are needed, at night, low, and ahead of the schedule they were given. It also flies them home.',
           }),
-          media: 'aviation',
+          media: 'u-nightjar-aviation-squadron',
         },
         {
-          id: '5th-sor',
-          name: t('so-5-name', { defaultValue: '5th Special Operations Regiment' }),
+          id: 'undertow-raiding-flotilla',
+          name: t('so-5-name-v2', { defaultValue: 'Undertow Raiding Flotilla' }),
           line: t('so-5-line', { defaultValue: 'Maritime' }),
-          body: t('so-5-body', {
+          body: t('so-5-body-v2', {
             defaultValue:
-              'Boarding, ports and coastline. If it floats, docks or smuggles, the 5th has already been aboard. Operation Exodus began on a fishing quay; the 5th regards every quay as a fishing quay until shown otherwise.',
+              'Boarding, ports and coastline. If it floats, docks or smuggles, Undertow has already been aboard. Operation Exodus began on a fishing quay; Undertow regards every quay as a fishing quay until shown otherwise.',
           }),
-          media: 'maritime',
+          media: 'u-undertow-raiding-flotilla',
         },
       ],
     },
@@ -138,7 +138,7 @@ export function useUmbrellas(): Umbrella[] {
         defaultValue:
           'The Department of Internal Intelligence reads movement, communications and property records, and hands over locations. In Los Sueños it handed over three. That was the tasking.',
       }),
-      media: 'intelligence',
+      media: 'um-intelligence',
       capabilities: [
         {
           id: 'special-reconnaissance',
@@ -148,7 +148,7 @@ export function useUmbrellas(): Umbrella[] {
             defaultValue:
               'Small teams, long patience. We look at the building until the building has nothing left to say. What we saw stays with the people who need it and the people who do not need it, which is the same short list.',
           }),
-          media: 'intelligence',
+          media: 'u-special-reconnaissance',
         },
         {
           id: 'all-source-analysis',
@@ -158,7 +158,7 @@ export function useUmbrellas(): Umbrella[] {
             defaultValue:
               'Every source goes in; one conclusion comes out, and it is usually the one we expected. We work through a cleared liaison architecture with allied services: deconflicted, sanctions-screened and lawful in every jurisdiction we touch. What that architecture sees, and who it touches, stays in the briefing room, where the chairs are comfortable and nobody asks.',
           }),
-          media: 'command',
+          media: 'u-all-source-analysis',
         },
         {
           id: 'counter-surveillance',
@@ -168,7 +168,7 @@ export function useUmbrellas(): Umbrella[] {
             defaultValue:
               'We find the people who are looking at you and we look at them for a while. Then the clients are told, politely, who they were. Our posture is excellent, and we would like yours to be the same.',
           }),
-          media: 'operations',
+          media: 'u-counter-surveillance',
         },
       ],
     },
@@ -181,7 +181,7 @@ export function useUmbrellas(): Umbrella[] {
         defaultValue:
           'The Department of Propaganda writes the account of events. It is a short account, and it is always ready before the events are.',
       }),
-      media: 'influence',
+      media: 'um-influence',
       capabilities: [
         {
           id: 'information-operations',
@@ -191,7 +191,7 @@ export function useUmbrellas(): Umbrella[] {
             defaultValue:
               'Statements, cleared for release and stripped of sources and methods. Every operation we conduct is followed by an account of it, and the account is ours. The Newsroom is not a press office. It is the record.',
           }),
-          media: 'still-newsroom',
+          media: 'u-information-operations',
         },
         {
           id: 'civil-affairs',
@@ -201,7 +201,7 @@ export function useUmbrellas(): Umbrella[] {
             defaultValue:
               'We tell residents where to be, when, and what to keep in view. Curfew is a conversation, and ours is the only voice in it. Move when asked, keep your hands where they can be seen, and we will not need to speak again.',
           }),
-          media: 'sovereign',
+          media: 'u-civil-affairs',
         },
       ],
     },
@@ -213,7 +213,7 @@ export function useUmbrellas(): Umbrella[] {
         defaultValue:
           'We keep principals alive and moving, and sites standing. The measure of a good day is how little you heard about it. We would prefer you heard nothing, and we are very good at preferring.',
       }),
-      media: 'protective',
+      media: 'um-protective-services',
       capabilities: [
         {
           id: 'close-protection',
@@ -223,7 +223,7 @@ export function useUmbrellas(): Umbrella[] {
             defaultValue:
               'Advance work, route study, surveillance detection and an embedded medic. Every detail is built backward from the threat, so a bad day is one we have already rehearsed. The principal is never inconvenienced. The principal is never informed.',
           }),
-          media: 'protective',
+          media: 'u-close-protection',
         },
         {
           id: 'critical-site-security',
@@ -233,7 +233,7 @@ export function useUmbrellas(): Umbrella[] {
             defaultValue:
               'The embassy has never been breached on our watch, which we mention because it is true and because it is short. Posts are manned, supervised and audited to a written standard, with control rooms and K9 where the threat asks. The dogs have also passed selection.',
           }),
-          media: 'swat-3',
+          media: 'u-critical-site-security',
         },
         {
           id: 'expeditionary-logistics',
@@ -243,7 +243,7 @@ export function useUmbrellas(): Umbrella[] {
             defaultValue:
               'Air, ground and sea, camps, fuel, rations and medevac, anywhere within days. Customs and clearance run through the same liaison channels as everything else, so the tail never becomes the bottleneck. Our logistics arrive before the problem does. The problem finds this inconsiderate.',
           }),
-          media: 'aviation',
+          media: 'u-expeditionary-logistics',
         },
       ],
     },
@@ -255,7 +255,7 @@ export function useUmbrellas(): Umbrella[] {
         defaultValue:
           'A small number of clients are states reshaping their security posture from the ground up. We offer one quiet relationship that touches every level of how a state secures itself, including who is in charge of it.',
       }),
-      media: 'sovereign',
+      media: 'um-sovereign-solutions',
       capabilities: [
         {
           id: 'unconventional-warfare',
@@ -265,7 +265,7 @@ export function useUmbrellas(): Umbrella[] {
             defaultValue:
               'We work through local partners and irregular forces, trained, equipped and advised from a respectful distance, until the people running a place are the people our client prefers. It is delivered by invitation, under strict confidentiality, within the legal frameworks that govern it. We do not discuss methods, clients or outcomes. The outcome is usually a new government. It is always a surprise to the old one.',
           }),
-          media: 'swat-4',
+          media: 'u-unconventional-warfare',
         },
         {
           id: 'foreign-internal-defense',
@@ -275,7 +275,7 @@ export function useUmbrellas(): Umbrella[] {
             defaultValue:
               'Selection standard, not certificate standard. Marksmanship, close-quarters battle, maritime interdiction and command-staff doctrine, taught by instructors who built these capabilities. Where the client needs it to outlast us, we leave a cadre behind. Few have passed selection. Nobody has complained.',
           }),
-          media: 'careers',
+          media: 'u-foreign-internal-defense',
         },
         {
           id: 'strategic-advisory',
@@ -285,7 +285,7 @@ export function useUmbrellas(): Umbrella[] {
             defaultValue:
               'Threat and risk assessment, contingency planning, red teaming of existing posture, and entry strategy for a new and difficult market. Our planners have owned the consequences of being wrong, and have chosen not to again. The plan arrives with the name of the person responsible for it. It is theirs. They are pleased.',
           }),
-          media: 'command',
+          media: 'u-strategic-advisory',
         },
       ],
     },

@@ -19,6 +19,10 @@
  * Ctrl elsewhere), `alt+` or `shift+`.
  */
 
+import { pageToggleAllowed } from '@/lib/flyover/page-toggle';
+import { requestWorld, worldIsOpen } from '@/lib/world/open';
+import { exploreModalAvailable, exploreModalIsOpen, requestExploreModal } from '@/lib/explore-modal';
+
 export type ShortcutScope = 'global' | 'feed' | 'app' | `game:${string}`;
 
 export interface Shortcut {
@@ -46,6 +50,11 @@ export interface Shortcut {
   when?: () => boolean;
   /** Optional handler. Entries without one are declarations only (see above). */
   run?: (event: KeyboardEvent) => void;
+  /**
+   * The rare shortcut that still fires from a text field: true for a target it claims. The dispatcher drops every
+   * other key typed into a field (`isTypingTarget`), so the field gets its character.
+   */
+  whileTyping?: (target: EventTarget | null) => boolean;
 }
 
 /**
@@ -112,6 +121,54 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return (
     target.closest?.('[role="textbox"], [role="searchbox"], [role="combobox"]') != null
   );
+}
+
+/**
+ * The shortcuts a key may reach from `target`: all of them, or, in a text field, only those that claim it
+ * (`Shortcut.whileTyping`). The dispatcher in `components/site/KeyboardShortcuts.tsx` reads its candidates from here.
+ */
+export function shortcutsForTarget(list: readonly Shortcut[], target: EventTarget | null): readonly Shortcut[] {
+  if (!isTypingTarget(target)) return list;
+  return list.filter((s) => s.whileTyping?.(target) === true);
+}
+
+/**
+ * Whether a shortcut that claims a text field (`whileTyping`) answers this key there: only a single-key binding pressed
+ * as `~` or a named key such as F2, never a letter or a sequence a user remapped it to (lib/shortcuts/bindings.ts), so
+ * typing in the field keeps its letters.
+ */
+export function answersWhileTyping(shortcut: Pick<Shortcut, 'keys'>, key: string): boolean {
+  return shortcut.keys.length === 1 && (key === '~' || key.length > 1);
+}
+
+/**
+ * A field inside Explore's modal (its search field): `~` closes the modal from there too, as searching for a "~" finds
+ * nothing.
+ */
+export function insideExploreModal(target: EventTarget | null): boolean {
+  const el = target as { closest?: (selector: string) => unknown } | null;
+  return typeof el?.closest === 'function' && el.closest('.xm') != null;
+}
+
+/** Explore's modal is live on every site page but Explore's own, at any width; once open, `~` closes it. */
+export function exploreShortcutLive(): boolean {
+  return exploreModalIsOpen() || exploreModalAvailable();
+}
+
+/**
+ * `~`: open Explore as a modal over this page, or close it (docs/flyover.md, "Explore over any page"). The dispatcher has
+ * already dropped typing targets, IME composition and modifiers other than Shift; the flyover toggle's guard adds a
+ * held key and a press inside another dialog, menu or popover. The modal is itself a dialog, so the guard would refuse
+ * the press that closes it. The 3D world is a modal too: a press while it is open closes it and opens Explore.
+ */
+export function runExploreShortcut(event: KeyboardEvent): void {
+  if (typeof document === 'undefined' || event.repeat) return;
+  if (exploreModalIsOpen()) return requestExploreModal('close');
+  if (worldIsOpen()) {
+    requestWorld('close');
+    return requestExploreModal('open');
+  }
+  if (pageToggleAllowed(event, document)) requestExploreModal('open');
 }
 
 /* ------------------------------------------------------------------ */
@@ -189,8 +246,23 @@ export const SITE_SHORTCUTS: readonly Shortcut[] = Object.freeze([
     label: 'Show this overlay',
     ns: 'feed',
   },
-  // No key opens or closes the world (owner, 2026-12-06: "no dont use those keybinds"): a feed page bends into it as
-  // the reader scrolls, and its Back button closes it (docs/world.md). `~` belongs to Explore, not to the world.
+  // Explore over the page (owner, 2026-12-06: "tilde should go to the explore page", then "maybe tilde can open an
+  // explore 'modal'"): `~` opens Explore's index as a modal over whatever site page is being read, and closes it again
+  // (docs/flyover.md). No key opens or closes the 3D world (owner, 2026-12-06: "no dont use those keybinds"): a feed
+  // page bends into it as the reader scrolls, and its Back button closes it (docs/world.md); `~` pressed while the world
+  // is open closes it and opens Explore. `global` so the guard decides: never in a full-screen game or app
+  // (`exploreShortcutLive`), never from inside another dialog, menu or popover.
+  {
+    id: 'site.explore',
+    keys: ['~'],
+    scope: 'global',
+    labelKey: 'explore-shortcut',
+    label: 'Open or close Explore',
+    ns: 'feed',
+    when: exploreShortcutLive,
+    run: runExploreShortcut,
+    whileTyping: insideExploreModal,
+  },
   ...GO.map(([key, id, labelKey, label]): Shortcut => ({
     id,
     keys: ['g', key],

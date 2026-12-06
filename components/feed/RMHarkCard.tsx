@@ -301,7 +301,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
         </p>
       )}
 
-      <div className="flex gap-3">
+      <div data-slot="post-anatomy" className="flex gap-3">
         {item.user ? (
           <ProfileHoverCard userId={item.user.handle || item.user.id}>
             <span className="shrink-0 self-start">
@@ -312,7 +312,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
           <UserAvatar user={displayUser} />
         )}
 
-        <div className="min-w-0 flex-1">
+        <div data-slot="post-main" className="min-w-0 flex-1">
           {/* Header: name, handle and time on one line; the three dots at the inline end. */}
           <div className="t-body flex items-center gap-2">
             {item.user ? (

@@ -24,7 +24,7 @@ const clean = (html: string) => html.replace(/<!--.*?-->/g, '');
 describe('CareersPage SSR', () => {
   const html = clean(renderToString(createElement(CareersPage)));
   it('names the four stages in order', () => {
-    const names = ['Application &amp; Records', 'Vetting &amp; Clearance', 'Assessment &amp; Selection', 'Badging &amp; Deployment'];
+    const names = ['Application and records', 'Vetting and clearance', 'Assessment and selection', 'Badging and deployment'];
     const at = names.map((n) => html.indexOf(n));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -39,7 +39,7 @@ describe('CareersPage SSR', () => {
 describe('CommandPage SSR', () => {
   const html = clean(renderToString(createElement(CommandPage)));
   it('has all six doctrine titles', () => {
-    for (const n of ['Unity of Command', 'Judgment Under Fire', 'Discretion', 'Lawful Force', 'Selection Never Stops', 'Liaison']) {
+    for (const n of ['Unity of command', 'Judgment under fire', 'Discretion', 'Lawful force', 'Selection never stops', 'Liaison']) {
       expect(html).toContain(n);
     }
   });

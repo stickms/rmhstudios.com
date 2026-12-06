@@ -14,6 +14,8 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { RedactReveal } from './motion/RedactReveal';
 import { BackgroundVideo } from './motion/BackgroundVideo';
+import { Aperture } from './motion/Aperture';
+import { Tunnel } from './motion/Tunnel';
 import type { PmcMediaId } from './media';
 import { UMBRELLA_IDS, umbrellaName } from './capabilities';
 
@@ -26,7 +28,6 @@ export type PmcStaticTo =
   | '/rmh-pmc'
   | '/rmh-pmc/capabilities'
   | '/rmh-pmc/operations'
-  | '/rmh-pmc/newsroom'
   | '/rmh-pmc/careers'
   | '/rmh-pmc/command'
   | '/rmh-pmc/contact';
@@ -35,16 +36,19 @@ export type PmcTo = PmcStaticTo | `/rmh-pmc/capabilities/${string}` | `/rmh-pmc/
 type PmcLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   to: PmcTo;
   search?: Record<string, string>;
+  /** Fragment (no `#`), for a unit's card on an umbrella page. */
+  hash?: string;
 };
 
 /** A `Link` for any `PmcTo`; dynamic paths become the matching `$param` route. */
-export function PmcLink({ to, search, ...rest }: PmcLinkProps) {
+export function PmcLink({ to, search, hash, ...rest }: PmcLinkProps) {
   const cap = /^\/rmh-pmc\/capabilities\/([^/]+)$/.exec(to);
-  if (cap) return <Link to="/rmh-pmc/capabilities/$id" params={{ id: cap[1]! }} {...rest} />;
+  if (cap) return <Link to="/rmh-pmc/capabilities/$id" params={{ id: cap[1]! }} hash={hash} {...rest} />;
   const art = /^\/rmh-pmc\/newsroom\/([^/]+)$/.exec(to);
   if (art) return <Link to="/rmh-pmc/newsroom/$slug" params={{ slug: art[1]! }} {...rest} />;
   if (to === '/rmh-pmc/contact') return <Link to="/rmh-pmc/contact" search={search as { type?: string }} {...rest} />;
-  return <Link to={to as PmcStaticTo} {...rest} />;
+  // A hash lands in one frame: a smooth scroll past the particle chapters is cancelled when they go live and re-measure.
+  return <Link to={to as PmcStaticTo} hash={hash} hashScrollIntoView={hash ? { behavior: 'instant' } : undefined} {...rest} />;
 }
 
 /** The five capability umbrellas, in brief order: derived from capabilities.ts, the one list. */
@@ -55,13 +59,14 @@ function useNavItems(): { to: PmcStaticTo; label: string }[] {
   return [
     { to: '/rmh-pmc/capabilities', label: t('nav-capabilities', { defaultValue: 'Capabilities' }) },
     { to: '/rmh-pmc/operations', label: t('nav-operations', { defaultValue: 'Operations' }) },
-    { to: '/rmh-pmc/newsroom', label: t('nav-newsroom', { defaultValue: 'Newsroom' }) },
     { to: '/rmh-pmc/careers', label: t('nav-careers', { defaultValue: 'Careers' }) },
     { to: '/rmh-pmc/command', label: t('nav-command', { defaultValue: 'Command' }) },
   ];
 }
 
 function isCurrent(pathname: string, to: string): 'page' | undefined {
+  // Articles keep their /rmh-pmc/newsroom/<slug> address, so they still mark Operations as current.
+  if (to === '/rmh-pmc/operations' && pathname.startsWith('/rmh-pmc/newsroom/')) return 'page';
   return pathname === to || pathname.startsWith(`${to}/`) ? 'page' : undefined;
 }
 
@@ -73,16 +78,18 @@ export function Cta({
   children,
   variant = 'ink',
   search,
+  hash,
   onClick,
 }: {
   to: PmcTo;
   children: ReactNode;
   variant?: 'ink' | 'line';
   search?: Record<string, string>;
+  hash?: string;
   onClick?: () => void;
 }) {
   return (
-    <PmcLink to={to} search={search} className={`cta cta-${variant}`} onClick={onClick}>
+    <PmcLink to={to} search={search} hash={hash} className={`cta cta-${variant}`} onClick={onClick}>
       {children}
     </PmcLink>
   );
@@ -91,6 +98,41 @@ export function Cta({
 /** A 1px rule between sections. */
 export function SectionRule({ className = '' }: { className?: string }) {
   return <hr className={`rule ${className}`.trim()} />;
+}
+
+/**
+ * The foot of a page: the closing line, then the call to action, on black. With scripts, WebGL and motion allowed
+ * the band is a hyperspace tunnel that resolves into the copy (motion/Tunnel.tsx); otherwise it is just this text.
+ * `line` is the closing line (`as` sets its element, `p` by default); `body` an optional lede under it;
+ * `children` the call(s) to action. Every PMC page ends with one except Contact, articles and the status pages.
+ */
+export function ClosingBand({
+  line,
+  as: Line = 'p',
+  body,
+  tunnel = false,
+  children,
+}: {
+  line: string;
+  as?: 'p' | 'h2';
+  body?: string;
+  /** The hyperspace tunnel (250vh of scroll): the home page only, so other pages end without a long empty scroll. */
+  tunnel?: boolean;
+  children: ReactNode;
+}) {
+  const copy = (
+    <>
+      <Line className="t-section">{line}</Line>
+      {body ? <p className="t-lede">{body}</p> : null}
+      <div>{children}</div>
+    </>
+  );
+  if (tunnel) return <Tunnel>{copy}</Tunnel>;
+  return (
+    <section className="closing">
+      <div className="closing-copy wrap sec">{copy}</div>
+    </section>
+  );
 }
 
 /**
@@ -110,7 +152,9 @@ export function PageHero({
 }) {
   return (
     <section className="phero" data-cursor="video">
-      <BackgroundVideo media={media} priority dim={0.55} />
+      <Aperture fill>
+        <BackgroundVideo media={media} priority dim={0.55} />
+      </Aperture>
       <div className="phero-inner wrap">
         {redact ? <RedactReveal as="h1" className="t-display" text={title} /> : <h1 className="t-display">{title}</h1>}
         {line ? <p className="t-lede">{line}</p> : null}
@@ -202,6 +246,7 @@ export function MenuOverlay({
         <Link to="/rmh-pmc/contact" className="t-heading menu-link menu-contact" onClick={onClose}>
           {t('request-briefing', { defaultValue: 'Request a briefing' })}
         </Link>
+        <a href="/" className="t-heading menu-link menu-back" onClick={onClose}>{t('back-to-rmh-studios', { defaultValue: 'Back to RMH Studios' })}</a>
       </nav>
     </div>
   );
@@ -243,9 +288,17 @@ export function Nav() {
     <>
       <header className="nav" data-solid={solid || open ? 'true' : 'false'} data-hidden={hidden && !open ? 'true' : 'false'}>
         <div className="nav-inner">
-          <Link className="nav-brand t-heading" to="/rmh-pmc" aria-label={t('rmh-pmc-home', { defaultValue: 'RMH PMC home' })}>
-            {t('brand-name', { defaultValue: 'RMH PMC' })}
-          </Link>
+          <div className="nav-left">
+            <a className="nav-back" href="/" aria-label={t('back-to-rmh-studios', { defaultValue: 'Back to RMH Studios' })}>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                <path d="M14.5 8h-12M7 3.5 2.5 8 7 12.5" />
+              </svg>
+              <span className="nav-back-label">{t('back-to-rmh-studios-label', { defaultValue: 'RMH Studios' })}</span>
+            </a>
+            <Link className="nav-brand t-heading" to="/rmh-pmc" aria-label={t('rmh-pmc-home', { defaultValue: 'RMH PMC home' })}>
+              {t('brand-name', { defaultValue: 'RMH PMC' })}
+            </Link>
+          </div>
           <nav className="nav-links" aria-label={t('nav-primary-label', { defaultValue: 'Primary' })}>
             {items.map((item) => (
               <Link key={item.to} to={item.to} className="link-draw" aria-current={isCurrent(pathname, item.to)}>
@@ -282,7 +335,7 @@ export function Footer() {
   return (
     <footer className="footer">
       <div className="wrap">
-        <p className="t-display footer-line">
+        <p className="t-section footer-line">
           {t('company-line', { defaultValue: 'Peace through lethality. Order through strength. RMH PMC.' })}
         </p>
         <div className="footer-cols">
@@ -297,15 +350,15 @@ export function Footer() {
           <div className="footer-col">
             <h2 className="t-small footer-h">{t('footer-company-heading', { defaultValue: 'Company' })}</h2>
             <Link to="/rmh-pmc/operations" className="link-draw">{t('footer-operations', { defaultValue: 'Operations' })}</Link>
-            <Link to="/rmh-pmc/newsroom" className="link-draw">{t('footer-newsroom', { defaultValue: 'Newsroom' })}</Link>
             <Link to="/rmh-pmc/careers" className="link-draw">{t('footer-careers', { defaultValue: 'Careers' })}</Link>
             <Link to="/rmh-pmc/command" className="link-draw">{t('footer-command', { defaultValue: 'Command' })}</Link>
             <Link to="/rmh-pmc/contact" className="link-draw">{t('footer-contact', { defaultValue: 'Contact' })}</Link>
           </div>
         </div>
         <div className="footer-bottom">
-          <span className="t-small">{t('copyright', { defaultValue: '© 2026 RMH PMC LLC · An RMH Studios company' })}</span>
+          <span className="t-small">{t('copyright-v2', { defaultValue: '© 2026 RMH PMC LLC. An RMH Studios company.' })}</span>
           <span className="t-small">{t('footer-fiction', { defaultValue: 'RMH PMC is a work of fiction.' })}</span>
+          <a href="/" className="t-small link-draw footer-back">{t('back-to-rmh-studios', { defaultValue: 'Back to RMH Studios' })}</a>
         </div>
       </div>
     </footer>

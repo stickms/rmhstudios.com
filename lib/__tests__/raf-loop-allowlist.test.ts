@@ -13,7 +13,11 @@ import { join, posix } from 'node:path';
  *
  * Two standards:
  *   - IDLE-AT-REST — everything (Steel R5).
- *   - IDLE-WHEN-UNSEEN — exactly ONE exception: the chrome globe's idle drift (`lib/globe/view.ts`):
+ *   - IDLE-WHEN-UNSEEN — exactly THREE exceptions. The second is the RMH PMC microsite's WebGL mount
+ *     (`components/rmh-pmc/motion/webgl/mount.ts`, owner's call for the 2026-12-05 award pass): see its ALLOW entry.
+ *     The third is its copy in the venture microsites' effects kit (`components/venture-fx/webgl/mount.ts`, the
+ *     same owner request for the ten venture sites, 2026-12-06), which also rests when its effect does.
+ *     The first is the chrome globe's idle drift (`lib/globe/view.ts`):
  *     a 15 Hz tick (7 on handhelds) that stops when the tab is hidden or unfocused, the globe is off screen, or
  *     motion is Still or reduced (Steel G5a, bounded by `testing/e2e/steel-rest.mjs`). The flyover's rows request no
  *     frame (a stylesheet on the scroll timeline); its canvas decoration is idle at rest (below). This test
@@ -268,6 +272,21 @@ const ALLOW = new Set<string>([
   // See docs/archive/2026/performance-audit-2026-08-12.md §1.4.
   // `rmh-pmc/shared.tsx` and `rmh-pmc/mercury-renderer.ts` came OUT on 2026-12-05
   // with the Anduril-style rewrite (Decrypt and the liquid mercury are gone).
+  // IDLE-WHEN-UNSEEN, not idle-at-rest: the RMH PMC award pass (2026-12-05) runs three WebGL moments (thermal
+  // hero, Operations particles, closing tunnel) through this one mount. The owner asked for award-level motion on
+  // this full-screen microsite and allowed design rules to bend for it; the thermal hero drifts while in view by
+  // design. The loop starts only when the effect's host is within its IntersectionObserver margin AND the tab is
+  // visible, stops on either change, never starts under reduced motion or without WebGL, and on unmount cancels
+  // the frame, disposes every GPU resource and calls forceContextLoss().
+  'components/rmh-pmc/motion/webgl/mount.ts',
+  // IDLE-WHEN-UNSEEN, and idle at rest where the effect allows it: the venture microsites' effects kit
+  // (components/venture-fx, 2026-12-06), a copy of the RMH PMC mount above for the ten venture sites, under the same
+  // owner request (award-level motion on full-screen microsites). The loop starts only when the effect's host is within
+  // its IntersectionObserver margin AND the tab is visible, stops on either change, never starts under reduced motion or
+  // without WebGL, and stops when the effect's frame() reports rest (the momentum field once everything sleeps; the
+  // liquid reveal once its trail fades when drift is off), until pointer input wakes it. Unmount cancels the frame,
+  // disposes every GPU resource and calls forceContextLoss().
+  'components/venture-fx/webgl/mount.ts',
   'components/rmhcalculator/ScientificCalculator.tsx',
   'components/rmhcoins/PlinkoGame.tsx',
   'components/rmhtech/RmhtechLanding.tsx',

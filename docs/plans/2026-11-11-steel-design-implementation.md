@@ -739,13 +739,30 @@ our color themes though"): `components/shell/editions.css` mixes every colour fr
 so Day, Night and every curated theme apply.
 Where it conflicts with a rule above, this section wins on the site tier:
 
-- **Panels (supersede S1, S2, R3 for the feed).** A post, an announcement and a link card are panels: the theme's ink
-  at 6% over its ground, its border as the hairline, square corners, 16px apart, a 5px hollow square at the start. The
-  column fills the middle cell up to 1080px, centred, so a wide window has no strip of empty ground (owner, 2026-12-05:
-  "also lots of empty space"); body text runs to 720px. From 1024px a post with a picture or a loaded link preview has
-  two columns, the media on the second.
-- **Type.** Titles and names 18/22, weight 500, in the ink; body 18/22 in the muted ink; meta, actions and the index in the mono
-  face.
+- **Panels (supersede S1, S2, R3 for the feed).** A post, an announcement and a link card are panels: the theme's ink at
+  6% mixed over its ground (opaque), its border as the hairline, square corners, 16px apart, a 5px hollow square at the
+  start. The column fills the middle cell up to 1080px, centred, so a wide window has no strip of empty ground (owner,
+  2026-12-05: "also lots of empty space"); post text stops at 30em (about 66 characters). From 1024px a post with a
+  picture or a loaded link preview has two columns, the media on the second, and the actions follow the taller of the
+  two.
+- **Type.** Titles and names 18/22, weight 500, in the ink; body 17/26, weight 400, in the ink (see "Readable" below);
+  meta, actions and the index in the mono face.
+- **Readable (owner, 2026-12-06: "a beautifully unique experience that maintains legibility … ensure pure readability";
+  "make everything readable").** Editions changes the layout, not the reading rules: A1 (4.5:1 for every text pair), T1
+  (no lighter grey for text), Y1 (weights 400, 500, 600), S13 (no gutter under `PageLayout`) and FA7 (the sky never
+  passes behind words) hold on the site tier.
+  - Post body text is 17/26 at 400 in the ink, letter-spacing 0, stopping at 30em (about 66 characters; 62ch measured 84
+    in DM Sans). The edition's 18/22 500 muted body was set for two-line blurbs; a post runs to five lines, so it
+    measured 4.77:1 at a 1.22 ratio and up to 84 characters a line. A post follows its own script's direction
+    (`dir="auto"`, `unicode-bidi: plaintext`).
+  - Meta (`--ed-faint`) is the muted token, not the ink at 45%, which measured about 3:1. It stays quieter than the body
+    by its size and face (12px mono).
+  - Panels are opaque: `--ed-panel` is the ink at 6% mixed over the ground, the same colour as before. The profile head,
+    its activity and the community head are panels, and a tab strip stands on the ground.
+  - Every post has one anatomy at one edge: a virtual list's rows add no gutter of their own, and `RMHarkCard`'s body
+    sits under its name line as the home row's does.
+  - The margin's headings are 12px at 400, and the names in it are in the body face at 500; mono stays for headings,
+    meta and the foot.
 - **Bar (supersedes L1's "no top bar" and the phone shell's "no fixed header").** One bar runs across the top
   (`EditionsBar`): the name, Explore and Search, and one pill in the ink (Sign in, or Create). It is 50px tall (60px below
   1024px) and fixed; on iOS it is `position: absolute` and scrolls away, so Safari's status-bar strip is never tinted

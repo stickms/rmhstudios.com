@@ -78,7 +78,7 @@ export function ContactPage({ initialType }: { initialType?: string }) {
   return (
     <>
       <PageHero
-        media="command"
+        media="pg-contact"
         title={t('open-a-channel-heading', { defaultValue: 'Open a channel.' })}
         line={t('contact-lede-v2', { defaultValue: 'Tell us what you need protected, secured or understood and we will route it to the desk that owns it. Every engagement begins with vetting. Nothing is taken on without it.' })}
       />
@@ -88,11 +88,11 @@ export function ContactPage({ initialType }: { initialType?: string }) {
           <h2 className="t-heading">{t('stations-desig', { defaultValue: 'Stations' })}</h2>
           <dl className="contact-list">
             <div className="contact-row">
-              <dt className="t-heading">{t('ops-center-title-v2', { defaultValue: 'Operations Centre' })}</dt>
+              <dt className="t-heading">{t('ops-center-title-v3', { defaultValue: 'Operations centre' })}</dt>
               <dd className="t-body">{t('ops-center-desc-v2', { defaultValue: 'Undisclosed location. Manned 24/7. Standby liaison for active clients.' })}</dd>
             </div>
             <div className="contact-row">
-              <dt className="t-heading">{t('reg-office-title', { defaultValue: 'Registered Office' })}</dt>
+              <dt className="t-heading">{t('reg-office-title-v2', { defaultValue: 'Registered office' })}</dt>
               <dd className="t-body">
                 {t('reg-office-address', { defaultValue: 'RMH PMC (Holdings) Ltd., Dubai International Financial Centre, United Arab Emirates' })}
               </dd>
@@ -105,7 +105,7 @@ export function ContactPage({ initialType }: { initialType?: string }) {
               </dd>
             </div>
             <div className="contact-row">
-              <dt className="t-heading">{t('media-affairs-title', { defaultValue: 'Media & Public Affairs' })}</dt>
+              <dt className="t-heading">{t('media-affairs-title-v2', { defaultValue: 'Media and public affairs' })}</dt>
               <dd className="t-body">{t('media-affairs-desc-v2', { defaultValue: 'On-record inquiries only. Statements are issued by the Department of Propaganda.' })}{' '}
                 {t('press-email', { defaultValue: 'press@rmhpmc.example' })}</dd>
             </div>
@@ -114,7 +114,6 @@ export function ContactPage({ initialType }: { initialType?: string }) {
         </Rise>
 
         <div className="contact-formwrap">
-          <h2 className="t-heading">{t('open-channel-desig-v2', { defaultValue: 'Open a channel' })}</h2>
           <p ref={statusRef} className={`contact-success t-heading${sent ? ' show' : ''}`} id="form-success" role="status" tabIndex={-1}>
             {sent ? t('form-success-msg-v2', { defaultValue: 'Channel opened. A member of our liaison staff will be in touch. We already know where you are.' }) : null}
           </p>
@@ -179,7 +178,7 @@ export function ContactPage({ initialType }: { initialType?: string }) {
 
       <SectionRule />
       <section className="contact-still">
-        <Still media="still-contact" ratio="21 / 9" />
+        <Still media="pg-contact-band" />
       </section>
     </>
   );

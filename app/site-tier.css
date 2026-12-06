@@ -150,6 +150,8 @@
 @source not "../components/replays/ReplayBoard.tsx";
 @source not "../components/rmh-capital";
 @source not "../components/rmh-pmc";
+/* The venture microsites' effects kit: rendered only by those full-screen sites, never by a site-tier page. */
+@source not "../components/venture-fx";
 @source not "../components/rmh-research";
 @source not "../lib/rmh-pmc";
 @source not "../lib/rmh-research";
