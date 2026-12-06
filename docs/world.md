@@ -134,6 +134,43 @@ automatically". This replaces the spec's Goals line that the feed routes "open i
 change binds it there). Escape and `~` are not bound by the world (WorldOverlay, WorldHost, `lib/shortcuts/registry.ts`
 and the shortcuts help, which lists the registry).
 
+## Owner amendment, 2026-12-06: the path wanders
+
+The owner: "i dont want thr scrolling to only go down, after a while start scrolling from the other cardinal directions
+and even diagonally, randomize it as you scroll so no two experiences are the same, ensure that it remains fully
+smoothly". The page is laid on the flat sheet along a path before the sheet bends (`components/world/path.ts`):
+
+- **A straight start.** From where the world takes the page over, the path runs straight down the page through the
+  bend and on for a viewport and a half past it (`start` is the take row plus `BEND_RANGE` plus half a viewport, and
+  the first stretch runs one viewport straight), so the handoff, its first frame and scrolling back to flat are those
+  of the straight page. Each takeover draws the path afresh from there.
+- **Headings.** Then each stretch turns to one of the eight directions on screen, the cardinals and the diagonals,
+  at most 135 degrees from the last (`MAX_TURN`), never the same again. Posts arrive from the side, the top or a
+  corner while the reader just scrolls down. The draw leans away from where the path has been (the centre of
+  everything laid so far), so it rarely corners itself.
+- **Stretch lengths.** Each stretch's straight part is 1 to 2.2 viewport heights of arc (`STRETCH_MIN`,
+  `STRETCH_MAX`), shorter (0.6) where only that fits and longer (3 or 4.5) to leave a corner. Counted in viewport
+  heights, so a portrait phone's stretches are as many screens long as a desktop's.
+- **Turns are curves.** A turn's heading follows smootherstep, so curvature eases in from 0 and back out to 0, no
+  tighter anywhere than 1.25 of the ribbon's half width (`RADIUS_MIN`, `turnLength`), so tiles fan round it without
+  touching. The tangent always has length 1: page rows are arcs along the path, one for one, so one pixel scrolled is
+  one pixel along it at a constant speed through every turn.
+- **Never over itself.** The sheet is a ribbon along the path (`widthAt`: the window's width along the straight
+  start, narrowing over a viewport to three quarters of the column). A new stretch must clear every earlier part of the
+  ribbon by both widths, and leave two more short stretches somewhere to go (`viable`); headings that would collide are
+  not drawn. Checked across 200 stretches for 50 seeds.
+- **The camera turns with it, and the post being read stays upright.** The page lies along the path like a road:
+  each piece (a tile with its walls and shadow, a heading's letters) is laid whole about its middle row, turned to
+  the path's heading there. The camera stands over the path at its row and turns with it, its yaw the path's heading
+  averaged over 0.4 windows either side of the posts being read, which sit ahead of the window's middle at `READ_AT`
+  (`YAW_SPAN`, `readAhead`): a smooth look ahead with no time lag, so the posts being read are upright, at the same distance and as legible as on a straight page, and posts coming
+  round a turn arrive from the side, the top or a corner. The floor's grid turns with it. Rulers, labels and plots
+  belong to the straight start and fade once the path turns. A close (Back) from a winding part straightens the page
+  round the camera's row as the bend comes undone (`wf`), so its last frame is the flat page there.
+- **Seeded per visit.** The path is drawn lazily from a seed (`mulberry`), so scrolling back retraces it exactly and
+  scrolling on repeats it; the overlay takes a fresh seed for each visit from `crypto.getRandomValues`, held in memory
+  only. Tests and the harness take a fixed one.
+
 ## Scroll bends the page
 
 - **Armed, not open.** A feed page arrives flat (`armsOnArrival`, `lib/world/where.ts`). Once it has painted and gone
@@ -280,6 +317,7 @@ and the shortcuts help, which lists the registry).
 | File                                  | Role                                                                                       |
 | ------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `lib/world/where.ts`                  | Where pages arrive armed (`armsOnArrival`), `?world` (`asksOnArrival`), and the per-page flat memory (`rmh-world-flat`) |
+| `components/world/path.ts`            | The wandering path: its stretches, turns and seed, and the ribbon's width |
 | `components/world/bend.ts`            | Scroll's one track (`bendOf`, `rowOf`), the bend's spring, the cross-fade and each tile's staggered rise |
 | `components/world/more.ts`            | `requestMore` and `newOnly`: ask the flat page for its next page, keep only new posts       |
 | `components/world/WorldButton.tsx`    | "Open in 3D": clears the page's flat mark and opens the world                               |

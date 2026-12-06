@@ -155,6 +155,8 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     // the page again), the posts it holds, and the column's height then (a page that changes under an armed world is
     // read again).
     let seen = new WeakSet<Element>();
+    // The path's seed for this visit (path.ts): in memory only, so no two visits wander alike.
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
     let taken = new Set<string>();
     let anchors: Anchor[] = [];
     let count = 0;
@@ -390,6 +392,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         canvas: canvasRef.current,
         ink: inkRef.current,
         host: rootRef.current,
+        seed,
         page,
         onLink: follow,
         onNearFlat: (r) => {
