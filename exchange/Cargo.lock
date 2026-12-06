@@ -1288,6 +1288,8 @@ dependencies = [
  "rand_chacha 0.9.0",
  "rand_distr",
  "rmx-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
