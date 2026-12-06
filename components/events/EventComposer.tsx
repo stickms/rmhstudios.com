@@ -348,7 +348,9 @@ export function EventComposer({
             </label>
           </div>
 
-          <label className={night && !editing ? 'hidden' : 'flex flex-col gap-2 text-xs font-medium text-site-text-muted'}>
+          <label
+            className={night && !editing ? 'hidden' : 'flex flex-col gap-2 text-xs font-medium text-site-text-muted'}
+          >
             {
               {
                 IRL: t('event-venue-ref-irl', { defaultValue: 'Location' }),

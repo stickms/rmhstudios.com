@@ -20,6 +20,7 @@ import { canManageEvent } from '@/lib/events/cohosts.server';
 import { EVENT_KIND, GAME_NIGHT_KIND } from '@/lib/calendar/event-model';
 import type { ErrorCode } from '@/lib/errors/codes';
 import {
+  INVITED_EVENTS_HREF,
   MAX_EVENT_INVITES,
   hasInviteRoom,
   inviteIneligibility,
@@ -192,8 +193,10 @@ export async function invite(input: {
       type: 'SYSTEM',
       entityType: INVITE_ENTITY,
       entityId: input.eventId,
+      // The "Events" row of the settings grid governs it, as it does the other event notices a member opts into.
+      category: 'events',
       preview: notice('event-invite', { name: displayName(actor), event: event.title }),
-      link: '/calendar',
+      link: INVITED_EVENTS_HREF,
     });
   }
   return { ok: true, value: { invite: toInviteeDTO(outcome.row), created: outcome.created } };

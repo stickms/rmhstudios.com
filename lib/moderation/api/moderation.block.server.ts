@@ -89,6 +89,16 @@ export const route = apiRoute('/api/moderation/block', {
         // A block already hides everything, so the blocker's "reposts off" row for this person is dead weight.
         await clearRepostMuteForBlock(tx, blockerId, blockedId);
         await endEditingBetween(tx, blockerId, blockedId);
+        // s17-10 — event invites across the block go, either way: one the other sent, or to an event the other hosts.
+        // An invite is refused across a block, so one sent before it must not keep a private event open.
+        await tx.eventInvite.deleteMany({
+          where: {
+            OR: [
+              { inviteeId: blockedId, OR: [{ inviterId: blockerId }, { event: { hostId: blockerId } }] },
+              { inviteeId: blockerId, OR: [{ inviterId: blockedId }, { event: { hostId: blockedId } }] },
+            ],
+          },
+        });
         const edges = await tx.follow.findMany({
           where: {
             OR: [

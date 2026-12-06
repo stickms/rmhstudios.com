@@ -50,10 +50,15 @@ export const PRIVATE_EVENT_EXEMPT: Readonly<Record<string, string>> = {
   'lib/schedule/api/schedule.admin.server.ts': 'Admin-only grid editor (auth: admin).',
 };
 
-const EVENT_TABLE_READ = /\b(?:prisma|tx|db)\.event\.(?:find\w*|count|groupBy|aggregate)\b/;
-const RAW_EVENT_TABLE = /\b(?:FROM|JOIN)\s+(?:"event"|event\s+\w)/;
-const NESTED_EVENT_READ = /\b(?:prisma|tx|db)\.(?:rsvp|eventInvite|eventUpdate)\.find\w*\(/;
+// Any client name (`prisma`, `tx`, `db`, `client`, ...), so a reader cannot slip past by naming its handle differently.
+const EVENT_TABLE_READ = /\b\w+\.event\.(?:find\w*|count|groupBy|aggregate)\b/;
+// Raw SQL in either case: `FROM event e`, `join "event"`.
+const RAW_EVENT_TABLE = /\b(?:FROM|JOIN)\s+(?:"event"|event\s+\w)/i;
+// A read of a row that hangs off an event, with the event included or selected.
+const NESTED_EVENT_READ = /\b\w+\.(?:rsvp|eventInvite|eventUpdate|eventCohost|eventOccurrenceOverride)\.find\w*\(/;
 const NESTED_EVENT_SELECT = /\bevent\s*:\s*(?:true\b|\{\s*(?:select|include)\s*:)/;
+// The event relations on other models: a member's hosted events, a community's calendar.
+const RELATION_EVENT_READ = /\b(?:eventsHostedV2|calendarEvents)\s*:/;
 
 /** Source with its comments removed, so a sentence about `prisma.event.findMany` is not a read of it. */
 export function withoutComments(src: string): string {
@@ -61,15 +66,17 @@ export function withoutComments(src: string): string {
 }
 
 /**
- * Whether a source file reads the event table: `prisma.event.find…` / `count` / `groupBy` / `aggregate` (also `tx.` and
- * `db.`), a raw SQL `FROM event e` / `JOIN "event"`, or an `include`/`select` of `event:` from `rsvp`, `eventInvite` or
- * `eventUpdate`.
+ * Whether a source file reads the event table: `<client>.event.find…` / `count` / `groupBy` / `aggregate` under any
+ * client name, raw SQL `FROM event e` / `join "event"` in either case, an `include`/`select` of `event:` from `rsvp`,
+ * `eventInvite`, `eventUpdate`, `eventCohost` or `eventOccurrenceOverride`, or the `eventsHostedV2` / `calendarEvents`
+ * relation of a user or community.
  */
 export function readsEventTable(source: string): boolean {
   const src = withoutComments(source);
   return (
     EVENT_TABLE_READ.test(src) ||
     RAW_EVENT_TABLE.test(src) ||
+    RELATION_EVENT_READ.test(src) ||
     (NESTED_EVENT_READ.test(src) && NESTED_EVENT_SELECT.test(src))
   );
 }

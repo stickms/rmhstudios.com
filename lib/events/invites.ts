@@ -7,6 +7,9 @@
  * the event's community. Blocks in either direction and banned members are refused.
  */
 
+/** Where an invitee answers: the Events tab, opened on their own events (`EventsColumn` reads the hash). */
+export const INVITED_EVENTS_HREF = '/communities?tab=events#events-mine';
+
 /** At most this many invites per event (`EVENT_INVITE_LIMIT`). */
 export const MAX_EVENT_INVITES = 50;
 

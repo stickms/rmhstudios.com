@@ -27,6 +27,7 @@ import { OVERRIDE_MARGIN_MS, applyOverrides } from '@/lib/events/occurrences';
 import { overridesForEvents } from '@/lib/events/occurrences.server';
 import { myEventInputs } from '@/lib/calendar/my-events.server';
 import { ladderCalendarFor } from '@/lib/rmhladder/calendar-entries.server';
+import { INVITED_EVENTS_HREF } from '@/lib/events/invites';
 import {
   buildGrid,
   groupByDay,
@@ -214,7 +215,8 @@ export async function getMyGrid(userId: string, from: Date = new Date(), days = 
         slotId: e.id,
         kind: gridKind(e.kind),
         title,
-        href,
+        // An invite opens the member's own events list, where they answer it (s17-10).
+        href: input.implicit === 'invited' ? INVITED_EVENTS_HREF : href,
         startsAt,
         endsAt: new Date(startsAt.getTime() + span),
         ...(input.implicit === 'invited' ? { invited: true } : {}),

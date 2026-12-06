@@ -124,7 +124,9 @@ function Week({ grid }: { grid: ScheduleGrid }) {
                       o.title
                     )}
                     {o.invited && (
-                      <span className="t-meta ms-2">{t('schedule-invited', { ns: 'game-nights', defaultValue: 'Invited' })}</span>
+                      <span className="t-meta ms-2">
+                        {t('badge-invited', { ns: 'game-nights', defaultValue: 'Invited' })}
+                      </span>
                     )}
                   </span>
                 </li>

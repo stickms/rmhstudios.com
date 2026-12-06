@@ -8,6 +8,9 @@ import { SITE_URL } from '@/lib/seo';
 import { safeHref } from '@/lib/url-safety';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/lib/toast';
+import { api } from '@/lib/contract/client';
+import { declineInviteApi } from '@/lib/events/invites.contract';
 import { useSession } from '@/components/Providers';
 import type { EventDTO, EventVenueKindValue, RsvpResult } from '@/lib/events.server';
 import { EventTime } from './EventTime';
@@ -59,6 +62,21 @@ export function EventCard({
   const [editing, setEditing] = useState(false);
   const [cohostsOpen, setCohostsOpen] = useState(false);
   const [invitesOpen, setInvitesOpen] = useState(false);
+  // s17-10 — the viewer's pending invite; declining deletes it (an RSVP answers it instead).
+  const [invited, setInvited] = useState(!!event.viewerInvited);
+  const [declining, setDeclining] = useState(false);
+  const decline = async () => {
+    setDeclining(true);
+    try {
+      await api(declineInviteApi, { query: { eventId: event.id } });
+      setInvited(false);
+      toast.success(t('declined', { ns: 'game-nights', defaultValue: 'Invitation declined.' }));
+    } catch {
+      toast.error(t('decline-error', { ns: 'game-nights', defaultValue: 'Could not decline the invitation.' }));
+    } finally {
+      setDeclining(false);
+    }
+  };
   const { data: session } = useSession();
   // Local RSVP state so the button + counts update without a full refetch.
   const [going, setGoing] = useState(event.goingCount);
@@ -173,7 +191,7 @@ export function EventCard({
             {event.visibility === 'PRIVATE' && (
               <Badge variant="default">{t('badge-private', { ns: 'game-nights', defaultValue: 'Invite only' })}</Badge>
             )}
-            {event.viewerInvited && !viewerRsvp && (
+            {invited && !viewerRsvp && (
               <Badge variant="default">{t('badge-invited', { ns: 'game-nights', defaultValue: 'Invited' })}</Badge>
             )}
             {canceled && (
@@ -278,9 +296,14 @@ export function EventCard({
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {/* The add-to-calendar menu moved up beside the time (B24): it is a
               property of *when*, and splitting them made it easy to miss. */}
+          {invited && !viewerRsvp && !canceled && !past && (
+            <Button size="sm" variant="ghost" disabled={declining} onClick={() => void decline()}>
+              {t('decline', { ns: 'game-nights', defaultValue: 'Decline' })}
+            </Button>
+          )}
           {!canceled && !past && (
             <RsvpButton
               eventId={event.id}
