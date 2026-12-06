@@ -68,10 +68,11 @@ const DARK = 0.73;
 const SEGMENTS = 64;
 // Readability (owner, 2026-12-06: "ensure pure readability"): the resting camera comes in to NEAR of the distance at
 // which the reference camera's central ray meets the bend, so the posts being read are larger; and the faces' type is
-// sized from the reading scale at READ_AT of the window's height (face.ts `faceType`), so body text there renders at
-// least the flat page's body size.
+// sized from the reading scale at READ_AT of the window's height (face.ts `faceType`), so body text there renders the
+// flat page's body size. READ_AT is as high as it goes while a 150px post still shows two body lines (docs/world.md
+// "Readable first"): higher makes the type larger and the posts shorter.
 const NEAR = 0.85;
-const READ_AT = 0.6;
+const READ_AT = 0.66;
 // The key light: azimuth -41deg, elevation 35deg. A shadow falls this far across and down the page per pixel of height.
 const LIGHT_AZ = THREE.MathUtils.degToRad(-41);
 const LIGHT_EL = THREE.MathUtils.degToRad(35);
@@ -114,11 +115,19 @@ function mixSrgb(a: THREE.Color, b: THREE.Color, f: number): THREE.Color {
   return new THREE.Color().setRGB(lerp(x.r, y.r, f), lerp(x.g, y.g, f), lerp(x.b, y.b, f), THREE.SRGBColorSpace);
 }
 
+/** A colour's relative luminance (WCAG), for which way a theme runs: dark ink on a light ground, or light on dark. */
+function luminance(c: THREE.Color): number {
+  return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+}
+
 /**
  * The world's colours, all from the reader's theme (`--site-*`), so Day, Night and the bought themes each keep their
- * own: the sheet is the page's ground, a tile's face its surface, the type its ink and muted ink, and the floor a step
- * off the ground toward the ink (as the editions' quiet pill is, editions.css `--ed-pill`). Read at opening and again
- * when the root's attributes change (`retheme`); `key` tells whether anything did.
+ * own. The type is the theme's ink and muted ink. A tile's face is its surface and the sheet its ground, with a visible
+ * step between them in every theme, since a surface is often the ground or close to it: in a light theme the sheet
+ * steps 5% toward the ink (Day: a #fff face on a sheet a shade under #fafafa), in a dark one the face steps 7% toward
+ * it (Night: a face lighter than the ground). The floor is the ground 14% toward the ink, so the sheet's edge reads on
+ * it. The type is set in the site's own faces (`--site-font-body`, `--site-font-reading`, `--site-font-mono`). Read
+ * at opening and again when the root's attributes change (`retheme`); `key` tells whether anything did.
  */
 function themeOf(host: HTMLElement) {
   const cs = getComputedStyle(host);
@@ -127,18 +136,20 @@ function themeOf(host: HTMLElement) {
   const ink = cssColor(v('--site-text') || cs.color);
   const surface = v('--site-surface') ? cssColor(v('--site-surface')) : paper.clone();
   const muted = v('--site-text-muted') ? cssColor(v('--site-text-muted')) : mixSrgb(ink, paper, 0.4);
-  const font = v('--site-font-sans') || 'sans-serif';
+  const light = luminance(paper) > luminance(ink);
+  const font = v('--site-font-body') || v('--site-font-sans') || 'sans-serif';
   return {
     paper,
     ink,
-    surface,
     muted,
-    floor: mixSrgb(paper, ink, 0.08),
+    sheet: light ? mixSrgb(paper, ink, 0.05) : paper.clone(),
+    face: light ? surface : mixSrgb(surface, ink, 0.07),
+    floor: mixSrgb(paper, ink, 0.14),
     font,
     reading: v('--site-font-reading') || font,
     mono: v('--site-font-mono') || 'monospace',
     dir: (document.documentElement.dir || 'ltr') as CanvasDirection,
-    key: ['--site-bg', '--site-text', '--site-surface', '--site-text-muted', '--site-font-sans', '--site-font-reading']
+    key: ['--site-bg', '--site-text', '--site-surface', '--site-text-muted', '--site-font-body', '--site-font-reading', '--site-font-mono']
       .map(v)
       .join('|'),
   };
@@ -186,10 +197,24 @@ function wrapFit(g: CanvasRenderingContext2D, text: string, maxW: number, maxLin
 }
 
 /**
+ * A string's own direction, from its first strong character (a letter): right to left for Hebrew, Arabic and the
+ * scripts beside them, left to right for any other letter, and the page's direction when it has none. Each string on a
+ * face is drawn in its own direction, so Latin text in an RTL page keeps its ellipsis at its end, and an Arabic name
+ * in an LTR page reads right to left.
+ */
+export function dirOf(text: string, fallback: CanvasDirection): CanvasDirection {
+  const first = text.match(/\p{L}/u)?.[0];
+  if (!first) return fallback;
+  return /[֐-ࣿיִ-﷿ﹰ-﻿]/.test(first) ? 'rtl' : 'ltr';
+}
+
+/**
  * A block's face, `fw` by `fh` page pixels (the block less its inset), laid out by `faceLayout` (face.ts) and drawn in
- * the theme's surface with its ink: a post as the page sets one, the author line (the avatar, the name in bold, the
- * handle and time muted) and then the body at the type's size, clamped with an ellipsis; a row as a picture and a line;
- * a picture block as its picture. `paint` draws it again, with the picture once it has come, after a theme change.
+ * the theme's face colour with its ink: a post as the page sets one, the author line (the avatar, the name in bold, the
+ * handle and time muted), then the body at the type's size, clamped with an ellipsis, and the post's own photo under
+ * it in its shape; a row as a picture and a line; a picture block as its picture. The layout's sides follow the page's
+ * direction; each string is drawn in its own (`dirOf`). `paint` draws it again, with the pictures that have come,
+ * after a theme change.
  */
 function blockTexture(b: WorldBlock, fw: number, fh: number, t: Theme, type: FaceType, anisotropy: number) {
   const scale = Math.min(2.5, 2048 / fw, 2048 / fh);
@@ -199,41 +224,68 @@ function blockTexture(b: WorldBlock, fw: number, fh: number, t: Theme, type: Fac
   c.width = cw;
   c.height = ch;
   const g = c.getContext('2d')!;
-  g.direction = t.dir;
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = anisotropy;
   const rtl = t.dir === 'rtl';
   const lay = faceLayout(b, fw, fh, type);
-  let picture: HTMLImageElement | undefined;
+  const loaded: { image?: HTMLImageElement; avatar?: HTMLImageElement } = {};
+  // From the start edge: mirrored in RTL.
+  const sx = (x: number, w = 0) => (rtl ? fw - x - w : x);
+  /** A picture into a box: covering it (cropped), or inside it in its own shape, from the box's start and top. */
+  const picture = (img: HTMLImageElement | undefined, x: number, y: number, w: number, h: number, how: 'cover' | 'contain' | 'round') => {
+    if (!img || !(img.naturalWidth > 0 && img.naturalHeight > 0)) {
+      // Not here yet: the box it will fill, a step toward the ink, so the face does not move when it comes.
+      g.fillStyle = rgba(t.ink, 0.06);
+      g.beginPath();
+      if (how === 'round') g.arc(x + w / 2, y + h / 2, w / 2, 0, Math.PI * 2);
+      else g.roundRect(x, y, w, h, Math.min(8, w / 6));
+      g.fill();
+      return;
+    }
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    g.save();
+    g.beginPath();
+    if (how === 'contain') {
+      const k = Math.min(w / iw, h / ih);
+      const dw = iw * k;
+      const dh = ih * k;
+      const dx = rtl ? x + w - dw : x;
+      g.roundRect(dx, y, dw, dh, Math.min(8, dw / 6, dh / 6));
+      g.clip();
+      g.drawImage(img, dx, y, dw, dh);
+    } else {
+      if (how === 'round') g.arc(x + w / 2, y + h / 2, w / 2, 0, Math.PI * 2);
+      else g.rect(x, y, w, h);
+      g.clip();
+      const k = Math.max(w / iw, h / ih);
+      const sw = w / k;
+      const sh = h / k;
+      g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
+    }
+    g.restore();
+  };
+  const say = (text: string, x: number, y: number) => {
+    g.direction = dirOf(text, t.dir);
+    g.fillText(text, x, y);
+  };
   const draw = () => {
-    const img = picture;
     g.setTransform(scale, 0, 0, scale, 0, 0);
-    g.fillStyle = rgba(t.surface);
+    g.fillStyle = rgba(t.face);
     g.fillRect(0, 0, fw, fh);
-    // From the start edge: mirrored in RTL.
-    const sx = (x: number, w = 0) => (rtl ? fw - x - w : x);
-    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-      const pic = lay.picture;
-      const box =
-        lay.mode === 'fill'
-          ? { x: 0, y: 0, w: fw, h: fh }
-          : pic && { x: sx(pic.x, pic.size), y: pic.y, w: pic.size, h: pic.size };
-      if (box) {
-        const ratio = Math.max(box.w / img.naturalWidth, box.h / img.naturalHeight);
-        const sw = box.w / ratio;
-        const sh = box.h / ratio;
-        g.save();
-        g.beginPath();
-        if (lay.picture?.round) g.arc(box.x + box.w / 2, box.y + box.h / 2, box.w / 2, 0, Math.PI * 2);
-        else g.roundRect(box.x, box.y, box.w, box.h, lay.mode === 'fill' ? 0 : Math.min(8, box.w / 6));
-        g.clip();
-        g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, box.x, box.y, box.w, box.h);
-        g.restore();
-      }
+    if (lay.mode === 'fill') {
+      picture(loaded.image ?? loaded.avatar, 0, 0, fw, fh, 'cover');
+      tex.needsUpdate = true;
+      return;
+    }
+    const pic = lay.picture;
+    if (pic) {
+      const img = pic.src === 'avatar' ? loaded.avatar : loaded.image;
+      picture(img, sx(pic.x, pic.size), pic.y, pic.size, pic.size, pic.round ? 'round' : 'contain');
     }
     const textW = lay.textX1 - lay.textX0;
-    if (lay.mode !== 'fill' && textW > 24) {
+    if (textW > 24) {
       const x = rtl ? fw - lay.textX0 : lay.textX0;
       g.textAlign = rtl ? 'right' : 'left';
       g.textBaseline = 'top';
@@ -243,17 +295,22 @@ function blockTexture(b: WorldBlock, fw: number, fh: number, t: Theme, type: Fac
         g.font = `600 ${lay.titleSize}px ${t.font}`;
         const name = fitLine(g, b.title, textW);
         const nameW = g.measureText(name).width;
-        g.fillText(name, x, lay.titleTop);
-        const metaW = textW - nameW - type.body * 0.5;
+        say(name, x, lay.titleTop);
+        const gap = type.body * 0.5;
+        const metaW = textW - nameW - gap;
         if (b.meta && metaW > type.meta * 3) {
           g.font = `400 ${type.meta}px ${t.mono}`;
           g.fillStyle = rgba(t.muted);
-          const mx = rtl ? x - nameW - type.body * 0.5 : x + nameW + type.body * 0.5;
-          g.fillText(fitLine(g, b.meta, metaW), mx, lay.titleTop + (lay.titleSize - type.meta) * 0.6);
+          say(fitLine(g, b.meta, metaW), rtl ? x - nameW - gap : x + nameW + gap, lay.titleTop + (lay.titleSize - type.meta) * 0.6);
           g.fillStyle = rgba(t.ink);
         }
         g.font = `400 ${type.body}px ${t.reading}`;
-        wrapFit(g, b.body, textW, lay.bodyRows).forEach((l, i) => g.fillText(l, x, lay.bodyTop + i * type.line));
+        const lines = wrapFit(g, b.body, textW, lay.bodyRows);
+        lines.forEach((l, i) => say(l, x, lay.bodyTop + i * type.line));
+        if (lay.photo) {
+          const top = lines.length ? lay.bodyTop + lines.length * type.line + type.body * 0.4 : lay.bodyTop;
+          picture(loaded.image, sx(lay.textX0, textW), top, textW, fh - lay.pad - top, 'contain');
+        }
       } else {
         // A row: the title, and the body on any lines the row has left; centred down it, as the page centres a row's
         // text on its picture.
@@ -263,27 +320,30 @@ function blockTexture(b: WorldBlock, fw: number, fh: number, t: Theme, type: Fac
         g.font = `400 ${size}px ${t.reading}`;
         const rest = wrapFit(g, b.body, textW, lay.titleLines - head.length);
         const lines = head.length + rest.length;
-        const y0 = Math.max(lay.pad * 0.5, (fh - lines * size * 1.25 + size * 0.25) / 2);
+        // Centred on the line's box: a tight line puts the glyphs a little below its top.
+        const y0 = Math.max(lay.pad * 0.5, (fh - lines * lay.titleLine) / 2 + (lay.titleLine - size) / 2);
         g.font = `600 ${size}px ${t.font}`;
-        head.forEach((l, i) => g.fillText(l, x, y0 + i * size * 1.25));
+        head.forEach((l, i) => say(l, x, y0 + i * lay.titleLine));
         g.font = `400 ${size}px ${t.reading}`;
-        rest.forEach((l, i) => g.fillText(l, x, y0 + (head.length + i) * size * 1.25));
+        rest.forEach((l, i) => say(l, x, y0 + (head.length + i) * lay.titleLine));
       }
     }
     tex.needsUpdate = true;
   };
   draw();
-  if (b.image) {
+  for (const key of ['image', 'avatar'] as const) {
+    const src = b[key];
+    if (!src) continue;
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.decoding = 'async';
     img.onload = () => {
-      picture = img;
+      loaded[key] = img;
       draw();
     };
     // A block trimmed (or a world closed) before its picture arrives: the late picture is not painted or uploaded.
     tex.addEventListener('dispose', () => (img.onload = null));
-    img.src = b.image;
+    img.src = src;
   }
   return { tex, paint: draw };
 }
@@ -813,7 +873,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       polygonOffsetUnits: 4,
     }),
   );
-  const sheetU = { ...fogU, uColor: { value: t.paper.clone() } };
+  const sheetU = { ...fogU, uColor: { value: t.sheet.clone() } };
   const sheet = surface(
     [-half, half],
     [-0.5 * H, ...nodes],
@@ -870,13 +930,13 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   const headings: { b: WorldBlock; row: number }[] = [];
   // A tile's walls carry their shade as vertex colours over the theme's surface; a small button's sides are the surface
   // at the shadow's brightness; the outline is a hairline in the ink.
-  const wallMat = keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: t.surface }));
-  const sideMat = keep(new THREE.MeshBasicMaterial({ color: t.surface.clone().multiplyScalar(DARK) }));
+  const wallMat = keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: t.face }));
+  const sideMat = keep(new THREE.MeshBasicMaterial({ color: t.face.clone().multiplyScalar(DARK) }));
   const shadowMat = keep(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
   const outlineMat = keep(new THREE.LineBasicMaterial({ color: t.ink, transparent: true, opacity: 0.4 }));
   const letterShadows: THREE.MeshBasicMaterial[] = [];
   const letterTop = t.ink.clone();
-  const letterWall = t.ink.clone().lerp(t.paper, 0.37).multiplyScalar(0.85);
+  const letterWall = t.ink.clone().lerp(t.sheet, 0.37).multiplyScalar(0.85);
   /** The slabs that carry a label on a leader line, in the page's order. */
   const labelled: Slab[] = [];
   /** Every block in the world, in the order it was added, with what it made. */
@@ -1411,7 +1471,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       const bx1 = out ? q.x : bx0 + nw;
       if (bx1 > SW - 8 || !free([bx0, q.y - 8, bx1, q.y + 8])) continue;
       boxes.push([bx0, q.y - 8, bx1, q.y + 8]);
-      const halo = out ? t.floor : t.paper;
+      const halo = out ? t.floor : t.sheet;
       g2.strokeStyle = ink(0.4);
       g2.beginPath();
       g2.moveTo(out ? q.x : bx0 - 4, q.y);
@@ -1506,9 +1566,9 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       const endIn = inside(ux0 + w + 10);
       const plate = startIn !== endIn;
       const onSheet = plate || (startIn && endIn);
-      const halo = onSheet ? t.paper : t.floor;
+      const halo = onSheet ? t.sheet : t.floor;
       if (plate) {
-        g2.fillStyle = rgba(t.paper, 0.94 * la * rise);
+        g2.fillStyle = rgba(t.sheet, 0.94 * la * rise);
         g2.beginPath();
         g2.roundRect(ux0, y0 - 2, w + 10, bq.y - y0 - 1, 4);
         g2.fill();
@@ -1764,17 +1824,17 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     const next = themeOf(host);
     if (next.key === t.key) return;
     Object.assign(t, { font: next.font, reading: next.reading, mono: next.mono, dir: next.dir, key: next.key });
-    for (const k of ['paper', 'ink', 'surface', 'muted', 'floor'] as const) t[k].copy(next[k]);
+    for (const k of ['paper', 'ink', 'muted', 'sheet', 'face', 'floor'] as const) t[k].copy(next[k]);
     background.copy(t.floor);
     fog.color.copy(t.floor);
     fogU.uFog.value.copy(t.floor);
     floorU.uLine.value.copy(t.ink);
-    sheetU.uColor.value.copy(t.paper);
-    wallMat.color.copy(t.surface);
-    sideMat.color.copy(t.surface).multiplyScalar(DARK);
+    sheetU.uColor.value.copy(t.sheet);
+    wallMat.color.copy(t.face);
+    sideMat.color.copy(t.face).multiplyScalar(DARK);
     for (const m of [outlineMat, lineMat, faintMat]) m.color.copy(t.ink);
     letterTop.copy(t.ink);
-    letterWall.copy(t.ink).lerp(t.paper, 0.37).multiplyScalar(0.85);
+    letterWall.copy(t.ink).lerp(t.sheet, 0.37).multiplyScalar(0.85);
     for (const bl of built) bl.paint?.();
   };
   const themed = new MutationObserver(retheme);

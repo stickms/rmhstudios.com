@@ -1,14 +1,14 @@
 /**
- * How a block's face is laid out (docs/world.md "Posts as tiles"): pure numbers, so the engine draws from them and the
+ * How a block's face is laid out (docs/world.md "Readable first"): pure numbers, so the engine draws from them and the
  * tests can hold them. Every length is in page pixels on the face, which is the block less its inset.
  *
  * The type is sized for the reader, not for the block. `faceType` turns the world's reading scale (screen pixels per
- * page pixel where the reader reads, `engine.ts`) into a body size that renders at least the flat page's body size on
+ * page pixel where the nearest posts sit, `engine.ts`) into a body size that renders the flat page's body size on
  * screen there. A block that holds less text than its post clamps the text with an ellipsis; it never shrinks it.
  */
 
-/** The flat page's body size on screen, in CSS px: post text is 15px (`t-post`), so this keeps a pixel in hand. */
-export const BODY = 16;
+/** The flat page's body size, in CSS px: post text is 15px (`t-post`). */
+export const BODY = 15;
 /** Each slab comes in this far from its neighbours on every side, so a post reads as its own tile. */
 export const INSET = 6;
 /** The corner radius of a tile's face and walls. */
@@ -23,11 +23,11 @@ export interface FaceType {
   line: number;
 }
 
-/** The type for a world whose reading scale is `scale`: never below the page's body size, and at most 2.25 times it. */
+/** The type for a world whose reading scale is `scale`: never below the page's body size, and at most 2.4 times it. */
 export function faceType(scale: number): FaceType {
   const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
-  const body = Math.round(Math.min(2.25 * BODY, Math.max(BODY, BODY / s)) * 2) / 2;
-  return { body, meta: Math.round(body * 0.8 * 2) / 2, line: Math.round(body * 1.4) };
+  const body = Math.round(Math.min(2.4 * BODY, Math.max(BODY, BODY / s)) * 2) / 2;
+  return { body, meta: Math.round(body * 0.8 * 2) / 2, line: Math.round(body * 1.3) };
 }
 
 /** How far a slab comes in on each side: INSET, or less on a block too small to give that much. */
@@ -40,24 +40,33 @@ export interface FaceBlock {
   w: number;
   h: number;
   body: string;
+  /** The block's own picture: a post's photo, a story's thumbnail. */
   image?: string;
+  /** Its author's avatar. */
+  avatar?: string;
 }
 
 export interface FaceLayout {
   /** `post`: author line, then the body. `row`: one line (or a few) beside the picture. `fill`: the picture alone. */
   mode: 'post' | 'row' | 'fill';
   pad: number;
-  /** The picture's box at the start edge (x from the start edge), when there is one and it does not fill the face. */
-  picture: { x: number; y: number; size: number; round: boolean } | null;
+  /**
+   * The picture's box at the start edge (x from the start edge), when there is one and it does not fill the face:
+   * the author's avatar, round, or the block's own picture, drawn in its own shape inside the box.
+   */
+  picture: { x: number; y: number; size: number; round: boolean; src: 'avatar' | 'image' } | null;
+  /** A post's own photo goes under its body, in the text column, in its own shape (the avatar is in the author line). */
+  photo: boolean;
   /** The text column, from the start edge. */
   textX0: number;
   textX1: number;
-  /** The first line's top and size: the name line of a post, or a row's line. */
+  /** The first line's top, size and line height: the name line of a post, or a row's line. */
   titleTop: number;
   titleSize: number;
+  titleLine: number;
   /** How many title lines a row may take. */
   titleLines: number;
-  /** The body's first line top and how many lines fit; 0 when there is no body. */
+  /** The body's first line top and how many lines it may take; 0 when there is no body. */
   bodyTop: number;
   bodyRows: number;
 }
@@ -65,61 +74,78 @@ export interface FaceLayout {
 /**
  * Lays out a face `fw` by `fh` for block `b` with type `t`.
  * - A picture block not much wider than tall is filled by its picture.
- * - A block with body text and room for the author line and one body line is a post: the picture is the avatar at
- *   the start edge, round, two body sizes across; the name in bold with the handle muted beside it; the body under the
- *   name at the body size, as many lines as fit.
- * - Anything else is a row: the picture in a square at the start edge (round when the row is short, as an avatar
- *   is), and the title beside it at the body size, or the face's height when the row is shorter than one line.
+ * - A block with body text and room for the author line and one body line is a post: the author's avatar round at
+ *   the start edge, two body sizes across (or, with no avatar, the block's own picture there in its own shape); the
+ *   name in bold with the handle muted beside it; the body under the name at the body size, as many lines as fit. A
+ *   post with an avatar and a photo of its own shows the photo under the body, keeping at least 40% of the face (and
+ *   two lines' height) for it, and fewer body lines.
+ * - Anything else is a row: the picture in a square at the start edge (round only for an avatar), and the title beside
+ *   it at the body size. A row shorter than two lines is one line with almost no padding (3px) and a tight line
+ *   (1.05), so a person's name in a short row is as large as the row allows.
  */
 export function faceLayout(b: FaceBlock, fw: number, fh: number, t: FaceType): FaceLayout {
-  const pad = Math.min(14, Math.max(4, fh * 0.12));
-  if (b.image && b.kind === 'media' && b.w / b.h < 3) {
+  const picture = b.image ?? b.avatar;
+  if (picture && b.kind === 'media' && b.w / b.h < 3) {
     return {
       mode: 'fill',
       pad: 0,
       picture: null,
+      photo: false,
       textX0: 0,
       textX1: fw,
       titleTop: 0,
       titleSize: 0,
+      titleLine: 0,
       titleLines: 0,
       bodyTop: 0,
       bodyRows: 0,
     };
   }
+  const pad = Math.min(14, Math.max(4, fh * 0.1));
   const nameLine = t.body * 1.3;
-  const post = !!b.body && fh >= 2 * pad + nameLine + t.line;
-  if (post) {
-    const size = b.image ? Math.min(2 * t.body, fh - 2 * pad) : 0;
+  if (b.body && fh >= 2 * pad + nameLine + t.line) {
+    const src = b.avatar ? 'avatar' : b.image ? 'image' : null;
+    const size = src ? Math.min(2 * t.body, fh - 2 * pad) : 0;
     const textX0 = size ? pad + size + t.body * 0.6 : pad;
-    const bodyTop = pad + nameLine + t.body * 0.15;
-    const bodyRows = Math.max(0, Math.floor((fh - pad - bodyTop) / t.line));
+    const bodyTop = pad + nameLine + t.body * 0.1;
+    let bodyRows = Math.max(0, Math.floor((fh - pad - bodyTop) / t.line));
+    const room = fh - pad - bodyTop;
+    const photoMin = Math.max(fh * 0.4, 2 * t.line);
+    const photo = !!(b.avatar && b.image) && room >= photoMin + t.body * 0.4;
+    if (photo) bodyRows = Math.max(0, Math.min(bodyRows, Math.floor((room - photoMin - t.body * 0.4) / t.line)));
     return {
       mode: 'post',
       pad,
-      picture: size ? { x: pad, y: pad, size, round: true } : null,
+      picture: src ? { x: pad, y: pad, size, round: src === 'avatar', src } : null,
+      photo,
       textX0,
       textX1: fw - pad,
       titleTop: pad,
       titleSize: t.body,
+      titleLine: nameLine,
       titleLines: 1,
       bodyTop,
       bodyRows,
     };
   }
-  const inner = Math.max(1, fh - 2 * pad);
-  const size = b.image ? Math.min(inner, fw * 0.42) : 0;
-  const titleSize = Math.min(t.body, inner / 1.2);
-  const titleLines = Math.max(1, Math.floor(inner / (titleSize * 1.25)));
+  const oneLine = fh - 6 < 2 * t.body * 1.25;
+  const rowPad = oneLine ? Math.min(3, fh * 0.08) : pad;
+  const inner = Math.max(1, fh - 2 * rowPad);
+  const titleSize = oneLine ? Math.min(t.body, inner / 1.05) : t.body;
+  const titleLine = oneLine ? titleSize * 1.05 : titleSize * 1.25;
+  const src = b.avatar ? 'avatar' : b.image ? 'image' : null;
+  const size = src ? Math.min(inner, fw * 0.42) : 0;
   return {
     mode: 'row',
-    pad,
-    picture: size ? { x: pad, y: (fh - size) / 2, size, round: fh < 140 } : null,
-    textX0: size ? pad + size + pad : pad,
-    textX1: fw - pad,
-    titleTop: pad,
+    pad: rowPad,
+    picture: src ? { x: rowPad, y: (fh - size) / 2, size, round: src === 'avatar', src } : null,
+    photo: false,
+    textX0: size ? rowPad + size + Math.max(rowPad, t.body * 0.4) : Math.max(rowPad, t.body * 0.4),
+    textX1: fw - Math.max(rowPad, t.body * 0.4),
+    titleTop: rowPad,
     titleSize,
-    titleLines,
+    titleLine,
+    titleLines: oneLine ? 1 : Math.max(1, Math.floor(inner / titleLine)),
     bodyTop: 0,
     bodyRows: 0,
   };

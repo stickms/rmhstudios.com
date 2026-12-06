@@ -20,7 +20,8 @@ loaded, but this world now follows its mechanics and its numbers:
   its resting distance, while the field of view goes from 50° to 45°. The resting distance is 0.85 (`NEAR`) of the
   distance at which the reference camera's central ray meets the bend, nearer than the edition's, so the posts being
   read are larger (below, "Readable first"). At the start it looks straight down at one sheet pixel per screen pixel,
-  over the layer's middle, so the first frame is the page as it was; as the bend opens the camera slides sideways to
+  over the layer's middle, the page row `collectPage` reads as `view` from the layer's middle in the window
+  (`(innerHeight + layerTop) / 2`, below the editions bar), so the first frame is the page as it was; as the bend opens the camera slides sideways to
   the column's middle (`shift`), so at rest the column is centred in the layer whatever stands beside it. Closing
   (Escape, `~`, Back) plays the same 800 ms backwards.
 - **Slabs** are `0.005H · (1 + 4s/H) · depth` thick, with depth a stable random 0.25–1 per block. They grow thicker the
@@ -61,9 +62,12 @@ loaded, but this world now follows its mechanics and its numbers:
   bobs and turns: torus, icosahedron, trefoil, sphere, Möbius strip, helix, saddle, tesseract. Patches of 5×4 cells
   each hold a cube that rolls one cell in 0.8s, then waits. They are drawn in the ink at 32%, the cells at 12%.
 - **Colours** all come from the reader's theme, so Day, Night and the bought themes each keep their own: the sheet is
-  the page's ground (`--site-bg`), a tile's face and walls its surface (`--site-surface`), the letters and post text
-  its ink (`--site-text`), a handle and time its muted ink (`--site-text-muted`), and the floor, its grid and
-  everything drawn over it come from the ground and the ink. They are read when the world opens and again whenever the
+  the page's ground (`--site-bg`), 5% toward the ink on a light theme, a tile's face and walls its surface
+  (`--site-surface`), 7% toward the ink on a dark theme, so a face always stands a visible step off the sheet (Day's
+  white face on its grey ground, Night's lifted face on its black one), the letters and post text its ink
+  (`--site-text`), a handle and time its muted ink (`--site-text-muted`), and the floor, 14% from the ground toward the
+  ink, its grid and everything drawn over it come from the ground and the ink. Faces are set in the reader's body font
+  (`--site-font-body`), handles and times in the page's mono (`--site-font-mono`). They are read when the world opens and again whenever the
   root's `class`, `style` or `data-theme` changes (`retheme`): faces are redrawn and letters recoloured in place.
 
 ## Readable first
@@ -72,19 +76,31 @@ The owner, 2026-12-06: "id also like feed elements to be more readable, and more
 readability and such". The posts nearest the camera, the ones being read, are as legible as the flat page:
 
 - **Body size.** `engine.ts` measures, once at opening, how many screen pixels a page pixel down the page takes at
-  `READ_AT` (60%) of the window's height with the camera at rest. Every length in the bend scales with the window's
+  `READ_AT` (66%) of the window's height with the camera at rest. Every length in the bend scales with the window's
   height, so this is the same for any window. `faceType` (`components/world/face.ts`) turns it into the faces' body
-  size: 16px (`BODY`, the page's 15px post text and a pixel in hand) divided by that scale, never less than 16 and never
-  more than 36. With the camera at `NEAR` that is 33px on the face. Measured in a harness at 1280×800, the body of the
-  three nearest post tiles renders 16.5 to 29px tall on screen, where it was 8 to 13px before.
+  size: 15px (`BODY`, the page's post text) divided by that scale, never less than 15 and never more than 36 (2.4
+  times): 27px on the face. The two aims pull apart, and `READ_AT` is where they meet: the body as large as it can be
+  while a 150px post still shows two body lines (a higher `READ_AT` gives larger type and one line). Measured in a
+  harness at 1280×800 beside the sidebar, the body renders 22.6px tall on screen on the nearest post at rest, and
+  16.8, 12.7 and 10.3px on the three nearest tiles once the page has moved 500px; at 15px the third would need a body
+  of about 39px, one line to a post.
 - **Posts as tiles.** `faceLayout` lays a face out as the page lays a post. The avatar is round at the start edge, two
   body sizes across. Beside it is the author line: the name in bold, then the handle and time in the page's mono, muted,
   a step smaller (`WorldBlock.meta`, read by `postParts` in `collect.ts` from a feed row's `author-name`, its header's
-  `t-meta` spans and its `t-post`). The body sits under the name, at the body size, as many lines as the face holds,
-  the last ending in an ellipsis. Text is clamped, never shrunk. A block too short for the author line and a body line
-  is a row: its picture in a square at the start edge (round when the row is under 140px), and its title, at the body
-  size or the row's height, whichever is smaller. A picture block not much wider than tall is filled by its picture.
-- **Contrast.** The face is the theme's surface with its ink and muted ink, never shaded; shading is for the walls.
+  `t-meta` spans, or the `t-meta` line under the name on "/" (`FeedRow`), and its `t-post`). The handle and the time
+  are each wrapped in first-strong isolates, and every string is drawn in the direction of its first strong letter, so
+  an Arabic time never reverses a Latin handle. The body sits under the name, at the body size, as many lines as the
+  face holds, the last ending in an ellipsis. Text is clamped, never shrunk. A post's own photo (`WorldBlock.image`,
+  any picture in it other than the `data-slot="avatar"` one) is drawn under its body in its own shape, keeping 40% of
+  the face, with the avatar in the author line. A post is always a text block, however short. A block too short for
+  the author line and a body line is a row: its picture in a square at the start edge, round only for an avatar (a
+  thumbnail keeps its shape), and its title at the body size; a row under two lines tall is one line with 3px of
+  padding and a 1.05 line, the title at the body size or the row's inner height over 1.05, so a person's name in
+  People is as large as its row allows. A picture block not much wider than tall is filled by its picture.
+- **Only what the reader reads.** A face's text leaves out controls and what is not shown (`SKIP` in `collect.ts`):
+  buttons and button-styled links (a post's action row, `FeedAction`, `.feed-actions`), anything `aria-hidden`,
+  `hidden` or `sr-only`, and what a row marks `data-world-skip` (FeedRow's "Read more").
+- **Contrast.** The face is its colour above with its ink and muted ink, never shaded; shading is for the walls.
 - **Sharpness.** A face is drawn at up to 2.5× and at most 2,048px a side (about 2.3× for a 900px post), so the larger
   type stays sharp near the camera within the same memory.
 
@@ -126,8 +142,11 @@ its title, text and picture, because the canvas element-image API is not in brow
   at `--world-top` and covers it. The sidebar, the globe and the bar stay usable: only the page's column and margin
   are `inert`, and the layer is a dialog without `aria-modal`. A plain click on a link in them, or on the globe (open,
   it would sit under the world), closes the world as a follow before the router moves (`followsOut`): nothing is
-  marked flat, focus stays where it went, and the new page's arrival rule decides whether the world opens there. A
-  click that opens a new tab leaves the world open. The engine sizes the world from the layer at opening and places
+  marked flat, focus stays where it went, and the new page's arrival rule decides whether the world opens there. As
+  the click starts the flat page is put at the camera's place and a scroll is reported, so the router's scroll
+  restoration keeps it for Back; the world closes once the click is handled, at once when nothing prevented its
+  default, or when the router starts the navigation a link's handler asked for (`onBeforeNavigate`). A click whose
+  handler only prevented the default, or that opens a new tab, leaves the world open. The engine sizes the world from the layer at opening and places
   the column from the layer's own edge; a resize after that follows the layer's new size in the renderer, the 2D layer
   and the camera's aspect (`fit`), and pointer picking reads the canvas's own box. A page the world does not own covers its first 7,000px (`MAX_LENGTH` in `collect.ts`, the
   default `maxLength` of `collectPage`); a world route passes `Infinity`, so a feed is read to its end as it loads
@@ -149,12 +168,12 @@ its title, text and picture, because the canvas element-image API is not in brow
 - **Leaving puts the flat page where the camera was.** Before a link is followed out of the world, and when it closes,
   the window is scrolled at once to the place in the flat page the camera shows: the block under the camera, found
   again through the element it was read from, or the column's offset without one (`flatScrollTop` in `collect.ts`,
-  the inverse of `view`). Following a link waits for the browser's scroll event first, so the router's scroll
-  restoration records that place and browser Back from the post returns to it. Focus goes back without scrolling.
+  the inverse of `view`). Following a link waits for the browser's scroll event first (a shell link reports one), so
+  the router's scroll restoration records that place and browser Back from the post returns to it. Focus goes back without scrolling.
 - **Moving.** The wheel, with 0.75s of smoothing (0.1s for a trackpad), a drag, the arrow keys (40px), Page Up and Page
   Down and space (0.875H), Home and End all slide the page. At the end, a run-out of `0.7H − min(250, 0.34H)` past the
-  last row lets the page settle. A chevron hint at the bottom centre goes once you move; **Back** sits low on the start
-  edge.
+  last row lets the page settle. A scroll hint in the layer's top-end corner, over the far end of the sheet where it
+  covers no tile, goes once you move; **Back** sits in the layer's top-start corner.
 - **Loading more.** A feed in the world does not end after its first page. Each feed marks the control that loads its
   next page with `data-world-more`: the scroll sentinel on home (`HomeFeed`) and profiles (`ProfilePostsPanel`), each
   only while there is more, the "Load more" button on tags, custom feeds, lists and saves (`TagColumn`, `FeedPage`,

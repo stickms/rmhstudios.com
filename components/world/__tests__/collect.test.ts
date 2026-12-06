@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { flatScrollTop, postParts, type Anchor } from '../collect';
+import { collectPage, flatScrollTop, picturesOf, postParts, readableText, type Anchor } from '../collect';
 
 /**
  * Closing the world, or following a link out of it, scrolls the flat page to the camera's place: the inverse of
- * `collectPage`'s `view` (`scrollY + innerHeight / 2 - colTop`), found again through the block's element.
+ * `collectPage`'s `view` (`scrollY + (innerHeight + layerTop) / 2 - colTop`), found again through the block's element.
  */
 const el = (name: string) => ({ name }) as unknown as Element;
 const a = el('a');
@@ -43,34 +43,239 @@ describe('flatScrollTop', () => {
   it('never scrolls above the page', () => expect(flatScrollTop(100, [], 0, H, () => null)).toBe(0));
 });
 
-/** A feed row as postParts reads it: the author's name, the header's `t-meta` spans and the `t-post` text. */
-function row(parts: { name?: string; meta?: string[]; text?: string }) {
-  const meta = (parts.meta ?? []).map((m) => ({ textContent: m }));
-  const header = { querySelectorAll: (sel: string) => (sel === '.t-meta' ? meta : []) };
-  const name =
-    parts.name === undefined
-      ? null
-      : {
-          textContent: parts.name,
-          closest: (sel: string) => (sel === '.t-body' ? header : null),
-          parentElement: header,
-        };
-  const text = parts.text === undefined ? null : { innerText: parts.text, textContent: parts.text };
-  return {
-    querySelector: (sel: string) => (sel === '[data-slot="author-name"]' ? name : sel === '.t-post' ? text : null),
-  } as unknown as Element;
+/**
+ * A little DOM, enough for collect.ts to read real feed markup: elements with attributes and children, the simple
+ * selectors it uses (tags, classes, attributes, `:not(...)`, `:scope >`), `innerText` with a block's lines apart, and a
+ * box for each element.
+ */
+type Child = FakeEl | string;
+const BLOCK = new Set(['article', 'div', 'p', 'main', 'footer', 'header']);
+class FakeEl {
+  parentElement: FakeEl | null = null;
+  constructor(
+    readonly tag: string,
+    readonly attrs: Record<string, string>,
+    readonly children: Child[],
+  ) {
+    for (const c of children) if (typeof c !== 'string') c.parentElement = this;
+  }
+  get textContent(): string {
+    return this.children.map((c) => (typeof c === 'string' ? c : c.textContent)).join('');
+  }
+  get innerText(): string {
+    const inner = this.children.map((c) => (typeof c === 'string' ? c : c.innerText)).join('');
+    return BLOCK.has(this.tag) ? `\n${inner}\n` : inner;
+  }
+  get src() {
+    return this.attrs.src ?? '';
+  }
+  get currentSrc() {
+    return this.src;
+  }
+  getAttribute(name: string) {
+    return this.attrs[name] ?? null;
+  }
+  getBoundingClientRect() {
+    const [left, top, width, height] = (this.attrs['data-box'] ?? '0 0 0 0').split(' ').map(Number);
+    return { left, top, width, height, right: left + width, bottom: top + height };
+  }
+  private one(sel: string): boolean {
+    const re = /^([a-z][a-z0-9]*)|\.([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]|:not\(([^)]*)\)/g;
+    let at = 0;
+    for (const m of sel.trim().matchAll(re)) {
+      if (m.index !== at) throw new Error(`selector not understood: ${sel}`);
+      at += m[0].length;
+      const [, tag, cls, attr, value, not] = m;
+      if (tag && this.tag !== tag) return false;
+      if (cls && !(this.attrs.class ?? '').split(' ').includes(cls)) return false;
+      if (attr && (value === undefined ? !(attr in this.attrs) : this.attrs[attr] !== value)) return false;
+      if (not !== undefined && this.one(not)) return false;
+    }
+    if (at !== sel.trim().length) throw new Error(`selector not understood: ${sel}`);
+    return true;
+  }
+  matches(sel: string): boolean {
+    return sel.split(',').some((s) => this.one(s));
+  }
+  closest(sel: string): FakeEl | null {
+    return this.matches(sel) ? this : (this.parentElement?.closest(sel) ?? null);
+  }
+  contains(o: FakeEl): boolean {
+    return o === this || (!!o.parentElement && this.contains(o.parentElement));
+  }
+  private *all(): Generator<FakeEl> {
+    for (const c of this.children)
+      if (typeof c !== 'string') {
+        yield c;
+        yield* c.all();
+      }
+  }
+  querySelectorAll(sel: string): FakeEl[] {
+    const scoped = /^:scope\s*>\s*(.+)$/.exec(sel);
+    if (scoped) return this.children.filter((c): c is FakeEl => typeof c !== 'string' && c.matches(scoped[1]));
+    return [...this.all()].filter((e) => e.matches(sel));
+  }
+  querySelector(sel: string): FakeEl | null {
+    return this.querySelectorAll(sel)[0] ?? null;
+  }
+}
+const h = (tag: string, attrs: Record<string, string> = {}, ...children: Child[]) => new FakeEl(tag, attrs, children);
+const asEl = (e: FakeEl) => e as unknown as Element;
+
+/** A heart, a repost and a reply as `RMHarkActions` draws them (`FeedAction`: an aria-hidden icon, a hidden label, a count). */
+const actions = () =>
+  h(
+    'div',
+    { class: 'feed-actions', 'data-fly': 'key' },
+    ...['Like', 'Repost', 'Reply'].map((label, i) =>
+      h(
+        'button',
+        { 'data-slot': 'feed-action', class: 'feed-action' },
+        h('svg', { 'aria-hidden': 'true' }),
+        h('span', { class: 'sr-only' }, label),
+        h('span', { class: 'feed-action__count' }, String(i + 3)),
+      ),
+    ),
+    h('span', { class: 'feed-actions__views t-meta' }, '120 views'),
+  );
+
+/** A post as `FeedRow` draws it on "/": the name's line holds only the name, and the handle and time are a line under it. */
+function feedRow({ handle = '@ada', time = '2h', text = 'Notes on\nthe engine', photo = true, box = '0 100 600 200' } = {}) {
+  return h(
+    'article',
+    { class: 'spine-item', 'data-feed-post': 'p1', 'data-box': box },
+    h(
+      'a',
+      { href: '/rmhark/p1', class: 'block' },
+      h(
+        'div',
+        { class: 'flex items-center gap-2.5' },
+        h('img', { 'data-slot': 'avatar', src: '/u/ada.png', alt: '' }),
+        h(
+          'div',
+          { class: 'min-w-0' },
+          h(
+            'span',
+            { class: 't-body flex items-center gap-1 font-semibold text-site-text' },
+            h('bdi', { class: 'truncate', 'data-slot': 'author-name' }, 'Ada Lovelace'),
+            h('svg', { 'aria-hidden': 'true' }),
+            h('span', { class: 'sr-only' }, 'Verified'),
+          ),
+          h('span', { class: 't-meta block truncate' }, h('bdi', {}, handle), ' · ', h('time', {}, time)),
+        ),
+      ),
+      h('p', { class: 't-post mt-2 line-clamp-5' }, text),
+      h('span', { class: 't-body mt-1 block font-medium underline', 'data-world-skip': '' }, 'Read more'),
+      ...(photo ? [h('div', { 'data-fly': 'media' }, h('img', { src: 'https://cdn.example/m/1.jpg', alt: 'A loom' }))] : []),
+    ),
+    actions(),
+  );
 }
 
+/** A post as `RMHarkCard` draws it: the name, the handle and the time are `t-meta` spans of one header line. */
+function card() {
+  return h(
+    'article',
+    {},
+    h(
+      'div',
+      { class: 'flex gap-3' },
+      h('span', {}, h('img', { 'data-slot': 'avatar', src: '/u/ada.png' })),
+      h(
+        'div',
+        { class: 'min-w-0 flex-1' },
+        h(
+          'div',
+          { class: 't-body flex items-center gap-2' },
+          h(
+            'a',
+            { href: '/@ada', class: 'flex min-w-0 items-center gap-1.5' },
+            h('span', { 'data-slot': 'author-name' }, ' Ada  Lovelace '),
+            h('span', { class: 't-meta truncate' }, '@ada'),
+          ),
+          h('span', { class: 't-meta shrink-0' }, '2h'),
+          h('button', { 'aria-label': 'More' }),
+        ),
+        h('p', { class: 't-post mt-1' }, 'Notes on\nthe engine'),
+        actions(),
+      ),
+    ),
+  );
+}
+
+const iso = (s: string) => `⁨${s}⁩`;
+
 describe('postParts', () => {
-  it('reads a post as its face lays it out: the name, the handle and time, and the text', () => {
-    expect(postParts(row({ name: ' Ada  Lovelace ', meta: ['@ada', '2h'], text: 'Notes on\nthe engine' }))).toEqual({
+  it("reads FeedRow's post: the name, the handle and time from the line under it, each isolated, and the text", () => {
+    expect(postParts(asEl(feedRow()))).toEqual({
       title: 'Ada Lovelace',
-      meta: '@ada · 2h',
+      meta: `${iso('@ada')} · ${iso('2h')}`,
       body: 'Notes on the engine',
     });
   });
-  it('leaves out what a post does not have', () => {
-    expect(postParts(row({ name: 'Ada' }))).toEqual({ title: 'Ada', meta: undefined, body: undefined });
+  it("reads RMHarkCard's post, whose handle and time are on the name's line", () => {
+    expect(postParts(asEl(card()))).toEqual({
+      title: 'Ada Lovelace',
+      meta: `${iso('@ada')} · ${iso('2h')}`,
+      body: 'Notes on the engine',
+    });
   });
-  it('is null for anything that is not a post', () => expect(postParts(row({ text: 'a paragraph' }))).toBeNull());
+  it('isolates a handle from an Arabic time, so neither reorders the other', () => {
+    expect(postParts(asEl(feedRow({ time: 'منذ ٢ س' })))?.meta).toBe(`${iso('@ada')} · ${iso('منذ ٢ س')}`);
+  });
+  it('leaves out what a post does not have', () => {
+    const bare = h('article', {}, h('div', {}, h('span', { class: 't-body' }, h('bdi', { 'data-slot': 'author-name' }, 'Ada'))));
+    expect(postParts(asEl(bare))).toEqual({ title: 'Ada', meta: undefined, body: undefined });
+  });
+  it('is null for anything that is not a post', () => expect(postParts(asEl(h('p', {}, 'a paragraph')))).toBeNull());
+});
+
+describe('readableText', () => {
+  it('keeps what the reader reads and drops the action row, "Read more" and what only a screen reader hears', () => {
+    const text = readableText(asEl(feedRow())).replace(/\s+/g, ' ').trim();
+    expect(text).toBe('Ada Lovelace @ada · 2h Notes on the engine');
+  });
+});
+
+describe('picturesOf', () => {
+  it("tells the author's avatar from the post's own photo", () => {
+    expect(picturesOf(asEl(feedRow()))).toEqual({ avatar: '/u/ada.png', photo: 'https://cdn.example/m/1.jpg' });
+    expect(picturesOf(asEl(feedRow({ photo: false })))).toEqual({ avatar: '/u/ada.png', photo: undefined });
+  });
+});
+
+describe('collectPage', () => {
+  function page(scrollY: number) {
+    const main = h('main', { id: 'main-content', 'data-box': '0 100 600 2000' }, feedRow({ text: 'Short' }), feedRow({ box: '0 300 600 200' }));
+    const win = { scrollY, innerHeight: 800 };
+    const doc = {
+      defaultView: win,
+      title: 'Home',
+      querySelector: (sel: string) => (sel === '#main-content' || sel === 'main' ? main : null),
+      querySelectorAll: () => [],
+    };
+    return doc as unknown as Document;
+  }
+  it('reads each post as one text block, however short, its body without the action row, its avatar apart from its photo', () => {
+    const p = collectPage(page(0))!;
+    expect(p.blocks).toHaveLength(2);
+    expect(p.blocks[0]).toMatchObject({
+      kind: 'text',
+      title: 'Ada Lovelace',
+      meta: `${iso('@ada')} · ${iso('2h')}`,
+      body: 'Short',
+      avatar: '/u/ada.png',
+      image: 'https://cdn.example/m/1.jpg',
+      href: '/rmhark/p1',
+      key: 'p1',
+      y: 0,
+      h: 200,
+    });
+    expect(p.blocks[1].y).toBe(200);
+  });
+  it("opens at the page row under the layer's middle, below the bar it starts under", () => {
+    // Column top 100 at scroll 0; the window is 800 tall and the layer starts 40px down: its middle is at 420.
+    expect(collectPage(page(0), { layerTop: 40 })!.view).toBe(420 - 100);
+    expect(collectPage(page(0))!.view).toBe(400 - 100);
+  });
 });

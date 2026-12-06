@@ -19,7 +19,9 @@ export interface WorldBlock {
   meta?: string;
   body: string;
   words: number;
+  /** The block's own picture (a post's photo, a story's thumbnail), and its author's avatar when it has one. */
   image?: string;
+  avatar?: string;
   href?: string;
   /** The post this block belongs to (its `data-feed-post` id), so a later collect can tell a row it already holds. */
   key?: string;

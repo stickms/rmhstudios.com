@@ -109,17 +109,37 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       }
     };
     window.addEventListener('keydown', onKey);
-    // A link in the shell's navigation (or the globe) closes the world as a follow, before the router moves: nothing
-    // is marked flat, and the next page's arrival rule decides whether it opens there. Focus stays where it went.
+    // A link in the shell's navigation (or the globe) closes the world as a follow: nothing is marked flat, and the
+    // next page's arrival rule decides whether it opens there. Focus stays where it went. As the click starts (capture)
+    // the flat page goes to the camera's place, as a panel's link does, and a scroll is reported at once so the router
+    // keeps that place for Back before it moves. The world closes once the click has been handled (bubble): at once
+    // when nothing prevented its default (a plain link, the globe), or when the router starts the navigation a link's
+    // handler asked for; a handler that only prevented the default leaves the world open.
+    let cancelled = false;
+    /** How far down the window the layer starts (below the editions bar; 0 on iOS, where it covers the bar). */
+    const layerTop = () => Math.max(0, rootRef.current?.getBoundingClientRect().top ?? 0);
     let navigated = false;
-    const onNav = (e: MouseEvent) => {
-      if (!followsOut(e)) return;
+    let shellClickAt = -Infinity;
+    const followNav = () => {
+      if (navigated || cancelled) return;
       navigated = true;
       followedRef.current();
     };
-    document.addEventListener('click', onNav, true);
+    const onNavStart = (e: MouseEvent) => {
+      if (!followsOut(e)) return;
+      shellClickAt = performance.now();
+      if (placeRef.current()) document.dispatchEvent(new Event('scroll'));
+    };
+    const onNavEnd = (e: MouseEvent) => {
+      if (performance.now() - shellClickAt > 1000) return;
+      if (!e.defaultPrevented) followNav();
+    };
+    const unNavigate = router.subscribe('onBeforeNavigate', () => {
+      if (performance.now() - shellClickAt <= 1000) followNav();
+    });
+    document.addEventListener('click', onNavStart, true);
+    document.addEventListener('click', onNavEnd);
 
-    let cancelled = false;
     let startRow = -1;
     /** The camera's page row (`WorldState.row`), -1 until the world is built. */
     let row = -1;
@@ -136,7 +156,7 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
     const anchors: Anchor[] = [];
     const read = () => {
       const sources: Element[] = [];
-      const got = collectPage(document, { seen, maxLength, sources });
+      const got = collectPage(document, { seen, maxLength, sources, layerTop: layerTop() });
       got?.blocks.forEach((b, i) => anchors.push({ y: b.y, h: b.h, el: sources[i] }));
       return got;
     };
@@ -144,7 +164,7 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       if (row < 0) return false;
       const col = column();
       const colTop = col ? col.getBoundingClientRect().top + window.scrollY : 0;
-      const top = flatScrollTop(row, anchors, colTop, window.innerHeight, (el) =>
+      const top = flatScrollTop(row, anchors, colTop, window.innerHeight + layerTop(), (el) =>
         el.isConnected ? el.getBoundingClientRect().top + window.scrollY : null,
       );
       const was = window.scrollY;
@@ -282,7 +302,9 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       worldRef.current?.dispose();
       worldRef.current = null;
       window.removeEventListener('keydown', onKey);
-      document.removeEventListener('click', onNav, true);
+      document.removeEventListener('click', onNavStart, true);
+      document.removeEventListener('click', onNavEnd);
+      unNavigate();
       for (const el of behind) el.removeAttribute('inert');
       document.documentElement.removeAttribute('data-world');
       // Without scrolling: the page is already where the world left it. Not after a link in the sidebar, which has it.
