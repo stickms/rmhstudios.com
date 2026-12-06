@@ -1,11 +1,12 @@
 import { useRefusalText } from '@/components/errors/useRefusalText';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
   DialogContent,
@@ -23,6 +24,9 @@ import {
   buildRecurrence,
   type RecurrenceDraft,
 } from '@/components/calendar/RecurrenceFields';
+
+// The games catalogue is only needed once someone sets up a game night.
+const GameNightFields = lazy(() => import('./GameNightFields'));
 
 interface EventComposerProps {
   open: boolean;
@@ -116,9 +120,26 @@ export function EventComposer({
   const [capacity, setCapacity] = useState(event?.capacity != null ? String(event.capacity) : '');
   const [recurrence, setRecurrence] = useState<RecurrenceDraft>(NO_RECURRENCE);
   const [submitting, setSubmitting] = useState(false);
+  // s17-10 — a weekly game night, and who may see the event.
+  const [night, setNight] = useState(false);
+  const [nightGames, setNightGames] = useState<string[]>([]);
+  const [nightMinutes, setNightMinutes] = useState('20');
+  const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
+  const minutesPerGame = Number(nightMinutes);
+  const nightValid =
+    !night ||
+    (nightGames.length >= 2 &&
+      nightGames.length <= 12 &&
+      Number.isInteger(minutesPerGame) &&
+      minutesPerGame >= 5 &&
+      minutesPerGame <= 120);
 
   const venue = VENUE_KINDS.find((v) => v.value === venueKind)!;
-  const valid = title.trim().length >= 3 && startsAt.length > 0 && (venueKind !== 'URL' || venueRef.trim().length > 0);
+  const valid =
+    title.trim().length >= 3 &&
+    startsAt.length > 0 &&
+    nightValid &&
+    (night || venueKind !== 'URL' || venueRef.trim().length > 0);
 
   const reset = () => {
     setTitle('');
@@ -129,6 +150,10 @@ export function EventComposer({
     setVenueRef('');
     setCapacity('');
     setRecurrence(NO_RECURRENCE);
+    setNight(false);
+    setNightGames([]);
+    setNightMinutes('20');
+    setVisibility('PUBLIC');
   };
 
   const submit = async () => {
@@ -164,10 +189,13 @@ export function EventComposer({
           communityId: communityId ?? undefined,
           startsAt: startIso,
           endsAt: endIso,
-          venueKind,
-          venueRef: venueRef.trim() || undefined,
+          venueKind: night ? 'GAME' : venueKind,
+          venueRef: night ? undefined : venueRef.trim() || undefined,
           capacity: capacity ? Number(capacity) : undefined,
-          recurrence: buildRecurrence(recurrence),
+          // A game night repeats every week, in the host's zone.
+          recurrence: buildRecurrence(night ? { ...NO_RECURRENCE, rule: 'W' } : recurrence),
+          ...(visibility === 'PRIVATE' ? { visibility } : {}),
+          ...(night ? { gameNight: { games: nightGames, minutesPerGame } } : {}),
         },
       });
       toast.success(
@@ -265,7 +293,26 @@ export function EventComposer({
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {!editing && (
+            <div className="flex items-center justify-between gap-3">
+              <span id="composer-night-label" className="t-body">
+                {t('composer-night', { ns: 'game-nights', defaultValue: 'Weekly game night' })}
+              </span>
+              <Switch checked={night} onCheckedChange={setNight} aria-labelledby="composer-night-label" />
+            </div>
+          )}
+          {!editing && night && (
+            <Suspense fallback={null}>
+              <GameNightFields
+                picked={nightGames}
+                onPicked={setNightGames}
+                minutes={nightMinutes}
+                onMinutes={setNightMinutes}
+              />
+            </Suspense>
+          )}
+
+          <div className={night && !editing ? 'hidden' : 'grid grid-cols-1 gap-3 sm:grid-cols-2'}>
             <label className="flex flex-col gap-2 text-xs font-medium text-site-text-muted">
               {t('event-venue-kind', {
                 defaultValue: 'Venue',
@@ -301,7 +348,7 @@ export function EventComposer({
             </label>
           </div>
 
-          <label className="flex flex-col gap-2 text-xs font-medium text-site-text-muted">
+          <label className={night && !editing ? 'hidden' : 'flex flex-col gap-2 text-xs font-medium text-site-text-muted'}>
             {
               {
                 IRL: t('event-venue-ref-irl', { defaultValue: 'Location' }),
@@ -320,7 +367,31 @@ export function EventComposer({
             />
           </label>
 
-          {!editing && <RecurrenceFields value={recurrence} onChange={setRecurrence} />}
+          {!editing && !night && <RecurrenceFields value={recurrence} onChange={setRecurrence} />}
+          {!editing && night && (
+            <p className="t-meta">
+              {t('composer-weekly', {
+                ns: 'game-nights',
+                defaultValue: 'Repeats every week at this time, in your time zone.',
+              })}
+            </p>
+          )}
+          {!editing && (
+            <label className="flex flex-col gap-2 text-xs font-medium text-site-text-muted">
+              {t('composer-visibility', { ns: 'game-nights', defaultValue: 'Who can see it' })}
+              <Select
+                controlSize="sm"
+                containerClassName="w-full"
+                value={visibility}
+                onChange={(e) => setVisibility(e.target.value === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC')}
+              >
+                <option value="PUBLIC">{t('composer-public', { ns: 'game-nights', defaultValue: 'Anyone' })}</option>
+                <option value="PRIVATE">
+                  {t('composer-private', { ns: 'game-nights', defaultValue: 'Only people I invite' })}
+                </option>
+              </Select>
+            </label>
+          )}
         </div>
 
         <DialogFooter>

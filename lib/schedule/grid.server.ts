@@ -89,7 +89,8 @@ export function eventHref(e: {
   community: { slug: string } | null;
 }): string | null {
   if (e.href) return e.href;
-  if (e.kind === GAME_NIGHT_KIND) return '/calendar#game-night';
+  // The platform's own nights (no host) have their board; a member's night (s17-10) is found with the other events.
+  if (e.kind === GAME_NIGHT_KIND && !e.hostId) return '/calendar#game-night';
   if (e.kind === OFFICE_HOURS_KIND && e.hostId) return `/office-hours/${e.hostId}`;
   if (e.pollId) return `/when/${e.pollId}`;
   if (e.community) return `/c/${e.community.slug}`;
@@ -216,6 +217,7 @@ export async function getMyGrid(userId: string, from: Date = new Date(), days = 
         href,
         startsAt,
         endsAt: new Date(startsAt.getTime() + span),
+        ...(input.implicit === 'invited' ? { invited: true } : {}),
       });
     }
   }

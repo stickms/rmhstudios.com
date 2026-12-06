@@ -1531,6 +1531,16 @@ export const ERROR_CODES = {
   // s17-05 tournament-series
 
   // s17-10 game-nights
+  EVENT_INVITE_LIMIT: {
+    http: 409,
+    i18n: 'errors:eventInviteLimit',
+    text: 'This event has invited as many people as it can.',
+  },
+  GAME_NIGHT_NOT_LIVE: {
+    http: 409,
+    i18n: 'errors:gameNightNotLive',
+    text: 'You can post a lobby code only while that game is on',
+  },
 
   // s17-20 study-circles
 } as const;

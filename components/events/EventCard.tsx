@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Clock, Gamepad2, Link as LinkIcon, MapPin, Radio, Trophy, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -14,6 +14,7 @@ import { EventTime } from './EventTime';
 import { RsvpButton } from './RsvpButton';
 import { CohostsPanel } from './CohostsPanel';
 import { EventComposer } from './EventComposer';
+import { InvitePanel } from './InvitePanel';
 import { WaitlistPanel } from './WaitlistPanel';
 import { UpcomingDates } from './OccurrenceMenu';
 import { EventUpdates } from './EventUpdates';
@@ -21,6 +22,9 @@ import { formatDate } from '@/lib/core/format';
 import type { OccurrencesRes } from '@/lib/events/occurrences.contract';
 import { EventRecurrenceInfo } from '@/components/calendar/EventRecurrenceInfo';
 import { canManage, cohostLabels, type CohostEntryDTO, type CohostPersonDTO, type EventViewerRole } from '@/lib/events/cohosts';
+
+// A member game night's rotation and lobby (s17-10): lazy, so the games catalogue it reads stays out of the list's chunk.
+const GameNightPanel = lazy(() => import('./GameNightPanel').then((m) => ({ default: m.GameNightPanel })));
 
 const VENUE_META: Record<
   EventVenueKindValue,
@@ -54,6 +58,7 @@ export function EventCard({
   const [cohosts, setCohosts] = useState<CohostPersonDTO[]>(initial.cohosts);
   const [editing, setEditing] = useState(false);
   const [cohostsOpen, setCohostsOpen] = useState(false);
+  const [invitesOpen, setInvitesOpen] = useState(false);
   const { data: session } = useSession();
   // Local RSVP state so the button + counts update without a full refetch.
   const [going, setGoing] = useState(event.goingCount);
@@ -159,6 +164,18 @@ export function EventCard({
                 {event.community.icon || '👥'} {event.community.name}
               </span>
             )}
+            {event.gameNight && (
+              <Badge variant="default">
+                <Gamepad2 aria-hidden />
+                {t('badge-night', { ns: 'game-nights', defaultValue: 'Game night' })}
+              </Badge>
+            )}
+            {event.visibility === 'PRIVATE' && (
+              <Badge variant="default">{t('badge-private', { ns: 'game-nights', defaultValue: 'Invite only' })}</Badge>
+            )}
+            {event.viewerInvited && !viewerRsvp && (
+              <Badge variant="default">{t('badge-invited', { ns: 'game-nights', defaultValue: 'Invited' })}</Badge>
+            )}
             {canceled && (
               <Badge variant="danger">{t('event-canceled', { defaultValue: 'Canceled' })}</Badge>
             )}
@@ -205,6 +222,12 @@ export function EventCard({
         <p dir="auto" className="line-clamp-3 whitespace-pre-wrap text-sm text-site-text-muted">
           {event.description}
         </p>
+      )}
+
+      {event.gameNight && (
+        <Suspense fallback={null}>
+          <GameNightPanel eventId={event.id} gameNight={event.gameNight} canPost={manager} canceled={canceled} />
+        </Suspense>
       )}
 
       <EventUpdates
@@ -299,6 +322,17 @@ export function EventCard({
           <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
             {tc('edit', { defaultValue: 'Edit event' })}
           </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-expanded={invitesOpen}
+            aria-controls={`invites-${event.id}`}
+            onClick={() => setInvitesOpen((open) => !open)}
+          >
+            {invitesOpen
+              ? t('invites-hide', { ns: 'game-nights', defaultValue: 'Hide invitations' })
+              : t('invites-show', { ns: 'game-nights', defaultValue: 'Invite people' })}
+          </Button>
           {isHost && (
             <Button
               size="sm"
@@ -310,6 +344,11 @@ export function EventCard({
               {cohostsOpen ? tc('hide', { defaultValue: 'Hide co-hosts' }) : tc('show', { defaultValue: 'Co-hosts' })}
             </Button>
           )}
+        </div>
+      )}
+      {manager && !canceled && invitesOpen && (
+        <div id={`invites-${event.id}`}>
+          <InvitePanel eventId={event.id} hostId={event.hostId} />
         </div>
       )}
       {viewerId && (role === 'invited' || role === 'cohost' || (isHost && cohostsOpen)) && (

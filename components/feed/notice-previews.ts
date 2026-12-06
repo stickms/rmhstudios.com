@@ -1586,6 +1586,12 @@ export function noticeText(
     // s17-05 tournament-series
 
     // s17-10 game-nights
+    case 'event-invite':
+      return t('notice-event-invite', {
+        ns: 'notice-language',
+        defaultValue: '{{name}} invited you to {{event}}',
+        ...values,
+      });
 
     // s17-14 party-sessions
 

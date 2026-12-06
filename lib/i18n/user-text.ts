@@ -330,6 +330,8 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   // s17-08 series-standings
 
   // s17-10 game-nights
+  // The invitation list shows the invitees' names, and its search field takes a name as it is typed.
+  { file: 'components/events/InvitePanel.tsx', kind: 'block' },
 
   // s17-11 tube-weekly
 

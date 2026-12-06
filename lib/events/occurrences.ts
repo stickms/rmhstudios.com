@@ -47,6 +47,8 @@ export const OCCURRENCE_READ_PATHS = [
   'lib/events/occurrences.server.ts',
   // The developer API's events, their attendees and the dates a member answered (s07-10).
   'lib/api/v1/events.server.ts',
+  // A member game night's live date and its game slot, with skipped and moved dates applied (s17-10).
+  'lib/events/game-night.ts',
 ] as const;
 
 /** Paths that only LOAD overrides for a reader above (they apply nothing themselves). */

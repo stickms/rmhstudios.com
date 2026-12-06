@@ -444,12 +444,15 @@ import { route as r_lib_emoji_api_emoji_packs_installed } from '@/lib/emoji/api/
 import { route as r_lib_calendar_api_events } from '@/lib/calendar/api/events.server';
 import { route as r_lib_events_api_events_id_cohosts } from '@/lib/events/api/events.$id.cohosts.server';
 import { route as r_lib_events_api_events_id_cohosts_respond } from '@/lib/events/api/events.$id.cohosts.respond.server';
+import { route as r_lib_events_api_events_id_invites } from '@/lib/events/api/events.$id.invites.server';
+import { route as r_lib_events_api_events_id_lobby } from '@/lib/events/api/events.$id.lobby.server';
 import { route as r_lib_events_api_events_id_occurrences } from '@/lib/events/api/events.$id.occurrences.server';
 import { route as r_lib_api_routes_events_id_rsvp } from '@/lib/api/routes/events.$id.rsvp.server';
 import { route as r_lib_events_api_events_id_updates } from '@/lib/events/api/events.$id.updates.server';
 import { route as r_lib_events_api_events_id_updates_updateId } from '@/lib/events/api/events.$id.updates.$updateId.server';
 import { route as r_lib_events_api_events_id_updates_recipients } from '@/lib/events/api/events.$id.updates.recipients.server';
 import { route as r_lib_events_api_events_id_waitlist } from '@/lib/events/api/events.$id.waitlist.server';
+import { route as r_lib_events_api_events_invites_mine } from '@/lib/events/api/events.invites.mine.server';
 import { route as r_lib_api_routes_experiments } from '@/lib/api/routes/experiments.server';
 import { route as r_lib_discovery_api_explore } from '@/lib/discovery/api/explore.server';
 import { route as r_lib_feed_api_feed_hashtag_search } from '@/lib/feed/api/feed.hashtag-search.server';
@@ -1733,12 +1736,15 @@ const API_ROUTES_E: readonly ApiRoute[] = [
   r_lib_calendar_api_events, // /api/events
   r_lib_events_api_events_id_cohosts, // /api/events/$id/cohosts
   r_lib_events_api_events_id_cohosts_respond, // /api/events/$id/cohosts/respond
+  r_lib_events_api_events_id_invites, // /api/events/$id/invites
+  r_lib_events_api_events_id_lobby, // /api/events/$id/lobby
   r_lib_events_api_events_id_occurrences, // /api/events/$id/occurrences
   r_lib_api_routes_events_id_rsvp, // /api/events/$id/rsvp
   r_lib_events_api_events_id_updates, // /api/events/$id/updates
   r_lib_events_api_events_id_updates_updateId, // /api/events/$id/updates/$updateId
   r_lib_events_api_events_id_updates_recipients, // /api/events/$id/updates/recipients
   r_lib_events_api_events_id_waitlist, // /api/events/$id/waitlist
+  r_lib_events_api_events_invites_mine, // /api/events/invites/mine
   r_lib_api_routes_experiments, // /api/experiments
   r_lib_discovery_api_explore, // /api/explore
 ];

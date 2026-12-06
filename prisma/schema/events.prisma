@@ -24,8 +24,8 @@ enum EventOwner {
 }
 
 /// PUBLIC: anyone who may see the owner (a private community's events stay
-/// members-only). PRIVATE: only the host and the people with an RSVP (office
-/// hours, a poll's event). DRAFT: off the calendar without being deleted (a
+/// members-only). PRIVATE: only the host, co-hosts, invitees and the people with an RSVP (office
+/// hours, a poll's event, an invite-only member event). DRAFT: off the calendar without being deleted (a
 /// paused slot or game night), visible to admins only.
 enum EventVisibility {
   PUBLIC
@@ -81,12 +81,34 @@ model Event {
   cohosts   EventCohost[]
   overrides EventOccurrenceOverride[]
   updates   EventUpdate[]
+  invites   EventInvite[]
 
   @@index([communityId, startsAt])
   @@index([hostId, startsAt])
   @@index([startsAt])
   @@index([owner, visibility, startsAt])
   @@map("event")
+}
+
+/// Someone a host or co-host asked to a member event (s17-10). An invite makes a PRIVATE event visible to its invitee and
+/// puts the event on their calendar; declining deletes the row, and RSVPing keeps it (the RSVP is the answer). At most
+/// 50 rows per event (lib/events/invites.ts); a repeat invite is a no-op. Account erasure deletes the member's rows,
+/// sent and received, explicitly.
+model EventInvite {
+  id        String   @id @default(cuid())
+  eventId   String
+  inviterId String
+  inviteeId String
+  createdAt DateTime @default(now())
+
+  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  inviter User  @relation("EventInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  invitee User  @relation("EventInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, inviteeId])
+  @@index([inviteeId, createdAt(sort: Desc)])
+  @@index([inviterId])
+  @@map("event_invite")
 }
 
 /// One person's answer to an event. `occurrenceAt` is WHOLE_EVENT (the Unix

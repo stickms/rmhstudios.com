@@ -157,8 +157,15 @@ export function createFakeDb(seed: { events: FakeEvent[]; rsvps?: Partial<FakeRs
     },
   };
 
+  // s17-10: the card asks which of the listed events the viewer was invited to; nobody was.
+  const eventInvite = {
+    async findMany() {
+      return [];
+    },
+  };
   const db = {
     rsvp,
+    eventInvite,
     event,
     eventCohost,
     async $transaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {

@@ -74,7 +74,7 @@ describe('account export: sprint 17 data', () => {
       // s17-06 horn-tables
       // hornTables: [],
       // s17-10 game-nights
-      // eventInvites: [],
+      eventInvites: [],
       // s17-17 desk-streaks
       // deskStreaks: [],
       // s17-20 study-circles
