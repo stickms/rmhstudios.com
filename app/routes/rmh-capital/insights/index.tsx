@@ -3,11 +3,11 @@ import InsightsPage from '@/components/rmh-capital/InsightsPage';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-capital/insights';
-const TITLE = 'Insights — RMH Capital';
+const TITLE = 'Letters and Insights — RMH Capital';
 const DESC =
-  'Research and commentary from RMH Capital across markets, investment banking, venture capital, private equity, technology, strategy, and risk & regulation.';
+  'The Chair’s letters to partners and notes from RMH Capital’s teams on how the firm works: markets, banking, venture, private equity, technology and risk.';
 
-export const Route = createFileRoute('/rmh-capital/insights')({
+export const Route = createFileRoute('/rmh-capital/insights/')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
     links: [buildCanonical(PATH)],
