@@ -127,3 +127,36 @@ describe('the rideshare apps', () => {
     expect(route).toMatch(/<ModelPage key=\{model\}/);
   });
 });
+
+describe('the ten effects', () => {
+  const effectSrc = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+  const home = textOf(createElement(HomePage));
+  const showroom = textOf(createElement(ShowroomPage));
+  const model = textOf(createElement(ModelPage, { slug: 'x' }));
+
+  it('leave their copy in server HTML, readable without scripts', () => {
+    expect(home.text).toContain('Every body begins as a line');
+    expect(home.html).toContain('data-vfx="liquid"');
+    expect(home.html).toContain('data-vfx="tunnel"');
+    expect(showroom.text).toContain('Turn the ring');
+    expect(showroom.text).toContain('Brass to handle');
+    expect(showroom.html).toContain('/images/rmh-cars/body-x.jpg');
+    expect(model.text).toContain('Turn it over');
+    expect(model.html).toContain('data-vfx="clip"');
+    for (const { html } of [home, showroom, model]) expectNothingHidden(html);
+  });
+
+  it('are wired where the plan puts them', () => {
+    expect(effectSrc('HeritagePage.tsx')).toContain('<CoachHouseHalls');
+    expect(effectSrc('HeritagePage.tsx')).toContain('<Genie');
+    expect(effectSrc('OwnershipPage.tsx')).toContain('<AgenticBuild');
+    expect(effectSrc('OwnershipPage.tsx')).toContain('data-fx-build');
+  });
+
+  it('ship the pictures the WebGL effects load, from the same origin', () => {
+    const fx = effectSrc('fx/effects.tsx');
+    for (const m of fx.matchAll(/\/images\/rmh-cars\/[\w-]+\.jpg/g)) {
+      expect(() => readFileSync(new URL(`../../../public${m[0]}`, import.meta.url))).not.toThrow();
+    }
+  });
+});

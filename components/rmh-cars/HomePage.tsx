@@ -13,6 +13,7 @@ import { AcanthusFrieze, CoachWheel, FrameOrnament } from './ornament';
 import { CoachSilhouette } from './CoachSilhouette';
 import { useModels } from './models';
 import { formatMetres } from '@/lib/rmh-cars/specs';
+import { DoorReveal, LanternTunnel } from './fx/effects';
 
 export function HomePage() {
   const { t } = useTranslation('c-rmh-cars');
@@ -38,6 +39,8 @@ export function HomePage() {
           {t('cta-showroom', { defaultValue: 'Tour the showroom' })}
         </Cta>
       </PageHero>
+
+      <DoorReveal />
 
       <section className="rmhc-sec">
         <div className="rmhc-wrap">
@@ -221,6 +224,7 @@ export function HomePage() {
         </div>
       </section>
 
+      <LanternTunnel>
       <ClosingBand
         line={t('home-closing-line', { defaultValue: 'The coach is at the door.' })}
         body={t('home-closing-body', { defaultValue: 'Request a ride in any of the seven classes, or bring your own car and drive for the Mews.' })}
@@ -230,6 +234,7 @@ export function HomePage() {
           {t('cta-drive', { defaultValue: 'Drive with us' })}
         </Cta>
       </ClosingBand>
+      </LanternTunnel>
     </div>
   );
 }
