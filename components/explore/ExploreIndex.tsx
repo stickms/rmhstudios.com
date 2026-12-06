@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { formatCount } from '@/lib/utils';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import {
+  HUB_IDS,
   TALL_H,
   WIDE_H,
   dustPath,
@@ -120,6 +121,12 @@ export function Lines({
 
 /** Where a hub's section starts on the page (`ExploreSections`): the target of its row in the index and the rail. */
 export const sectionId = (hub: HubId): string => `explore-${hub}`;
+
+/** The section a location hash (`#explore-games`) names, or `''` when it names none. */
+export function sectionFromHash(hash: string): string {
+  const id = hash.replace(/^#/, '');
+  return HUB_IDS.some((hub) => sectionId(hub) === id) ? id : '';
+}
 
 /**
  * The hubs as a numbered list, each row a link to the hub's section further down the page (a plain anchor, so it works
