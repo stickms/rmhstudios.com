@@ -1069,6 +1069,8 @@ import { route as r_features_slice_it_api_slice_it_admin_review } from '@/featur
 import { route as r_features_slice_it_api_slice_it_admin_takedown } from '@/features/slice-it/api/slice-it.admin.takedown.server';
 import { route as r_features_slice_it_api_slice_it_charts } from '@/features/slice-it/api/slice-it.charts.server';
 import { route as r_features_slice_it_api_slice_it_charts_id } from '@/features/slice-it/api/slice-it.charts.$id.server';
+import { route as r_features_slice_it_api_slice_it_charts_id_board } from '@/features/slice-it/api/slice-it.charts.$id.board.server';
+import { route as r_features_slice_it_api_slice_it_charts_id_board_me } from '@/features/slice-it/api/slice-it.charts.$id.board.me.server';
 import { route as r_features_slice_it_api_slice_it_charts_id_misses } from '@/features/slice-it/api/slice-it.charts.$id.misses.server';
 import { route as r_features_slice_it_api_slice_it_charts_id_reviews } from '@/features/slice-it/api/slice-it.charts.$id.reviews.server';
 import { route as r_features_slice_it_api_slice_it_charts_id_revisions } from '@/features/slice-it/api/slice-it.charts.$id.revisions.server';
@@ -2403,6 +2405,8 @@ const API_ROUTES_S: readonly ApiRoute[] = [
   r_features_slice_it_api_slice_it_admin_takedown, // /api/slice-it/admin/takedown
   r_features_slice_it_api_slice_it_charts, // /api/slice-it/charts
   r_features_slice_it_api_slice_it_charts_id, // /api/slice-it/charts/$id
+  r_features_slice_it_api_slice_it_charts_id_board, // /api/slice-it/charts/$id/board
+  r_features_slice_it_api_slice_it_charts_id_board_me, // /api/slice-it/charts/$id/board/me
   r_features_slice_it_api_slice_it_charts_id_misses, // /api/slice-it/charts/$id/misses
   r_features_slice_it_api_slice_it_charts_id_reviews, // /api/slice-it/charts/$id/reviews
   r_features_slice_it_api_slice_it_charts_id_revisions, // /api/slice-it/charts/$id/revisions
