@@ -5,7 +5,7 @@
  *
  * Everything is in the server HTML; scripts only add the motion.
  */
-import { Fragment } from 'react';
+import { Fragment, useRef } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { PmcPostSummary } from '@/lib/rmh-pmc/newsroom';
@@ -18,6 +18,7 @@ import { Rail } from './motion/Rail';
 import { RedactReveal } from './motion/RedactReveal';
 import { Rise } from './motion/Rise';
 import { Still } from './motion/Still';
+import { THERMAL_DIM, useThermalReveal } from './motion/ThermalReveal';
 import { useGsapScope } from './motion/useGsapScope';
 
 function HeroLine({ lines }: { lines: string[] }) {
@@ -51,11 +52,13 @@ function HeroLine({ lines }: { lines: string[] }) {
 export function HomePage({ posts }: { posts: PmcPostSummary[] }) {
   const { t } = useTranslation('c-rmh-pmc');
   const umbrellas = useUmbrellas();
+  const hero = useRef<HTMLElement>(null);
+  useThermalReveal(hero);
 
   return (
     <>
-      <section className="home-hero" data-cursor="video">
-        <BackgroundVideo media="pg-home-hero" priority dim={0.5} />
+      <section ref={hero} className="home-hero" data-cursor="video">
+        <BackgroundVideo media="pg-home-hero" priority dim={THERMAL_DIM} />
         <div className="home-hero-inner wrap">
           <HeroLine
             lines={[
