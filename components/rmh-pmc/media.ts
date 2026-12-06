@@ -30,10 +30,10 @@ export type PmcMediaId =
   | 'um-protective-services'
   | 'um-sovereign-solutions'
   | 'u-1st-sor'
-  | 'u-2nd-sor'
-  | 'u-3rd-sor'
-  | 'u-4th-sor'
-  | 'u-5th-sor'
+  | 'u-hostage-recovery-group'
+  | 'u-counter-cell-detachment'
+  | 'u-low-level-aviation-squadron'
+  | 'u-coastal-raiding-flotilla'
   | 'u-special-reconnaissance'
   | 'u-counter-surveillance'
   | 'u-all-source-analysis'
@@ -100,10 +100,10 @@ export const MEDIA: Record<PmcMediaId, PmcMedia> = {
   'um-protective-services': entry('um-protective-services', 'A black SUV standing on a cliff edge in the rain, in black and white', 'protective-services', 'A black SUV speeding through a blur of night lights', 'media-um-protective-services-alt-v2'),
   'um-sovereign-solutions': entry('um-sovereign-solutions', 'An aerial view of a floodlit palace at night', 'sovereign', 'Men in suits seated along a table in a dim wood-panelled room', 'media-um-sovereign-solutions-alt-v2'),
   'u-1st-sor': entry('u-1st-sor', 'Operators in a smoky, orange-lit room, one kneeling with a rifle'),
-  'u-2nd-sor': entry('u-2nd-sor', 'Four helmeted operators advancing with weapon lights against a yellow haze'),
-  'u-3rd-sor': entry('u-3rd-sor', 'Two operators in silhouette behind shafts of yellow light in smoke'),
-  'u-4th-sor': entry('u-4th-sor', 'A helicopter at night over snow', 'aviation', 'An attack helicopter hovering at dusk above a snow-capped ridge'),
-  'u-5th-sor': entry('u-5th-sor', 'A harbour at night, a yacht at the quay', 'maritime', 'Moored boats at a lit riverside quay at night, a bridge behind'),
+  'u-hostage-recovery-group': entry('u-hostage-recovery-group', 'Four helmeted operators advancing with weapon lights against a yellow haze'),
+  'u-counter-cell-detachment': entry('u-counter-cell-detachment', 'Two operators in silhouette behind shafts of yellow light in smoke'),
+  'u-low-level-aviation-squadron': entry('u-low-level-aviation-squadron', 'A helicopter at night over snow', 'aviation', 'An attack helicopter hovering at dusk above a snow-capped ridge'),
+  'u-coastal-raiding-flotilla': entry('u-coastal-raiding-flotilla', 'A harbour at night, a yacht at the quay', 'maritime', 'Moored boats at a lit riverside quay at night, a bridge behind'),
   'u-special-reconnaissance': entry('u-special-reconnaissance', 'A coin-operated viewing scope facing a city of lights at night'),
   'u-counter-surveillance': entry('u-counter-surveillance', 'A security camera and floodlight on a pole against a dark blue sky'),
   'u-all-source-analysis': entry('u-all-source-analysis', 'Satellite dishes in silhouette on a rooftop against a pink dusk sky'),

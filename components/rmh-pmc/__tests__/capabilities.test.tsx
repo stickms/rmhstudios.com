@@ -56,14 +56,14 @@ describe('capabilities data', () => {
     }
   });
 
-  it('sets special operations as five regiments, 1st to 5th', () => {
+  it('sets special operations as five distinct units, the 1st Regiment first', () => {
     const so = useUmbrellas().find((u) => u.id === 'special-operations')!;
     expect(so.capabilities.map((c) => c.name)).toEqual([
       '1st Special Operations Regiment',
-      '2nd Special Operations Regiment',
-      '3rd Special Operations Regiment',
-      '4th Special Operations Regiment',
-      '5th Special Operations Regiment',
+      'Hostage Recovery Group',
+      'Counter-Cell Detachment',
+      'Low-Level Aviation Squadron',
+      'Coastal Raiding Flotilla',
     ]);
     expect(so.capabilities.map((c) => c.line)).toEqual([
       'Direct Action',
@@ -91,7 +91,7 @@ describe('UmbrellaPage', () => {
   it('renders the catchphrase and every capability in server HTML', () => {
     const html = renderToString(createElement(UmbrellaPage, { id: 'special-operations' }));
     expect(html).toContain('Decisive by design.');
-    expect(html).toContain('5th Special Operations Regiment');
+    expect(html).toContain('Coastal Raiding Flotilla');
     expect(html).toContain('Maritime');
     expect(html).toContain('<img');
   });

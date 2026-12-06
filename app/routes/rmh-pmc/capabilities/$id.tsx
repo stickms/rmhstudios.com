@@ -16,7 +16,7 @@ const NAMES = {
 
 const SUMMARIES = {
   'special-operations':
-    'Five regiments, each one branch of special operations. Every operator in every regiment is elite.',
+    'Five units, each built for one kind of special operation. Every operator in every unit is elite.',
   intelligence: 'The Department of Internal Intelligence reads movement, communications and property records, and hands over locations.',
   influence: 'The Department of Propaganda writes the account of events. It is always ready before the events are.',
   'protective-services': 'We keep principals alive and moving, and sites standing. Quiet is the outcome.',
