@@ -7,6 +7,7 @@ import {
   scopesOverlap,
   shortcutsForScope,
   isTypingTarget,
+  answersWhileTyping,
   insideExploreModal,
   shortcutsForTarget,
   runWorldShortcut,
@@ -563,5 +564,14 @@ describe('~ opens Explore as a modal over the page (docs/flyover.md), and closes
     attrs.set('data-explore-modal', 'open');
     const input = { tagName: 'INPUT', isContentEditable: false, closest: (q: string) => (q === '.xm' ? {} : null) };
     expect(await requests(press({ target: input as unknown as EventTarget }))).toEqual(['explore:close']);
+  });
+});
+
+describe('a shortcut that claims a field answers only keys that type nothing useful there', () => {
+  it('answers ~ and named keys on a single-key binding, never a letter or a sequence a user remapped it to', () => {
+    expect(answersWhileTyping({ keys: ['~'] }, '~')).toBe(true);
+    expect(answersWhileTyping({ keys: ['F2'] }, 'F2')).toBe(true);
+    expect(answersWhileTyping({ keys: ['e'] }, 'e')).toBe(false);
+    expect(answersWhileTyping({ keys: ['g', 'x'] }, 'g')).toBe(false);
   });
 });

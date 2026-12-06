@@ -3,7 +3,7 @@
  * page's own once it closes, every other byte unchanged. The host compares these with the router's idea of the address
  * to tell a Back off the modal's entry (its own to answer) from a Back to another page (the router's).
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   EXPLORE_STATE_KEY,
   exploreModalAvailable,
@@ -161,6 +161,20 @@ describe('the guard ahead of the router (lib/explore-pop-guard.ts)', () => {
       expect(new URL(href, 'https://rmh.test').pathname + new URL(href, 'https://rmh.test').search).toBe(at(win));
     }
     expect(takePendingExploreOpen()).toBe(false);
+  });
+
+  it('leaves a full-screen game or app alone, so no opening waits for the next site page', async () => {
+    const { stripExploreParam, takePendingExploreOpen } = await import('@/lib/explore-pop-guard');
+    const doc = { documentElement: { classList: { contains: (c: string) => c === 'app-route' } } };
+    vi.stubGlobal('document', doc);
+    try {
+      const win = fakeWindow('/games/void-breaker?explore');
+      expect(stripExploreParam(win as never)).toBe(false);
+      expect(at(win)).toBe('/games/void-breaker?explore');
+      expect(takePendingExploreOpen()).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('takes the param off a step the modal leaves to the router (Back onto its entry over the page before)', async () => {

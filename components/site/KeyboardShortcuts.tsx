@@ -30,7 +30,13 @@ import { runFeedNav } from '@/components/feed/feed-nav';
 import { useFeedNavCopy, useFeedNavLabel } from '@/components/feed/feed-nav-labels';
 import { isFeedNavId } from '@/lib/shortcuts/feed-nav';
 import { useEffectiveShortcuts } from '@/hooks/useEffectiveShortcuts';
-import { SEQUENCE_TIMEOUT_MS, isTypingTarget, shortcutsForTarget, type Shortcut } from '@/lib/shortcuts/registry';
+import {
+  SEQUENCE_TIMEOUT_MS,
+  answersWhileTyping,
+  isTypingTarget,
+  shortcutsForTarget,
+  type Shortcut,
+} from '@/lib/shortcuts/registry';
 import { eventMatchesKeystroke, isModifierKey, keyLabel, type KeyPlatform } from '@/lib/shortcuts/bindings';
 import { useKeyboardPrefsStore } from '@/stores/keyboardPrefsStore';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
@@ -235,6 +241,8 @@ export function KeyboardShortcuts() {
         step = 0;
         hits = tryFrom(pool, 0);
       }
+      // In a field a claimed shortcut answers only `~` or a named key, never a remapped letter (`answersWhileTyping`).
+      if (typing) hits = hits.filter((s) => answersWhileTyping(s, e.key));
       if (hits.length === 0) return;
 
       const done = hits.find((s) => s.keys.length === step + 1);

@@ -40,12 +40,15 @@ export function takePendingExploreOpen(): boolean {
 
 /**
  * Take `?explore` off the current address in place, keeping `history.state` (and so the router's keys, and the modal's
- * mark on its own entry), and note that the modal should open. Never on Explore's own page. Only the bare key is
- * matched, as the modal writes it; every other param keeps its spelling.
+ * mark on its own entry), and note that the modal should open. Never on Explore's own page or a full-screen app. The
+ * `explore` key is matched with or without a value (the param is reserved); every other param keeps its spelling.
  */
 export function stripExploreParam(win: GuardWindow): boolean {
   const { pathname, search, hash } = win.location;
   if (!search || isExplorePath(pathname)) return false;
+  // A full-screen game or app (prepaint stamps `html.app-route` before this runs) has no modal host to take the opening,
+  // which would otherwise wait for the next site page and open there unasked. Its address is left as it is.
+  if (globalThis.document?.documentElement.classList.contains('app-route')) return false;
   const parts = search.slice(1).split('&').filter(Boolean);
   const kept = parts.filter((part) => part.split('=')[0] !== EXPLORE_PARAM);
   if (kept.length === parts.length) return false;

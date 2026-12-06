@@ -133,6 +133,15 @@ export function shortcutsForTarget(list: readonly Shortcut[], target: EventTarge
 }
 
 /**
+ * Whether a shortcut that claims a text field (`whileTyping`) answers this key there: only a single-key binding pressed
+ * as `~` or a named key such as F2, never a letter or a sequence a user remapped it to (lib/shortcuts/bindings.ts), so
+ * typing in the field keeps its letters.
+ */
+export function answersWhileTyping(shortcut: Pick<Shortcut, 'keys'>, key: string): boolean {
+  return shortcut.keys.length === 1 && (key === '~' || key.length > 1);
+}
+
+/**
  * A field inside Explore's modal (its search field): `~` closes the modal from there too, as searching for a "~" finds
  * nothing.
  */
