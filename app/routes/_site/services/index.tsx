@@ -99,7 +99,7 @@ const SERVICES: ServiceDef[] = [
     id: 'restaurant',
     panel: 'summary',
     icon: UtensilsCrossed,
-    href: '/services/rebar-rutabaga',
+    href: '/rebar-rutabaga',
     navKey: 'services-restaurant-name',
     name: 'Rebar & Rutabaga',
     descKey: 'services-restaurant-desc',

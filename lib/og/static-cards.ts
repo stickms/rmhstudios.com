@@ -446,7 +446,7 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Dress it in 3D.',
   },
   {
-    path: '/services/rebar-rutabaga',
+    path: '/rebar-rutabaga',
     file: 'rebar-rutabaga',
     eyebrow: 'Restaurant',
     title: 'Rebar & Rutabaga.',

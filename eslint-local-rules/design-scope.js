@@ -98,6 +98,9 @@ export const FULLSCREEN_TIER_DIRS = new Set([
   // RMH Datacenter: its own microsite since 2026-12-06 (the hyperbaroque rebuild, owner's request), in its own
   // `--dc-*` palette under `.rmhdc-root` (components/rmh-datacenter/rmh-datacenter.css), outside `_site`.
   'rmh-datacenter',
+  // Rebar & Rutabaga: its own banquet site since 2026-12 (owner: each venture is its own site with its own
+  // hyperbaroque scheme), drawn from a scoped `--rr-*` group in components/rebar-rutabaga/rebar-rutabaga.css.
+  'rebar-rutabaga',
   // RMH Research is listed for its PINNED SCROLL SCENES (a sticky full-viewport frame and
   // scroll-driven keyframes, which the site-tier CSS gates rightly refuse), not for its look:
   // it is drawn in the site's own `--site-*` tokens, flat, and

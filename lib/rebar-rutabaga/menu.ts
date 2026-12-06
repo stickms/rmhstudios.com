@@ -149,7 +149,4 @@ export function pearlRadius(diameterMm: number): number {
   return 0.035 + t * 0.055;
 }
 
-/** The house price, in SEK, per guest. Pairings are priced separately. */
-export const MENU_PRICE_SEK = 1450;
-export const WINE_PAIRING_SEK = 950;
-export const JUICE_PAIRING_SEK = 650;
+export { MENU_PRICE_SEK, WINE_PAIRING_SEK, JUICE_PAIRING_SEK } from './prices';
