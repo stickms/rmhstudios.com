@@ -23,6 +23,8 @@ const ACTIVITY_EVENTS = [
   'input',
   'compositionupdate',
   'focusin',
+  // The window itself gaining focus; focusin covers elements but not the window.
+  'focus',
   'scroll',
 ] as const;
 
@@ -95,6 +97,12 @@ export default function IdleMjifyMount() {
       controller.begin(lastActivity);
     }
 
+    // The visitor did something: the idle period starts over and a running takeover returns the page.
+    const touch = () => {
+      lastActivity = performance.now();
+      controller?.activity();
+    };
+
     const onActivity = (e: Event) => {
       if (e.type === 'pointermove') {
         // Browsers synthesize moves when content shifts under a still cursor.
@@ -103,8 +111,7 @@ export default function IdleMjifyMount() {
         screenX = x;
         screenY = y;
       }
-      lastActivity = performance.now();
-      controller?.activity();
+      touch();
     };
 
     const interrupt = () => {
@@ -112,17 +119,20 @@ export default function IdleMjifyMount() {
       controller?.interrupt();
     };
     interruptRef.current = interrupt;
-    const onHidden = () => {
+    // A hidden document cannot draw, so the takeover is dropped at once. Coming back to the tab is the visitor's
+    // doing, like any other input.
+    const onVisibility = () => {
       if (document.visibilityState === 'hidden') interrupt();
+      else touch();
     };
 
     for (const type of ACTIVITY_EVENTS) {
       window.addEventListener(type, onActivity, LISTEN);
     }
     window.addEventListener('resize', interrupt);
-    window.addEventListener('blur', interrupt);
+    // Losing focus is neither: the takeover also runs in a window the visitor has clicked away from.
     window.addEventListener('pagehide', interrupt);
-    document.addEventListener('visibilitychange', onHidden);
+    document.addEventListener('visibilitychange', onVisibility);
     window.visualViewport?.addEventListener('resize', interrupt);
     schedule(IDLE_PREP_AT_MS);
 
@@ -130,9 +140,8 @@ export default function IdleMjifyMount() {
       disposed = true;
       for (const type of ACTIVITY_EVENTS) window.removeEventListener(type, onActivity, LISTEN);
       window.removeEventListener('resize', interrupt);
-      window.removeEventListener('blur', interrupt);
       window.removeEventListener('pagehide', interrupt);
-      document.removeEventListener('visibilitychange', onHidden);
+      document.removeEventListener('visibilitychange', onVisibility);
       window.visualViewport?.removeEventListener('resize', interrupt);
       if (timer !== null) window.clearTimeout(timer);
       controller?.dispose();
