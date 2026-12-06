@@ -10,8 +10,6 @@ import {
   answersWhileTyping,
   insideExploreModal,
   shortcutsForTarget,
-  runWorldShortcut,
-  worldShortcutLive,
   type Shortcut,
   type ShortcutScope,
 } from '@/lib/shortcuts/registry';
@@ -244,34 +242,48 @@ describe('shortcuts never fire in editable fields', () => {
   });
 });
 
-describe('~ opens the page in 3D (docs/world.md), behind the flyover toggle\'s guard', () => {
-  // `~` is Explore's now (below); the world's handler stays until its own task retires it.
-  const entry = () => ({ when: worldShortcutLive, run: runWorldShortcut });
+describe('no key opens or closes the world (docs/world.md; owner, 2026-12-06: "no dont use those keybinds")', () => {
+  const all = () => effectiveBindings(ALL_SHORTCUTS(), DEFAULT_KEYBOARD_PREFS);
 
-  it('no longer holds a binding: `~` is declared once, for Explore', () => {
-    expect(SITE_SHORTCUTS.some((s) => s.id === 'site.world')).toBe(false);
+  it('declares no world shortcut: the world bends in as the reader scrolls, and its Back button closes it', () => {
+    expect(SITE_SHORTCUTS.find((s) => s.id === 'site.world')).toBeUndefined();
+    expect(ALL_SHORTCUTS().filter((s) => /world/i.test(s.id) || s.labelKey.startsWith('world'))).toEqual([]);
+    expect(findShortcutConflicts()).toEqual([]);
+    // `~` is declared once, for Explore's modal (docs/flyover.md).
     expect(SITE_SHORTCUTS.filter((s) => s.keys.join(' ') === '~').map((s) => s.id)).toEqual(['site.explore']);
   });
 
-  // The suite runs in node: a page is an object that answers `querySelector` and carries the root's class list.
-  class FakeNode {
-    constructor(private readonly inLayer = false) {}
-    closest() {
-      return this.inLayer ? this : null;
+  it('binds neither ~ nor Escape to the world, with the default bindings', () => {
+    const world = all().filter((s) => s.keys.some((k) => k === '~' || k === 'escape') && /world/i.test(`${s.id} ${s.labelKey}`));
+    expect(world).toEqual([]);
+  });
+
+  it('raises no world request from any key the registry runs', async () => {
+    const { WORLD_EVENT } = await import('@/lib/world/open');
+    const target = new EventTarget();
+    let n = 0;
+    target.addEventListener(WORLD_EVENT, () => (n += 1));
+    vi.stubGlobal('window', target);
+    try {
+      for (const s of SITE_SHORTCUTS) {
+        if (!s.run || !s.keys.some((k) => k === '~' || k === 'escape')) continue;
+        s.run({ key: s.keys[0], repeat: false, isComposing: false, target: null } as unknown as KeyboardEvent);
+      }
+    } finally {
+      vi.unstubAllGlobals();
     }
-  }
+    expect(n).toBe(0);
+  });
+});
+
+describe('the flyover\'s one-page switch stays on the dock button (no keystroke)', () => {
   const realDocument = (globalThis as { document?: unknown }).document;
-  const realElement = (globalThis as { Element?: unknown }).Element;
-  function page(opts: { surface?: boolean; appRoute?: boolean; modalOpen?: boolean }) {
+  function page(opts: { modalOpen?: boolean }) {
     const attrs = new Map<string, string>();
-    (globalThis as Record<string, unknown>).Element = FakeNode;
     (globalThis as Record<string, unknown>).document = {
-      querySelector: (sel: string) => {
-        if (sel === '#main-content') return opts.surface ? {} : null;
-        return opts.modalOpen ? {} : null;
-      },
+      querySelector: () => (opts.modalOpen ? {} : null),
       documentElement: {
-        classList: { contains: (c: string) => c === 'app-route' && !!opts.appRoute },
+        classList: { contains: () => false },
         getAttribute: (k: string) => attrs.get(k) ?? null,
         setAttribute: (k: string, v: string) => void attrs.set(k, v),
         removeAttribute: (k: string) => void attrs.delete(k),
@@ -281,60 +293,10 @@ describe('~ opens the page in 3D (docs/world.md), behind the flyover toggle\'s g
   }
   afterEach(() => {
     (globalThis as Record<string, unknown>).document = realDocument;
-    (globalThis as Record<string, unknown>).Element = realElement;
   });
 
-  it('is live on a site page and never in a full-screen app', () => {
-    page({ surface: true });
-    expect(entry().when!()).toBe(true);
-    page({ surface: false });
-    expect(entry().when!()).toBe(false);
-    page({ surface: true, appRoute: true });
-    expect(entry().when!()).toBe(false);
-  });
-
-  const press = (over: Partial<Omit<KeyboardEvent, 'target'>> & { target?: unknown } = {}) =>
-    ({
-      key: '~',
-      shiftKey: true,
-      repeat: false,
-      isComposing: false,
-      metaKey: false,
-      ctrlKey: false,
-      altKey: false,
-      target: new FakeNode(),
-      ...over,
-    }) as unknown as KeyboardEvent;
-
-  // The guard in lib/flyover/page-toggle.ts decides; a request is heard as the world's event.
-  async function raised(event: KeyboardEvent): Promise<number> {
-    const { WORLD_EVENT } = await import('@/lib/world/open');
-    let n = 0;
-    const target = new EventTarget();
-    const realWindow = (globalThis as { window?: unknown }).window;
-    (globalThis as Record<string, unknown>).window = target;
-    const on = () => {
-      n += 1;
-    };
-    target.addEventListener(WORLD_EVENT, on);
-    try {
-      entry().run!(event);
-    } finally {
-      target.removeEventListener(WORLD_EVENT, on);
-      (globalThis as Record<string, unknown>).window = realWindow;
-    }
-    return n;
-  }
-
-  it('asks for the world, and a press while it is open closes it past the modal guard', async () => {
-    const attrs = page({ surface: true, modalOpen: true });
-    expect(await raised(press())).toBe(0);
-    attrs.set('data-world', 'open');
-    expect(await raised(press())).toBe(1);
-  });
-
-  it('the flyover\'s one-page switch stays on the dock button (no keystroke)', async () => {
-    const attrs = page({ surface: true });
+  it('toggles the page view on and off', async () => {
+    const attrs = page({});
     const { toggleFlyoverPage } = await import('@/lib/flyover/page-toggle');
     toggleFlyoverPage(undefined, document as unknown as Document);
     expect(attrs.get('data-flyover-page')).toBe('off');
@@ -342,26 +304,9 @@ describe('~ opens the page in 3D (docs/world.md), behind the flyover toggle\'s g
     expect(attrs.has('data-flyover-page')).toBe(false);
   });
 
-  it('asks on a plain press, and is ignored on repeat, in IME composition, with other modifiers', async () => {
-    page({ surface: true });
-    expect(await raised(press())).toBe(1);
-    expect(await raised(press({ repeat: true }))).toBe(0);
-    expect(await raised(press({ isComposing: true }))).toBe(0);
-    expect(await raised(press({ ctrlKey: true }))).toBe(0);
-    expect(await raised(press({ metaKey: true }))).toBe(0);
-    expect(await raised(press({ altKey: true }))).toBe(0);
-  });
-
-  it('is ignored inside a dialog, menu, listbox, combobox, aria-modal or popover, and while a modal is open', async () => {
-    page({ surface: true });
-    expect(await raised(press({ target: new FakeNode(true) }))).toBe(0);
-    page({ surface: true, modalOpen: true });
-    expect(await raised(press())).toBe(0);
-  });
-
-  it('the dock button (no keystroke) is always allowed', async () => {
+  it('the dock button (no keystroke) is always allowed, even while a modal is open', async () => {
     const { pageToggleAllowed } = await import('@/lib/flyover/page-toggle');
-    page({ surface: true, modalOpen: true });
+    page({ modalOpen: true });
     expect(pageToggleAllowed(undefined, document as unknown as Document)).toBe(true);
   });
 
@@ -478,10 +423,10 @@ describe('~ opens Explore as a modal over the page (docs/flyover.md), and closes
     expect(await requests(press())).toEqual(['explore:close']);
   });
 
-  it('closes the 3D world and opens Explore when the world is open', async () => {
+  it('closes the 3D world without marking the page flat (a yield), then opens Explore', async () => {
     const attrs = page({ modalOpen: true });
     attrs.set('data-world', 'open');
-    expect(await requests(press())).toEqual(['world:close', 'explore:open']);
+    expect(await requests(press())).toEqual(['world:yield', 'explore:open']);
   });
 
   it('is ignored on repeat, in IME composition, with modifiers other than Shift, and inside another layer', async () => {

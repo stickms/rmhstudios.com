@@ -214,7 +214,7 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
       'rmh-flyover-failed',
       'rmh-flyover-note',
       'rmh-flyover-best',
-      // The world: the pages read flat this session after Back, Escape or ~ (sessionStorage, lib/world/where.ts).
+      // The world: the pages read flat this session after Back (sessionStorage, lib/world/where.ts).
       'rmh-world-flat',
       // The reader's fonts (rmh-font-main/-reading/-mono) and this device's appearance sync switch and last change.
       'rmh-font-',

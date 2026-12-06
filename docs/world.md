@@ -15,15 +15,34 @@ loaded, but this world now follows its mechanics and its numbers:
   window heights. Each piece turns `e · ramp(u)` of the way to facing a reference camera at (1.015H high, H back), where
   `ramp(u) = expm1(6.54u) / expm1(6.54)`. So the near part stays flat and the far end curls up to about 83°. Scrolling
   slides the page along the bend: what has been read climbs the wall, and what comes next arrives from under the camera.
-- **Opening** takes 800 ms. The bend `e` is easeInOutCubic of the progress, and slabs and letters rise with easeOutCubic
-  after 35%. The camera aims at the window's middle row. It pitches from −90° to −30.2° and moves from H/2/tan 25° to
-  its resting distance, while the field of view goes from 50° to 45°. At the start it looks straight down at one sheet
-  pixel per screen pixel, so the first frame is the page as it was. Closing (Escape, `~`, Back) plays the same 800 ms
-  backwards.
+- **Opening** follows the reader's scroll on an armed page ("Scroll bends the page" below) and takes 800 ms on the
+  clock when the reader asks for it. The bend `e` is easeInOutCubic of the progress `p`; slabs rise after 35% in a
+  stagger, the ones far up the bend first and the ones under the reader last (`settle` in `bend.ts`: each waits up to
+  30% of the rise by its nearness, then settles with a soft ease-out about 1% over), and letters stand up with
+  easeOutCubic. The floor's grid and pulses fade in between 30% and 80%, after the sheet has lifted. The camera aims at the window's middle row. It pitches from −90° to −30.2° and moves from H/2/tan 25° to
+  its resting distance, while the field of view goes from 50° to 45°. The resting distance is 0.85 (`NEAR`) of the
+  distance at which the reference camera's central ray meets the bend, nearer than the edition's, so the posts being
+  read are larger (below, "Readable first"). At the start it looks straight down at one sheet pixel per screen pixel,
+  over the layer's middle, the page row `collectPage` reads as `view` from the layer's middle in the window
+  (`(innerHeight + layerTop) / 2`, below the editions bar), so the first frame is the page as it was; as the bend opens the camera slides sideways to
+  the column's middle (`shift`), so at rest the column is centred in the layer whatever stands beside it. Closing
+  (Back) plays the same 800 ms backwards.
+- **Where the page and the world cross: a dip, never a cross-fade of text.** The faces' type is larger than the
+  page's and set on other lines ("Readable first"), so the two sets of text are never shown together. Over the first
+  6% of the bend (`FADE_TO`, `--world-in`), where the sheet is flat, the layer fades in over the page with its faces
+  blank: the tiles and the sheet only, so the page's text, avatars and photos go out under them. Then, from 6% to 20%
+  (`INK_TO`, `--world-ink`), as the sheet starts to move, the faces' text and pictures and the headings' letters come
+  in (`faceMaterial` lays each face's texture, drawn on clear, over the face's colour by `uInk`). Closing runs the same
+  backwards, and a followed link takes the world's text away first, then its blank tiles. So the first frame shown is
+  the flat page under a faint blank layer, and the last before the page comes back is the flat page at the camera's
+  place. Under reduced motion the 150 ms fade is the same dip (`stillFadeOf`).
 - **Slabs** are `0.005H · (1 + 4s/H) · depth` thick, with depth a stable random 0.25–1 per block. They grow thicker the
-  farther up the bend they are, so the wall reads as a city. Each has walls, an outline and a shadow thrown by a key
-  light at azimuth −41° and elevation 35°. Shadowed and away-facing sides are drawn at 0.73, and the curled part
-  darkens by up to 21.5%. A click hinges a panel up 55° about its bottom edge in 350 ms (quartic ease-out); it drops
+  farther up the bend they are, so the wall reads as a city. Each is a tile: inset 6px from its neighbours on every side
+  (`INSET`, less on a block under 50px), so posts that touch on the page have a visible gap, with 8px rounded corners
+  (`RADIUS`) on its face and walls and a hairline outline in the theme's ink at 40%. It throws a shadow from a key light
+  at azimuth −41° and elevation 35°. The walls are the theme's surface, shaded by the way each piece faces: shadowed
+  and away-facing sides at 0.73, and the curled part darkens them by up to 21.5%. The face is never shaded, flat or
+  curled, so it keeps the flat page's contrast. A click hinges a panel up 55° about its bottom edge in 350 ms (quartic ease-out); it drops
   back once the page has moved 0.9H. A click on a panel with a link follows the link. Small buttons float 22px up,
   7px thick, tilted 42°.
 - **Letters.** Headings stand up 90° on their lowest line, 60px off the sheet. They are extruded `34 · 0.7 · size / 120`
@@ -32,68 +51,263 @@ loaded, but this world now follows its mechanics and its numbers:
   lies flat, extruded up. The letters are stacked layers of the text drawn by the browser, so every script works;
   scripts that are not drawn one glyph per character turn as one piece.
 - **The floor** follows the same bend, 49 windows wide and running on 3H past both ends, which makes the wall at the
-  horizon. It is black, with a grid that scrolls with the page: minor lines every W/60, major every W/6, diagonals
-  every 2·W/6, each 0.85px wide. Light pulses run up half the major columns at 495px/s ±40%, with a 300px tail. Fog
-  closes to black between 11.3H and 12.9H.
+  horizon. It is a step off the page's ground toward its ink (8%, as the editions' quiet pill, `--ed-pill`), with a
+  grid in the ink that scrolls with the page: minor lines every W/60, major every W/6, diagonals every 2·W/6, each
+  0.85px wide. Light pulses run up half the major columns at 495px/s ±40%, with a 300px tail. Off the straight start
+  (below, "The path wanders") the grid comes up from faint to plain, its major lines run with the path's heading (the
+  square lattice on a stretch along or across the page, the diagonal one on a slant, crossing over as the heading
+  turns), the pulses run back along the lines nearest the heading, and a soft vignette darkens the floor 9% toward the
+  window's edges. Fog closes to the floor's
+  colour between 11.3H and 12.9H. The edition's floor is black; ours follows the theme, since it borders the shell's
+  sidebar (owner, 2026-12-06: "ensure they follow the theme as well").
 - **The 3D canvas** registers a redraw (`lib/render/canvas-redraw.ts`) so the idle takeover can read a frame.
 - **The 2D layer** is a canvas over the 3D one, projected with the same camera every frame, and it fades in with the
-  rise. It draws:
-  - rulers along both sheet edges: a tick every 100 rows and a numbered one every 500;
-  - the page's headings named at the start edge, out on the floor where there is room and just inside the sheet where
-    there is not;
-  - a label for each block at least 180px wide, on a leader line out and 38.4px up from its far corner, in 24px type
-    that perspective scales (left out below 11px, where it could not be read), at most two lines, kept 8px inside the
-    window, faded at the edges and left out where it would overlap another. Each letter has a halo of the ground behind
-    it, and a label that runs across the sheet's edge sits on a plate of the page's ground in its ink, so no label is
-    half lost on the floor;
-  - curves plotted on the floor every 700 rows, 110px out from an edge, whose phase φ follows the scroll.
-- **Beside the sheet**, every 2000 rows on alternate sides 0.145 windows out, a wireframe solid 0.23 windows across
+  rise. Everything on it is decoration and recedes behind the posts: faint, small, in the theme's ink, and never drawn
+  over a tile (each frame it takes the screen box of every tile in view, and leaves out any text that would meet one).
+  It draws:
+  - rulers along both edges of the ribbon the path lays (path.ts `widthAt`; the sheet's edges on the straight start) at
+    28% ink: a tick every 100px of the path and a numbered one every 500, square to the edge, in 10px type at 40%. On
+    the straight start the path's arcs are the page's rows, so it is a ruler of rows; past it, a ruler of distance
+    along the path, all the way;
+  - the page's headings named at the ribbon's start edge in 12px type, out on the floor where there is room and just
+    inside the sheet where there is not and no tile is;
+  - a label for each block at least 180px wide, on a leader line out and 38.4px up from its far corner, in 18px type
+    that perspective scales (left out below 11px, where it could not be read), at most two lines, at most 75% ink, kept
+    8px inside the layer, faded at the edges, and left out where it would overlap another label or any tile (its line's
+    far half too), so a label never covers post text. Each letter has a halo of the ground behind it, and a label that
+    runs across the sheet's edge sits on a plate of the page's ground, so no label is half lost on the floor. Labels
+    belong to the straight start and fade as the camera tilts off it;
+  - curves plotted on the floor every 700px of the path, 110px out from the ribbon's edge, whose phase φ follows the
+    scroll, at 30% ink, with their formula in 15px type that perspective scales.
+- **Beside the sheet**, laid along the path by arc (on the straight start, by row) so they keep the same pace whichever
+  way it heads: every 2000px on alternate sides 0.145 windows out from the ribbon's edge, a wireframe solid 0.16 windows across
   bobs and turns: torus, icosahedron, trefoil, sphere, Möbius strip, helix, saddle, tesseract. Patches of 5×4 cells
-  each hold a cube that rolls one cell in 0.8s, then waits.
-- **Colours.** The sheet is the page's ground (`--site-bg`), and the letters and panel text are its ink, so Day and
-  Night each keep their own. The floor is black, and lines and notes over it are white. A label over the sheet takes
-  the ink.
+  each hold a cube that rolls one cell in 0.8s, then waits. They are drawn in the ink at 32%, the cells at 12%.
+- **Colours** all come from the reader's theme, so Day, Night and the bought themes each keep their own: the sheet is
+  the page's ground (`--site-bg`), 5% toward the ink on a light theme, a tile's face and walls its surface
+  (`--site-surface`), 7% toward the ink on a dark theme, so a face always stands a visible step off the sheet (Day's
+  white face on its grey ground, Night's lifted face on its black one), the letters and post text its ink
+  (`--site-text`), a handle and time its muted ink (`--site-text-muted`), and the floor, 14% from the ground toward the
+  ink, its grid and everything drawn over it come from the ground and the ink. Faces are set in the reader's body font
+  (`--site-font-body`), handles and times in the page's mono (`--site-font-mono`). They are read when the world opens and again whenever the
+  root's `class`, `style` or `data-theme` changes (`retheme`): faces are redrawn and letters recoloured in place.
+
+## Readable first
+
+The owner, 2026-12-06: "id also like feed elements to be more readable, and more distinctly shaped … ensure pure
+readability and such". The posts nearest the camera, the ones being read, are as legible as the flat page:
+
+- **Body size.** `engine.ts` measures, once at opening, how many screen pixels a page pixel down the page takes at
+  `READ_AT` (66%) of the window's height with the camera at rest. Every length in the bend scales with the window's
+  height, so this is the same for any window. `faceType` (`components/world/face.ts`) turns it into the faces' body
+  size: 15px (`BODY`, the page's post text) divided by that scale, never less than 15 and never more than 36 (2.4
+  times): 27px on the face. The two aims pull apart, and `READ_AT` is where they meet: the body as large as it can be
+  while a 150px post still shows two body lines (a higher `READ_AT` gives larger type and one line). Measured in a
+  harness at 1280×800 beside the sidebar, the body renders 22.6px tall on screen on the nearest post at rest, and
+  16.8, 12.7 and 10.3px on the three nearest tiles once the page has moved 500px; at 15px the third would need a body
+  of about 39px, one line to a post.
+- **Posts as tiles.** `faceLayout` lays a face out as the page lays a post. The avatar is round at the start edge, two
+  body sizes across. Beside it is the author line: the name in bold, then the handle and time in the page's mono, muted,
+  a step smaller (`WorldBlock.meta`, read by `postParts` in `collect.ts` from a feed row's `author-name`, its header's
+  `t-meta` spans, or the `t-meta` line under the name on "/" (`FeedRow`), and its `t-post`). The handle and the time
+  are each wrapped in first-strong isolates, and every string is drawn in the direction of its first strong letter, so
+  an Arabic time never reverses a Latin handle. The body sits under the name, at the body size, as many lines as the
+  face holds, the last ending in an ellipsis. A post's tile always shows its text (`fitFace`): where the reader's size
+  leaves no room under the name for the body's first line, or its first two when the page sets it on two or more
+  (`WorldBlock.lines`, counted by `linesOf` in `collect.ts`), that tile's type steps down half a pixel at a time, set
+  as usual and then tight (a 1.2 line, less padding), never below the page's own 15px; past that the body is clamped.
+  A post's own photo (`WorldBlock.image`,
+  any picture in it other than the `data-slot="avatar"` one) is drawn under its body in its own shape, keeping 40% of
+  the face, with the avatar in the author line. A post is always a text block, however short. A block too short for
+  the author line and a body line is a row: its picture in a square at the start edge, round only for an avatar (a
+  thumbnail keeps its shape), and its title at the body size; a row under two lines tall is one line with 3px of
+  padding and a 1.05 line, the title at the body size or the row's inner height over 1.05, so a person's name in
+  People is as large as its row allows. A picture block not much wider than tall is filled by its picture.
+- **Only what the reader reads.** A face's text leaves out controls and what is not shown (`SKIP` in `collect.ts`):
+  buttons and button-styled links (a post's action row, `FeedAction`, `.feed-actions`), anything `aria-hidden`,
+  `hidden` or `sr-only`, and what a row marks `data-world-skip` (FeedRow's "Read more").
+- **Contrast.** The face is its colour above with its ink and muted ink, never shaded; shading is for the walls.
+- **Sharpness.** A face is drawn at up to 2.5× and at most 2,048px a side (about 2.3× for a 900px post), so the larger
+  type stays sharp near the camera within the same memory.
 
 Not carried over: the edition's per-section store scenes, graph clusters and product props (theirs, not a mechanic),
 its corner button (Back stays as a site button), and its live HTML-to-texture copy. A block's face is drawn here from
 its title, text and picture, because the canvas element-image API is not in browsers yet.
 
+## Owner amendment, 2026-12-06: the feed starts flat, and scrolling bends it
+
+The owner: "i want the feed to start 2d, and smoothly become 3d as the user begins to scroll as loading the initial 3d
+causes a jitter", and on the keys: "no dont use those keybinds, except tilde should go to the explore page
+automatically". This replaces the spec's Goals line that the feed routes "open in the world on arrival" and that
+"`?world` and `~` keep working" (docs/superpowers/specs/2026-12-05-explore-edition-and-feed-world-design.md), and its
+"Back, Escape or `~`": arrival opens nothing, no key opens the world, and `~` belongs to Explore (another change binds
+it there). No key opens the world; `~` opens Explore over it, which first closes the world without marking the page
+flat (`requestWorld('yield')` in `runExploreShortcut`, `lib/shortcuts/registry.ts`; `worldClosed('yield')`), as a
+followed link marks nothing, and a feed page is armed again behind Explore. Escape is not bound by the world.
+
+## Owner amendment, 2026-12-06: the path wanders
+
+The owner: "i dont want thr scrolling to only go down, after a while start scrolling from the other cardinal directions
+and even diagonally, randomize it as you scroll so no two experiences are the same, ensure that it remains fully
+smoothly". Readability comes first: posts never turn and never overlap. The page's tiles are laid on the flat sheet
+along a path before it bends (`components/world/path.ts`):
+
+- **A straight start.** From where the world takes the page over, the path runs straight down the page through the
+  bend and on for a viewport and a half past it (`start` is the take row plus `BEND_RANGE` plus half a viewport, and
+  the first stretch runs one viewport straight, to `turnsAt`), and every tile before the first turn is where the page
+  has it. The handoff, its first frame and scrolling back to flat are those of the straight page. Each takeover draws
+  the path afresh from there.
+- **Headings.** Then each stretch turns to one of the eight directions on screen, the cardinals and the diagonals,
+  at most 135 degrees from the last (`MAX_TURN`), never the same again. The draw leans away from where the path has
+  been (the centre of everything laid so far), so it rarely corners itself.
+- **Stretch lengths.** Each stretch's straight part is 1 to 2.2 viewport heights of arc (`STRETCH_MIN`,
+  `STRETCH_MAX`), shorter (0.6) where only that fits and longer (3 or 4.5) to leave a corner. Counted in viewport
+  heights, so a portrait phone's stretches are as many screens long as a desktop's.
+- **Turns are curves.** A turn's heading follows smootherstep, so curvature eases in from 0 and back out to 0, no
+  tighter anywhere than 1.25 of the ribbon's half width (`RADIUS_MIN`, `turnLength`). The tangent always has length
+  1, so the camera, which travels one pixel of arc per pixel scrolled, moves at a constant speed through every turn.
+- **Tiles never turn.** A tile is the page's blocks whose rows overlap, laid whole (`makeWalk`): it keeps the page's
+  own upright, its text level, whatever the path does, and only its place follows the path. Each goes on from the last
+  by the shortest step along the direction of travel that clears it by a 24px gap (`GAP`, `clearing`): the two tiles'
+  half heights plus the gap down or up the page, a stack; their half widths plus the gap across it, side by side; and
+  on a diagonal the half heights plus the gap again, so each post steps down by its own height and sideways by as
+  much, a sheared column (174px each way for two 150px posts) that keeps four to seven posts in view. Then it moves on
+  along the path 8px at a time until its rectangle clears every tile laid before it by the gap, so in a turn no tile
+  ever overlaps another. Scroll moves the camera along the arc, so a
+  page row comes to the arc through the tiles' middles (`arcOf`, `rowAt`); load-more, trim and the flat page's place
+  on closing are in page rows.
+- **Never over itself.** The sheet is a ribbon along the path (`widthAt`: the window's width along the straight
+  start, narrowing over a viewport to three quarters of the column). Each point of the path holds the square any tile
+  laid there may cover, and a new stretch must clear every earlier one and leave two more short stretches somewhere to
+  go (`viable`); headings that would collide are not drawn. Checked across 200 stretches for 50 seeds, and the tiles
+  laid along them, tall picture posts included, never overlap.
+- **The camera keeps the page's north up.** The camera travels along the path and looks back along it from above, so
+  posts come from the side the path heads to and recede the way it came: from below on the straight start, from the
+  left or right, from the top, or from a corner. It never leans off the page's north: it turns about its own axis so
+  the page's north at the post being read points straight up the screen (`applyCamera`), and only the side the sheet
+  recedes to turns with the path (`yaw`, the path's heading averaged over 0.4 windows either side of the posts being
+  read, `YAW_SPAN`). Off the straight start it looks down at 68 degrees from 1.07 of its resting distance through a
+  55-degree lens (`WANDER_PITCH`, `WANDER_NEAR`, `WANDER_FOV`), so the world stays 3D: the ground recedes, the slabs
+  show their walls and shadows, and posts already read grow smaller toward the far side. It tilts down over a window of
+  arc before the path's heading starts to change, eased by arc (`TILT_SPAN`, `calm`), and back once the path heads
+  down the page again. Its lens shifts so the post being read stays where the straight page has it (`READ_AT`), moved
+  a tenth of the window toward the side posts arrive from as the path heads across the page (`READ_SIDE`), and the
+  picture is sheared about that post so the page's x axis there is level too: that post leans 0 degrees either way,
+  and posts off to the side lean from perspective by at most about 8 (measured: 8.6 at worst, 7.8 in 95% of frames).
+  Its type on screen is 1.03 times the flat page's (the faces' type is drawn for the straight page's foreshortening,
+  `faceType`). Measured in a harness at 1280 by 800 with seed 7, at least two posts are in full view in every frame
+  and five in the median one; a run across the page keeps two posts side by side in full view, the read one smaller
+  as it recedes. A portrait phone shows the column's width as it does on the straight page. Headings' standing
+  letters lie down as the camera tilts, so they read from above.
+- **The ground stays the world's.** Off the straight start the sheet gives way to the floor (it fades as the camera
+  tilts), so there is no ribbon cut against the floor: the posts lie on the themed floor and its grid, whose major
+  lines follow the heading, under a soft vignette. The rulers keep marking the ribbon's edges as distance along the
+  path, and the plots, wireframe solids and rolling cubes keep coming along the path at the straight start's pace
+  (laid by arc, out past the ribbon's edges, clear of the tiles). The labels on leader lines belong to the
+  straight start and fade as it tilts.
+  A close (Back) from a winding part
+  straightens the page round the camera's row as the bend comes undone (`wf`), so its last frame is the flat page
+  there.
+- **Seeded per visit.** The path is drawn lazily from a seed (`mulberry32`, lib/core/rng), so scrolling back retraces it exactly and
+  scrolling on repeats it; the overlay takes a fresh seed for each visit from `crypto.getRandomValues`, held in memory
+  only. Tests and the harness take a fixed one.
+
+## Scroll bends the page
+
+- **Armed, not open.** A feed page arrives flat (`armsOnArrival`, `lib/world/where.ts`). Once it has painted and gone
+  idle, `WorldHost` fetches the world's code and mounts the overlay out of sight (`visibility: hidden`); the overlay
+  reads the page (`collectPage`), waits for the next idle moment, makes the renderer, and the engine builds every block,
+  uploads every face and compiles the shaders in slices of at most 8 ms while the main thread is idle (`SLICE_MS`,
+  `World.ready`, `compileAsync`). Nothing is shown and nothing animates. Measured in a harness at 1280×800 on software
+  WebGL (2026-12-06), arrival added no task of 50 ms or more: making the renderer is the longest piece, about 35 ms.
+  If building fails the page stays flat, quietly. A page that changes under an armed world (pictures arriving, a feed's
+  first page) is read and built again once it has been still for 400 ms; one that changes while it is being built is
+  built again as soon as that build is done; and a first scroll that finds the column's height changed since the
+  last read builds it again first and lets that scroll move the flat page. One with nothing to lay out yet waits for
+  its column to change. After a load-more the column's height is the world's again, so scrolling back to flat after
+  one rebuilds nothing.
+- **The reader's first scroll down takes it over**, at the window's place: the wheel or trackpad, Arrow Down, Page
+  Down, Space and End (`wheelDown`, `keyScroll` in `layer.ts`), a touch moving the page down, or the scrollbar (which
+  opens on the clock where it went). Only on the page itself: never in a field, a dialog, a menu, a box that scrolls on
+  its own, or while a modal is open. Scrolling up, and anything else, scrolls the flat page as ever. The rules that
+  arm a page (1024px or wider, motion on: not reduced motion, the flyover setting or Globe motion Still) are asked
+  again at every first scroll (`armableNow`, `lib/world/open.ts`, where the width rule is written once): a page whose
+  window narrowed, or whose motion went off, while armed scrolls flat.
+- **One track** (`components/world/bend.ts`). Scroll input moves along one track, in px from where the world took
+  over: the first `BEND_RANGE` = 500 px bend the page from flat to full (`bendOf`), and the page starts to move over
+  the bend's last 40% (`MOVE_FROM`), its speed easing in as the bend eases out, then one for one (`rowOf`). The bend
+  follows the track on a critically damped spring (`spring`), which trails a trackpad or finger by about 2/70 s (under
+  two frames) and a wheel's notches or a key by about 2/30 s. Scrolling up retraces the track: the page glides back to
+  where it was taken, the bend comes undone, and at flat the world is hidden and its loop stops, with the flat page put
+  at the camera's place as the two cross (`onNearFlat`, `onFlat`, `flatScrollTop`). Scrolling back to flat marks
+  nothing, so scrolling down again bends it again, with nothing to rebuild. A reader who stops inside the fade (its
+  first `FADE_TO`, 30px, where the world is a see-through layer of blank tiles over the inert page) is not left
+  there: after 250 ms without input (`SETTLE_IDLE_MS`) the bend goes back to flat from under half the fade and on
+  to the full bend from there (`settleDelta`).
+- **No jump.** The page's scrollbar goes only once the world is shown, and where it took room (a classic scrollbar,
+  `data-world-gutter`) its gutter stays (`scrollbar-gutter: stable`), so the column and the shell beside the layer do not
+  move. Measured in the harness: the first frame shown differs from the flat page by at most 1 of 255 in any channel,
+  the last frame of scrolling back and of Back is the flat page exactly, and the largest change from one frame to the
+  next comes in the middle of the bend, where the motion is fastest, never at the handover.
+- **Following a link** (a tile, or a link in the shell): the clicked tile lifts toward the camera (0.06 window heights
+  over 350 ms) as the page it links to comes in under the world, and the world fades out over that page in 320 ms
+  (`World.depart`). The host keeps the departing overlay until then, beside the new page's own armed one.
+
 ## What it is
 
-- **`~` on any site page** (or `?world` in the address) turns the page being read into the world. `~` again, Escape or
-  **Back** closes it. Never in a full-screen game or app, nor from inside a dialog, menu or popover, and never on a
-  window under 1024px: `worldAvailable` (`lib/world/open.ts`) refuses every way in there, `opensOnArrival` refuses
-  `?world` there, and "Open in 3D" is hidden there (`max-lg:hidden`).
-- **Where it opens by default** (`lib/world/where.ts`). `isWorldRoute` names the feed-like pages: `/`, `/u/$userid` (a
+- **`?world` in the address, or "Open in 3D"**, opens the world on the clock on any site page. **Back** closes it,
+  and so does scrolling back up through the bend. Opened on the clock, the page did not move as it bent, so the bend
+  comes undone with the page standing still and the flat page comes back at the row it opened at (`rowOf` with
+  `glide` off). No key opens it; `~` opens Explore over it, which first closes it without marking the page flat.
+  Never in a full-screen game or app, and
+  never on a window under 1024px: `worldAvailable` (`lib/world/open.ts`) refuses every way in there, `asksOnArrival`
+  refuses `?world` there, and "Open in 3D" is hidden there (`max-lg:hidden`). Under reduced motion or Globe motion
+  Still an explicit opening has no bend: the world fades in over 150 ms, and Back fades it out, and no page is armed.
+- **Where it is armed by default** (`lib/world/where.ts`). `isWorldRoute` names the feed-like pages: `/`, `/u/$userid` (a
   profile's own page, not its posts), `/c/$slug`, `/tag/$tag`, `/feeds/$id`, `/lists/$id`, `/news` (the index) and
-  `/saves`; a trailing slash does not matter. `opensOnArrival` opens the world on arriving at one when the window is
-  1024px wide or more, motion is on (not the flyover setting, reduced motion or Globe motion Still), the page has no
-  `q` search and the reader has not read that path flat. `?world` in the address opens it on any page, and `~` toggles
-  it on any page, on a wide window. The owner, 2026-12-05: "the feed like ones should be 3D, back only that page".
-- **Back is per page.** Back, Escape or `~` marks the path flat for the browser session, in the `rmh-world-flat`
-  session key (`markFlat`, through `lib/core/persist.ts`), so the page stays flat when the reader returns to it and
-  every other path still opens in the world. Following a link out of the world marks nothing (`worldClosed('follow')`),
-  so browser Back from a post returns to the feed in the world. "Open in 3D" (`components/world/WorldButton.tsx`, on the
-  feed pages and Explore) clears the path's mark (`clearFlat`) and brings the world back.
-- **Explore** (`/explore`) no longer opens by itself, since its landing view is now the edition's page with a web
-  (docs/flyover.md), but it keeps its "Open in 3D" button and `~`.
+  `/saves`; a trailing slash does not matter. `armsOnArrival` arms one when the window is 1024px wide or more, motion
+  is on (not the flyover setting, reduced motion or Globe motion Still), the page has no `q` search and the reader has
+  not read that path flat. The owner, 2026-12-05: "the feed like ones should be 3D, back only that page".
+- **Back is per page.** Back marks the path flat for the browser session, in the `rmh-world-flat` session key
+  (`markFlat`, through `lib/core/persist.ts`), so the page stays flat when the reader returns to it and every other
+  path is still armed. Scrolling back to flat and following a link out of the world mark nothing
+  (`worldClosed('follow')`), so browser Back from a post returns to the feed flat and armed. "Open in 3D"
+  (`components/world/WorldButton.tsx`, only on Explore, which is never armed) opens the world on the clock; it clears
+  the path's mark (`clearFlat`) first, which would arm a feed page again were the button put on one.
+- **Explore** (`/explore`) is not armed, since its landing view is now the edition's page with a web
+  (docs/flyover.md), but it keeps its "Open in 3D" button.
 - **The world is the page.** `components/world/collect.ts` reads the main column into blocks at their real places:
   each post, picture and paragraph becomes a slab, and each heading becomes letters. A block's face shows its title,
-  text and picture (a picture only when its server allows it to be read into a canvas), laid out as the page lays a
-  row: the picture at the start edge in its own shape (round when it is a small square, as an avatar is) and the text
-  beside it, sized to the block's height. Only a picture with little text in a block under three times as wide as it
-  is tall fills the face. A page the world does not own covers its first 7,000px (`MAX_LENGTH` in `collect.ts`, the
+  text and picture (a picture only when its server allows it to be read into a canvas), laid out as a post or a row
+  ("Readable first" above). Only a picture with little text in a block under three times as wide as it is tall fills
+  the face.
+- **Beside the sidebar.** The world opens only on a window 1024px or wider, where the shell shows its left sidebar. The
+  layer starts at the sidebar's inline-end edge and below the editions bar, and fills the rest of the window: no margin
+  column, no right rail (owner, 2026-12-06: "we just need a left sidebar tbh"). `WorldOverlay` measures the edge from
+  the boxes of `.site-sidebar` and the globe's box over the same cell (`worldStart`, `components/world/layer.ts`), on
+  the right in RTL, before the first frame, again once the page's scrollbar has gone, and on every resize, since the
+  frame is capped and centred (`--ed-inset`). It sets `--world-start` on the layer, which world.css uses as
+  `inset-inline-start`; `--ed-bar` is its top. On iOS the bar scrolls away with the page, so there the layer is absolute
+  at `--world-top` and covers it. The sidebar, the globe and the bar stay usable: only the page's column and margin
+  are `inert`, and the layer is a dialog without `aria-modal`. A plain click on a link in them, or on the globe (open,
+  it would sit under the world), closes the world as a follow before the router moves (`followsOut`): nothing is
+  marked flat, focus stays where it went, and the new page's arrival rule decides whether the world opens there. As
+  the click starts the flat page is put at the camera's place and a scroll is reported, so the router's scroll
+  restoration keeps it for Back; the world closes once the click is handled, at once when nothing prevented its
+  default, or when the router starts the navigation a link's handler asked for (`onBeforeNavigate`). A click whose
+  handler only prevented the default, or that opens a new tab, leaves the world open. The engine sizes the world from the layer at opening and places
+  the column from the layer's own edge; a resize after that follows the layer's new size in the renderer, the 2D layer
+  and the camera's aspect (`fit`), and pointer picking reads the canvas's own box. A page the world does not own covers its first 7,000px (`MAX_LENGTH` in `collect.ts`, the
   default `maxLength` of `collectPage`); a world route passes `Infinity`, so a feed is read to its end as it loads
   (below).
-- **When it cannot start.** A world the reader asked for (`~`, `?world`, the button) that cannot start (no WebGL, a
-  failed load) shows a panel saying so. One that opened by itself on arrival closes quietly instead, marks nothing,
-  and does not open by itself again while the page is loaded (`cannotStart` in `WorldHost`, in memory only: a reload
-  tries again). Either way a thrown error is reported (`reportClientError`, `world:start`), except three's own "no
+- **When it cannot start.** A world the reader asked for (`?world`, the button) that cannot start (no WebGL, a
+  failed load or build) shows a panel saying so. An armed one steps aside quietly instead, marks nothing, and no page
+  is armed again while the page is loaded (`cannotStart` in `WorldHost`, in memory only: a reload tries again). Either way a thrown error is reported (`reportClientError`, `world:start`), except three's own "no
   usable WebGL" errors (`isNoWebGL`), which are expected on such a device; a page with nothing to lay out reports
   nothing.
-- **A world chunk that fails never takes the page down.** The arrival rule opens the world only once its code has
-  arrived (`warmWorld`); a failed fetch (a stale client after a deploy, a reader gone offline) opens nothing and sets
-  `cannotStart`. The lazy overlay sits in a `SilentErrorBoundary` (label `world`): when it fails to load or render,
+- **A world chunk that fails never takes the page down.** The arrival rule arms the page only once the world's code
+  has arrived (`warmWorld`); a failed fetch (a stale client after a deploy, a reader gone offline) arms nothing and
+  sets `cannotStart`. The lazy overlay sits in a `SilentErrorBoundary` (label `world`): when it fails to load or render,
   the boundary reports it, and the world closes, `cannotStart` is set and the flat page stays usable, never the route's
   error page. A reader who asked for the world is told in a toast (the overlay's own panel is what failed); the toaster
   has its own boundary (`ToastHost`), so a toaster chunk that fails to load loses the toast and not the page. The lazy
@@ -102,12 +316,15 @@ its title, text and picture, because the canvas element-image API is not in brow
 - **Leaving puts the flat page where the camera was.** Before a link is followed out of the world, and when it closes,
   the window is scrolled at once to the place in the flat page the camera shows: the block under the camera, found
   again through the element it was read from, or the column's offset without one (`flatScrollTop` in `collect.ts`,
-  the inverse of `view`). Following a link waits for the browser's scroll event first, so the router's scroll
-  restoration records that place and browser Back from the post returns to it. Focus goes back without scrolling.
+  the inverse of `view`). Following a link waits for the browser's scroll event first (a shell link reports one), so
+  the router's scroll restoration records that place and browser Back from the post returns to it. Focus goes back without scrolling.
 - **Moving.** The wheel, with 0.75s of smoothing (0.1s for a trackpad), a drag, the arrow keys (40px), Page Up and Page
-  Down and space (0.875H), Home and End all slide the page. At the end, a run-out of `0.7H − min(250, 0.34H)` past the
-  last row lets the page settle. A chevron hint at the bottom centre goes once you move; **Back** sits low on the start
-  edge.
+  Down and space (0.875H), Home and End all move along the track ("Scroll bends the page"): once the bend is full they
+  slide the page, and Home goes back to where the bend is full. The world moves only with a key pressed on its layer
+  (Back, the canvas) or on the page's body, never one in the sidebar, the editions bar, a dialog or a field beside it,
+  and never twice with the key that took an armed page over (`keyInWorld`, `layer.ts`). At the end, a run-out of `0.7H − min(250, 0.34H)` past the
+  last row lets the page settle. A scroll hint in the layer's top-end corner, over the far end of the sheet where it
+  covers no tile, goes once you move; **Back** sits in the layer's top-start corner.
 - **Loading more.** A feed in the world does not end after its first page. Each feed marks the control that loads its
   next page with `data-world-more`: the scroll sentinel on home (`HomeFeed`) and profiles (`ProfilePostsPanel`), each
   only while there is more, the "Load more" button on tags, custom feeds, lists and saves (`TagColumn`, `FeedPage`,
@@ -126,18 +343,36 @@ its title, text and picture, because the canvas element-image API is not in brow
     again after 1000ms; after 3 such empty grows the page is drained.
   - Drained (`'done'`, or either limit) stops the asking until the world reopens. On `'done'` the page is read once
     more first, so a last page that landed since the last read still reaches the world.
-  - Closing aborts the pending request (`AbortSignal`), which releases its observer and timers.
+  - Closing, and scrolling back to flat, abort the pending request (`AbortSignal`), which releases its observer and
+    timers; nothing it brings is taken in.
   - Dedupe: a new block is kept only if its `data-feed-post` key (`WorldBlock.key`) is not already held (`newOnly`),
     and `collectPage`'s `seen` set skips an element already collected (by element identity, not position: a
     `VirtualPostList` drops and re-renders rows, so a row that scrolls out and back is a new element for the same
     post).
   - Whole lists: `VirtualPostList` (tags, communities) mounts only the rows in view on the flat page. While
     `html[data-world="open"]` it renders every row in the flow, measured but without `feed-card-cv` (its `rowMode`),
-    so the world reads the whole feed and each grow gives it the new rows. The overlay reads the page only once no
-    `[data-windowed]` list is left in the column (`whenAllRows`, at most 1s), and the measured heights keep the
-    windowed list the page returns to on close where the world left it.
+    so the world reads the whole feed and each grow gives it the new rows. An explicit opening reads the page only once
+    no `[data-windowed]` list is left in the column (`whenAllRows`, at most 1s). An armed page is read as it is,
+    windowed, its rows above the window only estimated (a Back to a deep feed, End or a scrollbar jump while flat
+    leaves them unmeasured); once shown, the lists lay every row out at its real height, and in the first frame after
+    they have (`settleRows`, from the engine's `onFrame`, at most 1s), before it paints, the window is scrolled by how
+    far the row nearest the reader moved, so the flat page under the still see-through layer does not jump, and the
+    move is kept (`shift`): rows read later come that much higher, to where the world has their neighbours, and a row
+    above the first list row the armed read held is left out (`rebaseRows`, `collect.ts`), so no two read rows land
+    on each other. The measured heights keep the windowed list the page returns to on close where the world left it,
+    and a change of the column's height in the second after the world goes back to flat is the lists going back to
+    their window, not a change to read again.
   The new blocks go to the engine's `World.extend(blocks, length)`, which builds them with `addBlock` (ids continuing the
   page's), moves the page's end, run-out and floor to `length`, and adds decor for the new length.
+- **An armed page holds memory before it opens.** Built out of sight, an armed world holds a WebGL context, every
+  block's face texture and the compiled shaders for as long as the page stays armed, whether or not the reader ever
+  scrolls into it; they go when the overlay unmounts (another page, Back, a world that cannot start).
+- **The walk is laid near the camera.** Taking the page over lays the tiles from a window above the take row to 12
+  windows past it (`LAY_ABOVE`, `LAY_AHEAD` in `path.ts`), and on as the camera goes, so the path is drawn only that
+  far; a take after a long read costs the rows near it, not the whole read. Nothing past what is laid is drawn. Tiles
+  added after the last are laid without laying the rest again, and the path finds the stretch at an arc by halving
+  (`calm`). At rest the bend's meshes are not laid again: only when the camera, the bend, the rise or the walk changed,
+  or for a panel hinging or a tile lifting.
 - **The memory bound.** Past `CAP` = 600 blocks held, `trim` (run by `World.extend` and by the 150ms state
   tick) disposes the lowest blocks (geometry, materials, textures, with the solids and cubes beside them) that are
   more than `BEHIND` = 4 windows behind the camera. The camera's lowest row is clamped to `droppedTo + 4` windows
@@ -152,14 +387,17 @@ its title, text and picture, because the canvas element-image API is not in brow
 
 | File                                  | Role                                                                                       |
 | ------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `lib/world/where.ts`                  | Where the world opens by default, and the per-page flat memory (`rmh-world-flat`)           |
+| `lib/world/where.ts`                  | Where pages arrive armed (`armsOnArrival`), `?world` (`asksOnArrival`), and the per-page flat memory (`rmh-world-flat`) |
+| `components/world/path.ts`            | The wandering path: its stretches, turns and seed, the ribbon's width, and the tiles laid along it |
+| `components/world/bend.ts`            | Scroll's one track (`bendOf`, `rowOf`), the bend's spring, the cross-fade and each tile's staggered rise |
 | `components/world/more.ts`            | `requestMore` and `newOnly`: ask the flat page for its next page, keep only new posts       |
 | `components/world/WorldButton.tsx`    | "Open in 3D": clears the page's flat mark and opens the world                               |
-| `lib/world/open.ts`                   | The one request event (`requestWorld`) and where the world may open (`worldAvailable`)      |
-| `lib/shortcuts/registry.ts`           | `site.world`: `~`, behind the flyover toggle's guard                                       |
-| `components/world/WorldHost.tsx`      | In the shell; warms the world (and Explore) when idle; opens on the event, `?world` or the arrival rule |
-| `components/world/WorldOverlay.tsx`   | The modal layer: the 3D and 2D canvases, scroll hint, Back; follows clicked links (lazy)    |
-| `components/world/collect.ts`         | Page → blocks                                                                              |
+| `lib/world/open.ts`                   | The one request event (`requestWorld`), where the world may open (`worldAvailable`, `worldWide`) and whether an armed page may bend now (`armableNow`) |
+| `components/world/WorldHost.tsx`      | In the shell; warms the world (and Explore) when idle; arms feed pages, opens on the event or `?world`; keeps a departing overlay |
+| `components/world/WorldOverlay.tsx`   | The layer beside the sidebar: builds out of sight, takes the first scroll down, the canvases, scroll hint, Back; follows links (lazy) |
+| `components/world/collect.ts`         | Page → blocks; `postParts` reads a feed row's name, handle and time, and text               |
+| `components/world/face.ts`            | A face's type (`faceType`), inset and layout (`faceLayout`): the readability numbers        |
+| `components/world/layer.ts`           | Where the layer starts beside the sidebar (`worldStart`), which clicks follow out (`followsOut`), which keys and wheels bend an armed page (`keyScroll`, `wheelDown`), which keys move the shown world (`keyInWorld`) |
 | `components/world/page.ts`            | The block and page types                                                                   |
 | `components/world/engine.ts`          | The bend, the camera and opening, slabs, letters, floor, decor and the 2D layer (lazy)      |
 | `components/world/world.css`          | The layer and its notes                                                                    |
@@ -170,12 +408,13 @@ its title, text and picture, because the canvas element-image API is not in brow
   page is idle, only on a window 1024px or wider with motion on and a connection fit to speculate (`shouldSpeculate`,
   lib/network-quality.ts), and the home page preloads Explore's route (data and chunk, kept good for five minutes)
   at the same time, so the way into Explore never waits on the network (Explore does not open in the world by itself).
-  Anywhere else, or on a thin link, they load when the world first opens.
-- The loop runs only while the world is open and the tab is visible; closing disposes the renderer, every geometry,
-  material and texture (`lib/__tests__/raf-loop-allowlist.test.ts`).
+  Anywhere else, or on a thin link, they load when the world first opens. An armed page fetches them anyway, once idle.
+- The loop runs only while the world is shown and the tab is visible: never while it is armed out of sight, and it
+  stops when scrolling brings the page back flat; unmounting disposes the renderer, every geometry, material and
+  texture (`lib/__tests__/raf-loop-allowlist.test.ts`).
 - The layer is portalled to `<body>` at the dialog band (`var(--z-dialog)`, `stacking-consistency`, `z-index-literals`); on iOS it is absolute at
-  the scroll position (`--world-top`), not fixed (`ios-edge-contract`); the page behind is `inert` and the reader cannot
-  scroll it. The world itself scrolls it (`requestMore` to a sentinel, instantly; closing, to the camera's place), so
+  the scroll position (`--world-top`), not fixed (`ios-edge-contract`); the page's column and margin behind it are
+  `inert` (the sidebar and the globe are not) and the reader cannot scroll the page. The world itself scrolls it (`requestMore` to a sentinel, instantly; closing, to the camera's place), so
   on iOS a passive scroll listener keeps `--world-top` at `window.scrollY` while the world is open, and the layer stays
   on screen.
 - DPR is clamped (1.75, 1.5 on touch); a block's face is drawn at up to 2.5× and at most 2,048px a side, with up to 16×
