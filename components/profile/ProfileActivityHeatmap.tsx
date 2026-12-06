@@ -83,6 +83,7 @@ export default function ProfileActivityHeatmap({
 
   return (
     <section
+      data-slot="profile-activity"
       className={cn('border-t border-site-border pt-4', arrival)}
       aria-label={t('activity-title', {
         defaultValue: 'Posting activity',

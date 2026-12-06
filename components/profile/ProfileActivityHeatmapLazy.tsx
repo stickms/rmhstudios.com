@@ -31,6 +31,7 @@ export function ProfileActivityHeatmapSkeleton({ activity }: { activity: Activit
   }, [activity]);
   return (
     <section
+      data-slot="profile-activity"
       className="border-t border-site-border pt-4"
       aria-busy="true"
       aria-label={t('activity-title', { defaultValue: 'Posting activity' })}
