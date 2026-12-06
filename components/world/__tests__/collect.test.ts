@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { flatScrollTop, type Anchor } from '../collect';
+import { flatScrollTop, postParts, type Anchor } from '../collect';
 
 /**
  * Closing the world, or following a link out of it, scrolls the flat page to the camera's place: the inverse of
@@ -41,4 +41,36 @@ describe('flatScrollTop', () => {
     expect(flatScrollTop(450, [], 1000, H, () => null)).toBe(1000 + 450 - H / 2);
   });
   it('never scrolls above the page', () => expect(flatScrollTop(100, [], 0, H, () => null)).toBe(0));
+});
+
+/** A feed row as postParts reads it: the author's name, the header's `t-meta` spans and the `t-post` text. */
+function row(parts: { name?: string; meta?: string[]; text?: string }) {
+  const meta = (parts.meta ?? []).map((m) => ({ textContent: m }));
+  const header = { querySelectorAll: (sel: string) => (sel === '.t-meta' ? meta : []) };
+  const name =
+    parts.name === undefined
+      ? null
+      : {
+          textContent: parts.name,
+          closest: (sel: string) => (sel === '.t-body' ? header : null),
+          parentElement: header,
+        };
+  const text = parts.text === undefined ? null : { innerText: parts.text, textContent: parts.text };
+  return {
+    querySelector: (sel: string) => (sel === '[data-slot="author-name"]' ? name : sel === '.t-post' ? text : null),
+  } as unknown as Element;
+}
+
+describe('postParts', () => {
+  it('reads a post as its face lays it out: the name, the handle and time, and the text', () => {
+    expect(postParts(row({ name: ' Ada  Lovelace ', meta: ['@ada', '2h'], text: 'Notes on\nthe engine' }))).toEqual({
+      title: 'Ada Lovelace',
+      meta: '@ada · 2h',
+      body: 'Notes on the engine',
+    });
+  });
+  it('leaves out what a post does not have', () => {
+    expect(postParts(row({ name: 'Ada' }))).toEqual({ title: 'Ada', meta: undefined, body: undefined });
+  });
+  it('is null for anything that is not a post', () => expect(postParts(row({ text: 'a paragraph' }))).toBeNull());
 });

@@ -9,6 +9,7 @@ import { reportClientError } from '@/lib/client-errors';
 import { isWorldRoute } from '@/lib/world/where';
 import { collectPage, flatScrollTop, type Anchor } from './collect';
 import type { World } from './engine';
+import { followsOut, SIDEBAR_BOXES, worldStart } from './layer';
 import { newOnly, requestMore, whenAllRows } from './more';
 import './world.css';
 
@@ -31,10 +32,12 @@ interface Props {
 
 /**
  * The world, over the page (docs/world.md): the page read into blocks (`collect.ts`) and laid by `engine.ts` on a
- * bent sheet that scrolling slides along, with a 2D canvas over it for rulers and labels. This layer is a modal: the
- * page behind is inert, Escape or Back closes it, and focus returns to where it was. A click on a panel with a link
- * closes the world and follows it. Closing, or following a link, first scrolls the page behind to the place the camera
- * was showing (`flatScrollTop`), so the reader lands there, and browser Back from the link returns there.
+ * bent sheet that scrolling slides along, with a 2D canvas over it for rulers and labels. The layer starts beside the
+ * shell's left sidebar (`worldStart`, layer.ts), which stays usable: the page's column and margin behind the world are
+ * inert, Escape or Back closes it, and focus returns to where it was. A click on a panel with a link, or on a link in
+ * the shell's navigation (`followsOut`), closes the world and follows it. Closing, or following a link, first scrolls
+ * the page behind to the place the camera was showing (`flatScrollTop`), so the reader lands there, and browser Back
+ * from the link returns there.
  */
 export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollowed, onUnavailable }: Props) {
   const { t } = useTranslation('feed');
@@ -66,12 +69,32 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
     return () => window.removeEventListener('scroll', sync);
   }, []);
 
+  // The layer starts at the inline-end edge of the shell's sidebar (world.css `--world-start`), measured before the
+  // first frame paints, again once the page's scrollbar has gone (`data-world`), and on every resize: the frame is
+  // capped and centred, so the edge moves with the window.
+  const fitRef = useRef(() => {});
+  useLayoutEffect(() => {
+    const fit = () => {
+      const boxes = [...document.querySelectorAll(`.site-shell__frame > :is(${SIDEBAR_BOXES})`)].map((el) =>
+        el.getBoundingClientRect(),
+      );
+      const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+      rootRef.current?.style.setProperty('--world-start', `${worldStart(boxes, rtl, window.innerWidth)}px`);
+    };
+    fitRef.current = fit;
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
+
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    const frame = document.querySelector('.site-shell__frame');
-    frame?.setAttribute('inert', '');
+    // The page behind the world is inert, all but the shell's sidebar and the globe's box, which stay beside it.
+    const behind = [...document.querySelectorAll(`.site-shell__frame > :not(${SIDEBAR_BOXES})`)];
+    for (const el of behind) el.setAttribute('inert', '');
     // Also the signal for the page's windowed lists to render every row (VirtualPostList's `rowMode`).
     document.documentElement.setAttribute('data-world', 'open');
+    fitRef.current();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -79,6 +102,15 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       }
     };
     window.addEventListener('keydown', onKey);
+    // A link in the shell's navigation (or the globe) closes the world as a follow, before the router moves: nothing
+    // is marked flat, and the next page's arrival rule decides whether it opens there. Focus stays where it went.
+    let navigated = false;
+    const onNav = (e: MouseEvent) => {
+      if (!followsOut(e)) return;
+      navigated = true;
+      followedRef.current();
+    };
+    document.addEventListener('click', onNav, true);
 
     let cancelled = false;
     let startRow = -1;
@@ -236,10 +268,11 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       worldRef.current?.dispose();
       worldRef.current = null;
       window.removeEventListener('keydown', onKey);
-      frame?.removeAttribute('inert');
+      document.removeEventListener('click', onNav, true);
+      for (const el of behind) el.removeAttribute('inert');
       document.documentElement.removeAttribute('data-world');
-      // Without scrolling: the page is already where the world left it.
-      before?.focus?.({ preventScroll: true });
+      // Without scrolling: the page is already where the world left it. Not after a link in the sidebar, which has it.
+      if (!navigated) before?.focus?.({ preventScroll: true });
     };
     // The world is built once per opening.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -260,7 +293,6 @@ export default function WorldOverlay({ leaving, auto, onLeave, onClosed, onFollo
       ref={rootRef}
       className="world"
       role="dialog"
-      aria-modal="true"
       aria-label={t('world-label', { defaultValue: 'RMH in three dimensions' })}
     >
       <canvas ref={canvasRef} className="world__canvas" aria-hidden="true" />

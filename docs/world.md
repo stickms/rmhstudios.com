@@ -17,13 +17,19 @@ loaded, but this world now follows its mechanics and its numbers:
   slides the page along the bend: what has been read climbs the wall, and what comes next arrives from under the camera.
 - **Opening** takes 800 ms. The bend `e` is easeInOutCubic of the progress, and slabs and letters rise with easeOutCubic
   after 35%. The camera aims at the window's middle row. It pitches from −90° to −30.2° and moves from H/2/tan 25° to
-  its resting distance, while the field of view goes from 50° to 45°. At the start it looks straight down at one sheet
-  pixel per screen pixel, so the first frame is the page as it was. Closing (Escape, `~`, Back) plays the same 800 ms
-  backwards.
+  its resting distance, while the field of view goes from 50° to 45°. The resting distance is 0.85 (`NEAR`) of the
+  distance at which the reference camera's central ray meets the bend, nearer than the edition's, so the posts being
+  read are larger (below, "Readable first"). At the start it looks straight down at one sheet pixel per screen pixel,
+  over the layer's middle, so the first frame is the page as it was; as the bend opens the camera slides sideways to
+  the column's middle (`shift`), so at rest the column is centred in the layer whatever stands beside it. Closing
+  (Escape, `~`, Back) plays the same 800 ms backwards.
 - **Slabs** are `0.005H · (1 + 4s/H) · depth` thick, with depth a stable random 0.25–1 per block. They grow thicker the
-  farther up the bend they are, so the wall reads as a city. Each has walls, an outline and a shadow thrown by a key
-  light at azimuth −41° and elevation 35°. Shadowed and away-facing sides are drawn at 0.73, and the curled part
-  darkens by up to 21.5%. A click hinges a panel up 55° about its bottom edge in 350 ms (quartic ease-out); it drops
+  farther up the bend they are, so the wall reads as a city. Each is a tile: inset 6px from its neighbours on every side
+  (`INSET`, less on a block under 50px), so posts that touch on the page have a visible gap, with 8px rounded corners
+  (`RADIUS`) on its face and walls and a hairline outline in the theme's ink at 40%. It throws a shadow from a key light
+  at azimuth −41° and elevation 35°. The walls are the theme's surface, shaded by the way each piece faces: shadowed
+  and away-facing sides at 0.73, and the curled part darkens them by up to 21.5%. The face is never shaded, flat or
+  curled, so it keeps the flat page's contrast. A click hinges a panel up 55° about its bottom edge in 350 ms (quartic ease-out); it drops
   back once the page has moved 0.9H. A click on a panel with a link follows the link. Small buttons float 22px up,
   7px thick, tilted 42°.
 - **Letters.** Headings stand up 90° on their lowest line, 60px off the sheet. They are extruded `34 · 0.7 · size / 120`
@@ -32,26 +38,55 @@ loaded, but this world now follows its mechanics and its numbers:
   lies flat, extruded up. The letters are stacked layers of the text drawn by the browser, so every script works;
   scripts that are not drawn one glyph per character turn as one piece.
 - **The floor** follows the same bend, 49 windows wide and running on 3H past both ends, which makes the wall at the
-  horizon. It is black, with a grid that scrolls with the page: minor lines every W/60, major every W/6, diagonals
-  every 2·W/6, each 0.85px wide. Light pulses run up half the major columns at 495px/s ±40%, with a 300px tail. Fog
-  closes to black between 11.3H and 12.9H.
+  horizon. It is a step off the page's ground toward its ink (8%, as the editions' quiet pill, `--ed-pill`), with a
+  grid in the ink that scrolls with the page: minor lines every W/60, major every W/6, diagonals every 2·W/6, each
+  0.85px wide. Light pulses run up half the major columns at 495px/s ±40%, with a 300px tail. Fog closes to the floor's
+  colour between 11.3H and 12.9H. The edition's floor is black; ours follows the theme, since it borders the shell's
+  sidebar (owner, 2026-12-06: "ensure they follow the theme as well").
 - **The 2D layer** is a canvas over the 3D one, projected with the same camera every frame, and it fades in with the
-  rise. It draws:
-  - rulers along both sheet edges: a tick every 100 rows and a numbered one every 500;
-  - the page's headings named at the start edge, out on the floor where there is room and just inside the sheet where
-    there is not;
-  - a label for each block at least 180px wide, on a leader line out and 38.4px up from its far corner, in 24px type
-    that perspective scales (left out below 11px, where it could not be read), at most two lines, kept 8px inside the
-    window, faded at the edges and left out where it would overlap another. Each letter has a halo of the ground behind
-    it, and a label that runs across the sheet's edge sits on a plate of the page's ground in its ink, so no label is
-    half lost on the floor;
-  - curves plotted on the floor every 700 rows, 110px out from an edge, whose phase φ follows the scroll.
-- **Beside the sheet**, every 2000 rows on alternate sides 0.145 windows out, a wireframe solid 0.23 windows across
+  rise. Everything on it is decoration and recedes behind the posts: faint, small, in the theme's ink, and never drawn
+  over a tile (each frame it takes the screen box of every tile in view, and leaves out any text that would meet one).
+  It draws:
+  - rulers along both sheet edges at 28% ink: a tick every 100 rows and a numbered one every 500, in 10px type at 40%;
+  - the page's headings named at the start edge in 12px type, out on the floor where there is room and just inside the
+    sheet where there is not and no tile is;
+  - a label for each block at least 180px wide, on a leader line out and 38.4px up from its far corner, in 18px type
+    that perspective scales (left out below 11px, where it could not be read), at most two lines, at most 75% ink, kept
+    8px inside the layer, faded at the edges, and left out where it would overlap another label or any tile (its line's
+    far half too), so a label never covers post text. Each letter has a halo of the ground behind it, and a label that
+    runs across the sheet's edge sits on a plate of the page's ground, so no label is half lost on the floor;
+  - curves plotted on the floor every 700 rows, 110px out from an edge, whose phase φ follows the scroll, at 30% ink,
+    with their formula in 15px type that perspective scales.
+- **Beside the sheet**, every 2000 rows on alternate sides 0.145 windows out, a wireframe solid 0.16 windows across
   bobs and turns: torus, icosahedron, trefoil, sphere, Möbius strip, helix, saddle, tesseract. Patches of 5×4 cells
-  each hold a cube that rolls one cell in 0.8s, then waits.
-- **Colours.** The sheet is the page's ground (`--site-bg`), and the letters and panel text are its ink, so Day and
-  Night each keep their own. The floor is black, and lines and notes over it are white. A label over the sheet takes
-  the ink.
+  each hold a cube that rolls one cell in 0.8s, then waits. They are drawn in the ink at 32%, the cells at 12%.
+- **Colours** all come from the reader's theme, so Day, Night and the bought themes each keep their own: the sheet is
+  the page's ground (`--site-bg`), a tile's face and walls its surface (`--site-surface`), the letters and post text
+  its ink (`--site-text`), a handle and time its muted ink (`--site-text-muted`), and the floor, its grid and
+  everything drawn over it come from the ground and the ink. They are read when the world opens and again whenever the
+  root's `class`, `style` or `data-theme` changes (`retheme`): faces are redrawn and letters recoloured in place.
+
+## Readable first
+
+The owner, 2026-12-06: "id also like feed elements to be more readable, and more distinctly shaped … ensure pure
+readability and such". The posts nearest the camera, the ones being read, are as legible as the flat page:
+
+- **Body size.** `engine.ts` measures, once at opening, how many screen pixels a page pixel down the page takes at
+  `READ_AT` (60%) of the window's height with the camera at rest. Every length in the bend scales with the window's
+  height, so this is the same for any window. `faceType` (`components/world/face.ts`) turns it into the faces' body
+  size: 16px (`BODY`, the page's 15px post text and a pixel in hand) divided by that scale, never less than 16 and never
+  more than 36. With the camera at `NEAR` that is 33px on the face. Measured in a harness at 1280×800, the body of the
+  three nearest post tiles renders 16.5 to 29px tall on screen, where it was 8 to 13px before.
+- **Posts as tiles.** `faceLayout` lays a face out as the page lays a post. The avatar is round at the start edge, two
+  body sizes across. Beside it is the author line: the name in bold, then the handle and time in the page's mono, muted,
+  a step smaller (`WorldBlock.meta`, read by `postParts` in `collect.ts` from a feed row's `author-name`, its header's
+  `t-meta` spans and its `t-post`). The body sits under the name, at the body size, as many lines as the face holds,
+  the last ending in an ellipsis. Text is clamped, never shrunk. A block too short for the author line and a body line
+  is a row: its picture in a square at the start edge (round when the row is under 140px), and its title, at the body
+  size or the row's height, whichever is smaller. A picture block not much wider than tall is filled by its picture.
+- **Contrast.** The face is the theme's surface with its ink and muted ink, never shaded; shading is for the walls.
+- **Sharpness.** A face is drawn at up to 2.5× and at most 2,048px a side (about 2.3× for a 900px post), so the larger
+  type stays sharp near the camera within the same memory.
 
 Not carried over: the edition's per-section store scenes, graph clusters and product props (theirs, not a mechanic),
 its corner button (Back stays as a site button), and its live HTML-to-texture copy. A block's face is drawn here from
@@ -78,10 +113,23 @@ its title, text and picture, because the canvas element-image API is not in brow
   (docs/flyover.md), but it keeps its "Open in 3D" button and `~`.
 - **The world is the page.** `components/world/collect.ts` reads the main column into blocks at their real places:
   each post, picture and paragraph becomes a slab, and each heading becomes letters. A block's face shows its title,
-  text and picture (a picture only when its server allows it to be read into a canvas), laid out as the page lays a
-  row: the picture at the start edge in its own shape (round when it is a small square, as an avatar is) and the text
-  beside it, sized to the block's height. Only a picture with little text in a block under three times as wide as it
-  is tall fills the face. A page the world does not own covers its first 7,000px (`MAX_LENGTH` in `collect.ts`, the
+  text and picture (a picture only when its server allows it to be read into a canvas), laid out as a post or a row
+  ("Readable first" above). Only a picture with little text in a block under three times as wide as it is tall fills
+  the face.
+- **Beside the sidebar.** The world opens only on a window 1024px or wider, where the shell shows its left sidebar. The
+  layer starts at the sidebar's inline-end edge and below the editions bar, and fills the rest of the window: no margin
+  column, no right rail (owner, 2026-12-06: "we just need a left sidebar tbh"). `WorldOverlay` measures the edge from
+  the boxes of `.site-sidebar` and the globe's box over the same cell (`worldStart`, `components/world/layer.ts`), on
+  the right in RTL, before the first frame, again once the page's scrollbar has gone, and on every resize, since the
+  frame is capped and centred (`--ed-inset`). It sets `--world-start` on the layer, which world.css uses as
+  `inset-inline-start`; `--ed-bar` is its top. On iOS the bar scrolls away with the page, so there the layer is absolute
+  at `--world-top` and covers it. The sidebar, the globe and the bar stay usable: only the page's column and margin
+  are `inert`, and the layer is a dialog without `aria-modal`. A plain click on a link in them, or on the globe (open,
+  it would sit under the world), closes the world as a follow before the router moves (`followsOut`): nothing is
+  marked flat, focus stays where it went, and the new page's arrival rule decides whether the world opens there. A
+  click that opens a new tab leaves the world open. The engine sizes the world from the layer at opening and places
+  the column from the layer's own edge; a resize after that follows the layer's new size in the renderer, the 2D layer
+  and the camera's aspect (`fit`), and pointer picking reads the canvas's own box. A page the world does not own covers its first 7,000px (`MAX_LENGTH` in `collect.ts`, the
   default `maxLength` of `collectPage`); a world route passes `Infinity`, so a feed is read to its end as it loads
   (below).
 - **When it cannot start.** A world the reader asked for (`~`, `?world`, the button) that cannot start (no WebGL, a
@@ -152,8 +200,10 @@ its title, text and picture, because the canvas element-image API is not in brow
 | `lib/world/open.ts`                   | The one request event (`requestWorld`) and where the world may open (`worldAvailable`)      |
 | `lib/shortcuts/registry.ts`           | `site.world`: `~`, behind the flyover toggle's guard                                       |
 | `components/world/WorldHost.tsx`      | In the shell; warms the world (and Explore) when idle; opens on the event, `?world` or the arrival rule |
-| `components/world/WorldOverlay.tsx`   | The modal layer: the 3D and 2D canvases, scroll hint, Back; follows clicked links (lazy)    |
-| `components/world/collect.ts`         | Page → blocks                                                                              |
+| `components/world/WorldOverlay.tsx`   | The layer beside the sidebar: the 3D and 2D canvases, scroll hint, Back; follows links (lazy) |
+| `components/world/collect.ts`         | Page → blocks; `postParts` reads a feed row's name, handle and time, and text               |
+| `components/world/face.ts`            | A face's type (`faceType`), inset and layout (`faceLayout`): the readability numbers        |
+| `components/world/layer.ts`           | Where the layer starts beside the sidebar (`worldStart`), and which clicks follow out (`followsOut`) |
 | `components/world/page.ts`            | The block and page types                                                                   |
 | `components/world/engine.ts`          | The bend, the camera and opening, slabs, letters, floor, decor and the 2D layer (lazy)      |
 | `components/world/world.css`          | The layer and its notes                                                                    |
@@ -168,8 +218,8 @@ its title, text and picture, because the canvas element-image API is not in brow
 - The loop runs only while the world is open and the tab is visible; closing disposes the renderer, every geometry,
   material and texture (`lib/__tests__/raf-loop-allowlist.test.ts`).
 - The layer is portalled to `<body>` at the dialog band (`var(--z-dialog)`, `stacking-consistency`, `z-index-literals`); on iOS it is absolute at
-  the scroll position (`--world-top`), not fixed (`ios-edge-contract`); the page behind is `inert` and the reader cannot
-  scroll it. The world itself scrolls it (`requestMore` to a sentinel, instantly; closing, to the camera's place), so
+  the scroll position (`--world-top`), not fixed (`ios-edge-contract`); the page's column and margin behind it are
+  `inert` (the sidebar and the globe are not) and the reader cannot scroll the page. The world itself scrolls it (`requestMore` to a sentinel, instantly; closing, to the camera's place), so
   on iOS a passive scroll listener keeps `--world-top` at `window.scrollY` while the world is open, and the layer stays
   on screen.
 - DPR is clamped (1.75, 1.5 on touch); a block's face is drawn at up to 2.5× and at most 2,048px a side, with up to 16×

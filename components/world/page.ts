@@ -14,7 +14,9 @@ export interface WorldBlock {
   y: number;
   w: number;
   h: number;
+  /** A post's author's name (its `title`), handle and time, and its text; anything else's heading line and the rest. */
   title: string;
+  meta?: string;
   body: string;
   words: number;
   image?: string;

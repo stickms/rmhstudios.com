@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '@/lib/core/math';
 import { mulberry32 } from '@/lib/core/rng';
+import { faceLayout, faceType, insetOf, RADIUS, type FaceType } from './face';
 import type { WorldBlock, WorldPage } from './page';
 
 export interface WorldState {
@@ -65,6 +66,12 @@ const RISE_AT = 0.35;
 const SHADE = 0.215;
 const DARK = 0.73;
 const SEGMENTS = 64;
+// Readability (owner, 2026-12-06: "ensure pure readability"): the resting camera comes in to NEAR of the distance at
+// which the reference camera's central ray meets the bend, so the posts being read are larger; and the faces' type is
+// sized from the reading scale at READ_AT of the window's height (face.ts `faceType`), so body text there renders at
+// least the flat page's body size.
+const NEAR = 0.85;
+const READ_AT = 0.6;
 // The key light: azimuth -41deg, elevation 35deg. A shadow falls this far across and down the page per pixel of height.
 const LIGHT_AZ = THREE.MathUtils.degToRad(-41);
 const LIGHT_EL = THREE.MathUtils.degToRad(35);
@@ -98,17 +105,42 @@ const rgba = (c: THREE.Color, a = 1) => {
   return `rgba(${Math.round(o.r * 255)},${Math.round(o.g * 255)},${Math.round(o.b * 255)},${a})`;
 };
 
+/** `a` mixed toward `b` by `f`, in sRGB, as CSS `color-mix(in srgb, …)` mixes. */
+function mixSrgb(a: THREE.Color, b: THREE.Color, f: number): THREE.Color {
+  const x = { r: 0, g: 0, b: 0 };
+  const y = { r: 0, g: 0, b: 0 };
+  a.getRGB(x, THREE.SRGBColorSpace);
+  b.getRGB(y, THREE.SRGBColorSpace);
+  return new THREE.Color().setRGB(lerp(x.r, y.r, f), lerp(x.g, y.g, f), lerp(x.b, y.b, f), THREE.SRGBColorSpace);
+}
+
+/**
+ * The world's colours, all from the reader's theme (`--site-*`), so Day, Night and the bought themes each keep their
+ * own: the sheet is the page's ground, a tile's face its surface, the type its ink and muted ink, and the floor a step
+ * off the ground toward the ink (as the editions' quiet pill is, editions.css `--ed-pill`). Read at opening and again
+ * when the root's attributes change (`retheme`); `key` tells whether anything did.
+ */
 function themeOf(host: HTMLElement) {
   const cs = getComputedStyle(host);
-  const paper = cssColor(cs.getPropertyValue('--site-bg').trim() || cs.backgroundColor);
-  const ink = cssColor(cs.getPropertyValue('--site-text').trim() || cs.color);
+  const v = (name: string) => cs.getPropertyValue(name).trim();
+  const paper = cssColor(v('--site-bg') || cs.backgroundColor);
+  const ink = cssColor(v('--site-text') || cs.color);
+  const surface = v('--site-surface') ? cssColor(v('--site-surface')) : paper.clone();
+  const muted = v('--site-text-muted') ? cssColor(v('--site-text-muted')) : mixSrgb(ink, paper, 0.4);
+  const font = v('--site-font-sans') || 'sans-serif';
   return {
     paper,
     ink,
-    white: new THREE.Color(1, 1, 1),
-    font: cs.getPropertyValue('--site-font-sans').trim() || 'sans-serif',
-    mono: cs.getPropertyValue('--site-font-mono').trim() || 'monospace',
+    surface,
+    muted,
+    floor: mixSrgb(paper, ink, 0.08),
+    font,
+    reading: v('--site-font-reading') || font,
+    mono: v('--site-font-mono') || 'monospace',
     dir: (document.documentElement.dir || 'ltr') as CanvasDirection,
+    key: ['--site-bg', '--site-text', '--site-surface', '--site-text-muted', '--site-font-sans', '--site-font-reading']
+      .map(v)
+      .join('|'),
   };
 }
 type Theme = ReturnType<typeof themeOf>;
@@ -154,15 +186,15 @@ function wrapFit(g: CanvasRenderingContext2D, text: string, maxW: number, maxLin
 }
 
 /**
- * A block's face: the page's ground with the block's title, text and picture on it, laid out as the page lays a row.
- * The picture keeps its own shape at the start edge (round when it is a small square, as an avatar is), and the text
- * beside it is sized to the block's height, so a person's row reads as a face and a name, not as a stretched sliver of
- * their picture. Only a picture with little text in a block not much wider than tall fills the face.
+ * A block's face, `fw` by `fh` page pixels (the block less its inset), laid out by `faceLayout` (face.ts) and drawn in
+ * the theme's surface with its ink: a post as the page sets one, the author line (the avatar, the name in bold, the
+ * handle and time muted) and then the body at the type's size, clamped with an ellipsis; a row as a picture and a line;
+ * a picture block as its picture. `paint` draws it again, with the picture once it has come, after a theme change.
  */
-function blockTexture(b: WorldBlock, t: Theme, anisotropy: number): THREE.CanvasTexture {
-  const scale = Math.min(2.5, 2048 / b.w, 2048 / b.h);
-  const cw = Math.max(32, Math.round(b.w * scale));
-  const ch = Math.max(16, Math.round(b.h * scale));
+function blockTexture(b: WorldBlock, fw: number, fh: number, t: Theme, type: FaceType, anisotropy: number) {
+  const scale = Math.min(2.5, 2048 / fw, 2048 / fh);
+  const cw = Math.max(32, Math.round(fw * scale));
+  const ch = Math.max(16, Math.round(fh * scale));
   const c = document.createElement('canvas');
   c.width = cw;
   c.height = ch;
@@ -172,67 +204,71 @@ function blockTexture(b: WorldBlock, t: Theme, anisotropy: number): THREE.Canvas
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = anisotropy;
   const rtl = t.dir === 'rtl';
-  const pad = Math.min(12, Math.max(4, b.h * 0.14)) * scale;
-  const draw = (img?: HTMLImageElement) => {
-    g.fillStyle = rgba(t.paper);
-    g.fillRect(0, 0, cw, ch);
-    let textX0 = pad;
-    let textX1 = cw - pad;
+  const lay = faceLayout(b, fw, fh, type);
+  let picture: HTMLImageElement | undefined;
+  const draw = () => {
+    const img = picture;
+    g.setTransform(scale, 0, 0, scale, 0, 0);
+    g.fillStyle = rgba(t.surface);
+    g.fillRect(0, 0, fw, fh);
+    // From the start edge: mirrored in RTL.
+    const sx = (x: number, w = 0) => (rtl ? fw - x - w : x);
     if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-      const aspect = img.naturalWidth / img.naturalHeight;
-      const fill = b.kind === 'media' && b.w / b.h < 3;
-      // Where the picture goes: the whole face, or a box at the start edge in the picture's own shape.
-      let bx = 0;
-      let by = 0;
-      let bw = cw;
-      let bh = ch;
-      if (!fill) {
-        bh = ch - 2 * pad;
-        bw = Math.min(bh * clamp(aspect, 0.75, 1.8), cw * 0.42);
-        by = pad;
-        bx = rtl ? cw - pad - bw : pad;
-        if (rtl) textX1 = bx - pad;
-        else textX0 = bx + bw + pad;
-      }
-      const ratio = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);
-      const sw = bw / ratio;
-      const sh = bh / ratio;
-      g.save();
-      if (!fill && Math.abs(bw - bh) < 2 && b.h < 140) {
+      const pic = lay.picture;
+      const box =
+        lay.mode === 'fill'
+          ? { x: 0, y: 0, w: fw, h: fh }
+          : pic && { x: sx(pic.x, pic.size), y: pic.y, w: pic.size, h: pic.size };
+      if (box) {
+        const ratio = Math.max(box.w / img.naturalWidth, box.h / img.naturalHeight);
+        const sw = box.w / ratio;
+        const sh = box.h / ratio;
+        g.save();
         g.beginPath();
-        g.arc(bx + bw / 2, by + bh / 2, bw / 2, 0, Math.PI * 2);
+        if (lay.picture?.round) g.arc(box.x + box.w / 2, box.y + box.h / 2, box.w / 2, 0, Math.PI * 2);
+        else g.roundRect(box.x, box.y, box.w, box.h, lay.mode === 'fill' ? 0 : Math.min(8, box.w / 6));
         g.clip();
+        g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, box.x, box.y, box.w, box.h);
+        g.restore();
       }
-      g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, bx, by, bw, bh);
-      g.restore();
-      if (fill) return void (tex.needsUpdate = true);
     }
-    const textW = textX1 - textX0;
-    if (textW > 40) {
-      // A short row gets one large line, sized to its height; a taller block a heading and wrapped text.
-      const short = b.h < 110;
-      const size = (short ? clamp(b.h * 0.42, 15, 28) : 21) * scale;
-      const small = Math.max(13 * scale, size * 0.78);
-      const x = rtl ? textX1 : textX0;
+    const textW = lay.textX1 - lay.textX0;
+    if (lay.mode !== 'fill' && textW > 24) {
+      const x = rtl ? fw - lay.textX0 : lay.textX0;
       g.textAlign = rtl ? 'right' : 'left';
       g.textBaseline = 'top';
-      g.font = `600 ${size}px ${t.font}`;
-      const headRoom = Math.max(1, Math.floor((ch - 2 * pad + size * 0.25) / (size * 1.25)));
-      const head = wrapFit(g, b.title, textW, Math.min(short ? 1 : 2, headRoom));
-      const bodyTop = pad + head.length * size * 1.25 + small * 0.15;
-      const rows = Math.floor((ch - pad - bodyTop + small * 0.2) / (small * 1.3));
-      g.font = `400 ${small}px ${t.font}`;
-      const body = wrapFit(g, b.body, textW, rows);
-      // Centred down a short row, as the page centres a row's text on its picture.
-      const used = head.length * size * 1.25 + (body.length ? small * 0.15 + body.length * small * 1.3 : 0);
-      const y0 = short ? Math.max(pad * 0.5, (ch - used) / 2) : pad;
       g.fillStyle = rgba(t.ink);
-      g.font = `600 ${size}px ${t.font}`;
-      head.forEach((l, i) => g.fillText(l, x, y0 + i * size * 1.25));
-      g.fillStyle = rgba(t.ink, 0.78);
-      g.font = `400 ${small}px ${t.font}`;
-      const by0 = y0 + head.length * size * 1.25 + small * 0.15;
-      body.forEach((l, i) => g.fillText(l, x, by0 + i * small * 1.3));
+      if (lay.mode === 'post') {
+        // The author line: the name in bold, then the handle and time muted, as far as the line has room.
+        g.font = `600 ${lay.titleSize}px ${t.font}`;
+        const name = fitLine(g, b.title, textW);
+        const nameW = g.measureText(name).width;
+        g.fillText(name, x, lay.titleTop);
+        const metaW = textW - nameW - type.body * 0.5;
+        if (b.meta && metaW > type.meta * 3) {
+          g.font = `400 ${type.meta}px ${t.mono}`;
+          g.fillStyle = rgba(t.muted);
+          const mx = rtl ? x - nameW - type.body * 0.5 : x + nameW + type.body * 0.5;
+          g.fillText(fitLine(g, b.meta, metaW), mx, lay.titleTop + (lay.titleSize - type.meta) * 0.6);
+          g.fillStyle = rgba(t.ink);
+        }
+        g.font = `400 ${type.body}px ${t.reading}`;
+        wrapFit(g, b.body, textW, lay.bodyRows).forEach((l, i) => g.fillText(l, x, lay.bodyTop + i * type.line));
+      } else {
+        // A row: the title, and the body on any lines the row has left; centred down it, as the page centres a row's
+        // text on its picture.
+        const size = lay.titleSize;
+        g.font = `600 ${size}px ${t.font}`;
+        const head = wrapFit(g, b.title, textW, b.body ? 1 : lay.titleLines);
+        g.font = `400 ${size}px ${t.reading}`;
+        const rest = wrapFit(g, b.body, textW, lay.titleLines - head.length);
+        const lines = head.length + rest.length;
+        const y0 = Math.max(lay.pad * 0.5, (fh - lines * size * 1.25 + size * 0.25) / 2);
+        g.font = `600 ${size}px ${t.font}`;
+        head.forEach((l, i) => g.fillText(l, x, y0 + i * size * 1.25));
+        g.font = `400 ${size}px ${t.reading}`;
+        rest.forEach((l, i) => g.fillText(l, x, y0 + (head.length + i) * size * 1.25));
+      }
     }
     tex.needsUpdate = true;
   };
@@ -241,12 +277,15 @@ function blockTexture(b: WorldBlock, t: Theme, anisotropy: number): THREE.Canvas
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.decoding = 'async';
-    img.onload = () => draw(img);
+    img.onload = () => {
+      picture = img;
+      draw();
+    };
     // A block trimmed (or a world closed) before its picture arrives: the late picture is not painted or uploaded.
     tex.addEventListener('dispose', () => (img.onload = null));
     img.src = b.image;
   }
-  return tex;
+  return { tex, paint: draw };
 }
 
 /** Text in white on clear, `h` page pixels tall, at twice the page's resolution, with each glyph's span. */
@@ -283,6 +322,54 @@ function letterCanvas(text: string, w: number, h: number, size: number, t: Theme
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return { tex, width: c.width / k, height: c.height / k, spans: spans.filter((s) => s[1] > s[0]) };
+}
+
+/**
+ * A rounded rectangle from row `r0` to `r1` as rows down it, each with how far its ends come in at the corners: four
+ * rows round each corner's arc and `n` pieces between, so the bend can lay it like any other strip.
+ */
+function roundedRows(r0: number, r1: number, radius: number, n: number): [number, number][] {
+  const out: [number, number][] = [];
+  const arc = radius > 0.5 ? 4 : 0;
+  const push = (r: number) => {
+    const d = Math.min(r - r0, r1 - r);
+    out.push([r, d < radius ? radius - Math.sqrt(Math.max(0, radius * radius - (radius - d) ** 2)) : 0]);
+  };
+  for (let i = 0; i < arc; i++) push(r0 + (radius * i) / arc);
+  const edge = arc ? radius : 0;
+  for (let i = 0; i <= n; i++) push(lerp(r0 + edge, r1 - edge, i / n));
+  for (let i = 1; i <= arc; i++) push(r1 - radius + (radius * i) / arc);
+  return out;
+}
+
+/** The surface inside a rim of `rows` (`roundedRows`) from x0 to x1, at `lift`; its texture spans the whole rectangle. */
+function rimStrip(x0: number, x1: number, rows: [number, number][], lift: number, withUv: boolean) {
+  const src: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  const r0 = rows[0][0];
+  const span = rows[rows.length - 1][0] - r0 || 1;
+  rows.forEach(([r, k], i) => {
+    src.push(x0 + k, r, lift, x1 - k, r, lift);
+    const v = 1 - (r - r0) / span;
+    uv.push(k / (x1 - x0), v, 1 - k / (x1 - x0), v);
+    if (i < rows.length - 1) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+  });
+  const geo = new THREE.BufferGeometry();
+  if (withUv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  return { geo, src };
+}
+
+/** A letter stack's colours: the front quad (the last four corners) in `top`, the layers behind it in `wall`. */
+function paintStack(col: Float32Array, top: THREE.Color, wall: THREE.Color) {
+  const n = col.length / 3;
+  for (let i = 0; i < n; i++) {
+    const c = i >= n - 4 ? top : wall;
+    col[i * 3] = c.r;
+    col[i * 3 + 1] = c.g;
+    col[i * 3 + 2] = c.b;
+  }
 }
 
 /** Quads stacked `depth` deep behind a face, the front quad in `top` and the rest in `wall`, as one geometry. */
@@ -479,6 +566,8 @@ interface Built extends Held {
   shadows: THREE.MeshBasicMaterial[];
   slab?: Slab;
   heading?: { b: WorldBlock; row: number };
+  /** Draws its face, or colours its letters, again from the theme (`retheme`). */
+  paint?: () => void;
 }
 
 interface Cube {
@@ -495,15 +584,26 @@ interface Cube {
 
 export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldOptions): World {
   const t = themeOf(host);
+  // The layer's size at opening sets the world's scale: the sheet is as wide as the layer, and every length in the bend
+  // is in layer heights. A resize after that changes only the view (`fit`), in SW by SH.
   const VW = Math.max(320, canvas.clientWidth || window.innerWidth);
   const H = Math.max(320, canvas.clientHeight || window.innerHeight);
+  let SW = VW;
+  let SH = H;
   let L = page.length;
   const T = (1 + BELOW) * H;
   const DS = T / SEGMENTS;
   const refY = REF_HEIGHT * H;
   const refZ = REF_BACK * H;
-  /** Page x (from the column's start edge) to world x: the window's middle is 0. */
-  const X = (x: number) => page.left + x - VW / 2;
+  // The page's column is centred on world x = 0, so at rest it is in the middle of the layer whatever stands beside it
+  // (the layer starts at the shell's sidebar, WorldOverlay `--world-start`, and the column need not be centred in it).
+  // `shift` is the world x under the layer's middle as the page lies before opening: the camera starts over it and
+  // comes to 0 as the bend opens, so the first frame still shows the column where it was on the page. The sheet is
+  // `half` wide each side, enough to fill the layer at the first frame.
+  const shift = VW / 2 - (page.left - canvas.getBoundingClientRect().left + page.width / 2);
+  const half = VW / 2 + Math.abs(shift);
+  /** Page x (from the column's start edge) to world x. */
+  const X = (x: number) => x - page.width / 2;
 
   const dpr = Math.min(window.devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.5 : 1.75);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: dpr < 1.5, powerPreference: 'high-performance' });
@@ -516,8 +616,10 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   ink.height = Math.round(H * dpr);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0, 0, 0);
-  scene.fog = new THREE.Fog(0x000000, 11.3 * H, 12.9 * H);
+  const background = t.floor.clone();
+  scene.background = background;
+  const fog = new THREE.Fog(t.floor, 11.3 * H, 12.9 * H);
+  scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(FOV_FLAT, VW / H, 4, 2e5);
 
   const disposables: { dispose(): void }[] = [];
@@ -586,6 +688,22 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     restDist = Math.hypot(refY - b.y, ahead);
     break;
   }
+  restDist *= NEAR;
+  // How large the page reads where it is read: screen pixels per page pixel down the page at READ_AT of the window's
+  // height, with the camera at rest on the full bend. Lengths in the bend scale with H, so this is the same for any
+  // window; it is measured, not written down, so it follows the camera. The faces' type comes from it.
+  const type = (() => {
+    const cam = new THREE.PerspectiveCamera(FOV_BENT, VW / H, 4, 2e5);
+    const f = place(0, focusS, 0, new THREE.Vector3());
+    cam.position.set(0, f.y - restDist * Math.sin(PITCH), f.z + restDist * Math.cos(PITCH));
+    cam.rotation.set(PITCH, 0, 0);
+    cam.updateMatrixWorld();
+    const p = new THREE.Vector3();
+    const y = (s: number) => ((1 - place(0, s, 0, p).project(cam).y) / 2) * H;
+    let s = focusS;
+    while (s > 0 && y(s) < READ_AT * H) s -= 4;
+    return faceType((y(s) - y(s + 8)) / 8);
+  })();
   buildBend(0);
 
   /** Page row to strip distance: rows above the middle of the window are farther up the bend. */
@@ -594,9 +712,9 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
 
   // ---- The floor and the sheet -------------------------------------------------------------------------------------
   // Both follow the bend. The floor is 49 windows wide and runs on 3H past both ends, so its far end is the wall at the
-  // horizon; it is black with a grid that scrolls with the page and pulses running up it. The sheet is the page's own
-  // ground, the window's width.
-  const fogU = { uFogNear: { value: 11.3 * H }, uFogFar: { value: 12.9 * H } };
+  // horizon; it is a step off the page's ground toward its ink, with a grid in the ink that scrolls with the page and
+  // pulses running up it. The sheet is the page's own ground, `half` wide each side. Both fog into the floor's colour.
+  const fogU = { uFogNear: { value: 11.3 * H }, uFogFar: { value: 12.9 * H }, uFog: { value: t.floor.clone() } };
   const surface = (xs: [number, number], sigmas: number[], lift: number, mat: THREE.ShaderMaterial) => {
     const n = sigmas.length;
     const pos = new Float32Array(n * 2 * 3);
@@ -640,6 +758,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     uMajor: { value: VW / 6 },
     uTime: { value: 0 },
     uFade: { value: 0 },
+    uLine: { value: t.ink.clone() },
   };
   const floor = surface(
     [-24.5 * VW, 24.5 * VW],
@@ -659,6 +778,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
         }`,
       fragmentShader: /* glsl */ `
         uniform float uRow0, uLeft, uMinor, uMajor, uTime, uFade, uFogNear, uFogFar;
+        uniform vec3 uFog, uLine;
         varying vec2 vP;
         varying float vDepth;
         float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
@@ -681,10 +801,10 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
             float speed = 495.0 * (0.6 + 0.8 * hash(k + 3.1));
             float head = mod(uTime * speed + hash(k + 7.7) * period, period);
             float d = mod(head + row, period);
-            c += 0.4 * exp(-d * 3.0 / 300.0) * grid(x, uMajor, 1.36) * step(d, period * 0.5);
+            c += 0.25 * exp(-d * 3.0 / 300.0) * grid(x, uMajor, 1.36) * step(d, period * 0.5);
           }
           c *= uFade * (1.0 - smoothstep(uFogNear, uFogFar, vDepth));
-          gl_FragColor = vec4(vec3(c), 1.0);
+          gl_FragColor = vec4(mix(uFog, uLine, min(1.0, c)), 1.0);
           #include <colorspace_fragment>
         }`,
       // Behind the sheet wherever they meet.
@@ -695,7 +815,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   );
   const sheetU = { ...fogU, uColor: { value: t.paper.clone() } };
   const sheet = surface(
-    [-VW / 2, VW / 2],
+    [-half, half],
     [-0.5 * H, ...nodes],
     0,
     new THREE.ShaderMaterial({
@@ -711,12 +831,12 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 uColor;
+        uniform vec3 uColor, uFog;
         uniform float uFogNear, uFogFar;
         varying float vShade;
         varying float vDepth;
         void main() {
-          gl_FragColor = vec4(uColor * vShade * (1.0 - smoothstep(uFogNear, uFogFar, vDepth)), 1.0);
+          gl_FragColor = vec4(mix(uColor * vShade, uFog, smoothstep(uFogNear, uFogFar, vDepth)), 1.0);
           #include <colorspace_fragment>
         }`,
       side: THREE.DoubleSide,
@@ -748,9 +868,12 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   const glyphs: Glyph[] = [];
   const rigids: Rigid[] = [];
   const headings: { b: WorldBlock; row: number }[] = [];
-  const wallMat = keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  // A tile's walls carry their shade as vertex colours over the theme's surface; a small button's sides are the surface
+  // at the shadow's brightness; the outline is a hairline in the ink.
+  const wallMat = keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: t.surface }));
+  const sideMat = keep(new THREE.MeshBasicMaterial({ color: t.surface.clone().multiplyScalar(DARK) }));
   const shadowMat = keep(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
-  const outlineMat = keep(new THREE.LineBasicMaterial({ color: t.ink, transparent: true, opacity: 0.28 }));
+  const outlineMat = keep(new THREE.LineBasicMaterial({ color: t.ink, transparent: true, opacity: 0.4 }));
   const letterShadows: THREE.MeshBasicMaterial[] = [];
   const letterTop = t.ink.clone();
   const letterWall = t.ink.clone().lerp(t.paper, 0.37).multiplyScalar(0.85);
@@ -791,7 +914,6 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     const x1 = X(b.x + b.w);
     const r0 = b.y;
     const r1 = b.y + b.h;
-    const n = Math.max(1, Math.ceil(b.h / 60));
 
     if (b.kind === 'heading' && b.level === 1) {
       // The page's title lies flat, its letters extruded up off the sheet.
@@ -818,7 +940,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       geo.setIndex(idx);
-      addBent(into, geo, src, own(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5 })), { r0, r1, lift: 'px' });
+      const title = addBent(into, geo, src, own(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5 })), { r0, r1, lift: 'px' });
+      into.paint = () => paintStack(title.base!, letterTop, letterWall);
       const sh = quadStrip(x0 - depth * SHADOW_X, lx1 - depth * SHADOW_X, r0 + depth * SHADOW_ROW, r1 + depth * SHADOW_ROW, 0.3, 1, true);
       const flatShadow = own(new THREE.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
       letterShadows.push(flatShadow);
@@ -839,9 +962,18 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       const shMat = own(new THREE.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
       letterShadows.push(shMat);
       into.shadows.push(shMat);
+      const stacks: THREE.BufferGeometry[] = [];
+      into.paint = () => {
+        for (const geo of stacks) {
+          const col = geo.getAttribute('color') as THREE.BufferAttribute;
+          paintStack(col.array as Float32Array, letterTop, letterWall);
+          col.needsUpdate = true;
+        }
+      };
       for (const [g0, g1] of spans) {
         const gw = g1 - g0;
         const geo = own(stackGeometry(-gw / 2, gw / 2, 0, height, g0 / width, g1 / width, depth, letterTop, letterWall));
+        stacks.push(geo);
         const mesh = new THREE.Mesh(geo, mat);
         const hinge = new THREE.Object3D();
         hinge.add(mesh);
@@ -871,22 +1003,31 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       return into;
     }
 
+    // Every slab comes in from its neighbours (face.ts `insetOf`), so posts that touch on the page are separate tiles.
+    const inset = insetOf(b.w, b.h);
+    const sx0 = x0 + inset;
+    const sx1 = x1 - inset;
+    const s0 = r0 + inset;
+    const s1 = r1 - inset;
+    const fw = sx1 - sx0;
+    const fh = s1 - s0;
     const small = (b.kind === 'link' || !!b.href) && b.w < 320 && b.h < 90;
-    const slab: Slab = { b, depth: small ? 0 : 0.25 + rng() * 0.75, x0, x1, tilt: 0, tiltFrom: 0, tiltTo: 0, tiltAt: -1, tiltRow: 0 };
-    const tex = own(blockTexture(b, t, aniso));
+    const slab: Slab = { b, depth: small ? 0 : 0.25 + rng() * 0.75, x0: sx0, x1: sx1, tilt: 0, tiltFrom: 0, tiltTo: 0, tiltAt: -1, tiltRow: 0 };
+    const face = blockTexture(b, fw, fh, t, type, aniso);
+    const tex = own(face.tex);
+    into.paint = face.paint;
     if (small) {
       // A small button floats 22px up, 7px thick, tilted 42deg toward the camera on its near edge.
-      const box = own(new THREE.BoxGeometry(b.w, 7, b.h));
-      const side = own(new THREE.MeshBasicMaterial({ color: t.paper.clone().multiplyScalar(DARK) }));
-      const mesh = new THREE.Mesh(box, [side, side, own(new THREE.MeshBasicMaterial({ map: tex })), side, side, side]);
+      const box = own(new THREE.BoxGeometry(fw, 7, fh));
+      const mesh = new THREE.Mesh(box, [sideMat, sideMat, own(new THREE.MeshBasicMaterial({ map: tex })), sideMat, sideMat, sideMat]);
       const pivot = new THREE.Object3D();
-      mesh.position.set(0, 3.5, -b.h / 2);
+      mesh.position.set(0, 3.5, -fh / 2);
       pivot.add(mesh);
       const anchor = new THREE.Object3D();
       anchor.add(pivot);
       scene.add(anchor);
       into.objs.push(anchor);
-      const rigid: Rigid = { obj: anchor, x: (x0 + x1) / 2, row: r1, lift: 22, pitch: THREE.MathUtils.degToRad(42) };
+      const rigid: Rigid = { obj: anchor, x: (sx0 + sx1) / 2, row: s1, lift: 22, pitch: THREE.MathUtils.degToRad(42) };
       rigids.push(rigid);
       into.rigids.push(rigid);
       slab.top = mesh;
@@ -894,46 +1035,48 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       return into;
     }
 
-    const top = quadStrip(x0, x1, r0, r1, 1, n, true);
-    top.geo.setAttribute('color', new THREE.Float32BufferAttribute(new Array<number>((n + 1) * 2 * 3).fill(1), 3));
-    const topBent = addBent(into, top.geo, top.src, own(new THREE.MeshBasicMaterial({ map: tex, vertexColors: true })), { r0, r1, lift: 'slab', block: slab });
+    // A tile: a face with rounded corners, its walls and outline following the same rim.
+    const rows = roundedRows(s0, s1, Math.min(RADIUS, fw / 4, fh / 4), Math.max(1, Math.ceil(fh / 60)));
+    // The face takes no shading, curled or not: it keeps the page's contrast, the theme's ink on its surface.
+    const top = rimStrip(sx0, sx1, rows, 1, true);
+    const topBent = addBent(into, top.geo, top.src, own(new THREE.MeshBasicMaterial({ map: tex })), { r0: s0, r1: s1, lift: 'slab', block: slab });
     slab.top = topBent.obj as THREE.Mesh;
 
-    // Walls: the sides lit, the near wall facing away from the light at the shadow's brightness.
+    // Walls in the theme's surface (wallMat), each piece shaded by the way it faces: the sides lit, the near wall facing
+    // away from the light at the shadow's brightness, the corners between.
+    const rim: [number, number][] = [
+      ...rows.map(([r, k]): [number, number] => [sx1 - k, r]),
+      ...[...rows].reverse().map(([r, k]): [number, number] => [sx0 + k, r]),
+    ];
     {
       const src: number[] = [];
       const col: number[] = [];
       const idx: number[] = [];
-      const wall = (pts: [number, number][], shade: number) => {
-        const c = t.paper.clone().multiplyScalar(shade);
-        for (let i = 0; i < pts.length - 1; i++) {
-          const base = src.length / 3;
-          const [ax, ar] = pts[i];
-          const [bx, br] = pts[i + 1];
-          src.push(ax, ar, 0, bx, br, 0, ax, ar, 1, bx, br, 1);
-          for (let k = 0; k < 4; k++) col.push(c.r, c.g, c.b);
-          idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
-        }
-      };
-      const rows = Array.from({ length: n + 1 }, (_, i) => lerp(r0, r1, i / n));
-      wall(rows.map((r) => [x0, r] as [number, number]), 0.86);
-      wall(rows.map((r) => [x1, r] as [number, number]), 0.94);
-      wall([[x0, r1], [x1, r1]], DARK);
-      wall([[x0, r0], [x1, r0]], 0.97);
+      for (let i = 0; i < rim.length; i++) {
+        const [ax, ar] = rim[i];
+        const [bx, br] = rim[(i + 1) % rim.length];
+        const len = Math.hypot(bx - ax, br - ar);
+        if (len < 1e-3) continue;
+        // The outward normal, across (x) and down the page (row).
+        const nx = (br - ar) / len;
+        const nr = -(bx - ax) / len;
+        const shade = nx * nx * (nx > 0 ? 0.94 : 0.86) + nr * nr * (nr > 0 ? DARK : 0.97);
+        const base = src.length / 3;
+        src.push(ax, ar, 0, bx, br, 0, ax, ar, 1, bx, br, 1);
+        for (let k = 0; k < 4; k++) col.push(shade, shade, shade);
+        idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+      }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       geo.setIndex(idx);
-      addBent(into, geo, src, wallMat, { r0, r1, lift: 'slab', block: slab });
+      addBent(into, geo, src, wallMat, { r0: s0, r1: s1, lift: 'slab', block: slab });
     }
+    // The hairline in the theme's ink, round the face's rim.
+    const rimSrc = rim.flatMap(([x, r]) => [x, r, 1.01]);
+    addBent(into, new THREE.BufferGeometry(), rimSrc, outlineMat, { r0: s0, r1: s1, lift: 'slab', block: slab }, 'loop');
     {
-      const src: number[] = [];
-      for (let i = 0; i <= n; i++) src.push(x0, lerp(r0, r1, i / n), 1.01);
-      for (let i = n; i >= 0; i--) src.push(x1, lerp(r0, r1, i / n), 1.01);
-      addBent(into, new THREE.BufferGeometry(), src, outlineMat, { r0, r1, lift: 'slab', block: slab }, 'loop');
-    }
-    {
-      const sh = quadStrip(x0, x1, r0, r1, 0.2, n, false);
-      addBent(into, sh.geo, sh.src, shadowMat, { r0, r1, lift: 'px', shadow: true, block: slab });
+      const sh = rimStrip(sx0, sx1, rows, 0.2, false);
+      addBent(into, sh.geo, sh.src, shadowMat, { r0: s0, r1: s1, lift: 'px', shadow: true, block: slab });
     }
     holdSlab(into, slab);
     return into;
@@ -941,8 +1084,9 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   for (const b of page.blocks) built.push(addBlock(b));
 
   // ---- Beside the sheet --------------------------------------------------------------------------------------------
-  const lineMat = keep(new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78 }));
-  const faintMat = keep(new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 }));
+  // Decoration recedes behind the posts: thin lines in the ink, faint, the solids small.
+  const lineMat = keep(new THREE.LineBasicMaterial({ color: t.ink, transparent: true, opacity: 0.32 }));
+  const faintMat = keep(new THREE.LineBasicMaterial({ color: t.ink, transparent: true, opacity: 0.12 }));
   const extentTop = -H;
   let extentEnd = L + H;
   // Wireframe solids every 2000 rows, sides in turn, 0.145 windows out from the edge, bobbing and turning; and patches
@@ -954,7 +1098,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   const addDecor = () => {
     for (let row = 700 + solidI * 2000; row < extentEnd; solidI++, row += 2000) {
       const i = solidI;
-      const size = 0.23 * VW;
+      const size = 0.16 * VW;
       const { obj, turn } = solid(i, size, lineMat);
       const holder = new THREE.Object3D();
       holder.add(obj);
@@ -962,7 +1106,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       const side = i % 2 === 0 ? -1 : 1;
       const rigid: Rigid = {
         obj: holder,
-        x: side * (VW / 2 + 0.145 * VW),
+        x: side * (half + 0.145 * VW),
         row,
         lift: (time) => 0.11 * H + 0.05 * H * Math.sin(0.6 * time + i),
         spin: 0.3,
@@ -990,7 +1134,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       pivot.add(cube);
       holder.add(pivot);
       scene.add(holder);
-      const rigid: Rigid = { obj: holder, x: side * (VW / 2 + 0.36 * VW), row, lift: 0 };
+      const rigid: Rigid = { obj: holder, x: side * (half + 0.36 * VW), row, lift: 0 };
       rigids.push(rigid);
       const c: Cube = { pivot, cube, cell, i: 2, j: 1, di: 0, dj: 0, t0: -1, wait: 0.6 + rng() * 1.8 };
       cubes.push(c);
@@ -1025,7 +1169,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     const dist = lerp(H / 2 / Math.tan(THREE.MathUtils.degToRad(FOV_FLAT / 2)), restDist, e);
     camera.fov = lerp(FOV_FLAT, FOV_BENT, e);
     camera.updateProjectionMatrix();
-    camera.position.set(0, focus.y - dist * Math.sin(pitch), focus.z + dist * Math.cos(pitch));
+    camera.position.set(shift * (1 - e), focus.y - dist * Math.sin(pitch), focus.z + dist * Math.cos(pitch));
     camera.rotation.set(pitch, 0, 0);
     camera.updateMatrixWorld();
   };
@@ -1150,6 +1294,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   };
 
   // ---- The 2D layer: rulers, labels, plots -------------------------------------------------------------------------
+  // Everything here is decoration, and it recedes behind the posts: faint, small, in the theme's ink, and never drawn
+  // over a tile (`tiles`), so it never covers post text.
   const sp = new THREE.Vector3();
   const sv = new THREE.Vector3();
   /** A page point on screen: x, y, whether it is in front of the camera, and screen pixels per world pixel there. */
@@ -1157,9 +1303,9 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     place(x, sOf(row), lift, sp);
     sv.copy(sp).applyMatrix4(camera.matrixWorldInverse);
     const front = sv.z < -4;
-    const scale = front ? H / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * -sv.z) : 0;
+    const scale = front ? SH / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * -sv.z) : 0;
     sp.project(camera);
-    return { x: ((sp.x + 1) / 2) * VW, y: ((1 - sp.y) / 2) * H, front, scale };
+    return { x: ((sp.x + 1) / 2) * SW, y: ((1 - sp.y) / 2) * SH, front, scale };
   };
   /** The screen x of the sheet's edge on a side at screen height y: the row there is found by halving. */
   const sheetEdgeAt = (y: number, side: number) => {
@@ -1167,31 +1313,53 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     let far = cur + focusS - T;
     for (let k = 0; k < 16; k++) {
       const m = (near + far) / 2;
-      const q = project((side * VW) / 2, m, 0);
+      const q = project(side * half, m, 0);
       if (!q.front || q.y > y) near = m;
       else far = m;
     }
-    return project((side * VW) / 2, (near + far) / 2, 0).x;
+    return project(side * half, (near + far) / 2, 0).x;
   };
+  type Box = [number, number, number, number];
+  const overlaps = (list: Box[], [x0, y0, x1, y1]: Box, gx: number, gy: number) =>
+    list.some(([a0, b0, a1, b1]) => x0 < a1 + gx && x1 > a0 - gx && y0 < b1 + gy && y1 > b0 - gy);
   const formulas = ['y = e^−x cos(ωx + φ)', 'y = sin(ωx + φ)', 'y = x e^−x cos(ωx + φ)'];
   const drawInk = () => {
     g2.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g2.clearRect(0, 0, VW, H);
+    g2.clearRect(0, 0, SW, SH);
     const alpha = 0.95 * rise;
     if (alpha <= 0.01) return;
     g2.lineWidth = 1;
     const rowNear = cur + focusS;
     const rowFar = cur + focusS - T;
-    const white = (a: number) => `rgba(255,255,255,${a * alpha})`;
+    const ink = (a: number) => rgba(t.ink, a * alpha);
     // Every piece of text drawn this frame, as [x0, y0, x1, y1]; a later one that would overlap is left out.
-    const boxes: [number, number, number, number][] = [];
-    const free = (x0: number, y0: number, x1: number, y1: number) =>
-      !boxes.some(([a0, b0, a1, b1]) => x0 < a1 + 4 && x1 > a0 - 4 && y0 < b1 + 3 && y1 > b0 - 3);
+    const boxes: Box[] = [];
+    // Every tile on screen, as the box round its face: no decoration is drawn over one.
+    const tiles: Box[] = [];
+    for (const s of slabs) {
+      if (s.b.y + s.b.h < rowFar || s.b.y > rowNear || !s.top?.visible) continue;
+      const h = thickness(s.depth, sOf(s.b.y + s.b.h / 2)) * rise;
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      let front = true;
+      for (const [x, r] of [[s.x0, s.b.y], [s.x1, s.b.y], [s.x0, s.b.y + s.b.h], [s.x1, s.b.y + s.b.h]]) {
+        const q = project(x, r, h);
+        front &&= q.front;
+        x0 = Math.min(x0, q.x);
+        y0 = Math.min(y0, q.y);
+        x1 = Math.max(x1, q.x);
+        y1 = Math.max(y1, q.y);
+      }
+      if (front && x1 > 0 && x0 < SW && y1 > 0 && y0 < SH) tiles.push([x0, y0, x1, y1]);
+    }
+    const free = (box: Box) => !overlaps(boxes, box, 4, 3) && !overlaps(tiles, box, 2, 2);
 
     // Rulers along both edges of the sheet: a tick every 100 rows, a numbered one every 500.
     for (const side of [-1, 1]) {
-      const ex = (side * VW) / 2;
-      g2.strokeStyle = white(0.53);
+      const ex = side * half;
+      g2.strokeStyle = ink(0.28);
       g2.beginPath();
       let first = true;
       for (let r = Math.max(rowFar, extentTop); r <= Math.min(rowNear, extentEnd); r += 40) {
@@ -1210,40 +1378,41 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
         const q = project(ex, r, 0.5);
         if (!q.front) continue;
         const major = r % 500 === 0;
-        const len = major ? 10 : 5;
-        g2.strokeStyle = white(0.53);
+        const len = major ? 8 : 4;
+        g2.strokeStyle = ink(0.28);
         g2.beginPath();
         g2.moveTo(q.x, q.y);
         g2.lineTo(q.x + side * len, q.y);
         g2.stroke();
         if (major && Math.abs(lastY - q.y) >= 18) {
-          g2.fillStyle = white(0.7);
           const tx = q.x + side * (len + 4);
           const tw = g2.measureText(String(r)).width;
+          const box: Box = side < 0 ? [tx - tw, q.y - 6, tx, q.y + 6] : [tx, q.y - 6, tx + tw, q.y + 6];
+          if (!free(box)) continue;
+          g2.fillStyle = ink(0.4);
           g2.fillText(String(r), tx, q.y);
-          boxes.push(side < 0 ? [tx - tw, q.y - 6, tx, q.y + 6] : [tx, q.y - 6, tx + tw, q.y + 6]);
+          boxes.push(box);
           lastY = q.y;
         }
       }
     }
-    // The page's headings, named at the start edge: out on the floor in white where there is room, else just inside
-    // the sheet in its ink, each over a halo of what lies behind it so it reads on either.
-    g2.font = `600 13px ${t.mono}`;
+    // The page's headings, named at the start edge: out on the floor where there is room, else just inside the sheet
+    // where no tile is, each over a halo of what lies behind it so it reads on either.
+    g2.font = `600 12px ${t.mono}`;
     g2.lineJoin = 'round';
     for (const hd of headings) {
       if (hd.row < rowFar || hd.row > rowNear) continue;
-      const q = project(-VW / 2, hd.row, 0.5);
+      const q = project(-half, hd.row, 0.5);
       if (!q.front) continue;
       const name = hd.b.title.slice(0, 32);
       const nw = g2.measureText(name).width;
       const out = q.x - 20 - nw >= 8;
       const bx0 = out ? q.x - 20 - nw : Math.max(8, q.x) + 20;
       const bx1 = out ? q.x : bx0 + nw;
-      if (bx1 > VW - 8 || !free(bx0, q.y - 8, bx1, q.y + 8)) continue;
+      if (bx1 > SW - 8 || !free([bx0, q.y - 8, bx1, q.y + 8])) continue;
       boxes.push([bx0, q.y - 8, bx1, q.y + 8]);
-      const ink = out ? t.white : t.ink;
-      const halo = out ? new THREE.Color(0, 0, 0) : t.paper;
-      g2.strokeStyle = rgba(ink, 0.6 * alpha);
+      const halo = out ? t.floor : t.paper;
+      g2.strokeStyle = ink(0.4);
       g2.beginPath();
       g2.moveTo(out ? q.x : bx0 - 4, q.y);
       g2.lineTo(out ? q.x - 16 : bx0 - 18, q.y);
@@ -1253,7 +1422,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       g2.strokeStyle = rgba(halo, 0.85 * alpha);
       g2.strokeText(name, bx0, q.y);
       g2.lineWidth = 1;
-      g2.fillStyle = rgba(ink, 0.92 * alpha);
+      g2.fillStyle = ink(0.7);
       g2.fillText(name, bx0, q.y);
     }
 
@@ -1262,8 +1431,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     for (let i = 0, row = 350; row < extentEnd; i++, row += 700) {
       if (row < rowFar || row > rowNear) continue;
       const side = i % 2 === 0 ? 1 : -1;
-      const ex = side * (VW / 2 + 110);
-      g2.strokeStyle = white(0.6);
+      const ex = side * (half + 110);
+      g2.strokeStyle = ink(0.3);
       g2.beginPath();
       let ok = false;
       for (let k = 0; k <= 40; k++) {
@@ -1279,46 +1448,56 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       g2.stroke();
       const head = project(ex, row - 60, 0);
       if (head.front && head.scale > 0.25) {
-        g2.fillStyle = white(0.6);
+        const size = Math.round(15 * head.scale);
+        g2.font = `400 ${size}px ${t.mono}`;
+        const text = formulas[i % formulas.length];
+        const tw = g2.measureText(text).width;
+        const bx0 = side < 0 ? head.x - tw : head.x;
+        const box: Box = [bx0, head.y - size / 2, bx0 + tw, head.y + size / 2];
+        if (!free(box)) continue;
+        boxes.push(box);
+        g2.fillStyle = ink(0.35);
         g2.textAlign = side < 0 ? 'right' : 'left';
-        g2.font = `400 ${Math.round(22 * head.scale)}px ${t.mono}`;
-        g2.fillText(formulas[i % formulas.length], head.x, head.y);
+        g2.fillText(text, head.x, head.y);
         const foot = project(ex, row + 54, 0);
-        g2.font = `400 ${Math.round(14 * head.scale)}px ${t.mono}`;
+        g2.font = `400 ${Math.round(10 * head.scale)}px ${t.mono}`;
         g2.fillText(`φ ${phi.toFixed(2)}`, foot.x, foot.y);
       }
     }
 
     // Labels on leader lines: a ring at the slab's far corner, a line out and up off the sheet, a rule, the title.
-    // Nearest first; one that would overlap text already drawn is left out.
+    // Nearest first; one that would overlap text already drawn, or any tile but its own, is left out.
     for (let li = labelled.length - 1; li >= 0; li--) {
       const s = labelled[li];
       if (s.b.y < rowFar || s.b.y > rowNear - 0.2 * H) continue;
-      const side = (s.x0 + s.x1) / 2 < 0 ? -1 : 1;
+      // Out at the end the slab leans toward; a full-width post (centred on 0) takes the right.
+      const side = (s.x0 + s.x1) / 2 < -0.05 * VW ? -1 : 1;
       const ax = side < 0 ? s.x0 : s.x1;
       const h = thickness(s.depth, sOf(s.b.y)) * rise;
       const a = project(ax, s.b.y, h);
       const bq = project(ax + side * 38.4, s.b.y, h + 38.4);
       if (!a.front || !bq.front) continue;
-      const size = 24 * bq.scale;
+      const size = 18 * bq.scale;
       // Smaller than this a label cannot be read, so it is not drawn at all.
       if (size < 11) continue;
       g2.font = `600 ${size}px ${t.font}`;
       const lines = wrapLines(g2, s.b.title, 14 * size, 2);
       const w = Math.max(...lines.map((l) => g2.measureText(l).width));
       let ux0 = side < 0 ? bq.x - w - 10 : bq.x;
-      const shift = clamp(ux0, 8, VW - 8 - (w + 10)) - ux0;
+      const shift = clamp(ux0, 8, SW - 8 - (w + 10)) - ux0;
       ux0 += shift;
-      const edge = Math.min(1, Math.max(0, Math.min(ux0, VW - (ux0 + w + 10)) / 60), Math.max(0, (H - bq.y) / 60));
-      const top = Math.min(1, Math.max(0, (bq.y - 0.12 * H) / 60));
-      const la = 0.95 * edge * top;
-      if (la <= 0.35) continue;
+      const edge = Math.min(1, Math.max(0, Math.min(ux0, SW - (ux0 + w + 10)) / 60), Math.max(0, (SH - bq.y) / 60));
+      const top = Math.min(1, Math.max(0, (bq.y - 0.12 * SH) / 60));
+      const la = 0.75 * edge * top;
+      if (la <= 0.3) continue;
       const y0 = bq.y - lines.length * size * 1.15 - 4;
-      if (!free(ux0, y0, ux0 + w + 10, bq.y)) continue;
-      boxes.push([ux0, y0, ux0 + w + 10, bq.y]);
-      // Over the sheet the label takes the page's ink; out over the floor, white. One that runs across the sheet's
-      // edge would be half lost on whichever side its ink does not suit, so it sits on a plate of the page's ground
-      // and keeps the ink.
+      const box: Box = [ux0, y0, ux0 + w + 10, bq.y];
+      // The leader runs from the slab's own corner, so only the label and the line's far half are kept off the tiles.
+      const lead: Box = [Math.min(a.x, bq.x + shift), Math.min(a.y, bq.y), Math.max(a.x, bq.x + shift), (a.y + bq.y) / 2];
+      if (!free(box) || overlaps(tiles, lead, 0, 0)) continue;
+      boxes.push(box);
+      // Over the sheet the label takes the page's ink on a halo of its ground; out over the floor, the floor's. One
+      // that runs across the sheet's edge sits on a plate of the page's ground, so no label is half lost on either.
       const ty = bq.y - (lines.length * size * 1.15) / 2;
       const eL = sheetEdgeAt(ty, -1);
       const eR = sheetEdgeAt(ty, 1);
@@ -1327,18 +1506,17 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
       const endIn = inside(ux0 + w + 10);
       const plate = startIn !== endIn;
       const onSheet = plate || (startIn && endIn);
-      const c = onSheet ? t.ink : t.white;
-      const halo = onSheet ? t.paper : new THREE.Color(0, 0, 0);
+      const halo = onSheet ? t.paper : t.floor;
       if (plate) {
         g2.fillStyle = rgba(t.paper, 0.94 * la * rise);
         g2.beginPath();
         g2.roundRect(ux0, y0 - 2, w + 10, bq.y - y0 - 1, 4);
         g2.fill();
       }
-      g2.strokeStyle = rgba(c, la * rise);
-      g2.fillStyle = rgba(c, la * rise);
+      g2.strokeStyle = rgba(t.ink, la * rise);
+      g2.fillStyle = rgba(t.ink, la * rise);
       g2.beginPath();
-      g2.arc(a.x, a.y, 6, 0, Math.PI * 2);
+      g2.arc(a.x, a.y, 5, 0, Math.PI * 2);
       g2.stroke();
       g2.beginPath();
       g2.arc(a.x, a.y, 1.5, 0, Math.PI * 2);
@@ -1564,6 +1742,44 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
   document.addEventListener('visibilitychange', onVis);
   raf = requestAnimationFrame(frame);
 
+  // A resize changes the view, not the world: the renderer, the 2D layer and the camera's aspect follow the layer's new
+  // size (its start edge follows the shell's sidebar, WorldOverlay), and the 2D layer projects into it.
+  const fit = () => {
+    const w = Math.max(320, canvas.clientWidth);
+    const h = Math.max(320, canvas.clientHeight);
+    if (w === SW && h === SH) return;
+    SW = w;
+    SH = h;
+    renderer.setSize(SW, SH, false);
+    ink.width = Math.round(SW * dpr);
+    ink.height = Math.round(SH * dpr);
+    camera.aspect = SW / SH;
+  };
+  const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+  resized?.observe(canvas);
+
+  // The theme changed while the world is open (Day to Night, a bought theme): every colour is read again and laid
+  // on what is already built, faces redrawn and letters recoloured.
+  const retheme = () => {
+    const next = themeOf(host);
+    if (next.key === t.key) return;
+    Object.assign(t, { font: next.font, reading: next.reading, mono: next.mono, dir: next.dir, key: next.key });
+    for (const k of ['paper', 'ink', 'surface', 'muted', 'floor'] as const) t[k].copy(next[k]);
+    background.copy(t.floor);
+    fog.color.copy(t.floor);
+    fogU.uFog.value.copy(t.floor);
+    floorU.uLine.value.copy(t.ink);
+    sheetU.uColor.value.copy(t.paper);
+    wallMat.color.copy(t.surface);
+    sideMat.color.copy(t.surface).multiplyScalar(DARK);
+    for (const m of [outlineMat, lineMat, faintMat]) m.color.copy(t.ink);
+    letterTop.copy(t.ink);
+    letterWall.copy(t.ink).lerp(t.paper, 0.37).multiplyScalar(0.85);
+    for (const bl of built) bl.paint?.();
+  };
+  const themed = new MutationObserver(retheme);
+  themed.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
+
   return {
     extend(blocks, length) {
       if (disposed) return;
@@ -1586,6 +1802,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink }: WorldO
     dispose() {
       disposed = true;
       if (raf) cancelAnimationFrame(raf);
+      resized?.disconnect();
+      themed.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointermove', pmove);

@@ -1,8 +1,11 @@
-/* The world (components/world/, docs/world.md): a full-window layer over the page while it is open. Two canvases fill
-   it: the 3D one and, over it, the 2D one for rulers and labels, which takes no pointer. On iOS the layer is absolute at
-   the scroll position instead of fixed (the iOS edge contract: a fixed full-window layer tints Safari's bars), and
-   the reader cannot scroll the page under it either way. The world itself does (loading more, and closing at the
-   camera's place), so WorldOverlay keeps `--world-top` at the window's scroll while it is open. */
+/* The world (components/world/, docs/world.md): a layer over the page while it is open. It starts at the inline-end edge
+   of the shell's left sidebar (`--world-start`, measured by WorldOverlay with layer.ts `worldStart`; on the right in
+   RTL) and below the editions bar (`--ed-bar`), so the shell's own navigation stays beside it and usable; it fills the
+   rest of the window, with no margin column. Two canvases fill it: the 3D one and, over it, the 2D one for rulers and
+   labels, which takes no pointer. On iOS the layer is absolute at the scroll position instead of fixed (the iOS edge
+   contract: a fixed full-window layer tints Safari's bars), from the top of the window, since the bar there scrolls
+   away with the page; and the reader cannot scroll the page under it either way. The world itself does (loading more,
+   and closing at the camera's place), so WorldOverlay keeps `--world-top` at the window's scroll while it is open. */
 
 html[data-world='open'] {
   overflow: hidden;
@@ -11,6 +14,8 @@ html[data-world='open'] {
 .world {
   position: fixed;
   inset: 0;
+  inset-block-start: var(--ed-bar, 0px);
+  inset-inline-start: var(--world-start, 0px);
   z-index: var(--z-dialog);
   background: var(--site-bg);
   color: var(--site-text);
