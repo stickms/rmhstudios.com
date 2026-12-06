@@ -1,42 +1,5 @@
-/* Explore over the page (components/explore/ExploreModal.tsx): a sheet on the overlay tier (`.surface-overlay`, Steel
-   L4/S5) in the reader's theme, with Explore's hero inside it, whose web keeps the edition's navy (explore-index.css).
-   `DialogContent` brings the surface, the scrim, the focus trap and the 160 ms fade (M5, dialog.css); this file only
-   places and sizes the sheet, and these rules win over the dialog's own placement utilities because they are not in a
-   layer.
-
-   Placement. A phone gets a full-height sheet floated off every edge: below the status bar's safe area, above the home
-   indicator's, and on iOS riding `--vv-follow` (app/globals/comfort-suite.css) so its foot stays on the visible area
-   while Safari's toolbar moves, with no script. Nothing in it is fixed flush to the top or bottom edge, so Safari has no
-   layer to tint its bars from (lib/__tests__/ios-edge-contract.test.ts). From 640px it is a large centred sheet, up to
-   1240px wide, 32px off the top and bottom. The header stays put and the hero scrolls under it. */
-.xm {
-  position: fixed;
-  inset-block: max(12px, var(--safe-top, 0px)) calc(12px + var(--safe-bottom, 0px) + var(--vv-follow, 0px));
-  left: max(8px, var(--safe-left, 0px));
-  right: max(8px, var(--safe-right, 0px));
-  translate: none;
-  inline-size: auto;
-  block-size: auto;
-  max-inline-size: none;
-  max-block-size: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: 0;
-  overflow: hidden;
-}
-/* The sheet takes focus itself on a touch screen (ExploreModal.tsx); it is not a control, so it draws no ring. */
-.xm:focus {
-  outline: none;
-}
-@media (min-width: 640px) {
-  .xm {
-    inset-block: max(32px, var(--safe-top, 0px)) max(32px, var(--safe-bottom, 0px));
-    left: max(24px, calc((100vw - 1240px) / 2));
-    right: max(24px, calc((100vw - 1240px) / 2));
-  }
-}
-
+/* Explore over the page (components/explore/ExploreModal.tsx): the sheet's contents. Its box, the placement on the
+   page, comes with the host (explore-modal-frame.css), so the frame shown while this chunk loads is the same box. */
 /* The header: the title, the search field and the way to the full page, in one row from 640px. A last empty column
    keeps the top right clear for the dialog's close button, which sits there in every direction (dialog.tsx). */
 .xm-head {
@@ -173,15 +136,9 @@
   color: var(--site-text);
 }
 
-/* Reduced motion and Globe motion Still: the sheet and its scrim appear and go at once. */
-@media (prefers-reduced-motion: reduce) {
-  .xm,
-  .xm-scrim {
-    transition: none;
-    animation: none;
-  }
-}
-html[data-flyover='off'] :is(.xm, .xm-scrim) {
+/* The first opening, shown in the host's frame while this chunk loaded: the sheet is already there, so it does not
+   fade in a second time. Closing fades as ever. */
+.xm--instant,
+.xm-scrim--instant {
   transition: none;
-  animation: none;
 }

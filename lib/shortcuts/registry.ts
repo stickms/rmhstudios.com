@@ -50,6 +50,11 @@ export interface Shortcut {
   when?: () => boolean;
   /** Optional handler. Entries without one are declarations only (see above). */
   run?: (event: KeyboardEvent) => void;
+  /**
+   * The rare shortcut that still fires from a text field: true for a target it claims. The dispatcher drops every
+   * other key typed into a field (`isTypingTarget`), so the field gets its character.
+   */
+  whileTyping?: (target: EventTarget | null) => boolean;
 }
 
 /**
@@ -116,6 +121,24 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return (
     target.closest?.('[role="textbox"], [role="searchbox"], [role="combobox"]') != null
   );
+}
+
+/**
+ * The shortcuts a key may reach from `target`: all of them, or, in a text field, only those that claim it
+ * (`Shortcut.whileTyping`). The dispatcher in `components/site/KeyboardShortcuts.tsx` reads its candidates from here.
+ */
+export function shortcutsForTarget(list: readonly Shortcut[], target: EventTarget | null): readonly Shortcut[] {
+  if (!isTypingTarget(target)) return list;
+  return list.filter((s) => s.whileTyping?.(target) === true);
+}
+
+/**
+ * A field inside Explore's modal (its search field): `~` closes the modal from there too, as searching for a "~" finds
+ * nothing.
+ */
+export function insideExploreModal(target: EventTarget | null): boolean {
+  const el = target as { closest?: (selector: string) => unknown } | null;
+  return typeof el?.closest === 'function' && el.closest('.xm') != null;
 }
 
 /** The world is live on every site page 1024px or wider, never in a full-screen game or app; once open, `~` closes it. */
@@ -244,6 +267,7 @@ export const SITE_SHORTCUTS: readonly Shortcut[] = Object.freeze([
     ns: 'feed',
     when: exploreShortcutLive,
     run: runExploreShortcut,
+    whileTyping: insideExploreModal,
   },
   ...GO.map(([key, id, labelKey, label]): Shortcut => ({
     id,

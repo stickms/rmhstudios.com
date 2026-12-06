@@ -2,21 +2,18 @@
  * Opens and closes Explore over the page being read (docs/flyover.md, "Explore over any page"). Mounted once with the
  * shell's overlays (`components/site/SiteOverlays.tsx`, itself a lazy chunk), so none of this is on a page's critical
  * path; the modal (`./ExploreModal`: the dialog, the index and its data) is a chunk of its own, fetched on the first
- * `~` or once the page is idle on a connection fit to speculate.
+ * `~` or once the page is idle on a connection fit to speculate. Until it lands, the first `~` shows the sheet's own
+ * box with a line saying it is opening (`ExploreModalFrame`), so the address and the page never say open over nothing.
  *
- * `~` (`lib/shortcuts/registry.ts`) asks through `requestExploreModal` (`lib/explore-modal.ts`). Opening writes a
- * history entry for the same page with `?explore` on its address, past the router (the browser's own
- * `History.prototype.pushState`, not the router's patched `window.history.pushState`), so the router never hears of it:
- * the page underneath is not navigated, re-rendered or reloaded. Closing (`~`, Escape, the close button, Back) steps
- * back off that entry, and this host claims that `popstate` through the guard the router file installs ahead of the
- * router's own listener (`lib/explore-pop-guard.ts`), so the router never sees that either. Forward onto the entry
- * opens the modal again. Following a link from the modal steps back first and then navigates, so the history holds the
- * page, then the link, as if the modal had never been there. An address that arrives with `?explore` (a shared link, a
- * reload) drops the param through the router and then opens the modal the same way, so Back closes it there too.
+ * `~` (`lib/shortcuts/registry.ts`) asks through `requestExploreModal` (`lib/explore-modal.ts`). The history entry,
+ * Back and Forward, and an address that came with `?explore` are the controller's (`./explore-modal-controller`); this
+ * host gives it the browser's history and the router, and renders what it says.
  */
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { useRouter } from '@tanstack/react-router';
-import { useRenderedPathname } from '@/components/shell/shell-router-state';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
+import { createPortal } from 'react-dom';
+import { useRouter, useRouterState } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { useRenderedHref, useRenderedPathname } from '@/components/shell/shell-router-state';
 import { SilentErrorBoundary } from '@/components/errors/SilentErrorBoundary';
 import { whenIdle } from '@/lib/shared/platform';
 import { shouldSpeculate } from '@/lib/network-quality';
@@ -26,22 +23,25 @@ import {
   EXPLORE_MODAL_EVENT,
   EXPLORE_OPEN_ATTR,
   exploreModalAvailable,
-  hasExploreParam,
-  isExploreEntry,
-  isExplorePath,
-  markExploreEntry,
-  unmarkExploreEntry,
-  withExploreParam,
-  withoutExploreParam,
   type ExploreModalRequest,
 } from '@/lib/explore-modal';
+import type { ExploreModalProps } from './ExploreModal';
+import { createExploreModalController, type ExploreModalController } from './explore-modal-controller';
+import './explore-modal-frame.css';
 
-const loadModal = () => import('./ExploreModal');
+/**
+ * The modal once its chunk has arrived, rendered as is: a `lazy` component met for the first time suspends even when
+ * its code is in hand, and React then holds the frame up for its 300 ms. An opening before then shows the frame, and
+ * the sheet skips its fade when it lands.
+ */
+let LoadedModal: (typeof import('./ExploreModal'))['default'] | null = null;
+const loadModal = () =>
+  import('./ExploreModal').then((mod) => {
+    LoadedModal = mod.default;
+    return mod;
+  });
 /** Made again after a failed load: `lazy` keeps its rejection, and a fresh one lets the next `~` ask again. */
-let ExploreModal = lazy(loadModal);
-
-/** How long to wait for the Back that leaves the modal's entry before navigating anyway. */
-const BACK_TIMEOUT_MS = 600;
+let LazyModal = lazy(loadModal);
 
 const here = (): string => `${window.location.pathname}${window.location.search}${window.location.hash}`;
 
@@ -56,109 +56,118 @@ function sameAddress(a: string, b: string): boolean {
   }
 }
 
+/**
+ * The sheet's box, empty but for a line saying Explore is opening, while the modal's chunk loads: a reader on a slow
+ * connection, where the chunk is not fetched ahead, sees the modal open at once. The scrim and Escape close it.
+ */
+function ExploreModalFrame({
+  onClose,
+  onReturnFocus,
+  isOpen,
+}: {
+  onClose: () => void;
+  onReturnFocus: () => void;
+  /** Read on the way out: closed means the reader closed it here; open means the sheet has arrived and has focus. */
+  isOpen: () => boolean;
+}) {
+  const { t } = useTranslation('site');
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      // Closed before the sheet arrived: focus goes back to the opener. Once it has arrived, the sheet has focus.
+      if (!isOpen()) onReturnFocus();
+    };
+  }, [onClose, onReturnFocus, isOpen]);
+  return createPortal(
+    <>
+      <div className="glass-scrim xm-scrim xm-frame-scrim" aria-hidden="true" onClick={onClose} />
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-busy="true"
+        aria-labelledby="xm-frame-status"
+        tabIndex={-1}
+        className="surface-overlay rounded-site xm xm-frame"
+      >
+        <p id="xm-frame-status" role="status" className="xm-frame__status t-meta">
+          {t('explore-modal-opening', { defaultValue: 'Opening Explore' })}
+        </p>
+      </div>
+    </>,
+    document.body,
+  );
+}
+
 export function ExploreModalHost() {
   const router = useRouter();
   const pathname = useRenderedPathname();
+  const href = useRenderedHref();
+  // The router settling (pending to idle) is a moment to look too: an opening asked for while it loaded waits for it.
+  const routerStatus = useRouterState({ select: (state) => state.status });
   const [open, setOpen] = useState(false);
   // Mounted from the first opening on, so the dialog keeps its exit fade; nothing is fetched before then.
   const [mounted, setMounted] = useState(false);
-  const openRef = useRef(false);
-  openRef.current = open;
-  /** Whether the modal's own entry is the current history entry (ours to step back from). */
-  const entryRef = useRef(false);
-  /** A navigation to run once the Back off the modal's entry has landed (a link followed from the modal). */
-  const afterRef = useRef<(() => void) | null>(null);
-  const timerRef = useRef(0);
+  /** This opening began before the chunk arrived, in the frame: the sheet replaces it without fading in again. */
+  const [instant, setInstant] = useState(false);
   /** What had focus when the modal opened: it gets focus back on close, without the page scrolling to it. */
   const openerRef = useRef<HTMLElement | null>(null);
-  const noteOpener = () => {
-    const active = document.activeElement;
-    openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
-  };
+  const modalRef = useRef<ComponentType<ExploreModalProps> | null>(null);
 
-  const settle = useCallback(() => {
-    window.clearTimeout(timerRef.current);
-    entryRef.current = false;
-    const after = afterRef.current;
-    afterRef.current = null;
-    after?.();
-  }, []);
-
-  const show = useCallback(() => {
-    if (openRef.current || !exploreModalAvailable()) return;
-    if (!entryRef.current) {
-      History.prototype.pushState.call(
-        window.history,
-        markExploreEntry(window.history.state),
-        '',
-        withExploreParam(here()),
-      );
-      entryRef.current = true;
-    }
-    noteOpener();
-    openRef.current = true;
-    setMounted(true);
-    setOpen(true);
-  }, []);
-
-  /** Close, stepping back off the modal's entry; then `after`, once the page is in its own entry again. */
-  const hide = useCallback(
-    (after?: () => void) => {
-      openRef.current = false;
-      setOpen(false);
-      afterRef.current = after ?? null;
-      if (!entryRef.current) return settle();
-      window.history.back();
-      // A Back that never lands (a browser that drops it) must not strand the navigation.
-      window.clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(settle, BACK_TIMEOUT_MS);
+  const controllerRef = useRef<ExploreModalController | null>(null);
+  controllerRef.current ??= createExploreModalController({
+    history: {
+      state: () => window.history.state,
+      href: here,
+      // The browser's own methods: the router patches `window.history`'s to hear every entry, and must not hear these.
+      push: (state, to) => History.prototype.pushState.call(window.history, state, '', to),
+      replace: (state, to) => History.prototype.replaceState.call(window.history, state, '', to),
+      back: () => window.history.back(),
     },
-    [settle],
-  );
+    router: {
+      showing: () => router.history.location.href,
+      pending: () => router.state.status === 'pending',
+      navigate: (to, { replace }) => void router.navigate({ href: to, replace }),
+    },
+    available: () => exploreModalAvailable(),
+    sameAddress,
+    onChange: (next) => {
+      if (next) {
+        const active = document.activeElement;
+        openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+        setMounted(true);
+        setInstant(LoadedModal === null);
+      } else {
+        setInstant(false);
+      }
+      setOpen(next);
+    },
+    setTimer: (fn, ms) => {
+      const id = window.setTimeout(fn, ms);
+      return () => window.clearTimeout(id);
+    },
+  });
+  const controller = controllerRef.current;
 
   // Requests from `~` (lib/shortcuts/registry.ts) and anything else that asks.
   useEffect(() => {
-    const on = (event: Event) => {
-      const kind = (event as CustomEvent<ExploreModalRequest>).detail;
-      if (kind === 'close' || (kind === 'toggle' && openRef.current)) {
-        if (openRef.current) hide();
-        return;
-      }
-      show();
-    };
+    const on = (event: Event) => controller.request((event as CustomEvent<ExploreModalRequest>).detail);
     window.addEventListener(EXPLORE_MODAL_EVENT, on);
     return () => window.removeEventListener(EXPLORE_MODAL_EVENT, on);
-  }, [show, hide]);
+  }, [controller]);
 
   // Back and Forward across the modal's entry, claimed before the router's listener can hear them
-  // (lib/explore-pop-guard.ts, installed ahead of the router). A step that lands anywhere but the page the router is
-  // showing is the router's, untouched.
+  // (lib/explore-pop-guard.ts, installed ahead of the router).
   useEffect(() => {
-    const onPop = (): boolean => {
-      const showing = router.history.location.href;
-      if (isExploreEntry(window.history.state)) {
-        if (!sameAddress(withoutExploreParam(here()), showing)) return false;
-        entryRef.current = true;
-        if (!openRef.current) {
-          noteOpener();
-          openRef.current = true;
-          setMounted(true);
-          setOpen(true);
-        }
-        return true;
-      }
-      if (!entryRef.current) return false;
-      const ours = sameAddress(here(), showing);
-      // Off to another page (a jump of more than one step) is the router's; the modal closes with it.
-      if (!ours) afterRef.current = null;
-      openRef.current = false;
-      setOpen(false);
-      settle();
-      return ours;
-    };
-    setExplorePopHandler(onPop);
+    setExplorePopHandler(controller.onPop);
     return () => setExplorePopHandler(null);
-  }, [router, settle]);
+  }, [controller]);
 
   // The guard of `~` reads whether the modal is open from the root.
   useEffect(() => {
@@ -167,26 +176,14 @@ export function ExploreModalHost() {
     return () => document.documentElement.removeAttribute(EXPLORE_OPEN_ATTR);
   }, [open]);
 
-  // On each page: one the router moved to while the modal was open closes it (its entry stays under the new page), and
-  // an address that arrives with `?explore` opens it. The router drops the param first, so its idea of the address is
-  // the page's own, then the modal writes its entry on top as `~` does.
+  // Each page the router puts on screen, and the first on mounting: a new path closes the modal, and an address that
+  // came with `?explore` (taken off by the guard before the router read it) opens it.
+  const pathRef = useRef(pathname);
   useEffect(() => {
-    if (openRef.current) {
-      openRef.current = false;
-      entryRef.current = false;
-      afterRef.current = null;
-      setOpen(false);
-    }
-    if (!hasExploreParam(window.location.search) || isExplorePath(pathname)) return;
-    const id = window.setTimeout(() => {
-      if (!exploreModalAvailable() || !hasExploreParam(window.location.search)) return;
-      router.history.replace(withoutExploreParam(here()), unmarkExploreEntry(window.history.state));
-      router.history.flush();
-      entryRef.current = false;
-      show();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [pathname, router, show]);
+    const pathChanged = pathRef.current !== pathname;
+    pathRef.current = pathname;
+    controller.routeSettled(pathChanged);
+  }, [controller, pathname, href, routerStatus]);
 
   // Warm the modal's code once the page is idle, on a connection fit to speculate, so the first `~` has nothing to
   // download. Code only: the index is fetched when the modal opens.
@@ -198,26 +195,34 @@ export function ExploreModalHost() {
     [],
   );
 
-  // A failed load (a stale client after a deploy) or render closes the modal and keeps the page; the next `~` tries again.
+  // A failed load (a stale client after a deploy) or render closes the modal and keeps the page; the next `~` tries
+  // again.
   const broke = useCallback(() => {
-    ExploreModal = lazy(loadModal);
+    LazyModal = lazy(loadModal);
+    modalRef.current = null;
     setMounted(false);
-    if (openRef.current) hide();
-  }, [hide]);
+    controller.close();
+  }, [controller]);
 
-  const close = useCallback(() => hide(), [hide]);
+  const close = useCallback(() => controller.request('close'), [controller]);
   const returnFocus = useCallback(() => {
     const opener = openerRef.current;
     openerRef.current = null;
     if (opener?.isConnected) opener.focus({ preventScroll: true });
   }, []);
-  const follow = useCallback((href: string) => hide(() => void router.navigate({ href })), [hide, router]);
+
+  const isOpen = useCallback(() => controller.isOpen(), [controller]);
 
   if (!mounted) return null;
+  // Chosen once per mounting: a component that changed type between renders would mount afresh and lose its fade.
+  modalRef.current ??= LoadedModal ?? LazyModal;
+  const Modal = modalRef.current;
   return (
     <SilentErrorBoundary label="explore-modal" onError={broke}>
-      <Suspense fallback={null}>
-        <ExploreModal open={open} onClose={close} onFollow={follow} onReturnFocus={returnFocus} />
+      <Suspense
+        fallback={open ? <ExploreModalFrame onClose={close} onReturnFocus={returnFocus} isOpen={isOpen} /> : null}
+      >
+        <Modal open={open} instant={instant} onClose={close} onFollow={controller.follow} onReturnFocus={returnFocus} />
       </Suspense>
     </SilentErrorBoundary>
   );

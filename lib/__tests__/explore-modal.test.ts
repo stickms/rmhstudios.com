@@ -3,7 +3,7 @@
  * page's own once it closes, every other byte unchanged. The host compares these with the router's idea of the address
  * to tell a Back off the modal's entry (its own to answer) from a Back to another page (the router's).
  */
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   EXPLORE_STATE_KEY,
   exploreModalAvailable,
@@ -98,29 +98,89 @@ describe('where the modal opens', () => {
 });
 
 describe('the guard ahead of the router (lib/explore-pop-guard.ts)', () => {
+  /** A window whose address and history the guard reads, with a listener list in order of installation. */
+  function fakeWindow(href: string, state: unknown = null) {
+    const target = new EventTarget();
+    const url = new URL(href, 'https://rmh.test');
+    const win = {
+      location: { pathname: url.pathname, search: url.search, hash: url.hash },
+      history: {
+        state,
+        replaceState(next: unknown, _title: string, to: string) {
+          const u = new URL(to, 'https://rmh.test');
+          win.history.state = next;
+          Object.assign(win.location, { pathname: u.pathname, search: u.search, hash: u.hash });
+        },
+      },
+      addEventListener: target.addEventListener.bind(target),
+      dispatchEvent: target.dispatchEvent.bind(target),
+    };
+    return win;
+  }
+  const at = (win: ReturnType<typeof fakeWindow>) =>
+    `${win.location.pathname}${win.location.search}${win.location.hash}`;
+
+  beforeEach(async () => (await import('@/lib/explore-pop-guard')).resetExplorePopGuard());
+
   it('stops a Back or Forward the modal claims before any later listener hears it, and passes the rest on', async () => {
     const { installExplorePopGuard, setExplorePopHandler } = await import('@/lib/explore-pop-guard');
-    const realWindow = (globalThis as { window?: unknown }).window;
-    const win = new EventTarget();
-    (globalThis as Record<string, unknown>).window = win;
-    try {
-      installExplorePopGuard();
-      installExplorePopGuard();
-      let routerHeard = 0;
-      win.addEventListener('popstate', () => (routerHeard += 1));
-      win.dispatchEvent(new Event('popstate'));
-      expect(routerHeard).toBe(1);
-      setExplorePopHandler(() => true);
-      win.dispatchEvent(new Event('popstate'));
-      expect(routerHeard).toBe(1);
-      setExplorePopHandler(() => false);
-      win.dispatchEvent(new Event('popstate'));
-      expect(routerHeard).toBe(2);
-      setExplorePopHandler(null);
-      win.dispatchEvent(new Event('popstate'));
-      expect(routerHeard).toBe(3);
-    } finally {
-      (globalThis as Record<string, unknown>).window = realWindow;
+    const win = fakeWindow('/u/maya');
+    installExplorePopGuard(win as never);
+    installExplorePopGuard(win as never);
+    let routerHeard = 0;
+    win.addEventListener('popstate', () => (routerHeard += 1));
+    win.dispatchEvent(new Event('popstate'));
+    expect(routerHeard).toBe(1);
+    setExplorePopHandler(() => true);
+    win.dispatchEvent(new Event('popstate'));
+    expect(routerHeard).toBe(1);
+    setExplorePopHandler(() => false);
+    win.dispatchEvent(new Event('popstate'));
+    expect(routerHeard).toBe(2);
+    setExplorePopHandler(null);
+    win.dispatchEvent(new Event('popstate'));
+    expect(routerHeard).toBe(3);
+  });
+
+  it('takes ?explore off an arriving address before the router reads it, keeping the state and every other byte', async () => {
+    const { installExplorePopGuard, takePendingExploreOpen } = await import('@/lib/explore-pop-guard');
+    const state = { __TSR_key: 'k1', __TSR_index: 3, [EXPLORE_STATE_KEY]: true };
+    const win = fakeWindow('/news?q=a+b&explore&page=2#top', state);
+    installExplorePopGuard(win as never);
+    expect(at(win)).toBe('/news?q=a+b&page=2#top');
+    expect(win.history.state).toBe(state);
+    expect(takePendingExploreOpen()).toBe(true);
+    expect(takePendingExploreOpen()).toBe(false);
+  });
+
+  it('leaves an address without the param, and Explore itself, alone', async () => {
+    const { stripExploreParam, takePendingExploreOpen } = await import('@/lib/explore-pop-guard');
+    for (const href of ['/u/maya', '/u/maya?explorer=1', '/explore?explore', '/explore/?q=x&explore']) {
+      const win = fakeWindow(href);
+      expect(stripExploreParam(win as never)).toBe(false);
+      expect(new URL(href, 'https://rmh.test').pathname + new URL(href, 'https://rmh.test').search).toBe(at(win));
     }
+    expect(takePendingExploreOpen()).toBe(false);
+  });
+
+  it('takes the param off a step the modal leaves to the router (Back onto its entry over the page before)', async () => {
+    const { installExplorePopGuard, setExplorePopHandler, takePendingExploreOpen } =
+      await import('@/lib/explore-pop-guard');
+    const win = fakeWindow('/u/lee');
+    installExplorePopGuard(win as never);
+    let routerSaw = '';
+    win.addEventListener('popstate', () => (routerSaw = at(win)));
+    setExplorePopHandler(() => false);
+    win.history.replaceState({ [EXPLORE_STATE_KEY]: true, __TSR_key: 'maya' }, '', '/u/maya?explore');
+    win.dispatchEvent(new Event('popstate'));
+    expect(routerSaw).toBe('/u/maya');
+    expect(isExploreEntry(win.history.state)).toBe(true);
+    expect(takePendingExploreOpen()).toBe(true);
+    // A step the modal claims keeps its address.
+    setExplorePopHandler(() => true);
+    win.history.replaceState({ [EXPLORE_STATE_KEY]: true }, '', '/u/maya?explore');
+    win.dispatchEvent(new Event('popstate'));
+    expect(at(win)).toBe('/u/maya?explore');
+    expect(takePendingExploreOpen()).toBe(false);
   });
 });

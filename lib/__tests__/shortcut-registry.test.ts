@@ -7,6 +7,8 @@ import {
   scopesOverlap,
   shortcutsForScope,
   isTypingTarget,
+  insideExploreModal,
+  shortcutsForTarget,
   runWorldShortcut,
   worldShortcutLive,
   type Shortcut,
@@ -528,5 +530,38 @@ describe('~ opens Explore as a modal over the page (docs/flyover.md), and closes
     expect(isTypingTarget(new Field('DIV', true) as unknown as EventTarget)).toBe(true);
     expect(isTypingTarget(new Field('BUTTON') as unknown as EventTarget)).toBe(false);
     vi.unstubAllGlobals();
+  });
+
+  it('closes from the search field inside the modal: there, and only there, ~ is not typed into a field', () => {
+    class Field {
+      constructor(
+        public tagName: string,
+        private inModal: boolean,
+      ) {}
+      isContentEditable = false;
+      closest(selector: string) {
+        return selector === '.xm' && this.inModal ? {} : null;
+      }
+    }
+    vi.stubGlobal('HTMLElement', Field);
+    const search = new Field('INPUT', true) as unknown as EventTarget;
+    const elsewhere = new Field('INPUT', false) as unknown as EventTarget;
+    const button = new Field('BUTTON', true) as unknown as EventTarget;
+    expect(insideExploreModal(search)).toBe(true);
+    expect(insideExploreModal(elsewhere)).toBe(false);
+    expect(insideExploreModal(null)).toBe(false);
+    const ids = (target: EventTarget) => shortcutsForTarget(SITE_SHORTCUTS, target).map((s) => s.id);
+    // In the modal's field the dispatcher may reach Explore's binding and nothing else; in any other field, nothing.
+    expect(ids(search)).toEqual(['site.explore']);
+    expect(ids(elsewhere)).toEqual([]);
+    expect(ids(button)).toEqual(SITE_SHORTCUTS.map((s) => s.id));
+    vi.unstubAllGlobals();
+  });
+
+  it('closes the modal when ~ comes from its search field', async () => {
+    const attrs = page({ modalOpen: true });
+    attrs.set('data-explore-modal', 'open');
+    const input = { tagName: 'INPUT', isContentEditable: false, closest: (q: string) => (q === '.xm' ? {} : null) };
+    expect(await requests(press({ target: input as unknown as EventTarget }))).toEqual(['explore:close']);
   });
 });

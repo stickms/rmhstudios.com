@@ -153,19 +153,18 @@ export function ExploreModalBody({
   );
 }
 
-export default function ExploreModal({
-  open,
-  onClose,
-  onFollow,
-  onReturnFocus,
-}: {
+export interface ExploreModalProps {
   open: boolean;
+  /** This opening began in the host's frame, while this chunk loaded: the sheet is already up, so it does not fade in. */
+  instant?: boolean;
   onClose: () => void;
   /** Close the modal, then navigate in the app to `href`. */
   onFollow: (href: string) => void;
   /** Give focus back to what had it when the modal opened, without scrolling the page to it. */
   onReturnFocus?: () => void;
-}) {
+}
+
+export default function ExploreModal({ open, instant = false, onClose, onFollow, onReturnFocus }: ExploreModalProps) {
   const [state, setState] = useState<ExploreMapState>(() => {
     const model = peekExploreMap();
     return model ? { status: 'ready', model } : { status: 'loading' };
@@ -207,8 +206,8 @@ export default function ExploreModal({
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent
-        className="xm"
-        overlayClassName="xm-scrim"
+        className={instant ? 'xm xm--instant' : 'xm'}
+        overlayClassName={instant ? 'xm-scrim xm-scrim--instant' : 'xm-scrim'}
         aria-modal="true"
         aria-describedby={undefined}
         onClickCapture={onClickCapture}

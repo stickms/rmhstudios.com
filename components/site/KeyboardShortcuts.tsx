@@ -30,7 +30,7 @@ import { runFeedNav } from '@/components/feed/feed-nav';
 import { useFeedNavCopy, useFeedNavLabel } from '@/components/feed/feed-nav-labels';
 import { isFeedNavId } from '@/lib/shortcuts/feed-nav';
 import { useEffectiveShortcuts } from '@/hooks/useEffectiveShortcuts';
-import { SEQUENCE_TIMEOUT_MS, isTypingTarget, type Shortcut } from '@/lib/shortcuts/registry';
+import { SEQUENCE_TIMEOUT_MS, isTypingTarget, shortcutsForTarget, type Shortcut } from '@/lib/shortcuts/registry';
 import { eventMatchesKeystroke, isModifierKey, keyLabel, type KeyPlatform } from '@/lib/shortcuts/bindings';
 import { useKeyboardPrefsStore } from '@/stores/keyboardPrefsStore';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
@@ -219,16 +219,21 @@ export function KeyboardShortcuts() {
     const onKey = (e: KeyboardEvent) => {
       // An IME composition (keyCode 229 / isComposing) is typing, not a shortcut.
       if (e.isComposing || e.keyCode === 229) return;
-      if (isModifierKey(e) || isTypingTarget(e.target)) return;
-      const live = pending && Date.now() - pending.at < SEQUENCE_TIMEOUT_MS ? pending : null;
+      if (isModifierKey(e)) return;
+      // A key typed into a field is the field's, unless a shortcut claims that field (`whileTyping`).
+      const typing = isTypingTarget(e.target);
+      const pool = shortcutsForTarget(dispatchable, e.target);
+      if (pool.length === 0) return;
+      const live = !typing && pending && Date.now() - pending.at < SEQUENCE_TIMEOUT_MS ? pending : null;
       pending = null;
       // Mid-sequence the next key continues it; a key that fits nothing starts afresh.
-      const tryFrom = (list: Shortcut[], step: number) => list.filter((s) => eventMatchesKeystroke(s.keys[step], e));
+      const tryFrom = (list: readonly Shortcut[], step: number) =>
+        list.filter((s) => eventMatchesKeystroke(s.keys[step], e));
       let step = live ? live.step : 0;
-      let hits = tryFrom(live ? live.candidates : dispatchable, step);
+      let hits = tryFrom(live ? live.candidates : pool, step);
       if (hits.length === 0 && live) {
         step = 0;
-        hits = tryFrom(dispatchable, 0);
+        hits = tryFrom(pool, 0);
       }
       if (hits.length === 0) return;
 

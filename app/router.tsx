@@ -52,8 +52,9 @@ export function getRouter() {
   // sees another's cache) and once per page load in the browser. Loaders seed it; the
   // router carries it across the wire (dehydrate/hydrate below).
   const queryClient = makeQueryClient();
-  // Explore's `~` modal answers Back and Forward across its own history entry before the router can hear them, so the
-  // page under it is never loaded again; its listener has to be on the window before the router's (lib/explore-pop-guard.ts).
+  // Explore's `~` modal answers Back and Forward across its own history entry before the router can hear them, and takes
+  // `?explore` off an arriving address before the router reads it, so the page under it is never loaded again. Both
+  // have to happen before the router exists (lib/explore-pop-guard.ts).
   if (typeof document !== 'undefined') installExplorePopGuard();
   const router = createTanStackRouter({
     routeTree,
