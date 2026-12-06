@@ -15,6 +15,7 @@
   "how-to": "The numbers give the runs of filled cells in each row and column. Tap to fill, tap again to cross out. Drag along a line to fill it.",
   "keys": "Keyboard: arrow keys move, Space fills, X crosses, Backspace clears.",
   "picture-label": "The solved picture",
+  "pinch-hint": "On a phone, pinch to zoom the grid.",
   "row-clue": "Row {{row}}, clue {{clue}}",
   "row-clue-done": "Row {{row}}, clue {{clue}}, done",
   "share": "Share result",

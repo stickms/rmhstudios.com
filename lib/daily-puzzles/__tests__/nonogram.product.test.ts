@@ -136,6 +136,15 @@ describe('generation', () => {
     }
   });
 
+  it('mirrors every grid left to right, so a day reads as a figure and not as noise', () => {
+    let day = '2026-12-06';
+    for (let i = 0; i < 30; i++) {
+      const { solution } = generateNonogramWithSolution(day);
+      for (const row of solution) expect([...row].reverse()).toEqual(row);
+      day = addDays(day, 1);
+    }
+  });
+
   it('draws about 55 % ink', () => {
     let ink = 0;
     let cells = 0;

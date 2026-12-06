@@ -48,31 +48,40 @@ export async function saveNonogramScore(userId: string, raw: unknown): Promise<R
 
   await recordGamePlay(userId);
 
-  const existing = await prisma.dailyPuzzleScore.findUnique({
-    where: { userId_gameMode_dateKey: { userId, gameMode: 'nonogram', dateKey } },
-  });
-
-  if (!existing) {
-    await prisma.dailyPuzzleScore.create({
-      data: { userId, gameMode: 'nonogram', dateKey, timeSeconds, score, dnf, resultJson: stored },
+  // Two submits can race (a double tap, two tabs). The insert is the unique row's to win: the loser of that race
+  // reads the row the winner wrote and goes on as an update. The update itself is conditional in the database, so
+  // a slower run that lands second never overwrites a faster one.
+  for (let attempt = 0; ; attempt++) {
+    const existing = await prisma.dailyPuzzleScore.findUnique({
+      where: { userId_gameMode_dateKey: { userId, gameMode: 'nonogram', dateKey } },
+      select: { id: true },
     });
-    return Response.json({ success: true, created: true });
-  }
-  // A checked run never replaces a row that exists: the board has to be able to trust that a clean row was clean.
-  if (dnf) return Response.json({ success: true, improved: false });
-  if (existing.dnf === true) {
-    await prisma.dailyPuzzleScore.update({
-      where: { id: existing.id },
+
+    if (!existing) {
+      try {
+        await prisma.dailyPuzzleScore.create({
+          data: { userId, gameMode: 'nonogram', dateKey, timeSeconds, score, dnf, resultJson: stored },
+        });
+        return Response.json({ success: true, created: true });
+      } catch (e) {
+        if (attempt === 0 && isUniqueConflict(e)) continue;
+        throw e;
+      }
+    }
+    // A checked run never replaces a row that exists: the board has to be able to trust that a clean row was clean.
+    if (dnf) return Response.json({ success: true, improved: false });
+    // A clean run replaces a checked one, or a clean one that was slower.
+    const { count } = await prisma.dailyPuzzleScore.updateMany({
+      where: {
+        id: existing.id,
+        OR: [{ dnf: true }, { timeSeconds: null }, { timeSeconds: { gt: timeSeconds } }],
+      },
       data: { timeSeconds, score, dnf: false, resultJson: stored },
     });
-    return Response.json({ success: true, improved: true });
+    return Response.json({ success: true, improved: count > 0 });
   }
-  if (timeSeconds >= (existing.timeSeconds ?? Infinity)) {
-    return Response.json({ success: true, improved: false });
-  }
-  await prisma.dailyPuzzleScore.update({
-    where: { id: existing.id },
-    data: { timeSeconds, score, resultJson: stored },
-  });
-  return Response.json({ success: true, improved: true });
+}
+
+function isUniqueConflict(e: unknown): boolean {
+  return Boolean(e && typeof e === 'object' && 'code' in e && (e as { code?: unknown }).code === 'P2002');
 }

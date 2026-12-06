@@ -3,7 +3,8 @@
  *
  * One function builds the day's puzzle from its day key, and it runs in two places: in the player's browser (to
  * play, and to mark wrong cells on "Check") and on the server (to verify a submitted grid). So nothing is stored
- * and nothing calls the model. A grid is drawn from the day seed at 55 % density and kept only when a line solver
+ * and nothing calls the model. A grid is drawn from the day seed at 55 % density, mirrored left to right so it reads
+ * as a figure rather than noise, and kept only when a line solver
  * (row and column constraint propagation, no guessing) completes it, which makes the puzzle's solution unique and
  * reachable by logic alone. Otherwise the seed advances and the draw repeats, up to `MAX_ATTEMPTS` times.
  *
@@ -214,11 +215,14 @@ export function generateNonogramWithSolution(dateKey: string): GeneratedNonogram
   const base = seedOf(dateKey) * 1009;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const rng = createSeededRng(base + attempt);
+    // The left half (and a 15 x 15 day's middle column) is drawn, the right half mirrors it: a symmetric grid reads
+    // as a figure or a motif, where a fully random one reads as static.
+    const half = Math.ceil(size / 2);
     const solution: SolutionGrid = [];
     for (let r = 0; r < size; r++) {
-      const row: boolean[] = [];
-      for (let c = 0; c < size; c++) row.push(rng() < NONOGRAM_DENSITY);
-      solution.push(row);
+      const left: boolean[] = [];
+      for (let c = 0; c < half; c++) left.push(rng() < NONOGRAM_DENSITY);
+      solution.push(Array.from({ length: size }, (_, c) => left[c < half ? c : size - 1 - c]!));
     }
     const clues = deriveClues(solution);
     // A blank row or column is a free line; a puzzle that has one is not worth a day.

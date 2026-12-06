@@ -34,6 +34,8 @@ const h = vi.hoisted(() => ({
   plays: [] as string[],
   findManyArgs: [] as unknown[],
   nextId: 1,
+  /** A row another submit inserts just before this one's create (the race). */
+  rival: null as Partial<Row> | null,
 }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: vi.fn(async () => h.session) } } }));
@@ -56,6 +58,15 @@ vi.mock('@/lib/prisma.server', async () => {
       return h.rows.find((r) => r.userId === k.userId && r.gameMode === k.gameMode && r.dateKey === k.dateKey) ?? null;
     }),
     create: vi.fn(async (a: { data: Omit<Row, 'id'> }) => {
+      // Another submit won the insert between this one's read and its write.
+      if (h.rival) {
+        h.rows.push({ id: `s${h.nextId++}`, ...a.data, ...h.rival });
+        h.rival = null;
+      }
+      const d = a.data;
+      if (h.rows.some((r) => r.userId === d.userId && r.gameMode === d.gameMode && r.dateKey === d.dateKey)) {
+        throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+      }
       h.creates.push(a.data);
       const row = { id: `s${h.nextId++}`, ...a.data };
       h.rows.push(row);
@@ -66,6 +77,21 @@ vi.mock('@/lib/prisma.server', async () => {
       const row = h.rows.find((r) => r.id === a.where.id)!;
       return Object.assign(row, a.data);
     }),
+    updateMany: vi.fn(
+      async (a: {
+        where: { id: string; OR: [{ dnf: true }, { timeSeconds: null }, { timeSeconds: { gt: number } }] };
+        data: Partial<Row>;
+      }) => {
+        const limit = a.where.OR[2].timeSeconds.gt;
+        const row = h.rows.find(
+          (r) => r.id === a.where.id && (r.dnf === true || r.timeSeconds === null || r.timeSeconds > limit),
+        );
+        if (!row) return { count: 0 };
+        h.updates.push(a.data);
+        Object.assign(row, a.data);
+        return { count: 1 };
+      },
+    ),
     findMany: vi.fn(async (a: { where: { gameMode: string; dateKey: string }; orderBy: unknown[]; take: number }) => {
       h.findManyArgs.push(a);
       return h.rows
@@ -136,6 +162,7 @@ beforeEach(() => {
   h.plays = [];
   h.findManyArgs = [];
   h.nextId = 1;
+  h.rival = null;
 });
 
 describe('who may submit', () => {
@@ -243,6 +270,33 @@ describe('dnf means Check was used', () => {
     expect((await post(solved(TODAY, { timeSeconds: 100 }))).json).toEqual({ success: true, improved: true });
     expect(h.rows[0]).toMatchObject({ timeSeconds: 100 });
     expect(h.rows).toHaveLength(1);
+  });
+
+  it('survives two submits racing for the insert: the loser becomes an update, and the faster clean run stays', async () => {
+    member();
+    // A checked run won the insert; this clean one then replaces it.
+    h.rival = { dnf: true, timeSeconds: 30, score: 50 };
+    expect((await post(solved(TODAY, { timeSeconds: 80 }))).json).toEqual({ success: true, improved: true });
+    expect(h.rows).toHaveLength(1);
+    expect(h.rows[0]).toMatchObject({ dnf: false, timeSeconds: 80, score: 100 });
+
+    // A faster clean run won the insert; this slower one changes nothing.
+    h.rows = [];
+    h.rival = { dnf: false, timeSeconds: 50, score: 100 };
+    expect((await post(solved(TODAY, { timeSeconds: 70 }))).json).toEqual({ success: true, improved: false });
+    expect(h.rows).toHaveLength(1);
+    expect(h.rows[0]).toMatchObject({ dnf: false, timeSeconds: 50 });
+  });
+
+  it('runs two submits at once and keeps exactly one row, the faster', async () => {
+    member();
+    const [a, b] = await Promise.all([
+      post(solved(TODAY, { timeSeconds: 90 })),
+      post(solved(TODAY, { timeSeconds: 60 })),
+    ]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    expect(h.rows).toHaveLength(1);
+    expect(h.rows[0]).toMatchObject({ timeSeconds: 60, dnf: false });
   });
 
   it('keeps one row per member and day, and another member gets their own', async () => {

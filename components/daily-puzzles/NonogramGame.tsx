@@ -454,6 +454,8 @@ function NonogramPlay({
     }
   };
 
+  // One finger paints (so the page never scrolls under a drag); two fingers pinch-zoom the page, which is how a
+  // 15 x 15 weekend grid gets cells a thumb can hit on a phone.
   // Room for the longest clue at 12px mono (0.45rem a digit, 0.25rem between numbers) so a 15 x 15 grid keeps its cells.
   const clueWidth = (clue: readonly number[]) =>
     clue.reduce((w, n) => w + String(n).length * 0.45, 0) + (clue.length - 1) * 0.25;
@@ -484,9 +486,9 @@ function NonogramPlay({
         ref={gridRef}
         role="grid"
         aria-label={t('grid-label', { defaultValue: 'Nonogram grid, {{size}} by {{size}}', size })}
-        aria-rowcount={size}
-        aria-colcount={size}
-        className="mx-auto flex w-full max-w-lg touch-none select-none flex-col"
+        aria-rowcount={size + 1}
+        aria-colcount={size + 1}
+        className="mx-auto flex w-full max-w-lg touch-pinch-zoom select-none flex-col"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endPaint}
@@ -511,7 +513,7 @@ function NonogramPlay({
               }
               className={cn(
                 'flex flex-1 flex-col items-center justify-end gap-0.5 pb-1 font-mono text-xs tabular-nums',
-                colDone[c] ? 'text-site-text-muted' : 'text-site-text',
+                colDone[c] ? 'text-site-text-muted line-through' : 'text-site-text',
               )}
               style={{ height: colHeaderHeight }}
             >
@@ -542,7 +544,7 @@ function NonogramPlay({
               }
               className={cn(
                 'flex shrink-0 items-center justify-end gap-1 pe-1.5 font-mono text-xs tabular-nums',
-                rowDone[r] ? 'text-site-text-muted' : 'text-site-text',
+                rowDone[r] ? 'text-site-text-muted line-through' : 'text-site-text',
               )}
               style={{ width: rowHeaderWidth }}
             >
@@ -575,6 +577,7 @@ function NonogramPlay({
                   }}
                 >
                   {cell === 2 ? <X className="size-3" aria-hidden strokeWidth={isWrong ? 3 : 2} /> : null}
+                  {cell === 1 && isWrong ? <span aria-hidden className="size-1.5 rounded-full bg-site-bg" /> : null}
                 </div>
               );
             })}
@@ -594,6 +597,7 @@ function NonogramPlay({
             : ''}
       </p>
       <p className="text-center text-xs text-site-text-muted">
+        {t('pinch-hint', { defaultValue: 'On a phone, pinch to zoom the grid.' })}{' '}
         {t('keys', { defaultValue: 'Keyboard: arrow keys move, Space fills, X crosses, Backspace clears.' })}{' '}
         {t('check-note', {
           defaultValue: 'Check marks wrong cells. A checked solve keeps your streak and ranks after clean solves.',
