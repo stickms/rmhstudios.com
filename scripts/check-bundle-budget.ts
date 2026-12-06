@@ -427,7 +427,10 @@ const BUDGETS = {
   // capture) and the idle takeover are lazy chunks; none is in the entry's static graph. Measured on a plain
   // `vite build` against the merge base: main at c42f8833 749,398 B -> the branch 750,766 B (+1,368). The raise is
   // the feature's bytes on top of the RMH Datacenter line, so the headroom is main's.
-  entryRaw: 756_400,
+  // RMH Capital palazzo (2026-12-06): entry RAISED 756,400 -> 759,900 B raw (OPT-01, named in the PR body) for the six
+  // new /rmh-capital route records (businesses, deals and insights detail pages, strategy, history, governance); the
+  // route modules import only their page components. CI measured 741.1 KB (about 758,886 B).
+  entryRaw: 759_900,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -466,7 +469,9 @@ const BUDGETS = {
   // MJify (2026-12-06): critical path RAISED 976,900 -> 978,300 B raw for the same bytes as the entry line (OPT-01
   // line, named in the PR body); a plain `vite build` measured 971,299 B on main at c42f8833 and 972,667 B on the
   // branch (+1,368).
-  criticalPathRaw: 978_300,
+  // RMH Capital palazzo (2026-12-06): critical path RAISED 978,300 -> 981,800 B raw for the same route records as the
+  // entry line (OPT-01, named in the PR body); CI measured 957.8 KB (about 980,787 B).
+  criticalPathRaw: 981_800,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
