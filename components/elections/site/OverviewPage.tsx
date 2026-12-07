@@ -15,6 +15,7 @@ import { countdownTo } from '@/lib/elections/calendar';
 import { legacyTarget, type ElectionSection } from '@/lib/elections/site';
 import { OFFICE_NAME } from '@/lib/elections/types';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { useElectionsLive } from './context';
 import { Skel } from './Skel';
 import { Chambers } from './Chamber';
@@ -112,6 +113,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export function OverviewPage() {
   useLegacyHash();
   const { t, i18n } = useTranslation('c-elections');
+  const { date: fmtDate } = useLocaleFormat();
   const live = useElectionsLive();
   const {
     cycle,
@@ -155,8 +157,12 @@ export function OverviewPage() {
       <div className="pg__in">
         <header className="ov-board">
           <p className="ov-kick">
-            <span>{cycle.title}</span>
-            <span className="ov-num">{cycle.date}</span>
+            <span>
+              <bdi>{cycle.title}</bdi>
+            </span>
+            <bdi className="ov-num">
+              {fmtDate(`${cycle.date}T12:00:00Z`, { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' })}
+            </bdi>
           </p>
           <h1 className="ov-title" id="el-title">
             <span>{cycle.year}</span>

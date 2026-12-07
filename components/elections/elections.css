@@ -1,43 +1,14 @@
 /*
- * /elections — neo-brutalist election hub.
+ * RMH Elections: older component layers (Briefing Room overlay, data components) under the site scheme.
  *
- * A standalone full-screen page in the /covid and /rmh-pmc tradition: its own
- * palette, served by URL so none of it enters the main bundle. Tokens are
- * `--el-*`; everything is scoped under `.el-root`.
- *
- * The look: paper ground, ink borders at 3px, hard offset shadows with no blur,
- * square corners, enormous stretched Archivo display type over Space Grotesk body and Space Mono data, flat saturated party
- * colours, stickers set at a slight angle, ticker strips. Motion is hard-edged
- * and quick (translate on press, snap on hover) and every perpetual animation
- * stops under prefers-reduced-motion.
+ * The scheme, "the returns edition", lives in chrome.css (tokens, bar, footer, party code) and pages/base.css (the
+ * edition head, rules, stamp, highlighter). The layers below are what the live components still need: they are
+ * re-tokened by the LAST block, which maps every older name (paper, ink, pink, purple, gilt...) onto the site tokens,
+ * so nothing here draws a colour of its own. Everything is scoped under `.el-root`.
  */
 
 .el-root {
-  --el-paper: #f4f3f7;
-  --el-paper-2: #e3e3e8;
-  --el-cell: #f8f8fa;
-  --el-ink: #0b0b0c;
-  --el-dem: #6d28ff;
-  --el-dem-soft: #d9ccff;
-  --el-gop: #0b0b0c;
-  --el-gop-soft: #c6c6cd;
-  --el-oth: #8a8a93;
-  --el-yellow: #d9ccff;
-  --el-pink: #6d28ff;
-  --el-mint: #ece6ff;
-  --el-sky: #b79bff;
-  --el-grey: #b8b8c0;
-  --el-bw: 2px;
-  --el-r: 10px;
-  --el-hard: 6px 6px 0 var(--el-ink);
-  --el-hard-sm: 3px 3px 0 var(--el-ink);
-  --el-purple: #6d28ff;
-  --el-shadow: none;
-  --el-shadow-sm: none;
-  --el-display: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
-  --el-body: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
-  --el-mono: 'Space Mono', 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-
+  /* tokens: chrome.css (the site) and the final token map below; this block draws none of its own */
   min-height: 100dvh;
   background: var(--el-paper);
   color: var(--el-ink);
@@ -220,7 +191,7 @@
   font-weight: 900;
 }
 .el-tile__cap {
-  font-size: clamp(7px, 1.5vw, 11px);
+  font-size: clamp(11px, 1.5vw, 12px);
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
@@ -284,7 +255,7 @@
   border: 2px solid var(--el-ink);
   background: var(--el-yellow);
   color: var(--el-ink);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 900;
 }
 .el-legend {
@@ -786,7 +757,7 @@
 /* Frames: rounded, ruled, flat. */
 .el-box {
   border: var(--el-bw) solid var(--el-ink);
-  border-radius: var(--el-r);
+  border-radius: 0;
   background: var(--el-cell);
   box-shadow: none;
 }
@@ -918,7 +889,7 @@
   color: #fff;
 }
 .el-room__pane {
-  border-radius: var(--el-r);
+  border-radius: 0;
   overflow: hidden;
   box-shadow: none;
   background: var(--el-cell);
@@ -938,7 +909,7 @@
  * hero. Black, white, grey and purple only; parties are purple (Dem) and black (GOP).
  */
 .el-box {
-  border-radius: var(--el-r);
+  border-radius: 0;
   box-shadow: var(--el-hard);
 }
 .el-root .el-btn {
@@ -1000,7 +971,7 @@
   padding: 0 2px;
 }
 .el-room__pane {
-  border-radius: var(--el-r);
+  border-radius: 0;
 }
 .el-room__pane,
 .el-room__bar .el-btn {
@@ -1586,68 +1557,49 @@ html.ios-webkit .el-room__grid {
   padding-top: 0;
 }
 
-/* ═══ RMH Elections: the Rococo republic (2026-12 microsite) ══════════════════════════════════════════════
- * The final layer, and the one that wins: it re-tokens everything above and draws the microsite's own
- * furniture. Ivory parchment ground, encre ink, gilt in gradients (never flat yellow), plum and night-lapis
- * salons, celadon for quiet accents. Party colours are DATA and only data: lapis for Democrats, carmine for
- * Republicans, umber for independents; no ornament uses them. Space Grotesk sets the body, Space Mono every
- * number; each page loads its own display face (pages/*.css). The older ornament components are gone. Logical properties throughout, so Arabic mirrors.
+/* ═══ The returns edition: the final token map ═══════════════════════════════════════════════════════════
+ * The retired Rococo layer (gilt gradients, plum, night-lapis salon, swags) is gone. Every older token name is
+ * pointed at a site token (chrome.css), so the Briefing Room overlay and the data components print in newsprint,
+ * ink, the yellow highlighter and the party code. No gradients, no shadows, no radius.
  */
 .el-root {
-  --el-paper: #f6efe0;
-  --el-paper-2: #ecdfc4;
-  --el-cell: #fbf7ee;
-  --el-ink: #1d1a2b;
-  --el-ink-2: #4a4458;
-  --el-dem: #2a4d9b;
-  --el-dem-soft: #d3ddf2;
-  --el-gop: #b0243a;
-  --el-gop-soft: #f3d0d5;
-  --el-oth: #7a6f55;
-  --el-yellow: #f1e4bd;
-  --el-pink: #5c2a4f;
-  --el-mint: #dfeae2;
-  --el-sky: #d3ddf2;
-  --el-grey: #d6ccb6;
-  --el-purple: #5c2a4f;
-  --el-gilt: #b08a2e;
-  --el-gilt-ink: #765710;
-  --el-gilt-hi: #f1d98b;
-  --el-gilt-lo: #6e5212;
-  --el-plum: #5c2a4f;
-  --el-plum-deep: #3f1b36;
-  --el-salon: #1f2340;
-  --el-celadon: #9cbfae;
+  --el-paper-2: #dcdcd5;
+  --el-cell: var(--el-sheet);
+  --el-ink-2: var(--el-muted);
+  --el-dem: var(--el-d);
+  --el-dem-soft: #cfdaee;
+  --el-gop: var(--el-r);
+  --el-gop-soft: #f0d2cf;
+  --el-oth: var(--el-i);
+  --el-yellow: var(--el-mark);
+  --el-pink: var(--el-ink);
+  --el-purple: var(--el-ink);
+  --el-mint: #dcdcd5;
+  --el-sky: #dcdcd5;
+  --el-grey: #c9c9c3;
   --el-bw: 1px;
-  --el-r: 4px;
-  --el-hard: 0 18px 40px -24px rgba(29, 26, 43, 0.45);
-  --el-hard-sm: 0 8px 18px -12px rgba(29, 26, 43, 0.4);
-  --el-gild: linear-gradient(135deg, #6e5212, #c99b3a 28%, #f3dc93 50%, #b8892b 72%, #7a5a14);
-  --el-display: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
-  --el-body: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
-  --el-mono: 'Space Mono', 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --el-bar-h: 98px;
+  --el-hard: none;
+  --el-hard-sm: none;
+  --el-display: var(--el-sans);
+  --el-body: var(--el-sans);
 
-  background:
-    radial-gradient(120% 60% at 50% 0%, #fffaf0 0%, transparent 60%),
-    radial-gradient(80% 50% at 100% 100%, rgba(176, 138, 46, 0.08), transparent 70%),
-    var(--el-paper);
+  background: var(--el-paper);
   color: var(--el-ink);
   font-family: var(--el-body);
   font-size: 16px;
   line-height: 1.5;
-  font-synthesis-weight: none;
+  font-synthesis: none;
 }
 html:has(.el-root),
 html:has(.el-root) body {
-  background-color: #f6efe0 !important;
+  background-color: #ebebe6 !important;
 }
 .el-root :focus-visible {
-  outline: 3px solid var(--el-plum);
+  outline: 2px solid currentColor;
   outline-offset: 2px;
 }
 .el-root ::selection {
-  background: var(--el-gilt-hi);
+  background: var(--el-mark);
   color: var(--el-ink);
 }
 .el-skip {
@@ -1656,8 +1608,8 @@ html:has(.el-root) body {
   top: -60px;
   z-index: 300;
   padding: 10px 16px;
-  background: var(--el-plum);
-  color: #fbf3df;
+  background: var(--el-ink);
+  color: var(--el-paper);
 }
 .el-skip:focus {
   top: 12px;
@@ -1669,87 +1621,62 @@ html:has(.el-root) body {
 /* ── type ─────────────────────────────────────────────── */
 .el-root .el-eyebrow {
   font-family: var(--el-mono);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--el-gilt-ink);
+  color: var(--el-muted);
 }
 .el-root .el-drawer__title {
-  font-family: var(--el-display);
-  font-weight: 400;
+  font-family: var(--el-sans);
+  font-weight: 700;
   text-transform: none;
-  font-stretch: 100%;
   letter-spacing: 0;
 }
 
-/* ── primitives, re-dressed ───────────────────────────── */
+/* ── primitives: flat, ruled, square ──────────────────── */
 .el-root .el-box,
 .el-root .el-proj {
-  border: 1px solid rgba(118, 87, 16, 0.55);
-  border-radius: 3px;
-  background: var(--el-cell);
-  box-shadow:
-    inset 0 0 0 3px var(--el-cell),
-    inset 0 0 0 4px rgba(176, 138, 46, 0.35),
-    var(--el-hard-sm);
+  border: 1px solid var(--el-ink);
+  border-radius: 0;
+  background: var(--el-sheet);
+  box-shadow: none;
   color: var(--el-ink);
 }
 .el-root .el-btn {
   min-height: 44px;
-  padding: 8px 18px;
-  border: 1px solid var(--el-gilt-ink);
-  border-radius: 999px;
-  corner-shape: round;
-  background: linear-gradient(180deg, #fffaf0, #f3e7cb);
-  box-shadow:
-    inset 0 0 0 2px #fffaf0,
-    inset 0 0 0 3px rgba(176, 138, 46, 0.55),
-    0 6px 14px -10px rgba(29, 26, 43, 0.5);
+  padding: 8px 16px;
+  border: 1px solid var(--el-ink);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   color: var(--el-ink);
-  font-family: var(--el-body);
+  font-family: var(--el-sans);
   font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   transform: none;
-  transition:
-    background-color 0.2s,
-    box-shadow 0.2s,
-    transform 0.2s;
 }
-.el-root .el-btn:hover {
-  transform: translateY(-1px);
-  background: linear-gradient(180deg, #fff6dc, #ecd9a6);
-  box-shadow:
-    inset 0 0 0 2px #fff6dc,
-    inset 0 0 0 3px var(--el-gilt),
-    0 10px 20px -12px rgba(118, 87, 16, 0.6);
-}
-.el-root .el-btn:active {
-  transform: translateY(1px);
+.el-root .el-btn:hover:not(:disabled) {
+  background: var(--el-mark);
 }
 .el-root .el-btn--pink,
 .el-root .el-btn[aria-pressed='true'] {
-  border-color: var(--el-plum-deep);
-  background: linear-gradient(180deg, #7a3b68, #4a2140);
-  color: #fbf3df;
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, 0.06),
-    inset 0 0 0 3px rgba(241, 217, 139, 0.7),
-    0 8px 18px -10px rgba(63, 27, 54, 0.8);
+  border-color: var(--el-ink);
+  background: var(--el-ink);
+  color: var(--el-paper);
 }
-.el-root .el-btn--pink:hover {
-  background: linear-gradient(180deg, #86446f, #552649);
+.el-root .el-btn--pink:hover:not(:disabled) {
+  background: #2a2e33;
 }
 .el-root .el-btn--gop {
-  border-color: #7d1626;
-  background: var(--el-gop);
+  border-color: var(--el-r);
+  background: var(--el-r);
   color: #fff;
 }
 .el-root .el-btn--ghost {
   background: transparent;
-  box-shadow: inset 0 0 0 1px rgba(176, 138, 46, 0.4);
+  box-shadow: none;
 }
 .el-root .el-btn--sm {
   min-height: 36px;
@@ -1757,69 +1684,50 @@ html:has(.el-root) body {
   font-size: 12px;
 }
 .el-root .el-chip {
-  border: 1px solid rgba(118, 87, 16, 0.6);
-  border-radius: 999px;
-  corner-shape: round;
-  background: #fffaf0;
+  border: 1px solid var(--el-ink);
+  border-radius: 0;
+  background: var(--el-sheet);
   box-shadow: none;
   color: var(--el-ink);
   font-family: var(--el-mono);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
 }
 .el-root .el-chip--ink {
-  border-color: var(--el-plum-deep);
-  background: var(--el-plum);
-  color: #fbf3df;
+  background: var(--el-ink);
+  color: var(--el-paper);
 }
 .el-root .el-chip--yellow {
-  background: var(--el-yellow);
+  background: var(--el-mark);
+  color: var(--el-ink);
 }
 .el-root .el-chip--dem {
-  border-color: #1b356f;
-  background: var(--el-dem);
+  border-color: var(--el-d);
+  background: var(--el-d);
   color: #fff;
 }
 .el-root .el-chip--gop {
-  border-color: #7d1626;
-  background: var(--el-gop);
+  border-color: var(--el-r);
+  background: var(--el-r);
   color: #fff;
 }
 .el-root .el-chip--oth {
-  background: var(--el-oth);
+  border-color: var(--el-i);
+  background: var(--el-i);
   color: #fff;
 }
 .el-root .el-input {
-  border: 1px solid var(--el-gilt-ink);
-  border-radius: 3px;
-  background: #fffdf7;
+  border: 1px solid var(--el-rule);
+  border-radius: 0;
+  background: var(--el-sheet);
   color: var(--el-ink);
-  box-shadow: inset 0 1px 2px rgba(29, 26, 43, 0.08);
+  box-shadow: none;
 }
 .el-root .el-skel {
   min-height: 220px;
-  border: 1px solid rgba(176, 138, 46, 0.4);
-  background: linear-gradient(100deg, var(--el-cell) 30%, #fff6dc 50%, var(--el-cell) 70%) 0 0 / 300% 100%;
-  animation: el-sheen 1.6s ease-in-out infinite;
-}
-@keyframes el-sheen {
-  to {
-    background-position: -150% 0;
-  }
-}
-
-/* ── masthead, nav, menu ──────────────────────────────── */
-.el-root .el-bar {
-  position: sticky;
-  top: 0;
-  z-index: 60;
-  border-bottom: 0;
-  background: rgba(246, 239, 224, 0.94);
-  backdrop-filter: blur(8px) saturate(1.1);
-  box-shadow:
-    0 1px 0 rgba(176, 138, 46, 0.7),
-    0 4px 0 -2px var(--el-paper),
-    0 5px 0 -2px rgba(176, 138, 46, 0.45);
+  border: 1px solid var(--el-rule);
+  background: repeating-linear-gradient(135deg, transparent 0 6px, var(--el-rule) 6px 7px);
+  animation: none;
 }
 .el-cycle {
   min-height: 36px;
@@ -1833,78 +1741,25 @@ html:has(.el-root) body {
     display: none;
   }
 }
-.el-menu {
-  position: fixed;
-  inset: var(--el-bar-h) 0 0;
-  z-index: 55;
-  overflow-y: auto;
-  padding: 32px 24px calc(env(safe-area-inset-bottom, 0px) + 32px);
-  background:
-    radial-gradient(90% 60% at 50% 0%, rgba(241, 217, 139, 0.12), transparent 70%),
-    var(--el-salon);
-  color: #f6efe0;
-  text-align: center;
-}
-.el-menu[hidden] {
-  display: none;
-}
-.el-menu__title {
-  margin: 0 0 18px;
-  font-family: var(--el-mono);
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--el-gilt-hi);
-}
-.el-menu__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.el-menu__list a {
-  display: block;
-  padding: 8px;
-  font-family: var(--el-display);
-  font-size: clamp(28px, 8vw, 40px);
-  line-height: 1.1;
-  text-decoration: none;
-}
-.el-menu__list a[aria-current='page'] {
-  color: var(--el-gilt-hi);
-}
-@keyframes el-curtain {
-  0% {
-    transform: translateY(-101%);
-  }
-  42%,
-  52% {
-    transform: translateY(0);
-  }
-  100% {
-    transform: translateY(-101%);
-  }
-}
 .el-root .el-stat__n {
-  font-family: var(--el-display);
-  font-size: clamp(56px, 8vw, 96px);
+  font-family: var(--el-mono);
+  font-size: clamp(40px, 6vw, 64px);
   line-height: 1;
-  color: var(--el-plum);
+  color: var(--el-ink);
 }
 .el-root .el-stat__l {
   font-family: var(--el-mono);
   font-size: 12px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-
-/* ── page head and panels ─────────────────────────────── */
 .el-stack {
   display: grid;
   gap: 28px;
 }
 .el-alert {
   padding-block: 32px;
-  text-align: center;
+  text-align: start;
 }
 
 /* ── hemicycles and the chamber scene ─────────────────── */
@@ -1921,26 +1776,26 @@ html:has(.el-root) body {
   overflow: visible;
 }
 .el-hemi__aisle {
-  stroke: var(--el-gilt);
+  stroke: var(--el-ink);
   stroke-width: 0.6;
   stroke-dasharray: 1.5 1.5;
 }
 .el-seat {
-  stroke: rgba(29, 26, 43, 0.25);
+  stroke: rgba(22, 24, 27, 0.35);
   stroke-width: 0.25;
 }
 .el-seat--DEM {
-  fill: var(--el-dem);
+  fill: var(--el-d);
 }
 .el-seat--GOP {
-  fill: var(--el-gop);
+  fill: var(--el-r);
 }
 .el-seat--OTH {
-  fill: var(--el-oth);
+  fill: var(--el-i);
 }
 .el-seat--open {
-  fill: #fffaf0;
-  stroke: var(--el-gilt);
+  fill: var(--el-sheet);
+  stroke: var(--el-ink);
   stroke-width: 0.45;
 }
 .el-hemi__cap {
@@ -1955,15 +1810,16 @@ html:has(.el-root) body {
   width: min(100%, 520px);
 }
 .el-hemi--empty .el-seat--open {
-  fill: rgba(255, 250, 240, 0.08);
+  fill: transparent;
 }
 .el-hemi--empty .el-hemi__cap {
   max-width: 36ch;
   margin-top: 18px;
-  color: #e9e1cf;
+  color: var(--el-muted);
 }
 .el-hemi__name {
-  font-family: var(--el-display);
+  font-family: var(--el-sans);
+  font-weight: 800;
   font-size: clamp(28px, 4vw, 44px);
 }
 .el-hemi__score {
@@ -1975,24 +1831,26 @@ html:has(.el-root) body {
 }
 .el-hemi__n {
   display: grid;
-  font-family: var(--el-display);
+  font-family: var(--el-mono);
+  font-weight: 700;
   font-size: clamp(40px, 6vw, 76px);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .el-hemi__n small {
   font-family: var(--el-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
+  font-weight: 400;
+  font-size: 12px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .el-hemi__n--dem {
   justify-items: end;
-  color: var(--el-dem);
+  color: var(--el-d);
 }
 .el-hemi__n--gop {
   justify-items: start;
-  color: var(--el-gop);
+  color: var(--el-r);
 }
 .el-hemi__wreath {
   position: relative;
@@ -2010,15 +1868,15 @@ html:has(.el-root) body {
   line-height: 1;
 }
 .el-hemi__need small {
-  font-size: 9px;
-  letter-spacing: 0.12em;
+  font-size: 11px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .el-hemi__basis {
   font-family: var(--el-mono);
   font-size: 12px;
   letter-spacing: 0.06em;
-  color: var(--el-ink-2);
+  color: var(--el-muted);
 }
 
 /* ── pinned steps (methodology) ───────────────────────── */
@@ -2032,28 +1890,7 @@ html:has(.el-root) body {
 /* ── status pages ─────────────────────────────────────── */
 
 /* ── footer ───────────────────────────────────────────── */
-.el-root .el-foot {
-  margin-top: 0;
-  padding-block: 40px 56px;
-  border-top: 0;
-  background:
-    radial-gradient(70% 80% at 50% 0%, rgba(241, 217, 139, 0.12), transparent 70%),
-    var(--el-salon);
-  color: #e9e1cf;
-}
-.el-root .el-foot a {
-  color: #fbf3df;
-}
-.el-root .el-foot .el-eyebrow {
-  color: #f1d98b;
-}
-.el-foot__links {
-  display: grid;
-  gap: 6px;
-  margin: 10px 0 16px;
-  padding: 0;
-  list-style: none;
-}
+/* The colophon is drawn by chrome.css: flat ink, the same as the bar. */
 
 /* ── reduced motion: nothing moves, nothing is hidden ─── */
 @media (prefers-reduced-motion: reduce) {
@@ -2065,7 +1902,7 @@ html:has(.el-root) body {
   }
 }
 
-/* ═══ Effects (venture-fx), skinned for the Rococo republic ═══════════════════════════════════════════
+/* ═══ Effects (venture-fx), skinned for the returns edition ═══════════════════════════════════════════
  * Two or three to a page, never over the live data. Every one has a plain fallback (no JS, no WebGL, reduced motion).
  */
 

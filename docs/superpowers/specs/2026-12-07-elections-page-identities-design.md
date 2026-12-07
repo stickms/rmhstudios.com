@@ -1,5 +1,9 @@
 # RMH Elections (/elections): design document, 2026-12-07
 
+> **Superseded in part (2026-12-07):** the pages now share one scheme, "the returns edition"; where this file
+> and `2026-12-07-elections-site-scheme.md` differ, the site scheme wins. The page concepts below still stand.
+
+
 Scope: `app/routes/elections.tsx`, `app/routes/elections/**` (index and one `$section` route record for nine pages),
 `components/elections/**`, `lib/elections/**`. This is the SR1 record for the elections page identities. Chunk 1
 (overview, map, races, calendar) is built; the other six pages follow in later chunks.
