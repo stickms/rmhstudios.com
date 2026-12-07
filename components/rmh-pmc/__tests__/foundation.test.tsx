@@ -128,6 +128,12 @@ describe('Footer', () => {
     expect(html).toContain('href="/rmh-pmc/operations"');
     expect(html).not.toContain('href="/rmh-pmc/newsroom"');
   });
+  it('lights the brand name in the company line, glyph by glyph, and draws no separate wordmark', () => {
+    const html = renderToString(createElement(Footer));
+    expect(html.match(/class="footer-brand-glyph"/g)).toHaveLength(6);
+    expect(html).toContain('<span class="footer-brand-sr">RMH PMC</span>');
+    expect(html).not.toContain('class="wordmark"');
+  });
 });
 
 describe('Nav', () => {
