@@ -732,7 +732,7 @@ func BuildView(p *Prober, store *Store, slo SLOConfig, startedAt, now time.Time)
 		v.Display = StatusUnknown
 	}
 	v.Indicator = indicatorFor(v.Display, v.Services, v.Ongoing)
-	v.Headline = headlineFor(v.Display, v.Indicator)
+	v.Headline = headlineFor(v.Display, v.Services)
 
 	// Groups, in first-seen order.
 	idx := map[string]int{}
@@ -835,20 +835,51 @@ func BuildView(p *Prober, store *Store, slo SLOConfig, startedAt, now time.Time)
 	return v
 }
 
-func headlineFor(display Status, indicator string) string {
-	switch {
-	case indicator == "critical" || display == StatusDown:
-		return statusMetaMap[StatusDown].headline
-	case display == StatusDegraded:
-		return statusMetaMap[StatusDegraded].headline
-	case indicator == "major":
-		return "Major service disruption"
-	case indicator == "minor":
-		return "Minor service disruption"
-	case display == StatusMaintenance:
-		return "Scheduled maintenance in progress"
+// headlineFor words the verdict from the services' states alone. Banners,
+// announcements and open incidents never change it: they have their own lines
+// on the page, and a maintenance window is named for what it is. "Partial
+// outage" is some but not all services down; "Major outage" is every service
+// down, or every service in the top tier (the Core group, else the first).
+func headlineFor(display Status, svcs []ServiceView) string {
+	if display != StatusDown {
+		return statusMetaMap[display].headline
 	}
-	return statusMetaMap[display].headline
+	if outageIsMajor(svcs) {
+		return statusMetaMap[StatusDown].headline
+	}
+	return "Partial outage"
+}
+
+// outageIsMajor reports whether the down services are all of them, or all of
+// the top tier.
+func outageIsMajor(svcs []ServiceView) bool {
+	if len(svcs) == 0 {
+		return false
+	}
+	top := ""
+	for _, s := range svcs {
+		if s.Group == "Core" {
+			top = "Core"
+			break
+		}
+	}
+	if top == "" {
+		top = svcs[0].Group
+	}
+	all, topAll, topN := true, true, 0
+	for _, s := range svcs {
+		down := s.Display == StatusDown
+		if !down {
+			all = false
+		}
+		if s.Group == top {
+			topN++
+			if !down {
+				topAll = false
+			}
+		}
+	}
+	return all || (topN > 0 && topAll)
 }
 
 func containsStr(xs []string, s string) bool {
