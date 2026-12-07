@@ -45,6 +45,14 @@ with the static pages and healthy sections retained. Partial indexes use `max-ag
 indexes retain the existing hourly cache policy. Only chunk counts are cached here; child sitemaps still enforce their
 visibility rules. The status probe's timeout and incident thresholds are unchanged.
 
+## The verdict headline
+
+The H1, the title and the embed say one of: "All systems operational", "Some systems degraded", "Partial outage",
+"Major outage", "Maintenance in progress" or "Status unknown". The words follow the services' states alone; an
+announcement, an open incident or a maintenance window never rewrites them. "Partial outage" (new: it used to read
+"Major outage") is some but not all services down; "Major outage" is every service down, or every service in the Core
+tier down. The band colour rules are unchanged (any down service gets the red band). The JSON `indicator` is unchanged.
+
 ## Persistence
 
 All three files live in `STATUS_DATA_DIR` (`/app/db` in Compose) and are written atomically (temp file + rename):
@@ -187,7 +195,7 @@ endpoint · 66. Opt-in browser notifications on state change · 67. In-page toas
 summary, components (with groups), incidents and scheduled maintenances · 81. Prometheus `/metrics` · 82. Status badges
 · 83. Uptime badges · 84. RSS · 85. Atom · 86. CORS on public reads · 87. Gzip · 88. Token-guarded admin API.
 
-**Dashboard** — 89. Live refresh in place (globe, scroll and open panels survive) · 90. Live / paused / offline
+**Dashboard** — 89. Live refresh in place (scroll and open panels survive) · 90. Live / paused / offline
 indicator with backoff · 91. Pause, resume and refresh now · 92. Next-update countdown and "updated … ago" · 93. Refresh
 paused in background tabs · 94. KPI tiles · 95. Ongoing-incident banners · 96. Tier chips · 97. 90-hour ↔ 90-day history
 toggle · 98. Bar tooltips with checks, uptime and latency · 99. Per-card latency sparkline with failure ticks · 100.

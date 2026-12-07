@@ -55,7 +55,7 @@ go-services/
 | Service | Port (default) | Transport | Replaces (Node) | Status |
 |---|---|---|---|---|
 | `assets` | `ASSETS_PORT` 7007 | HTTP | Apache off-disk CDN | range-aware S3/R2 streaming for `/library /music /models /sprites` |
-| `status` | `STATUS_PORT` 7008 | HTTP | server/status | `/api/status` is byte-compatible with the Node original; the dashboard is the site's own liquid-globe design (`internal/status/dashboard.go`); incidents, maintenance, the admin API, feeds, badges, `/metrics` and a Statuspage-compatible `/api/v2` are documented in [`docs/status-page.md`](../docs/status-page.md) |
+| `status` | `STATUS_PORT` 7008 | HTTP | server/status | `/api/status` is byte-compatible with the Node original; the dashboard is the "coastal-waters bulletin" (symbols, sky row, barograph strips, record rail, duration ruler; `home.go`, `station.go`, `history.go`, `incident_page.go`, `report.go`, `style.go`, one embedded font); incidents, maintenance, the admin API, feeds, badges, `/metrics` and a Statuspage-compatible `/api/v2` are documented in [`docs/status-page.md`](../docs/status-page.md) |
 
 The Discord bot (Alex `/chat`, the tamagotchi, `/sohumtracker`) runs only in the
 Node `jobs` worker. `status` watches the Node jobs through pg-boss's own tables:
