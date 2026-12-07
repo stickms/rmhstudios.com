@@ -61,12 +61,8 @@ export interface Vertical {
   pages: readonly VerticalPage[];
   /**
    * True when the vertical is standalone HTML served by its own server route
-   * (`.ts`) rather than a router page (`.tsx`).
-   *
-   * Deeplink is the only one, and it is a real distinction rather than an
-   * implementation detail: `/ventures` links to it with a plain anchor because
-   * the router does not own it, and a test looking for a `.tsx` would report a
-   * live page as missing.
+   * (`.ts`) rather than a router page (`.tsx`). None is, at present: RMH Deeplink,
+   * the last one, became a router microsite in December 2026.
    */
   serverRendered?: true;
 }
@@ -342,8 +338,8 @@ export const VERTICALS: readonly Vertical[] = [
         segment: '',
         cadence: 'monthly',
       },
+      // Its other pages are parameterised routes, listed by lib/deeplink/sitemap.ts.
     ],
-    serverRendered: true,
   },
 ] as const;
 

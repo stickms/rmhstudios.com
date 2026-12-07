@@ -93,6 +93,7 @@ export const NAMESPACES = [
   "c-creator",
   "c-cursed-logic",
   "c-daily-puzzles",
+  "c-deeplink",
   "c-doctrine",
   "c-dream-rift",
   "c-dunesday",

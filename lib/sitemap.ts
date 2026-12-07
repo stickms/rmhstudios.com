@@ -903,6 +903,9 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmh-research/authors/$authorId': 'pages',
   '/rmh-research/paper/$paperId': 'pages',
   '/rmh-pmc/capabilities/$id': 'pages', // the five umbrellas, from UMBRELLA_IDS (lib/rmh-pmc/sitemap.ts)
+  '/deeplink/$page': 'pages', // RMH Deeplink's single pages, from DEEPLINK_PAGES (lib/deeplink/sitemap.ts)
+  '/deeplink/capabilities/$id': 'pages', // its six capabilities, from CAPABILITY_IDS
+  '/deeplink/atlas/$region': 'pages', // its eight atlas plates, from REGION_IDS
   '/elections/$section': 'pages', // the RMH Elections sub-pages, from ELECTION_SECTIONS (lib/elections/sitemap.ts)
   '/rmh-cars/models/$model': 'pages', // the seven bodies, from MODEL_SLUGS (lib/rmh-cars/sitemap.ts)
   '/rmh-cars/$page': 'pages', // the five editorial pages, from PAGE_SLUGS (lib/rmh-cars/sitemap.ts)
@@ -962,7 +965,6 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/office-hours/$userId': null,
 
   // Dynamic and deliberately unlisted.
-  '/deeplink/$page': null, // sub-pages of the raw-HTML Deeplink microsite
   '/rmh-internal-affairs/$page': null, // internal microsite
   '/embed/post/$id': null, // iframe embed of a post that IS listed
   '/embed/replay/$id': null,

@@ -3,6 +3,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { ElectionsLayout } from '@/components/elections/site/Layout';
 import { ElectionsErrorPage, ElectionsNotFoundPage } from '@/components/elections/site/StatusPage';
 import electionsCss from '@/components/elections/elections.css?url';
+import vfxCss from '@/components/venture-fx/venture-fx.css?url';
 // Rozha One (display), Space Grotesk (body) and Space Mono (data), self-hosted with `font-display: optional`
 // (app/fonts/elections.css); the Rozha One and Space Grotesk Latin files are preloaded, because the display face
 // sets the hero and an `optional` face that misses the first paint stays missing. See lib/fonts/self-hosted.ts.
@@ -78,6 +79,7 @@ export const Route = createFileRoute('/elections')({
       { rel: 'stylesheet', href: fontsCss },
       preloadFont(rozhaOneLatin),
       preloadFont(spaceGroteskLatin),
+      { rel: 'stylesheet', href: vfxCss },
       { rel: 'stylesheet', href: electionsCss },
     ],
   }),

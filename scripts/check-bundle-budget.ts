@@ -444,9 +444,16 @@ const BUDGETS = {
   // sub-pages), each with a head() reading the small section table in lib/elections/site.ts and the card builder in
   // lib/elections/site-head.ts. The pages, the live store, GSAP and the ornament are lazy chunks.
   // CI measured 750.4 KB (about 768,400 B); the raise is that plus about 1 KB of headroom.
-  // Adaptive Intelligence brain-simulation lab (2026-12-07): entry RAISED 769,400 -> 782,500 B raw (+13,100, OPT-01, named in the PR
+  // Adaptive Intelligence brain-simulation lab (2026-12-07): entry RAISED 777,300 -> 790,400 B raw (+13,100, OPT-01, named in the PR
   // body) for the twelve new /adaptive-intelligence route records.
-  entryRaw: 782_500,
+  // RMH Elections effects (2026-12-07): entry RAISED 769,400 -> 770,400 B raw (OPT-01, named in the PR body) for the kit
+  // stylesheet link in the /elections layout head (about 150 B) plus headroom; the effects themselves are lazy page chunks.
+  // An estimate, not a measurement.
+  // RMH Deeplink (2026-12-06): entry RAISED 770,400 -> 777,300 B raw (OPT-01, named in the PR body) for the /deeplink
+  // route records (the layout, the `$page` route that serves ten pages, and the `capabilities/$id` and `atlas/$region`
+  // routes) with their short head literals. Pages, figures, math and the brain tour are lazy chunks. CI measured about
+  // 770,050 B on a main of 764,800 (+5,250 B); the line is main's value plus the site's +6,900 B delta, with headroom.
+  entryRaw: 790_400,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -494,9 +501,13 @@ const BUDGETS = {
   // (OPT-01, named in the PR body); CI measured 962.7 KB (about 985,800 B).
   // RMH Elections hyperbaroque (2026-12-06): critical path RAISED 986,700 -> 991,300 B raw for the same /elections route
   // records as the entry line (OPT-01, named in the PR body); CI measured 967.1 KB (about 990,300 B).
-  // Adaptive Intelligence (2026-12-07): critical path RAISED 991,300 -> 1_004_500 B raw (+13,200) for the same route records (OPT-01,
+  // Adaptive Intelligence (2026-12-07): critical path RAISED 999,200 -> 1_012_400 B raw (+13,200) for the same route records (OPT-01,
   // named in the PR body).
-  criticalPathRaw: 1_004_500,
+  // RMH Elections effects (2026-12-07): critical path RAISED 991,300 -> 992,300 B raw for the same bytes as the entry line
+  // (OPT-01, named in the PR body); an estimate.
+  // RMH Deeplink (2026-12-06): critical path RAISED 992,300 -> 999,200 B raw for the same /deeplink route records as
+  // the entry line (OPT-01, named in the PR body); main's value plus the site's +6,900 B delta.
+  criticalPathRaw: 1_012_400,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -529,8 +540,12 @@ const BUDGETS = {
   // route records as the raw lines; CI measured 248.5 KB (about 254,460 B) against 248.0 KB.
   // RMH Elections hyperbaroque (2026-12-06): RAISED 255,500 -> 257,300 B (OPT-01, named in the PR body) for the same
   // /elections route records as the raw lines; CI measured 250.5 KB (about 256,500 B).
-  // Adaptive Intelligence (2026-12-07): brotli RAISED 257,300 -> 260_800 B (+3,500) for the same route records (OPT-01, named in the PR body).
-  criticalPathBrotli: 260_800, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Adaptive Intelligence (2026-12-07): brotli RAISED 259,800 -> 263_300 B (+3,500) for the same route records (OPT-01, named in the PR body).
+  // RMH Elections effects (2026-12-07): RAISED 257,300 -> 257,600 B (OPT-01, named in the PR body) for the same bytes as the
+  // raw lines; an estimate.
+  // RMH Deeplink (2026-12-06): critical path brotli RAISED 257,600 -> 259,800 B for the same /deeplink route records
+  // (OPT-01, named in the PR body); main's value plus the site's +2,200 B delta.
+  criticalPathBrotli: 263_300, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

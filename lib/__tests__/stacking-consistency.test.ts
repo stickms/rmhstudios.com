@@ -115,6 +115,7 @@ const NON_SITE_DIRS = new Set([
   'rmh-capital',
   'rmh-cars',
   'rmh-pmc',
+  'deeplink',
   'rmh-datacenter',
   'rmhtech',
   'rmh-research',

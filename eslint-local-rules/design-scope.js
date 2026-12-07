@@ -98,6 +98,9 @@ export const FULLSCREEN_TIER_DIRS = new Set([
   // pinned GSAP scenes; the rideshare apps inside it read `--site-*` re-pointed by `.rmhc-app`.
   'rmh-cars',
   'rmh-pmc',
+  // RMH Deeplink: a standalone microsite in its own engraved lapis-and-vellum scheme (`components/deeplink/deeplink.css`,
+  // every rule under `.dl-root`), with pinned scroll scenes; the site tokens have nothing to say about it.
+  'deeplink',
   // RMH Datacenter: its own microsite since 2026-12-06 (the hyperbaroque rebuild, owner's request), in its own
   // `--dc-*` palette under `.rmhdc-root` (components/rmh-datacenter/rmh-datacenter.css), outside `_site`.
   'rmh-datacenter',
