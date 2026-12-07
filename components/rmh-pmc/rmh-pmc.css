@@ -584,10 +584,6 @@
 @media (prefers-reduced-motion: reduce) {
   .rmhp-root .footer-brand-glyph, .rmhp-root .footer-brand-glyph:hover { transition: none; }
 }
-.rmhp-root .footer-brand-sr {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
-  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
-}
 
 /* ── hero scroll-out (effect 6): the footage becomes a framed plate; still parallax ── */
 /* Behind the inset plate the page is black, not gunmetal. */

@@ -454,7 +454,7 @@ const BRAND = 'RMH PMC';
 
 /**
  * The company line, with the brand name's glyphs lighting sodium under a fine pointer (CSS only, no script).
- * Screen readers get the name as one word: the glyphs are hidden and a visually hidden copy stands in.
+ * The glyphs are plain inline text, so the name reads, copies and finds as one word; no hidden second copy.
  */
 function CompanyLine({ line }: { line: string }) {
   const at = line.lastIndexOf(BRAND);
@@ -463,12 +463,7 @@ function CompanyLine({ line }: { line: string }) {
     <>
       {line.slice(0, at)}
       <span className="footer-brand">
-        <span aria-hidden="true">
-          {Array.from(BRAND).map((ch, i) =>
-            ch === ' ' ? ' ' : <span key={i} className="footer-brand-glyph">{ch}</span>,
-          )}
-        </span>
-        <span className="footer-brand-sr">{BRAND}</span>
+        {Array.from(BRAND).map((ch, i) => (ch === ' ' ? ' ' : <span key={i} className="footer-brand-glyph">{ch}</span>))}
       </span>
       {line.slice(at + BRAND.length)}
     </>
