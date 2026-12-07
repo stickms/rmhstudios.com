@@ -14,6 +14,29 @@ export function isLogStatus(value: unknown): value is LogStatus {
   return typeof value === 'string' && (LOG_STATUSES as readonly string[]).includes(value);
 }
 
+/** The businesses that have a newsroom of their own, where a Log can be published and nowhere else. */
+export const NEWSROOM_BUSINESSES: readonly string[] = ['rmh-pmc'];
+
+/** The public address of a Log: its newsroom page when it is newsroom-only, the blog otherwise. */
+export function logPath(log: { slug: string; newsroomOnly?: boolean | null; business?: string | null }): string {
+  return log.newsroomOnly && log.business ? `/${log.business}/newsroom/${log.slug}` : `/blog/${log.slug}`;
+}
+
+/**
+ * Why a save cannot be newsroom-only, or null when it can. A newsroom-only Log belongs to a business with a
+ * newsroom, and it is never a sitewide announcement: the announcement would put it on every page of the main site.
+ */
+export function newsroomOnlyRefusal(save: {
+  newsroomOnly: boolean;
+  business: string;
+  announcement: boolean;
+}): string | null {
+  if (!save.newsroomOnly) return null;
+  if (!NEWSROOM_BUSINESSES.includes(save.business)) return 'Only an RMH PMC post can be newsroom only';
+  if (save.announcement) return 'A newsroom-only post cannot be a sitewide announcement';
+  return null;
+}
+
 /** A scheduled Log must be at least this far ahead when it is scheduled. */
 export const MIN_SCHEDULE_LEAD_MS = 5 * 60_000;
 /** The farthest ahead a Log can be scheduled. */
@@ -24,13 +47,26 @@ export const MAX_REVISIONS_PER_LOG = 50;
 /**
  * The only way public code filters Logs: live ones. `lib/__tests__/blog-published-filter.test.ts` fails a
  * `prisma.blogPost.find*` anywhere else that does not use it.
+ *
+ * A newsroom-only Log is a business newsroom's own release, so every main-site reader leaves it out by default.
+ * Only a newsroom reader passes `{ newsroom: true }`, and it filters by business itself.
  */
-export function publishedLogWhere(now: Date): Prisma.BlogPostWhereInput {
+export function publishedLogWhere(
+  now: Date,
+  opts: {
+    newsroom?: boolean;
+  } = {},
+): Prisma.BlogPostWhereInput {
   return {
     status: 'published',
     publishedAt: {
       lte: now,
     },
+    ...(opts.newsroom
+      ? {}
+      : {
+          newsroomOnly: false,
+        }),
   };
 }
 

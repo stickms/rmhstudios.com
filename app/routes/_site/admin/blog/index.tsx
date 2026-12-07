@@ -110,6 +110,12 @@ function AdminBlogDashboard() {
                         {t('blog-announcement-label', { defaultValue: 'Announcement' })} ·{' '}
                       </>
                     ) : null}
+                    {post.newsroomOnly ? (
+                      <>
+                        {getBusiness(post.business).name} ·{' '}
+                        {t('blog-newsroom-only-label', { defaultValue: 'Newsroom only' })} ·{' '}
+                      </>
+                    ) : null}
                     {statusLabel[post.status]}
                     {post.status === 'scheduled' && post.publishAt
                       ? ` ${ts('status-scheduled-for', { defaultValue: 'for {{time}} UTC', time: formatUtcMinute(post.publishAt) })}`

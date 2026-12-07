@@ -97,6 +97,7 @@
   "ban-reason-required": "Enter a reason.",
   "blog-announcement-label": "Announcement",
   "blog-description": "Write new developer logs, or edit and delete existing blog posts.",
+  "blog-newsroom-only-label": "Newsroom only",
   "blog-title": "Manage Blog Posts",
   "bot-no-email": "Automated account",
   "bot-traders-bot-rate": "Orders per bot per minute",

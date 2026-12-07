@@ -19,6 +19,8 @@ export interface PmcPostSummary {
 export interface PmcPost extends PmcPostSummary {
   content: string;
   business: string;
+  /** A newsroom-only release has no /blog/<slug> page, so the newsroom page is its canonical address. */
+  newsroomOnly: boolean;
 }
 
 /** A post outside the PMC newsroom is a 404, never another business's page. */
@@ -63,7 +65,9 @@ export const fetchPmcPost = createServerFn({ method: 'GET' })
   .handler(async ({ data: slug }): Promise<PmcPost> => {
     let post: Awaited<ReturnType<typeof getPostBySlug>>;
     try {
-      post = await getPostBySlug(slug, ['title', 'date', 'description', 'content', 'image', 'business']);
+      post = await getPostBySlug(slug, ['title', 'date', 'description', 'content', 'image', 'business', 'newsroomOnly'], {
+        newsroom: true,
+      });
     } catch {
       throw notFound();
     }
@@ -75,6 +79,7 @@ export const fetchPmcPost = createServerFn({ method: 'GET' })
       description: (post.description as string) ?? '',
       content: post.content as string,
       business: PMC_BUSINESS,
+      newsroomOnly: post.newsroomOnly === true,
       ...(post.image ? { image: post.image as string } : {}),
     };
   });
