@@ -42,7 +42,7 @@ function PlateBody({ id }: { id: FieldId }) {
           <figure className="pl-plate">
             <div className="pl-mark">
               <div className="pl-art">
-                <FieldPlate field={id} />
+                <FieldPlate field={id} callouts />
               </div>
             </div>
             <figcaption className="pl-engr">

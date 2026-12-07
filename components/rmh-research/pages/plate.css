@@ -25,9 +25,20 @@
 
 .pl-plate { margin: 0; display: grid; gap: 12px; }
 .pl-mark { padding: clamp(14px, 2.4vw, 32px); border: 1px solid rgb(29 23 16 / 0.35); background: rgb(255 250 235 / 0.55); box-shadow: inset 0 0 0 6px rgb(233 223 200 / 0.9), inset 0 0 0 7px rgb(29 23 16 / 0.5), inset 3px 4px 10px rgb(60 40 10 / 0.25), 0 20px 36px -26px rgb(40 20 8 / 0.6); }
-.pl-art { color: #1d1710; }
+.pl-art { color: #1d1710; --plate-ground: #f4ecd9; }
+/* The engraver's three weights, in plate units (the plate is 400 wide): contour, form, hairline. Shade is hatching, never grey. */
+.plate-svg * { vector-effect: none !important; }
+.plate-svg .e1 { stroke-width: 0.5; }
+.plate-svg .e2 { stroke-width: 0.95; }
+.plate-svg .e3 { stroke-width: 1.7; }
+.plate-svg .plate-hatch path { stroke-width: 0.45; opacity: 0.85; }
+.plate-svg .plate-hatch path.e2 { stroke-width: 0.8; }
+.plate-svg .plate-dot { fill: currentColor; stroke: none; }
+.plate-svg .plate-hole { fill: currentColor; stroke: none; }
+.plate-svg .plate-label { font-family: var(--pg-display); font-style: italic; font-size: 11.5px; fill: currentColor; stroke: none; }
+.plate-svg .plate-label.plate-num { font-style: normal; font-size: 9.5px; }
+.plate-svg .plate-co .e1 { stroke-width: 0.6; }
 .pl-art svg { display: block; width: 100%; height: auto; }
-.pl-art svg :where(path, ellipse, circle, line, rect, polyline) { stroke-width: 1.15; }
 .pl-engr { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-family: var(--pg-display); font-style: italic; font-size: 15px; color: #4a3e2e; }
 @media (prefers-reduced-motion: no-preference) {
   .pl-art .orn-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pl-cut 2.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
@@ -35,6 +46,8 @@
   .pl-art .orn-draw:nth-child(3n) { animation-delay: 0.5s; }
   .pl-art .orn-draw:nth-child(5n) { animation-delay: 0.8s; }
 }
+@media (prefers-reduced-motion: no-preference) { .pl-art .plate-hatch, .pl-art .plate-co { animation: pl-ink 900ms 1.4s ease-out both; } }
+@keyframes pl-ink { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pl-cut { to { stroke-dashoffset: 0; } }
 
 .pl-text { display: grid; gap: 16px; align-content: start; }

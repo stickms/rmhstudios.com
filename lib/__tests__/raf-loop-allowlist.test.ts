@@ -296,6 +296,10 @@ const ALLOW = new Set<string>([
   // IDLE-AT-REST: the RMH Research field page's strip schedules one frame per scroll event to move the minimap window
   // (cancelling the pending one first), so nothing runs while the strip is still; unmount leaves no loop.
   'components/rmh-research/FieldPage.tsx',
+  // IDLE-AT-REST: the RMH Research colophon schedules one frame per pointer move to set the width axis of its title
+  // (cancelling the pending one first), only on fine-pointer devices without reduced motion; nothing runs while the pointer
+  // is still, and unmount cancels the frame.
+  'components/rmh-research/ColophonPage.tsx',
   // IDLE-WHEN-UNSEEN, and idle at rest where the effect allows it: the venture microsites' effects kit
   // (components/venture-fx, 2026-12-06), a copy of the RMH PMC mount above for the ten venture sites, under the same
   // owner request (award-level motion on full-screen microsites). The loop starts only when the effect's host is within

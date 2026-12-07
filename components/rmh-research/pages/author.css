@@ -56,7 +56,9 @@
 .at-card > * { padding-inline: 12px; }
 .at-card-top { display: flex; justify-content: space-between; gap: 12px; padding-top: 10px; font: 500 12px/1.3 'DM Mono', ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; }
 .at-name { display: grid; gap: 0; margin-top: 14px; font-family: var(--pg-display); font-weight: 700; font-size: clamp(28px, calc(100cqw / (var(--len) * 1.2)), 84px); line-height: 0.98; letter-spacing: -0.03em; text-wrap: balance; overflow-wrap: anywhere; }
-.at-family { color: transparent; -webkit-text-stroke: 2px var(--card-ink); paint-order: stroke fill; }
+.at-given { font-weight: 600; }
+/* Solid, not outlined: a stroked variable face shows its overlapping contours as inline artefacts. The family name is the heavy cut and carries a rule under it instead. */
+.at-family { font-weight: 800; letter-spacing: -0.035em; padding-bottom: 0.06em; border-bottom: 3px solid var(--card-ink); }
 .at-role { margin-top: 14px; font: 500 13px/1.4 'DM Mono', ui-monospace, monospace; }
 .at-lab { font: 500 13px/1.4 'DM Mono', ui-monospace, monospace; }
 .at-since { font-size: 15px; line-height: 1.4; font-style: italic; }
@@ -93,7 +95,19 @@
 .at-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .at-axis { stroke: var(--pg-line); stroke-width: 1.2; }
 .at-tick { fill: var(--pg-mute); font: 11px 'DM Mono', ui-monospace, monospace; }
-.at-unit { fill: var(--pg-mute); font: 500 11px 'DM Mono', ui-monospace, monospace; letter-spacing: 0.04em; }
+.at-unit { fill: var(--pg-mute); color: var(--pg-mute); font: 500 12px/1.4 'DM Mono', ui-monospace, monospace; letter-spacing: 0.04em; overflow-wrap: anywhere; }
+text.at-unit { font-size: 11px; }
+p.at-unit { max-width: 100%; }
+.at-low { max-width: 520px; }
+.at-low-sentence { max-width: 56ch; font-size: 18px; line-height: 1.55; text-wrap: pretty; }
+.at-low-bars { display: grid; gap: 18px; max-width: 460px; }
+.at-low-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+.at-low-row > .at-unit { grid-column: 1 / -1; }
+.at-low-track { position: relative; display: block; height: 18px; border: 1.2px solid var(--pg-line); }
+.at-low-bar { position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--v); background: var(--pg-gold); }
+.at-low-med { position: absolute; inset-block: -5px; inset-inline-start: var(--m); width: 0; border-inline-start: 2px dashed #fff; }
+.at-low-row .at-tick { font: 700 16px/1 'DM Mono', ui-monospace, monospace; }
+.at-low-key { display: inline-block; inline-size: 0; block-size: 12px; border-inline-start: 2px dashed #fff; vertical-align: -2px; margin-inline-end: 4px; }
 .at-colhit { fill: transparent; }
 .at-col { cursor: pointer; }
 .at-col:focus-visible .at-colhit, .at-col:hover .at-colhit { fill: rgb(255 255 255 / 0.08); stroke: var(--pg-gold); stroke-width: 1.5; }

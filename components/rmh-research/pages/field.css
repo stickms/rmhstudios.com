@@ -29,11 +29,11 @@
 
 /* ── the region: title at the start, strip beside it ── */
 .fs-region { display: grid; grid-template-columns: minmax(0, 1fr); border-bottom: 2px solid #0e0e0e; }
-@media (min-width: 960px) { .fs-region { grid-template-columns: minmax(340px, 31%) minmax(0, 1fr); min-height: 720px; } }
+@media (min-width: 960px) { .fs-region { grid-template-columns: minmax(340px, 31%) minmax(0, 1fr); min-height: 560px; } }
 .fs-title { container-type: inline-size; display: grid; gap: 12px; align-content: start; padding: clamp(16px, 2vw, 28px) var(--pad); border-bottom: 2px solid #0e0e0e; }
 @media (min-width: 960px) { .fs-title { border-bottom: 0; border-inline-end: 2px solid #0e0e0e; padding-inline-end: 24px; } }
 .fs-kicker { font: 600 12px/1.3 'DM Mono', ui-monospace, monospace; letter-spacing: 0.1em; text-transform: uppercase; }
-.fs-h1 { font-family: var(--pg-display); font-weight: 900; text-transform: uppercase; font-size: clamp(40px, calc(100cqw / (var(--len) * 0.9)), 112px); line-height: 0.92; letter-spacing: -0.01em; overflow-wrap: normal; text-wrap: balance; }
+.fs-h1 { font-family: var(--pg-display); font-weight: 900; text-transform: uppercase; font-size: clamp(40px, calc(100cqw / (var(--len) * 1.06)), 112px); line-height: 0.92; letter-spacing: -0.01em; overflow-wrap: normal; text-wrap: balance; }
 .fs-blurb { max-width: 36ch; font-size: 17px; line-height: 1.5; text-wrap: pretty; }
 .fs-nums { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 8px; margin: 4px 0 0; padding: 12px 0; border-block: 1.5px solid #0e0e0e; }
 .fs-nums > div { display: grid; grid-template-rows: 2.4em auto; }
@@ -62,7 +62,7 @@
 @media (max-width: 959px) { .fs-mm { display: none; } .fs-controls { grid-template-columns: minmax(0, 1fr) auto; } }
 
 /* ── the strip ── */
-.fs-scroll { display: flex; align-items: flex-end; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-color: #0e0e0e transparent; }
+.fs-scroll { display: flex; align-items: center; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-color: #0e0e0e transparent; }
 .fs-strip { flex: none; position: relative; width: calc(var(--cols) * var(--colw)); padding-block-start: 18px; }
 .fs-arcs { position: absolute; inset-block-start: 18px; inset-inline-start: 0; pointer-events: none; overflow: visible; }
 [dir='rtl'] .fs-arcs { transform: scaleX(-1); }

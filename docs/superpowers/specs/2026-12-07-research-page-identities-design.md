@@ -530,6 +530,63 @@ Checks: the Awwwards `audit_url` ran on `/cabinet` and `/cabinet/astronomy` (30 
 tasks); its `analyze_accessibility` could not run here (Playwright is not installed for it), so keyboard focus was
 checked by a Playwright script instead (3px solid ring on every stop on the five pages).
 
+## 9b. Chunk 3 as built (r-index, Academy, Methods, Colophon, Psychology)
+
+Fixes to chunk 2 first (art director): the author low-data state is a sentence and two bars against the field median
+instead of an empty chart, and the unit caption wraps outside the SVG; the author card's family name is solid, not
+outlined; the cabinet is lacquer with a brass card-holder and typed cards, no kitsch; the twelve plates are redrawn with
+hatching and numbered callouts; the field strip band has the tallest stack for its height.
+
+- **r-index** is a cyanotype sieve in Sono: a sticky stage and scrolling beats. Citations (dots) fall through three gates
+  (independent, live, crossed a field); survivors go to the bin and carried dots get a twin. A picker lets the reader
+  choose a paper; the list of papers and the rules stay as text. Still path: the last step is drawn.
+- **Academy** is the felled tree: a cross-section of seeded rings (`lib/rmh-research/rings.ts`, one ring a year, width
+  from the year's papers, noise from a seed, so the wobble is the same every load) on wine, in Charis SIL, with the
+  eras, the ledger in the header, and the annals as a table.
+- **Methods** is the routing slip on a manila desk. The programme dropped carbon-copy, so the pink ground and the
+  offset-ruled carbon look are gone (ground `#d6c398` desk, `#fbf8ee` slip). Five boxes, each with its stencil stamp
+  (Saira Stencil One in a double ring, tilted by index) that presses once as the box enters view (transform and opacity
+  only; the `feTurbulence` grain in section 4.12 was dropped, so no filter cost), two signatures drawn by
+  `stroke-dashoffset`, the wax seal at admission, a checklist with drawn ticks, and the worth of a citation as a table.
+  "Press the stamps again" replays. Still path: every stamp pressed and signature drawn (server HTML is pressed; the
+  client arms only when motion is welcome).
+- **Colophon** is a twelve-column Swiss specimen on white with orange registration marks; the word's width axis
+  (Roboto Flex, wdth 25 to 151) follows the pointer on fine-pointer devices and a labelled slider for everyone else; the
+  room key is a table of fourteen pages with ground and face, each sample fetched only when it scrolls into view
+  (`document.fonts.load`). The two original faces, the palette with its names and hex, the ornament specimens, the
+  motion note and a credits list are kept or added. Feature leak and Optimization are not in the room key yet (chunk 4).
+- **Psychology** is a deck: a fan of slivers per group is the index; each finding is a card with a face (generated
+  inkblot from `lib/rmh-research/inkblot.ts`, mirrored and seeded, never a Rorschach plate; grayscale round portraits;
+  Gloock title; group colour band) and a back (the finding, then the line in coral saying where the site applies it).
+  All old keys, the credits and the closing link are kept.
+- Deleted: `fx.tsx`, `pages/fx.css`, `motion/Scene.tsx`, `PageHead`, the Scene rules in `rmh-research.css`, and the
+  `fxCss`, `vfxCss` and psychology links in the layout.
+- New faces, each loaded by its route only: Sono, Charis SIL, Saira Stencil One, Roboto Flex, Gloock.
+
+Imagery (owner direction, 2026-12-07: found pictures, treated, never drawn pictures). The r-index header carries a real
+cyanotype, Anna Atkins's hart's-tongue fern (Cleveland Museum of Art, CC0), mapped to the page's navy and ice
+(`scripts/gen-rmh-research-cyanotype.mjs`). The academy has a strip of real pine growth rings (Wikimedia Commons,
+public domain) mapped to wine and gilt (`scripts/gen-rmh-research-rings.mjs`); the drawn ring cross-section stays because
+every ring is a number (a year's papers), so it is a diagram. The psychology deck's faces are Rorschach's ten plates of
+1921 (public domain), cropped whole and to a wing, greyscale and multiplied on the group colour
+(`scripts/gen-rmh-research-blots.mjs`), replacing the generated blots (`inkblot.ts` and its test are deleted; the old
+line about "never a Rorschach plate" is withdrawn, since the plates are the subject of the page). The routing slip and
+its desk lie on the CC0 bone paper scan already in the repo. The plates stay line diagrams of constructions (a truss, a
+conic section): information drawings, not pictures. The colophon and its grid carry no pictures. Pictures ship as WebP only;
+the four unrecorded JPEGs under `public/rmh-research/` (unused since chunk 1) are deleted.
+
+References (SR1, with the Awwwards MCP, which connected this run): Online Museum Archive, Tiroler Landesmuseen
+(Awwwards Honorable Mention, Oct 2023, `online-museum-archive`) for how a museum archive lays one treated object against
+quiet type, taking the proportion of picture to caption; Grafiche Turato (`grafiche-turato`) for print-house type
+specimens, taking the scale contrast of one huge word against small text; and from outside the web: Anna Atkins,
+*Photographs of British Algae* (1843) for the cyanotype ground; dendrochronology plates of tree-ring series for the
+academy; Lucas Pope's *Papers, Please* and Royal Mail registered-post slips for the routing slip, taking only the stamp
+as the one motion; Wim Crouwel's *Vormgevers* poster grid (Stedelijk Museum, 1968) and Fonts In Use specimen sheets for
+the colophon, with Axis-Praxis for the axis-follows-pointer idea; Penguin Books' colour-banded covers for the deck.
+Ideas and measurements only; no site's code, assets or text.
+
+Checks: see the pull request.
+
 ## 10. Counts
 
 168 papers, 460 citation edges, 54 authors, 12 fields; 91 papers are uncited (resonance 0), the most cited has 11

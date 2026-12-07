@@ -14,11 +14,11 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link, getRouteApi } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { authorMetrics, coauthorsOf, getAuthor, papersByAuthor, rCore, resonanceOf } from '@/lib/rmh-research/catalog';
+import { authorMetrics, coauthorsOf, getAuthor, papersByAuthor, papersInField, rCore, resonanceOf } from '@/lib/rmh-research/catalog';
 import { getField } from '@/lib/rmh-research/fields';
 import { CARD_COLOURS, CARD_INK, cardStep } from '@/lib/rmh-research/palette';
 import { citationWaffle, papersToRaise, resonanceWaffle, type Waffle } from '@/lib/rmh-research/waffle';
-import type { Paper } from '@/lib/rmh-research/types';
+import type { FieldId, Paper } from '@/lib/rmh-research/types';
 import { Arrow, Crumbs, cssVars, FieldChip, PaperRow, useFieldLabels, useNumber } from './shared';
 
 const route = getRouteApi('/rmh-research/authors/$authorId');
@@ -75,7 +75,7 @@ function WaffleFigure({
   const padL = 34;
   const padB = 26;
   const width = padL + Math.max(wf.cols, 7) * u + 8;
-  const height = Math.max(wf.rows, wf.cut, 3) * u + padB + 18;
+  const height = Math.max(wf.rows, wf.cut, 3) * u + padB + 4;
   const base = height - padB;
   const cut = wf.cut;
   return (
@@ -129,10 +129,77 @@ function WaffleFigure({
             </text>
           </g>
         ) : null}
-        <text x={padL} y={height - 6} className="at-unit">
-          {unit}
-        </text>
       </svg>
+      <p className="at-unit">{unit}</p>
+    </figure>
+  );
+}
+
+
+/** Median of a list of numbers (0 for none). */
+function median(xs: readonly number[]): number {
+  if (xs.length === 0) return 0;
+  const a = [...xs].sort((x, y) => x - y);
+  const mid = a.length >> 1;
+  return a.length % 2 ? (a[mid] as number) : ((a[mid - 1] as number) + (a[mid] as number)) / 2;
+}
+
+/**
+ * The low state: with fewer than two papers there is no ranking to draw, so the figure is
+ * one sentence and the one paper laid as two bars against the median paper of its field.
+ */
+function LowFigure({ author, paper }: { author: { name: string; field: FieldId }; paper: Paper | undefined }) {
+  const { t } = useTranslation('c-rmh-research');
+  const labels = useFieldLabels();
+  const peers = papersInField(author.field).filter((p) => p.id !== paper?.id);
+  const medRes = median(peers.map((p) => resonanceOf(p.id).score));
+  const medRaw = median(peers.map((p) => resonanceOf(p.id).raw));
+  const mine = paper ? resonanceOf(paper.id) : null;
+  const top = Math.max(mine?.score ?? 0, mine?.raw ?? 0, medRes, medRaw, 1);
+  const rows: { key: string; label: string; v: number; med: number }[] = [
+    { key: 'res', label: t('aut-fig-r', { defaultValue: 'Resonance' }), v: mine?.score ?? 0, med: medRes },
+    { key: 'raw', label: t('aut-fig-h', { defaultValue: 'Raw citations' }), v: mine?.raw ?? 0, med: medRaw },
+  ];
+  const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+  return (
+    <figure className="at-fig at-low">
+      <figcaption className="at-figcap">
+        <span className="at-figcap-t">{t('aut-low-title', { defaultValue: 'The one paper, against its field' })}</span>
+      </figcaption>
+      <p className="at-low-sentence">
+        {paper
+          ? t('aut-low-one', {
+              defaultValue:
+                '{{name}} has one paper in the archive: {{title}}. It has been cited {{raw}} times, for a resonance of {{score}}. The median paper in {{field}} has {{medRaw}} citations and a resonance of {{medRes}}. The index starts at the first citation that counts.',
+              name: author.name,
+              title: paper.title,
+              raw: mine?.raw ?? 0,
+              score: mine?.score ?? 0,
+              field: labels.name(author.field),
+              medRaw: fmt(medRaw),
+              medRes: fmt(medRes),
+            })
+          : t('aut-low-none', { defaultValue: '{{name}} has no paper in the archive yet, so there is nothing to index.', name: author.name })}
+      </p>
+      {paper ? (
+        <div className="at-low-bars" role="img" aria-label={t('aut-low-label', { defaultValue: 'Two bars: the paper’s resonance and citations, each against the field median.' })}>
+          {rows.map((row) => (
+            <div key={row.key} className="at-low-row" aria-hidden="true">
+              <span className="at-unit">{row.label}</span>
+              <span className="at-low-track" style={{ ['--v' as string]: `${(row.v / top) * 100}%`, ['--m' as string]: `${(row.med / top) * 100}%` }}>
+                <span className="at-low-bar" />
+                <span className="at-low-med" />
+              </span>
+              <span className="at-tick num">{fmt(row.v)}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {paper ? (
+        <p className="at-unit">
+          <span className="at-low-key" aria-hidden="true" /> {t('aut-low-key', { defaultValue: 'The vertical stroke is the median paper of the field.' })}
+        </p>
+      ) : null}
     </figure>
   );
 }
@@ -322,10 +389,17 @@ function AuthorBody({ authorId }: { authorId: string }) {
               <h2 className="at-h2" id="at-core-h">
                 {t('aut-core-title', { defaultValue: 'Which papers carry the index' })}
               </h2>
+              {papers.length >= 2 ? (
               <p className="at-lede">
                 {t('aut-cap-1', { defaultValue: 'Every paper is a bar, longest first. On the left a bar is a paper’s resonance; on the right, its raw citations.' })}{' '}
                 {t('aut-cap-2', { defaultValue: 'The index is the largest number r for which r papers each reach r. The square marks that cut.' })}
               </p>
+              ) : null}
+              {papers.length < 2 ? (
+                <div className="at-figs">
+                  <LowFigure author={author} paper={papers[0]} />
+                </div>
+              ) : (
               <div className="at-figs" ref={figs}>
                 <WaffleFigure
                   wf={resWaffle}
@@ -346,6 +420,8 @@ function AuthorBody({ authorId }: { authorId: string }) {
                   open={setFocus}
                 />
               </div>
+              )}
+              {papers.length >= 2 ? (
               <p className="at-live" role="status" aria-live="polite">
                 {focused ? (
                   <>
@@ -362,6 +438,7 @@ function AuthorBody({ authorId }: { authorId: string }) {
                   t('aut-sq-none', { defaultValue: 'r = 0: no paper has a resonance of 1 yet.' })
                 )}
               </p>
+              ) : null}
               {core.length > 0 ? (
                 <ol className="at-corelist" aria-label={t('aut-corelist', { defaultValue: 'The papers of the r-core' })}>
                   {core.map((p) => (

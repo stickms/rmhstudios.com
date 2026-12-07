@@ -27,7 +27,6 @@ const route = getRouteApi('/rmh-research/fields/$fieldId');
 const COLW = 176;
 const BLOCKW = 148;
 const GAP = 6;
-const AREA_H = 380;
 
 export default function FieldPage() {
   const { fieldId } = route.useParams();
@@ -89,6 +88,9 @@ function FieldBody({ id }: { id: FieldId }) {
   const maxScore = Math.max(1, ...core.columns.flatMap((c) => c.blocks.map((b) => b.score)));
   const tops = layoutTops(core, maxScore);
   const width = core.columns.length * COLW;
+  // The band is as tall as the busiest year's stack plus headroom for its arcs and exit marks: a quiet field gets a short strip.
+  const tallest = Math.max(0, ...core.columns.map((c) => c.blocks.reduce((y, b) => y + blockHeight(b.score, maxScore) + GAP, 0)));
+  const AREA_H = Math.min(560, Math.max(250, Math.round(tallest + 150)));
   const peakCount = Math.max(0, ...core.columns.map((c) => c.blocks.length));
   const longest = Math.max(...name.replace('&', ' ').split(/\s+/).map((w) => w.length), 6);
 
@@ -245,7 +247,7 @@ function FieldBody({ id }: { id: FieldId }) {
                   </g>
                 );
               })}
-              {core.exits.map((e, k) => {
+              {core.exits.map((e) => {
                 const from = getPaper(e.from)!;
                 const x = (from.year - core.first) * COLW + COLW / 2 + 36;
                 const y = AREA_H - (tops.get(e.from) ?? 0);
