@@ -5,12 +5,25 @@
  */
 import type { ReactNode } from 'react';
 
-export function Eq({ label, children }: { label: string; children: ReactNode }) {
+export function Eq({ label, children, n }: { label: string; children: ReactNode; n?: number }) {
   return (
-    <div className="k-eq" role="group" aria-label={label}>
-      <math display="block">
-        <mrow>{children}</mrow>
-      </math>
+    <div className={n ? 'ai-eq' : 'k-eq'} role="group" aria-label={label}>
+      {n ? (
+        <div className="ai-eq-m" tabIndex={0}>
+          <math display="block">
+            <mrow>{children}</mrow>
+          </math>
+        </div>
+      ) : (
+        <math display="block">
+          <mrow>{children}</mrow>
+        </math>
+      )}
+      {n ? (
+        <span className="ai-eq-n" aria-hidden="true">
+          ({n})
+        </span>
+      ) : null}
     </div>
   );
 }

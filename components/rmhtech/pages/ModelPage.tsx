@@ -1,509 +1,225 @@
 /**
- * One neuron model: its equations in MathML, what they say, what they assume,
- * what a step costs, where it breaks, and where the Emulator uses it. Figures
- * (LIF trace and f–I curve, Izhikevich patterns, Hodgkin–Huxley spikes) are
- * computed from the equations on the page.
+ * One neuron model as a datasheet: part number, a sticky section index on the left, a 66ch reading column with the
+ * equations in MathML and numbered the way a datasheet numbers them, marginalia on the right (the schematic sits beside
+ * the first sentence), then a live Characteristics panel whose curves are recomputed from the model's own integrator as
+ * the input slider moves. At phone width the marginalia fold under their paragraph. Under reduced motion nothing moves:
+ * the section index still tracks the page, and the panel is the same panel.
  */
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ClosingBand, Cta, PageHero, PlateHead } from '../shared';
-import { Divider, Specimen } from '../ornament/Specimens';
-import { usePageMotion } from '../motion/usePageMotion';
-import { Ddt, Eq, Mn, Mo, Sub } from '../Math';
-import { FiFigure, HhFigure, IzhikevichFigure, LifFigure } from '../Figures';
+import { AiPage } from '../Shell';
+import { Equations } from '../Equations';
+import { Characteristics } from '../Characteristics';
+import { CableTree, Schematic } from '../Schematic';
 import { RefList } from '../Refs';
 import { useModels } from '../models';
+import { MODEL_ACCENT } from '../registry';
 import { MODEL_IDS } from '@/lib/adaptive-intelligence/models';
 import type { ModelId } from '@/lib/adaptive-intelligence/models';
+import './datasheet.css';
 
-/** Equations are code, not prose: not translated, labelled for assistive tech. */
-function Equations({ id }: { id: ModelId }) {
-  const { t } = useTranslation('c-rmhtech');
-  switch (id) {
-    case 'lif':
-      return (
-        <>
-          <Eq label={t('model.eq.lif.1', { defaultValue: 'Membrane equation' })}>
-            <Sub b="τ" s="m" />
-            <Ddt of={<mi>V</mi>} />
-            <Mo c="=" />
-            <Mo c="−" />
-            <mo>(</mo>
-            <mi>V</mi>
-            <Mo c="−" />
-            <Sub b="V" s="rest" />
-            <mo>)</mo>
-            <Mo c="+" />
-            <mi>R</mi>
-            <mi>I</mi>
-            <mo>(</mo>
-            <mi>t</mi>
-            <mo>)</mo>
-          </Eq>
-          <Eq label={t('model.eq.lif.2', { defaultValue: 'Spike and reset rule' })}>
-            <mi>V</mi>
-            <Mo c="≥" />
-            <Sub b="V" s="th" />
-            <mo>⇒</mo>
-            <mtext>spike,&nbsp;</mtext>
-            <mi>V</mi>
-            <Mo c="←" />
-            <Sub b="V" s="reset" />
-            <mtext>&nbsp;for&nbsp;</mtext>
-            <Sub b="t" s="ref" />
-          </Eq>
-          <Eq label={t('model.eq.lif.3', { defaultValue: 'Firing rate under constant input' })}>
-            <mi>f</mi>
-            <Mo c="=" />
-            <msup>
-              <mrow>
-                <mo>[</mo>
-                <mrow>
-                  <Sub b="t" s="ref" />
-                  <Mo c="+" />
-                  <Sub b="τ" s="m" />
-                  <mi>ln</mi>
-                  <mfrac>
-                    <mrow>
-                      <mi>R</mi>
-                      <mi>I</mi>
-                      <Mo c="−" />
-                      <mo>(</mo>
-                      <Sub b="V" s="reset" />
-                      <Mo c="−" />
-                      <Sub b="V" s="rest" />
-                      <mo>)</mo>
-                    </mrow>
-                    <mrow>
-                      <mi>R</mi>
-                      <mi>I</mi>
-                      <Mo c="−" />
-                      <mo>(</mo>
-                      <Sub b="V" s="th" />
-                      <Mo c="−" />
-                      <Sub b="V" s="rest" />
-                      <mo>)</mo>
-                    </mrow>
-                  </mfrac>
-                </mrow>
-                <mo>]</mo>
-              </mrow>
-              <Mn c="−1" />
-            </msup>
-          </Eq>
-        </>
-      );
-    case 'izhikevich':
-      return (
-        <>
-          <Eq label={t('model.eq.izh.1', { defaultValue: 'Membrane variable' })}>
-            <Ddt of={<mi>v</mi>} />
-            <Mo c="=" />
-            <Mn c="0.04" />
-            <msup>
-              <mi>v</mi>
-              <Mn c="2" />
-            </msup>
-            <Mo c="+" />
-            <Mn c="5" />
-            <mi>v</mi>
-            <Mo c="+" />
-            <Mn c="140" />
-            <Mo c="−" />
-            <mi>u</mi>
-            <Mo c="+" />
-            <mi>I</mi>
-          </Eq>
-          <Eq label={t('model.eq.izh.2', { defaultValue: 'Recovery variable' })}>
-            <Ddt of={<mi>u</mi>} />
-            <Mo c="=" />
-            <mi>a</mi>
-            <mo>(</mo>
-            <mi>b</mi>
-            <mi>v</mi>
-            <Mo c="−" />
-            <mi>u</mi>
-            <mo>)</mo>
-          </Eq>
-          <Eq label={t('model.eq.izh.3', { defaultValue: 'Reset rule' })}>
-            <mi>v</mi>
-            <Mo c="≥" />
-            <Mn c="30" />
-            <mtext>&nbsp;mV&nbsp;</mtext>
-            <mo>⇒</mo>
-            <mi>v</mi>
-            <Mo c="←" />
-            <mi>c</mi>
-            <mo>,</mo>
-            <mi>u</mi>
-            <Mo c="←" />
-            <mi>u</mi>
-            <Mo c="+" />
-            <mi>d</mi>
-          </Eq>
-        </>
-      );
-    case 'hodgkin-huxley':
-      return (
-        <>
-          <Eq label={t('model.eq.hh.1', { defaultValue: 'Current balance' })}>
-            <Sub b="C" s="m" />
-            <Ddt of={<mi>V</mi>} />
-            <Mo c="=" />
-            <mi>I</mi>
-            <Mo c="−" />
-            <Sub b="g" s="Na" />
-            <msup>
-              <mi>m</mi>
-              <Mn c="3" />
-            </msup>
-            <mi>h</mi>
-            <mo>(</mo>
-            <mi>V</mi>
-            <Mo c="−" />
-            <Sub b="E" s="Na" />
-            <mo>)</mo>
-            <Mo c="−" />
-            <Sub b="g" s="K" />
-            <msup>
-              <mi>n</mi>
-              <Mn c="4" />
-            </msup>
-            <mo>(</mo>
-            <mi>V</mi>
-            <Mo c="−" />
-            <Sub b="E" s="K" />
-            <mo>)</mo>
-            <Mo c="−" />
-            <Sub b="g" s="L" />
-            <mo>(</mo>
-            <mi>V</mi>
-            <Mo c="−" />
-            <Sub b="E" s="L" />
-            <mo>)</mo>
-          </Eq>
-          <Eq label={t('model.eq.hh.2', { defaultValue: 'Gating variables' })}>
-            <Ddt of={<mi>x</mi>} />
-            <Mo c="=" />
-            <Sub b="α" s="x" />
-            <mo>(</mo>
-            <mi>V</mi>
-            <mo>)</mo>
-            <mo>(</mo>
-            <Mn c="1" />
-            <Mo c="−" />
-            <mi>x</mi>
-            <mo>)</mo>
-            <Mo c="−" />
-            <Sub b="β" s="x" />
-            <mo>(</mo>
-            <mi>V</mi>
-            <mo>)</mo>
-            <mi>x</mi>
-            <mo>,</mo>
-            <mtext>&nbsp;&nbsp;</mtext>
-            <mi>x</mi>
-            <Mo c="∈" />
-            <mo>{'{'}</mo>
-            <mi>m</mi>
-            <mo>,</mo>
-            <mi>h</mi>
-            <mo>,</mo>
-            <mi>n</mi>
-            <mo>{'}'}</mo>
-          </Eq>
-        </>
-      );
-    case 'multicompartment':
-      return (
-        <>
-          <Eq label={t('model.eq.mc.1', { defaultValue: 'Cable equation' })}>
-            <Sub b="c" s="m" />
-            <mfrac>
-              <mrow>
-                <mo>∂</mo>
-                <mi>V</mi>
-              </mrow>
-              <mrow>
-                <mo>∂</mo>
-                <mi>t</mi>
-              </mrow>
-            </mfrac>
-            <Mo c="=" />
-            <mfrac>
-              <mi>a</mi>
-              <mrow>
-                <Mn c="2" />
-                <Sub b="r" s="i" />
-              </mrow>
-            </mfrac>
-            <mfrac>
-              <mrow>
-                <msup>
-                  <mo>∂</mo>
-                  <Mn c="2" />
-                </msup>
-                <mi>V</mi>
-              </mrow>
-              <mrow>
-                <mo>∂</mo>
-                <msup>
-                  <mi>x</mi>
-                  <Mn c="2" />
-                </msup>
-              </mrow>
-            </mfrac>
-            <Mo c="−" />
-            <Sub b="i" s="ion" />
-            <Mo c="+" />
-            <Sub b="i" s="inj" />
-          </Eq>
-          <Eq label={t('model.eq.mc.2', { defaultValue: 'Compartment j, discretised' })}>
-            <Sub b="C" s="j" />
-            <Ddt of={<Sub b="V" s="j" />} />
-            <Mo c="=" />
-            <Sub b="g" s="j−1,j" />
-            <mo>(</mo>
-            <Sub b="V" s="j−1" />
-            <Mo c="−" />
-            <Sub b="V" s="j" />
-            <mo>)</mo>
-            <Mo c="+" />
-            <Sub b="g" s="j+1,j" />
-            <mo>(</mo>
-            <Sub b="V" s="j+1" />
-            <Mo c="−" />
-            <Sub b="V" s="j" />
-            <mo>)</mo>
-            <Mo c="−" />
-            <Sub b="I" s="ion,j" />
-          </Eq>
-        </>
-      );
-    case 'rate':
-      return (
-        <Eq label={t('model.eq.rate.1', { defaultValue: 'Population rate equation' })}>
-          <mi>τ</mi>
-          <Ddt of={<Sub b="r" s="i" />} />
-          <Mo c="=" />
-          <Mo c="−" />
-          <Sub b="r" s="i" />
-          <Mo c="+" />
-          <mi>φ</mi>
-          <mo>(</mo>
-          <munder>
-            <mo>∑</mo>
-            <mi>j</mi>
-          </munder>
-          <Sub b="W" s="ij" />
-          <Sub b="r" s="j" />
-          <Mo c="+" />
-          <Sub b="h" s="i" />
-          <mo>)</mo>
-        </Eq>
-      );
-  }
-}
+/** Part numbers: the catalogue's own, one per model. */
+const PART: Record<ModelId, string> = {
+  lif: 'LIF-01',
+  izhikevich: 'IZH-02',
+  'hodgkin-huxley': 'HH-03',
+  multicompartment: 'MC-04',
+  rate: 'RM-05',
+};
 
-function Figure({ id }: { id: ModelId }) {
-  const { t } = useTranslation('c-rmhtech');
-  if (id === 'lif')
-    return (
-      <>
-        <LifFigure
-          current={0.8}
-          labels={{
-            x: t('fig.lif.x', { defaultValue: 'time (ms)' }),
-            y: t('fig.lif.y', { defaultValue: 'V (mV)' }),
-            alt: t('fig.lif.alt', {
-              defaultValue:
-                'Membrane potential of a leaky integrate-and-fire neuron under constant current: it charges toward threshold, spikes, resets and repeats.',
-            }),
-          }}
-          caption={t('fig.lif.caption', {
-            defaultValue:
-              'Constant 0.8 nA into τm = 20 ms, R = 40 MΩ, threshold −50 mV, reset −70 mV, refractory 2 ms. Exponential Euler at 0.1 ms.',
-          })}
-        />
-        <FiFigure
-          labels={{
-            x: t('fig.fi.x', { defaultValue: 'input current (nA)' }),
-            y: t('fig.fi.y', { defaultValue: 'rate (Hz)' }),
-            alt: t('fig.fi.alt', {
-              defaultValue:
-                'Firing rate against input current: zero below 0.5 nA, then rising and bending over. Simulated points sit on the analytic curve.',
-            }),
-          }}
-          caption={t('fig.fi.caption', {
-            defaultValue:
-              'Line: the closed-form rate above. Dots: spikes counted in a one-second simulation. Below the rheobase of 0.5 nA (threshold distance divided by R) there is no firing.',
-          })}
-        />
-      </>
-    );
-  if (id === 'izhikevich')
-    return (
-      <IzhikevichFigure
-        names={{
-          rs: t('fig.izh.rs', { defaultValue: 'regular spiking' }),
-          ib: t('fig.izh.ib', { defaultValue: 'intrinsic bursting' }),
-          ch: t('fig.izh.ch', { defaultValue: 'chattering' }),
-          fs: t('fig.izh.fs', { defaultValue: 'fast spiking' }),
-        }}
-        alt={t('fig.izh.alt', {
-          defaultValue:
-            'Four voltage traces from the Izhikevich model with different parameters: regular spiking, intrinsic bursting, chattering and fast spiking.',
-        })}
-        caption={t('fig.izh.caption', {
-          defaultValue:
-            'Parameter sets (a, b, c, d) from Izhikevich (2003): regular spiking (0.02, 0.2, −65, 8), bursting (0.02, 0.2, −55, 4), chattering (0.02, 0.2, −50, 2), fast spiking (0.1, 0.2, −65, 2). 200 ms, step 0.5 ms.',
-        })}
-      />
-    );
-  if (id === 'hodgkin-huxley')
-    return (
-      <HhFigure
-        labels={{
-          x: t('fig.hh.x', { defaultValue: 'time (ms)' }),
-          y: t('fig.hh.y', { defaultValue: 'V (mV)' }),
-          alt: t('fig.hh.alt', {
-            defaultValue: 'Repetitive action potentials of the Hodgkin–Huxley model under constant current.',
-          }),
-        }}
-        caption={t('fig.hh.caption', {
-          defaultValue: 'Standard squid-axon parameters, 10 µA/cm² for 40 ms, RK4 at 0.01 ms.',
-        })}
-      />
-    );
-  return null;
-}
+const SECTIONS = ['eq', 'char', 'assume', 'cost', 'refs'] as const;
+type Section = (typeof SECTIONS)[number];
 
 export default function ModelPage({ id }: { id: ModelId }) {
   const { t } = useTranslation('c-rmhtech');
-  const ref = usePageMotion<HTMLDivElement>();
   const models = useModels();
   const m = models.find((x) => x.id === id)!;
   const idx = MODEL_IDS.indexOf(id);
   const prev = idx > 0 ? models[idx - 1]! : null;
   const next = idx < models.length - 1 ? models[idx + 1]! : null;
+  const root = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState<Section>('eq');
+  const [comp, setComp] = useState(0);
+
+  const names: Record<Section, string> = {
+    eq: t('model.eq.title', { defaultValue: 'The equations' }),
+    char: t('model.char.title', { defaultValue: 'Characteristics' }),
+    assume: t('model.assume.title', { defaultValue: 'Assumptions' }),
+    cost: t('model.cost.title', { defaultValue: 'What it costs' }),
+    refs: t('model.refs.title', { defaultValue: 'Sources' }),
+  };
+
+  // Scrollspy: the section whose top has passed the upper third of the viewport; for the cable page the paragraph in
+  // view picks the compartment shown in the index column.
+  useEffect(() => {
+    const el = root.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          const sec = (e.target as HTMLElement).dataset.sec as Section | undefined;
+          if (sec) setActive(sec);
+          const c = (e.target as HTMLElement).dataset.comp;
+          if (c !== undefined) setComp(Number(c));
+        }
+      },
+      { rootMargin: '-25% 0px -65% 0px' },
+    );
+    el.querySelectorAll('[data-sec], [data-comp]').forEach((n) => io.observe(n));
+    return () => io.disconnect();
+  }, [id]);
+
   return (
-    <div ref={ref} className="k-page">
-      <PageHero
-        plate={m.plate}
-        family="Machina"
-        title={m.name}
-        line={m.tagline}
-        specimen={<Specimen kind={m.specimen} seed={idx + 3} className="k-phero-svg" />}
-      >
-        <Cta to="/adaptive-intelligence/models" variant="line">
-          {t('model.back', { defaultValue: 'All models' })}
-        </Cta>
-      </PageHero>
-      <section className="k-sec" aria-labelledby="eq-h">
-        <div className="k-wrap k-reading">
-          <PlateHead
-            id="eq-h"
-            plate="I"
-            family="Aequationes"
-            title={t('model.eq.title', { defaultValue: 'The equations' })}
-            lede={m.summary}
-          />
-          <div className="k-eqs" data-rise="">
-            <Equations id={id} />
-          </div>
-          <ul className="k-list" data-stagger="">
-            {m.reading.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
-          <Figure id={id} />
-        </div>
-      </section>
-      <Divider />
-      <section className="k-sec" aria-labelledby="assume-h">
-        <div className="k-wrap k-two">
-          <div>
-            <PlateHead
-              id="assume-h"
-              plate="II"
-              family="Suppositiones"
-              title={t('model.assume.title', { defaultValue: 'Assumptions' })}
-            />
-            <ul className="k-list" data-stagger="">
-              {m.assumptions.map((a) => (
-                <li key={a}>{a}</li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <PlateHead
-              id="limits-h"
-              plate="III"
-              family="Limites"
-              title={t('model.limits.title', { defaultValue: 'Where it breaks' })}
-            />
-            <ul className="k-list" data-stagger="">
-              {m.limits.map((a) => (
-                <li key={a}>{a}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-      <section className="k-sec" aria-labelledby="cost-h">
-        <div className="k-wrap">
-          <PlateHead
-            id="cost-h"
-            plate="IV"
-            family="Pretium"
-            title={t('model.cost.title', { defaultValue: 'What it costs' })}
-            lede={m.use}
-          />
-          <dl className="k-facts" data-stagger="">
-            {m.cost.map((c) => (
+    <AiPage id="model" style={{ '--p-accent': MODEL_ACCENT[id] } as CSSProperties}>
+      <div ref={root} className="ai-ds">
+        <header className="ai-ds-head">
+          <p className="ai-ds-part">
+            <span>{PART[id]}</span>
+            <span className="ai-ds-plate">{t('model.plate', { defaultValue: 'Plate {{p}}', p: m.plate })}</span>
+          </p>
+          <h1 className="ai-ds-title">{m.name}</h1>
+          <p className="ai-ds-tag">{m.tagline}</p>
+          <dl className="ai-ds-spec">
+            {m.cost.slice(0, 2).map((c) => (
               <div key={c.label}>
                 <dt>{c.label}</dt>
                 <dd>{c.value}</dd>
               </div>
             ))}
           </dl>
+          <Link to="/adaptive-intelligence/models" className="ai-ds-back">
+            {t('model.back', { defaultValue: 'All models' })}
+          </Link>
+        </header>
+
+        <div className="ai-ds-grid">
+          <nav className="ai-ds-index" aria-label={t('model.index', { defaultValue: 'On this datasheet' })}>
+            <ol>
+              {SECTIONS.map((s, i) => (
+                <li key={s}>
+                  <a href={`#ds-${s}`} aria-current={active === s ? 'location' : undefined}>
+                    <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span> {names[s]}
+                  </a>
+                </li>
+              ))}
+            </ol>
+            {id === 'multicompartment' ? <CableTree active={comp} /> : null}
+          </nav>
+
+          <div className="ai-ds-main">
+            <section id="ds-eq" data-sec="eq" aria-labelledby="ds-eq-h" className="ai-ds-sec">
+              <h2 id="ds-eq-h">
+                <span aria-hidden="true">01</span> {names.eq}
+              </h2>
+              <div className="ai-row">
+                <p className="ai-lede">{m.summary}</p>
+                <aside className="ai-margin">
+                  <Schematic id={id} />
+                </aside>
+              </div>
+              <div className="ai-eqs">
+                <Equations id={id} />
+              </div>
+              <ol className="ai-reading">
+                {m.reading.map((r, i) => (
+                  <li key={r} data-comp={id === 'multicompartment' ? i * 2 : undefined}>
+                    <span className="ai-reading-n" aria-hidden="true">
+                      ({i + 1})
+                    </span>
+                    {r}
+                  </li>
+                ))}
+              </ol>
+            </section>
+
+            <section id="ds-char" data-sec="char" aria-labelledby="ds-char-h" className="ai-ds-sec ai-ds-sec--wide">
+              <h2 id="ds-char-h">
+                <span aria-hidden="true">02</span> {names.char}
+              </h2>
+              <p className="ai-note">
+                {t('model.char.how', {
+                  defaultValue:
+                    'Move the input. Every curve below is recomputed from the equations above at each position.',
+                })}
+              </p>
+              <Characteristics id={id} />
+            </section>
+
+            <section id="ds-assume" data-sec="assume" aria-labelledby="ds-assume-h" className="ai-ds-sec">
+              <h2 id="ds-assume-h">
+                <span aria-hidden="true">03</span> {names.assume}
+              </h2>
+              <ul className="ai-list">
+                {m.assumptions.map((a) => (
+                  <li key={a}>{a}</li>
+                ))}
+              </ul>
+              <h3>{t('model.limits.title', { defaultValue: 'Where it breaks' })}</h3>
+              <ul className="ai-list ai-list--warn">
+                {m.limits.map((a) => (
+                  <li key={a}>{a}</li>
+                ))}
+              </ul>
+            </section>
+
+            <section id="ds-cost" data-sec="cost" aria-labelledby="ds-cost-h" className="ai-ds-sec">
+              <h2 id="ds-cost-h">
+                <span aria-hidden="true">04</span> {names.cost}
+              </h2>
+              <table className="ai-ratings">
+                <caption>{t('model.ratings', { defaultValue: 'Ratings' })}</caption>
+                <tbody>
+                  {m.cost.map((c) => (
+                    <tr key={c.label}>
+                      <th scope="row">{c.label}</th>
+                      <td>{c.value}</td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <th scope="row">{t('model.use', { defaultValue: 'Where the Emulator uses it' })}</th>
+                    <td>{m.use}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section id="ds-refs" data-sec="refs" aria-labelledby="ds-refs-h" className="ai-ds-sec">
+              <h2 id="ds-refs-h">
+                <span aria-hidden="true">05</span> {names.refs}
+              </h2>
+              <RefList ids={m.refs} />
+            </section>
+
+            <nav className="ai-pager" aria-label={t('model.pager', { defaultValue: 'More models' })}>
+              {prev ? (
+                <Link to="/adaptive-intelligence/models/$model" params={{ model: prev.id }} rel="prev">
+                  <span>{t('pager.prev', { defaultValue: 'Previous' })}</span>
+                  <b>{prev.name}</b>
+                </Link>
+              ) : (
+                <span />
+              )}
+              {next ? (
+                <Link to="/adaptive-intelligence/models/$model" params={{ model: next.id }} rel="next" className="is-next">
+                  <span>{t('pager.next', { defaultValue: 'Next' })}</span>
+                  <b>{next.name}</b>
+                </Link>
+              ) : (
+                <span />
+              )}
+            </nav>
+            <p className="ai-ds-close">
+              {t('model.close.line', { defaultValue: 'Price this model for your network.' })}{' '}
+              <Link to="/adaptive-intelligence/compute">
+                {t('model.close.compute', { defaultValue: 'Open the calculator' })}
+              </Link>
+            </p>
+          </div>
         </div>
-      </section>
-      <section className="k-sec" aria-labelledby="refs-h">
-        <div className="k-wrap">
-          <PlateHead id="refs-h" plate="V" family="Fontes" title={t('model.refs.title', { defaultValue: 'Sources' })} />
-          <RefList ids={m.refs} />
-        </div>
-      </section>
-      <section className="k-pager" aria-label={t('model.pager', { defaultValue: 'More models' })}>
-        <div className="k-wrap k-pager-grid">
-          {prev ? (
-            <Link to="/adaptive-intelligence/models/$model" params={{ model: prev.id }} className="k-pager-link">
-              <span className="k-plate-no">{t('pager.prev', { defaultValue: 'Previous' })}</span>
-              <span className="k-heading">{prev.name}</span>
-            </Link>
-          ) : (
-            <span />
-          )}
-          {next ? (
-            <Link
-              to="/adaptive-intelligence/models/$model"
-              params={{ model: next.id }}
-              className="k-pager-link k-pager-link--next"
-            >
-              <span className="k-plate-no">{t('pager.next', { defaultValue: 'Next' })}</span>
-              <span className="k-heading">{next.name}</span>
-            </Link>
-          ) : (
-            <span />
-          )}
-        </div>
-      </section>
-      <ClosingBand line={t('model.close.line', { defaultValue: 'Price this model for your network.' })}>
-        <Cta to="/adaptive-intelligence/compute">
-          {t('model.close.compute', { defaultValue: 'Open the calculator' })}
-        </Cta>
-      </ClosingBand>
-    </div>
+      </div>
+    </AiPage>
   );
 }

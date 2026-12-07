@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { CapabilityPage } from '@/components/deeplink/pages/CapabilityPage';
 import { CAPABILITY_HEADS, deeplinkTitle, isCapabilityId } from '@/lib/deeplink/site';
+import { legacyLinks } from '@/components/deeplink/legacy-head';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 export const Route = createFileRoute('/deeplink/capabilities/$id')({
@@ -18,7 +19,7 @@ export const Route = createFileRoute('/deeplink/capabilities/$id')({
         path,
         image: ogCardPath('section', 'deeplink'),
       }),
-      links: [buildCanonical(path)],
+      links: [buildCanonical(path), ...legacyLinks()],
     };
   },
   component: Capability,

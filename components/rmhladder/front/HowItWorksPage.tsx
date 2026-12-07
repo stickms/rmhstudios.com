@@ -1,18 +1,26 @@
 /**
- * How it works (`/rmhladder/how-it-works`): the pipeline in seven steps beside the pinned Scala Regia figure. The
- * figures quoted here are the pipeline's own constants (lib/rmhladder/verification.ts, scoring.ts,
- * classifiers/early-career.ts, pipeline/expire-stale.ts, scheduler.ts); the tests in
- * `components/rmhladder/__tests__/front-pages.test.tsx` hold the two tables to those files.
+ * How it works (`/rmhladder/how-it-works`): a condition report for one job posting, examined in seven observations
+ * from the feed to a person's review. The sticky record on the left is the specimen (Specimen.tsx); the numbered
+ * observations scroll beside it. The figures quoted here are the pipeline's own constants
+ * (lib/rmhladder/verification.ts, scoring.ts, classifiers/early-career.ts, pipeline/expire-stale.ts, scheduler.ts);
+ * the tests in `components/rmhladder/__tests__/front-pages.test.tsx` hold the two tables to those files.
  */
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { PageHead, Closing } from './shared';
-import { PinnedStair, type StairStep } from './PinnedStair';
-import { CrewBand, EvidenceScale, VerdictChapters } from './HowFx';
+import { Specimen } from './Specimen';
 
 export { EVIDENCE_POINTS, RELEVANCE_POINTS } from './how-data';
 import { EVIDENCE_POINTS, RELEVANCE_POINTS } from './how-data';
 
-function useSteps(): StairStep[] {
+interface Observation {
+  id: string;
+  title: string;
+  body: ReactNode;
+}
+
+function useSteps(): Observation[] {
   const { t } = useTranslation('c-rmhladder');
   const P = EVIDENCE_POINTS;
   const R = RELEVANCE_POINTS;
@@ -28,7 +36,7 @@ function useSteps(): StairStep[] {
                 'Each company on the ladder is tied to the system it hires through. Greenhouse, Lever, Ashby and SmartRecruiters publish job feeds; Workday career sites are read through the same endpoints their own pages call. Anything else gets a careful generic reader.',
             })}
           </p>
-          <ul className="lx-ticks">
+          <ul className="lxh-ticks">
             <li>{t('how.s1.li1', { defaultValue: 'Runs at 11:00 and 23:00 UTC, every day.' })}</li>
             <li>
               {t('how.s1.li2', {
@@ -77,12 +85,12 @@ function useSteps(): StairStep[] {
                 'Every posting is fetched again and scored on evidence. The points add up to 100; the total decides what the ladder may say about it.',
             })}
           </p>
-          <table className="lx-table">
+          <table className="lxh-table">
             <caption>{t('how.s3.caption', { defaultValue: 'Evidence and its points' })}</caption>
             <thead>
               <tr>
                 <th scope="col">{t('how.s3.colEvidence', { defaultValue: 'Evidence' })}</th>
-                <th scope="col" className="lx-num">
+                <th scope="col" className="lxh-num">
                   {t('how.s3.colPoints', { defaultValue: 'Points' })}
                 </th>
               </tr>
@@ -92,31 +100,31 @@ function useSteps(): StairStep[] {
                 <th scope="row">
                   {t('how.s3.feed', { defaultValue: 'The official feed returned it (a plain page that loads: 20)' })}
                 </th>
-                <td className="lx-num">{P.officialFeed}</td>
+                <td className="lxh-num">{P.officialFeed}</td>
               </tr>
               <tr>
                 <th scope="row">{t('how.s3.title2', { defaultValue: 'The title matches' })}</th>
-                <td className="lx-num">{P.title}</td>
+                <td className="lxh-num">{P.title}</td>
               </tr>
               <tr>
                 <th scope="row">{t('how.s3.us', { defaultValue: 'The location is confirmed in the US' })}</th>
-                <td className="lx-num">{P.us}</td>
+                <td className="lxh-num">{P.us}</td>
               </tr>
               <tr>
                 <th scope="row">{t('how.s3.company', { defaultValue: 'The page names the company' })}</th>
-                <td className="lx-num">{P.company}</td>
+                <td className="lxh-num">{P.company}</td>
               </tr>
               <tr>
                 <th scope="row">{t('how.s3.apply', { defaultValue: 'An apply button or form is present' })}</th>
-                <td className="lx-num">{P.apply}</td>
+                <td className="lxh-num">{P.apply}</td>
               </tr>
               <tr>
                 <th scope="row">{t('how.s3.req', { defaultValue: 'A requisition ID is present' })}</th>
-                <td className="lx-num">{P.requisition}</td>
+                <td className="lxh-num">{P.requisition}</td>
               </tr>
               <tr>
                 <th scope="row">{t('how.s3.open', { defaultValue: 'No closed or “no longer accepting” language' })}</th>
-                <td className="lx-num">{P.noClosedLanguage}</td>
+                <td className="lxh-num">{P.noClosedLanguage}</td>
               </tr>
             </tbody>
           </table>
@@ -140,12 +148,12 @@ function useSteps(): StairStep[] {
                 'Relevance is a score from 0 to 100. The base comes from the job; your boosts come from your settings, and a blocked keyword removes the job from your list entirely.',
             })}
           </p>
-          <table className="lx-table">
+          <table className="lxh-table">
             <caption>{t('how.s4.caption', { defaultValue: 'Relevance rules' })}</caption>
             <thead>
               <tr>
                 <th scope="col">{t('how.s4.colRule', { defaultValue: 'Rule' })}</th>
-                <th scope="col" className="lx-num">
+                <th scope="col" className="lxh-num">
                   {t('how.s3.colPoints', { defaultValue: 'Points' })}
                 </th>
               </tr>
@@ -153,7 +161,7 @@ function useSteps(): StairStep[] {
             <tbody>
               <tr>
                 <th scope="row">{t('how.s4.us', { defaultValue: 'A US role (remote within the US: 15)' })}</th>
-                <td className="lx-num">{R.us}</td>
+                <td className="lxh-num">{R.us}</td>
               </tr>
               <tr>
                 <th scope="row">
@@ -161,27 +169,27 @@ function useSteps(): StairStep[] {
                     defaultValue: 'Summer analyst (internship, new grad, analyst programme: 25)',
                   })}
                 </th>
-                <td className="lx-num">{R.summerAnalyst}</td>
+                <td className="lxh-num">{R.summerAnalyst}</td>
               </tr>
               <tr>
                 <th scope="row">{t('how.s4.target', { defaultValue: 'A target company' })}</th>
-                <td className="lx-num">{R.targetCompany}</td>
+                <td className="lxh-num">{R.targetCompany}</td>
               </tr>
               <tr>
                 <th scope="row">{t('how.s4.recent', { defaultValue: 'Posted within 7 days' })}</th>
-                <td className="lx-num">{R.recent}</td>
+                <td className="lxh-num">{R.recent}</td>
               </tr>
               <tr>
                 <th scope="row">{t('how.s4.deadline', { defaultValue: 'Deadline within 14 days' })}</th>
-                <td className="lx-num">{R.deadline}</td>
+                <td className="lxh-num">{R.deadline}</td>
               </tr>
               <tr>
                 <th scope="row">{t('how.s4.watch', { defaultValue: 'On your watchlist' })}</th>
-                <td className="lx-num">{R.watchlist}</td>
+                <td className="lxh-num">{R.watchlist}</td>
               </tr>
               <tr>
                 <th scope="row">{t('how.s4.city', { defaultValue: 'In one of your cities' })}</th>
-                <td className="lx-num">{R.city}</td>
+                <td className="lxh-num">{R.city}</td>
               </tr>
             </tbody>
           </table>
@@ -199,7 +207,7 @@ function useSteps(): StairStep[] {
                 'Listed postings are rechecked on every run. When a board stops showing one, or its page closes, it leaves the board; a posting that no board has shown for 30 days is retired even if its page lingers.',
             })}
           </p>
-          <ul className="lx-ticks">
+          <ul className="lxh-ticks">
             <li>{t('how.s5.li1', { defaultValue: 'Expired: the page says it is closed.' })}</li>
             <li>{t('how.s5.li2', { defaultValue: 'Broken link: the page no longer loads.' })}</li>
             <li>{t('how.s5.li3', { defaultValue: 'Duplicate: the same role listed twice.' })}</li>
@@ -239,27 +247,69 @@ function useSteps(): StairStep[] {
 export function HowItWorksPage() {
   const { t } = useTranslation('c-rmhladder');
   const steps = useSteps();
+  const [step, setStep] = useState(1);
+  const [live, setLive] = useState(false);
+  const list = useRef<HTMLOListElement>(null);
+
+  // The observation nearest the middle of the screen sets the specimen's state. No scroll listener.
+  useEffect(() => {
+    const root = list.current;
+    if (!root || typeof IntersectionObserver === 'undefined') return;
+    const items = Array.from(root.querySelectorAll<HTMLElement>('[data-ob]'));
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) setStep(Number((e.target as HTMLElement).dataset.ob));
+        }
+      },
+      { rootMargin: '-38% 0px -57% 0px' },
+    );
+    items.forEach((el) => io.observe(el));
+    setLive(true);
+    return () => io.disconnect();
+  }, []);
+
   return (
-    <div className="lx-front">
-      <PageHead
-        numeral="Tav. II"
-        kicker={t('how.kicker', { defaultValue: 'How it works' })}
-        title={t('how.title', { defaultValue: 'The stair is built twice a day.' })}
-        lede={t('how.lede', {
-          defaultValue:
-            'Seven steps between a company’s hiring system and your list. Each one is a rule you can read, with the numbers it uses.',
-        })}
-      />
-      <PinnedStair steps={steps} label={t('how.stepsLabel', { defaultValue: 'The seven steps of the pipeline' })} />
-      <EvidenceScale />
-      <CrewBand />
-      <VerdictChapters />
-      <Closing
-        title={t('how.close.title', { defaultValue: 'See what survived today' })}
-        line={t('how.close.line', {
-          defaultValue: 'Every posting on the board has passed all seven steps on its last run.',
-        })}
-      />
+    <div className="lxp-report">
+      <header className="lxh-head">
+        <p className="lxh-kicker">{t('how.kicker', { defaultValue: 'How it works' })}</p>
+        <h1 className="lxh-title">{t('how.title', { defaultValue: 'The stair is built twice a day.' })}</h1>
+        <p className="lxh-lede">
+          {t('how.lede', {
+            defaultValue:
+              'Seven steps between a company’s hiring system and your list. Each one is a rule you can read, with the numbers it uses.',
+          })}
+        </p>
+      </header>
+      <div className="lxh-sheet">
+        <Specimen step={step} live={live} />
+        <ol
+          ref={list}
+          className="lxh-obs"
+          aria-label={t('how.stepsLabel', { defaultValue: 'The seven steps of the pipeline' })}
+        >
+          {steps.map((o, i) => (
+            <li key={o.id} id={o.id} data-ob={i + 1} className="lxh-ob" data-active={live && step === i + 1 ? '' : undefined}>
+              <span className="lxh-ob__n" aria-hidden>
+                {i + 1}
+              </span>
+              <div className="lxh-ob__main">
+                <h2 className="lxh-ob__title">{o.title}</h2>
+                <div className="lxh-ob__body">{o.body}</div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <footer className="lxh-foot">
+        <h2 className="lxh-foot__title">{t('how.close.title', { defaultValue: 'See what survived today' })}</h2>
+        <p className="lxh-foot__line">
+          {t('how.close.line', { defaultValue: 'Every posting on the board has passed all seven steps on its last run.' })}
+        </p>
+        <Link to="/rmhladder/jobs" className="lxh-foot__link">
+          {t('cta.browse', { defaultValue: 'Browse verified jobs' })}
+        </Link>
+      </footer>
     </div>
   );
 }

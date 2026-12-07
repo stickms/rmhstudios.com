@@ -1,0 +1,502 @@
+/* ==========================================================================
+   Rebar & Rutabaga: the brand thread. Graphite and one candle.
+   The nav, the menu overlay, the footer, the pearl wipe and the 404 are the only things the site shares; every page
+   inside <main> brings its own ground, face and skeleton (components/rebar-rutabaga/pages/*.css).
+   Contrast on #16191b: ink #e6e8ea 14.4:1, muted #9aa1a7 6.75:1, amber #ffb45a 10.0:1; #16191b on amber 10.0:1.
+   ========================================================================== */
+
+.rr-root {
+  --rrx-bg: #16191b;
+  --rrx-ink: #e6e8ea;
+  --rrx-muted: #9aa1a7;
+  --rrx-accent: #ffb45a;
+  --rrx-rule: #3a4147;
+  --rrx-nav-h: 56px;
+  --rrx-mono: var(--site-font-mono, 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
+  --rrx-serif: 'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+}
+
+.rrx-nav,
+.rrx-menu,
+.rrx-footer,
+.rrx-status {
+  background: var(--rrx-bg);
+  color: var(--rrx-ink);
+  font-family: var(--rrx-serif);
+  font-variant-numeric: lining-nums;
+}
+
+.rrx-nav a:focus-visible,
+.rrx-nav button:focus-visible,
+.rrx-menu a:focus-visible,
+.rrx-footer a:focus-visible,
+.rrx-status a:focus-visible,
+.rrx-status button:focus-visible {
+  outline: 2px solid var(--rrx-accent);
+  outline-offset: 3px;
+}
+
+/* ── nav ─────────────────────────────────────────────────────────────── */
+
+.rrx-nav {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-block-size: var(--rrx-nav-h);
+  padding-inline: clamp(16px, 3vw, 40px);
+  border-block-end: 1px solid var(--rrx-rule);
+}
+
+.rrx-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 44px;
+  color: var(--rrx-ink);
+  text-decoration: none;
+}
+
+.rrx-mark {
+  flex: none;
+  inline-size: 48px;
+  block-size: 14px;
+  color: var(--rrx-ink);
+  overflow: visible;
+}
+
+.rrx-wordmark {
+  font-family: var(--rrx-serif);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+}
+
+.rrx-amp {
+  font-family: 'UnifrakturMaguntia', 'Alegreya', Georgia, serif;
+  font-weight: 400;
+  font-size: 1.15em;
+  color: var(--rrx-accent);
+  padding-inline: 0.04em;
+}
+
+.rrx-nav-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rrx-reserve,
+.rrx-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding-inline: 18px;
+  font-family: var(--rrx-mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+
+.rr-root .rrx-reserve {
+  background: var(--rrx-accent);
+  color: var(--rrx-bg);
+  border: 1px solid var(--rrx-accent);
+  font-weight: 500;
+}
+
+.rr-root .rrx-reserve:hover {
+  background: var(--rrx-ink);
+  border-color: var(--rrx-ink);
+}
+
+.rrx-toggle {
+  background: transparent;
+  color: var(--rrx-ink);
+  border: 1px solid var(--rrx-muted);
+}
+
+.rrx-toggle:hover,
+.rrx-toggle[aria-expanded='true'] {
+  background: var(--rrx-ink);
+  color: var(--rrx-bg);
+}
+
+/* ── menu overlay: the contact sheet ─────────────────────────────────── */
+
+.rrx-menu {
+  position: fixed;
+  inset: var(--rrx-nav-h) 0 0 0;
+  z-index: 55;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(8px, 2vh, 24px) clamp(16px, 3vw, 40px) 40px;
+}
+
+.rrx-menu[hidden] {
+  display: none;
+}
+
+.rrx-menu-list {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-inline-size: 1100px;
+  border-block-start: 1px solid var(--rrx-rule);
+}
+
+.rrx-menu-list li {
+  border-block-end: 1px solid var(--rrx-rule);
+}
+
+.rrx-menu-link {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 18rem) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 24px;
+  min-block-size: 64px;
+  padding-block: 10px;
+  color: var(--rrx-ink);
+  text-decoration: none;
+}
+
+.rrx-swatch {
+  position: relative;
+  inline-size: 28px;
+  block-size: 28px;
+  border: 1px solid var(--rrx-muted);
+}
+
+.rrx-swatch i {
+  position: absolute;
+  inset-inline-end: 4px;
+  inset-block-end: 4px;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%; corner-shape: round;
+}
+
+.rrx-menu-name {
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.1;
+  transition: transform 220ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.rrx-menu-line {
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--rrx-muted);
+}
+
+.rrx-menu-link:hover .rrx-menu-name,
+.rrx-menu-link:focus-visible .rrx-menu-name {
+  transform: translateX(8px);
+  color: var(--rrx-accent);
+}
+
+[dir='rtl'] .rrx-menu-link:hover .rrx-menu-name,
+[dir='rtl'] .rrx-menu-link:focus-visible .rrx-menu-name {
+  transform: translateX(-8px);
+}
+
+.rrx-menu-link[aria-current='page'] .rrx-menu-name::after {
+  content: ' ·';
+  color: var(--rrx-accent);
+}
+
+@media (max-width: 640px) {
+  .rrx-menu-link {
+    grid-template-columns: 28px minmax(0, 1fr);
+    row-gap: 2px;
+    column-gap: 16px;
+  }
+  .rrx-menu-line {
+    grid-column: 2;
+    font-size: 14px;
+  }
+  .rrx-menu-name {
+    font-size: 24px;
+  }
+  .rrx-mark {
+    display: none;
+  }
+  .rrx-wordmark {
+    font-size: 18px;
+  }
+  .rrx-reserve,
+  .rrx-toggle {
+    padding-inline: 12px;
+  }
+}
+
+/* ── footer: a mill certificate ──────────────────────────────────────── */
+
+.rrx-footer {
+  font-family: var(--rrx-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  padding: clamp(24px, 4vw, 48px) clamp(16px, 3vw, 40px) 20px;
+  border-block-start: 1px solid var(--rrx-rule);
+}
+
+.rrx-cert {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  border-block-start: 1px solid var(--rrx-muted);
+  border-inline-start: 1px solid var(--rrx-rule);
+}
+
+.rrx-cell {
+  grid-column: span 3;
+  margin: 0;
+  padding: 12px 14px 14px;
+  border-inline-end: 1px solid var(--rrx-rule);
+  border-block-end: 1px solid var(--rrx-rule);
+  font-style: normal;
+  color: var(--rrx-ink);
+  overflow-wrap: anywhere;
+}
+
+.rrx-cell-name {
+  grid-column: span 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.rrx-cell-name .rrx-wordmark {
+  font-size: 26px;
+}
+
+.rrx-cell-name .rrx-mark {
+  inline-size: 96px;
+  block-size: 28px;
+}
+
+.rrx-cell-address {
+  grid-column: span 6;
+}
+
+.rrx-cell-wide {
+  grid-column: span 6;
+}
+
+.rrx-cell-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  align-content: flex-start;
+}
+
+.rrx-cell-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+
+.rrx-k {
+  display: block;
+  margin-block-end: 4px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rrx-muted);
+}
+
+.rrx-cell a,
+.rrx-rule a {
+  color: var(--rrx-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.rrx-cell a:hover,
+.rrx-rule a:hover {
+  color: var(--rrx-accent);
+}
+
+.rrx-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding-block-start: 18px;
+  color: var(--rrx-muted);
+}
+
+.rrx-rule-mark {
+  color: var(--rrx-muted);
+}
+
+.rrx-rule a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  margin-inline-start: auto;
+}
+
+@media (max-width: 900px) {
+  .rrx-cell,
+  .rrx-cell-address {
+    grid-column: span 6;
+  }
+  .rrx-cell-name,
+  .rrx-cell-wide {
+    grid-column: span 12;
+  }
+}
+
+@media (max-width: 520px) {
+  .rrx-cell {
+    grid-column: span 12;
+  }
+}
+
+/* ── the pearl wipe ──────────────────────────────────────────────────── */
+
+.rrx-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background: var(--bg);
+  clip-path: circle(0 at var(--x) var(--y));
+}
+
+.rrx-wipe[data-phase='in'] {
+  animation: rrx-in 420ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.rrx-wipe[data-phase='out'] {
+  animation: rrx-out 320ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+@keyframes rrx-in {
+  to {
+    clip-path: circle(150vmax at var(--x) var(--y));
+  }
+}
+
+@keyframes rrx-out {
+  from {
+    clip-path: circle(150vmax at var(--x) var(--y));
+  }
+  to {
+    clip-path: circle(0 at var(--x) var(--y));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rrx-wipe {
+    display: none;
+  }
+}
+
+/* ── 404 and error: a pearl has rolled off the end of the bar ─────────── */
+
+.rrx-status {
+  display: grid;
+  place-items: center;
+  min-block-size: calc(100svh - var(--rrx-nav-h));
+  padding: 64px clamp(16px, 4vw, 56px);
+  text-align: center;
+}
+
+.rrx-status-inner {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  max-inline-size: 36rem;
+}
+
+.rrx-status .rrx-mark {
+  inline-size: min(78vw, 480px);
+  block-size: auto;
+  aspect-ratio: 48 / 14;
+  margin-block-end: 12px;
+}
+
+.rrx-status .rrx-pearl {
+  animation: rrx-roll 600ms cubic-bezier(0.3, 0.1, 0.4, 1) both;
+}
+
+@keyframes rrx-roll {
+  from {
+    transform: translateX(-30px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rrx-status .rrx-pearl {
+    animation: none;
+  }
+}
+
+.rrx-status h1 {
+  margin: 0;
+  font-size: clamp(36px, 6vw, 56px);
+  line-height: 1.05;
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+.rrx-status p {
+  margin: 0;
+  max-inline-size: 34rem;
+  font-size: 19px;
+  line-height: 1.55;
+  color: var(--rrx-muted);
+  text-wrap: pretty;
+}
+
+.rrx-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-block-start: 8px;
+}
+
+.rrx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding-inline: 22px;
+  font-family: var(--rrx-mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--rrx-accent);
+  color: var(--rrx-bg);
+  border: 1px solid var(--rrx-accent);
+}
+
+.rrx-btn-line {
+  background: transparent;
+  color: var(--rrx-ink);
+  border-color: var(--rrx-muted);
+}
+
+/* the page sits between nav and footer */
+.rr-root main {
+  min-block-size: calc(100svh - var(--rrx-nav-h));
+}

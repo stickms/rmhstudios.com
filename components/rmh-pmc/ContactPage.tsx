@@ -100,7 +100,7 @@ export function ContactPage({ initialType }: { initialType?: string }) {
             <div className="contact-row">
               <dt className="t-heading">{t('selection-recruiting-title-v2', { defaultValue: 'Selection' })}</dt>
               <dd className="t-body">
-                {t('selection-recruiting-desc-v3', { defaultValue: 'Referral or direct application. Fifty push-ups at the door. Shaved. Cleared.' })}{' '}
+                {t('selection-recruiting-desc-v4', { defaultValue: 'Referral or direct application. Tier-one service or an agency career. Cleared.' })}{' '}
                 {t('selection-email', { defaultValue: 'select@rmhpmc.example' })}
               </dd>
             </div>

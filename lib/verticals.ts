@@ -362,6 +362,10 @@ export const VERTICALS: readonly Vertical[] = [
         segment: '',
         cadence: 'monthly',
       },
+      // The single pages with their own route file (DEEPLINK_ROUTED_PAGES in lib/deeplink/site.ts).
+      { segment: 'glossary', cadence: 'monthly' },
+      { segment: 'charter', cadence: 'yearly' },
+      { segment: 'bibliography', cadence: 'monthly' },
       // Its other pages are parameterised routes, listed by lib/deeplink/sitemap.ts.
     ],
   },
