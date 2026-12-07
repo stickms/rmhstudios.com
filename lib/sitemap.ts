@@ -906,6 +906,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/deeplink/$page': 'pages', // RMH Deeplink's single pages, from DEEPLINK_PAGES (lib/deeplink/sitemap.ts)
   '/deeplink/capabilities/$id': 'pages', // its six capabilities, from CAPABILITY_IDS
   '/deeplink/atlas/$region': 'pages', // its eight atlas plates, from REGION_IDS
+  '/elections/$section': 'pages', // the RMH Elections sub-pages, from ELECTION_SECTIONS (lib/elections/sitemap.ts)
   '/rmh-cars/models/$model': 'pages', // the seven bodies, from MODEL_SLUGS (lib/rmh-cars/sitemap.ts)
   '/rmh-cars/$page': 'pages', // the five editorial pages, from PAGE_SLUGS (lib/rmh-cars/sitemap.ts)
   '/rmh-pmc/newsroom/$slug': null, // a PMC-styled copy of a blog post; its canonical is /blog/$slug, which the content section lists

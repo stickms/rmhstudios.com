@@ -439,13 +439,16 @@ const BUDGETS = {
   // RMH Cars effects (2026-12-06): entry RAISED 763,800 -> 764,800 B raw (OPT-01, named in the PR body) for the five
   // new rmh-cars pictures' rows in the responsive image manifest (lib/images/variants.gen.ts, which the entry reaches)
   // and the kit stylesheet link in the /rmh-cars layout head. CI measured 746.0 KB (about 763,900 B).
-  // RMH Deeplink (2026-12-06): entry RAISED 763,800 -> 769,700 B raw (OPT-01, named in the PR body) for the three
-  // /deeplink route records (the layout, the `$page` route that serves ten pages, and the `capabilities/$id` and
-  // `atlas/$region` routes) with their short head literals. Pages, figures, math and the brain tour are lazy chunks.
-  // CI measured 743.4 KB (about 761,242 B) against 738.7 KB before Capital and Cars; the raise is the +5,900 B delta.
-  // On the merged tree CI then measured 752.0 KB (about 770,048 B), so the line is raised a further 1,000 B (770,700).
-  // RMH Deeplink total on main's 764,800: +6,900 B (stated above and in the PR body), so the line is main's value plus that delta.
-  entryRaw: 771_700,
+  // RMH Elections hyperbaroque (2026-12-06): entry RAISED 764,800 -> 769,400 B raw (OPT-01, named in the PR body). The
+  // bytes are the two new route records under /elections (the overview index and the one `$section` record for the nine
+  // sub-pages), each with a head() reading the small section table in lib/elections/site.ts and the card builder in
+  // lib/elections/site-head.ts. The pages, the live store, GSAP and the ornament are lazy chunks.
+  // CI measured 750.4 KB (about 768,400 B); the raise is that plus about 1 KB of headroom.
+  // RMH Deeplink (2026-12-06): entry RAISED 769,400 -> 776,300 B raw (OPT-01, named in the PR body) for the /deeplink
+  // route records (the layout, the `$page` route that serves ten pages, and the `capabilities/$id` and `atlas/$region`
+  // routes) with their short head literals. Pages, figures, math and the brain tour are lazy chunks. CI measured about
+  // 770,050 B on a main of 764,800 (+5,250 B); the line is main's value plus the site's +6,900 B delta, with headroom.
+  entryRaw: 776_300,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -491,10 +494,11 @@ const BUDGETS = {
   // Both sites together (Cars +3,900 and Capital +3,500 on 978,300).
   // RMH Cars effects (2026-12-06): critical path RAISED 985,700 -> 986,700 B raw for the same bytes as the entry line
   // (OPT-01, named in the PR body); CI measured 962.7 KB (about 985,800 B).
-  // RMH Deeplink (2026-12-06): critical path RAISED 985,700 -> 991,600 B raw for the same route records as the entry
-  // line (OPT-01, named in the PR body); +1,000 B more after CI measured about 991,949 B on the merged tree (992,600).
-  // RMH Deeplink total on main's 986,700: +6,900 B (stated above and in the PR body), so the line is main's value plus that delta.
-  criticalPathRaw: 993_600,
+  // RMH Elections hyperbaroque (2026-12-06): critical path RAISED 986,700 -> 991,300 B raw for the same /elections route
+  // records as the entry line (OPT-01, named in the PR body); CI measured 967.1 KB (about 990,300 B).
+  // RMH Deeplink (2026-12-06): critical path RAISED 991,300 -> 998,200 B raw for the same /deeplink route records as
+  // the entry line (OPT-01, named in the PR body); main's value plus the site's +6,900 B delta.
+  criticalPathRaw: 998_200,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -525,8 +529,11 @@ const BUDGETS = {
   // the branch (+498).
   // RMH Cars, the Royal Mews (2026-12-06): RAISED 254,000 -> 255,500 B (OPT-01, named in the PR body) for the same
   // route records as the raw lines; CI measured 248.5 KB (about 254,460 B) against 248.0 KB.
-  // RMH Deeplink (2026-12-06): critical path brotli RAISED 255,500 -> 257,700 B for the same route records (OPT-01, named in the PR body); CI measured about 256,922 B on the merged tree.
-  criticalPathBrotli: 257_700, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Elections hyperbaroque (2026-12-06): RAISED 255,500 -> 257,300 B (OPT-01, named in the PR body) for the same
+  // /elections route records as the raw lines; CI measured 250.5 KB (about 256,500 B).
+  // RMH Deeplink (2026-12-06): critical path brotli RAISED 257,300 -> 259,500 B for the same /deeplink route records
+  // (OPT-01, named in the PR body); main's value plus the site's +2,200 B delta.
+  criticalPathBrotli: 259_500, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
