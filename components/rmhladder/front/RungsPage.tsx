@@ -1,6 +1,6 @@
 /**
  * The rungs (`/rmhladder/rungs`): the method from the climber's side, as a climbing-guidebook topo. The seven rungs
- * of the pipeline run from "Not applied" to "Offer" (CLIMB_STAGES in components/rmhladder/PipelineLadder.tsx; the
+ * of the pipeline run from "Not applied" to "Offer" (CLIMB_STAGES in components/rmhladder/pipeline/Rack.tsx; the
  * tests hold this list to it): what to do on each and the tool the desk gives you there, then the two ways off the
  * ladder. The drawing (RouteDrawing.tsx) stays beside the notes and its marker follows the pitch being read.
  */

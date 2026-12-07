@@ -272,6 +272,36 @@ const GROUPS: Group[] = [
     usedBy: 'app/routes/rmhladder/$page.tsx, faq only (Libre Baskerville, weight axis: the exam paper; its Latin file is preloaded)',
     sources: [{ pkg: '@fontsource-variable/libre-baskerville', css: ['wght.css'], family: 'Libre Baskerville' }],
   },
+  // Chunk 2 of the ladder: the jobs ledger, the job's travel document, the pipeline rack, the offers poster and the
+  // referral frame each link their own face from their route head(), Latin subset only.
+  {
+    out: 'app/fonts/rmhladder-jobs.css',
+    usedBy: 'app/routes/rmhladder/jobs/index.tsx (Frank Ruhl Libre, weight axis: the newsprint masthead and company names; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/frank-ruhl-libre', css: ['wght.css'], family: 'Frank Ruhl Libre', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rmhladder-job.css',
+    usedBy: 'app/routes/rmhladder/jobs/$jobId.tsx (Source Sans 3, weight axis: the travel document’s field labels and bio data; Cousine for the machine-readable zone; the Source Sans Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource-variable/source-sans-3', css: ['wght.css'], family: 'Source Sans 3', latinOnly: true },
+      { pkg: '@fontsource/cousine', css: ['400.css', '700.css'], family: 'Cousine', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/rmhladder-pipeline.css',
+    usedBy: 'app/routes/rmhladder/pipeline.tsx (Sometype Mono, weight axis: the strips and shelf names; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/sometype-mono', css: ['wght.css'], family: 'Sometype Mono', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rmhladder-offers.css',
+    usedBy: 'app/routes/rmhladder/offers.tsx (Schibsted Grotesk, weight axis: the poster numerals and names; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/schibsted-grotesk', css: ['wght.css'], family: 'Schibsted Grotesk', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rmhladder-referrals.css',
+    usedBy: 'app/routes/rmhladder/referrals.tsx (Vollkorn, weight axis, roman and italic: the pigeonhole labels and slips; its Latin roman file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/vollkorn', css: ['wght.css', 'wght-italic.css'], family: 'Vollkorn', latinOnly: true }],
+  },
   {
     out: 'app/fonts/deeplink.css',
     usedBy:

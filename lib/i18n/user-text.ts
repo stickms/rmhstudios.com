@@ -220,7 +220,7 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
 
   // s13-08 ladder-own-jobs
   { file: 'components/rmhladder/OwnJobDialog.tsx', kind: 'input' },
-  { file: 'components/rmhladder/PipelineLadder.tsx', kind: 'inline' },
+  { file: 'components/rmhladder/pipeline/Rack.tsx', kind: 'inline' },
 
   // s13-09 ladder-calendar
   { file: 'app/routes/_site/calendar.tsx', kind: 'inline' },
