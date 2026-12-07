@@ -314,8 +314,10 @@ const ALLOW = new Set<string>([
   // Explore's web (components/explore/web): IDLE-AT-REST. First sight, a resize, a change of DPR, the pointer moving
   // over the panel and a pointer or focus change in the hero schedule the loop, and so does a scroll event while the
   // sections' canvas is registered (a wide window with motion on, not iOS); a frame redraws only when the size, DPR,
-  // layout, camera or lit hubs changed, and the loop stops 150 ms after the last event. Unregistering the last canvas
-  // cancels the frame and drops the scroll listener.
+  // layout, camera or lit hubs changed, and the loop stops 150 ms after the last event. Dragging a node of the hero
+  // with the mouse (where motion is on) also keeps the loop running while the drag's spring simulation is awake; the
+  // loop ends when the simulation sleeps, back at the layout. Unregistering the last canvas cancels the frame, ends any
+  // drag and drops the scroll listener.
   'components/explore/web/stage.ts',
   // The page in 3D (docs/world.md): a game's loop. It runs only while the world is open and the tab is visible, and
   // `dispose()` (the overlay's unmount) cancels the frame.

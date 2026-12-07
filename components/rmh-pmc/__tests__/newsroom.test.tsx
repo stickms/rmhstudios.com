@@ -27,7 +27,7 @@ const { assertPmcPost } = await import('@/lib/rmh-pmc/newsroom');
 describe('NewsroomPage', () => {
   it('shows the empty state when there are no posts', () => {
     const html = renderToString(createElement(NewsroomPage, { posts: [] }));
-    expect(html).toContain('No statements cleared for release yet.');
+    expect(html).toContain('No statements yet. The press can wait.');
   });
 
   it('lists each post linking to its newsroom page', () => {
@@ -43,7 +43,7 @@ describe('NewsroomPage', () => {
     expect(html).toContain('Second statement');
     expect(html).toContain('href="/rmh-pmc/newsroom/one"');
     expect(html).toContain('href="/rmh-pmc/newsroom/two"');
-    expect(html).not.toContain('No statements cleared');
+    expect(html).not.toContain('No statements yet');
   });
 });
 
@@ -62,9 +62,9 @@ describe('NewsroomPage Los Sueños', () => {
     for (const f of ['op-overdrive', 'op-no-reservations', 'op-exodus']) expect(html).toContain(`/rmh-pmc/media/${f}.jpg`);
   });
   it('keeps the best lines and no exclamation marks', () => {
-    expect(html).toContain('Building secured in under an hour. A company record.');
-    expect(html).toContain('That is a 100% reduction.');
-    expect(html).toContain('We delivered finality, and we have invoiced accordingly.');
+    expect(html).toContain('Building secured in under an hour.');
+    expect(html).toContain('A 100% reduction.');
+    expect(html).toContain('We delivered finality, and invoiced it in full.');
     expect(html.replace(/<!--.*?-->/g, '')).not.toContain('!');
   });
   it('links the full statement only when that post is published', () => {
