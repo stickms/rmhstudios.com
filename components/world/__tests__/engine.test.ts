@@ -25,6 +25,10 @@ class Env {
   drawMs = 1;
   /** What the GPU says of each frame's fence (`clientWaitSync`): 'signalled' or 'late'; none: no fences at all. */
   fence: 'signalled' | 'late' | 'none' = 'none';
+  /** With the timer extension: how long the GPU takes over each frame's drawing (ms), read back the next frame. */
+  timerMs: number | null = null;
+  /** The last camera drawn with. */
+  camera: THREE.PerspectiveCamera | null = null;
   ratio = 1;
   private listeners = new Map<string, Set<(ev: unknown) => void>>();
 
@@ -133,7 +137,15 @@ class Env {
       SYNC_GPU_COMMANDS_COMPLETE: 1,
       TIMEOUT_EXPIRED: 2,
       ALREADY_SIGNALED: 3,
-      getExtension: () => null,
+      QUERY_RESULT_AVAILABLE: 10,
+      QUERY_RESULT: 11,
+      getExtension: (name: string) => (name === 'EXT_disjoint_timer_query_webgl2' && this.timerMs !== null ? { TIME_ELAPSED_EXT: 1, GPU_DISJOINT_EXT: 2 } : null),
+      createQuery: () => ({}),
+      beginQuery() {},
+      endQuery() {},
+      deleteQuery() {},
+      getQueryParameter: (_q: unknown, p: number) => (p === 10 ? true : (this.timerMs ?? 0) * 1e6),
+      getParameter: () => false,
       isContextLost: () => false,
       ...(this.fence === 'none'
         ? {}
@@ -155,7 +167,8 @@ class Env {
       setSize() {},
       getSize: (v: THREE.Vector2) => v.set(W, H),
       getDrawingBufferSize: (v: THREE.Vector2) => v.set(W * this.ratio, H * this.ratio),
-      render: (scene: THREE.Scene, camera: THREE.Camera) => {
+      render: (scene: THREE.Scene, camera: THREE.PerspectiveCamera) => {
+        this.camera = camera;
         scene.updateMatrixWorld();
         camera.updateMatrixWorld();
         this.now += this.drawMs;
@@ -400,5 +413,65 @@ describe('the pixel ratio', () => {
     w.scroll(20000, false);
     for (let i = 0; i < SETTLE_FRAMES + SLOW_RUN + 5; i++) env.frame();
     expect(env.log.filter((x) => x.startsWith('ratio'))).toEqual([]);
+  });
+});
+
+describe('the timer path through the engine', () => {
+  it("steps down when the GPU times each frame's drawing over SLOW_FRAME_MS, however light the work", async () => {
+    env.ratio = 1.75;
+    env.timerMs = 40;
+    const w = await open();
+    w.take(H / 2);
+    w.scroll(20000, false);
+    for (let i = 0; i < SETTLE_FRAMES + SLOW_RUN + 5; i++) env.frame();
+    expect(env.log).toContain('ratio 1.5');
+  });
+  it('does not step while the GPU times each frame well under it', async () => {
+    env.ratio = 1.75;
+    env.timerMs = 8;
+    const w = await open();
+    w.take(H / 2);
+    w.scroll(20000, false);
+    for (let i = 0; i < SETTLE_FRAMES + SLOW_RUN + 5; i++) env.frame();
+    expect(env.log.filter((x) => x.startsWith('ratio'))).toEqual([]);
+  });
+});
+
+describe('a press holds a bend in the fade', () => {
+  it('no settle runs while a pen is down on the world; once it lifts, the bend settles back to flat', async () => {
+    const w = await open();
+    w.take(H / 2);
+    w.scroll(10, true);
+    env.frame();
+    const ev = { isPrimary: true, pointerId: 2, pointerType: 'pen', clientX: W / 2, clientY: H / 2, timeStamp: env.now, target: els.canvas };
+    env.emit('canvas:pointerdown', ev);
+    expect(env.untilStopped(2000)).toBe(Infinity);
+    expect(flats).toEqual([]);
+    env.emit('window:pointerup', { ...ev, timeStamp: env.now });
+    expect(env.untilStopped()).toBeLessThan(5000);
+    expect(flats.length).toBe(1);
+  });
+});
+
+describe('the column measured again (a resize, the sidebar collapsed)', () => {
+  it('the first frame starts the camera over the column where it is now, not where it was read', async () => {
+    let left = 340;
+    const w = await open({ columnLeft: () => left });
+    w.take(H / 2);
+    w.scroll(100, false);
+    env.frame();
+    // Read at 340 in a 1280 layer: a 600 column centred, so the camera starts over x 0.
+    expect(env.camera!.position.x).toBeCloseTo(0);
+    w.dispose();
+    world = null;
+    flats.length = 0;
+    env = new Env();
+    left = 140;
+    const moved = await open({ columnLeft: () => left });
+    moved.take(H / 2);
+    moved.scroll(100, false);
+    env.frame();
+    // Now at 140: the layer's middle (640) is 640 - (140 + 300) = 200 right of the column's.
+    expect(env.camera!.position.x).toBeCloseTo(200);
   });
 });

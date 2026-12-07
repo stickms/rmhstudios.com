@@ -26,8 +26,8 @@ const ROUTES_DIR = resolve(process.cwd(), 'app/routes');
  * Does a route file exist for this URL path?
  *
  * `ext` is `.tsx` for a router page and `.ts` for a vertical served as
- * standalone HTML by its own server route — Deeplink is the one of those, and
- * looking only for `.tsx` would report it missing while it is live.
+ * standalone HTML by its own server route (none at present; Deeplink was the
+ * last), where looking only for `.tsx` would report it missing while it is live.
  */
 function routeExists(path: string, ext: '.ts' | '.tsx'): boolean {
   const rel = path.replace(/^\//, '');

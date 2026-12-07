@@ -1,4 +1,3 @@
-/* eslint-disable local/no-adhoc-spinner -- in-button busy icon or inline status: <Spinner> renders role="status" and would join the control accessible name */
 /**
  * RMHLadder — the interview prep sheet.
  *
@@ -27,10 +26,10 @@ import type { UpgradeRequiredBody } from '@/lib/entitlements/features';
 import { api } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
 import { buildPrepSheetApi } from '@/lib/rmhladder/prep.contract';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Section } from '@/components/ui/rules';
-import { useArrival } from '@/components/ui/arrive';
+import { Badge } from '@/components/rmhladder/ui/badge';
+import { Button } from '@/components/rmhladder/ui/button';
+import { Section } from '@/components/rmhladder/ui/rules';
+import { useArrival } from '@/components/rmhladder/ui/arrive';
 import { cn } from '@/lib/utils';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 

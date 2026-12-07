@@ -6,12 +6,15 @@
  */
 import { redrawCanvasNow } from '@/lib/render/canvas-redraw';
 import {
+  CAPTURE_MAX_DEFINITIONS,
+  CAPTURE_MAX_FIRST_LETTERS,
   CAPTURE_MAX_LAYERS,
   CAPTURE_MAX_NODES,
   CAPTURE_MAX_SCALE,
   CAPTURE_MAX_SCAN,
   CAPTURE_MAX_SIDE,
   CAPTURE_MEDIA_TIMEOUT_MS,
+  CAPTURE_REDRAW_MS,
   CAPTURE_YIELD_EVERY,
 } from '../engine/constants';
 import { handled } from '../engine/handled';
@@ -19,16 +22,30 @@ import { collectImageSources, createImageFetch } from './capture-images';
 import {
   alphaOf,
   applyCover,
+  baseOverLayer,
   coverHidesLayer,
+  firstLetterHosts,
+  fontFaceRules,
+  faceIdentity,
   fontFamilyNames,
+  hitGrid,
   hitPoint,
   isCover,
   keepsScale,
   keepsWhole,
+  layoutPx,
+  localReferences,
   marginPins,
+  nestedSelector,
   paintOrder,
+  probeText,
+  probeWeight,
+  projects,
+  reachesBehindViewer,
   stickyBudget,
+  withFailedFontFaces,
   type FlowChild,
+  type FontFaceRule,
   type MarginPin,
 } from './capture-plan';
 
@@ -54,6 +71,8 @@ interface Layer {
   order: number;
   canvas: boolean;
   covers: boolean;
+  /** Set after discovery: the page paints its own content over this layer. */
+  under: boolean;
   plates: HTMLCanvasElement[];
 }
 
@@ -74,6 +93,8 @@ interface GroupWalk {
 
 const MARK = 'data-mjify-cap';
 const PIN = 'data-mjify-pin';
+/** On a box whose `::first-letter` the capture reproduces: its index in the capture's list. Stays on the clone. */
+const LETTER = 'data-mjify-letter';
 const pinValue = (v: number | undefined) => (v === undefined ? '' : String(Math.round(v * 1000) / 1000));
 
 /** The `@font-face` text the first capture of this page load produced; later captures skip the font scan. */
@@ -120,6 +141,300 @@ function ancestorsBelow(el: Element, stop: Element, into: Set<Element>) {
 
 const outermostFirst = (els: Iterable<Element>) => [...els].sort((a, b) => depthOf(a) - depthOf(b));
 
+/** Whether `root` or an element between it and `el` has a background image (a picture or a gradient). */
+function hasPaintedAncestor(el: Element, root: Element): boolean {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    if (getComputedStyle(p).backgroundImage !== 'none') return true;
+    if (p === root) break;
+  }
+  return false;
+}
+
+const FONT_PROBE_TEXT = 'AaBbGgMmWw0123 fi';
+
+/** What the browser says of each face it knows: `loaded` where any face of that identity is. */
+function faceStatuses(): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const face of document.fonts) {
+    const key = faceIdentity({ family: face.family, style: face.style, weight: face.weight, range: face.unicodeRange });
+    if (out.get(key) !== 'loaded') out.set(key, face.status);
+  }
+  return out;
+}
+
+const FONT_PROBE_SCAN = 200_000;
+
+/** The code points of the page's text, in the order met, from its first `FONT_PROBE_SCAN` characters. */
+function pageCodePoints(): Set<number> {
+  const text = document.body.textContent ?? '';
+  const seen = new Set<number>();
+  let read = 0;
+  for (const ch of text) {
+    seen.add(ch.codePointAt(0)!);
+    if (++read >= FONT_PROBE_SCAN) break;
+  }
+  return seen;
+}
+
+/**
+ * Which of these faces the page draws text in. A face the browser gave up on (`font-display: optional` that arrived
+ * late) or has not loaded is still in the stylesheet, and embedded in a capture it would apply there. A face the
+ * browser has not loaded is not in use, and is not measured: measuring would fetch it. For the others, text set in
+ * the face is as wide as the same text without it exactly when the page does not use the face. Each is measured with
+ * the page's own characters of its range, where the page has any.
+ */
+function facesInUse(all: readonly FontFaceRule[]): Set<FontFaceRule> {
+  const statuses = faceStatuses();
+  const seen = pageCodePoints();
+  const rules = all.filter((rule) => (statuses.get(faceIdentity(rule)) ?? 'loaded') === 'loaded');
+  const host = document.createElement('div');
+  host.setAttribute('aria-hidden', 'true');
+  host.style.cssText =
+    'position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;white-space:nowrap;font-size:64px;line-height:1';
+  const span = (family: string, rule: FontFaceRule) => {
+    const el = document.createElement('span');
+    el.textContent = probeText(rule.range, FONT_PROBE_TEXT, seen);
+    el.style.fontFamily = family;
+    el.style.fontStyle = rule.style;
+    el.style.fontWeight = probeWeight(rule.weight);
+    host.append(el, document.createElement('br'));
+    return el;
+  };
+  const probes = rules.map((rule) => ({
+    rule,
+    pairs: ['monospace', 'serif'].map((generic) => [span(`"${rule.family}", ${generic}`, rule), span(generic, rule)]),
+  }));
+  document.body.append(host);
+  const used = new Set<FontFaceRule>();
+  for (const { rule, pairs } of probes) {
+    if (pairs.some(([a, b]) => a!.getBoundingClientRect().width !== b!.getBoundingClientRect().width)) used.add(rule);
+  }
+  host.remove();
+  return used;
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const XLINK_NS = 'http://www.w3.org/1999/xlink';
+const REFERRING_ATTRIBUTES = [
+  'fill',
+  'stroke',
+  'filter',
+  'mask',
+  'clip-path',
+  'marker-start',
+  'marker-mid',
+  'marker-end',
+  'style',
+];
+const REFERRING = `${REFERRING_ATTRIBUTES.map((name) => `[${name}*="url("]`).join(',')},[*|href^="#"]`;
+/** What a copied definition is drawn with; a stylesheet may have set it, and the capture has no stylesheet. */
+const DEFINITION_STYLE = [
+  'stop-color',
+  'stop-opacity',
+  'flood-color',
+  'flood-opacity',
+  'lighting-color',
+  'color-interpolation-filters',
+  'fill',
+  'fill-opacity',
+  'fill-rule',
+  'clip-rule',
+  'stroke',
+  'stroke-opacity',
+  'stroke-width',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-dasharray',
+  'opacity',
+];
+
+/** The ids `root` and the elements under it point at: `url(#id)` in a paint or a style, `href="#id"` on SVG. */
+function referencedIds(root: Element): string[] {
+  const ids = new Set<string>();
+  const read = (el: Element) => {
+    for (const name of REFERRING_ATTRIBUTES) {
+      const value = el.getAttribute(name);
+      if (value && value.includes('#')) for (const id of localReferences(value)) ids.add(id);
+    }
+    if (el.namespaceURI !== SVG_NS) return;
+    const href = el.getAttribute('href') ?? el.getAttributeNS(XLINK_NS, 'href');
+    if (href && href.startsWith('#')) ids.add(href.slice(1));
+  };
+  read(root);
+  for (const el of root.querySelectorAll(REFERRING)) read(el);
+  return [...ids];
+}
+
+/** The definitions that are drawn with the style they have where they are defined. */
+const STYLED_WHERE_DEFINED = new Set([
+  'linearGradient',
+  'radialGradient',
+  'pattern',
+  'filter',
+  'clipPath',
+  'mask',
+  'marker',
+]);
+
+/**
+ * A gradient, pattern or filter may be defined once for a page, outside the subtree a capture clones (a pinned hero
+ * filled from a shared `<defs>`). The clone would point at nothing and paint nothing, so each definition the capture
+ * refers to and does not hold is copied into it, with the definitions those refer to.
+ */
+function adoptDefinitions(svg: SVGSVGElement): void {
+  const doc = svg.ownerDocument;
+  const pending = referencedIds(svg);
+  const seen = new Set<string>();
+  let defs: Element | null = null;
+  let adopted = 0;
+  while (pending.length && adopted < CAPTURE_MAX_DEFINITIONS) {
+    const id = pending.pop()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const live = document.getElementById(id);
+    if (!(live instanceof SVGElement)) continue;
+    if (svg.querySelector(`[id="${CSS.escape(id)}"]`)) continue;
+    const copy = doc.importNode(live, true);
+    // What a `<use>` draws (a symbol, a shape) takes its paint from the `<use>`, not from where it is defined.
+    const from = STYLED_WHERE_DEFINED.has(live.localName) ? [live, ...live.querySelectorAll('*')] : [];
+    const to = [copy, ...copy.querySelectorAll('*')];
+    for (let i = 0; i < from.length; i++) {
+      const computed = getComputedStyle(from[i]!);
+      const style = (to[i] as SVGElement | undefined)?.style;
+      if (!style) continue;
+      for (const prop of DEFINITION_STYLE) {
+        const value = computed.getPropertyValue(prop);
+        if (value) style.setProperty(prop, value);
+      }
+    }
+    if (!defs) {
+      defs = doc.createElementNS(SVG_NS, 'defs');
+      svg.insertBefore(defs, svg.firstChild);
+    }
+    defs.appendChild(copy);
+    adopted++;
+    pending.push(...referencedIds(copy));
+  }
+}
+
+/** What a `::first-letter` rule may set and a capture reproduces. */
+const FIRST_LETTER_STYLE = [
+  'float',
+  'font-family',
+  'font-size',
+  'font-weight',
+  'font-style',
+  'font-stretch',
+  'line-height',
+  'letter-spacing',
+  'text-transform',
+  'text-decoration-line',
+  'text-shadow',
+  'vertical-align',
+  'color',
+  'background-color',
+  'background-image',
+  'background-clip',
+  'box-shadow',
+  ...['top', 'right', 'bottom', 'left'].flatMap((side) => [
+    `margin-${side}`,
+    `padding-${side}`,
+    `border-${side}-width`,
+    `border-${side}-style`,
+    `border-${side}-color`,
+  ]),
+];
+
+/** The first-letter selectors of a stylesheet, kept until its rule count changes. */
+const firstLetterSheets = new WeakMap<CSSStyleSheet, { rules: number; hosts: string[] }>();
+
+function collectFirstLetterHosts(rules: CSSRuleList, parent: string, into: string[]): void {
+  for (const rule of rules) {
+    if (rule instanceof CSSStyleRule) {
+      const selector = nestedSelector(rule.selectorText, parent);
+      if (selector.includes('first-letter')) into.push(...firstLetterHosts(selector));
+      if (rule.cssRules?.length) collectFirstLetterHosts(rule.cssRules, selector, into);
+    } else if (rule instanceof CSSImportRule) {
+      try {
+        if (rule.styleSheet) collectFirstLetterHosts(rule.styleSheet.cssRules, parent, into);
+      } catch {
+        // A stylesheet of another origin cannot be read.
+      }
+    } else if ('cssRules' in rule) {
+      collectFirstLetterHosts((rule as CSSGroupingRule).cssRules, parent, into);
+    }
+  }
+}
+
+interface FirstLetter {
+  el: Element;
+  /** The declarations of its `::first-letter`. */
+  css: string;
+  families: string[];
+  /** The box's text fill is its text colour, in the box and in its first letter. */
+  fillFollowsColor: boolean;
+}
+
+/**
+ * The boxes in or near the window whose first letter the page styles apart (a drop capital), with that style. The
+ * library clones `::before` and `::after` only, so without this a floated initial is set as plain text and its
+ * paragraph wraps differently. Where no rule applies the pseudo-element reports its box's own style, which is how a
+ * selector that matches under a media query that does not hold is told apart.
+ */
+function firstLetters(): FirstLetter[] {
+  // A box this far outside the window does not reach into it with a floated initial.
+  const reach = window.innerHeight;
+  const hosts = new Set<string>();
+  for (const sheet of [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])]) {
+    let rules: CSSRuleList;
+    try {
+      rules = sheet.cssRules;
+    } catch {
+      continue;
+    }
+    let known = firstLetterSheets.get(sheet);
+    if (!known || known.rules !== rules.length) {
+      known = { rules: rules.length, hosts: [] };
+      collectFirstLetterHosts(rules, '', known.hosts);
+      firstLetterSheets.set(sheet, known);
+    }
+    for (const host of known.hosts) hosts.add(host);
+  }
+  const out: FirstLetter[] = [];
+  const seen = new Set<Element>();
+  for (const host of hosts) {
+    let found: NodeListOf<Element>;
+    try {
+      found = document.body.querySelectorAll(host);
+    } catch {
+      continue;
+    }
+    for (const el of found) {
+      if (seen.has(el)) continue;
+      seen.add(el);
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom < -reach || rect.top > window.innerHeight + reach) continue;
+      if (out.length >= CAPTURE_MAX_FIRST_LETTERS) return out;
+      const own = getComputedStyle(el);
+      const letter = getComputedStyle(el, '::first-letter');
+      if (!FIRST_LETTER_STYLE.some((prop) => letter.getPropertyValue(prop) !== own.getPropertyValue(prop))) continue;
+      let css = '';
+      for (const prop of FIRST_LETTER_STYLE) {
+        const value = letter.getPropertyValue(prop);
+        if (value) css += `${prop}:${value};`;
+      }
+      const fill = '-webkit-text-fill-color';
+      out.push({
+        el,
+        css,
+        families: fontFamilyNames(letter.fontFamily),
+        fillFollowsColor: own.getPropertyValue(fill) === own.color && letter.getPropertyValue(fill) === letter.color,
+      });
+    }
+  }
+  return out;
+}
+
 /** Step 1. Null when the page has too many elements or layers to capture. */
 function discover(square: Square): Discovery | null {
   const all = document.body.querySelectorAll('*');
@@ -149,6 +464,7 @@ function discover(square: Square): Discovery | null {
         opacity: Number.parseFloat(style.opacity),
         backgroundAlpha: alphaOf(style.backgroundColor),
       }),
+      under: false,
       plates: [],
     };
     (layer.fixed ? fixedCands : stickyCands).push(layer);
@@ -170,6 +486,9 @@ function discover(square: Square): Discovery | null {
     if (layerEls.has(canvas)) continue;
     // Later in document order means deeper, for layers that contain one another.
     const owner = layers.filter((l) => l.el.contains(canvas)).sort((a, b) => b.order - a.order)[0] ?? null;
+    // A plate's ancestors are drawn as flat rectangles, which would lose a picture or a gradient behind it. Under one
+    // of those the canvas stays an ordinary element and is cloned where it is.
+    if (hasPaintedAncestor(canvas, owner?.el ?? document.body)) continue;
     owner?.plates.push(canvas);
     plates.push({ canvas, layer: owner });
   }
@@ -236,6 +555,38 @@ function hasFlowBefore(el: Element): boolean {
 }
 
 /**
+ * The perspective a box is drawn under: its parent's, or the one that reaches it through parents that keep their
+ * children in 3D. Zero for none.
+ */
+function perspectiveOver(el: Element, parentStyle: CSSStyleDeclaration | null): number {
+  let style = parentStyle;
+  for (let p = el.parentElement; p && style; p = p.parentElement, style = p ? getComputedStyle(p) : null) {
+    const distance = px(style.perspective);
+    if (distance) return distance;
+    if (style.transformStyle !== 'preserve-3d') break;
+  }
+  return 0;
+}
+
+/**
+ * Whether a box with a 3D transform reaches behind the viewer under the perspective it is drawn with. The capture
+ * cannot draw such a box, and leaving it out would show a page without it. The box's own transform is what is
+ * measured; one a 3D parent adds is not.
+ */
+function pastTheEye(el: Element, style: CSSStyleDeclaration, parentStyle: CSSStyleDeclaration | null): boolean {
+  if (!style.transform.startsWith('matrix3d(') || !(el instanceof HTMLElement)) return false;
+  const size = { width: el.offsetWidth, height: el.offsetHeight };
+  if (size.width <= 0 || size.height <= 0) return false;
+  const [x, y, z] = style.transformOrigin.split(' ').map(px);
+  return reachesBehindViewer(
+    new DOMMatrixReadOnly(style.transform),
+    { x: x ?? 0, y: y ?? 0, z: z ?? 0 },
+    size,
+    perspectiveOver(el, parentStyle) || null,
+  );
+}
+
+/**
  * Step 4: what to clone in one group, and whether the page is within budget. `count.n` is shared by every group.
  * `base` also leaves out fixed layers and hides sticky ones. Boxes that take part in baseline alignment are cloned
  * whole, since emptying them moves their neighbors. It also records the margins to pin on the clones.
@@ -253,7 +604,7 @@ function walkGroup(
   const plateEls = new Set(disc.plates.map((p) => p.canvas));
   if (++count.n > CAPTURE_MAX_NODES) return null;
 
-  // `whole`: inside a box that takes part in baseline alignment, where nothing may be emptied.
+  // `whole`: inside a box that takes part in baseline alignment or projects its content, where nothing may be emptied.
   // `warped`: inside a box that scales, rotates or zooms its content, where a gap on screen is not a gap in CSS pixels.
   const visit = (parent: Element, parentStyle: CSSStyleDeclaration, whole: boolean, warped: boolean): boolean => {
     const flow: FlowChild[] | null = !warped && isFlowContainer(parent, parentStyle) ? [] : null;
@@ -297,6 +648,7 @@ function walkGroup(
       note(flowChild(style, rect), el);
       const keep =
         whole ||
+        projects(style) ||
         keepsWhole(
           {
             tag: el.tagName,
@@ -312,6 +664,7 @@ function walkGroup(
         continue;
       }
       if (el.tagName === 'IFRAME' && intersects(rect, square) && isVisible(el)) return false;
+      if (isVisible(el) && pastTheEye(el, style, parentStyle)) return false;
       if (++count.n > CAPTURE_MAX_NODES) return false;
       if (!visit(el, style, keep, warped || !drawnAtLaidOutSize(style))) return false;
     }
@@ -326,9 +679,16 @@ function walkGroup(
     return true;
   };
   let warped = false;
-  for (let a: Element | null = root; a && !warped; a = a.parentElement)
-    warped = !drawnAtLaidOutSize(getComputedStyle(a));
-  return visit(root, getComputedStyle(root), false, warped) ? walk : null;
+  let projected = false;
+  for (let a: Element | null = root; a && !(warped && projected); a = a.parentElement) {
+    const style = getComputedStyle(a);
+    warped ||= !drawnAtLaidOutSize(style);
+    projected ||= projects(style);
+  }
+  const rootStyle = getComputedStyle(root);
+  const over = root.parentElement ? getComputedStyle(root.parentElement) : null;
+  if (isVisible(root) && pastTheEye(root, rootStyle, over)) return null;
+  return visit(root, rootStyle, projected, warped) ? walk : null;
 }
 
 function yieldToEventLoop(): Promise<void> {
@@ -379,6 +739,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     for (const el of marked) {
       el.removeAttribute(MARK);
       el.removeAttribute(PIN);
+      el.removeAttribute(LETTER);
     }
     marked.length = 0;
   };
@@ -403,6 +764,18 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
 
     const disc = discover(square);
     if (!disc) return null;
+    // A layer the page paints over (a sticky stage behind the sections after it) is drawn before the base. Samples
+    // across the layer let the browser's hit test decide; an element of the base is one that is inside no layer and
+    // is not an ancestor of this layer.
+    for (const l of disc.layers) {
+      if (l.fixed && l.z < 0) continue;
+      const samples = hitGrid(l.el.getBoundingClientRect(), square).map((p) => document.elementsFromPoint(p.x, p.y));
+      l.under = baseOverLayer(
+        samples,
+        (el) => l.el.contains(el),
+        (el) => !disc.layers.some((k) => k.el.contains(el)) && !el.contains(l.el),
+      );
+    }
     const order = paintOrder(disc.layers);
     const covered = applyCover(order.below, order.above);
     const baseKept = covered.base;
@@ -467,6 +840,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     const { createContext, destroyContext, domToCanvas } = await guard(import('modern-screenshot'));
     if (signal.aborted) return null;
 
+    const letters = firstLetters();
     let nodes = 0;
     // The clone in progress; its hidden iframe is the one `waitForStyleSandbox` waits for.
     let cloning: Awaited<ReturnType<typeof createContext>> | null = null;
@@ -496,6 +870,22 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
           if (!cloning.fontFamilies.has(name)) cloning.fontFamilies.set(name, new Set());
         }
       }
+      const inline = (el as HTMLElement).style as CSSStyleDeclaration | undefined;
+      if (inline) {
+        for (const prop of ['width', 'height']) {
+          const exact = layoutPx(inline.getPropertyValue(prop));
+          if (exact) inline.setProperty(prop, exact, inline.getPropertyPriority(prop));
+        }
+      }
+      const letter = letters[Number(el.getAttribute(LETTER) ?? -1)];
+      if (letter && cloning) {
+        for (const name of letter.families) {
+          if (!cloning.fontFamilies.has(name)) cloning.fontFamilies.set(name, new Set());
+        }
+        // A first letter inherits its fill colour and cannot be given one. The clone's is a fixed colour, so where
+        // the page's follows the text colour the clone's must too, or the letter keeps its paragraph's colour.
+        if (letter.fillFollowsColor) (el as HTMLElement).style.setProperty('-webkit-text-fill-color', 'currentcolor');
+      }
       const pin = el.getAttribute(PIN);
       if (pin !== null) {
         el.removeAttribute(PIN);
@@ -510,6 +900,9 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     };
 
     const faces = new Set<string>();
+    // Whether the page draws with a face, by family, style, weight and range; measured once per capture.
+    const inUse = new Map<string, boolean>();
+    const faceKey = faceIdentity;
     // The empty string means the page has no web fonts: false skips the library's stylesheet scan.
     const fontOption = () => (fontCss === null ? undefined : fontCss ? { cssText: fontCss } : false);
 
@@ -536,9 +929,38 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
           style: underOthers.has(group) ? { ...extraStyle, background: 'transparent' } : extraStyle,
           ...(isBase ? { width: cw, height: ch, features: { restoreScrollPosition: true } } : {}),
           onCreateForeignObjectSvg: (svg) => {
-            if (fontCss !== null) return;
-            const text = svg.querySelector('style')?.textContent ?? '';
-            for (const f of text.match(/@font-face\s*\{[^}]*\}/g) ?? []) faces.add(f);
+            // The library draws again only for the engines and content it knows to need it. Where it would not, one
+            // redraw: the first draw starts the embedded fonts loading and they apply a task later.
+            if (cloning && cloning.drawImageCount === 0) {
+              cloning.drawImageCount = 1;
+              cloning.drawImageInterval = CAPTURE_REDRAW_MS;
+            }
+            const style = svg.querySelector('style');
+            const text = style?.textContent ?? '';
+            const rules = fontFaceRules(text);
+            if (fontCss === null) for (const rule of rules) faces.add(rule.text);
+            // Only the faces the page draws with are embedded: one it gave up on would apply in the capture. It
+            // stays as a face that cannot load, so text that asks for it falls back the way it does on the page.
+            const unjudged = rules.filter((rule) => !inUse.has(faceKey(rule)));
+            if (unjudged.length) {
+              const used = facesInUse(unjudged);
+              for (const rule of unjudged) inUse.set(faceKey(rule), used.has(rule));
+            }
+            if (style && rules.some((rule) => !inUse.get(faceKey(rule)))) {
+              style.textContent = withFailedFontFaces(text, (rule) => !inUse.get(faceKey(rule)));
+            }
+            let letterCss = '';
+            for (const el of svg.querySelectorAll(`[${LETTER}]`)) {
+              const index = el.getAttribute(LETTER);
+              const css = letters[Number(index)]?.css;
+              if (css) letterCss += `[${LETTER}="${index}"]::first-letter{${css}}\n`;
+            }
+            if (letterCss) {
+              const sheet =
+                style ?? svg.insertBefore(svg.ownerDocument.createElementNS(SVG_NS, 'style'), svg.firstChild);
+              sheet.appendChild(svg.ownerDocument.createTextNode(letterCss));
+            }
+            adoptDefinitions(svg);
           },
         }),
       );
@@ -558,6 +980,11 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
           el.setAttribute(PIN, `${pinValue(p.marginTop)},${pinValue(p.marginBottom)}`);
           marked.push(el);
         }
+        letters.forEach((letter, index) => {
+          if (!group.contains(letter.el)) return;
+          letter.el.setAttribute(LETTER, String(index));
+          marked.push(letter.el);
+        });
         return await guard(domToCanvas(context));
       } finally {
         unmark();

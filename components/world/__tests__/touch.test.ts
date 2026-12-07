@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { BEND_RANGE, FADE_TO, settleDelta, SETTLE_IDLE_MS, travel } from '../bend';
-import { Fling, FLING_MAX, FLING_MIN, FLING_TAU, flingReach, flingStep, Gesture, isTap, pressCaught, TAP_SLOP, Velocity } from '../touch';
+import { CLAIM_SLOP, Fling, FLING_MAX, FLING_MIN, FLING_TAU, flingReach, flingStep, Gesture, isTap, pressCaught, TAP_SLOP, TouchTakeover, Velocity, type TouchHost } from '../touch';
+import { columnFresh, inRail, type RailNode } from '../layer';
 
 /** A steady drag: `n` moves of `step` px, one every `every` ms from `t0`. */
 const steady = (v: Velocity, n: number, step: number, every = 16, t0 = 0) => {
@@ -184,5 +185,132 @@ describe('the hand on the world (Gesture, as the engine keeps it)', () => {
     expect(pressCaught('touch', false, false, true)).toBe(true);
     expect(pressCaught('touch', false, false, false)).toBe(false);
     expect(pressCaught('mouse', true, true, true)).toBe(false);
+  });
+});
+
+/** A page and a world for `TouchTakeover`, recording what it was asked to do. */
+function host(o: { claimable?: boolean; show?: boolean; link?: boolean } = {}) {
+  const calls: string[] = [];
+  let live = false;
+  let scrolled = 0;
+  let flung = 0;
+  const h: TouchHost = {
+    live: () => live,
+    inLayer: () => true,
+    claimable: () => o.claimable ?? true,
+    show: () => {
+      calls.push('show');
+      if (o.show === false) return false;
+      live = true;
+      return true;
+    },
+    grab: () => calls.push('grab'),
+    drag: (dy) => calls.push(`drag ${dy}`),
+    release: (_ms, cancelled) => calls.push(`release ${cancelled}`),
+    scrollBy: (dy) => {
+      scrolled += dy;
+    },
+    flingPage: (v) => {
+      flung = v;
+    },
+    tap: () => {
+      calls.push('tap');
+      return o.link ?? true;
+    },
+  };
+  return { h, calls, scrolled: () => scrolled, flung: () => flung };
+}
+
+/** A finger from (x, 400), moving by (dx, dy) a frame for `n` frames, 16 ms apart; what each move asked to cancel. */
+const swipe = (t: TouchTakeover, n: number, dx: number, dy: number, x = 200) => {
+  t.start(1, x, 400, null, 0);
+  const cancelled: boolean[] = [];
+  for (let i = 1; i <= n; i++) cancelled.push(t.move(1, x + dx * i, 400 + dy * i, i * 16, true));
+  return cancelled;
+};
+
+describe('a touch on an armed page (TouchTakeover)', () => {
+  it('a swipe clearly up the screen is claimed from CLAIM_SLOP and takes the world over at TAP_SLOP', () => {
+    const p = host();
+    const t = new TouchTakeover(p.h);
+    const c = swipe(t, 8, 0, -2);
+    // 2 px, then from 4 px every move is cancelled.
+    expect(c[0]).toBe(false);
+    expect(c.slice(CLAIM_SLOP / 2 - 1)).toEqual(Array(8 - (CLAIM_SLOP / 2 - 1)).fill(true));
+    expect(p.calls).toContain('show');
+    expect(p.calls.filter((x) => x.startsWith('drag')).length).toBeGreaterThan(0);
+  });
+  it('a stale read (the page grew since) is not claimed: the browser scrolls it as ever', () => {
+    const p = host({ claimable: false });
+    const t = new TouchTakeover(p.h);
+    expect(swipe(t, 10, 0, -2).some(Boolean)).toBe(false);
+    expect(p.calls).not.toContain('show');
+    expect(p.scrolled()).toBe(0);
+    expect(columnFresh(2400, 2400.5)).toBe(true);
+    expect(columnFresh(2600, 2400)).toBe(false);
+  });
+  it("a swipe that starts up but nearly as far across is not claimed (it may be a rail's pan)", () => {
+    const p = host();
+    const t = new TouchTakeover(p.h);
+    expect(swipe(t, 10, 1.5, -2).some(Boolean)).toBe(false);
+    expect(p.calls).not.toContain('show');
+  });
+  it('a touch in a box that scrolls across is in a rail', () => {
+    const node = (ox: string, sw: number, parent: RailNode | null = null) => ({ parentElement: parent, scrollWidth: sw, clientWidth: 300, ox });
+    const style = (el: RailNode) => ({ overflowX: (el as RailNode & { ox: string }).ox });
+    const rail = node('auto', 900);
+    expect(inRail(node('visible', 300, node('visible', 300, rail)), style)).toBe(true);
+    expect(inRail(node('visible', 300, node('auto', 300)), style)).toBe(false);
+    expect(inRail(node('hidden', 900), style)).toBe(false);
+    expect(inRail(null, style)).toBe(false);
+  });
+  it('claimed, then refused by the world: the page is scrolled by hand all the way, and flung on at release', () => {
+    const p = host({ show: false });
+    const t = new TouchTakeover(p.h);
+    swipe(t, 20, 0, -3);
+    expect(p.calls).toContain('show');
+    // Every px the finger went, the cancelled ones under TAP_SLOP included.
+    expect(p.scrolled()).toBe(60);
+    t.end(20 * 16 + 4, false);
+    expect(p.flung()).toBeGreaterThan(100);
+  });
+  it('claimed, then turned across before TAP_SLOP: scrolled by hand, not shown', () => {
+    const p = host();
+    const t = new TouchTakeover(p.h);
+    t.start(1, 200, 400, null, 0);
+    t.move(1, 200, 396, 16, true);
+    t.move(1, 212, 395, 32, true);
+    t.move(1, 230, 394, 48, true);
+    expect(p.calls).not.toContain('show');
+    expect(p.scrolled()).toBe(6);
+  });
+  it('a claimed touch that ends inside TAP_SLOP is a tap, activated once; one never claimed is left to the browser', () => {
+    const p = host();
+    const t = new TouchTakeover(p.h);
+    t.start(1, 200, 400, null, 0);
+    expect(t.move(1, 200, 394, 16, true)).toBe(true);
+    expect(t.end(80, false)).toBe(true);
+    expect(p.calls.filter((x) => x === 'tap')).toHaveLength(1);
+    const q = host();
+    const u = new TouchTakeover(q.h);
+    u.start(1, 200, 400, null, 0);
+    u.move(1, 200, 402, 16, true);
+    expect(u.end(80, false)).toBe(false);
+    expect(q.calls).not.toContain('tap');
+  });
+  it('a claimed tap on nothing to activate leaves its touchend alone', () => {
+    const p = host({ link: false });
+    const t = new TouchTakeover(p.h);
+    t.start(1, 200, 400, null, 0);
+    t.move(1, 200, 394, 16, true);
+    expect(t.end(80, false)).toBe(false);
+  });
+  it('a second finger drops the gesture', () => {
+    const p = host();
+    const t = new TouchTakeover(p.h);
+    t.start(1, 200, 400, null, 0);
+    t.start(2, 200, 400, null, 10);
+    expect(t.move(1, 200, 380, 16, true)).toBe(false);
+    expect(p.calls).not.toContain('show');
   });
 });

@@ -1,0 +1,90 @@
+{
+  // The backend project (third-pass audit AR1 step 3): the Node servers and workers (server/), every registered
+  // endpoint and the route table that dispatches to them, each feature's server side, the deploy and CLI tools, and the
+  // root build configs. It imports core, the engine, lib and itself; none of the React app, which sits above it.
+  //
+  // Endpoints are backend files wherever they live: `lib/<domain>/api/**/*.server.ts`, `lib/api/routes/`,
+  // `features/<id>/api/**/*.server.ts` (the schemas beside them are lib's). `files` names the few lib files that only
+  // an endpoint imports and that import an endpoint, and the JavaScript modules the root configs import.
+  // lib/__tests__/tsconfig-projects.test.ts holds that every source file is in exactly one project and that this one
+  // imports only core, the engine, lib and itself.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "types": ["node", "vite/client"],
+    "rootDir": ".",
+    "outDir": ".cache/tsc/backend",
+    "tsBuildInfoFile": ".cache/tsc/backend.tsbuildinfo"
+  },
+  "include": [
+    "*.ts",
+    "*.mts",
+    "server/**/*.ts",
+    "server/**/*.tsx",
+    "deploy/**/*.ts",
+    "rmhcode/**/*.ts",
+    "rmhcode/**/*.tsx",
+    "docs/**/*.ts",
+    "packages/**/*.ts",
+    "lib/*/api/**/*.server.ts",
+    "lib/*/api/**/*.server.tsx",
+    "lib/api/routes/**/*.ts",
+    "features/*/api/**/*.server.ts",
+    "features/*/api/**/*.server.tsx",
+    "features/*/scrape/**/*.server.ts",
+    "features/*/server/**/*.ts",
+    "features/*/scripts/**/*.ts"
+  ],
+  "exclude": [
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.test.mts",
+    "**/__tests__/**",
+    "node_modules",
+    "bazel-*",
+    "dist-server",
+    "public/vibe-packages",
+    "server/api-routes",
+    "scripts",
+    ".output",
+    ".next",
+    "next-env.d.ts",
+    ".vinxi",
+    "proxy.ts",
+    "server/shared/logger.ts",
+    "server/rmhbox/logger.ts",
+    "features/medschools/api/share-sync.server.ts",
+    "features/cursed-logic/api/score-adapter.server.ts"
+  ],
+  "files": [
+    "lib/api/internal-dispatch.server.ts",
+    "lib/api/route-dispatch.server.ts",
+    "lib/api/route-table.server.ts",
+    "lib/account/export-sprint-10.server.ts",
+    "lib/og/med-card.server.tsx",
+    "lib/profile/preview.server.ts",
+    "framer-motion-internals.mjs",
+    "i18n-runtime-aliases.mjs",
+    "vitest.aliases.mjs",
+    "vitest.engine-tests.mjs",
+    "scripts/static-asset-versions.mjs",
+    "data/medschools/program-sites.json",
+    "data/medschools/mdphd-programs.json",
+    "data/medschools/school-pages.json",
+    "data/medschools/schools.json",
+    "data/medschools/cycles.json",
+    "data/medschools/admit-aliases.json",
+    "data/medschools/sdn-aliases.json",
+    "data/medschools/sdn-forums.json",
+    "data/medschools/msar-reports.json",
+    "data/medschools/mstp-t32.json",
+    "data/medschools/class-profiles.json"
+  ],
+  "references": [
+    { "path": "./tsconfig.core.json" },
+    { "path": "./tsconfig.engine.json" },
+    { "path": "./tsconfig.lib.json" }
+  ]
+}

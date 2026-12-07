@@ -253,7 +253,7 @@ function SiftScene({ ex }: { ex: SiftExample }) {
     { v: n(res.score), k: t('rix-trail-resonance', { defaultValue: 'resonance' }) },
   ];
   return (
-    <Scene len={6} steps={STEPS} className="rix-sift sec--rule" pinClassName="rix-pin" aria-labelledby="rix-sift-title">
+    <Scene len={6} steps={STEPS} className="sec--walnut rix-sift" pinClassName="rix-pin" aria-labelledby="rix-sift-title">
       <div className="wrap rix-sift-grid">
         <header className="rix-sift-head">
           <span className="label">{t('rix-sift-label', { defaultValue: 'One paper, sifted' })}</span>
@@ -471,7 +471,7 @@ function CutScene({ ex }: { ex: CutExample }) {
         </header>
 
         <div className="sc-stack rix-cut-figs">
-          <div className="sc-step is-first rix-cut-fig" style={cssVars({ '--a': 0, '--b': 33.33 })}>
+          <div className="rix-cut-fig sc-out" style={cssVars({ '--a': 28, '--b': 34 })}>
             <span className="label">{t('rix-cut-fig-raw', { defaultValue: 'Citations per paper, most cited first' })}</span>
             <CutChart
               values={ex.raw}
@@ -487,7 +487,7 @@ function CutScene({ ex }: { ex: CutExample }) {
               })}
             />
           </div>
-          <div className="sc-step is-last rix-cut-fig" style={cssVars({ '--a': 33.33, '--b': 66.67 })}>
+          <div className="rix-cut-fig sc-in" style={cssVars({ '--a': 31, '--b': 37 })}>
             <span className="label">{t('rix-cut-fig-res', { defaultValue: 'Resonance per paper, most resonant first' })}</span>
             <CutChart
               values={ex.res}

@@ -9,14 +9,22 @@ import { getMedSchoolReleaseTimesApi } from './release-times.contract';
  * minutes, kept 30, another school's answer never shown while loading) rather than import them, because an import
  * from the entry chunk would add exports to it.
  */
-export const releaseTimesQuery = (slug: string, q: { program: MedProgramFilter }) => ({
-  ...contractQuery(
-    ['medschools', 'release-times', slug, q],
-    getMedSchoolReleaseTimesApi,
-    { params: { slug }, query: q },
-    { staleTime: 5 * 60_000 },
-  ),
+// Generic, as in medschools.queries.ts: a spread into an object literal here would infer a type that names TanStack
+// Query's internal chunks, which the lib project's declaration emit cannot write (TS2883).
+const schoolScoped = <O extends object>(options: O, slug: string) => ({
+  ...options,
   gcTime: 30 * 60_000,
   placeholderData: <T>(previous: T | undefined, previousQuery?: { queryKey: readonly unknown[] }): T | undefined =>
     previousQuery?.queryKey[2] === slug ? previous : undefined,
 });
+
+export const releaseTimesQuery = (slug: string, q: { program: MedProgramFilter }) =>
+  schoolScoped(
+    contractQuery(
+      ['medschools', 'release-times', slug, q],
+      getMedSchoolReleaseTimesApi,
+      { params: { slug }, query: q },
+      { staleTime: 5 * 60_000 },
+    ),
+    slug,
+  );

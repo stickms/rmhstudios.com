@@ -175,7 +175,7 @@ const ALLOW = new Set<string>([
   // nothing is pending. A timer flushes too when no frame comes (a hidden tab), and either cancels the other.
   'features/rmexchange/engine/frame-batch.ts',
   'app/routes/_site/library/index.tsx',
-  'app/routes/_site/rmhladder/pipeline.tsx',
+  'app/routes/rmhladder/pipeline.tsx',
   'components/assistant/ConciergePanel.tsx',
   'components/canvas/CanvasReplay.tsx', // P19 Z5: stops at the last pixel; cancelled on unmount/pause
   'features/cursed-logic/ui/MinigameOverlay.tsx',
@@ -280,6 +280,9 @@ const ALLOW = new Set<string>([
   // visible, stops on either change, never starts under reduced motion or without WebGL, and on unmount cancels
   // the frame, disposes every GPU resource and calls forceContextLoss().
   'components/rmh-pmc/motion/webgl/mount.ts',
+  // SETTLES: the RMH Research reveals hook polls once per frame, for at most 300 frames, until the page's lazily loaded
+  // markup has hydrated (so it never styles server HTML React still owns), then stops; unmount cancels the frame.
+  'components/rmh-research/motion/reveals.ts',
   // IDLE-WHEN-UNSEEN, and idle at rest where the effect allows it: the venture microsites' effects kit
   // (components/venture-fx, 2026-12-06), a copy of the RMH PMC mount above for the ten venture sites, under the same
   // owner request (award-level motion on full-screen microsites). The loop starts only when the effect's host is within
@@ -290,7 +293,6 @@ const ALLOW = new Set<string>([
   'components/venture-fx/webgl/mount.ts',
   'components/rmhcalculator/ScientificCalculator.tsx',
   'components/rmhcoins/PlinkoGame.tsx',
-  'components/rmhtech/RmhtechLanding.tsx',
   'components/site/LanguageSwitcher.tsx',
   'components/studio/arrangement/PlayheadCursor.tsx',
   'components/studio/mixer/VUMeter.tsx',
@@ -316,9 +318,12 @@ const ALLOW = new Set<string>([
   // loop ends when the simulation sleeps, back at the layout. Unregistering the last canvas cancels the frame, ends any
   // drag and drops the scroll listener.
   'components/explore/web/stage.ts',
-  // The page in 3D (docs/world.md): a game's loop. It runs only while the world is open and the tab is visible, and
-  // `dispose()` (the overlay's unmount) cancels the frame.
+  // The page in 3D (docs/world.md): a game's loop. It runs only while the world is open and the tab is visible, rests
+  // once the scene is still, and `dispose()` (the overlay's unmount) cancels the frame.
   'components/world/engine.ts',
+  // The world's page fling after a refused touch (docs/world.md): it ends when the speed dies away, and the next touch
+  // or the overlay's unmount cancels it.
+  'components/world/touch.ts',
   'components/velum2099/game/main.ts',
   'features/void-breaker/ui/VoidBreakerGame.tsx',
   'hooks/fluid-drag-settle.ts',

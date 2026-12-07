@@ -27,7 +27,7 @@ import { getGameScoreRules, scoredGameIds } from '@/lib/game/registry';
 import type { PersonalBestsData } from '@/components/steam/GamePage';
 import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
-interface HubPayload {
+export interface HubPayload {
   gameId: string;
   /** Apps share the namespace (`/games/$gameId`) but have no reviews or guides. */
   kind: 'game' | 'app';

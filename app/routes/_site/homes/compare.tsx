@@ -33,7 +33,7 @@ import {
 import type { DistanceUnit } from '@/lib/homes/distance';
 import { cn } from '@/lib/utils';
 
-interface CompareSearch {
+export interface CompareSearch {
   ids?: string;
 }
 

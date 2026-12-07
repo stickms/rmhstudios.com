@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BellRing, BookmarkPlus } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import type { ListJobsFilters } from '@/lib/rmhladder/server/queries';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/rmhladder/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -11,12 +11,12 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+} from '@/components/rmhladder/ui/dialog';
+import { Input } from '@/components/rmhladder/ui/input';
+import { Label } from '@/components/rmhladder/ui/label';
 import { api } from '@/lib/contract/client';
 import { saveSearchApi, type SavedSearchFilters } from '@/lib/rmhladder/searches.contract';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Checkbox } from '@/components/rmhladder/ui/checkbox';
 
 export function SaveSearchDialog({ filters }: { filters: ListJobsFilters }) {
   const [open, setOpen] = useState(false);

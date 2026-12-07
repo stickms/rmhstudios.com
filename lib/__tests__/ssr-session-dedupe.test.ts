@@ -98,6 +98,9 @@ describe('getRequestSession', () => {
 
 describe('_site loaders resolve the session through getRequestSession', () => {
   const root = path.resolve(__dirname, '../../app/routes/_site');
+  // RMH Ladder left `_site` for its own layout route (`app/routes/rmhladder`); its pages are still walked, keyed
+  // `rmhladder/...` as before.
+  const ladderRoot = path.resolve(__dirname, '../../app/routes/rmhladder');
 
   // The RMHLadder app pages predate the helper and treat a lookup FAILURE as an
   // error (no `.catch`), which the helper would turn into a redirect to /login.
@@ -128,10 +131,15 @@ describe('_site loaders resolve the session through getRequestSession', () => {
   }
 
   it('no other route file calls auth.api.getSession directly', () => {
-    const offenders = walk(root)
-      .map((f) => path.relative(root, f).split(path.sep).join('/'))
+    const routes = path.dirname(root);
+    const offenders = [...walk(root).map((f) => path.relative(root, f)), ...walk(ladderRoot).map((f) => path.relative(routes, f))]
+      .map((rel) => rel.split(path.sep).join('/'))
       .filter((rel) => !ALLOWLIST.has(rel))
-      .filter((rel) => /auth\.api\.getSession\(/.test(fs.readFileSync(path.join(root, rel), 'utf8')));
+      .filter((rel) =>
+        /auth\.api\.getSession\(/.test(
+          fs.readFileSync(rel.startsWith('rmhladder/') ? path.join(routes, rel) : path.join(root, rel), 'utf8'),
+        ),
+      );
     expect(offenders).toEqual([]);
   });
 });

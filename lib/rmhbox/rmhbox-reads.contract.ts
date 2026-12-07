@@ -6,7 +6,7 @@
  */
 import { endpoint } from '@/lib/contract/endpoint';
 import type { GlobalStats, MinigameStats, RecentMatch } from '@/lib/rmhbox/player-stats';
-import type { GameLog } from '@/lib/rmhbox/history-display';
+import type { GameLog } from '@/lib/rmhbox/history-display-registry';
 import type { LeaderboardEntry } from '@/lib/rmhbox/types';
 
 /** Ranked players: all-time from the profile table, weekly / monthly / per-minigame from match players. */

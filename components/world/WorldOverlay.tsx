@@ -15,9 +15,9 @@ import { isWorldRoute } from '@/lib/world/where';
 import { BEND_RANGE } from './bend';
 import { collectPage, flatScrollTop, rebaseRows, type Anchor } from './collect';
 import { UNFIT } from './budget';
-import { CLAIM_SLOP, TAP_SLOP } from './touch';
+import { flingPage, TouchTakeover } from './touch';
 import type { World } from './engine';
-import { followsOut, keyScroll, SIDEBAR_BOXES, SIDEBAR_SHOWN, wheelDown, worldClear, worldStart } from './layer';
+import { columnFresh, followsOut, inRail, keyScroll, SIDEBAR_BOXES, SIDEBAR_SHOWN, wheelDown, worldClear, worldStart } from './layer';
 import { newOnly, requestMore, whenAllRows } from './more';
 import {
   createPostPanel,
@@ -735,7 +735,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       if (!world || !ready || live || leavingRef.current) return false;
       // An armed page that changed since it was read (and has not settled for its rebuild yet): read it again first, and
       // let this scroll move the flat page.
-      if (props.current.armed && !openWanted && Math.abs(columnHeight() - builtHeight) > 1) {
+      if (props.current.armed && !openWanted && !columnFresh(columnHeight(), builtHeight)) {
         rebuild();
         return false;
       }
@@ -795,69 +795,57 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       ev.preventDefault();
       worldRef.current?.scroll(d, false);
     };
-    // A touch (touch.ts). The page scrolls natively until the bend starts: on an armed page a gesture is undecided until
-    // the finger has gone TAP_SLOP from where it went down (a tap's jitter never takes over; one heading up the screen is
-    // held from CLAIM_SLOP so the browser does not start scrolling first), and then the finger moving the page down (up
-    // the screen) takes it over, the rest of the gesture driving the bend in step through the same
-    // track and spring as the wheel. Shown, every one-finger gesture that starts on the layer is the world's once it has
-    // gone TAP_SLOP (a tap does not nudge it), and any new touch, a second finger's too, catches a fling at once. Its
-    // release flings on (`release`); a cancelled one does not. A second finger never takes over and drops the gesture (a
-    // pinch: the browser zooms the flat page as ever; over the world, `touch-action: none` makes it a no-op). Once the
-    // world has handed back to the flat page mid-gesture, the rest of the gesture scrolls the flat page by hand, so the
-    // finger never loses the page and nothing jumps. The move listener, the only one not passive, is on only while the
-    // world is shown or an armed page is ready to take a touch (not while the world is being built), and it calls
-    // `preventDefault` only where the event can be cancelled.
-    let touch: { x0: number; y0: number; x: number; y: number; mine: boolean | null; going: boolean; claim: boolean | null } | null = null;
+    // A touch (touch.ts `TouchTakeover`, which decides who owns it). The page scrolls natively until the bend starts.
+    // A touch on an armed page that starts clearly up the screen, where showing the world would take it now
+    // (`claimable`: what `show` checks, the page's read fresh, on the page, and not in a rail that scrolls across), is
+    // claimed from CLAIM_SLOP so the browser does not start scrolling first; at TAP_SLOP it shows the world and drives
+    // the bend through the same track and spring as the wheel, or, refused or turned across, scrolls the flat page by
+    // hand and flings it on. A claimed touch that ends inside TAP_SLOP is a tap, activated here. Shown, every one-finger
+    // gesture that starts on the layer is the world's once it has gone TAP_SLOP, any new touch catches a fling at once,
+    // and a release flings on (a cancelled one does not). A second finger drops the gesture (a pinch: the browser zooms
+    // the flat page as ever; over the world, `touch-action: none` makes it a no-op). The move and end listeners are not
+    // passive; the move one is on only while the world is shown or an armed page is ready to take a touch (not while the
+    // world is being built), and both cancel only where the event can be cancelled.
     const inLayer = (target: EventTarget | null) => target instanceof Node && !!rootRef.current?.contains(target);
+    let stopPageFling = () => {};
+    const takeover = new TouchTakeover({
+      live: () => live,
+      inLayer,
+      claimable: (target) => {
+        if (!armedNow() || !onPage(target) || inRail(target)) return false;
+        if (columnFresh(columnHeight(), builtHeight)) return true;
+        rebuild();
+        return false;
+      },
+      show: () => show('scroll', false),
+      grab: () => worldRef.current?.grab(),
+      drag: (dy, ms) => worldRef.current?.drag(dy, ms),
+      release: (ms, cancelled) => worldRef.current?.release(ms, cancelled),
+      scrollBy: (dy) => window.scrollBy({ top: dy, behavior: 'instant' }),
+      flingPage: (v) => {
+        stopPageFling();
+        stopPageFling = flingPage(v, (dy) => window.scrollBy({ top: dy, behavior: 'instant' }));
+      },
+      tap: (target) => {
+        const el = target instanceof Element ? target.closest('a[href], button, [role="button"], [role="link"]') : null;
+        if (!(el instanceof HTMLElement)) return false;
+        el.click();
+        return true;
+      },
+    });
     const onTouchStart = (ev: TouchEvent) => {
-      // A post open over the world takes every touch: none reaches the world.
-      if (panel.current()) {
-        touch = null;
-        return;
-      }
-      if (live) worldRef.current?.grab();
+      stopPageFling();
       const t0 = ev.touches[0];
-      if (ev.touches.length !== 1 || !t0) {
-        if (touch?.mine && live) worldRef.current?.release(ev.timeStamp, true);
-        touch = null;
-        return;
-      }
-      const { clientX: x, clientY: y } = t0;
-      touch = { x0: x, y0: y, x, y, mine: live ? inLayer(ev.target) : null, going: false, claim: null };
+      // A post open over the world takes every touch: none reaches the world (the takeover holds no touch).
+      if (panel.current()) return takeover.start(0, 0, 0, null, ev.timeStamp);
+      takeover.start(t0 ? ev.touches.length : 0, t0?.clientX ?? 0, t0?.clientY ?? 0, ev.target, ev.timeStamp);
     };
     const onTouchMove = (ev: TouchEvent) => {
       const t0 = ev.touches[0];
-      if (!touch || !t0 || ev.touches.length !== 1) return;
-      const far = Math.hypot(t0.clientX - touch.x0, t0.clientY - touch.y0);
-      if (!touch.going) {
-        const up = touch.y0 - t0.clientY;
-        const across = Math.abs(touch.x0 - t0.clientX);
-        // An armed page claims a touch that starts up the screen once it has gone CLAIM_SLOP, under any browser's own
-        // scroll slop: from then its moves are cancelled, so the browser never starts a scroll of its own (after which
-        // no move could be cancelled), and nothing is shown yet. A tap is never claimed for long: it ends under
-        // TAP_SLOP, and a cancelled move does not stop its click.
-        if (touch.mine === null && touch.claim === null && far >= CLAIM_SLOP) touch.claim = up > across && armedNow() && onPage(ev.target);
-        if (far < TAP_SLOP) {
-          if ((touch.mine || touch.claim) && ev.cancelable) ev.preventDefault();
-          return;
-        }
-        touch.going = true;
-        if (touch.mine === null) touch.mine = !!touch.claim && up > across && ev.cancelable && armedNow() && show('scroll', false);
-      }
-      const dy = touch.y - t0.clientY;
-      touch.x = t0.clientX;
-      touch.y = t0.clientY;
-      if (!touch.mine) return;
-      if (ev.cancelable) ev.preventDefault();
-      if (live) worldRef.current?.drag(dy, ev.timeStamp);
-      else window.scrollBy({ top: dy, behavior: 'instant' });
+      if (t0 && takeover.move(ev.touches.length, t0.clientX, t0.clientY, ev.timeStamp, ev.cancelable) && ev.cancelable) ev.preventDefault();
     };
     const onTouchEnd = (ev: TouchEvent) => {
-      const mine = touch?.mine;
-      touch = null;
-      if (panel.current()) return;
-      // Every touch on a shown world was grabbed: it lets go, and only a gesture it owned and lifted flings on.
-      if (live) worldRef.current?.release(ev.timeStamp, !mine || ev.type === 'touchcancel');
+      if (takeover.end(ev.timeStamp, ev.type === 'touchcancel') && ev.cancelable) ev.preventDefault();
     };
     let movesOn = false;
     /** The move listener is on only while the world is shown or an armed page is ready to take a touch over. */
@@ -948,7 +936,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKey);
     window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: false });
     window.addEventListener('touchcancel', onTouchEnd, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
@@ -981,6 +969,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('touchcancel', onTouchEnd);
+      stopPageFling();
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('scroll', onScroll);

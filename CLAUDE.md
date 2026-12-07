@@ -44,11 +44,20 @@ guides, use `rg -n '^##' <guide>` to find the relevant section.
   applies only to `components/flyover/`; see the plan's "Flyover" section. Use the site primitives and tokens on the
   site tier and the app theme on full-screen routes. Check Day and Night at 390px and 1280px, plus Arabic. For changes
   affecting Safari's bars use the [iOS screenshot workflow](docs/ios-safari-screenshots.md).
+- The company is design-forward (owner, 2026-12-06). Steel describes the shipped pages and their gates and is no longer
+  a ceiling: the plan's values and the flyover amendment's scope hold for shipped work and do not stop new design work.
+  The decisions the plan's §18 lists as open are still the owner's. A redesign, a new page recipe, a new visual
+  treatment or a new full-screen screen starts from [design sources](docs/design-sources.md), which states rules SR1 to
+  SR7: find at least three references with the Awwwards MCP or the galleries there, take ideas and measurements and
+  never another site's code or assets, and pull assets from the shelf by licence, adding a new source to it first. Every
+  new asset, the project's own and machine-made work included, gets a row in the record beside it (`CREDITS.md`, or the
+  folder's existing record). A feature that goes past a design gate changes that gate, and the rule's text, in the same
+  commit, with the reason in the commit message.
 - Each public page has its own title, description, canonical URL and card. Use `buildMeta`, `buildCanonical` and the
   JSON-LD builders. [Open Graph coverage](docs/open-graph.md)
-- Keep core independent, engine dependent only on core, and site above both. A new server file in an engine directory
-  belongs to the site project. Register a new top-level module in `tsconfig.strict.json`.
-  [Project ownership tests](lib/__tests__/tsconfig-projects.test.ts)
+- Keep the TypeScript projects layered: core, engine, lib, backend, site, tests, each importing only those before it. A
+  new server file in an engine directory goes in `tsconfig.lib.json`'s `files`. Register a new top-level module in
+  `tsconfig.strict.json`. [Project ownership tests](lib/__tests__/tsconfig-projects.test.ts)
 
 ## Verify the edit
 
@@ -56,7 +65,7 @@ guides, use `rg -n '^##' <guide>` to find the relevant section.
   `*.product.test.*` uses `pnpm test:product <path>`. Engine gameplay, integration and epic tests also have dedicated
   commands. For CI-equivalent date fixtures, run Vitest in UTC. For integration, use UTC for the disposable database and
   SSR process too. [Suite selection and prerequisites](docs/testing.md)
-- Run `pnpm typecheck` for TypeScript contracts, including test fixtures. It builds the three projects with `tsc -b`.
+- Run `pnpm typecheck` for TypeScript contracts, including test fixtures. It builds the six projects with `tsc -b`.
   `pnpm lint` runs oxlint. Keep warnings and ratchets at or below the base branch.
 - Stage the intended files and run `pnpm check:consistency` **before every commit**. Use
   `pnpm check:consistency --base main` for a branch and `pnpm check:consistency:full` for the full test gate. Hooks run

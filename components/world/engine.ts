@@ -920,12 +920,17 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   // comes to 0 as the bend opens, so the first frame still shows the column where it was on the page. The sheet is
   // `half` wide each side, enough to fill the layer at the first frame. After a resize `shift` is measured again where
   // the column is now (`columnLeft`), at each showing and each fit, so the first frame and the hand-back still lie over
-  // it; `half` keeps the build's sheet.
+  // it, and the sheet widens to fill a wider layer (it never narrows).
   let shift = VW / 2 - (page.left - canvasLeft + page.width / 2);
-  const half = VW / 2 + Math.abs(shift);
+  let half = VW / 2 + Math.abs(shift);
   const reShift = () => {
     const left = columnLeft?.();
     if (left !== undefined && Number.isFinite(left)) shift = SW / 2 - (left + page.width / 2);
+    const wider = SW / 2 + Math.abs(shift);
+    if (wider <= half) return;
+    half = wider;
+    // The sheet is laid again for it (`relay`, the next frame).
+    lastSheet = NaN;
   };
   /** Page x (from the column's start edge) to world x. */
   const X = (x: number) => x - page.width / 2;
@@ -2647,7 +2652,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       setRatio(stepTo);
       stepTo = null;
     }
-    const gpuSlow = gpu.slow();
+    const gpuSlow = gpu.slow(workFrom);
     // The first frame shown is the flat page as it was, whatever input came before it (a finger's first moves can
     // arrive together): nothing moves until the next.
     const dt = frames++ === 0 ? 0 : clamp((nowMs - last) / 1000, 0, 0.05);
@@ -2826,7 +2831,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     rollCubes(decorT, decorDt);
     gpu.begin();
     renderer.render(scene, camera);
-    gpu.end();
+    gpu.end(performance.now());
     drawInk();
 
     if (nowMs - stateAt > 150) {

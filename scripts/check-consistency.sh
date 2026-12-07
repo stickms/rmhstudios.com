@@ -274,9 +274,10 @@ BEFORE=$FAILED
 # local/no-hardcoded-radius, local/no-transition-all, local/no-dead-animate-classes in
 # eslint-local-rules/); the oxlint step below gates them on the changed files.
 
-# The one exemption mirrors TABLIST_ALLOW in design-consistency.test.ts: the TF2 HUD Editor is
-# deliberately outside the site design and ships its own flat TfTabs.
-TABLISTS=$(scan '\.tsx$' 'role=("|.)tablist' | grep -v 'components/tf2-hud/TfTabs.tsx' || true)
+# The exemptions mirror TABLIST_ALLOW in design-consistency.test.ts: the TF2 HUD Editor is
+# deliberately outside the site design and ships its own flat TfTabs, and RMH Ladder's own kit
+# (its own scheme, no main-site components) ships its stair-tread tab strip.
+TABLISTS=$(scan '\.tsx$' 'role=("|.)tablist' | grep -v -e 'components/tf2-hud/TfTabs.tsx' -e 'components/rmhladder/ui/tabs.tsx' || true)
 if [ -n "$TABLISTS" ]; then
   fail "Hand-rolled tab strip (§13 rule 1)"
   printf '%s\n' "$TABLISTS"
@@ -483,6 +484,7 @@ else
     lib/__tests__/ui-handrolled-ratchet.test.ts
     lib/__tests__/site-infinite-animation.test.ts
     lib/__tests__/doc-pointers.test.ts
+    lib/__tests__/design-sources.test.ts
     lib/__tests__/appearance-jelly-motion.test.ts
   )
   if [ "$FULL" = 1 ]; then
@@ -546,11 +548,11 @@ else
       # ship a `tsc` bin — `typescript` (7.x, the Go compiler) and `typescript-js`
       # (6.x, the JS API the ratchet tests walk ASTs with) — so
       # node_modules/.bin/tsc is whichever pnpm linked last. The script pins the
-      # native one by path. It is `tsc -b` over the three projects the root
-      # tsconfig.json lists (core, engine, site; audit AR1), each with its own
-      # .tsbuildinfo under .cache/tsc, so a project whose inputs did not change is
-      # not loaded at all.
-      GATE_STEP_HINT='A cold typecheck of the site project peaks near 10 GB (docs/testing.md, "The commit gate'"'"'s budget"); nothing else heavy can run beside it.'
+      # native one by path. It is `tsc -b` over the six projects the root
+      # tsconfig.json lists (core, engine, lib, backend, site, tests; audit AR1),
+      # one program at a time, each with its own .tsbuildinfo under .cache/tsc, so
+      # a project whose inputs did not change is not loaded at all.
+      GATE_STEP_HINT='A cold typecheck of the site project peaks near 11 GB (docs/testing.md, "The commit gate'"'"'s budget"); nothing else heavy can run beside it.'
       run_step "tsc -b" pnpm run typecheck
       case $? in
         0) pass_timed "tsc -b" ;;

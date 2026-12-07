@@ -1,4 +1,8 @@
 import { createAuthClient } from 'better-auth/react';
+// In scope so the declaration emit can name the Stripe types better-auth's Stripe plugin puts in this module's inferred
+// export types (`Stripe.Checkout.Session`, ...). Without it the lib project fails TS2883: they live in stripe's internal
+// modules, which no import specifier reaches. Re-exported at the end, since no code here uses it.
+import type Stripe from 'stripe';
 import { stripeClient } from '@better-auth/stripe/client';
 import { passkeyClient } from '@better-auth/passkey/client';
 import { customSessionClient, emailOTPClient, twoFactorClient } from 'better-auth/client/plugins';
@@ -31,3 +35,6 @@ if (typeof window !== 'undefined') {
   });
   listening = true;
 }
+
+/** The Stripe namespace this module's declarations name (see the import). */
+export type { Stripe };

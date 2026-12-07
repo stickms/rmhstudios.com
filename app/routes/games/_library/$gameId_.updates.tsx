@@ -13,7 +13,7 @@ import { breadcrumbSchema, jsonLdScript } from '@/lib/schema';
 import { GAMES_INDEX_PATH } from '@/lib/seo-catalog';
 import { gamePagePending } from '@/components/steam/game-page-pending-route';
 
-interface UpdatesPayload {
+export interface UpdatesPayload {
   gameId: string;
   title: string;
   signedIn: boolean;

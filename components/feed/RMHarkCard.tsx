@@ -489,17 +489,20 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
               )}
 
               {/* Image / GIF: hidden behind a content warning when marked sensitive */}
+              {/* `post-media` lets a wide panel set the picture beside the words (components/shell/editions.css). */}
               {(item.gifUrl || (item.imageUrls && item.imageUrls.length > 0)) && (
-                <SensitiveMedia sensitive={item.isSensitive} className="mt-3">
-                  {item.gifUrl && <GifEmbed url={item.gifUrl} gifAlt={item.gifAlt ?? null} />}
-                  {item.imageUrls && item.imageUrls.length > 0 && (
-                    <PostImageGrid
-                      urls={item.imageUrls}
-                      alts={item.imageAlts}
-                      heroName={postMediaVTName(actualId)}
-                    />
-                  )}
-                </SensitiveMedia>
+                <div data-slot="post-media" className="mt-3">
+                  <SensitiveMedia sensitive={item.isSensitive}>
+                    {item.gifUrl && <GifEmbed url={item.gifUrl} gifAlt={item.gifAlt ?? null} />}
+                    {item.imageUrls && item.imageUrls.length > 0 && (
+                      <PostImageGrid
+                        urls={item.imageUrls}
+                        alts={item.imageAlts}
+                        heroName={postMediaVTName(actualId)}
+                      />
+                    )}
+                  </SensitiveMedia>
+                </div>
               )}
 
               {/* Link preview: only when no poll, gif, or image */}
