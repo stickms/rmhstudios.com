@@ -220,6 +220,13 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Operations, intelligence and capability.',
   },
   {
+    path: '/deeplink',
+    file: 'deeplink',
+    eyebrow: 'RMH Deeplink',
+    title: 'The future is neural.',
+    subtitle: 'A co-scientist for neural interfaces: decoders, simulations and honest error bars.',
+  },
+  {
     path: '/ventures',
     file: 'ventures',
     eyebrow: 'Ventures',
@@ -439,14 +446,14 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Seven coachbuilt bodies and the rideshare they run.',
   },
   {
-    path: '/services/fashion',
+    path: '/rmh-fashion',
     file: 'fashion',
     eyebrow: 'RMH Fashion',
-    title: 'A wardrobe for a figure you design.',
-    subtitle: 'Dress it in 3D.',
+    title: 'Cut from the body outward.',
+    subtitle: 'Four collections, sixteen looks, and a 3D studio for a figure you design.',
   },
   {
-    path: '/services/rebar-rutabaga',
+    path: '/rebar-rutabaga',
     file: 'rebar-rutabaga',
     eyebrow: 'Restaurant',
     title: 'Rebar & Rutabaga.',

@@ -8,31 +8,47 @@
  * timeline, or motion off) the scene is a plain section with every bar drawn.
  * Then who cites it, what it cites, and related work in its field.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { toast } from '@/lib/toast';
 import { authorsOf, citedBy, getPaper, referencesOf, resonanceOf } from '@/lib/rmh-research/catalog';
 import { bibtex, formatReference } from '@/lib/rmh-research/cite';
 import { relatedPapers } from '@/lib/rmh-research/search';
 import type { Paper } from '@/lib/rmh-research/types';
+import { Cartouche, Seal } from './ornament';
 import { Arrow, AuthorNames, Crumbs, cssVars, FieldChip, PaperRow, Scene, SceneDots, stepWindow, useFieldLabels, useNumber } from './shared';
 
 const route = getRouteApi('/rmh-research/paper/$paperId');
 const SITE = 'https://rmhstudios.com';
 
+/**
+ * Copy to the clipboard and say so in an inline live region beside the
+ * buttons (the academy draws its own status line; no site toaster).
+ */
 function useCopy() {
   const { t } = useTranslation('c-rmh-research');
-  return (text: string, done: string) => {
+  const [status, setStatus] = useState<{ text: string; ok: boolean } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  const say = (text: string, ok: boolean) => {
+    setStatus({ text, ok });
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setStatus(null), 4000);
+  };
+  const copy = (text: string, done: string) => {
+    const failed = t('pap-copy-failed', { defaultValue: 'Could not copy. Select the text and copy it instead.' });
     if (typeof navigator === 'undefined' || !navigator.clipboard) {
-      toast.error(t('pap-copy-failed', { defaultValue: 'Could not copy. Select the text and copy it instead.' }));
+      say(failed, false);
       return;
     }
     navigator.clipboard.writeText(text).then(
-      () => toast.success(done),
-      () => toast.error(t('pap-copy-failed', { defaultValue: 'Could not copy. Select the text and copy it instead.' })),
+      () => say(done, true),
+      () => say(failed, false),
     );
   };
+  return { copy, status };
 }
 
 /** The resonance breakdown, pinned: one bar per stage, then the score. */
@@ -81,7 +97,7 @@ function ResonanceScene({ paper }: { paper: Paper }) {
   const end = stepWindow(steps - 1, steps);
 
   return (
-    <Scene len={4} steps={steps} className="pap-scene" pinClassName="pap-pin" aria-labelledby="pap-res-h">
+    <Scene len={4} steps={steps} className="sec--walnut pap-scene" pinClassName="pap-pin" aria-labelledby="pap-res-h">
       <div className="wrap pap-res">
         <header className="pap-res-head">
           <span className="label">{t('resonance-label', { defaultValue: 'Resonance' })}</span>
@@ -92,11 +108,11 @@ function ResonanceScene({ paper }: { paper: Paper }) {
         <ol className="pap-bars">
           {rows.map((row, i) => {
             const w = stepWindow(i, steps);
-            const pos = i === 0 ? ' is-first' : row.key === 'score' ? ' is-last' : '';
             return (
               <li
                 key={row.key}
-                className={`pap-bar sc-live sc-t${pos}${row.key === 'score' ? ' is-score' : ''}`}
+                data-dot={i}
+                className={`pap-bar sc-t${row.key === 'score' ? ' is-score' : ''}`}
                 style={cssVars({ '--a': w.a, '--b': w.b, '--v': row.value / max })}
               >
                 <div className="pap-bar-top">
@@ -111,7 +127,8 @@ function ResonanceScene({ paper }: { paper: Paper }) {
             );
           })}
         </ol>
-        <div className="pap-res-end sc-in" data-step="" style={cssVars({ '--a': end.a, '--b': end.a + (end.b - end.a) / 2 })}>
+        <div className="pap-res-end sc-in" style={cssVars({ '--a': end.a, '--b': end.a + (end.b - end.a) / 2 })}>
+          <Seal label={t('seal-ring', { defaultValue: 'RMH RESEARCH · ACADEMIA SCIENTIARUM · QUO LONGIUS EO VERIUS · ' })} className="pap-res-seal" rv={false} />
           <p className="pap-res-score">
             {t('resonance-label', { defaultValue: 'Resonance' })} <span className="num">{n(r.score)}</span>
           </p>
@@ -169,7 +186,7 @@ export default function PaperPage() {
   const { t } = useTranslation('c-rmh-research');
   const n = useNumber();
   const labels = useFieldLabels();
-  const copy = useCopy();
+  const { copy, status } = useCopy();
   const { paperId } = route.useParams();
   const paper = getPaper(paperId);
 
@@ -204,40 +221,45 @@ export default function PaperPage() {
               { label: labels.name(paper.field), to: `/rmh-research/archive?field=${paper.field}` },
             ]}
           />
-          <h1 className="pap-title">{paper.title}</h1>
-          <p className="pap-by">
-            <AuthorNames paper={paper} authors={authors} />
-          </p>
-          <p className="pap-meta meta">
-            <span>{paper.venue}</span>
-            <span className="num">{paper.year}</span>
-            <FieldChip field={paper.field} />
-            <span className="chip">
-              {paper.kind === 'report' ? t('kind-report', { defaultValue: 'Report' }) : t('kind-paper', { defaultValue: 'Paper' })}
-            </span>
-          </p>
-          <p className="pap-figs meta">
-            <a href="#cited-by">{t('cited-by-count', { defaultValue: 'Cited by {{count}}', count: res.raw, formatted: n(res.raw) })}</a>
-            <span>
-              {t('resonance-label', { defaultValue: 'Resonance' })} <b className="num">{n(res.score)}</b>
-            </span>
-            <a href="#references">
-              {t('pap-refs-count', {
-                count: refs.length,
-                formatted: n(refs.length),
-                defaultValue_one: '{{formatted}} reference',
-                defaultValue: '{{formatted}} references',
-              })}
-            </a>
-          </p>
-          {paper.kind === 'report' && paper.href ? (
-            <div className="actions">
-              <a className="btn btn--lg" href={paper.href}>
-                {t('pap-read-report', { defaultValue: 'Read the full report' })}
-                <Arrow />
+          <Cartouche className="pap-folio" crest>
+            <p className="pap-meta meta">
+              <span className="chip">
+                {paper.kind === 'report' ? t('kind-report', { defaultValue: 'Report' }) : t('kind-paper', { defaultValue: 'Paper' })}
+              </span>
+              <FieldChip field={paper.field} />
+            </p>
+            <h1 className="pap-title" data-rv="rise">
+              {paper.title}
+            </h1>
+            <p className="pap-by">
+              <AuthorNames paper={paper} authors={authors} />
+            </p>
+            <p className="pap-venue">
+              <span>{paper.venue}</span> · <span className="num">{paper.year}</span>
+            </p>
+            <p className="pap-figs meta">
+              <a href="#cited-by">{t('cited-by-count', { defaultValue: 'Cited by {{count}}', count: res.raw, formatted: n(res.raw) })}</a>
+              <span>
+                {t('resonance-label', { defaultValue: 'Resonance' })} <b className="num">{n(res.score)}</b>
+              </span>
+              <a href="#references">
+                {t('pap-refs-count', {
+                  count: refs.length,
+                  formatted: n(refs.length),
+                  defaultValue_one: '{{formatted}} reference',
+                  defaultValue: '{{formatted}} references',
+                })}
               </a>
-            </div>
-          ) : null}
+            </p>
+            {paper.kind === 'report' && paper.href ? (
+              <div className="actions">
+                <a className="btn btn--lg" href={paper.href}>
+                  {t('pap-read-report', { defaultValue: 'Read the full report' })}
+                  <Arrow />
+                </a>
+              </div>
+            ) : null}
+          </Cartouche>
         </div>
       </header>
 
@@ -300,12 +322,15 @@ export default function PaperPage() {
                 <code>{bib}</code>
               </pre>
             </div>
+            <p className={`pap-copy-status${status && !status.ok ? ' is-error' : ''}`} role="status" aria-live="polite">
+              {status?.text ?? ''}
+            </p>
           </div>
         </div>
       </section>
 
       {res.raw > 0 ? (
-        <ResonanceScene paper={paper} />
+        <ResonanceScene key={paper.id} paper={paper} />
       ) : (
         <section className="sec sec--tight sec--rule" aria-labelledby="pap-res-none-h">
           <div className="wrap split">

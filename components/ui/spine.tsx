@@ -66,10 +66,13 @@ export function SpineStation({
   children,
   className,
   gate,
+  numbered,
 }: {
   children: ReactNode;
   className?: string;
   gate?: boolean;
+  /** The edition's numbered section head (editions.css): only where the sections are a page's own, fixed contents. */
+  numbered?: boolean;
 }) {
   return (
     <>
@@ -80,7 +83,9 @@ export function SpineStation({
           <span className="fly-gate__word fly-gate__word--solid">{children}</span>
         </div>
       )}
-      <h2 className={cn('spine-station t-label', className)}>{children}</h2>
+      <h2 className={cn('spine-station t-label', className)} data-numbered={numbered ? '' : undefined}>
+        {children}
+      </h2>
     </>
   );
 }

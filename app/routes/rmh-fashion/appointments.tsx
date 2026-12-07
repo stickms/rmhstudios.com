@@ -1,0 +1,24 @@
+import { createFileRoute } from '@tanstack/react-router';
+import AppointmentsPage from '@/components/rmhfashion/site/AppointmentsPage';
+import { isSalonId, type SalonId } from '@/lib/fashion/salons';
+import { buildCanonical, buildMeta } from '@/lib/seo';
+
+const PATH = '/rmh-fashion/appointments';
+
+export const Route = createFileRoute('/rmh-fashion/appointments')({
+  validateSearch: (search: Record<string, unknown>): { salon?: SalonId } => (isSalonId(search.salon) ? { salon: search.salon } : {}),
+  head: () => ({
+    meta: buildMeta({
+      title: 'Salons and appointments — RMH Fashion',
+      description: 'Three salons and the fitting book: a fitting, a made-to-measure consultation or a studio walkthrough.',
+      path: PATH,
+    }),
+    links: [buildCanonical(PATH)],
+  }),
+  component: Appointments,
+});
+
+function Appointments() {
+  const { salon } = Route.useSearch();
+  return <AppointmentsPage salon={salon} />;
+}

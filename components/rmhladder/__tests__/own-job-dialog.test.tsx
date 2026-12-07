@@ -191,7 +191,7 @@ describe('the dialog stays off the route', () => {
       expect(source, file).not.toMatch(/from 'zod'|own-jobs-schema/);
     }
     // and the route reaches them only through those two, never the dialog itself
-    const route = read('app/routes/_site/rmhladder/pipeline.tsx');
+    const route = read('app/routes/rmhladder/pipeline.tsx');
     expect(route).not.toMatch(/OwnJobDialog|own-jobs-schema|\blazy\(/);
   });
 });

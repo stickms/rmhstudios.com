@@ -71,6 +71,10 @@ const TABLIST_ALLOW = new Set([
   join('components', 'library', 'AlbumViewer.tsx'),
   join('components', 'temple-of-joy', 'TempleTabs.tsx'),
   join('components', 'tf2-hud', 'TfTabs.tsx'),
+  // RMH Ladder's own kit (2026-12-06): the ladder left the site shell for its own engraved scheme and uses no
+  // main-site components; its tab strip is a row of stair-treads on `--lx-*` tokens, with the same tablist
+  // semantics and arrow-key movement the shared Tabs has.
+  join('components', 'rmhladder', 'ui', 'tabs.tsx'),
 ]);
 
 /**
@@ -490,10 +494,6 @@ const CSS_DEBT: Record<
     hex: 17,
     radius: 1,
   },
-  'components/rmhtech/rmhtech.css': {
-    hex: 16,
-    radius: 5,
-  },
   'components/library/album-viewer.css': {
     hex: 7,
     radius: 3,
@@ -708,9 +708,7 @@ describe('site pages take the shared frame', () => {
  * One-directional, like every allowlist in this file — entries come out, they do
  * not go in.
  */
-const SECTION_LABEL_ALLOW = new Set([
-  join('components', 'rebar-rutabaga', 'Reservations.tsx'),
-  join('components', 'rebar-rutabaga', 'TastingMenu.tsx'),
+const SECTION_LABEL_ALLOW = new Set<string>([
 ]);
 
 describe('design consistency — no eyebrows (owner decision, 2026-11-03)', () => {

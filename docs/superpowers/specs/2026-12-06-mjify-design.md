@@ -312,9 +312,14 @@ any input, any time after t=8 s -> RETURN: cells ease back (k = 0.22 per step, a
 - FR-I6. `resize` (of the window or the visual viewport), `visibilitychange` to hidden, a route change, and `pagehide`
   tear the overlay down at once (no animation) and re-arm. `blur` does not: the window regaining focus is input (FR-I1),
   so refocusing returns the page with the usual return animation.
-- FR-I7. Only on `_site` pages (the shell). Never on `/mjify`. The site's static documents (`staticDocument: true`:
-  `/terms`, `/privacy`, `/cookies`, `/copyright`, `/quotes`, `/ventures`, `/services`, `/developer/ai-practices`) ship
-  no script, so the takeover cannot mount on them.
+- FR-I7. The route rule (`idle/routes.ts`). Every page in the site shell (`_site`) takes part. A page outside the
+  shell takes part only when its path is in `IDLE_STILL_SECTIONS` (the games and apps catalog, the venture sites and a
+  few standalone pages), so a new game is out by default. The paths in `IDLE_SUPPRESSED_PATHS` (`/mjify`, and the games,
+  live tools and sign-in steps inside the shell or a still section) never take part. Matching is by whole path
+  segment and ignores letter case, as the router does (`/Canvas` is the canvas page). The site's static documents (`staticDocument: true`: `/terms`, `/privacy`, `/cookies`, `/copyright`,
+  `/quotes`, `/ventures`, `/services`, `/developer/ai-practices`) ship no script and the islands render no router, so
+  the takeover cannot mount on them. The mount lives in the chunk every hydrated route loads, so on a page that does
+  not take part it adds no listener and starts no timer.
 - FR-I8. Preconditions, all required at t=8 s, otherwise re-arm for another full idle period: page visible (a window
   without focus still takes part; a hidden document cannot draw); no fullscreen element; no `<video>`/`<audio>` playing,
   no speech synthesis speaking, no media session playing; no typing in progress (a focused select; or a focused text
@@ -351,9 +356,18 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    - **sticky layers**: `position: sticky`, not inside a fixed or sticky layer, in document order while fixed plus
      sticky stay within 8; the rest stay ordinary in-flow elements (drawn where the clone lays them out).
    - **plates**: `<canvas>` elements with `position: absolute` or `fixed` that are not themselves a layer. A plate
-     belongs to the group that contains it.
-2. **Paint order**: fixed layers with a negative `z-index` (ascending, then document order); the base; the other
-   layers, fixed and sticky together (ascending `z-index`, `auto` as 0, then document order).
+     belongs to the group that contains it. A canvas with a background image or gradient on an ancestor inside its
+     group is not a plate: step 5 would paint that ancestor as a flat color, so the canvas is cloned where it is, like
+     an in-flow canvas (RMH Capital's sections lost their paper texture behind an effect canvas).
+2. **Paint order**: the layers drawn before the base (ascending `z-index`, `auto` as 0, then document order): fixed
+   layers with a negative `z-index`, and every other layer the page paints its own content over; the base; the other
+   layers, fixed and sticky together (same order). `z-index` cannot order a layer against base content of another
+   stacking context (Explore's sticky stage sits at `z-index: 0` behind sections at `z-index: 1`), so the browser's hit
+   test decides, as in step 3: `document.elementsFromPoint` at the centers of a 3 x 3 grid over the part of the layer
+   inside the square (`hitGrid`). A sample votes only when it lists an element of the layer: "under" when an element of
+   the base (one inside no layer, and not an ancestor of this layer) comes before the layer's first element, otherwise
+   "over". The layer is drawn before the base when the under votes outnumber the over votes (`baseOverLayer`); a tie, no
+   votes, or a layer the hit test never lists (it takes no pointer events) keeps its place after the base.
 3. **Cover**: the last layer in that order that is not a canvas, contains the whole square, has `opacity` 1 and a
    `background-color` with alpha 1 hides everything before it. Those groups are dropped (the base too when the cover
    comes after it; its plates and sticky layers go with it). This is what makes the world affordable: the flat page
@@ -387,8 +401,19 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      without height never becomes the edge (margins collapse through it). Nothing is pinned inside a box that scales,
      rotates or zooms its content (`keepsScale`), where a gap on screen is not a gap in CSS pixels, and a container with
      a generated `::before` box in its flow loses its top edge. On the pages measured this pins two elements per page.
-5. **Under-sets**. Whatever sits behind a plate or a negative layer in the same group must not be painted over it by the
-   group's DOM image. For the base: `body` and every ancestor of a negative layer or of a base plate. For a layer: the
+
+   A box with a 3D transform, and everything inside a box with one or with `perspective` (`projects`), is never pruned:
+   the rectangle the browser reports for it can lie outside the window while it is drawn in it (RMH Capital's coffered
+   ceiling, tilted under `perspective`, reported a box 92 px above the window it filled). One such box gives up: a
+   visible box with a 3D transform that reaches the plane of the viewer's eye or passes behind it under the
+   `perspective` it is drawn with: its parent's, or one that reaches it through parents with
+   `transform-style: preserve-3d` (`reachesBehindViewer`, from the depth terms of the box's own transform at its four
+   corners; the root of a group is checked too). The browser draws the part in front of the viewer; inside an SVG
+   image it may draw the box or leave it out, depending on where the transform puts it, so the capture cannot promise
+   the picture.
+5. **Under-sets**. Whatever sits behind a plate or a layer drawn before the base in the same group must not be painted
+   over it by the group's DOM image. For the base: `body` and every ancestor of a layer drawn before the base or of a
+   base plate. For a layer: the
    layer root and every ancestor of one of its plates. These elements are cloned with a transparent background, and
    their `background-color` (when its alpha is above 0) is painted as a plain rectangle first.
 6. **Marking**. The clone callback only sees clones, so under-set and hidden elements other than a group's root carry
@@ -399,7 +424,8 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
 7. **Canvases**. `redrawCanvasNow(canvas)` (`lib/render/canvas-redraw.ts`) runs right before a canvas is read: before
    the `drawImage` of a plate or a canvas layer, and inside `filter` for an in-flow canvas (the library reads it
    synchronously after `filter` returns). A WebGL canvas without a preserved buffer registers its redraw there
-   (`registerCanvasRedraw`); the world does. Plates are drawn with the canvas's own computed `opacity`.
+   (`registerCanvasRedraw`); the world does, and so does every venture effect (`components/venture-fx/webgl/mount.ts`
+   draws one frame with no time step). Plates are drawn with the canvas's own computed `opacity`.
 8. **DOM images**. The base is `domToCanvas(document.body)` at the full viewport (`clientWidth` x `clientHeight`; the
    library forces the root to the output size, so a square output would clip the page), the root styled
    `transform: translate(-scrollX, -scrollY)`, `transform-origin: 0 0`, `overflow: visible`, its own computed `margin`
@@ -407,7 +433,29 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    background, `features.restoreScrollPosition` on (inner scrollers), `timeout` 1500 ms. A layer is `domToCanvas(layer)`
    with `transform: none; translate: none; margin: 0`, drawn at its `getBoundingClientRect()`. A layer that is itself a
    `<canvas>` is drawn directly. Every clone removes the `<source>` children of a `<picture>` (they outrank the inlined
-   `<img>` and cannot load inside the SVG) and waits for the library's style sandbox iframe after each yield.
+   `<img>` and cannot load inside the SVG) and waits for the library's style sandbox iframe after each yield. Three
+   things the library does not carry over are added to each clone:
+   - **Sizes**. The library gives every clone its computed `width` and `height`. The browser reports a size to six
+     digits and reads one back by dropping what is under 1/64 px (its layout step), so a size that was rounded down
+     comes back a step narrower: a wrapping flex row that fit exactly (two buttons of 274.141 and 317.344 px and an
+     18 px gap in 609.484 px) wrapped in the clone. `onCloneEachNode` raises such a size to the smallest six-digit
+     value at or above the laid-out one (`layoutPx`).
+   - **First letters**. The library clones `::before` and `::after` only, so a floated drop capital came out as plain
+     text and its paragraph wrapped differently. The capture reads the `::first-letter` selectors of the page's
+     stylesheets (kept per stylesheet until its rule count changes; a nested rule's `&` is written out), finds the
+     boxes they match within one window height of the window (at most `CAPTURE_MAX_FIRST_LETTERS`, 64, of those whose
+     first letter is styled apart), and for each box whose `::first-letter` style differs from its own adds one rule to the SVG's stylesheet: `[data-mjify-letter="<n>"]::first-letter { … }` with the
+     computed font, color, float, line height, margins, padding, borders, background and shadow. The box carries the
+     attribute while its group is cloned and the clone keeps it. A first letter cannot be given a text fill color and
+     inherits its box's, which the clone fixes to a color; where the page's follows the text color the clone's is set
+     to `currentcolor`.
+   - **SVG definitions**. A gradient, pattern or filter may be defined once for a page, outside the subtree a group
+     clones (RMH Capital's pinned hero is filled from a shared `<defs>`). After the SVG is built the capture reads the
+     ids its elements point at (`url(#id)` in a paint attribute or a style, `href="#id"` on SVG elements), and copies
+     each one that is an SVG element of the page and is not in the clone into a `<defs>` at the top of the SVG, with
+     its computed paint, stroke and fill rules (a stylesheet may have set them), then the ids those copies point at,
+     up to `CAPTURE_MAX_DEFINITIONS` (64). Only gradients, patterns, filters, clip paths, masks and markers get that
+     style: what a `<use>` draws (a symbol, a shape) is copied as written, since it takes its paint from the `<use>`.
 9. **Not blocking**: `onCloneEachNode` yields to the event loop every `CAPTURE_YIELD_EVERY` (20) elements and throws
    when `signal` is aborted, so a clone is a series of short tasks and input cancels it. (At 100 the home page's
    88-element base never yielded and was one 300 ms task; a clone costs 1 to 3 ms per element on the real site, more
@@ -431,10 +479,27 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
     own in the square still sets the height of the lines its boxes lay out (an icon button on a line by itself came out
     1 px shorter in the fallback font), so `onCloneEachNode` also registers the `font-family` of every clone that has
     children in the library's family list (`fontFamilyNames`).
+    Only the faces the page draws with are embedded. A face the browser gave up on (`font-display: optional` that
+    arrived after its window, on a first visit) is still in the stylesheet, and embedded as a data URL it would load at
+    once and apply in the capture. For each `@font-face` rule (once per family, style, weight and `unicode-range` in a
+    capture, `faceIdentity`) the capture first asks the browser (`document.fonts`): a face it has not loaded is not in
+    use, and is not measured, since measuring would fetch it. For a loaded face it measures a line of text in
+    `"<family>", monospace` against the same line in `monospace`, and again with `serif`, at the rule's style and a
+    weight inside its range (`probeWeight`): equal widths both times mean the page does not use the face. The line
+    is the page's own characters that the rule's range covers (the first 32 met in its text), which says whether this
+    face is the one drawn; where the page's text has none (a character in generated content, an icon), it is a Latin
+    sample and a few characters of the range, which says whether the family is drawn at all (`probeText`). A Latin
+    sample alone would call every Cyrillic, Arabic or icon face unused. Such a rule is kept without its font (`src: local("mjify-unapplied")`, with its
+    `unicode-range`), not removed: text that asks for a failed face falls to the next family of its list, while with
+    the rule gone the browser would slant or embolden another face of the family (`withFailedFontFaces`).
+    A browser applies a font embedded in an SVG image one task after the image first needs it, so each DOM image is
+    drawn again `CAPTURE_REDRAW_MS` (20 ms) after its first draw where the library would not redraw it
+    (`onCreateForeignObjectSvg` sets the library's `drawImageCount` and `drawImageInterval`). Measured on `/roadmap`
+    scrolled 1500 px: the held first frame differed from the page by 4.7 / 255 without the redraw and 0.5 with it.
 12. **Compose** into a square canvas: the page's background color (the root element's, else the body's, else white); the
     base's under-set rectangles, outermost first; then each kept group in paint order as: its under-set rectangles (a
     layer's), its plates in document order, its DOM image. The base's plates and DOM image come at the base's place in
-    the order, after the negative layers.
+    the order, after the layers drawn before it.
 13. Scale is `min(devicePixelRatio, 2)`, lowered so the square is at most 1536 px.
 14. A `SecurityError` on read-back (a tainted canvas), an abort, or any rejection returns null.
 15. The library measures default styles in a hidden iframe (`__SANDBOX__…`) that it removes only when a clone
@@ -444,15 +509,23 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
 
 Known limits, accepted: a WebGL canvas that has not registered a redraw comes out blank, and so do CSS background images
 from other origins and cross-origin `<img>` elements past the limits of step 10; gradient and image backgrounds of
-under-set elements are lost (the site's surfaces are flat colors); a sticky element past the layer limit is drawn at its
-in-flow place; `backdrop-filter` is not reproduced. The 250 ms cross-fade covers small misses.
+under-set elements are lost (the site's surfaces are flat colors, and a canvas under a decorated ancestor is not a
+plate); a sticky element past the layer limit is drawn at its in-flow place; `backdrop-filter` is not reproduced;
+`::first-line`, `::marker` and `::selection` styles are not; a page that is animating is captured as it stood when
+its group was cloned; a view with a box tilted past the viewer's eye has no takeover (step 4). The 250 ms cross-fade
+covers small misses.
 
 ### 8.3 Modules
 
-- `idle/IdleMjifyMount.tsx`: the only code loaded with the shell overlays (target: under 2 kB gzip with
-  `preconditions.ts`). Owns the listeners and one timer. The timer is lazy: activity stores a timestamp (and, during a takeover, tells the controller to return the page); when
-  the timer fires it either re-schedules for the remainder, or checks the switch and the preconditions and, only if
-  they pass, calls `import('./controller')` and `import('./overlay')`.
+- `idle/IdleMjifyMount.tsx`: the only code loaded with every hydrated route (it is mounted from
+  `components/site/ShellMounts.tsx`; target: under 2 kB gzip with `preconditions.ts` and `routes.ts`). Reads the
+  pathname and whether the matched routes include `_site`, asks `idle/routes.ts`, and adds nothing on a page that does
+  not take part. Owns the listeners and one timer. The timer is lazy: activity stores a timestamp (and, during a
+  takeover, tells the controller to return the page); when the timer fires it either re-schedules for the remainder, or
+  checks the switch and the preconditions and, only if they pass, calls `import('./controller')` and
+  `import('./overlay')`.
+- `idle/routes.ts`: FR-I7 as one pure function, `idleRouteAllowed(pathname, inSiteShell)`, over the two path lists in
+  `engine/constants.ts`. Imports only the constants.
 - `idle/preconditions.ts`: FR-I8 and FR-I9 as two cheap synchronous functions. Statically imports only
   `lib/core/persist`, `lib/low-end`, `lib/network-quality`, `lib/appearance/prefs` and the constants.
 - `idle/controller.ts`: the state machine (`armed -> prep -> waiting -> morph -> settled -> return -> armed`;
@@ -548,7 +621,9 @@ wall-clock assertions), so solver quality and timing live in a product test and 
    6 / 255 on `/help`, so the bound is relative to the first frame), settles and stops its frames, input restores
    within NFR-9, nothing left behind (canvas, WebGL context, the capture library's hidden iframe), an interrupted
    preparation does not prevent the next takeover, no CSP violation,
-   suppressed under each FR-I8 condition it can simulate).
+   suppressed under each FR-I8 condition it can simulate; the capture sits where the page is, a cross-origin picture
+   is drawn from the image proxy, a sticky layer under the page's content is drawn under it, and the held first frame
+   on `/roadmap` scrolled 1500 px differs from the page by at most 2.0 / 255).
 
 Existing gates touched: `raf-loop-allowlist` (one entry: `features/mjify/engine/sim-runner.ts`; no other file of
 the feature may contain the word outside a comment), `catalog-contract` snapshot, `feature-manifests`,
@@ -589,7 +664,8 @@ Takeover
   each restart the count.
 - AC-I2. At 10 s the centered square begins to morph, starting from an image of the page (fidelity bound in 11.5).
 - AC-I3. Input at any point restores the page within 700 ms and leaves no canvas, no WebGL context and no frame loop.
-- AC-I4. The takeover does not occur under any FR-I8 condition, on `/mjify`, or on a full-screen route.
+- AC-I4. The takeover does not occur under any FR-I8 condition, on a suppressed path, or on a page outside the shell
+  that is not in a still section.
 - AC-I5. Clicking a link while the overlay is up follows the link (the click is not swallowed).
 - AC-I6. NFR-1 and NFR-2 hold.
 
@@ -607,8 +683,8 @@ Takeover
 `/mjify` under the site shell rather than full-screen (a titled page: no section-10 recipe of the Steel plan fits a
 stage with controls, so it takes that plan's X2 default); built-in presets from the site's own game art; built-ins not
 deletable; drawing mode included on the web; 32 swaps per pixel; the depth-cone renderer and CPU GIF rasterizer; the
-takeover's page-fragment blend, its 8 s preparation lead, its suppression rules and its switch on `/mjify`; takeover
-limited to `_site` pages; committing the built WASM; the default target and its weights are 128 px because the supplied
+takeover's page-fragment blend, its 8 s preparation lead, its suppression rules and its switch on `/mjify`;
+committing the built WASM; the default target and its weights are 128 px because the supplied
 picture is (obamify ships 256 px, so a 192 or 256 grid upsamples the face); transparent source pixels are read as stored
 (usually black), as obamify does; images are resampled with our own Lanczos-3 so built-in and visitor presets are
 computed the same way; leaving drawing mode returns to the previous preset (obamify: the first); the GIF dialog has a
@@ -620,7 +696,23 @@ image; the focus rules in NFR-12. From the owner's follow-up of 2026-12-06 (the 
 shift at the start and end, blank pictures on News): losing focus neither stops the takeover nor counts as input, while
 regaining focus and the tab becoming visible again do count; cross-origin pictures go through the site's image proxy, at
 most 12 per capture with a 1.2 s deadline; whole boxes, margin pins and embedding the fonts of every kept box as the way
-to keep the clone aligned (rather than laying the clone out a second time to measure it).
+to keep the clone aligned (rather than laying the clone out a second time to measure it). From the owner's second
+follow-up ("anywhere there's a static page", not the games themselves): outside the shell the takeover runs on the
+games and apps catalog (`/games`), the venture sites (`/rmh-capital`, `/rmh-cars`, `/rmh-datacenter`, `/rmh-research`,
+`/rmh-pmc`), RMH Med Schools' document pages (`/med`), `/design`, `/black-lives-matter`, `/rmhcode` and
+`/services/rebar-rutabaga`, and is refused on their live tools and sign-in steps (`/rmh-cars/drive`, `/rmh-cars/ride`,
+`/med/ask`, `/med/live`, `/med/practice`, `/rmhcode/auth`); inside the shell the Lights Out boards and `/canvas` are
+out as a game and a live tool; a page outside the shell is out unless listed, so every game, the app shells that need
+sign-in (RMHbox, RMHType, RMHStudy, RMHTube, RMHMusic), `/strategies`, `/tf2`, `/daily`, `/sohumtracker`, `/login`,
+`/reset-password`, `/embed` and the pages that draw a canvas continuously (`/adaptive-intelligence`, `/elections`,
+`/sohumbum`) stay out; RMH PMC's film-led pages take part only while their video is not playing (FR-I8); whether the
+page paints over a layer is settled by the browser's hit test (3 x 3 samples, majority) rather than by `z-index`; each
+capture image is drawn twice, 20 ms apart, so that its embedded fonts have applied; a font face the page did not
+apply is kept in the capture as a face that cannot load, so text falls back as it does on the page; drop capitals and
+shared SVG gradients are copied into the capture rather than left as known limits; a view whose tilted box passes
+behind the viewer's eye gets no takeover, rather than a takeover that starts from a picture without that box (RMH
+Capital's ceiling: its home hero on a window taller than about 980 px, and its other heroes while they are in view at
+desktop widths).
 
 ## 15. Site rules this feature amends
 

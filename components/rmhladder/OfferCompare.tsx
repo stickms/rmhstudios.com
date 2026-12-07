@@ -7,9 +7,9 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pencil, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { IconButton } from '@/components/ui/icon-button';
-import { useConfirm } from '@/components/ui/confirm-dialog';
+import { Button } from '@/components/rmhladder/ui/button';
+import { IconButton } from '@/components/rmhladder/ui/icon-button';
+import { useConfirm } from '@/components/rmhladder/ui/confirm-dialog';
 import {
   Dialog,
   DialogContent,
@@ -17,11 +17,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from '@/components/rmhladder/ui/dialog';
 import { api } from '@/lib/contract/client';
 import { toast } from '@/lib/toast';
 import { decideOfferApi, deleteOfferApi } from '@/lib/rmhladder/offers.contract';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Checkbox } from '@/components/rmhladder/ui/checkbox';
 import {
   currencyDigits,
   formatDay,

@@ -130,7 +130,9 @@ html.ios-webkit .ed-bar {
     margin-block-start: var(--ed-bar);
     block-size: calc(100dvh - var(--ed-bar));
     padding: 0 16px 16px;
-    justify-content: center;
+    /* Safe: words taller than the column start at its top rather than spilling past both ends (the top under the bar). */
+    justify-content: center; /* fallback where `safe` is unsupported */
+    justify-content: safe center;
   }
   .site-sidebar__brand,
   .site-sidebar__globe-space {
@@ -242,6 +244,79 @@ html.ios-webkit .ed-bar {
   }
 }
 
+/* A page's own index under its section's word (Explore's sections, `components/shell/sidebar-slot.tsx`) makes the
+   words too tall to centre clear of the globe, so the column keeps the globe's room free (its box ends 78px above the
+   window's bottom, globe-nav.css, then the ball) and the second list gives way first, as it does on a short window. All
+   of it is keyed on the page's marker (`SidebarLocalRoom`, in the server's HTML), not on the portal's contents, which
+   arrive after hydration: the slot is as tall as the index will be (2px, a 24px row per hub, 6px), so the words are
+   where they stay from the first paint. */
+@media (min-width: 1024px) {
+  .site-sidebar__local {
+    display: flow-root;
+  }
+  .site-shell:has([data-shell-sidebar-local]) .site-sidebar__inner {
+    padding-block-end: 220px;
+  }
+  .site-shell:has([data-shell-sidebar-local]) .site-sidebar__sections {
+    flex-shrink: 0;
+  }
+  .site-shell:has([data-shell-sidebar-local='1']) .site-sidebar__local {
+    min-block-size: 32px;
+  }
+  .site-shell:has([data-shell-sidebar-local='2']) .site-sidebar__local {
+    min-block-size: 56px;
+  }
+  .site-shell:has([data-shell-sidebar-local='3']) .site-sidebar__local {
+    min-block-size: 80px;
+  }
+  .site-shell:has([data-shell-sidebar-local='4']) .site-sidebar__local {
+    min-block-size: 104px;
+  }
+  .site-shell:has([data-shell-sidebar-local='5']) .site-sidebar__local {
+    min-block-size: 128px;
+  }
+  .site-shell:has([data-shell-sidebar-local='6']) .site-sidebar__local {
+    min-block-size: 152px;
+  }
+  .site-shell:has([data-shell-sidebar-local='7']) .site-sidebar__local {
+    min-block-size: 176px;
+  }
+  .site-shell:has([data-shell-sidebar-local='8']) .site-sidebar__local {
+    min-block-size: 200px;
+  }
+}
+@media (min-width: 1024px) and (max-height: 860px) {
+  .site-shell:has([data-shell-sidebar-local]) .site-sidebar__inner {
+    padding-block-end: 186px;
+  }
+}
+
+/* A bought theme's glow (R1 amendment: `--site-theme-wash`, painted on <body> and held to the viewport,
+   base-interaction.css) is repainted on every sheet of the ground the same way, fixed and the window's size, so a sheet
+   is the page with its glow rather than a flat slab over it, and meets the page with no edge. iOS ignores `fixed` (the
+   body's wash is stretched over the document there), so its sheets keep the flat ground. The 6px spread past a sheet's
+   edge is the flat ground: the glow is at most 22%, so that ring is a faint step at most. Panels are the ink mixed over
+   the ground, as before. */
+html:not(.ios-webkit):not(.app-route)
+  .site-shell
+  :is(
+    .site-main
+      [data-slot='site-main-column']:not([data-flyover-surface]:not([data-flyover-surface='reading'])):not(
+        :has([data-flyover-surface]:not([data-flyover-surface='reading']))
+      ),
+    .site-margin__notes,
+    .site-margin__dock,
+    .site-margin__group,
+    .site-margin__foot,
+    .spine-station[data-numbered],
+    .site-sidebar__local .xs-rail
+  ) {
+  background-image: var(--site-theme-wash, none);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
 /* ── The sky: a graph in depth behind the page ───────────────────────────────────────────────────────────────────── */
 
 /* Shopify's panels lie flat over a graph the reader flies through (components/flyover/canvas/stage.ts, "Sky"). The
@@ -301,6 +376,19 @@ html.ios-webkit .ed-sky {
     max-inline-size: 720px;
   }
 }
+/* A page that is not panels (settings, a form, a list of rows on rules: no `data-flyover-surface` but reading) is one
+   sheet of the ground over the sky, so no line of the graph runs under its words (FA7; owner, 2026-12-06: "make
+   everything readable"). The sky still passes behind the index, the notes and the gutters, and between a feed's panels.
+   A spread shadow carries the ground 6px past the column, as the sky's own clearing does round a block of words
+   (components/flyover/canvas/stage.ts, CLEAR_PAD), so a line stops short of the text rather than at it. A shadow, not
+   an outline: forced colours drop shadows but would draw an outline as a 6px system-colour frame. */
+.site-main
+  [data-slot='site-main-column']:not([data-flyover-surface]:not([data-flyover-surface='reading'])):not(
+    :has([data-flyover-surface]:not([data-flyover-surface='reading']))
+  ) {
+  background: var(--ed-ground);
+  box-shadow: 0 0 0 6px var(--ed-ground);
+}
 .site-shell .t-title {
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -317,6 +405,7 @@ html.ios-webkit .ed-sky {
 .site-shell .spine .spine-item::before {
   display: none;
 }
+/* A station is a quiet head in the muted mono, with no dot. */
 .site-shell .spine-station {
   padding-inline-start: 0;
   margin-block: 40px 12px;
@@ -327,6 +416,43 @@ html.ios-webkit .ed-sky {
 }
 .site-shell .spine-station::before {
   display: none;
+}
+/* A numbered station (`data-numbered`: a profile's periods, a settings group) is the edition's section head: the
+   number in the muted mono, the word in the ink, and a hairline running on to the column's end. Opt-in, because a
+   station is also an article's `##`, a chat's day and a search group, where a number means nothing or changes as older
+   days load. It stands on the ground, so the sky passes behind the head and never under its words. Block, not flex, so
+   a head with inline markup flows as text: the number is an inline box before the words, and the hairline an inline
+   box after them, as wide as the column and clipped at its end. The number is decoration (its alternative text is
+   empty): a reader hears the word alone. A browser without the alternative-text syntax keeps the first `content`. */
+.site-main [data-slot='site-main-column'] {
+  counter-reset: ed-station;
+}
+.site-shell .spine-station[data-numbered] {
+  overflow: hidden;
+  background: var(--ed-ground);
+  counter-increment: ed-station;
+  color: var(--ed-ink);
+}
+.site-shell .spine-station[data-numbered]::before {
+  display: inline-block;
+  position: static;
+  inline-size: auto;
+  block-size: auto;
+  margin-inline-end: 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ed-soft);
+  content: counter(ed-station, decimal-leading-zero);
+  content: counter(ed-station, decimal-leading-zero) / '';
+}
+.site-shell .spine-station[data-numbered]::after {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  inline-size: 100%;
+  margin-inline: 12px -100%;
+  border-block-start: 1px solid var(--ed-hair);
 }
 
 /* A row is a panel: the ink at 6% over the ground, the border as its hairline, square corners, 24px in, 16px between.
@@ -354,6 +480,11 @@ html.ios-webkit .ed-sky {
   block-size: 5px;
   border: 1px solid var(--ed-ink);
 }
+/* The marker fills for the panel you are on (pointer over it, or focus in it, as j and k move it), as the index's dot
+   fills for the page you are on: a state, not a motion, and shape as well as colour (A2). */
+.site-shell [data-flyover-surface] .spine-item:is(:hover, :focus-within)::after {
+  background: var(--ed-ink);
+}
 .site-shell [data-flyover-surface] .spine-item .t-heading,
 .site-shell [data-flyover-surface] .spine-item [data-slot='author-name'] {
   font-size: 18px;
@@ -367,12 +498,20 @@ html.ios-webkit .ed-sky {
    30em, at most about 66 characters (62ch measured 84 in DM Sans, whose zero is wider than its average letter). Names
    and titles above keep the edition's 18/22 500. A post follows its own script's direction, so an English post in
    Arabic chrome starts at the left and clamps at its own end. */
-.site-shell [data-flyover-surface] .spine-item :is(.t-post, .t-body) {
+.site-shell [data-flyover-surface] .spine-item .t-post {
   font-size: 17px;
   font-weight: 400;
   line-height: 26px;
   letter-spacing: 0;
   color: var(--ed-ink);
+}
+/* A body line in a panel (a translation, "Read more", "Show this thread", a quoted post, a row's description) takes
+   the post's size and leading only. Its weight and colour stay its own, so "Read more" keeps its 500, "Show this
+   thread" its 600 and a description its muted ink. */
+.site-shell [data-flyover-surface] .spine-item .t-body {
+  font-size: 17px;
+  line-height: 26px;
+  letter-spacing: 0;
 }
 .site-shell [data-flyover-surface] .spine-item .t-post {
   max-inline-size: 30em;
@@ -382,12 +521,19 @@ html.ios-webkit .ed-sky {
   /* Arabic chrome sets body { text-align: right } (page-motion.css), which a post would inherit literally. */
   text-align: start;
 }
+/* The post page's own text (feed.css, 19px) is read like a post: at 400 with no tracking, not the shell's 500 at 0.01em,
+   which is set for names and controls. */
+.site-shell .post-page__text {
+  font-weight: 400;
+  letter-spacing: 0;
+}
 /* RMHarkCard's anatomy as the home row's: the avatar beside the name line, the body under both at the panel's own
    padding rather than hung beside a 40px avatar gutter (one post anatomy on the site). */
 .site-shell [data-flyover-surface] .spine-item [data-slot='post-anatomy'] {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px 12px;
+  /* No row gap: each child already brings its own margin (mt-1, mt-2, mt-3), which a row gap would add to. */
+  gap: 0 12px;
   align-items: center;
 }
 .site-shell [data-flyover-surface] .spine-item [data-slot='post-anatomy'] > :first-child {
@@ -405,6 +551,71 @@ html.ios-webkit .ed-sky {
 }
 .site-shell [data-flyover-surface] .spine-item [data-slot='avatar'] {
   border-radius: 0;
+}
+/* The three dots sit in the panel's top corner, in its padding, as on the home row (feed.css, .feed-row__menu): every
+   panel's menu lines up at one edge, whether its post has a picture beside the words or not. */
+.site-shell [data-flyover-surface] .spine-item [data-slot='post-menu'] {
+  position: absolute;
+  inset-block-start: 22px;
+  inset-inline-end: 0;
+}
+/* From 1024px RMHarkCard's picture sits beside the words, as the home row's does: the words take the first half (the
+   avatar, the name line and the text under both), an 8px spacer and the gaps make the home row's 32px between the
+   halves, and the picture takes the second half. As on the home row, a fourth row soaks up the height only when the
+   picture is the taller side, and the actions run under both. */
+@media (min-width: 1024px) {
+  .site-shell
+    [data-flyover-surface]
+    .spine-item
+    [data-slot='post-anatomy']:has(> [data-slot='post-main'] [data-slot='post-media']) {
+    grid-template-columns: auto minmax(0, 1fr) 8px minmax(0, calc(50% - 16px));
+    grid-template-rows: auto auto auto 1fr;
+  }
+  /* A post with a content warning that is labelled, or covered and shown (ContentWarningCover), has its words and
+     picture inside the cover's boxes; those boxes give their children to the grid, so it is laid out the same. A
+     covered region that is still hidden keeps `hidden`. */
+  .site-shell
+    [data-flyover-surface]
+    .spine-item
+    [data-slot='post-main']:has([data-slot='post-media'])
+    > [data-slot='cw-wrap'],
+  .site-shell
+    [data-flyover-surface]
+    .spine-item
+    [data-slot='post-main']:has([data-slot='post-media'])
+    > [data-slot='cw-wrap']
+    > [data-slot='cw-region']:not([hidden]) {
+    display: contents;
+  }
+  .site-shell [data-flyover-surface] .spine-item [data-slot='post-main']:has([data-slot='post-media']) > *,
+  .site-shell
+    [data-flyover-surface]
+    .spine-item
+    [data-slot='post-main']:has([data-slot='post-media'])
+    > [data-slot='cw-wrap']
+    > :not([data-slot='post-media']),
+  .site-shell
+    [data-flyover-surface]
+    .spine-item
+    [data-slot='post-main']:has([data-slot='post-media'])
+    > [data-slot='cw-wrap']
+    > [data-slot='cw-region']
+    > :not([data-slot='post-media']) {
+    grid-column: 1 / 3;
+    align-self: start;
+  }
+  .site-shell [data-flyover-surface] .spine-item [data-slot='post-main']:has([data-slot='post-media']) > :first-child {
+    grid-column: 2;
+    align-self: center;
+  }
+  .site-shell [data-flyover-surface] .spine-item [data-slot='post-main'] [data-slot='post-media'] {
+    grid-column: 4;
+    grid-row: 1 / 5;
+    margin-block-start: 0;
+  }
+  .site-shell [data-flyover-surface] .spine-item [data-slot='post-main']:has([data-slot='post-media']) > .feed-actions {
+    grid-column: 1 / -1;
+  }
 }
 
 /* A post with a picture or a link card is two columns on a wide screen, words left and the picture right. */
@@ -521,7 +732,18 @@ html.ios-webkit .ed-sky {
   font-family: var(--site-font-mono);
   font-weight: 400;
 }
-.site-main [data-slot='liquid-tabs'] {
+/* Only a strip that stands on the ground itself: one inside a panel keeps the panel's fill, not a ground band. */
+.site-main
+  [data-slot='liquid-tabs']:not(
+    :is(
+        .spine-item,
+        [data-flyover-surface] > article,
+        .profile-head,
+        [data-slot='community-header'],
+        [data-slot='profile-activity']
+      )
+      *
+  ) {
   background: var(--site-bg);
 }
 
@@ -530,7 +752,7 @@ html.ios-webkit .ed-sky {
 @media (min-width: 1280px) {
   /* The notes stay in view as the page scrolls (owner, 2026-12-05: "the right sidebar doesnt stay sticky now"), the way
      the edition keeps its side panel: the column is one window tall, held under the bar, with the actions and foot at
-     its bottom. A margin taller than the window scrolls inside itself, without a scrollbar. */
+     its bottom. */
   .site-shell__frame:not(:has([data-shell-margin='off'])) .site-margin {
     position: sticky;
     inset-block-start: var(--ed-bar);
@@ -538,9 +760,40 @@ html.ios-webkit .ed-sky {
     margin-block-start: var(--ed-bar);
     block-size: calc(100dvh - var(--ed-bar));
     padding-block-start: 22px;
+    overflow: hidden;
+  }
+  /* Nothing in the margin overlaps (owner, 2026-12-06: "right sidebar also has a lot of overlap"). The notes (search,
+     lists, a page's own rail) and the dock (actions, then the foot) are two boxes in the column, each with its own
+     room: the dock keeps its height at the foot, and notes taller than the room left scroll inside themselves, without
+     a scrollbar. The dock no longer sticks over the notes (site-shell.css): the column itself is what stays in view.
+
+     The notes are one sheet of the ground, gaps between them included, and so is the dock, each carried 6px past its
+     edge by a spread shadow as the sky's own clearing is (FA7). The sky runs in the column's gutters and in the room between the two. */
+  .site-margin__notes {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-block-size: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
+    background: var(--ed-ground);
+    box-shadow: 0 0 0 6px var(--ed-ground);
+  }
+  /* A section's activity rail scrolls inside itself (site-shell.css); here it takes the room the notes have. */
+  .site-margin__notes .site-margin__rail {
+    position: static;
+    flex: 0 1 auto;
+    min-block-size: 0;
+    max-block-size: none;
+  }
+  .site-margin__dock {
+    position: static;
+    flex: none;
+    margin-block-start: auto;
+    padding-block-start: 14px;
+    background: var(--ed-ground);
+    box-shadow: 0 0 0 6px var(--ed-ground);
   }
 }
 .site-margin {
@@ -566,6 +819,18 @@ html.ios-webkit .ed-sky {
   padding: 8px 12px;
   border: 1px solid var(--ed-hair);
   /* The notes are solid, as Shopify's are, so the sky's lines pass behind them and never under their words. */
+  background: var(--site-bg);
+}
+
+/* The foot is a note like the others: solid, so the sky passes behind its links rather than through them, and its words
+   start on the notes' own inner edge. Its two columns take their words' width, spread to the note's edges, so "Help and
+   feedback" stays on one line inside the padding. */
+.site-margin__foot {
+  grid-template-columns: repeat(2, auto);
+  justify-content: space-between;
+  margin-block-start: 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--ed-hair);
   background: var(--site-bg);
 }
 

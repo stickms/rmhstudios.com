@@ -66,7 +66,7 @@ export default function AuthorPage() {
   const author = getAuthor(authorId);
   const m = authorMetrics(authorId);
   if (!author || !m) return null;
-  return <AuthorBody authorId={authorId} />;
+  return <AuthorBody key={authorId} authorId={authorId} />;
 }
 
 function AuthorBody({ authorId }: { authorId: string }) {

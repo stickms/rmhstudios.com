@@ -42,6 +42,11 @@ export const PASS_THROUGH_FIELDS = [
   'MedSearch',
   'MedSelect',
   'MedTextarea',
+  // RMH Ladder's own control kit (components/rmhladder/ui), which replaces the site primitives on its pages.
+  'Checkbox',
+  'Input',
+  'Select',
+  'Textarea',
 ];
 
 /**

@@ -2,13 +2,6 @@
   "app/routes/_site/admin/albums/$id.tsx": {
     "button": 1
   },
-  "app/routes/_site/rmhladder/pipeline.tsx": {
-    "button": 1
-  },
-  "app/routes/_site/rmhladder/settings.tsx": {
-    "button": 2,
-    "input": 1
-  },
   "app/routes/login.tsx": {
     "button": 1
   },
@@ -372,14 +365,6 @@
   "components/reading/ReaderReadingTools.tsx": {
     "button": 4
   },
-  "components/rebar-rutabaga/BookingForm.tsx": {
-    "button": 2,
-    "input": 3,
-    "select": 2
-  },
-  "components/rebar-rutabaga/TastingMenu.tsx": {
-    "button": 1
-  },
   "components/replays/GameReplayPlayer.tsx": {
     "button": 1,
     "input": 1
@@ -412,15 +397,6 @@
   "components/rmhcoins/PlinkoGame.tsx": {
     "button": 1,
     "input": 1
-  },
-  "components/rmhfashion/FashionStudio.tsx": {
-    "button": 2
-  },
-  "components/rmhladder/JobsTable.tsx": {
-    "button": 2
-  },
-  "components/rmhladder/PipelineLadder.tsx": {
-    "button": 1
   },
   "components/settings/ThemePicker.tsx": {
     "input": 1

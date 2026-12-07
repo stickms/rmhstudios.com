@@ -27,7 +27,7 @@ import { SearchField } from '@/components/ui/search-field';
 import { IconButton } from '@/components/ui/icon-button';
 import { SurpriseButton } from '@/components/discovery/SurpriseButton';
 import { ExploreIndex, sectionFromHash } from '@/components/explore/ExploreIndex';
-import { ExploreSections } from '@/components/explore/ExploreSections';
+import { ExploreSections, ExploreSidebarIndex } from '@/components/explore/ExploreSections';
 import { DeferOnNavigate, isPageSwitch } from '@/components/ui/defer-on-navigate';
 import type { ExploreIndexModel } from '@/lib/explore-index';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -369,6 +369,7 @@ export function ExploreColumn({
         </div>
       )}
 
+      {index != null && <ExploreSidebarIndex model={index} sectionsHref={landing ? '' : '/explore'} />}
       {landing ? (
         <>
           <ExploreIndex model={index} />

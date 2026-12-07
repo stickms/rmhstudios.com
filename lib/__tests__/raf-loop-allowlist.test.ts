@@ -175,7 +175,7 @@ const ALLOW = new Set<string>([
   // nothing is pending. A timer flushes too when no frame comes (a hidden tab), and either cancels the other.
   'features/rmexchange/engine/frame-batch.ts',
   'app/routes/_site/library/index.tsx',
-  'app/routes/_site/rmhladder/pipeline.tsx',
+  'app/routes/rmhladder/pipeline.tsx',
   'components/assistant/ConciergePanel.tsx',
   'components/canvas/CanvasReplay.tsx', // P19 Z5: stops at the last pixel; cancelled on unmount/pause
   'features/cursed-logic/ui/MinigameOverlay.tsx',
@@ -280,6 +280,9 @@ const ALLOW = new Set<string>([
   // visible, stops on either change, never starts under reduced motion or without WebGL, and on unmount cancels
   // the frame, disposes every GPU resource and calls forceContextLoss().
   'components/rmh-pmc/motion/webgl/mount.ts',
+  // SETTLES: the RMH Research reveals hook polls once per frame, for at most 300 frames, until the page's lazily loaded
+  // markup has hydrated (so it never styles server HTML React still owns), then stops; unmount cancels the frame.
+  'components/rmh-research/motion/reveals.ts',
   // IDLE-WHEN-UNSEEN, and idle at rest where the effect allows it: the venture microsites' effects kit
   // (components/venture-fx, 2026-12-06), a copy of the RMH PMC mount above for the ten venture sites, under the same
   // owner request (award-level motion on full-screen microsites). The loop starts only when the effect's host is within
@@ -290,7 +293,6 @@ const ALLOW = new Set<string>([
   'components/venture-fx/webgl/mount.ts',
   'components/rmhcalculator/ScientificCalculator.tsx',
   'components/rmhcoins/PlinkoGame.tsx',
-  'components/rmhtech/RmhtechLanding.tsx',
   'components/site/LanguageSwitcher.tsx',
   'components/studio/arrangement/PlayheadCursor.tsx',
   'components/studio/mixer/VUMeter.tsx',
@@ -311,8 +313,10 @@ const ALLOW = new Set<string>([
   // Explore's web (components/explore/web): IDLE-AT-REST. First sight, a resize, a change of DPR, the pointer moving
   // over the panel and a pointer or focus change in the hero schedule the loop, and so does a scroll event while the
   // sections' canvas is registered (a wide window with motion on, not iOS); a frame redraws only when the size, DPR,
-  // layout, camera or lit hubs changed, and the loop stops 150 ms after the last event. Unregistering the last canvas
-  // cancels the frame and drops the scroll listener.
+  // layout, camera or lit hubs changed, and the loop stops 150 ms after the last event. Dragging a node of the hero
+  // with the mouse (where motion is on) also keeps the loop running while the drag's spring simulation is awake; the
+  // loop ends when the simulation sleeps, back at the layout. Unregistering the last canvas cancels the frame, ends any
+  // drag and drops the scroll listener.
   'components/explore/web/stage.ts',
   // The page in 3D (docs/world.md): a game's loop. It runs only while the world is open and the tab is visible, and
   // `dispose()` (the overlay's unmount) cancels the frame.

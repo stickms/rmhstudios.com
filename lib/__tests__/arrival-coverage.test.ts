@@ -30,6 +30,8 @@ const PLACEHOLDER_ONLY: Record<string, string> = {
   'components/feed/group-chat/GroupComposerPending.tsx':
     "the group composer's frame while the group loads; GroupChatView swaps the whole column (useArrival there)",
   'components/ui/skeleton.tsx': 'the primitive itself (SkeletonText draws Skeleton lines); each caller owns the swap',
+  'components/rmhladder/ui/skeleton.tsx':
+    "RMH Ladder's own copy of the primitive (its site uses no main-UI components); each caller owns the swap",
   'components/feed/FeedRowSkeleton.tsx': 'a home-feed row placeholder; components/feed/HomeFeed.tsx swaps it',
   'components/ui/chart-skeleton.tsx': 'the bar chart and day heatmap placeholders; each caller owns the swap',
   'components/reading/admin/AdminListSkeleton.tsx':
