@@ -10,8 +10,8 @@ import { cn } from '@/lib/utils';
  * in the card's code.
  */
 export function LinkPreviewSkeleton({ className, ref }: { className?: string; ref?: Ref<HTMLElement> }) {
-  // A `figure`: the card is a picture in the Steel sense (S4), so its 1px border and radius are a picture's frame, not
-  // a group box (lib/__tests__/steel-rules.test.ts). Preflight zeroes a figure's margins.
+  // A `figure`: the card is a picture, and its 1px border and radius are the picture's frame. Preflight zeroes a
+  // figure's margins.
   return (
     <figure
       ref={ref}

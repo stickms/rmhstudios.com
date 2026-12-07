@@ -101,10 +101,10 @@ export function truncate(s: string, n: number): string {
 /* -------------------------------------------------------------------------- */
 
 /**
- * The card palette: Steel's Day edition (design.md §2, `app/globals/tokens-themes.css`),
+ * The card palette: the Day edition (design.md §2, `app/globals/tokens-themes.css`),
  * restated by hand because satori cannot read CSS custom properties. This is the
  * one place in the codebase allowed to restate them; keep it in sync with the
- * `:root` block and `lib/__tests__/steel-tokens.test.ts`.
+ * `:root` block and `lib/__tests__/site-tokens.test.ts`.
  *
  * Steel is flat (R1): every value here is a solid colour. There is no
  * translucency, so the old glass tints are gone and the names that remain map

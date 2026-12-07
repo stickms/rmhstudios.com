@@ -3,7 +3,7 @@
  * lists the sections as words ("You" is its account row), and the phone globe is a button that exposes `aria-expanded`, opens on a state
  * attribute and closes on Escape. The suite is `node` (no DOM), so markup is asserted through `renderToString`, the
  * keyboard rules through the pure functions the component delegates to, and the motion contract through the stylesheet.
- * `testing/e2e/steel-rest.mjs` drives the real thing in a browser.
+ * `testing/e2e/site-rest.mjs` drives the real thing in a browser.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

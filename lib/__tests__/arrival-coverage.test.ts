@@ -1,6 +1,6 @@
 /**
- * Steel M9: content that arrives after the view has painted fades in (docs/plans/2026-11-11-steel-design-implementation.md
- * section 11; components/ui/arrive.tsx). This holds the two shapes a scan can see:
+ * Content that arrives after the view has painted fades in (owner, 2026-11-14; docs/design-language.md section 7;
+ * components/ui/arrive.tsx). This holds the two shapes a scan can see:
  *
  *  1. A `<Suspense>` with a visible fallback is a loading state the reader sees, so its content arrives. It is written
  *     `<ArrivalSuspense>`, which fades the content in when the fallback actually showed. A bare `<Suspense>` or
@@ -112,7 +112,7 @@ function sources(): string[] {
     .sort();
 }
 
-describe('Steel M9: arriving content fades in', () => {
+describe('arriving content fades in', () => {
   const files = sources();
 
   it('a Suspense with a visible fallback is an ArrivalSuspense', () => {

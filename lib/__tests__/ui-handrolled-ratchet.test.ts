@@ -18,8 +18,9 @@ import { isSiteTier } from '../../eslint-local-rules/design-scope.js';
  *   <input>               <Input>, <SearchField>, <Switch>, <Slider>
  *   <select>              <Select>
  *   <textarea>            <Textarea>
- *   bg-site-surface box   rows on rules from `components/ui/rules.tsx` (`Section`, `Notice`, `Cells`), or a
- *                         `.surface-field` / `.surface-overlay` role (R3, docs/design-language.md §0.2)
+ *   bg-site-surface box   a divider from `components/ui/rules.tsx` (`Section`, `Notice`, `Cells`), a
+ *                         `.surface-field` / `.surface-overlay` role, or a panel built once in `components/ui/`
+ *                         (a site page may box content; it may not hand-write the box: docs/design-language.md §0.3)
  *
  * Files under `components/ui/` are the primitives themselves and are exempt, and so are full-screen games and apps
  * (`isSiteTier`, which keeps them on their own `--app-*` theme).
@@ -47,7 +48,7 @@ const PRIMITIVE_FOR: Record<Kind, string> = {
   input: '<Input> / <SearchField> / <Switch> from components/ui',
   select: '<Select> from components/ui',
   textarea: '<Textarea> from components/ui',
-  box: 'rows on rules (components/ui/rules.tsx) or a .surface-field / .surface-overlay role',
+  box: 'a divider (components/ui/rules.tsx), a .surface-field / .surface-overlay role, or a panel built once in components/ui/',
 };
 
 function sources(dir: string): string[] {

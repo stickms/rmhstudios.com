@@ -1,4 +1,4 @@
-/* Settings (docs/plans/2026-11-11-steel-design-implementation.md section 10, Settings).
+/* Settings (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 10, Settings).
 
    The page is one spine. A group is a station (its own hollow dot, from spine.css) with a one-line explanation under it
    and its rows below, on rules. Nothing is boxed (R3). The panels that fill a group render their settings as rows with

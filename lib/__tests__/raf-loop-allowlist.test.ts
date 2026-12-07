@@ -11,15 +11,18 @@ import { join, posix } from 'node:path';
  * nothing animates), or an unmount `cancelAnimationFrame` for the self-contained
  * games/apps (their loops run only while the game is mounted/active).
  *
- * Two standards:
- *   - IDLE-AT-REST — everything (Steel R5).
- *   - IDLE-WHEN-UNSEEN — exactly THREE exceptions. The second is the RMH PMC microsite's WebGL mount
+ * Two standards. Steel R5 ("nothing moves at rest") made the first the rule and the second an exception; the owner
+ * retired R5 on 2026-12-06, so a designed ambient motion may take the second, with its cost stated
+ * (docs/design-sources.md SR3). A loop that spins while nothing moves or nobody can see it is still refused.
+ *   - IDLE-AT-REST — a loop that answers input stops when the response ends.
+ *   - IDLE-WHEN-UNSEEN — a loop that moves by itself stops when the tab is hidden or unfocused, when it is off
+ *     screen, and under Still or reduced motion. Three files take it today. The second is the RMH PMC microsite's WebGL mount
  *     (`components/rmh-pmc/motion/webgl/mount.ts`, owner's call for the 2026-12-05 award pass): see its ALLOW entry.
  *     The third is its copy in the venture microsites' effects kit (`components/venture-fx/webgl/mount.ts`, the
  *     same owner request for the ten venture sites, 2026-12-06), which also rests when its effect does.
  *     The first is the chrome globe's idle drift (`lib/globe/view.ts`):
  *     a 15 Hz tick (7 on handhelds) that stops when the tab is hidden or unfocused, the globe is off screen, or
- *     motion is Still or reduced (Steel G5a, bounded by `testing/e2e/steel-rest.mjs`). The flyover's rows request no
+ *     motion is Still or reduced (Steel G5a, bounded by `testing/e2e/site-rest.mjs`). The flyover's rows request no
  *     frame (a stylesheet on the scroll timeline); its canvas decoration is idle at rest (below). This test
  * enumerates every source that calls `requestAnimationFrame` and asserts the set
  * exactly matches {@link ALLOW}. When it fails:
