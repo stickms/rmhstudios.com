@@ -20,6 +20,8 @@
   "empty-desc": "Tick up to {{max}} homes on your Saved tab, then choose Compare.",
   "empty-title": "Nothing to compare yet",
   "error-title": "Could not load your comparison",
+  "kicker": "Sheet 3 · Compare",
+  "lede": "Up to four of your saved homes, one fact per row.",
   "listing-loading": "Loading the listing…",
   "missing_one": "{{count}} listing is not in your saved homes",
   "missing_other": "{{count}} listings are not in your saved homes",

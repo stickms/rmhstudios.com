@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PageLayout } from '@/components/feed/PageLayout';
+import { PageFrame } from '@/components/homes/chrome/PageFrame';
 import {
   parseRentSplit,
   serializeRentSplit,
@@ -21,20 +21,18 @@ export function RentSplitPage({
   // Parsed once: later edits flow out to the URL, never back in.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const initial = useMemo(() => parseRentSplit(search), []);
+  const { t: tc } = useTranslation('c-homes');
   return (
-    <PageLayout title={t('rsp-page-title', { defaultValue: 'Fair rent split' })}>
-      <div className="max-w-3xl">
-        <p className="mb-4 text-sm text-site-text-muted">
-          {t('rsp-page-intro', {
-            defaultValue:
-              'Rent = a shared part split evenly + a private part split by room points (area × feature multipliers). Change anything; the link updates so you can send it to your roommates.',
-          })}
-        </p>
-        <RentSplitCalculator
-          initial={initial}
-          onChange={(s: RentSplitState) => onSearch(serializeRentSplit(s))}
-        />
-      </div>
-    </PageLayout>
+    <PageFrame
+      page="split"
+      kicker={tc('split-kicker', { defaultValue: 'Sheet 6 · Rent split' })}
+      title={t('rsp-page-title', { defaultValue: 'Fair rent split' })}
+      lede={t('rsp-page-intro', {
+        defaultValue:
+          'Rent = a shared part split evenly + a private part split by room points (area × feature multipliers). Change anything; the link updates so you can send it to your roommates.',
+      })}
+    >
+      <RentSplitCalculator initial={initial} onChange={(s: RentSplitState) => onSearch(serializeRentSplit(s))} />
+    </PageFrame>
   );
 }

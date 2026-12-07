@@ -1,0 +1,28 @@
+/* RMHHomes, compare: the adding-machine tape. Prefix `cp-` / shared `pf-`. Linked only by app/routes/homes/compare.tsx with its
+   faces (app/fonts/homes-compare.css, Spline Sans Mono and Spline Sans). The saved homes are columns of a tape: a mono
+   row per fact, ruled like paper tape, the figure that wins a row marked in the page's magenta. */
+
+.hm-p-compare {
+  --p-bg: #f2f4f5;
+  --p-sheet: #ffffff;
+  --p-ink: #0f1419;
+  --p-muted: #4a5560;
+  --p-rule: #9aa5ae;
+  --p-accent: #b0147a;
+  --p-accent-fg: #ffffff;
+  --p-body: 'Spline Sans', var(--font-dm-sans, 'DM Sans'), system-ui, sans-serif;
+  --p-mono: 'Spline Sans Mono', var(--font-dm-mono, 'DM Mono'), ui-monospace, monospace;
+  --site-bg: #f2f4f5; --site-surface: #ffffff; --site-bg-subtle: #e6eaec; --site-surface-hover: #e6eaec; --site-surface-active: #d9dfe3;
+  --site-border: #8a96a0; --site-text: #0f1419; --site-text-muted: #4a5560; --site-accent: #b0147a; --site-accent-fg: #ffffff;
+  --site-accent-hover: #93106a; --focus-ring: #0f1419; --gel-ink: #b0147a; --on-ink: #ffffff; color-scheme: light;
+  min-height: calc(100dvh - var(--nav-h));
+}
+
+/* the tape: the compare table's rows in mono, ruled like paper tape */
+.hm-p-compare table { font-family: var(--p-mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+.hm-p-compare table :where(th[scope='row']) { font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; font-size: 12px; color: var(--p-muted); }
+.hm-p-compare table tbody tr { border-block-end: 1px dashed var(--p-rule); }
+.hm-p-compare table tbody tr:nth-child(even) td { background: color-mix(in srgb, #0f1419 3.5%, transparent); }
+.hm-p-compare table thead th { border-block-end: 2px solid var(--p-ink); }
+.hm-p-compare table :where(th[scope='col'] a) { font-family: var(--p-body); font-weight: 700; letter-spacing: -0.015em; text-decoration-color: var(--p-accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.hm-p-compare table :where(th[scope='colgroup']) { font-family: var(--p-body); font-weight: 700; letter-spacing: -0.015em; }

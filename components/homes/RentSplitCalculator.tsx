@@ -7,6 +7,7 @@ import { CopyButton } from '@/components/ui/copy-button';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { explainSplit, FEATURE_WEIGHTS, type RoomFeature } from '@/lib/homes/rent-split';
+import { PlanMap } from '@/components/homes/split/PlanMap';
 import { MAX_ROOMS, serializeRentSplit, type RentSplitState, type RoomInput } from '@/lib/homes/rent-split-url';
 
 const FEATURES = Object.keys(FEATURE_WEIGHTS) as RoomFeature[];
@@ -141,6 +142,7 @@ export function RentSplitCalculator({
         </div>
       </div>
 
+      {valid && <PlanMap rooms={details.map((d, i) => ({ name: rooms[i]?.name ?? '', cents: d.cents }))} />}
       <ul className="mt-4">
         {rooms.map((room, i) => {
           const d = details[i];
