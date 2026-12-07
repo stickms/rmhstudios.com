@@ -1,35 +1,6 @@
 /* RMH Research — authors page sheet (aut-). Scoped under .rmhr-root; see ../rmh-research.css for the vocabulary.
    Flow mode first; the pin lives in the gate at the foot. */
 
-.rmhr-root .aut-note { margin-top: 24px; font-size: 14px; }
-.rmhr-root .aut-controls { display: grid; gap: 20px; }
-.rmhr-root .aut-group { display: grid; gap: 10px; }
-.rmhr-root .aut-count { margin-top: 28px; margin-bottom: 12px; }
-.rmhr-root .aut-empty { padding-block: 32px; }
-
-/* the ranking: phone is rank, name, h, r */
-.rmhr-root .aut-head { display: none; }
-.rmhr-root .aut-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; gap: 4px 16px; align-items: center; padding-block: 14px; }
-.rmhr-root .aut-rank { font-size: 14px; color: var(--mute); }
-.rmhr-root .aut-who { display: grid; gap: 4px; min-width: 0; }
-.rmhr-root .aut-name { font-size: 17px; }
-.rmhr-root .aut-name:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.rmhr-root .aut-field, .rmhr-root .aut-cell.aut-opt { display: none; }
-.rmhr-root .aut-cell { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 15px; }
-.rmhr-root .aut-r { color: var(--ink); font-size: 17px; }
-@media (min-width: 760px) {
-  .rmhr-root .aut-head, .rmhr-root .aut-row { grid-template-columns: 44px minmax(0, 1fr) 80px 72px 96px 56px 64px; gap: 0 16px; }
-  .rmhr-root .aut-head { display: grid; padding-block: 10px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin-bottom: -1px; }
-  .rmhr-root .aut-list { border-top: 0; }
-  .rmhr-root .aut-head > :nth-child(n + 4) { text-align: end; }
-  .rmhr-root .aut-field { display: block; }
-    .rmhr-root .aut-cell, .rmhr-root .aut-cell.aut-opt { display: block; text-align: end; }
-  .rmhr-root .aut-k { position: absolute; width: 1px; height: 1px; overflow: clip; clip-path: inset(50%); white-space: nowrap; }
-}
-@media (max-width: 759px) {
-  .rmhr-root .aut-k { font-size: 11px; }
-}
-
 /* ── author page ── */
 .rmhr-root .aut-since { margin-top: 16px; }
 .rmhr-root .aut-stats { margin-top: 40px; }

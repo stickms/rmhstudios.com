@@ -229,6 +229,28 @@ const GROUPS: Group[] = [
       { pkg: '@fontsource/unifrakturmaguntia', css: ['400.css'], family: 'UnifrakturMaguntia' },
     ],
   },
+  // RMH Research page faces (docs/superpowers/specs/2026-12-07-research-page-identities-design.md): one sheet per page,
+  // linked only by that page's route, so no visitor downloads a face for a page they never open.
+  {
+    out: 'app/fonts/rmh-research-index.css',
+    usedBy: 'app/routes/rmh-research/index.tsx (Petrona, roman and italic: the star-chart poster title and essay; the Latin files are preloaded)',
+    sources: [{ pkg: '@fontsource-variable/petrona', css: ['wght.css', 'wght-italic.css'], family: 'Petrona' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-archive.css',
+    usedBy: 'app/routes/rmh-research/archive.tsx (Courier Prime: the typed catalogue cards; the 400 Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/courier-prime', css: ['400.css', '700.css'], family: 'Courier Prime' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-paper.css',
+    usedBy: 'app/routes/rmh-research/paper/$paperId.tsx (Crimson Pro, roman and italic: the journal article; the roman Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/crimson-pro', css: ['wght.css', 'wght-italic.css'], family: 'Crimson Pro' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-authors.css',
+    usedBy: 'app/routes/rmh-research/authors/index.tsx (Six Caps: the cropped WHO MATTERS poster title; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/six-caps', css: ['400.css'], family: 'Six Caps' }],
+  },
 ];
 
 const FACE = /\/\*[^*]*\*\/\s*@font-face\s*\{[^}]*\}|@font-face\s*\{[^}]*\}/g;
