@@ -618,9 +618,9 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
     (`pastGrid`); one a transform carries there does not. Every picture is a whole number of capture pixels on a
     side (`wholePictureSide`: the library cuts a side down, and a measured side of 1525.6 px at a ratio of 1.25 read
     a hair under 1907 pixels, came out 1906 and was stretched back, which moved the text at its far end by a pixel),
-    and the square's corner is rounded to a capture pixel once, for the base and the layers alike. A scaled layer
-    keeps the plain picture of its box, stretched to where it is, and so does an inline one, which takes no margin
-    above it.
+    and the square's corner is rounded to a capture pixel once, for the base, the layers, the plates and the fills
+    under them alike. A scaled layer keeps the plain picture of its box, stretched to where it is, and so does an
+    inline one, which takes no margin above it.
 13. Scale is `min(devicePixelRatio, 3)` (`CAPTURE_MAX_SCALE`), lowered so the square is at most 2304 px
     (`CAPTURE_MAX_SIDE`). The copy lands on the page's pixels only when the scale is the screen's ratio, so the
     bounds are set where phones (3) and laptops (2 at up to 1152 px of window height) keep it; a larger or denser

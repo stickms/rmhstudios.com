@@ -1837,7 +1837,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         if (alphaOf(color) <= 0) continue;
         const r = el.getBoundingClientRect();
         ctx.fillStyle = color;
-        ctx.fillRect((r.left - square.left) * scale, (r.top - square.top) * scale, r.width * scale, r.height * scale);
+        ctx.fillRect(r.left * scale - origin.x, r.top * scale - origin.y, r.width * scale, r.height * scale);
       }
     };
     const drawCanvas = (canvas: HTMLCanvasElement) => {
@@ -1845,13 +1845,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       const r = canvas.getBoundingClientRect();
       const opacity = Number.parseFloat(getComputedStyle(canvas).opacity);
       ctx.globalAlpha = Number.isFinite(opacity) ? opacity : 1;
-      ctx.drawImage(
-        canvas,
-        (r.left - square.left) * scale,
-        (r.top - square.top) * scale,
-        r.width * scale,
-        r.height * scale,
-      );
+      ctx.drawImage(canvas, r.left * scale - origin.x, r.top * scale - origin.y, r.width * scale, r.height * scale);
       ctx.globalAlpha = 1;
     };
     const drawLayer = (l: Layer) => {
@@ -1869,13 +1863,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         return;
       }
       const r = l.el.getBoundingClientRect();
-      ctx.drawImage(
-        image,
-        (r.left - square.left) * scale,
-        (r.top - square.top) * scale,
-        r.width * scale,
-        r.height * scale,
-      );
+      ctx.drawImage(image, r.left * scale - origin.x, r.top * scale - origin.y, r.width * scale, r.height * scale);
     };
 
     if (baseKept) underRects(baseUnder);
