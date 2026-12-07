@@ -24,30 +24,32 @@ type El<T extends keyof React.JSX.IntrinsicElements> = ComponentPropsWithoutRef<
 /*
  * Steel section 10, Article. The article is a spine of its table of contents: each section heading (`h2`) is a station
  * (a heading with a hollow dot, `spine-station`), and the paragraphs, lists, quotes and figures under it hang on the
- * spine as dotless items in `t-prose`. The spine itself is the `.spine` class on the article container
- * (`components/reading/ArticleBody.tsx`, the admin preview); nothing here animates (M6) and nothing is boxed (R3).
+ * spine as dotless items in `t-prose`. Each block takes its direction from its own words (`dir="auto"`), so an English
+ * article inside an Arabic page keeps its punctuation where it belongs. The spine itself is the `.spine` class on the
+ * article container (`components/reading/ArticleBody.tsx`, the admin preview); nothing here animates (M6) and nothing
+ * is boxed (R3).
  */
 
 export const MdH1 = ({ className, children, ...props }: El<'h1'>) => (
-  <h1 className={cn('t-title mt-10 mb-4 first:mt-0', className)} {...props}>
+  <h1 dir="auto" className={cn('t-title mt-10 mb-4 first:mt-0', className)} {...props}>
     {children}
   </h1>
 );
 
 export const MdH2 = ({ className, children, ...props }: El<'h2'>) => (
-  <h2 className={cn('spine-station t-label', className)} {...props}>
+  <h2 dir="auto" className={cn('spine-station t-label', className)} {...props}>
     {children}
   </h2>
 );
 
 export const MdH3 = ({ className, children, ...props }: El<'h3'>) => (
-  <h3 className={cn('t-heading mt-8 mb-2 first:mt-0', className)} {...props}>
+  <h3 dir="auto" className={cn('t-heading mt-8 mb-2 first:mt-0', className)} {...props}>
     {children}
   </h3>
 );
 
 export const MdH4 = ({ className, children, ...props }: El<'h4'>) => (
-  <h4 className={cn('t-body mt-6 mb-2 font-semibold first:mt-0', className)} {...props}>
+  <h4 dir="auto" className={cn('t-body mt-6 mb-2 font-semibold first:mt-0', className)} {...props}>
     {children}
   </h4>
 );
@@ -74,21 +76,30 @@ export const MdP = ({
 }) => {
   const hasMedia = node?.children?.some((c) => c.type === 'element' && c.tagName === 'img');
   const Tag = hasMedia ? 'div' : 'p';
-  return <Tag className={cn('t-prose mb-4 text-site-text', className)} {...props} />;
+  return <Tag dir="auto" className={cn('t-prose mb-4 text-site-text', className)} {...props} />;
 };
 
 export const MdUl = ({ className, ...props }: El<'ul'>) => (
-  <ul className={cn('t-prose mb-4 ms-5 list-outside list-disc space-y-1.5 text-site-text', className)} {...props} />
+  <ul
+    dir="auto"
+    className={cn('t-prose mb-4 ms-5 list-outside list-disc space-y-1.5 text-site-text', className)}
+    {...props}
+  />
 );
 
 export const MdOl = ({ className, ...props }: El<'ol'>) => (
-  <ol className={cn('t-prose mb-4 ms-5 list-outside list-decimal space-y-1.5 text-site-text', className)} {...props} />
+  <ol
+    dir="auto"
+    className={cn('t-prose mb-4 ms-5 list-outside list-decimal space-y-1.5 text-site-text', className)}
+    {...props}
+  />
 );
 
 export const MdLi = ({ className, ...props }: El<'li'>) => <li className={cn('ps-1', className)} {...props} />;
 
 export const MdBlockquote = ({ className, ...props }: El<'blockquote'>) => (
   <blockquote
+    dir="auto"
     className={cn('t-prose my-6 border-s border-site-border py-1 ps-4 text-site-text-muted', className)}
     {...props}
   />

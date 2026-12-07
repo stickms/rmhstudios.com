@@ -140,17 +140,29 @@ describe('the current section (trackSections)', () => {
     vi.stubGlobal('innerHeight', 800);
     const games = { dataset: { hub: 'games' }, getBoundingClientRect: () => ({ top: -100 }) };
     const apps = { dataset: { hub: 'apps' }, getBoundingClientRect: () => ({ top: 300 }) };
-    const root = { dataset: {} as Record<string, string>, querySelectorAll: () => [games, apps] };
+    // The rail's rows, mounted now: marked on themselves too, for a browser without `:has()`.
+    const rows = [
+      { dataset: { hub: 'games' } as Record<string, string> },
+      { dataset: { hub: 'apps' } as Record<string, string> },
+    ];
+    const root = {
+      dataset: {} as Record<string, string>,
+      querySelectorAll: () => [games, apps],
+      ownerDocument: { querySelectorAll: () => rows },
+    };
     const stop = trackSections(root as unknown as HTMLElement)!;
     fire([{ target: games, isIntersecting: true }]);
     expect(root.dataset.current).toBe('games');
+    expect(rows.map((r) => 'current' in r.dataset)).toEqual([true, false]);
     fire([
       { target: games, isIntersecting: false },
       { target: apps, isIntersecting: true },
     ]);
     expect(root.dataset.current).toBe('apps');
+    expect(rows.map((r) => 'current' in r.dataset)).toEqual([false, true]);
     stop();
     expect(root.dataset.current).toBeUndefined();
+    expect(rows.map((r) => 'current' in r.dataset)).toEqual([false, false]);
   });
 
   it('has a rule for every hub that marks its row from the root', () => {

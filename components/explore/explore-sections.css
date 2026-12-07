@@ -272,6 +272,13 @@
   .site-shell:has(.xs[data-current='posts']) .xs-rail li[data-hub='posts'] .xi-index__row::after {
     background: currentColor;
   }
+  /* Without `:has()`: the row `trackSections` marked itself. Its own rules, so the lists above stay valid there. */
+  .xs-rail li[data-current] .xi-index__row {
+    color: var(--ed-ink, var(--site-text));
+  }
+  .xs-rail li[data-current] .xi-index__row::after {
+    background: currentColor;
+  }
 
   /* The layer behind the sections: as tall as the window under the bar and stuck there, taking no room of its own (its
      negative end margin), under the sections. */

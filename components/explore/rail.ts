@@ -17,6 +17,12 @@ export function trackSections(root: HTMLElement | null): (() => void) | undefine
   const mark = (hub: string | undefined) => {
     if (hub) root.dataset.current = hub;
     else delete root.dataset.current;
+    // The same mark on the rail's rows that are mounted now, for a browser without `:has()`, which cannot read it from
+    // the root (explore-sections.css).
+    for (const row of root.ownerDocument.querySelectorAll<HTMLElement>('.xs-rail li[data-hub]')) {
+      if (hub && row.dataset.hub === hub) row.dataset.current = '';
+      else delete row.dataset.current;
+    }
   };
 
   const io = new IntersectionObserver(

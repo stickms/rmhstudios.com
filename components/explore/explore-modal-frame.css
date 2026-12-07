@@ -6,9 +6,9 @@
    layer. It comes with the host, in the shell's overlays chunk, so the frame the host shows while the modal's own chunk
    loads (`.xm-frame`) is the very box the sheet then fills.
 
-   Placement. A phone gets a full-height sheet floated off every edge: below the status bar's safe area, above the home
-   indicator's, and on iOS riding `--vv-follow` (app/globals/comfort-suite.css) so its foot stays on the visible area
-   while Safari's toolbar moves, with no script. Nothing in it is fixed flush to the top or bottom edge, so Safari has no
+   Placement. A phone gets a full-height sheet below the status bar's safe area and down to the bottom one (below), and
+   on iOS floated just off it, riding `--vv-follow` (app/globals/comfort-suite.css) so its foot stays on the visible area
+   while Safari's toolbar moves, with no script. On iOS nothing in it is fixed flush to the top or bottom edge, so Safari has no
    layer to tint its bars from (lib/__tests__/ios-edge-contract.test.ts). From 640px it is a large centred sheet, up to
    1240px wide, 32px off the top and bottom. The header stays put and the hero scrolls under it. */
 .xm {
@@ -30,6 +30,20 @@
 /* The sheet takes focus itself on a touch screen (ExploreModal.tsx); it is not a control, so it draws no ring. */
 .xm:focus {
   outline: none;
+}
+/* A phone: the sheet is seated on the bottom safe area, so no strip of the page shows through the scrim under it, and
+   its foot is square and borderless, as a sheet rising from the bottom is. iOS keeps the edge contract instead: the
+   foot floats 4px above the safe area (the home indicator), rounded, and rides `--vv-follow` with Safari's toolbar. */
+@media (max-width: 639.98px) {
+  html:not(.ios-webkit) .xm {
+    inset-block-end: var(--safe-bottom, 0px);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    border-block-end-width: 0;
+  }
+  html.ios-webkit .xm {
+    inset-block-end: calc(max(4px, var(--safe-bottom, 0px)) + var(--vv-follow, 0px));
+  }
 }
 @media (min-width: 640px) {
   .xm {

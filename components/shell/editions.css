@@ -290,6 +290,26 @@ html.ios-webkit .ed-bar {
     padding-block-end: 186px;
   }
 }
+/* Without `:has()`: the same room, read from the shell, where the marker writes its row count once the page has
+   hydrated (`SidebarLocalRoom`). */
+@supports not selector(:has(a)) {
+  @media (min-width: 1024px) {
+    .site-shell[data-sidebar-local-rows] .site-sidebar__inner {
+      padding-block-end: 220px;
+    }
+    .site-shell[data-sidebar-local-rows] .site-sidebar__sections {
+      flex-shrink: 0;
+    }
+    .site-shell[data-sidebar-local-rows] .site-sidebar__local {
+      min-block-size: calc(8px + var(--sidebar-local-rows, 0) * 24px);
+    }
+  }
+  @media (min-width: 1024px) and (max-height: 860px) {
+    .site-shell[data-sidebar-local-rows] .site-sidebar__inner {
+      padding-block-end: 186px;
+    }
+  }
+}
 
 /* A bought theme's glow (R1 amendment: `--site-theme-wash`, painted on <body> and held to the viewport,
    base-interaction.css) is repainted on every sheet of the ground the same way, fixed and the window's size, so a sheet
@@ -393,6 +413,15 @@ html.ios-webkit .ed-sky {
   font-weight: 500;
   letter-spacing: -0.02em;
 }
+/* A column of panels (the home feed) has its own title above them on a phone ("Today"): it stands on the ground too,
+   a sheet as wide as its word and 6px past it, so the sky's lines pass behind it rather than through it. */
+@media (max-width: 1023.98px) {
+  .site-main [data-slot='site-main-column'] > h1.t-title {
+    inline-size: fit-content;
+    background: var(--ed-ground);
+    box-shadow: 0 0 0 6px var(--ed-ground);
+  }
+}
 .site-shell .t-meta {
   color: var(--ed-faint);
 }
@@ -416,6 +445,21 @@ html.ios-webkit .ed-sky {
 }
 .site-shell .spine-station::before {
   display: none;
+}
+/* An article's `##` is the reader's map, so it outranks the body: the body's own face at a heading size, in the ink,
+   with a section's worth of air above. Inline code, links and emphasis in it keep their prose treatment and scale with
+   it (code is set in `em`). */
+.site-shell .rf-article .spine-station {
+  margin-block: 48px 12px;
+  font-family: var(--site-font-reading);
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ed-ink);
+}
+.site-shell .rf-article .spine-station:first-child {
+  margin-block-start: 0;
 }
 /* A numbered station (`data-numbered`: a profile's periods, a settings group) is the edition's section head: the
    number in the muted mono, the word in the ink, and a hairline running on to the column's end. Opt-in, because a
@@ -453,6 +497,13 @@ html.ios-webkit .ed-sky {
   inline-size: 100%;
   margin-inline: 12px -100%;
   border-block-start: 1px solid var(--ed-hair);
+}
+
+/* A numbered station still loading (`SpineStationSkeleton numbered`, the settings groups' pending heads): its bar is
+   the word, inline after the number, so only the words change when they land. */
+.site-shell .spine-station[data-numbered] > [data-slot='skeleton-text'] {
+  display: inline-block;
+  vertical-align: middle;
 }
 
 /* A row is a panel: the ink at 6% over the ground, the border as its hairline, square corners, 24px in, 16px between.
@@ -788,12 +839,49 @@ html.ios-webkit .ed-sky {
     max-block-size: none;
   }
   .site-margin__dock {
-    position: static;
+    position: relative;
     flex: none;
     margin-block-start: auto;
     padding-block-start: 14px;
     background: var(--ed-ground);
     box-shadow: 0 0 0 6px var(--ed-ground);
+  }
+  /* Notes cut off by the dock say so: a hairline at the cut, in the strong hair, as a page's edge is ruled, and only
+     while there is more below (flat, R1: a rule, not a fade). The notes' scroll drives it (no script): when they fit,
+     their timeline is inactive and the rule stays at its base, none; scrolled to the end, it is gone. It lies on the
+     cut 6px above the dock's top edge, as wide as the notes' halo, and takes no pointer. A browser without
+     scroll-driven animations shows the cut as before. */
+  @supports (animation-timeline: scroll()) {
+    .site-margin {
+      timeline-scope: --ed-notes;
+    }
+    .site-margin__notes {
+      scroll-timeline: --ed-notes block;
+    }
+    .site-margin__dock::before {
+      content: '';
+      position: absolute;
+      inset-inline: -6px;
+      inset-block-end: calc(100% + 6px);
+      block-size: 1px;
+      background: var(--ed-hair-strong);
+      pointer-events: none;
+      opacity: 0;
+      /* Longhands only: the minifier folds a timeline into the shorthand, which browsers reject (flyover.css). */
+      animation-name: ed-notes-more;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --ed-notes;
+    }
+  }
+}
+@keyframes ed-notes-more {
+  0%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 .site-margin {
