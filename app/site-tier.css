@@ -339,6 +339,7 @@
 @source not "./routes/altair";
 @source not "./routes/black-lives-matter.tsx";
 @source not "./routes/elections.tsx";
+@source not "./routes/elections";
 @source not "./routes/daily.tsx";
 @source not "./routes/daily";
 @source not "./routes/design.tsx";
