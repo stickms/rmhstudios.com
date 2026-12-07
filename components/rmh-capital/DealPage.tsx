@@ -8,7 +8,7 @@
  * 4. Ownership on completion, where there is one: one bar split to scale.
  * 5. The terms, a column each. 6. The timetable, where there is one: the steps in order along the axis.
  * 7. Each business's part, where listed, with its desks. 8. On the record: the quotation, the record line, the fine
- *    print and the satire notice. 9. The other transactions, and the business that acted.
+ *    print and the satire notice. 9. The other transactions, and the lead business.
  */
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +30,7 @@ import { Quote } from './ui/Quote';
 import { SatireNotice } from './ui/SatireNotice';
 import { Ticket } from './ui/Ticket';
 
-/** The business that acted on each transaction: the firm named on its tombstone (Leveraged Finance, for the
+/** The lead business on each transaction: the firm named on its tombstone (Leveraged Finance, for the
  *  Tibetan Buddhism facility, sits in Investment Banking). */
 const ACTED: Record<DealId, BusinessId> = {
   'rmh-studios': 'venture-capital',
@@ -308,7 +308,7 @@ export function DealPage({ id }: { id: DealId }) {
         </div>
       </Panel>
 
-      {/* 9. The other transactions, and the business that acted */}
+      {/* 9. The other transactions, and the lead business */}
       <Panel
         as="nav"
         className="rc-deal-others"
@@ -332,7 +332,7 @@ export function DealPage({ id }: { id: DealId }) {
             ))}
           </ul>
           <div className="rc-deal-acted">
-            <h2 className="rc-t-title">{t('ax-deal-acted', { defaultValue: 'The business that acted' })}</h2>
+            <h2 className="rc-t-title">{t('ax-deal-lead-business', { defaultValue: 'The lead business' })}</h2>
             <p className="rc-t-head">
               {acted.name}
               {acted.alias ? <span className="rc-deal-muted"> {acted.alias}</span> : null}

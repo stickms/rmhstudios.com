@@ -30,8 +30,20 @@
   inline-size: min(36rem, calc(100vw - 2 * var(--rc-pad)));
 }
 @media (min-width: 820px) {
+  /* A heading's longest word ("RMHCombinator") sets the column's least width, so it never runs past its column. */
+  .rmhc-root .rc-deal-lead-text {
+    min-inline-size: min-content;
+  }
   .rmhc-root .rc-deal .rc-deal-h1 {
     font-size: clamp(2.25rem, calc(var(--rc-h) * 0.11), 5rem);
+  }
+}
+/* On a phone these headings carry longer words than the other pages' ("RMHCombinator" is thirteen letters), so they
+   are set a step under the shared display cap; a word still wider than the screen breaks instead of being cut off. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-deal .rc-deal-h1 {
+    font-size: min(clamp(2rem, calc(var(--rc-h) * 0.13), 6rem), 10vw);
+    overflow-wrap: break-word;
   }
 }
 .rmhc-root .rc-deal-announced {

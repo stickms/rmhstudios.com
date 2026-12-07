@@ -14,6 +14,7 @@
  */
 import { Children, Fragment, isValidElement } from 'react';
 import type { ReactElement, ReactNode } from 'react';
+import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Panel } from './Panel';
 import type { PanelProps } from './Panel';
@@ -61,6 +62,11 @@ export function Tape({ axis, footer = true, tone = 'paper', className = '', chil
   const count = (n: number, total: number) =>
     axis.count === false ? '' : t('ax-chrome-rail-count', { defaultValue: '{{n}} / {{total}}', n, total });
   const { tapeRef, controls } = useTape({ readout: axis.readout, count });
+  // The router restores a scroller's position by its place in the document unless it carries an id, and every page's
+  // scroller sits in the same place: without one, a link to another page opens it as far along as the page just
+  // left. An id per address keeps Back and Forward returning to where the reader was and opens a new page at its start.
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const restorationId = `rc-tape:${pathname.replace(/[^\w/.~-]/g, '_')}`;
 
   const panels = panelsOf(children);
   const first = panels[0];
@@ -71,7 +77,7 @@ export function Tape({ axis, footer = true, tone = 'paper', className = '', chil
 
   return (
     <div ref={tapeRef} className={`rc-tape ${className}`.trim()} data-tone={tone}>
-      <div className="rc-scroller" data-rc-scroller="">
+      <div className="rc-scroller" data-rc-scroller="" data-scroll-restoration-id={restorationId}>
         <div className="rc-track" data-rc-track="">
           {children}
           {footer ? <SiteFooter /> : null}

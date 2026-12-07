@@ -29,6 +29,28 @@ export default function InsightsPage() {
   const [shelf, setShelf] = useState<InsightCategory | 'all'>('all');
   const all = INSIGHT_SLUGS.map((s) => getInsight(t, s)).sort((a, b) => b.iso.localeCompare(a.iso));
   const shown = all.filter((a) => shelf === 'all' || a.category === shelf);
+  /** Said to a screen reader after a filter is chosen: the list changes far from the chip that changed it. */
+  const [announce, setAnnounce] = useState(false);
+  const choose = (next: InsightCategory | 'all') => {
+    setShelf(next);
+    setAnnounce(true);
+  };
+  const result = !announce
+    ? ''
+    : shown.length === 0
+      ? t('hb-ins-empty', { defaultValue: 'Nothing on this shelf yet.' })
+      : shelf === 'all'
+        ? t('ax-insights-result-all', {
+            count: shown.length,
+            defaultValue_one: '{{count}} piece, all subjects.',
+            defaultValue: '{{count}} pieces, all subjects.',
+          })
+        : t('ax-insights-result', {
+            count: shown.length,
+            shelf: categoryLabel(t, shelf),
+            defaultValue_one: '{{count}} piece in {{shelf}}.',
+            defaultValue: '{{count}} pieces in {{shelf}}.',
+          });
 
   const lng = i18n?.language || 'en';
   const readout = (x: number) =>
@@ -69,7 +91,7 @@ export default function InsightsPage() {
           role="group"
           aria-label={t('hb-ins-shelves', { defaultValue: 'Filter by subject' })}
         >
-          <button type="button" className="rc-ins-chip" aria-pressed={shelf === 'all'} onClick={() => setShelf('all')}>
+          <button type="button" className="rc-ins-chip" aria-pressed={shelf === 'all'} onClick={() => choose('all')}>
             {t('hb-ins-all', { defaultValue: 'All' })}
           </button>
           {INSIGHT_CATEGORIES.map((c) => (
@@ -78,12 +100,15 @@ export default function InsightsPage() {
               type="button"
               className="rc-ins-chip"
               aria-pressed={shelf === c}
-              onClick={() => setShelf(c)}
+              onClick={() => choose(c)}
             >
               {categoryLabel(t, c)}
             </button>
           ))}
         </div>
+        <p className="rc-visually-hidden" role="status">
+          {result}
+        </p>
       </Panel>
 
       {shown.length === 0 ? (

@@ -65,14 +65,22 @@ export function Menu({ onClose, toggleRef }: { onClose: () => void; toggleRef: R
       ? null
       : gsap.context(() => {
           gsap.from(el, { clipPath: 'inset(0 0 100% 0)', duration: 0.55, ease: 'power3.inOut' });
-          gsap.from(el.querySelectorAll('.rc-menu-row'), {
-            yPercent: 60,
-            opacity: 0,
-            duration: 0.6,
-            ease: 'power3.out',
-            stagger: 0.035,
-            delay: 0.18,
-          });
+          // Both ends are stated and the inline styles cleared at the end: a link's own opacity transition is still
+          // running when development's second effect pass starts, and a tween that read its end from the page
+          // would settle on that half-faded value and leave the rows invisible.
+          gsap.fromTo(
+            el.querySelectorAll('.rc-menu-row'),
+            { yPercent: 60, opacity: 0 },
+            {
+              yPercent: 0,
+              opacity: 1,
+              duration: 0.6,
+              ease: 'power3.out',
+              stagger: 0.035,
+              delay: 0.18,
+              clearProps: 'opacity,transform',
+            },
+          );
         }, el);
 
     const toggle = toggleRef.current;
