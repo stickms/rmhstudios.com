@@ -1,0 +1,487 @@
+/* ==========================================================================
+   /rebar-rutabaga/reservations: the reservation book. Sage paper, navy ink, margin red, ruled lines.
+   bg #dde5d6 · ink #12213b 12.4:1 · muted #4d5a52 5.6:1 · red #a3201a 5.9:1 · rules #b6c4ae (decorative only)
+   Display: Bitter (wght 700-800, tabular figures for dates and tally).
+   ========================================================================== */
+
+.rp-p-res {
+  --p-bg: #dde5d6;
+  --p-ink: #12213b;
+  --p-muted: #4d5a52;
+  --p-red: #a3201a;
+  --p-accent: #12213b;
+  --p-line: #b6c4ae;
+  --p-btn-ink: #dde5d6;
+  --p-focus: #12213b;
+  --p-display: 'Bitter', 'Alegreya', Georgia, serif;
+  --p-body: 'Alegreya', 'Iowan Old Style', Georgia, serif;
+  font-size: 18px;
+}
+.rp-p-res .rp-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rp-res-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 24px 48px;
+  padding: clamp(40px, 6vw, 88px) var(--p-gutter) clamp(24px, 3vw, 40px);
+  border-block-end: 3px double var(--p-ink);
+}
+.rp-res-title {
+  margin-block: 8px 14px;
+  font-family: var(--p-display);
+  font-weight: 800;
+  font-size: clamp(48px, 7vw, 88px);
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+}
+.rp-res-lede {
+  max-inline-size: 52ch;
+  color: var(--p-muted);
+}
+.rp-price {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  text-align: end;
+}
+.rp-price-n {
+  font-family: var(--p-display);
+  font-weight: 700;
+  font-size: clamp(32px, 4vw, 52px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--p-red);
+}
+
+.rp-res-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: 0;
+  padding-inline: var(--p-gutter);
+}
+.rp-res-main {
+  padding-block: 28px 64px;
+  padding-inline-end: clamp(20px, 3vw, 48px);
+}
+.rp-margin {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+  padding-block: 28px 64px;
+  padding-inline-start: clamp(20px, 3vw, 40px);
+  border-inline-start: 2px solid var(--p-red);
+  box-shadow: inset 4px 0 0 var(--p-bg), inset 5px 0 0 var(--p-red);
+  font-size: 17px;
+  color: var(--p-ink);
+}
+.rp-mfacts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 7px;
+  border-block-end: 1px solid var(--p-line);
+}
+.rp-mfacts dt {
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.rp-mfacts dd {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.rp-mail {
+  color: var(--p-red);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+.rp-rules ol {
+  display: grid;
+  gap: 14px;
+  margin-block-start: 12px;
+  counter-reset: rule;
+}
+.rp-rules li {
+  counter-increment: rule;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--p-line);
+}
+.rp-rules h3 {
+  font-family: var(--p-display);
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--p-red);
+}
+.rp-rules h3::before {
+  content: counter(rule) '. ';
+}
+.rp-rules p {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+/* ── the book ───────────────────────────────────────────────────────── */
+
+.rp-instrument {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 32px;
+  padding-block-end: 16px;
+}
+.rp-window {
+  font-family: var(--p-display);
+  font-weight: 700;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.rp-guests {
+  display: grid;
+  gap: 2px;
+  margin-inline-start: auto;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rp-guests select,
+.rp-field input {
+  min-block-size: 44px;
+  padding-inline: 10px;
+  border: 1px solid var(--p-ink);
+  border-radius: 0;
+  background: color-mix(in oklab, var(--p-bg) 60%, white);
+  color: var(--p-ink);
+  font: inherit;
+  font-size: 17px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.rp-guests select {
+  min-inline-size: 5rem;
+  font-family: var(--p-display);
+  font-weight: 700;
+}
+
+.rp-cols,
+.rp-night-main {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 12px;
+}
+.rp-cols {
+  padding-block-end: 6px;
+  border-block-end: 2px solid var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-caps: all-small-caps;
+  color: var(--p-muted);
+}
+.rp-nights {
+  margin: 0;
+}
+.rp-night {
+  position: relative;
+  border-block-end: 1px solid var(--p-ink);
+}
+.rp-night-main {
+  position: relative;
+  align-items: stretch;
+  padding-block: 6px;
+}
+.rp-date {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  align-self: center;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.rp-date-n {
+  font-family: var(--p-display);
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1;
+}
+.rp-date-w {
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.rp-cell {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: 'time left' 'tally tally';
+  gap: 2px 8px;
+  align-content: center;
+  min-block-size: 64px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--p-ink);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+.rp-cell:hover:not(:disabled) {
+  border-color: var(--p-ink);
+  background: color-mix(in oklab, var(--p-bg) 55%, white);
+}
+.rp-cell[aria-pressed='true'] {
+  border-color: var(--p-ink);
+  border-style: solid;
+  background: color-mix(in oklab, var(--p-bg) 40%, white);
+  box-shadow: inset 0 -3px 0 var(--p-red);
+}
+.rp-cell:disabled {
+  cursor: not-allowed;
+  color: var(--p-muted);
+}
+.rp-cell-time {
+  grid-area: time;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  color: var(--p-muted);
+}
+.rp-cell-left {
+  grid-area: left;
+  justify-self: end;
+  font-family: var(--p-display);
+  font-weight: 700;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.rp-cell-left s {
+  text-decoration-thickness: 2px;
+  color: var(--p-red);
+}
+.rp-tally {
+  grid-area: tally;
+  inline-size: 100%;
+  max-inline-size: 168px;
+  block-size: 22px;
+  color: var(--p-ink);
+}
+.rp-pen {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1px;
+  inline-size: 100%;
+  block-size: 6px;
+  pointer-events: none;
+}
+.rp-pen path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: rp-pen 300ms ease-out both;
+}
+@keyframes rp-pen {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.rp-entry {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 20px;
+  margin-block: 4px 18px;
+  margin-inline-start: 5.5rem;
+  padding: 16px 0 4px 18px;
+  border-inline-start: 2px solid var(--p-red);
+}
+.rp-entry-title {
+  grid-column: 1 / -1;
+  font-family: var(--p-display);
+  font-weight: 700;
+  font-size: 19px;
+}
+.rp-field {
+  display: grid;
+  gap: 4px;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--p-muted);
+}
+.rp-field-wide,
+.rp-alert,
+.rp-entry-actions {
+  grid-column: 1 / -1;
+}
+.rp-field input {
+  inline-size: 100%;
+}
+.rp-alert {
+  padding: 10px 12px;
+  border: 2px solid var(--p-red);
+  color: var(--p-red);
+  font-weight: 700;
+}
+.rp-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+.rp-linkbtn {
+  border: 0;
+  background: transparent;
+  color: var(--p-ink);
+  cursor: pointer;
+}
+.rp-note,
+.rp-tally-key {
+  margin-block-start: 14px;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--p-muted);
+  max-inline-size: 64ch;
+}
+
+.rp-mine,
+.rp-next,
+.rp-done {
+  margin-block-start: 40px;
+}
+.rp-mine ul {
+  margin-block-start: 8px;
+  border-block-start: 2px solid var(--p-ink);
+}
+.rp-mine li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block: 10px;
+  border-block-end: 1px solid var(--p-ink);
+}
+.rp-stamp {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 2px solid var(--p-red);
+  color: var(--p-red);
+  font-family: var(--p-display);
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transform: rotate(-3deg);
+}
+.rp-mine-line {
+  flex: 1 1 14rem;
+  font-family: var(--p-display);
+  font-weight: 700;
+}
+.rp-done {
+  max-inline-size: 60ch;
+  padding-inline-start: 18px;
+  border-inline-start: 2px solid var(--p-red);
+  display: grid;
+  gap: 10px;
+}
+.rp-done-line {
+  font-family: var(--p-display);
+  font-weight: 800;
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1.1;
+}
+.rp-nights-closed .rp-night-main {
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  color: var(--p-muted);
+}
+.rp-closed {
+  align-self: center;
+  font-family: var(--p-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.rp-next {
+  opacity: 1;
+}
+.rp-next .rp-kicker {
+  padding-block-end: 8px;
+  border-block-end: 2px solid var(--p-ink);
+}
+
+@media (max-width: 860px) {
+  .rp-res-head {
+    grid-template-columns: 1fr;
+  }
+  .rp-price {
+    justify-items: start;
+    text-align: start;
+  }
+  .rp-res-body {
+    grid-template-columns: 1fr;
+  }
+  .rp-res-main {
+    padding-inline-end: 0;
+  }
+  .rp-margin {
+    padding-inline-start: 18px;
+    margin-block-end: 24px;
+  }
+  .rp-guests {
+    margin-inline-start: 0;
+  }
+  /* one block per night: the date, then the two seating lines */
+  .rp-cols {
+    display: none;
+  }
+  .rp-night-main {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px;
+  }
+  .rp-date {
+    grid-column: 1 / -1;
+  }
+  .rp-nights-closed .rp-night-main {
+    grid-template-columns: 1fr;
+  }
+  .rp-entry {
+    grid-template-columns: 1fr;
+    margin-inline-start: 0;
+  }
+}
+
+.rp-closed-line {
+  margin-block: 10px 12px;
+  font-family: var(--p-mono);
+  font-size: 13px;
+  color: var(--p-muted);
+}
+.rp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 6px;
+}
+.rp-chips li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px dashed var(--p-muted);
+  color: var(--p-muted);
+}
+.rp-chips .rp-date-n {
+  font-size: 20px;
+}

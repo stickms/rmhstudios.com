@@ -73,6 +73,16 @@ describe('NewsroomPage Los Sueños', () => {
     expect(none).not.toContain('Read the full statement');
     expect(none).not.toContain('/rmh-pmc/newsroom/los-suenos-order-restored');
   });
+  it('carries the Brisa Cove post-op, linked only when that post is published', () => {
+    const slug = 'brisa-cove-every-terrorist-eliminated';
+    const href = `href="/rmh-pmc/newsroom/${slug}"`;
+    expect(html).toContain('Brisa Cove: every terrorist eliminated');
+    expect(html).toContain('Operation Leviathan.');
+    expect(html).not.toContain(href);
+    const published = renderToString(createElement(NewsroomPage, { posts: [{ slug, title: 't', date: '2026-12-06', description: 'd' }] }));
+    expect(published).toContain('Read the post-op');
+    expect(published).toContain(href);
+  });
   it('has the statements anchor and the newsroom band picture', () => {
     expect(html).toContain('id="statements"');
     expect(html).toContain('/rmh-pmc/media/pg-newsroom.jpg');

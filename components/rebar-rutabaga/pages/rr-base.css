@@ -1,0 +1,117 @@
+/* ==========================================================================
+   Rebar & Rutabaga: what a page root owes the reader, whatever its ground.
+   A page sets --p-bg --p-ink --p-muted --p-accent (+ --p-fill, --p-rule) on `.rp-p-<name>`; nothing below names a colour.
+   It sits on top of the old `.rr-root` velvet for pages not yet redesigned and covers it.
+   ========================================================================== */
+
+.rp-page {
+  --p-display: var(--rrx-serif);
+  --p-body: var(--rrx-serif);
+  --p-mono: var(--rrx-mono);
+  --p-gutter: clamp(18px, 4vw, 56px);
+  position: relative;
+  min-block-size: 100svh;
+  overflow-x: clip;
+  background: var(--p-bg);
+  color: var(--p-ink);
+  font-family: var(--p-body);
+  font-size: 19px;
+  line-height: 1.6;
+  font-variant-numeric: lining-nums;
+  hanging-punctuation: first;
+  -webkit-font-smoothing: antialiased;
+}
+
+.rp-page :where(h1, h2, h3, p, ul, ol, dl, dd, figure) {
+  margin: 0;
+}
+.rp-page :where(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+.rp-page :where(h1, h2, h3) {
+  text-wrap: balance;
+}
+.rp-page :where(p, li, dd) {
+  text-wrap: pretty;
+}
+.rp-page :where(a) {
+  color: inherit;
+  text-decoration: none;
+}
+.rp-page ::selection {
+  background: var(--p-accent);
+  color: var(--p-bg);
+}
+.rp-page :focus-visible {
+  outline: 2px solid var(--p-focus, var(--p-accent));
+  outline-offset: 3px;
+}
+
+.rp-kicker {
+  font-family: var(--p-mono);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+
+.rp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 48px;
+  padding-inline: 24px;
+  border: 1px solid var(--p-accent);
+  font-family: var(--p-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out;
+}
+/* .rp-btn.rp-btn-solid outranks the site-wide `.rr-root a { color: inherit }`, which otherwise paints a link-button's
+   label in the page ink, on the accent: unreadable on the light-accent courses. */
+.rp-btn.rp-btn-solid {
+  background: var(--p-accent);
+  color: var(--p-btn-ink, var(--p-bg));
+}
+.rp-btn.rp-btn-solid:hover {
+  background: var(--p-ink);
+  border-color: var(--p-ink);
+  color: var(--p-bg);
+}
+.rp-btn:disabled {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--p-muted);
+  color: var(--p-muted);
+  cursor: not-allowed;
+}
+
+.rp-textlink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-family: var(--p-mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1px;
+}
+.rp-textlink:hover {
+  text-decoration-thickness: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-page * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

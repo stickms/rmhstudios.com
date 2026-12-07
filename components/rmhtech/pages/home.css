@@ -1,0 +1,661 @@
+/* ════════════════════════════════════════════════════════════════════════
+   /adaptive-intelligence: one axis of neuron counts. Warm paper, ink, one oxblood.
+   Palette (WCAG ratios on the ground #efe6d2): ink #1b1712 14.4, muted #5b5143 6.3, oxblood #8c2f1b 6.7;
+   #efe6d2 on oxblood 6.7 for the filled button. Rules are ink at 22% (decoration, not text).
+   Type: Piazzolla for the number and the headlines, Literata for text, IBM Plex Mono for data.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.ai-p-index {
+  --p-bg: #efe6d2;
+  --p-ink: #1b1712;
+  --p-mute: #5b5143;
+  --p-accent: #8c2f1b;
+  --p-rule: rgba(27, 23, 18, 0.22);
+  --p-display: 'Piazzolla', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --plot-line: var(--p-accent);
+  --plot-axis: var(--p-ink);
+  --plot-text: var(--p-mute);
+  --plot-grid: rgba(27, 23, 18, 0.1);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light;
+}
+/* Paper grain: one static feTurbulence tile, printed under everything. */
+.ai-p-index::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.28;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .36  0 0 0 0 .22  0 0 0 .55 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+}
+.ai-p-index .ai-idx {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: clamp(12px, 3vw, 40px);
+  padding-inline-end: clamp(16px, 3vw, 48px);
+}
+@media (min-width: 900px) {
+  .ai-p-index .ai-idx {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+}
+.ai-p-index .ai-idx-main {
+  min-inline-size: 0;
+}
+
+/* ── the ruler ─────────────────────────────────────────────────────────── */
+.ai-p-index .ai-ruler {
+  position: sticky;
+  inset-block-start: 12px;
+  align-self: start;
+  block-size: calc(100svh - 24px);
+  border-inline-end: 1px solid var(--p-ink);
+  margin-inline-start: 0;
+}
+.ai-p-index .ai-ruler-track {
+  position: absolute;
+  inset-block: 18px;
+  inset-inline: 0;
+}
+.ai-p-index .ai-tick {
+  position: absolute;
+  inset-block-start: calc(var(--f) * 100%);
+  inset-inline-end: 0;
+  inline-size: 14px;
+  block-size: 0;
+  border-block-start: 1px solid var(--p-ink);
+}
+.ai-p-index .ai-tick--minor {
+  inline-size: 6px;
+  border-color: rgba(27, 23, 18, 0.5);
+}
+.ai-p-index .ai-tick-label {
+  position: absolute;
+  inset-inline-end: 20px;
+  inset-block-start: -8px;
+  font: 400 11px/16px var(--ai-mono);
+  color: var(--p-mute);
+  white-space: nowrap;
+  display: none;
+}
+.ai-p-index .ai-tick[data-major] .ai-tick-label {
+  display: block;
+}
+.ai-p-index .ai-tick[data-major] {
+  inline-size: 20px;
+}
+.ai-p-index .ai-tick-label sup {
+  font-size: 8px;
+  line-height: 0;
+  position: relative;
+  inset-block-start: -0.2em;
+}
+@media (min-width: 900px) {
+  .ai-p-index .ai-tick-label {
+    display: block;
+  }
+  .ai-p-index .ai-tick[data-major] .ai-tick-label {
+    color: var(--p-ink);
+  }
+}
+.ai-p-index .ai-ruler-rung {
+  position: absolute;
+  inset-block-start: calc(var(--f) * 100%);
+  inset-inline-end: -4px;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-block-start: -3.5px;
+  background: var(--p-bg);
+  border: 1.5px solid var(--p-accent);
+  transform: rotate(45deg);
+}
+.ai-p-index .ai-ruler-marker {
+  position: absolute;
+  inset-block-start: calc(var(--f, 0) * 100%);
+  inset-inline: 0;
+  block-size: 0;
+  border-block-start: 3px solid var(--p-accent);
+}
+.ai-p-index .ai-ruler-marker::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: -1px;
+  inset-block-start: -9px;
+  border: 7px solid transparent;
+  border-inline-end-color: var(--p-accent);
+  transform: translateX(-100%);
+}
+[dir='rtl'] .ai-p-index .ai-ruler-marker::after {
+  transform: translateX(100%) scaleX(-1);
+}
+
+/* ── type ──────────────────────────────────────────────────────────────── */
+.ai-p-index :where(.ai-h1, .ai-h2, .ai-rung-name, .ai-step-name, .ai-study-title, .ai-close-line) {
+  font-family: var(--p-display);
+  font-optical-sizing: auto;
+}
+.ai-p-index .ai-kicker {
+  margin: 0 0 20px;
+  font: 400 12px/1.4 var(--ai-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--p-mute);
+}
+.ai-p-index .ai-h1 {
+  font-weight: 900;
+  font-size: clamp(40px, 6vw, 88px);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  max-inline-size: 11em;
+}
+.ai-p-index .ai-h1 em {
+  font-style: italic;
+  font-weight: 800;
+  color: var(--p-accent);
+}
+.ai-p-index .ai-h2 {
+  font-weight: 800;
+  font-size: clamp(28px, 3.4vw, 46px);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+.ai-p-index .ai-lede,
+.ai-p-index .ai-body {
+  max-inline-size: 60ch;
+  font-size: 18px;
+  line-height: 1.62;
+}
+.ai-p-index .ai-lede {
+  margin-block: 28px 32px;
+}
+.ai-p-index .ai-body {
+  margin-block: 16px 0;
+}
+.ai-p-index .ai-hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  margin-block-start: 28px;
+}
+.ai-p-index .ai-lede + .ai-hero-links {
+  margin-block-start: 0;
+}
+.tmc-root .ai-p-index .ai-btn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 48px;
+  padding-inline: 24px;
+  background: var(--p-accent);
+  color: var(--p-bg);
+  font: 500 12px/1 var(--ai-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 160ms var(--ease);
+}
+.tmc-root .ai-p-index .ai-btn:hover {
+  background: var(--p-ink);
+}
+.tmc-root .ai-p-index .ai-textlink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--p-accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.tmc-root .ai-p-index .ai-textlink:hover {
+  text-decoration-thickness: 2px;
+}
+.ai-p-index figcaption .ai-textlink {
+  display: inline;
+  min-block-size: 0;
+}
+
+/* ── first screen ──────────────────────────────────────────────────────── */
+.ai-p-index .ai-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'text' 'plate' 'count';
+  gap: 28px;
+  padding-block: clamp(28px, 5vw, 56px) clamp(40px, 6vw, 72px);
+}
+@media (min-width: 900px) {
+  .ai-p-index .ai-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 30%);
+    grid-template-areas: 'text plate' 'count count';
+    column-gap: clamp(32px, 5vw, 72px);
+  }
+}
+.ai-p-index .ai-hero-text {
+  grid-area: text;
+  align-self: start;
+}
+.ai-p-index .ai-plate {
+  grid-area: plate;
+  justify-self: end;
+  max-inline-size: 360px;
+  inline-size: 100%;
+}
+@media (max-width: 899px) {
+  .ai-p-index .ai-plate {
+    justify-self: start;
+    max-inline-size: 260px;
+  }
+}
+.ai-p-index .ai-plate img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 46svh;
+  object-fit: contain;
+  object-position: top;
+  mix-blend-mode: multiply;
+}
+.ai-p-index .ai-plate figcaption {
+  margin-block-start: 10px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--p-ink);
+  font: 400 11px/1.5 var(--ai-mono);
+  color: var(--p-mute);
+}
+.ai-p-index .ai-hero-count {
+  grid-area: count;
+  container-type: inline-size;
+  padding-block-start: 14px;
+  border-block-start: 3px solid var(--p-ink);
+}
+.ai-p-index .ai-hero-unit {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 32px;
+  margin-block-start: 10px;
+  font: 400 12px/1.5 var(--ai-mono);
+  color: var(--p-mute);
+}
+.ai-p-index .ai-hero-unit-n {
+  color: var(--p-ink);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.ai-p-index .ai-still-only {
+  display: none;
+}
+.ai-p-index [data-still] .ai-still-only {
+  display: inline;
+}
+.ai-p-index [data-still] .ai-live-only {
+  display: none;
+}
+
+/* ── the odometer ──────────────────────────────────────────────────────── */
+.ai-p-index .ai-odo {
+  display: inline-flex;
+  align-items: flex-start;
+  font-family: var(--p-display);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  direction: ltr;
+}
+.ai-p-index .ai-odo--hero {
+  font-size: clamp(56px, 9cqi, 150px);
+  color: var(--p-ink);
+}
+.ai-p-index .ai-odo--bar {
+  font-size: 32px;
+  color: var(--p-accent);
+}
+.ai-p-index .ai-w {
+  display: block;
+  block-size: 1em;
+  overflow: clip;
+}
+.ai-p-index .ai-w[hidden] {
+  display: none;
+}
+.ai-p-index .ai-w-gap {
+  margin-inline-end: 0.16em;
+}
+.ai-p-index .ai-w-strip {
+  display: block;
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ai-p-index .ai-w-strip > span {
+  display: block;
+  block-size: 1em;
+  line-height: 1em;
+  text-align: center;
+}
+
+/* ── the ladder ────────────────────────────────────────────────────────── */
+.ai-p-index .ai-ladder-bar {
+  position: sticky;
+  inset-block-start: 12px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 8px;
+  background: var(--p-bg);
+  border-block: 3px solid var(--p-ink);
+  /* The bar floats 12px off the edge; this paints the ground into that gap so text never shows above it. */
+  box-shadow: 0 -12px 0 var(--p-bg);
+}
+.ai-p-index .ai-ladder-title {
+  font: 400 12px/1.4 var(--ai-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  max-inline-size: 22ch;
+}
+.ai-p-index [data-still] .ai-ladder-bar {
+  position: static;
+}
+.ai-p-index [data-still] .ai-odo--bar {
+  display: none;
+}
+.ai-p-index .ai-rungs {
+  display: grid;
+  gap: clamp(64px, 9vw, 120px);
+  padding-block: clamp(48px, 7vw, 88px) clamp(56px, 8vw, 112px);
+}
+.ai-p-index .ai-rung {
+  max-inline-size: 36rem;
+}
+@media (min-width: 900px) {
+  .ai-p-index .ai-rung {
+    margin-inline-start: calc(var(--f) * max(0px, 100% - 36rem));
+  }
+}
+.ai-p-index .ai-rung-scale {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-family: var(--p-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--p-accent);
+}
+.ai-p-index .ai-rung-scale sup {
+  font-size: 0.55em;
+  line-height: 0;
+}
+.ai-p-index .ai-rung-unit {
+  font: 400 11px/1 var(--ai-mono);
+  font-style: normal;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--p-mute);
+}
+.ai-p-index .ai-rung-name {
+  margin-block: 10px 14px;
+  font-weight: 800;
+  font-size: clamp(32px, 4vw, 52px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.ai-p-index .ai-rung-today {
+  font-size: 17px;
+  line-height: 1.62;
+}
+.ai-p-index .ai-readout {
+  margin-block: 20px 12px;
+  border-block-start: 1px solid var(--p-ink);
+  font-family: var(--ai-mono);
+}
+.ai-p-index .ai-readout > div {
+  display: grid;
+  grid-template-columns: minmax(0, 15ch) minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 7px;
+  border-block-end: 1px solid var(--p-rule);
+}
+.ai-p-index .ai-readout dt {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-mute);
+}
+.ai-p-index .ai-readout dd {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.ai-p-index .ai-rung-src {
+  font: 400 12px/1.5 var(--ai-mono);
+  color: var(--p-mute);
+}
+
+/* ── sections after the ladder ─────────────────────────────────────────── */
+.ai-p-index :where(.ai-constants, .ai-live, .ai-loop, .ai-ledger, .ai-studies, .ai-close) {
+  padding-block: clamp(48px, 7vw, 96px);
+  border-block-start: 1px solid var(--p-ink);
+}
+.ai-p-index .ai-constants {
+  display: grid;
+  gap: 8px 48px;
+}
+@media (min-width: 900px) {
+  .ai-p-index .ai-constants {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+  .ai-p-index .ai-constants .ai-h2 {
+    grid-row: 1 / span 2;
+  }
+  .ai-p-index .ai-constants .ai-body {
+    margin-block-start: 0;
+  }
+}
+.ai-p-index .ai-live-grid {
+  display: grid;
+  gap: 40px 48px;
+  margin-block-start: 36px;
+}
+@media (min-width: 900px) {
+  .ai-p-index .ai-live-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ai-p-index .ai-live figcaption {
+  margin-block-start: 10px;
+  max-inline-size: 52ch;
+  font: 400 12px/1.6 var(--ai-mono);
+  color: var(--p-mute);
+}
+.ai-p-index .ai-raster-wait {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 520 / 240;
+  border: 1px dashed var(--p-mute);
+  font: 400 12px var(--ai-mono);
+  color: var(--p-mute);
+}
+
+/* figures */
+.ai-p-index .ai-plot {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.ai-p-index .ai-plot text {
+  font: 400 11px var(--ai-mono);
+  fill: var(--plot-text);
+}
+.ai-p-index .ai-plot-axis line {
+  stroke: var(--plot-axis);
+  stroke-width: 1;
+}
+.ai-p-index .ai-plot-grid line {
+  stroke: var(--plot-grid);
+}
+.ai-p-index .ai-plot-line {
+  fill: none;
+  stroke-linejoin: round;
+}
+.ai-p-index .ai-raster {
+  stroke: var(--p-ink);
+  stroke-width: 1.1;
+  fill: none;
+}
+
+/* the Emulator, as four steps */
+.ai-p-index .ai-steps {
+  display: grid;
+  gap: 0;
+  margin-block: 36px 24px;
+}
+@media (min-width: 900px) {
+  .ai-p-index .ai-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+}
+.ai-p-index .ai-step {
+  padding-block: 14px 24px;
+  border-block-start: 1px solid var(--p-ink);
+}
+.ai-p-index .ai-step-no {
+  display: block;
+  font-family: var(--p-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 56px;
+  line-height: 1;
+  color: var(--p-accent);
+  font-variant-numeric: lining-nums;
+}
+.ai-p-index .ai-step-name {
+  margin-block: 8px 6px;
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1.1;
+}
+.ai-p-index .ai-step p:last-child {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* the Ledger in one line */
+.ai-p-index .ai-typed {
+  max-inline-size: 70rem;
+  margin-block: 24px;
+  padding: 16px 20px;
+  border-inline-start: 4px solid var(--p-accent);
+  background: rgba(27, 23, 18, 0.06);
+  font: 400 14px/1.7 var(--ai-mono);
+  overflow-wrap: anywhere;
+  direction: ltr;
+  text-align: start;
+}
+.ai-p-index .ai-typed-sum {
+  color: var(--p-accent);
+}
+
+/* the five studies */
+.ai-p-index .ai-study-list {
+  margin-block-start: 32px;
+  border-block-start: 1px solid var(--p-ink);
+}
+.tmc-root .ai-p-index .ai-study {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'field go' 'title go';
+  align-items: center;
+  gap: 2px 20px;
+  min-block-size: 64px;
+  padding-block: 16px;
+  border-block-end: 1px solid var(--p-rule);
+  text-decoration: none;
+  transition: background-color 160ms var(--ease), padding-inline 160ms var(--ease);
+}
+@media (min-width: 900px) {
+  .tmc-root .ai-p-index .ai-study {
+    grid-template-columns: 18ch minmax(0, 1fr) auto;
+    grid-template-areas: 'field title go';
+    gap: 20px;
+  }
+}
+.tmc-root .ai-p-index .ai-study:hover {
+  background: rgba(27, 23, 18, 0.06);
+  padding-inline: 12px;
+}
+.ai-p-index .ai-study-field {
+  grid-area: field;
+  font: 400 11px/1.4 var(--ai-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-mute);
+}
+.ai-p-index .ai-study-title {
+  grid-area: title;
+  font-weight: 700;
+  font-size: clamp(20px, 2.2vw, 28px);
+  line-height: 1.15;
+}
+.ai-p-index .ai-study-go {
+  grid-area: go;
+  font-size: 22px;
+  color: var(--p-accent);
+}
+[dir='rtl'] .ai-p-index .ai-study-go {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
+/* the close */
+.ai-p-index .ai-close {
+  padding-block-end: clamp(72px, 10vw, 140px);
+}
+.ai-p-index .ai-close-line {
+  max-inline-size: 20em;
+  font-weight: 800;
+  font-style: italic;
+  font-size: clamp(30px, 5vw, 68px);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+}
+
+/* ── first-sight rise; nothing under reduced motion ────────────────────── */
+.ai-p-index .is-armed:not(.is-in) {
+  opacity: 0;
+  transform: translateY(24px);
+}
+.ai-p-index .is-armed {
+  transition:
+    opacity 480ms var(--ease),
+    transform 480ms var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-p-index .is-armed:not(.is-in) {
+    opacity: 1;
+    transform: none;
+  }
+  .ai-p-index .is-armed,
+  .tmc-root .ai-p-index .ai-study,
+  .tmc-root .ai-p-index .ai-btn,
+  .ai-p-index .ai-w-strip {
+    transition: none;
+  }
+}
+
+/* ── Arabic: Piazzolla has no Arabic glyphs ────────────────────────────── */
+:lang(ar) .ai-p-index :where(.ai-h1, .ai-h2, .ai-rung-name, .ai-step-name, .ai-study-title, .ai-close-line, .ai-rung-scale) {
+  font-family: 'IBM Plex Sans Arabic', 'Noto Naskh Arabic', var(--ai-text);
+  font-style: normal;
+  letter-spacing: 0;
+}
+:lang(ar) .ai-p-index .ai-h1 {
+  font-size: clamp(34px, 5vw, 72px);
+  line-height: 1.2;
+}
