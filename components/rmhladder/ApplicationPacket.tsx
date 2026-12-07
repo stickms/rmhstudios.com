@@ -32,11 +32,11 @@ import {
 } from '@/lib/rmhladder/ats-fields';
 import { EMPTY_ANSWER_BANK, type AnswerBank } from '@/lib/rmhladder/answer-bank';
 import { safeHref } from '@/lib/url-safety';
-import { Button } from '@/components/ui/button';
-import { CopyButton } from '@/components/ui/copy-button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useArrival } from '@/components/ui/arrive';
-import { Section } from '@/components/ui/rules';
+import { Button } from '@/components/rmhladder/ui/button';
+import { CopyButton } from '@/components/rmhladder/ui/copy-button';
+import { Skeleton } from '@/components/rmhladder/ui/skeleton';
+import { useArrival } from '@/components/rmhladder/ui/arrive';
+import { Section } from '@/components/rmhladder/ui/rules';
 
 export interface ApplicationPacketProps {
   applicant: PacketApplicant;

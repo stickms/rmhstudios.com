@@ -2,6 +2,7 @@
  * /rmh-fashion/maison — the house: its three rules, its numbers, its dye book and its rooms.
  */
 import { useTranslation } from 'react-i18next';
+import { Genie, LiquidReveal } from '@/components/venture-fx';
 import { GARMENTS } from '@/lib/fashion/garments';
 import { SWATCHES, swatchVar } from '@/lib/fashion/palette';
 import { ALL_LOOKS, COLLECTION_IDS } from '@/lib/fashion/collections';
@@ -95,7 +96,8 @@ export default function MaisonPage() {
           <h2 id="rmhf-numbers" className="f-title" data-rise>
             {t('maison.numbers-title', { defaultValue: 'Counted from the wardrobe itself.' })}
           </h2>
-          <ul className="numbers" data-rise="stagger">
+          <Genie className="numbers-genie">
+          <ul className="numbers">
             {numbers.map((n) => (
               <li key={n.label} className="numbers-item">
                 <span className="numbers-value">{n.value}</span>
@@ -103,6 +105,32 @@ export default function MaisonPage() {
               </li>
             ))}
           </ul>
+          </Genie>
+        </div>
+      </section>
+
+      <section className="fsec" aria-labelledby="rmhf-lining">
+        <div className="fwrap">
+          <LiquidReveal
+            base="/images/fashion/silk-rose.svg"
+            reveal="/images/fashion/silk-celadon.svg"
+            alt={t('maison.lining-alt', { defaultValue: 'Rose silk with a gold damask, and beneath it a celadon silk lining' })}
+            tint="#ecd391"
+            className="lining-reveal"
+          >
+            <div className="lining-copy">
+              <p className="f-kicker">{t('maison.lining-kicker', { defaultValue: 'The Hall of Mirrors' })}</p>
+              <h2 id="rmhf-lining" className="f-title">
+                {t('maison.lining-title', { defaultValue: 'Every outer layer has a second colour underneath.' })}
+              </h2>
+              <p className="f-body">
+                {t('maison.lining-body', {
+                  defaultValue:
+                    'Draw a hand across the silk to see the lining. In the studio each layer is dyed on its own, so a rose coat can be lined in celadon and the lining shows wherever the coat opens.',
+                })}
+              </p>
+            </div>
+          </LiquidReveal>
         </div>
       </section>
 

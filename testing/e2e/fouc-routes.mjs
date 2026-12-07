@@ -343,6 +343,16 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Not-found branch of a newsroom statement; a real one needs a seeded rmh-pmc blog post.',
   },
+  '/adaptive-intelligence/models/$model': {
+    path: '/adaptive-intelligence/models/lif',
+    fidelity: 'full',
+    why: 'The five neuron models are checked-in data (lib/adaptive-intelligence/models.ts), so the real page renders with no database.',
+  },
+  '/adaptive-intelligence/simulations/$simulation': {
+    path: '/adaptive-intelligence/simulations/brunel-2000',
+    fidelity: 'full',
+    why: 'The five simulation studies are checked-in data (lib/adaptive-intelligence/simulations.ts), so the real page renders with no database.',
+  },
   '/rmh-datacenter/facilities/$campus': {
     path: '/rmh-datacenter/facilities/ash-01',
     fidelity: 'full',
@@ -398,10 +408,15 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Not-found branch of the minigame history page.',
   },
+  '/rmhladder/$page': {
+    path: '/rmhladder/how-it-works',
+    fidelity: 'full',
+    why: 'The front pages are checked-in copy (components/rmhladder/front), so the real page renders with no database.',
+  },
   '/rmhladder/jobs/$jobId': {
     path: '/rmhladder/jobs/fouc-audit',
     fidelity: 'shell',
-    why: 'Not-found branch; RMHLadder keeps the site theme.',
+    why: 'Not-found branch, inside the ladder\'s own engraved shell.',
   },
   '/rmhmusic/lesson/$lessonId': {
     path: '/rmhmusic/lesson/play-first-note',

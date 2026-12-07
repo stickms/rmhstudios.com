@@ -8,6 +8,8 @@ import archiveCss from '@/components/rmh-research/pages/archive.css?url';
 import authorsCss from '@/components/rmh-research/pages/authors.css?url';
 import rIndexCss from '@/components/rmh-research/pages/r-index.css?url';
 import psychologyCss from '@/components/rmh-research/pages/psychology.css?url';
+import fxCss from '@/components/rmh-research/pages/fx.css?url';
+import vfxCss from '@/components/venture-fx/venture-fx.css?url';
 import academyCss from '@/components/rmh-research/pages/academy.css?url';
 // Playfair Display and Spectral are self-hosted (app/fonts/rmh-research.css); the upright
 // Playfair Latin file, the face of every heading, is preloaded. See lib/fonts/self-hosted.ts.
@@ -27,6 +29,7 @@ export const Route = createFileRoute('/rmh-research')({
     links: [
       { rel: 'stylesheet', href: fontsCss },
       preloadFont(playfairLatin),
+      { rel: 'stylesheet', href: vfxCss },
       { rel: 'stylesheet', href: rmhResearchCss },
       { rel: 'stylesheet', href: homeCss },
       { rel: 'stylesheet', href: fieldsCss },
@@ -35,6 +38,7 @@ export const Route = createFileRoute('/rmh-research')({
       { rel: 'stylesheet', href: rIndexCss },
       { rel: 'stylesheet', href: psychologyCss },
       { rel: 'stylesheet', href: academyCss },
+      { rel: 'stylesheet', href: fxCss },
     ],
   }),
   component: RmhResearchLayout,

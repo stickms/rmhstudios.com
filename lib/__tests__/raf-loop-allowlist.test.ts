@@ -175,7 +175,7 @@ const ALLOW = new Set<string>([
   // nothing is pending. A timer flushes too when no frame comes (a hidden tab), and either cancels the other.
   'features/rmexchange/engine/frame-batch.ts',
   'app/routes/_site/library/index.tsx',
-  'app/routes/_site/rmhladder/pipeline.tsx',
+  'app/routes/rmhladder/pipeline.tsx',
   'components/assistant/ConciergePanel.tsx',
   'components/canvas/CanvasReplay.tsx', // P19 Z5: stops at the last pixel; cancelled on unmount/pause
   'features/cursed-logic/ui/MinigameOverlay.tsx',
@@ -293,7 +293,6 @@ const ALLOW = new Set<string>([
   'components/venture-fx/webgl/mount.ts',
   'components/rmhcalculator/ScientificCalculator.tsx',
   'components/rmhcoins/PlinkoGame.tsx',
-  'components/rmhtech/RmhtechLanding.tsx',
   'components/site/LanguageSwitcher.tsx',
   'components/studio/arrangement/PlayheadCursor.tsx',
   'components/studio/mixer/VUMeter.tsx',

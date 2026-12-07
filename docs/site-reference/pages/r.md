@@ -19,18 +19,6 @@ Standard pages, rendered inside the sidebar shell.
 | `/rings/:slug` | Webring | public | `app/routes/_site/rings/$slug.tsx` |
 | `/rmexchange/trade/:id` | — | public | `app/routes/_site/rmexchange.trade.$id.tsx` |
 | `/rmhbox-packs` | RMHBox Prompt Packs | public | `app/routes/_site/rmhbox-packs.tsx` |
-| `/rmhladder` | RMH Ladder \| Verified Early-Career Jobs | public | `app/routes/_site/rmhladder/index.tsx` |
-| `/rmhladder/alerts` | — | sign-in | `app/routes/_site/rmhladder/alerts.tsx` |
-| `/rmhladder/companies` | — | admin | `app/routes/_site/rmhladder/companies.tsx` |
-| `/rmhladder/health` | — | admin | `app/routes/_site/rmhladder/health.tsx` |
-| `/rmhladder/insights` | — | sign-in | `app/routes/_site/rmhladder/insights.tsx` |
-| `/rmhladder/jobs/:jobId` | Job unavailable \| RMH Ladder | sign-in | `app/routes/_site/rmhladder/jobs/$jobId.tsx` |
-| `/rmhladder/offers` | — | sign-in | `app/routes/_site/rmhladder/offers.tsx` |
-| `/rmhladder/pipeline` | — | sign-in | `app/routes/_site/rmhladder/pipeline.tsx` |
-| `/rmhladder/referrals` | Referral Board \| RMH Ladder | sign-in | `app/routes/_site/rmhladder/referrals.tsx` |
-| `/rmhladder/resume` | — | sign-in | `app/routes/_site/rmhladder/resume.tsx` |
-| `/rmhladder/review` | — | admin | `app/routes/_site/rmhladder/review.tsx` |
-| `/rmhladder/settings` | — | sign-in | `app/routes/_site/rmhladder/settings.tsx` |
 | `/roadmap` | Roadmap & requests | public | `app/routes/_site/roadmap.tsx` |
 
 ## Full-screen
@@ -129,6 +117,19 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmhcharacters` | — | public | `app/routes/rmhcharacters.tsx` |
 | `/rmhcode` | — | public | `app/routes/rmhcode/index.tsx` |
 | `/rmhcode/auth` | — | public | `app/routes/rmhcode/auth.tsx` |
+| `/rmhladder` | RMH Ladder \| Verified Early-Career Jobs | public | `app/routes/rmhladder/index.tsx` |
+| `/rmhladder/:page` | How it works \| RMH Ladder | public | `app/routes/rmhladder/$page.tsx` |
+| `/rmhladder/alerts` | — | sign-in | `app/routes/rmhladder/alerts.tsx` |
+| `/rmhladder/companies` | — | admin | `app/routes/rmhladder/companies.tsx` |
+| `/rmhladder/health` | — | admin | `app/routes/rmhladder/health.tsx` |
+| `/rmhladder/insights` | — | sign-in | `app/routes/rmhladder/insights.tsx` |
+| `/rmhladder/jobs/:jobId` | Job unavailable \| RMH Ladder | sign-in | `app/routes/rmhladder/jobs/$jobId.tsx` |
+| `/rmhladder/offers` | — | sign-in | `app/routes/rmhladder/offers.tsx` |
+| `/rmhladder/pipeline` | — | sign-in | `app/routes/rmhladder/pipeline.tsx` |
+| `/rmhladder/referrals` | Referral Board \| RMH Ladder | sign-in | `app/routes/rmhladder/referrals.tsx` |
+| `/rmhladder/resume` | — | sign-in | `app/routes/rmhladder/resume.tsx` |
+| `/rmhladder/review` | — | admin | `app/routes/rmhladder/review.tsx` |
+| `/rmhladder/settings` | — | sign-in | `app/routes/rmhladder/settings.tsx` |
 | `/rmhmusic` | — | sign-in | `app/routes/rmhmusic/index.tsx` |
 | `/rmhmusic/credits` | — | sign-in | `app/routes/rmhmusic/credits.tsx` |
 | `/rmhmusic/daily` | — | sign-in | `app/routes/rmhmusic/daily.tsx` |

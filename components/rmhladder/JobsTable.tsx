@@ -2,9 +2,9 @@ import { Bookmark, CheckCircle, ExternalLink, EyeOff, MapPin } from 'lucide-reac
 import { useTranslation } from 'react-i18next';
 import type { JobRow } from '@/lib/rmhladder/server/queries';
 import type { JobActionValue } from '@/lib/rmhladder/server/actions';
-import { ARRIVE, useArrivingKeys } from '@/components/ui/arrive';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { ARRIVE, useArrivingKeys } from '@/components/rmhladder/ui/arrive';
+import { Badge } from '@/components/rmhladder/ui/badge';
+import { Button } from '@/components/rmhladder/ui/button';
 import { formatDateShort } from '@/lib/core/format';
 import { cn } from '@/lib/utils';
 import { PayBadge } from './PayBadge';

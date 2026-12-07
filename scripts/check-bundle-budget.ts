@@ -444,6 +444,12 @@ const BUDGETS = {
   // sub-pages), each with a head() reading the small section table in lib/elections/site.ts and the card builder in
   // lib/elections/site-head.ts. The pages, the live store, GSAP and the ornament are lazy chunks.
   // CI measured 750.4 KB (about 768,400 B); the raise is that plus about 1 KB of headroom.
+  // RMH Ladder microsite (2026-12-07): entry RAISED 769,400 -> 771,400 B raw (OPT-01, named in the PR body). The feature
+  // that bought the bytes is /rmhladder leaving the site shell for its own layout route: the layout record (stylesheet,
+  // font stylesheet and preload URLs, a viewer loader) and the one new `$page` record for how-it-works, rungs and faq,
+  // whose head() holds three short English titles and descriptions. The twelve app routes moved and cost nothing new;
+  // the front pages, GSAP and the effects are lazy route chunks. A plain `vite build` measured 765,783 B on a main of
+  // 764,800 B; the line is main's value plus the site's +2,000 B delta.
   // RMH Research academy (2026-12-06): entry raw RAISED 769,400 -> 772,400 B (OPT-01, named in the PR body) for the
   // /rmh-research route records. CI measured 748.8 KB (about 766,800 B) on a main of 764,800 (+2,000 B); the line is main's value plus that and headroom.
   // RMH Elections effects (2026-12-07): entry RAISED 769,400 -> 770,400 B raw (OPT-01, named in the PR body) for the kit
@@ -468,7 +474,15 @@ const BUDGETS = {
   // venture-fx stylesheet link in the /deeplink layout head. The effects themselves are lazy page chunks.
   // Combined venture merge (2026-12-07): entry raw is main's 777,300 B (after RMH Deeplink) plus the deltas the lines above
   // state for RMH Research, RMH Fashion, RMH Rebar & Rutabaga and RMH Deeplink's effects: 792,700 B (OPT-01).
-  entryRaw: 792_700,
+  // Adaptive Intelligence (2026-12-07): entry RAISED 792,700 -> 806,800 B raw (+14,100, OPT-01, named in the PR body): +13,100 for the
+  // twelve new /adaptive-intelligence route records and +1,000 for the kit stylesheet link in the layout head and the effects' imports.
+  // RMH Ladder effects + merge (2026-12-07): entry 795,700 B = main's 792,700 + the Ladder microsite's +2,000 B base delta + its effects'
+  // +1,000 B (the kit stylesheet link in the /rmhladder layout head and the extra route-chunk imports; an estimate, not a measurement; OPT-01).
+  // RMH Research effects (2026-12-07): entry RAISED 792,700 -> 793,700 B raw (OPT-01, named in the PR body) for the two
+  // stylesheet links (venture-fx and the academy's fx sheet) in the /rmh-research layout head. The effects are lazy page chunks.
+  // Combined venture merge 2 (2026-12-07): entry raw 810,800 B = main's 792,700 + Adaptive Intelligence +14,100 + RMH Ladder
+  // +3,000 + RMH Research effects +1,000; the Fashion and Rebar effects add no entry bytes (OPT-01, named in the PR body).
+  entryRaw: 810_800,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -516,6 +530,8 @@ const BUDGETS = {
   // (OPT-01, named in the PR body); CI measured 962.7 KB (about 985,800 B).
   // RMH Elections hyperbaroque (2026-12-06): critical path RAISED 986,700 -> 991,300 B raw for the same /elections route
   // records as the entry line (OPT-01, named in the PR body); CI measured 967.1 KB (about 990,300 B).
+  // RMH Ladder microsite (2026-12-07): critical path RAISED 991,300 -> 993,300 B raw for the same bytes as the entry line
+  // (OPT-01, named in the PR body); a plain `vite build` measured 987,684 B on a main of 986,700 B (+2,000 B delta).
   // RMH Research academy (2026-12-06): critical path raw RAISED 991,300 -> 994,300 B (OPT-01, named in the PR body) for the
   // /rmh-research route records. CI measured 965.5 KB (about 988,700 B) on a main of 986,700 (+2,000 B); the line is main's value plus that and headroom.
   // RMH Elections effects (2026-12-07): critical path RAISED 991,300 -> 992,300 B raw for the same bytes as the entry line
@@ -529,7 +545,13 @@ const BUDGETS = {
   // RMH Deeplink effects (2026-12-06): critical path RAISED 999,200 -> 1,000,200 B raw for the same link (OPT-01, named in the PR body).
   // Combined venture merge (2026-12-07): critical path raw is main's 999,200 B (after RMH Deeplink) plus the deltas the lines above
   // state for RMH Research, RMH Fashion, RMH Rebar & Rutabaga and RMH Deeplink's effects: 1,014,600 B (OPT-01).
-  criticalPathRaw: 1_014_600,
+  // Adaptive Intelligence (2026-12-07): critical path RAISED 1,014,600 -> 1_028_800 B raw (+14,200) for the same route records and
+  // effects wiring (OPT-01, named in the PR body).
+  // RMH Ladder effects + merge (2026-12-07): critical path raw 1,017,600 B = main's 1,014,600 + 2,000 + 1,000, as the entry line (OPT-01).
+  // RMH Research effects (2026-12-07): critical path RAISED 1,014,600 -> 1,015,600 B raw for the same links (OPT-01, named in the PR body).
+  // Combined venture merge 2 (2026-12-07): critical path raw 1,032,800 B = main's 1,014,600 + 14,200 + 3,000 + 1,000, as the
+  // entry line (OPT-01, named in the PR body).
+  criticalPathRaw: 1_032_800,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -562,6 +584,8 @@ const BUDGETS = {
   // route records as the raw lines; CI measured 248.5 KB (about 254,460 B) against 248.0 KB.
   // RMH Elections hyperbaroque (2026-12-06): RAISED 255,500 -> 257,300 B (OPT-01, named in the PR body) for the same
   // /elections route records as the raw lines; CI measured 250.5 KB (about 256,500 B).
+  // RMH Ladder microsite (2026-12-07): RAISED 257,300 -> 257,900 B (OPT-01, named in the PR body); a plain `vite build`
+  // measured 255,626 B on a main of 255,500 B (+600 B delta).
   // RMH Research academy (2026-12-06): critical path brotli RAISED 257,300 -> 258,300 B (OPT-01, named in the PR body) for the
   // /rmh-research route records. CI measured 249.9 KB (about 255,900 B) on a main of 255,500 (+400 B); the line is main's value plus that and headroom.
   // RMH Elections effects (2026-12-07): RAISED 257,300 -> 257,600 B (OPT-01, named in the PR body) for the same bytes as the
@@ -575,7 +599,11 @@ const BUDGETS = {
   // RMH Deeplink effects (2026-12-06): critical path brotli RAISED 259,800 -> 260,100 B for the same link (OPT-01, named in the PR body).
   // Combined venture merge (2026-12-07): critical path brotli is main's 259,800 B (after RMH Deeplink) plus the deltas the lines above
   // state for RMH Research, RMH Fashion, RMH Rebar & Rutabaga and RMH Deeplink's effects: 263,600 B (OPT-01).
-  criticalPathBrotli: 263_600, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Adaptive Intelligence (2026-12-07): brotli RAISED 263,600 -> 267_400 B (+3,800) for the same bytes (OPT-01, named in the PR body).
+  // RMH Ladder effects + merge (2026-12-07): critical path brotli 264,500 B = main's 263,600 + 600 + 300 (OPT-01).
+  // RMH Research effects (2026-12-07): critical path brotli RAISED 263,600 -> 263,900 B for the same links (OPT-01, named in the PR body).
+  // Combined venture merge 2 (2026-12-07): critical path brotli 268,600 B = main's 263,600 + 3,800 + 900 + 300 (OPT-01, named in the PR body).
+  criticalPathBrotli: 268_600, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

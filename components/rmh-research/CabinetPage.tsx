@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { fieldStats } from '@/lib/rmh-research/catalog';
 import { DIVISIONS, FIELDS, fieldsInDivision } from '@/lib/rmh-research/fields';
 import { Corner, Rosette, roman } from './ornament';
+import { PlateCylinder } from './fx';
 import { FieldPlate } from './plates';
 import { Crumbs, cssVars, Scene, SecHead, useFieldLabels, useNumber } from './shared';
 
@@ -58,6 +59,27 @@ export default function CabinetPage() {
           </div>
         </div>
       </Scene>
+
+      <section className="sec sec--tight cab-ring" aria-labelledby="cab-ring-h">
+        <div className="wrap">
+          <SecHead
+            label={t('cab-ring-label', { defaultValue: 'All twelve at once' })}
+            title={<span id="cab-ring-h">{t('cab-ring-title', { defaultValue: 'The plates, on a ring' })}</span>}
+          />
+        </div>
+        <PlateCylinder
+          fields={order.map((id, i) => ({
+            id,
+            name: labels.name(id),
+            no: t('cab-plate-no', { defaultValue: 'Plate {{no}}', no: roman(i + 1) }),
+            href: (
+              <Link className="fx-ring-link" to="/rmh-research/cabinet/$fieldId" params={{ fieldId: id }}>
+                {labels.name(id)}
+              </Link>
+            ),
+          }))}
+        />
+      </section>
 
       {DIVISIONS.map((d) => (
         <section key={d} className="sec sec--tight cab-division" aria-labelledby={`cab-${d}`}>

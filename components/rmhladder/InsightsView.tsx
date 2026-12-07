@@ -8,12 +8,12 @@
  */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BarChart } from '@/components/ui/bar-chart';
-import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/empty-state';
-import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
-import { Tabs } from '@/components/ui/tabs';
+import { BarChart } from '@/components/rmhladder/ui/bar-chart';
+import { Button } from '@/components/rmhladder/ui/button';
+import { EmptyState } from '@/components/rmhladder/ui/empty-state';
+import { Input } from '@/components/rmhladder/ui/input';
+import { Select } from '@/components/rmhladder/ui/select';
+import { Tabs } from '@/components/rmhladder/ui/tabs';
 import { toast } from '@/lib/toast';
 import {
   MIN_APPLICATIONS,
@@ -126,7 +126,6 @@ export function InsightsView({
         aria-label={t('range.label', {
           defaultValue: 'Time range',
         })}
-        sheet={false}
       />
     </div>
   );

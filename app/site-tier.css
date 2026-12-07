@@ -161,6 +161,7 @@
 @source not "../components/rmh-research";
 @source not "../lib/rmh-cars";
 @source not "../lib/datacenter";
+@source not "../components/rmhladder";
 @source not "../lib/rmh-capital";
 @source not "../lib/rmh-pmc";
 @source not "../lib/deeplink";
@@ -174,6 +175,7 @@
 @source not "../components/rmhmusic";
 @source not "../components/rmhstudy";
 @source not "../components/rmhtech";
+@source not "../lib/adaptive-intelligence";
 @source not "../components/rmhtube";
 @source not "../components/rmhtype";
 @source not "../components/tf2-hud";
@@ -340,6 +342,7 @@
 
 /* Their route files (top-level routes that render one of the directories above). */
 @source not "./routes/adaptive-intelligence.tsx";
+@source not "./routes/adaptive-intelligence";
 @source not "./routes/altair.tsx";
 @source not "./routes/altair";
 @source not "./routes/black-lives-matter.tsx";
@@ -369,6 +372,8 @@
 @source not "./routes/rmh-cars";
 @source not "./routes/rmh-datacenter.tsx";
 @source not "./routes/rmh-datacenter";
+@source not "./routes/rmhladder.tsx";
+@source not "./routes/rmhladder";
 @source not "./routes/rmh-pmc.tsx";
 @source not "./routes/rmh-pmc";
 @source not "./routes/deeplink.tsx";

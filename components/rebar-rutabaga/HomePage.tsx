@@ -17,6 +17,7 @@ import { Cartouche, Frame, Pearl, PeelRule, Rosette, StillLife } from './ornamen
 import { ClosingBand, RrLink, SectionHead, useKronor } from './shared';
 import { useGsapScope, usePinnedScene } from './motion/useGsapScope';
 import { PIN_QUERY } from './motion/prefers';
+import { ClosingTunnel, FoundryToBanquet, GenieDoors } from './fx';
 
 function Hero() {
   const { t } = useTranslation('c-rebar-rutabaga');
@@ -247,6 +248,7 @@ function Doors() {
     <section className="rr-section" aria-labelledby="rr-doors">
       <div className="rr-wrap">
         <SectionHead id="rr-doors" kicker={t('home.doorsKicker', { defaultValue: 'Through the house' })} title={t('home.doorsTitle', { defaultValue: 'Three doors off the hall.' })} />
+        <GenieDoors>
         <div className="rr-grid rr-grid-3">
           {doors.map((d) => (
             <Link key={d.to} to={d.to} className="rr-panel-link" data-rr-rise="">
@@ -258,6 +260,7 @@ function Doors() {
             </Link>
           ))}
         </div>
+        </GenieDoors>
       </div>
     </section>
   );
@@ -272,15 +275,18 @@ export function HomePage() {
         <PeelRule />
       </div>
       <Premise />
+      <FoundryToBanquet />
       <CourseTrack />
       <Figures />
       <Doors />
+      <ClosingTunnel>
       <ClosingBand
         line={t('home.closingLine', { defaultValue: 'Two seatings a night. Twenty-two chairs. The candle is already lit.' })}
         body={t('home.closingBody', {
           defaultValue: 'Bookings open on the first of each month at 09:00 CET, for the month after next.',
         })}
       />
+      </ClosingTunnel>
     </>
   );
 }

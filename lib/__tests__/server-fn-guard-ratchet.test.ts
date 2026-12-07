@@ -21,9 +21,9 @@ const PRIVILEGED_GLOBS = ['app/routes/_site/admin/**/*.{ts,tsx}', 'app/routes/ad
 /** Individual files outside the admin tree whose server functions are admin-only. */
 const PRIVILEGED_FILES = [
   'lib/security-reports.ts',
-  'app/routes/_site/rmhladder/health.tsx',
-  'app/routes/_site/rmhladder/companies.tsx',
-  'app/routes/_site/rmhladder/review.tsx',
+  'app/routes/rmhladder/health.tsx',
+  'app/routes/rmhladder/companies.tsx',
+  'app/routes/rmhladder/review.tsx',
 ];
 
 /**

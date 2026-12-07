@@ -1,8 +1,8 @@
 import { ArrowDownWideNarrow } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ListJobsFilters } from '@/lib/rmhladder/server/queries';
-import { Button } from '@/components/ui/button';
-import { Select } from '@/components/ui/select';
+import { Button } from '@/components/rmhladder/ui/button';
+import { Select } from '@/components/rmhladder/ui/select';
 
 const FLOORS = [40_000, 60_000, 80_000, 100_000, 150_000];
 
