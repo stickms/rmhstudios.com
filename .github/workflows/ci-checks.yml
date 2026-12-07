@@ -49,8 +49,13 @@ jobs:
       # makes TypeScript recheck most of the project. Both cases can need 12+ GB at full speed, which a 16 GB
       # runner cannot hold (PR 1787's run thrashed for 30 minutes and was cancelled; a local run with a
       # restored cache and a changed schema was killed for memory after 4 minutes). So EVERY run is
-      # single-threaded under a Go memory limit: measured cold at ~2.7 min and ~10.8 GB, and it is what
-      # finished every time. A normal incremental run is much faster than that.
+      # single-threaded under a Go memory limit. That was measured cold at ~2.7 min and ~10.8 GB; by 2026-12-06 a cold
+      # run of the same command passed 13.6 GB and was killed on a 15 GB box, so a run that rechecks most of the site
+      # project (a global .d.ts, a schema change, a cache miss) can now exhaust the runner. When it did, the runner
+      # stopped answering and GitHub held the job ~25 minutes before ending it (web-ci run 47702922401).
+      # .github/scripts/tsc-memory-guard.mjs stops tsc while the runner still has 1 GB free, so that case fails in
+      # minutes with an annotation instead, and every run logs its peak memory. A normal incremental run is far
+      # smaller and faster than that.
       # Pull requests only RESTORE the cache. Saving is left to main (and the nightly), so a PR push does not add
       # an entry, and the newest entry any PR can find is always a main build.
       - name: Restore typecheck cache
@@ -71,7 +76,8 @@ jobs:
           else
             echo "::warning::No typecheck cache was restored: this run checks the whole project."
           fi
-          GOMEMLIMIT=6GiB GOGC=25 node node_modules/typescript/bin/tsc -b --singleThreaded
+          GOMEMLIMIT=6GiB GOGC=25 node .github/scripts/tsc-memory-guard.mjs -- \
+            node node_modules/typescript/bin/tsc -b --singleThreaded
       - name: Save typecheck cache
         if: success() && github.event_name != 'pull_request' && github.event_name != 'merge_group'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

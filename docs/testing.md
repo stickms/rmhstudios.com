@@ -108,6 +108,13 @@ site project is still about 1.2 million lines in one program, so a cold run and 
 a change to a declaration the site imports rechecks the site. The cold run does not fit in 4 GB; that needs the site
 project split (AR1 steps 3 and 4). A site change loads neither other project's source, which `tsc -b --verbose` shows.
 
+**By 2026-12-06 the cold site check no longer fits a 16 GB CI runner.** The CI command (`GOMEMLIMIT=6GiB GOGC=25 tsc -b
+--singleThreaded`) passed 13.6 GB and was killed after 229 s on the 15 GB cloud box. In CI, a pull request that
+rechecks most of the site (a global `.d.ts` or `declare module` augmentation, a Prisma schema change, no restored cache)
+can exhaust the runner, which then stops answering until GitHub ends the job about 25 minutes later. The CI typecheck
+therefore runs under `.github/scripts/tsc-memory-guard.mjs`. It stops tsc while the machine or its cgroup still has
+1 GB free, which fails the job in minutes with an annotation, and it logs every run's peak memory.
+
 A bare `tsc --noEmit` at the root checks nothing and exits 0, because the root `tsconfig.json` has no files of its own.
 `lib/__tests__/tsconfig-projects.test.ts` fails if a script, workflow or contributor document tells anyone to run it.
 
