@@ -860,7 +860,9 @@ export function scaleOf(value: string): { x: number; y: number; z: number } | nu
 /**
  * How far a box is drawn from where the flow put it, for one that is only moved: a `transform` that is a 2D move (or
  * none), a `translate` in pixels, no rotation and no scale. Null for any other transform. A moved box keeps its place
- * in the flow, so its margins are measured from where it would be without the move.
+ * in the flow, so its margins are measured from where it would be without the move. A 3D matrix counts as a move where
+ * it carries every point of the box's own plane in that plane, without scaling it: its only other terms act on depth
+ * (the perspective the flyover gives its rows), which the box's own face does not have.
  */
 export function movedBy(s: {
   transform: string;
@@ -873,9 +875,10 @@ export function movedBy(s: {
   let y = 0;
   if (!PLAIN(s.transform)) {
     const m = /^matrix\(1, 0, 0, 1, ([^,]+), ([^,]+)\)$/.exec(s.transform);
-    if (!m) return null;
-    x += Number(m[1]);
-    y += Number(m[2]);
+    const flat = m ? null : flatMove(s.transform);
+    if (!m && !flat) return null;
+    x += m ? Number(m[1]) : flat!.x;
+    y += m ? Number(m[2]) : flat!.y;
   }
   if (!PLAIN(s.translate)) {
     const parts = s.translate.split(/\s+/);
@@ -885,6 +888,40 @@ export function movedBy(s: {
     y += Number.parseFloat(parts[1] ?? '0');
   }
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+}
+
+/**
+ * The move of a `matrix3d(...)` that carries the plane z = 0 into itself by a move alone, or null. Its sixteen terms
+ * are written a column at a time: a point (x, y, 0) goes to (x + m41, y + m42, m13 x + m23 y + m43) over
+ * m14 x + m24 y + m44, so those depth and divisor terms must be 0 and 1, and the rest of the first two columns those
+ * of no turn. The third column's terms act on depth alone.
+ */
+function flatMove(transform: string): { x: number; y: number } | null {
+  const m = /^matrix3d\((.*)\)$/.exec(transform);
+  if (!m) return null;
+  const t = m[1]!.split(',').map(Number);
+  if (t.length !== 16 || !t.every(Number.isFinite)) return null;
+  const [m11, m12, m13, m14, m21, m22, m23, m24, , , , , m41, m42, m43, m44] = t as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  const plane = m11 === 1 && m12 === 0 && m21 === 0 && m22 === 1;
+  const flat = m13 === 0 && m23 === 0 && m43 === 0 && m14 === 0 && m24 === 0 && m44 === 1;
+  return plane && flat ? { x: m41, y: m42 } : null;
 }
 
 /** The turning part of a 3D transform: the nine terms of a DOMMatrix that carry no move and no perspective. */

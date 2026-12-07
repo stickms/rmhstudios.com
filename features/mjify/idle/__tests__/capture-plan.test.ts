@@ -833,6 +833,19 @@ describe('movedBy', () => {
     expect(movedBy({ ...plain, rotate: '10deg' })).toBeNull();
     expect(movedBy({ ...plain, scale: '1.1' })).toBeNull();
   });
+  it('reads a 3D matrix whose only other terms act on depth as a move (the perspective of a flyover row)', () => {
+    const tilt = 'matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.00125, 0, 0, 0, 1)';
+    expect(movedBy({ ...plain, transform: tilt })).toEqual({ x: 0, y: 0 });
+    const moved = 'matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0.2, 0.1, 0.9, -0.00125, 12, -4.5, 0, 1)';
+    expect(movedBy({ ...plain, transform: moved, translate: '1px 2px' })).toEqual({ x: 13, y: -2.5 });
+  });
+  it('is null for a 3D matrix that moves, tilts or divides the plane of the box', () => {
+    // Out of the plane by depth, by a tilt and by a perspective that reaches the plane itself.
+    expect(movedBy({ ...plain, transform: 'matrix3d(1, 0, 0.2, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)' })).toBeNull();
+    expect(movedBy({ ...plain, transform: 'matrix3d(1, 0, 0, 0.001, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)' })).toBeNull();
+    expect(movedBy({ ...plain, transform: 'matrix3d(1, 0.1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)' })).toBeNull();
+    expect(movedBy({ ...plain, transform: 'matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0)' })).toBeNull();
+  });
   it('is null for a translate it cannot place', () => {
     expect(movedBy({ ...plain, translate: '50% 0px' })).toBeNull();
     expect(movedBy({ ...plain, translate: '0px 0px 30px' })).toBeNull();

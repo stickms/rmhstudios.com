@@ -439,7 +439,10 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      (sticky, relatively offset, turned or scaled, cleared) lose the measured edge, so nothing is pinned across them; a
      box that is only moved (a `transform` that is a 2D move, a `translate` in pixels: a scrubbed track, a parallax)
      keeps its place in the flow and is measured from where it would be without the move (`movedBy`; Rebar &
-     Rutabaga's course track, moved sideways by its scroll animation, sat 64 px high). A box
+     Rutabaga's course track, moved sideways by its scroll animation, sat 64 px high). So is a box under a 3D matrix
+     whose other terms act on depth alone and carry its own plane into itself (`flatMove`): the flyover gives a row a
+     perspective of that kind, and the end of a profile's feed, under the 16 px bottom margin of its last post, sat
+     16 px high (0.70 / 255 on a phone; 0.02 now). A box
      without height never becomes the edge (margins collapse through it). Nothing is pinned inside a box that scales,
      rotates or zooms its content (`keepsScale`), where a gap on screen is not a gap in CSS pixels, and a container with
      a generated `::before` box in its flow loses its top edge. On the pages measured this pins two elements per page.
@@ -859,9 +862,10 @@ wall-clock assertions), so solver quality and timing live in a product test and 
    of a box over 4000 px long, with a band held from that end, that lies on the middle of a device pixel, and a
    generated box with a background image that a box above the square, inside one that clips sideways, carries
    into it, and a tick box ticked, an option chosen and a text area filled in since the page was made, with a time
-   field shaped as the site's. Each of those faults, put back, moves 144 pixels or more (the generated box's size in
-   the sheet 246, the time field 1295, the fields' state 4807 and the text area 7662); and the held first frame of
-   a second takeover on
+   field shaped as the site's, and a box with a depth that moves nothing in its plane under a margin that collapsed
+   out of the box above it. Each of those faults, put back, moves 144 pixels or more (the generated box's size in
+   the sheet 246, the time field 1295, the fields' state 4807, the text area 7662 and the depth 17280); and the held
+   first frame of a second takeover on
    `/rmh-research/authors`, 2972 px down from the first, differs from the page by at most 1.0, where fonts kept
    from the first capture alone gave 4.6).
 

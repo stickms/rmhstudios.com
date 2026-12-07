@@ -70,7 +70,8 @@
 //            device pixel and whose height six digits report a step of the layout short, and a generated box
 //            with a background image that a box above the square, inside one that clips sideways, carries
 //            into it, and a tick box ticked, an option chosen and a text area filled in since the page was
-//            made, with a time field shaped as the site's; and on
+//            made, with a time field shaped as the site's, and a box with a depth that moves nothing in its plane
+//            under a margin that collapsed out of the box above it; and on
 //            /rmh-research/authors the held first frame of a second takeover, 2972 px down from the first,
 //            differs from the page by <= 1.0
 // unfocused  with document.hasFocus() false the takeover still appears; a blur event leaves it up; a focus event on
@@ -1529,6 +1530,10 @@ try {
             <textarea style="display:block;width:160px;height:60px;margin:0;padding:0;font:500 20px/28px 'DM Sans',sans-serif;resize:none">old</textarea>
             <input type="time" value="09:00" style="display:flex;width:128px;height:40px;margin:0;padding:0 12px;font:500 16px/24px 'DM Sans',sans-serif">
           </div>
+          <div id="__idle_phone_tilt" style="position:absolute;left:300px;top:${K + 100}px;width:60px">
+            <div><div style="height:20px;margin-bottom:16px;background:rgb(60,60,200)"></div></div>
+            <div style="height:20px;background:rgb(200,120,0);transform:matrix3d(1,0,0,0,0,1,0,0,0,0,1,-0.00125,0,0,0,1)"></div>
+          </div>
           <div id="__idle_phone_long" style="position:absolute;left:264px;top:0;width:24px;height:4290px;box-sizing:border-box;border-bottom:3px solid rgb(120,0,160)">
             <div style="position:absolute;left:0;bottom:12px;width:100%;height:6px;background:rgb(0,160,160)"></div>
           </div>`;
@@ -1575,6 +1580,8 @@ try {
             // The end of the long box, with its band.
             long: { ...rect(part('long')), top: rect(part('long')).bottom - 30 },
             fields: rect(part('fields')),
+            // A margin that collapsed out of a box, above a box with a depth that moves nothing in its plane.
+            tilt: rect(part('tilt')),
             // The generated box, 440 px under the box that carries it.
             drift: { ...drift, top: drift.top + 440, bottom: drift.top + 452 },
           },
