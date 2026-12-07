@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export type CreditRow = {
-  /** The first cell exactly as written: backticked names, e.g. "`plate-*.{avif,webp,jpg}`". */
+  /** The first cell exactly as written: backticked names, e.g. "`plate-*.webp`". */
   file: string;
   source: string;
   author: string;

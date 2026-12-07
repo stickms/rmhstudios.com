@@ -13,7 +13,7 @@ import { outputFile, type Format, type PrepareInput, type Recipe, type Step } fr
 export const ROOT = process.cwd();
 
 /** Default quality per format: tuned for toned photographs, grain included. A recipe can override per output. */
-export const QUALITY = { avif: 50, webp: 80, jpg: 82 } as const;
+export const QUALITY = { webp: 80 } as const;
 
 export async function loadSource(file: string): Promise<fx.Img> {
   const { data, info } = await sharp(file, { failOn: 'none', limitInputPixels: 400_000_000 })
@@ -187,19 +187,13 @@ export async function runChain(source: fx.Img, recipe: Recipe, width: number): P
 
 export type Written = { file: string; width: number; height: number; bytes: number };
 
-export async function encode(img: fx.Img, format: Format, quality?: Partial<Record<'avif' | 'webp' | 'jpg', number>>): Promise<Buffer> {
+export async function encode(img: fx.Img, format: Format, quality?: Partial<Record<'webp', number>>): Promise<Buffer> {
   const base = sharp(Buffer.from(fx.toRaw(img)), { raw: { width: img.w, height: img.h, channels: 4 } });
   const opaque = !fx.hasAlpha(img);
-  const flat = opaque || format === 'jpg' ? base.removeAlpha() : base;
+  const flat = opaque ? base.removeAlpha() : base;
   switch (format) {
-    case 'avif':
-      return flat.avif({ quality: quality?.avif ?? QUALITY.avif, effort: 4 }).toBuffer();
     case 'webp':
-      return flat.webp({ quality: quality?.webp ?? QUALITY.webp, effort: 5, smartSubsample: true }).toBuffer();
-    case 'jpg':
-      return flat.jpeg({ quality: quality?.jpg ?? QUALITY.jpg, mozjpeg: true }).toBuffer();
-    case 'png':
-      return flat.png({ compressionLevel: 9, effort: 8 }).toBuffer();
+      return flat.webp({ quality: quality?.webp ?? QUALITY.webp, effort: 5, smartSubsample: true, alphaQuality: 90 }).toBuffer();
   }
 }
 
@@ -213,7 +207,7 @@ export async function renderRecipe(recipe: Recipe, sourceFile: string): Promise<
       const img = await runChain(source, recipe, width);
       const withAlpha = fx.hasAlpha(img);
       alpha ||= withAlpha;
-      const formats = out.formats ?? (withAlpha ? (['avif', 'webp', 'png'] as Format[]) : (['avif', 'webp', 'jpg'] as Format[]));
+      const formats = out.formats ?? (['webp'] as Format[]);
       for (const format of formats) {
         const rel = outputFile(out, width, format);
         const abs = join(ROOT, rel);

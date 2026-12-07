@@ -212,7 +212,8 @@ Library of Congress through their own APIs, one request at a time with a pause, 
    written beside `--as`. Read the item's page too: trademark, personality rights, NASA insignia and identifiable people
    are not in the licence field.
 3. **Treat.** A recipe, `images.recipes.json` under `public/<feature>/` or `features/<id>/`, names the `--as` source, a
-   chain of steps and the outputs (widths, and avif, webp and jpg, or png when there is alpha). Steps: `crop` (focal
+   chain of steps and the outputs (widths; every picture is written as WebP, alpha included, and no other
+   format ships for a picture). Steps: `crop` (focal
    point, aspect, zoom), `resize`, `levels`, `contrast`, `grayscale`, `duotone`, `tritone`, `tone` (sepia, selenium),
    `cyanotype`, `posterize`, `threshold`, `engraving`, `halftone`, `dither` (Atkinson, Floyd-Steinberg), `riso`
    (separated inks, misregistration, multiply), `grain`, `vignette`, `blur`, `sharpen`, `mask`, `cutout`, `lightLeak`,

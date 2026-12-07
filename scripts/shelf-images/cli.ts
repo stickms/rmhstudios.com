@@ -57,14 +57,13 @@ export function loadRecipes(file: string): Recipe[] {
 
 /* ------------------------------------- credits ------------------------------------- */
 
-/** The File cell a recipe output is recorded under: `plate.{avif,webp,jpg}` or `plate-*.{avif,webp,jpg}`. */
+/** The File cell a recipe output is recorded under: `plate.webp` or `plate-*.webp`. */
 export function creditCell(out: Recipe['outputs'][number], formats: Format[]): string {
   const name = basename(out.path) + (out.widths.length > 1 ? '-*' : '');
-  return `\`${name}.{${formats.join(',')}}\``;
+  return formats.length === 1 ? `\`${name}.${formats[0]}\`` : `\`${name}.{${formats.join(',')}}\``;
 }
 
-const defaultFormats = (out: Recipe['outputs'][number], alpha: boolean): Format[] =>
-  out.formats ?? (alpha ? ['avif', 'webp', 'png'] : ['avif', 'webp', 'jpg']);
+const defaultFormats = (out: Recipe['outputs'][number], _alpha: boolean): Format[] => out.formats ?? ['webp'];
 
 /* -------------------------------------- commands -------------------------------------- */
 
@@ -224,17 +223,17 @@ export function check(root = ROOT, files = findRecipeFiles(root)): { problems: C
         outputs += 1;
         const dir = join(root, dirname(out.path));
         const rows = readRows(dir);
-        // A picture with alpha is written as avif, webp and png in place of jpg, so either set may be what was built.
-        const sets: Format[][] = out.formats ? [out.formats] : [['avif', 'webp', 'jpg'], ['avif', 'webp', 'png']];
+        // WebP carries alpha, so one set covers opaque and cut-out pictures alike.
+        const sets: Format[][] = [out.formats ?? ['webp']];
         const complete = sets.some((set) => out.widths.every((w) => set.every((f) => existsSync(join(root, outputFile(out, w, f))))));
         if (!complete) {
           const missing = out.widths.flatMap((w) => (sets[0] as Format[]).map((f) => outputFile(out, w, f))).filter((rel) => !existsSync(join(root, rel)));
           problems.push(`${recipe.id}: missing output ${missing.join(', ')}`);
         }
-        const prefix = `${basename(out.path)}${out.widths.length > 1 ? '-*' : ''}.{`;
+        const prefix = `${basename(out.path)}${out.widths.length > 1 ? '-*' : ''}.`;
         const row = rows.find((r) => fileKey(r.file).startsWith(prefix));
-        if (!row) problems.push(`${recipe.id}: ${join(dirname(out.path), 'CREDITS.md')} has no row for ${prefix}...}`);
-        else if (!row.licence || !row.link || !row.author) problems.push(`${recipe.id}: CREDITS row for ${prefix}...} lacks a licence, author or link`);
+        if (!row) problems.push(`${recipe.id}: ${join(dirname(out.path), 'CREDITS.md')} has no row for ${prefix}webp`);
+        else if (!row.licence || !row.link || !row.author) problems.push(`${recipe.id}: CREDITS row for ${prefix}webp lacks a licence, author or link`);
       }
     }
   }

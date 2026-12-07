@@ -367,7 +367,8 @@ export type Step =
     }
   | { op: 'paper'; texture?: string; amount: number; seed?: number };
 
-export const FORMATS = ['avif', 'webp', 'jpg', 'png'] as const;
+/** Pictures ship as WebP only (owner, 2026-12-07): the smallest broadly supported format, with alpha for cut-outs. */
+export const FORMATS = ['webp'] as const;
 export type Format = (typeof FORMATS)[number];
 
 const output = z
@@ -375,10 +376,10 @@ const output = z
     /** Repo-relative path without extension: `public/medschools/plate`. Widths add `-<w>`. */
     path: z.string().regex(/^(public|features)\/[\w./-]+$/, 'output path must start with public/ or features/'),
     widths: z.array(z.number().int().min(16).max(8000)).min(1),
-    /** Default avif, webp and jpg; a picture with alpha gets png in place of jpg. */
+    /** WebP only; a picture with alpha keeps it in the WebP. */
     formats: z.array(z.enum(FORMATS)).min(1).optional(),
     quality: z
-      .object({ avif: z.number().int().min(1).max(100), webp: z.number().int().min(1).max(100), jpg: z.number().int().min(1).max(100) })
+      .object({ webp: z.number().int().min(1).max(100) })
       .partial()
       .optional(),
   })
@@ -507,6 +508,6 @@ export function describeChanges(recipe: Recipe, output: Recipe['outputs'][number
     const text = describe(step);
     if (!parts.includes(text)) parts.push(text);
   }
-  const formats = (output.formats ?? ['avif', 'webp', 'jpg']).map((f) => (f === 'jpg' ? 'JPEG' : f.toUpperCase()));
+  const formats = (output.formats ?? ['webp']).map((f) => (f === 'jpg' ? 'JPEG' : f.toUpperCase()));
   return `${parts.join(', ')}; encoded as ${formats.join(', ')} at ${output.widths.join(', ')} px. Recipe \`${recipe.id}\``;
 }

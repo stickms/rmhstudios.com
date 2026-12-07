@@ -29,8 +29,8 @@ export function DoorReveal() {
     <section className="rmhc-sec rmhc-fx-door" aria-labelledby="rmhc-door-h">
       <div className="rmhc-wrap">
         <LiquidReveal
-          base="/images/rmh-cars/door-lacquer.jpg"
-          reveal="/images/rmh-cars/door-draught.jpg"
+          base="/images/rmh-cars/door-lacquer.webp"
+          reveal="/images/rmh-cars/door-draught.webp"
           alt={t('fx-door-alt', { defaultValue: 'A claret coach door lined in gilt, with a spoked wheel at its centre' })}
           tint="#d4af5a"
           tintStrength={0.5}
@@ -134,9 +134,9 @@ export function BodyDust() {
   const models = useModels();
   const pick = (slug: string) => models.find((m) => m.slug === slug)!;
   const chapters = [
-    { slug: 'x', image: '/images/rmh-cars/body-x.jpg' },
-    { slug: 'black', image: '/images/rmh-cars/body-black.jpg' },
-    { slug: 'heli', image: '/images/rmh-cars/body-heli.jpg' },
+    { slug: 'x', image: '/images/rmh-cars/body-x.webp' },
+    { slug: 'black', image: '/images/rmh-cars/body-black.webp' },
+    { slug: 'heli', image: '/images/rmh-cars/body-heli.webp' },
   ].map(({ slug, image }) => {
     const m = pick(slug);
     return {

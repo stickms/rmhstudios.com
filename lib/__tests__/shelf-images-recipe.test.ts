@@ -86,12 +86,12 @@ describe('recipe validation', () => {
     const [r] = validateRecipes([good()]);
     const text = describeChanges(r!, r!.outputs[0]!);
     expect(text).toContain('cropped, resized, duotone #1c1410/#e3cf9f, grain 0.12');
-    expect(text).toContain('AVIF, WEBP, JPEG');
+    expect(text).toContain('encoded as WEBP');
   });
 
   it('names outputs with the width only when there are several', () => {
     expect(outputFile({ path: 'public/a/b', widths: [640] }, 640, 'webp')).toBe('public/a/b.webp');
-    expect(outputFile({ path: 'public/a/b', widths: [640, 1280] }, 640, 'avif')).toBe('public/a/b-640.avif');
+    expect(outputFile({ path: 'public/a/b', widths: [640, 1280] }, 640, 'webp')).toBe('public/a/b-640.webp');
   });
 });
 
@@ -112,11 +112,11 @@ describe('shelf:check', () => {
       const first = check(root, [recipe]).problems.join('\n');
       expect(first).toContain('missing output');
       expect(first).toContain('has no row');
-      for (const ext of ['avif', 'webp', 'jpg']) writeFileSync(join(dir, `plate.${ext}`), 'x');
+      writeFileSync(join(dir, 'plate.webp'), 'x');
       writeFileSync(
         join(dir, 'CREDITS.md'),
         '| File | Source | Author | Licence | Link | Taken | Changes |\n| - | - | - | - | - | - | - |\n' +
-          '| `plate.{avif,webp,jpg}` | Cleveland | A. Maker | CC0 1.0 | https://example.org/a | 2026-12-07 | cropped |\n',
+          '| `plate.webp` | Cleveland | A. Maker | CC0 1.0 | https://example.org/a | 2026-12-07 | cropped |\n',
       );
       expect(check(root, [recipe]).problems).toEqual([]);
     } finally {
