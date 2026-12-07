@@ -308,6 +308,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'full',
     why: 'The four collections are checked-in data (lib/fashion/collection-ids.ts), so the real page renders with no database.',
   },
+  '/rebar-rutabaga/menu/$course': {
+    path: '/rebar-rutabaga/menu/rutabaga-400',
+    fidelity: 'full',
+    why: 'The nine courses are checked-in data (lib/rebar-rutabaga/menu.ts), so the real page renders with no database.',
+  },
   '/rmh-cars/models/$model': {
     path: '/rmh-cars/models/comfort',
     fidelity: 'full',

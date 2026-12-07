@@ -39,6 +39,16 @@ Games, apps and standalone pages that intentionally render without the site shel
 
 | URL | Title | Access | Source |
 | --- | ----- | ------ | ------ |
+| `/rebar-rutabaga` | Rebar & Rutabaga \| Nine spherified courses in a Göteborg rebar foundry | public | `app/routes/rebar-rutabaga/index.tsx` |
+| `/rebar-rutabaga/cellar` | The cellar — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/cellar.tsx` |
+| `/rebar-rutabaga/house` | The house — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/house.tsx` |
+| `/rebar-rutabaga/kitchen` | The kitchen — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/kitchen.tsx` |
+| `/rebar-rutabaga/menu` | The menu — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/menu/index.tsx` |
+| `/rebar-rutabaga/menu/:course` | — | public | `app/routes/rebar-rutabaga/menu/$course.tsx` |
+| `/rebar-rutabaga/private-dining` | Private dining — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/private-dining.tsx` |
+| `/rebar-rutabaga/reservations` | Reservations — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/reservations.tsx` |
+| `/rebar-rutabaga/rooms` | The rooms — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/rooms.tsx` |
+| `/rebar-rutabaga/visit` | Visit — Rebar & Rutabaga | public | `app/routes/rebar-rutabaga/visit.tsx` |
 | `/ref/:code` | Join RMH Studios | public | `app/routes/ref.$code.tsx` |
 | `/replays/:id` | — | public | `app/routes/replays.$id.tsx` |
 | `/reset-password` | Reset password | public | `app/routes/reset-password.tsx` |

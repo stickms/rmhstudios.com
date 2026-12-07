@@ -799,6 +799,7 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   '/rmh-pmc/operators': 'redirect', // → /rmh-pmc/careers (the 2026-12 redesign)
   '/rmh-pmc/newsroom': 'redirect', // → /rmh-pmc/operations (the page was renamed)
   '/services/fashion': 'redirect', // → /rmh-fashion (RMH Fashion's own site, the 2026-12 rebuild)
+  '/services/rebar-rutabaga': 'redirect', // → /rebar-rutabaga (the 2026-12 banquet site)
   // Admin-gated: signed-in non-admins are redirected to /rmhladder.
   '/rmhladder/companies': 'admin',
 
@@ -904,6 +905,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/deeplink/$page': 'pages', // RMH Deeplink's single pages, from DEEPLINK_PAGES (lib/deeplink/sitemap.ts)
   '/deeplink/capabilities/$id': 'pages', // its six capabilities, from CAPABILITY_IDS
   '/deeplink/atlas/$region': 'pages', // its eight atlas plates, from REGION_IDS
+  '/rebar-rutabaga/menu/$course': 'pages', // the nine courses, from COURSE_IDS (lib/rebar-rutabaga/course-ids.ts)
   '/elections/$section': 'pages', // the RMH Elections sub-pages, from ELECTION_SECTIONS (lib/elections/sitemap.ts)
   '/rmh-fashion/collections/$id': 'pages', // the four collections, from COLLECTION_IDS (lib/fashion/sitemap.ts)
   '/rmh-cars/models/$model': 'pages', // the seven bodies, from MODEL_SLUGS (lib/rmh-cars/sitemap.ts)

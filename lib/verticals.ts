@@ -72,16 +72,22 @@ export const VERTICALS: readonly Vertical[] = [
   {
     id: 'rebar-rutabaga',
     hub: 'services',
-    base: '/services/rebar-rutabaga',
+    base: '/rebar-rutabaga',
     name: 'Rebar & Rutabaga',
-    // A child of the Services hub with its own canonical and Restaurant
-    // JSON-LD, so it is its own indexable URL rather than a tab on /services.
-    // `monthly` because a tasting menu changes with the season, not the week.
+    // Listed under the Services hub, but its own site since the banquet rebuild
+    // (2026-12): `/services/rebar-rutabaga` only redirects here. `monthly`
+    // because a tasting menu changes with the season, not the week. The nine
+    // course pages come from COURSE_IDS (lib/rebar-rutabaga/course-ids.ts).
     pages: [
-      {
-        segment: '',
-        cadence: 'monthly',
-      },
+      { segment: '', cadence: 'monthly' },
+      { segment: 'menu', cadence: 'monthly' },
+      { segment: 'house', cadence: 'yearly' },
+      { segment: 'rooms', cadence: 'yearly' },
+      { segment: 'kitchen', cadence: 'monthly' },
+      { segment: 'cellar', cadence: 'monthly' },
+      { segment: 'reservations', cadence: 'weekly' },
+      { segment: 'private-dining', cadence: 'yearly' },
+      { segment: 'visit', cadence: 'yearly' },
     ],
   },
   {

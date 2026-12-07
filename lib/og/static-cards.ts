@@ -453,7 +453,7 @@ export const STATIC_CARDS: StaticCard[] = [
     subtitle: 'Four collections, sixteen looks, and a 3D studio for a figure you design.',
   },
   {
-    path: '/services/rebar-rutabaga',
+    path: '/rebar-rutabaga',
     file: 'rebar-rutabaga',
     eyebrow: 'Restaurant',
     title: 'Rebar & Rutabaga.',

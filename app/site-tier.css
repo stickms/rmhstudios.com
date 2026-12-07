@@ -392,7 +392,8 @@
 @source not "./routes/rmhtube";
 @source not "./routes/rmhtype.tsx";
 @source not "./routes/rmhtype";
-@source not "./routes/services.rebar-rutabaga.tsx";
+@source not "./routes/rebar-rutabaga.tsx";
+@source not "./routes/rebar-rutabaga";
 @source not "./routes/signal-forge.tsx";
 @source not "./routes/slice-it.tsx";
 @source not "./routes/slice-it";
