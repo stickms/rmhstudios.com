@@ -1,25 +1,28 @@
 /**
  * RMH Research — the academy's shared furniture (rmh-research.css).
  *
- * The chrome (`Nav` with its `MenuOverlay`, `Footer`), the
- * page head in its engraved cartouche, and the small typed pieces every page
+ * The chrome (`Nav` with its `MenuOverlay`, `Footer`), and the small typed pieces every page
  * draws the catalogue with: `PaperRow`, `AuthorNames`, `FieldChip`, `Stat`,
- * `Crumbs`. The pinned scene is `./motion/Scene`, re-exported here.
+ * `Crumbs`. Each page sets its own head.
  *
  * Everything renders complete in server HTML; scripts only add behaviour.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { authorsOf, resonanceOf } from '@/lib/rmh-research/catalog';
 import { getField } from '@/lib/rmh-research/fields';
 import type { Author, FieldId, Paper } from '@/lib/rmh-research/types';
 import { useFieldLabels } from './labels';
-import { AcanthusRule, Cartouche, Seal } from './ornament';
+import { AcanthusRule, Seal } from './ornament';
 import { PAGE_SWATCH } from './page-keys';
 
-export { cssVars, currentStep, Scene, SceneDots, Step, stepWindow } from './motion/Scene';
 export { useFieldLabels };
+
+/** A CSS custom property in a `style` prop, without a cast at every call site. */
+export function cssVars(vars: Record<`--${string}`, string | number>, base?: CSSProperties): CSSProperties {
+  return { ...base, ...vars } as CSSProperties;
+}
 
 export const BASE = '/rmh-research';
 
@@ -190,43 +193,6 @@ export function Crumbs({ items }: { items: readonly Crumb[] }) {
         </span>
       ))}
     </nav>
-  );
-}
-
-/**
- * The head of an interior page, set as a frontispiece: the breadcrumb, a small
- * kicker, one `h1` and a lede inside an engraved cartouche, then `children`
- * (actions or figures) beneath it.
- */
-export function PageHead({
-  crumbs,
-  title,
-  kicker,
-  lede,
-  children,
-  className = '',
-}: {
-  crumbs: readonly Crumb[];
-  title: ReactNode;
-  kicker?: ReactNode;
-  lede?: ReactNode;
-  children?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <header className={`pagehead ${className}`.trim()}>
-      <div className="wrap">
-        <Crumbs items={crumbs} />
-        <Cartouche className="pagehead-frame" crest>
-          {kicker ? <p className="kicker">{kicker}</p> : null}
-          <h1 className="h1" data-rv="rise">
-            {title}
-          </h1>
-          {lede ? <p className="lede">{lede}</p> : null}
-        </Cartouche>
-        {children ? <div className="pagehead-after">{children}</div> : null}
-      </div>
-    </header>
   );
 }
 

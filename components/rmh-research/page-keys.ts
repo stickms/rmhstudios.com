@@ -65,10 +65,10 @@ export const PAGE_SWATCH: Readonly<Record<'index' | 'archive' | 'authors' | 'fie
   authors: { ground: '#f4d21f', code: 'AU' },
   rindex: { ground: '#17497f', code: 'RX' },
   cabinet: { ground: '#20140d', code: 'CA' },
-  academy: { ground: '#4a1522', code: 'AC' },
-  methods: { ground: '#f1cfd6', code: 'ME' },
+  academy: { ground: '#4a1420', code: 'AC' },
+  methods: { ground: '#d6c398', code: 'ME' },
   colophon: { ground: '#ffffff', code: 'CO' },
-  psychology: { ground: '#d9d9d6', code: 'PS' },
+  psychology: { ground: '#e9e9e4', code: 'PS' },
 };
 
 /** The rule under the bar for a page: its accent, set by the page's own sheet through `--pg-rule`. */
