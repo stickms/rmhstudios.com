@@ -178,8 +178,12 @@ export const CAPTURE_MAX_REACH = 40_000;
 export const CAPTURE_MAX_DEFINITIONS = 64;
 /** The boxes whose `::first-letter` one capture reproduces. */
 export const CAPTURE_MAX_FIRST_LETTERS = 64;
-export const CAPTURE_MAX_SIDE = 1536;
-export const CAPTURE_MAX_SCALE = 2;
+/**
+ * The capture is drawn at the screen's own pixel ratio, where a copy laid out at that zoom lands on the pixels the page
+ * does; these two bound its cost on a very dense or very large screen, where it is drawn coarser instead.
+ */
+export const CAPTURE_MAX_SIDE = 2304;
+export const CAPTURE_MAX_SCALE = 3;
 
 // ── Storage ────────────────────────────────────────────────────────────────────────────────────────────────────
 export const IDB_STORE = 'presets';

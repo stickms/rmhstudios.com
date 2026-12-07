@@ -195,9 +195,11 @@ export const collapsedMargin = (a: number, b: number) => Math.max(0, a, b) + Mat
  * The clone gives every element an explicit height and empties the ones outside the square, so a margin that
  * collapsed out of a box on the page is lost in the clone and what follows moves. This compares the gap measured
  * between neighboring block boxes with the gap their own margins make, and where they differ pins the clone's margins
- * to the measured gap. `contentTop` is the container's content edge; `children` are its child nodes in order.
+ * to the measured gap. `contentTop` is the container's content edge, or null where its first box does not start
+ * there (a table cell sets its content down by its alignment, and by the half of a collapsed border that its own
+ * style does not name); `children` are its child nodes in order.
  */
-export function marginPins(contentTop: number, children: readonly FlowChild[]): MarginPin[] {
+export function marginPins(contentTop: number | null, children: readonly FlowChild[]): MarginPin[] {
   const pins = new Map<number, MarginPin>();
   const pin = (index: number) => {
     let p = pins.get(index);
@@ -205,11 +207,8 @@ export function marginPins(contentTop: number, children: readonly FlowChild[]): 
     return p;
   };
   // The edge the next block is measured from: the container's content edge (index -1) or the last block with height.
-  let anchor: { bottom: number; index: number; marginBottom: number } | null = {
-    bottom: contentTop,
-    index: -1,
-    marginBottom: 0,
-  };
+  let anchor: { bottom: number; index: number; marginBottom: number } | null =
+    contentTop === null ? null : { bottom: contentTop, index: -1, marginBottom: 0 };
   for (let i = 0; i < children.length; i++) {
     const c = children[i]!;
     if (c.kind === 'out') continue;
@@ -447,21 +446,87 @@ export function projects(s: { transform: string; perspective: string }): boolean
 
 /**
  * A computed size in px that the browser reads back as the size it laid out, or null when the value already does.
- * Layout is on a 1/64 px grid. The browser reports a size to six digits and reads one by dropping what is under
- * 1/64 px, so a size that was rounded down comes back a step narrower and a row that fit exactly wraps. The answer is
- * the smallest six-digit value at or above the laid-out size.
+ * Layout is on a grid of `grid` steps to the CSS pixel: 64, times the zoom the box is laid out at. The browser
+ * reports a size to six digits and reads one by dropping what is under a step, so a size that was rounded down comes
+ * back a step narrower and a row that fit exactly wraps. The answer is the smallest six-digit value at or above the
+ * laid-out size.
  */
-export function layoutPx(value: string): string | null {
+export function layoutPx(value: string, grid = 64): string | null {
   if (!value.endsWith('px') || !value.includes('.')) return null;
   const n = Number.parseFloat(value);
   if (!Number.isFinite(n) || n <= 0 || n >= 10_000) return null;
-  const step = Math.round(n * 64);
-  const laidOut = step / 64;
+  const step = Math.round(n * grid);
+  const laidOut = step / grid;
   if (laidOut <= n) return null;
   const decimals = Math.min(6, 5 - Math.floor(Math.log10(Math.max(n, 1))));
   const unit = 10 ** decimals;
   const up = Math.ceil(laidOut * unit) / unit;
-  return up < (step + 1) / 64 ? `${up}px` : null;
+  return up < (step + 1) / grid ? `${up}px` : null;
+}
+
+/** Lengths, in CSS pixels, that sit on neither a 1/64 CSS pixel grid nor a 1/60 one. */
+export const GRID_PROBE_SIZES: readonly number[] = [10.37, 7.13];
+
+/**
+ * Whether the page is laid out in device pixels: `readBack` holds the sizes the browser reports for boxes set to
+ * `GRID_PROBE_SIZES`, and `ratio` is the device pixel ratio. A browser that lays out in CSS pixels keeps every size on
+ * its own grid whatever the screen; one that lays out in device pixels keeps it on that grid divided by the ratio.
+ */
+export function laidOutInDevicePixels(readBack: readonly number[], ratio: number): boolean {
+  if (!(ratio > 0) || ratio === 1 || readBack.length === 0) return false;
+  const whole = (v: number) => Math.abs(v - Math.round(v)) < 1e-3;
+  return readBack.every((v) => v > 0 && whole(v * ratio * 64)) && readBack.some((v) => !whole(v * 64));
+}
+
+/** A box the capture clones: its parent's place in the same list (-1 for the first), and how it sets its text. */
+export interface TextBox {
+  parent: number;
+  /** The box's computed `text-rendering`, as the browser spells it. */
+  rendering: string;
+  /** Whether `geometricPrecision` leaves text in the box's font as it is on the page. */
+  unmoved: boolean;
+}
+
+/**
+ * The `text-rendering` to write on clones, by index. A picture is drawn as on a plain screen whatever the page's own
+ * screen is, and a browser can measure a font differently there: one device pixel between a line's top and its
+ * baseline. `geometricPrecision` asks for one way of measuring on any screen, so a clone takes it wherever it changes
+ * nothing on the page. The property is inherited, and a clone names the page's value for itself or leaves it to its
+ * parent (the library writes it with any other `text-` property it writes), so a box is written wherever either
+ * would give it another value than it should have: `boxes` are in document order, parents first.
+ */
+export function renderingMarks(boxes: readonly TextBox[]): Map<number, string> {
+  const marks = new Map<number, string>();
+  const settled: string[] = [];
+  boxes.forEach((box, i) => {
+    // `optimizeSpeed` also sets text without kerning, which `geometricPrecision` would bring back.
+    const wanted = box.unmoved && box.rendering !== 'optimizespeed' ? 'geometricprecision' : box.rendering;
+    if (wanted !== box.rendering || wanted !== (settled[box.parent] ?? 'auto'))
+      marks.set(i, wanted === 'geometricprecision' ? 'geometricPrecision' : wanted);
+    settled[i] = wanted;
+  });
+  return marks;
+}
+
+/**
+ * A picture's side in CSS pixels, for a box `length` long: as many whole picture pixels at `scale` as the box
+ * touches. The library cuts a side down to whole pixels, which would trim a box that ends between two, and a
+ * measured length that should be whole can read a hair under it.
+ */
+export function wholePictureSide(length: number, scale: number): number {
+  const pixels = length * scale;
+  const whole = Math.abs(pixels - Math.round(pixels)) < 1e-3 ? Math.round(pixels) : Math.ceil(pixels);
+  // Half a pixel over, so that the cut lands on the whole number whatever the division rounds to.
+  return (whole + 0.5) / scale;
+}
+
+/**
+ * How far into a pixel of `grid` steps to the CSS pixel a position lies, in CSS pixels: what is left of `at` after
+ * the last whole step.
+ */
+export function pastGrid(at: number, grid: number): number {
+  const steps = at * grid;
+  return (steps - Math.floor(steps + 1e-9)) / grid;
 }
 
 /** The terms of a transform matrix that decide depth and perspective, named as `DOMMatrix` names them. */

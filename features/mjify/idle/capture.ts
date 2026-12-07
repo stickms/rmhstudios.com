@@ -35,6 +35,8 @@ import {
   isCover,
   keepsScale,
   keepsWhole,
+  GRID_PROBE_SIZES,
+  laidOutInDevicePixels,
   layoutPx,
   localReferences,
   marginPins,
@@ -45,13 +47,16 @@ import {
   probeWeight,
   projects,
   partInFront,
+  pastGrid,
   type Reach,
   REPLACED_TAGS,
   rotateOf,
   scaleOf,
   shadowReach,
   reachesBehindViewer,
+  renderingMarks,
   shieldInnerReferences,
+  wholePictureSide,
   showsBack,
   stickyBudget,
   withFailedFontFaces,
@@ -106,6 +111,10 @@ interface GroupWalk {
   planes: Map<Element, string>;
   /** How far a layer draws past its own box inside the square (a shadow, an outline, a box that hangs off it). */
   ink: Reach;
+  /** Line heights to write on clones, in CSS pixels, by the element on the page (see lineHeightAsLaidOut). */
+  leads: Map<Element, number>;
+  /** The boxes walked, parents first, with the font each sets its text in (see renderingMarks). */
+  texts: { el: Element; parent: number; rendering: string; font: string }[];
 }
 
 const MARK = 'data-mjify-cap';
@@ -116,6 +125,14 @@ const AUTO = 'data-mjify-auto';
 const PLANE = 'data-mjify-plane';
 /** On a box whose `::first-letter` the capture reproduces: its index in the capture's list. Stays on the clone. */
 const LETTER = 'data-mjify-letter';
+/** The line height the page lays the box out with, where the copied one would be laid out differently. */
+const LEAD = 'data-mjify-lead';
+/** On a box the browser draws from a whole pixel: how far that is from where the layout puts it. */
+const SNAP = 'data-mjify-snap';
+/** The `text-rendering` to give the clone (see renderingMarks). */
+const RENDER = 'data-mjify-render';
+const MATHML = 'http://www.w3.org/1998/Math/MathML';
+const MATH_TABLE_PARTS = new Set(['math', 'mtable', 'mtr', 'mtd']);
 const pinValue = (v: number | undefined) => (v === undefined ? '' : String(Math.round(v * 1000) / 1000));
 
 /** The `@font-face` text the first capture of this page load produced; later captures skip the font scan. */
@@ -801,6 +818,160 @@ function frontPart(
   return part ? `${part.x} ${part.y} ${part.width} ${part.height} ${size.width} ${size.height}` : false;
 }
 
+/** How many fonts one capture measures under both text modes; boxes in a font past these keep the page's mode. */
+const FONT_MODE_PROBES = 64;
+const FONT_MODE_TEXT = 'Sphinx of black quartz, judge my vow 0123456789';
+const FONT_PROPERTIES = [
+  'font-family',
+  'font-size',
+  'font-style',
+  'font-weight',
+  'font-stretch',
+  'font-variation-settings',
+  'font-optical-sizing',
+  'font-feature-settings',
+  'font-kerning',
+] as const;
+
+interface FontProbe {
+  key: string;
+  values: string[];
+}
+
+function fontProbe(style: CSSStyleDeclaration): FontProbe {
+  const values = FONT_PROPERTIES.map((prop) => style.getPropertyValue(prop));
+  return { key: values.join('|'), values };
+}
+
+/**
+ * The fonts in which `text-rendering: geometricPrecision` leaves a line of text as wide, as tall and with its
+ * baseline where it is on the page (see renderingMarks).
+ */
+function fontsUnmovedByPrecision(fonts: ReadonlyMap<string, FontProbe>): Set<string> {
+  const unmoved = new Set<string>();
+  if (fonts.size === 0) return unmoved;
+  const host = document.createElement('div');
+  host.setAttribute('aria-hidden', 'true');
+  host.style.cssText =
+    'position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;white-space:nowrap;line-height:normal;letter-spacing:0;word-spacing:0;text-transform:none';
+  const line = (font: FontProbe, rendering: string) => {
+    const box = document.createElement('div');
+    FONT_PROPERTIES.forEach((prop, i) => box.style.setProperty(prop, font.values[i]!));
+    box.style.textRendering = rendering;
+    const baseline = document.createElement('span');
+    baseline.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    const text = document.createElement('span');
+    text.textContent = FONT_MODE_TEXT;
+    box.append(baseline, text);
+    host.append(box);
+    return { baseline, text };
+  };
+  const probes = [...fonts.values()].map((font) => ({
+    key: font.key,
+    plain: line(font, 'auto'),
+    precise: line(font, 'geometricPrecision'),
+  }));
+  document.body.append(host);
+  const measure = (l: { baseline: Element; text: Element }) => {
+    const text = l.text.getBoundingClientRect();
+    return [text.width, text.height, l.baseline.getBoundingClientRect().top - text.top];
+  };
+  for (const { key, plain, precise } of probes) {
+    const a = measure(plain);
+    const b = measure(precise);
+    // The two lines are at different heights in the host, so their offsets differ by what a float drops.
+    if (a.every((v, i) => Math.abs(v - b[i]!) < 0.01)) unmoved.add(key);
+  }
+  host.remove();
+  return unmoved;
+}
+
+/**
+ * The zoom the page is laid out at: the device pixel ratio where the browser lays out in device pixels, so that a
+ * box can end on half a CSS pixel on a screen with two pixels to each; 1 where it lays out in CSS pixels and only
+ * paints finer.
+ */
+function layoutZoom(): number {
+  const ratio = window.devicePixelRatio || 1;
+  if (ratio === 1) return 1;
+  const host = document.createElement('div');
+  host.setAttribute('aria-hidden', 'true');
+  host.style.cssText = 'position:absolute;left:-9999px;top:0;width:8px;visibility:hidden;pointer-events:none';
+  const boxes = GRID_PROBE_SIZES.map((size) => {
+    const box = document.createElement('div');
+    box.style.height = `${size}px`;
+    host.append(box);
+    return box;
+  });
+  document.body.append(host);
+  const sizes = boxes.map((box) => box.getBoundingClientRect().height);
+  host.remove();
+  return laidOutInDevicePixels(sizes, ratio) ? ratio : 1;
+}
+
+/**
+ * A line height written as a number is the font size times that number, cut down to the layout's unit: one of
+ * `grid` to the CSS pixel. The copy carries it in pixels, which are rounded to the nearest unit instead, so where the
+ * two differ each line of the copy would be a unit taller and everything under enough lines a pixel lower. Returns
+ * the height to write.
+ */
+function lineHeightAsLaidOut(el: Element, style: CSSStyleDeclaration, grid: number): number | null {
+  const units = px(style.lineHeight) * grid;
+  if (!(units > 0) || Math.round(units) === Math.floor(units + 1e-6)) return null;
+  const set = el.computedStyleMap?.().get('line-height');
+  return set instanceof CSSUnitValue && set.unit === 'number' ? Math.floor(units + 1e-6) / grid : null;
+}
+
+const TURNING = ['transform', 'translate', 'rotate', 'scale'];
+const atRest = (s: CSSStyleDeclaration) =>
+  (s.transform === 'none' || s.transform === 'matrix(1, 0, 0, 1, 0, 0)') &&
+  s.translate === 'none' &&
+  s.rotate === 'none' &&
+  s.scale === 'none';
+
+/**
+ * A box with a transform animation gets a layer of its own even while the animation leaves it alone (a row that
+ * tilts only near the fold), and the browser starts that layer on a whole pixel: what is inside keeps its place
+ * from that corner, not from the page. Returns how far each such box is drawn from where the layout puts it.
+ */
+function originSnaps(): Map<Element, { x: number; y: number }> {
+  const found = new Set<Element>();
+  for (const animation of document.getAnimations()) {
+    const effect = animation.effect;
+    if (!(effect instanceof KeyframeEffect) || !effect.target || effect.pseudoElement) continue;
+    if (effect.getKeyframes().some((frame) => TURNING.some((prop) => prop in frame))) found.add(effect.target);
+  }
+  const ordered = [...found].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  const snaps = new Map<Element, { x: number; y: number }>();
+  const grid = window.devicePixelRatio || 1;
+  next: for (const el of ordered) {
+    if (!atRest(getComputedStyle(el))) continue;
+    let x = 0;
+    let y = 0;
+    for (let at = el.parentElement; at; at = at.parentElement) {
+      const above = snaps.get(at);
+      if (above) {
+        x += above.x;
+        y += above.y;
+      } else if (!atRest(getComputedStyle(at))) continue next;
+    }
+    const rect = el.getBoundingClientRect();
+    const left = rect.left + x;
+    const top = rect.top + y;
+    snaps.set(el, { x: Math.round(left * grid) / grid - left, y: Math.round(top * grid) / grid - top });
+  }
+  return snaps;
+}
+
+/** True when the element, or a box it sits in, is moved, turned or sized by a transform. */
+function carried(el: Element): boolean {
+  for (let at: Element | null = el; at; at = at.parentElement) {
+    const s = getComputedStyle(at);
+    if (s.transform !== 'none' || s.translate !== 'none' || s.rotate !== 'none' || s.scale !== 'none') return true;
+  }
+  return false;
+}
+
 /** A box's own turn: its `rotate`, `scale` and `transform`, in the order the browser applies them. */
 function turnOf(s: CSSStyleDeclaration): DOMMatrix {
   let m = new DOMMatrix();
@@ -873,7 +1044,8 @@ function walkGroup(
   base: boolean,
   square: Square,
   disc: Discovery,
-  count: { n: number; reach: ReachSearch },
+  count: { n: number; reach: ReachSearch; fonts: Map<string, FontProbe> | null },
+  grid: number,
 ): GroupWalk | null {
   const walk: GroupWalk = {
     omit: new Set(),
@@ -883,7 +1055,24 @@ function walkGroup(
     autos: new Map(),
     planes: new Map(),
     ink: { top: 0, right: 0, bottom: 0, left: 0 },
+    leads: new Map(),
+    texts: [],
   };
+  const placeOf = new Map<Element, number>();
+  const noteText = (el: Element, style: CSSStyleDeclaration) => {
+    if (!count.fonts) return;
+    const font = fontProbe(style);
+    if (!count.fonts.has(font.key) && count.fonts.size < FONT_MODE_PROBES) count.fonts.set(font.key, font);
+    placeOf.set(el, walk.texts.length);
+    const parent = el.parentElement ? (placeOf.get(el.parentElement) ?? -1) : -1;
+    walk.texts.push({ el, parent, rendering: style.textRendering.toLowerCase(), font: font.key });
+  };
+  const noteLead = (el: Element, style: CSSStyleDeclaration) => {
+    const lead = lineHeightAsLaidOut(el, style, grid);
+    if (lead !== null) walk.leads.set(el, lead);
+  };
+  noteLead(root, getComputedStyle(root));
+  noteText(root, getComputedStyle(root));
   // A layer's picture is its own box, so what it draws outside that box needs room around it. The base is the page.
   const frame = base ? null : root.getBoundingClientRect();
   const drawn = frame && { top: frame.top, right: frame.right, bottom: frame.bottom, left: frame.left };
@@ -925,6 +1114,8 @@ function walkGroup(
         walk.omit.add(el);
         continue;
       }
+      noteLead(el, style);
+      noteText(el, style);
       if (base && fixedEls.has(el)) {
         walk.omit.add(el);
         continue;
@@ -957,12 +1148,20 @@ function walkGroup(
           },
           { display: parentStyle.display, alignItems: parentStyle.alignItems },
         );
-      if (!keep && outside(rect, square)) {
+      // A stuck box that is out of the square sticks, in the copy, to the edge of the copy's own picture: a bar at
+      // the foot of the window would lie across the square.
+      const stuckAway = style.position === 'sticky' && outside(rect, square);
+      if ((!keep || stuckAway) && outside(rect, square)) {
         const reaches = childReaches(el, style, square, count.reach);
         if (reaches === null) return false;
         if (!reaches) {
           if (++count.n > CAPTURE_MAX_NODES) return false;
-          walk.pruned.add(el);
+          if (stuckAway) walk.hide.push(el);
+          if (!keep) {
+            walk.pruned.add(el);
+            continue;
+          }
+          if (!visit(el, style, keep, warped || !drawnAtLaidOutSize(style))) return false;
           continue;
         }
       }
@@ -991,7 +1190,12 @@ function walkGroup(
     }
     if (flow && flow.length) {
       const box = parent.getBoundingClientRect();
-      const contentTop = box.top + px(parentStyle.borderTopWidth) + px(parentStyle.paddingTop) - parent.scrollTop;
+      // A cell's content starts where its alignment puts it, under the half of a collapsed border; and a block
+      // that aligns its content has moved it too. Neither offset is a margin.
+      const offset = parentStyle.display === 'table-cell' || parentStyle.alignContent !== 'normal';
+      const contentTop = offset
+        ? null
+        : box.top + px(parentStyle.borderTopWidth) + px(parentStyle.paddingTop) - parent.scrollTop;
       for (const p of marginPins(contentTop, flow)) {
         const el = flowEls[p.index];
         if (el) walk.pins.set(el, p);
@@ -1116,6 +1320,9 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       el.removeAttribute(AUTO);
       el.removeAttribute(PLANE);
       el.removeAttribute(LETTER);
+      el.removeAttribute(SNAP);
+      el.removeAttribute(LEAD);
+      el.removeAttribute(RENDER);
     }
     marked.length = 0;
   };
@@ -1186,19 +1393,28 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     const keptLayers = [...below, ...above];
 
     // Step 4 over every group that is cloned; the budget is shared.
-    const count = { n: 0, reach: { boxes: 0, known: new Map<Element, boolean>() } };
+    const laidOutAt = layoutZoom();
+    const count = {
+      n: 0,
+      reach: { boxes: 0, known: new Map<Element, boolean>() },
+      // Only where the page is laid out at another zoom than a picture is does a picture measure a font differently.
+      fonts: laidOutAt === 1 ? null : new Map<string, FontProbe>(),
+    };
+    const snaps = originSnaps();
     const walks = new Map<Element, GroupWalk>();
     if (baseKept) {
-      const w = walkGroup(document.body, true, square, disc, count);
+      const w = walkGroup(document.body, true, square, disc, count, 64 * laidOutAt);
       if (!w) return null;
       walks.set(document.body, w);
     }
     for (const l of keptLayers) {
       if (l.canvas) continue;
-      const w = walkGroup(l.el, false, square, disc, count);
+      const w = walkGroup(l.el, false, square, disc, count, 64 * laidOutAt);
       if (!w) return null;
       walks.set(l.el, w);
     }
+
+    const unmoved = count.fonts && fontsUnmovedByPrecision(count.fonts);
 
     // Step 5: what sits behind a plate or a negative layer must not be painted over it.
     const basePlates = disc.plates.filter((p) => !p.layer).map((p) => p.canvas);
@@ -1222,6 +1438,11 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
 
     const scale = Math.min(window.devicePixelRatio || 1, CAPTURE_MAX_SCALE, CAPTURE_MAX_SIDE / size);
     const side = Math.round(size * scale);
+    // The copy is laid out at the picture's scale where the page is laid out at the screen's, so that both round
+    // to the same pixels.
+    const zoom = laidOutAt === 1 ? 1 : scale;
+    // The square's corner on the picture of the window: a whole pixel, so that nothing is drawn between two.
+    const origin = { x: Math.round(square.left * scale), y: Math.round(square.top * scale) };
     // Started here so the proxy requests run while the library loads and the page is cloned.
     const fetchImage = createImageFetch(collectImageSources(square), scale);
 
@@ -1261,7 +1482,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       const inline = (el as HTMLElement).style as CSSStyleDeclaration | undefined;
       if (inline) {
         for (const prop of ['width', 'height']) {
-          const exact = layoutPx(inline.getPropertyValue(prop));
+          const exact = layoutPx(inline.getPropertyValue(prop), 64 * zoom);
           if (exact) inline.setProperty(prop, exact, inline.getPropertyPriority(prop));
         }
         // A table's computed height counts its caption, and as a set height it is given to the rows alone, which
@@ -1270,6 +1491,13 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         const shown = inline.display;
         const table = shown === 'table' || shown === 'inline-table' || (shown === '' && el instanceof HTMLTableElement);
         if (table && el.childNodes.length > 0) {
+          inline.removeProperty('height');
+          inline.removeProperty('block-size');
+        }
+        // A box of a formula is laid out from its content and its font, and its computed height is that of its ink
+        // (an operator's is its glyph's). Set on the clone, that height moves the box's baseline and its row grows.
+        // The table parts of a formula are table boxes like any other and keep theirs.
+        if (el.namespaceURI === MATHML && !MATH_TABLE_PARTS.has(el.localName)) {
           inline.removeProperty('height');
           inline.removeProperty('block-size');
         }
@@ -1298,6 +1526,29 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
         // The copied style also holds the logical margins, and written out and read back they come after the
         // physical ones and win. The physical ones carry the same values.
         for (const prop of LOGICAL_MARGINS) style.removeProperty(prop);
+      }
+      const lead = el.getAttribute(LEAD);
+      if (lead !== null) {
+        el.removeAttribute(LEAD);
+        (el as HTMLElement).style.setProperty('line-height', `${lead}px`);
+      }
+      const rendering = el.getAttribute(RENDER);
+      if (rendering !== null) {
+        el.removeAttribute(RENDER);
+        (el as HTMLElement).style.setProperty('text-rendering', rendering);
+      }
+      const snap = el.getAttribute(SNAP);
+      if (snap !== null) {
+        el.removeAttribute(SNAP);
+        const style = (el as HTMLElement).style;
+        if (!style.position || style.position === 'static') style.setProperty('position', 'relative');
+        style.setProperty(
+          'inset',
+          snap
+            .split(' ')
+            .map((v) => `${v}px`)
+            .join(' '),
+        );
       }
       const pin = el.getAttribute(PIN);
       if (pin !== null) {
@@ -1356,6 +1607,19 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
               cloning.drawImageCount = 1;
               cloning.drawImageInterval = CAPTURE_REDRAW_MS;
             }
+            // The library lays the copy out at one CSS pixel to the unit and magnifies the picture, so its boxes and
+            // lines settle on whole CSS pixels where the page's settle on device pixels. Laid out at the picture's
+            // own scale, they settle where the page's do.
+            const copy = svg.querySelector('foreignObject')?.firstElementChild;
+            if (copy instanceof HTMLElement) {
+              // The picture is as many whole pixels as the library's canvas, so that it is drawn one to one.
+              const width = Math.floor(Number(svg.getAttribute('width')) * scale + 1e-6) * (zoom / scale);
+              const height = Math.floor(Number(svg.getAttribute('height')) * scale + 1e-6) * (zoom / scale);
+              svg.setAttribute('width', String(width));
+              svg.setAttribute('height', String(height));
+              svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+              if (zoom !== 1) copy.style.setProperty('zoom', String(zoom));
+            }
             const style = svg.querySelector('style');
             const text = style?.textContent ?? '';
             const rules = fontFaceRules(text);
@@ -1412,6 +1676,31 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
           el.setAttribute(PLANE, part);
           marked.push(el);
         }
+        for (const [el, lead] of w.leads) {
+          el.setAttribute(LEAD, String(lead));
+          marked.push(el);
+        }
+        if (unmoved) {
+          const boxes = w.texts.map((t) => ({
+            parent: t.parent,
+            rendering: t.rendering,
+            unmoved: unmoved.has(t.font),
+          }));
+          for (const [i, rendering] of renderingMarks(boxes)) {
+            const el = w.texts[i]!.el;
+            el.setAttribute(RENDER, rendering);
+            marked.push(el);
+          }
+        }
+        for (const [el, by] of snaps) {
+          if (!group.contains(el) || (Math.abs(by.x) < 0.001 && Math.abs(by.y) < 0.001)) continue;
+          // An offset, not a transform: the browser rounds what a transform moves before it moves it.
+          const cs = getComputedStyle(el);
+          const at = cs.position === 'static' ? [0, 0, 0, 0] : [px(cs.top), px(cs.right), px(cs.bottom), px(cs.left)];
+          const inset = [at[0] + by.y, at[1] - by.x, at[2] - by.y, at[3] + by.x];
+          el.setAttribute(SNAP, inset.map(pinValue).join(' '));
+          marked.push(el);
+        }
         letters.forEach((letter, index) => {
           if (!group.contains(letter.el)) return;
           letter.el.setAttribute(LETTER, String(index));
@@ -1453,25 +1742,48 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
       const { ink } = walks.get(l.el)!;
       const placed = { transform: 'none', translate: 'none', margin: '0' };
       const box = l.el.getBoundingClientRect();
-      // A scaled layer keeps the plain picture of its box, stretched to where it is. So does one that sits on whole
-      // pixels and draws nothing outside its box, and an inline box, which takes no margin above it and no size.
+      // A scaled layer keeps the plain picture of its box, stretched to where it is. So does an inline box, which
+      // takes no margin above it and no size.
       const own = getComputedStyle(l.el);
       const unscaled =
         l.el instanceof HTMLElement &&
         own.display !== 'inline' &&
         Math.abs(box.width - l.el.offsetWidth) < 1 &&
         Math.abs(box.height - l.el.offsetHeight) < 1;
-      const room = ink.top + ink.right + ink.bottom + ink.left > 0;
-      if (!unscaled || (!room && Number.isInteger(box.left * scale) && Number.isInteger(box.top * scale))) {
+      if (!unscaled) {
         images.set(l.el, await domImage(l.el, placed, false, null));
+        continue;
+      }
+      const room = ink.top + ink.right + ink.bottom + ink.left > 0;
+      const whole = (v: number) => Math.abs(v - Math.round(v)) < 1e-3;
+      if (!room && whole(box.left * scale) && whole(box.top * scale)) {
+        // Drawn one to one where the box is. The library would size the picture from the box and cut it down to
+        // whole pixels, a pixel short where a measured side reads a hair under a whole number; stretched back over
+        // the box, that moves the text at its far side.
+        corners.set(l.el, {
+          x: Math.round(box.left * scale) - origin.x,
+          y: Math.round(box.top * scale) - origin.y,
+        });
+        images.set(
+          l.el,
+          await domImage(l.el, { ...placed, width: `${box.width}px`, height: `${box.height}px` }, false, {
+            width: wholePictureSide(box.width, scale),
+            height: wholePictureSide(box.height, scale),
+          }),
+        );
         continue;
       }
       // Any other layer's picture has room around the box for what the layer draws outside it (a shadow, an outline,
       // a box that hangs off it) and is drawn on whole pixels: the browser moves a layer that sits at a fraction of
       // a pixel but keeps its text on whole ones, and a picture drawn at a fraction would smear the text.
+      const left = box.left - ink.left;
+      const top = box.top - ink.top;
+      const laid = !carried(l.el);
+      const fx = laid ? pastGrid(left, zoom) : 0;
+      const fy = laid ? pastGrid(top, zoom) : 0;
       corners.set(l.el, {
-        x: Math.round((box.left - ink.left - square.left) * scale),
-        y: Math.round((box.top - ink.top - square.top) * scale),
+        x: Math.round((left - fx) * scale) - origin.x,
+        y: Math.round((top - fy) * scale) - origin.y,
       });
       // The library sizes the clone to the picture, so the clone gets its own size back; and it drops the clone's
       // position, which the boxes placed inside the layer are measured from once the clone is no longer in the
@@ -1484,12 +1796,15 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
             ...placed,
             position: 'relative',
             inset: 'auto',
-            margin: `${ink.top}px 0 0 ${ink.left}px`,
+            margin: `${ink.top + fy}px 0 0 ${ink.left + fx}px`,
             width: own.width,
             height: own.height,
           },
           false,
-          { width: Math.ceil(box.width) + ink.left + ink.right, height: Math.ceil(box.height) + ink.top + ink.bottom },
+          {
+            width: wholePictureSide(Math.ceil(box.width + fx) + ink.left + ink.right, scale),
+            height: wholePictureSide(Math.ceil(box.height + fy) + ink.top + ink.bottom, scale),
+          },
         ),
       );
     }
@@ -1557,7 +1872,7 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
     if (baseKept) {
       underRects(plateUnder);
       for (const p of basePlates) drawCanvas(p);
-      ctx.drawImage(images.get(document.body)!, square.left * scale, square.top * scale, side, side, 0, 0, side, side);
+      ctx.drawImage(images.get(document.body)!, origin.x, origin.y, side, side, 0, 0, side, side);
     }
     for (const l of above) drawLayer(l);
     if (signal.aborted) return null;

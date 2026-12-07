@@ -14,6 +14,8 @@ import {
   isCover,
   keepsScale,
   keepsWhole,
+  GRID_PROBE_SIZES,
+  laidOutInDevicePixels,
   layoutPx,
   localReferences,
   marginPins,
@@ -21,6 +23,7 @@ import {
   nestedSelector,
   paintOrder,
   partInFront,
+  pastGrid,
   rotateOf,
   scaleOf,
   shadowReach,
@@ -28,7 +31,9 @@ import {
   probeWeight,
   projects,
   reachesBehindViewer,
+  renderingMarks,
   shieldInnerReferences,
+  wholePictureSide,
   showsBack,
   stickyBudget,
   unicodeRanges,
@@ -287,6 +292,15 @@ describe('marginPins', () => {
     expect(marginPins(10, [block(30, 40, 16, 0)])).toEqual([{ index: 0, marginTop: 20 }]);
   });
 
+  it('does not measure the first child where the content edge is not known', () => {
+    // A cell under a collapsed border, or one that centers its content: the box starts below the edge.
+    expect(marginPins(null, [block(30.5, 50.5), block(50.5, 64.5)])).toEqual([]);
+    expect(marginPins(null, [block(30, 50), block(62, 100)])).toEqual([
+      { index: 0, marginBottom: 0 },
+      { index: 1, marginTop: 12 },
+    ]);
+  });
+
   it('loses the edge at a line of text and starts a new one at the next block', () =>
     expect(marginPins(0, [block(0, 50), other('inline'), block(70, 90), block(100, 120)])).toEqual([
       { index: 2, marginBottom: 0 },
@@ -476,6 +490,78 @@ describe('layoutPx', () => {
     expect(layoutPx('auto')).toBeNull();
     expect(layoutPx('50.5%')).toBeNull();
     expect(layoutPx('')).toBeNull();
+  });
+  it('reads a size laid out at a zoom on the finer grid of that zoom', () => {
+    // 1945/128 = 15.1953125 reads back from 15.1953 as 1944/128 where two device pixels make a CSS one.
+    expect(layoutPx('15.1953px', 128)).toBe('15.1954px');
+    // The same value sits between two steps of the plain grid, nearer the lower: nothing to raise.
+    expect(layoutPx('15.1953px')).toBeNull();
+    expect(layoutPx('10.3984px', 128)).toBe('10.3985px');
+    expect(layoutPx('389.516px', 128)).toBeNull();
+  });
+});
+
+describe('laidOutInDevicePixels', () => {
+  // What a browser that lays out in device pixels reports for the probe sizes: cut down to 1/64 of a device pixel.
+  const device = (ratio: number) => GRID_PROBE_SIZES.map((size) => Math.floor(size * ratio * 64) / 64 / ratio);
+  // What one that lays out in CSS pixels reports, on a grid of 64 or of 60 to the pixel, whatever the screen.
+  const css = (grid: number) => GRID_PROBE_SIZES.map((size) => Math.floor(size * grid) / grid);
+
+  it('is true where sizes sit on the device grid', () => {
+    for (const ratio of [1.25, 1.5, 2, 2.625, 3, 3.5]) expect(laidOutInDevicePixels(device(ratio), ratio)).toBe(true);
+  });
+  it('is false where sizes sit on a CSS grid on a dense screen', () => {
+    for (const ratio of [1.25, 1.5, 2, 3]) {
+      expect(laidOutInDevicePixels(css(64), ratio)).toBe(false);
+      expect(laidOutInDevicePixels(css(60), ratio)).toBe(false);
+    }
+  });
+  it('is false on a plain screen, and with nothing measured', () => {
+    expect(laidOutInDevicePixels(device(1), 1)).toBe(false);
+    expect(laidOutInDevicePixels([], 2)).toBe(false);
+    expect(laidOutInDevicePixels([0, 0], 2)).toBe(false);
+  });
+});
+
+describe('pastGrid', () => {
+  it('is what is left after the last whole CSS pixel at one step to the pixel', () => {
+    expect(pastGrid(84.83, 1)).toBeCloseTo(0.83, 9);
+    expect(pastGrid(84, 1)).toBe(0);
+    expect(pastGrid(-0.25, 1)).toBeCloseTo(0.75, 9);
+  });
+  it('is what is left after the last whole device pixel at a zoom', () => {
+    // 84.83 CSS pixels are 169.66 device pixels at two to one: 0.66 of a device pixel, 0.33 of a CSS one.
+    expect(pastGrid(84.83, 2)).toBeCloseTo(0.33, 9);
+    expect(pastGrid(84.5, 2)).toBe(0);
+    expect(pastGrid(10.4, 3)).toBeCloseTo(0.2 / 3, 9);
+  });
+});
+
+describe('wholePictureSide', () => {
+  it('keeps a side that is already whole pixels at that many, as the library cuts it', () => {
+    for (const [length, scale] of [
+      [390, 2],
+      [100, 1.25],
+      [126.5, 2],
+    ] as const) {
+      expect(Math.floor(wholePictureSide(length, scale) * scale)).toBe(length * scale);
+    }
+  });
+  it('takes a measured side a hair under a whole number of pixels as that number', () => {
+    // 1907 device pixels at a ratio of 1.25, as a rectangle reports it.
+    expect(Math.floor(wholePictureSide(1525.5999755859375, 1.25) * 1.25)).toBe(1907);
+  });
+  it('widens a side that ends between two pixels to the next whole one, as the library cuts it', () => {
+    for (const [length, scale] of [
+      [101, 1.25],
+      [333, 1.5],
+      [217, 2.625],
+      [640, 1.7066666666666668],
+    ] as const) {
+      const side = wholePictureSide(length, scale);
+      expect(side).toBeGreaterThan(length);
+      expect(Math.floor(side * scale)).toBe(Math.ceil(length * scale));
+    }
   });
 });
 
@@ -808,5 +894,52 @@ describe('shieldInnerReferences', () => {
     for (const value of ['none', 'url("/a.png")', 'url(https://x.test/a.svg)', 'url("data:image/png;base64,AAAA")']) {
       expect(shieldInnerReferences(value)).toBe(value);
     }
+  });
+});
+
+describe('renderingMarks', () => {
+  const box = (parent: number, rendering: string, unmoved: boolean) => ({ parent, rendering, unmoved });
+
+  it('writes the precise mode on every box in a font it does not move, since a clone may name the page mode', () => {
+    expect([...renderingMarks([box(-1, 'auto', true), box(0, 'auto', true), box(1, 'auto', true)])]).toEqual([
+      [0, 'geometricPrecision'],
+      [1, 'geometricPrecision'],
+      [2, 'geometricPrecision'],
+    ]);
+  });
+  it('writes nothing where every font is moved by it', () => {
+    expect(renderingMarks([box(-1, 'auto', false), box(0, 'auto', false)]).size).toBe(0);
+  });
+  it('gives a box in a moved font the page mode back, which its children in that font then inherit', () => {
+    const marks = renderingMarks([
+      box(-1, 'auto', true),
+      box(0, 'auto', false),
+      box(1, 'auto', false),
+      box(1, 'auto', true),
+      box(0, 'auto', true),
+    ]);
+    expect([...marks]).toEqual([
+      [0, 'geometricPrecision'],
+      [1, 'auto'],
+      [3, 'geometricPrecision'],
+      [4, 'geometricPrecision'],
+    ]);
+  });
+  it('overrides a mode the page names, except the one that sets text without kerning', () => {
+    const marks = renderingMarks([
+      box(-1, 'optimizelegibility', true),
+      box(0, 'optimizelegibility', true),
+      box(1, 'optimizespeed', true),
+      box(1, 'optimizelegibility', false),
+    ]);
+    expect([...marks]).toEqual([
+      [0, 'geometricPrecision'],
+      [1, 'geometricPrecision'],
+      [2, 'optimizespeed'],
+      [3, 'optimizelegibility'],
+    ]);
+  });
+  it('treats a box whose parent is not in the list as the first of its own', () => {
+    expect([...renderingMarks([box(-1, 'auto', false), box(-1, 'auto', true)])]).toEqual([[1, 'geometricPrecision']]);
   });
 });
