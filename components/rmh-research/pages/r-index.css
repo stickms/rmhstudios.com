@@ -159,44 +159,41 @@
 .rmhr-root .rix-out { display: grid; gap: 24px; justify-items: start; }
 
 /* ════ MOTION — the pinned scenes. ════ */
-@media screen and (prefers-reduced-motion: no-preference) {
-  html:where(:not([data-jelly-motion='still'])) {
-    @supports (animation-timeline: view()) {
-      .rmhr-root .rix-pin { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 16px; padding-block: calc(var(--nav-h) + 28px) 20px; }
-      .rmhr-root :is(.rix-sift-grid, .rix-cut-grid) { align-content: center; min-height: 0; }
-      .rmhr-root .rix-sift-steps { align-self: start; }
-      .rmhr-root .rix-step { padding-block: 0; border-top: 0; }
-      .rmhr-root .rix-scene-foot { display: flex; align-items: center; gap: 16px; }
-      .rmhr-root .rix-scene-foot .scene-rail { flex: 1 1 auto; }
-      .rmhr-root :is(.rix-sift-fig, .rix-cut-figs) { position: static; align-self: center; gap: 0; }
-      .rmhr-root .rix-sift-fig { gap: 16px; }
-      .rmhr-root :is(.rix-plot, .rix-cut-figs .rix-plot) { height: clamp(160px, 34svh, 340px); }
+/* Pinned layout: only while motion/Scene.tsx has armed the scene. */
+.rmhr-root .scene.is-armed {
+      .rix-pin { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 16px; padding-block: calc(var(--nav-h) + 28px) 20px; }
+      :is(.rix-sift-grid, .rix-cut-grid) { align-content: center; min-height: 0; }
+      .rix-sift-steps { align-self: start; }
+      .rix-step { padding-block: 0; border-top: 0; }
+      .rix-scene-foot { display: flex; align-items: center; gap: 16px; }
+      .rix-scene-foot .scene-rail { flex: 1 1 auto; }
+      :is(.rix-sift-fig, .rix-cut-figs) { position: static; align-self: center; gap: 0; }
+      .rix-sift-fig { gap: 16px; }
+      :is(.rix-plot, .rix-cut-figs .rix-plot) { height: clamp(160px, 34svh, 340px); }
 
       @media (min-width: 900px) {
-        .rmhr-root :is(.rix-sift-grid, .rix-cut-grid) { grid-template-rows: auto auto; }
-        .rmhr-root .rix-sift-steps { margin-top: 24px; }
+        :is(.rix-sift-grid, .rix-cut-grid) { grid-template-rows: auto auto; }
+        .rix-sift-steps { margin-top: 24px; }
       }
       /* Phones: one column inside 100svh; the paper's byline and the legend's extras step back. */
       @media (max-width: 899px) {
-        .rmhr-root .rix-pin { padding-block: calc(var(--nav-h) + 22px) 14px; gap: 10px; }
-        .rmhr-root :is(.rix-sift-grid, .rix-cut-grid) { gap: 16px; align-content: center; }
-        .rmhr-root .rix-chart-head { display: none; }
-        .rmhr-root .rix-sift-head { gap: 6px; }
-        .rmhr-root .rix-scene-h2 { font-size: 24px; }
-        .rmhr-root .rix-paper-title { font-size: 15px; }
-        .rmhr-root .rix-paper-meta { display: none; }
-        .rmhr-root .rix-cites { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 4px; }
-        .rmhr-root .rix-cite { height: 40px; padding-inline: 6px; font-size: 11px; gap: 0; }
-        .rmhr-root .rix-cite-ink { padding-inline: 6px; gap: 0; }
-        .rmhr-root .rix-sift-fig { gap: 10px; }
-        .rmhr-root .rix-count { font-size: 60px; }
-        .rmhr-root .rix-count-k { font-size: 0.42em; letter-spacing: 0; color: var(--mute); margin-inline-end: 0.12em; }
-.rmhr-root .rix-count-k--gap { margin-inline-start: 0.5em; }
-.rmhr-root .rix-trail { margin-block: 8px 6px; }
-        .rmhr-root .rix-step .body { font-size: 14px; line-height: 1.5; margin-top: 4px; }
-        .rmhr-root :is(.rix-plot, .rix-cut-figs .rix-plot) { height: clamp(120px, 24svh, 220px); }
-        .rmhr-root .rix-cut-fig { gap: 6px; }
+        .rix-pin { padding-block: calc(var(--nav-h) + 22px) 14px; gap: 10px; }
+        :is(.rix-sift-grid, .rix-cut-grid) { gap: 16px; align-content: center; }
+        .rix-chart-head { display: none; }
+        .rix-sift-head { gap: 6px; }
+        .rix-scene-h2 { font-size: 24px; }
+        .rix-paper-title { font-size: 15px; }
+        .rix-paper-meta { display: none; }
+        .rix-cites { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 4px; }
+        .rix-cite { height: 40px; padding-inline: 6px; font-size: 11px; gap: 0; }
+        .rix-cite-ink { padding-inline: 6px; gap: 0; }
+        .rix-sift-fig { gap: 10px; }
+        .rix-count { font-size: 60px; }
+        .rix-count-k { font-size: 0.42em; letter-spacing: 0; color: var(--mute); margin-inline-end: 0.12em; }
+.rix-count-k--gap { margin-inline-start: 0.5em; }
+.rix-trail { margin-block: 8px 6px; }
+        .rix-step .body { font-size: 14px; line-height: 1.5; margin-top: 4px; }
+        :is(.rix-plot, .rix-cut-figs .rix-plot) { height: clamp(120px, 24svh, 220px); }
+        .rix-cut-fig { gap: 6px; }
       }
-    }
-  }
 }

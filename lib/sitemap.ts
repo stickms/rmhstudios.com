@@ -296,11 +296,6 @@ export const STATIC_ROUTES: SitemapEntry[] = [
     priority: 0.4,
   },
   {
-    loc: '/rideshare',
-    changefreq: 'weekly',
-    priority: 0.5,
-  },
-  {
     loc: '/roadmap',
     changefreq: 'weekly',
     priority: 0.5,
@@ -309,11 +304,6 @@ export const STATIC_ROUTES: SitemapEntry[] = [
     loc: '/services',
     changefreq: 'monthly',
     priority: 0.6,
-  },
-  {
-    loc: '/services/cars',
-    changefreq: 'monthly',
-    priority: 0.4,
   },
   {
     loc: '/store',
@@ -594,8 +584,8 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   '/trash': 'personal',
   '/homes/manage': 'personal',
   '/homes/submit': 'auth-gated',
-  '/rideshare/drive': 'auth-gated',
-  '/rideshare/ride': 'auth-gated',
+  '/rmh-cars/drive': 'auth-gated', // the driver app, behind sign-in
+  '/rmh-cars/ride': 'auth-gated', // the rider app, behind sign-in
   '/rmhladder/alerts': 'personal',
   '/rmhladder/health': 'personal',
   '/rmhladder/pipeline': 'personal',
@@ -809,6 +799,7 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   '/rmh-pmc/operators': 'redirect', // → /rmh-pmc/careers (the 2026-12 redesign)
   '/rmh-pmc/newsroom': 'redirect', // → /rmh-pmc/operations (the page was renamed)
   '/services/fashion': 'redirect', // → /rmh-fashion (RMH Fashion's own site, the 2026-12 rebuild)
+  '/services/rebar-rutabaga': 'redirect', // → /rebar-rutabaga (the 2026-12 banquet site)
   // Admin-gated: signed-in non-admins are redirected to /rmhladder.
   '/rmhladder/companies': 'admin',
 
@@ -908,8 +899,17 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmh-research/fields/$fieldId': 'pages', // the RMH Research catalogue (lib/rmh-research/sitemap.ts), not the DB
   '/rmh-research/authors/$authorId': 'pages',
   '/rmh-research/paper/$paperId': 'pages',
+  '/rmh-research/$section': 'pages',
+  '/rmh-research/cabinet/$fieldId': 'pages',
   '/rmh-pmc/capabilities/$id': 'pages', // the five umbrellas, from UMBRELLA_IDS (lib/rmh-pmc/sitemap.ts)
+  '/deeplink/$page': 'pages', // RMH Deeplink's single pages, from DEEPLINK_PAGES (lib/deeplink/sitemap.ts)
+  '/deeplink/capabilities/$id': 'pages', // its six capabilities, from CAPABILITY_IDS
+  '/deeplink/atlas/$region': 'pages', // its eight atlas plates, from REGION_IDS
+  '/rebar-rutabaga/menu/$course': 'pages', // the nine courses, from COURSE_IDS (lib/rebar-rutabaga/course-ids.ts)
+  '/elections/$section': 'pages', // the RMH Elections sub-pages, from ELECTION_SECTIONS (lib/elections/sitemap.ts)
   '/rmh-fashion/collections/$id': 'pages', // the four collections, from COLLECTION_IDS (lib/fashion/sitemap.ts)
+  '/rmh-cars/models/$model': 'pages', // the seven bodies, from MODEL_SLUGS (lib/rmh-cars/sitemap.ts)
+  '/rmh-cars/$page': 'pages', // the five editorial pages, from PAGE_SLUGS (lib/rmh-cars/sitemap.ts)
   '/rmh-pmc/newsroom/$slug': null, // a PMC-styled copy of a blog post; its canonical is /blog/$slug, which the content section lists
   '/rmh-capital/businesses/$id': 'pages', // the six businesses, from BUSINESS_IDS (lib/rmh-capital/sitemap.ts)
   '/rmh-capital/deals/$id': 'pages', // the four transactions, from DEAL_IDS
@@ -964,7 +964,6 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/office-hours/$userId': null,
 
   // Dynamic and deliberately unlisted.
-  '/deeplink/$page': null, // sub-pages of the raw-HTML Deeplink microsite
   '/rmh-internal-affairs/$page': null, // internal microsite
   '/embed/post/$id': null, // iframe embed of a post that IS listed
   '/embed/replay/$id': null,

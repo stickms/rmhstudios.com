@@ -8,7 +8,6 @@
  */
 import { useMemo, type FormEvent, type ReactNode } from 'react';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ARCHIVE_STATS, getAuthor } from '@/lib/rmh-research/catalog';
 import { FIELDS } from '@/lib/rmh-research/fields';
@@ -20,6 +19,7 @@ import {
   type ArchiveSort,
 } from '@/lib/rmh-research/search';
 import type { FieldId, PaperKind } from '@/lib/rmh-research/types';
+import { Cartouche } from './ornament';
 import { Crumbs, PaperRow, useFieldLabels, useNumber } from './shared';
 
 const route = getRouteApi('/rmh-research/archive');
@@ -170,15 +170,20 @@ export default function ArchivePage() {
       <header className="pagehead arc-head">
         <div className="wrap">
           <Crumbs items={[{ label: t('nav-archive', { defaultValue: 'Archive' }) }]} />
-          <h1 className="h1 arc-title">{t('arc-title', { defaultValue: 'Archive' })}</h1>
-          <p className="lede">
-            {t('arc-lede', {
-              defaultValue: '{{papers}} papers in twelve fields, {{from}} to {{to}}. Search titles, authors, keywords and abstracts.',
-              papers: n(ARCHIVE_STATS.papers),
-              from: ARCHIVE_STATS.from,
-              to: ARCHIVE_STATS.to,
-            })}
-          </p>
+          <Cartouche className="pagehead-frame arc-frame" crest>
+            <p className="kicker">{t('arc-kicker', { defaultValue: 'The catalogue of the academy' })}</p>
+            <h1 className="h1 arc-title" data-rv="rise">
+              {t('arc-title', { defaultValue: 'Archive' })}
+            </h1>
+            <p className="lede">
+              {t('arc-lede', {
+                defaultValue: '{{papers}} papers in twelve fields, {{from}} to {{to}}. Search titles, authors, keywords and abstracts.',
+                papers: n(ARCHIVE_STATS.papers),
+                from: ARCHIVE_STATS.from,
+                to: ARCHIVE_STATS.to,
+              })}
+            </p>
+          </Cartouche>
           <form className="arc-search" role="search" action={PATH} method="get" onSubmit={submitQuery}>
             <label className="label" htmlFor="arc-q">
               {t('arc-search-label', { defaultValue: 'Search the archive' })}
@@ -338,7 +343,9 @@ export default function ArchivePage() {
               >
                 <span className="arc-author-k">{t('arc-author-chip', { defaultValue: 'Author' })}</span>
                 <span className="arc-author-n">{authorName}</span>
-                <X aria-hidden="true" size={14} strokeWidth={1.8} />
+                <svg className="arc-author-x" viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M2 2 10 10M10 2 2 10" />
+                </svg>
               </Link>
             ) : null}
           </div>

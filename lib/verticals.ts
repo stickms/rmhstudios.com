@@ -61,12 +61,8 @@ export interface Vertical {
   pages: readonly VerticalPage[];
   /**
    * True when the vertical is standalone HTML served by its own server route
-   * (`.ts`) rather than a router page (`.tsx`).
-   *
-   * Deeplink is the only one, and it is a real distinction rather than an
-   * implementation detail: `/ventures` links to it with a plain anchor because
-   * the router does not own it, and a test looking for a `.tsx` would report a
-   * live page as missing.
+   * (`.ts`) rather than a router page (`.tsx`). None is, at present: RMH Deeplink,
+   * the last one, became a router microsite in December 2026.
    */
   serverRendered?: true;
 }
@@ -76,14 +72,39 @@ export const VERTICALS: readonly Vertical[] = [
   {
     id: 'rebar-rutabaga',
     hub: 'services',
-    base: '/services/rebar-rutabaga',
+    base: '/rebar-rutabaga',
     name: 'Rebar & Rutabaga',
-    // A child of the Services hub with its own canonical and Restaurant
-    // JSON-LD, so it is its own indexable URL rather than a tab on /services.
-    // `monthly` because a tasting menu changes with the season, not the week.
+    // Listed under the Services hub, but its own site since the banquet rebuild
+    // (2026-12): `/services/rebar-rutabaga` only redirects here. `monthly`
+    // because a tasting menu changes with the season, not the week. The nine
+    // course pages come from COURSE_IDS (lib/rebar-rutabaga/course-ids.ts).
+    pages: [
+      { segment: '', cadence: 'monthly' },
+      { segment: 'menu', cadence: 'monthly' },
+      { segment: 'house', cadence: 'yearly' },
+      { segment: 'rooms', cadence: 'yearly' },
+      { segment: 'kitchen', cadence: 'monthly' },
+      { segment: 'cellar', cadence: 'monthly' },
+      { segment: 'reservations', cadence: 'weekly' },
+      { segment: 'private-dining', cadence: 'yearly' },
+      { segment: 'visit', cadence: 'yearly' },
+    ],
+  },
+  {
+    id: 'rmh-cars',
+    hub: 'services',
+    base: '/rmh-cars',
+    name: 'RMH Cars',
+    // The Royal Mews: the fleet and the rideshare as one site. Its seven model
+    // pages and five editorial pages come from `lib/rmh-cars/sitemap.ts`; the
+    // rider and driver apps are behind sign-in and not crawled.
     pages: [
       {
         segment: '',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'models',
         cadence: 'monthly',
       },
     ],
@@ -295,8 +316,8 @@ export const VERTICALS: readonly Vertical[] = [
         segment: '',
         cadence: 'monthly',
       },
+      // Its other pages are parameterised routes, listed by lib/deeplink/sitemap.ts.
     ],
-    serverRendered: true,
   },
 ] as const;
 

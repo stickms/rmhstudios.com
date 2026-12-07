@@ -110,7 +110,7 @@ void main() {
 }`;
 
 export function create(ctx: EffectContext<ThermalParams>): WebglEffect {
-  const { canvas, host, params, phone } = ctx;
+  const { canvas, params, phone } = ctx;
   const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
   renderer.autoClear = true;
 
@@ -185,7 +185,8 @@ export function create(ctx: EffectContext<ThermalParams>): WebglEffect {
 
   const onMove = (e: PointerEvent) => {
     if (e.pointerType === 'touch') return;
-    const r = host.getBoundingClientRect();
+    // The canvas fills the media layer, which the home hero scales while scrolling out: map to what is visible.
+    const r = canvas.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return;
     target.x = (e.clientX - r.left) / r.width;
     target.y = 1 - (e.clientY - r.top) / r.height;

@@ -6,7 +6,7 @@ import { buildCanonical, buildMeta } from '@/lib/seo';
 
 const PATH = '/rmh-pmc/operations';
 const TITLE = 'Operations: Los Sueños — RMH PMC';
-const DESC = 'Los Sueños, order restored: three nights, three operations, three wins. And every statement RMH PMC has cleared for release.';
+const DESC = 'Los Sueños, order restored: three nights, three operations, three records. Plus every statement RMH PMC has cleared for release. No questions.';
 
 export const Route = createFileRoute('/rmh-pmc/operations')({
   loader: () => safePmcPosts(() => fetchPmcPosts({ data: {} })),

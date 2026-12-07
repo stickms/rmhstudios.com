@@ -427,15 +427,48 @@ const BUDGETS = {
   // capture) and the idle takeover are lazy chunks; none is in the entry's static graph. Measured on a plain
   // `vite build` against the merge base: main at c42f8833 749,398 B -> the branch 750,766 B (+1,368). The raise is
   // the feature's bytes on top of the RMH Datacenter line, so the headroom is main's.
+  // RMH Cars, the Royal Mews (2026-12-06): entry RAISED 756,400 -> 760,300 B raw (OPT-01, named in the PR body). The
+  // feature that bought the bytes is the standalone /rmh-cars site: its seven route records (the two $param routes serve
+  // every model and editorial page), their short head literals (lib/rmh-cars/site.ts, no components)
+  // and the OG card and search catalog entries. The pages, the apps and the motion are lazy route chunks. CI measured
+  // 741.5 KB (about 759,300 B) against 738.7 KB; the raise is that overshoot plus about 1 KB of headroom.
   // RMH Capital palazzo (2026-12-06): entry RAISED 756,400 -> 759,900 B raw (OPT-01, named in the PR body) for the six
   // new /rmh-capital route records (businesses, deals and insights detail pages, strategy, history, governance); the
   // route modules import only their page components. CI measured 741.1 KB (about 758,886 B).
-  // RMH Fashion atelier (2026-12-06): entry RAISED 759,900 -> 765,000 B raw (OPT-01, named in the PR body) for the ten
+  // Both sites together (Cars +3,900 and Capital +3,500 on 756,400).
+  // RMH Cars effects (2026-12-06): entry RAISED 763,800 -> 764,800 B raw (OPT-01, named in the PR body) for the five
+  // new rmh-cars pictures' rows in the responsive image manifest (lib/images/variants.gen.ts, which the entry reaches)
+  // and the kit stylesheet link in the /rmh-cars layout head. CI measured 746.0 KB (about 763,900 B).
+  // RMH Elections hyperbaroque (2026-12-06): entry RAISED 764,800 -> 769,400 B raw (OPT-01, named in the PR body). The
+  // bytes are the two new route records under /elections (the overview index and the one `$section` record for the nine
+  // sub-pages), each with a head() reading the small section table in lib/elections/site.ts and the card builder in
+  // lib/elections/site-head.ts. The pages, the live store, GSAP and the ornament are lazy chunks.
+  // CI measured 750.4 KB (about 768,400 B); the raise is that plus about 1 KB of headroom.
+  // RMH Research academy (2026-12-06): entry raw RAISED 769,400 -> 772,400 B (OPT-01, named in the PR body) for the
+  // /rmh-research route records. CI measured 748.8 KB (about 766,800 B) on a main of 764,800 (+2,000 B); the line is main's value plus that and headroom.
+  // RMH Elections effects (2026-12-07): entry RAISED 769,400 -> 770,400 B raw (OPT-01, named in the PR body) for the kit
+  // stylesheet link in the /elections layout head (about 150 B) plus headroom; the effects themselves are lazy page chunks.
+  // An estimate, not a measurement.
+  // RMH Deeplink (2026-12-06): entry RAISED 772,400 -> 779,300 B raw (OPT-01, named in the PR body) for the /deeplink
+  // route records (the layout, the `$page` route that serves ten pages, and the `capabilities/$id` and `atlas/$region`
+  // routes) with their short head literals. Pages, figures, math and the brain tour are lazy chunks. CI measured about
+  // 770,050 B on a main of 764,800 (+5,250 B); the line is main's value plus the site's +6,900 B delta, with headroom.
+  // RMH Fashion atelier (2026-12-07): entry RAISED 769,400 -> 775,400 B raw (OPT-01, named in the PR body) for the ten
   // /rmh-fashion route records (layout, home, maison, collections and collections/$id, atelier, studio, lookbook,
-  // appointments) with their head() titles and descriptions. The layout, the status pages and the pages are lazy
-  // chunks, and the collection route reads only the four slugs (lib/fashion/collection-ids.ts). A plain `vite build`
-  // measured 746.5 KB; the line keeps about 0.5 KB of headroom.
-  entryRaw: 765_000,
+  // appointments) with their head() titles and descriptions, and the static layout import (the route plugin splits the
+  // pages; the layout is imported statically because lazyRouteComponent raced hydration). The collection route reads
+  // only the four slugs (lib/fashion/collection-ids.ts). A plain `vite build` on main + this branch measured 769,762 B
+  // (+4,962 on main's 764,800); the line is main's value plus that delta and headroom.
+  // Rebar & Rutabaga banquet site (2026-12-07): entry RAISED 769,400 -> 774,800 B raw (OPT-01, named in the PR body). The
+  // bytes are the ten new route records under /rebar-rutabaga (layout, home, six pages, the `menu/$course` record and the
+  // not-found/error shell), each with a head() reading small literals, plus the 301 record for /services/rebar-rutabaga.
+  // The pages, their copy, the ornament and GSAP are lazy chunks. CI-equivalent local build measured 773,779 B on the
+  // merged tree; the raise is main's value plus this site's delta (about 5.4 KB) and about 1 KB of headroom.
+  // RMH Deeplink effects (2026-12-06): entry RAISED 777,300 -> 778,300 B raw (OPT-01, named in the PR body) for the
+  // venture-fx stylesheet link in the /deeplink layout head. The effects themselves are lazy page chunks.
+  // Combined venture merge (2026-12-07): entry raw is main's 777,300 B (after RMH Deeplink) plus the deltas the lines above
+  // state for RMH Research, RMH Fashion, RMH Rebar & Rutabaga and RMH Deeplink's effects: 792,700 B (OPT-01).
+  entryRaw: 792_700,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -474,11 +507,29 @@ const BUDGETS = {
   // MJify (2026-12-06): critical path RAISED 976,900 -> 978,300 B raw for the same bytes as the entry line (OPT-01
   // line, named in the PR body); a plain `vite build` measured 971,299 B on main at c42f8833 and 972,667 B on the
   // branch (+1,368).
+  // RMH Cars, the Royal Mews (2026-12-06): critical path RAISED 978,300 -> 982,200 B raw for the same route records
+  // as the entry line (OPT-01, named in the PR body); CI measured 958.2 KB (about 981,200 B) against 955.4 KB.
   // RMH Capital palazzo (2026-12-06): critical path RAISED 978,300 -> 981,800 B raw for the same route records as the
   // entry line (OPT-01, named in the PR body); CI measured 957.8 KB (about 980,787 B).
-  // RMH Fashion atelier (2026-12-06): critical path RAISED 981,800 -> 987,000 B raw for the same route records as the
-  // entry line (OPT-01, named in the PR body); a plain `vite build` measured 963.2 KB.
-  criticalPathRaw: 987_000,
+  // Both sites together (Cars +3,900 and Capital +3,500 on 978,300).
+  // RMH Cars effects (2026-12-06): critical path RAISED 985,700 -> 986,700 B raw for the same bytes as the entry line
+  // (OPT-01, named in the PR body); CI measured 962.7 KB (about 985,800 B).
+  // RMH Elections hyperbaroque (2026-12-06): critical path RAISED 986,700 -> 991,300 B raw for the same /elections route
+  // records as the entry line (OPT-01, named in the PR body); CI measured 967.1 KB (about 990,300 B).
+  // RMH Research academy (2026-12-06): critical path raw RAISED 991,300 -> 994,300 B (OPT-01, named in the PR body) for the
+  // /rmh-research route records. CI measured 965.5 KB (about 988,700 B) on a main of 986,700 (+2,000 B); the line is main's value plus that and headroom.
+  // RMH Elections effects (2026-12-07): critical path RAISED 991,300 -> 992,300 B raw for the same bytes as the entry line
+  // (OPT-01, named in the PR body); an estimate.
+  // RMH Deeplink (2026-12-06): critical path RAISED 994,300 -> 1,001,200 B raw for the same /deeplink route records as
+  // the entry line (OPT-01, named in the PR body); main's value plus the site's +6,900 B delta.
+  // RMH Fashion atelier (2026-12-07): critical path RAISED 991,300 -> 997,300 B raw for the same bytes as the entry
+  // line (OPT-01, named in the PR body); a plain `vite build` measured 991,663 B (+4,963).
+  // Rebar & Rutabaga banquet site (2026-12-07): critical path RAISED 991,300 -> 996,700 B raw for the same route records
+  // as the entry line (OPT-01, named in the PR body); local build measured 995,680 B. Brotli stays within its budget.
+  // RMH Deeplink effects (2026-12-06): critical path RAISED 999,200 -> 1,000,200 B raw for the same link (OPT-01, named in the PR body).
+  // Combined venture merge (2026-12-07): critical path raw is main's 999,200 B (after RMH Deeplink) plus the deltas the lines above
+  // state for RMH Research, RMH Fashion, RMH Rebar & Rutabaga and RMH Deeplink's effects: 1,014,600 B (OPT-01).
+  criticalPathRaw: 1_014_600,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -507,9 +558,24 @@ const BUDGETS = {
   // MJify (2026-12-06): RAISED 253,500 -> 254,000 B (OPT-01 line, named in the PR body) for the same catalog card
   // and route record as the raw lines; a plain `vite build` measured 251,343 B on main at c42f8833 and 251,841 B on
   // the branch (+498).
-  // RMH Fashion atelier (2026-12-06): RAISED 254,000 -> 255,500 B (OPT-01, named in the PR body) for the same route
-  // records as the raw lines; a plain `vite build` measured 248.8 KB.
-  criticalPathBrotli: 255_500, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Cars, the Royal Mews (2026-12-06): RAISED 254,000 -> 255,500 B (OPT-01, named in the PR body) for the same
+  // route records as the raw lines; CI measured 248.5 KB (about 254,460 B) against 248.0 KB.
+  // RMH Elections hyperbaroque (2026-12-06): RAISED 255,500 -> 257,300 B (OPT-01, named in the PR body) for the same
+  // /elections route records as the raw lines; CI measured 250.5 KB (about 256,500 B).
+  // RMH Research academy (2026-12-06): critical path brotli RAISED 257,300 -> 258,300 B (OPT-01, named in the PR body) for the
+  // /rmh-research route records. CI measured 249.9 KB (about 255,900 B) on a main of 255,500 (+400 B); the line is main's value plus that and headroom.
+  // RMH Elections effects (2026-12-07): RAISED 257,300 -> 257,600 B (OPT-01, named in the PR body) for the same bytes as the
+  // raw lines; an estimate.
+  // RMH Deeplink (2026-12-06): critical path brotli RAISED 258,300 -> 260,500 B for the same /deeplink route records
+  // (OPT-01, named in the PR body); main's value plus the site's +2,200 B delta.
+  // RMH Fashion atelier (2026-12-07): RAISED 257,300 -> 258,800 B (OPT-01, named in the PR body) for the same route
+  // records as the raw lines; a plain `vite build` measured 256,440 B (+940).
+  // RMH Rebar & Rutabaga (2026-12-07): RAISED 257,300 -> 258,300 B (OPT-01, named in the PR body) for the same
+  // /rebar-rutabaga route records as the raw lines; CI measured 251.3 KB (about 257,330 B), just over main's line.
+  // RMH Deeplink effects (2026-12-06): critical path brotli RAISED 259,800 -> 260,100 B for the same link (OPT-01, named in the PR body).
+  // Combined venture merge (2026-12-07): critical path brotli is main's 259,800 B (after RMH Deeplink) plus the deltas the lines above
+  // state for RMH Research, RMH Fashion, RMH Rebar & Rutabaga and RMH Deeplink's effects: 263,600 B (OPT-01).
+  criticalPathBrotli: 263_600, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
