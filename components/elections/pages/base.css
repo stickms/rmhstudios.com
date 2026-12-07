@@ -5,18 +5,28 @@
  * layers in elections.css by specificity, so those layers stay untouched for the pages not yet redesigned.
  */
 .pg {
-  --el-d: var(--pg-d);
-  --el-r: var(--pg-r);
-  --pg-mono: 'Space Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --pg-body: 'Space Grotesk', system-ui, 'Helvetica Neue', Arial, sans-serif;
+  /* The site scheme (chrome.css): a page reads these aliases and sets none of its own palette. */
+  --pg-bg: var(--el-paper);
+  --pg-sheet: var(--el-sheet);
+  --pg-ink: var(--el-ink);
+  --pg-muted: var(--el-muted);
+  --pg-accent: var(--el-mark);
+  --pg-d: var(--el-d);
+  --pg-r: var(--el-r);
+  --pg-rule: var(--el-ink);
+  --pg-line: var(--el-rule);
+  --pg-display: var(--el-sans);
+  --pg-body: var(--el-sans);
+  --pg-read: var(--el-serif);
+  --pg-mono: var(--el-mono);
   min-block-size: calc(100vh - var(--el-bar-h, 44px));
   background: var(--pg-bg);
   color: var(--pg-ink);
-  font: 16px/1.5 var(--pg-body);
+  font: var(--el-fs-body, 17px) / 1.5 var(--pg-body);
   font-synthesis-weight: none;
 }
 .pg__in {
-  max-inline-size: 1440px;
+  max-inline-size: 1240px;
   margin-inline: auto;
   padding: 28px clamp(12px, 2vw, 28px) 72px;
 }
@@ -348,6 +358,82 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--pg-muted);
+}
+
+/* ── the edition head: every page opens the same way ─────── */
+.pg-ed {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin: 0 0 20px;
+  padding-block-start: 8px;
+  border-block-start: 3px solid var(--pg-ink);
+  font: 400 var(--el-fs-label, 12px) / 1.4 var(--pg-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pg-muted);
+}
+.pg-ed [data-lbl] {
+  padding-inline: 6px;
+  margin-inline-start: -6px;
+  background: var(--el-mark);
+  color: var(--el-ink);
+}
+.pg-title {
+  font: 900 var(--el-fs-display, 80px) / 0.92 var(--pg-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+[lang='ar'] .pg-title,
+[lang='ar'] .pg-ed {
+  letter-spacing: 0;
+}
+/* The highlighter band: a short run of ink on the yellow. Never a text or line colour on paper. */
+.pg-hl {
+  padding-inline: 0.2em;
+  background: var(--el-mark);
+  color: var(--el-ink);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* A call wipes the band in from the start edge (160ms) and holds it; reduced motion shows it already in. */
+@keyframes pg-wipe {
+  from {
+    background-size: 0 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+.pg-hl[data-new] {
+  background: linear-gradient(var(--el-mark), var(--el-mark)) 0 0 / 100% 100% no-repeat;
+  animation: pg-wipe 160ms steps(4) 1;
+}
+[dir='rtl'] .pg-hl[data-new] {
+  background-position: 100% 0;
+}
+/* The stamp: one style, site-wide. */
+.pg-stamp {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 2px solid var(--pg-ink);
+  font: 900 14px/1.3 var(--pg-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pg-ink);
+  transform: rotate(-4deg);
+}
+.pg-stamp--r {
+  border-color: var(--el-r);
+  color: var(--el-r);
+}
+/* The double rule: 1px, a 3px gap, 1px, around a boxed item. */
+.pg-dbl {
+  border: 1px solid var(--pg-ink);
+  outline: 1px solid var(--pg-ink);
+  outline-offset: 3px;
+  margin: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
