@@ -142,9 +142,16 @@ const BELOW = 4;
 const REF_HEIGHT = 1.015;
 const REF_BACK = -1;
 const SHARPNESS = 6.54;
-const PITCH_WIDE = THREE.MathUtils.degToRad(-30.2);
+// The resting camera looks down at PITCH_WIDE through a long FOV_BENT lens from BENT_BACK times as far back as a
+// 45-degree lens would rest (owner, 2026-12-06: the near tiles' text sheared like italics on a desktop). A shallow,
+// wide camera made the posts' sides lean in toward the horizon, up to 23 degrees on a tile in view; this one keeps every
+// tile in view within about 8 degrees of upright, and the post being read level and upright at its middle.
+const PITCH_WIDE = THREE.MathUtils.degToRad(-45);
 const FOV_FLAT = 50;
-const FOV_BENT = 45;
+const FOV_BENT = 16;
+/** The tangent of half a lens of `fov` degrees. */
+const halfTan = (fov: number) => Math.tan(THREE.MathUtils.degToRad(fov / 2));
+const BENT_BACK = halfTan(45) / halfTan(FOV_BENT);
 const DURATION = 0.8;
 const RISE_AT = 0.35;
 const SHADE = 0.215;
@@ -178,8 +185,9 @@ const READ_AT = 0.66;
 const WANDER_PITCH = THREE.MathUtils.degToRad(-68);
 const WANDER_NEAR = 1.07;
 const WANDER_FOV = 55;
-// On a window 1.1 times as wide as tall or wider, the wandering lens's width across, as a share of a square window's (`createWorld`).
-const WIDE_LENS = 0.8;
+// On a window 1.1 times as wide as tall or taller, the wandering lens's reach along the window's longer side, as a share
+// of a square window's (`createWorld`).
+const LONG_LENS = 0.6;
 // The loop stops once the world has been at rest REST_S (owner, 2026-12-06), the decoration's motion easing to a stop
 // over that second and back in over DECOR_WAKE_S when it wakes. False: the loop runs, and the decoration moves, for as
 // long as the world is shown.
@@ -900,14 +908,15 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   const tall = tallOf(H / VW);
   const PITCH = lerp(PITCH_WIDE, PITCH_TALL, tall);
   const NEAR = lerp(NEAR_WIDE, NEAR_TALL, tall);
-  // A window wider than it is tall sees less across than a square one does (WIDE_LENS, from 1.1:1): its wandering lens
-  // narrows, from farther back, so posts read the same size where they are read, and the ones toward the window's
-  // edges and corners are not slanted by a wide lens. Measured at 1024 by 768, the tiles in view other than the one read slant
-  // (an edge off level or upright) 8.3deg at most once the camera has tilted over, from 12.0.
-  const lensAcross = Math.tan(THREE.MathUtils.degToRad(WANDER_FOV / 2)) * lerp(1, WIDE_LENS, smooth(1, 1.1, VW / H));
-  const wanderFov = H < VW ? THREE.MathUtils.radToDeg(2 * Math.atan(lensAcross * (H / VW))) : WANDER_FOV;
+  // A window that is not square sees less along its longer side than a square one does (LONG_LENS, from 1.1:1 either
+  // way): its wandering lens narrows, from farther back, so posts read the same size where they are read, and the ones
+  // toward the window's edges and corners are not slanted by a wide lens. Measured, once the camera has tilted over, the
+  // tiles in view other than the one read slant (an edge off level or upright) at most 7.3deg at 1024 by 768 (12.0 at
+  // 55 degrees across) and 7.6 at 768 by 1024 (12.4).
+  const lensLong = halfTan(WANDER_FOV) * lerp(1, LONG_LENS, smooth(1, 1.1, Math.max(VW / H, H / VW)));
+  const wanderFov = THREE.MathUtils.radToDeg(2 * Math.atan(lensLong * Math.min(1, H / VW)));
   const wanderNear =
-    WANDER_NEAR * lerp(1, WANDER_TALL, tall) * (Math.tan(THREE.MathUtils.degToRad(WANDER_FOV / 2)) / Math.tan(THREE.MathUtils.degToRad(wanderFov / 2)));
+    WANDER_NEAR * lerp(1, WANDER_TALL, tall) * (halfTan(WANDER_FOV) / halfTan(wanderFov));
   let dpr = startRatio();
   const renderer = made ?? worldRenderer(canvas, context);
   if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr);
@@ -1041,7 +1050,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     restDist = Math.hypot(refY - b.y, ahead);
     break;
   }
-  restDist *= NEAR;
+  restDist *= NEAR * BENT_BACK;
   // How large the page reads where it is read: screen pixels per page pixel down the page at READ_AT of the window's
   // height, with the camera at rest on the full bend. Lengths in the bend scale with H, so this is the same for any
   // window; it is measured, not written down, so it follows the camera. The faces' type comes from it.
@@ -1783,8 +1792,10 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   const pb = new THREE.Vector3();
   const pose = (c: THREE.PerspectiveCamera, rest: number, near: number, fov: number) => {
     const pitch = lerp(-Math.PI / 2, rest, e);
-    const dist = lerp(flatDist, restDist * near, e);
+    // The lens and the distance change together so the view's width at the focus (distance times the lens's half
+    // tangent) eases from one to the other: no zoom in or out along the way.
     c.fov = lerp(FOV_FLAT, fov, e);
+    const dist = lerp(flatDist * halfTan(FOV_FLAT), restDist * near * halfTan(fov), e) / halfTan(c.fov);
     c.aspect = camera.aspect;
     c.position.set(shift * (1 - e), focus.y - dist * Math.sin(pitch), focus.z + dist * Math.cos(pitch));
     c.rotation.set(pitch, 0, 0);
@@ -1844,7 +1855,9 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   const applyCamera = () => {
     place(0, focusS, 0, focus);
     const m = cam.tilt * wf;
-    pose(camera, lerp(PITCH, WANDER_PITCH, m), lerp(1, wanderNear, m), lerp(FOV_BENT, wanderFov, m));
+    // Off the straight start the lens and the distance change together, as in `pose`.
+    const fovM = lerp(FOV_BENT, wanderFov, m);
+    pose(camera, lerp(PITCH, WANDER_PITCH, m), lerp(halfTan(FOV_BENT), (wanderNear / BENT_BACK) * halfTan(wanderFov), m) / halfTan(fovM), fovM);
     if (m === 0 && cam.nx === 0) return;
     // The page's north at the post being read, on screen: the camera turns by its lean, so it points straight up.
     const sP = focusS - readAhead;

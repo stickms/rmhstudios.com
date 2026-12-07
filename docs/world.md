@@ -19,10 +19,12 @@ loaded, but this world now follows its mechanics and its numbers:
   clock when the reader asks for it. The bend `e` is easeInOutCubic of the progress `p`; slabs rise after 35% in a
   stagger, the ones far up the bend first and the ones under the reader last (`settle` in `bend.ts`: each waits up to
   30% of the rise by its nearness, then settles with a soft ease-out about 1% over), and letters stand up with
-  easeOutCubic. The floor's grid and pulses fade in between 30% and 80%, after the sheet has lifted. The camera aims at the window's middle row. It pitches from −90° to −30.2° and moves from H/2/tan 25° to
-  its resting distance, while the field of view goes from 50° to 45°. The resting distance is 0.85 (`NEAR`) of the
-  distance at which the reference camera's central ray meets the bend, nearer than the edition's, so the posts being
-  read are larger (below, "Readable first"). At the start it looks straight down at one sheet pixel per screen pixel,
+  easeOutCubic. The floor's grid and pulses fade in between 30% and 80%, after the sheet has lifted. The camera aims at the window's middle row. It pitches from −90° to −45° (`PITCH_WIDE`) and moves from
+  H/2/tan 25° to its resting distance, while the field of view narrows from 50° to 16° (`FOV_BENT`); the lens and the
+  distance change together, so the view's width at that row eases from the page's to the resting one's with no zoom
+  (`pose`). The resting distance is 0.85 (`NEAR`) of the distance at which the reference camera's central ray meets the
+  bend, nearer than the edition's, so the posts being read are larger (below, "Readable first"), times `BENT_BACK`
+  (about 2.9: a 45° lens's half tangent over the 16° one's), so the long lens frames that row as a 45° lens there would. At the start it looks straight down at one sheet pixel per screen pixel,
   over the layer's middle, the page row `collectPage` reads as `view` from the layer's middle in the window
   (`(innerHeight + layerTop) / 2`, below the editions bar), so the first frame is the page as it was; as the bend opens the camera slides sideways to
   the column's middle (`shift`), so at rest the column is centred in the layer whatever stands beside it. Closing
@@ -101,11 +103,17 @@ readability and such". The posts nearest the camera, the ones being read, are as
   `READ_AT` (66%) of the window's height with the camera at rest. Every length in the bend scales with the window's
   height, so this is the same for any window. `faceType` (`components/world/face.ts`) turns it into the faces' body
   size: 15px (`BODY`, the page's post text) divided by that scale, never less than 15 and never more than 36 (2.4
-  times): 27px on the face. The two aims pull apart, and `READ_AT` is where they meet: the body as large as it can be
-  while a 150px post still shows two body lines (a higher `READ_AT` gives larger type and one line). Measured in a
-  harness at 1280×800 beside the sidebar, the body renders 22.6px tall on screen on the nearest post at rest, and
-  16.8, 12.7 and 10.3px on the three nearest tiles once the page has moved 500px; at 15px the third would need a body
-  of about 39px, one line to a post.
+  times). The two aims pull apart, and `READ_AT` is where they meet: the body as large as it can be while a 150px post
+  still shows two body lines (a higher `READ_AT` gives larger type and one line). Measured in a harness at 1280×800
+  beside the sidebar, at rest: 22.5px on the face, 17.4px on screen where the posts are read, five posts at least half
+  in view.
+- **No slant.** The owner, 2026-12-06, from a desktop at about 2000×1233 on a straight stretch: the near tiles' text
+  sheared like italics. A shallow camera through a wide lens made the posts' sides lean in toward the horizon (up to
+  23° on a tile in view at −30.2° and 45°). The resting camera looks down at −45° through a 16° lens from farther back
+  (`PITCH_WIDE`, `FOV_BENT`, `BENT_BACK`), so the post being read keeps its top edge level and its sides lean out
+  evenly from its middle, and no tile's edge in view is more than about 8° off level or upright. Measured at rest after
+  the opening drag: at most 6.8° at 1280×800, 4.9° at 1920×1080, 7.1° at 1024×768 and 2.4° on a phone; off the
+  straight start see "The path wanders" and "Measured" below.
 - **Posts as tiles.** `faceLayout` lays a face out as the page lays a post. The avatar is round at the start edge, two
   body sizes across. Beside it is the author line: the name in bold, then the handle and time in the page's mono, muted,
   a step smaller (`WorldBlock.meta`, read by `postParts` in `collect.ts` from a feed row's `author-name`, its header's
@@ -187,15 +195,17 @@ along a path before it bends (`components/world/path.ts`):
   the page's north at the post being read points straight up the screen (`applyCamera`), and only the side the sheet
   recedes to turns with the path (`yaw`, the path's heading averaged over 0.4 windows either side of the posts being
   read, `YAW_SPAN`). Off the straight start it looks down at 68 degrees from 1.07 of its resting distance through a
-  55-degree lens (`WANDER_PITCH`, `WANDER_NEAR`, `WANDER_FOV`; on a window 1.1 times as wide as tall or wider the lens sees 0.8 as far
-  across as a square window's, from farther back so posts read the same size, `WIDE_LENS`, and the tiles toward its
-  edges and corners stay within about 8 degrees of level), so the world stays 3D: the ground recedes, the slabs
+  55-degree lens (`WANDER_PITCH`, `WANDER_NEAR`, `WANDER_FOV`; on a window 1.1 times as wide as tall, or as tall as
+  wide, or more, the lens sees 0.6 as far along the window's longer side as a square window's, from farther back so
+  posts read the same size, `LONG_LENS`, and the tiles toward its edges and corners stay within about 8 degrees of
+  level), so the world stays 3D: the ground recedes, the slabs
   show their walls and shadows, and posts already read grow smaller toward the far side. It tilts down over a window of
   arc before the path's heading starts to change, eased by arc (`TILT_SPAN`, `calm`), and back once the path heads
   down the page again. Its lens shifts so the post being read stays where the straight page has it (`READ_AT`), moved
   a tenth of the window toward the side posts arrive from as the path heads across the page (`READ_SIDE`), and the
   picture is sheared about that post so the page's x axis there is level too: that post leans 0 degrees either way,
-  and posts off to the side lean from perspective by at most about 8 (measured: 8.6 at worst, 7.8 in 95% of frames).
+  and posts off to the side lean from perspective by at most about 8 (measured at 1280 by 800: 6.1 at worst, 4.4 in
+  95% of frames).
   Its type on screen is 1.03 times the flat page's (the faces' type is drawn for the straight page's foreshortening,
   `faceType`). Measured in a harness at 1280 by 800 with seed 7, at least two posts are in full view in every frame
   and five in the median one; a run across the page keeps two posts side by side in full view, the read one smaller
@@ -277,7 +287,7 @@ by the same arming rule.
   and the decoration eases back in over half a second. `REST_STOPS` in engine.ts turns this off (the loop runs, and the
   decoration moves, for as long as the world is shown). On the flat page nothing runs at all.
 - **Readable on a phone.** A tall window (its aspect from square to 1.8, `tallOf`) looks down more steeply (−50° at
-  1.8 and more, from −30.2°) from a little farther back (1.15 of the resting distance, from 0.85), so the posts are less
+  1.8 and more, from −45°) from a little farther back (1.15 of the resting distance, from 0.85), so the posts are less
   foreshortened and the nearest stays inside the window's width; on a touch screen the faces are set for a 17px body on
   screen where the posts are read (`BODY_TOUCH`, the feed's `.spine-item .t-post`), rounded up. Where a post is nearly
   the window's width (a tall window, or a column over 80% of it) the path never runs straight east or west (path.ts
@@ -290,12 +300,13 @@ by the same arming rule.
   exactly; a fling back up lands on the flat page at the camera's row once (no bounce); a tap follows its post and a
   drag that comes back never taps; nothing runs on the flat page. After a fling settles the loop stops about a second
   (60 frames) after the last movement, the last frames before it differing from it by nothing, and a touch that wakes
-  it changes nothing on screen. While wandering the body reads 17.4px on screen on a phone and 17.5px on a tablet
-  upright. At 1024 by 768 the tiles other than the one read slant 8.3° at most once the camera has tilted over (12°
-  before `WIDE_LENS`). At 4x CPU throttle at 390 by 844, a frame's own work takes 11 to 16 ms at the median and 22 to
+  it changes nothing on screen. While wandering the body reads 17.1 to 19px on screen on a phone, 17.3px at the
+  median on a tablet upright and 16.8px on one on its side. Once the camera has tilted over, the tiles other than the
+  one read slant (an edge off level or upright) at most 5.8° on a phone, 7.6° at 768 by 1024 and 7.3° at 1024 by 768
+  (12.4° and 12° through a 55° lens across), and the one read at most 5.4°. At 4x CPU throttle at 390 by 844, a frame's own work takes 11 to 16 ms at the median and 22 to
   66 ms at the 95th percentile on the CPU (runs in this container vary that much).
 - **Open: the post being read on a phone.** The brief asks that it always be wholly in view. Through a turn on a phone
-  it is in about 85% of the frames of a fling: on a diagonal posts are about 310px wide and about 280px apart across,
+  it is in about 92% of the frames of a fling: on a diagonal posts are about 310px wide and about 280px apart across,
   so while the view pans from one to the next neither fits in a 390px window.
 - **Open: the renderer at arrival.** The brief asks that arrival have no task of 50 ms or more at 4x CPU throttle. Three's
   `WebGLRenderer` constructor (its setup of the context's capabilities and state) is one call that cannot be split, and
