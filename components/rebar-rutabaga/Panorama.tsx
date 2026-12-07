@@ -108,7 +108,13 @@ export function Panorama({ hostRef }: { hostRef: React.RefObject<HTMLElement | n
     }
     gl.useProgram(program);
     const u = (n: string) => gl.getUniformLocation(program, n);
-    const uRes = u('uRes'), uCandle = u('uCandle'), uYaw = u('uYaw'), uPitch = u('uPitch'), uFov = u('uFov'), uTime = u('uTime'), uExp = u('uExposure');
+    const uRes = u('uRes'),
+      uCandle = u('uCandle'),
+      uYaw = u('uYaw'),
+      uPitch = u('uPitch'),
+      uFov = u('uFov'),
+      uTime = u('uTime'),
+      uExp = u('uExposure');
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     const tex = gl.createTexture();
@@ -175,7 +181,8 @@ export function Panorama({ hostRef }: { hostRef: React.RefObject<HTMLElement | n
       const r = el.getBoundingClientRect();
       return [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2];
     };
-    const interactive = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('a, button, input, select, textarea');
+    const interactive = (target: EventTarget | null) =>
+      !!(target as Element | null)?.closest?.('a, button, input, select, textarea');
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch' && !drag) return;
       candle = toClip(e);

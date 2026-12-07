@@ -1,0 +1,575 @@
+/* ==========================================================================
+   /rebar-rutabaga/rooms: a cyanotype drawing sheet. White line on Prussian blue, one annotation yellow.
+   bg #0c3558 · line and text #eaf2f7 11.1:1 · secondary #a9c4d8 7.0:1 · annotation #f5e27a 9.6:1
+   Display: Josefin Sans (wght 400-600), capitals, tracking 0.12em. Body: Alegreya. Numerals: DM Mono.
+   Line weights are set in screen pixels through --k (metres per pixel), so they hold when the sheet zooms.
+   ========================================================================== */
+
+.rp-p-rooms {
+  --p-bg: #0c3558;
+  --p-ink: #eaf2f7;
+  --p-muted: #a9c4d8;
+  --p-accent: #f5e27a;
+  --p-btn-ink: #0c3558;
+  --p-display: 'Josefin Sans', 'Alegreya', system-ui, sans-serif;
+  --p-body: 'Alegreya', 'Iowan Old Style', Georgia, serif;
+  --line: rgb(169 196 216 / 0.5);
+  font-size: 18px;
+}
+.rp-p-rooms .rp-kicker {
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: var(--p-accent);
+}
+.rp-p-rooms .rp-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rp-rooms-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px clamp(24px, 6vw, 96px);
+  align-items: end;
+  padding: clamp(32px, 5vw, 64px) var(--p-gutter) clamp(20px, 3vw, 36px);
+}
+.rp-title {
+  margin-block: 12px 0;
+  font-family: var(--p-display);
+  font-weight: 600;
+  font-size: clamp(34px, 5vw, 68px);
+  line-height: 1.04;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.rp-p-rooms .rp-lede {
+  max-inline-size: 48ch;
+  font-size: 20px;
+}
+
+/* ── the sheet ──────────────────────────────────────────────────────── */
+
+.rp-sheetwrap {
+  padding-inline: var(--p-gutter);
+}
+.rp-sheet {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  grid-template-rows: 30px auto auto;
+  border: 2px solid var(--p-ink);
+  outline: 1px solid var(--line);
+  outline-offset: 5px;
+}
+.rp-refs {
+  display: grid;
+  margin: 0;
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: var(--p-muted);
+}
+.rp-refs li {
+  display: grid;
+  place-items: center;
+}
+.rp-refs-top {
+  grid-column: 2;
+  grid-row: 1;
+  grid-template-columns: repeat(6, 1fr);
+  border-block-end: 1px solid var(--line);
+}
+.rp-refs-top li + li {
+  border-inline-start: 1px solid var(--line);
+}
+.rp-refs-side {
+  grid-column: 1;
+  grid-row: 2;
+  grid-template-rows: repeat(4, 1fr);
+  border-inline-end: 1px solid var(--line);
+}
+.rp-refs-side li + li {
+  border-block-start: 1px solid var(--line);
+}
+.rp-sheet-draw {
+  position: relative;
+  grid-column: 2;
+  grid-row: 2;
+  overflow: hidden;
+  background: var(--p-bg);
+}
+.rp-plan {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 50.4 / 20;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.rp-whole {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  min-block-size: 44px;
+  padding-inline: 16px;
+  background: var(--p-bg);
+  color: var(--p-ink);
+  border: 1px solid var(--p-ink);
+  font-family: var(--p-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.rp-whole:hover {
+  background: var(--p-ink);
+  color: var(--p-bg);
+}
+
+.rp-titleblock {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) 1.2fr 1.3fr 1fr;
+  border-block-start: 1px solid var(--p-ink);
+}
+.rp-titleblock > * {
+  padding: 10px 14px;
+  border-inline-start: 1px solid var(--line);
+  min-inline-size: 0;
+}
+.rp-titleblock > :first-child {
+  border-inline-start: 0;
+}
+.rp-scale {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--p-mono);
+  font-size: 12px;
+}
+.rp-scalebar {
+  display: block;
+  inline-size: 220px;
+  max-inline-size: 70%;
+  block-size: 8px;
+  border: 1.5px solid var(--p-ink);
+  border-block-start-width: 0;
+  background: linear-gradient(90deg, var(--p-ink) 50%, transparent 50%) 0 0 / 20% 3px repeat-x;
+}
+.rp-tb-cell {
+  display: grid;
+  gap: 2px;
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rp-tb-k {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--p-muted);
+}
+.rp-tb-read span:last-child {
+  font-family: var(--p-mono);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the drawing */
+.rp-plan {
+  --k: 0.044;
+}
+.rp-grid path {
+  fill: none;
+  stroke: rgb(169 196 216 / 0.14);
+  stroke-width: calc(var(--k) * 1px);
+}
+.rp-grid path[data-major='true'] {
+  stroke: rgb(169 196 216 / 0.3);
+}
+.rp-wall {
+  fill: var(--p-bg);
+  stroke: var(--p-ink);
+  stroke-width: calc(var(--k) * 3px);
+  stroke-linejoin: miter;
+}
+.rp-furn,
+.rp-chair,
+.rp-bathbox {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: calc(var(--k) * 1.5px);
+}
+.rp-bathbox {
+  fill: rgb(169 196 216 / 0.14);
+  stroke-width: calc(var(--k) * 2px);
+}
+.rp-chair {
+  stroke: var(--p-muted);
+  stroke-width: calc(var(--k) * 1.2px);
+}
+.rp-flame {
+  fill: var(--p-accent);
+}
+.rp-hair {
+  fill: none;
+  stroke: var(--p-muted);
+  stroke-width: calc(var(--k) * 1.1px);
+}
+.rp-door {
+  stroke: var(--p-bg);
+  stroke-width: calc(var(--k) * 5px);
+}
+.rp-crane path {
+  fill: none;
+  stroke: var(--p-muted);
+  stroke-width: calc(var(--k) * 1.1px);
+  stroke-dasharray: calc(var(--k) * 14px) calc(var(--k) * 4px) calc(var(--k) * 2px) calc(var(--k) * 4px);
+}
+.rp-lamps circle {
+  fill: none;
+  stroke: var(--p-muted);
+  stroke-width: calc(var(--k) * 1.1px);
+  stroke-dasharray: calc(var(--k) * 2.5px) calc(var(--k) * 2.5px);
+}
+.rp-templates {
+  fill: none;
+  stroke: var(--p-muted);
+  stroke-width: calc(var(--k) * 7px);
+  stroke-dasharray: calc(var(--k) * 1.4px) calc(var(--k) * 4px);
+  opacity: 0.6;
+}
+.rp-label {
+  font-family: var(--p-display);
+  font-weight: 600;
+  font-size: calc(var(--k) * 14px);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  fill: var(--p-ink);
+}
+.rp-note {
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-size: calc(var(--k) * 12px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  fill: var(--p-muted);
+}
+.rp-dim path {
+  fill: none;
+  stroke: var(--p-accent);
+  stroke-width: calc(var(--k) * 1.3px);
+}
+.rp-dim .rp-dim-head {
+  fill: var(--p-accent);
+  stroke: none;
+}
+.rp-dim text {
+  font-family: var(--p-mono);
+  font-size: calc(var(--k) * 14px);
+  fill: var(--p-accent);
+}
+.rp-room-g {
+  transition: opacity 400ms ease-out;
+}
+.rp-plan:not([data-sel='']) .rp-room-g[data-on='false'] {
+  opacity: 0.25;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rp-wall {
+    animation: rp-draw 500ms ease-out backwards;
+  }
+  .rp-furn,
+  .rp-chair,
+  .rp-bathbox {
+    animation: rp-draw 400ms ease-out 500ms backwards;
+  }
+  .rp-dim > path:first-child {
+    animation: rp-draw 300ms ease-out backwards;
+  }
+}
+@keyframes rp-draw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ── room notes ─────────────────────────────────────────────────────── */
+
+.rp-notes {
+  padding: clamp(32px, 4vw, 56px) var(--p-gutter) 0;
+}
+.rp-notes-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 36px);
+}
+.rp-note-card {
+  padding-block-start: 14px;
+  border-block-start: 2px solid var(--line);
+  transition: border-color 200ms ease-out;
+}
+.rp-note-card[data-on='true'] {
+  border-block-start-color: var(--p-accent);
+}
+.rp-no {
+  font-family: var(--p-display);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.rp-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  inline-size: 100%;
+  min-block-size: 44px;
+  margin-block: 2px 8px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--p-ink);
+  font-family: var(--p-display);
+  font-weight: 600;
+  font-size: 19px;
+  line-height: 1.15;
+  letter-spacing: 0.1em;
+  text-align: start;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.rp-pick:hover {
+  color: var(--p-accent);
+}
+.rp-pick-state {
+  flex: none;
+  color: var(--p-accent);
+  font-size: 18px;
+}
+.rp-note-body {
+  font-size: 17.5px;
+  line-height: 1.5;
+}
+.rp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-block-start: 12px;
+  font-family: var(--p-mono);
+  font-size: 12.5px;
+  color: var(--p-accent);
+}
+.rp-meta span + span::before {
+  content: '·';
+  margin-inline-end: 14px;
+  color: var(--p-muted);
+}
+
+/* ── schedule ───────────────────────────────────────────────────────── */
+
+.rp-sched {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr);
+  gap: 24px clamp(24px, 5vw, 80px);
+  padding: clamp(48px, 7vw, 96px) var(--p-gutter) 0;
+}
+.rp-h2 {
+  margin-block: 10px 14px;
+  font-family: var(--p-display);
+  font-weight: 600;
+  font-size: clamp(26px, 3vw, 40px);
+  line-height: 1.08;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.rp-sched-lede {
+  max-inline-size: 40ch;
+  color: var(--p-ink);
+}
+.rp-sched-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  border: 1.5px solid var(--p-ink);
+  font-size: 17px;
+  line-height: 1.4;
+}
+.rp-sched-table th,
+.rp-sched-table td {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+  font-weight: 400;
+}
+.rp-sched-table thead th {
+  font-family: var(--p-display);
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--p-accent);
+  border-block-end: 1.5px solid var(--p-ink);
+}
+.rp-sched-table tbody th {
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.rp-ref {
+  font-family: var(--p-mono);
+  font-size: 14px;
+  color: var(--p-accent);
+  white-space: nowrap;
+}
+
+.rp-rooms-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 40px;
+  margin-block-start: clamp(48px, 7vw, 96px);
+  padding: clamp(28px, 4vw, 52px) var(--p-gutter) clamp(64px, 8vw, 112px);
+  border-block-start: 1.5px solid var(--p-ink);
+}
+.rp-closing {
+  font-family: var(--p-display);
+  font-weight: 600;
+  font-size: clamp(26px, 4vw, 52px);
+  line-height: 1.05;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.rp-foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.rp-p-rooms .rp-btn {
+  border-color: var(--p-ink);
+  font-family: var(--p-display);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+.rp-p-rooms .rp-btn.rp-btn-solid {
+  background: var(--p-accent);
+  border-color: var(--p-accent);
+  color: #0c3558;
+}
+.rp-p-rooms .rp-btn.rp-btn-solid:hover {
+  background: var(--p-ink);
+  border-color: var(--p-ink);
+}
+
+@media (max-width: 1000px) {
+  .rp-notes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rp-sched {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rp-rooms-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rp-titleblock {
+    grid-template-columns: 1fr 1fr;
+  }
+  .rp-titleblock > :nth-child(odd) {
+    border-inline-start: 0;
+  }
+  .rp-titleblock > :nth-child(n + 3) {
+    border-block-start: 1px solid var(--line);
+  }
+}
+.rp-pan-hint {
+  display: none;
+}
+@media (max-width: 640px) {
+  .rp-sheet {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+  }
+  .rp-refs {
+    display: none;
+  }
+  /* one legible scale (28 px to the metre), panned inside a labelled region with an edge shadow either side */
+  .rp-sheet-draw {
+    grid-column: 1;
+    grid-row: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-color: var(--p-ink) transparent;
+  }
+  .rp-plan {
+    inline-size: 1400px;
+    max-inline-size: none;
+    aspect-ratio: 50.4 / 20;
+    touch-action: pan-x pan-y;
+    cursor: grab;
+  }
+  .rp-whole {
+    display: none;
+  }
+  .rp-pan-hint {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 8px 12px;
+    font-family: var(--p-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--p-muted);
+    border-block-start: 1px solid var(--line);
+  }
+  .rp-pan-arrow {
+    flex: none;
+    inline-size: 28px;
+    block-size: 10px;
+    background:
+      linear-gradient(var(--p-ink), var(--p-ink)) 50% 50% / 100% 1.5px no-repeat,
+      conic-gradient(from 135deg at 0 50%, var(--p-ink) 90deg, transparent 0) 0 0 / 6px 10px no-repeat,
+      conic-gradient(from -45deg at 100% 50%, var(--p-ink) 90deg, transparent 0) 100% 0 / 6px 10px no-repeat;
+  }
+  .rp-titleblock {
+    grid-row: 3;
+  }
+  .rp-notes-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rp-sched-table th,
+  .rp-sched-table td {
+    padding: 8px 10px;
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-room-g {
+    transition: none;
+  }
+}
