@@ -567,3 +567,38 @@
 @media (prefers-reduced-motion: reduce) {
   .dl-root *, .dl-root *::before, .dl-root *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* ── venture-fx effects, skinned (liquid plate, tunnel, drum, flythrough, disintegrating plates, momentum cabinet) ── */
+
+.dl-root .dl-liquid { margin: clamp(32px, 5vw, 64px) 0 0; }
+.dl-root .dl-liquid-stage {
+  --vfx-liquid-min: min(70svh, 640px);
+  border: 1px solid var(--dl-gilt-lo); outline: 1px solid var(--dl-gilt); outline-offset: 5px;
+  background: var(--dl-lapis-0);
+}
+.dl-root .dl-liquid-stage img { object-fit: contain; }
+
+.dl-root .dl-tunnel { color: var(--dl-text); }
+
+.dl-root .dl-cyl { --vfx-cyl-w: min(78vw, 340px); --vfx-cyl-h: 420px; --vfx-cyl-perspective: 1500px; margin-block: 24px; }
+.dl-root .dl-cyl .dl-cap-card { height: 100%; }
+
+.dl-root .dl-fly-plane { background: var(--dl-lapis-1); background-image: radial-gradient(120% 80% at 50% 0%, var(--dl-lapis-2), var(--dl-lapis-1)); }
+.dl-root .vfx-fly-toggle, .dl-root .vfx-fly-nav button {
+  font-family: var(--dl-smallcaps); letter-spacing: 0.08em; color: var(--dl-gilt-hi);
+  background: var(--dl-lapis-0); border: 1px solid var(--dl-gilt); padding: 10px 16px; cursor: pointer;
+}
+
+.dl-root .dl-disint-copy {
+  background: color-mix(in srgb, var(--dl-lapis-0) 88%, transparent); border: 1px solid var(--dl-gilt-lo);
+  padding: clamp(18px, 3vw, 32px); max-inline-size: 34rem; color: var(--dl-text);
+}
+
+.dl-root .dl-momentum {
+  --vfx-mom-min: min(70svh, 560px);
+  --vfx-mom-c: var(--dl-gilt);
+  border: 1px solid var(--dl-gilt-lo); outline: 1px solid var(--dl-gilt); outline-offset: 5px;
+  background: radial-gradient(100% 90% at 50% 20%, var(--dl-lapis-2), var(--dl-lapis-0));
+  margin-block-start: 24px;
+}
+.dl-root .dl-atlas-grid > li { display: grid; }

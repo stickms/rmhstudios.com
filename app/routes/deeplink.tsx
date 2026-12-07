@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router';
 import DeeplinkLayout from '@/components/deeplink/Layout';
 import { DeeplinkErrorPage, DeeplinkNotFoundPage } from '@/components/deeplink/StatusPage';
+import vfxCss from '@/components/venture-fx/venture-fx.css?url';
 import deeplinkCss from '@/components/deeplink/deeplink.css?url';
 // IM Fell English, EB Garamond and JetBrains Mono are self-hosted (app/fonts/deeplink.css); the Latin display and
 // text files are preloaded. See lib/fonts/self-hosted.ts.
@@ -19,6 +20,7 @@ export const Route = createFileRoute('/deeplink')({
       { rel: 'stylesheet', href: fontsCss },
       preloadFont(fellLatin),
       preloadFont(garamondLatin),
+      { rel: 'stylesheet', href: vfxCss },
       { rel: 'stylesheet', href: deeplinkCss },
       { rel: 'icon', type: 'image/svg+xml', href: '/brand/deeplink-favicon.svg' },
     ],

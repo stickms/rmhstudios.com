@@ -4,6 +4,7 @@
  * computed figure; what the co-scientist will not do; and the close.
  */
 import { useTranslation } from 'react-i18next';
+import { Genie, LiquidReveal, Tunnel } from '@/components/venture-fx';
 import { BrainTour } from '../brain/BrainTour';
 import { useCapabilityList } from '../data/capabilities';
 import { useLoop } from '../data/loop';
@@ -98,6 +99,20 @@ function Statement() {
           })}
         </p>
       </div>
+      <figure className="dl-liquid dl-rise">
+        <LiquidReveal
+          base="/deeplink/brain-plate.webp"
+          reveal="/deeplink/brain-plate-vellum.webp"
+          alt={t('home.liquid-alt', { defaultValue: 'The engraved brain, lateral view, drawn as gilt stipple on lapis and as ink on vellum' })}
+          tint="#d9b65c"
+          className="dl-liquid-stage"
+        />
+        <figcaption className="dl-figure-caption">
+          {t('home.liquid-caption', {
+            defaultValue: 'One plate, two printings: move across it to wipe the lapis state away and uncover the vellum proof. The stipple is a drawing, not a scan.',
+          })}
+        </figcaption>
+      </figure>
     </section>
   );
 }
@@ -112,6 +127,7 @@ function Capabilities() {
         label={t('home.caps-label', { defaultValue: 'Six capabilities' })}
         title={t('home.caps-title', { defaultValue: 'What the co-scientist does' })}
       />
+      <Genie>
       <ol className="dl-cap-grid">
         {caps.map((c, i) => (
           <PlateFrame key={c.id} as="li" className="dl-cap-card dl-rise">
@@ -126,6 +142,7 @@ function Capabilities() {
           </PlateFrame>
         ))}
       </ol>
+      </Genie>
     </section>
   );
 }
@@ -194,18 +211,20 @@ function Close() {
   const { t } = useTranslation('c-deeplink');
   return (
     <section className="dl-close" aria-labelledby="dl-close-title">
+      <Tunnel colors={['#8f6d27', '#d9b65c', '#fff1c4']} background="#050b24" className="dl-tunnel">
+        <div className="dl-wrap dl-close-inner">
+          <GiltRule />
+          <h2 id="dl-close-title" className="dl-close-title">
+            {t('home.close-title', { defaultValue: 'The future is neural. The error bars are ours.' })}
+          </h2>
+          <p className="dl-lede">
+            {t('home.close-lede', {
+              defaultValue: 'Start with the worked example: a decoder that drifts, a protocol that catches it, and a report that says how sure it is.',
+            })}
+          </p>
+        </div>
+      </Tunnel>
       <Astrolabe className="dl-close-astrolabe" />
-      <div className="dl-wrap dl-close-inner">
-        <GiltRule />
-        <h2 id="dl-close-title" className="dl-close-title">
-          {t('home.close-title', { defaultValue: 'The future is neural. The error bars are ours.' })}
-        </h2>
-        <p className="dl-lede">
-          {t('home.close-lede', {
-            defaultValue: 'Start with the worked example: a decoder that drifts, a protocol that catches it, and a report that says how sure it is.',
-          })}
-        </p>
-      </div>
       <NextPlates
         links={[
           {

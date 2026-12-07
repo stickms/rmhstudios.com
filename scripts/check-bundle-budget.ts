@@ -464,6 +464,8 @@ const BUDGETS = {
   // not-found/error shell), each with a head() reading small literals, plus the 301 record for /services/rebar-rutabaga.
   // The pages, their copy, the ornament and GSAP are lazy chunks. CI-equivalent local build measured 773,779 B on the
   // merged tree; the raise is main's value plus this site's delta (about 5.4 KB) and about 1 KB of headroom.
+  // RMH Deeplink effects (2026-12-06): entry RAISED 777,300 -> 778,300 B raw (OPT-01, named in the PR body) for the
+  // venture-fx stylesheet link in the /deeplink layout head. The effects themselves are lazy page chunks.
   // Combined venture merge (2026-12-07): entry raw is main's 777,300 B (after RMH Deeplink) plus the deltas the lines above
   // state for RMH Research, RMH Fashion, RMH Rebar & Rutabaga and RMH Deeplink's effects: 792,700 B (OPT-01).
   entryRaw: 792_700,
@@ -524,6 +526,7 @@ const BUDGETS = {
   // line (OPT-01, named in the PR body); a plain `vite build` measured 991,663 B (+4,963).
   // Rebar & Rutabaga banquet site (2026-12-07): critical path RAISED 991,300 -> 996,700 B raw for the same route records
   // as the entry line (OPT-01, named in the PR body); local build measured 995,680 B. Brotli stays within its budget.
+  // RMH Deeplink effects (2026-12-06): critical path RAISED 999,200 -> 1,000,200 B raw for the same link (OPT-01, named in the PR body).
   // Combined venture merge (2026-12-07): critical path raw is main's 999,200 B (after RMH Deeplink) plus the deltas the lines above
   // state for RMH Research, RMH Fashion, RMH Rebar & Rutabaga and RMH Deeplink's effects: 1,014,600 B (OPT-01).
   criticalPathRaw: 1_014_600,
@@ -569,6 +572,7 @@ const BUDGETS = {
   // records as the raw lines; a plain `vite build` measured 256,440 B (+940).
   // RMH Rebar & Rutabaga (2026-12-07): RAISED 257,300 -> 258,300 B (OPT-01, named in the PR body) for the same
   // /rebar-rutabaga route records as the raw lines; CI measured 251.3 KB (about 257,330 B), just over main's line.
+  // RMH Deeplink effects (2026-12-06): critical path brotli RAISED 259,800 -> 260,100 B for the same link (OPT-01, named in the PR body).
   // Combined venture merge (2026-12-07): critical path brotli is main's 259,800 B (after RMH Deeplink) plus the deltas the lines above
   // state for RMH Research, RMH Fashion, RMH Rebar & Rutabaga and RMH Deeplink's effects: 263,600 B (OPT-01).
   criticalPathBrotli: 263_600, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
