@@ -397,7 +397,12 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
    Ladder's pinned figure is moved 2190 px out of its spacer by a transform, and was missing from the capture; a
    page where this looks at more than `CAPTURE_MAX_REACH` (40 000) boxes gives up); a
    box with `backface-visibility: hidden` that is turned away is hidden, and pruned too (below); a visible `<iframe>`
-   intersecting the square gives up; anything else is kept and descended into.
+   intersecting the square gives up; anything else is kept and descended into. Two kinds of box that lie outside the
+   square are placed, in the copy, against the copy's own picture and not against the window: a **fixed** box that is
+   not a layer (it does not touch the square) and a **sticky** box stuck out there. The scroll then moves them, and a
+   bar or a banner at the foot of a phone's window lay across the square once the page was scrolled about 300 px. The
+   fixed one is left out, since it takes no room, unless a box it holds is in the square; the sticky one is hidden
+   and keeps its room.
    More than `CAPTURE_MAX_NODES` (1500) elements to clone, summed over every group, gives up. Pruning is what makes this
    affordable: cost is about 0.7 ms per cloned element. Two things keep the clone where the page is (measured on the
    live site on 2026-12-06: without them the capture sat 2 px off on every scrolled site page and 6 to 14 px off on
@@ -490,11 +495,46 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
      digits and reads one back by dropping what is under 1/64 px (its layout step), so a size that was rounded down
      comes back a step narrower: a wrapping flex row that fit exactly (two buttons of 274.141 and 317.344 px and an
      18 px gap in 609.484 px) wrapped in the clone. `onCloneEachNode` raises such a size to the smallest six-digit
-     value at or above the laid-out one (`layoutPx`). A clone laid out as a table loses its `height`: the computed
+     value at or above the laid-out one (`layoutPx`; the step is 1/64 px divided by the zoom the copy is laid out at,
+     below). A clone laid out as a table loses its `height`: the computed
      height counts
      the caption, and as a set height it goes to the rows alone, which stretch to fill it (a captioned ledger grew
      38 px, an uncaptioned table 57 px). The rows keep their own heights. A pruned table has no rows and keeps the
-     height, which is all that holds its place.
+     height, which is all that holds its place. A box of a formula (MathML) other than its table parts loses its
+     `height` too: its computed height is that of its ink (an operator's is its glyph's), and set on the clone it
+     moves the box's baseline, so each row of an aligned equation grew by 4.8 px.
+   - **Device pixels**. Chromium lays a page out in device pixels: on a screen with two to the CSS pixel a hairline
+     is 0.5 px thick, a track can end on half a pixel, and a line of 12 px serif text is 13.5 px tall where it is
+     15 px on a plain screen. An SVG image is laid out as on a plain screen whatever the page's screen is, so a copy
+     magnified to the capture's scale had its text and rules a device pixel or more from the page's (the held first
+     frame differed from the page by 3.1 / 255 on RMH Cars and 1.6 on RMH Homes at a 390 px window; 0.1 and under
+     now). The copy is therefore laid out at the capture's scale: its root carries `zoom: <scale>` and the SVG is
+     that many times larger, drawn one to one. This applies only where the page itself is laid out in device pixels
+     (`layoutZoom`: two probe boxes whose heights come back on the device grid and not on the CSS one,
+     `laidOutInDevicePixels`); a browser that lays out in CSS pixels and only paints finer keeps the magnified
+     copy. Playwright's `deviceScaleFactor` alone is such a browser: Chromium needs
+     `--force-device-scale-factor` to lay out as a dense screen does, and measurements taken without it are not of
+     this case.
+   - **Text mode**. On a dense screen the page measures some fonts a device pixel differently between a line's top
+     and its baseline than the copy does (Linux, FreeType: Newsreader at 15 to 24 px, Liberation Mono at 14 px on a
+     1.25 screen). `text-rendering: geometricPrecision` gives the page's measure in the copy, but moves other fonts
+     on the page itself (DM Sans at 12 and 13 px), so it is used per font: each font a walked box sets text in (at
+     most `FONT_MODE_PROBES`, 64) is measured on the page with and without it, and where width, height and baseline
+     are the same the clone takes it (`fontsUnmovedByPrecision`, `renderingMarks`). The library writes the page's
+     own `text-rendering` on a clone whenever it writes any other `text-` property, so every such box is written,
+     not only the first of a run. A box set to `optimizeSpeed` is left alone (that mode also drops kerning). A
+     formula's glyphs come from a fallback font the probe does not measure, and one page's equation stays a device
+     pixel off on a 1.25 screen.
+   - **Line heights**. A line height written as a number is the font size times that number, cut down to the layout
+     step; the clone carries it in pixels, which are rounded to the nearest step, so each line could be a step
+     taller and everything under enough lines a pixel lower. The walk writes the laid-out height on the clone
+     (`lineHeightAsLaidOut`).
+   - **Whole pixels**. A box with a transform animation has a layer of its own even while the animation leaves it
+     alone, and the browser starts that layer on a whole device pixel; what it holds keeps its place from that
+     corner. The clone of such a box is moved by the same fraction (`originSnaps`, as an inset on a relatively
+     positioned clone). A table cell's first box does not start at the cell's content edge (the cell's alignment and
+     half of a collapsed border set it down), so no margin is pinned from that edge (`marginPins` with a null
+     content top).
    - **Properties**. A computed style lists the page's custom properties too (about 440 on this site), and the
      library copied all of them onto every clone: about 20 KB per element, 19 MB for one plate of SVG shapes, and a
      capture of 3 to 5 s there. Nothing in a clone refers to one, since every value it is given is computed. The
@@ -574,9 +614,18 @@ The page is drawn as a short list of **groups**, each a DOM subtree captured on 
     and that of any layer at a fraction of a pixel, is drawn on whole pixels: the browser moves a layer by a
     fraction of a pixel but keeps its text on whole ones, and a picture drawn at a fraction smears the text (a
     centred dialog 653.05 px high sat at 123.48 px; its text differed from the page by 1.1 / 255, now 0.14). A
-    scaled layer keeps the plain picture of its box, stretched to where it is, and so does an inline one, which
-    takes no margin above it.
-13. Scale is `min(devicePixelRatio, 2)`, lowered so the square is at most 1536 px.
+    layer the layout itself puts at a fraction of a pixel (a sticky column) keeps that fraction inside its picture
+    (`pastGrid`); one a transform carries there does not. Every picture is a whole number of capture pixels on a
+    side (`wholePictureSide`: the library cuts a side down, and a measured side of 1525.6 px at a ratio of 1.25 read
+    a hair under 1907 pixels, came out 1906 and was stretched back, which moved the text at its far end by a pixel),
+    and the square's corner is rounded to a capture pixel once, for the base and the layers alike. A scaled layer
+    keeps the plain picture of its box, stretched to where it is, and so does an inline one, which takes no margin
+    above it.
+13. Scale is `min(devicePixelRatio, 3)` (`CAPTURE_MAX_SCALE`), lowered so the square is at most 2304 px
+    (`CAPTURE_MAX_SIDE`). The copy lands on the page's pixels only when the scale is the screen's ratio, so the
+    bounds are set where phones (3) and laptops (2 at up to 1152 px of window height) keep it; a larger or denser
+    screen is drawn coarser and its text can sit a pixel off. Raising them from 2 and 1536 did not lengthen a
+    capture.
 14. A `SecurityError` on read-back (a tainted canvas), an abort, or any rejection returns null. So does a capture
     that has not finished after `CAPTURE_DEADLINE_MS` (15 s): the library reloads a `<video>` to redraw it and waits
     without a limit for it to seek, which a video with nothing to reload (a stream) never does. A clone still in
@@ -703,7 +752,10 @@ wall-clock assertions), so solver quality and timing live in a product test and 
    preparation does not prevent the next takeover, no CSP violation,
    suppressed under each FR-I8 condition it can simulate; the capture sits where the page is, a cross-origin picture
    is drawn from the image proxy, a sticky layer under the page's content is drawn under it, and the held first frame
-   on `/roadmap` scrolled 1500 px differs from the page by at most 2.0 / 255).
+   on `/roadmap` scrolled 1500 px differs from the page by at most 2.0 / 255; and, in a browser started with
+   `--force-device-scale-factor=2` at a 390 x 844 window, the held first frame on `/rmh-cars` and `/homes` differs
+   from the page by at most 1.0 / 255, and a bar stuck to the window's bottom and a banner fixed there are not
+   drawn in the square of a scrolled page).
 
 Existing gates touched: `raf-loop-allowlist` (one entry: `features/mjify/engine/sim-runner.ts`; no other file of
 the feature may contain the word outside a comment), `catalog-contract` snapshot, `feature-manifests`,
