@@ -38,6 +38,7 @@ interface PickablePost {
   business: string;
   announcedAt: Date | null;
   announcementExpiresAt: Date | null;
+  newsroomOnly: boolean;
   status: string;
   publishAt: Date | null;
 }
@@ -59,6 +60,7 @@ function pickFields(post: PickablePost, fields: string[]): Items {
     business: post.business,
     announcedAt: iso(post.announcedAt),
     announcementExpiresAt: iso(post.announcementExpiresAt),
+    newsroomOnly: post.newsroomOnly,
     status: post.status,
     publishAt: iso(post.publishAt),
   };
@@ -71,13 +73,15 @@ function pickFields(post: PickablePost, fields: string[]): Items {
 
 /**
  * One Log by slug; throws when there is none. Only a live Log is found unless `admin` is set, which is for the
- * editor and for an admin previewing a draft at its real address.
+ * editor and for an admin previewing a draft at its real address. A newsroom-only release is found only when
+ * `newsroom` is set: the main site's /blog/<slug> is a 404 for it.
  */
 export async function getPostBySlug(
   slug: string,
   fields: string[] = [],
   opts: {
     admin?: boolean;
+    newsroom?: boolean;
   } = {},
 ) {
   if (!slug) throw new Error('Slug cannot be empty');
@@ -87,7 +91,9 @@ export async function getPostBySlug(
     : await prisma.blogPost.findFirst({
         where: {
           slug,
-          ...publishedLogWhere(new Date()),
+          ...publishedLogWhere(new Date(), {
+            newsroom: opts.newsroom,
+          }),
         },
       });
 
@@ -124,12 +130,15 @@ export async function getAllPosts(fields: string[] = []) {
   return posts as unknown as Record<string, any>[];
 }
 
-/** The live Logs of one business, newest first. Same field selection as `getAllPosts`. */
+/**
+ * The live Logs of one business for its newsroom, newest first, newsroom-only releases included. Same field
+ * selection as `getAllPosts`.
+ */
 export async function getPostsByBusiness(business: string, fields: string[] = [], limit?: number) {
   const isAllEmpty = fields.length === 0;
 
   const posts = await prisma.blogPost.findMany({
-    where: { ...publishedLogWhere(new Date()), business },
+    where: { ...publishedLogWhere(new Date(), { newsroom: true }), business },
     orderBy: { date: 'desc' },
     ...(limit ? { take: limit } : {}),
     select: isAllEmpty

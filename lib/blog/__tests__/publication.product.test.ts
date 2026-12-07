@@ -5,6 +5,8 @@ import {
   filterLogs,
   formatUtcMinute,
   isLogStatus,
+  logPath,
+  newsroomOnlyRefusal,
   publishedLogWhere,
   resolveTransition,
   revisionChanged,
@@ -182,13 +184,48 @@ describe('resolveTransition', () => {
 });
 
 describe('publishedLogWhere', () => {
-  it('is live Logs published by now', () => {
+  it('is live Logs published by now, newsroom-only releases left out', () => {
     expect(publishedLogWhere(NOW)).toEqual({
       status: 'published',
       publishedAt: {
         lte: NOW,
       },
+      newsroomOnly: false,
     });
+  });
+
+  it('includes newsroom-only releases for a newsroom reader', () => {
+    expect(publishedLogWhere(NOW, { newsroom: true })).toEqual({
+      status: 'published',
+      publishedAt: {
+        lte: NOW,
+      },
+    });
+  });
+});
+
+describe('newsroom-only Logs', () => {
+  it('may be newsroom-only when the business has a newsroom and the Log is not announced', () => {
+    expect(newsroomOnlyRefusal({ newsroomOnly: true, business: 'rmh-pmc', announcement: false })).toBeNull();
+    expect(newsroomOnlyRefusal({ newsroomOnly: false, business: 'rmh-studios', announcement: true })).toBeNull();
+  });
+
+  it('refuses a newsroom-only Log for a business without a newsroom', () => {
+    expect(newsroomOnlyRefusal({ newsroomOnly: true, business: 'rmh-studios', announcement: false })).toBe(
+      'Only an RMH PMC post can be newsroom only',
+    );
+  });
+
+  it('refuses a newsroom-only Log that is also a sitewide announcement', () => {
+    expect(newsroomOnlyRefusal({ newsroomOnly: true, business: 'rmh-pmc', announcement: true })).toBe(
+      'A newsroom-only post cannot be a sitewide announcement',
+    );
+  });
+
+  it('lives at its newsroom page, every other Log on the blog', () => {
+    expect(logPath({ slug: 'a', newsroomOnly: true, business: 'rmh-pmc' })).toBe('/rmh-pmc/newsroom/a');
+    expect(logPath({ slug: 'a', newsroomOnly: false, business: 'rmh-pmc' })).toBe('/blog/a');
+    expect(logPath({ slug: 'a' })).toBe('/blog/a');
   });
 });
 

@@ -18,7 +18,8 @@ const WPM = 220;
 export const route = apiRoute('/api/og/blog/$slug', {
   GET: defineHandler({ auth: 'none' }, async ({ params }) => {
     const post = await prisma.blogPost.findFirst({
-      where: { slug: params.slug, ...publishedLogWhere(new Date()) },
+      // The card also illustrates a newsroom-only release on its newsroom page, and then names that page.
+      where: { slug: params.slug, ...publishedLogWhere(new Date(), { newsroom: true }) },
       select: {
         slug: true,
         title: true,
@@ -27,6 +28,7 @@ export const route = apiRoute('/api/og/blog/$slug', {
         tags: true,
         content: true,
         updatedAt: true,
+        newsroomOnly: true,
       },
     });
     if (!post) return new Response('Not found', { status: 404 });
@@ -36,11 +38,11 @@ export const route = apiRoute('/api/og/blog/$slug', {
 
     const png = await renderPageCard({
       cacheKey: `blog:${post.slug}:${post.updatedAt.getTime()}`,
-      eyebrow: 'Devlog',
+      eyebrow: post.newsroomOnly ? 'Newsroom' : 'Devlog',
       title: post.title,
       subtitle: post.description,
       lead: post.tags.slice(0, 3).join(' · '),
-      path: `/blog/${post.slug}`,
+      path: post.newsroomOnly ? `/rmh-pmc/newsroom/${post.slug}` : `/blog/${post.slug}`,
       stats: [
         { value: `${minutes} min`, label: 'read', lead: true },
         ...(post.date ? [{ value: post.date, label: 'published' }] : []),
