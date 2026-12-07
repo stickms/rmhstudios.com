@@ -5,7 +5,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { useElectionsLive } from './context';
-import { Skel } from './PageHead';
+import { Skel } from './Skel';
 import { AiDesk } from '../AiDesk';
 import { NewsWire } from '../NewsWire';
 import { NightTimeline, eventTag } from '../NightTimeline';

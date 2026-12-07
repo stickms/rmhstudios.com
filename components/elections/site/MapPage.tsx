@@ -7,7 +7,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { ElectionsSearch } from '@/lib/elections/site';
 import { useElectionsLive } from './context';
-import { Skel } from './PageHead';
+import { Skel } from './Skel';
 import { StateMap } from '../StateMap';
 import { StateBallot } from '../StateBallot';
 

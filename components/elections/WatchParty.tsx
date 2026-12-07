@@ -69,7 +69,9 @@ export function WatchParty() {
         <div className="wt-lower">
           <span className="wt-tally" aria-hidden />
           <b>{src ? t('watch.onAir', { defaultValue: 'On air' }) : t('watch.standby', { defaultValue: 'Standby' })}</b>
-          <span className="wt-lower__name">{src ? label : t('watch.noSource', { defaultValue: 'No source' })}</span>
+          <span className="wt-lower__name" title={src ? label : undefined}>
+            {src ? label : t('watch.noSource', { defaultValue: 'No source' })}
+          </span>
           {embed ? (
             <a className="wt-open" href={embed.watchUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink size={14} aria-hidden />
@@ -93,7 +95,9 @@ export function WatchParty() {
             <div className="wt-lower">
               <span className="wt-tally" aria-hidden />
               <b>{t('watch.standby', { defaultValue: 'Standby' })}</b>
-              <span className="wt-lower__name">{s.label}</span>
+              <span className="wt-lower__name" title={s.label}>
+                {s.label}
+              </span>
               {s.auto ? <span className="wt-live">{t('watch.liveTag', { defaultValue: 'Live' })}</span> : null}
             </div>
           </li>

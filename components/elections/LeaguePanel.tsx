@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 const pickKey = (year: number) => `rmh-elections-picks:${year}`;
 
 /** The picks painted in the Predict map on this device (the painter keeps them in localStorage). */
-function readMyMap(year: number): Picks {
+export function readMyMap(year: number): Picks {
   try {
     return decodePicks(localStorage.getItem(pickKey(year)));
   } catch {
@@ -208,9 +208,9 @@ export function LeaguePanel({ year, initialCode, races }: { year: number; initia
               </tbody>
             </table>
             <p className="lg-key">
-              {t('league.key', {
+              {t('league.key2', {
                 defaultValue:
-                  'P calls decided · W right · L wrong · Pts one for each right call. Form: filled square right, empty square wrong, dot still to be called. Toss-ups and blanks never count against you.',
+                  'P calls decided · W right · L wrong · Pts one for each right call. Form: R right, W wrong, a dash still to be called; five marks stand for the member’s calls. Toss-ups and blanks never count against you.',
               })}
             </p>
             <div className="lg-acts">
@@ -234,20 +234,22 @@ export function LeaguePanel({ year, initialCode, races }: { year: number; initia
             {t('league.joinThis', { defaultValue: 'Join {{name}}', name: league.name })}
           </button>
         ) : (
-          <p className="lg-empty">
-            {t('league.noTable', { defaultValue: 'No table yet. Start a league or join one with a code and the standings print here.' })}
-          </p>
+          <Specimen />
         )}
       </div>
 
       <aside className="lg-enter" aria-label={t('league.enter', { defaultValue: 'Enter a league' })}>
         <h3>{t('league.enter', { defaultValue: 'Enter a league' })}</h3>
         {!signedIn ? (
-          <p>
-            <Link to="/login" search={{ callbackURL: code ? `/elections/leagues?league=${code}` : '/elections/leagues' }}>
+          <p className="lg-gate">
+            <Link
+              to="/login"
+              search={{ callbackURL: code ? `/elections/leagues?league=${code}` : '/elections/leagues' }}
+              className="lg-btn lg-btn--solid"
+            >
               {t('league.signin', { defaultValue: 'Sign in' })}
-            </Link>{' '}
-            {t('league.signinRest', { defaultValue: 'to start or join a league.' })}
+            </Link>
+            <span>{t('league.signinRest', { defaultValue: 'to start or join a league.' })}</span>
           </p>
         ) : (
           <>
@@ -287,14 +289,41 @@ export function LeaguePanel({ year, initialCode, races }: { year: number; initia
   );
 }
 
-/** Form: one mark per call, as a programme prints a run of results. Scaled to ten marks, counts in the row beside it. */
+/**
+ * Form: five letters standing for a member's calls, as a programme prints a run of results (R right, W wrong, a dash
+ * still to be called). The store keeps counts, not the order the races were called in, so the five are the counts
+ * scaled down, rights first; the key under the table says so.
+ */
 function Form({ right, wrong, open }: { right: number; wrong: number; open: number }) {
+  const { t } = useTranslation('c-elections');
   const n = right + wrong + open;
   if (!n) return <span className="lg-form lg-form--none" aria-hidden>—</span>;
-  const k = Math.min(n, 10);
-  const raw = [right, wrong, open].map((v) => (v / n) * k);
+  const marks = formMarks(right, wrong, open, 5);
+  const label = t('league.formLabel', {
+    defaultValue: '{{r}} right, {{w}} wrong, {{o}} still to be called',
+    r: right,
+    w: wrong,
+    o: open,
+  });
+  return (
+    <span className="lg-form" role="img" aria-label={label} title={label}>
+      {marks.map((m, i) => (
+        <i key={i} data-m={m} aria-hidden>
+          {m === 'r' ? 'R' : m === 'w' ? 'W' : '–'}
+        </i>
+      ))}
+    </span>
+  );
+}
+
+/** Scale three counts to `k` marks (largest remainder), rights first. */
+export function formMarks(right: number, wrong: number, open: number, k: number): Array<'r' | 'w' | 'o'> {
+  const n = right + wrong + open;
+  if (!n) return [];
+  const take = Math.min(n, k);
+  const raw = [right, wrong, open].map((v) => (v / n) * take);
   const marks = raw.map(Math.floor);
-  let left = k - marks.reduce((a, b) => a + b, 0);
+  let left = take - marks.reduce((a, b) => a + b, 0);
   raw
     .map((v, i) => [v - Math.floor(v), i] as const)
     .sort((a, b) => b[0] - a[0])
@@ -304,13 +333,79 @@ function Form({ right, wrong, open }: { right: number; wrong: number; open: numb
         left--;
       }
     });
-  const seq = [...Array(marks[0]).fill('r'), ...Array(marks[1]).fill('w'), ...Array(marks[2]).fill('o')] as string[];
+  return [...Array(marks[0]).fill('r'), ...Array(marks[1]).fill('w'), ...Array(marks[2]).fill('o')] as Array<'r' | 'w' | 'o'>;
+}
+
+const SPECIMEN: Array<{ w: number; l: number; form: string }> = [
+  { w: 6, l: 2, form: 'RRWRR' },
+  { w: 5, l: 3, form: 'RWRRW' },
+  { w: 5, l: 2, form: 'RRRW–' },
+  { w: 4, l: 4, form: 'WRWRW' },
+  { w: 2, l: 4, form: 'WWR–W' },
+];
+
+/**
+ * The table before there is one: five placeholder rows in muted ink, labelled as a specimen, hidden from assistive tech
+ * and summarised in a sentence. The names and scores are plainly placeholders, never presented as members.
+ */
+function Specimen() {
+  const { t } = useTranslation('c-elections');
+  const names = [
+    t('league.sp1', { defaultValue: 'Your name' }),
+    t('league.sp2', { defaultValue: 'A friend' }),
+    t('league.sp3', { defaultValue: 'A colleague' }),
+    t('league.sp4', { defaultValue: 'A cousin' }),
+    t('league.sp5', { defaultValue: 'A rival' }),
+  ];
   return (
-    <span className="lg-form" aria-hidden>
-      {seq.map((m, i) => (
-        <i key={i} data-m={m} />
-      ))}
-    </span>
+    <figure className="lg-specimen">
+      <figcaption>
+        <span className="lg-stamp">{t('league.specimen', { defaultValue: 'Specimen' })}</span>
+        {t('league.specimenCap', { defaultValue: 'How your table will look' })}
+      </figcaption>
+      <table className="lg-table lg-table--specimen" aria-hidden>
+        <thead>
+          <tr>
+            <th>{t('league.abPos', { defaultValue: 'Pos' })}</th>
+            <th>{t('league.thPlayer', { defaultValue: 'Player' })}</th>
+            <th>P</th>
+            <th>W</th>
+            <th>L</th>
+            <th>Pts</th>
+            <th>{t('league.thForm', { defaultValue: 'Form' })}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {SPECIMEN.map((r, i) => (
+            <tr key={i}>
+              <td className="lg-pos">{i + 1}</td>
+              <th scope="row" className="lg-who">
+                {names[i]}
+              </th>
+              <td>{r.w + r.l}</td>
+              <td>{r.w}</td>
+              <td>{r.l}</td>
+              <td className="lg-pts">{r.w}</td>
+              <td>
+                <span className="lg-form">
+                  {[...r.form].map((m, k) => (
+                    <i key={k} data-m={m === 'R' ? 'r' : m === 'W' ? 'w' : 'o'}>
+                      {m}
+                    </i>
+                  ))}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="lg-specimen__sum">
+        {t('league.specimenSum', {
+          defaultValue:
+            'No league yet. Once you start or join one, the table lists each member by position, calls decided, right, wrong, points and form. The rows above are placeholders.',
+        })}
+      </p>
+    </figure>
   );
 }
 

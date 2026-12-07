@@ -5,6 +5,7 @@
  */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { useElectionsLive } from './context';
 import { WatchParty } from '../WatchParty';
 import { ElectionChat } from '../ElectionChat';
@@ -31,9 +32,8 @@ export function WatchPage() {
   const { param, openRoom, now } = useElectionsLive();
   const [rail, setRail] = useState<'chat' | 'rooms'>('chat');
   const next = useNextClosing();
-  const clock = now
-    ? new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).format(now)
-    : '--:--';
+  const { time } = useLocaleFormat();
+  const clock = now ? time(now, { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) : '--:--';
   return (
     <div className="pg" data-page="watch">
       <div className="wt-page">

@@ -359,6 +359,7 @@ button.fc-btn[data-sel] {
 .fc-after {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
   gap: 16px 40px;
   margin-block: 24px 0;
@@ -369,7 +370,7 @@ button.fc-btn[data-sel] {
 }
 .fc-live {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   flex-wrap: wrap;
   gap: 8px 14px;
 }
@@ -468,4 +469,54 @@ html[data-jelly-motion='still'] button.fc-btn:active {
 /* a map keeps its geography in a right-to-left page */
 .fc-map {
   direction: ltr;
+}
+
+/* the painter before there is anything to paint: fifty unpainted tiles, one line, the league link */
+.fc-ghost {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  gap: 28px clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+.fc-ghost__map {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: clamp(2px, 0.5vw, 8px);
+  pointer-events: none;
+  user-select: none;
+}
+.fc-ghost__map span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 2px dashed var(--pg-ink);
+  color: var(--pg-ink);
+  font: 700 clamp(8px, 1.1vw, 13px) / 1 var(--pg-mono);
+  letter-spacing: 0.04em;
+  opacity: 0.55;
+}
+.el-root .fc-ghost__map span {
+  border-radius: 50%;
+  corner-shape: round;
+}
+.fc-ghost__say {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+}
+.fc-ghost__line {
+  margin: 0;
+  font: 400 clamp(28px, 3vw, 44px) / 1.02 var(--pg-display);
+  text-wrap: balance;
+}
+.fc-ghost__rule {
+  margin: 0;
+  max-inline-size: 36ch;
+  font: 500 16px/1.45 var(--pg-body);
+  text-wrap: pretty;
+}
+@media (max-width: 800px) {
+  .fc-ghost {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

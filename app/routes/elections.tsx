@@ -4,9 +4,9 @@ import { ElectionsLayout } from '@/components/elections/site/Layout';
 import { ElectionsErrorPage, ElectionsNotFoundPage } from '@/components/elections/site/StatusPage';
 import electionsCss from '@/components/elections/elections.css?url';
 import chromeCss from '@/components/elections/chrome.css?url';
-import vfxCss from '@/components/venture-fx/venture-fx.css?url';
+import statusCss from '@/components/elections/pages/status.css?url';
 // Space Grotesk (body, the bar) and Space Mono (data), self-hosted with `font-display: optional`
-// (app/fonts/elections.css, which still carries Rozha One for the pages not yet redesigned). The Space Grotesk Latin
+// (app/fonts/elections.css). The Space Grotesk Latin
 // file is preloaded because the bar is set in it; every page's display face loads with that page's route head only.
 import fontsCss from '@/app/fonts/elections.css?url';
 import spaceGroteskLatin from '@/app/fonts/vendor/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
@@ -78,9 +78,9 @@ export const Route = createFileRoute('/elections')({
     links: [
       { rel: 'stylesheet', href: fontsCss },
       preloadFont(spaceGroteskLatin),
-      { rel: 'stylesheet', href: vfxCss },
       { rel: 'stylesheet', href: electionsCss },
       { rel: 'stylesheet', href: chromeCss },
+      { rel: 'stylesheet', href: statusCss },
     ],
   }),
   component: ElectionsLayout,

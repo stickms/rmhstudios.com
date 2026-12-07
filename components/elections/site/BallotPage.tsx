@@ -68,7 +68,7 @@ export function BallotPage() {
                   <span className="bo-num">38%</span>
                 </li>
                 <li className="bo-sample__bar">
-                  <span className="bo-tickkey" />
+                  <Oval pct={0} threshold={50} />
                   <b>{t('site.fx.read.bar.front', { defaultValue: 'The threshold' })}</b>
                 </li>
               </ul>

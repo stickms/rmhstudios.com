@@ -5,13 +5,13 @@
 import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useElectionsLive } from './context';
-import { ElLink } from './Layout';
 import { GeneralGate } from './GeneralGate';
 import { LeaguePanel } from '../LeaguePanel';
+import { MarqueeCoupon } from '../MarqueeCoupon';
 
 export function LeaguesPage() {
   const { t } = useTranslation('c-elections');
-  const { cycle, snapshot } = useElectionsLive();
+  const { cycle, snapshot, offices } = useElectionsLive();
   const search = useSearch({ from: '/elections' });
   const how = [
     {
@@ -44,30 +44,30 @@ export function LeaguesPage() {
           </p>
         </header>
 
-        <div className="lg-layout">
-          <GeneralGate>
-            <div id="league">
+        <GeneralGate>
+          <div className="lg-layout">
+            <div id="league" className="lg-main">
               <LeaguePanel year={cycle.year} initialCode={search.league} races={snapshot?.races} />
-              <p className="lg-paint">
-                <ElLink section="forecast">{t('site.leagues.paint', { defaultValue: 'Paint or change your map first →' })}</ElLink>
-              </p>
             </div>
-          </GeneralGate>
-          <aside className="lg-rules" aria-labelledby="lg-how-h">
-            <h2 id="lg-how-h">{t('site.fx.how.title', { defaultValue: 'How a league runs' })}</h2>
-            <ol>
-              {how.map((h, i) => (
-                <li key={i}>
-                  <span aria-hidden>{i + 1}</span>
-                  <div>
-                    <h3>{h.t}</h3>
-                    <p>{h.b}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </aside>
-        </div>
+            <div className="lg-side">
+              <MarqueeCoupon year={cycle.year} races={snapshot?.races} offices={offices} cycleTitle={cycle.title} />
+              <aside className="lg-rules" aria-labelledby="lg-how-h">
+                <h2 id="lg-how-h">{t('site.fx.how.title', { defaultValue: 'How a league runs' })}</h2>
+                <ol>
+                  {how.map((h, i) => (
+                    <li key={i}>
+                      <span aria-hidden>{i + 1}</span>
+                      <div>
+                        <h3>{h.t}</h3>
+                        <p>{h.b}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </aside>
+            </div>
+          </div>
+        </GeneralGate>
       </div>
     </div>
   );

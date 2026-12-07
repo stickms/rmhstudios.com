@@ -10,11 +10,41 @@ import { SITE_URL } from '@/lib/seo';
 import { useElectionsLive } from './context';
 import { ElLink } from './Layout';
 import { GeneralGate } from './GeneralGate';
-import { Skel } from './PageHead';
+import { Skel } from './Skel';
 import { PredictionPainter } from '../PredictionPainter';
 import { MarketsPanel } from '../MarketsPanel';
 import { ShareBar } from '../ShareBar';
 import { HOST_NAME } from '../BriefingPortrait';
+import { GRID_COLS, TILE_POS } from '@/lib/elections/tilegrid';
+
+/**
+ * The painter before there is anything to paint: the fifty tiles outlined and unpainted (not interactive, hidden from
+ * assistive tech) under one line in the page's display face. A snapshot with no races is the normal state until the
+ * results feed lists the cycle's races; the hatch is only for a snapshot still on its way.
+ */
+function GhostPainter({ title }: { title: string }) {
+  const { t } = useTranslation('c-elections');
+  return (
+    <div className="fc-ghost">
+      <div className="fc-ghost__map" aria-hidden style={{ ['--cols' as string]: GRID_COLS }}>
+        {Object.entries(TILE_POS).map(([postal, [row, col]]) => (
+          <span key={postal} style={{ gridRow: row + 1, gridColumn: col + 1 }}>
+            {postal}
+          </span>
+        ))}
+      </div>
+      <div className="fc-ghost__say">
+        <p className="fc-ghost__line">{t('forecast.empty', { defaultValue: 'The map opens when the candidates are set' })}</p>
+        <p className="fc-ghost__rule">
+          {t('forecast.emptyRule', {
+            defaultValue: 'The painter fills as soon as the results feed lists races for {{title}}. Until then there is nothing to call.',
+            title,
+          })}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export function ForecastPage() {
   const { t } = useTranslation('c-elections');
@@ -60,6 +90,8 @@ export function ForecastPage() {
                 chambers={snapshot.chambers}
                 offices={offices}
               />
+            ) : snapshot ? (
+              <GhostPainter title={cycle.title} />
             ) : (
               <Skel />
             )}

@@ -135,11 +135,14 @@ describe('methodology (server HTML)', () => {
     }
   });
 
-  it('keeps every part of the method readable inside the flythrough, and ends in the tunnel', () => {
-    for (const part of ['What a call means', 'Swing, ratings and the chambers', 'Limits, plainly'])
+  it('prints every custody line and the numbered clauses, with the string drawn (no motion start state)', () => {
+    for (const part of ['Counts agree within 1.5 points per candidate', 'What a call means', 'Swing, ratings and the chambers', 'Limits, plainly'])
       expect(html).toContain(part);
-    expect(html).toContain('data-vfx="tunnel"');
+    expect(html).toContain('mt-tag__twine');
+    expect(html.match(/class="mt-stamp"/g)).toHaveLength(5);
     expect(html).toContain('Take the data');
+    expect(html).not.toContain('data-vfx');
+    expect(html).not.toMatch(/stroke-dashoffset|visibility:\s*hidden|opacity:\s*0/);
   });
 
   it('quotes the code’s own figures', () => {
@@ -159,6 +162,8 @@ describe('not found inside the microsite', () => {
   it('offers the way back to every page', () => {
     const html = renderToString(createElement(ElectionsNotFoundPage));
     expect(html).toContain('No such precinct.');
+    expect(html).toContain('data-page="status"');
+    expect(html).toContain('Spoiled');
     for (const s of ELECTION_SECTIONS) expect(html).toContain(`href="/elections/${s}"`);
   });
 });
@@ -223,11 +228,26 @@ describe('page identities (server HTML)', () => {
     expect(html).toContain('generated automatically');
   });
 
-  it('leagues is a programme table with the coupon, not a split-flap board', () => {
+  it('forecast with a snapshot of no races shows the ghost painter, not the loading hatch', () => {
+    const html = page(ForecastPage);
+    expect(html).toContain('el-skel');
+    (fake as { snapshot: unknown }).snapshot = { races: [], chambers: {} };
+    const empty = page(ForecastPage);
+    (fake as { snapshot: unknown }).snapshot = undefined;
+    expect(empty).toContain('fc-ghost');
+    expect(empty).toContain('The map opens when the candidates are set');
+    expect(empty).not.toContain('el-skel');
+  });
+
+  it('leagues prints a labelled specimen table and the marquee coupon with a way to the painter', () => {
     const html = page(LeaguesPage);
     expect(html).toContain('data-page="leagues"');
     expect(html).toContain('Who called it best');
     expect(html).not.toContain('flap');
+    expect(html).toContain('How your table will look');
+    expect(html).toContain('lg-table--specimen');
+    expect(html).toContain('Paint your map first');
+    expect(html).toContain('href="/elections/forecast"');
   });
 
   it('newswire is a plain roll with the night takes and the end mark', () => {
@@ -236,6 +256,8 @@ describe('page identities (server HTML)', () => {
     expect(html).toContain('The wire');
     expect(html).toContain('The night, as it happened');
     expect(html).toContain('— 30 —');
+    expect(html).toContain('role="switch"');
+    expect(html).toContain('Chime on alerts');
   });
 
   it('watch shows the monitor wall with nothing loaded until a cut', () => {

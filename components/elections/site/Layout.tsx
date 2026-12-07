@@ -21,7 +21,6 @@ import { Menu, MonitorPlay, X } from 'lucide-react';
 import { countdownTo, type Cycle } from '@/lib/elections/calendar';
 import { ELECTION_SECTIONS, type ElectionSection } from '@/lib/elections/site';
 import { ElectionsLiveProvider, useElectionsLiveMaybe } from './context';
-import { GiltDefs } from './ornament';
 import { RoomOverlay } from '../room/RoomOverlay';
 
 /** The nav's label for each page, in nav order; `null` is the overview. */
@@ -390,7 +389,6 @@ function Shell({ children }: { children: ReactNode }) {
   }, []);
   return (
     <div className="el-root" ref={rootRef}>
-      <GiltDefs />
       <a className="el-skip" href="#main">
         {t('site.skip', { defaultValue: 'Skip to content' })}
       </a>

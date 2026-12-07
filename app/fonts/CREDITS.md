@@ -18,6 +18,9 @@ redesign of RMH Elections on 2026-12-07. Faces vendored earlier have no row here
 | Alfa Slab One | `@fontsource/alfa-slab-one` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | `/elections/forecast`: the poster title, numerals and button codes | Latin preloaded; others `unicode-range` | 2026-12-07 | One weight (400). |
 | Podkova | `@fontsource-variable/podkova` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | `/elections/leagues`: programme slab for headings, table head and position numerals | Latin preloaded; others `unicode-range` | 2026-12-07 | Replaces Space Mono flap from the first design. |
 | Oswald | `@fontsource-variable/oswald` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | `/elections/watch`: lower thirds, tally words and the rail headings | Latin preloaded; others `unicode-range` | 2026-12-07 | Replaces Barlow Semi Condensed. |
+| Noticia Text | `@fontsource/noticia-text` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | `/elections/methodology`: the title, step heads and clause heads (400, 700, 700 italic) | Latin only; Latin file preloaded | 2026-12-07 | Licence read in the package `LICENSE`, vendored beside it. |
+| PT Serif | `@fontsource/pt-serif` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | `/elections/methodology`: the reading text (400, 400 italic, 700) | Latin only | 2026-12-07 | Reading serif for Elections per the face registry. |
 
-Chrome and body faces of the same site (Space Grotesk, Space Mono) were vendored before this record and are OFL-1.1;
-Rozha One stays only until the last Elections chunk retires the older pages that still set type in it.
+Chrome and body faces of the same site (Space Grotesk, Space Mono) were vendored before this record and are OFL-1.1.
+Rozha One was removed in Elections chunk 3, when the last page that set type in it was redesigned; the 404 and error
+pages use the chrome face (Space Grotesk) and Space Mono.

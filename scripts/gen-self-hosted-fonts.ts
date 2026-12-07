@@ -382,9 +382,8 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/elections.css',
-    usedBy: 'app/routes/elections.tsx (RMH Elections, the "Rococo republic": Rozha One display, Space Grotesk body, Space Mono data)',
+    usedBy: 'app/routes/elections.tsx (RMH Elections chrome and body: Space Grotesk and Space Mono; every page loads its own display face)',
     sources: [
-      { pkg: '@fontsource/rozha-one', css: ['400.css'], family: 'Rozha One' },
       { pkg: '@fontsource-variable/space-grotesk', css: ['wght.css'], family: 'Space Grotesk' },
       { pkg: '@fontsource/space-mono', css: ['400.css', '700.css'], family: 'Space Mono' },
     ],
@@ -436,6 +435,14 @@ const GROUPS: Group[] = [
     out: 'app/fonts/elections-watch.css',
     usedBy: 'app/routes/elections/$section.tsx, watch only (RMH Elections control-room wall: Oswald lower thirds; its Latin file is preloaded)',
     sources: [{ pkg: '@fontsource-variable/oswald', css: ['wght.css'], family: 'Oswald' }],
+  },
+  {
+    out: 'app/fonts/elections-methodology.css',
+    usedBy: 'app/routes/elections/$section.tsx, methodology only (RMH Elections evidence envelope: Noticia Text display and PT Serif reading text; the Noticia Text Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource/noticia-text', css: ['400.css', '700.css', '700-italic.css'], family: 'Noticia Text', latinOnly: true },
+      { pkg: '@fontsource/pt-serif', css: ['400.css', '400-italic.css', '700.css'], family: 'PT Serif', latinOnly: true },
+    ],
   },
   {
     out: 'app/fonts/rmh-cars.css',

@@ -591,3 +591,36 @@ Checks: `audit_url` (dev server, loaded machine, 4 s): forecast 28 fps, 1 long t
 fps, 5 long tasks (max 250 ms, hydration of chat and rooms), 0 layout thrash. `analyze_accessibility` could not run
 (Playwright is not installed for the MCP); our own Playwright probe checked text contrast (no text under 4.5:1), tab
 order with a visible focus ring on every stop, target sizes, reduced motion and Arabic at 390.
+
+## 19. Chunk 3 record (2026-12-07): what was built and what changed from the sections above
+
+Where this section and sections 10 to 15 differ, this section is what shipped.
+
+- **Leagues (section 10).** A programme's league table (position, player, P, W, L, points, form as five letters R, W or
+  a dash, column heads in small capitals, ruled rows) with a labelled, muted, `aria-hidden` specimen when signed out or
+  empty, and a pools coupon: numbered boxes for the marquee races (`lib/elections/marquee.ts`: the closest statewide
+  races from the data, else the seven battleground states in a presidential cycle, else the offices), each crossed when
+  the painted map calls it, ending in a 48px link to the painter. The store keeps counts, not the order races were
+  called in, so form is the counts scaled to five marks and the key says so. The full 1/X/2 coupon stays below the table
+  when races exist. Table on the left two thirds; coupon and "how a league runs" on the right.
+- **Forecast (section 9).** A snapshot with no races is a ghost painter (fifty dashed tiles, `aria-hidden`, one line in
+  Alfa Slab One); the hatch stays only for a snapshot still loading. Baselines of the league line and the share row align.
+- **Newswire (section 12).** The controls are a labelled panel level with the roll's top edge: a mode selector on the shared
+  `Tabs` (Big moments, Every call, My states), toggles on the shared `Switch`, a state select with chips, all at 44px
+  and 13px or more. The roll is 68ch wide and the two read as one machine.
+- **Watch (section 13).** Lower-third names break only between words (two lines, then an ellipsis, full name in `title`).
+- **Methodology (section 14).** Shipped as a kraft envelope with a luggage tag whose string is drawn to the link being read
+  (scrubbed ScrollTrigger on the DOM, no React render per frame), five stamped custody lines, then clauses 6 to 10 on a
+  typed form. Faces: Noticia Text (display) and PT Serif (reading text, per the face registry), Space Mono for stamps; the
+  doc's Instrument Serif, Source Serif and Plex Mono are not used. The texture is ambientCG Cardboard001 (CC0) compressed
+  to a 5 KB shading layer, skipped under Data Saver. The flythrough and tunnel effects are gone.
+- **404 and error (section 15).** A spoiled ballot with both ovals filled and the stamp across the contest; the 404 prints
+  the bad address on the write-in line. Rozha One is retired from the programme (the face and its vendored files are
+  deleted), so these pages use the chrome face (Space Grotesk) and Space Mono. No new face.
+- **Cleanup.** Deleted `site/ornament.tsx`, `site/PageHead.tsx` (`Skel` moved to `site/Skel.tsx`), `motion/PinnedSteps.tsx`,
+  `motion/useStage.ts`, the venture-fx stylesheet link, Rozha One, and 240 rules (130 classes) of the older gilt layer in
+  `elections.css`. The act and damask SVGs were already gone.
+- **New references (SR1).** Awwwards Nominee Grafiche Turato (https://graficheturato.it, found through the Awwwards MCP):
+  took full-width hairline rows with small labels sitting on the rules, for the league table and the clauses; left its
+  colour bars and type. Matchday football programmes and pools coupons (print, 1950s to 1970s): took the table page and the
+  numbered-box coupon. Luggage and evidence tags: took the cut corners, eyelet and string.

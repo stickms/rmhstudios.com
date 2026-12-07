@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { currentDocumentLocale, formatTime } from '@/lib/core/format';
 import type { ElectionSnapshot, Office, Party, PollClosing, Race } from '@/lib/elections/types';
 import { PARTY_NAME } from '@/lib/elections/types';
 import { stateName } from '@/lib/elections/states';
@@ -77,12 +78,12 @@ function useWidth(min: number) {
 }
 
 const etClock = (d: Date) =>
-  new Intl.DateTimeFormat('en-GB', {
+  formatTime(d, currentDocumentLocale(), {
     timeZone: 'America/New_York',
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
-  }).format(d);
+  });
 
 export function MareyChart({
   snapshot,

@@ -8,7 +8,7 @@ import { useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { raceKey } from '@/lib/elections/predict';
 import { useElectionsLive } from './context';
-import { Skel } from './PageHead';
+import { Skel } from './Skel';
 import { RaceExplorer } from '../RaceExplorer';
 
 export function RacesPage() {

@@ -16,7 +16,7 @@ import { legacyTarget, type ElectionSection } from '@/lib/elections/site';
 import { OFFICE_NAME } from '@/lib/elections/types';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { useElectionsLive } from './context';
-import { Skel } from './PageHead';
+import { Skel } from './Skel';
 import { Chambers } from './Chamber';
 import { TallyWall } from './TallyWall';
 import { ElLink, useMenuStatus, useSectionLabels } from './Layout';

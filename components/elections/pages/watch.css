@@ -114,6 +114,8 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  overflow-wrap: normal;
+  word-break: normal;
   padding: 8px 12px;
   background: var(--pg-ink);
   color: var(--pg-bg);
@@ -129,9 +131,26 @@
   font-weight: 700;
 }
 .wt-lower__name {
-  flex: 1 1 8ch;
+  flex: 1 1 0;
   min-inline-size: 0;
-  overflow-wrap: anywhere;
+  /* never split a word: break only between words, at most two lines, then cut with an ellipsis (full name in the title) */
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.1;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-wrap: balance;
+}
+.wt-mon {
+  container-type: inline-size;
+}
+.wt-mon:not(.wt-mon--program) .wt-lower {
+  flex-wrap: nowrap;
+  font-size: clamp(12px, 5.6cqi, 16px);
+  gap: 8px;
 }
 .wt-tally {
   flex: none;
