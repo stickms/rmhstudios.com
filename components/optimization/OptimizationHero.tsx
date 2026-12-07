@@ -13,7 +13,7 @@ export function OptimizationHero() {
     <>
       <header className="op-head" aria-labelledby="opt-title">
         <Crumbs items={[{ label: 'Archive', to: '/rmh-research/archive' }, { label: 'Speed' }]} />
-        <p className="op-kicker">Speed &amp; optimization</p>
+        <p className="kicker op-kicker">Speed &amp; optimization</p>
         <h1 className="op-h1 settle-title" id="opt-title">
           Speed you can <em>feel.</em>
         </h1>
@@ -54,7 +54,7 @@ export function OptimizationHero() {
 
       <section className="op-statement" aria-labelledby="opt-statement-title">
         <div className="op-wrap">
-          <p className="op-label">The philosophy</p>
+          <p className="kicker op-label">The philosophy</p>
           <h2 id="opt-statement-title" className="op-h2 op-h2--statement">
             Every millisecond <em>is a decision.</em>
           </h2>

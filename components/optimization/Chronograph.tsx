@@ -7,6 +7,7 @@
  * under reduced motion.
  */
 import type { CSSProperties } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface DialProps {
   cx: number;
@@ -76,19 +77,47 @@ function Dial({ cx, cy, r, max, step, major, value, band, mark, labels, big }: D
 }
 
 export function Chronograph() {
+  const { t } = useTranslation('c-rmh-research');
   return (
     <figure className="op-watch">
-      <svg viewBox="0 0 520 500" role="img" aria-label="A chronograph. The main dial reads the build at 40 seconds of 60; the three sub-dials read the intent preload at 50 milliseconds, the language payload at 292 kilobytes against 866, and the deploy saving of 40 to 110 seconds.">
-        <Dial cx={260} cy={150} r={140} max={60} step={1} major={5} value={40} big labels={[{ v: 0, text: '60' }, { v: 10, text: '10' }, { v: 20, text: '20' }, { v: 30, text: '30' }, { v: 40, text: '40' }, { v: 50, text: '50' }]} />
-        <Dial cx={110} cy={395} r={64} max={100} step={5} major={5} value={50} labels={[{ v: 0, text: '100' }, { v: 25, text: '25' }, { v: 50, text: '50' }, { v: 75, text: '75' }]} />
-        <Dial cx={260} cy={395} r={64} max={866} step={866 / 20} major={5} value={292} mark={866} labels={[{ v: 0, text: '866' }, { v: 216, text: '216' }, { v: 433, text: '433' }, { v: 650, text: '650' }]} />
-        <Dial cx={410} cy={395} r={64} max={120} step={6} major={5} value={110} band={[40, 110]} labels={[{ v: 0, text: '120' }, { v: 30, text: '30' }, { v: 60, text: '60' }, { v: 90, text: '90' }]} />
-        <text x="260" y="112" textAnchor="middle" className="op-dial-cap">BUILD · S</text>
-        <text x="110" y="486" textAnchor="middle" className="op-dial-cap">PRELOAD · MS</text>
-        <text x="260" y="486" textAnchor="middle" className="op-dial-cap">PAYLOAD · KB</text>
-        <text x="410" y="486" textAnchor="middle" className="op-dial-cap">SAVED · S</text>
-      </svg>
-      <figcaption className="op-watch-cap">Fig. I. The four figures, read off their dials. The shaded band is the deploy time cut, 40 to 110 seconds.</figcaption>
+      <div
+        role="img"
+        className="op-face"
+        aria-label={t('op-watch-aria', {
+          defaultValue:
+            'A chronograph. The main dial reads the build at 40 seconds of 60; the three sub-dials read the intent preload at 50 milliseconds, the language payload at 292 kilobytes against 866, and the deploy saving of 40 to 110 seconds.',
+        })}
+      >
+        <div className="op-main">
+          <svg viewBox="0 0 300 300" aria-hidden="true">
+            <Dial cx={150} cy={150} r={140} max={60} step={1} major={5} value={40} big labels={[{ v: 0, text: '60' }, { v: 10, text: '10' }, { v: 20, text: '20' }, { v: 30, text: '30' }, { v: 40, text: '40' }, { v: 50, text: '50' }]} />
+          </svg>
+          <p className="op-dial-cap">{t('op-cap-build', { defaultValue: 'Build · s' })}</p>
+        </div>
+        <div className="op-subs">
+          <div className="op-sub">
+            <svg viewBox="0 0 140 140" aria-hidden="true">
+              <Dial cx={70} cy={70} r={64} max={100} step={5} major={5} value={50} labels={[{ v: 0, text: '100' }, { v: 25, text: '25' }, { v: 50, text: '50' }, { v: 75, text: '75' }]} />
+            </svg>
+            <p className="op-dial-cap">{t('op-cap-preload', { defaultValue: 'Preload · ms' })}</p>
+          </div>
+          <div className="op-sub">
+            <svg viewBox="0 0 140 140" aria-hidden="true">
+              <Dial cx={70} cy={70} r={64} max={866} step={866 / 20} major={5} value={292} mark={866} labels={[{ v: 0, text: '866' }, { v: 216, text: '216' }, { v: 433, text: '433' }, { v: 650, text: '650' }]} />
+            </svg>
+            <p className="op-dial-cap">{t('op-cap-payload', { defaultValue: 'Payload · KB' })}</p>
+          </div>
+          <div className="op-sub">
+            <svg viewBox="0 0 140 140" aria-hidden="true">
+              <Dial cx={70} cy={70} r={64} max={120} step={6} major={5} value={110} band={[40, 110]} labels={[{ v: 0, text: '120' }, { v: 30, text: '30' }, { v: 60, text: '60' }, { v: 90, text: '90' }]} />
+            </svg>
+            <p className="op-dial-cap">{t('op-cap-saved', { defaultValue: 'Saved · s' })}</p>
+          </div>
+        </div>
+      </div>
+      <figcaption className="op-watch-cap">
+        {t('op-watch-cap', { defaultValue: 'Fig. I. The four figures, read off their dials. The shaded band is the deploy time cut, 40 to 110 seconds.' })}
+      </figcaption>
     </figure>
   );
 }

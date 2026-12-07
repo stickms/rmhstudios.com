@@ -90,6 +90,9 @@
 .rmhr-root:lang(ar), .rmhr-root :lang(ar) { --display: 'Noto Naskh Arabic', 'Playfair Display', 'Didot', 'Geeza Pro', 'Times New Roman', serif; --text: 'Noto Naskh Arabic', 'Spectral', 'Iowan Old Style', 'Geeza Pro', 'Times New Roman', serif; }
 /* the wordmark and page sheets name Playfair directly; the Latin catalogue text keeps its own direction inside an RTL line */
 .rmhr-root:lang(ar) :is(h1, h2, h3, p, li, dd, figcaption, td, th, summary, :is(.ix-key, .at-key) li > span):not(.crumbs *) { unicode-bidi: plaintext; }
+/* figures, ranges, signs and hex codes keep their own order inside an RTL line: "~40" and "40–110" must not swap ends */
+.rmhr-root :is(.num, .rx-nums dd, .ac-ledger dd, .rx-count) { unicode-bidi: plaintext; }
+.rmhr-root :is(code, .op-num) { direction: ltr; unicode-bidi: isolate; }
 .rmhr-root *, .rmhr-root *::before, .rmhr-root *::after { box-sizing: border-box; }
 @supports (corner-shape: round) {
   .rmhr-root, .rmhr-root *, .rmhr-root *::before, .rmhr-root *::after { corner-shape: round; }
@@ -398,10 +401,10 @@
 .rmhr-root .mrow-label { font-family: 'Playfair Display', 'Didot', serif; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.1; font-weight: 500; }
 .rmhr-root .mrow:hover .mrow-label, .rmhr-root .mrow:focus-visible .mrow-label { font-style: italic; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
 .rmhr-root .mrow[aria-current='page'] .mrow-label { font-style: italic; }
-.rmhr-root .mrow-here { grid-column: 2; grid-row: 2; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--chrome-2); }
+.rmhr-root .mrow-here { grid-column: 2; grid-row: 2; font-family: var(--mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--chrome-2); }
 .rmhr-root .mrow-swatch { grid-column: 3; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 8px; }
 .rmhr-root .mrow-swatch i { display: block; width: 16px; height: 16px; border: 1px solid var(--chrome-2); }
-.rmhr-root .mrow-swatch b { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; color: var(--chrome-2); }
+.rmhr-root .mrow-swatch b { font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: 0.06em; color: var(--chrome-2); }
 
 /* ════ PAGE HEAD ════ The folio's recipe: crumbs, a kicker, the title, then the double rule (1px ink, 3px gap, 1px gilt).
    "Ink settles": on first paint the rule draws from the inline start and the title rises 8px, once, CSS only. */
@@ -425,7 +428,7 @@
 .rmhr-root .folio-mat img { display: block; width: 100%; height: auto; }
 .rmhr-root .folio-cap { font-size: 15px; line-height: 1.4; font-style: italic; color: var(--ink-2); text-wrap: pretty; }
 .rmhr-root .folio-cap b { font-style: normal; font-weight: 600; letter-spacing: 0.1em; font-variant-caps: all-small-caps; margin-inline-end: 0.5em; }
-.rmhr-root .folio-src { font-family: var(--mono); font-size: 12px; line-height: 1.4; color: var(--sepia); text-wrap: pretty; }
+.rmhr-root .folio-src { font-family: var(--mono); font-size: 13px; line-height: 1.4; color: var(--sepia); text-wrap: pretty; }
 
 /* One lifted object: a card, slip, plate or nameplate off vellum, lit from the top. */
 .rmhr-root .lift { box-shadow: 0 1px 0 #1d171233, 0 6px 14px -8px #1d171259; }

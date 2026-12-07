@@ -93,7 +93,7 @@ export default function ColophonPage() {
 
       <header className="cl-head">
         <Crumbs items={[{ label: t('nav-colophon', { defaultValue: 'Colophon' }) }]} />
-        <p className="cl-kicker">{t('col-kicker', { defaultValue: 'Printed and engraved' })}</p>
+        <p className="kicker cl-kicker">{t('col-kicker', { defaultValue: 'Printed and engraved' })}</p>
         <h1 className="cl-h1 settle-title">{t('col-title', { defaultValue: 'Colophon' })}</h1>
         <span className="folio-rule" aria-hidden="true" />
         <div className="cl-head-row">
@@ -108,7 +108,7 @@ export default function ColophonPage() {
       </header>
 
       <section className="cl-sec" aria-labelledby="col-type">
-        <p className="cl-label">{t('col-type-label', { defaultValue: 'The faces' })}</p>
+        <p className="kicker cl-label">{t('col-type-label', { defaultValue: 'The faces' })}</p>
         <h2 id="col-type" className="cl-h2">
           {t('col-type-title-v2', { defaultValue: 'Three faces, all free' })}
         </h2>
@@ -125,7 +125,7 @@ export default function ColophonPage() {
       </section>
 
       <section className="cl-sec" aria-labelledby="col-leaves">
-        <p className="cl-label">{t('cl-leaves-label', { defaultValue: 'The leaves' })}</p>
+        <p className="kicker cl-label">{t('cl-leaves-label', { defaultValue: 'The leaves' })}</p>
         <h2 id="col-leaves" className="cl-h2">
           {t('cl-leaves-title', { defaultValue: 'Every leaf, its tint and its figure' })}
         </h2>
@@ -161,7 +161,7 @@ export default function ColophonPage() {
       </section>
 
       <section className="cl-sec" aria-labelledby="col-palette">
-        <p className="cl-label">{t('col-palette-label', { defaultValue: 'The palette' })}</p>
+        <p className="kicker cl-label">{t('col-palette-label', { defaultValue: 'The palette' })}</p>
         <h2 id="col-palette" className="cl-h2">
           {t('col-palette-title', { defaultValue: 'Paper, ink, metal and wax' })}
         </h2>
@@ -181,7 +181,7 @@ export default function ColophonPage() {
       </section>
 
       <section className="cl-sec" aria-labelledby="col-orn">
-        <p className="cl-label">{t('col-orn-label', { defaultValue: 'The ornament' })}</p>
+        <p className="kicker cl-label">{t('col-orn-label', { defaultValue: 'The ornament' })}</p>
         <h2 id="col-orn" className="cl-h2">
           {t('col-orn-title', { defaultValue: 'Engraved in code, not pasted in' })}
         </h2>
@@ -213,7 +213,7 @@ export default function ColophonPage() {
       </section>
 
       <section className="cl-sec" aria-labelledby="col-motion">
-        <p className="cl-label">{t('col-motion-label', { defaultValue: 'The motion' })}</p>
+        <p className="kicker cl-label">{t('col-motion-label', { defaultValue: 'The motion' })}</p>
         <h2 id="col-motion" className="cl-h2">
           {t('col-motion-title-v2', { defaultValue: 'Ink settles, once' })}
         </h2>
@@ -234,7 +234,7 @@ export default function ColophonPage() {
       </section>
 
       <section className="cl-sec" aria-labelledby="cl-credits">
-        <p className="cl-label">{t('cl-credits-label', { defaultValue: 'Credits' })}</p>
+        <p className="kicker cl-label">{t('cl-credits-label', { defaultValue: 'Credits' })}</p>
         <h2 id="cl-credits" className="cl-h2">
           {t('cl-credits-title', { defaultValue: 'What was borrowed, and from whom' })}
         </h2>

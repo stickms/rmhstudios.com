@@ -163,6 +163,8 @@ export default function RIndexPage() {
     const el = beats.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || isLowEndCapability()) return;
+    // On a phone the figures are not pinned: the sieve stays in its finished state with a key under it, and the cut sits in its beat.
+    if (window.matchMedia('(max-width: 599px)').matches) return;
     setLive(true);
     setStep(0);
     const io = new IntersectionObserver(
@@ -180,7 +182,7 @@ export default function RIndexPage() {
     <div className="rx" data-step={step} data-live={live ? '' : undefined}>
       <header className="rx-head">
         <Crumbs items={[{ label: t('nav-r-index', { defaultValue: 'The r-index' }) }]} />
-        <p className="rx-kicker">{t('rx-kicker', { defaultValue: 'A measure, worked by hand' })}</p>
+        <p className="kicker rx-kicker">{t('rx-kicker', { defaultValue: 'A measure, worked by hand' })}</p>
         <h1 className="rx-h1 settle-title">{t('rix-title', { defaultValue: 'The r-index' })}</h1>
         <span className="folio-rule" aria-hidden="true" />
         <p className="rx-lede">
@@ -301,7 +303,7 @@ export default function RIndexPage() {
 function Beat({ step, id, label, title, children }: { step: number; id?: string; label?: string; title: string; children: ReactNode }) {
   return (
     <section className="rx-beat" data-step={step} aria-labelledby={id}>
-      {label ? <p className="rx-label">{label}</p> : null}
+      {label ? <p className="kicker rx-label">{label}</p> : null}
       <h2 className="rx-h2" id={id}>
         {title}
       </h2>
@@ -487,6 +489,9 @@ function CutBeats({ ex }: { ex: CutExample }) {
           <span className="rx-count-k">h</span>
           {n(m.h)}
         </p>
+        <div className="rx-fig-static">
+          <CutStage ex={ex} step={0} />
+        </div>
         <h3 className="rx-h3">{t('rix-cut-0-title', { defaultValue: 'Cut on citations' })}</h3>
         <p className="rx-p">
           {t('rix-cut-0-body', {
@@ -617,16 +622,19 @@ function Sieve({ ex, step }: { ex: SiftExample; step: number }) {
             {Array.from({ length: 8 }, (_, k) => (
               <circle key={`r${k}`} cx={SLIT[1] + 6 + k * 22} cy={g} r="2.6" className="rx-peg" />
             ))}
-            <text x="420" y={g - 9} textAnchor="end" className="rx-gate-t">
+            <text x="420" y={g - 9} textAnchor="end" className="rx-gate-t rx-gate-long">
               {gateNames[i]}
               {i < 2 ? ` · −${n(removed[i] as number)}` : ''}
             </text>
+            <text x="420" y={g - 9} textAnchor="end" className="rx-gate-n">
+              {n(i + 1)}
+            </text>
           </g>
         ))}
-        <text x="20" y="22" className="rx-gate-t" aria-hidden="true">
+        <text x="20" y="22" className="rx-gate-t rx-gate-long" aria-hidden="true">
           {t('rx-cloud', { defaultValue: 'Cited by {{n}}', n: n(res.raw) })}
         </text>
-        <text x="20" y={VB_H - 14} className="rx-gate-t rx-res-t" aria-hidden="true">
+        <text x="20" y={VB_H - 14} className="rx-gate-t rx-res-t rx-gate-long" aria-hidden="true">
           {t('rx-bin', { defaultValue: 'Resonance {{n}}', n: n(res.score) })}
         </text>
         <g aria-hidden="true">
@@ -644,6 +652,17 @@ function Sieve({ ex, step }: { ex: SiftExample; step: number }) {
           ))}
         </g>
       </svg>
+      <ol className="rx-gate-key" aria-hidden="true">
+        <li>{t('rx-cloud', { defaultValue: 'Cited by {{n}}', n: n(res.raw) })}</li>
+        {gateNames.map((g, i) => (
+          <li key={g}>
+            <b>{n(i + 1)}</b>
+            {g}
+            {i < 2 ? ` · −${n(removed[i] as number)}` : ''}
+          </li>
+        ))}
+        <li className="rx-gate-key-res">{t('rx-bin', { defaultValue: 'Resonance {{n}}', n: n(res.score) })}</li>
+      </ol>
       <figcaption className="rx-legend">
         {ex.cites.length > MAX_TILES ? <span>{t('rix-sift-showing', { defaultValue: 'Showing {{shown}} of {{all}}', shown: n(MAX_TILES), all: n(ex.cites.length) })}</span> : null}
         <span>

@@ -15,7 +15,6 @@
   padding: clamp(20px, 4vw, 56px);
   background-image: repeating-linear-gradient(to bottom, transparent 0 31px, rgb(29 23 18 / 0.05) 31px 32px);
 }
-.mt-kicker { font: 600 14px/1.3 var(--text); letter-spacing: 0.14em; text-transform: lowercase; font-variant-caps: all-small-caps; color: var(--wax); }
 .mt-kicker::after { content: ''; display: inline-block; width: 24px; height: 2px; margin-inline-start: 10px; vertical-align: middle; background: var(--pg-tint); }
 .mt-head-rule { margin-top: 18px; --rule-w: 9rem; }
 .mt-h1 { margin-top: 8px; font-family: var(--display); font-weight: 800; font-size: clamp(38px, 8.4vw, 96px); line-height: 1; letter-spacing: 0.01em; text-wrap: balance; text-transform: uppercase; color: var(--ink); }
@@ -33,7 +32,7 @@
 .mt-stages { list-style: none; padding: 0; margin-top: clamp(28px, 4vw, 48px); border-block-start: 2px solid var(--ink); }
 .mt-box { display: grid; gap: 20px; padding-block: clamp(22px, 3vw, 36px); border-block-end: 1px solid var(--mt-edge); }
 @media (min-width: 760px) { .mt-box { grid-template-columns: minmax(0, 1fr) 190px; gap: 32px; } }
-.mt-box-no { font: 600 12px/1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); }
+.mt-box-no { font: 600 13px/1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); }
 .mt-box-name { margin-top: 6px; font-family: var(--display); font-weight: 700; letter-spacing: 0.02em; font-size: clamp(26px, 3.4vw, 40px); line-height: 1.05; text-transform: uppercase; text-wrap: balance; }
 .mt-box-body { margin-top: 12px; max-width: 58ch; font: 400 18px/1.6 var(--text); text-wrap: pretty; }
 .mt-box-mark { position: relative; display: flex; align-items: center; justify-content: center; min-height: 170px; }
@@ -42,7 +41,7 @@
 .mt-stamp-ring--thin { stroke-width: 2; }
 .mt-stamp-no { font: 700 20px/1 var(--mono); fill: currentColor; letter-spacing: 0.1em; }
 .mt-stamp-word { font-family: var(--mono); font-weight: 700; font-size: 21px; fill: currentColor; letter-spacing: 0.04em; }
-.mt-stamp-sub { font: 700 11px/1 var(--mono); letter-spacing: 0.08em; fill: currentColor; }
+.mt-stamp-sub { font: 700 13px/1 var(--mono); letter-spacing: 0.08em; fill: currentColor; }
 .mt-seal { position: absolute; inset-block-end: -30px; inset-inline-start: 0; width: 120px; height: 120px; z-index: 1; border-radius: 50%; corner-shape: round; box-shadow: 1px 3px 4px rgb(60 10 12 / 0.45); transform: rotate(-12deg); }
 .mt-box:has(.mt-seal) .mt-stamp { transform: rotate(var(--tilt, 0deg)) translate(18px, -14px); }
 
@@ -59,7 +58,7 @@
 .mt-reports { display: grid; gap: 14px; margin-top: 18px; }
 @media (min-width: 560px) { .mt-reports { grid-template-columns: 1fr 1fr; } }
 .mt-report { display: grid; gap: 4px; align-content: start; padding: 12px 14px; border: 1px solid var(--mt-edge); background: var(--vellum-2); }
-.mt-report-k { font: 600 12px/1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--wax); }
+.mt-report-k { font: 600 13px/1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--wax); }
 .mt-report-h { font: 700 17px/1.3 var(--text); }
 .mt-report-b { font: 400 16px/1.5 var(--text); }
 .mt-sig { width: 100%; max-width: 200px; height: 54px; margin-top: 6px; border-block-end: 1px solid var(--ink); }
@@ -83,5 +82,5 @@
 .mt-worth li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px 14px; border-block-end: 1px solid var(--mt-edge); font: 400 17px/1.5 var(--text); }
 .mt-worth li:last-child { border-block-end: 0; }
 .mt-worth-v { font-family: var(--display); font-size: 44px; line-height: 1; color: var(--wax); text-align: center; }
-.rmhr-root .mt-out { display: inline-flex; align-items: center; gap: 10px; width: fit-content; min-height: 48px; margin-top: 12px; padding: 0 22px; background: var(--wax); color: var(--vellum); font: 600 14px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
+.rmhr-root .mt-out { display: inline-flex; align-items: center; gap: 10px; width: fit-content; min-height: 48px; margin-top: 12px; padding: 0 22px; background: var(--wax); color: var(--vellum); font: 600 17px/1.2 var(--text); font-variant-caps: all-small-caps; letter-spacing: 0.1em; padding-block: 10px; text-wrap: balance; text-decoration: none; }
 .rmhr-root .mt-out:hover { background: var(--ink); }

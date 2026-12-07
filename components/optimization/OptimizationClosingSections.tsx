@@ -38,7 +38,7 @@ export function OptimizationClosingSections() {
 
       <section className="op-close" aria-labelledby="opt-closing-title">
         <div className="op-wrap">
-          <p className="op-label">Never finished</p>
+          <p className="kicker op-label">Never finished</p>
           <h2 id="opt-closing-title" className="op-h2">
             The fastest version is the next one.
           </h2>

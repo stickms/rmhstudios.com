@@ -6,7 +6,7 @@ import { BUILD_SPECS, BUNDLE_SPECS, RENDER_SPECS, type Spec } from './optimizati
 export function OpHead({ id, label, title, sub }: { id: string; label: string; title: string; sub?: string }) {
   return (
     <div className="op-sechead">
-      <p className="op-label">{label}</p>
+      <p className="kicker op-label">{label}</p>
       <h2 id={id} className="op-h2">
         {title}
       </h2>

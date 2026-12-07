@@ -8,7 +8,6 @@
 .op { padding-top: var(--nav-h); }
 .op-head, .op-wrap, .op-chrono { max-width: 1320px; margin-inline: auto; padding-inline: var(--pad); }
 .op-head { display: grid; gap: 14px; justify-items: start; padding-block: clamp(20px, 3vw, 40px) clamp(28px, 4vw, 56px); }
-.op-kicker, .op-label { font: 600 14px/1.3 var(--text); letter-spacing: 0.14em; text-transform: lowercase; font-variant-caps: all-small-caps; color: var(--wax); }
 .op-kicker::after, .op-label::after { content: ''; display: inline-block; width: 24px; height: 2px; margin-inline-start: 10px; vertical-align: middle; background: var(--pg-tint); }
 .op-h1 { font-family: var(--display); font-weight: 800; font-size: clamp(44px, 8vw, 116px); line-height: 0.98; letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
 .op-h1 em, .op-h2 em { font-style: italic; font-weight: 500; color: var(--wax); }
@@ -21,15 +20,21 @@
 .op-chrono { display: grid; gap: clamp(24px, 4vw, 56px); padding-block: clamp(20px, 3vw, 40px) clamp(40px, 6vw, 80px); border-top: 1px solid var(--ink); position: relative; align-items: center; }
 @media (min-width: 900px) { .op-chrono { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
 .op-watch { margin: 0; display: grid; gap: 10px; }
-.op-watch svg { width: 100%; height: auto; max-width: 600px; margin-inline: auto; }
+.op-face { display: grid; gap: 18px; justify-items: center; max-width: 560px; margin-inline: auto; width: 100%; }
+.op-main { display: grid; gap: 6px; justify-items: center; width: min(100%, 360px); }
+.op-subs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2vw, 20px); width: 100%; }
+.op-sub { display: grid; gap: 6px; justify-items: center; }
+.op-watch svg { width: 100%; height: auto; }
+.op-watch p.op-dial-cap { font: 700 13px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sepia); text-align: center; }
+/* below 600px the sub-dials are ~90px: the numerals would be unreadable, so they go and the captions and the readouts carry the figures */
+@media (max-width: 599px) { .op-sub .op-dial-num { display: none; } }
 .op-watch-cap { font: italic 400 14px/1.4 var(--text); color: var(--sepia); text-align: center; text-wrap: balance; }
 .op-dial-face { fill: var(--vellum-2); stroke: var(--ink); stroke-width: 2; }
 .op-dial-ring { fill: none; stroke: var(--rule); stroke-width: 1; }
 .op-tick { stroke: var(--ink-2); stroke-width: 1; }
 .op-tick--major { stroke: var(--ink); stroke-width: 2; }
-.op-dial-num { font: 700 11px var(--mono); fill: var(--ink); }
+.op-dial-num { font: 700 13px var(--mono); fill: var(--ink); }
 .op-dial-num--big { font: 700 18px var(--display); }
-.op-dial-cap { font: 700 11px var(--mono); letter-spacing: 0.08em; fill: var(--sepia); }
 .op-band { fill: none; stroke: var(--pg-tint); stroke-width: 6; opacity: 0.85; }
 .op-mark { stroke: var(--wax); stroke-width: 3; }
 .op-hand-line { stroke: var(--wax); stroke-width: 2.4; stroke-linecap: round; }
@@ -41,7 +46,7 @@
 .op-readouts > div { display: grid; gap: 4px; padding-block: 16px; border-bottom: 1px solid var(--rule); }
 .op-readouts dt { order: 2; font: 400 14px/1.4 var(--text); font-style: italic; color: var(--ink-2); max-width: 44ch; }
 .op-readouts dd { order: 1; margin: 0; display: flex; align-items: baseline; gap: 10px; }
-.op-num { font-family: var(--display); font-weight: 600; font-size: clamp(40px, 5vw, 64px); line-height: 1; font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
+.op-num { unicode-bidi: isolate; direction: ltr; font-family: var(--display); font-weight: 600; font-size: clamp(40px, 5vw, 64px); line-height: 1; font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
 .op-unit { font: 700 14px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--sepia); }
 
 .op-statement { padding-block: clamp(40px, 7vw, 96px); border-top: 1px solid var(--ink); position: relative; }
@@ -59,7 +64,7 @@
 .op-laps { display: grid; border-top: 1px solid var(--ink); }
 .op-lap { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: 4px 18px; padding-block: 22px; border-bottom: 1px solid var(--rule); }
 .op-lap-no { font: 700 22px/1.2 var(--display); color: var(--pg-tint); font-variant-numeric: lining-nums; }
-.op-lap-tag { grid-column: 2; margin-top: 8px; justify-self: start; font: 700 12px/1.4 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--sepia); }
+.op-lap-tag { grid-column: 2; margin-top: 8px; justify-self: start; font: 700 13px/1.4 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--sepia); }
 @media (min-width: 900px) { .op-lap { grid-template-columns: 4rem minmax(0, 1fr) 16rem; } .op-lap-tag { grid-column: 3; margin-top: 6px; justify-self: end; text-align: end; } .op-lap--plain { grid-template-columns: 4rem minmax(0, 1fr); } }
 
 /* ── specs ── */
@@ -78,11 +83,11 @@
 .op-table-wrap { overflow-x: auto; border-top: 3px double var(--ink); }
 .op-table-wrap:focus-visible { outline: 2px solid var(--wax); outline-offset: 3px; }
 .op-table { width: 100%; min-width: 760px; border-collapse: collapse; font: 400 16px/1.45 var(--text); }
-.op-table th, .op-table td { padding: 14px 16px 14px 0; text-align: start; vertical-align: baseline; border-bottom: 1px solid var(--rule); }
-.op-table thead th { font: 400 12px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--sepia); }
+.op-table th, .op-table td { padding: 14px 16px; padding-inline-start: 0; text-align: start; vertical-align: baseline; border-bottom: 1px solid var(--rule); }
+.op-table thead th { font: 400 13px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--sepia); }
 .op-table tbody th { font: 600 17px/1.3 var(--display); width: 24%; }
 .op-after { font-weight: 600; color: var(--ink); }
-.op-delta { color: var(--wax); font-size: 12px; }
+.op-delta { color: var(--wax); font-size: 13px; }
 
 .op-list { display: grid; border-top: 1px solid var(--ink); }
 .op-list li { position: relative; padding-block: 18px; padding-inline-start: 30px; border-bottom: 1px solid var(--rule); max-width: none; }

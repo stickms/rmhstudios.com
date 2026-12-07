@@ -387,7 +387,7 @@ export default function PsychologyPage() {
         <Crumbs items={[{ label: fieldName }]} />
         <div className="ps-head-grid">
           <div>
-            <p className="ps-kicker">{t('psy-scene-label', { ns: 'c-rmh-research', defaultValue: 'In four groups' })}</p>
+            <p className="kicker ps-kicker">{t('psy-scene-label', { ns: 'c-rmh-research', defaultValue: 'In four groups' })}</p>
             <h1 className="ps-h1 settle-title">{t('title', { defaultValue: 'Psychology' })}</h1>
             <span className="folio-rule" aria-hidden="true" />
             <p className="ps-lede">{t('subtitle', { defaultValue: 'The research behind how this site behaves, and the people who did it.' })}</p>

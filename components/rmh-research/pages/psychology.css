@@ -11,7 +11,6 @@
 .ps-head { padding-block: clamp(16px, 3vw, 40px) clamp(28px, 4vw, 56px); }
 .ps-head-grid { display: grid; gap: 28px; margin-top: clamp(16px, 3vw, 36px); align-items: end; }
 @media (min-width: 900px) { .ps-head-grid { grid-template-columns: minmax(0, 8fr) minmax(0, 3fr); gap: 48px; } }
-.ps-kicker { font: 600 14px/1.3 var(--text); letter-spacing: 0.14em; font-variant-caps: all-small-caps; color: var(--wax); }
 .ps-kicker::after { content: ''; display: inline-block; width: 24px; height: 2px; margin-inline-start: 10px; vertical-align: middle; background: var(--pg-tint); }
 .ps-h1 { margin-top: 12px; font-family: var(--display); font-weight: 800; font-size: clamp(48px, 11.5vw, 150px); line-height: 0.98; letter-spacing: -0.025em; color: var(--ink); }
 .ps-head .folio-rule { --rule-w: 10rem; margin-top: 6px; }
@@ -30,8 +29,9 @@
 .ps-sliver { display: grid; grid-template-rows: auto 1fr; gap: 6px; height: 100%; min-height: 150px; padding: 12px 8px 8px; background: var(--vellum-2); color: var(--ink); border: 1px solid var(--ink); border-block-start: 6px solid var(--band); text-decoration: none; box-shadow: 0 1px 0 rgb(29 23 18 / 0.2), 0 6px 14px -10px rgb(29 23 18 / 0.5); }
 .ps-sliver:hover, .ps-sliver:focus-visible { position: relative; z-index: 2; transform: translateY(-8px); }
 .ps-sliver-blot { width: 100%; height: auto; aspect-ratio: 1; mix-blend-mode: multiply; }
-.ps-sliver-t { font: 700 12px/1.2 var(--display); overflow-wrap: anywhere; }
-@media (max-width: 700px) { .ps-fan-cards { flex-wrap: wrap; gap: 8px; } .ps-fan-cards li { margin: 0; transform: none; flex: 1 1 100px; } }
+.ps-sliver-t { font: 700 13px/1.2 var(--display); overflow-wrap: anywhere; }
+/* phone: a fixed two-column grid, so a lone last card is the same size as the rest */
+@media (max-width: 700px) { .ps-fan-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .ps-fan-cards li { margin: 0; transform: none; max-width: none; } }
 
 /* groups and cards */
 .ps-group { position: relative; padding-block: clamp(28px, 4vw, 56px); border-top: 1px solid var(--ink); }
@@ -50,7 +50,9 @@
 /* the portraits: one CSS recipe, a vellum mat and a sepia-toned greyscale */
 .ps-pic { display: flex; align-items: center; justify-content: center; overflow: hidden; width: 56px; height: 56px; border-radius: 50%; corner-shape: round; border: 1px solid var(--ink); padding: 3px; background: var(--vellum); flex: none; }
 .ps-pic img { width: 100%; height: 100%; border-radius: 50%; corner-shape: round; object-fit: cover; object-position: top; filter: grayscale(1) sepia(0.25) contrast(1.05); mix-blend-mode: multiply; }
-.ps-init { font: 700 14px/1 var(--mono); }
+.ps-init { font: italic 700 21px/1 var(--display); letter-spacing: 0.02em; color: var(--wax); }
+/* no freely licensed portrait: a drawn monogram in the folio's own hand, not an avatar */
+.ps-pic:has(.ps-init) { background: var(--vellum); box-shadow: inset 0 0 0 3px var(--vellum), inset 0 0 0 4px var(--gilt); }
 .ps-title { font-family: var(--display); font-weight: 800; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.05; text-wrap: balance; }
 .ps-people { font: 400 13px/1.4 var(--mono); color: var(--sepia); }
 .ps-back { display: grid; gap: 16px; align-content: start; padding: clamp(18px, 2.4vw, 32px); }
@@ -63,7 +65,7 @@
 .ps-credits, .ps-closing { display: grid; gap: 14px; padding-block: clamp(28px, 4vw, 56px); border-top: 1px solid var(--ink); }
 .ps-credit-list { display: grid; gap: 0; list-style: none; padding: 0; max-width: 780px; }
 .ps-credit { display: grid; gap: 4px; padding-block: 10px; border-block-end: 1px solid var(--rule); font: 400 15px/1.45 var(--text); }
-.ps-credit-name { font: 700 12px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.ps-credit-name { font: 700 13px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
 @media (min-width: 700px) { .ps-credit { grid-template-columns: 220px minmax(0, 1fr); gap: 20px; } }
-.rmhr-root .ps-out { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; width: fit-content; padding: 0 22px; background: var(--wax); color: var(--on-walnut); font: 700 13px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
+.rmhr-root .ps-out { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; width: fit-content; padding: 0 22px; background: var(--wax); color: var(--on-walnut); font: 600 17px/1.2 var(--text); font-variant-caps: all-small-caps; letter-spacing: 0.1em; text-decoration: none; }
 .rmhr-root .ps-out:hover { background: var(--ink); }

@@ -378,6 +378,24 @@ function Rows({ items }: { items: Evidence[] }) {
 
 export function CovidPage() {
   const { t } = useTranslation('c-rmh-research');
+  const PINS = [
+    { id: 'a', x: '26%', y: '24%', label: t('lk-pin-ours', { defaultValue: 'RMH Studios, 4th floor' }) },
+    { id: 'b', x: '58%', y: '74%', label: t('lk-pin-theirs', { defaultValue: 'The other platform, 11th floor' }) },
+    { id: 'c', x: '40%', y: '46%', label: t('lk-pin-miles', { defaultValue: '0.4 miles' }) },
+  ];
+  const floor = (n: number | null) =>
+    n === null ? t('lk-nine-undisclosed', { defaultValue: 'Floor not disclosed' }) : t('lk-nine-floor', { defaultValue: 'Floor {{n}}', n });
+  const departures = [
+    { day: 0, floor: 11, team: t('lk-team-1', { defaultValue: 'Radial shell' }) },
+    { day: 140, floor: 11, team: t('lk-team-2', { defaultValue: 'Card wheel' }) },
+    { day: 152, floor: 11, team: t('lk-team-3', { defaultValue: 'Coin economy' }) },
+    { day: 171, floor: 11, team: t('lk-team-4', { defaultValue: 'Sign-in' }) },
+    { day: 178, floor: null, team: t('lk-team-5', { defaultValue: 'Composer' }) },
+    { day: 236, floor: null, team: t('lk-team-6', { defaultValue: 'Community theming' }) },
+    { day: 274, floor: null, team: t('lk-team-7', { defaultValue: 'Feed ranking' }) },
+    { day: 318, floor: null, team: t('lk-team-8', { defaultValue: 'Games' }) },
+    { day: 365, floor: null, team: t('lk-team-9', { defaultValue: 'Platform' }) },
+  ];
   return (
     <div className="lk">
       <header className="lk-head" aria-labelledby="cvd-title">
@@ -387,7 +405,7 @@ export function CovidPage() {
             { label: t('lk-crumb', { defaultValue: 'Feature leak' }) },
           ]}
         />
-        <p className="lk-kicker">Case RMH-OPI-2026-0417 · Office of Platform Integrity</p>
+        <p className="kicker lk-kicker">Case RMH-OPI-2026-0417 · Office of Platform Integrity</p>
         <h1 className="lk-h1 settle-title" id="cvd-title">
           Feature Leak
         </h1>
@@ -395,15 +413,15 @@ export function CovidPage() {
         <p className="lk-sub">
           The true origins of <em>X</em>
         </p>
-        <dl className="lk-figures" aria-label="Key figures">
+        <dl className="lk-figures" aria-label={t('lk-figures-aria', { defaultValue: 'Key figures' })}>
           {FIGURES.map((f) => (
             <div key={f.figure}>
               <dt>{f.label}</dt>
-              <dd className="num">{f.figure}</dd>
+              <dd className="num"><bdi dir="ltr">{f.figure}</bdi></dd>
             </div>
           ))}
         </dl>
-        <nav className="lk-toc" aria-label="Sections of this finding">
+        <nav className="lk-toc" aria-label={t('lk-toc-aria', { defaultValue: 'Sections of this finding' })}>
           <ol>
             {NAV.map((n, i) => (
               <li key={n.href}>
@@ -417,7 +435,7 @@ export function CovidPage() {
           </ol>
         </nav>
         <div className="lk-sharebar">
-          <span className="lk-sharebar-k">Share this finding</span>
+          <span className="lk-sharebar-k">{t('lk-share-k', { defaultValue: 'Share this finding' })}</span>
           <Share />
         </div>
       </header>
@@ -426,7 +444,7 @@ export function CovidPage() {
       <section id="origin" className="lk-band walnut" aria-labelledby="cvd-origin">
         <div className="lk-table">
           <div className="lk-table-head">
-            <p className="lk-label">Exhibits A to F</p>
+            <p className="kicker lk-label">{t('lk-label-exhibits', { defaultValue: 'Exhibits A to F' })}</p>
             <h2 className="lk-h2" id="cvd-origin">
               The Origin
             </h2>
@@ -440,7 +458,7 @@ export function CovidPage() {
             {CASE.map((claim, i) => (
               <li key={i} className="lk-fact">
                 <span className="lk-callout num" aria-hidden="true">
-                  {i + 1}
+                  {String.fromCharCode(65 + i)}
                 </span>
                 <p>{claim}</p>
               </li>
@@ -450,30 +468,43 @@ export function CovidPage() {
           <figure className="lk-plate folio-print">
             <div className="folio-mat lk-plate-mat">
               <MapPlate />
-              <span className="lk-chip" style={{ insetInlineStart: '26%', top: '24%' }}>
-                RMH Studios — 4th floor
-              </span>
-              <span className="lk-chip" style={{ insetInlineStart: '58%', top: '74%' }}>
-                The other platform — 11th floor
-              </span>
-              <span className="lk-chip" style={{ insetInlineStart: '40%', top: '46%' }}>
-                0.4 miles
-              </span>
+              {PINS.map((p, i) => (
+                <span key={p.id} className="lk-chip" style={{ insetInlineStart: p.x, top: p.y }}>
+                  <span className="lk-chip-n" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <span className="lk-chip-t">{p.label}</span>
+                </span>
+              ))}
             </div>
+            <ol className="lk-key" aria-hidden="true">
+              {PINS.map((p) => (
+                <li key={p.id}>{p.label}</li>
+              ))}
+            </ol>
             <figcaption className="folio-cap">
-              <b>Exhibit F</b>Proximity of the two offices. The Office notes that this is walking distance, and that people walk.
+              <b>{t('lk-exhibit-f', { defaultValue: 'Exhibit F' })}</b>
+              {t('lk-exhibit-f-cap', { defaultValue: 'Proximity of the two offices. The Office notes that this is walking distance, and that people walk.' })}
             </figcaption>
           </figure>
 
           <div className="lk-nine">
-            <h3 className="lk-h3">Nine departures</h3>
-            <p className="lk-nine-note">Names withheld, because the people are not the story and never were.</p>
+            <h3 className="lk-h3">{t('lk-nine-h', { defaultValue: 'Nine departures' })}</h3>
+            <p className="lk-nine-note">
+              {t('lk-nine-note', { defaultValue: 'Names withheld, because the people are not the story and never were.' })}
+            </p>
+            <p className="lk-nine-tally">
+              <span className="num lk-nine-n">5</span> {t('lk-nine-tally', { defaultValue: 'of the nine left inside the first six months, four of them for the same floor.' })}
+            </p>
             <ol className="lk-strip">
-              {Array.from({ length: 9 }, (_, i) => (
+              {departures.map((d, i) => (
                 <li key={i} className="lk-frame">
                   <span className="lk-frame-no">E-0{i + 1}</span>
+                  <span className="lk-frame-day">{t('lk-nine-day', { defaultValue: 'Day {{n}}', n: d.day })}</span>
                   <span className="lk-redact" aria-hidden="true" />
-                  <span className="lk-frame-k">Name withheld</span>
+                  <span className="lk-frame-k">{t('lk-nine-withheld', { defaultValue: 'Name withheld' })}</span>
+                  <span className="lk-frame-team">{d.team}</span>
+                  <span className="lk-frame-k">{floor(d.floor)}</span>
                 </li>
               ))}
             </ol>
@@ -484,7 +515,7 @@ export function CovidPage() {
       {/* ─── Chronology ─────────────────────────────────────────────── */}
       <section id="chronology" className="lk-sec" aria-labelledby="cvd-chronology">
         <div className="lk-wrap">
-          <p className="lk-label">Six dates</p>
+          <p className="kicker lk-label">{t('lk-label-dates', { defaultValue: 'Six dates' })}</p>
           <h2 className="lk-h2" id="cvd-chronology">
             The Chronology
           </h2>
@@ -509,7 +540,7 @@ export function CovidPage() {
       {/* ─── The ledger ─────────────────────────────────────────────── */}
       <section id="ledger" className="lk-sec lk-sec--inset" aria-labelledby="cvd-ledger">
         <div className="lk-wrap">
-          <p className="lk-label">Seven rows</p>
+          <p className="kicker lk-label">{t('lk-label-rows', { defaultValue: 'Seven rows' })}</p>
           <h2 className="lk-h2" id="cvd-ledger">
             The Ledger
           </h2>
@@ -517,15 +548,15 @@ export function CovidPage() {
             Ship dates, both platforms, in the order the Office received them. The full ledger runs to seventeen rows and is
             available to anyone who asks.
           </p>
-          <div className="lk-ledger-wrap" role="region" aria-label="Feature ledger" tabIndex={0}>
+          <div className="lk-ledger-wrap" role="region" aria-label={t('lk-ledger-aria', { defaultValue: 'Feature ledger' })} tabIndex={0}>
             <table className="lk-ledger">
-              <caption>The Office draws no conclusion from rows one through six. It draws its entire conclusion from row seven.</caption>
+              <caption>{t('lk-ledger-cap', { defaultValue: 'The Office draws no conclusion from rows one through six. It draws its entire conclusion from row seven.' })}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Feature</th>
-                  <th scope="col">RMH Studios</th>
-                  <th scope="col">The other platform</th>
-                  <th scope="col">Interval</th>
+                  <th scope="col">{t('lk-th-feature', { defaultValue: 'Feature' })}</th>
+                  <th scope="col">{t('lk-th-ours', { defaultValue: 'RMH Studios' })}</th>
+                  <th scope="col">{t('lk-th-theirs', { defaultValue: 'The other platform' })}</th>
+                  <th scope="col">{t('lk-th-gap', { defaultValue: 'Interval' })}</th>
                 </tr>
               </thead>
               <tbody>
@@ -546,7 +577,7 @@ export function CovidPage() {
       {/* ─── The cover-up ───────────────────────────────────────────── */}
       <section id="coverup" className="lk-sec" aria-labelledby="cvd-coverup">
         <div className="lk-wrap">
-          <p className="lk-label">One review</p>
+          <p className="kicker lk-label">{t('lk-label-review', { defaultValue: 'One review' })}</p>
           <h2 className="lk-h2" id="cvd-coverup">
             The Cover-Up
           </h2>
@@ -571,7 +602,7 @@ export function CovidPage() {
       {/* ─── The record ─────────────────────────────────────────────── */}
       <section id="record" className="lk-sec lk-sec--inset" aria-labelledby="cvd-record">
         <div className="lk-wrap">
-          <p className="lk-label">Six exhibits</p>
+          <p className="kicker lk-label">{t('lk-label-exhibits-six', { defaultValue: 'Six exhibits' })}</p>
           <h2 className="lk-h2" id="cvd-record">
             The Record
           </h2>
@@ -582,7 +613,7 @@ export function CovidPage() {
       {/* ─── Everything else ────────────────────────────────────────── */}
       <section className="lk-sec" aria-labelledby="cvd-else">
         <div className="lk-wrap">
-          <p className="lk-label">Out of remit</p>
+          <p className="kicker lk-label">{t('lk-label-remit', { defaultValue: 'Out of remit' })}</p>
           <h2 className="lk-h2" id="cvd-else">
             And Everything Else
           </h2>
@@ -597,7 +628,7 @@ export function CovidPage() {
       {/* ─── The finding ────────────────────────────────────────────── */}
       <section id="finding" className="lk-finding" aria-labelledby="cvd-conclusion">
         <div className="lk-wrap">
-          <p className="lk-label">Findings</p>
+          <p className="kicker lk-label">{t('lk-label-findings', { defaultValue: 'Findings' })}</p>
           <h2 className="lk-h2 lk-h2--finding" id="cvd-conclusion">
             A lab-adjacent incident remains the most likely origin
           </h2>
