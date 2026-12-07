@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { CAMPUSES, FLEET_PUE, TOTAL_MW } from '@/lib/datacenter/campuses';
 import { ORBIT_VIEW, altitudeKm, buildStages, posterPoint, viewAt, type Stage } from '@/lib/datacenter/globe-view';
 import { useWebglEffect } from '@/components/venture-fx/useWebglEffect';
@@ -162,6 +163,7 @@ function PosterPins({ aspect }: { aspect: number }) {
 
 export default function HomePage() {
   const { t } = useTranslation('c-rmh-datacenter');
+  const fmt = useLocaleFormat();
   const names = useCampusNames();
   const copy = useCampusCopy();
   const products = useProducts();
@@ -381,7 +383,7 @@ export default function HomePage() {
 
             <div className="ix-ruler" aria-hidden="true">
               <span className="ix-alt">
-                {t('home-altitude', { defaultValue: 'ALT' })} <b>{altitudeKm(viewAt(stages, active).dist).toLocaleString('en-US')}</b> km
+                {t('home-altitude', { defaultValue: 'ALT' })} <b>{fmt.number(altitudeKm(viewAt(stages, active).dist))}</b> km
               </span>
               <ul>
                 {stages.map((s, i) => (

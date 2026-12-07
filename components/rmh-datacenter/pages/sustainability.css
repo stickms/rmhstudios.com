@@ -299,7 +299,9 @@
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .su-page .su-waffle .su-cell {
-      animation: su-fill linear both;
+      animation-name: su-fill;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry calc(var(--k) * 0.25%) entry calc(30% + var(--k) * 0.25%);
     }

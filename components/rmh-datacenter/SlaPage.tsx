@@ -10,6 +10,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import {
   CREDIT_TIERS,
   POWER_COOLING_SLA,
@@ -38,6 +39,7 @@ function blot(downMinutes: number, i: number): number {
 
 function MonthGrid({ downSeconds, days, label }: { downSeconds: number; days: number; label: string }) {
   const { t } = useTranslation('c-rmh-datacenter');
+  const fmt = useLocaleFormat();
   const main = useRef<HTMLCanvasElement>(null);
   const loupe = useRef<HTMLCanvasElement>(null);
   const rows = (days * 1440) / COLS;
@@ -98,7 +100,7 @@ function MonthGrid({ downSeconds, days, label }: { downSeconds: number; days: nu
       <figure className="sl-month">
         <canvas ref={main} width={COLS * 2} height={rows * 2} role="img" aria-label={label} />
         <figcaption className="sl-mono">
-          {t('sla-minutes-count', { defaultValue: '{{n}} minutes', n: (days * 1440).toLocaleString('en-US') })}
+          {t('sla-minutes-count', { defaultValue: '{{n}} minutes', n: fmt.number(days * 1440) })}
         </figcaption>
       </figure>
       <figure className="sl-loupe">
