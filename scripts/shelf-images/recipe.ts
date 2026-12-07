@@ -508,6 +508,6 @@ export function describeChanges(recipe: Recipe, output: Recipe['outputs'][number
     const text = describe(step);
     if (!parts.includes(text)) parts.push(text);
   }
-  const formats = (output.formats ?? ['webp']).map((f) => (f === 'jpg' ? 'JPEG' : f.toUpperCase()));
+  const formats = (output.formats ?? ['webp']).map((f) => f.toUpperCase());
   return `${parts.join(', ')}; encoded as ${formats.join(', ')} at ${output.widths.join(', ')} px. Recipe \`${recipe.id}\``;
 }
