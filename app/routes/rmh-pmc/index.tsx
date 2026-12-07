@@ -7,7 +7,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
 const PATH = '/rmh-pmc';
 const TITLE = 'RMH PMC: Peace through lethality';
 const DESC =
-  'RMH PMC is a private military company. Special operations, intelligence, influence, protective services and sovereign solutions, delivered quietly. Warriors, not apologies.';
+  'RMH PMC is a private military company. Special operations, intelligence, influence, protective services and sovereign solutions, delivered by warfighters. Apologies are not issued.';
 
 export const Route = createFileRoute('/rmh-pmc/')({
   loader: () => safePmcPosts(() => fetchPmcPosts({ data: { limit: 3 } })),
