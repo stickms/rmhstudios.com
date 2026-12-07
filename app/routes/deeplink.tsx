@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { Outlet, createFileRoute } from '@tanstack/react-router';
 import DeeplinkLayout from '@/components/deeplink/Layout';
 import { DeeplinkErrorPage, DeeplinkNotFoundPage } from '@/components/deeplink/StatusPage';
 import deeplinkCss from '@/components/deeplink/deeplink.css?url';
@@ -22,7 +22,11 @@ export const Route = createFileRoute('/deeplink')({
       { rel: 'icon', type: 'image/svg+xml', href: '/brand/deeplink-favicon.svg' },
     ],
   }),
-  component: () => <DeeplinkLayout />,
+  component: () => (
+    <DeeplinkLayout>
+      <Outlet />
+    </DeeplinkLayout>
+  ),
   // A failed load or an unknown address stays inside the microsite.
   errorComponent: ({ error, reset }) => (
     <DeeplinkLayout>
