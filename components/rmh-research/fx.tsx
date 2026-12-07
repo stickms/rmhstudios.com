@@ -24,10 +24,10 @@ import type { FieldId } from '@/lib/rmh-research/types';
 import { FieldPlate } from './plates';
 
 const PLATE = {
-  astro: '/rmh-research/plate-astro.jpg',
-  botany: '/rmh-research/plate-botany.jpg',
-  geometry: '/rmh-research/plate-geometry.jpg',
-  marble: '/rmh-research/marble.jpg',
+  astro: '/rmh-research/plate-astro.webp',
+  botany: '/rmh-research/plate-botany.webp',
+  geometry: '/rmh-research/plate-geometry.webp',
+  marble: '/rmh-research/marble.webp',
 } as const;
 
 /** Academy: three plates, one per era of the academy, breaking up into particles and re-forming. */

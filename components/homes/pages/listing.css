@@ -98,7 +98,7 @@
 .lp-msg { margin-inline-start: auto; }
 
 /* the plate: the lot on a sheet of paper */
-.lp-plate { --p-ink: #1c2733; --p-muted: #4f5a63; --p-accent: #0b5f73; --p-bg: #ebe4d2; --p-sheet: #f5f0e2; --p-display: 'DM Sans', system-ui, sans-serif; --p-mono: var(--font-dm-mono, 'DM Mono'), ui-monospace, monospace; position: relative; height: 280px; border: 1px solid var(--p-rule); background: #ebe4d2; background-image: linear-gradient(rgb(235 228 210 / 0.55), rgb(235 228 210 / 0.55)), url('/homes/paper-grain.jpg'); background-size: auto, 240px; }
+.lp-plate { --p-ink: #1c2733; --p-muted: #4f5a63; --p-accent: #0b5f73; --p-bg: #ebe4d2; --p-sheet: #f5f0e2; --p-display: 'DM Sans', system-ui, sans-serif; --p-mono: var(--font-dm-mono, 'DM Mono'), ui-monospace, monospace; position: relative; height: 280px; border: 1px solid var(--p-rule); background: #ebe4d2; background-image: linear-gradient(rgb(235 228 210 / 0.55), rgb(235 228 210 / 0.55)), url('/homes/paper-grain.webp'); background-size: auto, 240px; }
 .lp-plate-in { position: absolute; inset: 0; }
 
 @media (max-width: 640px) {
