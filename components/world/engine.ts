@@ -90,9 +90,15 @@ export interface World {
   depart(done: () => void): void;
   /**
    * A post opened over the world (WorldOverlay): from now on nothing the reader does reaches it (no wheel, touch, key or
-   * pointer), a fling stops, and the decoration holds still; once the tapped tile has lifted the loop stops.
+   * pointer), a fling stops, a glide stops where the camera is, and the decoration holds still; once the tapped tile has
+   * lifted the loop stops.
    */
   hold(): void;
+  /**
+   * Take the tiles whose blocks `gone` names out of the world, built or still to be built (a post deleted, or an author
+   * blocked or muted, from a post open over the world). Their places on the path stay empty.
+   */
+  drop(gone: (b: WorldBlock) => boolean): void;
   /** The post over the world closed: input reaches the world again, and the lifted tile settles back (lift.ts). */
   unhold(): void;
   dispose(): void;
@@ -105,8 +111,11 @@ export interface WorldOptions {
   host: HTMLElement;
   page: WorldPage;
   onState: (s: WorldState) => void;
-  /** A slab with a link was clicked or tapped: its link, and its title (a post's author). Its tile is lifting. */
-  onLink: (href: string, title: string) => void;
+  /**
+   * A slab with a link was clicked or tapped: its link, its title (a post's author) and the pointer's type (`mouse`,
+   * `touch` or `pen`). Its tile is lifting.
+   */
+  onLink: (href: string, title: string, pointerType: string) => void;
   /**
    * The world is about to show the flat page again (scrolling up nearly undid the bend, or closing is about to fade
    * it out): put the flat page at the camera's page row `row` now, while the world still covers it. From here to the
@@ -1674,7 +1683,12 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     holdSlab(into, slab);
     return into;
   };
-  for (const b of page.blocks) jobs.push(() => void built.push(addBlock(b)));
+  /** What `drop` took out: a block it names is never built. */
+  const dropped: ((b: WorldBlock) => boolean)[] = [];
+  const build = (b: WorldBlock) => () => {
+    if (!dropped.some((gone) => gone(b))) built.push(addBlock(b));
+  };
+  for (const b of page.blocks) jobs.push(build(b));
 
   // ---- Beside the sheet --------------------------------------------------------------------------------------------
   // Decoration recedes behind the posts: thin lines in the ink, faint, the solids small.
@@ -2486,7 +2500,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       // The tile lifts toward the camera as the world hands over to the page it links to (`depart`), or as a post opens
       // over the world (`hold`). The letters keep still: the world is to be found as it was when the post closes.
       lift.raise(s, now);
-      onLink(s.b.href, s.b.title);
+      onLink(s.b.href, s.b.title, ev.pointerType);
       return;
     }
     wave(now);
@@ -3046,7 +3060,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
         if (layTo < Infinity) layArc = walk.arcOf(layTo);
         layDirty = true;
       }
-      for (const b of blocks) jobs.push(() => void built.push(addBlock(b)));
+      for (const b of blocks) jobs.push(build(b));
       jobs.push(() => {
         trimAt = -Infinity;
         if (length > L) {
@@ -3111,6 +3125,36 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       holding = true;
       press = null;
       gesture.halt();
+      // A glide still under way (a wheel notch's, a fling's) stops where the camera is: nothing moves under the post,
+      // and the world is found where the reader left it. Its track follows, so the next scroll goes on from here.
+      if (cur !== target) {
+        target = cur;
+        if (p >= 1) track = Math.max(BEND_RANGE, trackOf(cur - anchor, BEND_RANGE, glide));
+      }
+      if (drive === 'scroll') {
+        pT = p;
+        pv = 0;
+      }
+      wake();
+    },
+    drop(gone) {
+      if (disposed) return;
+      dropped.push(gone);
+      const out = built.filter((bl) => gone(bl.b));
+      if (!out.length) return;
+      const away = new Set<unknown>();
+      for (const bl of out) {
+        for (const o of bl.objs) scene.remove(o);
+        for (const d of bl.parts) {
+          d.dispose();
+          away.add(d);
+        }
+        for (const x of [bl, ...bl.rigids, ...bl.bents, ...bl.glyphs, ...bl.shadows, bl.slab, bl.heading]) away.add(x);
+        if (bl.slab && lift.item === bl.slab) lift.clear();
+        bl.paint = undefined;
+      }
+      for (const list of [built, bents, rigids, glyphs, letterShadows, letterInk, slabs, labelled, headings] as unknown[][]) prune(list, away);
+      layDirty = true;
       wake();
     },
     unhold() {

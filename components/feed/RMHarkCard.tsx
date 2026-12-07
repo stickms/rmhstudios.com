@@ -2,7 +2,8 @@ import type { FeedItem, FeedItemUser } from '@/lib/feed-types';
 import { RMHarkActions } from './RMHarkActions';
 import { usePostAction } from './feed-nav';
 import { useEffect, useRef, useState, useMemo } from 'react';
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useRouter } from '@tanstack/react-router';
+import { usePostNavigate } from './post-open';
 import { BadgeCheck, Pin, ShieldCheck } from 'lucide-react';
 import { AutomatedBadge } from './AutomatedBadge';
 import { toast } from '@/lib/toast';
@@ -71,7 +72,8 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
   const locale = useLocaleStore((s) => s.locale);
   const viewTracked = useRef(false);
   const cardRef = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
+  // Every way this card opens a post: the post's page, or the panel over the 3D world (post-open.tsx).
+  const openPost = usePostNavigate();
   const router = useRouter();
   const actualId = item.actualId ?? item.id;
   // Read the viewer from the ONE root-level session subscription (shared
@@ -234,7 +236,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
     // `resetScroll: false` defers the scroll reset to the destination's commit (useScrollRestoration handles it) so the
     // feed doesn't visibly scroll up; going back then restores the exact feed position. No transition (M8): a route
     // change swaps content, and the speed comes from the preload above.
-    navigate({ to: postHref(item.user, actualId), resetScroll: false });
+    openPost(postHref(item.user, actualId), { resetScroll: false });
   };
 
   // Keyboard equivalent of the card click. Every `<Link>` inside a card points at
@@ -246,7 +248,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
   usePostAction(
     item.id,
     'open',
-    () => navigate({ to: postHref(item.user, actualId), resetScroll: false }),
+    () => openPost(postHref(item.user, actualId), { resetScroll: false }),
     openable,
   );
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
@@ -254,7 +256,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
     // Let a focused link/button inside the card handle its own activation.
     if ((e.target as HTMLElement).closest('a, button, [role="button"]')) return;
     e.preventDefault();
-    navigate({ to: postHref(item.user, actualId), resetScroll: false });
+    openPost(postHref(item.user, actualId), { resetScroll: false });
   };
 
   return (
@@ -518,20 +520,14 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                 if (window.getSelection()?.toString()) return;
                 if ((e.target as HTMLElement).closest('a, button')) return;
                 if (freshOriginalUser && item.original) {
-                  navigate({
-                    to: postHref(freshOriginalUser, item.original.id),
-                    resetScroll: false,
-                  });
+                  openPost(postHref(freshOriginalUser, item.original.id), { resetScroll: false });
                 }
               }}
               onKeyDown={(e) => {
                 if ((e.key === 'Enter' || e.key === ' ') && freshOriginalUser && item.original) {
                   e.preventDefault();
                   e.stopPropagation();
-                  navigate({
-                    to: postHref(freshOriginalUser, item.original.id),
-                    resetScroll: false,
-                  });
+                  openPost(postHref(freshOriginalUser, item.original.id), { resetScroll: false });
                 }
               }}
               className="mt-3 cursor-pointer border-s-2 border-site-border ps-3"

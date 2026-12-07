@@ -13,6 +13,8 @@
  * A post opened from inside the panel is pushed over the last, so Back steps back through them, and Back off the first
  * closes the panel. Escape, the close button and a press on the world outside step back off every entry at once
  * (`close`). Forward onto an entry over the page on screen opens its post again.
+ *
+ * There is no `/p/<id>` route: the panel uses the post's canonical address, `/u/<user>/post/<id>`.
  */
 
 /** Marks an entry this panel wrote, beside the router's keys in `history.state`: its depth and the page under it. */
@@ -20,6 +22,9 @@ export const WORLD_POST_KEY = '__rmhWorldPost';
 
 /** How long to wait for the Back that leaves the panel's entries before giving up on it. */
 export const BACK_TIMEOUT_MS = 600;
+
+/** How long after a touch or a pen's tap opens a post its trailing `click` is swallowed (`swallowNextClick`). */
+export const GHOST_CLICK_MS = 500;
 
 /** A post page's address: `/u/<user>/post/<id>`, with or without a trailing slash, search or hash. */
 const POST_PATH = /^\/u\/([^/?#]+)\/post\/([^/?#]+)\/?(?:[?#]|$)/;
@@ -33,6 +38,28 @@ export function postOf(href: string): { userid: string; postid: string } | null 
   } catch {
     return null;
   }
+}
+
+/**
+ * Swallow the next `click` on `target` within `ms` (the window, in the capture phase): the click a browser sends after a
+ * touch or a pen's tap, which would otherwise land on whatever now sits under the finger (the panel the tap opened).
+ * Returns its cancel.
+ */
+export function swallowNextClick(target: EventTarget, ms: number, setTimer: (fn: () => void, ms: number) => () => void): () => void {
+  let cancelTimer: (() => void) | null = null;
+  const off = () => {
+    target.removeEventListener('click', eat, { capture: true });
+    cancelTimer?.();
+    cancelTimer = null;
+  };
+  function eat(event: Event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    off();
+  }
+  target.addEventListener('click', eat, { capture: true });
+  cancelTimer = setTimer(off, ms);
+  return off;
 }
 
 /** Two addresses on `origin` are the same page, however each spells its escapes. */
@@ -50,6 +77,12 @@ interface Mark {
   depth: number;
   base: string;
 }
+
+/** The router's index of an entry (TanStack's `__TSR_index`), or 0. */
+const indexOf = (state: unknown): number => {
+  const at = typeof state === 'object' && state !== null ? (state as Record<string, unknown>).__TSR_index : undefined;
+  return typeof at === 'number' ? at : 0;
+};
 
 /** The panel's mark on an entry, or null for any other entry. */
 export function postEntry(state: unknown): Mark | null {
@@ -109,10 +142,19 @@ export interface PostPanel {
   current: () => string | null;
   /** Open `href` over the world, or show it in place of the post on show, on an entry of its own. */
   show: (href: string) => void;
-  /** Close: step back off every entry, then run `then` (also when the Back never lands). */
-  close: (then?: () => void) => void;
+  /**
+   * Close: step back off every entry, then run `then`. When the Back never lands (`BACK_TIMEOUT_MS`) it runs all the
+   * same, told the browser is still on one of the panel's entries (`stillOnEntry`), so a link followed then replaces
+   * that entry rather than stacking on it, as Explore's modal does (explore-modal-controller.ts).
+   */
+  close: (then?: (stillOnEntry: boolean) => void) => void;
   /** A Back or Forward, before the router hears it: true when it was the panel's to answer. */
   onPop: () => boolean;
+  /**
+   * The router moved while a post was open, by a way other than the panel's (a toast's link): the panel lets go of its
+   * entries where they are, with no Back, and closes.
+   */
+  reset: () => void;
 }
 
 const randomKey = () => Math.random().toString(36).slice(2, 10);
@@ -128,7 +170,7 @@ export function createPostPanel(deps: PostPanelDeps): PostPanel {
   let base = '';
   /** A Back off the entries is on its way, and what runs once it lands. */
   let backing = false;
-  let after: (() => void) | null = null;
+  let after: ((stillOnEntry: boolean) => void) | null = null;
   let cancelTimer: (() => void) | null = null;
 
   const set = (next: string | null) => {
@@ -137,14 +179,19 @@ export function createPostPanel(deps: PostPanelDeps): PostPanel {
     deps.onChange(next);
   };
 
-  const landed = () => {
+  const landed = (timedOut = false) => {
     cancelTimer?.();
     cancelTimer = null;
     backing = false;
-    depth = 0;
+    // A Back that never landed leaves one of the panel's entries current: the next close steps back off it again.
+    const mark = timedOut ? postEntry(history.state()) : null;
+    depth = mark ? mark.depth : 0;
     const next = after;
     after = null;
-    next?.();
+    if (next) {
+      depth = 0;
+      next(mark !== null);
+    }
   };
 
   return {
@@ -152,18 +199,13 @@ export function createPostPanel(deps: PostPanelDeps): PostPanel {
     show(href) {
       if (backing || !deps.available()) return;
       if (depth === 0) base = deps.showing();
-      const state = history.state();
       const k = key();
+      // Only what the entry needs: a fresh key of its own, the router's index one past the entry under it (so a step
+      // between them is a Back or a Forward to the router after a reload), and the panel's mark. Nothing else of the
+      // page's state (another surface's mark) is carried onto it.
+      const index = indexOf(history.state()) + 1;
       depth += 1;
-      history.push(
-        {
-          ...(typeof state === 'object' && state !== null ? state : {}),
-          key: k,
-          __TSR_key: k,
-          [WORLD_POST_KEY]: { depth, base } satisfies Mark,
-        },
-        href,
-      );
+      history.push({ key: k, __TSR_key: k, __TSR_index: index, [WORLD_POST_KEY]: { depth, base } satisfies Mark }, href);
       set(href);
     },
     close(then) {
@@ -173,7 +215,15 @@ export function createPostPanel(deps: PostPanelDeps): PostPanel {
       if (depth === 0) return landed();
       backing = true;
       history.go(-depth);
-      cancelTimer = deps.setTimer(landed, BACK_TIMEOUT_MS);
+      cancelTimer = deps.setTimer(() => landed(true), BACK_TIMEOUT_MS);
+    },
+    reset() {
+      cancelTimer?.();
+      cancelTimer = null;
+      backing = false;
+      after = null;
+      depth = 0;
+      set(null);
     },
     onPop() {
       const mark = postEntry(history.state());
@@ -203,6 +253,30 @@ export function createPostPanel(deps: PostPanelDeps): PostPanel {
       depth = 0;
       set(null);
       return deps.sameAddress(here, base);
+    },
+  };
+}
+
+/** Why a post left the reader's view from its menu (RMHarkOverflowMenu's `PostRemoval`). */
+type Removal = 'delete' | 'block' | 'mute';
+
+/**
+ * What leaves with a post removed from the panel: the feed's items and the world's tiles. A deleted post takes its own
+ * items (a repost of it too) and its tile; a blocked or muted author takes every item and tile of theirs.
+ */
+export function removedBy(
+  why: Removal,
+  post: { id: string; actualId?: string | null; user?: { id: string; handle?: string | null } | null },
+): { item: (item: { id: string; actualId?: string | null; user?: { id: string } | null }) => boolean; tile: (b: { href?: string }) => boolean } {
+  const postId = post.actualId ?? post.id;
+  const author = post.user ?? null;
+  return {
+    item: (item) =>
+      why === 'delete' ? item.id === postId || item.actualId === postId : !!author && item.user?.id === author.id,
+    tile: (b) => {
+      const at = b.href ? postOf(b.href) : null;
+      if (!at) return false;
+      return why === 'delete' ? at.postid === postId : !!author && (at.userid === author.handle || at.userid === author.id);
     },
   };
 }

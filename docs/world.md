@@ -345,15 +345,18 @@ the world was gone and Back found the feed flat. Now, while the world is shown, 
 post's (`/u/<user>/post/<id>`, `postOf` in `components/world/post-panel.ts`) opens that post in a panel over the world.
 The flat page keeps normal navigation, and a tile with any other link is followed out as before.
 
-- **The address is the post's.** Opening writes an entry with the post's own address, so it can be copied and shared,
+- **The address is the post's.** There is no `/p/<id>` route, so the panel uses the post's canonical
+  `/u/<user>/post/<id>`. Opening writes an entry with the post's own address, so it can be copied and shared,
   and a reload or a shared link opens the post page. The entry is written past the router, with the browser's own
   `pushState`, as Explore's modal writes its entry, and every step across the panel's entries is claimed before the
   router hears it (`lib/explore-pop-guard.ts`, `setWorldPostPopHandler`). Chosen over TanStack Router's route masking
   because a mask moves the router's location: every world route would take a search param, the feed's route would
   match again (its loaders and its windowed lists with it) and the world's host would read a new page. With the
   native entry the router never navigates, so the page under the world, and the world, never unmount, reload or
-  rebuild while a post is open. Each entry carries a fresh router key (so the router never takes it for the page under
-  it), its depth and the page under it (`postEntry`).
+  rebuild while a post is open. Each entry carries only a fresh router key (so the router never takes it for the page
+  under it), the router's index one past the entry under it, its depth and the page under it (`postEntry`). A Back off
+  the entries that has not landed in 600 ms is handled as Explore's modal handles it: a link followed then replaces
+  the entry still on screen. A navigation the panel did not make (a toast's link) lets the panel go where it is.
 - **Closing.** Back, Escape, the panel's close button and a press on the dimmed world outside it close it (the last
   three step back off every entry at once, `close`). The world is then exactly where it was: the same camera, path and
   seed, no opening replayed, and the lifted tile settles back over the 350 ms it rose in (`components/world/lift.ts`).
@@ -361,22 +364,30 @@ The flat page keeps normal navigation, and a tile with any other link is followe
   the router loads the post page.
 - **Inside the panel** is the post page's own component (`PostDetail`, with its thread, replies, reply field and
   actions). A link to another post replaces the panel's post on an entry of its own, so Back steps back through them
-  and Back off the first closes the panel. Any other link (a profile, a tag, a community) closes the panel first, then
+  and Back off the first closes the panel. Every way a post surface opens a post (a card's click, `o`, Enter, a quoted
+  original, a comment button) goes through one helper, `usePostNavigate` (components/feed/post-open.tsx), which the
+  panel answers by showing the post in place. Deleting the post, or blocking or muting its author, from its menu closes
+  the panel off every entry (no page is navigated to), then the feed under the world drops the post or the author's
+  posts and the world drops their tiles (`World.drop`). A post that cannot load or render (its chunk failed) shows an
+  error inside the panel, with Try again and Close; the world is untouched. Any other link (a profile, a tag, a community) closes the panel first, then
   leaves the world as a tile's link does (its tile still lifted), so the history holds the page and then the link.
 - **The panel.** The tile lifts toward the camera as before; the panel rises 24px into place and fades in over 220 ms,
   eased, as the world dims a little behind it (the dialog's scrim at 45% of the ground, not its usual 80%); under
   reduced motion or Globe motion Still it only fades. It is opaque, square and on the page's own ground, in the post
   page's type. From 640px it is a column at the feed's width (648px and its padding) centred in the world, clear of
-  the shell's sidebar, 16px under the editions bar and above the window's foot; on a phone it is a full-height sheet
+  the shell's sidebar, 16px under the editions bar and above the window's foot, clear of the side and bottom safe
+  areas (a phone or tablet on its side); on a phone it is a full-height sheet
   8px under the editions bar, floated off every edge by the safe areas (and `--vv-follow` on iOS), so nothing is flush
   to the top or bottom edge on `html.ios-webkit`. Only its body scrolls (`WorldPost.tsx`, `world.css`).
 - **The world while open** takes no input: `World.hold` turns away the wheel, touch, keys and pointer (the overlay also
-  leaves touches alone), stops a fling, freezes the decoration where it is, asks for no more posts, and stops the loop
+  leaves touches alone, and swallows the click a touch or a pen's tap sends after it opened a post, so it never lands
+  in the panel), stops a fling and a glide where the camera is, freezes the decoration where it is, asks for no more posts, and stops the loop
   as soon as the tile has lifted. A window that turns while a post is open is laid out again once it closes.
 - **Focus and keys.** The panel is a dialog (`aria-modal`, named "Post by" its author: the tile's title until the
   route's loader names the author), with the dialog primitive's focus trap; focus goes to the panel itself on opening
   and, on closing, to a visually hidden link for the tile it came from, in the world's layer (Enter on it opens the post
-  again). Escape is the dialog's alone. `~` over the panel follows the Explore modal's rules: it asks the world to close
+  again). Escape is the dialog's alone. Signing in from the panel's reply field returns to the post. `~` inside the panel
+  (not in a dialog over it) follows the Explore modal's rules: it asks the world to close
   the post (`requestWorld('explore')`, lib/shortcuts/registry.ts), and once the post's entries are stepped back off the
   world yields and Explore opens over the page.
 - **The data** is the post route's: its loader through the router's preload (`preloadRoute`, cached as a hover

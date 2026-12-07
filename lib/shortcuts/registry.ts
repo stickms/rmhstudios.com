@@ -150,6 +150,12 @@ export function insideExploreModal(target: EventTarget | null): boolean {
   return typeof el?.closest === 'function' && el.closest('.xm') != null;
 }
 
+/** A press inside the panel of a post open over the 3D world (components/world/WorldPost.tsx). */
+export function insideWorldPost(target: EventTarget | null): boolean {
+  const el = target as { closest?: (selector: string) => unknown } | null;
+  return typeof el?.closest === 'function' && el.closest('.world-post') != null;
+}
+
 /** Explore's modal is live on every site page but Explore's own, at any width; once open, `~` closes it. */
 export function exploreShortcutLive(): boolean {
   return exploreModalIsOpen() || exploreModalAvailable();
@@ -167,7 +173,8 @@ export function runExploreShortcut(event: KeyboardEvent): void {
   if (typeof document === 'undefined' || event.repeat) return;
   if (exploreModalIsOpen()) return requestExploreModal('close');
   if (worldIsOpen()) {
-    if (worldPostIsOpen()) return requestWorld('explore');
+    // Only a press inside the post's panel: one in a dialog over it (a delete's confirm, a likes list) leaves it alone.
+    if (worldPostIsOpen()) return void (insideWorldPost(event.target) && requestWorld('explore'));
     // Closed for Explore, not by the reader: the page is not marked flat, as a followed link does not mark it.
     requestWorld('yield');
     return requestExploreModal('open');

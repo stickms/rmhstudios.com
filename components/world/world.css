@@ -161,10 +161,12 @@ html.ios-webkit .world {
 }
 .world-post {
   --world-post-rise: 24px;
-  --world-post-w: min(696px, calc(100vw - var(--world-post-start, 0px) - 32px));
+  /* The side safe areas (a phone or tablet on its side): the column keeps clear of the larger on both sides. */
+  --world-post-side: max(var(--safe-left, 0px), var(--safe-right, 0px));
+  --world-post-w: min(696px, calc(100vw - var(--world-post-start, 0px) - 32px - 2 * var(--world-post-side)));
   position: fixed;
   z-index: var(--z-dialog);
-  inset-block: calc(var(--ed-bar, 0px) + 16px) 16px;
+  inset-block: calc(var(--ed-bar, 0px) + 16px) calc(16px + var(--safe-bottom, 0px) + var(--vv-follow, 0px));
   left: auto;
   right: auto;
   inset-inline-start: calc(var(--world-post-start, 0px) + (100vw - var(--world-post-start, 0px) - var(--world-post-w)) / 2);

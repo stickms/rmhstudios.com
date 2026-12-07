@@ -3,10 +3,22 @@
  * a real TanStack router on the same history, with the pop guard ahead of it as in the app. The page under the world
  * is never navigated or loaded again while posts open, stack and close; Back steps back through stacked posts.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBrowserHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 import { installExplorePopGuard, resetExplorePopGuard, setWorldPostPopHandler } from '@/lib/explore-pop-guard';
-import { createPostPanel, panelHref, postEntry, postOf, sameAddress } from '../post-panel';
+import {
+  BACK_TIMEOUT_MS,
+  createPostPanel,
+  panelHref,
+  postEntry,
+  postOf,
+  removedBy,
+  sameAddress,
+  swallowNextClick,
+  WORLD_POST_KEY,
+} from '../post-panel';
 
 const ORIGIN = 'https://rmh.test';
 
@@ -256,6 +268,96 @@ describe('a post over the world', () => {
   });
 });
 
+describe('the panel’s entries and its races', () => {
+  it('carries only what an entry needs: its own key, the router’s next index and the mark', async () => {
+    const t = await boot('/');
+    // A foreign mark on the page’s entry (Explore’s, after its Back timed out) stays off the panel’s entries.
+    const base = t.win.history.state as Record<string, unknown>;
+    t.win.history.replaceState({ ...base, __rmhExplore: true, other: 1 }, '', '/');
+    const index = (base.__TSR_index as number) ?? 0;
+    t.panel.show('/u/ada/post/p1');
+    t.panel.show('/u/grace/post/p2');
+    const state = t.win.history.state as Record<string, unknown>;
+    expect(Object.keys(state).sort()).toEqual(['__TSR_index', '__TSR_key', WORLD_POST_KEY, 'key'].sort());
+    expect(state.__TSR_index).toBe(index + 2);
+    expect(state.key).toBe(state.__TSR_key);
+  });
+
+  it('a Back that never lands runs what follows all the same, told the entry is still on screen', async () => {
+    const t = await boot('/');
+    t.panel.show('/u/ada/post/p1');
+    // The browser is slow to step back: the Back is swallowed here.
+    const go = vi.spyOn(t.win.history, 'go').mockImplementation(() => {});
+    vi.useFakeTimers();
+    try {
+      const then = vi.fn();
+      t.panel.close(then);
+      expect(then).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(BACK_TIMEOUT_MS + 1);
+      expect(then).toHaveBeenCalledWith(true);
+      expect(go).toHaveBeenCalledWith(-1);
+    } finally {
+      vi.useRealTimers();
+      go.mockRestore();
+    }
+  });
+
+  it('a Back that never lands, with nothing to follow, is taken again by the next close', async () => {
+    const t = await boot('/');
+    t.panel.show('/u/ada/post/p1');
+    const go = vi.spyOn(t.win.history, 'go').mockImplementation(() => {});
+    vi.useFakeTimers();
+    try {
+      t.panel.close();
+      vi.advanceTimersByTime(BACK_TIMEOUT_MS + 1);
+      go.mockClear();
+      t.panel.close();
+      expect(go).toHaveBeenCalledWith(-1);
+    } finally {
+      vi.useRealTimers();
+      go.mockRestore();
+    }
+  });
+
+  it('lets go where it is when the router moves by another way (a toast’s link)', async () => {
+    const t = await boot('/');
+    t.panel.show('/u/ada/post/p1');
+    t.panel.reset();
+    expect(t.panel.current()).toBe(null);
+    expect(t.shown).toEqual(['/u/ada/post/p1', null]);
+    // The router went on to another entry: nothing of the panel’s is left, and a step off it is the router’s.
+    t.win.history.pushState(null, '', '/notifications');
+    expect(t.panel.onPop()).toBe(false);
+  });
+});
+
+describe('the tap’s trailing click', () => {
+  it('is swallowed once, within the window, and only once', () => {
+    const target = new EventTarget();
+    let fire: (() => void) | null = null;
+    swallowNextClick(target, 500, (fn) => ((fire = fn), () => (fire = null)));
+    const heard = vi.fn();
+    target.addEventListener('click', heard);
+    const first = new Event('click', { cancelable: true });
+    target.dispatchEvent(first);
+    expect(first.defaultPrevented).toBe(true);
+    expect(heard).not.toHaveBeenCalled();
+    expect(fire).toBe(null);
+    target.dispatchEvent(new Event('click', { cancelable: true }));
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it('is let go once the window has passed with no click', () => {
+    const target = new EventTarget();
+    let fire: (() => void) | null = null;
+    swallowNextClick(target, 500, (fn) => ((fire = fn), () => undefined));
+    fire!();
+    const click = new Event('click', { cancelable: true });
+    target.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(false);
+  });
+});
+
 describe('postOf and panelHref', () => {
   it('names a post page’s address, and nothing else', () => {
     expect(postOf('/u/ada/post/p1')).toEqual({ userid: 'ada', postid: 'p1' });
@@ -278,3 +380,50 @@ describe('postOf and panelHref', () => {
     expect(panelHref(null, plain, ORIGIN)).toBe(null);
   });
 });
+
+describe('a post removed from the panel', () => {
+  const post = { id: 'p1', user: { id: 'u-ada', handle: 'ada' } };
+  const items = [
+    { id: 'p1', user: { id: 'u-ada' } },
+    { id: 'r9', actualId: 'p1', user: { id: 'u-grace' } },
+    { id: 'p2', user: { id: 'u-ada' } },
+    { id: 'p3', user: { id: 'u-grace' } },
+  ];
+  const tiles = [{ href: '/u/ada/post/p1' }, { href: '/u/ada/post/p2' }, { href: '/u/grace/post/p3' }, { href: '/tag/x' }, {}];
+
+  it('deleted: the post and its reposts leave the feed, and its tile the world', () => {
+    const gone = removedBy('delete', post);
+    expect(items.filter((i) => !gone.item(i)).map((i) => i.id)).toEqual(['p2', 'p3']);
+    expect(tiles.filter((b) => gone.tile(b)).map((b) => b.href)).toEqual(['/u/ada/post/p1']);
+  });
+
+  it('its author blocked or muted: every post and tile of theirs leaves', () => {
+    for (const why of ['block', 'mute'] as const) {
+      const gone = removedBy(why, post);
+      expect(items.filter((i) => !gone.item(i)).map((i) => i.id)).toEqual(['r9', 'p3']);
+      expect(tiles.filter((b) => gone.tile(b)).map((b) => b.href)).toEqual(['/u/ada/post/p1', '/u/ada/post/p2']);
+    }
+  });
+
+  it('closes off every entry first, with no page navigated to and no stale entry left', async () => {
+    const t = await boot('/');
+    t.panel.show('/u/ada/post/p1');
+    t.panel.show('/u/grace/post/p2');
+    const then = vi.fn();
+    t.panel.close(then);
+    await settle();
+    expect(then).toHaveBeenCalledWith(false);
+    expect(t.win.at()).toBe('/');
+    expect(t.heard()).toBe(0);
+    // Back from the page is the page before it, never a post’s entry.
+    expect(t.win.history.index).toBe(0);
+  });
+
+  it('the post page hands removal to the panel instead of going home', () => {
+    const src = readFileSync(join(__dirname, '../../feed/PostDetail.tsx'), 'utf8');
+    expect(src).toContain("onRemove={(why) => (onRemove ? onRemove(why, p) : void navigate({ to: '/' }))}");
+    const panel = readFileSync(join(__dirname, '../WorldPost.tsx'), 'utf8');
+    expect(panel).toMatch(/<PostDetail[\s\S]*onRemove=\{onRemove\}/);
+  });
+});
+

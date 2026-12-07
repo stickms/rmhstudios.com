@@ -213,7 +213,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function openWorld() {
+async function openWorld(dropFirst?: (b: WorldBlock) => boolean) {
   const { createWorld } = await import('../engine');
   const canvas = fakeCanvas();
   const links: string[] = [];
@@ -226,8 +226,10 @@ async function openWorld() {
     renderer: fakeRenderer() as unknown as THREE.WebGLRenderer,
     seed: 7,
     onState: () => {},
-    onLink: (href) => links.push(href),
+    onLink: (href) => void links.push(href),
   });
+  // Named before any block is built (they are built between frames, a few at a time).
+  if (dropFirst) world.drop(dropFirst);
   await flushIdle();
   await world.ready;
   expect(world.open(400, false)).toBe(true);
@@ -276,6 +278,62 @@ describe('a post open over the world', () => {
     frames(20);
     expect(drawn).not.toEqual(before);
     world.dispose();
+  });
+
+  it('stops a glide under way where the camera is, and goes on from there afterwards', async () => {
+    const { world } = await openWorld();
+    // A wheel notch's glide, a few frames in, when the post opens.
+    world.scroll(600, false);
+    frames(4);
+    world.hold();
+    frame();
+    const held = drawn.slice();
+    expect(untilStill()).toBeGreaterThan(0);
+    // Nothing moved after the frame that held it: no glide under the post.
+    expect(drawn).toEqual(held);
+    world.unhold();
+    expect(untilStill()).toBeGreaterThan(0);
+    expect(drawn).toEqual(held);
+    // The next scroll goes on from where it stopped: a short one moves it a short way, never on to the old glide's end.
+    world.scroll(1, true);
+    expect(untilStill()).toBeGreaterThan(0);
+    const cam = (d: number[]) => d.slice(12, 15);
+    const moved = Math.hypot(...cam(drawn).map((v, i) => v - cam(held)[i]!));
+    expect(moved).toBeLessThan(20);
+    world.dispose();
+  });
+
+  it('drops the tiles a removal names, built and still to be built, and keeps the rest', async () => {
+    const { world, canvas, links } = await openWorld();
+    // A click lifts a tile and names its post; the post is deleted from the panel: the tile leaves the world.
+    const pointer = (type: string, x: number, y: number) =>
+      Object.assign(new Event(type), { isPrimary: true, pointerId: 1, pointerType: 'mouse', clientX: x, clientY: y, button: 0 });
+    for (const y of [0.6, 0.5, 0.7, 0.4]) {
+      if (links.length) break;
+      canvas.dispatchEvent(pointer('pointerdown', W / 2, y * H));
+      const up = pointer('pointerup', W / 2, y * H);
+      Object.defineProperty(up, 'target', { value: canvas });
+      win.dispatchEvent(up);
+    }
+    expect(links).toHaveLength(1);
+    world.hold();
+    expect(untilStill()).toBeGreaterThan(0);
+    const before = drawn.slice();
+    world.unhold();
+    world.drop((b) => b.href === links[0]);
+    expect(untilStill()).toBeGreaterThan(0);
+    // Fewer objects drawn: the tile, its letters and its shadow are gone.
+    expect(drawn.length).toBeLessThan(before.length);
+    world.dispose();
+  });
+
+  it('never builds a tile a removal named before it was built', async () => {
+    const full = await openWorld();
+    const all = drawn.length;
+    full.world.dispose();
+    const named = await openWorld((b) => b.href === '/u/author7/post/p7' || b.href === '/u/author8/post/p8');
+    expect(drawn.length).toBeLessThan(all);
+    named.world.dispose();
   });
 
   it('lifts the tapped tile while the post is open and settles it back exactly when it closes', async () => {

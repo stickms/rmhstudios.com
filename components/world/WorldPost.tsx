@@ -7,10 +7,16 @@ import { Spine } from '@/components/ui/spine';
 import { PostArticleSkeleton, ReplyListSkeleton, type PostSeed } from '@/components/feed/post-detail/PostSkeleton';
 import { prefetchPostDetail } from '@/lib/feed/post-detail-prefetch';
 import { orFallback } from '@/lib/errors/settle';
+import { SilentErrorBoundary } from '@/components/errors/SilentErrorBoundary';
+import { Button } from '@/components/ui/button';
+import { PostOpenContext } from '@/components/feed/post-open';
+import type { PostRemoval } from '@/components/feed/RMHarkOverflowMenu';
+import type { FeedItem } from '@/lib/feed-types';
 import { panelHref, postOf } from './post-panel';
 
 /** The post page's own component, in its own chunk (the route's), fetched when the first post opens over the world. */
-const PostDetail = lazy(() => import('@/components/feed/PostDetail').then((m) => ({ default: m.PostDetail })));
+const loadPostDetail = () => import('@/components/feed/PostDetail').then((m) => ({ default: m.PostDetail }));
+let PostDetail = lazy(loadPostDetail);
 
 /** The post route's id, whose loader reads the author and the post's size for the page's first frame (`PostSeed`). */
 const POST_ROUTE = '/_site/u/$userid/post/$postid';
@@ -27,6 +33,8 @@ interface Props {
   onLink: (href: string) => void;
   /** Give focus back to the tapped tile's link, without scrolling the page. */
   onReturnFocus: () => void;
+  /** The post left the reader's view from its menu (deleted, its author blocked or muted). */
+  onRemove: (why: PostRemoval, post: FeedItem) => void;
 }
 
 /** What the panel shows while the post's chunk loads: the post page's own shape, reserved at its size. */
@@ -46,6 +54,32 @@ function WorldPostPending({ seed }: { seed: PostSeed | null }) {
 }
 
 /**
+ * The post could not load or render (its chunk failed: a stale client after a deploy, a reader gone offline; or a throw
+ * in the thread). Inside the panel, so the world and the post's entry are untouched: try again, or close.
+ */
+export function WorldPostError({ onRetry, onClose }: { onRetry: () => void; onClose: () => void }) {
+  const { t } = useTranslation('feed');
+  return (
+    <div role="alert" className="flex flex-col items-center justify-center px-4 pt-12 pb-12 text-center">
+      <p className="mb-2 text-lg font-medium text-site-text">
+        {t('world-post-error', { defaultValue: 'Could not load this post' })}
+      </p>
+      <p className="mb-4 text-sm text-site-text-muted">
+        {t('world-post-error-detail', { defaultValue: 'Check your connection, then try again.' })}
+      </p>
+      <div className="flex gap-3">
+        <Button size="sm" variant="primary" onClick={onRetry}>
+          {t('world-post-retry', { defaultValue: 'Try again' })}
+        </Button>
+        <Button size="sm" variant="default" onClick={onClose}>
+          {t('world-post-close', { defaultValue: 'Close' })}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
  * A post open over the world (docs/world.md, "Owner amendment, 2026-12-06: posts open over the world"): the post page's
  * own component (`PostDetail`, with its thread, replies and actions) in a dialog over the dimmed world, so the 3D view
  * is never left. The address and the history are `post-panel.ts`'s; `WorldOverlay` holds the world still under it.
@@ -54,7 +88,7 @@ function WorldPostPending({ seed }: { seed: PostSeed | null }) {
  * real page later finds it warm), and the body and replies `PostDetail` reads, started at once
  * (`prefetchPostDetail`). Until the chunk lands the panel shows the post page's loading shape, never a blank panel.
  */
-export function WorldPost({ href, label, start, onClose, onLink, onReturnFocus }: Props) {
+export function WorldPost({ href, label, start, onClose, onLink, onReturnFocus, onRemove }: Props) {
   const { t } = useTranslation('feed');
   const router = useRouter();
   const post = href ? postOf(href) : null;
@@ -63,6 +97,12 @@ export function WorldPost({ href, label, start, onClose, onLink, onReturnFocus }
   if (post) shownRef.current = post;
   const shown = shownRef.current;
   const [seeds, setSeeds] = useState<Record<string, PostSeed | null>>({});
+  /** Tries after a failure: a new boundary, and a new import of the post's chunk. */
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => {
+    PostDetail = lazy(loadPostDetail);
+    setAttempt((n) => n + 1);
+  }, []);
 
   const postid = post?.postid;
   const userid = post?.userid;
@@ -121,14 +161,28 @@ export function WorldPost({ href, label, start, onClose, onLink, onReturnFocus }
             ? t('post-by', { defaultValue: 'Post by {{name}}', name })
             : t('post-page-title', { defaultValue: 'Post' })}
         </DialogTitle>
-        {/* Each post its own scroller, from its top: one opened from inside the panel, or stepped back to. */}
-        <div key={shown?.postid} className="world-post__body">
-          {shown && (
-            <ArrivalSuspense fallback={<WorldPostPending seed={seed} />}>
-              <PostDetail postId={shown.postid} seed={seed} />
-            </ArrivalSuspense>
-          )}
-        </div>
+        {/* Each post its own scroller, from its top: one opened from inside the panel, or stepped back to. A post a card
+            or its actions opens inside it (a related post, a quoted original, a comment button) shows here too. */}
+        <PostOpenContext.Provider value={onLink}>
+          <div key={shown?.postid} className="world-post__body">
+            {shown && (
+              <SilentErrorBoundary
+                key={attempt}
+                label="world-post"
+                fallback={<WorldPostError onRetry={retry} onClose={onClose} />}
+              >
+                <ArrivalSuspense fallback={<WorldPostPending seed={seed} />}>
+                  <PostDetail
+                    postId={shown.postid}
+                    seed={seed}
+                    onRemove={onRemove}
+                    pathname={`/u/${encodeURIComponent(shown.userid)}/post/${encodeURIComponent(shown.postid)}`}
+                  />
+                </ArrivalSuspense>
+              </SilentErrorBoundary>
+            )}
+          </div>
+        </PostOpenContext.Provider>
       </DialogContent>
     </Dialog>
   );

@@ -19,7 +19,19 @@ import { CLAIM_SLOP, TAP_SLOP } from './touch';
 import type { World } from './engine';
 import { followsOut, keyScroll, SIDEBAR_BOXES, SIDEBAR_SHOWN, wheelDown, worldClear, worldStart } from './layer';
 import { newOnly, requestMore, whenAllRows } from './more';
-import { createPostPanel, panelHref, postOf, sameAddress, type PostPanel } from './post-panel';
+import {
+  createPostPanel,
+  GHOST_CLICK_MS,
+  panelHref,
+  postOf,
+  removedBy,
+  sameAddress,
+  swallowNextClick,
+  type PostPanel,
+} from './post-panel';
+import { useFeedStore } from '@/stores/feedStore';
+import type { FeedItem } from '@/lib/feed-types';
+import type { PostRemoval } from '@/components/feed/RMHarkOverflowMenu';
 import { WorldPost } from './WorldPost';
 import './world.css';
 
@@ -118,6 +130,8 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
   /** A plain click on a link in the post's panel, and a click on the tile's own link (`openPost`). */
   const panelLinkRef = useRef<(href: string) => void>(() => {});
   const openPostRef = useRef<(href: string, label: string) => boolean>(() => false);
+  /** The post in the panel left the reader's view from its menu (`WorldPost`'s `onRemove`). */
+  const removeRef = useRef<(why: PostRemoval, post: FeedItem) => void>(() => {});
   const props = useRef({ armed, still, onClosed, onFollowStart, onFollowed, onFlat, onUnavailable });
   props.current = { armed, still, onClosed, onFollowStart, onFollowed, onFlat, onUnavailable };
   /** Scroll the page behind to where the camera is; whether the window moved. */
@@ -359,13 +373,14 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     let following = false;
     /** Removes the pending link's one-shot scroll listener and timer: on close and unmount as well as when it fires. */
     let unfollow = () => {};
-    const follow = (href: string) => {
+    /** Follow `href` out of the world; `replace` the entry on screen (a post's entry whose Back never landed). */
+    const follow = (href: string, replace = false) => {
       if (following) return;
       following = true;
       const go = () => {
         if (cancelled) return;
         handOver();
-        if (/^\/(?!\/)/.test(href)) void router.navigate({ href });
+        if (/^\/(?!\/)/.test(href)) void router.navigate({ href, replace });
         else window.location.assign(href);
       };
       if (!placeFlat()) return go();
@@ -419,6 +434,10 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     let exiting = false;
     /** The window turned while a post was open: the world is laid again for it once the post closes. */
     let turnWaiting = false;
+    const startTimer = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(fn, ms);
+      return () => window.clearTimeout(id);
+    };
     const panel = createPostPanel({
       history: {
         state: () => window.history.state,
@@ -444,10 +463,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
           onTurn();
         }
       },
-      setTimer: (fn, ms) => {
-        const id = window.setTimeout(fn, ms);
-        return () => window.clearTimeout(id);
-      },
+      setTimer: startTimer,
     });
     panelRef.current = panel;
     const releasePop = setWorldPostPopHandler(panel.onPop);
@@ -465,11 +481,24 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       if (sameAddress(href, panel.current() ?? '', window.location.origin)) return;
       if (postOf(href)) return panel.show(href);
       exiting = true;
-      panel.close(() => {
+      panel.close((stillOnEntry) => {
         exiting = false;
-        follow(href);
+        follow(href, stillOnEntry);
       });
     };
+    // Deleted, or its author blocked or muted, from the post's menu: the panel closes off every entry (no page is
+    // navigated to), then the feed under the world loses the post or the author's posts, and so does the world.
+    removeRef.current = (why, post) => {
+      const gone = removedBy(why, post);
+      panel.close(() => {
+        useFeedStore.getState().removeWhere(gone.item);
+        worldRef.current?.drop(gone.tile);
+      });
+    };
+    // A navigation the panel did not make while a post is open (a toast's link): the panel lets go where it is.
+    const unPanelNav = router.subscribe('onBeforeNavigate', () => {
+      if (panel.current()) panel.reset();
+    });
     // `~` over a post (lib/shortcuts/registry.ts): the post closes, and once its entries are stepped back off the world
     // yields and Explore opens over the page, as `~` over the world does.
     const onRequest = (e: Event) => {
@@ -574,8 +603,10 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         host: rootRef.current,
         seed,
         page,
-        onLink: (href, title) => {
-          if (!openPost(href, title)) follow(href);
+        onLink: (href, title, pointerType) => {
+          if (!openPost(href, title)) return follow(href);
+          // The click a browser sends after a touch or a pen's tap would land on the panel the tap just opened.
+          if (pointerType !== 'mouse') swallowNextClick(window, GHOST_CLICK_MS, startTimer);
         },
         onFrame: () => settling?.() ?? false,
         columnLeft: () => {
@@ -928,6 +959,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
       cancelled = true;
       unfollow();
       releasePop();
+      unPanelNav();
       window.removeEventListener(WORLD_EVENT, onRequest);
       if (panel.current()) document.documentElement.removeAttribute(WORLD_POST_ATTR);
       panelRef.current = null;
@@ -1041,6 +1073,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         onClose={() => panelRef.current?.close()}
         onLink={(href) => panelLinkRef.current(href)}
         onReturnFocus={() => tileRef.current?.focus({ preventScroll: true })}
+        onRemove={(why, removed) => removeRef.current(why, removed)}
       />
     </div>,
     document.body,
