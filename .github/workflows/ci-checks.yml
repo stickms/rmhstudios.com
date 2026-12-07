@@ -46,26 +46,25 @@ jobs:
       - uses: ./.github/actions/setup-deps
       # The typecheck is incremental, but "incremental" is not "small": a restored build info only helps for the
       # files that did not change, and a change to the generated Prisma client (any edit to prisma/schema)
-      # makes TypeScript recheck most of the project. Both cases can need 12+ GB at full speed, which a 16 GB
-      # runner cannot hold (PR 1787's run thrashed for 30 minutes and was cancelled; a local run with a
-      # restored cache and a changed schema was killed for memory after 4 minutes). So EVERY run is
-      # single-threaded under a Go memory limit. That was measured cold at ~2.7 min and ~10.8 GB; by 2026-12-06 a cold
-      # run of the same command passed 13.6 GB and was killed on a 15 GB box, so a run that rechecks most of the site
-      # project (a global .d.ts, a schema change, a cache miss) can now exhaust the runner. When it did, the runner
-      # stopped answering and GitHub held the job ~25 minutes before ending it (web-ci run 47702922401).
-      # .github/scripts/tsc-memory-guard.mjs stops tsc while the runner still has 1 GB free, so that case fails in
-      # minutes with an annotation instead, and every run logs its peak memory. A normal incremental run is far
-      # smaller and faster than that.
+      # makes TypeScript recheck most of the projects. Until 2026-12-07 the site was one program of ~12,000 files; a
+      # cold run passed 13.6 GB on 2026-12-06, and when it exhausted the runner, the runner stopped answering and GitHub
+      # held the job ~25 minutes before ending it (web-ci run 47702922401). Since then `tsc -b` builds six projects
+      # (tsconfig.json), one program at a time; the largest, the site, peaks near 11 GB cold. Every run stays
+      # single-threaded under a Go memory limit, and .github/scripts/tsc-memory-guard.mjs stops tsc while the runner
+      # still has 1 GB free, so a run that outgrows the runner fails in minutes with an annotation, and every run logs
+      # its peak memory. A normal incremental run is far smaller and faster than that.
       # Pull requests only RESTORE the cache. Saving is left to main (and the nightly), so a PR push does not add
-      # an entry, and the newest entry any PR can find is always a main build.
+      # an entry, and the newest entry any PR can find is always a main build. The key carries the lockfile, .npmrc and
+      # the project configs: a build info records how each import resolved, and one from another dependency layout can
+      # keep a resolution that no longer holds (a type that is `any` with no error), so those changes start cold.
       - name: Restore typecheck cache
         id: tsc-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/tsc
-          key: tsc-${{ runner.os }}-${{ github.sha }}
+          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc', 'tsconfig*.json') }}-${{ github.sha }}
           restore-keys: |
-            tsc-${{ runner.os }}-
+            tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc', 'tsconfig*.json') }}-
       - name: Typecheck
         # Far longer than a cold run needs (~5 min with setup), far shorter than the 30 it used to hang for.
         timeout-minutes: 12
@@ -78,12 +77,14 @@ jobs:
           fi
           GOMEMLIMIT=6GiB GOGC=25 node .github/scripts/tsc-memory-guard.mjs -- \
             node node_modules/typescript/bin/tsc -b --singleThreaded
+          # The projects see each other through these declarations; an import in them that does not resolve is `any`.
+          node .github/scripts/check-declaration-imports.mjs .cache/tsc
       - name: Save typecheck cache
         if: success() && github.event_name != 'pull_request' && github.event_name != 'merge_group'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/tsc
-          key: tsc-${{ runner.os }}-${{ github.sha }}
+          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc', 'tsconfig*.json') }}-${{ github.sha }}
 
   # Everything that is not the full tsc build runs beside it, on its own runner. tsc needs the whole
   # 16 GB box (see the typecheck job), so the strict-island check and the type-aware lint ratchet (~7 GB)

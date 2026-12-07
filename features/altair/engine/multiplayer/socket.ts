@@ -168,4 +168,4 @@ export function emit(event: string, data?: unknown): void {
 }
 
 /** Concurrent callers share one in-flight connect (see single-flight.ts). */
-export const connectToAltair = singleFlight(connectToAltairInner);
+export const connectToAltair: typeof connectToAltairInner = singleFlight(connectToAltairInner);

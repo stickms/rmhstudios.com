@@ -11,6 +11,7 @@ import { installFlyover } from '@/components/flyover/install';
 import { installExplorePopGuard } from '@/lib/explore-pop-guard';
 import appTierCss from '@/app/app-tier.css?url';
 import { mintRequestCspNonce } from '@/lib/csp/nonce.server';
+import { registerInternalReader } from '@/lib/route/route-query';
 
 // The CSP nonce (redesign audit F5, docs/csp.md). On the server it is minted here,
 // inside Start's request scope, by mintRequestCspNonce (which also sets the
@@ -31,6 +32,16 @@ const cspNonce = createIsomorphicFn()
       document.querySelector<HTMLMetaElement>('meta[property="csp-nonce"]')?.content || undefined,
   );
 
+// A route loader's `contractQuery` runs the route's handler in-process on the server (lib/route/route-query.ts). The
+// dispatcher imports the generated route table, so it is registered from here, the site, rather than imported by
+// route-query, which is in the lib TypeScript project. The `.server()` half, and with it the import, is dropped from the
+// client graph, as with the nonce above.
+const registerServerReads = createIsomorphicFn()
+  .server((): void =>
+    registerInternalReader(async () => (await import('@/lib/api/internal-dispatch.server')).readInternal),
+  )
+  .client((): void => {});
+
 // `getRouter()` runs once per client page load and once per SSR request. The
 // style-tier preload is a browser-only, page-lifetime singleton, so it is
 // installed here behind a latch rather than from a component effect.
@@ -47,6 +58,7 @@ const RoutePending = lazyRouteComponent(() => import('@/components/ui/RoutePendi
 let routePendingRequested = false;
 
 export function getRouter() {
+  registerServerReads();
   const nonce = cspNonce();
   // One QueryClient per router: getRouter() runs per SSR request (so a request never
   // sees another's cache) and once per page load in the browser. Loaders seed it; the

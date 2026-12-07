@@ -44,7 +44,7 @@ const fetchRanked = createServerFn({ method: 'GET' }).handler(async () => {
   return getRankedOverview(session?.user.id ?? null);
 });
 
-interface CompeteLoaderData {
+export interface CompeteLoaderData {
   /** Self-excluded: the Wagers tab is not offered and `?tab=wagers` reads as the default tab (W8). */
   excluded?: boolean;
   ranked?: Awaited<ReturnType<typeof fetchRanked>>;

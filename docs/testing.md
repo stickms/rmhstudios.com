@@ -115,6 +115,18 @@ can exhaust the runner, which then stops answering until GitHub ends the job abo
 therefore runs under `.github/scripts/tsc-memory-guard.mjs`. It stops tsc while the machine or its cgroup still has
 1 GB free, which fails the job in minutes with an annotation, and it logs every run's peak memory.
 
+**Since 2026-12-07 the typecheck is six projects (AR1 step 3).** `tsconfig.json` lists core, engine, lib (the shared
+logic and each feature's engine and contracts), backend (`server/`, every endpoint and the route table), site (the
+React app) and tests, and `tsc -b` builds them one program at a time. The site keeps the routes, `components/` and the
+feature UI together because TanStack Router types every link and search param from the route tree `app/router.tsx`
+registers: below the routes, those files would compile against an untyped router with no error. Cold, single-threaded
+with the CI flags on the 15 GB cloud box, the whole build is 354 s at an 11.6 GB peak (lib 34 s, backend 12 s, site
+255 s, tests 45 s), where the single program was killed at 13.6 GB. The tests import `app/router` through
+`testing/router-register.ts` for the same reason. The projects see each other through declarations in `.cache/tsc`,
+and an import in one that does not resolve from the root (a dependency's dependency, which pnpm does not link there)
+is `any` under `skipLibCheck`, silently: `pnpm typecheck` and CI run `.github/scripts/check-declaration-imports.mjs`
+after the build, and `.npmrc` hoists the two TanStack packages the route types name.
+
 A bare `tsc --noEmit` at the root checks nothing and exits 0, because the root `tsconfig.json` has no files of its own.
 `lib/__tests__/tsconfig-projects.test.ts` fails if a script, workflow or contributor document tells anyone to run it.
 

@@ -9,11 +9,13 @@
  * the rest in .github/workflows/tf2-game-tests.yml.
  */
 import { workspaceAliases } from './vitest.aliases.mjs';
-import { defineConfig } from 'vitest/config';
+import { defineConfig, type ViteUserConfig } from 'vitest/config';
 import { ENGINE_TESTS_FROM_MAIN_SUITE } from './vitest.engine-tests.mjs';
 import { I18N_RUNTIME_ALIASES } from './i18n-runtime-aliases.mjs';
 
-export default defineConfig({
+// Annotated so the emitted declaration imports vitest/config, whose augmentation of Vite's config adds `test`:
+// lib/__tests__/tsconfig-projects.test.ts reads `test.include` through it.
+const config: ViteUserConfig = defineConfig({
   test: {
     environment: 'node',
     include: [
@@ -33,3 +35,5 @@ export default defineConfig({
   },
   resolve: { alias: { ...I18N_RUNTIME_ALIASES, ...workspaceAliases } },
 });
+
+export default config;

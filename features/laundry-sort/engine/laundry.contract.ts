@@ -1,8 +1,18 @@
 /** Contract for the solo Laundry Sort score submit (redesign audit C1, batch 10). Client-safe. */
 import type { z } from 'zod';
 import { endpoint } from '@/lib/contract/endpoint';
-import type { LeaderboardRow } from '@features/laundry-sort/api/laundry-sort.leaderboard.server';
 import type { laundryScoreBody } from './score-schema';
+
+export interface LeaderboardRow {
+  username: string;
+  highScore: number;
+  gamesPlayed: number;
+  versusWins: number;
+  versusPlayed: number;
+  versusBest: number;
+  bestCombo: number;
+  totalSorted: number;
+}
 
 export const submitLaundryScoreApi = endpoint<{
   body: z.infer<typeof laundryScoreBody>;

@@ -547,11 +547,11 @@ else
       # ship a `tsc` bin — `typescript` (7.x, the Go compiler) and `typescript-js`
       # (6.x, the JS API the ratchet tests walk ASTs with) — so
       # node_modules/.bin/tsc is whichever pnpm linked last. The script pins the
-      # native one by path. It is `tsc -b` over the three projects the root
-      # tsconfig.json lists (core, engine, site; audit AR1), each with its own
-      # .tsbuildinfo under .cache/tsc, so a project whose inputs did not change is
-      # not loaded at all.
-      GATE_STEP_HINT='A cold typecheck of the site project peaks near 10 GB (docs/testing.md, "The commit gate'"'"'s budget"); nothing else heavy can run beside it.'
+      # native one by path. It is `tsc -b` over the six projects the root
+      # tsconfig.json lists (core, engine, lib, backend, site, tests; audit AR1),
+      # one program at a time, each with its own .tsbuildinfo under .cache/tsc, so
+      # a project whose inputs did not change is not loaded at all.
+      GATE_STEP_HINT='A cold typecheck of the site project peaks near 11 GB (docs/testing.md, "The commit gate'"'"'s budget"); nothing else heavy can run beside it.'
       run_step "tsc -b" pnpm run typecheck
       case $? in
         0) pass_timed "tsc -b" ;;
