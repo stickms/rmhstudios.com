@@ -99,7 +99,7 @@
   inline-size: 12px;
   block-size: 12px;
   border: 2px solid var(--p-mute);
-  border-radius: 50%;
+  border-radius: 50%; corner-shape: round;
 }
 .ai-sort-opt[data-on] {
   border-color: var(--p-accent);

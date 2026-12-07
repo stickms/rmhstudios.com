@@ -182,7 +182,7 @@
   inset-block-end: 4px;
   inline-size: 8px;
   block-size: 8px;
-  border-radius: 50%;
+  border-radius: 50%; corner-shape: round;
 }
 
 .rrx-menu-name {
