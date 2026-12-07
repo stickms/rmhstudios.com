@@ -13,7 +13,7 @@ import { Menu, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmProvider } from '../ui/confirm-dialog';
 import { AppFrame, deskLabel } from './AppFrame';
-import { ADMIN_NAV, PERSONAL_NAV, PUBLIC_NAV, isFrontPath } from './nav';
+import { ADMIN_NAV, PERSONAL_NAV, PUBLIC_NAV, isFrontPath, type FrontPage } from './nav';
 import { StairRule } from './ornament';
 
 export interface LadderViewer {
@@ -22,6 +22,36 @@ export interface LadderViewer {
 }
 
 /** The emblem: a stair climbing through an arch to a keystone. */
+/**
+ * A link to one of the ladder's addresses given as a path string. The three public front pages share the
+ * `/rmhladder/$page` route; every other address is its own route.
+ */
+export function SiteLink({
+  to,
+  className,
+  children,
+  ...rest
+}: {
+  to: string;
+  className?: string;
+  children: ReactNode;
+  'aria-current'?: 'page';
+}) {
+  const front = /^\/rmhladder\/(how-it-works|rungs|faq)$/.exec(to);
+  if (front) {
+    return (
+      <Link to="/rmhladder/$page" params={{ page: front[1] as FrontPage }} className={className} {...rest}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <Link to={to as '/rmhladder/jobs'} className={className} {...rest}>
+      {children}
+    </Link>
+  );
+}
+
 export function Emblem({ className = '' }: { className?: string }) {
   return (
     <svg className={`lx-emblem ${className}`} viewBox="0 0 40 40" aria-hidden focusable="false">
@@ -70,9 +100,14 @@ function Header({ viewer, pathname }: { viewer: LadderViewer; pathname: string }
         </Link>
         <nav className="lx-header__nav" aria-label={t('nav.label', { defaultValue: 'RMH Ladder' })}>
           {links.map((l) => (
-            <Link key={l.to} to={l.to} className="lx-header__link" aria-current={isCurrent(l.to) ? 'page' : undefined}>
+            <SiteLink
+              key={l.to}
+              to={l.to}
+              className="lx-header__link"
+              aria-current={isCurrent(l.to) ? 'page' : undefined}
+            >
               {l.label}
-            </Link>
+            </SiteLink>
           ))}
         </nav>
         <div className="lx-header__end">
@@ -145,9 +180,9 @@ function MenuLinks({ viewer, isCurrent }: { viewer: LadderViewer; isCurrent: (to
         </li>
         {front.map((l) => (
           <li key={l.to}>
-            <Link to={l.to} className="lx-menu__link" aria-current={isCurrent(l.to) ? 'page' : undefined}>
+            <SiteLink to={l.to} className="lx-menu__link" aria-current={isCurrent(l.to) ? 'page' : undefined}>
               {l.label}
-            </Link>
+            </SiteLink>
           </li>
         ))}
       </ul>
@@ -200,7 +235,7 @@ function Footer() {
           <ul>
             {front.map((l) => (
               <li key={l.to}>
-                <Link to={l.to}>{l.label}</Link>
+                <SiteLink to={l.to}>{l.label}</SiteLink>
               </li>
             ))}
           </ul>

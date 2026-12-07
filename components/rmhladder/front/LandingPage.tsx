@@ -157,7 +157,7 @@ export function LandingPage({ data }: { data: LedgerData | null }) {
             <Link to="/rmhladder/jobs" className="lx-btn" data-variant="primary">
               {t('cta.browse', { defaultValue: 'Browse verified jobs' })}
             </Link>
-            <Link to="/rmhladder/how-it-works" className="lx-btn">
+            <Link to="/rmhladder/$page" params={{ page: 'how-it-works' }} className="lx-btn">
               {t('cta.how', { defaultValue: 'How the ladder is built' })}
             </Link>
           </>
@@ -206,7 +206,7 @@ export function LandingPage({ data }: { data: LedgerData | null }) {
           ))}
         </ul>
         <p className="lx-vault__more" data-rise>
-          <Link to="/rmhladder/how-it-works" className="lx-link">
+          <Link to="/rmhladder/$page" params={{ page: 'how-it-works' }} className="lx-link">
             {t('landing.figures.more', { defaultValue: 'Read every rule the pipeline applies' })}
           </Link>
         </p>

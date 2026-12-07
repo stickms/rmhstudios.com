@@ -218,7 +218,6 @@ function InsightsPending({
           aria-label={t('range.label', {
             defaultValue: 'Time range',
           })}
-          sheet={false}
         />
       </div>
 
