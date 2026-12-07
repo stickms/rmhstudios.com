@@ -1,20 +1,22 @@
 /**
- * RMH Capital — Careers. The culture on marble, the four ways in as arched
- * doors, how we hire as a pinned sequence of chapters, what we offer in
- * cartouches, and the way to apply (the contact form, preset to Careers).
+ * RMH Capital, Careers. x is the page's own sequence: why here, the four ways in, how hiring goes, what we offer,
+ * where to apply. The hiring steps are a real sequence, so they are numbered and sit on one line that runs through
+ * the four panels, a node at each step. Server HTML is the whole page; the only motion is the kit's scroll-driven CSS.
  */
 import { useTranslation } from 'react-i18next';
-import { Emblem, Rosette, roman } from './ornament';
-import type { EmblemKind } from './ornament';
-import { Page } from './motion/Page';
-import { Chapters } from './motion/Chapters';
-import { Cta, PageHero, SectionHead } from './shared';
+import { useAxes } from './chrome/axes';
+import { Panel } from './tape/Panel';
+import { Tape } from './tape/Tape';
+import { Cta } from './ui/Cta';
+import { Prose } from './ui/Prose';
 
 export default function CareersPage() {
   const { t } = useTranslation('c-rmh-capital');
-  const ways: { emblem: EmblemKind; title: string; body: string }[] = [
+  const axes = useAxes();
+
+  const ways = [
     {
-      emblem: 'book',
+      id: 'analyst',
       title: t('analyst-programs-title', { defaultValue: 'Analyst Programs' }),
       body: t('analyst-programs-body', {
         defaultValue:
@@ -22,7 +24,7 @@ export default function CareersPage() {
       }),
     },
     {
-      emblem: 'sprout',
+      id: 'campus',
       title: t('campus-recruiting-title', { defaultValue: 'Campus Recruiting' }),
       body: t('campus-recruiting-body', {
         defaultValue:
@@ -30,7 +32,7 @@ export default function CareersPage() {
       }),
     },
     {
-      emblem: 'tower',
+      id: 'experienced',
       title: t('experienced-professionals-title', { defaultValue: 'Experienced Professionals' }),
       body: t('experienced-professionals-body', {
         defaultValue:
@@ -38,7 +40,7 @@ export default function CareersPage() {
       }),
     },
     {
-      emblem: 'hexagon',
+      id: 'engineering',
       title: t('engineering-technology-title', { defaultValue: 'Engineering & Technology' }),
       body: t('engineering-technology-body', {
         defaultValue:
@@ -87,7 +89,7 @@ export default function CareersPage() {
     },
     {
       id: 'hire-day',
-      title: t('hb-car-h3-title', { defaultValue: 'A day in the Palazzo' }),
+      title: t('ax-careers-h3-title', { defaultValue: 'A day with us' }),
       body: t('hb-car-h3-body', {
         defaultValue:
           'Four meetings in one day: two in the business, one in another business, and one with Risk or Compliance. Every interviewer writes their view before they talk to the others, so nobody is swayed by the room.',
@@ -104,107 +106,163 @@ export default function CareersPage() {
   ];
 
   return (
-    <Page className="careers">
-      <PageHero
-        eyebrow={t('nav-careers', { defaultValue: 'Careers' })}
-        title={t('careers-headline', { defaultValue: 'Build a career across the whole company arc.' })}
-        lede={t('careers-lede', {
-          defaultValue:
-            'RMH Capital is a place to do the most interesting work in finance — advising founders one year and global institutions the next — and to grow with a platform built for the long term.',
-        })}
-        emblem="sprout"
-      />
-
-      <section className="sala sala--marble">
-        <div className="wrap split">
-          <SectionHead title={t('culture-headline', { defaultValue: 'Elite standards, without the airlessness.' })} />
-          <div className="prose prose--initial" data-rise="">
-            <p>
-              {t('culture-body-1', {
-                defaultValue:
-                  'We hold ourselves to a high bar — on judgment, on rigor, on integrity — because our clients trust us with decisions that matter. That standard is the point, not the pressure for its own sake.',
-              })}
-            </p>
-            <p>
-              {t('culture-body-2', {
-                defaultValue:
-                  'What makes it work is the people. We hire advisors first, specialists second, and we reward the colleagues who bring the whole firm to a problem. Ambition here is collaborative, and the work is genuinely interesting.',
-              })}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="sala sala--porphyry">
-        <div className="wrap">
-          <SectionHead title={t('ways-in-headline', { defaultValue: 'Find the path that fits where you are.' })} />
-          <div className="doors doors--four" data-rise-group="">
-            {ways.map((w) => (
-              <div className="door" key={w.title}>
-                <span className="door-arch" aria-hidden="true">
-                  <Emblem kind={w.emblem} className="door-emblem" />
-                </span>
-                <h3 className="door-title">{w.title}</h3>
-                <p className="door-line">{w.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="sala sala--marble chapters-sala">
-        <div className="wrap">
-          <SectionHead
-            eyebrow={t('hb-car-hire-eyebrow', { defaultValue: 'How we hire' })}
-            title={t('hb-car-hire-title', { defaultValue: 'Four steps, each one written down.' })}
-          />
-        </div>
-        <Chapters
-          label={t('hb-car-hire-eyebrow', { defaultValue: 'How we hire' })}
-          chapters={hiring.map((h, i) => ({
-            id: h.id,
-            mark: roman(i + 1),
-            content: (
-              <>
-                <h3 className="t-heading">{h.title}</h3>
-                <p>{h.body}</p>
-              </>
-            ),
-          }))}
-        />
-      </section>
-
-      <section className="sala sala--porphyry">
-        <div className="wrap">
-          <SectionHead title={t('hb-car-offer-title', { defaultValue: 'What we offer.' })} />
-          <ol className="cartouches cartouches--four" data-rise-group="">
-            {offer.map((v, i) => (
-              <li key={i} className="cartouche">
-                <Rosette className="cartouche-rosette" />
-                <h3 className="t-heading">{v.title}</h3>
-                <p>{v.body}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="sala sala--close">
-        <div className="wrap close">
-          <h2 className="t-section">{t('open-roles-headline', { defaultValue: 'Ready when you are.' })}</h2>
-          <p className="t-lede">
-            {t('open-roles-body', {
+    <Tape axis={{ label: axes.careers }}>
+      {/* 1. The lead */}
+      <Panel
+        size="lead"
+        className="rc-careers-lead"
+        labelledBy="rc-careers-title"
+        tick={t('ax-careers-tick-lead', { defaultValue: 'Overview' })}
+      >
+        <h1 id="rc-careers-title" className="rc-t-display rc-shift rc-careers-h1">
+          {t('careers-headline', { defaultValue: 'Build a career across the whole company arc.' })}
+        </h1>
+        <div className="rc-careers-lead-foot rc-careers-end">
+          <p className="rc-t-body rc-careers-lede">
+            {t('careers-lede', {
               defaultValue:
-                "We're hiring across investment banking, markets, technology, and corporate functions in our offices worldwide. Tell us where you'd make the biggest difference.",
+                'RMH Capital is a place to do the most interesting work in finance — advising founders one year and global institutions the next — and to grow with a platform built for the long term.',
             })}
           </p>
-          <div className="actions">
+          <div className="rc-actions">
             <Cta to="/rmh-capital/contact" search={{ type: 'Careers' }}>
               {t('apply-or-inquire', { defaultValue: 'Apply or inquire' })}
             </Cta>
           </div>
         </div>
-      </section>
-    </Page>
+      </Panel>
+
+      {/* 2. Why here */}
+      <Panel
+        size="read"
+        className="rc-careers-why"
+        labelledBy="rc-careers-why-title"
+        tick={t('ax-careers-tick-why', { defaultValue: 'Why here' })}
+      >
+        <h2 id="rc-careers-why-title" className="rc-t-title rc-careers-why-title">
+          {t('culture-headline', { defaultValue: 'Elite standards, without the airlessness.' })}
+        </h2>
+        <Prose className="rc-careers-end rc-careers-why-prose">
+          <p>
+            {t('culture-body-1', {
+              defaultValue:
+                'We hold ourselves to a high bar — on judgment, on rigor, on integrity — because our clients trust us with decisions that matter. That standard is the point, not the pressure for its own sake.',
+            })}
+          </p>
+          <p>
+            {t('culture-body-2', {
+              defaultValue:
+                'What makes it work is the people. We hire advisors first, specialists second, and we reward the colleagues who bring the whole firm to a problem. Ambition here is collaborative, and the work is genuinely interesting.',
+            })}
+          </p>
+        </Prose>
+      </Panel>
+
+      {/* 3. The four ways in: the heading shares its screen with the first way */}
+      {ways.map((w, i) =>
+        i === 0 ? (
+          <Panel
+            key={w.id}
+            size="auto"
+            className="rc-careers-ways-intro"
+            labelledBy="rc-careers-ways-title"
+            tick={t('ax-careers-tick-ways', { defaultValue: 'Ways in' })}
+          >
+            <h2 id="rc-careers-ways-title" className="rc-t-display rc-careers-ways-title">
+              {t('ways-in-headline', { defaultValue: 'Find the path that fits where you are.' })}
+            </h2>
+            <div className="rc-careers-way rc-careers-way--first rc-careers-end">
+              <h3 className="rc-t-title">{w.title}</h3>
+              <p className="rc-t-body rc-careers-way-body">{w.body}</p>
+            </div>
+          </Panel>
+        ) : (
+          <Panel
+            key={w.id}
+            size="col"
+            className="rc-careers-way"
+            labelledBy={`rc-careers-way-${w.id}`}
+            tick={w.title}
+          >
+            <h3 id={`rc-careers-way-${w.id}`} className="rc-t-title">
+              {w.title}
+            </h3>
+            <p className="rc-t-body rc-careers-way-body rc-careers-end">{w.body}</p>
+          </Panel>
+        ),
+      )}
+
+      {/* 4. How we hire: a real sequence, one line through four panels; the heading shares its screen with step one */}
+      {hiring.map((h, i) => (
+        <Panel
+          key={h.id}
+          id={h.id}
+          size={i === 0 ? 'auto' : 'read'}
+          className={i === 0 ? 'rc-careers-step rc-careers-hire-intro' : 'rc-careers-step'}
+          labelledBy={i === 0 ? 'rc-careers-hire-title' : `${h.id}-title`}
+          tick={i === 0 ? t('hb-car-hire-eyebrow', { defaultValue: 'How we hire' }) : h.title}
+        >
+          {i === 0 ? (
+            <h2 id="rc-careers-hire-title" className="rc-t-display rc-shift rc-careers-hire-title">
+              {t('hb-car-hire-title', { defaultValue: 'Four steps, each one written down.' })}
+            </h2>
+          ) : null}
+          <div className={i === 0 ? 'rc-careers-step-inner rc-careers-end' : 'rc-careers-step-inner'}>
+            <h3 id={`${h.id}-title`} className="rc-t-title rc-careers-step-title">
+              {h.title}
+            </h3>
+            <p className="rc-t-body rc-careers-step-body">{h.body}</p>
+            <div className="rc-careers-mark rc-end" aria-hidden="true">
+              <span className="rc-t-figure rc-careers-n">{i + 1}</span>
+            </div>
+          </div>
+        </Panel>
+      ))}
+
+      {/* 5. What we offer */}
+      <Panel
+        size="read"
+        className="rc-careers-offer"
+        labelledBy="rc-careers-offer-title"
+        tick={t('ax-careers-tick-offer', { defaultValue: 'What we offer' })}
+      >
+        <h2 id="rc-careers-offer-title" className="rc-t-title">
+          {t('hb-car-offer-title', { defaultValue: 'What we offer.' })}
+        </h2>
+        <dl className="rc-careers-offer-list rc-careers-end">
+          {offer.map((v, i) => (
+            <div key={i} className="rc-careers-offer-item">
+              <dt className="rc-t-head">{v.title}</dt>
+              <dd className="rc-t-body">{v.body}</dd>
+            </div>
+          ))}
+        </dl>
+      </Panel>
+
+      {/* 6. Where to apply */}
+      <Panel
+        size="read"
+        className="rc-careers-apply"
+        labelledBy="rc-careers-apply-title"
+        tick={t('ax-careers-tick-apply', { defaultValue: 'Apply' })}
+      >
+        <h2 id="rc-careers-apply-title" className="rc-t-display rc-shift">
+          {t('open-roles-headline', { defaultValue: 'Ready when you are.' })}
+        </h2>
+        <div className="rc-careers-end rc-careers-apply-foot">
+          <p className="rc-t-body">
+            {t('open-roles-body', {
+              defaultValue:
+                "We're hiring across investment banking, markets, technology, and corporate functions in our offices worldwide. Tell us where you'd make the biggest difference.",
+            })}
+          </p>
+          <div className="rc-actions">
+            <Cta to="/rmh-capital/contact" search={{ type: 'Careers' }}>
+              {t('apply-or-inquire', { defaultValue: 'Apply or inquire' })}
+            </Cta>
+          </div>
+        </div>
+      </Panel>
+    </Tape>
   );
 }

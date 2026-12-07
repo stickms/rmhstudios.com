@@ -1,0 +1,377 @@
+/* RMH Capital: one transaction (DealPage.tsx). x is the transaction's own sequence. */
+
+.rmhc-root .rc-deal-muted {
+  color: var(--rc-ink-2);
+}
+/* A heading block, then the items along the axis. */
+.rmhc-root .rc-deal-row {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--rc-pad));
+}
+.rmhc-root .rc-deal-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rc-step);
+  inline-size: min(19rem, calc(100vw - 2 * var(--rc-pad)));
+}
+
+/* ── 1. the lead ────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-deal-lead {
+  flex-direction: row;
+  align-items: stretch;
+  gap: calc(2 * var(--rc-pad));
+}
+.rmhc-root .rc-deal-lead-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  inline-size: min(36rem, calc(100vw - 2 * var(--rc-pad)));
+}
+@media (min-width: 820px) {
+  .rmhc-root .rc-deal .rc-deal-h1 {
+    font-size: clamp(2.25rem, calc(var(--rc-h) * 0.11), 5rem);
+  }
+}
+.rmhc-root .rc-deal-announced {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-deal-tomb {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-deal .rc-deal-amount .rc-figure-n {
+  /* The figure and its unit are about 4.3 em wide: cap it so both end inside the first screen, after the heading. */
+  font-size: min(
+    clamp(3rem, calc(var(--rc-h) * 0.3), 14rem),
+    calc((100vw - 36rem - 4 * var(--rc-pad)) / 4.3)
+  );
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-deal .rc-deal-amount .rc-figure-n {
+    font-size: min(clamp(4rem, calc(var(--rc-h) * 0.3), 14rem), 17vw);
+  }
+}
+.rmhc-root .rc-deal-tomb-data {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  inline-size: min(26rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-deal-tomb-what,
+.rmhc-root .rc-deal-tomb-role {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-deal-tomb-firm {
+  color: var(--rc-ink);
+  font-weight: 600;
+}
+.rmhc-root .rc-deal-tomb-record {
+  color: var(--rc-ink-3);
+}
+
+/* The Deals page's axis in miniature: $1 to $10 trillion, the four transactions at their amounts, this one filled. */
+.rmhc-root .rc-deal-scale {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  inline-size: min(26rem, calc(100vw - 2 * var(--rc-pad)));
+  min-block-size: 44px;
+  padding-block-start: 6px;
+}
+.rmhc-root .rc-deal-scale-axis {
+  position: relative;
+  display: block;
+  block-size: 14px;
+  border-block-end: 1px solid var(--rc-line-strong);
+}
+.rmhc-root .rc-deal-scale-tick {
+  position: absolute;
+  inset-inline-start: calc(var(--p) * 1%);
+  inset-block-end: 0;
+  inline-size: 1px;
+  block-size: 5px;
+  background: var(--rc-line-strong);
+}
+.rmhc-root .rc-deal-scale-dot {
+  position: absolute;
+  inset-inline-start: calc(var(--p) * 1% - 4px);
+  inset-block-end: -4px;
+  inline-size: 8px;
+  block-size: 8px;
+  border: 1.5px solid var(--rc-ink-3);
+  border-radius: 50%;
+  background: var(--rc-paper);
+}
+.rmhc-root .rc-deal-scale-dot[data-this] {
+  inset-inline-start: calc(var(--p) * 1% - 6px);
+  inset-block-end: -6px;
+  inline-size: 12px;
+  block-size: 12px;
+  border: 0;
+  background: var(--rc-emerald);
+  box-shadow: 0 0 0 3px var(--rc-paper);
+}
+.rmhc-root .rc-deal-scale-ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--rc-ink-3);
+}
+.rmhc-root .rc-deal-scale-label {
+  font-weight: 560;
+}
+.rmhc-root .rc-deal-scale:hover .rc-deal-scale-label {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-deal-lead {
+    flex-direction: column;
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-deal-tomb {
+    margin-block-start: auto;
+  }
+}
+
+/* ── 2. the announcement ────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-deal-story-cols .rc-deal-lede {
+  font-size: clamp(1.25rem, calc(var(--rc-h) * 0.042), 1.625rem);
+  font-stretch: 106%;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+/* ── 3. the figures ─────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-deal-figure-cols {
+  align-items: flex-start;
+}
+.rmhc-root .rc-deal-figure {
+  justify-content: flex-start;
+  inline-size: auto;
+  min-inline-size: min(13rem, 70vw);
+}
+
+/* ── 4. ownership, to scale ─────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-deal-own {
+  gap: var(--rc-step);
+  inline-size: calc(min(52rem, 100vw - 2 * var(--rc-pad)) + 2 * var(--rc-pad));
+}
+.rmhc-root .rc-deal-own-text {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-deal-own-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  inline-size: 100%;
+}
+.rmhc-root .rc-deal-own-bar,
+.rmhc-root .rc-deal-own-key {
+  display: grid;
+  grid-template-columns: minmax(0, calc(var(--a) * 1%)) minmax(0, 1fr);
+}
+.rmhc-root .rc-deal-own-bar {
+  block-size: clamp(36px, calc(var(--rc-h) * 0.11), 88px);
+}
+.rmhc-root .rc-deal-own-a {
+  background: var(--rc-emerald);
+}
+.rmhc-root .rc-deal-own-b {
+  margin-inline-start: 2px;
+  background: var(--rc-cobalt);
+}
+.rmhc-root .rc-deal-own-key > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--rc-line-strong);
+}
+.rmhc-root .rc-deal-own-key > div + div {
+  margin-inline-start: 2px;
+}
+.rmhc-root .rc-deal-own-pct {
+  --rc-mag: 0.5;
+  font-size: clamp(1.75rem, calc(var(--rc-h) * 0.07), 3rem);
+  line-height: 1;
+}
+.rmhc-root .rc-deal-own-key dd {
+  color: var(--rc-ink-2);
+}
+
+/* ── 5. the terms ───────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-deal-term-v {
+  color: var(--rc-ink-2);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+/* ── 6. the timetable: the steps in order, along a line ─────────────────────────────────────────────────────── */
+.rmhc-root .rc-deal-steps {
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-deal-step-list {
+  display: flex;
+  align-items: stretch;
+}
+.rmhc-root .rc-deal-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: var(--rc-col);
+  padding-block-start: 26px;
+  padding-inline-end: var(--rc-gap);
+  border-block-start: 1px solid var(--rc-line-strong);
+}
+.rmhc-root .rc-deal-step + .rc-deal-step {
+  padding-inline-start: var(--rc-gap);
+}
+.rmhc-root .rc-deal-step::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: -5px;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  background: var(--rc-emerald);
+}
+.rmhc-root .rc-deal-step + .rc-deal-step::before {
+  inset-inline-start: var(--rc-gap);
+  border: 1.5px solid var(--rc-emerald);
+  background: var(--rc-paper-2);
+}
+.rmhc-root .rc-deal-step-text {
+  color: var(--rc-ink-2);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-deal-steps {
+    inline-size: 100vw;
+  }
+  /* On a phone held upright the timetable runs down the screen, one step under the next. */
+  .rmhc-root .rc-deal-step-list {
+    flex-direction: column;
+    gap: var(--rc-step);
+  }
+  .rmhc-root .rc-deal-step,
+  .rmhc-root .rc-deal-step + .rc-deal-step {
+    inline-size: auto;
+    padding-block-start: 0;
+    padding-inline: 22px 0;
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--rc-line-strong);
+  }
+  .rmhc-root .rc-deal-step {
+    gap: 4px;
+  }
+  .rmhc-root .rc-deal .rc-deal-step-when {
+    font-size: 1.375rem;
+  }
+  .rmhc-root .rc-deal-step::before,
+  .rmhc-root .rc-deal-step + .rc-deal-step::before {
+    inset-inline-start: -5px;
+    inset-block-start: 0.35em;
+  }
+}
+
+/* ── 7. each business's part ────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-deal-role-main .rc-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+.rmhc-root .rc-deal-role-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  inline-size: var(--rc-col);
+}
+.rmhc-root .rc-deal-role--desks {
+  flex-direction: row;
+  gap: var(--rc-gap);
+  inline-size: max-content;
+}
+.rmhc-root .rc-deal-desks {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rc-gap);
+}
+.rmhc-root .rc-deal-desk {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  inline-size: min(12.5rem, 70vw);
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--rc-line);
+}
+.rmhc-root .rc-deal-desk-k {
+  color: var(--rc-ink);
+  font-weight: 600;
+}
+
+/* ── 8. on the record ───────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-deal-record-row {
+  align-items: stretch;
+  block-size: 100%;
+}
+.rmhc-root .rc-deal-said {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--rc-step));
+}
+.rmhc-root .rc-deal-record-line {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-deal-fine {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--rc-step);
+  inline-size: min(26rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-deal-fine-text {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-deal-fine-text b {
+  color: var(--rc-ink);
+  font-weight: 600;
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-deal-record-row {
+    flex-direction: column;
+    gap: calc(2 * var(--rc-step));
+  }
+  .rmhc-root .rc-deal-fine {
+    margin-block-start: auto;
+  }
+}
+
+/* ── 9. the other transactions ──────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-deal-tickets {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+}
+.rmhc-root .rc-deal-tickets > li {
+  display: flex;
+}
+.rmhc-root .rc-deal-acted {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  inline-size: min(19rem, calc(100vw - 2 * var(--rc-pad)));
+  padding-inline-start: var(--rc-gap);
+  border-inline-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-deal-acted .rc-cta {
+  margin-block-start: 6px;
+}

@@ -1,0 +1,330 @@
+/* RMH Capital: the contact page (ContactPage.tsx). x is longitude, west to east. */
+
+@media (max-width: 819px) {
+  .rmhc-root .rc-contact-end {
+    margin-block-start: auto;
+  }
+}
+
+/* ── 1. the lead ────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-contact-lead {
+  inline-size: max(44rem, 56vw);
+}
+.rmhc-root .rc-contact-h1 {
+  max-inline-size: 100%;
+  margin-inline-start: -0.04em;
+}
+.rmhc-root .rc-contact-lead-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rc-step);
+  margin-block-start: calc(2 * var(--rc-step));
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-contact-lead {
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-contact-lead-foot {
+    margin-block-start: auto;
+  }
+}
+.rmhc-root .rc-contact-lede {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-contact-axis-note {
+  max-inline-size: 26rem;
+  color: var(--rc-ink-3);
+}
+.rmhc-root .rc-contact-mail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rc-step) calc(2 * var(--rc-gap));
+  margin-block-start: 4px;
+  padding-block-start: var(--rc-step);
+  border-block-start: 1px solid var(--rc-line);
+  align-self: stretch;
+}
+.rmhc-root .rc-contact-mail dt {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-contact-mail dd {
+  margin: 0;
+}
+/* A touch target is 44px tall. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-contact-mail a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
+}
+
+/* ── 2. the offices: a panel is as wide as the distance to the next office, half a rem to a degree ──────────── */
+.rmhc-root .rc-contact-office {
+  inline-size: calc(var(--rc-span) * 0.5rem);
+  min-inline-size: min(20rem, 100vw);
+  gap: calc(0.6 * var(--rc-step));
+}
+/* The city's name is wider than the shortest stretch of longitude: the panel is never narrower than its name. */
+@media (min-width: 820px) {
+  .rmhc-root .rc-contact-office {
+    min-inline-size: max-content;
+  }
+}
+.rmhc-root .rc-contact-role {
+  color: var(--rc-ink-2);
+  margin-block-start: var(--rc-step);
+}
+.rmhc-root .rc-contact-address {
+  color: var(--rc-ink-2);
+  max-inline-size: 22rem;
+}
+.rmhc-root .rc-contact-foot {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* The ruler's baseline sits on the tick band's line, so the office's tick rises out of it. */
+  margin-block-end: calc(18px - var(--rc-foot));
+}
+.rmhc-root .rc-contact-clock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  color: var(--rc-ink-2);
+  min-block-size: 2.2rem;
+}
+.rmhc-root .rc-contact-time {
+  min-inline-size: 4.2ch;
+  color: var(--rc-ink);
+  font-size: clamp(1.5rem, calc(var(--rc-h) * 0.06), 2.25rem);
+  font-stretch: 100%;
+}
+.rmhc-root .rc-contact-time:empty {
+  min-inline-size: 0;
+}
+.rmhc-root .rc-contact-ruler {
+  display: block;
+  inline-size: calc(100% + 2 * var(--rc-pad));
+  margin-inline-end: calc(-2 * var(--rc-pad));
+  block-size: 12px;
+  overflow: visible;
+  transform: scaleX(var(--rc-dir));
+  transform-origin: 0 50%;
+}
+.rmhc-root .rc-contact-ruler path {
+  fill: none;
+  stroke: var(--rc-line-strong);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+html[dir='rtl'] .rmhc-root .rc-contact-ruler {
+  transform-origin: 100% 50%;
+}
+
+/* ── 3. the form: two or three columns along the axis, so it never scrolls down ──────────────────────────── */
+.rmhc-root .rc-contact-formrow {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--rc-pad));
+}
+.rmhc-root .rc-contact-intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  inline-size: min(15rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-contact-success {
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--rc-line);
+  color: var(--rc-emerald);
+  font-weight: 560;
+}
+.rmhc-root .rc-contact-status:empty {
+  display: none;
+}
+.rmhc-root .rc-contact-success:focus-visible {
+  outline: 2px solid var(--rc-ink);
+  outline-offset: 4px;
+}
+.rmhc-root .rc-contact-form {
+  display: grid;
+  grid-template-columns: repeat(3, min(17rem, 78vw));
+  grid-template-areas:
+    'type email submit'
+    'name phone note'
+    'org message note';
+  gap: var(--rc-step) var(--rc-gap);
+  align-items: start;
+}
+.rmhc-root .rc-contact-f-type { grid-area: type; }
+.rmhc-root .rc-contact-f-name { grid-area: name; }
+.rmhc-root .rc-contact-f-org { grid-area: org; }
+.rmhc-root .rc-contact-f-email { grid-area: email; }
+.rmhc-root .rc-contact-f-phone { grid-area: phone; }
+.rmhc-root .rc-contact-f-message { grid-area: message; }
+.rmhc-root .rc-contact-f-submit { grid-area: submit; align-self: end; }
+.rmhc-root .rc-contact-f-note { grid-area: note; }
+.rmhc-root .rc-contact-note {
+  color: var(--rc-ink-2);
+}
+/* On a phone: two columns, the message tall, so the screen is used top to bottom. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-contact-formrow {
+    gap: var(--rc-pad);
+  }
+  .rmhc-root .rc-contact-form {
+    grid-template-columns: repeat(2, min(17rem, 78vw));
+    grid-template-areas:
+      'type message'
+      'name message'
+      'org message'
+      'email submit'
+      'phone note';
+  }
+  .rmhc-root .rc-contact-f-message {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .rmhc-root .rc-contact-f-message textarea {
+    flex: 1 1 auto;
+  }
+  .rmhc-root .rc-contact-f-submit {
+    align-self: start;
+  }
+}
+
+.rmhc-root .rc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+.rmhc-root .rc-field label {
+  font-size: 0.875rem;
+  font-weight: 560;
+  line-height: 1.3;
+  color: var(--rc-ink);
+}
+.rmhc-root .rc-contact-optional {
+  font-weight: 450;
+  color: var(--rc-ink-3);
+}
+.rmhc-root .rc-field :is(input, select, textarea) {
+  inline-size: 100%;
+  min-block-size: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--rc-line-strong);
+  border-radius: 14px;
+  background: var(--rc-card);
+  color: var(--rc-ink);
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.rmhc-root .rc-field textarea {
+  min-block-size: 96px;
+  resize: none;
+}
+.rmhc-root .rc-field select {
+  appearance: none;
+  padding-inline-end: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%230b1411' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+html[dir='rtl'] .rmhc-root .rc-field select {
+  background-position: left 14px center;
+}
+.rmhc-root .rc-field ::placeholder {
+  color: var(--rc-ink-3);
+  opacity: 1;
+}
+.rmhc-root .rc-field :is(input, select, textarea):hover {
+  border-color: var(--rc-ink);
+}
+.rmhc-root .rc-field :is(input, select, textarea)[aria-invalid='true'] {
+  border-color: var(--rc-signal);
+  border-width: 2px;
+  padding: 9px 13px;
+}
+.rmhc-root .rc-field-error {
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid var(--rc-signal);
+  color: var(--rc-ink);
+  font-weight: 560;
+}
+.rmhc-root .rc-field :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--rc-ink);
+  outline-offset: 2px;
+  border-color: var(--rc-ink);
+}
+.rmhc-root .rc-contact-f-submit .rc-cta {
+  padding-inline: 26px;
+}
+
+/* A phone is tall and narrow: display type is sized from the width as well as the height. */
+@media (max-width: 819px) {
+  .rmhc-root :is(.rc-contact-h1, .rc-contact-city) {
+    font-size: min(calc(var(--rc-h) * 0.13), 11.5vw);
+  }
+}
+
+/* A short screen: the form keeps its three columns however narrow the screen is (the tape moves sideways, so
+   width costs nothing), the fields give back some height, and the lead sets its mail beside its text. */
+@media (max-height: 31.25em) {
+  .rmhc-root .rc-contact-form {
+    grid-template-columns: repeat(3, min(17rem, 78vw));
+    grid-template-areas:
+      'type email submit'
+      'name phone note'
+      'org message note';
+    gap: 8px var(--rc-gap);
+  }
+  .rmhc-root .rc-contact-f-message {
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+  }
+  .rmhc-root .rc-contact-f-submit {
+    align-self: end;
+  }
+  .rmhc-root .rc-field {
+    gap: 4px;
+  }
+  .rmhc-root .rc-field :is(input, select, textarea) {
+    min-block-size: 40px;
+    padding-block: 6px;
+  }
+  .rmhc-root .rc-field textarea {
+    min-block-size: 56px;
+    block-size: 56px;
+  }
+  .rmhc-root .rc-contact-lead {
+    inline-size: max(48rem, 80vw);
+  }
+  .rmhc-root .rc-contact-lead-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 30rem) auto;
+    column-gap: calc(2 * var(--rc-gap));
+    row-gap: 6px;
+    align-items: start;
+    margin-block-start: var(--rc-step);
+  }
+  .rmhc-root .rc-contact-lede,
+  .rmhc-root .rc-contact-axis-note {
+    grid-column: 1;
+  }
+  .rmhc-root .rc-contact-mail {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    align-self: start;
+    margin-block-start: 0;
+    padding-block-start: 0;
+    border-block-start: 0;
+    gap: 8px;
+  }
+}

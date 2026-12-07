@@ -6,7 +6,6 @@
  * the ones the site shipped with, so their translations carry over.
  */
 import type { DealId } from '@/lib/rmh-capital/ids';
-import type { EmblemKind } from '../ornament';
 import type { CapT, Figure, Term } from './t';
 
 export { DEAL_IDS, isDealId, type DealId } from '@/lib/rmh-capital/ids';
@@ -19,7 +18,8 @@ export interface DealRole {
 
 export interface Deal {
   id: DealId;
-  emblem: EmblemKind;
+  /** The announcement date, ISO 8601 (for `<time dateTime>`); the printed date is `tomb.date`. */
+  iso: string;
   /** The tombstone. */
   tomb: { record: string; date: string; parties: string; amount: Figure; what: string; firm: string; role: string };
   announced: string;
@@ -47,7 +47,7 @@ export function getDeal(t: CapT, id: DealId): Deal {
     case 'rmh-studios':
       return {
         id,
-        emblem: 'sprout',
+        iso: '2026-11-19',
         tomb: {
           record,
           date: t('tomb-rmhs-date', { ns: 'c-rmh-capital', defaultValue: 'November 19, 2026' }),
@@ -57,9 +57,9 @@ export function getDeal(t: CapT, id: DealId): Deal {
           firm: 'RMHCombinator',
           role: t('tomb-rmhs-role', { ns: 'c-rmh-capital', defaultValue: 'Lead investor' }),
         },
-        announced: t('deals-rmhs-byline', {
+        announced: t('ax-deal-rmhs-announced', {
           ns: 'c-rmh-capital',
-          defaultValue: 'Announced November 19, 2026 · Mahmoud Said, General Managing Partner, RMHCombinator',
+          defaultValue: 'Announced November 19, 2026. Mahmoud Said, General Managing Partner, RMHCombinator',
         }),
         heading: t('deals-rmhs-heading-leads', {
           ns: 'c-rmh-capital',
@@ -175,7 +175,7 @@ export function getDeal(t: CapT, id: DealId): Deal {
     case 'nvidiamd':
       return {
         id,
-        emblem: 'scales',
+        iso: '2026-11-13',
         tomb: {
           record,
           date: t('tomb-nvidiamd-date', { ns: 'c-rmh-capital', defaultValue: 'November 13, 2026' }),
@@ -408,7 +408,7 @@ export function getDeal(t: CapT, id: DealId): Deal {
     case 'tibetan-buddhism':
       return {
         id,
-        emblem: 'key',
+        iso: '2026-11-07',
         tomb: {
           record: t('tomb-record-karma', {
             ns: 'c-rmh-capital',
@@ -529,7 +529,7 @@ export function getDeal(t: CapT, id: DealId): Deal {
     case 'university-of-minnesota':
       return {
         id,
-        emblem: 'dividers',
+        iso: '2026-09-24',
         tomb: {
           record,
           date: t('tomb-umn-date', { ns: 'c-rmh-capital', defaultValue: 'September 24, 2026' }),

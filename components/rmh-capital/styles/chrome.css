@@ -1,0 +1,401 @@
+/* RMH Capital chrome: the top bar, the menu, the axis rail and the footer. */
+
+/* ── top bar ────────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-top {
+  grid-row: 1;
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.2vw, 32px);
+  padding-inline: var(--rc-pad);
+  border-block-end: 1px solid var(--rc-line);
+  background: var(--rc-paper);
+  view-transition-name: rc-top;
+}
+.rmhc-root .rc-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  font-size: 1.0625rem;
+  font-stretch: 114%;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.rmhc-root .rc-mark {
+  inline-size: 20px;
+  block-size: 20px;
+  flex: none;
+  transform: scaleX(var(--rc-dir));
+}
+.rmhc-root .rc-top-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.9vw, 30px);
+  margin-inline-start: auto;
+}
+.rmhc-root .rc-top-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--rc-ink-2);
+  font-size: 0.875rem;
+  font-weight: 520;
+  white-space: nowrap;
+}
+.rmhc-root .rc-top-link:hover,
+.rmhc-root .rc-top-link:is([aria-current='page'], [aria-current='true']) {
+  color: var(--rc-ink);
+}
+.rmhc-root .rc-top-link:is([aria-current='page'], [aria-current='true'])::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 8px;
+  block-size: 2px;
+  background: currentColor;
+}
+.rmhc-root .rc-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 20px;
+  border: 1px solid var(--rc-line-strong);
+  border-radius: 999px;
+  background: var(--rc-card);
+  color: var(--rc-ink);
+  font-size: 0.875rem;
+  font-weight: 560;
+}
+.rmhc-root .rc-menu-btn:hover {
+  border-color: var(--rc-ink);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-top-nav {
+    display: none;
+  }
+  .rmhc-root .rc-top .rc-menu-btn {
+    margin-inline-start: auto;
+  }
+}
+
+/* ── menu ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-rows: var(--rc-top) minmax(0, 1fr) auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rmhc-root .rc-menu-bar {
+  display: flex;
+  align-items: center;
+  padding-inline: var(--rc-pad);
+  border-block-end: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-menu-bar .rc-menu-btn {
+  margin-inline-start: auto;
+  background: transparent;
+}
+.rmhc-root .rc-menu-nav {
+  align-self: center;
+  padding: clamp(12px, 3svh, 40px) var(--rc-pad);
+}
+.rmhc-root .rc-menu-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 32px;
+  min-block-size: 44px;
+  padding-block: clamp(4px, 0.9svh, 10px);
+  border-block-end: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-menu-name {
+  position: relative;
+  font-size: clamp(1.625rem, 5svh, 3.5rem);
+  font-stretch: 100%;
+  font-weight: 540;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+/* The page being read (or the section it belongs to) carries the marker's shape. */
+.rmhc-root .rc-menu-row:is([aria-current='page'], [aria-current='true']) .rc-menu-name::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -18px;
+  inset-block-start: 50%;
+  inline-size: 8px;
+  block-size: 10px;
+  translate: 0 -50%;
+  background: var(--rc-signal);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  transform: scaleX(var(--rc-dir));
+}
+.rmhc-root .rc-menu-axis {
+  display: inline-flex;
+  gap: 8px;
+  color: var(--rc-ink-2);
+  white-space: nowrap;
+}
+.rmhc-root .rc-menu-x,
+.rmhc-root .rc-rail-x {
+  color: var(--rc-ink);
+  font-stretch: 100%;
+  font-style: italic;
+  font-weight: 600;
+}
+.rmhc-root .rc-menu-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  padding: 8px var(--rc-pad) calc(8px + env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-menu-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--rc-ink-2);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.rmhc-root .rc-menu-foot a:hover {
+  color: var(--rc-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-menu-name {
+    transition: font-stretch 240ms var(--rc-ease);
+  }
+}
+.rmhc-root .rc-menu-row:hover .rc-menu-name,
+.rmhc-root .rc-menu-row:focus-visible .rc-menu-name {
+  font-stretch: 125%;
+}
+
+/* ── the axis rail ──────────────────────────────────────────────────────────────────────────────────────────── */
+/* How far along the page is, 0 to 1. useTape writes it on the rail on every scroll; registered as not inherited, so
+   the write restyles the rail alone. */
+@property --rc-progress {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+.rmhc-root .rc-rail {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-inline: var(--rc-pad);
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+  background: var(--rc-paper);
+  color: var(--rc-ink);
+  view-transition-name: rc-rail;
+}
+/* The axis itself, and how far along it the page is. */
+.rmhc-root .rc-rail::before,
+.rmhc-root .rc-rail::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 1px;
+  background: var(--rc-line-strong);
+  pointer-events: none;
+}
+.rmhc-root .rc-rail::after {
+  --rc-progress: inherit;
+  inset-block-start: -1px;
+  block-size: 2px;
+  background: var(--rc-ink);
+  transform: scaleX(var(--rc-progress, 0));
+  transform-origin: calc(50% - 50% * var(--rc-dir)) 50%;
+}
+.rmhc-root .rc-rail-axis {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-inline-size: 0;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-rail-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* The marker: a triangle on the axis, a 2px line, and the readout in a pill flying from its top. The pill rides
+   just above the tick labels (it ends 24px over the axis; a label is 21px tall), and useTape hides the label it
+   would stand beside, so the readout and the tick it echoes never print twice. */
+.rmhc-root .rc-rail-mark {
+  position: absolute;
+  inset-inline-start: var(--rc-mark);
+  inset-block-end: 100%;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+}
+.rmhc-root .rc-rail-mark::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -1px;
+  inset-block-end: 0;
+  inline-size: 2px;
+  block-size: 50px;
+  background: var(--rc-signal);
+}
+.rmhc-root .rc-rail-mark::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: -6px;
+  inset-block-end: -7px;
+  inline-size: 12px;
+  block-size: 8px;
+  background: var(--rc-signal);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.rmhc-root .rc-rail-flag {
+  position: absolute;
+  inset-inline-start: 1px;
+  inset-block-end: 24px;
+  display: flex;
+  align-items: center;
+  block-size: 26px;
+  padding-inline: 10px 12px;
+  border: 1px solid var(--rc-line);
+  border-inline-start: 0;
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+  background: var(--rc-card);
+  color: var(--rc-ink);
+  box-shadow: var(--rc-shadow);
+  white-space: nowrap;
+}
+.rmhc-root .rc-rail-flag:empty {
+  display: none;
+}
+.rmhc-root .rc-rail-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.rmhc-root .rc-rail-count:empty {
+  display: none;
+}
+.rmhc-root .rc-rail-count {
+  min-inline-size: 4.5em;
+  margin-inline-end: 6px;
+  color: var(--rc-ink-2);
+  text-align: end;
+  white-space: nowrap;
+}
+.rmhc-root .rc-rail-btn {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid var(--rc-line-strong);
+  border-radius: 50%;
+  background: var(--rc-card);
+  color: var(--rc-ink);
+}
+.rmhc-root .rc-rail-btn:hover {
+  border-color: var(--rc-ink);
+}
+.rmhc-root .rc-rail-btn[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.4;
+}
+.rmhc-root .rc-rail-btn[aria-disabled='true']:hover {
+  border-color: var(--rc-line-strong);
+}
+.rmhc-root .rc-rail-icon {
+  inline-size: 16px;
+  block-size: 16px;
+  transform: scaleX(var(--rc-dir));
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-rail {
+    gap: 10px;
+  }
+  .rmhc-root .rc-rail-count {
+    min-inline-size: 0;
+    margin-inline-end: 2px;
+  }
+}
+
+/* ── footer: the last panels of every track ─────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-footer {
+  display: flex;
+  flex: none;
+  block-size: 100%;
+  background: var(--rc-deep);
+}
+.rmhc-root .rc-footer-mark {
+  justify-content: space-between;
+}
+.rmhc-root .rc-footer-word {
+  font-size: clamp(4rem, calc(var(--rc-h) * 0.3), 15rem);
+  font-stretch: 125%;
+  font-weight: 600;
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  color: var(--rc-emerald);
+}
+.rmhc-root .rc-footer-motto {
+  inline-size: min(24rem, calc(100vw - 2 * var(--rc-pad)));
+  color: var(--rc-ink);
+}
+.rmhc-root .rc-footer-h {
+  margin-block-end: 10px;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-footer-links .rc-col {
+  inline-size: min(13rem, 70vw);
+}
+.rmhc-root .rc-footer-list a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+.rmhc-root .rc-footer-list a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.rmhc-root .rc-footer-legal {
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-footer-fine {
+  inline-size: var(--rc-read);
+  max-inline-size: 100%;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-footer-legal .rc-notice {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+.rmhc-root .rc-footer-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  inline-size: var(--rc-read);
+  max-inline-size: 100%;
+  margin-block-start: auto;
+  padding-block-start: var(--rc-step);
+  border-block-start: 1px solid var(--rc-line);
+  color: var(--rc-ink-2);
+}

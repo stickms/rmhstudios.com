@@ -7,7 +7,6 @@
  * firm's fiction, as `docs/people.md` sets them out: titles exactly as written
  * there, and nobody in the firm gives a market view.
  */
-import type { EmblemKind } from '../ornament';
 import type { BusinessId } from '@/lib/rmh-capital/ids';
 import type { CapT, Figure } from './t';
 
@@ -24,7 +23,6 @@ export interface Business {
   name: string;
   alias?: string;
   motto: string;
-  emblem: EmblemKind;
   /** The one-line description used on cards and in the menu. */
   short: string;
   lede: string;
@@ -64,7 +62,6 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
         name,
         alias: 'RMHan Stanley',
         motto: t('biz-ib-catchphrase', { ns: 'c-rmh-capital', defaultValue: 'Advise and raise.' }),
-        emblem: 'scales',
         short: t('biz-ib-desc', {
           ns: 'c-rmh-capital',
           defaultValue:
@@ -171,7 +168,6 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
         name,
         alias: 'RMH Street',
         motto: t('biz-markets-catchphrase', { ns: 'c-rmh-capital', defaultValue: 'Execute and access.' }),
-        emblem: 'galley',
         short: t('biz-markets-desc', {
           ns: 'c-rmh-capital',
           defaultValue:
@@ -283,7 +279,6 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
         ordinal: 3,
         name,
         motto: t('biz-cb-catchphrase', { ns: 'c-rmh-capital', defaultValue: 'Fund and grow.' }),
-        emblem: 'key',
         short: t('biz-cb-desc', {
           ns: 'c-rmh-capital',
           defaultValue:
@@ -401,7 +396,6 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
         name,
         alias: 'RMHCombinator',
         motto: t('biz-vc-catchphrase', { ns: 'c-rmh-capital', defaultValue: 'Back and build.' }),
-        emblem: 'sprout',
         short: t('biz-vc-desc', {
           ns: 'c-rmh-capital',
           defaultValue:
@@ -500,7 +494,6 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
         name,
         alias: 'RMHcKinsey',
         motto: t('biz-mc-catchphrase', { ns: 'c-rmh-capital', defaultValue: 'Strategize and transform.' }),
-        emblem: 'dividers',
         short: t('biz-mc-desc', {
           ns: 'c-rmh-capital',
           defaultValue:
@@ -613,7 +606,6 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
         name,
         alias: 'RMHstone',
         motto: t('biz-pe-catchphrase', { ns: 'c-rmh-capital', defaultValue: 'Own and compound.' }),
-        emblem: 'tower',
         short: t('biz-pe-desc', {
           ns: 'c-rmh-capital',
           defaultValue:

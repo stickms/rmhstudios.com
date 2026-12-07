@@ -1,0 +1,272 @@
+/* RMH Capital: the governance page (GovernancePage.tsx). */
+
+.rmhc-root .rc-gov-big {
+  flex: none;
+  inline-size: min(28rem, calc(100vw - 2 * var(--rc-pad)));
+  font-size: clamp(2rem, calc(var(--rc-h) * 0.08), 3.5rem);
+  font-stretch: 114%;
+  font-weight: 560;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.rmhc-root .rc-gov-name {
+  text-wrap: balance;
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-gov-big {
+    inline-size: min(var(--rc-read), calc(100vw - 2 * var(--rc-pad)));
+    font-size: min(calc(var(--rc-h) * 0.08), 10vw);
+  }
+}
+
+/* ── 1. the lead ────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-gov-h1 {
+  inline-size: min(48rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-gov-lede {
+  inline-size: min(30rem, calc(100vw - 2 * var(--rc-pad)));
+  margin-block-start: calc(var(--rc-step) * 1.6);
+  color: var(--rc-ink-2);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-gov-h1 {
+    font-size: min(calc(var(--rc-h) * 0.13), 11vw);
+  }
+  .rmhc-root .rc-gov-lede {
+    margin-block-start: auto;
+  }
+}
+
+/* ── 2. the order of decision: two lanes along four panels ──────────────────────────────────────────────────── */
+.rmhc-root .rc-gov-s1-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: stretch;
+  gap: calc(var(--rc-pad) * 1.2);
+  min-block-size: 0;
+}
+.rmhc-root .rc-gov-stage {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(22rem, calc(100vw - 2 * var(--rc-pad)));
+  min-block-size: 0;
+}
+.rmhc-root .rc-gov-row {
+  --rc-lc: var(--rc-emerald);
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-block-size: 0;
+  padding-block-start: calc(var(--rc-step) * 1.4 + 8px);
+  padding-inline-start: 30px;
+}
+.rmhc-root .rc-gov-row--say-no {
+  --rc-lc: var(--rc-cobalt);
+}
+/* The lane: it runs the full width of the panel, so the next panel's lane carries on from its edge. */
+.rmhc-root .rc-gov-row::before {
+  content: '';
+  position: absolute;
+  inset-inline: calc(-1 * var(--rc-pad));
+  inset-block-start: 6px;
+  block-size: 2px;
+  background: var(--rc-lc);
+}
+.rmhc-root .rc-gov-row--from::before {
+  inset-inline-start: 7px;
+}
+.rmhc-root .rc-gov-row--to::before {
+  inset-inline-end: calc(100% - 7px);
+}
+/* The stage on the lane. */
+.rmhc-root .rc-gov-row::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  background: var(--rc-lc);
+  box-shadow: 0 0 0 4px var(--rc-paper);
+}
+/* Risk, Legal and Compliance also report to the Chief Executive: one line between the two lanes. */
+.rmhc-root .rc-gov-stage--join::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 6px;
+  inset-block-start: 7px;
+  inline-size: 2px;
+  block-size: 50%;
+  background: var(--rc-ink);
+}
+.rmhc-root .rc-gov-note {
+  color: var(--rc-ink-2);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-gov-s1-wrap {
+    flex-direction: column;
+    gap: calc(var(--rc-step) * 1.2);
+  }
+  .rmhc-root .rc-gov-stage {
+    flex: 1 1 auto;
+    inline-size: min(var(--rc-read), calc(100vw - 2 * var(--rc-pad)));
+  }
+  .rmhc-root .rc-gov-row .rc-gov-name {
+    font-size: min(calc(var(--rc-h) * 0.06), 9vw);
+  }
+}
+
+/* ── 3. the three rules ─────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-gov-rules-row {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--rc-gap) * 1.5);
+}
+.rmhc-root .rc-gov-rule {
+  inline-size: var(--rc-read);
+  max-inline-size: calc(100vw - 2 * var(--rc-pad));
+}
+.rmhc-root .rc-gov-rule--first {
+  padding-inline-start: calc(var(--rc-gap) * 1.5);
+  border-inline-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-gov-rule-panel {
+  border-inline-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-gov-rule-title {
+  font-size: clamp(1.5rem, calc(var(--rc-h) * 0.06), 2.5rem);
+  font-stretch: 110%;
+  font-weight: 560;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.rmhc-root .rc-gov-rule-body {
+  margin-block-start: calc(var(--rc-step) * 1.4);
+  color: var(--rc-ink-2);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-gov-rules-row {
+    flex-direction: column;
+    gap: calc(var(--rc-step) * 1.4);
+  }
+  .rmhc-root .rc-gov-rule--first {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rc-line);
+    padding-block-start: calc(var(--rc-step) * 1.4);
+  }
+  .rmhc-root .rc-gov-rule-panel {
+    border-inline-start: 0;
+  }
+  .rmhc-root .rc-gov-rule-title {
+    font-size: min(calc(var(--rc-h) * 0.07), 9vw);
+  }
+  .rmhc-root .rc-gov-rule-panel .rc-gov-rule-body {
+    margin-block-start: auto;
+  }
+}
+
+/* ── 4 and 5: people in columns ─────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-gov-people-row {
+  display: flex;
+  align-items: flex-start;
+}
+.rmhc-root .rc-gov-peoplehead {
+  flex: none;
+}
+.rmhc-root .rc-gov-heads-intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  inline-size: min(28rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-gov-heads-intro .rc-gov-big {
+  inline-size: 100%;
+}
+.rmhc-root .rc-gov-heads-lede {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-gov-people--rule {
+  margin-inline-start: var(--rc-gap);
+  padding-inline-start: var(--rc-gap);
+  border-inline-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-gov-people .rc-col {
+  gap: 10px;
+  inline-size: min(19rem, 78vw);
+}
+.rmhc-root .rc-gov-role {
+  color: var(--rc-ink);
+}
+.rmhc-root .rc-gov-remit {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-gov-fiction {
+  flex: none;
+  align-self: stretch;
+  margin-inline-start: var(--rc-gap);
+  padding-inline-start: var(--rc-gap);
+  padding-block-start: 0;
+  border-block-start: 0;
+  border-inline-start: 1px solid var(--rc-line);
+  inline-size: min(17rem, calc(100vw - 2 * var(--rc-pad)));
+}
+@media (max-width: 819px) and (min-height: 31.25em) {
+  .rmhc-root .rc-gov-people-row {
+    flex-direction: column;
+    gap: calc(var(--rc-step) * 1.4);
+    block-size: 100%;
+  }
+  .rmhc-root .rc-gov-people {
+    flex-direction: column;
+    flex: 1 1 auto;
+    inline-size: min(var(--rc-read), calc(100vw - 2 * var(--rc-pad)));
+  }
+  .rmhc-root .rc-gov-people--rule {
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .rmhc-root .rc-gov-people .rc-col,
+  .rmhc-root .rc-gov-people .rc-col--col {
+    inline-size: 100%;
+    padding-inline: 0;
+    border-inline-start: 0;
+  }
+  .rmhc-root .rc-gov-people .rc-col + .rc-col {
+    margin-block-start: auto;
+    padding-block-start: var(--rc-step);
+    border-block-start: 1px solid var(--rc-line);
+  }
+  .rmhc-root .rc-gov-fiction {
+    inline-size: min(var(--rc-read), calc(100vw - 2 * var(--rc-pad)));
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--rc-line);
+  }
+}
+
+/* ── 6. close ───────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-gov-close {
+  inline-size: calc(min(44rem, 100vw - 2 * var(--rc-pad)) + 2 * var(--rc-pad));
+}
+.rmhc-root .rc-gov-close-actions {
+  margin-block-start: calc(var(--rc-step) * 1.6);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-gov-close-title {
+    font-size: min(calc(var(--rc-h) * 0.12), 12vw);
+  }
+  .rmhc-root .rc-gov-close-actions {
+    margin-block-start: auto;
+  }
+}

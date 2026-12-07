@@ -169,11 +169,8 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/rmh-capital.css',
-    usedBy: 'app/routes/rmh-capital.tsx (Bodoni Moda, optical size axis: the whole microsite, its Latin file preloaded; Pinyon Script for its flourishes)',
-    sources: [
-      { pkg: '@fontsource-variable/bodoni-moda', css: ['opsz.css', 'opsz-italic.css'], family: 'Bodoni Moda' },
-      { pkg: '@fontsource/pinyon-script', css: ['400.css'], family: 'Pinyon Script' },
-    ],
+    usedBy: 'app/routes/rmh-capital.tsx (Mona Sans, weight and width axes: the whole microsite in one family at three widths; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/mona-sans', css: ['wdth.css'], family: 'Mona Sans' }],
   },
   {
     out: 'app/fonts/elections.css',

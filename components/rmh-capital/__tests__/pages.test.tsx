@@ -13,44 +13,39 @@ vi.mock('react-i18next', () => ({
       for (const [k, v] of Object.entries(o ?? {})) out = out.replaceAll(`{{${k}}}`, String(v));
       return out;
     },
+    i18n: { language: 'en' },
   }),
 }));
+
+interface MockLinkProps {
+  to: string;
+  params?: Record<string, string>;
+  children?: ReactNode;
+  search?: { type?: string };
+  [attr: string]: unknown;
+}
+/** The router's link as an anchor: the path's params filled in, the router's own options dropped. */
+function linkProps({ to, params, search, hash: _hash, viewTransition: _vt, activeProps: _ap, ...rest }: MockLinkProps) {
+  return {
+    ...rest,
+    href:
+      to.replace(/\$(\w+)/g, (_, k: string) => params?.[k] ?? '') +
+      (search?.type ? `?type=${encodeURIComponent(search.type)}` : ''),
+  };
+}
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({
-    to,
-    params,
-    children,
-    className,
-    id,
-    rel,
-    search,
-  }: {
-    to: string;
-    params?: Record<string, string>;
-    children?: ReactNode;
-    className?: string;
-    id?: string;
-    rel?: string;
-    search?: { type?: string };
-  }) =>
-    createElement(
-      'a',
-      {
-        href:
-          to.replace(/\$(\w+)/g, (_, k: string) => params?.[k] ?? '') +
-          (search?.type ? `?type=${encodeURIComponent(search.type)}` : ''),
-        className,
-        id,
-        rel,
-      },
-      children,
-    ),
+  // The real router marks every link to an ancestor of the address active; the mock marks them all, so a test sees
+  // what the anchor does with it.
+  createLink:
+    (Comp: (p: Record<string, unknown>) => ReactNode) =>
+    (p: MockLinkProps) =>
+      createElement(Comp, { ...linkProps(p), 'aria-current': 'page', 'data-status': 'active' }),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
     select({ location: { pathname: pathname.value } }),
   Outlet: () => null,
 }));
 // Nothing animates on the server: the GSAP context is never created there.
-vi.mock('../motion/gsap', () => ({ gsap: { context: vi.fn() }, ScrollTrigger: {} }));
+vi.mock('../tape/gsap', () => ({ gsap: { context: vi.fn() } }));
 
 const { default: Layout } = await import('../Layout');
 const { default: HomePage } = await import('../HomePage');
@@ -82,8 +77,7 @@ const text = (s: string) =>
 function expectReadable(out: string) {
   // Server HTML hides nothing: no inline hiding, no inert, no pinned state.
   expect(out).not.toMatch(/visibility:\s*hidden|opacity:\s*0[;"]/);
-  // The Genie's empty slice holder is inert by design (it holds copies only while the warp runs); no content is.
-  expect(out.replace(/<div class="vfx-genie-slices"[^>]*><\/div>/g, '')).not.toContain('inert');
+  expect(out).not.toContain('inert');
   expect(out).not.toContain('is-pinned');
   expect(out).toContain('class="rmhc-root"');
   expect(out).toContain('<main id="main">');
@@ -101,6 +95,21 @@ describe('server HTML', () => {
     expect(out).toContain('href="/rmh-capital/strategy"');
     expect(out).toContain('href="/rmh-capital/history"');
     expect(out).toContain('href="/rmh-capital/governance"');
+  });
+
+  it('prints the axis rail and the first readout in the server HTML of the first page', () => {
+    pathname.value = '/rmh-capital';
+    const out = html(createElement(HomePage));
+    expect(out.match(/<h1[\s>]/g)?.length).toBe(1);
+    expect(out).toContain('class="rc-rail"');
+    expect(out).toContain('data-rc-scroller=""');
+    // The readout is the first panel's tick, so nothing flashes on hydration; the count starts at the first stop.
+    expect(out).toMatch(/data-rc-readout="">Overview</);
+    expect(out).toMatch(/data-rc-count="" aria-hidden="true">1 \/ \d+</);
+    expect(out).toMatch(/<span class="rc-rail-label">The company arc, then the firm<\/span>/);
+    // The footer is the last panels of the track, before the rail.
+    expect(out.indexOf('class="rc-footer"')).toBeGreaterThan(-1);
+    expect(out.indexOf('class="rc-footer"')).toBeLessThan(out.indexOf('class="rc-rail"'));
   });
 
   it.each([
@@ -153,10 +162,40 @@ describe('server HTML', () => {
     expect(unknown).toMatch(/<option value="Investment Banking" selected="">/);
   });
 
-  it('renders a not-found room inside the Palazzo', () => {
+  it('renders the not-found page inside the microsite', () => {
     const out = html(createElement(CapitalNotFoundPage));
-    expect(text(out)).toContain('No such room in the Palazzo.');
+    expect(text(out)).toContain('Off the chart.');
     expect(out).toContain('href="/rmh-capital"');
+  });
+
+  it('marks only the page being read as current, never the wordmark, and keeps the chrome out of the reading order', () => {
+    pathname.value = '/rmh-capital/deals/nvidiamd';
+    const out = html(createElement(DealPage, { id: 'nvidiamd' }));
+    // The wordmark links home from every page: it is never current, whatever the router thinks.
+    expect(out).toMatch(/<a [^>]*class="rc-brand"[^>]*>/);
+    expect(out.match(/<a [^>]*class="rc-brand"[^>]*>/)![0]).not.toContain('aria-current');
+    // Deals is the section the reader is in, not the page; nothing else in the page says current.
+    expect(out).toMatch(/<a [^>]*aria-current="true"[^>]*>Deals<\/a>/);
+    expect(out.match(/aria-current="page"/g)).toBeNull();
+    expect(out).not.toContain('data-status');
+    // One site footer, a landmark of its own; ticks are an echo of the panels, hidden from assistive tech.
+    expect(out.match(/role="contentinfo"/g)?.length).toBe(1);
+    expect(out).not.toMatch(/<span class="rc-tick rc-t-axis">/);
+    pathname.value = '/rmh-capital/deals';
+    expect(html(createElement(DealsPage))).toMatch(/<a [^>]*aria-current="page"[^>]*>Deals<\/a>/);
+  });
+
+  it('names each transaction slip by its parties and dates it with <time>', () => {
+    const out = html(createElement(HomePage));
+    const slips = out.match(/<a [^>]*class="rc-ticket[^"]*"[^>]*>/g) ?? [];
+    expect(slips.length).toBe(DEAL_IDS.length);
+    for (const a of slips) {
+      const by = /aria-labelledby="([^"]+)"/.exec(a)?.[1];
+      expect(by).toBeTruthy();
+      expect(out).toContain(`id="${by}"`);
+      expect(a).toMatch(/aria-describedby="[^"]+"/);
+    }
+    expect(out).toMatch(/<time id="[^"]+" class="rc-ticket-date rc-t-axis" dateTime="2026-11-19">November 19, 2026<\/time>/);
   });
 
   it('uses nothing from the main site UI', async () => {

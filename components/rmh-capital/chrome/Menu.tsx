@@ -1,0 +1,128 @@
+/**
+ * The menu: a full-screen dialog on the deep tone listing every page as a large row, with that page's axis at the
+ * row's inline end. Rendered only while open. Focus moves to the first row and returns to the Menu button; Tab
+ * cycles inside; Escape closes; everything behind it is `inert` (set on the client only, so server HTML never
+ * carries it). Rows widen on hover (font-stretch); the open is a short GSAP wipe, none under reduced motion.
+ */
+import { useCallback, useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
+import { useRouterState } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { gsap } from '../tape/gsap';
+import { prefersReducedMotion } from '../tape/prefers';
+import { CapLink, isCurrent } from '../ui/CapLink';
+import { useAllPages, useAxes } from './axes';
+import { Mark } from './Mark';
+
+const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export function Menu({ onClose, toggleRef }: { onClose: () => void; toggleRef: RefObject<HTMLButtonElement | null> }) {
+  const { t } = useTranslation('c-rmh-capital');
+  const pages = useAllPages();
+  const axes = useAxes();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const ref = useRef<HTMLDivElement>(null);
+  const closing = useRef(false);
+
+  const close = useCallback(() => {
+    const el = ref.current;
+    if (closing.current) return;
+    closing.current = true;
+    if (!el || prefersReducedMotion()) return onClose();
+    gsap.to(el, { opacity: 0, duration: 0.18, ease: 'power2.in', onComplete: onClose });
+  }, [onClose]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const root = el.closest('.rmhc-root');
+    const behind = root ? Array.from(root.children).filter((c): c is HTMLElement => c !== el && c instanceof HTMLElement) : [];
+    behind.forEach((b) => b.setAttribute('inert', ''));
+    el.querySelector<HTMLElement>('.rc-menu-row')?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (!items.length) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+
+    const ctx = prefersReducedMotion()
+      ? null
+      : gsap.context(() => {
+          gsap.from(el, { clipPath: 'inset(0 0 100% 0)', duration: 0.55, ease: 'power3.inOut' });
+          gsap.from(el.querySelectorAll('.rc-menu-row'), {
+            yPercent: 60,
+            opacity: 0,
+            duration: 0.6,
+            ease: 'power3.out',
+            stagger: 0.035,
+            delay: 0.18,
+          });
+        }, el);
+
+    const toggle = toggleRef.current;
+    return () => {
+      ctx?.revert();
+      document.removeEventListener('keydown', onKey);
+      behind.forEach((b) => b.removeAttribute('inert'));
+      toggle?.focus();
+    };
+  }, [close, toggleRef]);
+
+  return (
+    <div
+      ref={ref}
+      id="rc-menu"
+      className="rc-menu rc-tone-deep"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('nav-menu-label', { defaultValue: 'Menu' })}
+    >
+      <div className="rc-menu-bar">
+        <span className="rc-brand rc-brand--static">
+          <Mark />
+          <span className="rc-brand-word">{t('ax-chrome-wordmark', { defaultValue: 'RMH Capital' })}</span>
+        </span>
+        <button type="button" className="rc-menu-btn" onClick={close}>
+          {t('close-menu', { defaultValue: 'Close' })}
+        </button>
+      </div>
+      <nav className="rc-menu-nav" aria-label={t('ax-chrome-menu-pages', { defaultValue: 'Every page' })}>
+        <ul className="rc-menu-list">
+          {pages.map((p) => (
+            <li key={p.to}>
+              <CapLink to={p.to} className="rc-menu-row" aria-current={isCurrent(pathname, p.to)} onClick={onClose}>
+                <span className="rc-menu-name">{p.label}</span>
+                <span className="rc-menu-axis rc-t-axis">
+                  <span className="rc-menu-x" aria-hidden="true">
+                    x
+                  </span>
+                  <span>{axes[p.page]}</span>
+                </span>
+              </CapLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="rc-menu-foot rc-t-small">
+        <a href="/rmh-capital-board-book.html">{t('operating-atlas', { defaultValue: 'Operating Atlas' })}</a>
+        <a href="/">{t('ax-chrome-back-studios', { defaultValue: 'Back to RMH Studios' })}</a>
+      </div>
+    </div>
+  );
+}

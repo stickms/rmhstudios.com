@@ -1,0 +1,333 @@
+/* RMH Capital: the firm page (FirmPage.tsx). */
+
+/* A heading beside or above its text: big, but sized from the panel height so it fits at 1280x620. */
+.rmhc-root .rc-firm-big {
+  inline-size: min(28rem, calc(100vw - 2 * var(--rc-pad)));
+  font-size: clamp(2rem, calc(var(--rc-h) * 0.085), 3.75rem);
+  font-stretch: 114%;
+  font-weight: 560;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.rmhc-root .rc-panel--read .rc-firm-big {
+  inline-size: var(--rc-read);
+}
+/* The block that follows sits one step below on a wide screen, and drops to the foot on a phone. */
+.rmhc-root .rc-firm-foot {
+  margin-block-start: calc(var(--rc-step) * 1.4);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-firm-big {
+    font-size: min(calc(var(--rc-h) * 0.085), 10.5vw);
+  }
+  .rmhc-root .rc-firm-foot {
+    margin-block-start: auto;
+  }
+}
+
+/* ── 1. the lead ────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-firm-h1 {
+  inline-size: min(52rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-firm-lede {
+  inline-size: min(30rem, calc(100vw - 2 * var(--rc-pad)));
+  color: var(--rc-ink-2);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-firm-h1 {
+    font-size: min(calc(var(--rc-h) * 0.13), 11vw);
+  }
+}
+
+/* ── 2 and 3: mission and thesis ───────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-firm-mission .rc-prose,
+.rmhc-root .rc-firm-mission-2 .rc-prose {
+  inline-size: min(var(--rc-read), calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-firm-mission-2 .rc-prose + .rc-prose {
+  margin-block-start: calc(var(--rc-step) * 1.4);
+}
+.rmhc-root .rc-firm-mission-2 .rc-firm-foot {
+  margin-block-start: calc(var(--rc-step) * 1.4);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-firm-mission-2 .rc-firm-foot,
+  .rmhc-root .rc-firm-mission-2 .rc-prose + .rc-prose {
+    margin-block-start: auto;
+  }
+}
+.rmhc-root .rc-firm-thesis .rc-quote-text p {
+  font-size: clamp(1.75rem, calc(var(--rc-h) * 0.07), 3rem);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-firm-thesis .rc-quote {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+  }
+  .rmhc-root .rc-firm-thesis .rc-quote-by {
+    margin-block-start: auto;
+  }
+  .rmhc-root .rc-firm-thesis .rc-quote-text p {
+    font-size: min(calc(var(--rc-h) * 0.07), 8.4vw);
+  }
+}
+
+/* ── 4. the platform: three connectors, three lines ─────────────────────────────────────────────────────────── */
+.rmhc-root .rc-firm-plat-lede {
+  inline-size: min(26rem, calc(100vw - 2 * var(--rc-pad)));
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-firm-wired {
+  --rc-wire: clamp(14px, calc(var(--rc-h) * 0.04), 30px);
+}
+.rmhc-root .rc-firm-wires {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rmhc-root .rc-firm-wires i {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--rc-pt) + var(--j, 0) * var(--rc-wire));
+  block-size: 2px;
+  background: var(--rc-wc);
+}
+.rmhc-root .rc-firm-wires i:nth-of-type(1) {
+  --j: 0;
+  --rc-wc: var(--rc-emerald);
+}
+.rmhc-root .rc-firm-wires i:nth-of-type(2) {
+  --j: 1;
+  --rc-wc: var(--rc-teal);
+}
+.rmhc-root .rc-firm-wires i:nth-of-type(3) {
+  --j: 2;
+  --rc-wc: var(--rc-cobalt);
+}
+/* The panel's own connector: a dot on its wire and a line down to its words. */
+.rmhc-root .rc-firm-dot,
+.rmhc-root .rc-firm-drop {
+  position: absolute;
+}
+.rmhc-root .rc-firm-lane-0 {
+  --j: 0;
+  --rc-wc: var(--rc-emerald);
+}
+.rmhc-root .rc-firm-lane-1 {
+  --j: 1;
+  --rc-wc: var(--rc-teal);
+}
+.rmhc-root .rc-firm-lane-2 {
+  --j: 2;
+  --rc-wc: var(--rc-cobalt);
+}
+.rmhc-root .rc-firm-dot {
+  inset-inline-start: var(--rc-pad);
+  inset-block-start: calc(var(--rc-pt) + var(--j) * var(--rc-wire) - 6px);
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  background: var(--rc-wc);
+  box-shadow: 0 0 0 4px var(--rc-paper);
+  text-decoration: none;
+}
+.rmhc-root .rc-firm-drop {
+  inset-inline-start: calc(var(--rc-pad) + 6px);
+  inset-block-start: calc(var(--rc-pt) + var(--j) * var(--rc-wire));
+  inline-size: 2px;
+  block-size: calc((3 - var(--j)) * var(--rc-wire) + var(--rc-step) * 1.2);
+  background: var(--rc-wc);
+  text-decoration: none;
+}
+.rmhc-root .rc-firm-conn {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  min-block-size: 0;
+  inline-size: min(23rem, calc(100vw - 2 * var(--rc-pad)));
+  margin-block-start: calc(3 * var(--rc-wire) + var(--rc-step) * 1.6);
+}
+.rmhc-root .rc-firm-conn-body {
+  color: var(--rc-ink);
+}
+/* Owners share one baseline across the three panels. */
+.rmhc-root .rc-firm-owner {
+  margin-block-start: auto;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--rc-line);
+  color: var(--rc-ink);
+  font-weight: 600;
+}
+/* After the third connector the wires join: six businesses, one relationship. */
+.rmhc-root .rc-firm-wires--join i {
+  inset-inline-end: calc(100% - var(--rc-pad));
+}
+.rmhc-root .rc-firm-joiner {
+  position: absolute;
+  inset-inline-start: calc(var(--rc-pad) - 2px);
+  inset-block-start: var(--rc-pt);
+  inline-size: 2px;
+  block-size: calc(2 * var(--rc-wire) + 2px);
+  background: var(--rc-ink);
+  text-decoration: none;
+}
+.rmhc-root .rc-firm-sum {
+  display: flex;
+  flex-direction: column;
+  margin-block-start: calc(var(--rc-wire) - 0.4em);
+  padding-inline-start: 36px;
+  inline-size: min(34rem, calc(100vw - 2 * var(--rc-pad)));
+  font-size: clamp(2.25rem, calc(var(--rc-h) * 0.11), 5rem);
+}
+.rmhc-root .rc-firm-sum-actions {
+  margin-block-start: calc(var(--rc-step) * 1.4);
+  padding-inline-start: 36px;
+}
+@media (max-width: 819px) {
+  /* The sum sits under the wires and its way on drops to the foot, so the screen is used top to bottom. */
+  .rmhc-root .rc-firm-sum-actions {
+    margin-block-start: auto;
+    padding-inline-start: 0;
+  }
+  .rmhc-root .rc-firm-sum {
+    margin-block-start: calc(3 * var(--rc-wire) + var(--rc-step));
+    padding-inline-start: 0;
+    font-size: min(calc(var(--rc-h) * 0.11), 12vw);
+  }
+  .rmhc-root .rc-firm-wires--join i {
+    inset-inline-end: 0;
+  }
+  .rmhc-root .rc-firm-joiner {
+    display: none;
+  }
+}
+
+/* ── 5. the principles ──────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-firm-row {
+  display: flex;
+  align-items: flex-start;
+}
+.rmhc-root .rc-firm-valhead {
+  flex: none;
+  inline-size: min(26rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-firm-vals--rule {
+  margin-inline-start: var(--rc-gap);
+  padding-inline-start: var(--rc-gap);
+  border-inline-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-firm-vals .rc-col {
+  gap: 12px;
+}
+.rmhc-root .rc-firm-vals .rc-t-head {
+  font-size: clamp(1.25rem, calc(var(--rc-h) * 0.045), 1.75rem);
+}
+.rmhc-root .rc-firm-val-body {
+  color: var(--rc-ink-2);
+}
+/* Stacked on a phone held upright; on a short screen the tape's sideways flow has more room than a stack has height. */
+@media (max-width: 819px) and (min-height: 31.25em) {
+  .rmhc-root .rc-firm-row {
+    flex-direction: column;
+    gap: calc(var(--rc-step) * 1.4);
+  }
+  .rmhc-root .rc-firm-vals {
+    flex-direction: column;
+    inline-size: min(var(--rc-read), calc(100vw - 2 * var(--rc-pad)));
+  }
+  .rmhc-root .rc-firm-vals--rule {
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .rmhc-root .rc-firm-vals .rc-col,
+  .rmhc-root .rc-firm-vals .rc-col--col {
+    inline-size: 100%;
+    padding-inline: 0;
+    border-inline-start: 0;
+  }
+  .rmhc-root .rc-firm-vals {
+    flex: 1 1 auto;
+  }
+  .rmhc-root .rc-firm-vals .rc-col + .rc-col {
+    margin-block-start: auto;
+    padding-block-start: var(--rc-step);
+    border-block-start: 1px solid var(--rc-line);
+  }
+}
+
+/* ── 6. the people, and the way on ──────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-firm-people .rc-prose {
+  inline-size: min(var(--rc-read), calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-firm-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  block-size: 100%;
+  min-block-size: 44px;
+}
+.rmhc-root .rc-firm-link-line {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-firm-link .rc-cta-arrow {
+  margin-block-start: auto;
+  transform: scaleX(var(--rc-dir)) translateX(0);
+}
+.rmhc-root .rc-firm-link:hover .rc-cta-arrow,
+.rmhc-root .rc-firm-link:focus-visible .rc-cta-arrow {
+  transform: scaleX(var(--rc-dir)) translateX(4px);
+}
+.rmhc-root .rc-firm-link:hover .rc-firm-link-title {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.16em;
+}
+.rmhc-root .rc-firm-links .rc-col {
+  inline-size: min(17rem, 78vw);
+  padding-block-end: var(--rc-step);
+}
+@media (max-width: 819px) and (min-height: 31.25em) {
+  .rmhc-root .rc-firm-links {
+    flex-direction: column;
+    inline-size: calc(100vw - 2 * var(--rc-pad));
+    block-size: 100%;
+  }
+  .rmhc-root .rc-firm-links .rc-col {
+    inline-size: 100%;
+    flex: 1 1 0;
+    padding-inline: 0;
+    padding-block: var(--rc-step);
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rc-line);
+  }
+  .rmhc-root .rc-firm-links .rc-col:first-child {
+    border-block-start: 0;
+    padding-block-start: 0;
+  }
+  .rmhc-root .rc-firm-link {
+    gap: 8px;
+  }
+}
+
+/* ── 7. close ───────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-firm-close {
+  inline-size: calc(min(44rem, 100vw - 2 * var(--rc-pad)) + 2 * var(--rc-pad));
+  gap: 0;
+}
+.rmhc-root .rc-firm-close-body {
+  color: var(--rc-ink-2);
+  inline-size: min(28rem, calc(100vw - 2 * var(--rc-pad)));
+}
+.rmhc-root .rc-firm-close .rc-actions {
+  margin-block-start: var(--rc-step);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-firm-close-title {
+    font-size: min(calc(var(--rc-h) * 0.12), 12vw);
+  }
+}
