@@ -1,0 +1,230 @@
+/* The 404 and error pages: a spoiled ballot. Paper #f6f6f2, ink #111 (17.4:1), dropout red #b3261e (6.2:1 on paper).
+ * Space Grotesk (the bar's face) for the headline, Space Mono for the entries; the stamp lands once and stays. */
+[data-page='status'] {
+  --st-paper: #f6f6f2;
+  --st-ink: #111111;
+  --st-red: #b3261e;
+  --pg-red: var(--st-red);
+  --pg-ink: var(--st-ink);
+  --pg-bg: var(--st-paper);
+  --pg-rule: #b5b5ab;
+  --pg-muted: #4a4a44;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 40px;
+  min-block-size: calc(100vh - var(--el-bar-h, 44px));
+  padding: 40px 16px 72px;
+  background: var(--st-paper);
+  color: var(--st-ink);
+  font: 16px/1.5 'Space Grotesk', system-ui, sans-serif;
+}
+.st-sheet {
+  position: relative;
+  inline-size: min(100%, 540px);
+  box-sizing: border-box;
+  padding: 28px 36px 32px;
+  background: #fff;
+  border: 1px solid var(--pg-rule);
+  box-shadow: 0 1px 0 #fff, 0 12px 28px -18px rgb(17 17 17 / 0.5);
+  overflow: hidden;
+}
+/* timing marks down both edges, as on a scanned ballot */
+.st-sheet::before,
+.st-sheet::after {
+  content: '';
+  position: absolute;
+  inset-block: 14px;
+  inline-size: 10px;
+  background: repeating-linear-gradient(to bottom, var(--st-ink) 0 4px, transparent 4px 12px);
+}
+.st-sheet::before {
+  inset-inline-start: 10px;
+}
+.st-sheet::after {
+  inset-inline-end: 10px;
+}
+.st-run {
+  margin: 0 0 14px;
+  padding-block-end: 8px;
+  border-block-end: 3px solid var(--st-ink);
+  font: 700 13px/1.3 'Space Mono', ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--st-red);
+}
+[data-page='status'] h1 {
+  margin: 0 0 18px;
+  font: 700 clamp(30px, 6vw, 40px) / 1.05 'Space Grotesk', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+.st-code {
+  display: block;
+  font: 700 clamp(72px, 18vw, 112px) / 0.85 'Space Grotesk', system-ui, sans-serif;
+  letter-spacing: -0.05em;
+  margin-block-end: 10px;
+}
+.st-contest {
+  position: relative;
+}
+.st-contest .st-stamp {
+  inset-block-start: 50%;
+  translate: 0 -40%;
+  inset-inline-end: 6px;
+}
+.st-q {
+  margin: 0 0 8px;
+  font: 700 15px/1.3 'Space Grotesk', system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.st-ovals {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  border-block: 1px solid var(--st-ink);
+}
+.st-ovals li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-block-size: 44px;
+  padding-block: 4px;
+}
+.st-ovals li + li {
+  border-block-start: 1px solid var(--pg-rule);
+}
+.st-ovals b {
+  font: 700 16px/1 'Space Grotesk', system-ui, sans-serif;
+  text-transform: uppercase;
+}
+.bo-oval__ring {
+  fill: none;
+  stroke: var(--st-red);
+  stroke-width: 2;
+}
+.bo-oval__fill {
+  fill: var(--st-ink);
+}
+.st-writein {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 18px;
+  font: 700 12px/1.3 'Space Mono', ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.st-writein code {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-block-end: 2px;
+  border-block-end: 2px solid var(--st-ink);
+  font: 400 15px/1.3 'Space Mono', ui-monospace, monospace;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.st-body {
+  margin: 0;
+  max-inline-size: 42ch;
+  font-size: 17px;
+  text-wrap: pretty;
+}
+.st-pre {
+  margin: 16px 0 0;
+  padding: 10px;
+  max-block-size: 120px;
+  overflow: auto;
+  border: 1px solid var(--st-ink);
+  font: 13px/1.4 'Space Mono', ui-monospace, monospace;
+  white-space: pre-wrap;
+}
+.st-stamp {
+  position: absolute;
+  inset-inline-end: 22px;
+  inset-block-start: 98px;
+  padding: 4px 16px;
+  border: 5px solid var(--st-red);
+  color: var(--st-red);
+  font: 700 clamp(34px, 8vw, 50px) / 1 'Space Grotesk', system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  rotate: -12deg;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .st-stamp {
+    animation: st-land 320ms cubic-bezier(0.2, 0.9, 0.3, 1) 260ms both;
+  }
+}
+@keyframes st-land {
+  from {
+    scale: 1.7;
+    opacity: 0;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+.st-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 22px 0 0;
+}
+.el-root .st-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 18px;
+  border: 2px solid var(--st-ink);
+  color: var(--st-ink);
+  font: 700 15px/1 'Space Grotesk', system-ui, sans-serif;
+  cursor: pointer;
+}
+.el-root .st-btn:hover {
+  background: var(--st-ink);
+  color: var(--st-paper);
+}
+.el-root .st-btn--solid {
+  background: var(--st-red);
+  border-color: var(--st-red);
+  color: #fff;
+}
+.el-root .st-btn:focus-visible,
+.el-root .st-ways a:focus-visible {
+  outline: 3px solid var(--st-ink);
+  outline-offset: 3px;
+}
+.st-ways {
+  inline-size: min(100%, 540px);
+}
+.st-ways ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 3px solid var(--st-ink);
+}
+.el-root .st-ways a {
+  display: flex;
+  align-items: center;
+  min-block-size: 48px;
+  border-block-end: 1px solid var(--pg-rule);
+  color: var(--st-ink);
+  font: 700 16px/1.2 'Space Grotesk', system-ui, sans-serif;
+  text-decoration: none;
+}
+.el-root .st-ways a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

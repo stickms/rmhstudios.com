@@ -482,7 +482,35 @@ const BUDGETS = {
   // stylesheet links (venture-fx and the academy's fx sheet) in the /rmh-research layout head. The effects are lazy page chunks.
   // Combined venture merge 2 (2026-12-07): entry raw 810,800 B = main's 792,700 + Adaptive Intelligence +14,100 + RMH Ladder
   // +3,000 + RMH Research effects +1,000; the Fashion and Rebar effects add no entry bytes (OPT-01, named in the PR body).
-  entryRaw: 810_800,
+  // Adaptive Intelligence chunk 2 (2026-12-07): entry RAISED 810,800 -> 811,800 B raw (OPT-01, named in the PR body) for the five
+  // route records' font-stylesheet link and two preloads each (the faces are self-hosted and route-scoped; the pages are lazy chunks).
+  // RMH Deeplink chunk 2 (2026-12-07): entry RAISED 811,800 -> 814,900 B (+3,100, OPT-01, named in the PR body). The feature that
+  // bought the bytes is the Deeplink atlas, capabilities index and co-scientist moving from one catch-all route to three static
+  // routes: each is a route record plus its head() (title, description, canonical, stylesheet and preloaded font links). The
+  // pages, their stylesheets and faces are route chunks. Measured alone on a plain `vite build`: entry 813,143 B.
+  // AI chunk 2 + Fashion chunks 1+2 + Deeplink chunk 2 together (2026-12-07): entry RAISED 814,900 -> 817,200 B (OPT-01,
+  // named in the PR body). CI measured 797.5 KB against 795.8 KB: the Fashion routes' head() records (each page's own
+  // font stylesheet and preload links) were not counted in the two lines above. Pages, sheets and faces stay route chunks.
+  // RMHHomes chunks 1+2 (2026-12-07): entry RAISED 817,200 -> 819,800 B (+2,600, OPT-01, named in the PR body). CI
+  // measured 800.5 KB against 798.0 KB: the Homes routes' head() records (each page's own font stylesheet and preload
+  // links) sit in the route tree, as Fashion's did. Pages, sheets and faces stay route chunks.
+  // WebP pictures (2026-12-07): entry RAISED 819,800 -> 820,100 B (+300, OPT-01, named in the PR body). CI measured
+  // 800.6 KB against 800.6 KB, over by bytes: the venture picture paths in route modules changed from .jpg/.avif to .webp,
+  // on top of main's slider-thumb change. The pictures themselves are not in any bundle.
+  // RMH Elections chunk 3 (2026-12-07): entry +1,800 B (measured alone against 817,200) (OPT-01, named in the PR body). The methodology
+  // page's route-record links (its stylesheet, the Noticia Text preload and the page colour) in components/elections/pages/
+  // assets.ts, which the one elections route record reads. Measured on a plain `vite build`: 818,381 B. The page, its
+  // sheet and the faces stay route chunks.
+  // Merged after the WebP raise (2026-12-07): entry 820,100 + Elections' 1,800 = 821,900 B (OPT-01).
+  // RMH Elections chunks 1-3 on CI (2026-12-07): entry RAISED 821,900 -> 822,300 B (+400, OPT-01, named in the PR body);
+  // CI measured 802.7 KB against 802.6 KB, the same methodology route-record links.
+  // RMH Datacenter chunks 1-3 (2026-12-07): entry RAISED 822,300 -> 824,300 B (+2,000, OPT-01, named in the PR body). CI
+  // measured 804.8 KB against 803.0 KB: the tour and contact route records' head() links (stylesheets and the Lexend Giga
+  // and Recursive Mono preloads). Pages, sheets and faces stay route chunks.
+  // RMH Research chunks 1-3 (2026-12-07): entry RAISED 824,300 -> 826,200 B (+1,900, OPT-01, named in the PR body). CI
+  // measured 806.7 KB against 805.0 KB: the Research route records' head() links (each page's stylesheet and face
+  // preloads for the colophon, author, academy, methods and psychology pages). Pages, sheets and faces stay route chunks.
+  entryRaw: 826_200,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -551,7 +579,22 @@ const BUDGETS = {
   // RMH Research effects (2026-12-07): critical path RAISED 1,014,600 -> 1,015,600 B raw for the same links (OPT-01, named in the PR body).
   // Combined venture merge 2 (2026-12-07): critical path raw 1,032,800 B = main's 1,014,600 + 14,200 + 3,000 + 1,000, as the
   // entry line (OPT-01, named in the PR body).
-  criticalPathRaw: 1_032_800,
+  // Adaptive Intelligence chunk 2 (2026-12-07): critical path RAISED 1,032,800 -> 1,033,800 B raw, the same route-record links (OPT-01).
+  // RMH Deeplink chunk 2 (2026-12-07): critical path raw RAISED 1,033,800 -> 1,036,800 B (+3,000), as the entry line above.
+  // Same three merges (2026-12-07): critical path RAISED 1,036,800 -> 1,039,100 B raw for the same route records (OPT-01);
+  // CI measured 1014.2 KB against 1012.5 KB.
+  // RMHHomes chunks 1+2 (2026-12-07): critical path RAISED 1,039,100 -> 1,041,700 B raw (+2,600) for the same route
+  // records (OPT-01); CI measured 1017.2 KB against 1014.7 KB.
+  // WebP pictures (2026-12-07): critical path RAISED 1,041,700 -> 1,042,000 B raw (+300, OPT-01), as the entry line;
+  // CI measured 1017.3 KB against 1017.3 KB.
+  // RMH Elections chunk 3 (2026-12-07): critical path +1,900 B raw (measured alone against 1,039,100) for the same route-record links
+  // (OPT-01). Measured 1,040,282 B.
+  // Merged after the WebP raise (2026-12-07): critical path 1,042,000 + Elections' 1,900 = 1,043,900 B raw (OPT-01).
+  // RMH Datacenter chunks 1-3 (2026-12-07): critical path RAISED 1,043,900 -> 1,046,200 B raw (+2,300, OPT-01); CI measured
+  // 1021.5 KB against 1019.4 KB, the same route records.
+  // RMH Research chunks 1-3 (2026-12-07): critical path RAISED 1,046,200 -> 1,048,100 B raw (+1,900, OPT-01); CI measured
+  // 1023.4 KB against 1021.7 KB, the same route records.
+  criticalPathRaw: 1_048_100,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -603,7 +646,16 @@ const BUDGETS = {
   // RMH Ladder effects + merge (2026-12-07): critical path brotli 264,500 B = main's 263,600 + 600 + 300 (OPT-01).
   // RMH Research effects (2026-12-07): critical path brotli RAISED 263,600 -> 263,900 B for the same links (OPT-01, named in the PR body).
   // Combined venture merge 2 (2026-12-07): critical path brotli 268,600 B = main's 263,600 + 3,800 + 900 + 300 (OPT-01, named in the PR body).
-  criticalPathBrotli: 268_600, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Elections chunks 1-3 (2026-12-07): critical path brotli RAISED 268,600 -> 269,200 B (+600, OPT-01, named in the PR
+  // body). CI measured 262.7 KB against 262.3 KB: the Elections route-record links plus main's WebP and Homes route records.
+  // RMH Datacenter chunks 1-3 (2026-12-07): critical path brotli RAISED 269,200 -> 269,800 B (+600, OPT-01); CI measured
+  // 263.4 KB against 262.9 KB, the same route records.
+  // RMH Research chunks 1-3 (2026-12-07): critical path brotli RAISED 269,800 -> 270,200 B (+400, OPT-01); CI measured
+  // 263.8 KB against 263.5 KB, the same route records.
+  // Deploy build fix (2026-12-07): critical path brotli RAISED 270,200 -> 270,600 B (+400, OPT-01, named in the PR body).
+  // The image build on main measured 263.9 KB against the 263.9 KB budget after #2128 and #2130 (a few bytes over:
+  // the PR job had measured 263.8 KB for the same Research route records), so the deploy failed by bytes.
+  criticalPathBrotli: 270_600, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

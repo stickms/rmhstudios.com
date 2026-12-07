@@ -74,9 +74,9 @@ func renderFixture(p *Prober) string {
 
 // TestRenderHTMLStructure covers the shape of the page every other assertion
 // here depends on: the verdict in the title and the headline, one card per
-// service with its state on it, a tier heading per group, and one globe pin per
-// service (the script places pins by index, so a missing one silently shifts
-// every later pin to the wrong place on the sphere).
+// service with its state on it, a tier heading per group, and one sky-row
+// symbol per service (the row is the page's two-second read: a service missing
+// from it is a service the reader is never told about).
 func TestRenderHTMLStructure(t *testing.T) {
 	p, snap := fixtureProber(t)
 	out := renderFixture(p)
@@ -84,10 +84,10 @@ func TestRenderHTMLStructure(t *testing.T) {
 	if !strings.HasPrefix(out, "<!doctype html>") {
 		t.Fatal("render must be a complete document")
 	}
-	// One service is down, so the whole platform is.
+	// One of nine services is down: the band is the down band, the words say partial.
 	for _, want := range []string{
 		`<html lang="en" data-status="down">`,
-		"<title>Major outage — RMH Studios status</title>",
+		"<title>Partial outage — RMH Studios status</title>",
 		"7 of 9 services responding",
 	} {
 		if !strings.Contains(out, want) {
@@ -101,11 +101,25 @@ func TestRenderHTMLStructure(t *testing.T) {
 		}
 	}
 
-	if got := strings.Count(out, `<li class="svc glass-fill"`); got != len(snap.Services) {
-		t.Errorf("rendered %d service cards, want %d", got, len(snap.Services))
+	if got := strings.Count(out, `<li class="svc"`); got != len(snap.Services) {
+		t.Errorf("rendered %d service rows, want %d", got, len(snap.Services))
 	}
-	if got := strings.Count(out, `<li class="globe__pin"`); got != len(snap.Services) {
-		t.Errorf("rendered %d globe pins, want one per service (%d)", got, len(snap.Services))
+	if strings.Contains(out, "glass-fill") {
+		t.Error("the retired glass class is back on the page")
+	}
+	// The sky row: one item per service, each carrying its state.
+	if got := strings.Count(out, `<li class="sky__item`); got != len(snap.Services) {
+		t.Errorf("rendered %d sky-row items, want one per service (%d)", got, len(snap.Services))
+	}
+	for _, c := range []struct{ slug, state string }{{"website", "up"}, {"content-feed", "degraded"}, {"rmhtube", "down"}} {
+		i := strings.Index(out, `data-svc="`+c.slug+`"><a class="sky__link"`)
+		if i < 0 {
+			t.Fatalf("no sky-row item for %q", c.slug)
+		}
+		start := strings.LastIndex(out[:i], `<li class="sky__item`)
+		if !strings.Contains(out[start:i], `data-status="`+c.state+`"`) {
+			t.Errorf("sky-row item %q is not marked data-status=%q", c.slug, c.state)
+		}
 	}
 
 	// The per-service state has to reach the markup: every colour on the page is
@@ -119,7 +133,7 @@ func TestRenderHTMLStructure(t *testing.T) {
 		}
 		// The state lives on the card's own <li>: find the opening tag that
 		// encloses this heading and read it, not whatever precedes it.
-		start := strings.LastIndex(out[:i], `<li class="svc glass-fill"`)
+		start := strings.LastIndex(out[:i], `<li class="svc"`)
 		if start < 0 {
 			t.Fatalf("card %q has no enclosing <li>", c.name)
 		}
@@ -131,9 +145,11 @@ func TestRenderHTMLStructure(t *testing.T) {
 
 	// One bar per bucket in the window, for every service, so the strips line up
 	// down the page instead of each ending wherever its own history does.
-	wantBars := p.maxBuckets * len(snap.Services)
+	// The daily strip no longer has a class of its own (nothing styled it), so
+	// both strips count: 90 hourly and 90 daily bars per service.
+	wantBars := (p.maxBuckets + 90) * len(snap.Services)
 	if got := strings.Count(out, `<span class="bar"`); got != wantBars {
-		t.Errorf("rendered %d bars, want %d (%d buckets x %d services)", got, wantBars, p.maxBuckets, len(snap.Services))
+		t.Errorf("rendered %d bars, want %d (%d buckets + 90 days x %d services)", got, wantBars, p.maxBuckets, len(snap.Services))
 	}
 }
 
@@ -168,6 +184,14 @@ func TestRenderHTMLIsSelfContained(t *testing.T) {
 			t.Errorf("<link%s> to %q leaves this origin", attrs, href)
 		}
 	}
+	// The one web font is the page's own file: every url() in the inline CSS is
+	// a data: URI or a content-addressed path under /_/ on this origin.
+	for _, m := range regexp.MustCompile(`url\(([^)]*)\)`).FindAllStringSubmatch(dashboardCSS, -1) {
+		u := strings.Trim(m[1], `"'`)
+		if !strings.HasPrefix(u, "data:") && !strings.HasPrefix(u, "/_/") {
+			t.Errorf("stylesheet url(%s) is neither data: nor same-origin /_/", u)
+		}
+	}
 }
 
 // TestInlineAssetsAreWellFormed guards the one hazard of shipping a stylesheet
@@ -184,7 +208,7 @@ func TestRenderHTMLIsSelfContained(t *testing.T) {
 func TestInlineAssetsAreWellFormed(t *testing.T) {
 	for _, c := range []struct{ name, src string }{
 		{"stylesheet", dashboardCSS},
-		{"script", dashboardJS},
+		{"script", enhanceJS},
 	} {
 		if open, closed := strings.Count(c.src, "/*"), strings.Count(c.src, "*/"); open != closed {
 			t.Errorf("%s has %d block comments open and %d closed", c.name, open, closed)
@@ -236,6 +260,10 @@ func TestRenderHTMLNeverChecked(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in the never-checked render", want)
 		}
+	}
+	// The no-data state is the dashed, slashed ring: the "missing" mark.
+	if !strings.Contains(out, `<use href="#s-unknown"/>`) {
+		t.Error("the never-checked render does not draw the dashed symbol")
 	}
 }
 

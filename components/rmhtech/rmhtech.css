@@ -12,9 +12,8 @@
            .k-mono · .k-plate-no · .k-eyebrow · .k-quote · .k-illum (initial)
    LAYOUT  .k-wrap · .k-sec · .k-split · .k-two
    ORNAMENT .k-orn (gears, neurons, cards) · .k-frame + .k-corner · .k-divider · .k-giltmark
-   FIGURES .k-figure · .k-fig-* (computed SVG) · .k-eq (MathML)
+   EQUATIONS .k-eq (MathML)
    MOTION  .k-in (first-screen CSS entrance) · .k-draw (stroke draw-in) ·
-           .k-scene / .is-pinned (PinnedScene)
    ════════════════════════════════════════════════════════════════════════ */
 
 @property --k-r {
@@ -594,35 +593,6 @@
   max-width: 900px;
 }
 
-/* ── pinned scene ──────────────────────────────────────────────────────── */
-.tmc-root .k-scene {
-  position: relative;
-  padding-block: clamp(64px, 8vw, 120px);
-  padding-inline: var(--k-pad);
-  max-width: 1400px;
-  margin-inline: auto;
-}
-.tmc-root .k-scene-stage {
-  inline-size: min(72vw, 440px);
-  margin: 0 auto clamp(40px, 5vw, 64px);
-}
-.tmc-root .k-scene-stage .k-orn {
-  --k-sw: 0.7;
-  filter: drop-shadow(0 0 8px rgba(61, 242, 255, 0.25));
-}
-.tmc-root .k-scene-steps {
-  list-style: none;
-  display: grid;
-  gap: clamp(48px, 6vw, 72px);
-  max-width: 640px;
-  margin-inline: auto;
-}
-.tmc-root .k-scene-step {
-  display: grid;
-  gap: 14px;
-  padding-inline-start: 28px;
-  border-inline-start: 1px solid var(--k-gilt-line);
-}
 .tmc-root .k-step-no {
   font-family: var(--k-display);
   font-style: italic;
@@ -647,97 +617,6 @@
   border-inline-start: 2px solid var(--k-lume-dim);
   color: var(--k-lume);
   overflow-wrap: anywhere;
-}
-.tmc-root .k-scene-spine {
-  display: none;
-}
-.tmc-root .k-scene.is-pinned {
-  height: 100vh;
-  height: 100svh;
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 5vw;
-  padding-block: calc(var(--k-nav-h) + 16px) 24px;
-}
-.tmc-root .is-pinned .k-scene-stage {
-  inline-size: 100%;
-  max-inline-size: min(620px, 72vh);
-  margin: 0;
-  justify-self: center;
-}
-.tmc-root .is-pinned .k-scene-steps {
-  position: relative;
-  block-size: min(64vh, 560px);
-  display: block;
-  margin: 0;
-}
-.tmc-root .is-pinned .k-scene-step {
-  position: absolute;
-  inset: 0;
-  align-content: center;
-}
-.tmc-root .is-pinned .k-scene-spine {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  position: absolute;
-  inset-inline-end: calc(var(--k-pad) / 2);
-  top: 50%;
-  translate: 0 -50%;
-}
-.tmc-root .k-scene-tick {
-  inline-size: 9px;
-  block-size: 9px;
-  rotate: 45deg;
-  border: 1px solid var(--k-gilt);
-  transition: background-color 240ms, box-shadow 240ms;
-}
-.tmc-root .k-scene-tick[data-on='true'] {
-  background: var(--k-lume);
-  box-shadow: 0 0 10px var(--k-lume);
-}
-.tmc-root .is-pinned .k-spin,
-.tmc-root .is-pinned .k-sway {
-  animation: none;
-}
-/* The Ledger's scene stages a record, not a specimen. */
-.tmc-root .k-anatomy .k-scene-stage {
-  inline-size: min(100%, 560px);
-}
-.tmc-root .k-anatomy.is-pinned .k-scene-stage {
-  max-inline-size: 560px;
-}
-/* The method's developmental series: a row of seven on the plate, one at a time when pinned. */
-.tmc-root .k-loop .k-scene-stage {
-  inline-size: min(100%, 980px);
-}
-.tmc-root .k-series {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: clamp(4px, 1vw, 14px);
-  align-items: center;
-}
-.tmc-root .k-series-rad {
-  --k-sw: 1.6;
-}
-.tmc-root .is-pinned .k-series {
-  grid-template-columns: minmax(0, 1fr);
-}
-.tmc-root .is-pinned .k-series-rad {
-  grid-area: 1 / 1;
-  --k-sw: 0.8;
-}
-.tmc-root .k-session .k-scene-stage {
-  inline-size: min(56vw, 340px);
-}
-.tmc-root .k-session.is-pinned .k-scene-stage {
-  max-inline-size: min(440px, 62vh);
-}
-@media (max-width: 899px) {
-  .tmc-root .k-series {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 /* ── home: organs, stats, case rows ────────────────────────────────────── */
@@ -1049,28 +928,6 @@
   border-block-start: 1px solid var(--k-gilt-line);
 }
 
-/* ── records (Ledger entries and plans) ────────────────────────────────── */
-.tmc-root .k-entry {
-  inline-size: 100%;
-}
-.tmc-root .k-entry-cap {
-  font-size: 13px;
-  color: var(--k-shell);
-  font-style: italic;
-  margin-block-end: 16px;
-}
-.tmc-root .k-entry-pre {
-  white-space: pre;
-  overflow-x: auto;
-  color: var(--k-nacre);
-  font-size: clamp(12px, 1.1vw, 14px);
-}
-.tmc-root .k-entry-row {
-  display: inline;
-}
-.tmc-root .k-entry-k {
-  color: var(--k-gilt);
-}
 
 /* ── cases ─────────────────────────────────────────────────────────────── */
 .tmc-root .k-cabinet {
@@ -1380,20 +1237,6 @@
 }
 
 
-/* ── figures and equations ─────────────────────────────────────────────── */
-.tmc-root .k-figure {
-  margin-block: clamp(28px, 4vw, 48px);
-  display: grid;
-  gap: 12px;
-  max-inline-size: 760px;
-}
-.tmc-root .k-fig-svg {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-  background: var(--k-panel);
-  border: 1px solid var(--k-gilt-line);
-}
 .tmc-root .k-ax line {
   stroke: var(--k-shell);
   stroke-width: 1;
@@ -1402,40 +1245,6 @@
 .tmc-root text.k-ax {
   fill: var(--k-shell);
   font: 11px var(--k-code);
-}
-.tmc-root .k-fig-line {
-  fill: none;
-  stroke: var(--k-nacre);
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-}
-.tmc-root .k-fig-line--b {
-  stroke: var(--k-lume-dim);
-}
-.tmc-root .k-fig-label {
-  fill: var(--k-nacre);
-  font: 11px var(--k-code);
-}
-.tmc-root .k-fig-label--b {
-  fill: var(--k-lume-dim);
-}
-.tmc-root .k-fig-th {
-  stroke: var(--k-gilt);
-  stroke-width: 1;
-  stroke-dasharray: 4 4;
-}
-.tmc-root .k-fig-spike {
-  stroke: var(--k-lume);
-  stroke-width: 1.4;
-}
-.tmc-root .k-fig-dot {
-  fill: var(--k-lume);
-}
-.tmc-root .k-fig-ex {
-  fill: var(--k-nacre);
-}
-.tmc-root .k-fig-in {
-  fill: var(--k-medusa);
 }
 .tmc-root .k-eqs {
   display: grid;
@@ -1464,41 +1273,6 @@
 }
 
 /* ── ladder, extra grids ───────────────────────────────────────────────── */
-.tmc-root .k-ladder .k-scene-stage {
-  inline-size: min(100%, 420px);
-}
-.tmc-root .k-ladder-svg {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-}
-.tmc-root .k-rung rect {
-  fill: var(--k-gilt);
-  fill-opacity: 0.85;
-}
-.tmc-root .k-rung-n {
-  fill: var(--k-shell);
-  font: 11px var(--k-code);
-}
-.tmc-root .k-rung-facts {
-  display: grid;
-  gap: 4px;
-  margin-block: 6px;
-}
-.tmc-root .k-rung-facts > div {
-  display: grid;
-  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
-  gap: 12px;
-}
-.tmc-root .k-rung-facts dt {
-  font-size: 14px;
-  color: var(--k-gilt);
-}
-.tmc-root .k-rung-facts dd {
-  margin: 0;
-  font-family: var(--k-code);
-  color: var(--k-nacre);
-}
 .tmc-root .k-organ-grid--four {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }

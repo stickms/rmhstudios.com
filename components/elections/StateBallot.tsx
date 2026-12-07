@@ -18,11 +18,14 @@ export function StateBallot({
   live,
   selected,
   onSelect,
+  hideMap = false,
 }: {
   cycle: string;
   live: boolean;
   selected: string | null;
   onSelect: (postal: string | null) => void;
+  /** The page already has the state picker (the map plate): show the gazetteer without a second tile map. */
+  hideMap?: boolean;
 }) {
   const { t } = useTranslation('c-elections');
   const [all, setAll] = useState<string | null>(null);
@@ -99,8 +102,8 @@ export function StateBallot({
   const others = entry ? statewideFirst(entry.others) : [];
 
   return (
-    <div className={cn('el-map', arrival)}>
-      <div ref={mapRef}>
+    <div className={cn('el-map', hideMap && 'el-map--solo', arrival)}>
+      <div ref={mapRef} hidden={hideMap}>
         <TileGrid
           cells={cells}
           selected={selected}
@@ -161,7 +164,7 @@ export function StateBallot({
               type="button"
               className="el-btn el-btn--sm el-btn--ghost el-ballot__back"
               onClick={() =>
-                mapRef.current?.scrollIntoView({
+                (hideMap ? document.getElementById('el-plate') : mapRef.current)?.scrollIntoView({
                   behavior: 'smooth',
                   block: 'start',
                 })
@@ -231,6 +234,20 @@ export function StateBallot({
                   'See every statewide measure, city and county question, and local race on that state’s ballot.',
               })}
             </p>
+            {hideMap ? (
+              <ul className="mp-index">
+                {[...by.entries()].map(([code, e]) => (
+                  <li key={code}>
+                    <button type="button" className="el-linkbtn" onClick={() => onSelect(code)}>
+                      <b>{code}</b> {stateName(code)}
+                      <span>
+                        {e.measures.length}·{e.others.length}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         )}
       </aside>

@@ -1,12 +1,18 @@
 /**
- * The capabilities: an index of six plates, and one page per capability written as a research programme (what it does,
- * what it reads, the method, the evaluation, the limits), each with the equation and computed figure it works with.
+ * One capability as a laboratory protocol, in the manner of a methods journal: a header with the counts the page is
+ * built from, numbered steps in the wide column (critical ones marked with a glyph and the words), the equipment and
+ * inputs hung beside them, the principle with its equations and computed figure, the anticipated results, a
+ * troubleshooting table, and the limitations in a box. Each capability's own paper and accent colour (`CAP_PALETTE`)
+ * and its own step count shape the page.
  */
-import { Cylinder } from '@/components/venture-fx';
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CAPABILITY_IDS } from '@/lib/deeplink/site';
 import type { CapabilityId } from '@/lib/deeplink/site';
-import { useCapabilityCopy, useCapabilityList } from '../data/capabilities';
+import { CAP_PALETTE } from '@/lib/deeplink/palette';
+import { useCapabilityCopy } from '../data/capabilities';
+import { citation } from '../data/citations';
+import { useProtocols } from '../data/protocols';
 import { AliasFigure, ChanceFigure, IntervalFigure, ItrFigure, KalmanFigure, OscilloscopeFigure } from '../figures/figures';
 import {
   AliasFold,
@@ -23,9 +29,8 @@ import {
   WilsonInterval,
   WolpawItr,
 } from '../MathBlock';
-import { usePageMotion } from '../motion/usePageMotion';
-import { PlateFrame, Rosette, roman } from '../ornament';
-import { DlLink, NextPlates, PageHero, References, SectionHead } from '../shared';
+import { RefList } from '../RefList';
+import { DlLink } from '../shared';
 
 /** The equations and figure that belong to each capability. */
 function Exhibit({ id }: { id: CapabilityId }) {
@@ -52,8 +57,8 @@ function Exhibit({ id }: { id: CapabilityId }) {
           >
             <SmoothBatch />
           </MathBlock>
-          <p className="dl-rise">
-            <DlLink to="/deeplink/co-scientist" hash="dl-example-title" className="dl-button-line">
+          <p className="cp-link-row">
+            <DlLink to="/deeplink/co-scientist" hash="example" className="cp-link">
               {t('cap.drift-example', { defaultValue: 'See the ten-day drift simulation' })}
             </DlLink>
           </p>
@@ -117,124 +122,213 @@ function Exhibit({ id }: { id: CapabilityId }) {
   }
 }
 
-export function CapabilityPage({ id }: { id: CapabilityId }) {
-  const { t } = useTranslation('c-deeplink');
-  const all = useCapabilityCopy();
-  const c = all[id];
-  const i = CAPABILITY_IDS.indexOf(id);
-  const prev = all[CAPABILITY_IDS[(i + CAPABILITY_IDS.length - 1) % CAPABILITY_IDS.length]!];
-  const next = all[CAPABILITY_IDS[(i + 1) % CAPABILITY_IDS.length]!];
-  const scope = usePageMotion<HTMLDivElement>([id]);
-  const sections = [
-    { key: 'does', label: t('cap.h.does', { defaultValue: 'What it does' }), body: c.does },
-    { key: 'inputs', label: t('cap.h.inputs', { defaultValue: 'What it reads' }), body: c.inputs },
-    { key: 'method', label: t('cap.h.method', { defaultValue: 'Method' }), body: c.method },
-    { key: 'evaluation', label: t('cap.h.evaluation', { defaultValue: 'How it is evaluated' }), body: c.evaluation },
-  ];
+/** The diamond that marks a critical step. A shape and a word, never colour alone. */
+function CriticalMark({ label }: { label: string }) {
   return (
-    <div ref={scope} className="dl-page dl-cap">
-      <PageHero
-        plate={t('cap.plate', { defaultValue: 'Capability {{n}} of {{total}}', n: roman(i + 1), total: roman(CAPABILITY_IDS.length) })}
-        label={c.motto}
-        title={c.name}
-        lede={c.summary}
-      />
-      <div className="dl-wrap dl-cap-layout">
-        <div className="dl-cap-text">
-          {sections.map((s, k) => (
-            <section key={s.key} className="dl-cap-section dl-rise" aria-labelledby={`dl-cap-${s.key}`}>
-              <p className="dl-sc dl-cap-section-num">{roman(k + 1)}</p>
-              <h2 id={`dl-cap-${s.key}`} className="dl-cap-section-title">
-                {s.label}
-              </h2>
-              <p>{s.body}</p>
-            </section>
-          ))}
-          <PlateFrame as="section" tone="lapis" className="dl-cap-limits dl-rise" labelledBy="dl-cap-limits">
-            <h2 id="dl-cap-limits" className="dl-cap-section-title">
-              {t('cap.h.limits', { defaultValue: 'Where it fails' })}
-            </h2>
-            <ul className="dl-limits">
-              {c.limits.map((l) => (
-                <li key={l}>{l}</li>
-              ))}
-            </ul>
-          </PlateFrame>
-        </div>
-        <aside className="dl-cap-exhibit" aria-label={t('cap.exhibit', { defaultValue: 'Equations and figures' })}>
-          <Exhibit id={id} />
-        </aside>
-      </div>
-      <div className="dl-wrap">
-        <References title={t('cap.refs', { defaultValue: 'References for this capability' })} ids={c.cites} />
-      </div>
-      <NextPlates
-        links={[
-          { to: `/deeplink/capabilities/${prev.id}`, label: prev.name, line: prev.motto },
-          { to: '/deeplink/capabilities', label: t('cap.all', { defaultValue: 'All six capabilities' }), line: t('cap.all-line', { defaultValue: 'Back to the index.' }) },
-          { to: `/deeplink/capabilities/${next.id}`, label: next.name, line: next.motto },
-        ]}
-      />
-    </div>
+    <span className="cp-crit">
+      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+        <path d="M6 0.5 11.5 6 6 11.5 0.5 6Z" />
+      </svg>
+      {label}
+    </span>
   );
 }
 
-export function CapabilitiesIndex() {
+export function CapabilityPage({ id }: { id: CapabilityId }) {
   const { t } = useTranslation('c-deeplink');
-  const caps = useCapabilityList();
-  const scope = usePageMotion<HTMLDivElement>();
+  const all = useCapabilityCopy();
+  const protocols = useProtocols();
+  const c = all[id];
+  const p = protocols[id];
+  const pal = CAP_PALETTE[id];
+  const i = CAPABILITY_IDS.indexOf(id);
+  const prev = all[CAPABILITY_IDS[(i + CAPABILITY_IDS.length - 1) % CAPABILITY_IDS.length]!];
+  const next = all[CAPABILITY_IDS[(i + 1) % CAPABILITY_IDS.length]!];
+  const code = `DL-${String(i + 1).padStart(2, '0')}`;
+  const critical = p.steps.filter((s) => s.critical).length;
+  const through = Math.max(...c.cites.map((k) => citation(k).year));
+  const crit = t('cp.critical', { defaultValue: 'Critical step' });
+  const vars = { '--pg-bg': pal.bg, '--pg-ink': pal.ink, '--pg-mute': pal.mute, '--pg-accent': pal.accent, '--cp-steps': p.steps.length } as CSSProperties;
   return (
-    <div ref={scope} className="dl-page dl-caps">
-      <PageHero
-        plate={t('caps.plate', { defaultValue: 'Plate III' })}
-        label={t('caps.label', { defaultValue: 'Six instruments in one cabinet' })}
-        title={t('caps.title', { defaultValue: 'Capabilities' })}
-        lede={t('caps.lede', {
-          defaultValue:
-            'Each capability is a piece of the research loop with a method, an evaluation and stated limits. None of them touches a person directly: they work on designs, simulations, datasets and drafts.',
-        })}
-      />
-      <section className="dl-section dl-wrap" aria-labelledby="dl-caps-list">
-        <SectionHead
-          id="dl-caps-list"
-          label={t('caps.list-label', { defaultValue: 'The cabinet' })}
-          title={t('caps.list-title', { defaultValue: 'Open a drawer' })}
-        />
-        <Cylinder
-          items={caps}
-          getKey={(c) => c.id}
-          label={t('caps.cylinder', { defaultValue: 'The six capabilities on a turning drum. Drag, scroll sideways or use the arrow keys.' })}
-          className="dl-cyl"
-          listClassName="dl-cap-grid"
-          renderItem={(c, i) => (
-            <PlateFrame as="div" className="dl-cap-card">
-              <Rosette className="dl-cap-rosette" petalsCount={8 + i * 2} />
-              <p className="dl-sc dl-cap-num">{roman(i + 1)}</p>
-              <h3 className="dl-cap-name">
-                <DlLink to={`/deeplink/capabilities/${c.id}`} className="dl-stretch">
-                  {c.name}
-                </DlLink>
-              </h3>
-              <p className="dl-cap-motto">{c.motto}</p>
-              <p className="dl-cap-summary">{c.summary}</p>
-            </PlateFrame>
-          )}
-        />
+    <article className="cp" style={vars} data-cap={id}>
+      <header className="cp-head">
+        <p className="cp-code">
+          <span>{t('cp.protocol', { defaultValue: 'Protocol {{n}} of {{total}}', n: i + 1, total: CAPABILITY_IDS.length })}</span>
+          <span aria-hidden="true">·</span>
+          <span>{code}</span>
+        </p>
+        <h1 className="cp-title">{c.name}</h1>
+        <p className="cp-motto">{c.motto}</p>
+        <p className="cp-summary">{c.summary}</p>
+        <dl className="cp-counts">
+          <div>
+            <dt>{t('cp.count.steps', { defaultValue: 'Steps' })}</dt>
+            <dd>{p.steps.length}</dd>
+          </div>
+          <div>
+            <dt>{crit}</dt>
+            <dd>{critical}</dd>
+          </div>
+          <div>
+            <dt>{t('cp.count.equipment', { defaultValue: 'Inputs and tools' })}</dt>
+            <dd>{p.equipment.length}</dd>
+          </div>
+          <div>
+            <dt>{t('cp.count.literature', { defaultValue: 'Literature through' })}</dt>
+            <dd>{through}</dd>
+          </div>
+        </dl>
+        <nav className="cp-ruler" aria-label={t('cp.ruler', { defaultValue: 'Steps of this protocol' })}>
+          <ol>
+            {p.steps.map((s, k) => (
+              <li key={s.title} style={{ '--i': k } as CSSProperties} data-critical={s.critical || undefined}>
+                <a href={`#step-${k + 1}`} aria-label={`${k + 1}. ${s.title}${s.critical ? ` (${crit})` : ''}`}>
+                  <span className="cp-tick" aria-hidden="true" />
+                  <span className="cp-tick-n" aria-hidden="true">
+                    {k + 1}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </header>
+
+      <div className="cp-body">
+        <div className="cp-main">
+          <section className="cp-sec" aria-labelledby="cp-overview">
+            <h2 id="cp-overview" className="cp-h">
+              {t('cp.h.overview', { defaultValue: 'Overview' })}
+            </h2>
+            <p className="cp-p">{c.does}</p>
+          </section>
+
+          <section className="cp-sec" aria-labelledby="cp-procedure">
+            <h2 id="cp-procedure" className="cp-h">
+              {t('cp.h.procedure', { defaultValue: 'Procedure' })}
+            </h2>
+            <ol className="cp-steps">
+              {p.steps.map((s, k) => (
+                <li key={s.title} id={`step-${k + 1}`} className="cp-step" data-critical={s.critical || undefined}>
+                  <span className="cp-n" aria-hidden="true">
+                    {k + 1}
+                  </span>
+                  <div className="cp-step-body">
+                    <h3 className="cp-step-title">
+                      <span className="cp-sr">{t('cp.step', { defaultValue: 'Step {{n}}.', n: k + 1 })} </span>
+                      {s.title}
+                    </h3>
+                    <p className="cp-p">{s.body}</p>
+                    <p className="cp-step-meta">
+                      <span className="cp-when">{s.when}</span>
+                      {s.critical ? <CriticalMark label={crit} /> : null}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+
+        <aside className="cp-hung" aria-labelledby="cp-equipment">
+          <h2 id="cp-equipment" className="cp-h cp-h-small">
+            {t('cp.h.equipment', { defaultValue: 'Inputs and tools' })}
+          </h2>
+          <p className="cp-hung-lead">{c.inputs}</p>
+          <dl className="cp-equip">
+            {p.equipment.map((e) => (
+              <div key={e.name}>
+                <dt>{e.name}</dt>
+                <dd>{e.spec}</dd>
+              </div>
+            ))}
+          </dl>
+        </aside>
+      </div>
+
+      <section className="cp-wide" aria-labelledby="cp-principle">
+        <div className="cp-wide-text">
+          <h2 id="cp-principle" className="cp-h">
+            {t('cp.h.principle', { defaultValue: 'Principle and method' })}
+          </h2>
+          <p className="cp-p">{c.method}</p>
+        </div>
+        <div className="cp-exhibit" role="group" aria-label={t('cp.exhibit', { defaultValue: 'Equations and figures' })}>
+          <Exhibit id={id} />
+        </div>
       </section>
-      <NextPlates
-        links={[
-          {
-            to: '/deeplink/co-scientist',
-            label: t('caps.next-co', { defaultValue: 'The co-scientist' }),
-            line: t('caps.next-co-line', { defaultValue: 'How the capabilities chain into one loop.' }),
-          },
-          {
-            to: '/deeplink/methods',
-            label: t('caps.next-methods', { defaultValue: 'Methods' }),
-            line: t('caps.next-methods-line', { defaultValue: 'The evaluation rules every capability follows.' }),
-          },
-        ]}
-      />
-    </div>
+
+      <div className="cp-body cp-body-low">
+        <section className="cp-main cp-sec" aria-labelledby="cp-results">
+          <h2 id="cp-results" className="cp-h">
+            {t('cp.h.results', { defaultValue: 'Anticipated results' })}
+          </h2>
+          <p className="cp-p">{c.evaluation}</p>
+        </section>
+      </div>
+
+      <section className="cp-wide cp-trouble" aria-labelledby="cp-trouble">
+        <h2 id="cp-trouble" className="cp-h">
+          {t('cp.h.trouble', { defaultValue: 'Troubleshooting' })}
+        </h2>
+        <table className="cp-table">
+          <thead>
+            <tr>
+              <th scope="col">{t('cp.th.problem', { defaultValue: 'Problem' })}</th>
+              <th scope="col">{t('cp.th.cause', { defaultValue: 'Possible cause' })}</th>
+              <th scope="col">{t('cp.th.fix', { defaultValue: 'Solution' })}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {p.trouble.map((r) => (
+              <tr key={r.problem}>
+                <th scope="row" data-label={t('cp.th.problem', { defaultValue: 'Problem' })}>
+                  {r.problem}
+                </th>
+                <td data-label={t('cp.th.cause', { defaultValue: 'Possible cause' })}>{r.cause}</td>
+                <td data-label={t('cp.th.fix', { defaultValue: 'Solution' })}>{r.fix}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="cp-wide" aria-labelledby="cp-limits">
+        <div className="cp-limits">
+          <h2 id="cp-limits" className="cp-h cp-limits-h">
+            {t('cp.h.limits', { defaultValue: 'Limitations' })}
+          </h2>
+          <p className="cp-limits-lead">{t('cp.limits-lead', { defaultValue: 'Where this protocol fails, and what it will say about it.' })}</p>
+          <ul className="cp-limit-list">
+            {c.limits.map((l, k) => (
+              <li key={l}>
+                <span className="cp-limit-code" aria-hidden="true">
+                  L{k + 1}
+                </span>
+                {l}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <div className="cp-wide cp-foot">
+        <RefList title={t('cp.refs', { defaultValue: 'References for this protocol' })} ids={c.cites} />
+        <nav className="cp-next" aria-label={t('cp.next-label', { defaultValue: 'Other protocols' })}>
+          <DlLink to={`/deeplink/capabilities/${prev.id}`} className="cp-next-link" rel="prev">
+            <span className="cp-next-k">{t('cp.prev', { defaultValue: 'Previous protocol' })}</span>
+            <span className="cp-next-v">{prev.name}</span>
+          </DlLink>
+          <DlLink to="/deeplink/capabilities" className="cp-next-link">
+            <span className="cp-next-k">{t('cp.all', { defaultValue: 'The rack' })}</span>
+            <span className="cp-next-v">{t('cp.all-line', { defaultValue: 'All six capabilities' })}</span>
+          </DlLink>
+          <DlLink to={`/deeplink/capabilities/${next.id}`} className="cp-next-link" rel="next">
+            <span className="cp-next-k">{t('cp.next', { defaultValue: 'Next protocol' })}</span>
+            <span className="cp-next-v">{next.name}</span>
+          </DlLink>
+        </nav>
+      </div>
+    </article>
   );
 }

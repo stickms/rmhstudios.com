@@ -1,32 +1,30 @@
 /**
- * /elections — the overview: the hero, the chambers as a pinned hemicycle scene
- * over the dense balance-of-power cards, the races to watch, where Congress is
- * leaning, the desk's bulletin, and the directory of the microsite's rooms.
+ * /elections: the returns board on a newsroom wall. A board header (the year and the office in scoreboard capitals,
+ * the countdown or the count), the tally wall that is the counter, then two columns on hard rules: the chambers, the
+ * races to watch, the desk's bulletin and the index of pages on the left, a sticky rail of what is still uncalled on
+ * the right.
  *
- * Old one-page anchors (`#races`, `#race-<key>`, `#wire`…) only exist in the
- * browser, so they are mapped here (lib/elections/site.ts `legacyTarget`).
+ * Old one-page anchors (`#races`, `#race-<key>`, `#wire`…) only exist in the browser, so they are mapped here
+ * (lib/elections/site.ts `legacyTarget`).
  */
-import { useEffect } from 'react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
+import { countdownTo } from '@/lib/elections/calendar';
 import { legacyTarget, type ElectionSection } from '@/lib/elections/site';
-import { useArrival } from '@/components/ui/arrive';
-import { cn } from '@/lib/utils';
+import { OFFICE_NAME } from '@/lib/elections/types';
+import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { useElectionsLive } from './context';
-import { Panel, Skel } from './PageHead';
-import { ChamberScene } from './Chamber';
-import { Cartouche, Escutcheon, Filigree, Rosette } from './ornament';
-import { ElLink, useSectionLabels } from './Layout';
-import { useStage } from '../motion/useStage';
-import { Hero } from '../Hero';
-import { BalanceOfPower } from '../BalanceOfPower';
+import { Skel } from './Skel';
+import { Chambers } from './Chamber';
+import { TallyWall } from './TallyWall';
+import { ElLink, useMenuStatus, useSectionLabels } from './Layout';
 import { MyStates } from '../MyStates';
 import { NailBiters } from '../NailBiters';
 import { PathPanel } from '../PathPanel';
-import { LiquidGlobe } from '../LiquidGlobe';
+import { HOST_NAME } from '../BriefingPortrait';
 import { timeAgo } from '../hooks';
-import { Cylinder, Genie, LiquidReveal } from '@/components/venture-fx';
 
 function useLegacyHash() {
   const navigate = useNavigate();
@@ -46,7 +44,7 @@ function useLegacyHash() {
   }, []);
 }
 
-/** One line per room of the microsite, for the directory. */
+/** One line per page, for the index. */
 function useRoomCopy(): Record<ElectionSection, string> {
   const { t } = useTranslation('c-elections');
   return {
@@ -80,6 +78,37 @@ const SECTION_ORDER: ElectionSection[] = [
   'methodology',
 ];
 
+/** The clock for the countdown: once a second, and only while the tab is on screen. */
+function useVisibleNow(serverTime?: string): Date | null {
+  const [now, setNow] = useState<Date | null>(null);
+  const skew = useRef(0);
+  useEffect(() => {
+    if (serverTime) skew.current = new Date(serverTime).getTime() - Date.now();
+  }, [serverTime]);
+  useEffect(() => {
+    const tick = () => setNow(new Date(Date.now() + skew.current));
+    tick();
+    let id = 0;
+    const start = () => {
+      window.clearInterval(id);
+      if (!document.hidden) id = window.setInterval(tick, 1000);
+    };
+    const onVis = () => {
+      if (!document.hidden) tick();
+      start();
+    };
+    start();
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+  return now;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
 export function OverviewPage() {
   useLegacyHash();
   const { t, i18n } = useTranslation('c-elections');
@@ -95,179 +124,277 @@ export function OverviewPage() {
     dataUpdatedAt,
     now,
     bullets,
-    leans,
     openState,
+    phase,
   } = live;
-  const arrival = useArrival(!!snapshot);
   const labels = useSectionLabels();
   const rooms = useRoomCopy();
-  const ref = useStage<HTMLDivElement>([!!snapshot]);
+  const status = useMenuStatus();
+  const riskHidden = useRiskSurfacesHidden();
+  const clock = useVisibleNow(live.data?.serverTime);
+  const cd = clock ? countdownTo(cycle.date, clock) : null;
+
+  const kindWord =
+    cycle.kind === 'midterm'
+      ? t('hero.midterms', { defaultValue: 'Midterms' })
+      : cycle.kind === 'presidential'
+        ? t('hero.president', { defaultValue: 'President' })
+        : t('site.hero.day', { defaultValue: 'Election Day' });
+  // Counting down to the first polls CLOSING (6 p.m. Eastern), not to midnight: that is when results begin.
+  const waiting = !!cd && cd.totalMs > 0 && (phase === 'upcoming' || phase === 'election-day');
+  const counting = !waiting && (phase === 'election-day' || phase === 'counting');
+
+  const uncalled = snapshot
+    ? (['president', 'senate', 'governor', 'house'] as const)
+        .map((o) => ({ o, n: snapshot.races.filter((r) => r.office === o && r.status !== 'called').length }))
+        .filter((x) => snapshot.races.some((r) => r.office === x.o))
+    : [];
 
   return (
-    <div ref={ref} className="el-page el-page--overview">
-      {/* Liquid cursor reveal: the damask round the hero cartouche parts like silk under the pointer, the plum
-          lining showing through. The hero's own frame keeps its solid vellum, so no ornament sits under text. */}
-      <LiquidReveal
-        base="/elections/fx/damask-ivory.svg"
-        reveal="/elections/fx/damask-plum.svg"
-        alt=""
-        tint="#e7c873"
-        tintStrength={0.45}
-        className="el-fx-liquid"
-      >
-        <Hero
-          cycle={cycle}
-          phase={live.phase}
-          serverTime={live.data?.serverTime}
-          racesCalled={facts?.racesCalled ?? 0}
-          racesTotal={facts?.racesTotal ?? 0}
-          onShare={() => void live.share()}
-        />
-      </LiquidReveal>
+    <div className="pg" data-page="overview">
+      <div className="pg__in">
+        <header className="ov-board">
+          <p className="ov-kick">
+            <span>{cycle.title}</span>
+            <span className="ov-num">{cycle.date}</span>
+          </p>
+          <h1 className="ov-title" id="el-title">
+            <span>{cycle.year}</span>
+            <span>{kindWord}</span>
+          </h1>
+          <div className="ov-meter">
+            {waiting ? (
+              <>
+                <p className="ov-lab">{t('hero.closeLabel', { defaultValue: 'First polls close in' })}</p>
+                <div
+                  className="ov-count"
+                  role="timer"
+                  aria-label={t('hero.countdownClose', { defaultValue: 'Time until the first polls close' })}
+                >
+                  {(
+                    [
+                      [cd?.days, t('hero.days', { defaultValue: 'days' })],
+                      [cd?.hours, t('hero.hours', { defaultValue: 'hrs' })],
+                      [cd?.minutes, t('hero.minutes', { defaultValue: 'min' })],
+                      [cd?.seconds, t('hero.seconds', { defaultValue: 'sec' })],
+                    ] as const
+                  ).map(([n, l]) => (
+                    <div key={l}>
+                      <b className="ov-num" suppressHydrationWarning>
+                        {n == null ? '--' : pad(Number(n))}
+                      </b>
+                      <span>{l}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="ov-lab">
+                  {counting
+                    ? t('hero.nowLabel', { defaultValue: 'Right now' })
+                    : t('hero.finalLabel', { defaultValue: 'Final' })}
+                </p>
+                <div className="ov-count">
+                  <div>
+                    <b className="ov-num">{facts?.racesTotal ? facts.racesCalled : '—'}</b>
+                    <span>{t('hero.statCalled', { defaultValue: 'races called' })}</span>
+                  </div>
+                  <div>
+                    <b className="ov-num">{facts?.racesTotal ? facts.racesCounting : '—'}</b>
+                    <span>{t('ov.counting', { defaultValue: 'counting' })}</span>
+                  </div>
+                  <div>
+                    <b className="ov-num">{facts?.racesTotal ? facts.flips.length : '—'}</b>
+                    <span>{t('site.races.flips', { defaultValue: 'flipped' })}</span>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+          <p className="ov-sub">
+            {waiting
+              ? t('hero.subUpcoming', {
+                  defaultValue: 'Live results, calls and your own map — the moment the first polls close.',
+                })
+              : phase === 'archive'
+                ? t('hero.subArchive', { defaultValue: 'The final board. Every race, every margin.' })
+                : t('hero.subLive2', {
+                    defaultValue: 'Updating every 20 seconds. Calls are projections, not certifications.',
+                  })}
+          </p>
+          <p className="ov-ctas">
+            <a href="#results">
+              {counting
+                ? t('hero.ctaLive', { defaultValue: 'Live results' })
+                : t('hero.ctaResults', { defaultValue: 'The board' })}{' '}
+              ↓
+            </a>
+            <ElLink section="forecast">{t('hero.ctaPredict', { defaultValue: 'Paint your map' })} →</ElLink>
+            <button type="button" onClick={() => void live.share()}>
+              {t('hero.share', { defaultValue: 'Share' })} ↗
+            </button>
+            {riskHidden ? null : <Link to="/predictions">{t('hero.markets', { defaultValue: 'Bet coins' })} →</Link>}
+          </p>
+        </header>
 
-      {isError && !snapshot ? (
-        <div className="el-wrap el-alert" role="alert">
-          <p className="el-h2">{t('error.title', { defaultValue: 'Can’t reach the results feed.' })}</p>
-          <button type="button" className="el-btn" onClick={() => refetch()}>
-            <RefreshCw size={16} aria-hidden />
-            {t('error.retry', { defaultValue: 'Try again' })}
-          </button>
-        </div>
-      ) : null}
-
-      <Panel
-        id="results"
-        tone="salon"
-        eyebrow={t('results.eyebrow', { defaultValue: 'Balance of power' })}
-        title={
-          <>
-            {t('site.results.title1', { defaultValue: 'The' })}{' '}
-            <em>{t('site.results.title2', { defaultValue: 'chambers' })}</em>
-          </>
-        }
-        lede={
-          hasData
-            ? bullets[0]
-            : t('results.empty', { defaultValue: 'The board fills in as each state’s polls report.' })
-        }
-      >
-        {!snapshot ? <Skel /> : null}
-        {snapshot ? (
-          <div className={arrival}>
-            <ChamberScene chambers={snapshot.chambers} live={live.live} races={snapshot.races} />
-            <div className="el-bop-wrap">
-              <BalanceOfPower chambers={snapshot.chambers} live={live.live} races={snapshot.races} />
-            </div>
+        {isError && !snapshot ? (
+          <div className="ov-alert" role="alert">
+            <p>{t('error.title', { defaultValue: 'Can’t reach the results feed.' })}</p>
+            <button type="button" onClick={() => refetch()}>
+              <RefreshCw size={14} aria-hidden />
+              {t('error.retry', { defaultValue: 'Try again' })}
+            </button>
           </div>
         ) : null}
-        <p className="el-updated">
-          {snapshot ? (
-            <>
-              <span>
-                {t('results.updated', {
+
+        <section id="results" className="ov-sec" aria-labelledby="ov-wall-h">
+          <header className="ov-sec__h">
+            <h2 id="ov-wall-h">{t('ov.wall', { defaultValue: 'Every race, one square each' })}</h2>
+            <p>
+              {hasData
+                ? bullets[0]
+                : t('results.empty', { defaultValue: 'The board fills in as each state’s polls report.' })}
+            </p>
+          </header>
+          {snapshot ? <TallyWall races={snapshot.races} offices={live.offices} onPick={openState} /> : <Skel />}
+          <p className="ov-updated" aria-live="off">
+            {snapshot
+              ? t('results.updated', {
                   defaultValue: 'Updated {{ago}}',
                   ago: timeAgo(new Date(dataUpdatedAt).toISOString(), now, i18n.language),
-                })}
-              </span>
-              {isFetching ? <RefreshCw size={12} aria-hidden /> : null}
-            </>
-          ) : null}
-        </p>
-      </Panel>
+                })
+              : ''}
+            {isFetching && snapshot ? <RefreshCw size={12} aria-hidden /> : null}
+          </p>
+        </section>
 
-      {snapshot && hasData ? (
-        <Panel
-          id="watch"
-          eyebrow={t('site.watch.eyebrow', { defaultValue: 'Keep an eye on' })}
-          title={
-            <>
-              {t('site.watch.title1', { defaultValue: 'Races to' })}{' '}
-              <em>{t('site.watch.title2', { defaultValue: 'watch' })}</em>
-            </>
-          }
-          lede={t('site.watch.lede', {
-            defaultValue: 'The states you follow, the margins under two points, and what each party still needs.',
-          })}
-        >
-          <div className={cn('el-stack', arrival)}>
-            <div data-el-rise="">
-              <MyStates races={snapshot.races} onSelectState={openState} />
-            </div>
-            <div data-el-rise="">
-              <NailBiters races={snapshot.races} onSelectState={openState} />
-            </div>
-            <div data-el-rise="">
-              <PathPanel chambers={snapshot.chambers} races={snapshot.races} />
-            </div>
-          </div>
-        </Panel>
-      ) : null}
+        <div className="ov-cols">
+          <div className="ov-main">
+            <section id="chambers" className="ov-sec" aria-labelledby="ov-ch-h">
+              <header className="ov-sec__h">
+                <h2 id="ov-ch-h">{t('site.results.chambers', { defaultValue: 'The chambers' })}</h2>
+                <p>{t('results.eyebrow', { defaultValue: 'Balance of power' })}</p>
+              </header>
+              {snapshot ? <Chambers chambers={snapshot.chambers} live={live.live} races={snapshot.races} /> : <Skel />}
+            </section>
 
-      {leans.senate || leans.house ? <LiquidGlobe leans={leans} /> : null}
+            {snapshot && hasData ? (
+              <section id="watch" className="ov-sec" aria-labelledby="ov-w-h">
+                <header className="ov-sec__h">
+                  <h2 id="ov-w-h">{t('site.watch.h2', { defaultValue: 'Races to watch' })}</h2>
+                  <p>
+                    {t('site.watch.lede', {
+                      defaultValue:
+                        'The states you follow, the margins under two points, and what each party still needs.',
+                    })}
+                  </p>
+                </header>
+                <MyStates races={snapshot.races} onSelectState={openState} />
+                <PathPanel chambers={snapshot.chambers} races={snapshot.races} />
+              </section>
+            ) : null}
 
-      {hasData && bullets.length ? (
-        <section className="el-panel" aria-labelledby="el-bulletin-h">
-          <div className="el-wrap">
-            {/* Genie scroll: the bulletin pours up out of the foot of the screen as it arrives. */}
-            <Genie>
-              <Cartouche tone="ivory" crest={<Rosette size={56} spin />} className="el-bulletin">
-                <p className="el-eyebrow">{t('briefing.leadEyebrow', { defaultValue: 'From the Briefing Room' })}</p>
-                <h2 id="el-bulletin-h" className="el-h2">
-                  {t('site.bulletin.title', { defaultValue: 'The bulletin' })}
-                </h2>
-                <ol className="el-bulletin__list">
-                  {bullets.map((b, i) => (
-                    <li key={i} className={i === 0 ? 'el-illum' : undefined}>
-                      {b}
-                    </li>
-                  ))}
-                </ol>
+            {hasData && bullets.length ? (
+              <section className="ov-sec ov-bulletin" aria-labelledby="el-bulletin-h">
+                <header className="ov-sec__h">
+                  <h2 id="el-bulletin-h">{t('site.bulletin.title', { defaultValue: 'The bulletin' })}</h2>
+                  <p>{t('briefing.leadEyebrow', { defaultValue: 'From the Briefing Room' })}</p>
+                </header>
+                <div className="ov-bulletin__in">
+                  <figure className="ov-host">
+                    <img
+                      src="/elections/briefer-4.webp"
+                      alt=""
+                      width={96}
+                      height={96}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <figcaption>
+                      {HOST_NAME}
+                      <br />
+                      {t('portrait.role', { defaultValue: 'Briefing Room host' })}
+                    </figcaption>
+                  </figure>
+                  <ol>
+                    {bullets.map((b, i) => (
+                      <li key={i}>{b}</li>
+                    ))}
+                  </ol>
+                </div>
                 <p>
-                  <ElLink section="newswire" className="el-btn el-btn--ghost">
-                    {t('site.bulletin.more', { defaultValue: 'The desk, the wire and the night so far' })}
+                  <ElLink section="newswire" className="ov-more">
+                    {t('site.bulletin.more', { defaultValue: 'The desk, the wire and the night so far' })} →
                   </ElLink>
                 </p>
-              </Cartouche>
-            </Genie>
-          </div>
-        </section>
-      ) : null}
+              </section>
+            ) : null}
 
-      <section className="el-panel el-rooms" aria-labelledby="el-rooms-h">
-        <div className="el-wrap">
-          <div className="el-panel__head" data-el-rise="">
-            <p className="el-eyebrow el-panel__eyebrow">
-              {t('site.rooms.eyebrow', { defaultValue: 'Nine rooms, one count' })}
-            </p>
-            <h2 id="el-rooms-h" className="el-h2">
-              {t('site.rooms.title1', { defaultValue: 'The rooms of the' })}{' '}
-              <em>{t('site.rooms.title2', { defaultValue: 'republic' })}</em>
-            </h2>
+            <section className="ov-sec" aria-labelledby="el-rooms-h">
+              <header className="ov-sec__h">
+                <h2 id="el-rooms-h">{t('site.rooms.index', { defaultValue: 'The nine pages' })}</h2>
+                <p>{t('site.rooms.eyebrow', { defaultValue: 'Nine rooms, one count' })}</p>
+              </header>
+              <ol className="ov-index">
+                {SECTION_ORDER.map((s, i) => (
+                  <li key={s}>
+                    <ElLink section={s}>
+                      <b className="ov-num" aria-hidden>
+                        {pad(i + 1)}
+                      </b>
+                      <span className="ov-index__name">{labels[s]}</span>
+                      <span className="ov-index__line">{rooms[s]}</span>
+                      <span className="ov-index__stat ov-num">{status[s]}</span>
+                    </ElLink>
+                  </li>
+                ))}
+              </ol>
+            </section>
           </div>
-          {/* Cylinder carousel: the nine rooms on a turning drum (drag, wheel or arrow keys). Without JS or with
-              reduced motion it is the plain grid it has always been. */}
-          <Cylinder
-            items={SECTION_ORDER}
-            label={t('site.rooms.carousel', { defaultValue: 'The nine rooms of the republic' })}
-            getKey={(s) => s}
-            listClassName="el-rooms__grid"
-            className="el-fx-cylinder"
-            renderItem={(s, i) => (
-              <ElLink section={s} className="el-room-card">
-                <span className="el-room-card__num" aria-hidden>
-                  {['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][i]}
-                </span>
-                <span className="el-room-card__name">{labels[s]}</span>
-                <span className="el-room-card__line">{rooms[s]}</span>
-              </ElLink>
+
+          <aside className="ov-rail" aria-label={t('ov.uncalled', { defaultValue: 'Still uncalled' })}>
+            <h2>{t('ov.uncalled', { defaultValue: 'Still uncalled' })}</h2>
+            {uncalled.length ? (
+              <table className="ov-tab">
+                <tbody>
+                  {uncalled.map((x) => (
+                    <tr key={x.o}>
+                      <th scope="row">{OFFICE_NAME[x.o]}</th>
+                      <td className="ov-num">{x.n}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="ov-rail__none">{t('ov.noneYet', { defaultValue: 'No races on the board yet.' })}</p>
             )}
-          />
-          <Filigree className="el-rooms__rule" />
-          <p className="el-rooms__seal" aria-hidden>
-            <Escutcheon size={56} />
-          </p>
+            {snapshot && hasData ? <NailBiters races={snapshot.races} onSelectState={openState} /> : null}
+            {facts?.tossups.length ? (
+              <section aria-label={t('ov.tossups', { defaultValue: 'Rated toss-ups' })}>
+                <h3>{t('ov.tossups', { defaultValue: 'Rated toss-ups' })}</h3>
+                <ul className="ov-toss">
+                  {snapshot?.races
+                    .filter((r) => r.rating === 'tossup' && r.status !== 'called')
+                    .slice(0, 8)
+                    .map((r) => (
+                      <li key={r.id}>
+                        <button type="button" className="el-linkbtn" onClick={() => openState(r.state)}>
+                          {r.label}
+                        </button>
+                        <span className="ov-num">
+                          {r.pctReporting != null && r.pctReporting > 0
+                            ? t('ov.tossIn', { defaultValue: '{{pct}}% in', pct: Math.round(r.pctReporting) })
+                            : t('ov.tossNone', { defaultValue: 'not counting' })}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              </section>
+            ) : null}
+          </aside>
         </div>
-      </section>
+      </div>
     </div>
   );
 }

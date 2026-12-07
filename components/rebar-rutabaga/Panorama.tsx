@@ -15,8 +15,8 @@ import { useTranslation } from 'react-i18next';
 import { isLowEndCapability } from '@/lib/low-end';
 import { prefersReducedMotion } from './motion/prefers';
 
-const TEX_4K = '/images/rebar-rutabaga/hall-4096.avif';
-const TEX_2K = '/images/rebar-rutabaga/hall-2048.avif';
+const TEX_4K = '/images/rebar-rutabaga/hall-4096.webp';
+const TEX_2K = '/images/rebar-rutabaga/hall-2048.webp';
 
 /** Base exposure of the hall: the nine per cent of the copy, lifted by the grade baked into the texture. */
 const EXPOSURE = 0.62;

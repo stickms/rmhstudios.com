@@ -1,0 +1,250 @@
+/* RMH Fashion studio — "The fitting viewport". Scene `studio` (palette in fashion-house.css): a dark viewport, cyan
+   dimension lines and a read-out strip. Lustria for the look name (its own face, loaded on this route only), DM Mono
+   for the HUD, Newsreader for help text. The studio's own controls keep working: inside `.rmhf-studio` the site tokens
+   they draw with are re-pointed at this palette. */
+
+.sv {
+  --sv-cyan: #7fd6e0;
+  --sv-lustria: 'Lustria', 'Iowan Old Style', Georgia, serif;
+  background: var(--p-bg);
+  color: var(--p-ink);
+  padding-block: clamp(24px, 3.4vw, 52px) clamp(56px, 8vw, 112px);
+  overflow-x: clip;
+}
+.sv > section {
+  margin-block-start: clamp(28px, 4vw, 56px);
+}
+.sv-kicker {
+  margin: 0;
+  color: var(--sv-cyan);
+}
+.sv-head {
+  display: grid;
+  gap: 8px;
+}
+.sv-title {
+  margin: 0;
+  font-family: var(--sv-lustria);
+  font-weight: 400;
+  font-size: clamp(38px, 6.4vw, 96px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.sv-sub {
+  margin: 0;
+  color: var(--p-muted);
+}
+.sv-h2 {
+  margin: 0;
+  font-family: var(--sv-lustria);
+  font-weight: 400;
+  font-size: clamp(24px, 2.6vw, 36px);
+  line-height: 1.1;
+}
+.sv-note {
+  margin: 8px 0 0;
+  color: var(--p-muted);
+  max-inline-size: 60ch;
+}
+
+/* ── the viewport ── */
+.sv-frame {
+  position: relative;
+  border: 1px solid rgba(127, 214, 224, 0.4);
+  background: #161b20;
+  padding: clamp(12px, 2vw, 24px);
+}
+.sv-frame::before,
+.sv-frame::after {
+  content: '';
+  position: absolute;
+  inline-size: 14px;
+  block-size: 14px;
+  border: 2px solid var(--sv-cyan);
+  pointer-events: none;
+}
+.sv-frame::before {
+  inset-block-start: -2px;
+  inset-inline-start: -2px;
+  border-inline-end: 0;
+  border-block-end: 0;
+}
+.sv-frame::after {
+  inset-block-end: -2px;
+  inset-inline-end: -2px;
+  border-inline-start: 0;
+  border-block-start: 0;
+}
+.sv .rmhf-studio {
+  --site-text: #e6edf0;
+  --site-text-muted: #9aa7ae;
+  --site-section-label: #7fd6e0;
+  --site-accent: #7fd6e0;
+  --site-accent-fg: #0f1a1e;
+  --site-accent-fill: #7fd6e0;
+  --site-bg: #1b2127;
+  --site-bg-subtle: #232b32;
+  --site-surface: #202830;
+  --site-shell: #1b2127;
+  --site-border: rgba(127, 214, 224, 0.35);
+  --site-radius: 6px;
+  --rmhfash-cage-minor: 0.3;
+  --rmhfash-cage-parallel: 0.2;
+  --rmhfash-cage-major: 0.55;
+  color: var(--p-ink);
+  font-size: 17px;
+}
+.sv .rmhf-studio .rmhfash-stage {
+  /* A light cyclorama, so every dye and the navy denim read against it; the dark viewport frames it. */
+  border-radius: 0;
+  background:
+    linear-gradient(rgba(15, 26, 30, 0.09) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(15, 26, 30, 0.09) 1px, transparent 1px) 0 0 / 40px 40px,
+    radial-gradient(circle at 50% 38%, #eef3f5, #b9c6cc 80%);
+  box-shadow: inset 0 0 0 1px rgba(15, 26, 30, 0.3);
+}
+.sv .rmhf-studio h2,
+.sv .rmhf-studio h3 {
+  font-family: var(--sv-lustria);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* on wide screens the stage stays in view beside the long wardrobe */
+@media (min-width: 1024px) {
+  .sv .rmhf-studio section:has(> * .rmhfash-stage),
+  .sv .rmhf-studio section:has(> .rmhfash-stage) {
+    position: sticky;
+    inset-block-start: 84px;
+    align-self: start;
+  }
+}
+
+/* the dimension lines over the stage */
+.sv-dim {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+}
+.sv-dim-line path,
+.sv-dim-line circle {
+  stroke: #0f1a1e;
+  stroke-width: 1.6;
+  fill: none;
+}
+.sv-dim-line circle {
+  fill: #0f1a1e;
+}
+/* dark ink on a cyan halo: 9.7:1 over the light stage and over the figure alike */
+.sv-dim-text {
+  font-family: 'DM Mono', ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  fill: #0f1a1e;
+  paint-order: stroke;
+  stroke: var(--sv-cyan);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  text-transform: uppercase;
+}
+html[dir='rtl'] .sv-dim-text {
+  direction: ltr;
+}
+
+/* the read-out strip */
+.sv-stats {
+  margin: 0;
+  padding: 12px 4px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px clamp(20px, 4vw, 56px);
+  border-block-start: 1px dashed rgba(127, 214, 224, 0.4);
+  margin-block-start: 14px;
+}
+.sv-stats div {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.sv-stats dt {
+  color: var(--p-muted);
+}
+.sv-stats dd {
+  margin: 0;
+  color: var(--sv-cyan);
+  font-weight: 500;
+}
+
+/* ── the hanger rail ── */
+.sv-rails {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(20px, 2.4vw, 36px);
+  margin-block-start: 28px;
+}
+.sv-hang {
+  position: relative;
+  padding-block-start: 12px;
+  border-block-start: 3px solid var(--sv-cyan);
+}
+.sv-hang-name {
+  margin: 0 0 6px;
+  color: var(--sv-cyan);
+}
+.sv-hang-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.sv-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  padding-inline: 4px;
+  color: var(--p-ink);
+  font-family: var(--sv-lustria);
+  font-size: 18px;
+  line-height: 1.2;
+  text-decoration: none;
+  border-block-end: 1px solid rgba(230, 237, 240, 0.14);
+}
+.sv-hook {
+  inline-size: 22px;
+  block-size: 13px;
+  flex: none;
+}
+.sv-hook path {
+  stroke: currentColor;
+  stroke-width: 1.4;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.sv-chip:hover,
+.sv-chip[aria-current='true'] {
+  color: var(--sv-cyan);
+}
+.sv-chip[aria-current='true'] {
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--sv-cyan);
+  padding-inline-start: 10px;
+}
+
+@media (max-width: 899px) {
+  .sv-rails {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .sv-rails {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sv-frame {
+    padding: 10px;
+  }
+}

@@ -38,6 +38,8 @@ const { default: ModelPage } = await import('../pages/ModelPage');
 const { default: ModelsPage } = await import('../pages/ModelsPage');
 const { default: SimulationPage } = await import('../pages/SimulationPage');
 const { default: ComputePage } = await import('../pages/ComputePage');
+const { default: LedgerPage } = await import('../pages/LedgerPage');
+const { default: SimulationsPage } = await import('../pages/SimulationsPage');
 const { default: OpenProblemsPage } = await import('../pages/OpenProblemsPage');
 const { default: EthicsPage } = await import('../pages/EthicsPage');
 const { MODEL_IDS } = await import('@/lib/adaptive-intelligence/models');
@@ -107,6 +109,24 @@ describe('model and simulation pages', () => {
   it('the dt study prints its computed reference spike time', () => {
     const html = clean(renderToString(createElement(SimulationPage, { id: 'hh-dt-study' })));
     expect(html).toMatch(/Reference first spike at 1\.9\d\d ms/);
+  });
+});
+
+describe('chunk 2 pages', () => {
+  it('the simulations plate places all five studies and the Potjans-Diesmann count', () => {
+    const html = clean(renderToString(createElement(SimulationsPage)));
+    for (const id of SIMULATION_IDS) expect(html).toContain(`/adaptive-intelligence/simulations/${id}`);
+    expect(html).toContain('Plate');
+  });
+  it('the Ledger prints eight chained lines with SHA-256 hashes and the guarantees', () => {
+    const html = clean(renderToString(createElement(LedgerPage)));
+    expect(html).toContain('The Ledger');
+    expect(html).toContain('90847cc7');
+    expect((html.match(/lg-row/g) ?? []).length).toBeGreaterThanOrEqual(8);
+  });
+  it('the Potjans-Diesmann listing sums its populations to 77,169', () => {
+    const html = clean(renderToString(createElement(SimulationPage, { id: 'potjans-diesmann' })));
+    expect(html).toContain('77,169');
   });
 });
 

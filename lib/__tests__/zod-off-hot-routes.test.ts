@@ -59,7 +59,7 @@ const HOT_ROUTES = [
   'app/routes/_site/feeds.$id.tsx',
   'app/routes/_site/feeds.index.tsx',
   'app/routes/_site/history.tsx',
-  'app/routes/_site/homes/listing.$id.tsx',
+  'app/routes/homes/listing.$id.tsx',
   'app/routes/_site/hunt.tsx',
   'app/routes/_site/office-hours/index.tsx',
   'app/routes/_site/photo-of-the-day.tsx',

@@ -31,7 +31,9 @@ func (g *gzipWriter) WriteHeader(code int) {
 	h := g.Header()
 	// Leave already-compact or already-encoded responses (and bodiless ones)
 	// as they are.
-	if h.Get("Content-Encoding") != "" || code == http.StatusNoContent || code == http.StatusNotModified {
+	ct := h.Get("Content-Type")
+	if h.Get("Content-Encoding") != "" || code == http.StatusNoContent || code == http.StatusNotModified ||
+		strings.HasPrefix(ct, "font/") || strings.HasPrefix(ct, "image/avif") {
 		g.skip = true
 	} else {
 		h.Del("Content-Length")

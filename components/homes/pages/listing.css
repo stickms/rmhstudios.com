@@ -1,0 +1,123 @@
+/* RMHHomes, listing: the film roll on a plum ground. Prefix `lp-`. Linked only by app/routes/homes/listing.$id.tsx with its
+   faces (app/fonts/homes-listing.css, Gelasio). The price is the one big thing; everything else is a ledger. Logical
+   properties throughout; the film strip itself reads in the page's direction. */
+
+.hm-p-listing {
+  --p-bg: #1b1522;
+  --p-sheet: #261d30;
+  --p-ink: #f4eef2;
+  --p-muted: #b8aab8;
+  --p-rule: #4a3d55;
+  --p-accent: #ffb27a;
+  --p-accent-fg: #0e0a13;
+  --p-display: 'Gelasio', Georgia, 'Times New Roman', serif;
+  --p-mono: var(--font-dm-mono, 'DM Mono'), ui-monospace, monospace;
+  --site-bg: #1b1522; --site-surface: #261d30; --site-bg-subtle: #261d30; --site-surface-hover: #30253c; --site-surface-active: #3a2d48;
+  --site-border: #8a7a96; --site-text: #f4eef2; --site-text-muted: #b8aab8; --site-accent: #ffb27a; --site-accent-fg: #0e0a13;
+  --site-accent-hover: #ffc299; --focus-ring: #ffb27a; --gel-ink: #ffb27a; --on-ink: #0e0a13; color-scheme: dark;
+  min-height: calc(100dvh - var(--nav-h));
+}
+
+.lp-h { margin: 0 0 10px; font-family: var(--p-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--p-muted); }
+.lp-quiet { margin: 0; color: var(--p-muted); font-size: 15px; }
+
+/* the owner's strip */
+.lp-owner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px clamp(16px, 4vw, 40px); background: var(--p-sheet); border-block-end: 1px solid var(--p-rule); font-size: 14px; }
+.lp-owner-end { display: inline-flex; gap: 8px; margin-inline-start: auto; }
+
+/* ── the film roll ── */
+.lp-roll { padding-block: clamp(16px, 3vw, 32px) 8px; }
+.lp-strip {
+  display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: clamp(16px, 4vw, 40px);
+  padding-inline: clamp(16px, 4vw, 40px); padding-block: 4px; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.lp-strip::-webkit-scrollbar { display: none; }
+.lp-strip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.lp-frame {
+  position: relative; flex: 0 0 auto; margin: 0; width: min(78vw, 640px); scroll-snap-align: center;
+  background: #0e0a13; padding-inline: 6px; border-radius: 3px; opacity: 0.62; transition: opacity 180ms var(--hm-ease);
+}
+.lp-frame.is-lit { opacity: 1; }
+.lp-holes { display: block; height: 14px; background: repeating-linear-gradient(to right, transparent 0 10px, #1b1522 10px 22px, transparent 22px 32px); background-size: 32px 8px; background-repeat: repeat-x; background-position: 0 3px; }
+.lp-img { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: #261d30; }
+.lp-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lp-cap { display: flex; gap: 10px; align-items: baseline; padding: 6px 2px 2px; font-size: 13px; color: var(--p-muted); min-height: 28px; }
+.lp-cap b { font-family: var(--p-mono); font-weight: 500; color: var(--p-accent); }
+.lp-cap span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-ai, .lp-cover, .lp-stamp { position: absolute; font-family: var(--p-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 7px; }
+.lp-ai { inset-inline-end: 8px; inset-block-end: 8px; background: #0e0a13; color: var(--p-ink); }
+.lp-cover { inset-inline-start: 8px; inset-block-start: 8px; background: var(--p-accent); color: var(--p-accent-fg); }
+.lp-stamp { inset-inline-end: 8px; inset-block-start: 8px; border: 2px solid var(--p-accent); background: #0e0a13; color: var(--p-accent); font-size: 14px; font-weight: 700; transform: rotate(-4deg); }
+.lp-roll-ui { display: flex; align-items: center; gap: 12px; padding: 12px clamp(16px, 4vw, 40px) 0; max-width: 760px; }
+.lp-step { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--p-rule); background: transparent; color: var(--p-ink); cursor: pointer; border-radius: 2px; }
+.lp-step:disabled { opacity: 0.35; cursor: default; }
+.lp-step:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+:dir(rtl) .lp-flip { transform: scaleX(-1); }
+.lp-ruler { display: flex; flex: 1; align-items: flex-end; gap: 3px; height: 20px; }
+.lp-ruler i { flex: 1; height: 8px; background: var(--p-rule); }
+.lp-ruler i.is-on { height: 18px; background: var(--p-accent); }
+
+/* no photos: the lot's elevation */
+.lp-elev { position: relative; display: grid; justify-items: center; gap: 8px; margin: clamp(16px, 3vw, 32px) clamp(16px, 4vw, 40px) 0; padding: 28px 16px 20px; border: 1px dashed var(--p-rule); color: var(--p-ink); }
+.lp-elev p { margin: 0; color: var(--p-muted); font-size: 14px; }
+
+/* ── the body ── */
+.lp-col { display: grid; gap: 28px; align-content: start; min-width: 0; }
+.lp-body { display: grid; gap: 28px; max-width: 1180px; padding: clamp(20px, 4vw, 40px) clamp(16px, 4vw, 40px) clamp(48px, 8vw, 96px); }
+.lp-code { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-family: var(--p-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--p-muted); }
+.lp-code span { display: inline-grid; place-items: center; width: 22px; height: 22px; background: var(--lot, #c9c5bd); color: #1c2733; font-weight: 700; }
+.lp-title { margin: 0; font-family: var(--p-display); font-size: clamp(26px, 5vw, 40px); font-weight: 600; line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.lp-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin: 14px 0 0; font-family: var(--p-display); font-size: clamp(44px, 10vw, 76px); font-weight: 700; line-height: 1; color: var(--p-accent); font-variant-numeric: lining-nums; font-feature-settings: 'lnum'; }
+.lp-price small { font-family: var(--p-mono); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--p-ink); border: 1px solid currentColor; padding: 3px 8px; }
+.lp-addr { margin: 12px 0 0; font-size: 16px; color: var(--p-muted); overflow-wrap: anywhere; }
+.lp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-block-start: 14px; }
+
+.lp-ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); margin: 0; border-block: 1px solid var(--p-rule); }
+.lp-ledger > div { padding: 12px 0; }
+.lp-ledger dt { font-family: var(--p-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--p-muted); }
+.lp-ledger dd { margin: 4px 0 0; font-family: var(--p-display); font-size: 22px; font-weight: 600; font-variant-numeric: lining-nums; }
+.lp-meta { margin: -12px 0 0; font-size: 14px; color: var(--p-muted); }
+
+.lp-prose { margin: 0; max-width: 62ch; font-size: 17px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lp-amen { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.lp-amen li { padding: 5px 10px; border: 1px solid var(--p-rule); font-size: 14px; }
+
+/* the stair */
+.lp-stair-svg { display: block; width: 100%; height: 80px; color: var(--p-accent); border-block-end: 1px solid var(--p-rule); }
+.lp-stair-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.lp-stair-list li { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 8px 0; border-block-end: 1px solid var(--p-rule); font-size: 15px; font-variant-numeric: tabular-nums; }
+.lp-stair-list time { font-family: var(--p-mono); font-size: 12px; color: var(--p-muted); }
+.lp-stair-list b { margin-inline-start: auto; font-weight: 600; }
+.lp-stair-list b.is-down { color: #8fe3a6; }
+.lp-stair-list b.is-up { color: #ffb27a; }
+
+.lp-poster-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.lp-avatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; corner-shape: round; overflow: hidden; background: var(--p-sheet); border: 1px solid var(--p-rule); font-weight: 600; }
+.lp-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.lp-poster-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.lp-msg { margin-inline-start: auto; }
+
+/* the plate: the lot on a sheet of paper */
+.lp-plate { --p-ink: #1c2733; --p-muted: #4f5a63; --p-accent: #0b5f73; --p-bg: #ebe4d2; --p-sheet: #f5f0e2; --p-display: 'DM Sans', system-ui, sans-serif; --p-mono: var(--font-dm-mono, 'DM Mono'), ui-monospace, monospace; position: relative; height: 280px; border: 1px solid var(--p-rule); background: #ebe4d2; background-image: linear-gradient(rgb(235 228 210 / 0.55), rgb(235 228 210 / 0.55)), url('/homes/paper-grain.webp'); background-size: auto, 240px; }
+.lp-plate-in { position: absolute; inset: 0; }
+
+@media (max-width: 640px) {
+  .lp-frame { width: 84vw; }
+  .lp-plate { height: 240px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-frame { transition: none; }
+}
+
+
+@media (min-width: 1000px) {
+  .lp-body { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: clamp(40px, 6vw, 88px); }
+  .lp-col-a { position: sticky; inset-block-start: calc(var(--nav-h) + 16px); align-self: start; }
+  .lp-roll-ui { max-width: 640px; }
+}
+
+.lp-plate-in .maplibregl-map, .lp-plate-in .maplibregl-canvas-container { width: 100% !important; height: 100% !important; }
+.lp-plate-in .maplibregl-canvas { width: 100% !important; height: 100% !important; }
+
+.lp-plate .maplibregl-ctrl-attrib { background: color-mix(in srgb, #f5f0e2 90%, transparent); font-family: var(--p-mono); font-size: 10px; }
+.lp-plate .maplibregl-ctrl-attrib a { color: var(--p-ink); }

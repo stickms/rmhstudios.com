@@ -196,6 +196,44 @@ design system for a control.
    link it came from. Code that is installed is recorded by its `package.json` entry; say in the pull request what it
    adds to the bundle.
 
+### Pictures from the web
+
+A picture on a page is a found photograph or scan, cropped and treated, not a drawing. `scripts/shelf-images/` does the
+four steps: find, licence-check, treat, record. It reaches Wikimedia Commons, the Cleveland Museum of Art, NASA and the
+Library of Congress through their own APIs, one request at a time with a pause, sending only the User-Agent
+`image-fetch/1.0` and the search terms.
+
+1. **Find.** `pnpm shelf:search --source wikimedia|cleveland|nasa|loc --q "<terms>" [--limit 20]` lists id, title,
+   licence as the API states it, author, size, page and file URL. A licence the tool would refuse is marked `REFUSE`.
+2. **Licence-check and take.** `pnpm shelf:fetch --source <s> --id <id> --as public/<feature>/<name>.jpg` reads the
+   licence again from the item's own record and takes only Public domain, CC0, CC BY (any version), NASA media and
+   Library of Congress "no known restrictions". Share-alike, non-commercial, no-derivatives, GFDL, fair use and unknown
+   are refused. The original goes to the gitignored `.cache/shelf-images/`, never to git, and a `CREDITS.md` row is
+   written beside `--as`. Read the item's page too: trademark, personality rights, NASA insignia and identifiable people
+   are not in the licence field.
+3. **Treat.** A recipe, `images.recipes.json` under `public/<feature>/` or `features/<id>/`, names the `--as` source, a
+   chain of steps and the outputs (widths; every picture is written as WebP, alpha included, and no other
+   format ships for a picture). Steps: `crop` (focal
+   point, aspect, zoom), `resize`, `levels`, `contrast`, `grayscale`, `duotone`, `tritone`, `tone` (sepia, selenium),
+   `cyanotype`, `posterize`, `threshold`, `engraving`, `halftone`, `dither` (Atkinson, Floyd-Steinberg), `riso`
+   (separated inks, misregistration, multiply), `grain`, `vignette`, `blur`, `sharpen`, `mask`, `cutout`, `lightLeak`,
+   `paper`. Everything is deterministic and seeded. Pixel sizes are written for the recipe's `width` and scaled for each
+   output width, so a 640 px file has the same dots as the 1280 px one. `pnpm shelf:build [--recipe path]` renders them
+   and prints the bytes of every file; keep a first-screen picture near 120 KB at 1280.
+   Print effects are sized against the output width (`halftone` `cells` across, `engraving` `lines` across), prepare
+   the tone first (1st/99th percentile levels, auto gamma, local contrast), draw supersampled antialiased dots and
+   lines, and `halftone` has a `cmyk` mode at 15/75/0/45 degrees. `cutout` floods the ground in from the border
+   (tolerance, smooth-gradient drift), cleans the matte, and can add a keyline and a drop shadow; the output has alpha.
+   A `lightLeak` is a warm amber `screen` at low opacity; a saturated red stop is refused.
+4. **Record.** `shelf:build` writes the `CREDITS.md` row for each output, its Changes column filled from the recipe
+   ("cropped, duotone #1c1410/#e3cf9f, grain 0.12"). `pnpm shelf:check` (also a test) fails when a recipe output is
+   missing or has no row. It needs no network and no cache.
+
+A picture served through `OptimizedImage` from `public/images/` goes through `pnpm images:variants`: treat to one master
+(one width, webp), then let the variants script cut the ladder. Do not list the widths twice. A new folder under
+`public/images/` is added to `EXCLUDED` in `scripts/gen-image-variants.ts` only if its pictures are final size, as
+`login/` and `rmhladder/` are; the manifest rows count against `image-manifest-entry-cost.test.ts`.
+
 ### What an ambitious feature still carries (SR3)
 
 Nothing on the shelf is reserved for games. What a feature owes is to the person using it:
@@ -348,6 +386,7 @@ adding to it.
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)           | A monospace face for code and terminals                              | OFL-1.1                               | `credit`   | In the reader's catalogue (`lib/appearance/fonts.ts`)                                                                 |
 | [Geist](https://github.com/vercel/geist-font)                          | Sans and mono; the site's default face before DM Sans                | OFL-1.1                               | `credit`   | Still in the reader's catalogue. Replaced as the default on 2026-11-23                                                |
 | [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font)      | Pixel faces at 8, 10 and 12 pixels with Chinese, Japanese and Korean | OFL-1.1 fonts; MIT build code         | `credit`   | A pixel face for the CJK locales. Built from several open fonts: read the README and ship the licence text            |
+| [Radio Canada Big](https://github.com/fontsource/font-files/tree/main/fonts/variable/radio-canada-big) | A variable sans with tabular figures | OFL-1.1 | `credit` | The status page's one face, a 10.7 KB Latin subset in `go-services/internal/status/assets/` (recipe `scripts/status-font.sh`, record in its `CREDITS.md`) |
 
 A subset of an OFL font is a modified version: it stays under the OFL and, where the font reserves its name, cannot be
 called by that name. Ship the licence text with the files.

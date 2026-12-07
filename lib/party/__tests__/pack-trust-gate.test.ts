@@ -3,7 +3,7 @@
  * 7 days old, has a verified e-mail or a linked sign-in provider, and is not banned. Every report is still filed and
  * reaches the queue; nothing the reporter or the owner sees differs by trust.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assertJsonSafe } from '@/lib/db/query-shape';
 
 type Row = Record<string, unknown>;
@@ -267,6 +267,15 @@ describe('nothing differs for the reporter or the owner', () => {
 });
 
 describe('the moderators’ queue line', () => {
+  // packPreviews reads the wall clock, so the fixture's ages are only true at NOW: freeze Date there.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('says how many open reports counted, never which', async () => {
     addUser('t1');
     addUser('new1', { createdAt: daysAgo(1) });

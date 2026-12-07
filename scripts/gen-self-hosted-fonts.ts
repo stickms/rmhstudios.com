@@ -54,6 +54,12 @@ interface Source {
   latinOnly?: boolean;
   /** Fontsource weight → the `font-weight` descriptor to write instead (scripts/font-choice-sources.ts). */
   weights?: Record<string, string>;
+  /**
+   * Fontsource file-name fragments to leave out, for subsets so small (under Vite's 4 kB inline limit) that the SSR
+   * build inlines them as data URIs while the client build links them: the two builds then hash the sheet differently
+   * and the page's `<link>` points at a file that does not exist. A face with no such subset needs nothing here.
+   */
+  omit?: string[];
 }
 
 interface Group {
@@ -150,6 +156,38 @@ const GROUPS: Group[] = [
     sources: [{ pkg: '@fontsource-variable/funnel-display', css: ['wght.css'], family: 'Funnel Display' }],
   },
   {
+    out: 'app/fonts/ai-simulations.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/simulations/index.tsx (Sorts Mill Goudy, roman and italic: the plate title and study names; the Latin files are preloaded)',
+    sources: [
+      { pkg: '@fontsource/sorts-mill-goudy', css: ['400.css', '400-italic.css'], family: 'Sorts Mill Goudy', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/ai-simulation.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/simulations/$simulation.tsx (PT Mono, the line-printer listing; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/pt-mono', css: ['400.css'], family: 'PT Mono', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/ai-emulator.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/emulator.tsx (Overpass Mono, the chart recorder annotations and the typed Ledger line; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/overpass-mono', css: ['wght.css'], family: 'Overpass Mono', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/ai-ledger.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/ledger.tsx (Radley, roman and italic: the title and the entries; the Latin files are preloaded)',
+    sources: [{ pkg: '@fontsource/radley', css: ['400.css', '400-italic.css'], family: 'Radley', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/ai-compute.css',
+    usedBy:
+      'app/routes/adaptive-intelligence/compute.tsx (Syncopate 400 and 700: the title and key labels; the Latin 700 file is preloaded)',
+    sources: [{ pkg: '@fontsource/syncopate', css: ['400.css', '700.css'], family: 'Syncopate', latinOnly: true }],
+  },
+  {
     out: 'app/fonts/rmh-pmc.css',
     usedBy: 'app/routes/rmh-pmc.tsx (Archivo, width axis: the whole microsite; its Latin file is preloaded)',
     sources: [{ pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' }],
@@ -227,6 +265,52 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    out: 'app/fonts/deeplink-atlas.css',
+    usedBy: 'app/routes/deeplink/atlas/index.tsx (Cardo, roman, italic and bold: chart lettering; the Latin roman and italic files are preloaded)',
+    sources: [
+      { pkg: '@fontsource/cardo', css: ['400.css', '400-italic.css', '700.css'], family: 'Cardo', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-region.css',
+    usedBy: 'app/routes/deeplink/atlas/$region.tsx (Old Standard TT: nineteenth-century plate captions; the Latin roman file is preloaded)',
+    sources: [
+      {
+        pkg: '@fontsource/old-standard-tt',
+        css: ['400.css', '400-italic.css', '700.css'],
+        family: 'Old Standard TT',
+        latinOnly: true,
+      },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-capabilities.css',
+    usedBy: 'app/routes/deeplink/capabilities/index.tsx (Antonio silkscreen caps and Chivo Mono labels; the Latin files are preloaded)',
+    sources: [
+      { pkg: '@fontsource-variable/antonio', css: ['wght.css'], family: 'Antonio', latinOnly: true },
+      { pkg: '@fontsource-variable/chivo-mono', css: ['wght.css'], family: 'Chivo Mono', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-capability.css',
+    usedBy: 'app/routes/deeplink/capabilities/$id.tsx (Fira Sans: protocol titles, step numerals and tabular figures; the Latin 700 file is preloaded)',
+    sources: [
+      {
+        pkg: '@fontsource/fira-sans',
+        css: ['400.css', '400-italic.css', '600.css', '700.css'],
+        family: 'Fira Sans',
+        latinOnly: true,
+      },
+    ],
+  },
+  {
+    out: 'app/fonts/deeplink-cosci.css',
+    usedBy: 'app/routes/deeplink/co-scientist.tsx (Zilla Slab: notebook heads; the Latin 700 file is preloaded)',
+    sources: [
+      { pkg: '@fontsource/zilla-slab', css: ['500.css', '700.css'], family: 'Zilla Slab', latinOnly: true },
+    ],
+  },
+  {
     out: 'app/fonts/deeplink-charter.css',
     usedBy: 'app/routes/deeplink/charter.tsx (Bellefair: inscriptional capitals; the Latin file is preloaded)',
     sources: [{ pkg: '@fontsource/bellefair', css: ['400.css'], family: 'Bellefair' }],
@@ -236,13 +320,57 @@ const GROUPS: Group[] = [
     usedBy: 'app/routes/rmh-fashion.tsx (Italiana display, Great Vibes script, Newsreader text: the whole microsite; Italiana’s Latin file is preloaded)',
     sources: [
       { pkg: '@fontsource/italiana', css: ['400.css'], family: 'Italiana' },
-      { pkg: '@fontsource/great-vibes', css: ['400.css'], family: 'Great Vibes' },
+      { pkg: '@fontsource/great-vibes', css: ['400.css'], family: 'Great Vibes', omit: ['-greek-ext-'] },
       {
         pkg: '@fontsource-variable/newsreader',
         css: ['wght.css', 'wght-italic.css'],
         family: 'Newsreader',
       },
     ],
+  },
+  // RMH Fashion, one display face per page (programme face registry): each sheet is linked by its own route only.
+  {
+    out: 'app/fonts/rmh-fashion-index.css',
+    usedBy: 'app/routes/rmh-fashion/index.tsx (Instrument Serif, the poster headline; its Latin files are preloaded)',
+    sources: [{ pkg: '@fontsource/instrument-serif', css: ['400.css', '400-italic.css'], family: 'Instrument Serif' }],
+  },
+  {
+    out: 'app/fonts/rmh-fashion-plan.css',
+    usedBy: 'app/routes/rmh-fashion/collections/index.tsx (Tenor Sans, the plan’s engraved lettering)',
+    sources: [{ pkg: '@fontsource/tenor-sans', css: ['400.css'], family: 'Tenor Sans' }],
+  },
+  {
+    out: 'app/fonts/rmh-fashion-album.css',
+    usedBy: 'app/routes/rmh-fashion/collections/$id.tsx (Prata, the album sheet’s look names)',
+    sources: [{ pkg: '@fontsource/prata', css: ['400.css'], family: 'Prata' }],
+  },
+  {
+    out: 'app/fonts/rmh-fashion-maison.css',
+    usedBy: 'app/routes/rmh-fashion/maison.tsx (Yeseva One, the house paper’s fat-face headline; Great Vibes for the founder’s signature)',
+    sources: [
+      { pkg: '@fontsource/yeseva-one', css: ['400.css'], family: 'Yeseva One' },
+      { pkg: '@fontsource/great-vibes', css: ['400.css'], family: 'Great Vibes', omit: ['-greek-ext-'] },
+    ],
+  },
+  {
+    out: 'app/fonts/rmh-fashion-lookbook.css',
+    usedBy: 'app/routes/rmh-fashion/lookbook.tsx (Archivo, narrow and heavy: the contact sheet’s frame numerals and title; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' }],
+  },
+  {
+    out: 'app/fonts/rmh-fashion-atelier.css',
+    usedBy: 'app/routes/rmh-fashion/atelier.tsx (Rufina, the cutting mat’s step titles; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/rufina', css: ['400.css', '700.css'], family: 'Rufina', omit: ['-latin-ext-'] }],
+  },
+  {
+    out: 'app/fonts/rmh-fashion-appointments.css',
+    usedBy: 'app/routes/rmh-fashion/appointments.tsx (Urbanist, the salon clocks’ cards and the slot table; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/urbanist', css: ['wght.css'], family: 'Urbanist' }],
+  },
+  {
+    out: 'app/fonts/rmh-fashion-studio.css',
+    usedBy: 'app/routes/rmh-fashion/studio.tsx (Lustria, the fitting viewport’s look names; Latin only, so its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/lustria', css: ['400.css'], family: 'Lustria' }],
   },
   {
     out: 'app/fonts/rmh-capital.css',
@@ -251,11 +379,66 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/elections.css',
-    usedBy: 'app/routes/elections.tsx (RMH Elections, the "Rococo republic": Rozha One display, Space Grotesk body, Space Mono data)',
+    usedBy: 'app/routes/elections.tsx (RMH Elections chrome and body: Space Grotesk and Space Mono; every page loads its own display face)',
     sources: [
-      { pkg: '@fontsource/rozha-one', css: ['400.css'], family: 'Rozha One' },
       { pkg: '@fontsource-variable/space-grotesk', css: ['wght.css'], family: 'Space Grotesk' },
       { pkg: '@fontsource/space-mono', css: ['400.css', '700.css'], family: 'Space Mono' },
+    ],
+  },
+  {
+    out: 'app/fonts/elections-overview.css',
+    usedBy: 'app/routes/elections/index.tsx (RMH Elections overview: Alumni Sans scoreboard display; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/alumni-sans', css: ['wght.css'], family: 'Alumni Sans' }],
+  },
+  {
+    out: 'app/fonts/elections-map.css',
+    usedBy: 'app/routes/elections/$section.tsx, map only (RMH Elections map: Epilogue for tile codes and the plate title; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/epilogue', css: ['wght.css'], family: 'Epilogue' }],
+  },
+  {
+    out: 'app/fonts/elections-races.css',
+    usedBy: 'app/routes/elections/$section.tsx, races only (RMH Elections returns table: Domine newspaper serif; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/domine', css: ['wght.css'], family: 'Domine' }],
+  },
+  {
+    out: 'app/fonts/elections-calendar.css',
+    usedBy: 'app/routes/elections/$section.tsx, calendar only (RMH Elections poll closings: Overpass, the Highway Gothic descendant; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/overpass', css: ['wght.css'], family: 'Overpass' }],
+  },
+  {
+    out: 'app/fonts/elections-ballot.css',
+    usedBy: 'app/routes/elections/$section.tsx, ballot only (RMH Elections optical-scan ballot: Libre Franklin caps for contest headers, Inconsolata for the typed entries; the Libre Franklin Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource-variable/libre-franklin', css: ['wght.css'], family: 'Libre Franklin' },
+      { pkg: '@fontsource-variable/inconsolata', css: ['wght.css'], family: 'Inconsolata' },
+    ],
+  },
+  {
+    out: 'app/fonts/elections-forecast.css',
+    usedBy: 'app/routes/elections/$section.tsx, forecast only (RMH Elections campaign poster: Alfa Slab One; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/alfa-slab-one', css: ['400.css'], family: 'Alfa Slab One' }],
+  },
+  {
+    out: 'app/fonts/elections-leagues.css',
+    usedBy: 'app/routes/elections/$section.tsx, leagues only (RMH Elections match programme: Podkova slab; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/podkova', css: ['wght.css'], family: 'Podkova' }],
+  },
+  {
+    out: 'app/fonts/elections-newswire.css',
+    usedBy: 'app/routes/elections/$section.tsx, newswire only (RMH Elections wire-service roll: Inconsolata; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/inconsolata', css: ['wght.css'], family: 'Inconsolata' }],
+  },
+  {
+    out: 'app/fonts/elections-watch.css',
+    usedBy: 'app/routes/elections/$section.tsx, watch only (RMH Elections control-room wall: Oswald lower thirds; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/oswald', css: ['wght.css'], family: 'Oswald' }],
+  },
+  {
+    out: 'app/fonts/elections-methodology.css',
+    usedBy: 'app/routes/elections/$section.tsx, methodology only (RMH Elections evidence envelope: Noticia Text display and PT Serif reading text; the Noticia Text Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource/noticia-text', css: ['400.css', '700.css', '700-italic.css'], family: 'Noticia Text', latinOnly: true },
+      { pkg: '@fontsource/pt-serif', css: ['400.css', '400-italic.css', '700.css'], family: 'PT Serif', latinOnly: true },
     ],
   },
   {
@@ -269,14 +452,77 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    out: 'app/fonts/rmh-datacenter.css',
+    out: 'app/fonts/dc-chrome.css',
     usedBy:
-      'app/routes/rmh-datacenter.tsx (Cormorant, upright and italic, with Cormorant SC for its small capitals and IBM Plex Mono for figures: the whole microsite; the Cormorant Latin file is preloaded)',
+      'app/routes/rmh-datacenter.tsx (IBM Plex Mono 400 and 600: the bar, the patch-panel menu and footer, and every page’s figures; the 600 Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/ibm-plex-mono', css: ['400.css', '600.css'], family: 'IBM Plex Mono' }],
+  },
+  {
+    out: 'app/fonts/dc-index.css',
+    usedBy: 'app/routes/rmh-datacenter/index.tsx (Unbounded: the night-side globe’s headline numeral; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/unbounded', css: ['wght.css'], family: 'Unbounded' }],
+  },
+  {
+    out: 'app/fonts/dc-facilities.css',
+    usedBy:
+      'app/routes/rmh-datacenter/facilities/index.tsx (Asap Condensed: the plan-sheet titles; the 600 Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/asap-condensed', css: ['500.css', '600.css', '700.css'], family: 'Asap Condensed' }],
+  },
+  {
+    out: 'app/fonts/dc-campus.css',
+    usedBy:
+      'app/routes/rmh-datacenter/facilities/$campus.tsx (Anybody: the campus code, its width axis set from the hall’s aspect; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/anybody', css: ['wdth.css'], family: 'Anybody' }],
+  },
+  {
+    out: 'app/fonts/dc-power.css',
+    usedBy:
+      'app/routes/rmh-datacenter/power.tsx (Big Shoulders Display: the one-line drawing’s station titles; its Latin file is preloaded)',
     sources: [
-      { pkg: '@fontsource-variable/cormorant', css: ['wght.css', 'wght-italic.css'], family: 'Cormorant' },
-      { pkg: '@fontsource/cormorant-sc', css: ['500.css', '700.css'], family: 'Cormorant SC' },
-      { pkg: '@fontsource/ibm-plex-mono', css: ['400.css'], family: 'IBM Plex Mono' },
+      { pkg: '@fontsource-variable/big-shoulders-display', css: ['wght.css'], family: 'Big Shoulders Display' },
     ],
+  },
+  {
+    out: 'app/fonts/dc-sla.css',
+    usedBy:
+      'app/routes/rmh-datacenter/sla.tsx (Ibarra Real Nova, upright and italic: the part titles and the headline of the triplicate form; the upright Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/ibarra-real-nova', css: ['wght.css', 'wght-italic.css'], family: 'Ibarra Real Nova' }],
+  },
+  {
+    out: 'app/fonts/dc-network.css',
+    usedBy:
+      'app/routes/rmh-datacenter/network.tsx (Instrument Sans, width axis: the station names and the trip planner of the transit diagram; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/instrument-sans', css: ['wdth.css'], family: 'Instrument Sans' }],
+  },
+  {
+    out: 'app/fonts/dc-platform.css',
+    usedBy:
+      'app/routes/rmh-datacenter/platform.tsx (Geologica: the product names of the slab stack; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/geologica', css: ['wght.css'], family: 'Geologica' }],
+  },
+  {
+    out: 'app/fonts/dc-sustainability.css',
+    usedBy:
+      'app/routes/rmh-datacenter/sustainability.tsx (Young Serif: the chapter heads and pull-quotes of the long-read; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/young-serif', css: ['400.css'], family: 'Young Serif' }],
+  },
+  {
+    out: 'app/fonts/dc-cooling.css',
+    usedBy:
+      'app/routes/rmh-datacenter/cooling.tsx (Martian Mono, width and weight axes: the thermal camera’s on-screen display; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/martian-mono', css: ['wdth.css'], family: 'Martian Mono' }],
+  },
+  {
+    out: 'app/fonts/dc-tour.css',
+    usedBy:
+      'app/routes/rmh-datacenter/tour.tsx (Lexend Giga: the door titles of the access sequence; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/lexend-giga', css: ['wght.css'], family: 'Lexend Giga' }],
+  },
+  {
+    out: 'app/fonts/dc-contact.css',
+    usedBy:
+      'app/routes/rmh-datacenter/contact.tsx (Recursive Mono, weight and MONO axes: the headline, the switchboard labels and the operator’s log-book line; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/recursive', css: ['mono.css'], family: 'Recursive' }],
   },
   {
     out: 'app/fonts/rmh-research.css',
@@ -325,6 +571,73 @@ const GROUPS: Group[] = [
     usedBy: 'app/routes/rmh-research/authors/index.tsx (Six Caps: the cropped WHO MATTERS poster title; its Latin file is preloaded)',
     sources: [{ pkg: '@fontsource/six-caps', css: ['400.css'], family: 'Six Caps' }],
   },
+  // RMHHomes (docs/superpowers/specs/2026-12-07-homes-page-identities-design.md): the chrome sheet carries the wordmark
+  // face only; each page links its own display face from its route.
+  {
+    out: 'app/fonts/homes.css',
+    usedBy: 'app/routes/homes.tsx (Familjen Grotesk: the RMHHomes wordmark, menu names and 404; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/familjen-grotesk', css: ['wght.css'], family: 'Familjen Grotesk' }],
+  },
+  {
+    out: 'app/fonts/homes-index.css',
+    usedBy: 'app/routes/homes/index.tsx (Sofia Sans Extra Condensed: lot numbers, pin prices and the title-block count; the Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource-variable/sofia-sans-extra-condensed', css: ['wght.css'], family: 'Sofia Sans Extra Condensed' },
+    ],
+  },
+  {
+    out: 'app/fonts/homes-listing.css',
+    usedBy: 'app/routes/homes/listing.$id.tsx (Gelasio, roman and italic: the title, the lining price and the neighbourhood line; the roman Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/gelasio', css: ['wght.css', 'wght-italic.css'], family: 'Gelasio' }],
+  },
+  {
+    out: 'app/fonts/homes-compare.css',
+    usedBy: 'app/routes/homes/compare.tsx (Spline Sans Mono for the cells, Spline Sans for the home titles; both Latin files are preloaded)',
+    sources: [
+      { pkg: '@fontsource-variable/spline-sans-mono', css: ['wght.css'], family: 'Spline Sans Mono' },
+      { pkg: '@fontsource-variable/spline-sans', css: ['wght.css'], family: 'Spline Sans' },
+    ],
+  },
+  {
+    out: 'app/fonts/homes-rent-split.css',
+    usedBy: 'app/routes/homes/rent-split.tsx (Kumbh Sans: the title block and the dimension lines; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/kumbh-sans', css: ['wght.css'], family: 'Kumbh Sans' }],
+  },
+  {
+    out: 'app/fonts/homes-submit.css',
+    usedBy: 'app/routes/homes/submit.tsx (Bowlby One: the yard sign\'s headline, price and lines; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/bowlby-one', css: ['400.css'], family: 'Bowlby One', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/homes-manage.css',
+    usedBy: 'app/routes/homes/manage.tsx (Hepta Slab: the key tags and the cabinet\'s labels; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/hepta-slab', css: ['wght.css'], family: 'Hepta Slab', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rmh-research-author.css',
+    usedBy: 'app/routes/rmh-research/authors/$authorId.tsx (Syne: the nameplate, family name outlined; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/syne', css: ['wght.css'], family: 'Syne' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-fields.css',
+    usedBy: 'app/routes/rmh-research/fields/index.tsx (Encode Sans, width axis: the treemap\'s tile-fit labels; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/encode-sans', css: ['standard.css'], family: 'Encode Sans' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-field.css',
+    usedBy: 'app/routes/rmh-research/fields/$fieldId.tsx (Rokkitt: the survey-header slab of the core strip; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/rokkitt', css: ['wght.css'], family: 'Rokkitt' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-cabinet.css',
+    usedBy: 'app/routes/rmh-research/$section/route.tsx, cabinet only (Forum: Roman inscription capitals for the brass plates; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/forum', css: ['400.css'], family: 'Forum' }],
+  },
+  {
+    out: 'app/fonts/rmh-research-plate.css',
+    usedBy: 'app/routes/rmh-research/cabinet/$fieldId.tsx (Libre Caslon Display: the engraver\'s captions; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/libre-caslon-display', css: ['400.css'], family: 'Libre Caslon Display' }],
+  },
   // Rebar & Rutabaga: one display face per page, Latin subset only, linked by that page's route head() and nowhere else.
   {
     out: 'app/fonts/rebar-index.css',
@@ -350,6 +663,34 @@ const GROUPS: Group[] = [
     out: 'app/fonts/rebar-reservations.css',
     usedBy: 'app/routes/rebar-rutabaga/reservations.tsx (Bitter: the dates and the tally in the reservation book)',
     sources: [{ pkg: '@fontsource-variable/bitter', css: ['wght.css'], family: 'Bitter', latinOnly: true }],
+  },
+  // RMH Research chunk 3: one display face per page, Latin subset only, linked by that page's route head() and nowhere else.
+  {
+    out: 'app/fonts/rmh-research-rindex.css',
+    usedBy: 'app/routes/rmh-research/r-index.tsx (Sono, MONO axis 1: the formula block and the sieve labels; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/sono', css: ['full.css'], family: 'Sono', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rmh-research-methods.css',
+    usedBy: 'app/routes/rmh-research/$section/route.tsx, methods only (Saira Stencil One: the stamps and the title of the routing slip; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/saira-stencil-one', css: ['400.css'], family: 'Saira Stencil One', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rmh-research-colophon.css',
+    usedBy: 'app/routes/rmh-research/$section/route.tsx, colophon only (Roboto Flex, weight and width axes: the axis specimen; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/roboto-flex', css: ['wdth.css'], family: 'Roboto Flex', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rmh-research-psychology.css',
+    usedBy: 'app/routes/rmh-research/psychology.tsx (Gloock: the title and the card headings; the Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource/gloock', css: ['400.css'], family: 'Gloock', latinOnly: true }],
+  },
+  {
+    out: 'app/fonts/rmh-research-academy.css',
+    usedBy: 'app/routes/rmh-research/$section/route.tsx, academy only (Charis SIL, already vendored: the chronicle serif; the Latin file is preloaded)',
+    sources: [
+      { pkg: '@fontsource/charis-sil', css: ['400.css', '700.css', '400-italic.css'], family: 'Charis SIL', latinOnly: true },
+    ],
   },
 ];
 
@@ -442,6 +783,7 @@ function render(group: Group): string {
       const blocks = text.match(FACE)?.filter((b) => !src.latinOnly || isPlainLatin(b));
       if (!blocks?.length) throw new Error(`${src.pkg}/${css}: no @font-face rules`);
       for (const b of blocks) {
+        if (src.omit?.some((o) => b.includes(o))) continue;
         faces.push(rewriteFace(b, src, outDir));
         const latin = b.match(/url\(\.\/files\/([^)]+-latin-(?:wght|400)-normal\.woff2)\)/)?.[1];
         if (latin && group.out.startsWith('app/fonts/choice/')) {

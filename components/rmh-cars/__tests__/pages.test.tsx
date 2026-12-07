@@ -140,7 +140,7 @@ describe('the ten effects', () => {
     expect(home.html).toContain('data-vfx="tunnel"');
     expect(showroom.text).toContain('Turn the ring');
     expect(showroom.text).toContain('Brass to handle');
-    expect(showroom.html).toContain('/images/rmh-cars/body-x.jpg');
+    expect(showroom.html).toContain('/images/rmh-cars/body-x.webp');
     expect(model.text).toContain('Turn it over');
     expect(model.html).toContain('data-vfx="clip"');
     for (const { html } of [home, showroom, model]) expectNothingHidden(html);

@@ -104,6 +104,7 @@ export const NAMESPACES = [
   "c-groupcall",
   "c-hearthworks",
   "c-history",
+  "c-homes",
   "c-house-always-wins",
   "c-kaikai-debt",
   "c-kowloon-knockout",

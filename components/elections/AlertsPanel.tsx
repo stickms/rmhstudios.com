@@ -12,6 +12,8 @@ import {
 } from '@/lib/elections/alerts';
 import { STATE_CODES, stateName } from '@/lib/elections/states';
 import { getAudioContext, requestScreenWakeLock } from '@/lib/shared/platform';
+import { Switch } from '@/components/ui/switch';
+import { Tabs } from '@/components/ui/tabs';
 
 const KEY = 'rmh-elections-alerts';
 
@@ -83,6 +85,13 @@ export function useElectionAlerts(events: ElectionEvent[], prefs: AlertPrefs): v
   }, [events, prefs]);
 }
 
+type Mode = 'major' | 'calls' | 'none';
+const modeOf = (p: AlertPrefs): Mode => (p.calls ? 'calls' : p.major ? 'major' : 'none');
+
+/**
+ * The teleprinter's control panel: a mode selector (shared Tabs), switches (shared Switch) and the states you follow.
+ * Every control is 44px and 13px or larger. The browser-permission message states what the setting does and what to do.
+ */
 export function AlertsPanel({ prefs, onChange }: { prefs: AlertPrefs; onChange: (p: AlertPrefs) => void }) {
   const { t } = useTranslation('c-elections');
   const [perm, setPerm] = useState<Perm>('default');
@@ -98,72 +107,101 @@ export function AlertsPanel({ prefs, onChange }: { prefs: AlertPrefs; onChange: 
     if (typeof Notification === 'undefined') return;
     setPerm((await Notification.requestPermission()) as Perm);
   };
+  const setMode = (m: string) =>
+    onChange({ ...prefs, major: m !== 'none', calls: m === 'calls' });
 
   return (
-    <section className="el-alerts el-box el-proj" aria-label={t('alerts.title', { defaultValue: 'Alerts' })}>
-      <h3 className="el-drawer__title" style={{ fontSize: 24 }}>
-        {perm === 'granted' ? <Bell size={20} aria-hidden style={{ verticalAlign: -3, marginRight: 8 }} /> : <BellOff size={20} aria-hidden style={{ verticalAlign: -3, marginRight: 8 }} />}
-        {t('alerts.title', { defaultValue: 'Alerts' })}
-      </h3>
+    <section className="nw-panel" aria-labelledby="nw-panel-h">
+      <header className="nw-panel__head">
+        <span className="nw-cap" aria-hidden>
+          {perm === 'granted' ? <Bell size={16} aria-hidden /> : <BellOff size={16} aria-hidden />}
+        </span>
+        <h2 id="nw-panel-h">{t('alerts.title', { defaultValue: 'Alerts' })}</h2>
+      </header>
       {perm === 'unsupported' ? (
-        <p className="el-eyebrow">
+        <p className="nw-panel__note">
           {t('alerts.unsupported', { defaultValue: 'This browser can’t show notifications. On iPhone, add this page to your Home Screen first.' })}
         </p>
       ) : perm === 'denied' ? (
-        <p className="el-eyebrow">
+        <p className="nw-panel__note" role="status">
           {t('alerts.denied', { defaultValue: 'Notifications are blocked for this site. Allow them in your browser settings, then reload.' })}
         </p>
       ) : perm !== 'granted' ? (
         <>
-          <p className="el-eyebrow">
+          <p className="nw-panel__note">
             {t('alerts.lede', { defaultValue: 'Get a notification when something big happens — while this page is open.' })}
           </p>
-          <button type="button" className="el-btn el-btn--sm el-btn--pink" onClick={enable}>
-            <Bell size={14} aria-hidden />
+          <button type="button" className="nw-key" onClick={enable}>
+            <Bell size={16} aria-hidden />
             {t('alerts.enable', { defaultValue: 'Turn on alerts' })}
           </button>
         </>
       ) : null}
-      {(
-        <>
-          <div className="el-pick-row" role="group" aria-label={t('alerts.what', { defaultValue: 'What to alert' })}>
-            <button type="button" className="el-btn el-btn--sm" aria-pressed={prefs.major} onClick={() => onChange({ ...prefs, major: !prefs.major })}>
-              {t('alerts.major', { defaultValue: 'Big moments' })}
-            </button>
-            <button type="button" className="el-btn el-btn--sm" aria-pressed={prefs.calls} onClick={() => onChange({ ...prefs, calls: !prefs.calls })}>
-              {t('alerts.calls', { defaultValue: 'Every call' })}
-            </button>
-          </div>
-          <div className="el-pick-row" style={{ marginTop: 10 }}>
-            <label className="el-sr" htmlFor="el-alert-state">{t('alerts.follow', { defaultValue: 'Follow a state' })}</label>
-            <select
-              id="el-alert-state"
-              className="el-input"
-              value=""
-              onChange={(e) => e.target.value && onChange({ ...prefs, states: toggleState(prefs.states, e.target.value) })}
-              style={{ minHeight: 36 }}
-            >
-              <option value="">{t('alerts.follow', { defaultValue: 'Follow a state' })}…</option>
-              {STATE_CODES.filter((c) => !prefs.states.includes(c)).map((c) => (
-                <option key={c} value={c}>{stateName(c)}</option>
-              ))}
-            </select>
-            {prefs.states.map((s) => (
-              <button key={s} type="button" className="el-btn el-btn--sm" aria-pressed onClick={() => onChange({ ...prefs, states: toggleState(prefs.states, s) })} aria-label={t('alerts.unfollow', { defaultValue: 'Stop following {{state}}', state: stateName(s) })}>
-                {s} ×
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      <div className="el-pick-row" role="group" aria-label={t('alerts.extras', { defaultValue: 'Extras' })} style={{ marginTop: 10 }}>
-        <button type="button" className="el-btn el-btn--sm" aria-pressed={prefs.sound} onClick={() => onChange({ ...prefs, sound: !prefs.sound })}>
-          {t('alerts.sound', { defaultValue: 'Chime on alerts' })}
-        </button>
-        <button type="button" className="el-btn el-btn--sm" aria-pressed={awake} onClick={() => setAwake((v) => !v)}>
-          {t('alerts.awake', { defaultValue: 'Keep screen on' })}
-        </button>
+
+      <div className="nw-field">
+        <span id="nw-mode-l" className="nw-lab">
+          {t('alerts.mode', { defaultValue: 'Alert me for' })}
+        </span>
+        <Tabs
+          sheet={false}
+          size="sm"
+          className="nw-tabs"
+          aria-label={t('alerts.what', { defaultValue: 'What to alert' })}
+          value={modeOf(prefs)}
+          onChange={setMode}
+          tabs={[
+            { id: 'major', label: t('alerts.major', { defaultValue: 'Big moments' }) },
+            { id: 'calls', label: t('alerts.calls', { defaultValue: 'Every call' }) },
+            { id: 'none', label: t('alerts.mine', { defaultValue: 'My states' }) },
+          ]}
+        />
       </div>
+
+      <div className="nw-field">
+        <label className="nw-lab" htmlFor="el-alert-state">
+          {t('alerts.follow', { defaultValue: 'Follow a state' })}
+        </label>
+        <select
+          id="el-alert-state"
+          className="nw-select"
+          value=""
+          onChange={(e) => e.target.value && onChange({ ...prefs, states: toggleState(prefs.states, e.target.value) })}
+        >
+          <option value="">{t('alerts.pick', { defaultValue: 'Choose a state…' })}</option>
+          {STATE_CODES.filter((c) => !prefs.states.includes(c)).map((c) => (
+            <option key={c} value={c}>
+              {stateName(c)}
+            </option>
+          ))}
+        </select>
+        {prefs.states.length ? (
+          <ul className="nw-chips">
+            {prefs.states.map((s) => (
+              <li key={s}>
+                <button
+                  type="button"
+                  className="nw-chip"
+                  onClick={() => onChange({ ...prefs, states: toggleState(prefs.states, s) })}
+                  aria-label={t('alerts.unfollow', { defaultValue: 'Stop following {{state}}', state: stateName(s) })}
+                >
+                  {s} <span aria-hidden>×</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
+      <ul className="nw-switches" aria-label={t('alerts.extras', { defaultValue: 'Extras' })}>
+        <li>
+          <span id="nw-sw-sound">{t('alerts.sound', { defaultValue: 'Chime on alerts' })}</span>
+          <Switch checked={prefs.sound} onCheckedChange={(v) => onChange({ ...prefs, sound: v })} aria-labelledby="nw-sw-sound" />
+        </li>
+        <li>
+          <span id="nw-sw-awake">{t('alerts.awake', { defaultValue: 'Keep screen on' })}</span>
+          <Switch checked={awake} onCheckedChange={setAwake} aria-labelledby="nw-sw-awake" />
+        </li>
+      </ul>
     </section>
   );
 }

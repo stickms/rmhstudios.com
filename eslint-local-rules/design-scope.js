@@ -21,7 +21,7 @@
  * `lib/catalog` publishes; it is duplicated here rather than
  * imported because those modules pull in far more than a static scan needs.
  *
- * `rmhcalculator` and `homes` are NOT listed: they are `usesSiteTheme`
+ * `rmhcalculator` is NOT listed (`homes` is, since its redesign): they are `usesSiteTheme`
  * apps and are held to the site contract. Nor are `shared` (the app-tier kit:
  * `AppShell`, `app-theme.css`), `studio` and `rmhcode` (redesign E3): an app is on
  * the same contract as a site page, with `--app-*` tokens and a palette override
@@ -122,6 +122,9 @@ export const FULLSCREEN_TIER_DIRS = new Set([
   // Rebar & Rutabaga: its own banquet site since 2026-12 (owner: each venture is its own site with its own
   // hyperbaroque scheme), drawn from a scoped `--rr-*` group in components/rebar-rutabaga/rebar-rutabaga.css.
   'rebar-rutabaga',
+  // RMHHomes: its own top-level layout route (`app/routes/homes.tsx`) since 2026-12-07, with a ground per page (`--p-*` groups
+  // in components/homes/pages/*.css that re-point `--site-*` for the shared controls). It left `_site` and the site contract.
+  'homes',
   // RMH Research is listed for its PINNED SCROLL SCENES (a sticky full-viewport frame and
   // scroll-driven keyframes, which the site-tier CSS gates rightly refuse), not for its look:
   // it is drawn in the site's own `--site-*` tokens, flat, and

@@ -711,3 +711,61 @@ The Awwwards MCP was available for this chunk. Gallery search and `audit_url` ra
   production measurement. Its CSS findings (blur, custom-property keyframes) come from the legacy global sheets.
 - `analyze_accessibility` could not run (no playwright in the aw client); keyboard order, focus rings, the Index
   menu's focus trap and Escape, reduced motion, 390 and 1280 widths and RTL were checked by hand in a real browser.
+
+## 6. Chunk 2: simulations, simulation, emulator, ledger, compute
+
+### 6.1 What shipped, and where it differs from sections 4.4 to 4.9
+
+Art-director overrides, applied: the simulations index is a Hertzsprung-Russell-style scientific plate (neurons against
+real-time FLOP/s on log-log axes, discs sized by memory, the scale ladder as the main sequence, mouse and human as open
+rings); a simulation is a line-printer job listing on green-bar fanfold (band tint, job number and banner and figure
+change per study); the emulator is a strip-chart recorder whose paper is the scroll (no receipt); the index headline
+"Eighty-six billion neurons. We start with one." is untouched.
+
+- Simulations (`SimulationsPage`): Sorts Mill Goudy on pale teal. All five studies are on the plate; the port is drawn
+  at the Brunel network it starts from, at a 1 ms chip step and one byte per synapse (a stated assumption, in the
+  caption). The wide and compact plates are two SVGs; the key list below is the accessible and the phone reading.
+- Simulation (`SimulationPage`, `SimulationFigures`): PT Mono. Every vertical measure is a multiple of the line height,
+  so the three-line bands sit under the text. Figure per study: raster (Brunel), eight population bars summing to
+  77,169 (Potjans-Diesmann), a 302-node ring with no wiring drawn (C. elegans), Euler against RK4 error over dt
+  (Hodgkin-Huxley) and 8, 4 and 2 bit staircases (port).
+- Emulator: Overpass Mono, grey housing, blue pen. Six event marks (ask, plan, budget, run, check, log) with one pen per
+  stage. The second seed runs when the browser is idle.
+- Ledger: Radley, green paper. Eight lines hashed with real SHA-256 (Web Crypto, constants checked against Node in
+  `lib/adaptive-intelligence/__tests__/ledger.test.ts`); "Edit a value" breaks that line and every one below it, with
+  the state shown in words and a glyph as well as colour.
+- Compute: Syncopate on orange. Section 4.9's nomogram became a logarithmic length-addition chart with two chains and a
+  marked sum, because a single-line nomogram cannot express a sum of products; bars are draggable and the keys are
+  ordinary fields. The Flythrough is removed.
+- Copy changes: the emulator raster lede said 1,000 + 200 neurons while the miniature is 800 + 200, so it has a new key
+  (`emu.raster.lede2`).
+
+### 6.2 References taken (SR1)
+
+The Awwwards MCP failed to connect through the tool bridge for part of this chunk; the local aw client ran
+`search_sites`, `get_site_details`, `audit_url`. `analyze_accessibility` needs Playwright, which the aw client does not
+have, so keyboard order, focus rings, 390 and 1280 widths, RTL and reduced motion were checked by hand in a real
+browser. Several detail requests returned HTTP 503. Nothing was copied, no screenshot kept.
+
+- Simulations: Awwwards, "Via Star Chart Calculator" (slug `via-star-chart-calculator`, found by search; its detail page
+  returned 503, so only the idea was taken: a star chart read as an instrument). Hertzsprung-Russell diagrams in
+  astronomy textbooks: the axes, the diagonal sequence, disc size as a third quantity.
+- Simulation: line-printer listings on green-bar paper (1970s computing manuals): tractor-feed holes, banner page,
+  bands of three lines. Awwwards, "Ordix" (https://ordix.org/): took the sureness of a period look held to one
+  system. Left its imagery.
+- Emulator: strip-chart recorders and the event-marker channel on their edge; Awwwards, "Device Calculator"
+  (https://www.brighthouse.co.uk/how-long-do-you-spend-on-your-device/): an interactive measurement presented as one
+  continuous object. Left its layout.
+- Ledger: bound account books (double rule at the margin, red ink for corrections) and Awwwards "Ledger Market" (slug
+  `ledger-market`, detail 503; idea only). Footnote marks as the form for the guarantees.
+- Compute: d'Ocagne's nomograms and the slide rule (multiplication as addition of lengths); Awwwards "Helmer Scientific
+  Matters" (slug `helmer-scientific-matters`, detail not fetched). Took the idea of one saturated field of colour carrying
+  instrument-grade drawing.
+
+### 6.3 Cost and limits
+
+`audit_url` against the dev server (unminified, a loaded machine): simulations 27 fps, worst frame 356 ms, 1 long task
+(63 ms); emulator 11 fps, worst frame 581 ms, 4 long tasks (max 569 ms, first Brunel run plus hydration). Development
+figures, not production. The emulator's first run is the cost to watch; the second seed already waits for idle time.
+Port assumption: dt 1 ms and one byte per synapse. The C. elegans ring draws 302 nodes and no wiring on purpose.
+

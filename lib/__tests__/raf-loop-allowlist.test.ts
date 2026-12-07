@@ -74,6 +74,17 @@ import { join, posix } from 'node:path';
  *                                       stops it off-screen on top of that, and
  *                                       the effect cancels the pending frame on
  *                                       unmount.
+ *   - components/rmhfashion/site/useBeam.ts and CollectionsPage.tsx — RMH Fashion's index spotlight and plan
+ *                                       scrub. Neither is a loop: each coalesces scroll/pointer events into one
+ *                                       frame (`if (!raf) raf = requestAnimationFrame(...)`), so nothing runs
+ *                                       between events, and the effect cancels the pending frame on unmount.
+ *                                       Neither attaches under reduced motion.
+ *   - components/rmhfashion/site/LookbookPage.tsx and StudioPage.tsx — RMH Fashion's loupe and the studio's
+ *                                       dimension lines. Neither is a loop: the loupe reads the plate under the
+ *                                       pointer once per frame while the pointer moves (cancelling the pending
+ *                                       frame first, and on unmount), and the studio coalesces scroll and resize
+ *                                       into one measure of the stage's rectangle (`if (!raf) raf = ...`),
+ *                                       cancelled on unmount. Nothing runs between events.
  *   - components/rmhfashion/FashionStage.tsx — RMH Fashion's figure turntable.
  *                                       The same construction as the car stage
  *                                       above and idle-at-rest for the same
@@ -98,13 +109,6 @@ import { join, posix } from 'node:path';
  *                                       loop. While it runs it writes only
  *                                       transform/opacity/custom properties and
  *                                       strokes one canvas, and reads no layout.
- *   - components/elections/GlobeCanvas.tsx — the election page's 3D lean globe (two liquids, a needle, rotatable).
- *                                       IDLE-AT-REST: the loop runs for ~7 s when the globe scrolls into view,
- *                                       when its lean changes, or when it is touched, and while a drag/flick/reset
- *                                       is moving, then ends once the spring and the view have settled (`frame()` does not reschedule), so a page at rest runs no
- *                                       loop. It also stops while off screen (IntersectionObserver) or the tab is
- *                                       hidden, draws one still frame under Globe motion `still`, and cancels its
- *                                       pending frame on unmount.
  *   - app/routes/_site/library/index.tsx — one-shot rAF that starts the
  *                                       scroll-settle glide after a category
  *                                       switch; cancelled in cleanup and on the
@@ -263,7 +267,6 @@ const ALLOW = new Set<string>([
   'components/library/EpubReader.tsx',
   'components/library/LibraryReveal.tsx',
   'components/library/UploadModal.tsx',
-  'components/elections/GlobeCanvas.tsx',
   'components/neon-driftway/NeonDriftwayGame.tsx',
   'features/nightrail/ui/NightrailGame.tsx',
   'components/rideshare/cars/LiquidCarStage.tsx',
@@ -275,6 +278,10 @@ const ALLOW = new Set<string>([
   // and then it stops; it never runs off screen or in a hidden tab, never starts under reduced motion, on low-end
   // devices or without WebGL (a still shows instead), and unmount cancels the frame and releases the context.
   'components/rebar-rutabaga/Panorama.tsx',
+  'components/rmhfashion/site/useBeam.ts',
+  'components/rmhfashion/site/CollectionsPage.tsx',
+  'components/rmhfashion/site/LookbookPage.tsx',
+  'components/rmhfashion/site/StudioPage.tsx',
   // `components/rmh-capital/shared.tsx` came OUT on 2026-08-12: its rAF was the
   // deferred `querySelectorAll` inside `useReveal(key)`, and the reveal is now a
   // scroll-driven CSS animation with no JS at all.
@@ -293,6 +300,22 @@ const ALLOW = new Set<string>([
   // SETTLES: the RMH Research reveals hook polls once per frame, for at most 300 frames, until the page's lazily loaded
   // markup has hydrated (so it never styles server HTML React still owns), then stops; unmount cancels the frame.
   'components/rmh-research/motion/reveals.ts',
+  // SETTLES (no loop): RMH Datacenter's Index and Power pages read the scroll position once per frame, and only when a
+  // scroll event asked (`if (!raf) raf = requestAnimationFrame(read)`); the read never reschedules itself, and unmount
+  // removes the listener and cancels the pending frame. Nothing runs at rest. (2026-12-07)
+  'components/rmh-datacenter/HomePage.tsx',
+  'components/rmh-datacenter/PowerPage.tsx',
+  // SETTLES: RMH Datacenter's Cooling thermal camera redraws for five seconds after a wake (a mode change, the pointer, a
+  // resize), then stops on a still frame; it also stops while the canvas is off screen or the tab is hidden, never loops
+  // under reduced motion (one frame per change), and on unmount cancels the frame and loses the context. (2026-12-07)
+  'components/rmh-datacenter/cooling/thermal-effect.ts',
+  // IDLE-AT-REST: the RMH Research field page's strip schedules one frame per scroll event to move the minimap window
+  // (cancelling the pending one first), so nothing runs while the strip is still; unmount leaves no loop.
+  'components/rmh-research/FieldPage.tsx',
+  // IDLE-AT-REST: the RMH Research colophon schedules one frame per pointer move to set the width axis of its title
+  // (cancelling the pending one first), only on fine-pointer devices without reduced motion; nothing runs while the pointer
+  // is still, and unmount cancels the frame.
+  'components/rmh-research/ColophonPage.tsx',
   // IDLE-WHEN-UNSEEN, and idle at rest where the effect allows it: the venture microsites' effects kit
   // (components/venture-fx, 2026-12-06), a copy of the RMH PMC mount above for the ten venture sites, under the same
   // owner request (award-level motion on full-screen microsites). The loop starts only when the effect's host is within

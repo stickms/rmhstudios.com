@@ -9,6 +9,7 @@ import { api } from '@/lib/contract/client';
 import { getElectionOfficesApi } from '@/lib/elections/elections.contract';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
+import { OvalRace } from './BallotOval';
 
 const PAGE = 18;
 
@@ -74,7 +75,7 @@ export function OfficeCard({ r }: { r: OtherRace }) {
 }
 
 /** Statewide offices below the headline races and local offices (mayors…): live counts, filters, tallies. */
-export function OtherOffices({ cycle, live }: { cycle: string; live: boolean }) {
+export function OtherOffices({ cycle, live, variant }: { cycle: string; live: boolean; variant?: 'ballot' }) {
   const { t } = useTranslation('c-elections');
   const { data, isLoading, isError } = useOffices(cycle, live);
   const follow = useFollow();
@@ -185,7 +186,7 @@ export function OtherOffices({ cycle, live }: { cycle: string; live: boolean }) 
       <p className="el-eyebrow" role="status">{t('office.count', { count: Number(rows.length), defaultValue_one: '{{n}} race', defaultValue: '{{n}} races', n: rows.length })}</p>
       <div className="el-measure__grid">
         {rows.slice(0, shown).map((r) => (
-          <OfficeCard key={r.id} r={r} />
+          variant === 'ballot' ? <OvalRace key={r.id} r={r} /> : <OfficeCard key={r.id} r={r} />
         ))}
       </div>
       {rows.length > shown ? (

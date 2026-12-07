@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 import { OverviewPage } from '@/components/elections/site/OverviewPage';
 import { legacyTarget } from '@/lib/elections/site';
 import { electionsCard } from '@/lib/elections/site-head';
+import { pageColor, pageLinks } from '@/components/elections/pages/assets';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/elections';
@@ -26,14 +27,17 @@ export const Route = createFileRoute('/elections/')({
     const lite = matches.find((m) => (m.routeId as string) === '/elections')?.loaderData as
       { title: string; headline: string | null; cycle: { kind: string; year: number; date: string } } | undefined;
     return {
-      meta: buildMeta({
-        title: `${lite?.title ?? 'Elections'}: Live Results | RMH Elections`,
-        description: lite?.headline ?? DESC_FALLBACK,
-        path: PATH,
-        image: electionsCard(lite?.cycle),
-        imageAlt: 'Live election results',
-      }),
-      links: [buildCanonical(PATH)],
+      meta: [
+        ...buildMeta({
+          title: `${lite?.title ?? 'Elections'}: Live Results | RMH Elections`,
+          description: lite?.headline ?? DESC_FALLBACK,
+          path: PATH,
+          image: electionsCard(lite?.cycle),
+          imageAlt: 'Live election results',
+        }),
+        { name: 'theme-color', content: pageColor('overview') },
+      ],
+      links: [buildCanonical(PATH), ...pageLinks('overview')],
     };
   },
   component: OverviewPage,

@@ -83,11 +83,11 @@ structured live results).
 - **Official count (NC State Board of Elections):** `lib/elections/sources/ncsbe*.ts`. Keyless precinct results
   published for _every_ NC election date including primaries
   (`dl.ncsbe.gov/ENRS/<YYYY_MM_DD>/results_pct_<YYYYMMDD>.zip`; a missing date is a clean 404). Only federal and
-  governor contests are carried; NC's _state_ `HOUSE OF REPRESENTATIVES` contests are not ours. Validated by hand against the
-  real 2026-03-03 primary, 2024-03-05 primary and 2024-11-05 general (the opt-in `ncsbe-real.test.ts` was removed: CI
-  never ran it; `official-events-server.test.ts` exercises the parser offline). The file has no calls, so a FINAL count is called by rule (plurality; >30% in a primary to
-  avoid a runoff; ties never) and labelled "Final count", never "AP called". On a general night the same file
-  cross-checks the feed per race (`official.ts`).
+  governor contests are carried; NC's _state_ `HOUSE OF REPRESENTATIVES` contests are not ours. Validated by hand
+  against the real 2026-03-03 primary, 2024-03-05 primary and 2024-11-05 general (the opt-in `ncsbe-real.test.ts` was
+  removed: CI never ran it; `official-events-server.test.ts` exercises the parser offline). The file has no calls, so a
+  FINAL count is called by rule (plurality; >30% in a primary to avoid a runoff; ties never) and labelled "Final count",
+  never "AP called". On a general night the same file cross-checks the feed per race (`official.ts`).
 - **Primary days:** `?cycle=YYYY-MM-DD` opens any election day from the official source; control meters, predictor and
   markets only exist for generals.
 - **Calendar:** primaries/runoffs/specials come from (1) nominees' headshot ids in the feed (keyless) and (2) the FEC
@@ -214,19 +214,9 @@ With the room bar set to hide, each **pane header hides too**: the pane body tak
 in over the top of the pane when the pointer is on a thin strip just under the pane's top edge (marked by a small tab),
 or when anything in it has keyboard focus. The one pin toggle controls both.
 
-## The liquid globe
+## The overview scoreboard (replaced the liquid globe, 2026-12-07)
 
-Under the hero, a glass globe half-full of blue (Democratic) and red (Republican) liquid shows which way each chamber
-(Senate / House toggle) is leaning. The boundary sits at the expected Democratic share of seats, glides there on a
-spring and sloshes when the count moves it; a dashed line marks the majority. The numbers come from
-`lib/elections/liquid.ts`: the seats each party holds or has won, plus, for every undecided race, a chance the Democrat
-wins that starts from the rating and moves toward the current margin as more is counted. The chance of control is a
-normal approximation that treats races as independent. It is **indicative, not a forecast** — there is no polling model
-— and the page says so. The canvas loop runs only while the globe is on screen and the tab visible.
-
-**3D (`GlobeCanvas.tsx`).** The globe is a real 3D scene you can rotate: drag (on touch the globe takes the finger in
-both axes; the page scrolls from the margins around it), flick for inertia, arrow keys, double-click / Home / Escape or
-"Reset view" to go back. The sphere is a small CPU ray-caster (the blue/red split is a plane through the liquid, so what
-you see depends on the angle); inside hang a gauge arc and a 3D needle that points at the lean and shivers more the more
-is undecided. Colours follow the New York Times needle's blue-to-red scale, from our best recollection of its palette
-(not an official source). The loop is idle-at-rest: it also runs while a drag, flick or reset is moving, then stops.
+The overview no longer has a globe, a liquid scene or a pinned chamber scene. `/elections` shows one square per race
+(`site/TallyWall.tsx`), three hemicycles (`site/Chamber.tsx`), the nail-biters rail and a numbered index of the nine
+pages. `lib/elections/liquid.ts` still computes the chance of control. The design record is
+`docs/superpowers/specs/2026-12-07-elections-page-identities-design.md`.

@@ -1,0 +1,532 @@
+/* ════════════════════════════════════════════════════════════════════════
+   /rmh-datacenter/sustainability: a short annual report written as a long-read that opens with the number we would
+   rather not print. Forest #0f2a1d, text #eef5e6 (13.8:1), muted #a9c2a8 (8.0:1), lime #c8f169 (11.9:1), sun #ffd23f
+   (10.6:1), water #6ec6ff (8.2:1). Supplies are told apart by pattern as well as colour (solid, hatched, crossed) and
+   named in a legend beside the chart. Display: Young Serif. A wide screen with motion gets a sticky chart panel that
+   swaps with the chapter (300 ms cross-fade); everything else gets each chart inline under its chapter. The cells of
+   the waffle fill in as the chart scrolls into view (scroll-driven, where supported). No loops.
+   ════════════════════════════════════════════════════════════════════════ */
+
+[data-dcp='sustainability'] {
+  --dcp-bg: #0f2a1d;
+  --dcp-surface: #17382a;
+  --dcp-text: #eef5e6;
+  --dcp-muted: #a9c2a8;
+  --dcp-accent: #c8f169;
+  --dcp-accent-fg: #0f2a1d;
+  --dcp-rule: #6f8f73;
+  --su-lime: #c8f169;
+  --su-sun: #ffd23f;
+  --su-water: #6ec6ff;
+  --su-serif: 'Young Serif', 'Iowan Old Style', Georgia, serif;
+  --su-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --su-top: calc(var(--dcb-h) + env(safe-area-inset-top, 0px));
+  --su-pad: clamp(16px, 4vw, 56px);
+}
+[data-dcp='sustainability'] .dcb-foot {
+  border-block-start-color: #17382a;
+}
+
+.su-page {
+  padding-block-start: var(--su-top);
+  background: var(--dcp-bg);
+  color: var(--dcp-text);
+}
+.su-page .su-defs {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+}
+.su-page .su-mono {
+  font-family: var(--su-mono);
+}
+.su-page .su-kicker,
+.su-page .su-no {
+  margin: 0 0 12px;
+  font: 500 13px/1.3 var(--su-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+}
+
+/* the opening */
+.su-page .su-open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 clamp(24px, 5vw, 80px);
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding: clamp(24px, 4vw, 48px) var(--su-pad) 0;
+}
+.su-page .su-open .su-kicker {
+  grid-column: 1 / -1;
+}
+.su-page .su-zero {
+  grid-row: 2 / span 4;
+  margin: 0;
+  font: 400 clamp(150px, 27vw, 400px) / 0.8 var(--su-serif);
+  letter-spacing: -0.05em;
+  color: var(--su-lime);
+  align-self: start;
+}
+.su-page .su-open-line {
+  margin: 0 0 clamp(20px, 3vw, 36px);
+  max-inline-size: 30ch;
+  font: 400 clamp(22px, 2.4vw, 30px) / 1.25 var(--su-serif);
+  text-wrap: balance;
+}
+.su-page .su-h1 {
+  margin: 0;
+  max-inline-size: 18ch;
+  font: 400 clamp(30px, 3.6vw, 52px) / 1.06 var(--su-serif);
+  letter-spacing: -0.012em;
+  color: var(--dcp-muted);
+  text-wrap: balance;
+}
+.su-page .su-lede {
+  margin: 20px 0 0;
+  max-inline-size: 58ch;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--dcp-muted);
+  text-wrap: pretty;
+}
+.su-page .su-fleet-figs {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: clamp(32px, 5vw, 64px) 0 0;
+  border-block: 1px solid var(--dcp-rule);
+}
+.su-page .su-fleet-figs > div {
+  padding: 18px 20px 20px 0;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+.su-page .su-fleet-figs > div + div {
+  padding-inline-start: 20px;
+  border-inline-start: 1px solid var(--dcp-rule);
+}
+.su-page .su-fleet-figs dt {
+  font: 500 12px/1.3 var(--su-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+}
+.su-page .su-fleet-figs dd {
+  margin: 0;
+  font: 400 clamp(34px, 4vw, 56px) / 1.05 var(--su-serif);
+  font-variant-numeric: tabular-nums;
+}
+.su-page .su-fleet-figs dd.su-note {
+  font: 400 14px/1.4 var(--su-mono);
+  color: var(--dcp-muted);
+  margin-block-start: 6px;
+}
+
+/* the long-read */
+.su-page .su-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding: clamp(40px, 6vw, 88px) var(--su-pad) 0;
+}
+.su-page .su-chapter {
+  max-inline-size: 680px;
+  padding-block-end: clamp(48px, 7vw, 96px);
+}
+.su-page .su-h2 {
+  margin: 0 0 20px;
+  font: 400 clamp(34px, 4.4vw, 56px) / 1.04 var(--su-serif);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.su-page .su-quote {
+  margin: 0 0 28px;
+  font: 400 clamp(21px, 2.3vw, 30px) / 1.28 var(--su-serif);
+  color: var(--su-lime);
+  text-wrap: pretty;
+}
+.su-page .su-h3 {
+  margin: 28px 0 8px;
+  font: 600 14px/1.3 var(--su-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+}
+.su-page .su-p {
+  margin: 0;
+  max-inline-size: 60ch;
+  font-size: 17px;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.su-page .su-inline {
+  margin-block: 8px 28px;
+  padding-block: 20px;
+  border-block: 1px solid var(--dcp-rule);
+}
+.su-page .su-panel {
+  display: none;
+}
+.su-page .su-big {
+  margin: 0 0 14px;
+  font: 400 clamp(56px, 7vw, 104px) / 0.95 var(--su-serif);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.su-page .su-big span {
+  font: 500 clamp(16px, 1.6vw, 20px) var(--su-mono);
+  letter-spacing: 0;
+  color: var(--dcp-muted);
+}
+
+/* the sourcing table */
+.su-page .su-table-wrap {
+  overflow-x: auto;
+  margin-block-start: 12px;
+}
+.su-page .su-table {
+  inline-size: 100%;
+  min-inline-size: 520px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.su-page .su-table caption {
+  padding-block-end: 10px;
+  text-align: start;
+  font: 500 12px/1.3 var(--su-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dcp-muted);
+}
+.su-page .su-table th,
+.su-page .su-table td {
+  padding: 11px 10px 11px 0;
+  text-align: start;
+  border-block-start: 1px solid var(--dcp-rule);
+  font-weight: 400;
+  vertical-align: baseline;
+}
+.su-page .su-table thead th {
+  font: 500 12px/1.3 var(--su-mono);
+  color: var(--dcp-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.su-page .su-table .is-num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--su-mono);
+}
+.su-page .su-link {
+  display: inline-flex;
+  min-block-size: 44px;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.su-page .su-link .su-mono {
+  color: var(--dcp-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* charts */
+.su-page .su-waffle-wrap {
+  display: grid;
+  gap: 20px;
+}
+.su-page .su-waffle {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 470px;
+  block-size: auto;
+}
+.su-page .su-cell {
+  stroke-width: 0;
+}
+.su-page .su-cell[data-kind='wind-ppa'] {
+  fill: var(--su-lime);
+}
+.su-page .su-cell[data-kind='solar-wind-ppa'] {
+  fill: var(--su-sun);
+}
+.su-page .su-cell[data-kind='solar-import'] {
+  fill: url(#su-p-solar);
+  stroke: var(--su-sun);
+  stroke-width: 1.4px;
+}
+.su-page .su-cell[data-kind='hydro'] {
+  fill: var(--su-water);
+}
+.su-page .su-cell[data-kind='spot-grid'] {
+  fill: url(#su-p-spot);
+  stroke: var(--dcp-muted);
+  stroke-width: 1.4px;
+}
+.su-page .su-cell[data-kind='grid'] {
+  fill: url(#su-p-grid);
+  stroke: var(--dcp-muted);
+  stroke-width: 1.4px;
+}
+.su-page .su-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px 24px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.su-page .su-legend li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.su-page .su-legend svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+.su-page .su-legend b {
+  font: 600 13px var(--su-mono);
+  margin-inline-end: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .su-page .su-waffle .su-cell {
+      animation-name: su-fill;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--k) * 0.25%) entry calc(30% + var(--k) * 0.25%);
+    }
+    @keyframes su-fill {
+      from {
+        opacity: 0;
+        transform: scale(0.4);
+        transform-origin: center;
+        transform-box: fill-box;
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+        transform-origin: center;
+        transform-box: fill-box;
+      }
+    }
+  }
+}
+
+.su-page .su-flow {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 480px;
+  block-size: auto;
+  overflow: visible;
+}
+.su-page .su-hall {
+  fill: none;
+  stroke: var(--dcp-text);
+  stroke-width: 1.5;
+}
+.su-page .su-bar {
+  fill: var(--su-sun);
+}
+.su-page .su-arrow {
+  fill: none;
+  stroke: var(--su-sun);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.su-page .su-home {
+  fill: none;
+  stroke: var(--dcp-text);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.su-page .su-svgt {
+  /* user units: the chart is 480 wide and shown at 358px on a phone, so 16 draws as 12px there and larger above */
+  font: 500 16px var(--su-mono);
+  fill: var(--dcp-text);
+  letter-spacing: 0.02em;
+}
+.su-page .su-muted {
+  fill: var(--dcp-muted);
+}
+.su-page .su-cap {
+  margin: 10px 0 0;
+  font: 400 13px/1.4 var(--su-mono);
+  color: var(--dcp-muted);
+}
+.su-page .su-rail {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 480px;
+  block-size: auto;
+  overflow: visible;
+}
+.su-page .su-rail-line {
+  stroke: var(--dcp-muted);
+  stroke-width: 2;
+}
+.su-page .su-rail-tick {
+  stroke: var(--dcp-muted);
+  stroke-width: 1.5;
+}
+.su-page .su-fleet {
+  stroke: var(--su-sun);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+.su-page .su-dot {
+  fill: var(--su-water);
+  stroke: var(--dcp-bg);
+  stroke-width: 2;
+}
+.su-page .su-dot[data-worst='true'] {
+  fill: var(--su-sun);
+  stroke: var(--dcp-text);
+}
+.su-page .su-code {
+  font-size: 16px;
+}
+.su-page .su-worst {
+  fill: var(--su-sun);
+  font-weight: 600;
+}
+.su-page .su-three {
+  display: grid;
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.su-page .su-three li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px 20px;
+  align-items: start;
+  padding-block-start: 18px;
+  border-block-start: 1px solid var(--dcp-rule);
+}
+.su-page .su-three .su-big {
+  margin: 0;
+  font-size: clamp(56px, 6vw, 80px);
+  color: var(--su-lime);
+}
+.su-page .su-three p:not(.su-big) {
+  margin: 8px 0 0;
+  line-height: 1.55;
+}
+
+/* the closing */
+.su-page .su-cta {
+  max-inline-size: 1360px;
+  margin-inline: auto;
+  padding: clamp(32px, 5vw, 72px) var(--su-pad) clamp(56px, 8vw, 112px);
+  border-block-start: 1px solid var(--dcp-rule);
+}
+.su-page .su-cta-h {
+  margin: 0;
+  max-inline-size: 16ch;
+  font: 400 clamp(40px, 7vw, 104px) / 0.98 var(--su-serif);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.su-page .su-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
+  margin-block-start: 28px;
+}
+.su-page .su-btn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 56px;
+  padding-inline: 28px;
+  background: var(--su-lime);
+  color: #0f2a1d;
+  font-weight: 700;
+  font-size: 17px;
+}
+.su-page .su-btn:hover {
+  background: #fff;
+}
+.su-page .su-link-u {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* wide, with motion: the sticky panel replaces the inline charts */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .su-page .su-grid {
+    grid-template-columns: minmax(0, 680px) minmax(0, 1fr);
+    gap: 0 clamp(40px, 6vw, 96px);
+  }
+  .su-page .su-chapter {
+    min-block-size: 78svh;
+  }
+  .su-page .su-inline {
+    display: none;
+  }
+  .su-page .su-panel {
+    display: block;
+    position: sticky;
+    inset-block-start: calc(var(--su-top) + 32px);
+    align-self: start;
+    block-size: min(72svh, 640px);
+    margin-block-start: 8px;
+    padding: 28px 0 0 clamp(20px, 3vw, 40px);
+    border-inline-start: 1px solid var(--dcp-rule);
+  }
+  .su-page .su-chart {
+    position: absolute;
+    inset: 28px 0 0 clamp(20px, 3vw, 40px);
+    margin: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 300ms linear,
+      visibility 0s linear 300ms;
+  }
+  .su-page .su-chart[data-active='true'] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 300ms linear;
+  }
+}
+
+@media (max-width: 760px) {
+  .su-page .su-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .su-page .su-zero {
+    grid-row: auto;
+    font-size: clamp(150px, 52vw, 240px);
+    margin-block-end: 8px;
+  }
+  .su-page .su-fleet-figs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .su-page .su-fleet-figs > div:nth-child(odd) {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .su-page .su-fleet-figs > div:nth-child(n + 3) {
+    border-block-start: 1px solid var(--dcp-rule);
+  }
+  .su-page .su-three li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
