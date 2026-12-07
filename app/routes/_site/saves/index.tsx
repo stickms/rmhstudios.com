@@ -38,7 +38,7 @@ import type { WishlistItemView } from '@/lib/wishlist/types';
 const SAVES_TABS = ['saved', 'wishlist'] as const;
 type SavesTab = (typeof SAVES_TABS)[number];
 
-interface HubData {
+export interface HubData {
   items: HydratedSave[];
   nextCursor: string | null;
   folders: SaveFolderView[];

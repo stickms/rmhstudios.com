@@ -8,7 +8,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { GameErrorBoundary } from '@/components/shared/GameErrorBoundary';
 import Tf2HudEditor from '@/components/tf2-hud/Tf2HudEditor';
 
-interface EditorSearch {
+export interface EditorSearch {
   draft?: string;
   hud?: string;
   fork?: string;

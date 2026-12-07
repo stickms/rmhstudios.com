@@ -11,6 +11,11 @@
 
 /** The flat page's body size, in CSS px: post text is 15px (`t-post`). */
 export const BODY = 15;
+/**
+ * On a touch screen the faces are set so their body renders at least the feed's reading size on screen where the posts
+ * are read (17px, editions.css `.spine-item .t-post`), as legible as the flat post on a phone.
+ */
+export const BODY_TOUCH = 17;
 /** Each slab comes in this far from its neighbours on every side, so a post reads as its own tile. */
 export const INSET = 6;
 /** The corner radius of a tile's face and walls. */
@@ -27,10 +32,13 @@ export interface FaceType {
   tight?: boolean;
 }
 
-/** The type for a world whose reading scale is `scale`: never below the page's body size, and at most 2.4 times it. */
-export function faceType(scale: number): FaceType {
+/**
+ * The type for a world whose reading scale is `scale`, for a body of `body` px on screen there (`BODY`, or `BODY_TOUCH`
+ * on a touch screen), in half pixels rounded up: never below that size, and at most 2.4 times it.
+ */
+export function faceType(scale: number, body = BODY): FaceType {
   const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
-  return typeAt(Math.round(Math.min(2.4 * BODY, Math.max(BODY, BODY / s)) * 2) / 2);
+  return typeAt(Math.ceil(Math.min(2.4 * body, Math.max(body, body / s)) * 2 - 1e-6) / 2);
 }
 
 /** How far a slab comes in on each side: INSET, or less on a block too small to give that much. */

@@ -819,9 +819,16 @@ Night and every curated theme apply. Where it conflicts with a rule above, this 
   window tall and sticky under the bar, its actions and foot at its bottom; a margin taller than that scrolls inside
   itself with no scrollbar.
 - **The world (owner, 2026-12-05: Explore "redone completely to match the shopify tilde-page"; "Both").** `~` turns any
-  site page into its own blocks on a bent sheet that scrolling slides along (the edition's mechanics, no game). Since
-  the Explore edition (below), the feeds open in it on a wide window and Explore keeps only its button. A modal layer in
-  the theme's colours; docs/world.md has the rules.
+  site page into its own blocks on a bent sheet that scrolling slides along (the edition's mechanics, no
+  game). Since the Explore edition (below), the feeds open in it on a wide window and Explore keeps only its button.
+  A modal layer in the theme's colours; docs/world.md has the rules. **R1 amendment (owner, 2026-12-06: "make the
+  sidebar in 3D blend in better, keep text readable still though (maybe make it 'hover' in 3D as well").** While the
+  world is shown, the sidebar is a square slab over the world's floor: the ground at 92% over it, blurred by one
+  `backdrop-filter` in `components/world/world.css` (allowed by name in `steel-flat.test.ts` until that gate was removed with Steel, later the same day), so in Day and Night every
+  word in it holds 4.5:1 whatever the floor shows (A1); a bought theme keeps about the 3:1 it promises its muted words.
+  The same amendment allows, under §1 and T4, the slab's one shadow on content: `rgb(0 0 0 / 27%)` (the tiles'
+  shadow), offset -9.4px by 10.8px along the world's key light and 16px soft, in the same file; no gate counts it, so
+  this line is its record. Flat, neither is drawn; the rest of the site tier stays flat.
 - **The floor.** Below the fold the feed's panels lie back into a floor and stand up as they reach it (docs/flyover.md,
   "The floor"); the reading band above stays flat.
 

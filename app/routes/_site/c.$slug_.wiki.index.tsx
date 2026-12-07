@@ -8,7 +8,7 @@ import { isModerator } from '@/lib/communities/page-policy';
 import { resolveWikiCommunity, type WikiCommunity } from '@/lib/communities/page-access.server';
 import { listCommunityPages, type CommunityPageSummary } from '@/lib/communities/pages.server';
 
-interface WikiIndexData {
+export interface WikiIndexData {
   community: WikiCommunity;
   pages: CommunityPageSummary[];
   /** A moderator or site admin who is not refused by a timeout or a ban. */

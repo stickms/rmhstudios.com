@@ -62,7 +62,7 @@ const fetchWrapped = createServerFn({ method: 'GET' }).handler(async () => {
 const fetchToday = createServerFn({ method: 'GET' }).handler(() => getLatestDigest());
 
 /** What the loader fetched for the open tab; the other fields stay absent. */
-interface ProgressLoaderData {
+export interface ProgressLoaderData {
   achievements?: Awaited<ReturnType<typeof fetchAchievements>>;
   recap?: Awaited<ReturnType<typeof fetchRecap>>;
   wrapped?: Awaited<ReturnType<typeof fetchWrapped>>;

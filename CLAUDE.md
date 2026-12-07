@@ -54,9 +54,9 @@ guides, use `rg -n '^##' <guide>` to find the relevant section.
   past a design gate changes that gate, and the rule's text, in the same commit, with the reason in the commit message.
 - Each public page has its own title, description, canonical URL and card. Use `buildMeta`, `buildCanonical` and the
   JSON-LD builders. [Open Graph coverage](docs/open-graph.md)
-- Keep core independent, engine dependent only on core, and site above both. A new server file in an engine directory
-  belongs to the site project. Register a new top-level module in `tsconfig.strict.json`.
-  [Project ownership tests](lib/__tests__/tsconfig-projects.test.ts)
+- Keep the TypeScript projects layered: core, engine, lib, backend, site, tests, each importing only those before it. A
+  new server file in an engine directory goes in `tsconfig.lib.json`'s `files`. Register a new top-level module in
+  `tsconfig.strict.json`. [Project ownership tests](lib/__tests__/tsconfig-projects.test.ts)
 
 ## Verify the edit
 
@@ -64,7 +64,7 @@ guides, use `rg -n '^##' <guide>` to find the relevant section.
   `*.product.test.*` uses `pnpm test:product <path>`. Engine gameplay, integration and epic tests also have dedicated
   commands. For CI-equivalent date fixtures, run Vitest in UTC. For integration, use UTC for the disposable database and
   SSR process too. [Suite selection and prerequisites](docs/testing.md)
-- Run `pnpm typecheck` for TypeScript contracts, including test fixtures. It builds the three projects with `tsc -b`.
+- Run `pnpm typecheck` for TypeScript contracts, including test fixtures. It builds the six projects with `tsc -b`.
   `pnpm lint` runs oxlint. Keep warnings and ratchets at or below the base branch.
 - Stage the intended files and run `pnpm check:consistency` **before every commit**. Use
   `pnpm check:consistency --base main` for a branch and `pnpm check:consistency:full` for the full test gate. Hooks run
