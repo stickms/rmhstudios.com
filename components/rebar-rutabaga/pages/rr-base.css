@@ -1,8 +1,25 @@
 /* ==========================================================================
-   Rebar & Rutabaga: what a page root owes the reader, whatever its ground.
-   A page sets --p-bg --p-ink --p-muted --p-accent (+ --p-fill, --p-rule) on `.rp-p-<name>`; nothing below names a colour.
-   It sits on top of the old `.rr-root` velvet for pages not yet redesigned and covers it.
+   Rebar & Rutabaga: what a page root owes the reader.
+   `.rp-site` puts a page on the site scheme (rebar-rutabaga.css tokens): steel ground, ink, violet, Besley. A page on
+   the scheme sets only its tint and layout on `.rp-p-<name>`. A page not yet moved (House, Rooms, Private dining,
+   Reservations, Visit: chunk B) still sets --p-bg --p-ink --p-muted --p-accent itself and leaves `.rp-site` off.
+   Also here: the card, the ribbed rule's section head and the page head, shared by every page.
    ========================================================================== */
+
+.rp-page.rp-site {
+  --p-bg: var(--rr-steel);
+  --p-ink: var(--rr-ink);
+  --p-muted: var(--rr-muted);
+  --p-accent: var(--rr-violet);
+  --p-plate: var(--rr-plate);
+  --p-edge: var(--rr-edge);
+  --p-rule: var(--rr-rule);
+  --p-btn-bg: var(--rr-ink);
+  --p-btn-ink: var(--rr-steel);
+  --p-display: var(--rr-display);
+  --p-body: var(--rr-serif);
+  --p-mono: var(--rr-mono);
+}
 
 .rp-page {
   --p-display: var(--rrx-serif);
@@ -48,6 +65,57 @@
   outline-offset: 3px;
 }
 
+/* The card: paper laid on steel. One recipe, one shadow. Never a page-wide ground; 48px of steel around it at 1280,
+   12px at 390. Inside it ink, muted and the deep violet read from the card tokens. */
+.rp-card {
+  --p-focus: var(--rr-card-violet);
+  position: relative;
+  background: var(--rr-card);
+  color: var(--rr-card-ink);
+  border: 1px solid var(--rr-card-edge);
+  box-shadow: var(--rr-card-shadow);
+  --p-ink: var(--rr-card-ink);
+  --p-muted: var(--rr-card-muted);
+  --p-accent: var(--rr-card-violet);
+  --p-rule: var(--rr-card-rule);
+  --p-bg: var(--rr-card);
+  --p-edge: var(--rr-card-rule);
+}
+.rp-card ::selection {
+  background: var(--rr-card-violet);
+  color: var(--rr-card);
+}
+
+/* The head recipe: a ribbed rule, a mono kicker in muted, the H1 in Besley, an Alegreya lede. */
+.rp-head {
+  display: grid;
+  gap: 14px;
+  padding-block: clamp(28px, 5vw, 64px) clamp(20px, 3vw, 40px);
+  padding-inline: var(--p-gutter);
+  max-inline-size: 1500px;
+  margin-inline: auto;
+}
+.rp-head > .rp-rule {
+  margin-block-end: 6px;
+}
+.rp-head h1 {
+  font-family: var(--p-display);
+  font-weight: 500;
+  font-size: var(--rr-fs-display);
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.rp-lede {
+  max-inline-size: 56ch;
+  font-size: 21px;
+  line-height: 1.5;
+}
+[lang='ar'] .rp-head h1,
+[lang='ar'] .rp-kicker {
+  letter-spacing: 0;
+}
+
 .rp-kicker {
   font-family: var(--p-mono);
   font-size: 12px;
@@ -64,7 +132,7 @@
   justify-content: center;
   min-block-size: 48px;
   padding-inline: 24px;
-  border: 1px solid var(--p-accent);
+  border: 1px solid var(--p-edge, var(--p-accent));
   font-family: var(--p-mono);
   font-size: 13px;
   font-weight: 500;
@@ -76,13 +144,27 @@
 /* .rp-btn.rp-btn-solid outranks the site-wide `.rr-root a { color: inherit }`, which otherwise paints a link-button's
    label in the page ink, on the accent: unreadable on the light-accent courses. */
 .rp-btn.rp-btn-solid {
-  background: var(--p-accent);
+  background: var(--p-btn-bg, var(--p-accent));
+  border-color: var(--p-btn-bg, var(--p-accent));
   color: var(--p-btn-ink, var(--p-bg));
 }
 .rp-btn.rp-btn-solid:hover {
-  background: var(--p-ink);
-  border-color: var(--p-ink);
-  color: var(--p-bg);
+  background: var(--p-hover-bg, var(--p-ink));
+  border-color: var(--p-hover-bg, var(--p-ink));
+  color: var(--p-hover-ink, var(--p-bg));
+}
+.rp-site .rp-btn.rp-btn-solid:hover,
+.rp-site .rp-btn.rp-btn-solid:active {
+  --p-hover-bg: var(--rr-violet);
+  --p-hover-ink: var(--rr-steel);
+}
+.rp-card .rp-btn.rp-btn-solid {
+  --p-btn-bg: var(--rr-card-violet);
+  --p-btn-ink: var(--rr-card);
+}
+.rp-card .rp-btn.rp-btn-solid:hover {
+  --p-hover-bg: var(--rr-card-ink);
+  --p-hover-ink: var(--rr-card);
 }
 .rp-btn:disabled {
   background: transparent;

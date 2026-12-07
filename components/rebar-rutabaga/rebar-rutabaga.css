@@ -1,57 +1,75 @@
 /* ==========================================================================
-   Rebar & Rutabaga: the shell. Tokens, the reset and the menu overlay for the chrome (Chrome.tsx, rr-chrome.css).
-   Each page brings its own ground and palette in pages/*.css (`.rp-page`, `.rp-p-*`); nothing here dresses a page.
+   Rebar & Rutabaga: the shell. The site scheme "blackened steel, one candle" is declared here once, as tokens on
+   `.rr-root` (docs/superpowers/specs/2026-12-07-rebar-site-scheme.md). Every page reads them; a page may vary its
+   layout, its figure, the weight of the display face and one tint, never the ground, the accents, the faces, the card
+   or the focus ring.
+
    Dark only; it ignores the main site's Day and Night editions. Every rule is scoped under `.rr-root`.
-   Type: Alegreya, with UnifrakturMaguntia on the pages that still use it, both self-hosted (app/fonts).
-   Logical properties throughout, so Arabic mirrors.
+   Type: Besley (display, a weight per page), Alegreya (reading), DM Mono (readouts), UnifrakturMaguntia for the
+   wordmark ampersand only; all self-hosted (app/fonts). Logical properties throughout, so Arabic mirrors.
+
+   Contrast (WCAG 2.x):
+     ink    #ece6da on steel 14.80 / plate 13.30     muted  #a89f92 on steel 7.04 / plate 6.33
+     violet #c6a8ea on steel  8.93 / plate  8.02     edge   #77707f on steel 3.86 / plate 3.47 (control boundaries)
+     steel on ink 14.80, steel on violet 8.93         candle #f2a24a is drawn light, never UI
+     card #eeebf2: card ink #1a1714 15.13, card muted #5a544b 6.35, deep violet #5e2f86 7.99, card rule #837d8a 3.38
    ========================================================================== */
 
-/* The document behind the page, so an overscroll bounce or a short page shows the dark ground, not the site's paper.
+/* The document behind the page, so an overscroll bounce or a short page shows the steel, not the site's paper.
    !important: the theme script writes the site's colour into the root element's inline style. */
 html:has(.rr-root),
 html:has(.rr-root) body {
-  background-color: #0a0807 !important;
+  background-color: #161220 !important;
 }
 
 .rr-root {
-  --rr-velvet: #0a0807;
-  --rr-velvet-1: #110d0b;
-  --rr-velvet-2: #1a1411;
-  --rr-umber: #2c2119;
-  --rr-rule: #3b2d21;
-  --rr-linen: #efe6d2;
-  --rr-linen-soft: #cfc3aa;
-  --rr-linen-faint: #a2967e;
-  --rr-pewter: #a9afb1;
-  --rr-pewter-deep: #5b6164;
-  --rr-gilt: #c9a24f;
-  --rr-gilt-hi: #f0d68a;
-  --rr-gilt-deep: #7d5a22;
-  --rr-lemon: #edc845;
-  --rr-claret: #8c2530;
-  --rr-claret-hi: #c0404b;
-  --rr-oyster: #cfd3cc;
-  --rr-candle: #ffb45a;
+  /* grounds */
+  --rr-steel: #161220;
+  --rr-plate: #221c2c;
+  --rr-card: #eeebf2;
+  /* inks on steel and plate */
+  --rr-ink: #ece6da;
+  --rr-muted: #a89f92;
+  --rr-violet: #c6a8ea;
+  --rr-edge: #77707f;
+  --rr-rule: #2e2838;
+  /* inks on the card */
+  --rr-card-ink: #1a1714;
+  --rr-card-muted: #5a544b;
+  --rr-card-violet: #5e2f86;
+  --rr-card-edge: #d8d4de;
+  --rr-card-rule: #837d8a;
+  /* light, never UI */
+  --rr-candle: #f2a24a;
 
-  --rr-serif: 'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --rr-display: 'Besley', 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Noto Naskh Arabic', serif;
+  --rr-serif: 'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Naskh Arabic', serif;
+  --rr-mono: var(--site-font-mono, 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
   --rr-black: 'UnifrakturMaguntia', 'Alegreya', Georgia, serif;
+
+  /* the scale, declared once */
+  --rr-fs-display: clamp(56px, 10vw, 176px);
+  --rr-fs-h2: clamp(30px, 3.6vw, 48px);
+  --rr-fs-h3: 22px;
+  --rr-fs-body: 19px;
+  --rr-fs-data: 14px;
+  --rr-fs-label: 12px;
+
   --rr-gutter: clamp(18px, 4vw, 56px);
-  --rr-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --rr-ease: cubic-bezier(0.65, 0, 0.35, 1);
   --rr-nav-h: 68px;
+  /* the one card shadow */
+  --rr-card-shadow: 0 1px 0 #0006, 0 12px 24px -16px #000c;
 
   position: relative;
   min-height: 100svh;
   overflow-x: clip;
-  background:
-    radial-gradient(120% 70% at 50% -10%, rgba(255, 180, 90, 0.07), transparent 60%),
-    /* velvet nap: two offset grains, cheaper than a filter */
-    repeating-radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px),
-    var(--rr-velvet);
-  color: var(--rr-linen);
+  background: var(--rr-steel);
+  color: var(--rr-ink);
   font-family: var(--rr-serif);
   font-size: 1.0625rem;
   line-height: 1.65;
-  font-variant-numeric: oldstyle-nums proportional-nums;
+  font-variant-numeric: lining-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -77,12 +95,13 @@ html:has(.rr-root) body {
 }
 
 .rr-root ::selection {
-  background: var(--rr-gilt);
-  color: var(--rr-velvet);
+  background: var(--rr-violet);
+  color: var(--rr-steel);
 }
 
+/* One focus rule: violet on steel and plate (the card sets its own deep violet). */
 .rr-root :focus-visible {
-  outline: 2px solid var(--rr-gilt-hi);
+  outline: 2px solid var(--rr-violet);
   outline-offset: 3px;
 }
 
@@ -92,8 +111,8 @@ html:has(.rr-root) body {
   inset-block-start: -60px;
   z-index: 60;
   padding: 10px 16px;
-  background: var(--rr-gilt);
-  color: var(--rr-velvet);
+  background: var(--rr-ink);
+  color: var(--rr-steel);
 }
 
 .rr-skip:focus {
@@ -102,32 +121,6 @@ html:has(.rr-root) body {
 
 .rr-root main {
   display: block;
-}
-
-/* The menu overlay: a framed panel on velvet, the pages numbered in blackletter. */
-.rr-menu {
-  position: fixed;
-  inset: 0;
-  z-index: 35;
-  display: grid;
-  place-items: center;
-  padding: calc(var(--rr-nav-h) + env(safe-area-inset-top, 0px) + 12px) var(--rr-gutter) var(--rr-gutter);
-  background: radial-gradient(70% 60% at 70% 40%, rgba(255, 170, 80, 0.12), transparent 70%), rgba(8, 6, 5, 0.97);
-  overflow-y: auto;
-}
-
-.rr-menu[hidden] {
-  display: none;
-}
-
-.rr-menu[data-open='true'] {
-  animation: rr-fade 0.35s ease both;
-}
-
-@keyframes rr-fade {
-  from {
-    opacity: 0;
-  }
 }
 
 /* ── reduced motion: nothing moves, nothing is hidden ───────────────────── */
