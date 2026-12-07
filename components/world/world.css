@@ -140,3 +140,88 @@ html.ios-webkit .world {
     min-inline-size: 44px;
   }
 }
+
+/* A post open over the world (WorldPost.tsx; docs/world.md, "Owner amendment, 2026-12-06: posts open over the world").
+   The dialog primitive brings the scrim, the focus trap, Escape and the close button (components/ui/dialog.tsx); this
+   places and sizes the panel, and these rules win over the dialog's own placement utilities because they are not in a
+   layer. The world dims a little behind it (the scrim at less than the dialog band's usual 80%), and the panel rises in
+   over 220 ms, eased, as the tapped tile lifts; under reduced motion or Globe motion Still it only fades.
+
+   Placement. From 640px it is a column at the feed's width (648px and its padding) centred in the world, clear of the
+   shell's sidebar (`--world-post-start`, the world's own `--world-start`), 16px under the editions bar and above the
+   window's foot. A phone gets a full-height sheet floated off every edge: 8px under the editions bar (which paints over
+   dialogs) and below the status bar's safe area, above the home indicator's, and on iOS riding `--vv-follow` (app/globals/comfort-suite.css), so nothing in it is fixed flush to
+   the top or bottom edge (lib/__tests__/ios-edge-contract.test.ts). It is opaque and square, on the page's own ground,
+   so the post reads as it does on its page. Only its body scrolls, under a 56px head that holds the close button (the
+   dialog's 44px button, 12px down), so the post never runs under it. */
+.world-post-scrim {
+  z-index: var(--z-dialog);
+  background: color-mix(in srgb, var(--site-bg) 45%, transparent);
+  transition-duration: 220ms;
+}
+.world-post {
+  --world-post-rise: 24px;
+  --world-post-w: min(696px, calc(100vw - var(--world-post-start, 0px) - 32px));
+  position: fixed;
+  z-index: var(--z-dialog);
+  inset-block: calc(var(--ed-bar, 0px) + 16px) 16px;
+  left: auto;
+  right: auto;
+  inset-inline-start: calc(var(--world-post-start, 0px) + (100vw - var(--world-post-start, 0px) - var(--world-post-w)) / 2);
+  translate: 0 0;
+  inline-size: var(--world-post-w);
+  block-size: auto;
+  max-inline-size: none;
+  max-block-size: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 56px 0 0;
+  overflow: hidden;
+  background: var(--site-bg);
+  border-radius: 0;
+  transition:
+    opacity 220ms var(--ease-out),
+    translate 220ms var(--ease-out);
+}
+.world-post[data-state='closed'] {
+  translate: 0 calc(var(--world-post-rise) / 2);
+  animation-duration: 220ms;
+}
+@starting-style {
+  .world-post[data-state='open'] {
+    opacity: 0;
+    translate: 0 var(--world-post-rise);
+  }
+}
+.world-post:focus {
+  outline: none;
+}
+.world-post__body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block-start: 1px solid var(--site-border);
+  padding-block: 12px 40px;
+  padding-inline: 24px;
+}
+@media (max-width: 639px) {
+  .world-post {
+    inset-block: max(calc(var(--ed-bar, 0px) + 8px), var(--safe-top, 0px)) calc(12px + var(--safe-bottom, 0px) + var(--vv-follow, 0px));
+    left: max(8px, var(--safe-left, 0px));
+    right: max(8px, var(--safe-right, 0px));
+    inline-size: auto;
+  }
+  .world-post__body {
+    padding-inline: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .world-post {
+    --world-post-rise: 0px;
+  }
+}
+html[data-flyover='off'] .world-post {
+  --world-post-rise: 0px;
+}

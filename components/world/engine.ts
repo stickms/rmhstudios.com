@@ -33,6 +33,7 @@ import { BODY, BODY_TOUCH, faceType, fitFace, insetOf, RADIUS, type FaceType } f
 import { keyInWorld } from './layer';
 import { firstAt, insertByRow, LAY_ABOVE, LAY_AHEAD, makePath, makeWalk, type Path, type PathPoint, type Tile, type Walk } from './path';
 import { Gesture, isTap } from './touch';
+import { Lift, LIFT_BY } from './lift';
 import type { WorldBlock, WorldPage } from './page';
 
 export interface WorldState {
@@ -87,6 +88,13 @@ export interface World {
    * tile goes on lifting toward the camera, then call `done`.
    */
   depart(done: () => void): void;
+  /**
+   * A post opened over the world (WorldOverlay): from now on nothing the reader does reaches it (no wheel, touch, key or
+   * pointer), a fling stops, and the decoration holds still; once the tapped tile has lifted the loop stops.
+   */
+  hold(): void;
+  /** The post over the world closed: input reaches the world again, and the lifted tile settles back (lift.ts). */
+  unhold(): void;
   dispose(): void;
 }
 
@@ -97,8 +105,8 @@ export interface WorldOptions {
   host: HTMLElement;
   page: WorldPage;
   onState: (s: WorldState) => void;
-  /** A slab with a link was clicked. */
-  onLink: (href: string) => void;
+  /** A slab with a link was clicked or tapped: its link, and its title (a post's author). Its tile is lifting. */
+  onLink: (href: string, title: string) => void;
   /**
    * The world is about to show the flat page again (scrolling up nearly undid the bend, or closing is about to fade
    * it out): put the flat page at the camera's page row `row` now, while the world still covers it. From here to the
@@ -206,9 +214,7 @@ const SPRING_FINE = 70;
 const SPRING_COARSE = 30;
 /** Reduced motion: the world fades in and out over this long, with no bend. */
 const STILL_FADE = 0.15;
-/** Following a link: the clicked tile lifts toward the camera over LIFT_FOR s, by LIFT_BY window heights, and the world fades out over the next page in DEPART_FOR s. */
-const LIFT_FOR = 0.35;
-const LIFT_BY = 0.06;
+/** Following a link: the clicked tile lifts toward the camera (lift.ts), and the world fades out over the next page in DEPART_FOR s. */
 const DEPART_FOR = 0.32;
 
 const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
@@ -1764,10 +1770,12 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   let stillFade = 0;
   let nearFlat = false;
   let leaving: (() => void) | null = null;
-  /** A followed link's tile, lifting toward the camera since `t0` (s); and the fade out over the next page. */
-  let lifted: { slab: Slab; t0: number } | null = null;
+  /** A tapped tile with a link, lifting toward the camera (and settling back when a post open over the world closes). */
+  const lift = new Lift<Slab>();
+  /** The fade out over the next page, following a link. */
   let departing: { done: () => void; f: number } | null = null;
-  const liftOf = (now: number) => (lifted ? LIFT_BY * H * easeOutCubic(clamp((now - lifted.t0) / LIFT_FOR, 0, 1)) : 0);
+  /** A post is open over the world (`hold`): nothing the reader does reaches it, and nothing on it moves. */
+  let holding = false;
   let e = 0;
   let rise = 0;
   /** The opening's rise, 0 to 1, before each tile's own stagger and settle (`riseOf`). */
@@ -1918,7 +1926,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     bt.obj.visible = visible;
     if (!visible) return;
     const slab = bt.block;
-    const h = slab ? thickness(slab.depth, sOf((bt.r0 + bt.r1) / 2)) * riseOf(slab) + (slab === lifted?.slab ? liftOf(now) : 0) : 0;
+    const h = slab ? thickness(slab.depth, sOf((bt.r0 + bt.r1) / 2)) * riseOf(slab) + (slab === lift.item ? LIFT_BY * H * lift.share(now) : 0) : 0;
     const tilt = slab ? tiltOf(slab, now) : 0;
     const ca = Math.cos(tilt);
     const sa = Math.sin(tilt);
@@ -2330,7 +2338,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
    * bend on a tighter spring than a wheel's notches or a key. Under reduced motion there is no bend to scroll.
    */
   const go = (delta: number, fine = false) => {
-    if (leaving || departing || !live) return;
+    if (holding || leaving || departing || !live) return;
     // When scroll input last moved the track: a bend left in the fade settles after a pause (`gesture.settle`).
     gesture.moved(performance.now());
     if (still) {
@@ -2358,12 +2366,14 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     wake();
   };
   const drag = (delta: number, ms: number) => {
+    if (holding) return;
     gesture.drag(delta, ms);
     smoothFor = 0.05;
     go(delta, true);
   };
   const onWheel = (ev: WheelEvent) => {
     ev.preventDefault();
+    if (holding) return;
     fling.stop();
     const now = performance.now();
     wheelTimes = wheelTimes.filter((x) => now - x < 1000);
@@ -2376,7 +2386,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   const onKey = (ev: KeyboardEvent) => {
     // A key the overlay already took the page over with (an armed page's first key) is not moved by twice, and a key in
     // the sidebar, the editions bar, a dialog or a field beside the world is theirs (`keyInWorld`).
-    if (ev.ctrlKey || ev.metaKey || ev.altKey || leaving || departing || !live || !keyInWorld(ev, host)) return;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || holding || leaving || departing || !live || !keyInWorld(ev, host)) return;
     fling.stop();
     const pageStep = 0.875 * H;
     const steps: Record<string, number> = { ArrowDown: 40, ArrowUp: -40, PageDown: pageStep, PageUp: -pageStep, ' ': ev.shiftKey ? -pageStep : pageStep };
@@ -2404,7 +2414,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     return raycaster.intersectObjects(objs, false)[0];
   };
   const pdown = (ev: PointerEvent) => {
-    if (!ev.isPrimary) {
+    if (!ev.isPrimary || holding) {
       // A second finger (a pinch): no tap, and no zoom while the world owns the screen (`touch-action: none`).
       press = null;
       return;
@@ -2415,6 +2425,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   };
   let hoverAt = 0;
   const pmove = (ev: PointerEvent) => {
+    if (holding) return;
     if (press && press.id === ev.pointerId) {
       const dy = ev.clientY - press.y;
       press.y = ev.clientY;
@@ -2445,23 +2456,23 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
   const pup = (ev: PointerEvent) => {
     const d = press;
     press = null;
-    if (!d || d.id !== ev.pointerId || d.caught || leaving || departing || rise < 0.9 || ev.target !== canvas) return;
+    if (!d || d.id !== ev.pointerId || d.caught || holding || leaving || departing || rise < 0.9 || ev.target !== canvas) return;
     if (!isTap(Math.max(d.far, Math.hypot(ev.clientX - d.x0, ev.clientY - d.y0)), 0, ev.timeStamp - d.at)) return;
     const now = performance.now() / 1000;
     wake();
     const tops = slabs.map((s) => s.top).filter((m): m is THREE.Mesh => !!m && m.visible);
     for (const m of tops) m.geometry.computeBoundingSphere();
     const h = hit(ev.clientX, ev.clientY, [...glyphs.map((g) => g.mesh), ...tops]);
-    wave(now);
-    if (!h) return;
-    const s = slabs.find((x) => x.top === h.object);
-    if (!s) return;
-    if (s.b.href) {
-      // The tile lifts toward the camera as the world hands over to the page it links to (`depart`).
-      lifted = { slab: s, t0: now };
-      onLink(s.b.href);
+    const s = h ? slabs.find((x) => x.top === h.object) : undefined;
+    if (s?.b.href) {
+      // The tile lifts toward the camera as the world hands over to the page it links to (`depart`), or as a post opens
+      // over the world (`hold`). The letters keep still: the world is to be found as it was when the post closes.
+      lift.raise(s, now);
+      onLink(s.b.href, s.b.title);
       return;
     }
+    wave(now);
+    if (!s) return;
     // Any other panel hinges up 55deg about its bottom edge, or back down.
     s.tiltFrom = s.tilt;
     s.tiltTo = s.tiltTo > 0 ? 0 : THREE.MathUtils.degToRad(55);
@@ -2679,7 +2690,7 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
 
     // The reader stopped inside the fade, where the world is a see-through layer of blank tiles over the page: the bend
     // settles out of it, back to flat or on to full (bend.ts `settleDelta`).
-    if (drive === 'scroll' && !leaving && !departing && !still && !press) {
+    if (drive === 'scroll' && !holding && !leaving && !departing && !still && !press) {
       const d = gesture.settle(nowMs, track);
       if (d) go(d);
     }
@@ -2734,7 +2745,9 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       laid.riseQ = riseQ;
       laid.wf = wf;
     }
-    for (const bt of bents) if (moved || (bt.block && (bt.block.tiltAt >= 0 || bt.block === lifted?.slab))) relayBent(bt, time);
+    for (const bt of bents) if (moved || (bt.block && (bt.block.tiltAt >= 0 || bt.block === lift.item))) relayBent(bt, time);
+    // Settled back down: laid once more at no lift (above), then let go.
+    if (lift.landed(time)) lift.clear();
     // At rest: nothing the reader moves, nothing settling, opening, closing, hinging, lifting or turning.
     const calm =
       REST_STOPS &&
@@ -2743,15 +2756,18 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       !fling.active &&
       !leaving &&
       !departing &&
-      !lifted &&
+      !lift.moving(time) &&
       cur === target &&
       rise >= 1 &&
       (still ? stillFade >= 1 : drive === 'scroll' && p === pT && pv === 0 && settleDelta(track) === 0) &&
       !slabs.some((sl) => sl.tiltAt >= 0) &&
       !glyphs.some((g) => g.t0 >= 0);
     restS = calm ? restS + dt : 0;
-    decorQ = clamp(decorQ + (calm ? -dt / REST_S : dt / DECOR_WAKE_S), 0, 1);
-    const decorDt = dt * smooth(0, 1, decorQ);
+    // A tile lifted for a post opening over the world, the post open, and the tile settling back: the decoration holds
+    // still where it was, so the world is found exactly as it was once the post closes.
+    const fixed = holding || (lift.item !== null && !departing);
+    decorQ = fixed ? 0 : clamp(decorQ + (calm ? -dt / REST_S : dt / DECOR_WAKE_S), 0, 1);
+    const decorDt = fixed ? 0 : dt * smooth(0, 1, decorQ);
     decorT += decorDt;
     for (const r of rigids) relayRigid(r, decorT);
     turnGlyphs(time);
@@ -2770,8 +2786,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
       const next = lowerRatio(dpr);
       if (next !== null) setRatio(next);
     }
-    // Wholly at rest, with the decoration stopped: the loop stops until something wakes it.
-    if (calm && restS >= REST_S && decorQ <= 0) {
+    // Wholly at rest, with the decoration stopped: the loop stops until something wakes it. Under a post, at once.
+    if (calm && (holding || restS >= REST_S) && decorQ <= 0) {
       raf = 0;
       onState({ row: curRow, end: rowMax });
       return;
@@ -2860,7 +2876,8 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     stillFade = 0;
     nearFlat = false;
     leaving = null;
-    lifted = null;
+    lift.clear();
+    holding = false;
     departing = null;
     waved = false;
     lastE = -1;
@@ -3024,12 +3041,14 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     },
     drag,
     release(ms, cancelled = false) {
+      if (holding) return;
       const cancel = cancelled || !live || !!leaving || !!departing;
       gesture.release(ms, cancel);
       if (!cancel) smoothFor = 0.1;
       wake();
     },
     grab() {
+      if (holding) return;
       gesture.grab(Math.abs(target - cur) > 2);
       wake();
     },
@@ -3045,6 +3064,18 @@ export function createWorld({ canvas, ink, host, page, onState, onLink, onNearFl
     depart(done) {
       if (!live || disposed) return done();
       departing ??= { done, f: 0 };
+      wake();
+    },
+    hold() {
+      holding = true;
+      press = null;
+      gesture.halt();
+      wake();
+    },
+    unhold() {
+      if (!holding) return;
+      holding = false;
+      lift.lower(performance.now() / 1000);
       wake();
     },
     dispose() {

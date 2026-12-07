@@ -132,6 +132,8 @@ export function WorldHost() {
     const on = (e: Event) => {
       const kind = (e as CustomEvent<WorldRequest>).detail;
       if (kind === 'close' || kind === 'yield') return close(kind === 'yield' ? 'yield' : 'leave');
+      // `~` over a post open over the world: the overlay closes the post, then asks to yield (WorldOverlay).
+      if (kind === 'explore') return;
       if (!worldAvailable()) return;
       const env = worldEnv();
       setStill(env.still);

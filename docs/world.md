@@ -45,11 +45,12 @@ loaded, but this world now follows its mechanics and its numbers:
   at azimuth −41° and elevation 35°. The walls are the theme's surface, shaded by the way each piece faces: shadowed
   and away-facing sides at 0.73, and the curled part darkens them by up to 21.5%. The face is never shaded, flat or
   curled, so it keeps the flat page's contrast. A click hinges a panel up 55° about its bottom edge in 350 ms (quartic ease-out); it drops
-  back once the page has moved 0.9H. A click on a panel with a link follows the link. Small buttons float 22px up,
+  back once the page has moved 0.9H. A click on a panel with a link follows the link, and a post's opens over the world
+  ("Owner amendment, 2026-12-06: posts open over the world" below). Small buttons float 22px up,
   7px thick, tilted 42°.
 - **Letters.** Headings stand up 90° on their lowest line, 60px off the sheet. They are extruded `34 · 0.7 · size / 120`
   px, with the face in the page's ink and the walls shaded. A glyph turns a full circle when the pointer touches it and
-  kicks its neighbours, and a wave runs through all of them on opening and on any click. The page's title (its h1)
+  kicks its neighbours, and a wave runs through all of them on opening and on any click but one on a tile with a link. The page's title (its h1)
   lies flat, extruded up. The letters are stacked layers of the text drawn by the browser, so every script works;
   scripts that are not drawn one glyph per character turn as one piece.
 - **The floor** follows the same bend, 49 windows wide and running on 3H past both ends, which makes the wall at the
@@ -314,6 +315,58 @@ by the same arming rule.
   task of their own: making the context 15 to 37 ms, reading the theme and the layer 6 to 9 ms, `createWorld` 30 to
   46 ms, and each slice of building after it under 40 ms.
 
+## Owner amendment, 2026-12-06: posts open over the world
+
+The owner: "opening a post should open it 'over' the feed since going to a new page disables the 3D effect". Until
+then a tile's link was followed out of the world (the tile lifted, the world faded, the router went to the post), so
+the world was gone and Back found the feed flat. Now, while the world is shown, on every device, a tile whose link is a
+post's (`/u/<user>/post/<id>`, `postOf` in `components/world/post-panel.ts`) opens that post in a panel over the world.
+The flat page keeps normal navigation, and a tile with any other link is followed out as before.
+
+- **The address is the post's.** Opening writes an entry with the post's own address, so it can be copied and shared,
+  and a reload or a shared link opens the post page. The entry is written past the router, with the browser's own
+  `pushState`, as Explore's modal writes its entry, and every step across the panel's entries is claimed before the
+  router hears it (`lib/explore-pop-guard.ts`, `setWorldPostPopHandler`). Chosen over TanStack Router's route masking
+  because a mask moves the router's location: every world route would take a search param, the feed's route would
+  match again (its loaders and its windowed lists with it) and the world's host would read a new page. With the
+  native entry the router never navigates, so the page under the world, and the world, never unmount, reload or
+  rebuild while a post is open. Each entry carries a fresh router key (so the router never takes it for the page under
+  it), its depth and the page under it (`postEntry`).
+- **Closing.** Back, Escape, the panel's close button and a press on the dimmed world outside it close it (the last
+  three step back off every entry at once, `close`). The world is then exactly where it was: the same camera, path and
+  seed, no opening replayed, and the lifted tile settles back over the 350 ms it rose in (`components/world/lift.ts`).
+  Forward onto an entry over the page on screen opens its post again; onto one the world cannot take (it went flat),
+  the router loads the post page.
+- **Inside the panel** is the post page's own component (`PostDetail`, with its thread, replies, reply field and
+  actions). A link to another post replaces the panel's post on an entry of its own, so Back steps back through them
+  and Back off the first closes the panel. Any other link (a profile, a tag, a community) closes the panel first, then
+  leaves the world as a tile's link does (its tile still lifted), so the history holds the page and then the link.
+- **The panel.** The tile lifts toward the camera as before; the panel rises 24px into place and fades in over 220 ms,
+  eased, as the world dims a little behind it (the dialog's scrim at 45% of the ground, not its usual 80%); under
+  reduced motion or Globe motion Still it only fades. It is opaque, square and on the page's own ground, in the post
+  page's type. From 640px it is a column at the feed's width (648px and its padding) centred in the world, clear of
+  the shell's sidebar, 16px under the editions bar and above the window's foot; on a phone it is a full-height sheet
+  8px under the editions bar, floated off every edge by the safe areas (and `--vv-follow` on iOS), so nothing is flush
+  to the top or bottom edge on `html.ios-webkit`. Only its body scrolls (`WorldPost.tsx`, `world.css`).
+- **The world while open** takes no input: `World.hold` turns away the wheel, touch, keys and pointer (the overlay also
+  leaves touches alone), stops a fling, freezes the decoration where it is, asks for no more posts, and stops the loop
+  as soon as the tile has lifted. A window that turns while a post is open is laid out again once it closes.
+- **Focus and keys.** The panel is a dialog (`aria-modal`, named "Post by" its author: the tile's title until the
+  route's loader names the author), with the dialog primitive's focus trap; focus goes to the panel itself on opening
+  and, on closing, to a visually hidden link for the tile it came from, in the world's layer (Enter on it opens the post
+  again). Escape is the dialog's alone. `~` over the panel follows the Explore modal's rules: it asks the world to close
+  the post (`requestWorld('explore')`, lib/shortcuts/registry.ts), and once the post's entries are stepped back off the
+  world yields and Explore opens over the page.
+- **The data** is the post route's: its loader through the router's preload (`preloadRoute`, cached as a hover
+  preload is, so the page loads warm later and a reload is the normal page), which gives the author and the post's
+  size for the loading shape, and the body and replies `PostDetail` reads, started at once (`prefetchPostDetail`).
+  While the post's chunk loads the panel shows the post page's loading shape (`ArrivalSuspense`), never a blank panel.
+- **Measured** in the harness (headless Chromium, software WebGL, the post page stood in by a long thread) at 1280 by
+  800 with the mouse and at 390 by 844 by touch, Day and Night: the world's frame after Back, and after Escape, differs
+  from the frame before the tap by 0 in every channel; its loop stops when the tile has lifted and runs no frame while
+  the panel scrolls or the wheel and the page keys are pressed over it; Back from a second post opened inside the panel
+  returns to the first, and Back again closes it on the feed's address.
+
 ## Scroll bends the page
 
 - **Armed, not open.** A feed page arrives flat (`armsOnArrival`, `lib/world/where.ts`). Once it has painted and gone
@@ -351,7 +404,7 @@ by the same arming rule.
   move. Measured in the harness: the first frame shown differs from the flat page by at most 1 of 255 in any channel,
   the last frame of scrolling back and of Back is the flat page exactly, and the largest change from one frame to the
   next comes in the middle of the bend, where the motion is fastest, never at the handover.
-- **Following a link** (a tile, or a link in the shell): the clicked tile lifts toward the camera (0.06 window heights
+- **Following a link** (a tile whose link is not a post's, which opens over the world instead, or a link in the shell): the clicked tile lifts toward the camera (0.06 window heights
   over 350 ms) as the page it links to comes in under the world, and the world fades out over that page in 320 ms
   (`World.depart`). The host keeps the departing overlay until then, beside the new page's own armed one.
 
@@ -493,6 +546,9 @@ by the same arming rule.
 | `lib/world/where.ts`                  | Where pages arrive armed (`armsOnArrival`), `?world` (`asksOnArrival`), and the per-page flat memory (`rmh-world-flat`) |
 | `components/world/path.ts`            | The wandering path: its stretches, turns and seed, the ribbon's width, and the tiles laid along it |
 | `components/world/touch.ts`           | A finger: the tap threshold, the release velocity and the fling (`Velocity`, `Fling`)        |
+| `components/world/lift.ts`            | A tapped tile's lift toward the camera, and its settling back when a post over the world closes |
+| `components/world/post-panel.ts`      | A post open over the world: its history entries, Back and Forward across them (`createPostPanel`), `postOf` |
+| `components/world/WorldPost.tsx`      | The panel: the post page's `PostDetail` in a dialog over the dimmed world, with the route's data |
 | `components/world/budget.ts`          | What a device may spend: pixel ratio, texture cap, the window of posts, idle slices, portrait framing |
 | `components/world/bend.ts`            | Scroll's one track (`bendOf`, `rowOf`), the bend's spring, the cross-fade and each tile's staggered rise |
 | `components/world/more.ts`            | `requestMore` and `newOnly`: ask the flat page for its next page, keep only new posts       |

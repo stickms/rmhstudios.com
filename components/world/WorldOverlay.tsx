@@ -8,7 +8,9 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { orFallback } from '@/lib/errors/settle';
 import { whenIdle } from '@/lib/shared/platform';
 import { reportClientError } from '@/lib/client-errors';
-import { armableNow } from '@/lib/world/open';
+import { setWorldPostPopHandler } from '@/lib/explore-pop-guard';
+import { requestExploreModal } from '@/lib/explore-modal';
+import { armableNow, requestWorld, WORLD_EVENT, WORLD_POST_ATTR, type WorldRequest } from '@/lib/world/open';
 import { isWorldRoute } from '@/lib/world/where';
 import { BEND_RANGE } from './bend';
 import { collectPage, flatScrollTop, rebaseRows, type Anchor } from './collect';
@@ -17,6 +19,8 @@ import { TAP_SLOP } from './touch';
 import type { World } from './engine';
 import { followsOut, keyScroll, SIDEBAR_BOXES, SIDEBAR_SHOWN, wheelDown, worldStart } from './layer';
 import { newOnly, requestMore, whenAllRows } from './more';
+import { createPostPanel, panelHref, postOf, sameAddress, type PostPanel } from './post-panel';
+import { WorldPost } from './WorldPost';
 import './world.css';
 
 /**
@@ -105,6 +109,15 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
   const [failed, setFailed] = useState(false);
   const [moved, setMoved] = useState(false);
   const [shown, setShown] = useState(false);
+  /** The post open over the world (post-panel.ts), and the tile it was opened from: its link takes focus back. */
+  const [post, setPost] = useState<string | null>(null);
+  const [tile, setTile] = useState<{ href: string; label: string } | null>(null);
+  const [start, setStart] = useState('0px');
+  const tileRef = useRef<HTMLAnchorElement>(null);
+  const panelRef = useRef<PostPanel | null>(null);
+  /** A plain click on a link in the post's panel, and a click on the tile's own link (`openPost`). */
+  const panelLinkRef = useRef<(href: string) => void>(() => {});
+  const openPostRef = useRef<(href: string, label: string) => boolean>(() => false);
   const props = useRef({ armed, still, onClosed, onFollowStart, onFollowed, onFlat, onUnavailable });
   props.current = { armed, still, onClosed, onFollowStart, onFollowed, onFlat, onUnavailable };
   /** Scroll the page behind to where the camera is; whether the window moved. */
@@ -149,7 +162,9 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         ? [...document.querySelectorAll(`.site-shell__frame > :is(${SIDEBAR_BOXES})`)].map((el) => el.getBoundingClientRect())
         : [];
       const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
-      rootRef.current?.style.setProperty('--world-start', `${worldStart(boxes, rtl, window.innerWidth)}px`);
+      const at = `${worldStart(boxes, rtl, window.innerWidth)}px`;
+      rootRef.current?.style.setProperty('--world-start', at);
+      setStart(at);
     };
     fitRef.current = fit;
     fit();
@@ -250,6 +265,8 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     let rebaseUntil = 0;
     const hideLayer = (restoreFocus: boolean) => {
       if (!live) return;
+      // A post open over the world goes with it (the GPU's context lost): its entries are stepped back off.
+      if (panel.current()) panel.close();
       live = false;
       syncMoves();
       row = -1;
@@ -396,6 +413,79 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     document.addEventListener('click', onNavStart, true);
     document.addEventListener('click', onNavEnd);
 
+    // ---- A post over the world (post-panel.ts, WorldPost.tsx) ----------------------------------------------------
+    // A tile's post opens in a panel over the world, on the post's own address, instead of leaving the world. The world
+    // holds still under it (`hold`): no input reaches it, nothing on it moves, its loop stops once the tile has lifted,
+    // and it is found exactly where it was when the post closes. Any other link leaves the world, as from a tile.
+    /** The panel is closing to follow a link to another page out of the world: its tile stays lifted as the world fades. */
+    let exiting = false;
+    /** The window turned while a post was open: the world is laid again for it once the post closes. */
+    let turnWaiting = false;
+    const panel = createPostPanel({
+      history: {
+        state: () => window.history.state,
+        href: () => `${window.location.pathname}${window.location.search}${window.location.hash}`,
+        // The browser's own method: the router patches `window.history`'s to hear every entry, and must not hear these.
+        push: (state, to) => History.prototype.pushState.call(window.history, state, '', to),
+        go: (delta) => window.history.go(delta),
+      },
+      showing: () => router.history.location.href,
+      available: () => live && !navigated && !following && !leavingRef.current && worldRef.current !== null,
+      sameAddress: (a, b) => sameAddress(a, b, window.location.origin),
+      onChange: (href) => {
+        if (href) {
+          document.documentElement.setAttribute(WORLD_POST_ATTR, 'open');
+          worldRef.current?.hold();
+        } else {
+          document.documentElement.removeAttribute(WORLD_POST_ATTR);
+          if (!exiting) worldRef.current?.unhold();
+        }
+        setPost(href);
+        if (!href && turnWaiting) {
+          turnWaiting = false;
+          onTurn();
+        }
+      },
+      setTimer: (fn, ms) => {
+        const id = window.setTimeout(fn, ms);
+        return () => window.clearTimeout(id);
+      },
+    });
+    panelRef.current = panel;
+    const releasePop = setWorldPostPopHandler(panel.onPop);
+    /** A tile's post, or the tile's own link: open it over the world. False when it cannot open there (not a post). */
+    const openPost = (href: string, label: string): boolean => {
+      if (!postOf(href)) return false;
+      setTile({ href, label });
+      panel.show(href);
+      return panel.current() === href;
+    };
+    openPostRef.current = openPost;
+    // A link inside the panel: another post replaces the one on show (Back steps back to it); anything else closes the
+    // panel, stepping back off its entries, then leaves the world as a tile's link does.
+    panelLinkRef.current = (href) => {
+      if (sameAddress(href, panel.current() ?? '', window.location.origin)) return;
+      if (postOf(href)) return panel.show(href);
+      exiting = true;
+      panel.close(() => {
+        exiting = false;
+        follow(href);
+      });
+    };
+    // `~` over a post (lib/shortcuts/registry.ts): the post closes, and once its entries are stepped back off the world
+    // yields and Explore opens over the page, as `~` over the world does.
+    const onRequest = (e: Event) => {
+      if ((e as CustomEvent<WorldRequest>).detail !== 'explore') return;
+      const toExplore = () => {
+        requestWorld('yield');
+        requestExploreModal('open');
+      };
+      if (!panel.current()) return toExplore();
+      // The tile settles back as the world closes for Explore.
+      panel.close(toExplore);
+    };
+    window.addEventListener(WORLD_EVENT, onRequest);
+
     // ---- Building ----------------------------------------------------------------------------------------------
     // A world that cannot start: the reader who asked for it is told; an armed one steps aside quietly. A thrown
     // error is reported either way, except a device without WebGL, which is expected.
@@ -481,7 +571,9 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         host: rootRef.current,
         seed,
         page,
-        onLink: follow,
+        onLink: (href, title) => {
+          if (!openPost(href, title)) follow(href);
+        },
         onFrame: () => settling?.(),
         onNearFlat: (r) => {
           row = r;
@@ -518,7 +610,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
           row = s.row;
           if (startRow < 0) startRow = s.row;
           if (Math.abs(s.row - startRow) > 40) setMoved(true);
-          if (!asking && !drained && Date.now() >= notBefore && s.end - s.row < window.innerHeight) {
+          if (!asking && !drained && !panel.current() && Date.now() >= notBefore && s.end - s.row < window.innerHeight) {
             void orFallback(askMore(), undefined, { source: 'world-more' });
           }
         },
@@ -664,6 +756,11 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     let touch: { x0: number; y0: number; x: number; y: number; mine: boolean | null; going: boolean } | null = null;
     const inLayer = (target: EventTarget | null) => target instanceof Node && !!rootRef.current?.contains(target);
     const onTouchStart = (ev: TouchEvent) => {
+      // A post open over the world takes every touch: none reaches the world.
+      if (panel.current()) {
+        touch = null;
+        return;
+      }
       if (live) worldRef.current?.grab();
       const t0 = ev.touches[0];
       if (ev.touches.length !== 1 || !t0) {
@@ -701,6 +798,7 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     const onTouchEnd = (ev: TouchEvent) => {
       const mine = touch?.mine;
       touch = null;
+      if (panel.current()) return;
       // Every touch on a shown world was grabbed: it lets go, and only a gesture it owned and lifted flings on.
       if (live) worldRef.current?.release(ev.timeStamp, !mine || ev.type === 'touchcancel');
     };
@@ -759,6 +857,11 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     let turnRow = -1;
     const onTurn = () => {
       if (Math.abs(window.innerWidth - width) < 1 || navigated || leavingRef.current) return;
+      // Under a post the world is not laid again: once the post closes (`onChange`).
+      if (panel.current()) {
+        turnWaiting = true;
+        return;
+      }
       const across = window.innerWidth > window.innerHeight;
       const turned = across !== wide || matchMedia('(pointer: coarse)').matches;
       width = window.innerWidth;
@@ -798,6 +901,10 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
     return () => {
       cancelled = true;
       unfollow();
+      releasePop();
+      window.removeEventListener(WORLD_EVENT, onRequest);
+      if (panel.current()) document.documentElement.removeAttribute(WORLD_POST_ATTR);
+      panelRef.current = null;
       placeRef.current = () => false;
       openRef.current = () => {};
       abort.abort();
@@ -836,11 +943,17 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
 
   useEffect(() => {
     if (!leaving) return;
-    if (worldRef.current) {
-      // The page behind goes to the camera's place before the opening plays backwards onto it.
-      placeRef.current();
-      worldRef.current.leave(() => props.current.onClosed());
-    } else props.current.onClosed();
+    const leave = () => {
+      if (worldRef.current) {
+        // The page behind goes to the camera's place before the opening plays backwards onto it.
+        placeRef.current();
+        worldRef.current.leave(() => props.current.onClosed());
+      } else props.current.onClosed();
+    };
+    // A post open over the world closes first, its entries stepped back off.
+    const panel = panelRef.current;
+    if (panel?.current()) panel.close(leave);
+    else leave();
   }, [leaving]);
 
   return createPortal(
@@ -876,6 +989,31 @@ export default function WorldOverlay({ armed, asked, still, leaving, onLeave, on
         <Box aria-hidden />
         {t('world-back', { defaultValue: 'Back' })}
       </Button>
+
+      {/* The tile a post was opened from, as a link: focus comes back to it when the post closes, and it opens the post
+          over the world again. */}
+      {tile && (
+        <a
+          ref={tileRef}
+          href={tile.href}
+          className="sr-only"
+          onClick={(event) => {
+            if (panelHref(event.currentTarget, event, window.location.origin) === null) return;
+            event.preventDefault();
+            openPostRef.current(tile.href, tile.label);
+          }}
+        >
+          {t('post-by', { defaultValue: 'Post by {{name}}', name: tile.label })}
+        </a>
+      )}
+      <WorldPost
+        href={post}
+        label={tile?.label ?? ''}
+        start={start}
+        onClose={() => panelRef.current?.close()}
+        onLink={(href) => panelLinkRef.current(href)}
+        onReturnFocus={() => tileRef.current?.focus({ preventScroll: true })}
+      />
     </div>,
     document.body,
   );
