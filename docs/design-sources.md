@@ -54,23 +54,19 @@ times a week: 32 versions in its first 11 weeks.
 
 ### Running it
 
-It is configured per machine in `.mcp.json` at the repo root (not committed today). Pin the version: an unpinned
-`npx -y awwwards-mcp` runs whatever was published last.
+It is configured in [`.mcp.json`](../.mcp.json) at the repo root, which is committed: Claude Code offers the server to
+everyone who opens the repository and asks each person once before it starts it. The file pins the version
+(`awwwards-mcp@1.23.0`), because an unpinned `npx -y awwwards-mcp` runs whatever was published last.
 
-```json
-{
-  "mcpServers": {
-    "awwwards": {
-      "command": "cmd",
-      "args": ["/c", "npx", "-y", "awwwards-mcp@1.23.0"]
-    }
-  }
-}
-```
+The command in that file is `node`, which starts `npx` through the shell. `npx` is a script on Windows and cannot be
+started there directly, so this one form starts on Windows, macOS and Linux; it needs Node and npm on the `PATH`, which
+the repository needs already. Checked on Windows on 2026-12-06: the server answered and listed its 42 tools. It has not
+been run on macOS or Linux yet. If it does not start there, put the plain form in your own Claude Code settings (command
+`npx`, arguments `["-y", "awwwards-mcp@1.23.0"]`) and report it.
 
-On macOS and Linux the command is `npx` and the arguments are `["-y", "awwwards-mcp@1.23.0"]`. The server keeps its
-index, screenshots and captures in `~/.awwwards-mcp/` (`AWWWARDS_CACHE_DIR`), outside the repository; leave them there.
-Raise the pinned version on purpose, after reading the release notes.
+The server keeps its index, screenshots and captures in `~/.awwwards-mcp/` (`AWWWARDS_CACHE_DIR`), outside the
+repository; leave them there. Raise the pinned version on purpose, after reading the release notes, in `.mcp.json` and
+in this section together: the gate fails when the two differ.
 
 Checked here on 2026-12-06: the index held 3,004 sites, and `search_sites` answered a tag search (`tags: ["minimal"]`,
 459 sites) where the same words as free text matched nothing. Search by tag, technology or award first; use
@@ -214,13 +210,12 @@ Nothing on the shelf is reserved for games. What a feature owes is to the person
 | A new control or interaction | Keyboard reach, a visible focus ring and a name for a screen reader. Check it against the ARIA Authoring Practices Guide                                               |
 | Any of the above             | Its cost in the pull request: bytes added to the route, and frame time or long tasks from `audit_url` on our own build                                                 |
 
-The gates that held the earlier flat language on `_site` pages were removed on 2026-12-06, when the owner retired
-Steel: gradients, filters, shadows, looping animation and more than one WebGL context no longer fail a page. The
-gates that remain hold what [`design.md`](../design.md) section 1 owes the reader, and
-[`design-language.md`](design-language.md) section 13 lists them; in CI, `testing/e2e/site-rest.mjs` checks that no
-frame is pending at rest when motion is reduced. A feature that goes past one of those changes that gate, and the
-rule's text, in the same commit, with the reason in the commit message (SR3). It does not shrink to fit, and it does
-not get an unexplained allowlist entry.
+The gates that held the earlier flat language on `_site` pages were removed on 2026-12-06, when the owner retired Steel:
+gradients, filters, shadows, looping animation and more than one WebGL context no longer fail a page. The gates that
+remain hold what [`design.md`](../design.md) section 1 owes the reader, and [`design-language.md`](design-language.md)
+section 13 lists them; in CI, `testing/e2e/site-rest.mjs` checks that no frame is pending at rest when motion is
+reduced. A feature that goes past one of those changes that gate, and the rule's text, in the same commit, with the
+reason in the commit message (SR3). It does not shrink to fit, and it does not get an unexplained allowlist entry.
 
 ## 4. The shelf
 
@@ -456,6 +451,7 @@ terms have been read, and a second gallery of game interfaces.
   Webflow's for GSAP), and no part names a restriction or a price. Any other licence is `ask`, `per item` or `look`
   until it has been read and its name added to the gate's list in review.
 - Section 1 states SR1 to SR7, each once, and the guide cites no other rule of that series.
+- `.mcp.json` starts the Awwwards MCP at one exact version, and every version of it this guide names is that one.
 - A new asset folder under `public/` has a tracked record. A folder is each directory of `public/`, except that under
   `images`, `sprites`, `textures`, `music`, `models`, `fonts` and `vendor` it is each directory one level down; a file
   loose in `public/` or in one of those seven counts as the folder it sits in. A record is a tracked file named
